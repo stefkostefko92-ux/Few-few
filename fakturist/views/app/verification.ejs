@@ -9,9 +9,9 @@
 <% if (sent) { %><p class="callout" role="status"><%= t('app.verification.sent') %></p><% } %>
 <% if (err) { %><p class="error" role="alert"><%= tOr('app.verification.err.' + err, t('auth.errors.invalid')) %></p><% } %>
 
-<section class="panel verification-state" aria-labelledby="verification-state">
+<section class="panel" aria-labelledby="verification-state">
   <h2 id="verification-state"><%= t('app.verification.stateTitle') %></h2>
-  <p><span class="tag <%= issuable ? 'tag-active' : 'tag-pending' %>"><%= t('app.verification.status.' + s) %></span></p>
+  <p><span class="verification-state<%= issuable ? ' is-ok' : '' %>"><%= t('app.verification.status.' + s) %></span></p>
   <p><%= t('app.verification.explain.' + s) %></p>
   <% if (org.verificationCode && !issuable) { %>
     <p><%= t('app.verification.codeLabel') %> <strong class="mono"><%= org.verificationCode %></strong></p>

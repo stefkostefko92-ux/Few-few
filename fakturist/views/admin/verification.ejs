@@ -76,11 +76,11 @@
           <% if (!s.readable) { %><dt><%= t('admin.verification.signature') %></dt><dd><span class="tag tag-pending"><%= t('admin.verification.unreadable') %></span></dd>
           <% } else { %>
           <dt><%= t('admin.verification.signer') %></dt><dd><%= s.signerName || '—' %> <span class="hint"><%= t('admin.verification.claimed') %></span></dd>
-          <dt><%= t('admin.verification.signerOrg') %></dt><dd><%= s.organization || '—' %><% if (s.organizationEik) { %> · <span class="mono">NTRBG-<%= s.organizationEik %></span> <% if (s.organizationEik === org.eik) { %><span class="tag tag-active"><%= t('admin.verification.eikMatch') %></span><% } else { %><span class="tag tag-pending"><%= t('admin.verification.eikMismatch') %></span><% } %><% } %></dd>
-          <dt><%= t('admin.verification.issuer') %></dt><dd><%= s.issuer || '—' %><% if (s.selfSigned) { %> <span class="tag tag-pending"><%= t('admin.verification.selfSigned') %></span><% } %></dd>
+          <dt><%= t('admin.verification.signerOrg') %></dt><dd><%= s.organization || '—' %><% if (s.organizationEik) { %> · <span class="mono">NTRBG-<%= s.organizationEik %></span> <% if (s.organizationEik === org.eik) { %><span class="tag tag-active"><%= t('admin.verification.eikMatch') %></span><% } else { %><span class="tag tag-revoked"><%= t('admin.verification.eikMismatch') %></span><% } %><% } %></dd>
+          <dt><%= t('admin.verification.issuer') %></dt><dd><%= s.issuer || '—' %><% if (s.selfSigned) { %> <span class="tag tag-revoked"><%= t('admin.verification.selfSigned') %></span><% } %></dd>
           <dt><%= t('admin.verification.signedAt') %></dt><dd><%= s.signedAt ? bgDate(new Date(s.signedAt)) : '—' %></dd>
           <dt><%= t('admin.verification.math') %></dt><dd>
-            <span class="tag <%= s.signatureOk && s.digestOk ? 'tag-active' : 'tag-pending' %>"><%= s.signatureOk && s.digestOk ? t('admin.verification.mathOk') : t('admin.verification.mathBad') %></span>
+            <span class="tag <%= s.signatureOk && s.digestOk ? 'tag-active' : 'tag-revoked' %>"><%= s.signatureOk && s.digestOk ? t('admin.verification.mathOk') : t('admin.verification.mathBad') %></span>
             <span class="tag <%= s.coversWholeFile ? 'tag-active' : 'tag-pending' %>"><%= s.coversWholeFile ? t('admin.verification.whole') : t('admin.verification.notWhole') %></span>
           </dd>
           <% } %>
