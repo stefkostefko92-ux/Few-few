@@ -129,7 +129,7 @@ export default function ServerHome() {
             open: live?.openTickets ?? "—",
             claimed: live?.claimedTickets ?? "—",
             pending: live?.pendingApplications ?? "—",
-            apps: k?.applications?.value ?? "—",
+            apps: withDelta(k?.applications),
             days,
           })}
           {" · "}
@@ -162,6 +162,14 @@ export default function ServerHome() {
   );
 }
 
+// Число с промяната спрямо предходния период за конзолния ред: „4 (+12%)“. Числата и
+// процентът са еднакви на всички езици, затова не са в речника.
+function withDelta(kpi) {
+  if (kpi?.value == null) return "—";
+  if (kpi.deltaPct == null) return String(kpi.value);
+  return `${kpi.value} (${kpi.deltaPct > 0 ? "+" : ""}${kpi.deltaPct}%)`;
+}
+
 // Речникът на /api/status → ключовете на думите (operational|degraded|down, „ok“ е стар).
 const STATUS_WORD = { operational: "operational", ok: "operational", degraded: "degraded", down: "down" };
 
@@ -181,9 +189,11 @@ function Hud({ live, kpis: k, satisfaction, days, loading }) {
         <span className="cp-sub">{t("overview.hud.sub", { claimed: v(live?.claimedTickets), pending: v(live?.pendingApplications) })}</span>
       </p>
       <Pin pos="tl" label={t("overview.hud.firstReply")}
-        value={loading || k?.avgFirstResponseMin == null ? "—" : t("overview.hud.minutes", { n: k.avgFirstResponseMin })} />
+        value={loading || k?.avgFirstResponseMin == null ? "—" : t("overview.hud.minutes", { n: k.avgFirstResponseMin })}
+        hint={loading || !k ? undefined : k.avgFirstResponseMin == null ? t("overview.kpi.noReplies") : t("overview.kpi.lowerBetter")} />
       <Pin pos="tr" gold label={t("overview.hud.rating")} value={loading ? "—" : rating}
-        hint={satisfaction?.count ? t("overview.ratings", { n: satisfaction.count }) : t("overview.noRatings")} />
+        scale={!loading && satisfaction?.avg != null ? "/ 5" : undefined}
+        hint={loading || !satisfaction ? undefined : satisfaction.count ? t("overview.ratings", { n: satisfaction.count }) : t("overview.noRatings")} />
       <Pin pos="bl" label={t("overview.hud.new")} value={v(k?.ticketsOpened?.value)} delta={k?.ticketsOpened?.deltaPct}
         hint={t("overview.kpi.lastDays", { days })} />
       <Pin pos="br" label={t("overview.hud.closed")} value={v(k?.ticketsClosed?.value)} delta={k?.ticketsClosed?.deltaPct}
@@ -194,13 +204,14 @@ function Hud({ live, kpis: k, satisfaction, days, loading }) {
 
 // Показание в ъгъла на HUD-а. Делтата е спрямо предходния равен период — със знак и
 // стрелка, никога само цвят.
-function Pin({ pos, label, value, hint, delta, gold = false }) {
+function Pin({ pos, label, value, scale, hint, delta, gold = false }) {
   const flat = delta === 0;
   return (
     <div className={`cp-pin cp-pin-${pos}${gold ? " cp-pin-gold" : ""}`}>
       <span className="cp-pin-lab">{label}</span>
       <span className="cp-pin-val">
         {value}
+        {scale && <span className="cp-pin-scale">{scale}</span>}
         {delta != null && (
           <span className={`cp-delta ${flat ? "text-cs-dim" : delta > 0 ? "text-success" : "text-warning"}`}>
             {flat ? <Minus className="w-3 h-3" aria-hidden="true" />

@@ -66,6 +66,27 @@ describe("остриетата", () => {
       expect(s, f).not.toMatch(/cs-btn-primary bg-(danger|warning)/);
     }
   });
+  it("призрачният бутон за триене остава червен при посочване (не лаймов)", () => {
+    // `.cs-btn-ghost:hover { color: lime }` е (0,2,0) и бие `.text-danger` (0,1,0) — ревю на Кодаджията.
+    expect(css).toMatch(/\.cs-btn-ghost\.text-danger:hover \{ color: #ef4444; \}/);
+    expect(css).toMatch(/\.cs-btn-ghost\.text-warning:hover \{ color: #fbbf24; \}/);
+  });
+});
+
+describe("кабината не скролва настрани и не лъже при зареждане", () => {
+  it("платното на реактора се реже с hidden; clip — само където го има (Safari 16+)", () => {
+    expect(css).toMatch(/\.cp-gl-clip \{[^}]*overflow: hidden;/);
+    expect(css).toMatch(/@supports \(overflow-x: clip\) \{ \.cp-gl-clip \{ overflow: visible; overflow-x: clip; \} \}/);
+  });
+  it("HUD-ът реже завъртените пръстени (иначе 3 px скрол на телефон по време на завъртането)", () => {
+    expect(css).toMatch(/\.cp-hud \{[^}]*overflow: hidden;/);
+  });
+  it("„още няма оценки“ не се показва, докато данните се зареждат", () => {
+    expect(home).toMatch(/hint=\{loading \|\| !satisfaction \? undefined :/);
+  });
+  it("делтата на кандидатурите е в конзолния ред", () => {
+    expect(home).toMatch(/apps: withDelta\(k\?\.applications\)/);
+  });
 });
 
 describe("подът и HUD-ът", () => {

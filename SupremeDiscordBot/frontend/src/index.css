@@ -335,6 +335,12 @@
     background: color-mix(in srgb, currentColor 9%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
   }
+  /* Цвят от смисъла (триене, нулиране) остава и при посочване: иначе `hover:text-cs-cyan`
+     (0,2,0) бие `.text-danger` (0,1,0) и бутонът за триене светва лаймово точно преди клик
+     (ревю на Кодаджията). Острието светва в същия цвят. */
+  .cs-btn-ghost.text-danger:hover { color: #ef4444; }
+  .cs-btn-ghost.text-warning:hover { color: #fbbf24; }
+  .cs-btn-ghost.text-premium:hover { color: #f0c24c; }
 
   .cs-btn-danger { @apply cs-btn text-danger hover:text-white; border-color: rgba(239, 68, 68, 0.6); }
   .cs-btn-danger::before { background: rgba(239, 68, 68, 0.08); }
@@ -734,7 +740,9 @@ html, body {
 /* Реже само хоризонтално: платното е по-широко от сцената, а #main-content е
    скролер — без това щеше да се появи хоризонтален скрол. Вертикално частиците
    излизат над и под сцената (зад заглавието и конзолата). */
-.cp-gl-clip { position: absolute; inset: 0; z-index: 0; overflow-x: clip; pointer-events: none; }
+.cp-gl-clip { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+/* `clip` е от Safari 16 — по-стар браузър остава на `hidden` (реже и вертикално, но не скролва). */
+@supports (overflow-x: clip) { .cp-gl-clip { overflow: visible; overflow-x: clip; } }
 .cp-gl {
   position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translate(-50%, -50%); pointer-events: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
@@ -789,7 +797,9 @@ html, body {
 .cp-sys li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 2px; font-size: 13px; color: #aaaaaa; border-top: 1px solid rgba(143, 230, 0, 0.08); }
 
 /* ─── HUD ─── */
-.cp-hud { position: relative; aspect-ratio: 1; width: 100%; max-width: 400px; margin-inline: auto; display: grid; place-items: center; container-type: inline-size; }
+/* overflow: hidden — завъртеният пръстен е квадрат; при 45° ъглите му (прозрачни) излизат
+   извън кръга и на телефон даваха хоризонтален скрол през първите 5 s (mobile-proof). */
+.cp-hud { position: relative; aspect-ratio: 1; width: 100%; max-width: 400px; margin-inline: auto; display: grid; place-items: center; container-type: inline-size; overflow: hidden; }
 .cp-ring { position: absolute; border-radius: 50%; pointer-events: none; }
 .cp-ring-a { inset: 7%; border: 1px solid rgba(143, 230, 0, 0.45); box-shadow: 0 0 30px rgba(143, 230, 0, 0.15), inset 0 0 30px rgba(143, 230, 0, 0.12); }
 .cp-ring-b {
@@ -825,6 +835,7 @@ html, body {
 .cp-pin-val { display: flex; align-items: baseline; gap: 6px; margin-top: 3px; font: 900 italic 22px/1 "Exo 2", "Inter Tight", sans-serif; color: #f0f0eb; font-variant-numeric: tabular-nums; }
 .cp-pin-tr .cp-pin-val, .cp-pin-br .cp-pin-val { justify-content: flex-end; }
 .cp-pin-gold .cp-pin-val { color: #f0c24c; text-shadow: 0 0 14px rgba(240, 194, 76, 0.45); }
+.cp-pin-scale { font: 700 italic 12px/1 "Exo 2", "Inter Tight", sans-serif; color: #9a9a9a; text-shadow: none; }
 .cp-pin-hint { display: block; margin-top: 3px; font: 600 11px/1.2 "Inter Tight", sans-serif; color: #9a9a9a; }
 .cp-delta { display: inline-flex; align-items: center; gap: 2px; font: 700 11px/1 "Inter Tight", sans-serif; font-style: normal; }
 

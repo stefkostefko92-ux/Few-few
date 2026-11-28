@@ -808,7 +808,7 @@ function ServersTab() {
                     >✦ Plan</button>
                     <button onClick={() => setEditServer(s)}       className="cs-btn-ghost cs-btn-sm" title="Edit" aria-label={`Edit ${s.name}`}><Edit className="w-3.5 h-3.5" aria-hidden="true" /></button>
                     <button onClick={() => setBroadcastServer(s)}  className="cs-btn-ghost cs-btn-sm" title="Broadcast" aria-label={`Broadcast to ${s.name}`}><MessageSquare className="w-3.5 h-3.5" aria-hidden="true" /></button>
-                    <button onClick={() => setConfirmReset(s)}     className="cs-btn-ghost cs-btn-sm text-warning hover:bg-warning/10" title="Reset" aria-label={`Reset ${s.name}`}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                    <button onClick={() => setConfirmReset(s)}     className="cs-btn-ghost cs-btn-sm text-warning" title="Reset" aria-label={`Reset ${s.name}`}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /></button>
                     <button onClick={() => setConfirmDelete(s)}    className="cs-btn-ghost cs-btn-sm text-danger" title="Delete" aria-label={`Delete ${s.name}`}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
                   </div>
                 </td>
