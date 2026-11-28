@@ -403,7 +403,7 @@ function SectionToggle({ open, current, controls, onToggle, children }) {
       onClick={onToggle}
       aria-expanded={open}
       aria-controls={controls}
-      className={`w-full flex items-center justify-between gap-2 px-6 pt-5 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-cs-text focus-visible:outline-none focus-visible:text-cs-cyan ${current ? "text-cs-cyan" : "text-cs-dim"}`}
+      className={`w-full flex items-center justify-between gap-2 px-6 pt-5 pb-2 font-wide italic text-[11px] font-extrabold uppercase tracking-[0.16em] transition-colors hover:text-cs-text focus-visible:outline-none focus-visible:text-cs-cyan ${current ? "text-cs-cyan" : "text-cs-dim"}`}
     >
       <span className="truncate">{children}</span>
       <ChevronDown className={`w-3.5 h-3.5 flex-none transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
@@ -421,11 +421,11 @@ function readCollapsedGroups() {
   }
 }
 
-const NAV_BASE = "relative flex items-center gap-3 mx-3 px-3 py-2 rounded text-sm transition-colors no-underline";
+const NAV_BASE = "relative flex items-center gap-3 mx-3 px-3 py-2 rounded-sm text-sm transition-colors no-underline";
 const NAV_IDLE = "text-cs-muted hover:text-cs-text hover:bg-cs-cyan/[0.05] font-medium";
 
-// Активната страница — лаймово гнездо с ядро вдясно („Токсична броня“, 28.11.2026);
-// иконата светва заедно с текста.
+// Активната страница — запален лаймов сегмент с тъмен текст и ромб вдясно („Кокпит“,
+// 28.11.2026); иконата е в цвета на текста.
 function NavItem({ to, icon: Icon, end, children }) {
   return (
     <NavLink
@@ -433,7 +433,7 @@ function NavItem({ to, icon: Icon, end, children }) {
       end={end}
       className={({ isActive }) =>
         `${NAV_BASE} ${isActive
-          ? "cs-nav-on text-cs-cyan font-semibold pr-7"
+          ? "cs-nav-on font-bold pr-7"
           : NAV_IDLE}`
       }
     >

@@ -1,5 +1,6 @@
 // frontend/src/components/HeroReactor.jsx — решава дали и кога да зареди 3D реактора.
 //
+// Ползва се и в кабината на „Табло“ (components/Cockpit.jsx, variant="hud").
 // Героят на началната страница е LCP: заглавието и картинката трябва да изрисуват
 // веднага. Затова three.js (отделен чънк ReactorScene) се дърпа чак когато браузърът
 // е свободен, и изобщо не се дърпа, ако човекът е поискал по-малко движение или
@@ -17,7 +18,7 @@ export function wants3D(win = typeof window !== "undefined" ? window : undefined
   return true;
 }
 
-export default function HeroReactor({ className = "" }) {
+export default function HeroReactor({ className = "", variant }) {
   const [on, setOn] = useState(false);
   // „Намалено движение“, включено ПОСЛЕ зареждането, също маха сцената (ревю на Дизайнера).
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function HeroReactor({ className = "" }) {
   if (!on) return null;
   return (
     <Suspense fallback={null}>
-      <ReactorScene className={className} />
+      <ReactorScene className={className} variant={variant} />
     </Suspense>
   );
 }

@@ -1112,3 +1112,7 @@
 {"t":"handoff","ts":"2026-11-28T12:49:52.063Z","id":"r7c452bec","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"d3581fba"}
 {"t":"start","ts":"2026-11-28T12:11:08.375Z","id":"ra73769d3","flow":"авто","lead":"dizayner","auto":true}
 {"t":"handoff","ts":"2026-11-28T12:11:08.375Z","id":"ra73769d3","from":"dizayner","to":"човек","status":"има бележки","run":"5086d412"}
+{"t":"start","ts":"2026-11-28T19:33:00.779Z","id":"r246cb33c","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-28T19:33:00.779Z","id":"r246cb33c","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"32a86211"}
+{"t":"start","ts":"2026-11-28T19:47:15.064Z","id":"rc1e1b9a1","flow":"авто","lead":"dizayner","auto":true}
+{"t":"handoff","ts":"2026-11-28T19:47:15.065Z","id":"rc1e1b9a1","from":"dizayner","to":"kodadjiyata","status":"има бележки","run":"054bfa34"}
