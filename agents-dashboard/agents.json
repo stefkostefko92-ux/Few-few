@@ -2129,28 +2129,17 @@
           "detail": "Научи: guard-self блокира Bash `node -e`, чийто код внася модул под .claude/ (дори само за чет… (+7 още)"
         },
         {
-          "version": "78.2.0",
-          "date": "2026-11-28",
-          "event": "v78.2 — учене",
-          "detail": "Научи: node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер… (+95 още)"
-        },
-        {
           "version": "78.3.0",
           "date": "2026-11-28",
           "event": "v78.3 — учене",
-          "detail": "Научи: Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,…"
+          "detail": "Научи: Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,… (+96 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-28",
           "type": "learning",
-          "summary": "Научи: „Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,…\""
-        },
-        {
-          "date": "2026-11-28",
-          "type": "learning",
-          "summary": "Научи: „node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер…\" (+95 още) · 24 в карантина"
+          "summary": "Научи: „Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,…\" (+96 още) · 24 в карантина"
         },
         {
           "date": "2026-11-24",
@@ -13864,28 +13853,17 @@
           "detail": "Научи: Prisma-мок тестове с vi.resetAllMocks нулират и mockResolvedValue на модулни мокове (dn… (+7 още)"
         },
         {
-          "version": "22.2.0",
-          "date": "2026-11-28",
-          "event": "v22.2 — учене",
-          "detail": "Научи: discord.js 14.28.1 channels.create няма параметър flags (REQUIRE_TAG на форум се задава… (+2 още)"
-        },
-        {
           "version": "22.5.0",
           "date": "2026-11-28",
           "event": "v22.5 — учене",
-          "detail": "Научи: Edit Webhook Message не приема username/avatar_url/thread_name (само content, embeds, f… (+2 още)"
+          "detail": "Научи: Edit Webhook Message не приема username/avatar_url/thread_name (само content, embeds, f… (+5 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-28",
           "type": "learning",
-          "summary": "Научи: „Edit Webhook Message не приема username/avatar_url/thread_name (само content, embeds, f…\" (+2 още)"
-        },
-        {
-          "date": "2026-11-28",
-          "type": "learning",
-          "summary": "Научи: „discord.js 14.28.1 channels.create няма параметър flags (REQUIRE_TAG на форум се задава…\" (+2 още) · 3 в карантина"
+          "summary": "Научи: „Edit Webhook Message не приема username/avatar_url/thread_name (само content, embeds, f…\" (+5 още) · 3 в карантина"
         },
         {
           "date": "2026-11-23",

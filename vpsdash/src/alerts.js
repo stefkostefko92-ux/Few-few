@@ -6,7 +6,7 @@
 // има cooldown, за да не спами; „възстановено“ също се известява.
 import fs from 'node:fs';
 import path from 'node:path';
-import { notify, configuredChannels, heartbeat } from './notify.js';
+import { notify, notifyDiscordFeed, configuredChannels, heartbeat } from './notify.js';
 import { failedServicesSafe, tlsCertsSafe } from './system.js';
 import { productHealth } from './deploy.js';
 import { nodesStatus } from './nodes.js';
@@ -397,7 +397,10 @@ export class AlertEngine {
       });
     }
 
-    for (const p of await productHealth(this.cfg)) {
+    const probes = await productHealth(this.cfg);
+    // За живото табло в Discord: последната проба на всеки продукт, с часа ѝ.
+    this.lastProducts = { ts: Date.now(), list: probes.map((p) => ({ name: p.name, up: p.up })) };
+    for (const p of probes) {
       // Всяка проба влиза в SLO историята — оттам идват burn-rate алармите.
       this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
       if (!p.up) {
@@ -1453,6 +1456,10 @@ export class AlertEngine {
     if (ev.severity === 'info' && !this.cfg.alerts?.notifyInfo && ev.type !== 'test') {
       entry.sent = [];
       entry.infoOnly = true;
+      // Discord е и ДНЕВНИК: събитието отива в собствения канал на темата си
+      // (сигурност, журнал), без пинг — телефонът пак мълчи.
+      const fed = await notifyDiscordFeed(ev);
+      if (fed?.ok && !fed.skipped) entry.sent = ['discord'];
       return entry;
     }
 

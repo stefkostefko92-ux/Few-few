@@ -1773,6 +1773,7 @@ async function renderAlerts() {
 
   // Канали
   view.appendChild(notifyChannelsCard(a));
+  if (a.discord) view.appendChild(discordCard(a));
 
   // Дневник
   view.appendChild(el('h3', { class: 'muted', text: 'Дневник на известията', style: 'margin:22px 0 10px' }));
@@ -1876,6 +1877,87 @@ function monitorHealthCard(h) {
 }
 
 // Картата за каналите — тайните се ПРАЩАТ, но никога не се четат обратно.
+// Discord (v1.21): по един уебхук на тема. Адресът Е тайната → обратно идва само
+// маскиран етикет; празно поле = без промяна, изчистването е изричен бутон.
+const DISCORD_TOPICS = [
+  ['alerts', 'Аларми', 'всичко, което звъни: диск, бекъп, продукти, услуги, сертификати'],
+  ['security', 'Сигурност', 'нов SSH вход, /etc, нов изложен порт, fail2ban за часа (без адреси)'],
+  ['deploy', 'Деплой и задачи', 'деплой, бекъп, ъпдейти — едно съобщение, което се обновява; при провал — изходът като .txt'],
+  ['logs', 'Журнал', 'нова грешка в журнала + обобщение на всеки час (маскирани шаблони)'],
+  ['audit', 'Одит', 'всяко действие в панела — кой, какво, върху какво (на пакети)'],
+  ['board', 'Живо табло', 'едно съобщение, редактирано всяка минута: CPU, памет, диск, продукти, аларми'],
+  ['products', 'Продукти (форум)', 'форум канал: по една нишка на продукт с падания, възстановявания, SLO'],
+];
+function discordCard(a) {
+  const d = a.discord;
+  const inputs = {};
+  const rows = DISCORD_TOPICS.map(([key, name, what]) => {
+    const cur = d.topics?.[key];
+    // Здравето е ПО ТЕМА: живото табло всяка минута иначе криеше мъртъв канал.
+    const h = d.health?.[key];
+    const i = el('input', { type: 'text', class: 'grow', 'aria-label': `Discord уебхук: ${name}`, placeholder: cur ? 'зададен — остави празно, за да го запазиш' : 'https://discord.com/api/webhooks/…' });
+    inputs[key] = i;
+    return el('div', { class: 'discord-row' }, [
+      el('div', { class: 'discord-head' }, [
+        el('b', { text: name }),
+        cur ? el('span', { class: 'pill pill-ok mono', raw: cur }) : el('span', { class: 'pill', text: key === 'alerts' || key === 'audit' || key === 'board' || key === 'products' ? 'изключено' : '→ в „Аларми“' }),
+        cur && h?.ts ? pill(h.ok ? 'ok' : 'bad', h.ok ? 'последното стигна' : 'последното НЕ стигна') : null,
+      ]),
+      el('div', { class: 'metric-sub', text: what }),
+      cur && h?.ts && !h.ok && h.error ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', raw: h.error }) : null,
+      el('div', { class: 'toolbar' }, [
+        i,
+        cur ? el('button', { class: 'btn btn-sm', text: 'Изчисти', onclick: async () => {
+          try { await api('/alerts/channels', { method: 'POST', body: { notify: { discord: { [key]: '' } } } }); toast('Темата е изключена'); go('alerts'); }
+          catch (err) { toast(err.message, 'bad'); }
+        } }) : '',
+      ]),
+    ]);
+  });
+  const role = el('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Роля за пинг при критично', placeholder: d.pingRole ? 'зададена — остави празно' : 'id на роля (по избор)' });
+  const cur = (a.minSeverity || {}).discord || '';
+  const sevSel = el('select', { style: 'width:150px', 'aria-label': 'Праг за Discord' }, [
+    el('option', { value: '', text: 'всичко' }),
+    el('option', { value: 'warning', text: '⚠ и по-тежко' }),
+    el('option', { value: 'critical', text: '🔴 само критично' }),
+  ]);
+  sevSel.value = cur;
+  const tag = el('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Таг на форума за нови нишки', placeholder: d.productsTag ? `зададен: ${d.productsTag}` : 'id на таг (ако форумът го изисква)' });
+  return el('div', { class: 'card', style: 'margin-top:16px' }, [
+    el('div', { class: 'card-head' }, [el('h3', { text: 'Discord' })]),
+    el('div', { class: 'metric-sub', text: 'По един уебхук на тема (Discord → канал → Интеграции → Уебхукове). Сигурност, задачи и журнал без собствен адрес отиват в „Аларми“; одитът, таблото и форумът — само в свой канал. IP адресите стават мрежи (/24, /48), тайните в изхода се маскират, пинг няма освен ролята при критично, medqr праща само състояние, а изходът на бекъп не излиза. Discord е извън ЕС.' }),
+    ...rows,
+    el('div', { class: 'toolbar' }, [el('span', { class: 'muted', text: 'Роля за пинг' }), role, el('span', { class: 'muted', text: 'Праг' }), sevSel]),
+    el('div', { class: 'toolbar' }, [el('span', { class: 'muted', text: 'Таг на форума' }), tag]),
+    el('div', { class: 'toolbar' }, [
+      el('button', {
+        class: 'btn btn-primary btn-sm', text: 'Запази Discord',
+        onclick: async (e) => {
+          const discord = { minSeverity: sevSel.value };
+          for (const [k, i] of Object.entries(inputs)) if (i.value.trim()) discord[k] = i.value.trim();
+          if (role.value.trim()) discord.pingRole = role.value.trim();
+          if (tag.value.trim()) discord.productsTag = tag.value.trim();
+          e.target.disabled = true;
+          try { await api('/alerts/channels', { method: 'POST', body: { notify: { discord } } }); toast('Discord е запазен'); go('alerts'); }
+          catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+        },
+      }),
+      el('button', {
+        class: 'btn btn-sm', text: '▶ Тествай',
+        onclick: async (e) => {
+          e.target.disabled = true;
+          try {
+            const r = await api('/alerts/discord-test', { method: 'POST' });
+            const bad = Object.entries(r.results).filter(([, v]) => v !== 'ok');
+            toast(bad.length ? `${t('Не стигна')}: ${bad.map(([k]) => k).join(', ')}` : t('Пробата стигна до всички теми'), bad.length ? 'bad' : 'ok');
+          } catch (err) { toast(err.message, 'bad'); }
+          e.target.disabled = false;
+        },
+      }),
+    ]),
+  ]);
+}
+
 function notifyChannelsCard(a) {
   const f = {};
   // Адресът на пинга НОСИ тайната си (hc-ping.com/<uuid> е ключът) → не се
