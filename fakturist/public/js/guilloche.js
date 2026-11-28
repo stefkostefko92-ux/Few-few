@@ -14,7 +14,10 @@
   'use strict';
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const token = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const token = (name, el) =>
+    getComputedStyle(el || root)
+      .getPropertyValue(name)
+      .trim();
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const ease = (t) => {
@@ -198,8 +201,8 @@
     const b = [];
     for (let i = 0; i < 16; i++) b.push(parseInt(hex.substr(i * 2, 2), 16) || 0);
     x.clearRect(0, 0, S, S);
-    const c1 = token('--intaglio');
-    const c2 = token('--tq');
+    const c1 = token('--intaglio', canvas);
+    const c2 = token('--tq', canvas);
     const R = S / 2;
     const lw = Math.max(0.6, S / 150);
     x.strokeStyle = c1;

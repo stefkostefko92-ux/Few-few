@@ -223,6 +223,10 @@
       "alt": "Guilloche rosette, decorative. Around it, as microprint, are the number of the sample document {no} and its SHA-256 fingerprint.",
       "title": "Sample document",
       "text": "The companies and amounts are invented. The fingerprint belongs to this document."
+    },
+    "trust": {
+      "title": "Every new company is checked by a person — within 1 working day",
+      "text": "We ask for a document proving who may represent the company — signed with a qualified e-signature or scanned. We do not ask for an ID card."
     }
   },
   "pricing": {

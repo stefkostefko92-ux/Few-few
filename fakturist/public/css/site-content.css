@@ -114,7 +114,14 @@
 
 .mini th {
   text-align: left;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
   font-weight: 600;
+}
+
+.mini tr.is-hl {
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 0.9rem;
 }
 
 .mini-limits {
@@ -214,4 +221,12 @@
 
 .h-quiet {
   margin-bottom: 0.75rem;
+}
+
+.mini-price .price-net {
+  font-family: var(--font-serif);
+  font-size: 1.8rem;
+  font-weight: 500;
+  color: var(--accent);
+  font-feature-settings: 'lnum', 'tnum';
 }

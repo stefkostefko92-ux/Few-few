@@ -8,7 +8,7 @@
 <title><%= title %> · <%= lang === 'bg' ? brand.name : brand.nameLatin %></title>
 <%- include('pwa-head') %>
 <link rel="stylesheet" href="/fonts/fonts-app.css?v=<%= v %>">
-<% for (const css of ['tokens', 'icons', 'app-base', 'app-bar', 'app-forms', 'app-lists', 'app-nav', 'app-pages', 'app-misc', 'app-polish']) { %><link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
+<% for (const css of ['tokens', 'icons', 'app-base', 'app-bar', 'app-forms', 'app-lists', 'app-nav', 'app-pages', 'app-misc', 'app-polish', 'app-summary']) { %><link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
 <% } %>
 <script src="/js/app.js?v=<%= v %>" defer></script>
 <% if (locals.newsPopup) { %><script src="/js/news.js?v=<%= v %>" defer></script>
