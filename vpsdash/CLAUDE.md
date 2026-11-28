@@ -240,7 +240,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · desktopgate · proposals · nav · topo · looks · smoke (588 теста)
+                         machine · desktopgate · proposals · nav · topo · looks · overview-live · smoke (590 теста)
 ```
 
 ## Конвенции (важни)
@@ -1093,6 +1093,11 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
   Пръстените се мерят и се притискат вътре в картата (`layoutPins`), а
   `test/topo.test.js` проверява трите езика на най-тесния телефон — „Carichi di
   lavoro" е два пъти по-дълго от „Работа".
+- **Живата плочка е жива ЦЯЛА, не само голямото ѝ число** (v1.20.1). Подредът
+  („839 MB / 16 GB", load, качване, дялове) се рисуваше веднъж, а процентът на паметта е
+  цял — при 16 GB мърда с 1 на ~160 MB, значи плочката изглеждаше замръзнала, докато
+  потокът си течеше. Първото рисуване и потокът минават през ЕДНА функция
+  (`metricSubs`); `test/overview-live.test.js` пада, ако някой ги раздели пак.
 - **Иконите на действията се подменят в ui.js, не по call-sites.** Бутон, чийто
   текст ЗАПОЧВА с глиф от `GLYPH_ICONS` (👁 ✉ ▶ ⟳ 🔑 …), получава `<img>` от
   `public/icons/act-*.png` автоматично — след превода, затова ключовете в
@@ -1359,7 +1364,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-588 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+590 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,

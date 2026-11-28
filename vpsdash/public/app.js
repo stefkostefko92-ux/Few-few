@@ -869,12 +869,13 @@ async function renderOverview() {
   }
 
   view.appendChild(el('div', { class: 'toolbar', style: 'margin-top:16px' }, [rangeSel, el('span', { class: 'muted', text: `${plural(state.hist.length, 'точка', 'точки')} (пазят се 7 дни на диска)` })]));
+  const subs = metricSubs(m, info.cpus);
   view.appendChild(
     el('div', { class: 'grid grid-metrics' }, [
-      metricCard('CPU', 'cpu', pctHtml(m.cpuPct), `${plural(info.cpus, 'ядро', 'ядра')} · load ${m.load.map((x) => x.toFixed(2)).join(' ')}`),
-      metricCard('Памет', 'mem', pctHtml(memPctOf(m.mem)), `${fmtBytes(m.mem.used)} / ${fmtBytes(m.mem.total)}`),
-      metricCard('Мрежа ▼', 'rx', fmtBps(m.net.rxBps), `качване ▲ ${fmtBps(m.net.txBps)}`),
-      metricCard('Диск', 'disk', `${Math.max(0, ...m.disks.map((d) => d.usePercent))}<small>%</small>`, m.disks.map((d) => `${d.mount} ${d.usePercent}%`).join(' · ')),
+      metricCard('CPU', 'cpu', pctHtml(m.cpuPct), subs.cpu),
+      metricCard('Памет', 'mem', pctHtml(memPctOf(m.mem)), subs.mem),
+      metricCard('Мрежа ▼', 'rx', fmtBps(m.net.rxBps), subs.rx),
+      metricCard('Диск', 'disk', `${Math.max(0, ...m.disks.map((d) => d.usePercent))}<small>%</small>`, subs.disk),
     ])
   );
 
@@ -942,6 +943,13 @@ async function renderOverview() {
 
   startMetrics((snap) => {
     levels(snap);
+    // И подредът е на живо: процентът на паметта е цял и при 16 GB мърда с 1 на
+    // ~160 MB — без „839 MB / 16 GB" плочката изглеждаше замръзнала.
+    const live = metricSubs(snap, info.cpus);
+    for (const k of Object.keys(live)) {
+      const e = document.getElementById(`mc-${k}-sub`);
+      if (e) e.textContent = t(live[k]);
+    }
     setHtml('mc-cpu', pctHtml(snap.cpuPct));
     setHtml('mc-mem', pctHtml(memPctOf(snap.mem)));
     setHtml('mc-rx', fmtBps(snap.net.rxBps));
@@ -982,6 +990,17 @@ function setLevel(key, pct) {
   else delete card.dataset.level;
 }
 
+// Подредовете на плочките — ЕДИН източник за първото рисуване и за живия поток
+// (два пътя се разминават: подредът дълго се рисуваше само веднъж).
+function metricSubs(m, cpus) {
+  return {
+    cpu: `${plural(m.cpus ?? cpus, 'ядро', 'ядра')} · load ${(m.load || []).map((x) => x.toFixed(2)).join(' ')}`,
+    mem: `${fmtBytes(m.mem?.used)} / ${fmtBytes(m.mem?.total)}`,
+    rx: `качване ▲ ${fmtBps(m.net?.txBps)}`,
+    disk: (m.disks || []).map((d) => `${d.mount} ${d.usePercent}%`).join(' · '),
+  };
+}
+
 function metricCard(title, key, valHtml, sub) {
   // Собствен клас: живите плочки са уреди — числото се оцветява само при праг,
   // а лявата черта носи състоянието (data-level, виж style.css).
@@ -989,7 +1008,7 @@ function metricCard(title, key, valHtml, sub) {
     el('div', { class: 'card-head' }, [el('h3', { text: title })]),
     el('div', { class: 'metric-val', id: `mc-${key}`, html: valHtml }),
     el('canvas', { class: 'spark', id: `spark-${key}` }),
-    el('div', { class: 'metric-sub', text: sub }),
+    el('div', { class: 'metric-sub', id: `mc-${key}-sub`, text: sub }),
   ]);
 }
 
