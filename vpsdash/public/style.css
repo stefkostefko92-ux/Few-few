@@ -903,3 +903,135 @@ tr.row-before td { background: rgba(var(--warn-rgb), 0.07); }
 .term-out .ansi-ok { color: var(--ok); }
 .term-out .ansi-warn { color: var(--warn); }
 .term-out .ansi-bad { color: var(--danger); }
+
+/* ── Изгледите „Реактор" и „Нощен град" (v1.20) ───────────────────────────────
+   Сцената е зад всичко (fixed); отворената секция е стъкло отдясно (на телефон —
+   цял екран). Без отворена секция се виждат само горната лента и сцената, а
+   местата водят в хъба. Селекторът е „body[data-look] без topo“. */
+.scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #020806; }
+.scene[hidden] { display: none; }
+.scene-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene-gl.city-gl { cursor: grab; touch-action: none; }
+.scene-gl.dragging { cursor: grabbing; }
+.scene-btn { display: none; }
+body[data-look]:not([data-look='topo']) { background: #020806; }
+body[data-look]:not([data-look='topo']) .main { position: relative; z-index: 1; }
+body[data-look]:not([data-look='topo']) .rail-in { background: rgba(9, 24, 19, 0.8); backdrop-filter: blur(10px); }
+body[data-look]:not([data-look='topo'])[data-panel='closed'] .main { pointer-events: none; }
+body[data-look]:not([data-look='topo'])[data-panel='closed'] .topbar {
+  pointer-events: auto; background: linear-gradient(180deg, rgba(2, 8, 6, 0.9), rgba(2, 8, 6, 0)); border-bottom-color: transparent;
+}
+body[data-look]:not([data-look='topo'])[data-panel='closed'] .secbar,
+body[data-look]:not([data-look='topo'])[data-panel='closed'] .view { display: none; }
+body[data-look]:not([data-look='topo'])[data-panel='open'] .main {
+  justify-self: end; width: clamp(min(100%, 760px), calc(100vw - var(--rail-w) - 320px), 1120px);
+  background: rgba(6, 19, 14, 0.9); backdrop-filter: blur(16px) saturate(1.15);
+  border-left: 1px solid rgba(var(--glow-rgb), 0.45);
+  box-shadow: -30px 0 80px rgba(0, 0, 0, 0.55), -1px 0 24px rgba(var(--glow-rgb), 0.16);
+  animation: panel-in 0.5s cubic-bezier(0.2, 0.8, 0.1, 1);
+}
+body[data-look]:not([data-look='topo'])[data-panel='open'] .topbar,
+body[data-look]:not([data-look='topo'])[data-panel='open'] .secbar { background: transparent; }
+body[data-look]:not([data-look='topo'])[data-panel='open'] .scene-btn { display: inline-grid; }
+@keyframes panel-in { from { transform: translateX(48px); opacity: 0; } }
+
+/* HUD — само над сцената; зад отворен панел изчезва */
+.sc-hud { position: absolute; z-index: 2; left: calc(var(--rail-w) + 24px); top: 80px; pointer-events: none; }
+.sc-state { position: absolute; z-index: 2; right: 24px; top: 80px; text-align: right; font-family: var(--mono); font-size: 12px; color: var(--txt-dim); pointer-events: none; }
+.sc-help { position: absolute; z-index: 2; right: 24px; bottom: 52px; font-family: var(--mono); font-size: 11.5px; color: var(--txt-dim); pointer-events: none; }
+.scene[data-panel='open'] :is(.sc-hud, .sc-state, .sc-help, .sc-ticker) { visibility: hidden; }
+.sc-host { font-family: var(--mono); font-size: 12px; color: var(--txt-dim); letter-spacing: 0.06em; }
+.sc-host b { color: var(--accent); font-weight: 600; }
+.sc-big { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 76px); line-height: 1; margin-top: 6px; color: var(--accent-2); text-shadow: 0 0 30px rgba(var(--glow-rgb), 0.55); font-variant-numeric: tabular-nums; }
+.sc-big small { font-size: 0.3em; font-weight: 500; color: var(--txt-dim); text-shadow: none; margin-left: 6px; }
+.sc-reads { display: grid; grid-template-columns: auto 96px auto; gap: 5px 10px; margin-top: 12px; align-items: center; font-family: var(--mono); font-size: 12px; text-transform: uppercase; color: var(--txt-dim); }
+.sc-reads i { display: block; height: 3px; background: var(--line); position: relative; }
+.sc-reads i b { position: absolute; inset: 0 auto 0 0; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width 0.6s; }
+.sc-reads .v { color: var(--txt); text-align: right; text-transform: none; font-variant-numeric: tabular-nums; }
+.sc-title { font-family: var(--display); font-weight: 700; font-size: clamp(22px, 3vw, 38px); margin-top: 4px; }
+.sc-legend { margin: 4px 0 0; font-size: 13px; color: var(--txt-dim); max-width: 36ch; }
+.sc-state b { display: block; font-family: var(--display); font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.sc-state[data-l='1'] b { color: var(--warn); }
+.sc-state[data-l='2'] b { color: var(--danger); text-shadow: 0 0 18px rgba(var(--danger-rgb), 0.7); }
+.sc-state[data-l=''] b { color: var(--txt-dim); }
+.sc-ticker { position: absolute; z-index: 2; left: var(--rail-w); right: 0; bottom: 0; overflow: hidden; padding: 10px 0; border-top: 1px solid rgba(var(--danger-rgb), 0.35); background: linear-gradient(0deg, rgba(2, 8, 6, 0.95), rgba(2, 8, 6, 0.6)); pointer-events: none; }
+.sc-ticker[hidden] { display: none; }
+.sc-tick-in { display: inline-flex; gap: 40px; padding-left: 24px; white-space: nowrap; font-family: var(--mono); font-size: 12.5px; animation: sc-run 40s linear infinite; }
+.sc-tick-in .d { color: var(--danger); }
+.sc-tick-in .w { color: var(--warn); }
+@keyframes sc-run { to { transform: translateX(-50%); } }
+
+/* Местата на реактора: ръбести табели над точката на орбитата */
+.sc-pin {
+  position: absolute; z-index: 3; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 13px; border: 1px solid rgba(var(--glow-rgb), 0.45);
+  background: linear-gradient(180deg, rgba(8, 30, 22, 0.9), rgba(3, 12, 9, 0.9)); color: var(--accent-2);
+  font-family: var(--display); font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); transition: opacity 0.3s;
+}
+.sc-pin .mk { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); flex: none; }
+.sc-pin .n { font-family: var(--mono); letter-spacing: 0; }
+.sc-pin.back { opacity: 0.82; }
+.sc-pin:hover { border-color: var(--accent-2); background: rgba(13, 48, 35, 0.96); }
+/* clip-path реже външния контур — фокусът е вътрешна рамка */
+.sc-pin:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent-2); }
+.sc-pin[data-sev='warn'] { border-color: var(--warn); color: #ffe3a6; }
+.sc-pin[data-sev='warn'] .mk { background: var(--warn); border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+.sc-pin[data-sev='danger'] { border-color: var(--danger); color: #ffd6da; background: linear-gradient(180deg, rgba(70, 8, 16, 0.92), rgba(20, 2, 5, 0.92)); }
+.sc-pin[data-sev='danger'] .mk { background: var(--danger); border-radius: 1px; box-shadow: 0 0 8px var(--danger); }
+
+/* Кварталите на града: име + дръжка до покрива */
+.sc-lab { position: absolute; z-index: 3; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--txt); cursor: pointer; transition: opacity 0.3s; }
+.sc-lab[hidden] { display: none; }
+.sc-lab .nm { padding: 7px 12px; background: rgba(3, 14, 10, 0.86); border: 1px solid rgba(var(--glow-rgb), 0.4); border-radius: 999px; font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.sc-lab .n { font-family: var(--mono); letter-spacing: 0; }
+.sc-lab .stem { width: 1px; height: 24px; background: linear-gradient(var(--accent), transparent); }
+.sc-lab:hover .nm, .sc-lab:focus-visible .nm { border-color: var(--accent-2); }
+.sc-lab:focus-visible { outline: none; }
+.sc-lab:focus-visible .nm { box-shadow: 0 0 0 2px var(--accent-2); }
+.sc-lab[data-sev='warn'] .nm { border-color: var(--warn); color: #ffe3a6; }
+.sc-lab[data-sev='warn'] .stem { background: linear-gradient(var(--warn), transparent); }
+.sc-lab[data-sev='danger'] .nm { border-color: var(--danger); color: #ffd6da; background: rgba(60, 6, 12, 0.9); }
+.sc-lab[data-sev='danger'] .stem { background: linear-gradient(var(--danger), transparent); }
+.sc-lab[data-dim='true'] { opacity: 0.35; }
+.scene[data-panel='open'] :is(.sc-pin, .sc-lab) { opacity: 0; pointer-events: none; }
+
+/* „Изглед" в Настройки — три плочки с мостра (CSS, не SVG) */
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+.look-opt { display: grid; gap: 6px; align-content: start; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--txt); font: inherit; cursor: pointer; }
+.look-opt:hover { border-color: var(--field); }
+.look-opt[aria-checked='true'] { border-color: var(--txt); background: var(--panel-2); box-shadow: inset 3px 0 0 var(--txt); }
+.look-opt:disabled { opacity: 0.55; cursor: not-allowed; }
+.look-name { font-family: var(--display); font-weight: 600; font-size: 15px; }
+.look-note { font-size: 12.5px; color: var(--txt-dim); }
+.look-warn { color: var(--warn); }
+.look-swatch { height: 70px; border-radius: var(--radius-sm); border: 1px solid var(--line-soft); background-color: var(--screen); }
+.look-opt[data-look='topo'] .look-swatch { background-image: repeating-radial-gradient(ellipse 120% 70% at 50% 130%, rgba(var(--glow-rgb), 0.55) 0 1px, transparent 1px 8px); }
+.look-opt[data-look='reactor'] .look-swatch {
+  background-image: radial-gradient(circle at 50% 50%, #c8ffe6 0 5%, rgba(var(--glow-rgb), 0.85) 9%, rgba(var(--glow-rgb), 0.15) 22%, transparent 34%),
+    radial-gradient(ellipse 44% 17% at 50% 52%, transparent 92%, rgba(var(--glow-rgb), 0.8) 95%, transparent 99%),
+    radial-gradient(ellipse 30% 11% at 50% 52%, transparent 90%, rgba(var(--glow-rgb), 0.6) 94%, transparent 99%);
+}
+.look-opt[data-look='city'] .look-swatch {
+  background-image: linear-gradient(#2c6e55, #0c1d17), linear-gradient(var(--accent), #0c1d17), linear-gradient(#2c6e55, #0c1d17), linear-gradient(#3d9a76, #0c1d17), linear-gradient(#2c6e55, #0c1d17);
+  background-size: 10% 50%, 11% 88%, 9% 42%, 12% 68%, 10% 54%;
+  background-position: 14% 100%, 32% 100%, 50% 100%, 67% 100%, 85% 100%;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 820px) {
+  body[data-look]:not([data-look='topo'])[data-panel='open'] .main { width: 100%; justify-self: stretch; border-left: 0; background: rgba(4, 14, 10, 0.95); box-shadow: none; }
+  .sc-hud { left: 16px; top: 62px; }
+  .sc-state { right: 16px; top: 62px; }
+  .sc-big { font-size: 40px; margin-top: 2px; }
+  .sc-reads { grid-template-columns: auto 56px auto; gap: 2px 8px; margin-top: 6px; font-size: 11px; }
+  .sc-title { font-size: 20px; }
+  .sc-ticker { left: 0; bottom: var(--dock-h); }
+  .sc-help, .sc-legend { display: none; }
+  .sc-pin { font-size: 9.5px; min-height: 30px; padding: 0 8px; gap: 6px; letter-spacing: 0.06em; }
+  .sc-lab .nm { font-size: 10px; padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-tick-in { animation: none; }
+  body[data-look]:not([data-look='topo'])[data-panel='open'] .main { animation: none; }
+}

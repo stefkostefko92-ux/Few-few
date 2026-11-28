@@ -32,6 +32,8 @@
     <!-- Приложение — „Топокарта": рейл с 7-те хъба · горна лента · лента със
          секциите на хъба · изглед. На телефон рейлът се заменя от дока долу. -->
     <div id="app" class="app hidden">
+      <!-- Сцената на изгледите „Реактор" / „Нощен град" (v1.20) — зад панела. -->
+      <div id="scene" class="scene" hidden></div>
       <aside class="rail" aria-label="Хъбове">
         <div class="rail-in">
           <div class="rail-brand"><span class="logo" aria-hidden="true">◆</span><span class="rail-label">Carbon Stealth <em>VPS</em></span></div>
@@ -76,6 +78,7 @@
             <span id="conn-dot" class="dot" title="Връзка на живо"></span>
             <span id="conn-sr" class="sr-only" aria-live="polite"></span>
             <button id="btn-refresh" class="icon-btn" title="Опресни (r)" aria-label="Опресни"><img class="ico-img" src="/icons/ui-refresh.png" alt="" /></button>
+            <button id="btn-scene" class="icon-btn scene-btn" title="Към сцената (Esc)" aria-label="Към сцената"><img class="ico-img" src="/icons/ui-close.png" alt="" /></button>
           </div>
         </header>
         <nav id="secs" class="secbar" aria-label="Секции"></nav>
