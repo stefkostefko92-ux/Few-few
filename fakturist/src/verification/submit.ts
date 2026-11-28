@@ -32,6 +32,7 @@ export class VerificationError extends Error {
       | 'tooLarge'
       | 'badType'
       | 'activeContent'
+      | 'unreadablePdf'
       | 'unreadableImage'
       | 'quota'
       | 'representative'
@@ -61,6 +62,8 @@ export type SubmitInput = {
 
 const ORG_DAILY = 5;
 const USER_DAILY = 10;
+/** Пространството на advisory заключването за квотата на профила (до AUDIT_LOCK, MASTERS_LOCK, DISPUTE_LOCK). */
+const VERIFICATION_USER_LOCK = 4_340_041;
 
 type Prepared = {
   id: string;
@@ -143,6 +146,12 @@ export async function submitVerification(input: SubmitInput): Promise<{ requestI
         select: { verificationStatus: true },
       });
       if (current.verificationStatus !== 'REQUIRED') throw new VerificationError('state');
+      // Квотата на профила — наново под заключване на профила: едновременни подавания за няколко фирми.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${VERIFICATION_USER_LOCK}::int, hashtext(${input.actorId}))`;
+      const submittedToday = await tx.verificationRequest.count({
+        where: { submittedById: input.actorId, createdAt: { gte: since } },
+      });
+      if (submittedToday >= USER_DAILY) throw new VerificationError('quota');
       const request = await tx.verificationRequest.create({
         data: {
           organizationId: input.organizationId,

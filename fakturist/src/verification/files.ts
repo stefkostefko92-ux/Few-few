@@ -1,10 +1,10 @@
 /**
  * Файловете за проверка на фирмата (SPEC 102–103): само PDF, JPEG и PNG — по сигнатурата, не по името
- * или по заявения тип; до 10 MB всеки, до 3 файла и общо до 20 MB в заявка. Името се чисти за показване
+ * или по заявения тип; до 10 MB всеки, до 3 файла и общо до 11 MB в заявка (nginx пуска 12 MB). Името се чисти за показване
  * (никога не става път на диска — файловете са в базата, шифровани).
  */
 export const VERIFICATION_FILE_MAX = 10 * 1024 * 1024;
-export const VERIFICATION_TOTAL_MAX = 20 * 1024 * 1024;
+export const VERIFICATION_TOTAL_MAX = 11 * 1024 * 1024;
 export const VERIFICATION_MAX_FILES = 3;
 
 export type VerificationFileType = 'application/pdf' | 'image/jpeg' | 'image/png';

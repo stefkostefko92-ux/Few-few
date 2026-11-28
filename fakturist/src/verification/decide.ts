@@ -55,6 +55,12 @@ export async function decideVerification(input: {
     });
     if (!request) throw new VerificationError('notFound');
     await lockOrganization(tx, request.organizationId);
+    // Решава се само заявка на фирма, която чака точно нея (иначе статусът е сменен по друг път).
+    const organization = await tx.organization.findUniqueOrThrow({
+      where: { id: request.organizationId },
+      select: { verificationStatus: true },
+    });
+    if (organization.verificationStatus !== 'SUBMITTED') throw new VerificationError('state');
     const status =
       input.decision === 'approve'
         ? 'APPROVED'

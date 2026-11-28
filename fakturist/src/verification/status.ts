@@ -43,6 +43,8 @@ export async function assertIssuable(
 /**
  * Единственият запис на статуса. APPROVED → `verifiedAt` (ако го няма); REQUIRED → нов срок за документите
  * (SPEC 107) и без `verifiedAt`; SUBMITTED/REJECTED → без `verifiedAt`; EXEMPT → `verifiedAt` не се пипа.
+ * Всеки преход освен подаването затваря отворената заявка (CLOSED): решението по нея вече е взето по друг
+ * път („Отнеми собствеността“, прехвърляне, пълномощно от мастъра) и старите документи не я решават.
  */
 export async function setVerification(
   tx: Prisma.TransactionClient,
@@ -67,6 +69,12 @@ export async function setVerification(
     data.verifiedAt = null;
   }
   await tx.organization.update({ where: { id: organizationId }, data });
+  if (status !== 'SUBMITTED') {
+    await tx.verificationRequest.updateMany({
+      where: { organizationId, status: 'SUBMITTED' },
+      data: { status: 'CLOSED', decidedAt: now },
+    });
+  }
 }
 
 /** Без 0/O, 1/I/L — четат се от хартия. */

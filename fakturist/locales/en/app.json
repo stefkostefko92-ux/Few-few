@@ -1275,7 +1275,8 @@
       "SUBMITTED": "Under review",
       "APPROVED": "Approved",
       "NEEDS_MORE": "Another document needed",
-      "REJECTED": "Refused"
+      "REJECTED": "Refused",
+      "CLOSED": "Closed without a decision"
     },
     "err": {
       "state": "You cannot submit now — the documents are already under review or the company is verified.",
@@ -1285,6 +1286,7 @@
       "tooLarge": "The files are too large — up to 10 MB each and 11 MB in total.",
       "badType": "We accept only PDF, JPG and PNG.",
       "activeContent": "The PDF contains active content (a script, an embedded file) — save it again as a plain PDF or scan the document.",
+      "unreadablePdf": "The PDF cannot be fully checked — it is password-protected or saved in an unusual way. Save it again as a plain PDF without protection (if it carries a QES, sign the unprotected file again) or scan the document.",
       "unreadableImage": "The image cannot be opened — try another one or a PDF.",
       "quota": "Too many submissions today — try again tomorrow.",
       "representative": "Enter the representative’s name (3–200 characters).",
