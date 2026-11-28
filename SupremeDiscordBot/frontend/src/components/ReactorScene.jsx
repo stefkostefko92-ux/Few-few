@@ -10,6 +10,8 @@
 // WCAG 2.2.2 (ревю на Дизайнера): автоматичното движение спира след 5 s на последния кадър;
 // после сцената оживява само докато човекът мърда мишката над героя (движение по негово
 // действие). Спира се и когато не се вижда (IntersectionObserver) или подразделът е скрит.
+// Вариант „hud“ (кабината в „Табло“, 28.11.2026): без горещото ядро и с по-малък ореол —
+// числото в HUD кръга стои точно над центъра и иначе губеше контраст.
 import { useEffect, useRef } from "react";
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Points, Sprite,
@@ -54,7 +56,7 @@ function swarm(count, rMin, rMax, seed) {
   return geo;
 }
 
-export default function ReactorScene({ className = "" }) {
+export default function ReactorScene({ className = "", variant = "hero" }) {
   const hostRef = useRef(null);
 
   useEffect(() => {
@@ -88,14 +90,19 @@ export default function ReactorScene({ className = "" }) {
       map: keep(glowTexture([[0, "rgba(240, 240, 235, 0.95)"], [0.18, "rgba(143, 230, 0, 0.55)"], [0.55, "rgba(143, 230, 0, 0.12)"], [1, "rgba(143, 230, 0, 0)"]])),
       blending: AdditiveBlending, depthWrite: false, transparent: true,
     }));
+    const hud = variant === "hud";
+    const HALO = hud ? 4.2 : 6.5;
+    haloMat.opacity = hud ? 0.55 : 1;
     const halo = new Sprite(haloMat);
-    halo.scale.set(6.5, 6.5, 1);
+    halo.scale.set(HALO, HALO, 1);
     scene.add(halo);
 
     // Ядрото: жичен икосаедър + горещо вътрешно ядро.
     const core = new Mesh(keep(new IcosahedronGeometry(1.15, 1)), keep(new MeshBasicMaterial({ color: LIME, wireframe: true, transparent: true, opacity: 0.9 })));
     const hot = new Mesh(keep(new IcosahedronGeometry(0.62, 0)), keep(new MeshBasicMaterial({ color: CREAM })));
-    scene.add(core, hot);
+    scene.add(core);
+    if (!hud) scene.add(hot);
+    else core.material.opacity = 0.6;
 
     // Пръстените — метал (цветът на нитовете) и злато, осветени от ядрото.
     scene.add(new PointLight(LIME, 40, 22, 1.6));
@@ -175,7 +182,7 @@ export default function ReactorScene({ className = "" }) {
         r1.rotation.z += dt * 0.22; r2.rotation.z -= dt * 0.15; r3.rotation.z += dt * 0.1;
         limeSwarm.rotation.y += dt * 0.08; goldSwarm.rotation.y -= dt * 0.05;
         const pulse = 1 + Math.sin(t * 1.25) * 0.06; // ~0.2 Hz
-        halo.scale.set(6.5 * pulse, 6.5 * pulse, 1);
+        halo.scale.set(HALO * pulse, HALO * pulse, 1);
         camera.position.x += (mx * 0.6 - camera.position.x) * 0.04;
         camera.position.y += (0.6 - my * 0.4 - camera.position.y) * 0.04;
         camera.lookAt(0, 0, 0);
@@ -201,7 +208,7 @@ export default function ReactorScene({ className = "" }) {
       renderer.dispose();
       canvas.remove();
     };
-  }, []);
+  }, [variant]);
 
   return <div ref={hostRef} aria-hidden="true" className={className} />;
 }
