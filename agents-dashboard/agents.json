@@ -11777,7 +11777,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 269
+        "lessons": 270
       },
       "evolution": [
         {
@@ -12229,9 +12229,20 @@
           "date": "2026-11-27",
           "event": "v26.1 — учене",
           "detail": "Научи: Форма с `novalidate`, чието сървърно рендериране показва грешка само през `aria-invalid… (+1 още)"
+        },
+        {
+          "version": "26.2.0",
+          "date": "2026-11-28",
+          "event": "v26.2 — учене",
+          "detail": "Научи: Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-28",
+          "type": "learning",
+          "summary": "Научи: „Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален…\""
+        },
         {
           "date": "2026-11-27",
           "type": "learning",

@@ -6,6 +6,7 @@
 (verified → тук; друго → Карантина); `tools/memory/curate.mjs` дедупира и пази от дрейф.
 **Закон:** само проверено става факт; източник или нищо; противоречие → стоп (човек решава).
 ## Проверени поуки (verified)
+- **2026-11-28:** Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален скрол на мобилен; нужно е min-width:0 на grid децата. _(CSS grid с overflow:hidden; white-space:nowrap съдържание; verified; scratchpad/gilosh-src/template.html (scrollWidth-innerWidth 1350 → 0 след min-width:0 на .checks/.chain/.firm деца))_
 - **2026-11-25:** Форма с `novalidate`, чието сървърно рендериране показва грешка само през `aria-invalid` и червена рамка върху малка отметка, не казва нищо на потребителя; всяка грешка трябва да има видим текст, `id` и `aria-describedby` към полето. _(сървърно рендерирани форми с `novalidate` и споделена отметка за условия; verified; /home/user/Few-few/fakturist/views/auth/register.ejs:21,46 и views/partials/legal-accept.ejs:22 (срещу views/auth/invite.ejs:26, който показва текст))_
 - **2026-11-25:** Sticky заглавна клетка на ред в сравнителна таблица с `width:16rem` заема ~65% от екран 390px и скрива колоните за сравнение; на телефон я направете static или сменете таблицата с картички по план. _(широки сравнителни таблици с лепкава първа колона на мобилен; verified; /home/user/Few-few/fakturist/public/css/site.css:1106,1128-1137 и снимка public-bg-m-_ceni.png)_
 
