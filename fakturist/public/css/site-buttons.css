@@ -1,0 +1,78 @@
+/* Връзки и бутони */
+
+.link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.link-quiet {
+  font-size: var(--step--1);
+  text-decoration: none;
+  padding: 0.4rem 0.2rem;
+}
+
+.link-quiet:hover {
+  text-decoration: underline;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: 0.55rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  text-align: center;
+}
+
+.btn:hover {
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-ghost:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; /* 44 px — главният бутон в лентата и на телефон (Дизайнера, 25.11.2026) */
+  padding: 0.45rem 0.8rem;
+  font-size: var(--step--1);
+}
+
+.nw {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.actions p {
+  margin: 0;
+}

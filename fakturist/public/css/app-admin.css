@@ -1,0 +1,58 @@
+/* Мастър панелът като „частна банка“: хранилището с номинала, регистри вместо плочки. */
+
+.vault {
+  padding-bottom: 0;
+}
+
+.vault .sum-in {
+  padding-bottom: 0.9rem;
+}
+
+.vault .ribbon:last-child {
+  width: calc(100% + 2.5rem);
+  margin: 0 -1.25rem;
+}
+
+.vault .fig {
+  font-size: 2.2rem;
+}
+
+/* Разделите на таблото: регистър с тънки линии, броят — като сериен номер. */
+.tiles {
+  gap: 0 2.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  border-top: 1.5px solid var(--accent);
+}
+
+.tiles a {
+  align-items: baseline;
+  padding: 0.65rem 0.15rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+.tiles a:hover {
+  background: color-mix(in srgb, var(--paper-2) 55%, transparent);
+}
+
+.tiles a .mono {
+  font-family: var(--font-serial);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+}
+
+main > section > h2 {
+  margin-top: 2.25rem;
+}
+
+/* Тъмна тема: микротекстът е по-светъл — линията му е иначе 2,9:1 върху нощното интальо. */
+@media (prefers-color-scheme: dark) {
+  .micro {
+    color: var(--accent);
+    opacity: 0.8;
+  }
+}

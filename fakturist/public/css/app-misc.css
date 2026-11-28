@@ -1,0 +1,217 @@
+/* Необратимо действие на мастъра (отнемане на собственост): различно от основния бутон. */
+button.button-danger,
+a.button-danger {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+  border: 1px solid var(--bad-ink);
+}
+a.button-danger {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-weight: 600;
+}
+.danger-zone {
+  margin-top: 2rem;
+  border-color: var(--bad-ink);
+}
+
+/* Прегледът на логото в настройките на фирмата: на светло поле, без разтягане. */
+.logo-preview {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 120px;
+  height: auto;
+  padding: 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+/* Полето за цвят: видима мостра с размер на бутон, не тънка черта. */
+input[type='color'] {
+  width: 5.5rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+/* Радио с описание: бутонът до текста, текстът заема останалото място. */
+.choice .radio > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Членове (views/app/members.ejs): смяна на роля в реда и чакащите покани. */
+.inline-form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.inline-form label {
+  margin: 0;
+}
+.invite-list {
+  list-style: none;
+  margin: 0 0 var(--gap);
+  padding: 0;
+}
+.invite-list li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+/* Анулиран документ (SPEC 47): червената рамка — същият цвят като грешките, с контраст ≥ 4,5:1. */
+.callout.annulled {
+  border-color: var(--bad-ink);
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.callout.annulled a {
+  color: inherit;
+}
+.annul-box select {
+  max-width: 100%;
+}
+.tag-revoked {
+  color: var(--bad);
+}
+.tag-revoked::before {
+  background: currentColor;
+}
+
+/* План (views/app/plan-order.ejs): „Откажи поръчката“ не се лепи за панела. */
+.plan-cancel {
+  margin-top: var(--gap);
+}
+
+/* API ключове (views/app/api-keys.ejs): ключът за копиране и примерите — без излизане извън екрана. */
+.key-once {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.code-block {
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Формата за документ: „Добави от артикулите“ — над редовете, не на цялата ширина. */
+.line-picker {
+  max-width: 28rem;
+  margin-bottom: 0.75rem;
+}
+
+/* „Какво ново“ след обновяване (views/partials/news-popup.ejs). Без JavaScript е отворен на страницата
+   (не модален); с news.js — модален. Превърта се само списъкът. */
+.news {
+  width: min(38rem, calc(100vw - 32px));
+  max-height: min(86vh, 52rem);
+  max-height: min(86dvh, 52rem);
+  overflow: hidden;
+  padding: 1.5rem clamp(1.1rem, 4vw, 2rem) 1.25rem;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--brand);
+  border-radius: var(--radius);
+}
+.news[open] {
+  display: flex;
+  flex-direction: column;
+}
+.news[open]:not(:modal) {
+  position: fixed;
+  inset: 16px 0 auto;
+  z-index: 50;
+  margin: 0 auto;
+}
+.news::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.news__title {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+.news__lead {
+  margin: 0.35rem 0 0;
+  color: var(--ink-2);
+}
+.news__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--rule);
+}
+.news__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.news__item {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--rule);
+}
+.news__item:first-child {
+  border-top: 0;
+}
+.news__name {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+.news__area {
+  margin: 0.15rem 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.news__item p:last-child {
+  margin: 0;
+}
+.news__more {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+.news__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+.news__actions form {
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .news[open]:modal {
+    animation: news-in 0.18s ease-out;
+  }
+  @keyframes news-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* Дата или номер в таблица — без пречупване посредата („2026-/11-15“). */
+.nowrap {
+  white-space: nowrap;
+}

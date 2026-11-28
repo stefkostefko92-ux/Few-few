@@ -1,0 +1,102 @@
+/*
+ * Облик „Гилош“ — токените за витрината, приложението и мастър панела (един източник).
+ *
+ * Идеята: документ, на който може да се вярва — като банкнота или ценна книга. Хартия в бледо
+ * зелено-сиво (не кремаво), гравюрно зелено „интальо“ за заглавия, връзки и бутони, тюркоаз само за
+ * вторични линии и холограмна ивица, която се ползва ЕДИН път: ръбът на документа в героя.
+ * Тъмната тема е „нощно интальо“: линиите са светли върху почти черно зелено.
+ *
+ * Контрасти (WCAG 2.1 AA, пресметнати): ink върху paper 14,7:1 · ink-2 върху paper 6,9:1 ·
+ * intaglio върху paper 7,6:1 · on-intaglio върху intaglio 8,3:1 · warn 5,5:1 · bad 5,9:1. Тюркоазът
+ * (--tq) е 2,9:1 върху хартията — само линии и украса, никога текст. Тъмна: intaglio върху paper 10,9:1.
+ *
+ * Старите имена (--accent, --brand, --tint, --sheet …) остават: изгледите и по-късните страници ги ползват.
+ */
+:root {
+  color-scheme: light;
+
+  --paper: #e8eeeb;
+  --paper-2: #dce6e2;
+  --sheet: #f3f7f5;
+  --ink: #10201d;
+  --ink-2: #3c544f;
+  --intaglio: #0b5953;
+  --on-intaglio: #f3f7f5;
+  --tq: #2e9c93;
+  --rule: #9db8b2;
+  --field-line: #5e7872;
+  --ok: #0b5953;
+  --warn: #8a5a00;
+  --bad: #a3352b;
+  --holo: linear-gradient(
+    90deg,
+    #74e8d9,
+    #8fb4ff 22%,
+    #e0a6ff 42%,
+    #ffe2a0 62%,
+    #9ff0c4 82%,
+    #74e8d9
+  );
+
+  /* Старите имена → новите стойности. */
+  --tint: var(--paper-2);
+  --brand: var(--tq);
+  --accent: var(--intaglio);
+  --accent-ink: var(--on-intaglio);
+  --accent-soft: #d3e6e1;
+  --focus: var(--intaglio);
+  --warn-bg: #f6ecd3;
+  --warn-ink: #6b4300;
+  --bad-bg: #f6dcd8;
+  --bad-ink: #8a1c13;
+  --shade: rgb(16 32 29 / 0.16);
+
+  /* Панелът с XML е тъмен и в двете теми: едно смело място на страницата. */
+  --code-bg: #08151a;
+  --code-ink: #e6ecf3;
+  --code-dim: #9fb0c3;
+  --code-tag: #93b4f5;
+  --code-val: #f0cf8e;
+  --code-bt: #2cc5b5;
+  --code-rule: #22344a;
+  --on-code-accent: #2cc5b5;
+  --on-code-accent-ink: #0c1929;
+
+  --logo: url('/img/brand/logo.webp');
+
+  --font-serif: 'Piazzolla', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Sofia Sans', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-serial: 'Sofia Sans Extra Condensed', 'Sofia Sans', 'Arial Narrow', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --paper: #0a1815;
+    --paper-2: #0f211d;
+    --sheet: #112722;
+    --ink: #e4efeb;
+    --ink-2: #9db9b2;
+    --intaglio: #7fd6cb;
+    --on-intaglio: #06201c;
+    --tq: #3fb0a5;
+    --rule: #2b4b45;
+    --field-line: #6f9a92;
+    --ok: #7fd6cb;
+    --warn: #e3b45e;
+    --bad: #ff9b8f;
+
+    --accent-soft: #123630;
+    --warn-bg: #33270f;
+    --warn-ink: #f0cf8e;
+    --bad-bg: #3a1714;
+    --bad-ink: #ffb4ab;
+    --shade: rgb(0 0 0 / 0.5);
+    --code-bg: #06110f;
+    --logo: url('/img/brand/logo-dark.webp');
+  }
+}

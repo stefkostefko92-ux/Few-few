@@ -1,3 +1,4 @@
+import { monthSummary } from '../documents/summary.js';
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { PEPPOL_BILLING_URN } from '../einvoice/ubl.js';
@@ -168,10 +169,11 @@ export function appRouter(): Router {
   router.get('/app/o/:orgId', async (req, res) => {
     const access = await requireOrg(req, 'documents.read');
     const filter = readDocumentFilter(req.query);
-    const [org, list, usage] = await Promise.all([
+    const [org, list, usage, summary] = await Promise.all([
       prisma.organization.findUniqueOrThrow({ where: { id: access.organizationId } }),
       listDocuments(access.organizationId, filter, readCursor(req.query['predi'])),
       monthUsage(access.organizationId),
+      monthSummary(access.organizationId),
     ]);
     // Разделите на фирмата (unread, пълномощни, права) са в `orgNav` — orgNavLocals по-долу.
     res.render('app/org', {
@@ -184,6 +186,8 @@ export function appRouter(): Router {
       pager: pagerLinks(req, `/app/o/${org.id}`, 'predi', DOCUMENT_FILTER_PARAMS, list.next),
       lists: { types: LIST_TYPES, statuses: LIST_STATUSES, payments: LIST_PAYMENTS },
       usage: { ...usage, ...softLimitState(usage.limit, usage.issued) },
+      summary,
+      scripts: ['guilloche'],
       // Прекратена фирма — само преглед (SPEC 66): без „Нов документ“.
       canIssue: roleCan(access.role, 'documents.issue') && !org.terminatedAt,
       money: (cents: bigint, currency: string) => money(cents, currency, res.locals.lang),

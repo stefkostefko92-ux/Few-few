@@ -1,4 +1,5 @@
-// Копира самохостваните шрифтове (IBM Plex Sans и IBM Plex Mono, SIL OFL 1.1) от @fontsource в
+// Копира самохостваните шрифтове (Piazzolla, Sofia Sans, Sofia Sans Extra Condensed и IBM Plex Mono —
+// всички SIL OFL 1.1) от @fontsource в
 // public/fonts/ и пише public/fonts/fonts.css с @font-face по подмножество (unicode-range) — браузърът
 // тегли само подмножествата, които страницата ползва. Без CDN: CSP е font-src 'self'.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'public', 'fonts');
 const SUBSETS = ['latin', 'latin-ext', 'cyrillic'];
 const FAMILIES = [
-  { pkg: 'ibm-plex-sans', family: 'IBM Plex Sans', weights: [400, 500, 600] },
+  // Облик „Гилош“: Piazzolla — гравюрните заглавия и сумите; Sofia Sans — текстът; Extra Condensed —
+  // само серийните номера „като номинал“. Plex Mono остава за XML и код.
+  { pkg: 'piazzolla', family: 'Piazzolla', weights: [500, 600] },
+  { pkg: 'sofia-sans', family: 'Sofia Sans', weights: [400, 500, 600, 700] },
+  { pkg: 'sofia-sans-extra-condensed', family: 'Sofia Sans Extra Condensed', weights: [700] },
   { pkg: 'ibm-plex-mono', family: 'IBM Plex Mono', weights: [400, 500] },
 ];
 
