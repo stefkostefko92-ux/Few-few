@@ -13,10 +13,18 @@
 import { useEffect, useRef } from "react";
 import HeroReactor from "./HeroReactor.jsx";
 
-/** Колко пъти платното на реактора е по-широко от HUD кръга: пръстените излизат малко
- *  извън него, без да минават през заглавието и екраните. На телефон — още по-тясно. */
+/** Колко пъти платното на реактора е по-широко от HUD кръга. На xl минава зад наклонените
+ *  екрани като в концепцията (ревю на Дизайнера); сцената го реже по височина с гаснене,
+ *  така че не стига до заглавието. На таблет и телефон екраните са под кръга — по-тясно. */
+export const REACTOR_SCALE_WIDE = 2.4;
 export const REACTOR_SCALE = 1.5;
 export const REACTOR_SCALE_PHONE = 1.2;
+
+/** Мащабът за дадена ширина на прозореца (xl = 1280, md = 768 — същите прагове като CSS). */
+export function reactorScale(width) {
+  if (width >= 1280) return REACTOR_SCALE_WIDE;
+  return width >= 768 ? REACTOR_SCALE : REACTOR_SCALE_PHONE;
+}
 
 /** Наклонът на такелажа за точка (x, y) в сцената, нормирана към [-0.5, 0.5]. */
 export function rigTilt(x, y) {
@@ -40,8 +48,7 @@ export function CockpitStage({ left, hud, right, label }) {
     const place = () => {
       const s = stage.getBoundingClientRect();
       const h = hudEl.getBoundingClientRect();
-      const scale = window.innerWidth < 768 ? REACTOR_SCALE_PHONE : REACTOR_SCALE;
-      const size = Math.round(h.width * scale);
+      const size = Math.round(h.width * reactorScale(window.innerWidth));
       gl.style.width = `${size}px`;
       gl.style.height = `${size}px`;
       gl.style.left = `${Math.round(h.left - s.left + h.width / 2)}px`;

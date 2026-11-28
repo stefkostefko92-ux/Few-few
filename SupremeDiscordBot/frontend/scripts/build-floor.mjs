@@ -10,24 +10,33 @@
 // затова слоят стои на място, докато съдържанието се плъзга, и нищо не се прерисува
 // кадър по кадър. Линиите гаснат към хоризонта и към страните — текстът остава четим.
 //
-// Употреба: node scripts/build-floor.mjs   → public/tex/floor.webp
+// Втори файл — floor-mask.webp: същата решетка в БЯЛО и по-ярка. Кабината в „Табло“ го
+// ползва като яркостна маска (mask-mode: luminance) върху лаймов цвят: там сцената е
+// изолирана група и `screen` няма с какво да смеси черното (ревю на Дизайнера).
+//
+// Употреба: node scripts/build-floor.mjs   → public/tex/floor.webp, public/tex/floor-mask.webp
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "public", "tex", "floor.webp");
+const TEX = join(ROOT, "public", "tex");
 export const W = 1600, H = 460;
+export const FLOORS = [
+  // [файл, цвят на линиите, яркост долу (0–255)]
+  ["floor.webp", "rgb(143, 230, 0)", 140],
+  ["floor-mask.webp", "rgb(255, 255, 255)", 235],
+];
 
 // Изпълнява се в страницата (Chromium); връща data URL.
-const DRAW = `(() => {
+const DRAW = (color, bottom) => `(() => {
   const W = ${W}, H = ${H};
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
   const vx = W / 2, vy = -0.11 * H;      // точката на бягство — малко над горния ръб
-  g.strokeStyle = "rgb(143, 230, 0)";
+  g.strokeStyle = "${color}";
 
   // Надлъжни линии: от точката на бягство към равни стъпки по долния ръб.
   g.lineWidth = 1.25;
@@ -43,10 +52,11 @@ const DRAW = `(() => {
     g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
   }
 
-  // Избледняване в яркостта (multiply): нагоре към хоризонта и към страните.
+  // Избледняване в яркостта (multiply): нагоре към хоризонта и към страните. Долу линиите са
+  // на ~55% яркост (беше ~26% — ревю на Дизайнера: подът не се виждаше под картите).
   g.globalCompositeOperation = "multiply";
   const v = g.createLinearGradient(0, 0, 0, H);
-  v.addColorStop(0, "#000"); v.addColorStop(0.12, "#000"); v.addColorStop(0.4, "rgb(13, 13, 13)"); v.addColorStop(1, "rgb(66, 66, 66)");
+  v.addColorStop(0, "#000"); v.addColorStop(0.12, "#000"); v.addColorStop(0.4, "rgb(${Math.round(bottom * 0.22)}, ${Math.round(bottom * 0.22)}, ${Math.round(bottom * 0.22)})"); v.addColorStop(1, "rgb(${bottom}, ${bottom}, ${bottom})");
   g.fillStyle = v; g.fillRect(0, 0, W, H);
   const h = g.createLinearGradient(0, 0, W, 0);
   h.addColorStop(0, "#000"); h.addColorStop(0.22, "#fff"); h.addColorStop(0.78, "#fff"); h.addColorStop(1, "#000");
@@ -64,15 +74,17 @@ const DRAW = `(() => {
 async function main() {
   const require = createRequire(import.meta.url);
   const { chromium } = require("playwright");
-  mkdirSync(dirname(OUT), { recursive: true });
+  mkdirSync(TEX, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  const url = await page.evaluate(DRAW);
+  for (const [file, color, bottom] of FLOORS) {
+    const url = await page.evaluate(DRAW(color, bottom));
+    if (!url.startsWith("data:image/webp")) throw new Error("Chromium не върна WebP");
+    const buf = Buffer.from(url.split(",")[1], "base64");
+    writeFileSync(join(TEX, file), buf);
+    console.log(`✓ public/tex/${file} (${W}×${H}, ${(buf.length / 1024).toFixed(1)} KB)`);
+  }
   await browser.close();
-  if (!url.startsWith("data:image/webp")) throw new Error("Chromium не върна WebP");
-  const buf = Buffer.from(url.split(",")[1], "base64");
-  writeFileSync(OUT, buf);
-  console.log(`✓ public/tex/floor.webp (${W}×${H}, ${(buf.length / 1024).toFixed(1)} KB)`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

@@ -101,7 +101,7 @@ export default function ServerHome() {
               type="button"
               onClick={() => setDays(p)}
               aria-pressed={days === p}
-              className={`min-h-[32px] px-3 rounded-sm font-wide italic text-[13px] font-bold tabular-nums transition-colors ${
+              className={`min-h-[32px] px-3 rounded-sm font-wide text-[13px] font-bold tabular-nums transition-colors ${
                 days === p
                   ? "bg-cs-cyan text-cs-bg shadow-[0_0_14px_rgba(143,230,0,0.35)]"
                   : "text-cs-muted hover:text-cs-text hover:bg-cs-cyan/[0.06]"

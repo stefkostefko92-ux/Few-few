@@ -125,7 +125,9 @@
      това h2 без собствен размер наследяваше 30-те px на лендинга („Общи“,
      „Бърз старт“ крещяха колкото заглавието на страницата). :where() държи
      правилото слабо: изричен клас (text-sm, !text-base) на страницата печели. */
-  :where(#main-content) h2 { font-family: "Exo 2", "Inter Tight", sans-serif; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 800; font-style: italic; letter-spacing: 0.01em; }
+  :where(#main-content) h2 { font-family: "Exo 2", "Inter Tight", sans-serif; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 800; letter-spacing: 0.01em; }
+  /* Курсивът е само за ГЛАВНИ: малките курсивни п, т, и в Exo 2 излизат като латински
+     n, m, u (ревю на Дизайнера) — заглавията на картите са в смесен регистър, затова прави. */
   :where(#main-content) h3 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
 
   a { color: inherit; }
@@ -294,7 +296,9 @@
     border-radius: 0;
   }
   .cs-btn::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    /* inset-inline 6px: при skewX(-12deg) ъглите се местят с ~4.7 px на 44 px височина —
+       острието остава в кутията и не опира в съседния бутон (ревю на Дизайнера). */
+    content: ""; position: absolute; inset: 0 6px; z-index: -1; pointer-events: none;
     transform: skewX(-12deg); border-radius: 2px;
     border: 1px solid; border-color: inherit;
     transition: background-color 150ms, box-shadow 150ms, border-color 150ms, filter 150ms;
@@ -331,6 +335,8 @@
 
   /* Призрачно — само текст; при посочване острието се появява в цвета на текста. */
   .cs-btn-ghost { @apply cs-btn text-cs-muted hover:text-cs-cyan; }
+  /* В покой — тънка черта отдолу: иначе „Настрой“ и иконите за триене четат като етикет. */
+  .cs-btn-ghost::before { box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 35%, transparent); }
   .cs-btn-ghost:hover::before {
     background: color-mix(in srgb, currentColor 9%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
@@ -740,9 +746,25 @@ html, body {
 /* Реже само хоризонтално: платното е по-широко от сцената, а #main-content е
    скролер — без това щеше да се появи хоризонтален скрол. Вертикално частиците
    излизат над и под сцената (зад заглавието и конзолата). */
-.cp-gl-clip { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-/* `clip` е от Safari 16 — по-стар браузър остава на `hidden` (реже и вертикално, но не скролва). */
-@supports (overflow-x: clip) { .cp-gl-clip { overflow: visible; overflow-x: clip; } }
+/* Реакторът и подът стоят в сцената: реже се и по двете оси (никакъв скрол настрани и
+   никакви пръстени през заглавието отгоре), а горе и долу гаснат плавно. */
+.cp-gl-clip {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 95%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 95%, transparent 100%);
+}
+/* Подът под реактора (концепцията): лаймов цвят, изрязан по ЯРКОСТТА на растера — черното
+   става прозрачно. `screen` тук не работи: сцената е изолирана група (perspective, mask) и
+   черното няма с какво да се смеси (оставаше тъмен правоъгълник). Без mask-mode: luminance
+   маската би била по алфа → лаймов правоъгълник, затова е само зад @supports. */
+.cp-gl-clip::before { content: none; }
+@supports (mask-mode: luminance) {
+  .cp-gl-clip::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: #8fe600;
+    mask-image: url("/tex/floor-mask.webp"); mask-mode: luminance;
+    mask-position: center bottom; mask-size: max(100%, 1100px) 100%; mask-repeat: no-repeat;
+  }
+}
 .cp-gl {
   position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translate(-50%, -50%); pointer-events: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
@@ -758,7 +780,8 @@ html, body {
   /* Наклонените екрани излизат към човека и перспективата ги уголемява нагоре и надолу. */
   .cp-stage { padding-block: 28px 14px; }
   .cp-rig {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.95fr) minmax(0, 1fr); gap: 22px; align-items: center;
+    grid-template-columns: minmax(0, 0.8fr) minmax(340px, 1.15fr) minmax(0, 0.8fr); gap: 22px; align-items: center;
+    margin-inline: 16px; /* наклонените екрани излизат към човека — да не опират в страничната лента */
     transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s ease-out;
   }
   .cp-hud { order: 0; grid-column: auto; }
@@ -766,10 +789,14 @@ html, body {
   .cp-scr-l { transform: rotateY(14deg) translateZ(-24px); transform-origin: right center; }
   .cp-scr-r { transform: rotateY(-14deg) translateZ(-24px); transform-origin: left center; }
 }
+@media (min-width: 1536px) {
+  .cp-rig { grid-template-columns: minmax(0, 0.9fr) minmax(420px, 1.15fr) minmax(0, 0.9fr); }
+  .cp-hud { max-width: 480px; }
+}
 
 /* Екраните — cs-card с по-ярък ръб и малко по-прозрачно стъкло: реакторът прозира. */
 .cp-scr {
-  --glass-fill: rgba(5, 14, 13, 0.84);
+  --glass-fill: rgba(5, 14, 13, 0.76);
   padding: 16px !important; min-width: 0;
   border-color: rgba(143, 230, 0, 0.42);
   box-shadow: var(--screen-shadow), 0 0 40px rgba(143, 230, 0, 0.1);
@@ -782,7 +809,7 @@ html, body {
 /* Линия след заглавието — до ръба на екрана, гасне надясно. */
 .cp-scr-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(143, 230, 0, 0.5), transparent); }
 .cp-scr-sub {
-  margin: 16px 0 8px; font: 800 italic 11px/1.2 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #9a9a9a;
+  margin: 16px 0 8px; font: 800 italic 12px/1.2 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #9a9a9a;
 }
 
 /* Пултът: бързите действия като навигация на борда. */
@@ -826,18 +853,18 @@ html, body {
 }
 /* Разредката добавя празно място след последната буква — padding-left го балансира. */
 .cp-lab { display: block; margin-top: 10px; padding-left: 0.3em; font: 800 italic 15px/1 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.3em; color: #8fe600; text-transform: uppercase; }
-.cp-sub { display: block; margin-top: 10px; font: 700 12px/1.45 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.04em; color: #aaaaaa; }
+.cp-sub { display: block; margin-top: 10px; font: 700 12px/1.45 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.04em; color: #aaaaaa; text-shadow: 0 0 6px #010504, 0 0 2px #010504; }
 
 .cp-pin { position: absolute; z-index: 2; max-width: 46%; padding: 6px 9px; background: rgba(0, 0, 0, 0.62); box-shadow: inset 0 0 0 1px rgba(143, 230, 0, 0.35); }
 .cp-pin-tl { left: 0; top: 6%; } .cp-pin-tr { right: 0; top: 6%; text-align: right; }
 .cp-pin-bl { left: 0; bottom: 6%; } .cp-pin-br { right: 0; bottom: 6%; text-align: right; }
-.cp-pin-lab { display: block; font: 700 italic 10.5px/1.25 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #aaaaaa; }
-.cp-pin-val { display: flex; align-items: baseline; gap: 6px; margin-top: 3px; font: 900 italic 22px/1 "Exo 2", "Inter Tight", sans-serif; color: #f0f0eb; font-variant-numeric: tabular-nums; }
+.cp-pin-lab { display: block; font: 700 italic 12px/1.25 "Exo 2", "Inter Tight", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #aaaaaa; }
+.cp-pin-val { display: flex; align-items: baseline; gap: 6px; margin-top: 3px; font: 900 italic 22px/1 "Exo 2", "Inter Tight", sans-serif; text-transform: uppercase; color: #f0f0eb; font-variant-numeric: tabular-nums; }
 .cp-pin-tr .cp-pin-val, .cp-pin-br .cp-pin-val { justify-content: flex-end; }
 .cp-pin-gold .cp-pin-val { color: #f0c24c; text-shadow: 0 0 14px rgba(240, 194, 76, 0.45); }
 .cp-pin-scale { font: 700 italic 12px/1 "Exo 2", "Inter Tight", sans-serif; color: #9a9a9a; text-shadow: none; }
-.cp-pin-hint { display: block; margin-top: 3px; font: 600 11px/1.2 "Inter Tight", sans-serif; color: #9a9a9a; }
-.cp-delta { display: inline-flex; align-items: center; gap: 2px; font: 700 11px/1 "Inter Tight", sans-serif; font-style: normal; }
+.cp-pin-hint { display: block; margin-top: 3px; font: 600 12px/1.2 "Inter Tight", sans-serif; color: #9a9a9a; }
+.cp-delta { display: inline-flex; align-items: center; gap: 2px; font: 700 12px/1 "Inter Tight", sans-serif; font-style: normal; }
 
 /* ─── Опашката ─── */
 .cp-queue { display: grid; gap: 6px; }
@@ -853,7 +880,7 @@ html, body {
 .cp-q-urgent .cp-q-no { color: #ef4444; }
 .cp-q-high .cp-q-no { color: #f0c24c; }
 .cp-q-name { min-width: 0; font: 700 13.5px/1.25 "Exo 2", "Inter Tight", sans-serif; color: #f0f0eb; overflow-wrap: anywhere; }
-.cp-q-meta { grid-column: 2; display: flex; align-items: center; gap: 6px; font: 600 11.5px/1.2 "Inter Tight", sans-serif; color: #9a9a9a; }
+.cp-q-meta { grid-column: 2; display: flex; align-items: center; gap: 6px; font: 600 12px/1.2 "Inter Tight", sans-serif; color: #9a9a9a; }
 
 /* ─── Конзолата ─── */
 .cp-console {

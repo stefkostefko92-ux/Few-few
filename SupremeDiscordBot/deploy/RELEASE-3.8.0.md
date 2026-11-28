@@ -17,7 +17,8 @@
 ## 2. Зависимости на таблото
 
 - **Нова:** `@fontsource/exo-2` 5.3.0 (шрифт, OFL-1.1). **Махната:** `@fontsource/montserrat`.
-- Подът е растер `public/tex/floor.webp` (6,9 KB), генериран с `scripts/build-floor.mjs`.
+- Подът е растер: `public/tex/floor.webp` (14,4 KB) и маската му за „Табло“ `public/tex/floor-mask.webp`
+  (21,5 KB), генерирани с `scripts/build-floor.mjs`.
 - 3D реакторът е същият чънк `ReactorScene` (131,9 KB gzip, бюджет 140 KB). В „Табло“ се зарежда
   лениво, само когато страницата вече е изрисувана, и не се зарежда при „намалено движение“ и
   Save-Data. Първоначалният JS е 157,4 KB (бюджет 250 KB).

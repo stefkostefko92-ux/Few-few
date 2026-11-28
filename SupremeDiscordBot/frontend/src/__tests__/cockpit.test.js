@@ -10,7 +10,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rigTilt, REACTOR_SCALE, REACTOR_SCALE_PHONE } from "../components/Cockpit.jsx";
+import { rigTilt, reactorScale, REACTOR_SCALE, REACTOR_SCALE_PHONE, REACTOR_SCALE_WIDE } from "../components/Cockpit.jsx";
 import { DASHBOARD_LOCALES } from "../i18n/dashboard/all.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,9 +26,12 @@ describe("наклонът на такелажа", () => {
     expect(rigTilt(9, 9)).toEqual(rigTilt(0.5, 0.5));
     expect(rigTilt(-9, -9)).toEqual(rigTilt(-0.5, -0.5));
   });
-  it("платното на реактора е малко по-широко от кръга, на телефон — още по-тясно", () => {
-    expect(REACTOR_SCALE).toBeGreaterThan(1);
-    expect(REACTOR_SCALE).toBeLessThanOrEqual(1.6);
+  it("на xl реакторът минава зад екраните; на таблет и телефон е по-тесен", () => {
+    expect(reactorScale(1440)).toBe(REACTOR_SCALE_WIDE);
+    expect(reactorScale(1280)).toBe(REACTOR_SCALE_WIDE);
+    expect(reactorScale(1279)).toBe(REACTOR_SCALE);
+    expect(reactorScale(767)).toBe(REACTOR_SCALE_PHONE);
+    expect(REACTOR_SCALE_WIDE).toBeGreaterThan(2);
     expect(REACTOR_SCALE_PHONE).toBeLessThan(REACTOR_SCALE);
   });
 });
@@ -74,12 +77,17 @@ describe("остриетата", () => {
 });
 
 describe("кабината не скролва настрани и не лъже при зареждане", () => {
-  it("платното на реактора се реже с hidden; clip — само където го има (Safari 16+)", () => {
-    expect(css).toMatch(/\.cp-gl-clip \{[^}]*overflow: hidden;/);
-    expect(css).toMatch(/@supports \(overflow-x: clip\) \{ \.cp-gl-clip \{ overflow: visible; overflow-x: clip; \} \}/);
+  it("платното на реактора се реже по двете оси и гасне горе/долу (не минава през заглавието)", () => {
+    expect(css).toMatch(/\.cp-gl-clip \{[^}]*overflow: hidden;[^}]*mask-image: linear-gradient/);
+    const cockpit = css.slice(css.indexOf("Кокпит — кабината"), css.indexOf("Landing hero"));
+    expect(cockpit).not.toMatch(/overflow-x: clip/);
   });
   it("HUD-ът реже завъртените пръстени (иначе 3 px скрол на телефон по време на завъртането)", () => {
     expect(css).toMatch(/\.cp-hud \{[^}]*overflow: hidden;/);
+  });
+  it("подът в сцената е яркостна маска само зад @supports (иначе лаймов правоъгълник)", () => {
+    expect(css).toMatch(/\.cp-gl-clip::before \{ content: none; \}/);
+    expect(css).toMatch(/@supports \(mask-mode: luminance\) \{\s*\.cp-gl-clip::before \{[^}]*mask-mode: luminance;/);
   });
   it("„още няма оценки“ не се показва, докато данните се зареждат", () => {
     expect(home).toMatch(/hint=\{loading \|\| !satisfaction \? undefined :/);
@@ -89,11 +97,33 @@ describe("кабината не скролва настрани и не лъже
   });
 });
 
+describe("четимост на кирилицата и остриетата (ревю на Дизайнера)", () => {
+  it("заглавията на картите са прави — курсивните п, т, и в Exo 2 четат като n, m, u", () => {
+    const h2 = css.match(/:where\(#main-content\) h2 \{[^}]*\}/)[0];
+    expect(h2).not.toMatch(/italic/);
+    expect(home).not.toMatch(/font-wide italic text-\[13px\]/); // бутоните за периода („7 дни“)
+  });
+  it("острието остава в кутията — не опира в съседния бутон", () => {
+    expect(css).toMatch(/content: ""; position: absolute; inset: 0 6px; z-index: -1;[^}]*skewX\(-12deg\)/);
+  });
+  it("призрачният бутон има черта в покой", () => {
+    expect(css).toMatch(/\.cs-btn-ghost::before \{ box-shadow: inset 0 -1px 0/);
+  });
+  it("нищо в кабината не е под 12 px", () => {
+    const cockpit = css.slice(css.indexOf("Кокпит — кабината"), css.indexOf("Landing hero"));
+    const sizes = [...cockpit.matchAll(/font:[^;]*?(\d+(?:\.\d+)?)px\//g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(5);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+  });
+});
+
 describe("подът и HUD-ът", () => {
-  it("подът е растер на диска и е лек", () => {
-    const floor = join(SRC, "..", "public", "tex", "floor.webp");
-    expect(existsSync(floor)).toBe(true);
-    expect(statSync(floor).size).toBeLessThan(20 * 1024);
+  it("подът и маската му са растери на диска и са леки", () => {
+    for (const f of ["floor.webp", "floor-mask.webp"]) {
+      const floor = join(SRC, "..", "public", "tex", f);
+      expect(existsSync(floor), f).toBe(true);
+      expect(statSync(floor).size, f).toBeLessThan(24 * 1024);
+    }
   });
   it("всеки ключ overview.hud.* / overview.console* в ServerHome съществува на всеки език", () => {
     const keys = [...new Set([...home.matchAll(/t\("(overview\.(?:hud|console)[\w.]*)"/g)].map((m) => m[1]))];
