@@ -54,9 +54,7 @@ export function appSecurityRouter(): Router {
     res.render('app/security', {
       draft: encryptTotpDraft(secret, user.id),
       readable: readableSecret(secret),
-      qr: user.totpEnabled
-        ? null
-        : await QRCode.toDataURL(url, { margin: 1, width: 400 }),
+      qr: user.totpEnabled ? null : await QRCode.toDataURL(url, { margin: 1, width: 400 }),
       ok: typeof req.query['ok'] === 'string' ? req.query['ok'] : null,
       err: typeof req.query['err'] === 'string' ? req.query['err'] : null,
     });

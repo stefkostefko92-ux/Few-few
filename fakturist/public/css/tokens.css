@@ -28,7 +28,15 @@
   --ok: #0b5953;
   --warn: #8a5a00;
   --bad: #a3352b;
-  --holo: linear-gradient(90deg, #74e8d9, #8fb4ff 22%, #e0a6ff 42%, #ffe2a0 62%, #9ff0c4 82%, #74e8d9);
+  --holo: linear-gradient(
+    90deg,
+    #74e8d9,
+    #8fb4ff 22%,
+    #e0a6ff 42%,
+    #ffe2a0 62%,
+    #9ff0c4 82%,
+    #74e8d9
+  );
 
   /* Старите имена → новите стойности. */
   --tint: var(--paper-2);

@@ -36,7 +36,7 @@ select,
 textarea {
   font: inherit;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--sheet);
   border: 1px solid var(--field-line);
   border-radius: var(--radius);
   padding: 0.6rem 0.65rem; /* 24,8 + 19,2 + 2 = 44 px: цел за докосване (WCAG 2.5.8) */

@@ -45,7 +45,9 @@
       }
       const x = wire.getContext('2d');
       x.clearRect(0, 0, w, h);
-      const color = getComputedStyle(document.documentElement).getPropertyValue('--intaglio').trim();
+      const color = getComputedStyle(document.documentElement)
+        .getPropertyValue('--intaglio')
+        .trim();
       const x0 = inv.getBoundingClientRect().right - g.left;
       const x1 = xml.getBoundingClientRect().left - g.left;
       x.lineWidth = 1.25 * d;

@@ -13,8 +13,8 @@ BG източник + EN.
 
 Node ≥22 · TypeScript strict (ESM, `NodeNext`) · Express 5 · EJS (строг CSP с nonce, `style-src-attr 'none'`)
 · Prisma 6 + PostgreSQL 16 · zod на всеки външен вход · pino (без PII) · Argon2id · JWT (jose, HS256) в
-HttpOnly бисквитка срещу сесия в базата · TOTP (RFC 6238, без зависимост) · IBM Plex Sans/Mono от
-@fontsource (без CDN). Плащания: Revolut Merchant (поръчка с карта; webhook с HMAC подпис + повторно четене) + банков
+HttpOnly бисквитка срещу сесия в базата · TOTP (RFC 6238, без зависимост) · Piazzolla, Sofia Sans (+ Extra Condensed) и IBM Plex Mono от
+@fontsource (без CDN; облик „Гилош“: `public/css/tokens.css`, розета/ленти — `public/js/guilloche.js`, иконите — PNG маски от `scripts/build-icons.ts`, никакъв SVG). Плащания: Revolut Merchant (поръчка с карта; webhook с HMAC подпис + повторно четене) + банков
 превод с потвърждение от панела.
 Поща: Brevo SMTP. Ключовете и на двете се попълват в мастър панела → Настройки (резерва: `.env`).
 

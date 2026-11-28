@@ -92,7 +92,10 @@ async function renderPage(id: SitePageId, locale: Locale): Promise<string> {
       jsonLd: safeJson(structuredData({ base: BASE, locale, t, page: id, plans: pagePlans ?? [] })),
     },
   };
-  return ejs.renderFile(join(ROOT, 'views', 'site', `${isLanding(id) ? 'landing' : id}.ejs`), locals);
+  return ejs.renderFile(
+    join(ROOT, 'views', 'site', `${isLanding(id) ? 'landing' : id}.ejs`),
+    locals,
+  );
 }
 
 async function renderError(code: 404 | 500, locale: Locale): Promise<string> {

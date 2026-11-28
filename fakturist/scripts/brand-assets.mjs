@@ -80,7 +80,9 @@ function roundedSquare(size, r, { r: red, g, b }) {
       px[o + 3] = Math.round(255 * cover);
     }
   }
-  return sharp(px, { raw: { width: size, height: size, channels: 4 } }).png().toBuffer();
+  return sharp(px, { raw: { width: size, height: size, channels: 4 } })
+    .png()
+    .toBuffer();
 }
 
 /** Марката в квадрат size × size: `scale` — дял на по-дългата ѝ страна; фон и закръгляне по избор. */
@@ -91,7 +93,8 @@ async function icon(size, scale, { radius = 0, background = WHITE } = {}) {
     create: { width: size, height: size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   });
   const layers = [];
-  if (background) layers.push({ input: await roundedSquare(size, Math.round(size * radius), background) });
+  if (background)
+    layers.push({ input: await roundedSquare(size, Math.round(size * radius), background) });
   layers.push({ input: glyph, gravity: 'center' });
   return base.composite(layers).png({ compressionLevel: 9 }).toBuffer();
 }
