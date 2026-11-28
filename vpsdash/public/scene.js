@@ -10,7 +10,7 @@
 //    при нови данни. Иначе вечен rAF гори батерията на телефона точно когато
 //    човек отваря панела, защото нещо гори.
 //  · „Не знам" не е нула: без проба HUD-ът казва „—", без аларми — „?".
-import { el, plural, fmtBps } from './ui.js';
+import { el, plural, fmtBps, fmtBytes } from './ui.js';
 import { t } from './i18n.js';
 import { sceneLoad, alertLevel, isSoftwareRenderer } from './looks.js';
 import { mountReactor } from './scene-reactor.js';
@@ -86,7 +86,8 @@ export function startScene(look, host, { hubs, onPick, openFeed, nodeName, onLos
     const m = sceneLoad(snap);
     big.textContent = m.cpu == null ? '—' : String(Math.round(m.cpu * 100));
     const set = (k, v, txt) => { if (!reads[k]) return; reads[k].bar.style.width = v == null ? '0' : `${Math.round(v * 100)}%`; reads[k].v.textContent = txt; };
-    set('mem', m.mem, m.mem == null ? '—' : `${Math.round(m.mem * 100)}%`);
+    // Цял процент при 16 GB е „замръзнал“ — байтовете мърдат с всяка проба.
+    set('mem', m.mem, m.mem == null ? '—' : `${Math.round(m.mem * 100)}% · ${fmtBytes(snap?.mem?.used)}`);
     set('disk', m.disk, m.disk == null ? '—' : `${Math.round(m.disk * 100)}%`);
     set('rx', m.rx == null ? null : Math.min(1, m.rx / 2e6), m.rx == null ? '—' : fmtBps(m.rx));
     host$.textContent = nodeName();
