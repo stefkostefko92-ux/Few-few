@@ -65,6 +65,24 @@ async function logo(buffer, name) {
 await logo(trimmed, 'logo');
 await logo(await recolor(trimmed), 'logo-dark');
 
+/** Едноцветен квадрат със закръглени ъгли — пиксели с покритие (без SVG). */
+function roundedSquare(size, r, { r: red, g, b }) {
+  const px = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = Math.max(r - (x + 0.5), x + 0.5 - (size - r), 0);
+      const dy = Math.max(r - (y + 0.5), y + 0.5 - (size - r), 0);
+      const cover = r === 0 ? 1 : Math.min(1, Math.max(0, r + 0.5 - Math.hypot(dx, dy)));
+      const o = (y * size + x) * 4;
+      px[o] = red;
+      px[o + 1] = g;
+      px[o + 2] = b;
+      px[o + 3] = Math.round(255 * cover);
+    }
+  }
+  return sharp(px, { raw: { width: size, height: size, channels: 4 } }).png().toBuffer();
+}
+
 /** Марката в квадрат size × size: `scale` — дял на по-дългата ѝ страна; фон и закръгляне по избор. */
 async function icon(size, scale, { radius = 0, background = WHITE } = {}) {
   const inner = Math.round(size * scale);
@@ -73,14 +91,7 @@ async function icon(size, scale, { radius = 0, background = WHITE } = {}) {
     create: { width: size, height: size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   });
   const layers = [];
-  if (background) {
-    const r = Math.round(size * radius);
-    layers.push({
-      input: Buffer.from(
-        `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" ry="${r}" fill="rgb(${background.r},${background.g},${background.b})"/></svg>`,
-      ),
-    });
-  }
+  if (background) layers.push({ input: await roundedSquare(size, Math.round(size * radius), background) });
   layers.push({ input: glyph, gravity: 'center' });
   return base.composite(layers).png({ compressionLevel: 9 }).toBuffer();
 }

@@ -24,7 +24,7 @@
 <% } -%>
           <div class="ln-top">
             <h3><%= t('landing.trial.link', { no: l.no }) %></h3>
-            <span class="st" data-st><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path class="st-ok" d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path class="st-bad" d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-st-t><%= t('landing.trial.ok') %></span></span>
+            <span class="st" data-st><span class="ico ico-check st-ok" aria-hidden="true"></span><span class="ico ico-close st-bad" aria-hidden="true"></span><span data-st-t><%= t('landing.trial.ok') %></span></span>
           </div>
           <dl>
             <div><dt><%= t('landing.trial.date') %></dt><dd><time datetime="<%= l.date %>"><%= l.date.split('-').reverse().join('.') %></time></dd></div>

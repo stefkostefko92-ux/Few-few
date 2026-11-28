@@ -1,0 +1,249 @@
+/* Страничните менюта: на фирмата (views/app/_org-nav.ejs) и на мастър панела (views/admin/_nav.ejs).
+   Един <details>: на телефон се свива до текущия раздел, от 60rem е лява колона, винаги отворена. */
+.org-nav,
+.admin-nav {
+  margin: 0 0 1.5rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.org-nav summary,
+.admin-nav summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.org-nav summary::-webkit-details-marker,
+.admin-nav summary::-webkit-details-marker {
+  display: none;
+}
+.org-menu-name {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.org-menu-hint {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.org-nav summary .ico:last-child,
+.admin-nav summary .ico:last-child {
+  transition: transform 0.15s ease;
+}
+.org-nav details[open] summary .ico:last-child,
+.admin-nav details[open] summary .ico:last-child {
+  transform: rotate(180deg);
+}
+.org-groups,
+.admin-menu-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem 1rem;
+  padding: 0.25rem 0.5rem 0.9rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.75rem;
+}
+.org-top {
+  grid-column: 1 / -1;
+}
+.org-group ul,
+.an-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.org-group-title,
+.an-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.2rem;
+  padding: 0 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.org-nav a,
+.admin-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius);
+  color: var(--ink);
+  line-height: 1.3;
+  text-decoration: none;
+  /* Само дума, която не се побира на реда, се пречупва — „Шкафче“ до значка остава цяла. */
+  overflow-wrap: break-word;
+}
+.org-nav a .tag,
+.admin-nav a .tag {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.org-nav a .ico,
+.admin-nav a .ico {
+  color: var(--ink-2);
+}
+.org-nav a:hover,
+.admin-nav a:hover {
+  background: var(--tint);
+}
+.org-nav a[aria-current='page'],
+.admin-nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
+}
+.org-nav a[aria-current='page'] .ico,
+.admin-nav a[aria-current='page'] .ico {
+  color: var(--accent);
+}
+.admin-nav small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.an-group + .an-group .an-title {
+  margin-top: 0.25rem;
+}
+/* Таблиците на регистъра нямат икона — текстът се подравнява с текста на главните връзки. */
+.admin-nav a.an-plain {
+  min-height: 2.5rem;
+  padding-left: 2.35rem;
+}
+@media (min-width: 60rem) {
+  main.wrap:has(> .org-nav),
+  main.wrap:has(> .admin-nav) {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    column-gap: 2rem;
+    align-content: start;
+    max-width: 82rem;
+  }
+  main.wrap:has(> .org-nav) > *,
+  main.wrap:has(> .admin-nav) > * {
+    grid-column: 2;
+  }
+  main.wrap:has(> .org-nav) > .org-nav,
+  main.wrap:has(> .admin-nav) > .admin-nav {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    margin: 0;
+  }
+  .org-groups,
+  .admin-menu-body {
+    display: block;
+    border-top: 0;
+    padding: 0.5rem 0.5rem 0.75rem;
+  }
+  .org-group,
+  .an-group {
+    margin-top: 0.6rem;
+  }
+  .org-nav a,
+  .admin-nav a {
+    min-height: 2.25rem;
+  }
+  .admin-nav a.an-plain {
+    min-height: 2rem;
+  }
+  .org-nav summary,
+  .admin-nav summary {
+    cursor: default;
+  }
+}
+@media (min-width: 60rem) {
+  @supports selector(::details-content) {
+    .org-nav summary,
+    .admin-nav summary {
+      display: none;
+    }
+    .org-menu::details-content,
+    .admin-menu::details-content {
+      content-visibility: visible;
+    }
+  }
+}
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+}
+.tiles a {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.tiles a:hover {
+  border-color: var(--accent);
+}
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 32rem;
+  margin-bottom: 0.75rem;
+}
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+/* Търсенето в документите: на телефон — едно под друго, на широк екран — един ред, който се пренася. */
+.doc-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.6rem 0.75rem;
+  align-items: end;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.doc-filter-q {
+  grid-column: 1 / -1;
+}
+.doc-filter-actions {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+@media (min-width: 60rem) {
+  .doc-filter-q {
+    grid-column: span 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

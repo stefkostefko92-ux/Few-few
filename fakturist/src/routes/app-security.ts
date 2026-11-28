@@ -56,7 +56,7 @@ export function appSecurityRouter(): Router {
       readable: readableSecret(secret),
       qr: user.totpEnabled
         ? null
-        : await QRCode.toString(url, { type: 'svg', margin: 1, width: 200 }),
+        : await QRCode.toDataURL(url, { margin: 1, width: 400 }),
       ok: typeof req.query['ok'] === 'string' ? req.query['ok'] : null,
       err: typeof req.query['err'] === 'string' ? req.query['err'] : null,
     });

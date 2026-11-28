@@ -22,8 +22,8 @@
 <section class="hero" aria-labelledby="h1">
   <div class="wrap">
     <div class="hero-top">
-      <h1 id="h1"><%= t('site.home.hero.title') %></h1>
       <div class="hero-side">
+        <h1 id="h1"><%= t('site.home.hero.title') %></h1>
         <p class="lead"><%= t('site.home.hero.lead') %></p>
         <div class="actions">
 <% if (registrationOpen) { -%>
@@ -39,12 +39,18 @@
         <p class="hero-try"><a class="link" href="#proba"><%= t('landing.hero.tryIt') %></a></p>
 <% } -%>
       </div>
+      <figure class="doc">
+        <canvas class="rose" data-rose data-hash="<%= demoChain[1].hash %>" data-no="<%= demoChain[1].no %>" data-brand="<%= (lang === 'bg' ? brand.name : brand.nameLatin).toUpperCase() %>" role="img" aria-label="<%= t('site.home.rose.alt', { no: demoChain[1].no }) %>"></canvas>
+        <span class="plate plate-no serial" aria-hidden="true">№ <%= demoChain[1].no %></span>
+        <figcaption class="plate plate-cap"><b><%= t('site.home.rose.title') %></b><%= t('site.home.rose.text') %></figcaption>
+      </figure>
     </div>
     <%- include('../partials/home-stage', { link: demoChain[1] }) %>
   </div>
 </section>
 
 <section class="section" aria-labelledby="rules-h">
+  <div class="wrap"><canvas class="ribbon ribbon-top" aria-hidden="true"></canvas></div>
   <div class="wrap split">
     <div class="split-head" data-rv>
       <h2 id="rules-h"><%= t('site.home.rules.title') %></h2>

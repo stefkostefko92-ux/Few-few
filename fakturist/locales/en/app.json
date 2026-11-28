@@ -217,6 +217,7 @@
     "setup": "Scan the code with an authenticator app (Google Authenticator, Aegis, 1Password) or type the key in, then confirm with the six-digit code.",
     "required": "Two-factor sign-in is mandatory for the master account.",
     "key": "Key",
+    "qrAlt": "QR code for the authenticator app. The same key is written below.",
     "enable": "Enable",
     "ok": {
       "password": "Password changed. Other sessions were signed out.",

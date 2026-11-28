@@ -99,13 +99,18 @@
   display: none;
 }
 
+.st .ico {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
 .is-bad .st {
   background: var(--bad-bg);
   color: var(--bad);
 }
 
 .is-bad .st-bad {
-  display: inline;
+  display: inline-block;
 }
 
 .ln dl {
