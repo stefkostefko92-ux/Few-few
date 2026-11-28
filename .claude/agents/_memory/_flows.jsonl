@@ -1114,3 +1114,5 @@
 {"t":"handoff","ts":"2026-11-28T12:11:08.375Z","id":"ra73769d3","from":"dizayner","to":"човек","status":"има бележки","run":"5086d412"}
 {"t":"start","ts":"2026-11-28T19:28:03.074Z","id":"r3c8458de","flow":"авто","lead":"dizayner","auto":true}
 {"t":"handoff","ts":"2026-11-28T19:28:03.075Z","id":"r3c8458de","from":"dizayner","to":"човек","status":"наред","run":"4008641c"}
+{"t":"start","ts":"2026-11-28T19:33:35.701Z","id":"r82fce9ae","flow":"авто","lead":"dizayner","auto":true}
+{"t":"handoff","ts":"2026-11-28T19:33:35.702Z","id":"r82fce9ae","from":"dizayner","to":"човек","status":"наред","run":"31d71d35"}
