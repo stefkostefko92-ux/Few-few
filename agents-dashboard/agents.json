@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 826
+        "lessons": 825
       },
       "evolution": [
         {
@@ -12215,28 +12215,17 @@
           "detail": "Научи: Flex хедър с лого и `Вход`/`Регистрация` без `flex-shrink:0` на логото и без `white-spa… (+31 още)"
         },
         {
-          "version": "26.1.0",
-          "date": "2026-11-28",
-          "event": "v26.1 — учене",
-          "detail": "Научи: Форма с `novalidate`, чието сървърно рендериране показва грешка само през `aria-invalid… (+1 още)"
-        },
-        {
           "version": "26.2.0",
           "date": "2026-11-28",
           "event": "v26.2 — учене",
-          "detail": "Научи: Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален…"
+          "detail": "Научи: Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален… (+2 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-28",
           "type": "learning",
-          "summary": "Научи: „Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален…\""
-        },
-        {
-          "date": "2026-11-28",
-          "type": "learning",
-          "summary": "Научи: „Форма с `novalidate`, чието сървърно рендериране показва грешка само през `aria-invalid…\" (+1 още) · 3 в карантина"
+          "summary": "Научи: „Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален…\" (+2 още) · 3 в карантина"
         },
         {
           "date": "2026-11-23",
@@ -15700,7 +15689,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 230
+        "lessons": 228
       },
       "evolution": [
         {
