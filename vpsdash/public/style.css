@@ -1025,7 +1025,8 @@ body[data-look]:not([data-look='topo'])[data-panel='open'] .scene-btn { display:
   .sc-state { right: 16px; top: 62px; }
   .sc-big { font-size: 40px; margin-top: 2px; }
   .sc-reads { grid-template-columns: auto 56px auto; gap: 2px 8px; margin-top: 6px; font-size: 11px; }
-  .sc-title { font-size: 20px; }
+  /* Горната лента вече казва „Нощен град“; заглавието тук се бие с „КРИТИЧНО“. */
+  .sc-title { display: none; }
   .sc-ticker { left: 0; bottom: var(--dock-h); }
   .sc-help, .sc-legend { display: none; }
   .sc-pin { font-size: 9.5px; min-height: 30px; padding: 0 8px; gap: 6px; letter-spacing: 0.06em; }
