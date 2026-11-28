@@ -10,8 +10,9 @@
 // беше измислено; на нейното място стои истинската карта по-долу.
 import {
   ChevronRight, ShieldCheck, Server, BadgeCheck, Play, Plus, Check, Lock, ArrowRight,
-  Ticket, FileText, SmilePlus, Gift, ScrollText, CalendarClock, Webhook,
-} from "lucide-react";
+  Ticket, FileText, SmilePlus, Gift, ScrollText, CalendarClock, Webhook, Discord,
+} from "./icons";
+import HeroReactor from "./HeroReactor.jsx";
 import { BOT_KEYS } from "../i18n/landingConcept";
 
 // Всяка карта води към страницата на функцията (английски — както футъра).
@@ -31,12 +32,9 @@ const BOT_ICONS = {
 };
 const TRUST_ICONS = [ShieldCheck, Server, BadgeCheck];
 
+// Логото на Discord — растерна клетка от атласа (правилото „никога SVG“).
 export function DiscordIcon({ className = "w-5 h-5" }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20.317 4.369a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.211.375-.445.864-.608 1.249a18.365 18.365 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.036 19.736 19.736 0 0 0-4.885 1.515.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.371-.291a.074.074 0 0 1 .077-.01c3.927 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.098.245.198.372.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.04.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-    </svg>
-  );
+  return <Discord className={className} aria-hidden="true" />;
 }
 
 // ─── Героят ──────────────────────────────────────────────────────────────────
@@ -49,7 +47,7 @@ export function ConceptHero({ c, inviteUrl, onDashboard, notice = null }) {
       <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 xl:px-0 pt-8 lg:pt-12 pb-10 lg:pb-14 grid lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-4 items-center">
         <div className="text-center lg:text-left">
           <p className="cs-eyebrow !mb-5">{c.eyebrow}</p>
-          <h1 className="font-wide font-black uppercase text-cs-text leading-[0.98] tracking-[-0.01em] text-[2.75rem] sm:text-6xl xl:text-[4.5rem] mb-6">
+          <h1 className="font-wide font-black italic uppercase text-cs-text leading-[0.98] tracking-[-0.01em] text-[2.75rem] sm:text-6xl xl:text-[4.5rem] mb-6 [text-shadow:0_0_30px_rgba(143,230,0,0.22)]">
             <span className="block">{c.h1[0]}</span>
             <span className="block text-cs-cyan">{c.h1[1]}</span>
             <span className="block">{c.h1[2]}</span>
@@ -79,6 +77,9 @@ export function ConceptHero({ c, inviteUrl, onDashboard, notice = null }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-[34rem] lg:max-w-none">
+          {/* 3D реакторът („Токсична броня“) кръжи ЗАД стражаря — зарежда се лениво,
+              само ако браузърът е свободен и човекът не е поискал по-малко движение. */}
+          <HeroReactor className="absolute -inset-[14%] pointer-events-none" />
           {/* Артът е декорация (празен alt): заглавието вече казва всичко. */}
           <div aria-hidden="true" className="hero-art relative aspect-[692/616]">
             <img
@@ -95,7 +96,7 @@ export function ConceptHero({ c, inviteUrl, onDashboard, notice = null }) {
             href={inviteUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hero-art-card absolute flex items-center gap-3 rounded-xl border border-cs-line bg-cs-surface/85 backdrop-blur-md pl-3 pr-5 py-3 no-underline shadow-cs-lift hover:border-cs-cyan/50 transition-colors"
+            className="hero-art-card absolute flex items-center gap-3 cs-dropdown pl-3 pr-5 py-3 no-underline hover:border-cs-cyan/60 transition-colors"
           >
             <span className="w-11 h-11 rounded-lg bg-[#5865F2] text-white flex items-center justify-center flex-none">
               <DiscordIcon className="w-6 h-6" />
@@ -204,7 +205,7 @@ export function PlanCard({ name, price, per, tagline, bullets, cta, onCta, badge
         <h3 className="text-lg font-bold text-cs-text">{name}</h3>
         {highlighted && badge && <span className="cs-badge-cyan whitespace-nowrap">{badge}</span>}
       </div>
-      <div className="mt-3 font-wide font-black text-4xl text-cs-text tabular-nums">{price}</div>
+      <div className="mt-3 cs-readout text-4xl">{price}</div>
       <div className="text-sm text-cs-dim mt-1">{per}</div>
       {tagline && <p className="text-sm text-cs-muted mt-3 text-pretty">{tagline}</p>}
       <ul className="mt-5 space-y-2.5 text-sm text-cs-text flex-1">
@@ -229,7 +230,7 @@ function EuCard({ c }) {
       <img src="/eu-racks.webp" alt="" width="276" height="364" loading="lazy" decoding="async" className="absolute inset-y-0 right-0 h-full w-[64%] object-cover opacity-90" />
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-cs-surface via-cs-surface/80 to-cs-surface/10" />
       <div className="relative p-6 flex flex-col h-full">
-        <h3 className="font-wide font-black uppercase text-xl text-cs-text">{c.euTitle}</h3>
+        <h3 className="font-wide font-black italic uppercase text-xl text-cs-text">{c.euTitle}</h3>
         <p className="text-sm text-cs-muted mt-2 max-w-[17rem] text-pretty">{c.euSub}</p>
         <ul className="mt-auto pt-6 space-y-3">
           {c.euFacts.map((f, i) => {
