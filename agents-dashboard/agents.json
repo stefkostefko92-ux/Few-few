@@ -2129,28 +2129,17 @@
           "detail": "Научи: guard-self блокира Bash `node -e`, чийто код внася модул под .claude/ (дори само за чет… (+7 още)"
         },
         {
-          "version": "78.0.0",
-          "date": "2026-11-28",
-          "event": "v78.0 — учене",
-          "detail": "Научи: В Tailwind 3 @layer components не е нативен CSS layer; правило като `.x:hover{color}` (… (+93 още)"
-        },
-        {
           "version": "78.2.0",
           "date": "2026-11-28",
           "event": "v78.2 — учене",
-          "detail": "Научи: node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер… (+1 още)"
+          "detail": "Научи: node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер… (+95 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-28",
           "type": "learning",
-          "summary": "Научи: „node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер…\" (+1 още)"
-        },
-        {
-          "date": "2026-11-28",
-          "type": "learning",
-          "summary": "Научи: „В Tailwind 3 @layer components не е нативен CSS layer; правило като `.x:hover{color}` (…\" (+93 още) · 24 в карантина"
+          "summary": "Научи: „node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер…\" (+95 още) · 24 в карантина"
         },
         {
           "date": "2026-11-24",

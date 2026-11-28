@@ -43,6 +43,7 @@ const pw = await new Promise((resolve, reject) => {
 });
 
 const problems = [];
+const LOOK_BY_LANG = { bg: 'topo', en: 'reactor', it: 'city' };
 const b = await chromium.launch({ executablePath: process.env.CSD_CHROMIUM || '/opt/pw-browsers/chromium' });
 try {
   // И трите езика: преводът се закача в `el()`/`toast()`, значи секция, която
@@ -53,12 +54,20 @@ try {
     pg.on('pageerror', (e) => problems.push(`[${lang}] JS: ` + e.message.slice(0, 120)));
     pg.on('response', (r) => { if (r.status() >= 500) problems.push(`[${lang}] ${r.status()} ${r.url().replace(/^http:\/\/[^/]+/, '')}`); });
     await pg.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-    await pg.evaluate((l) => localStorage.setItem('csd.lang', l), lang);
+    // Всеки език минава през различен ИЗГЛЕД (v1.20): трите изгледа получават по
+    // цяла обиколка, без гейтът да става три пъти по-дълъг.
+    const look = LOOK_BY_LANG[lang] || 'topo';
+    await pg.evaluate(([l, k]) => { localStorage.setItem('csd.lang', l); localStorage.setItem('csd.look', k); }, [lang, look]);
     await pg.reload({ waitUntil: 'domcontentloaded' });
     await pg.fill('#login-user', 'admin');
     await pg.fill('#login-pass', pw);
     await pg.click('button[type=submit]');
     await pg.waitForSelector('#hubs .hub-btn', { timeout: 15000 });
+    const got = await pg.evaluate(() => ({ look: document.body.dataset.look, gl: !!document.createElement('canvas').getContext('webgl2'), places: document.querySelectorAll('#scene .sc-pin, #scene .sc-lab').length, panel: document.body.dataset.panel }));
+    if (got.gl && got.look !== look) problems.push(`[${lang}] изгледът „${look}“ не тръгна (стана „${got.look}“)`);
+    if (got.look !== 'topo' && got.places !== 7) problems.push(`[${lang}] сцената „${got.look}“ има ${got.places} места, а не 7`);
+    if (got.look !== 'topo' && got.panel !== 'closed') problems.push(`[${lang}] сцената „${got.look}“ не започва от сцената (панелът е отворен)`);
+    console.log(`[${lang}] изглед: ${got.look}${got.gl ? '' : ' (без WebGL2)'}`);
     // Навигацията е хъб → секции (v1.19): обиколката минава през ИСТИНСКИЯ път —
     // рейла и лентата със секции — не през скрит списък. Секция, до която не се
     // стига с щракане, е находка, не подробност.
