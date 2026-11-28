@@ -1036,3 +1036,9 @@ body[data-look]:not([data-look='topo'])[data-panel='open'] .scene-btn { display:
   .sc-tick-in { animation: none; }
   body[data-look]:not([data-look='topo'])[data-panel='open'] .main { animation: none; }
 }
+
+/* Discord в „Аларми" (v1.21): тема на ред — име + маскиран етикет, какво носи, поле. */
+.discord-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.discord-row:first-of-type { border-top: 0; }
+.discord-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.discord-head .pill { font-size: 11px; }

@@ -145,6 +145,7 @@ const CLASS = new Map(Object.entries({
   '/api/audit/ship/now': 'C · изнася одита',
   '/api/audit/mirror': 'C · приема огледало на чужд одит',
   '/api/alerts/test': 'C · праща пробно известие НАВЪН',
+  '/api/alerts/discord-test': 'C · праща пробно съобщение НАВЪН (Discord)',
   '/api/pty/:id/resize': 'C · размер на терминала',
 
   // R — нищо не се променя
