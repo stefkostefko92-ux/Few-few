@@ -11778,7 +11778,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 270
+        "lessons": 272
       },
       "evolution": [
         {
@@ -12230,9 +12230,20 @@
           "date": "2026-11-28",
           "event": "v26.2 — учене",
           "detail": "Научи: Grid деца с nowrap микротекст разширяват колоната (min-width:auto) и дават хоризонтален… (+2 още)"
+        },
+        {
+          "version": "26.4.0",
+          "date": "2026-11-28",
+          "event": "v26.4 — учене",
+          "detail": "Научи: CSS 3D завъртане (rotateX с perspective) на лист, чийто долен ръб се издига към зрителя… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-28",
+          "type": "learning",
+          "summary": "Научи: „CSS 3D завъртане (rotateX с perspective) на лист, чийто долен ръб се издига към зрителя…\" (+1 още)"
+        },
         {
           "date": "2026-11-28",
           "type": "learning",
