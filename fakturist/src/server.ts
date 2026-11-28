@@ -20,6 +20,7 @@ import { siteRouter } from './routes/site.js';
 import { pwaRouter } from './routes/pwa.js';
 import { legalRouter } from './routes/legal.js';
 import { mountApp } from './routes/mount.js';
+import { HttpError } from './auth/guards.js';
 import { newsFeedRouter } from './routes/news.js';
 import { queryLocale } from './http/view.js';
 import { bgDate } from './time.js';
@@ -143,6 +144,12 @@ export function createServer(): Express {
 
   app.use((req, res) => renderError(req, res, 404));
   app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+    // Издаване на непроверена фирма (SPEC 101), стигнало до проверката под заключването — към „Проверка на
+    // фирмата“, не гол код. Формите показват причината по-рано; това е мрежата под тях.
+    if (error instanceof HttpError && error.message === 'unverified' && !res.headersSent) {
+      const org = /^\/app\/o\/([A-Za-z0-9_-]{1,40})(?:\/|$)/.exec(req.path);
+      if (org) return res.redirect(303, `/app/o/${org[1]}/proverka`);
+    }
     const status = errorStatus(error);
     if (status >= 500) logger.error({ err: errorMessage(error) }, 'грешка в заявката');
     if (status === 404 || status === 500) return renderError(req, res, status);

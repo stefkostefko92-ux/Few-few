@@ -1,0 +1,11 @@
+<%#
+  Лентата „Проверка на фирмата“ (SPEC 107) под менюто на фирмата: състоянието и връзката към проверката.
+  `orgNav.verification` е статусът само при включена проверка и фирма, която още не издава.
+-%>
+<% if (orgNav && orgNav.verification) { const v = orgNav.verification; -%>
+<p class="callout verification-bar" role="status">
+  <strong><%= t('app.verification.status.' + v) %>.</strong>
+  <%= t('app.verification.bar.' + v) %>
+  <% if (!path.endsWith('/proverka')) { %><a href="/app/o/<%= orgNav.org.id %>/proverka"><%= orgNav.can.owner && v === 'REQUIRED' ? t('app.verification.bar.upload') : t('app.verification.bar.open') %></a><% } %>
+</p>
+<% } -%>

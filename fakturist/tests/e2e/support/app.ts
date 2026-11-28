@@ -68,6 +68,8 @@ export async function startApp(): Promise<E2eApp> {
   // Логът на сървъра заглушава изхода на тестовете; грешките (warn+) остават.
   process.env['LOG_LEVEL'] ??= 'warn';
   process.env['REGISTRATION_OPEN'] = 'true';
+  // Проверката на фирмите (SPEC 100) — e2e минава пътя без нея; тя е в integration/verification-*.
+  process.env['VERIFICATION_REQUIRED'] ??= 'false';
   process.env['BILLING_IBAN'] = 'BG80BNBG96611020345678';
   // Без SMTP писмата чакат в опашката — тестът не праща нищо навън.
   delete process.env['SMTP_HOST'];

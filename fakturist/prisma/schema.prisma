@@ -39,6 +39,45 @@ enum MandateStatus {
   REVOKED
 }
 
+/// Проверката на фирмата (SPEC 100–108; собственикът, 28.11.2026): издава само EXEMPT или APPROVED.
+/// По подразбиране REQUIRED — всяко създаване на фирма го носи изрично; EXEMPT — регистрираните преди
+/// 3.0, организацията на плановете и създадените от сървъра (owner:create).
+enum VerificationStatus {
+  REQUIRED
+  SUBMITTED
+  APPROVED
+  REJECTED
+  EXEMPT
+}
+
+enum VerificationRequestStatus {
+  SUBMITTED
+  APPROVED
+  NEEDS_MORE
+  REJECTED
+}
+
+/// Кой подава: представителят по регистъра, упълномощено от него лице или кантора за клиента си.
+enum VerificationApplicant {
+  REPRESENTATIVE
+  PROXY
+  FIRM
+}
+
+/// Как е подписан документът: квалифициран електронен подпис или саморъчно (сканиран).
+enum VerificationSigning {
+  QES
+  HANDWRITTEN
+}
+
+/// Видът на отказа — в историята по ЕИК остава само той (без лични данни).
+enum VerificationRejectReason {
+  FORGED
+  NOT_REPRESENTATIVE
+  WRONG_COMPANY
+  OTHER
+}
+
 enum DocumentStatus {
   DRAFT
   ISSUED
@@ -156,36 +195,38 @@ model User {
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
-  sessions              Session[]
-  memberships           Membership[]
-  issuedDocuments       Document[]         @relation("IssuedBy")
-  cancelledDocuments    Document[]         @relation("CancelledBy")
-  paymentsCreated       Payment[]          @relation("PaymentCreatedBy")
-  recurringCreated      RecurringInvoice[]
-  proformasCreated      Proforma[]         @relation("ProformaCreatedBy")
-  apiKeysCreated        ApiKey[]
-  incomingCreated       IncomingInvoice[]  @relation("IncomingCreatedBy")
-  bankStatements        BankStatement[]    @relation("BankStatementCreatedBy")
-  documentPayments      DocumentPayment[]
-  paymentsConfirmed     Payment[]          @relation("PaymentConfirmedBy")
-  auditEntries          AuditLog[]
-  inboxDecisions        InboxEntry[]
-  mandatesCreated       ClientMandate[]
-  settingsChanged       Setting[]
-  flagsChanged          FeatureFlag[]
-  integrations          Integration[]
-  invitesCreated        TransferInvite[]   @relation("InviteCreatedBy")
-  invitesAccepted       TransferInvite[]   @relation("InviteAcceptedBy")
-  handoversFrom         TransferInvite[]   @relation("InviteFromOwner")
-  firmHandoversFrom     FirmHandover[]     @relation("FirmHandoverFrom")
-  firmHandoversDecided  FirmHandover[]     @relation("FirmHandoverDecidedBy")
-  pdfStylesChanged      PdfStyle[]
-  tokens                UserToken[]
-  legalAcceptances      LegalAcceptance[]
-  announcements         Announcement[]     @relation("AnnouncementBy")
-  memberInvitesCreated  MemberInvite[]     @relation("MemberInviteCreatedBy")
-  memberInvitesAccepted MemberInvite[]     @relation("MemberInviteAcceptedBy")
-  subscriptionsGranted  Subscription[]     @relation("SubscriptionGrantedBy")
+  sessions               Session[]
+  memberships            Membership[]
+  issuedDocuments        Document[]            @relation("IssuedBy")
+  cancelledDocuments     Document[]            @relation("CancelledBy")
+  paymentsCreated        Payment[]             @relation("PaymentCreatedBy")
+  recurringCreated       RecurringInvoice[]
+  proformasCreated       Proforma[]            @relation("ProformaCreatedBy")
+  apiKeysCreated         ApiKey[]
+  incomingCreated        IncomingInvoice[]     @relation("IncomingCreatedBy")
+  bankStatements         BankStatement[]       @relation("BankStatementCreatedBy")
+  documentPayments       DocumentPayment[]
+  paymentsConfirmed      Payment[]             @relation("PaymentConfirmedBy")
+  auditEntries           AuditLog[]
+  inboxDecisions         InboxEntry[]
+  mandatesCreated        ClientMandate[]
+  settingsChanged        Setting[]
+  flagsChanged           FeatureFlag[]
+  integrations           Integration[]
+  invitesCreated         TransferInvite[]      @relation("InviteCreatedBy")
+  invitesAccepted        TransferInvite[]      @relation("InviteAcceptedBy")
+  handoversFrom          TransferInvite[]      @relation("InviteFromOwner")
+  firmHandoversFrom      FirmHandover[]        @relation("FirmHandoverFrom")
+  firmHandoversDecided   FirmHandover[]        @relation("FirmHandoverDecidedBy")
+  pdfStylesChanged       PdfStyle[]
+  tokens                 UserToken[]
+  legalAcceptances       LegalAcceptance[]
+  announcements          Announcement[]        @relation("AnnouncementBy")
+  verificationsSubmitted VerificationRequest[] @relation("VerificationSubmittedBy")
+  verificationsDecided   VerificationRequest[] @relation("VerificationDecidedBy")
+  memberInvitesCreated   MemberInvite[]        @relation("MemberInviteCreatedBy")
+  memberInvitesAccepted  MemberInvite[]        @relation("MemberInviteAcceptedBy")
+  subscriptionsGranted   Subscription[]        @relation("SubscriptionGrantedBy")
 
   @@index([platformRole])
 }
@@ -208,92 +249,102 @@ model Session {
 }
 
 model Organization {
-  id                    String           @id @default(cuid())
-  kind                  OrganizationKind
-  legalName             String
+  id                        String             @id @default(cuid())
+  kind                      OrganizationKind
+  legalName                 String
   /// ЕИК/БУЛСТАТ (9 или 13 цифри) — проверен с контролната цифра (src/einvoice/bg-ids.ts).
-  eik                   String?          @unique
+  eik                       String?            @unique
   /// ДДС номер с префикса BG; null — лицето не е регистрирано по ЗДДС.
-  vatNumber             String?
-  addressStreet         String
-  addressCity           String
-  postalCode            String
-  countryCode           String           @default("BG")
-  email                 String?
-  phone                 String?
-  iban                  String?
-  bic                   String?
-  bankName              String?
+  vatNumber                 String?
+  addressStreet             String
+  addressCity               String
+  postalCode                String
+  countryCode               String             @default("BG")
+  email                     String?
+  phone                     String?
+  iban                      String?
+  bic                       String?
+  bankName                  String?
   /// Електронният адрес за получаване (чл. 120б от законопроекта) — схема и стойност, напр. 9926:BG123456789.
-  eAddressScheme        String?
-  eAddressValue         String?
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  eAddressScheme            String?
+  eAddressValue             String?
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
   /// Изтрита след прекратяване (src/accounts/termination-purge.ts): остава само надгробието — наименованието.
-  deletedAt             DateTime?
+  deletedAt                 DateTime?
   /// Заявено прекратяване (SPEC 65): до `purgeAfter` — само преглед и изтегляне; после всичко се изтрива.
-  terminatedAt          DateTime?
-  purgeAfter            DateTime?
+  terminatedAt              DateTime?
+  purgeAfter                DateTime?
   /// Мастър акаунтът е проверил, че фирмата е тази, за която се представя (пълномощно, документ за
   /// представителство). Получателят в шкафчето вижда дали изпращачът е потвърден.
-  verifiedAt            DateTime?
+  verifiedAt                DateTime?
   /// Кантората, която е създала фирмата (/klienti/nov). Само тя може да покани собственика; кантора,
   /// добавила вече съществуваща фирма, — не (иначе би я взела чрез свой втори имейл).
   /// Собственик, поканен от кантора, чака проверка от мастъра (таблото „за проверка“) — до „Собственикът
   /// е проверен“ или отнемане. Отделно от verifiedAt: потвърденото пълномощно не е проверен собственик.
-  ownerReviewPendingAt  DateTime?
+  ownerReviewPendingAt      DateTime?
   /// След „Отнеми собствеността“: кантората не кани нов собственик — само мастърът, до приемане на поканата.
-  ownershipLockedAt     DateTime?
+  ownershipLockedAt         DateTime?
   /// Напомняния за просрочени фактури до получателя (SPEC 52) — включват се от настройките на фирмата.
-  remindersEnabled      Boolean          @default(false)
+  remindersEnabled          Boolean            @default(false)
   /// Следващият номер на проформа (своя номерация — проформата не е данъчен документ).
-  proformaNext          Int              @default(1)
+  proformaNext              Int                @default(1)
   /// SAF-T (src/export/saft/): сметките от сметкоплана на фирмата за данните за продажбите — избира ги
   /// счетоводителят („Данни за SAF-T“); 3–5 цифри (SAFAccountType в XSD 1.0.3).
-  saftReceivableAccount String           @default("411")
-  saftRevenueAccount    String           @default("703")
+  saftReceivableAccount     String             @default("411")
+  saftRevenueAccount        String             @default("703")
   /// SAF-T: ЕИК / ДДС номера на свързаните лица (RelatedParty = Y) — въвежда ги фирмата, Фактурист не ги знае.
-  saftRelatedParties    String[]         @default([])
+  saftRelatedParties        String[]           @default([])
   /// Откъде е дошла регистрацията (SPEC 93, src/marketing/campaign.ts): етикетът на кампанията от адреса
   /// (`utm_*`) или хостът на външния сайт („referral“). Само имена на кампании и сайтове — без бисквитки.
-  signupSource          String?
-  signupMedium          String?
-  signupCampaign        String?
-  signupContent         String?
-  signupTerm            String?
-  createdByFirmId       String?
-  createdByFirm         Organization?    @relation("CreatedByFirm", fields: [createdByFirmId], references: [id], onDelete: SetNull)
-  createdClients        Organization[]   @relation("CreatedByFirm")
+  signupSource              String?
+  signupMedium              String?
+  signupCampaign            String?
+  signupContent             String?
+  signupTerm                String?
+  /// Проверката (SPEC 100): преходите — само през `setVerification` (src/verification/status.ts), който
+  /// пише и `verifiedAt`.
+  verificationStatus        VerificationStatus @default(REQUIRED)
+  /// Кодът в образците (SPEC 102) — свързва подписания документ с тази регистрация.
+  verificationCode          String?            @unique
+  /// От кога чака документи (регистрация или „Поискай още“) — срокът от SPEC 107; напомнянето на 23-тия ден.
+  verificationRequiredSince DateTime?
+  verificationRemindedAt    DateTime?
+  createdByFirmId           String?
+  createdByFirm             Organization?      @relation("CreatedByFirm", fields: [createdByFirmId], references: [id], onDelete: SetNull)
+  createdClients            Organization[]     @relation("CreatedByFirm")
 
-  memberships         Membership[]
-  firmMandates        ClientMandate[]      @relation("Firm")
-  clientMandates      ClientMandate[]      @relation("Client")
-  parties             Party[]
-  items               Item[]
-  series              DocumentSeries[]
-  documents           Document[]           @relation("DocumentOwner")
-  documentsAsFirm     Document[]           @relation("DocumentFirm")
-  subscriptions       Subscription[]
-  payments            Payment[]
-  auditEntries        AuditLog[]
-  inboxReceived       InboxEntry[]         @relation("InboxRecipient")
-  inboxSent           InboxEntry[]         @relation("InboxSender")
-  notifications       Notification[]
-  transferInvites     TransferInvite[]
-  firmHandovers       FirmHandover[]       @relation("FirmHandoverClient")
-  firmHandoverOffers  FirmHandover[]       @relation("FirmHandoverFirm")
-  pdfStyle            PdfStyle?
-  memberInvites       MemberInvite[]
-  legalAcceptances    LegalAcceptance[]
-  recurring           RecurringInvoice[]
-  recurringAsFirm     RecurringInvoice[]   @relation("RecurringFirm")
-  proformas           Proforma[]
-  peppolParticipant   PeppolParticipant?
-  peppolTransmissions PeppolTransmission[]
-  apiKeys             ApiKey[]
-  incoming            IncomingInvoice[]
-  bankStatements      BankStatement[]
-  bankLines           BankLine[]
+  memberships                Membership[]
+  firmMandates               ClientMandate[]       @relation("Firm")
+  clientMandates             ClientMandate[]       @relation("Client")
+  parties                    Party[]
+  items                      Item[]
+  series                     DocumentSeries[]
+  documents                  Document[]            @relation("DocumentOwner")
+  documentsAsFirm            Document[]            @relation("DocumentFirm")
+  subscriptions              Subscription[]
+  payments                   Payment[]
+  auditEntries               AuditLog[]
+  inboxReceived              InboxEntry[]          @relation("InboxRecipient")
+  inboxSent                  InboxEntry[]          @relation("InboxSender")
+  notifications              Notification[]
+  transferInvites            TransferInvite[]
+  firmHandovers              FirmHandover[]        @relation("FirmHandoverClient")
+  firmHandoverOffers         FirmHandover[]        @relation("FirmHandoverFirm")
+  pdfStyle                   PdfStyle?
+  memberInvites              MemberInvite[]
+  legalAcceptances           LegalAcceptance[]
+  recurring                  RecurringInvoice[]
+  recurringAsFirm            RecurringInvoice[]    @relation("RecurringFirm")
+  proformas                  Proforma[]
+  peppolParticipant          PeppolParticipant?
+  peppolTransmissions        PeppolTransmission[]
+  apiKeys                    ApiKey[]
+  incoming                   IncomingInvoice[]
+  bankStatements             BankStatement[]
+  bankLines                  BankLine[]
+  verificationRequests       VerificationRequest[] @relation("VerificationOrg")
+  verificationRequestsAsFirm VerificationRequest[] @relation("VerificationFirm")
 
   @@index([kind])
   @@index([legalName])
@@ -317,23 +368,24 @@ model Membership {
 
 /// Пълномощното на кантора да издава от името на фирма-клиент (чл. 113, ал. 7 ЗДДС — писмено упълномощаване).
 model ClientMandate {
-  id          String           @id @default(cuid())
-  firmId      String
-  firm        Organization     @relation("Firm", fields: [firmId], references: [id], onDelete: Cascade)
-  clientId    String
-  client      Organization     @relation("Client", fields: [clientId], references: [id], onDelete: Cascade)
-  status      MandateStatus    @default(PENDING)
+  id            String                @id @default(cuid())
+  firmId        String
+  firm          Organization          @relation("Firm", fields: [firmId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        Organization          @relation("Client", fields: [clientId], references: [id], onDelete: Cascade)
+  status        MandateStatus         @default(PENDING)
   /// Номер и дата на писменото пълномощно — пазят се като доказателство при проверка.
-  documentRef String
-  validFrom   DateTime
-  validTo     DateTime?
-  createdById String?
-  createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime         @default(now())
-  revokedAt   DateTime?
-  documents   Document[]
+  documentRef   String
+  validFrom     DateTime
+  validTo       DateTime?
+  createdById   String?
+  createdBy     User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime              @default(now())
+  revokedAt     DateTime?
+  documents     Document[]
   /// Поканите към собственика, изпратени от кантората по това пълномощно.
-  invites     TransferInvite[]
+  invites       TransferInvite[]
+  verifications VerificationRequest[]
 
   @@unique([firmId, clientId])
   @@index([clientId])
@@ -1279,4 +1331,78 @@ model Announcement {
 model NewsEntry {
   id          String   @id
   publishedAt DateTime
+}
+
+/// Заявка за проверка на фирмата (SPEC 102–106). Една отворена (SUBMITTED) на фирма — частичен уникален
+/// индекс в миграцията `20261128200000`. Пази се, докато фирмата е във Фактурист, и 5 години след
+/// изтриването ѝ (KEPT_AFTER_PURGE, src/legal/retention.ts).
+model VerificationRequest {
+  id                 String                    @id @default(cuid())
+  organizationId     String
+  organization       Organization              @relation("VerificationOrg", fields: [organizationId], references: [id], onDelete: Cascade)
+  submittedById      String?
+  submittedBy        User?                     @relation("VerificationSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  /// Кантората, подала заявката за клиента си, и пълномощното, което одобрението прави ACTIVE.
+  viaFirmId          String?
+  viaFirm            Organization?             @relation("VerificationFirm", fields: [viaFirmId], references: [id], onDelete: SetNull)
+  mandateId          String?
+  mandate            ClientMandate?            @relation(fields: [mandateId], references: [id], onDelete: SetNull)
+  applicant          VerificationApplicant
+  representativeName String
+  signing            VerificationSigning
+  status             VerificationRequestStatus @default(SUBMITTED)
+  /// Отговорът на VIES (SPEC 104) — само за ДДС номера на фирмата.
+  vies               Json?
+  decidedAt          DateTime?
+  decidedById        String?
+  decidedBy          User?                     @relation("VerificationDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  /// Причината при „Поискай още“/„Откажи“ — вижда я подаващият.
+  decisionNote       String?
+  rejectReason       VerificationRejectReason?
+  createdAt          DateTime                  @default(now())
+  files              VerificationFile[]
+
+  @@index([organizationId, createdAt])
+  @@index([status, createdAt])
+  @@index([viaFirmId])
+  @@index([mandateId])
+  @@index([submittedById])
+  @@index([decidedById])
+}
+
+/// Файл към заявката: шифрован (AES-256-GCM, AAD = id + organizationId, src/auth/keys.ts), SHA-256 на
+/// оригинала. `content` е null след „Изтрий файла“ (лична карта или открито ЕГН — SPEC 103).
+model VerificationFile {
+  id             String              @id
+  requestId      String
+  request        VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// Не е връзка — само за AAD на шифрования файл (фирмата остава, докато заявката е тук).
+  organizationId String
+  position       Int
+  fileName       String
+  mimeType       String
+  size           Int
+  sha256         String
+  content        Bytes?
+  /// Сигналите от подписа в PDF (src/verification/pdf-signature.ts) — без ЕГН.
+  signature      Json?
+  /// Кодът на проверката е в подписаната част (PDF); null — не е PDF или няма подпис.
+  codeFound      Boolean?
+  deletedAt      DateTime?
+  deletedReason  String?
+  createdAt      DateTime            @default(now())
+
+  @@index([requestId])
+  @@index([organizationId])
+}
+
+/// История на отказите по ЕИК (SPEC 105) — без лични данни; остава след изтриването на фирмата 5 години.
+model VerificationRejection {
+  id         String                   @id @default(cuid())
+  eik        String
+  reason     VerificationRejectReason
+  rejectedAt DateTime                 @default(now())
+
+  @@index([eik])
+  @@index([rejectedAt])
 }

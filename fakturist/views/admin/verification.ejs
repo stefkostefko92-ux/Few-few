@@ -1,0 +1,137 @@
+<%#
+  Картата на заявка за проверка (SPEC 104–105): фирмата, подаващият, сигналите (не решават сами), файловете,
+  предишните откази по ЕИК и решението. Данните от сертификата са „заявени, непроверени“ — квалифицираният
+  статус и отмяната се проверяват в Adobe Acrobat Reader (с изключен JavaScript).
+-%>
+<%- include('../partials/app-head', { title: t('admin.verification.cardTitle') }) %>
+<% const org = request.organization; const open = request.status === 'SUBMITTED'; -%>
+<p><a href="/admin/proverki">← <%= t('admin.verification.title') %></a></p>
+<h1><%= org.legalName %></h1>
+<%- include('_nav') %>
+<% if (error) { %><p class="error" role="alert"><%= tOr('admin.verification.err.' + error, t('auth.errors.invalid')) %></p><% } %>
+<% if (done) { %><p class="callout" role="status"><%= tOr('admin.verification.done.' + done, t('admin.saved')) %></p><% } %>
+
+<section class="panel" aria-labelledby="v-company">
+  <h2 id="v-company"><%= t('admin.verification.company') %></h2>
+  <dl class="pairs">
+    <dt><%= t('admin.verification.eik') %></dt><dd class="mono"><%= org.eik || '—' %> <a href="https://portal.registryagency.bg/CR/" target="_blank" rel="noopener"><%= t('admin.verification.registry') %></a></dd>
+    <dt><%= t('admin.verification.vat') %></dt><dd class="mono"><%= org.vatNumber || '—' %></dd>
+    <dt><%= t('admin.verification.address') %></dt><dd><%= org.postalCode %> <%= org.addressCity %>, <%= org.addressStreet %></dd>
+    <dt><%= t('admin.verification.kind') %></dt><dd><%= t('admin.verification.kinds.' + org.kind) %></dd>
+    <dt><%= t('admin.verification.registered') %></dt><dd><%= bgDate(org.createdAt) %></dd>
+    <dt><%= t('admin.verification.code') %></dt><dd class="mono"><%= org.verificationCode || '—' %></dd>
+    <dt><%= t('admin.verification.status') %></dt><dd><span class="tag"><%= t('app.verification.status.' + org.verificationStatus) %></span></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="v-applicant">
+  <h2 id="v-applicant"><%= t('admin.verification.applicant') %></h2>
+  <dl class="pairs">
+    <dt><%= t('admin.verification.submitted') %></dt><dd><%= bgDate(request.createdAt) %><% if (overdue) { %> <span class="tag tag-pending"><%= t('admin.verification.overdue') %></span><% } %></dd>
+    <dt><%= t('admin.verification.who') %></dt><dd><%= request.submittedBy ? request.submittedBy.name + ' · ' + request.submittedBy.email : '—' %><% if (request.submittedBy && !request.submittedBy.emailVerifiedAt) { %> <span class="tag tag-pending"><%= t('admin.verification.emailUnverified') %></span><% } %></dd>
+    <dt><%= t('admin.verification.role') %></dt><dd><%= t('admin.verification.applicants.' + request.applicant) %><% if (request.viaFirm) { %> — <%= request.viaFirm.legalName %> (<span class="mono"><%= request.viaFirm.eik %></span>)<% } %></dd>
+    <dt><%= t('admin.verification.representative') %></dt><dd><%= request.representativeName %></dd>
+    <dt><%= t('admin.verification.signing') %></dt><dd><%= t('admin.verification.signings.' + request.signing) %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="v-signals">
+  <h2 id="v-signals"><%= t('admin.verification.signals') %></h2>
+  <p class="hint"><%= t('admin.verification.signalsIntro') %></p>
+  <ul class="plain">
+    <li><strong>VIES:</strong>
+      <% if (!vies) { %><%= t('admin.verification.viesNone') %>
+      <% } else if (vies.status === 'valid') { %><span class="tag tag-active"><%= t('admin.verification.viesValid') %></span> <%= vies.name || '' %><% if (vies.address) { %> · <%= vies.address %><% } %>
+        <% if (viesNameMatches === true) { %> <span class="tag tag-active"><%= t('admin.verification.nameMatch') %></span><% } else if (viesNameMatches === false) { %> <span class="tag tag-pending"><%= t('admin.verification.nameMismatch') %></span><% } %>
+      <% } else if (vies.status === 'invalid') { %><span class="tag tag-pending"><%= t('admin.verification.viesInvalid') %></span>
+      <% } else { %><%= t('admin.verification.viesUnavailable') %><% } %>
+    </li>
+    <% if (rejections.length > 0) { %>
+    <li><strong><%= t('admin.verification.rejections') %></strong>
+      <% rejections.forEach((r) => { %><span class="tag tag-pending"><%= bgDate(r.rejectedAt) %> · <%= t('admin.verification.reasons.' + r.reason) %></span> <% }) %>
+    </li>
+    <% } %>
+  </ul>
+  <p class="hint"><%= t('admin.verification.rule') %></p>
+</section>
+
+<section class="panel" aria-labelledby="v-files">
+  <h2 id="v-files"><%= t('admin.verification.files') %></h2>
+  <p class="hint"><%= t('admin.verification.filesHint') %></p>
+  <% request.files.forEach((f) => { const sig = f.signature; %>
+  <article class="stack">
+    <h3><%= t('admin.verification.fileN', { n: f.position + 1 }) %> · <%= f.fileName %> <span class="hint">(<%= Math.ceil(f.size / 1024) %> KB)</span></h3>
+    <% if (f.deletedAt) { %>
+      <p class="muted"><%= t('admin.verification.fileDeleted', { reason: t('admin.verification.deleteReasons.' + f.deletedReason) }) %></p>
+    <% } else { %>
+      <p><a class="button-secondary" href="/admin/proverki/<%= request.id %>/fail/<%= f.id %>"><%= t('admin.verification.download') %></a> <span class="hint mono">SHA-256 <%= f.sha256.slice(0, 16) %>…</span></p>
+    <% } %>
+    <% if (f.mimeType === 'application/pdf') { %>
+      <% if (f.codeFound === true) { %><p><span class="tag tag-active"><%= t('admin.verification.codeFound') %></span></p><% } else if (f.codeFound === false) { %><p><span class="tag tag-pending"><%= t('admin.verification.codeMissing') %></span></p><% } %>
+      <% if (sig && sig.problem === 'noSignature') { %><p class="muted"><%= t('admin.verification.noSignature') %></p>
+      <% } else if (sig && sig.signatures) { %>
+        <% if (sig.signatures.length > 1) { %><p><span class="tag tag-pending"><%= t('admin.verification.manySignatures', { count: sig.signatures.length }) %></span></p><% } %>
+        <% sig.signatures.forEach((s) => { %>
+        <dl class="pairs">
+          <% if (!s.readable) { %><dt><%= t('admin.verification.signature') %></dt><dd><span class="tag tag-pending"><%= t('admin.verification.unreadable') %></span></dd>
+          <% } else { %>
+          <dt><%= t('admin.verification.signer') %></dt><dd><%= s.signerName || '—' %> <span class="hint"><%= t('admin.verification.claimed') %></span></dd>
+          <dt><%= t('admin.verification.signerOrg') %></dt><dd><%= s.organization || '—' %><% if (s.organizationEik) { %> · <span class="mono">NTRBG-<%= s.organizationEik %></span> <% if (s.organizationEik === org.eik) { %><span class="tag tag-active"><%= t('admin.verification.eikMatch') %></span><% } else { %><span class="tag tag-pending"><%= t('admin.verification.eikMismatch') %></span><% } %><% } %></dd>
+          <dt><%= t('admin.verification.issuer') %></dt><dd><%= s.issuer || '—' %><% if (s.selfSigned) { %> <span class="tag tag-pending"><%= t('admin.verification.selfSigned') %></span><% } %></dd>
+          <dt><%= t('admin.verification.signedAt') %></dt><dd><%= s.signedAt ? bgDate(new Date(s.signedAt)) : '—' %></dd>
+          <dt><%= t('admin.verification.math') %></dt><dd>
+            <span class="tag <%= s.signatureOk && s.digestOk ? 'tag-active' : 'tag-pending' %>"><%= s.signatureOk && s.digestOk ? t('admin.verification.mathOk') : t('admin.verification.mathBad') %></span>
+            <span class="tag <%= s.coversWholeFile ? 'tag-active' : 'tag-pending' %>"><%= s.coversWholeFile ? t('admin.verification.whole') : t('admin.verification.notWhole') %></span>
+          </dd>
+          <% } %>
+        </dl>
+        <% }) %>
+      <% } %>
+    <% } %>
+    <% if (!f.deletedAt) { %>
+    <form method="post" action="/admin/proverki/<%= request.id %>/fail/<%= f.id %>/iztriy" class="actions">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label><span class="sr-only"><%= t('admin.verification.deleteReason') %></span>
+        <select name="reason"><option value="identityDocument"><%= t('admin.verification.deleteReasons.identityDocument') %></option><option value="personalNumber"><%= t('admin.verification.deleteReasons.personalNumber') %></option></select>
+      </label>
+      <button type="submit" class="button-secondary"><%= t('admin.verification.delete') %></button>
+    </form>
+    <% } %>
+  </article>
+  <% }) %>
+</section>
+
+<% if (open) { %>
+<section class="panel stack narrow-form" aria-labelledby="v-decision">
+  <h2 id="v-decision"><%= t('admin.verification.decision') %></h2>
+  <form method="post" action="/admin/proverki/<%= request.id %>/reshenie" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="decision" value="approve">
+    <p class="hint"><%= t('admin.verification.approveHint') %></p>
+    <div><button type="submit"><%= t('admin.verification.approve') %></button></div>
+  </form>
+  <form method="post" action="/admin/proverki/<%= request.id %>/reshenie" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="decision" value="needsMore">
+    <label><%= t('admin.verification.note') %><textarea name="note" rows="3" minlength="10" maxlength="500" required></textarea><span class="hint"><%= t('admin.verification.noteHint') %></span></label>
+    <div><button type="submit" class="button-secondary"><%= t('admin.verification.needsMore') %></button></div>
+  </form>
+  <form method="post" action="/admin/proverki/<%= request.id %>/reshenie" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="decision" value="reject">
+    <label><%= t('admin.verification.rejectReason') %>
+      <select name="rejectReason" required><% rejectReasons.forEach((r) => { %><option value="<%= r %>"><%= t('admin.verification.reasons.' + r) %></option><% }) %></select>
+    </label>
+    <label><%= t('admin.verification.note') %><textarea name="note" rows="3" minlength="10" maxlength="500" required></textarea><span class="hint"><%= t('admin.verification.rejectHint') %></span></label>
+    <div><button type="submit" class="button-danger"><%= t('admin.verification.reject') %></button></div>
+  </form>
+</section>
+<% } else { %>
+<section class="panel" aria-labelledby="v-decided">
+  <h2 id="v-decided"><%= t('admin.verification.decision') %></h2>
+  <p><span class="tag"><%= t('app.verification.request.' + request.status) %></span><% if (request.decidedAt) { %> · <%= bgDate(request.decidedAt) %><% } %><% if (request.decidedBy) { %> · <%= request.decidedBy.email %><% } %></p>
+  <% if (request.decisionNote) { %><p><%= request.decisionNote %></p><% } %>
+</section>
+<% } %>
+<p><a href="/admin/r/organizations/<%= org.id %>"><%= t('admin.verification.toOrg') %></a></p>
+<%- include('../partials/app-foot') %>

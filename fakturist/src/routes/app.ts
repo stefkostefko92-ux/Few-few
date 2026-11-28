@@ -20,6 +20,7 @@ import { appBankRouter } from './app-bank.js';
 import { appPeppolRouter } from './app-peppol.js';
 import { appProformaRouter } from './app-proforma.js';
 import { appIncomingRouter } from './app-incoming.js';
+import { appVerificationRouter } from './app-verification.js';
 import { PAYABLE_TYPES } from '../documents/payments.js';
 import { sofiaToday } from '../time.js';
 import {
@@ -48,6 +49,8 @@ import { appLegalRouter, requireCurrentLegal } from './app-legal.js';
 import { newsReadRouter } from './news.js';
 import { appJournalRouter } from './app-journal.js';
 import { appSaftRouter } from './app-saft.js';
+import type { VerificationStatus } from '@prisma/client';
+import { canIssue, verificationEnforced } from '../verification/status.js';
 
 /** Документите, издадени от фирмата през текущия месец — за мекия лимит на безплатния план. */
 async function monthUsage(
@@ -85,6 +88,7 @@ export function appRouter(): Router {
   router.use(appMembersRouter());
   router.use(appOwnershipRouter());
   router.use(appCompanyProfileRouter());
+  router.use(appVerificationRouter());
   router.use(appHelpRouter());
   router.use(appIssueRouter());
   router.use(appExportRouter());
@@ -154,6 +158,9 @@ export function appRouter(): Router {
       canInvite,
       invited: flash('pokana'),
       added: flash('klient'),
+      // Проверката на фирмите (SPEC 107): етикетът само при включена проверка и фирма, която още не издава.
+      verificationShown: (status: VerificationStatus) =>
+        verificationEnforced() && !canIssue(status),
     });
   });
 

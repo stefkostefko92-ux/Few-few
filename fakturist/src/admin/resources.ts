@@ -91,6 +91,38 @@ export const ADMIN_RESOURCES: AdminResource[] = [
     orderBy: { createdAt: 'desc' },
   },
   {
+    // Проверката на фирмата (SPEC 105): самата работа е в /admin/proverki — тук само общият регистър.
+    model: 'VerificationRequest',
+    slug: 'verification-requests',
+    group: 'accounts',
+    label: { bg: 'Проверки на фирми', en: 'Company verifications' },
+    columns: ['organizationId', 'status', 'applicant', 'signing', 'createdAt', 'decidedAt'],
+    search: ['organizationId', 'id'],
+    hidden: ['representativeName', 'vies', 'decisionNote'],
+    orderBy: { createdAt: 'desc' },
+  },
+  {
+    // Файловете — шифровани; съдържанието и сигналите никога не стигат до общия изглед (SPEC 103).
+    model: 'VerificationFile',
+    slug: 'verification-files',
+    group: 'accounts',
+    label: { bg: 'Файлове за проверка', en: 'Verification files' },
+    columns: ['requestId', 'mimeType', 'size', 'codeFound', 'deletedAt', 'createdAt'],
+    search: ['requestId', 'organizationId'],
+    hidden: ['content', 'signature', 'fileName', 'sha256'],
+    orderBy: { createdAt: 'desc' },
+  },
+  {
+    model: 'VerificationRejection',
+    slug: 'verification-rejections',
+    group: 'accounts',
+    label: { bg: 'Откази по ЕИК', en: 'Refusals by UIC' },
+    columns: ['eik', 'reason', 'rejectedAt'],
+    search: ['eik'],
+    hidden: [],
+    orderBy: { rejectedAt: 'desc' },
+  },
+  {
     model: 'Party',
     slug: 'parties',
     group: 'documents',

@@ -17,6 +17,7 @@ import { composeProformaSentMail } from '../proforma/mail.js';
 import { composeMasterMail, MASTER_MAIL_KINDS } from './master-mail.js';
 import { composeHandoverMail, HANDOVER_MAIL_KINDS } from './handover-mail.js';
 import { composeOrgMail, ORG_MAIL_KINDS } from './org-mail.js';
+import { composeVerificationMail, VERIFICATION_MAIL_KINDS } from './verification-mail.js';
 import { DAY, MINUTE } from '../time.js';
 import { RETENTION } from '../maintenance.js';
 import { legalPath } from '../legal/documents.js';
@@ -193,6 +194,9 @@ async function compose(kind: string, toEmail: string, payload: unknown): Promise
   if (kind === 'proforma.sent') return composeProformaSentMail(toEmail, payload);
   if ((ORG_MAIL_KINDS as readonly string[]).includes(kind)) {
     return composeOrgMail(kind, toEmail, payload);
+  }
+  if ((VERIFICATION_MAIL_KINDS as readonly string[]).includes(kind)) {
+    return composeVerificationMail(kind, toEmail, payload);
   }
   if ((MASTER_MAIL_KINDS as readonly string[]).includes(kind)) {
     return composeMasterMail(kind, toEmail, payload);
