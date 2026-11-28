@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 828
+        "lessons": 829
       },
       "evolution": [
         {
@@ -2133,9 +2133,20 @@
           "date": "2026-11-28",
           "event": "v78.2 — учене",
           "detail": "Научи: node:zlib inflateSync с maxOutputLength хвърля грешка при превишаване на тавана; скенер… (+95 още)"
+        },
+        {
+          "version": "78.3.0",
+          "date": "2026-11-28",
+          "event": "v78.3 — учене",
+          "detail": "Научи: Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-28",
+          "type": "learning",
+          "summary": "Научи: „Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,…\""
+        },
         {
           "date": "2026-11-28",
           "type": "learning",
