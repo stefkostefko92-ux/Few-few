@@ -151,7 +151,7 @@ table.lines td:nth-child(2) input {
   align-items: center;
   gap: 0.45rem;
   font-size: 0.92rem;
-  white-space: nowrap;
+  min-width: 0;
   color: var(--ink-2);
 }
 .tag::before {
