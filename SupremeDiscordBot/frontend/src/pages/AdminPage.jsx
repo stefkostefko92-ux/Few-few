@@ -487,7 +487,7 @@ function UsersTab() {
                     {u.globalRole !== "MAIN_OWNER" && (
                       <button
                         onClick={() => setConfirmDelete(u)}
-                        className="cs-btn-ghost cs-btn-sm text-danger hover:bg-danger/10"
+                        className="cs-btn-ghost cs-btn-sm text-danger"
                         title="Delete user"
                         aria-label={`Delete user ${u.username}`}
                       >
@@ -809,7 +809,7 @@ function ServersTab() {
                     <button onClick={() => setEditServer(s)}       className="cs-btn-ghost cs-btn-sm" title="Edit" aria-label={`Edit ${s.name}`}><Edit className="w-3.5 h-3.5" aria-hidden="true" /></button>
                     <button onClick={() => setBroadcastServer(s)}  className="cs-btn-ghost cs-btn-sm" title="Broadcast" aria-label={`Broadcast to ${s.name}`}><MessageSquare className="w-3.5 h-3.5" aria-hidden="true" /></button>
                     <button onClick={() => setConfirmReset(s)}     className="cs-btn-ghost cs-btn-sm text-warning hover:bg-warning/10" title="Reset" aria-label={`Reset ${s.name}`}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /></button>
-                    <button onClick={() => setConfirmDelete(s)}    className="cs-btn-ghost cs-btn-sm text-danger hover:bg-danger/10" title="Delete" aria-label={`Delete ${s.name}`}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                    <button onClick={() => setConfirmDelete(s)}    className="cs-btn-ghost cs-btn-sm text-danger" title="Delete" aria-label={`Delete ${s.name}`}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
                   </div>
                 </td>
               </tr>
@@ -1073,7 +1073,7 @@ function PaymentsTab() {
                 <td className="text-right">
                   {!p.stripeInvoiceId && (
                     <button onClick={() => setConfirmDelete(p)}
-                            className="cs-btn-ghost cs-btn-sm text-danger hover:bg-danger/10"
+                            className="cs-btn-ghost cs-btn-sm text-danger"
                             title="Delete manual entry"
                             aria-label="Delete manual payment log entry">
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

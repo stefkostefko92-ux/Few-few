@@ -47,7 +47,7 @@ export function ConceptHero({ c, inviteUrl, onDashboard, notice = null }) {
       <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 xl:px-0 pt-8 lg:pt-12 pb-10 lg:pb-14 grid lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-4 items-center">
         <div className="text-center lg:text-left">
           <p className="cs-eyebrow !mb-5">{c.eyebrow}</p>
-          <h1 className="font-wide font-black uppercase text-cs-text leading-[0.98] tracking-[-0.01em] text-[2.75rem] sm:text-6xl xl:text-[4.5rem] mb-6">
+          <h1 className="font-wide font-black italic uppercase text-cs-text leading-[0.98] tracking-[-0.01em] text-[2.75rem] sm:text-6xl xl:text-[4.5rem] mb-6 [text-shadow:0_0_30px_rgba(143,230,0,0.22)]">
             <span className="block">{c.h1[0]}</span>
             <span className="block text-cs-cyan">{c.h1[1]}</span>
             <span className="block">{c.h1[2]}</span>
@@ -205,7 +205,7 @@ export function PlanCard({ name, price, per, tagline, bullets, cta, onCta, badge
         <h3 className="text-lg font-bold text-cs-text">{name}</h3>
         {highlighted && badge && <span className="cs-badge-cyan whitespace-nowrap">{badge}</span>}
       </div>
-      <div className="mt-3 font-wide font-black text-4xl text-cs-text tabular-nums">{price}</div>
+      <div className="mt-3 cs-readout text-4xl">{price}</div>
       <div className="text-sm text-cs-dim mt-1">{per}</div>
       {tagline && <p className="text-sm text-cs-muted mt-3 text-pretty">{tagline}</p>}
       <ul className="mt-5 space-y-2.5 text-sm text-cs-text flex-1">
@@ -230,7 +230,7 @@ function EuCard({ c }) {
       <img src="/eu-racks.webp" alt="" width="276" height="364" loading="lazy" decoding="async" className="absolute inset-y-0 right-0 h-full w-[64%] object-cover opacity-90" />
       <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-cs-surface via-cs-surface/80 to-cs-surface/10" />
       <div className="relative p-6 flex flex-col h-full">
-        <h3 className="font-wide font-black uppercase text-xl text-cs-text">{c.euTitle}</h3>
+        <h3 className="font-wide font-black italic uppercase text-xl text-cs-text">{c.euTitle}</h3>
         <p className="text-sm text-cs-muted mt-2 max-w-[17rem] text-pretty">{c.euSub}</p>
         <ul className="mt-auto pt-6 space-y-3">
           {c.euFacts.map((f, i) => {
