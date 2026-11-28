@@ -235,6 +235,17 @@
     x.globalAlpha = 1;
   };
 
+  // Вход, регистрация, нова парола: тънка лента най-горе в картата (без да се пипат изгледите).
+  if (document.body.classList.contains('guest')) {
+    document.querySelectorAll('main > section.narrow').forEach((card) => {
+      if (card.querySelector('canvas.ribbon')) return;
+      const strip = document.createElement('canvas');
+      strip.className = 'ribbon';
+      strip.setAttribute('aria-hidden', 'true');
+      card.insertBefore(strip, card.firstChild);
+    });
+  }
+
   const rose = document.querySelector('canvas[data-rose]');
   let roseDone = false;
   let raf = 0;

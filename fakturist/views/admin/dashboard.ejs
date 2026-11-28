@@ -2,12 +2,24 @@
 <h1><%= t('admin.title') %></h1>
 <%- include('_nav') %>
 <% if (staleTransfers > 0) { %><p class="callout" role="status"><%= t('admin.staleTransfers', { count: staleTransfers }) %> <a href="/admin/r/payments"><%= t('admin.open') %></a></p><% } %>
-<dl class="kpis">
-  <div><dt><%= t('admin.kpi.issued') %></dt><dd class="mono"><%= issuedThisMonth %></dd></div>
-  <div><dt><%= t('admin.kpi.companies') %></dt><dd class="mono"><%= companies %></dd></div>
-  <div><dt><%= t('admin.kpi.firms') %></dt><dd class="mono"><%= firms %></dd></div>
-  <div><dt><%= t('admin.kpi.revenue') %></dt><dd class="mono"><%= revenue %></dd></div>
-</dl>
+<section class="sum vault" aria-label="<%= t('admin.kpi.revenue') %>">
+  <canvas class="ribbon" aria-hidden="true"></canvas>
+  <div class="sum-in">
+    <div>
+      <p class="lab"><%= t('admin.kpi.revenue') %></p>
+      <p class="nominal"><%= revenue %></p>
+    </div>
+    <div>
+      <p class="lab"><%= t('admin.kpi.issued') %></p>
+      <p class="fig"><%= issuedThisMonth %></p>
+    </div>
+    <div>
+      <p class="lab"><%= t('admin.kpi.companies') %> · <%= t('admin.kpi.firms') %></p>
+      <p class="fig"><%= companies %> · <%= firms %></p>
+    </div>
+  </div>
+  <canvas class="ribbon" aria-hidden="true"></canvas>
+</section>
 <% if (review.total > 0) { %>
 <section aria-labelledby="h-review">
   <h2 id="h-review"><%= t('admin.ownership.reviewTitle') %> <span class="tag tag-pending"><%= review.total %></span></h2>
