@@ -91,6 +91,7 @@
       "title": "Обобщение за месеца",
       "issued": "Издадени през {month}",
       "documents": "{count} документа",
+      "documentsOne": "1 документ",
       "unpaid": "Неплатени",
       "unpaidCount": "документи: {count}",
       "overdue": "просрочени: {count}",

@@ -91,6 +91,7 @@
       "title": "This month at a glance",
       "issued": "Issued in {month}",
       "documents": "{count} documents",
+      "documentsOne": "1 document",
       "unpaid": "Unpaid",
       "unpaidCount": "documents: {count}",
       "overdue": "overdue: {count}",
