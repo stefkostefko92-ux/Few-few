@@ -41,16 +41,30 @@ function ignoredOf(rels, root = ROOT) {
 const SRC = /\.(mjs|js|ts|tsx|jsx)$/;
 const SKIP_DIR = new Set(["node_modules", ".next", "dist", "build", ".git", "coverage"]);
 
+/** JSONC (tsconfig) → JSON: маха ред и блок коментари и висящи запетаи, но САМО извън низовете —
+ *  глобовете в `include` носят „/*“ (прегледът на #537: регекс без оглед на низовете чупеше парсването). */
+function stripJsonc(text) {
+  let out = "", i = 0, inStr = false;
+  while (i < text.length) {
+    const c = text[i], n = text[i + 1];
+    if (inStr) {
+      out += c;
+      if (c === "\\") { out += n ?? ""; i += 2; continue; }
+      if (c === '"') inStr = false;
+      i++;
+    } else if (c === '"') { inStr = true; out += c; i++; }
+    else if (c === "/" && n === "/") { while (i < text.length && text[i] !== "\n") i++; }
+    else if (c === "/" && n === "*") { const e = text.indexOf("*/", i + 2); i = e < 0 ? text.length : e + 2; }
+    else { out += c; i++; }
+  }
+  return out.replace(/,(\s*[}\]])/g, "$1");
+}
+
 /**
- * Сорс, който внася файл, скрит от .gitignore. Внасящият, който git САМ игнорира, не се съди: това е
- * изход на билд (бъндъл, който внася собствените си парчета — korpora/public/editor/), прави се
- * заедно с тях и никой не го очаква в git. Без това тестът падаше на всяка машина, събрала редактора,
- * а в чист клон (CI) минаваше — гейт, който отговаря различно на двете места.
- */
-/**
- * Компилиран изход на tsc: целта е под `outDir` на най-близкия tsconfig.json в продукта и има ПРОСЛЕДЕН
- * сорс под `rootDir` (`dist/auth/totp.js` ← `src/auth/totp.ts`). Тест, пуснат след билда, внася точно
- * това — не е скрит сорс. Без outDir+rootDir, без сорс или със скрит сорс → не е пропуск (пада).
+ * Компилиран изход на tsc: целта е под `outDir` на най-близкия tsconfig.json в продукта и има сорс под
+ * `rootDir`, който съществува и git НЕ игнорира (`dist/auth/totp.js` ← `src/auth/totp.ts`) — тоест
+ * проследен или ще бъде при `git add`. Тест, пуснат след билда, внася точно това — не е скрит сорс.
+ * Без outDir+rootDir, без сорс, със скрит сорс или с нечетим tsconfig → не е пропуск (пада).
  */
 function compiledFromTrackedSource(target, root, product) {
   for (let d = dirname(target); d === product || d.startsWith(product + "/"); d = dirname(d)) {
@@ -58,8 +72,7 @@ function compiledFromTrackedSource(target, root, product) {
     if (!existsSync(tsconfig)) continue;
     let opts;
     try {
-      const text = readFileSync(tsconfig, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
-      opts = JSON.parse(text).compilerOptions ?? {};
+      opts = JSON.parse(stripJsonc(readFileSync(tsconfig, "utf8"))).compilerOptions ?? {};
     } catch { return false; }
     if (typeof opts.outDir !== "string" || typeof opts.rootDir !== "string") return false;
     const out = join(d, opts.outDir);
@@ -73,6 +86,12 @@ function compiledFromTrackedSource(target, root, product) {
   return false;
 }
 
+/**
+ * Сорс, който внася файл, скрит от .gitignore. Внасящият, който git САМ игнорира, не се съди: това е
+ * изход на билд (бъндъл, който внася собствените си парчета — korpora/public/editor/), прави се
+ * заедно с тях и никой не го очаква в git. Без това тестът падаше на всяка машина, събрала редактора,
+ * а в чист клон (CI) минаваше — гейт, който отговаря различно на двете места.
+ */
 function offenders(root, products) {
   const found = [];
   for (const p of products) {
@@ -145,7 +164,16 @@ test("тест, който внася компилирания изход на t
     mkdirSync(join(app, "test"), { recursive: true });
     mkdirSync(join(app, "dist", "auth"), { recursive: true });
     writeFileSync(join(app, ".gitignore"), "dist/\nsrc/private.ts\n");
-    writeFileSync(join(app, "tsconfig.json"), '{\n  // коментар — tsconfig е JSONC\n  "compilerOptions": { "outDir": "dist", "rootDir": "src" }\n}\n');
+    // JSONC: ред и блок коментари, а глобовете в `include` носят „/*“ и „*/“ ВЪТРЕ в низове — махане на
+    // коментари без оглед на низовете ги чупеше (прегледът на #537) и гейтът ставаше фалшиво червен.
+    writeFileSync(join(app, "tsconfig.json"), [
+      "{",
+      "  // коментар — tsconfig е JSONC",
+      '  /* блок */ "compilerOptions": { "outDir": "dist", "rootDir": "src" },',
+      '  "include": ["src/*"],',
+      '  /* изключени */ "exclude": ["src/**/*.spec.ts"]',
+      "}",
+    ].join("\n") + "\n");
     writeFileSync(join(app, "src", "app.ts"), "export const a = 1;\n");
     writeFileSync(join(app, "src", "auth", "totp.ts"), "export const t = 1;\n");
     writeFileSync(join(app, "src", "private.ts"), "export const p = 1;\n");
