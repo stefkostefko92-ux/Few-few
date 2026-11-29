@@ -24,7 +24,7 @@
 ## Генериране
 
 ```bash
-pip install reportlab pillow pyphen      # pyphen — по желание (хифенация)
+pip install reportlab pillow pyphen numpy   # pyphen — по желание (хифенация); numpy — само за prep_cover.py
 python3 build_book.py                    # и двата PDF-а (~1–2 мин: подгонва страниците)
 python3 build_book.py --clean            # само чистото издание
 ```

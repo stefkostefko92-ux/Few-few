@@ -37,7 +37,8 @@ file holds only what is true across all products. Keep it that way.
 | `ospedalitrasparenti/` | Ospedali Trasparenti — ETL + статичен сайт + разследване на финансите на публичните болници в Италия (BDAP/MEF + dati.salute) | Node ≥20 · plain JS ESM · нула зависимости | IT · отчет за всяка SSN структура · сигнали и аномалии · официални open data |
 | `mascot/` | Маскотът → `mascot/CLAUDE.md` | SVG · React · ESM | бранд асет, без деплой |
 | `kniga-bobov-dol/` | Книга „Бобов дол“ → `kniga-bobov-dol/CLAUDE.md` | Python · reportlab | PDF, без деплой |
-| `vpsdash/` | Carbon Stealth VPS Dashboard — контролен панел за сървъра → `vpsdash/CLAUDE.md` | Node ≥20 · `node:http` · vanilla ES modules · нула зависимости | BG · systemd на 127.0.0.1 зад Nginx+TLS · owner: VPS-аджията |
+| `vpsdash/` | VPS Dashboard → `vpsdash/CLAUDE.md` | Node ≥20 · нула зависимости | 127.0.0.1 зад Nginx · owner: VPS-аджията |
+| `minecraft/` | Minecraft (Paper + Pelican) → `minecraft/CLAUDE.md` | Docker · bash | ръчен `install.sh`, панел 4330 |
 | `piuma/` | Piuma — Instagram контент-двигател (чернова → човешко одобрение → публикуване) + управлявани страници | Node 22 · TS · Express 5 · Prisma · PostgreSQL · BullMQ + Redis · Anthropic SDK | BG/EN/IT · официален Instagram Platform API · агентът — само чернови · акаунти се създават **ръчно** (ToS на Meta) |
 | `agentgw/` | Агентски шлюз — нашите агенти за сайтовете от ЕС сървър чрез агентски ключове | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Vertex SDK · уиджет | BG/EN/IT · Claude **само през Vertex AI в ЕС** · публичните агенти — нула инструменти · разговорите не се пазят |
 | `korpora/` | Korpora — корпусни мебели в браузъра (3D, разкрой, чертежи за пробиване, DXF/G-code) | Node 22 · TS · Express 5 · Prisma · PostgreSQL · three.js · Docker | BG/EN/IT · korpora.carbonstealth.eu · плановете се активират **ръчно** · каталогът е в репото **само шифрован** |

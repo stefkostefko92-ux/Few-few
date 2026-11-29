@@ -4506,12 +4506,7 @@
         {
           "date": "2026-11-29",
           "type": "quarantine",
-          "summary": "Хипотеза → карантина: „WebFetch връща само видимия текст на страницата, без title/meta description/JSON-LD/hre…\""
-        },
-        {
-          "date": "2026-11-29",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „WebFetch връща само видимия текст на страница, без title/meta/JSON-LD/hreflang; за срав…\""
+          "summary": "Хипотеза → карантина: „WebFetch връща само видимия текст на страницата, без title/meta description/JSON-LD/hre…\" (+1)"
         },
         {
           "date": "2026-11-29",
