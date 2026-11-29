@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Why Supreme AdBlock asks for its permissions</title>
+<meta name="description" content="What each Chrome permission of Supreme AdBlock is for, what the extension never does with it, and how to check it yourself. Free and open source." />
+<meta name="keywords" content="ad blocker permissions, read and change all your data on all websites, is Supreme AdBlock safe, Chrome extension permissions explained, privacy ad blocker, Supreme AdBlock, Carbon Stealth" />
+<meta name="author" content="Carbon Stealth" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+<meta name="theme-color" content="#030303" />
+<link rel="canonical" href="https://adblock.carbonstealth.eu/permissions" />
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+<link rel="icon" href="/icon-512.png" sizes="512x512" type="image/png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Supreme AdBlock — Carbon Stealth" />
+<meta property="og:title" content="Why Supreme AdBlock asks for its permissions" />
+<meta property="og:description" content="What each Chrome permission of Supreme AdBlock is for, what the extension never does with it, and how to check it yourself. Free and open source." />
+<meta property="og:url" content="https://adblock.carbonstealth.eu/permissions" />
+<meta property="og:image" content="https://adblock.carbonstealth.eu/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Supreme AdBlock shield by Carbon Stealth" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Why Supreme AdBlock asks for its permissions" />
+<meta name="twitter:description" content="What each Chrome permission of Supreme AdBlock is for, what the extension never does with it, and how to check it yourself. Free and open source." />
+<meta name="twitter:image" content="https://adblock.carbonstealth.eu/og.png" />
+<meta name="twitter:image:alt" content="Supreme AdBlock shield by Carbon Stealth" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://adblock.carbonstealth.eu/permissions#webpage",
+      "url": "https://adblock.carbonstealth.eu/permissions",
+      "name": "Why Supreme AdBlock asks for its permissions",
+      "description": "What each Chrome permission of Supreme AdBlock is for, what the extension never does with it, and how to check it yourself. Free and open source.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://adblock.carbonstealth.eu/#site"
+      },
+      "about": {
+        "@id": "https://adblock.carbonstealth.eu/#app"
+      },
+      "publisher": {
+        "@id": "https://carbonstealth.eu/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://adblock.carbonstealth.eu/permissions#breadcrumb"
+      },
+      "primaryImageOfPage": "https://adblock.carbonstealth.eu/og.png",
+      "datePublished": "2026-11-30",
+      "dateModified": "2026-11-30"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://adblock.carbonstealth.eu/permissions#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Supreme AdBlock",
+          "item": "https://adblock.carbonstealth.eu/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Permissions",
+          "item": "https://adblock.carbonstealth.eu/permissions"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://adblock.carbonstealth.eu/permissions#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I limit the extension to a few sites?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In Chrome's extension details, Site access can be set to “On specific sites” or “On click”. Ads will then be blocked only there; on other sites only the network rules still apply."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Chrome say it can read my data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Chrome uses the same warning for every extension that works on all sites, because such an extension could read pages. Supreme AdBlock reads a page only to remove ads and trackers from it, on your device, and sends nothing about it anywhere."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Supreme AdBlock open source?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The code is public on GitHub under the MIT licence, and the filter lists keep their own licences, listed in the extension's notices."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{color-scheme:dark;
+    --bg:#030303; --bg2:#08090b; --panel:#0b0c0f; --line:#16181d; --line2:#22252c;
+    --cyan:#00e5ff; --cyan-deep:#00b8d4; --cream:#f5f5f0; --body:#d9d9d2; --muted:#a3a39c; --muted2:#8f8f87; --amber:#e6bd4a; --green:#00ff88;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter",Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace}
+  body{font-family:var(--font);background:var(--bg);color:var(--cream);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .field{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+    radial-gradient(1100px 620px at 82% -12%,rgba(0,229,255,.12),transparent 60%),
+    radial-gradient(800px 520px at 6% 112%,rgba(0,255,136,.05),transparent 60%),var(--bg)}
+  a{color:var(--cyan);text-underline-offset:3px}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+  .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--cyan);color:#001014;font-weight:800;padding:10px 16px;border-radius:10px;text-decoration:none}
+  .skip:focus{top:12px}
+  nav.top,.crumbs,main,footer{position:relative;z-index:1}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  nav.top{display:flex;align-items:center;gap:14px;max-width:1120px;margin:0 auto;padding:22px 24px 0}
+  nav.top .brand{display:flex;align-items:center;gap:12px;color:var(--cream);text-decoration:none}
+  nav.top .mark{width:34px;height:34px;filter:drop-shadow(0 0 12px rgba(0,229,255,.45))}
+  nav.top b{display:block;font-weight:800;letter-spacing:.4px;font-size:16px;line-height:1.1}
+  nav.top .tag{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--cyan);font-family:var(--mono)}
+  nav.top .sp{flex:1}
+  nav.top .links{display:flex;gap:22px}
+  nav.top .links a{font-size:13.5px;color:var(--muted);letter-spacing:.3px;text-decoration:none;padding:4px 0}
+  nav.top .links a:hover{color:var(--cream)}
+  nav.top .links a[aria-current="page"]{color:var(--cream);box-shadow:0 2px 0 var(--cyan)}
+  @media(max-width:860px){nav.top .links{display:none}}
+  .crumbs{max-width:1120px;margin:0 auto;padding:30px 24px 0;font-size:13.5px;color:var(--muted)}
+  .crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+  .crumbs li+li::before{content:"/";color:var(--muted2);margin-right:8px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--cream);text-decoration:underline}
+  .hero{padding:22px 0 8px}
+  h1{font-size:clamp(36px,5vw,58px);line-height:1.05;font-weight:900;letter-spacing:-1.3px;max-width:20ch}
+  .lead{margin-top:20px;font-size:clamp(17px,2vw,19px);color:var(--muted);max-width:64ch}
+  .lead b{color:var(--cream);font-weight:600}
+  .where{margin-top:14px;font-size:14.5px;color:var(--muted2);max-width:64ch}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:14px 24px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.2px;text-decoration:none;border:1px solid transparent;transition:border-color .2s,box-shadow .2s,color .2s}
+  .btn.primary{background:linear-gradient(135deg,var(--cyan),var(--cyan-deep));color:#001014;box-shadow:0 10px 36px rgba(0,229,255,.25)}
+  .btn.primary:hover{box-shadow:0 14px 48px rgba(0,229,255,.42)}
+  .btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line2);color:var(--cream)}
+  .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+  .btn .ico{width:18px;height:18px;flex:none}
+  section.blk{padding:60px 0 0}
+  .prose>*{max-width:780px}
+  .prose>.tbl{max-width:100%}
+  h2{font-size:clamp(26px,3.3vw,36px);line-height:1.12;font-weight:850;letter-spacing:-.6px}
+  h3{font-size:18.5px;line-height:1.3;font-weight:750;letter-spacing:-.1px;margin-top:28px;color:var(--cream)}
+  p{color:var(--body);margin-top:12px}
+  h2+p{margin-top:14px}
+  h3+p{margin-top:6px}
+  p b,li b,td b{color:var(--cream);font-weight:650}
+  .dots{list-style:none;margin-top:14px}
+  .dots li{position:relative;padding-left:24px;margin-top:10px;color:var(--body)}
+  .dots li::before{content:"";position:absolute;left:4px;top:.66em;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px rgba(0,229,255,.55)}
+  .steps{list-style:none;counter-reset:st;margin-top:18px}
+  .steps li{counter-increment:st;position:relative;padding-left:48px;margin-top:16px;color:var(--body);min-height:32px}
+  .steps li::before{content:counter(st);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,229,255,.55);color:var(--cyan);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .limit{margin-top:18px;border:1px solid var(--line2);border-left:3px solid var(--amber);border-radius:12px;background:var(--panel);padding:16px 20px}
+  .limit p:first-child{margin-top:0}
+  .src{font-size:13.5px;color:var(--muted2)}
+  code{font-family:var(--mono);font-size:.88em;color:var(--cream);background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
+  .tbl{margin-top:18px;overflow-x:auto;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+  table{border-collapse:collapse;width:100%;min-width:620px;font-size:14.5px}
+  caption{text-align:left;padding:14px 16px 0;color:var(--muted);font-size:13.5px}
+  th,td{text-align:left;padding:11px 16px;border-top:1px solid var(--line);vertical-align:top;color:var(--body)}
+  thead th{border-top:0;color:var(--cream);font-weight:750;font-size:13.5px;letter-spacing:.2px}
+  tbody th{color:var(--cream);font-weight:650}
+  td.us{color:var(--cream)}
+  .final{text-align:center;padding:80px 24px 10px}
+  .final h2{max-width:24ch;margin:0 auto}
+  .final p{max-width:60ch;margin:14px auto 0;color:var(--muted)}
+  .final .cta{justify-content:center}
+  footer{border-top:1px solid var(--line);margin-top:72px}
+  footer .row{max-width:1120px;margin:0 auto;padding:30px 24px;display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap;color:var(--muted2);font-size:13px}
+  footer .who{display:flex;gap:12px;align-items:flex-start;max-width:560px}
+  footer .who img{width:26px;height:26px;flex:none;margin-top:2px}
+  footer .who p{color:var(--muted2);margin:0}
+  footer .who p+p{margin-top:4px}
+  footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto}
+  footer a{color:var(--muted)}
+  footer nav a{text-decoration:none}
+  footer nav a:hover{text-decoration:underline}
+  footer a:hover{color:var(--cyan)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  .ico{display:inline-block;flex:none;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  @media(forced-colors:active){.ico{forced-color-adjust:none;background-color:currentColor!important}}
+  .ic-bolt{-webkit-mask-image:url(/img/bolt.png);mask-image:url(/img/bolt.png)}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="field" aria-hidden="true"></div>
+
+  <nav class="top" aria-label="Main">
+    <a class="brand" href="/">
+      <img class="mark" src="/shield-96.webp?v=4c70aee9f0" alt="" width="34" height="34" />
+      <span><b>Supreme AdBlock</b><span class="tag">Carbon Stealth</span></span>
+    </a>
+    <span class="sp"></span>
+    <div class="links">
+      <a href="/youtube-ad-blocker">YouTube</a>
+      <a href="/block-trackers">Trackers</a>
+      <a href="/compare">Compare</a>
+      <a href="/#features">Features</a>
+      <a href="/support">Support</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </nav>
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">Supreme AdBlock</a></li>
+      <li><span aria-current="page">Permissions</span></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <header class="hero">
+      <div class="wrap">
+        <h1>Why it asks to read and change data on all websites</h1>
+        <p class="lead">An ad blocker has to see a page to remove its ads, so Chrome warns that it can <b>read and change all your data on all websites</b>. Here is what each permission is for, and what Supreme AdBlock never does with it.</p>
+        <p class="where">The list below is the extension's manifest, word for word. The code is public under the MIT licence, so anyone can check it.</p>
+        <div class="cta">
+            <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=permissions" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>Add to Chrome — free</a>
+          </div>
+      </div>
+    </header>
+
+    <section class="blk" id="list">
+      <div class="wrap prose">
+        <h2>Every permission, and what it is for</h2>
+        <div class="tbl"><table>
+        <caption>The permissions in manifest.json of Supreme AdBlock 6.2.0</caption>
+        <thead><tr><th scope="col">Permission</th><th scope="col">What it is for</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Access to all sites</th><td>Ads and trackers appear on every site, so the extension needs to act on every site: hide ad boxes, answer cookie banners, remove YouTube ads from the player's data. Chrome shows this as “Read and change all your data on all websites”.</td></tr>
+        <tr><th scope="row">declarativeNetRequest</th><td>Blocks requests to ad and tracker servers with rules the browser applies itself. The extension does not see your requests to do it.</td></tr>
+        <tr><th scope="row">declarativeNetRequestFeedback</th><td>Lets the extension count what its rules blocked on a page, for the number on the icon, “Blocked on this page” and “Who we stopped”. Counts only, kept on your device.</td></tr>
+        <tr><th scope="row">scripting</th><td>Starts the extension's own page scripts (element hiding, cookie banners, YouTube, the picker) on the sites and at the protection level you chose.</td></tr>
+        <tr><th scope="row">storage</th><td>Keeps your settings, your allowed sites and the counters on your device (and in your own browser account, only if you turn sync on).</td></tr>
+        <tr><th scope="row">alarms</th><td>Timers: the filter update about twice a day, the end of a pause or of a site you allowed for one hour.</td></tr>
+        <tr><th scope="row">contextMenus</th><td>The two right-click items: block an element on the page, or zap it once.</td></tr>
+        </tbody></table></div>
+      </div>
+    </section>
+
+    <section class="blk" id="never">
+      <div class="wrap prose">
+        <h2>What it never does</h2>
+        <ul class="dots">
+        <li><b>No browsing history.</b> It does not record the pages you visit. Counters are numbers, with no list of sites.</li>
+        <li><b>No analytics and no account.</b> There is nothing to sign in to, and no usage data is sent to us or to anyone else.</li>
+        <li><b>No downloaded code.</b> The only automatic request to us is a filter update about twice a day: signed data (domain names and CSS selectors), never code. Every piece of code ships inside the extension and is reviewed by the store.</li>
+        <li><b>No selling, no ads of its own.</b> There is no “acceptable ads” programme and no paid tier.</li>
+        </ul>
+        <p>The full list of what is kept and every network request the extension makes is in the <a href="/privacy">privacy policy</a>.</p>
+      </div>
+    </section>
+
+    <section class="blk" id="check">
+      <div class="wrap prose">
+        <h2>Check it yourself</h2>
+        <ol class="steps">
+        <li>Open <code>chrome://extensions</code>, choose <b>Details</b> under Supreme AdBlock and read <b>Permissions</b> and <b>Site access</b>.</li>
+        <li>Switch on <b>Developer mode</b>, click <b>service worker</b> under the extension and open the <b>Network</b> tab: the only request to us is <code>filters.json</code> and its signature.</li>
+        <li>Read the code: it is on <a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">GitHub</a>, MIT licence, the same files the store package is built from.</li>
+        </ol>
+        <p>Organizations can also lock or switch off features with a browser policy: see <a href="/for-it-admins">for IT admins</a>.</p>
+      </div>
+    </section>
+
+    <section class="blk" id="faq">
+      <div class="wrap prose">
+        <h2>Questions about permissions</h2>
+        <h3>Can I limit the extension to a few sites?</h3>
+        <p>Yes. In Chrome's extension details, Site access can be set to “On specific sites” or “On click”. Ads will then be blocked only there; on other sites only the network rules still apply.</p>
+        <h3>Why does Chrome say it can read my data?</h3>
+        <p>Chrome uses the same warning for every extension that works on all sites, because such an extension could read pages. Supreme AdBlock reads a page only to remove ads and trackers from it, on your device, and sends nothing about it anywhere.</p>
+        <h3>Is Supreme AdBlock open source?</h3>
+        <p>Yes. The code is public on GitHub under the MIT licence, and the filter lists keep their own licences, listed in the extension's notices.</p>
+      </div>
+    </section>
+
+    <div class="final">
+      <h2>Blocking ads without watching you</h2>
+      <p>Free, no account, no analytics, no paid tier. For Chrome, Edge and Brave.</p>
+      <div class="cta">
+            <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=permissions" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>Add to Chrome — free</a>
+            <a class="btn ghost" href="/#features">See every feature</a>
+          </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="row">
+      <div class="who">
+        <img src="/shield-96.webp?v=4c70aee9f0" alt="" width="26" height="26" />
+        <div>
+          <p><b style="color:var(--cream)">Supreme AdBlock</b> is made by Carbon Stealth VCC, UIC (ЕИК) 208725180</p>
+          <p>3 Samuil St., 2670 Bobov Dol, Bulgaria, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>Free and open source (<a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">MIT licence</a>). Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
+        </div>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/youtube-ad-blocker">YouTube ad blocker</a>
+        <a href="/block-trackers">Tracker blocker</a>
+        <a href="/compare">Compare</a>
+        <a href="/permissions">Permissions</a>
+        <a href="/support">Support</a>
+        <a href="/privacy">Privacy</a>
+        <a href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=permissions" target="_blank" rel="noopener">Chrome Web Store</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

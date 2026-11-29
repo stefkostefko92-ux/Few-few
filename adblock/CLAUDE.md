@@ -45,6 +45,14 @@ lib/who.js · rules/who.json  6.0 „Кого спряхме“ (Настрой�
                         се ГЕНЕРИРА: `node tools/build_who.mjs` след build_filters/generate_rules и след промяна на
                         popup/companies.js (`--check` е в tests/who.test.mjs); броенето е в refreshBadge (getMatchedRules,
                         по timeStamp, белегът на раздела в storage.session), картата — options/who.js
+search_trackers.js · rules/site_trackers.json  6.2.0 „Тракери в търсенето“: значка „Тракери: N“ до резултатите в
+                        Google/Bing/DuckDuckGo (manifest, include_globs, idle, само top frame). Данните — WhoTracks.me
+                        (CC BY 4.0) през `node tools/build_search_trackers.mjs` (пише и блока в THIRD_PARTY_NOTICES;
+                        build_filters го пази). Страницата пита SW (`searchTrackers` — content-script съобщение); SW
+                        отговаря само от пакета и само ако функцията е включена, няма пауза, сайтът не е разрешен и не
+                        е на Basic. Селекторите могат да дойдат от liveConfig.search (данни, без `<>{}`).
+icons/ui/ · server/img/ PNG маски вместо SVG (правилото „никога SVG“, 6.2.0): `tools/ui_icons.mjs` ги рисува (Path2D в
+                        Chromium); `tests/no-svg.test.mjs` пада при `<svg`/`.svg`. Нова икона = ред в ui_icons.mjs.
 lib/managed.js          6.1 политики за организации (managed_schema.json): clean/apply/allows/locks; UI — options/managed.js
 lib/modes.js            6.0 режими Basic/Standard/Strict (глобално + `siteModes` по сайт): чист планер (SA_MODES) —
                         кои страницови скриптове къде (`pageScriptPlan`, id `sa-page-*`); SW, Firefox background,
@@ -116,7 +124,11 @@ store/ · docs/          store графики + листинг/submission тек
                         popup на съответния език. store/cws-unlisted.json = 10-те езика, които магазинът не показва.
 server/                 сайтът adblock.carbonstealth.eu: index, privacy, support, youtube-ad-blocker,
                         cookie-banner-blocker, ublock-origin-alternative, for-it-admins, how-we-measure, accessibility,
-                        press, status, bye (+ sitemap, llms.txt, robots, filters.json, sources/). **Нова страница =**
+                        press, status, bye (+ sitemap, llms.txt, robots, filters.json, sources/). Страниците по намерение
+                        (permissions, block-youtube-shorts, pop-up-blocker, malware-protection, block-trackers,
+                        manifest-v3-ad-blockers, twitch-ad-blocker, compare, vs-*) се ГЕНЕРИРАТ: `node tools/site_pages.mjs`
+                        от tools/site-pages/pages.mjs (`--check` в site.test) — не ги пипай на ръка; твърдения за
+                        конкуренти — само с източник и дата. **Нова страница =**
                         кратък адрес в nginx.conf И Caddyfile + файлът в списъка на deploy/autodeploy.sh + IndexNow
                         `urlList` там + llms.txt + `node tools/sitemap.mjs` (sitemap.xml се ГЕНЕРИРА от страниците: без
                         noindex, lastmod = dateModified, hreflang на езиковата група) — `tests/site.test.mjs` гейтва
@@ -201,6 +213,10 @@ bash tools/package.sh                         # билд + самопровер�
   нито директиви идват от мрежата; engine-ът не слуша никакво DOM събитие, а ключ
   `scriptlets` във `filters.json` се игнорира (CWS: нищо изтеглено не управлява MAIN
   world). Нула eval.
+  **Веригата от хостове (6.2.0):** пълният хост, после родителите (`www.reddit.com` → `www.reddit.com`,
+  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO парчетата при билда
+  (`OWN_HOSTS` в build_scriptlets: днес `www.youtube.com` → `youtube_main.js`). `set-constant` по верига слага
+  капана и върху обекта, който страницата присвоява по-късно (тест в engine.test).
   Билд-валидаторът е allowlist на имена + строга проверка на аргументите;
   `set-constant` стойностите — само от фиксиран речник. **След промяна на
   engine.js или list.txt пусни `node tools/build_scriptlets.mjs`** и препакетирай.

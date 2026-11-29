@@ -903,5 +903,27 @@
   },
   "managedNote": {
     "message": "Von Ihrer Organisation festgelegt"
+  },
+  "searchTrackersBadge": {
+    "message": "Tracker: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Durchschnittliche Zahl der Tracker pro Seite auf dieser Website – Daten von WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Tracker in Suchergebnissen"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Zeigt neben jedem Ergebnis bei Google, Bing und DuckDuckGo, wie viele Tracker diese Website auf einer durchschnittlichen Seite lädt (Daten von WhoTracks.me). Funktioniert auf diesem Gerät; es wird nichts gesendet."
   }
 }

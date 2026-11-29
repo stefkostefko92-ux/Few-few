@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Kuruluşunuz tarafından ayarlandı"
+  },
+  "searchTrackersBadge": {
+    "message": "İzleyiciler: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Bu sitede sayfa başına ortalama izleyici sayısı — WhoTracks.me verileri, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Arama sonuçlarında izleyiciler"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing ve DuckDuckGo sonuçlarının her birinin yanında, o sitenin ortalama bir sayfada kaç izleyici yüklediğini gösterir (WhoTracks.me verileri). Bu cihazda çalışır; hiçbir şey gönderilmez."
   }
 }

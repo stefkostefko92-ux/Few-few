@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Таны байгууллага тохируулсан"
+  },
+  "searchTrackersBadge": {
+    "message": "Мөрдөгч: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Энэ сайтын нэг хуудсанд ногдох мөрдөгчийн дундаж тоо — WhoTracks.me-ийн мэдээлэл, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Хайлтын үр дүн дэх мөрдөгч"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing, DuckDuckGo-ийн үр дүн бүрийн хажууд тухайн сайт дунджаар нэг хуудсанд хэдэн мөрдөгч ачаалдгийг харуулна (WhoTracks.me-ийн мэдээлэл). Энэ төхөөрөмж дээр ажиллана; юу ч илгээхгүй."
   }
 }

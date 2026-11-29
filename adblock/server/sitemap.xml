@@ -5,7 +5,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://adblock.carbonstealth.eu/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://adblock.carbonstealth.eu/" />
     <xhtml:link rel="alternate" hreflang="bg" href="https://adblock.carbonstealth.eu/bg/" />
     <xhtml:link rel="alternate" hreflang="de" href="https://adblock.carbonstealth.eu/de/" />
@@ -26,6 +26,18 @@
     <lastmod>2026-10-23</lastmod>
   </url>
   <url>
+    <loc>https://adblock.carbonstealth.eu/block-trackers</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/block-youtube-shorts</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/compare</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
     <loc>https://adblock.carbonstealth.eu/cookie-banner-blocker</loc>
     <lastmod>2026-10-23</lastmod>
   </url>
@@ -38,32 +50,64 @@
     <lastmod>2026-11-06</lastmod>
   </url>
   <url>
+    <loc>https://adblock.carbonstealth.eu/malware-protection</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/manifest-v3-ad-blockers</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/permissions</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/pop-up-blocker</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
     <loc>https://adblock.carbonstealth.eu/press</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://adblock.carbonstealth.eu/privacy</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://adblock.carbonstealth.eu/status</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://adblock.carbonstealth.eu/support</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://adblock.carbonstealth.eu/test</loc>
     <lastmod>2026-10-24</lastmod>
   </url>
   <url>
+    <loc>https://adblock.carbonstealth.eu/twitch-ad-blocker</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
     <loc>https://adblock.carbonstealth.eu/ublock-origin-alternative</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/vs-adblock-plus</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/vs-adguard</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://adblock.carbonstealth.eu/vs-ghostery</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://adblock.carbonstealth.eu/youtube-ad-blocker</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://adblock.carbonstealth.eu/bg/</loc>

@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "તમારી સંસ્થા દ્વારા સેટ કરેલ"
+  },
+  "searchTrackersBadge": {
+    "message": "ટ્રૅકર: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "આ સાઇટના દરેક પેજ પર સરેરાશ ટ્રૅકર — WhoTracks.me નો ડેટા, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "શોધ પરિણામોમાં ટ્રૅકર"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing અને DuckDuckGo ના દરેક પરિણામની બાજુમાં બતાવે છે કે તે સાઇટ સરેરાશ પેજ પર કેટલા ટ્રૅકર લોડ કરે છે (WhoTracks.me નો ડેટા). આ ઉપકરણ પર જ કામ કરે છે; કંઈ મોકલાતું નથી."
   }
 }

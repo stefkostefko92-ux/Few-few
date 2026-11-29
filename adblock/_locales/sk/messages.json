@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Nastavené vašou organizáciou"
+  },
+  "searchTrackersBadge": {
+    "message": "Sledovače: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Priemerný počet sledovačov na stránku tohto webu — údaje WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Sledovače vo výsledkoch vyhľadávania"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Vo výsledkoch Google, Bing a DuckDuckGo ukazuje pri každom webe, koľko sledovačov načíta na priemernej stránke (údaje WhoTracks.me). Funguje v tomto zariadení; nič sa neodosiela."
   }
 }
