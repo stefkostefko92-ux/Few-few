@@ -6,7 +6,7 @@
 // има cooldown, за да не спами; „възстановено“ също се известява.
 import fs from 'node:fs';
 import path from 'node:path';
-import { notify, configuredChannels, heartbeat } from './notify.js';
+import { notify, notifyDiscordFeed, configuredChannels, heartbeat } from './notify.js';
 import { failedServicesSafe, tlsCertsSafe } from './system.js';
 import { productHealth } from './deploy.js';
 import { nodesStatus } from './nodes.js';
@@ -397,7 +397,10 @@ export class AlertEngine {
       });
     }
 
-    for (const p of await productHealth(this.cfg)) {
+    const probes = await productHealth(this.cfg);
+    // За живото табло в Discord: последната проба на всеки продукт, с часа ѝ.
+    this.lastProducts = { ts: Date.now(), list: probes.map((p) => ({ name: p.name, up: p.up })) };
+    for (const p of probes) {
       // Всяка проба влиза в SLO историята — оттам идват burn-rate алармите.
       this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
       if (!p.up) {
@@ -967,7 +970,9 @@ export class AlertEngine {
     if (total < minRequests || !server) return out;
     const rate = (server / total) * 100;
     if (rate < pct) return out;
-    const top = (r.topByErrors || []).filter((p) => Object.keys(p.statuses || {}).some((s) => Number(s) >= 500)).slice(0, 3);
+    // Само 5xx и с ДЯЛА на 5xx: процентът „грешки" брои и 404/429, което в
+    // аларма за отказ на услугата праща човека по грешен път.
+    const top = (r.topByServerErrors || []).slice(0, 3);
     out.push({
       key: 'http5xx',
       severity: rate >= pct * 2 ? 'critical' : 'warning',
@@ -978,7 +983,7 @@ export class AlertEngine {
       body:
         `${server} сървърни грешки от ${total} заявки на истински посетители за последните ` +
         `${Math.round(windowMs / 60000)} мин (праг ${pct}%; ботовете не се броят).` +
-        (top.length ? `\nНай-засегнати:\n${top.map((p) => `• ${p.method} ${safePath(p.path)} — ${p.errorPct}% от ${p.count}`).join('\n')}` : ''),
+        (top.length ? `\nНай-засегнати:\n${top.map((p) => `• ${p.method} ${safePath(p.path)} — ${p.serverErrorPct}% 5xx от ${p.count}`).join('\n')}` : ''),
     });
     return out;
   }
@@ -1451,6 +1456,10 @@ export class AlertEngine {
     if (ev.severity === 'info' && !this.cfg.alerts?.notifyInfo && ev.type !== 'test') {
       entry.sent = [];
       entry.infoOnly = true;
+      // Discord е и ДНЕВНИК: събитието отива в собствения канал на темата си
+      // (сигурност, журнал), без пинг — телефонът пак мълчи.
+      const fed = await notifyDiscordFeed(ev);
+      if (fed?.ok && !fed.skipped) entry.sent = ['discord'];
       return entry;
     }
 

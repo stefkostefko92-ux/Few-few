@@ -34,6 +34,7 @@ import * as backups from './backups.js';
 import { verifyTotp, generateSecret, otpauthUri, generateRecoveryCodes, hashRecoveryCode, verifyRecoveryCode, acceptStep } from './totp.js';
 import { saveConfig } from './config.js';
 import { configuredChannels } from './notify.js';
+import { TOPICS as DISCORD_TOPICS, isDiscordWebhook, webhookLabel } from './discord.js';
 import { RANGES, diskSeries, knownMounts, memPercent } from './history.js';
 import { forecastToLimit, detectAnomaly, changePoint, fmtDuration } from './forecast.js';
 import { probe, resolveHost } from './probe.js';
@@ -87,7 +88,7 @@ const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
 // Версията се показва в подножието на панела и се праща на съседа при `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
 // (числа · необратими действия · известия · съсед · обеми · документи) са затворени.
-export const VERSION = '1.17.2';
+export const VERSION = '1.21.0';
 
 // Маршрути, които peer НИКОГА не пипа при обхват „read" (дори с GET) — това са
 // входовете, които биха дали контрол над машината на компрометиран съсед.
@@ -248,6 +249,9 @@ const NOTIFY_FIELDS = {
   ntfy: ['server', 'topic', 'token', 'minSeverity'],
   webhook: ['url', 'minSeverity'],
   email: ['to', 'from', 'minSeverity'],
+  // Discord: по един уебхук на тема + праг + роля за пинг при критично.
+  // productsTag: форум със задължителен таг (REQUIRE_TAG) иначе отказва нишките.
+  discord: [...DISCORD_TOPICS, 'minSeverity', 'pingRole', 'productsTag'],
 };
 const SEVERITIES = new Set(['', 'info', 'warning', 'critical']);
 
@@ -273,6 +277,18 @@ export function sanitizeNotify(input) {
       // Непознат праг = без филтър; мълчаливото „не разпознах" е по-безопасно от
       // тихо спиране на канала.
       if (f === 'minSeverity' && !SEVERITIES.has(v)) continue;
+      // Discord: адресът Е тайната и пътува до root процес, който ще го чука —
+      // само истински уебхук (или празно = изключи темата). Грешката НЕ повтаря
+      // стойността: тя носи жетона.
+      if (chan === 'discord' && DISCORD_TOPICS.includes(f) && v && !isDiscordWebhook(v)) {
+        throw Object.assign(new Error(`Адресът за „${f}“ не е Discord уебхук (очаква се https://discord.com/api/webhooks/<id>/<жетон>).`), { status: 400 });
+      }
+      if (chan === 'discord' && f === 'pingRole' && v && !/^\d{17,21}$/.test(v)) {
+        throw Object.assign(new Error('Ролята за пинг е числото на ролята в Discord (17–21 цифри).'), { status: 400 });
+      }
+      if (chan === 'discord' && f === 'productsTag' && v && !/^\d{17,21}$/.test(v)) {
+        throw Object.assign(new Error('Тагът на форума е числото на тага в Discord (17–21 цифри).'), { status: 400 });
+      }
       clean[f] = v;
     }
     if (Object.keys(clean).length) out[chan] = clean;
@@ -457,6 +473,9 @@ export function buildRouter(ctx) {
     ENAMETOOLONG: 400,
     ELOOP: 400, // символна връзка в кръг
     EINVAL: 400,
+    // Дял само за четене (за процеса на панела) — не е „вътрешна грешка" и не
+    // бива да храни SLO-то с 5xx. /home е такава по замисъл на unit-а.
+    EROFS: 409,
   };
   const J = (fn) => async (req, res, params, url) => {
     let data;
@@ -473,6 +492,7 @@ export function buildRouter(ctx) {
   // Текстът е за ЧОВЕК, не преразказ на errno. Пътят не се повтаря в отговора —
   // той идва от заявката и ехото му обратно е ненужна повърхност.
   function errText(err, status) {
+    if (err?.code === 'EROFS') return 'Тук панелът е само за четене (дялът е монтиран „ro“ за него) — промени по SSH.';
     if (status === 404) return 'Няма такъв път.';
     if (status === 403) return 'Няма права за този път.';
     if (err?.code === 'ENOTDIR') return 'Пътят не е папка.';
@@ -483,10 +503,14 @@ export function buildRouter(ctx) {
   }
 
   // ── Вход/сесия ─────────────────────────────────────────────────────────────
+  // `app` е маркерът за идентичност — и в отказа. Без него сондата на деплоя
+  // приемаше ВСЕКИ 401 на порта за „панелът е жив" (всяко приложение с вход
+  // минава; поука на Наблюдателя). Името на продукта не е тайна — формата за
+  // вход на `/` го казва и без това.
   r.get('/api/ping', (req, res) => {
     const who = auth(req);
-    if (!who) return sendError(res, 401, 'unauthorized');
-    sendJson(res, 200, { ok: true, nodeId: cfg.nodeId, nodeName: cfg.nodeName, version: VERSION, instance: nodes.INSTANCE });
+    if (!who) return sendJson(res, 401, { error: 'unauthorized', app: 'vps-dashboard' });
+    sendJson(res, 200, { ok: true, app: 'vps-dashboard', nodeId: cfg.nodeId, nodeName: cfg.nodeName, version: VERSION, instance: nodes.INSTANCE });
   });
 
   r.post('/api/login', async (req, res) => {
@@ -984,6 +1008,19 @@ export function buildRouter(ctx) {
     )
   );
 
+  r.post(
+    '/api/deploy/fetch',
+    guard(
+      J(async (req) => {
+        const b = await readJson(req);
+        const spec = deploy.fetchDeploySpec(cfg, { ref: b.ref, projects: b.projects, allowRefSwitch: b.allowRefSwitch === true });
+        audit.log({ action: 'deploy.fetch', ref: spec.env.REF, projects: spec.env.PROJECTS || 'всички', refSwitch: Boolean(spec.env.ALLOW_REF_SWITCH), user: req.user });
+        return jobs.start(spec, { user: req.user });
+      }),
+      { mutating: true }
+    )
+  );
+
   // Качване на архив направо от браузъра (суровото тяло; име в query).
   // Пише и <архив>.sha256 → autodeploy.sh проверява целостта преди разопаковане.
   r.post(
@@ -1040,6 +1077,16 @@ export function buildRouter(ctx) {
           ntfy: cfg.notify?.ntfy?.minSeverity || '',
           webhook: cfg.notify?.webhook?.minSeverity || '',
           email: cfg.notify?.email?.minSeverity || '',
+          discord: cfg.notify?.discord?.minSeverity || '',
+        },
+        // Discord: само МАСКИРАН етикет на тема (жетонът не излиза), ролята е
+        // „зададена/не", и последният резултат от изпращане ПО ТЕМА (общото
+        // здраве криеше мъртъв канал зад живото табло). Тагът не е тайна.
+        discord: {
+          topics: Object.fromEntries(DISCORD_TOPICS.map((t) => [t, isDiscordWebhook(cfg.notify?.discord?.[t]) ? webhookLabel(cfg.notify.discord[t]) : null])),
+          pingRole: Boolean(cfg.notify?.discord?.pingRole),
+          productsTag: /^\d{17,21}$/.test(String(cfg.notify?.discord?.productsTag || '')) ? String(cfg.notify.discord.productsTag) : '',
+          health: ctx.discord ? ctx.discord.healthByTopic() : null,
         },
         accesslog: cfg.accesslog || {},
         // Origin-ът на мъртвеца-ключ е ВИДИМ (пътят носи токена и остава скрит).
@@ -1172,7 +1219,10 @@ export function buildRouter(ctx) {
         if (notifyPatch) patch.notify = notifyPatch;
         if (!Object.keys(patch).length) return { ok: true, note: 'Няма промяна.' };
         saveConfig(cfg, patch);
-        audit.log({ action: 'alerts.channels', user: req.user }); // без стойности — тук има токени
+        // Без стойности — тук има токени. Кои теми на Discord са пипнати обаче
+        // СЕ вижда: всеки адрес е изходящ канал на root процес.
+        const discordTopics = notifyPatch?.discord ? Object.keys(notifyPatch.discord).filter((k) => DISCORD_TOPICS.includes(k)) : [];
+        audit.log({ action: 'alerts.channels', user: req.user, ...(discordTopics.length ? { discord: discordTopics.join(',') } : {}) });
         return { ok: true };
       }),
       { mutating: true }
@@ -1196,6 +1246,21 @@ export function buildRouter(ctx) {
         // безшумен канал навън.
         audit.log({ action: 'alerts.test', sent: entry.sent, failed: entry.failed, user: req.user });
         return { sent: entry.sent, failed: entry.failed };
+      }),
+      { mutating: true }
+    )
+  );
+  // Пробата на Discord: по едно съобщение във всяка настроена тема. Изходящо
+  // действие → следа в одита (кои теми и резултатът, без адресите).
+  r.post(
+    '/api/alerts/discord-test',
+    guard(
+      J(async (req) => {
+        if (!ctx.discord) throw Object.assign(new Error('Discord не е пуснат'), { status: 400 });
+        const results = await ctx.discord.test();
+        if (!Object.keys(results).length) throw Object.assign(new Error('Няма настроен Discord уебхук.'), { status: 400 });
+        audit.log({ action: 'alerts.discordTest', user: req.user, results: Object.entries(results).map(([k, v]) => `${k}:${v === 'ok' ? 'ok' : 'грешка'}`).join(',') });
+        return { results };
       }),
       { mutating: true }
     )
@@ -1320,7 +1385,8 @@ export function buildRouter(ctx) {
       J((req, res, p, url) => {
         const out = files.listDir(url.searchParams.get('path'), { owners: fileops.owners() });
         const hidden = fileops.sandboxNote(out.path);
-        return hidden ? { ...out, sandboxHidden: hidden } : out;
+        const readOnly = fileops.readOnlyMount(out.path);
+        return { ...out, ...(hidden ? { sandboxHidden: hidden } : {}), ...(readOnly ? { readOnly } : {}) };
       })
     )
   );
@@ -2752,7 +2818,17 @@ export function buildRouter(ctx) {
   );
   r.post('/api/machine/ssh-keys/add', guard(J(async (req) => machine.addKey((await readJson(req)).key, cfg, audit, req.user)), { mutating: true }));
   r.post('/api/machine/ssh-keys/remove', guard(J(async (req) => machine.removeKey((await readJson(req)).fingerprint, cfg, audit, req.user)), { mutating: true }));
-  r.post('/api/machine/packages/install', guard(J(async (req) => jobs.start(machine.installSpec((await readJson(req)).name), { user: req.user })), { mutating: true }));
+  r.get('/api/machine/packages/install-plan', guard(J((req, res, p, url) => machine.installPlan(url.searchParams.get('name')))));
+  r.post(
+    '/api/machine/packages/install',
+    guard(
+      J(async (req) => {
+        const b = await readJson(req);
+        return jobs.start(await machine.installPlanned(b.name, b.expect), { user: req.user });
+      }),
+      { mutating: true }
+    )
+  );
   r.post(
     '/api/machine/packages/remove',
     guard(

@@ -1,13 +1,19 @@
 // Carbon Stealth VPS Dashboard — клиент (vanilla ES modules, нула зависимости).
 import {
   el, fmtBytes, fmtBps, fmtUptime, fmtWhen, pill, toast, escapeHtml, pctHtml, memPctOf, plural,
-  registerCommand, clearCommands, openPalette, liveStream, confirmDanger,
+  registerCommand, clearCommands, openPalette, liveStream, confirmDanger, ansiAppender,
 } from './ui.js';
 import { t, setLang, getLang, languages, translateDom } from './i18n.js';
 import { mountTerrain } from './terrain.js';
+import { HUBS, hubOf, hubById, hubStates } from './nav.js';
+import { mountTopo } from './topo.js';
+import { LOOKS, resolveLook } from './looks.js';
+import { startScene, glInfo } from './scene.js';
 
 // ── Състояние + API слой (с federation рутинг към избрания възел) ──────────────
-const state = { node: savedNode(), me: null, section: 'overview', metricsEs: null, sectionEs: null, hist: [] };
+// `alerts` = активните аларми от последното четене; null = НЕ ЗНАЕМ (значките
+// и докът тогава мълчат, вместо да показват „спокойно").
+const state = { node: savedNode(), me: null, section: 'overview', metricsEs: null, sectionEs: null, hist: [], alerts: null, topo: null, look: 'topo', scene: null };
 
 // Затваря потока на текущата секция (логове/следене) при навигация.
 function closeSectionStream() {
@@ -279,58 +285,175 @@ const SECTIONS = [
   { id: 'power', img: 'nav-power', ico: '⏼', label: 'Захранване', render: renderPower },
 ];
 
-// Групи по ВЪПРОСА, който човек задава — не по технология. Секция, забравена
-// тук, не изчезва: отива в последната група (по-добре на грешно място, отколкото
-// невидима — същият урок като с трите липсващи секции в README).
-const NAV_GROUPS = [
-  ['Наблюдение', ['overview', 'products', 'slo', 'alerts', 'approvals', 'diagnostics', 'selfcheck', 'investigate']],
-  ['Работа', ['services', 'docker', 'compose', 'databases', 'redis', 'processes', 'logs', 'traffic']],
-  ['Издаване', ['deploy', 'updates']],
-  ['Защита', ['security', 'ports', 'firewall', 'integrity', 'fail2ban', 'access', 'domains']],
-  ['Сървър', ['webserver', 'backups', 'disk', 'env', 'cron', 'files', 'machine']],
-  ['Управление', ['desktop', 'terminal', 'runonce', 'agents', 'jobs', 'audit', 'settings', 'power']],
-];
+// ── Навигация „Топокарта" (v1.19): 7 хъба → секциите на хъба ────────────────
+// 40 реда в една лента бяха стена, в която човек търси с очи. Хъбът отговаря на
+// ВЪПРОС (public/nav.js — там е и тестът, че всяка секция е в точно един хъб).
+// Рейлът (десктоп) и докът (телефон) избират хъба; лентата под горната лента
+// показва секциите му — тя е ЕДИНЪТ модел за табове в панела. Хъбът помни
+// последната ти секция в него (sessionStorage): „Работа" не те връща всеки път
+// на „Услуги".
+const SECTION_BY_ID = Object.fromEntries(SECTIONS.map((s) => [s.id, s]));
+
+function lastInHub(hubId) {
+  try {
+    const v = sessionStorage.getItem('csd.hub.' + hubId);
+    if (v && SECTION_BY_ID[v] && hubOf(v) === hubId) return v;
+  } catch { /* без памет — входът на хъба */ }
+  return hubById(hubId).sections.find((id) => SECTION_BY_ID[id]) || 'overview';
+}
+function rememberInHub(id) {
+  try { sessionStorage.setItem('csd.hub.' + hubOf(id), id); } catch { /* без памет — пак работи */ }
+}
+// Последните посетени секции — горе до търсенето (десктоп).
+function pushRecent(id) {
+  let list = [];
+  try { list = JSON.parse(sessionStorage.getItem('csd.recent') || '[]'); } catch { /* празно */ }
+  list = [id, ...(Array.isArray(list) ? list : []).filter((x) => x !== id && SECTION_BY_ID[x])].slice(0, 4);
+  try { sessionStorage.setItem('csd.recent', JSON.stringify(list)); } catch { /* без памет */ }
+  return list;
+}
 
 function buildNav() {
-  const nav = document.getElementById('nav');
-  nav.innerHTML = '';
+  const hubs = document.getElementById('hubs');
+  hubs.innerHTML = '';
   clearCommands('nav');
+  for (const h of HUBS) {
+    const b = el('button', { class: 'hub-btn', title: h.q, onclick: () => go(lastInHub(h.id)) }, [
+      el('img', { src: `/icons/${h.icon}.png`, alt: '' }),
+      el('span', { class: 'rail-label', text: h.label }),
+    ]);
+    b.dataset.hub = h.id;
+    hubs.appendChild(b);
+  }
   const gotoFor = Object.fromEntries(Object.entries(GOTO_KEYS).map(([k, v]) => [v, k]));
-  const placed = new Set(NAV_GROUPS.flatMap(([, ids]) => ids));
-  const groups = NAV_GROUPS.map(([label, ids]) => [label, ids.slice()]);
-  groups[groups.length - 1][1].push(...SECTIONS.map((s) => s.id).filter((id) => !placed.has(id)));
-  const holder = {};
-  groups.forEach(([label, ids], gi) => {
-    const hid = `nav-h-${gi}`;
-    const g = el('div', { class: 'nav-group', role: 'group', 'aria-labelledby': hid }, [
-      el('div', { class: 'nav-h', id: hid, text: label }),
-    ]);
-    for (const id of ids) holder[id] = g;
-    nav.appendChild(g);
-  });
   for (const s of SECTIONS) {
-    // Секция с img ползва иконата от комплекта; останалите пазят глифа,
-    // докато дойде пълният nav-* лист.
-    const b = el('button', { onclick: () => go(s.id) }, [
-      s.img
-        ? el('span', { class: 'ico' }, [el('img', { class: 'ico-img', src: `/icons/${s.img}.png`, alt: '' })])
-        : el('span', { class: 'ico', text: s.ico }),
-      el('span', { text: s.label }),
-    ]);
-    b.dataset.id = s.id;
-    (holder[s.id] || nav).appendChild(b);
     registerCommand({
       id: `go:${s.id}`,
       scope: 'nav',
       label: `Отиди: ${s.label}`,
       section: 'Навигация',
-      // Търси се и на латиница, и на кирилица — интерфейсът е български, но
-      // имената на технологиите се пишат и по двата начина.
-      keywords: `${s.id} ${SECTION_ALIASES[s.id] || ''}`,
+      // Търси се и на латиница, и на кирилица, и по името на хъба („защита ports").
+      keywords: `${s.id} ${SECTION_ALIASES[s.id] || ''} ${hubById(hubOf(s.id)).label}`,
       hint: gotoFor[s.id] ? `g ${gotoFor[s.id]}` : undefined,
       run: () => go(s.id),
     });
   }
+  paintHubStates();
+}
+
+// Лентата със секциите. Същият хъб → само се мести активната (индикаторът се
+// плъзга); друг хъб → лентата се рисува наново.
+function renderSecbar(id) {
+  const hub = hubById(hubOf(id));
+  const bar = document.getElementById('secs');
+  if (bar.dataset.hub !== hub.id) {
+    bar.innerHTML = '';
+    bar.dataset.hub = hub.id;
+    bar.setAttribute('aria-label', `${t('Секции')}: ${t(hub.label)}`);
+    for (const sid of hub.sections) {
+      const s = SECTION_BY_ID[sid];
+      if (!s) continue;
+      const b = el('button', { class: 'sec-btn', onclick: () => go(sid) }, [el('span', { text: s.label })]);
+      b.dataset.id = sid;
+      bar.appendChild(b);
+    }
+    bar.appendChild(el('span', { class: 'sec-ind', 'aria-hidden': 'true' }));
+  }
+  for (const b of bar.querySelectorAll('.sec-btn')) {
+    if (b.dataset.id === id) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  requestAnimationFrame(placeSecInd);
+}
+function placeSecInd() {
+  const bar = document.getElementById('secs');
+  const a = bar.querySelector('.sec-btn[aria-current="page"]');
+  const ind = bar.querySelector('.sec-ind');
+  if (!a || !ind) return;
+  ind.style.left = a.offsetLeft + 14 + 'px';
+  ind.style.width = Math.max(12, a.offsetWidth - 28) + 'px';
+  // Активната секция в изглед — на телефон лентата е по-широка от екрана.
+  const l = a.offsetLeft - 12;
+  const r = a.offsetLeft + a.offsetWidth + 12;
+  if (l < bar.scrollLeft) bar.scrollLeft = l;
+  else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth;
+}
+addEventListener('resize', () => requestAnimationFrame(placeSecInd));
+
+// Думата за брой аларми — съгласувана по число (правилото „1 точки е дефект").
+function sevWord(sev, n) {
+  return sev === 'danger' ? (n === 1 ? 'критична' : 'критични') : n === 1 ? 'предупреждение' : 'предупреждения';
+}
+
+// Значките на хъбовете, докът и картата — от ЕДНО четене на алармите.
+function paintHubStates() {
+  const st = hubStates(state.alerts || []);
+  for (const b of document.querySelectorAll('#hubs .hub-btn')) {
+    b.querySelectorAll('.hub-badge, .hub-sr').forEach((x) => x.remove());
+    const s = st[b.dataset.hub];
+    if (s?.sev) {
+      b.append(
+        el('span', { class: `hub-badge sev-${s.sev}`, 'aria-hidden': 'true', raw: String(s.n) }),
+        el('span', { class: 'sr-only hub-sr', text: plural(s.n, sevWord(s.sev, 1), sevWord(s.sev, 2)) })
+      );
+    }
+  }
+  const al = document.getElementById('dock-al');
+  if (al) {
+    const crit = (state.alerts || []).filter((a) => a.severity === 'critical').length;
+    const warn = (state.alerts || []).filter((a) => a.severity === 'warning').length;
+    al.dataset.sev = state.alerts == null ? '' : crit ? 'danger' : warn ? 'warn' : 'ok';
+    document.getElementById('dock-al-n').textContent = state.alerts == null ? '?' : String(crit || warn);
+    al.setAttribute('aria-label', state.alerts == null ? t('Аларми') : `${t('Аларми')}: ${crit ? t(plural(crit, 'критична', 'критични')) : warn ? t(plural(warn, 'предупреждение', 'предупреждения')) : t('няма')}`);
+  }
+  state.topo?.update(st);
+  state.scene?.update({ alerts: state.alerts, states: st });
+}
+
+function renderRecent(list) {
+  const box = document.getElementById('recent');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const id of list.filter((x) => x !== state.section).slice(0, 3)) {
+    box.appendChild(el('button', { text: SECTION_BY_ID[id].label, onclick: () => go(id) }));
+  }
+}
+
+// Листът с хъбовете (телефон): 7 плочки с живо число + търсене; отдолу възел,
+// език, изход. Рисува се при всяко отваряне — числата са от последното четене.
+function openHubSheet() {
+  const dlg = document.getElementById('hub-sheet');
+  const tiles = document.getElementById('hub-tiles');
+  tiles.innerHTML = '';
+  const st = hubStates(state.alerts || []);
+  const cur = hubOf(state.section);
+  for (const h of HUBS) {
+    const s = st[h.id];
+    const known = state.alerts != null;
+    const b = el('button', { class: 'tile', 'aria-current': h.id === cur ? 'true' : null, onclick: () => { dlg.close(); go(lastInHub(h.id)); } }, [
+      el('img', { src: `/icons/${h.icon}.png`, alt: '' }),
+      el('span', { class: 'tile-num', 'aria-hidden': 'true', raw: !known ? '?' : s.sev ? String(s.n) : '✓' }),
+      el('span', { class: 'tile-name', text: h.label }),
+      el('span', { class: 'tile-lbl', text: !known ? 'не знам — алармите не отговориха' : s.sev ? plural(s.n, sevWord(s.sev, 1), sevWord(s.sev, 2)) : 'спокойно' }),
+    ]);
+    b.dataset.sev = s.sev || 'ok';
+    tiles.appendChild(b);
+  }
+  tiles.appendChild(el('button', { class: 'tile', onclick: () => { dlg.close(); openPalette(); } }, [
+    el('img', { src: '/icons/act-search.png', alt: '' }),
+    el('span', { class: 'tile-name', text: 'Търси' }),
+    el('span', { class: 'tile-lbl', text: 'секция, услуга, действие' }),
+  ]));
+  if (!dlg.open) dlg.showModal();
+}
+{
+  const dlg = document.getElementById('hub-sheet');
+  // Докосване извън листа (по фона) го затваря; Esc — родно от <dialog>.
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.getElementById('dock-place').addEventListener('click', openHubSheet);
+  document.getElementById('dock-search').addEventListener('click', () => openPalette());
+  document.getElementById('dock-al').addEventListener('click', () => go('alerts'));
+  document.getElementById('btn-cmd').addEventListener('click', () => openPalette());
 }
 
 // Търсачка над вече нарисувана таблица — филтрира DOM редовете, без нова заявка.
@@ -374,13 +497,29 @@ function isCurrentRender(gen) {
 }
 
 function go(id) {
+  if (!SECTION_BY_ID[id]) id = 'overview';
   const gen = ++navGen;
   state.section = id;
   stopMetrics();
   closeSectionStream();
-  for (const b of document.querySelectorAll('#nav button')) b.classList.toggle('active', b.dataset.id === id);
-  const s = SECTIONS.find((x) => x.id === id);
+  state.topo?.destroy();
+  state.topo = null;
+  const s = SECTION_BY_ID[id];
+  const hub = hubById(hubOf(id));
+  for (const b of document.querySelectorAll('#hubs .hub-btn')) b.setAttribute('aria-current', String(b.dataset.hub === hub.id));
   document.getElementById('section-title').textContent = t(s.label);
+  document.getElementById('hub-crumb').textContent = t(hub.label);
+  document.getElementById('dock-hub').textContent = t(hub.label);
+  document.getElementById('dock-sec').textContent = t(s.label);
+  document.getElementById('dock-ico').src = `/icons/${hub.icon}.png`;
+  renderSecbar(id);
+  rememberInHub(id);
+  renderRecent(pushRecent(id));
+  // Адресът носи секцията (`#services`) — отметка на телефона отваря точно нея.
+  // replaceState, не push: „Назад" не бива да минава през всяка секция.
+  try { history.replaceState(null, '', '#' + id); } catch { /* file:// или забранено — без отметка */ }
+  const sheet = document.getElementById('hub-sheet');
+  if (sheet?.open) sheet.close();
   // Всяка навигация получава СВЕЖ #view възел. Закъснялата секция държи стария
   // (вече откачен) възел и пише в нищото — вместо да замаже новата. Работи за
   // ВСИЧКИ секции наведнъж, защото всяка взема `view` ПРЕДИ първото await.
@@ -388,13 +527,86 @@ function go(id) {
   const fresh = old.cloneNode(false);
   old.replaceWith(fresh);
   showSkeleton();
-  document.querySelector('.sidebar').classList.remove('open');
   clearCommands('section'); // командите на предишната секция си отиват с нея
   s.render().catch((e) => {
     if (!isCurrentRender(gen)) return; // закъсняла грешка от изоставена секция
     document.getElementById('view').innerHTML = `<div class="empty">Грешка: ${escapeHtml(e.message)}</div>`;
   });
+  if (state.look !== 'topo') setPanel(true);
 }
+
+// ── Изгледът (v1.20): „Топокарта" · „Реактор" · „Нощен град" ─────────────────
+// Изборът е на БРАУЗЪРА (`csd.look`, като езика): телефонът може да е лек, а
+// голямият екран — сцена. В сцена панелът е стъкло отдясно (на телефон — цял
+// екран), а без отворена секция се вижда само сцената; местата водят в хъба.
+// Без WebGL2 или при загубен контекст → „Топокарта", никога празен екран.
+const GL = glInfo();
+const WEBGL2 = GL.webgl2;
+function storedLook() {
+  try {
+    return localStorage.getItem('csd.look');
+  } catch {
+    return null;
+  }
+}
+function applyLook(id, { persist = false, rerender = false } = {}) {
+  const look = resolveLook(id, GL);
+  if (persist) {
+    try {
+      localStorage.setItem('csd.look', look);
+    } catch { /* частен прозорец — изборът важи до затваряне */ }
+  }
+  state.scene?.destroy();
+  state.scene = null;
+  state.look = look;
+  if (look !== 'topo') {
+    state.scene = startScene(look, document.getElementById('scene'), {
+      hubs: HUBS,
+      onPick: (hubId) => go(lastInHub(hubId)),
+      openFeed: (cb) => liveStream(sseUrl('/stream/metrics'), {
+        events: { metrics: (e) => { try { cb(JSON.parse(e.data)); } catch { /* игнор */ } } },
+      }),
+      nodeName: () => document.getElementById('host-badge').textContent,
+      lowPower: GL.software,
+      onLost: () => {
+        toast('Графиката на сцената падна — връщам „Топокарта“ до презареждане.', 'warn');
+        applyLook('topo');
+      },
+    });
+    if (!state.scene) state.look = 'topo';
+  }
+  document.body.dataset.look = state.look;
+  if (state.scene) state.scene.update({ alerts: state.alerts, states: hubStates(state.alerts || []) });
+  setPanel(state.look === 'topo' || document.body.dataset.panel !== 'closed');
+  // Обзорът в „Топокарта" носи картата; в сцена картата е самата сцена.
+  if (rerender && state.section === 'overview' && document.body.dataset.panel === 'open') go('overview');
+}
+function setPanel(open) {
+  const show = state.look === 'topo' || open;
+  document.body.dataset.panel = show ? 'open' : 'closed';
+  if (!state.scene) return;
+  const hub = hubOf(state.section);
+  state.scene.setPanel(show, hub, hubById(hub).sections.indexOf(state.section));
+}
+// Към сцената: панелът се прибира, местата стават активни. Адресът губи
+// секцията — презареждане отваря пак сцената, а не последната секция.
+function toScene() {
+  if (state.look === 'topo') return;
+  setPanel(false);
+  document.getElementById('section-title').textContent = t(LOOKS.find((l) => l.id === state.look).label);
+  document.getElementById('hub-crumb').textContent = '';
+  for (const b of document.querySelectorAll('#hubs .hub-btn')) b.setAttribute('aria-current', 'false');
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* file:// */ }
+}
+document.getElementById('btn-scene').addEventListener('click', toScene);
+// Esc от панела → сцената. Не и докато пишеш, при отворен <dialog> (палитра,
+// потвърждение) или прозорец със задача — те си ползват Esc сами.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || state.look === 'topo' || document.body.dataset.panel !== 'open' || e.defaultPrevented) return;
+  if (document.querySelector('dialog[open]') || !document.getElementById('modal').classList.contains('hidden')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable="true"], .term')) return;
+  toScene();
+});
 
 // Скелет с формата на очакваното съдържание — по-малко усещане за чакане от спинър.
 function showSkeleton(rows = 5) {
@@ -536,8 +748,10 @@ translateDom(document.body);
 function langTagSafe() {
   return { bg: 'bg-BG', en: 'en-GB', it: 'it-IT' }[getLang()] || 'bg-BG';
 }
-{
-  const wrap = el('div', { class: 'lang-switch', role: 'group', 'aria-label': 'Език / Language / Lingua' },
+// Езикът живее в подножието на рейла (десктоп) и на листа с хъбовете (телефон):
+// горната лента е за „къде съм" и състоянието.
+function langSwitch() {
+  return el('div', { class: 'lang-switch', role: 'group', 'aria-label': 'Език / Language / Lingua' },
     languages().map((l) =>
       el('button', {
         class: 'lang-btn' + (l.id === getLang() ? ' active' : ''),
@@ -546,14 +760,30 @@ function langTagSafe() {
         onclick: () => setLang(l.id),
       })
     ));
-  // В подножието на менюто: горната лента е за „къде съм" и състоянието, а на
-  // телефон превключвателят там избутваше бутоните извън екрана.
-  document.querySelector('.sidebar-foot')?.prepend(wrap);
+}
+document.querySelector('.rail-foot')?.prepend(langSwitch());
+// Подножието на листа: възел (само при съседи), език, изход, версия.
+function buildSheetFoot() {
+  const foot = document.getElementById('sheet-foot');
+  if (!foot) return;
+  foot.innerHTML = '';
+  const main = document.getElementById('node-select');
+  if (main && main.options.length > 1) {
+    const sel = el('select', { 'aria-label': 'Възел' }, [...main.options].map((o) => el('option', { value: o.value, raw: o.textContent })));
+    sel.value = main.value;
+    sel.onchange = () => {
+      main.value = sel.value;
+      main.dispatchEvent(new Event('change'));
+    };
+    foot.appendChild(sel);
+  }
+  foot.append(
+    langSwitch(),
+    el('button', { class: 'btn btn-ghost btn-sm', text: 'Изход', onclick: () => document.getElementById('btn-logout').click() }),
+    el('span', { class: 'ver', raw: document.getElementById('ver').textContent }),
+  );
 }
 
-document.getElementById('menu-toggle').addEventListener('click', () =>
-  document.querySelector('.sidebar').classList.toggle('open')
-);
 document.getElementById('btn-refresh').addEventListener('click', () => go(state.section));
 
 // ── Node switcher ────────────────────────────────────────────────────────────
@@ -585,10 +815,15 @@ async function loadNodes() {
   status.textContent = t(peers.length
     ? `${peers.filter((p) => p.up).length}/${peers.length} peer(s) на линия`
     : 'Няма конфигурирани peer-и');
+  // Изборът на възел има смисъл само при съседи — един сървър не е избор.
+  sel.closest('.node-switch')?.classList.toggle('hidden', !peers.length);
+  sel.title = status.textContent;
+  buildSheetFoot();
   sel.onchange = () => {
     state.node = sel.value;
     saveNode(state.node);
     markNode(names[state.node] || state.node);
+    if (state.scene) applyLook(state.look);
     go(state.section);
     refreshBadge();
   };
@@ -618,13 +853,29 @@ async function renderOverview() {
     state.range = rangeSel.value;
     go('overview');
   };
-  view.appendChild(el('div', { class: 'toolbar' }, [rangeSel, el('span', { class: 'muted', text: `${plural(state.hist.length, 'точка', 'точки')} (пазят се 7 дни на диска)` })]));
+  // Картата на сървъра: релефът е натоварването СЕГА, местата са седемте хъба и
+  // светят по най-тежката аларма в тях. Ускорител, не единствената навигация.
+  if (state.look === 'topo') {
+    const topoHost = el('div', { class: 'topo' });
+    view.appendChild(el('div', { class: 'card topo-card' }, [
+      topoHost,
+      el('div', { class: 'topo-legend' }, [
+        el('span', { text: 'Релефът е натоварването сега; местата светят по най-тежката аларма в тях.' }),
+        el('span', { text: 'Натисни място, за да отидеш там.' }),
+      ]),
+    ]));
+    const load = Math.max(0, Math.min(1, ((m.cpuPct ?? 0) + (memPctOf(m.mem) ?? 0)) / 200));
+    state.topo = mountTopo(topoHost, { hubs: HUBS, states: hubStates(state.alerts || []), load, onPick: (h) => go(lastInHub(h)) });
+  }
+
+  view.appendChild(el('div', { class: 'toolbar', style: 'margin-top:16px' }, [rangeSel, el('span', { class: 'muted', text: `${plural(state.hist.length, 'точка', 'точки')} (пазят се 7 дни на диска)` })]));
+  const subs = metricSubs(m, info.cpus);
   view.appendChild(
     el('div', { class: 'grid grid-metrics' }, [
-      metricCard('CPU', 'cpu', pctHtml(m.cpuPct), `${plural(info.cpus, 'ядро', 'ядра')} · load ${m.load.map((x) => x.toFixed(2)).join(' ')}`),
-      metricCard('Памет', 'mem', pctHtml(memPctOf(m.mem)), `${fmtBytes(m.mem.used)} / ${fmtBytes(m.mem.total)}`),
-      metricCard('Мрежа ▼', 'rx', fmtBps(m.net.rxBps), `качване ▲ ${fmtBps(m.net.txBps)}`),
-      metricCard('Диск', 'disk', `${Math.max(0, ...m.disks.map((d) => d.usePercent))}<small>%</small>`, m.disks.map((d) => `${d.mount} ${d.usePercent}%`).join(' · ')),
+      metricCard('CPU', 'cpu', pctHtml(m.cpuPct), subs.cpu),
+      metricCard('Памет', 'mem', pctHtml(memPctOf(m.mem)), subs.mem),
+      metricCard('Мрежа ▼', 'rx', fmtBps(m.net.rxBps), subs.rx),
+      metricCard('Диск', 'disk', `${Math.max(0, ...m.disks.map((d) => d.usePercent))}<small>%</small>`, subs.disk),
     ])
   );
 
@@ -692,6 +943,13 @@ async function renderOverview() {
 
   startMetrics((snap) => {
     levels(snap);
+    // И подредът е на живо: процентът на паметта е цял и при 16 GB мърда с 1 на
+    // ~160 MB — без „839 MB / 16 GB" плочката изглеждаше замръзнала.
+    const live = metricSubs(snap, info.cpus);
+    for (const k of Object.keys(live)) {
+      const e = document.getElementById(`mc-${k}-sub`);
+      if (e) e.textContent = t(live[k]);
+    }
     setHtml('mc-cpu', pctHtml(snap.cpuPct));
     setHtml('mc-mem', pctHtml(memPctOf(snap.mem)));
     setHtml('mc-rx', fmtBps(snap.net.rxBps));
@@ -732,6 +990,17 @@ function setLevel(key, pct) {
   else delete card.dataset.level;
 }
 
+// Подредовете на плочките — ЕДИН източник за първото рисуване и за живия поток
+// (два пътя се разминават: подредът дълго се рисуваше само веднъж).
+function metricSubs(m, cpus) {
+  return {
+    cpu: `${plural(m.cpus ?? cpus, 'ядро', 'ядра')} · load ${(m.load || []).map((x) => x.toFixed(2)).join(' ')}`,
+    mem: `${fmtBytes(m.mem?.used)} / ${fmtBytes(m.mem?.total)}`,
+    rx: `качване ▲ ${fmtBps(m.net?.txBps)}`,
+    disk: (m.disks || []).map((d) => `${d.mount} ${d.usePercent}%`).join(' · '),
+  };
+}
+
 function metricCard(title, key, valHtml, sub) {
   // Собствен клас: живите плочки са уреди — числото се оцветява само при праг,
   // а лявата черта носи състоянието (data-level, виж style.css).
@@ -739,7 +1008,7 @@ function metricCard(title, key, valHtml, sub) {
     el('div', { class: 'card-head' }, [el('h3', { text: title })]),
     el('div', { class: 'metric-val', id: `mc-${key}`, html: valHtml }),
     el('canvas', { class: 'spark', id: `spark-${key}` }),
-    el('div', { class: 'metric-sub', text: sub }),
+    el('div', { class: 'metric-sub', id: `mc-${key}-sub`, text: sub }),
   ]);
 }
 
@@ -892,10 +1161,12 @@ async function renderProducts() {
       el('div', { class: 'card' }, [
         el('div', { class: 'card-head' }, [
           el('h3', { text: p.name }),
-          pill(p.up ? 'ok' : 'bad', p.up ? `${p.status || 'UP'}` : 'DOWN'),
+          pill(p.up ? (p.redirect ? 'warn' : 'ok') : 'bad', p.up ? `${p.status || 'UP'}` : 'DOWN'),
         ]),
         el('div', { class: 'metric-sub mono', text: p.url }),
         el('div', { class: 'metric-sub', text: p.up ? `отговор за ${p.ms} ms` : p.error || `статус ${p.status || '—'}` }),
+        // Пренасочване е „жив процес", не „здрав продукт" — казва се на картата.
+        p.redirect ? el('div', { class: 'metric-sub', style: 'color:var(--warn)', text: '⚠ пробата мери пренасочване — сложи адреса за здраве (напр. /healthz)' }) : '',
       ])
     ))
   );
@@ -1502,6 +1773,7 @@ async function renderAlerts() {
 
   // Канали
   view.appendChild(notifyChannelsCard(a));
+  if (a.discord) view.appendChild(discordCard(a));
 
   // Дневник
   view.appendChild(el('h3', { class: 'muted', text: 'Дневник на известията', style: 'margin:22px 0 10px' }));
@@ -1605,6 +1877,87 @@ function monitorHealthCard(h) {
 }
 
 // Картата за каналите — тайните се ПРАЩАТ, но никога не се четат обратно.
+// Discord (v1.21): по един уебхук на тема. Адресът Е тайната → обратно идва само
+// маскиран етикет; празно поле = без промяна, изчистването е изричен бутон.
+const DISCORD_TOPICS = [
+  ['alerts', 'Аларми', 'всичко, което звъни: диск, бекъп, продукти, услуги, сертификати'],
+  ['security', 'Сигурност', 'нов SSH вход, /etc, нов изложен порт, fail2ban за часа (без адреси)'],
+  ['deploy', 'Деплой и задачи', 'деплой, бекъп, ъпдейти — едно съобщение, което се обновява; при провал — изходът като .txt'],
+  ['logs', 'Журнал', 'нова грешка в журнала + обобщение на всеки час (маскирани шаблони)'],
+  ['audit', 'Одит', 'всяко действие в панела — кой, какво, върху какво (на пакети)'],
+  ['board', 'Живо табло', 'едно съобщение, редактирано всяка минута: CPU, памет, диск, продукти, аларми'],
+  ['products', 'Продукти (форум)', 'форум канал: по една нишка на продукт с падания, възстановявания, SLO'],
+];
+function discordCard(a) {
+  const d = a.discord;
+  const inputs = {};
+  const rows = DISCORD_TOPICS.map(([key, name, what]) => {
+    const cur = d.topics?.[key];
+    // Здравето е ПО ТЕМА: живото табло всяка минута иначе криеше мъртъв канал.
+    const h = d.health?.[key];
+    const i = el('input', { type: 'text', class: 'grow', 'aria-label': `Discord уебхук: ${name}`, placeholder: cur ? 'зададен — остави празно, за да го запазиш' : 'https://discord.com/api/webhooks/…' });
+    inputs[key] = i;
+    return el('div', { class: 'discord-row' }, [
+      el('div', { class: 'discord-head' }, [
+        el('b', { text: name }),
+        cur ? el('span', { class: 'pill pill-ok mono', raw: cur }) : el('span', { class: 'pill', text: key === 'alerts' || key === 'audit' || key === 'board' || key === 'products' ? 'изключено' : '→ в „Аларми“' }),
+        cur && h?.ts ? pill(h.ok ? 'ok' : 'bad', h.ok ? 'последното стигна' : 'последното НЕ стигна') : null,
+      ]),
+      el('div', { class: 'metric-sub', text: what }),
+      cur && h?.ts && !h.ok && h.error ? el('div', { class: 'metric-sub', style: 'color:var(--danger)', raw: h.error }) : null,
+      el('div', { class: 'toolbar' }, [
+        i,
+        cur ? el('button', { class: 'btn btn-sm', text: 'Изчисти', onclick: async () => {
+          try { await api('/alerts/channels', { method: 'POST', body: { notify: { discord: { [key]: '' } } } }); toast('Темата е изключена'); go('alerts'); }
+          catch (err) { toast(err.message, 'bad'); }
+        } }) : '',
+      ]),
+    ]);
+  });
+  const role = el('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Роля за пинг при критично', placeholder: d.pingRole ? 'зададена — остави празно' : 'id на роля (по избор)' });
+  const cur = (a.minSeverity || {}).discord || '';
+  const sevSel = el('select', { style: 'width:150px', 'aria-label': 'Праг за Discord' }, [
+    el('option', { value: '', text: 'всичко' }),
+    el('option', { value: 'warning', text: '⚠ и по-тежко' }),
+    el('option', { value: 'critical', text: '🔴 само критично' }),
+  ]);
+  sevSel.value = cur;
+  const tag = el('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Таг на форума за нови нишки', placeholder: d.productsTag ? `зададен: ${d.productsTag}` : 'id на таг (ако форумът го изисква)' });
+  return el('div', { class: 'card', style: 'margin-top:16px' }, [
+    el('div', { class: 'card-head' }, [el('h3', { text: 'Discord' })]),
+    el('div', { class: 'metric-sub', text: 'По един уебхук на тема (Discord → канал → Интеграции → Уебхукове). Сигурност, задачи и журнал без собствен адрес отиват в „Аларми“; одитът, таблото и форумът — само в свой канал. IP адресите стават мрежи (/24, /48), тайните в изхода се маскират, пинг няма освен ролята при критично, medqr праща само състояние, а изходът на бекъп не излиза. Discord е извън ЕС.' }),
+    ...rows,
+    el('div', { class: 'toolbar' }, [el('span', { class: 'muted', text: 'Роля за пинг' }), role, el('span', { class: 'muted', text: 'Праг' }), sevSel]),
+    el('div', { class: 'toolbar' }, [el('span', { class: 'muted', text: 'Таг на форума' }), tag]),
+    el('div', { class: 'toolbar' }, [
+      el('button', {
+        class: 'btn btn-primary btn-sm', text: 'Запази Discord',
+        onclick: async (e) => {
+          const discord = { minSeverity: sevSel.value };
+          for (const [k, i] of Object.entries(inputs)) if (i.value.trim()) discord[k] = i.value.trim();
+          if (role.value.trim()) discord.pingRole = role.value.trim();
+          if (tag.value.trim()) discord.productsTag = tag.value.trim();
+          e.target.disabled = true;
+          try { await api('/alerts/channels', { method: 'POST', body: { notify: { discord } } }); toast('Discord е запазен'); go('alerts'); }
+          catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+        },
+      }),
+      el('button', {
+        class: 'btn btn-sm', text: '▶ Тествай',
+        onclick: async (e) => {
+          e.target.disabled = true;
+          try {
+            const r = await api('/alerts/discord-test', { method: 'POST' });
+            const bad = Object.entries(r.results).filter(([, v]) => v !== 'ok');
+            toast(bad.length ? `${t('Не стигна')}: ${bad.map(([k]) => k).join(', ')}` : t('Пробата стигна до всички теми'), bad.length ? 'bad' : 'ok');
+          } catch (err) { toast(err.message, 'bad'); }
+          e.target.disabled = false;
+        },
+      }),
+    ]),
+  ]);
+}
+
 function notifyChannelsCard(a) {
   const f = {};
   // Адресът на пинга НОСИ тайната си (hc-ping.com/<uuid> е ключът) → не се
@@ -1757,11 +2110,40 @@ function sessionsCard(d) {
   ]);
 }
 
+// „Изглед" — три плочки; изборът важи веднага и се пази в браузъра.
+function lookCard() {
+  const row = el('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Изглед' });
+  for (const l of LOOKS) {
+    const off = l.gl && !WEBGL2;
+    const b = el('button', {
+      class: 'look-opt', role: 'radio', 'aria-checked': String(state.look === l.id), disabled: off,
+      onclick: () => {
+        applyLook(l.id, { persist: true, rerender: true });
+        for (const x of row.children) x.setAttribute('aria-checked', String(x.dataset.look === state.look));
+        toast(`Изглед: ${l.label}`);
+      },
+    }, [
+      el('span', { class: 'look-swatch', 'aria-hidden': 'true' }),
+      el('span', { class: 'look-name', text: l.label }),
+      el('span', { class: 'look-note', text: off ? 'Нужен е WebGL2 — този браузър го няма.' : l.note }),
+      l.gl && !off && GL.software ? el('span', { class: 'look-note look-warn', text: 'Тук графиката се рисува без видеокарта — сцената ще върви накъсано.' }) : null,
+    ]);
+    b.dataset.look = l.id;
+    row.appendChild(b);
+  }
+  return el('div', { class: 'card look-card' }, [
+    el('div', { class: 'card-head' }, [el('h3', { text: 'Изглед' })]),
+    el('div', { class: 'metric-sub', text: 'Как изглежда панелът на това устройство. Изборът се пази в браузъра — телефонът и компютърът могат да са различни.' }),
+    row,
+  ]);
+}
+
 async function renderSettings() {
   const view = document.getElementById('view');
   const [me, sess] = await Promise.all([api('/me'), api('/sessions').catch(() => null)]);
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Панелът дава пълен контрол над сървъра — втори фактор е силно препоръчителен.' }));
+  view.appendChild(lookCard());
 
   const box = el('div', { class: 'card' }, [
     el('div', { class: 'card-head' }, [
@@ -3750,11 +4132,59 @@ async function renderLogs() {
 }
 
 // ── Деплой ────────────────────────────────────────────────────────────────────────
+// „Деплой от GitHub" — същият fetch-deploy.sh като по SSH, но с един бутон (и
+// от телефон). Ref по подразбиране е main; клон/таг/SHA — по избор на човека.
+function fetchDeployCard(st) {
+  const card = el('div', { class: 'card', style: 'margin-bottom:16px' });
+  card.appendChild(el('div', { class: 'card-head' }, [el('h3', { text: 'Деплой от GitHub' }), pill(st.fetchDeploy ? 'ok' : 'warn', st.fetchDeploy ? 'fetch-deploy.sh е налице' : 'няма fetch-deploy.sh')]));
+  if (!st.fetchDeploy) {
+    card.appendChild(el('div', { class: 'metric-sub', text: 'В текущия release няма deploy/fetch-deploy.sh. Пусни го веднъж по SSH (deploy/README.md) — после деплоят е оттук.' }));
+    return card;
+  }
+  const ref = el('input', { type: 'text', value: 'main', class: 'mono', 'aria-label': 'Ref за деплой (клон, таг или SHA)', style: 'width:220px' });
+  const sw = el('input', { type: 'checkbox', 'aria-label': 'Позволи смяна на ref-а' });
+  const box = el('div', { class: 'toolbar' });
+  const picks = {};
+  for (const p of st.knownProjects) {
+    const c = el('input', { type: 'checkbox', 'aria-label': p });
+    picks[p] = c;
+    box.appendChild(el('label', { class: 'muted' }, [c, document.createTextNode(' ' + p)]));
+  }
+  card.append(
+    el('div', { class: 'metric-sub', text: 'Сървърът тегли архива за ref-а, проверява, че е нашето репо, пише sha256 и деплойва. Неуспешен продукт се връща сам на предишната версия.' }),
+    el('div', { class: 'toolbar', style: 'margin-top:8px' }, [
+      el('label', { class: 'muted', text: 'Ref:' }), ref,
+      el('label', { class: 'muted' }, [sw, document.createTextNode(' ' + t('позволи смяна на ref-а (ALLOW_REF_SWITCH)'))]),
+    ]),
+    el('div', { class: 'muted', text: 'Проекти (нищо избрано = всички):', style: 'margin-top:6px' }),
+    box,
+    el('button', {
+      class: 'btn btn-primary',
+      text: '⇩ Изтегли и деплойни',
+      onclick: async (e) => {
+        const projects = Object.entries(picks).filter(([, c]) => c.checked).map(([p]) => p);
+        const r = ref.value.trim() || 'main';
+        if (!confirm(`${t('Деплой от GitHub')}: ${r}\n${projects.length ? projects.join(', ') : t('ВСИЧКИ проекти')}${sw.checked ? '\n' + t('Със смяна на ref-а.') : ''}`)) return;
+        e.target.disabled = true;
+        try {
+          const job = await api('/deploy/fetch', { method: 'POST', body: { ref: r, projects, allowRefSwitch: sw.checked } });
+          streamJob(job.id, job.title);
+        } catch (err) {
+          toast(err.message, 'bad');
+        }
+        e.target.disabled = false;
+      },
+    }),
+  );
+  return card;
+}
+
 async function renderDeploy() {
   const view = document.getElementById('view');
   const st = await api('/deploy/state');
   view.innerHTML = '';
-  view.appendChild(el('p', { class: 'section-desc', text: 'Деплой по канона на репото: качваш GitHub ZIP в /root, после autodeploy.sh (идемпотентен). Изберете проекти или всички.' }));
+  view.appendChild(el('p', { class: 'section-desc', text: 'Деплой по канона на репото: сървърът сам тегли архива за точен ref от GitHub (fetch-deploy.sh) и го предава на autodeploy.sh. Резервният път — качен ZIP — е по-долу.' }));
+  view.appendChild(fetchDeployCard(st));
 
   const projBox = el('div', { class: 'toolbar' });
   const checks = {};
@@ -5077,7 +5507,7 @@ async function renderTraffic() {
       el('h3', { class: 'muted', text: title, style: 'margin:0 0 8px' }),
       extra ? el('div', { class: 'metric-sub', style: 'margin-bottom:8px', text: extra }) : '',
       el('div', { class: 'table-wrap' }, [
-        tableEl(['Адрес', 'Брой', 'p50', 'p95', 'приложение', 'кой бави', 'макс', 'грешки', 'ботове'], rows.map((p) =>
+        tableEl(['Адрес', 'Брой', 'p50', 'p95', 'приложение', 'кой бави', 'макс', '5xx', '4xx', 'ботове'], rows.map((p) =>
           el('tr', {}, [
             el('td', { class: 'mono', text: `${p.method} ${p.path}` }),
             el('td', { text: String(p.count) }),
@@ -5089,7 +5519,9 @@ async function renderTraffic() {
             el('td', { class: 'mono', text: p.p95Upstream != null ? `${p.p95Upstream}s` : '—' }),
             el('td', {}, [p.blame ? pill(p.blame === 'приложение' ? 'warn' : p.blame === 'nginx/мрежа' ? 'dim' : 'dim', p.blame) : el('span', { class: 'muted', text: '—' })]),
             el('td', { class: 'mono', text: p.max != null ? `${p.max}s` : '—' }),
-            el('td', {}, [p.errorPct ? pill(p.errorPct > 20 ? 'bad' : 'warn', `${p.errorPct}%`) : el('span', { class: 'muted', text: '—' })]),
+            // 5xx е отказ на услугата (червено); 4xx — клиентът/скенерът (сиво).
+            el('td', {}, [p.serverErrorPct ? pill(p.serverErrorPct > 5 ? 'bad' : 'warn', `${p.serverErrorPct}%`) : el('span', { class: 'muted', text: '—' })]),
+            el('td', { class: 'muted', raw: p.clientErrorPct ? `${p.clientErrorPct}%` : '—' }),
             el('td', { class: 'muted', text: `${p.botPct}%` }),
           ])
         )),
@@ -5329,6 +5761,17 @@ function packagesCard() {
     });
     if (ok) runJob('/machine/packages/remove', { name, expect: plan.removes }, `apt remove ${name}`);
   };
+  // Инсталирането също по видян план: без точно име apt избира „по шаблон"
+  // (lib.6 → libc6 + -dev + -dbg), а сървърът сверява списъка при натискането.
+  const installPkg = async (name) => {
+    let plan;
+    try { plan = await api('/machine/packages/install-plan?name=' + encodeURIComponent(name)); } catch (e) { toast(e.message, 'bad'); return; }
+    if (!plan.installs.length && !plan.removes.length) { toast(t('Вече е инсталиран — нищо за правене.'), 'ok'); return; }
+    const what = [`${t('Ще бъдат инсталирани')} (${plan.installs.length}): ${plan.installs.join(', ') || '—'}`];
+    if (plan.removes.length) what.push(`${t('И ще бъдат МАХНАТИ')} (${plan.removes.length}): ${plan.removes.join(', ')}`);
+    const ok = await confirmDanger({ title: `apt install ${name}`, what, confirmLabel: 'Инсталирай' });
+    if (ok) runJob('/machine/packages/install', { name, expect: { installs: plan.installs, removes: plan.removes } }, `apt install ${name}`);
+  };
   const showInstalled = async () => {
     out.innerHTML = '';
     out.appendChild(el('div', { class: 'skeleton', style: 'height:80px' }));
@@ -5355,7 +5798,7 @@ function packagesCard() {
     out.appendChild(r.results.length ? el('div', { class: 'table-wrap' }, [tableEl(['Пакет', 'Описание', ''], r.results.map((p) => el('tr', {}, [
       el('td', { class: 'mono', raw: p.name }),
       el('td', { class: 'muted', raw: p.description }),
-      el('td', {}, [el('button', { class: 'btn btn-sm', text: '⇩ Инсталирай', onclick: () => runJob('/machine/packages/install', { name: p.name }, `apt install ${p.name}`) })]),
+      el('td', {}, [el('button', { class: 'btn btn-sm', text: '⇩ Инсталирай', onclick: () => installPkg(p.name) })]),
     ])))]) : el('div', { class: 'empty', text: 'Няма такъв пакет в списъците (пусни „apt update" от „Ъпдейти", ако са стари).' }));
   };
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter') showInstalled(); });
@@ -5959,10 +6402,15 @@ async function renderFiles(path) {
     return;
   }
   if (FILES.path !== data.path) FILES.sel.clear();
-  // Пясъчникът на unit-а крие /home — празната таблица там НЕ значи „празно".
+  // Пясъчникът на unit-а крие /run/user — празната таблица там НЕ значи „празно".
+  // И Терминалът върви в СЪЩИЯ пясъчник, затова истината е само по SSH.
   const sandboxBanner = data.sandboxHidden
-    ? el('div', { class: 'banner banner-warn', style: 'margin-bottom:10px', text: 'Панелът не вижда тази папка: unit-ът е с ProtectHome=tmpfs и за него тя е празна. Истинското съдържание е на диска — виж го от „Терминал" или махни ProtectHome от deploy/vps-dashboard.service.' })
-    : null;
+    ? el('div', { class: 'banner banner-warn', style: 'margin-bottom:10px', text: 'Панелът не вижда тази папка: пясъчникът на unit-а я крие и за него тя е празна. Истинското съдържание е на диска — виж го по SSH (Терминалът е в същия пясъчник).' })
+    : data.readOnly
+      ? el('div', { class: 'banner banner-warn', style: 'margin-bottom:10px', text: data.readOnly === '/home'
+        ? 'Тук панелът само гледа: /home е видима само за четене (пясъчникът на unit-а — пазачът на SSH ключовете в /home/*/.ssh чете, не пипа). Промени в домашните папки — по SSH.'
+        : t(`Дялът ${data.readOnly} е монтиран само за четене — промени оттук няма да минат.`) })
+      : null;
   FILES.path = data.path;
   try { localStorage.setItem('csd.files.path', data.path); } catch { /* без памет — нищо */ }
   view.innerHTML = '';
@@ -6179,7 +6627,9 @@ async function fileAction(kind, e, dir) {
       const r = await api('/files/delete', { method: 'POST', body: { paths } });
       FILES.sel.clear();
       if (r.failed.length) toast(r.failed.map((f) => `${f.path}: ${f.error}`).join(' · '), 'bad');
-      if (r.trashed.length) toast(`${t('Преместени в кошчето')}: ${r.trashed.length}`, 'ok');
+      const partial = r.trashed.filter((m) => m.warning);
+      if (partial.length) toast(partial.map((m) => m.warning).join(' · '), 'warn');
+      else if (r.trashed.length) toast(`${t('Преместени в кошчето')}: ${r.trashed.length}`, 'ok');
     } else if (kind === 'forever') {
       if (!(await confirmDanger({ title: 'Окончателно изтриване', what: [full, 'Без кошче — няма връщане.'], expect: 'изтрий', confirmLabel: 'Изтрий окончателно' }))) return;
       await api('/files/delete-forever', { method: 'POST', body: { path: full } });
@@ -6827,15 +7277,17 @@ function streamJob(id, title) {
   openModal(title || 'Задача', id);
   const out = document.getElementById('modal-out');
   out.textContent = '';
+  const write = ansiAppender(out);
   const es = new EventSource(sseUrl(`/jobs/${id}/stream`));
   modalEs = es;
   es.addEventListener('data', (e) => {
-    out.textContent += JSON.parse(e.data);
+    write(JSON.parse(e.data));
     out.scrollTop = out.scrollHeight;
   });
   es.addEventListener('end', (e) => {
     try {
-      out.textContent += `\n[задачата приключи · изход ${JSON.parse(e.data).code}]\n`;
+      write(`\n[задачата приключи · изход ${JSON.parse(e.data).code}]\n`);
+      out.scrollTop = out.scrollHeight;
     } catch { /* игнор */ }
     document.getElementById('modal-kill').classList.add('hidden');
     es.close();
@@ -6947,10 +7399,15 @@ async function refreshBadge() {
     a = await api('/alerts');
   } catch {
     // Не знаем → сигнализацията изчезва, НЕ показва „без аларми". Зелено при
-    // неизвестно е точно лъжата, срещу която е целият панел.
+    // неизвестно е точно лъжата, срещу която е целият панел. Значките на
+    // хъбовете и докът казват „?" по същата причина.
     document.getElementById('annun').classList.add('hidden');
+    state.alerts = null;
+    paintHubStates();
     return;
   }
+  state.alerts = a.active || [];
+  paintHubStates();
   showAnnunciator(a.active || []);
   if (!('setAppBadge' in navigator)) return;
   try {
@@ -7010,8 +7467,17 @@ async function boot() {
       id: 'act:logout', scope: 'nav', label: 'Изход от панела', section: 'Действия',
       run: () => document.getElementById('btn-logout').click(),
     });
+    for (const l of LOOKS) {
+      registerCommand({ id: 'look:' + l.id, scope: 'nav', label: `Изглед: ${l.label}`, section: 'Изглед', run: () => applyLook(l.id, { persist: true, rerender: true }) });
+    }
     await loadNodes();
-    go('overview');
+    buildSheetFoot();
+    // `#services` в адреса (отметка, PWA) отваря точно тази секция; без адрес
+    // в сцена се отваря самата сцена.
+    const wanted = decodeURIComponent(location.hash.slice(1));
+    applyLook(storedLook());
+    go(wanted || 'overview');
+    if (!wanted) toScene();
     refreshBadge();
     setInterval(refreshBadge, 60000);
   } catch {
@@ -7019,7 +7485,6 @@ async function boot() {
   }
 }
 
-document.getElementById('btn-palette').addEventListener('click', () => openPalette());
 boot();
 
 // PWA: регистрира се само по HTTPS (или localhost) — иначе браузърът го отказва.
