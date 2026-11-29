@@ -469,3 +469,12 @@ test("AniCraft: приставки (--plugins, plugin.*), експорт пре�
   refuse("anicraft", ["run", "a.anicraft", "ani.json"]);
   checkArgs("anicraft", ["exec", "a.anicraft", "motion.set_key", '{"layer":7,"property":"x","frame":34,"value":392}'], ctx);
 });
+
+test("DesignCraft: script (текстов файл) и script.run → отказ; препратки $last и ${N.x} — също", () => {
+  writeFileSync(join(work, "steps.txt"), 'document.save {"path":"/etc/x.designcraft"}\n');
+  refuse("designcraft", ["script", "steps.txt", "--export", "a.pdf"]);
+  refuse("designcraft", ["run", "--cmd", 'script.run={"text":"document.save {}"}']);
+  refuse("designcraft", ["run", "--cmd", 'text.insert={"text":"Frame ${0.id}"}']);
+  refuse("vectorcraft", ["run", "--cmd", 'file.export={"path":"$last.path"}']);
+  checkArgs("designcraft", ["run", "--cmd", 'text.insert={"text":"Цена 90,74 € — $5 отстъпка"}', "--export", "a.pdf"], ctx);
+});

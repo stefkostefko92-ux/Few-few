@@ -186,7 +186,21 @@
         "dizayner",
         "letopisetsa"
       ],
-      "control": "none"
+      "control": "none",
+      "denyCommands": {
+        "ids": [
+          "script",
+          "script.run"
+        ],
+        "why": "command script като текст с препратки $N/$last/${N.x}, сглобявани след проверката — само run --cmd (каталог, 570 команди, 29.11)"
+      },
+      "limits": [
+        "run --cmd \"id={json}\": file.new {preset: A5, intent: print, units: points}; rect е [x0, y0, x1, y1] в pt",
+        "текст: frame.create {content: text, caret: true} → type.char {attrs} → text.insert (type.char върху избрана рамка не форматира текста); fill е ИМЕ на суоч (swatch.create с CMYK), бяло = \"[Paper]\"",
+        "цветна карета: отделна рамка content: unassigned + object.fill, после текстова рамка отгоре",
+        "картини: place.load {path} + place.drop {x, y, rect}; за PDF/X-4 RGB без ICC не минава — PhotoCraft image.mode.cmyk {profile: coated-cmyk} → .tif",
+        "--pdf-options {standard: x4, marks: {crop: true}, bleed: true} преди --export x.pdf; validate-pdf --standard x4 е проверката (не сертификат)"
+      ]
     },
     {
       "id": "figcraft",

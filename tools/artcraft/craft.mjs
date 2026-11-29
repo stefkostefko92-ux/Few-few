@@ -145,7 +145,8 @@ function realCheck(abs, c, where, v) {
 
 function walkJson(x, c, where, out) {
   // VectorCraft сглобява "$1.path" по време на изпълнение (crates/engine/src/steps.rs) — проверката не го вижда.
-  if (typeof x === "string" && /^\$\d/.test(x))
+  // VectorCraft "$1.path", DesignCraft "$last.x" и "…${0.id}…" — сглобяват се след проверката ("$$" е литерал).
+  if (typeof x === "string" && (/^\$(\d|last\b)/.test(x) || /(^|[^$])\$\{/.test(x)))
     throw new CraftError(`${where}: препратки „$N“ в стъпките не се приемат (сглобяват се след проверката) — „${x}“`);
   if (typeof x === "string") {
     // [id, params] (PhotoCraft steps), {id|command|tool: …} и всеки низ, който е забранена команда (данни: denyCommands).
