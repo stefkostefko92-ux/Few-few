@@ -60,7 +60,7 @@ SFTP клиент ──2022/tcp──▶ Wings (SFTP сървърът му)
 
 1. **DNS** (A запис към IP-то на VPS-а — сега `159.195.130.183`, при IPv6 и AAAA): `mc.carbonstealth.eu` и
    `node-mc.carbonstealth.eu`.
-2. **Hetzner Firewall** (ако се ползва): входящи `25565/tcp` и `2022/tcp` (80/443 вече са отворени).
+2. **Защитната стена на netcup** (SCP → Firewall, ако се ползва): входящи `25565/tcp` и `2022/tcp` (80/443 вече са отворени).
    `ufw` скриптът го отваря сам.
 3. **RAM:** сървърът взима 4 GB + ~1 GB панелът. Скриптът показва свободната памет и предупреждава
    под 5 GB.
@@ -87,9 +87,12 @@ sudo bash /root/mc/minecraft/deploy/install.sh
 
 ### 2. Уеб инсталаторът (единствената ръчна стъпка)
 
-`https://mc.carbonstealth.eu/installer` — базата, кешът, сесиите и опашката са вече попълнени от
-средата; само потвърждаваш и създаваш **админ акаунта** (по нашия шаблон за админ акаунти). Веднага
-след това: профил → **2FA**.
+`https://mc.carbonstealth.eu/installer` — зад парола (nginx, потребител `admin`): който мине
+инсталатора пръв, става собственик на панела, затова не стои отворен. Паролата:
+`sudo cat /opt/pelican/installer-password` (създава я първият пробег; не се печата). Базата, кешът,
+сесиите и опашката са вече попълнени от средата; само потвърждаваш и създаваш **админ акаунта** (по
+нашия шаблон за админ акаунти). Веднага след това: профил → **2FA**. Вторият пробег трие файла с
+паролата (остава само хешът в `/etc/nginx/pelican-installer.htpasswd`).
 
 ### 3. Втори пробег
 
@@ -98,7 +101,7 @@ sudo bash /opt/few-few/current/minecraft/deploy/install.sh   # същата ко
 ```
 
 Сега скриптът сам: създава нода `carbonstealth-vps` (HTTPS зад proxy, 4608 MB, 20 GB) и алокация
-`0.0.0.0:25565` с име `mc.carbonstealth.eu` → импортира egg „Paper“ от `pelican-eggs` → взима
+`0.0.0.0:25565` с име `mc.carbonstealth.eu` → импортира egg „Paper“ от `pelican-eggs` (закачен на commit, `EGGS_REV` в `common.sh`) → взима
 конфига на Wings от панела, втвърдява го и пуска Wings → създава сървъра **„Minecraft“**:
 `MINECRAFT_VERSION=26.3`, `BUILD_NUMBER=207`, образ `ghcr.io/pelican-eggs/yolks:java_25`, 4096 MB RAM,
 16 GB диск, до 5 бекъпа. Wings сваля `server.jar` (Paper) от `fill.papermc.io`. С `MC_FLAVOR=vanilla` —
@@ -252,12 +255,19 @@ sudo MC_NAME="Custom Mafia" MC_BUILD=latest bash /opt/few-few/current/minecraft/
 - **Панелът** (`pelican-backup.timer`, всеки ден 03:40 UTC, 14 дни) → `/var/backups/pelican/<час>/`:
   `panel.sql.gz` (MariaDB), `pelican-data.tar.gz` (APP_KEY на панела — без него шифрованите полета в
   базата са загубени), `stack.env`. Ръчно: `sudo bash /opt/pelican/backup.sh`.
-- **Световете** — бекъпите на Pelican в `/var/lib/pelican/backups` (графикът по-горе), плюс пълен
-  архив на сървъра при всеки `switch-flavor.sh` и всеки автоматичен ъпдейт в
-  `/var/backups/minecraft-world` (последните 5).
-- И двете са на **същия диск** — копирай ги и извън VPS-а (Hetzner Storage Box / друг сървър).
+- **Световете** — бекъпите на Pelican в `/var/backups/pelican-wings` (графикът по-горе;
+  `install.sh` мести там и вече направените от подразбирането на Wings `/var/lib/pelican/backups`),
+  плюс пълен архив на сървъра при всеки `switch-flavor.sh` и всеки автоматичен ъпдейт в
+  `/var/backups/minecraft-world` (последните 5; иска свободно място колкото сървъра + 10 % + 2 GB,
+  `DISK_RESERVE_MB`).
+- Всичко е под `/var/backups` на **същия диск** — нощното копие извън сървъра
+  (`tools/vps/migrate-backup.sh`) го хваща; без него копирай ръчно на друг сървър.
+- Панелният бекъп се пише в `<час>.partial` и се преименува чак при успех — ротацията брои само
+  завършените.
 
-Възстановяване на панела:
+Възстановяване на панела. След провален ъпдейт **първо върни стария таг** на образа в
+`/opt/pelican/compose.yml` (`ghcr.io/pelican/panel:<стар таг>` — същият като в репото преди ъпдейта),
+иначе новият образ пак мигрира базата при `up -d`. Автоматичен откат няма (`install.sh` само спира).
 
 ```bash
 B=/var/backups/pelican/<час>
@@ -279,7 +289,7 @@ $C up -d && curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4330/up
   Wings сами — нанасят се и в `/etc/pelican/config.yml`, после `systemctl restart wings`.
 - Публични остават само 25565 (играта) и 2022 (SFTP, с пароли от панела). Портовете на игровите
   контейнери ги публикува Docker — **ufw не ги филтрира** (Docker пише свои iptables правила); ако
-  трябва да се затвори играта, правилото е в Hetzner Firewall.
+  трябва да се затвори играта, правилото е в защитната стена на netcup (SCP → Firewall).
 - Входът: Filament брои опитите (5/мин. на IP), nginx добавя втора спирачка; задължително 2FA за
   админите.
 - Тайните (`/opt/pelican/.env`, `/etc/pelican/config.yml`) са 600 и никога не влизат в репото.
@@ -301,4 +311,4 @@ $C up -d && curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4330/up
 | Първият старт на Paper „виси“ 30 s с `! ALERT !` | очаквано — миграция на света, веднъж |
 | Плъгин не тръгва | `logs/latest.log`; плъгинът трябва да е за Paper/Spigot 26.3 |
 | Сървърът спира с OOM | Build → RAM нагоре (JVM взима 95 % от лимита) |
-| Играчите не влизат | клиентът трябва да е 26.3; порт 25565/tcp отворен в Hetzner Firewall |
+| Играчите не влизат | клиентът трябва да е 26.3; порт 25565/tcp отворен в защитната стена на netcup |

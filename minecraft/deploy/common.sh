@@ -27,6 +27,9 @@ WINGS_SHA256_arm64="ed7deafe0aef2acd3adae73103d2a01b57e8a7eaa56950194bdff11f87f3
 YQ_IMAGE="${YQ_IMAGE:-mikefarah/yq:4.44.3}"
 WINGS_CONFIG=/etc/pelican/config.yml
 WINGS_VOLUMES=/var/lib/pelican/volumes
+# Бекъпите от графика на панела (system.backup_directory на Wings) — под /var/backups, за да ги
+# хваща копието извън сървъра (tools/vps/migrate-backup.sh → ROOTS).
+WINGS_BACKUP_DIR="${WINGS_BACKUP_DIR:-/var/backups/pelican-wings}"
 HEALTH_WAIT="${HEALTH_WAIT:-240}"
 
 # Сървърът. Паметта е лимитът на контейнера; JVM взима 95 % от нея (startup на egg-а).
@@ -49,7 +52,11 @@ NODE_NAME="${NODE_NAME:-carbonstealth-vps}"
 NODE_MEMORY="${NODE_MEMORY:-$((MC_MEMORY + 512))}"
 NODE_DISK="${NODE_DISK:-$((MC_DISK + 4096))}"
 GAME_IP="${GAME_IP:-0.0.0.0}"
-EGGS_BASE=https://raw.githubusercontent.com/pelican-eggs/minecraft/refs/heads/main/java
+# Egg-овете — закачени на commit, не на `main`: инсталаторът им върви през Wings като root.
+# Commit c6f2262 (2026-10-06) от github.com/pelican-eggs/minecraft. Смяна → нов SHA + преглед на diff-а
+# на двата egg-а. Импортът е по URL (bootstrap.php), затова нов SHA внася нов egg; старият остава в панела.
+EGGS_REV="${EGGS_REV:-c6f2262eb351054d1be44d3f6a3a605ae163d682}"
+EGGS_BASE="https://raw.githubusercontent.com/pelican-eggs/minecraft/$EGGS_REV/java"
 case "$MC_FLAVOR" in
   paper) EGG_URL="${EGG_URL:-$EGGS_BASE/paper/egg-paper.yaml}" ;;
   vanilla) EGG_URL="${EGG_URL:-$EGGS_BASE/vanilla/egg-vanilla-minecraft.yaml}" ;;

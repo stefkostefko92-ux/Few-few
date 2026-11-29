@@ -13,6 +13,7 @@
   `java.version.minimum` на версията — 26.x иска Java 25. `MC_BUILD=latest` е позволено само в
   `switch-flavor.sh` и `auto-update.sh`: резолвира се при пуска до конкретен STABLE номер + sha256 от API-то и в панела
   се записва номерът, не `latest`.
+  Egg-овете: `EGGS_REV` (commit SHA на `pelican-eggs/minecraft`) в `deploy/common.sh`, никога `refs/heads/main`.
 - **Смяна Vanilla ⇄ Paper и ъпдейт на build** само през `deploy/switch-flavor.sh`: иска спрян сървър,
   прави бекъп на целия сървър преди да пипне панела, проверява jar-а по sha256. Инсталаторите на двата
   egg-а сменят само `server.jar` — светът, ops/whitelist и `server.properties` не се пипат.
@@ -28,6 +29,10 @@
   не го връщай към подразбирането на панела.
 - **Тайни** само на сървъра: `/opt/pelican/.env`, `/etc/pelican/config.yml` (600). `install.sh` не ги
   печата; `bootstrap.php` не печата токени.
+- **`/installer` е зад парола** (nginx basic auth, `/opt/pelican/installer-password` до втория пробег) — който
+  мине уеб инсталатора пръв, става собственик. Не махай `location ^~ /installer`.
+- **Бекъпите са под `/var/backups`** (панел, `pelican-wings`, `minecraft-world`) — там ги хваща копието извън
+  сървъра. Нов бекъп път → също там.
 - **EULA на Mojang** я приема човек в конзолата — скриптът никога не пише `eula=true`.
 - Не е в `deploy/autodeploy.sh`: инсталира се и се обновява с `deploy/install.sh` (идемпотентен).
 

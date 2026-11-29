@@ -24,15 +24,19 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 WORLD_BACKUP_DIR="${WORLD_BACKUP_DIR:-/var/backups/minecraft-world}"
 KEEP_WORLD_BACKUPS="${KEEP_WORLD_BACKUPS:-5}"
+DISK_RESERVE_MB="${DISK_RESERVE_MB:-2048}"
 INSTALL_WAIT="${INSTALL_WAIT:-600}"
 
 backup_world() {
-  local vol="$1" uuid="$2" need_kb avail_kb out
+  local vol="$1" uuid="$2" need_kb avail_kb reserve_kb out
   install -d -m 700 "$WORLD_BACKUP_DIR"
   need_kb="$(du -sk "$vol" | cut -f1)"
   avail_kb="$(df -Pk "$WORLD_BACKUP_DIR" | awk 'NR == 2 {print $4}')"
   # Компресираният архив е по-малък, но свят с много chunk-ове се компресира слабо — искаме пълния размер.
-  [ "$avail_kb" -gt "$need_kb" ] || fail "за бекъпа трябват ~$((need_kb / 1024)) MB, свободни са $((avail_kb / 1024)) MB в $WORLD_BACKUP_DIR"
+  # Плюс запас (10 % + DISK_RESERVE_MB): на същия диск са базите на другите продукти, а нощният
+  # auto-update пуска това без надзор — дискът не бива да стига до нула.
+  reserve_kb=$((need_kb / 10 + DISK_RESERVE_MB * 1024))
+  [ "$avail_kb" -gt $((need_kb + reserve_kb)) ] || fail "за бекъпа трябват ~$((need_kb / 1024)) MB + запас $((reserve_kb / 1024)) MB, свободни са $((avail_kb / 1024)) MB в $WORLD_BACKUP_DIR"
   out="$WORLD_BACKUP_DIR/world-${uuid:0:8}-$(date -u +%Y%m%d-%H%M%S).tar.gz"
   log "бекъп на сървъра (~$((need_kb / 1024)) MB) → $out"
   tar --numeric-owner -czf "$out" -C "$WINGS_VOLUMES" "$uuid"

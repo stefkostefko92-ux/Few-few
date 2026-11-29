@@ -561,6 +561,11 @@
     ],
     "30ee1d5adc017fc4999790eb6933a6d56e0e71f0": [
       "kodadjiyata"
+    ],
+    "94e616447f054220eb4b835371bd6f54b66a6618": [
+      "ai-djiyata",
+      "kodadjiyata",
+      "vps-adjiyata"
     ]
   },
   "runs": [
@@ -2770,6 +2775,30 @@
       "agent": "kodadjiyata",
       "verdict": "чисто",
       "costUsd": 1.06,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "94e616447f054220eb4b835371bd6f54b66a6618",
+      "agent": "kodadjiyata",
+      "verdict": "блокер",
+      "costUsd": 1.19,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "94e616447f054220eb4b835371bd6f54b66a6618",
+      "agent": "vps-adjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.33,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "94e616447f054220eb4b835371bd6f54b66a6618",
+      "agent": "ai-djiyata",
+      "verdict": "чисто",
+      "costUsd": 1.2,
       "date": "2026-11-29"
     }
   ]

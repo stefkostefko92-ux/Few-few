@@ -178,9 +178,30 @@ install_site() {
   if [ -n "$prev" ]; then rm -f "$prev"; fi
 }
 
+# Паролата пред /installer (nginx). Създава се веднъж; явният текст остава само в файл 600, докато
+# уеб инсталаторът не е минат (после main го трие — хешът стига). Нова парола: изтрий хеша, пусни пак.
+INSTALLER_HTPASSWD=/etc/nginx/pelican-installer.htpasswd
+INSTALLER_PASS_FILE="$PELICAN_DIR/installer-password"
+ensure_installer_auth() {
+  if [ -s "$INSTALLER_HTPASSWD" ]; then return 0; fi
+  command -v openssl >/dev/null || fail "няма openssl — нужен е за паролата пред /installer"
+  getent group www-data >/dev/null || fail "няма група www-data — nginx няма да чете паролата пред /installer"
+  local pw hash tmp
+  pw="$(rand 32)"
+  hash="$(printf '%s' "$pw" | openssl passwd -apr1 -stdin)"
+  tmp="$(mktemp)"
+  printf 'admin:%s\n' "$hash" > "$tmp"
+  install -m 640 -o root -g www-data "$tmp" "$INSTALLER_HTPASSWD"
+  rm -f "$tmp"
+  printf '%s\n' "$pw" > "$INSTALLER_PASS_FILE"
+  chmod 600 "$INSTALLER_PASS_FILE"
+  ok "паролата пред /installer е в $INSTALLER_PASS_FILE (потребител admin)"
+}
+
 setup_nginx() {
   install -d -m 755 /etc/nginx/snippets
   install -m 644 "$SRC_DIR/nginx/pelican-proxy.conf" /etc/nginx/snippets/pelican-proxy.conf
+  ensure_installer_auth
   local have_panel=0 have_node=0
   ensure_cert "$PANEL_FQDN" && have_panel=1
   ensure_cert "$NODE_FQDN" && have_node=1
@@ -226,11 +247,21 @@ yq() { docker run --rm --quiet --user 0:0 -v /etc/pelican:/workdir "$YQ_IMAGE" "
 # Задава WINGS_CONFIG_CHANGED=1, ако е пипнал файла. Вика се директно (не в if/&&), за да важи set -e.
 WINGS_CONFIG_CHANGED=0
 harden_wings_config() {
-  local before after port
+  local before after port old_backups
   before="$(sha256sum "$WINGS_CONFIG" | cut -d' ' -f1)"
   port="$(yq '.api.port' config.yml)"
   [ "$port" = "$WINGS_PORT" ] || warn "api.port в конфига е $port, а nginx сочи $WINGS_PORT — в панела смени Daemon Port на $WINGS_PORT или пусни с WINGS_PORT=$port"
+  # Бекъпите от графика на панела: под /var/backups, което нощното копие извън сървъра вече обхожда
+  # (подразбирането на Wings /var/lib/pelican/backups не е там). Вече направените се местят с тях,
+  # иначе панелът ги вижда, а Wings не ги намира при възстановяване.
+  old_backups="$(yq '.system.backup_directory // "/var/lib/pelican/backups"' config.yml)"
+  install -d -m 700 "$WINGS_BACKUP_DIR"
+  if [ "$old_backups" != "$WINGS_BACKUP_DIR" ] && [ -d "$old_backups" ]; then
+    find "$old_backups" -maxdepth 1 -type f -name '*.tar.gz' -exec mv -n -t "$WINGS_BACKUP_DIR" {} +
+    ok "бекъпите на Wings: $old_backups → $WINGS_BACKUP_DIR"
+  fi
   yq -i "
+    .system.backup_directory = \"$WINGS_BACKUP_DIR\" |
     .api.host = \"127.0.0.1\" |
     .api.ssl.enabled = false |
     .api.trusted_proxies = [\"127.0.0.1\"] |
@@ -274,7 +305,7 @@ setup_firewall() {
     ufw allow "$GAME_PORT/tcp" comment 'Minecraft' >/dev/null
     ok "ufw: отворени $SFTP_PORT/tcp и $GAME_PORT/tcp"
   else
-    warn "ufw не е активен — увери се, че $SFTP_PORT/tcp и $GAME_PORT/tcp са отворени в Hetzner Firewall"
+    warn "ufw не е активен — увери се, че $SFTP_PORT/tcp и $GAME_PORT/tcp са отворени в защитната стена на netcup (SCP → Firewall)"
   fi
 }
 
@@ -315,8 +346,8 @@ installer_step() {
 
 ────────────────────────────────────────────────────────────────────
  Остава една ръчна стъпка (подробно в minecraft/README.md):
-  1. https://$PANEL_FQDN/installer → админ акаунт (после включи 2FA).
-     Базата, кешът и опашката са вече попълнени — само потвърждаваш.
+  1. https://$PANEL_FQDN/installer → потребител admin, паролата: sudo cat $INSTALLER_PASS_FILE
+     → админ акаунт (после включи 2FA). Базата, кешът и опашката са вече попълнени — само потвърждаваш.
   2. Пусни отново: sudo bash $SRC_DIR/install.sh
      → нод, алокация $GAME_PORT, egg, Wings и сървърът Minecraft $MC_VERSION ($MC_FLAVOR).
 ────────────────────────────────────────────────────────────────────
@@ -339,6 +370,7 @@ main() {
   ok "https://$PANEL_FQDN/up → 200"
 
   if panel_installed; then
+    rm -f "$INSTALLER_PASS_FILE"
     setup_in_panel
     bash "$SRC_DIR/auto-update.sh" --install
     ok "готово: https://$PANEL_FQDN → сървър „$MC_NAME“ → Start → приеми EULA. Играчите: $PANEL_FQDN"
