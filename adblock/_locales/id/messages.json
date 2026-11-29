@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Ditetapkan oleh organisasi Anda"
+  },
+  "searchTrackersBadge": {
+    "message": "Pelacak: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Rata-rata pelacak per halaman di situs ini — data WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Pelacak di hasil penelusuran"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Menampilkan di samping setiap hasil Google, Bing, dan DuckDuckGo berapa banyak pelacak yang dimuat situs itu rata-rata per halaman (data WhoTracks.me). Berfungsi di perangkat ini; tidak ada yang dikirim."
   }
 }

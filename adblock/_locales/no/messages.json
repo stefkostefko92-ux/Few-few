@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Angitt av organisasjonen din"
+  },
+  "searchTrackersBadge": {
+    "message": "Sporere: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Gjennomsnittlig antall sporere per side på dette nettstedet — data fra WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Sporere i søkeresultater"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Viser ved hvert resultat i Google, Bing og DuckDuckGo hvor mange sporere nettstedet laster inn på en gjennomsnittlig side (data fra WhoTracks.me). Det fungerer på denne enheten; ingenting sendes."
   }
 }

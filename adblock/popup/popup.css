@@ -290,7 +290,7 @@ html[data-theme="light"] .pulse { opacity: 0.6; }
   box-shadow: inset 0 1px 0 var(--sheen), 0 2px 0 var(--slab-edge), 0 6px 10px -6px var(--shadow);
   transition: color 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.12s;
 }
-.pause svg { width: 14px; height: 14px; fill: currentColor; }
+.pause .ico { width: 14px; height: 14px; }
 .pause:hover { color: var(--st-text); border-color: var(--st); }
 .pause:active { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--sheen), 0 0 0 var(--slab-edge); }
 .pause.paused { color: var(--warn-text); border-color: var(--warn-text); }
@@ -322,15 +322,11 @@ html[data-theme="light"] .pulse { opacity: 0.6; }
 }
 .metric:nth-child(2) { transform: rotateX(11deg) translateZ(8px); }
 .metric:hover { transform: rotateX(4deg) translateZ(10px); }
-.metric svg {
+.metric .ico {
   width: 18px; height: 18px;
-  fill: none;
-  stroke: var(--accent-2);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  background-color: var(--accent-2);
 }
-html[data-theme="light"] .metric svg { stroke: var(--accent); }
+html[data-theme="light"] .metric .ico { background-color: var(--accent); }
 .metric b {
   display: block;
   margin-top: 5px;
@@ -379,7 +375,7 @@ html[data-theme="light"] .site.sub { background: rgba(16, 24, 32, 0.035); }
 .mode-sel:hover { border-color: var(--accent); }
 .mode-sel:disabled { opacity: 0.6; cursor: default; }
 .site-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.site-id svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.site-id .ico { width: 15px; height: 15px; background-color: var(--muted); }
 .site-id span { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- Log / blocked list ---- */
@@ -404,9 +400,9 @@ html[data-theme="light"] .site.sub { background: rgba(16, 24, 32, 0.035); }
   user-select: none;
 }
 .log summary::-webkit-details-marker { display: none; }
-.log summary svg {
+.log summary .ico {
   width: 14px; height: 14px; flex: none;
-  fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round;
+  background-color: var(--muted);
 }
 .log summary span { flex: 1; }
 .log summary b {
@@ -515,10 +511,8 @@ html[data-theme="light"] .site.sub { background: rgba(16, 24, 32, 0.035); }
   box-shadow: inset 0 1px 0 var(--sheen), 0 2px 0 var(--slab-edge), 0 7px 10px -7px var(--shadow);
   transition: color 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.12s;
 }
-.actions button svg {
+.actions button .ico {
   width: 15px; height: 15px;
-  fill: none; stroke: currentColor; stroke-width: 1.6;
-  stroke-linecap: round; stroke-linejoin: round;
 }
 .actions button:not(:disabled):hover { color: var(--ok-text); border-color: var(--accent); }
 .actions button:disabled { opacity: 0.6; cursor: default; }
@@ -526,7 +520,7 @@ html[data-theme="light"] .site.sub { background: rgba(16, 24, 32, 0.035); }
 .actions button.undo { flex: none; padding-inline: 10px; gap: 4px; }
 .actions button.undo b { font-size: 12px; font-variant-numeric: tabular-nums; }
 .actions.squeeze #settingsBtn { flex: none; padding-inline: 12px; }
-.actions.squeeze #settingsBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.actions.squeeze #settingsBtn span:not(.ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .actions button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--sheen), 0 0 0 var(--slab-edge); }
 
 /* ---- Footer ---- */
@@ -553,9 +547,9 @@ html[data-theme="light"] .site.sub { background: rgba(16, 24, 32, 0.035); }
   transition: color 0.18s;
 }
 #donate span, .rate span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#donate svg, .rate svg { width: 13px; height: 13px; flex: none; fill: var(--accent-2); stroke: none; }
-html[data-theme="light"] #donate svg,
-html[data-theme="light"] .rate svg { fill: var(--accent); }
+#donate .ico, .rate .ico { width: 13px; height: 13px; background-color: var(--accent-2); }
+html[data-theme="light"] #donate .ico,
+html[data-theme="light"] .rate .ico { background-color: var(--accent); }
 #donate:hover, .rate:hover { color: var(--ok-text); }
 /* „Сподели“ е бутон (копира адреса), изглежда като съседните линкове */
 button.rate { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
@@ -576,7 +570,7 @@ button.rate:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 
   width: calc(100% - 24px); margin: 2px 12px 0; padding: 4px;
   border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
 }
-.report-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.report-link .ico { width: 14px; height: 14px; }
 .report-link:hover, .report-link:focus-visible { color: var(--text); text-decoration: underline; }
 
 /* Cookie banners we said no to */
@@ -584,8 +578,8 @@ button.rate:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 
   display: flex; align-items: center; justify-content: center; gap: 6px;
   margin: 8px 12px 0; font-size: 11.5px; color: var(--muted);
 }
-.rejections svg { width: 14px; height: 14px; fill: none; stroke: var(--accent-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-html[data-theme="light"] .rejections svg { stroke: var(--accent); }
+.rejections .ico { width: 14px; height: 14px; background-color: var(--accent-2); }
+html[data-theme="light"] .rejections .ico { background-color: var(--accent); }
 .rejections b { color: var(--text); }
 
 /* ---- Отзив: картата след успех — лист отдолу, над клавишите (popup-ът е на тавана си от 600 px) ---- */
@@ -625,8 +619,8 @@ html[data-theme="light"] .review { --review-a: rgba(255, 255, 255, 0.9); --revie
   background: radial-gradient(circle at 35% 30%, rgba(0, 229, 255, 0.34), rgba(0, 229, 255, 0.07) 72%);
   box-shadow: inset 0 1px 0 var(--glass-top), 0 0 16px rgba(0, 229, 255, 0.3);
 }
-.review-star svg { width: 17px; height: 17px; fill: var(--accent-2); }
-html[data-theme="light"] .review-star svg { fill: var(--accent); }
+.review-star .ico { width: 17px; height: 17px; background-color: var(--accent-2); }
+html[data-theme="light"] .review-star .ico { background-color: var(--accent); }
 .review h2 { min-width: 0; font-size: 13.5px; line-height: 1.3; font-weight: 750; letter-spacing: -0.005em; color: var(--text); overflow-wrap: anywhere; }
 .review p, .review-actions, .review-never { grid-column: 1 / -1; }
 .review p { margin-top: 7px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
@@ -680,7 +674,7 @@ html.tight .bar { padding-block: 9px; }
 html.tight .hero { margin-block: 6px; padding-block: 4px 8px; }
 html.tight .pause { padding-block: 6px; font-size: 11.5px; }
 html.tight .metric { padding-block: 8px 7px; }
-html.tight .metric svg { width: 16px; height: 16px; }
+html.tight .metric .ico { width: 16px; height: 16px; }
 html.tight .metric b { margin-top: 3px; }
 html.tight .metric small { line-height: 1.2; }
 html.tight .rejections { margin-top: 6px; }
@@ -694,10 +688,10 @@ html.tight .report-link { padding-block: 2px; }
 html.tight .foot { margin-top: 4px; padding-block: 8px; }
 /* …а долната лента, ако надписите не се събират, остава само с иконите (името е за екранния четец) */
 .foot.compact .links { gap: 16px; }
-.foot.compact #donate span,
-.foot.compact .rate span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.foot.compact #donate svg,
-.foot.compact .rate svg { width: 15px; height: 15px; }
+.foot.compact #donate span:not(.ico),
+.foot.compact .rate span:not(.ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.foot.compact #donate .ico,
+.foot.compact .rate .ico { width: 15px; height: 15px; }
 
 /* An element with [hidden] stays hidden even when a class gives it display:flex. */
 [hidden] { display: none !important; }
@@ -864,3 +858,30 @@ html[data-theme="light"] .site.sub { background: rgba(255, 255, 255, 0.28); }
   html[data-theme="carbon"] { --line: rgba(190, 225, 240, 0.45); --line-hi: rgba(190, 235, 255, 0.6); }
   html[data-theme="light"] { --line: rgba(16, 24, 32, 0.55); --line-hi: rgba(16, 24, 32, 0.7); }
 }
+
+/* Иконите са PNG маски (icons/ui/*.png ← tools/ui_icons.mjs), не инлайн SVG: цветът идва от background-color и следва темата */
+.ico {
+  display: inline-block; flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+}
+.ic-alert { -webkit-mask-image: url(../icons/ui/alert.png); mask-image: url(../icons/ui/alert.png); }
+.ic-bars { -webkit-mask-image: url(../icons/ui/bars.png); mask-image: url(../icons/ui/bars.png); }
+.ic-cookie-x { -webkit-mask-image: url(../icons/ui/cookie-x.png); mask-image: url(../icons/ui/cookie-x.png); }
+.ic-gear { -webkit-mask-image: url(../icons/ui/gear.png); mask-image: url(../icons/ui/gear.png); }
+.ic-heart { -webkit-mask-image: url(../icons/ui/heart.png); mask-image: url(../icons/ui/heart.png); }
+.ic-log-lines { -webkit-mask-image: url(../icons/ui/log-lines.png); mask-image: url(../icons/ui/log-lines.png); }
+.ic-metric-data { -webkit-mask-image: url(../icons/ui/metric-data.png); mask-image: url(../icons/ui/metric-data.png); }
+.ic-metric-shield { -webkit-mask-image: url(../icons/ui/metric-shield.png); mask-image: url(../icons/ui/metric-shield.png); }
+.ic-metric-time { -webkit-mask-image: url(../icons/ui/metric-time.png); mask-image: url(../icons/ui/metric-time.png); }
+.ic-pause { -webkit-mask-image: url(../icons/ui/pause.png); mask-image: url(../icons/ui/pause.png); }
+.ic-pick { -webkit-mask-image: url(../icons/ui/pick.png); mask-image: url(../icons/ui/pick.png); }
+.ic-share { -webkit-mask-image: url(../icons/ui/share.png); mask-image: url(../icons/ui/share.png); }
+.ic-site-globe { -webkit-mask-image: url(../icons/ui/site-globe.png); mask-image: url(../icons/ui/site-globe.png); }
+.ic-site-mode { -webkit-mask-image: url(../icons/ui/site-mode.png); mask-image: url(../icons/ui/site-mode.png); }
+.ic-star { -webkit-mask-image: url(../icons/ui/star.png); mask-image: url(../icons/ui/star.png); }
+.ic-undo { -webkit-mask-image: url(../icons/ui/undo.png); mask-image: url(../icons/ui/undo.png); }
+.ic-wrench { -webkit-mask-image: url(../icons/ui/wrench.png); mask-image: url(../icons/ui/wrench.png); }
+@media (forced-colors: active) { .ico { forced-color-adjust: none; background-color: currentColor !important; } }

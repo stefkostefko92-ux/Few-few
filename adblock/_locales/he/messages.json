@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "הוגדר על ידי הארגון שלך"
+  },
+  "searchTrackersBadge": {
+    "message": "רכיבי מעקב: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ממוצע רכיבי המעקב בכל עמוד באתר הזה — נתוני WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "רכיבי מעקב בתוצאות החיפוש"
+  },
+  "opt_search_trackers_sub": {
+    "message": "מציג ליד כל תוצאה ב-Google, ב-Bing וב-DuckDuckGo כמה רכיבי מעקב האתר טוען בעמוד ממוצע (נתוני WhoTracks.me). פועל במכשיר הזה; שום דבר לא נשלח."
   }
 }

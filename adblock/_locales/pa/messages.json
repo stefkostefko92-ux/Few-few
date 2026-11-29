@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "ਤੁਹਾਡੀ ਸੰਸਥਾ ਵੱਲੋਂ ਸੈੱਟ ਕੀਤਾ ਗਿਆ"
+  },
+  "searchTrackersBadge": {
+    "message": "ਟਰੈਕਰ: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ਇਸ ਸਾਈਟ ਦੇ ਹਰ ਪੰਨੇ ’ਤੇ ਔਸਤ ਟਰੈਕਰ — WhoTracks.me ਦਾ ਡਾਟਾ, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "ਖੋਜ ਨਤੀਜਿਆਂ ਵਿੱਚ ਟਰੈਕਰ"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing ਅਤੇ DuckDuckGo ਦੇ ਹਰ ਨਤੀਜੇ ਦੇ ਕੋਲ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਉਹ ਸਾਈਟ ਔਸਤ ਪੰਨੇ ’ਤੇ ਕਿੰਨੇ ਟਰੈਕਰ ਲੋਡ ਕਰਦੀ ਹੈ (WhoTracks.me ਦਾ ਡਾਟਾ)। ਇਹ ਇਸੇ ਡਿਵਾਈਸ ’ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ; ਕੁਝ ਵੀ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।"
   }
 }

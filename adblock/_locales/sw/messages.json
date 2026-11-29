@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Imewekwa na shirika lako"
+  },
+  "searchTrackersBadge": {
+    "message": "Vifuatiliaji: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Wastani wa vifuatiliaji kwa kila ukurasa kwenye tovuti hii — data ya WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Vifuatiliaji kwenye matokeo ya utafutaji"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Huonyesha karibu na kila tokeo la Google, Bing na DuckDuckGo idadi ya vifuatiliaji ambavyo tovuti hiyo hupakia kwenye ukurasa wa wastani (data ya WhoTracks.me). Inafanya kazi kwenye kifaa hiki; hakuna kinachotumwa."
   }
 }

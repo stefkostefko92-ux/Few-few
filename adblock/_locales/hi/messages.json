@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "आपके संगठन द्वारा सेट"
+  },
+  "searchTrackersBadge": {
+    "message": "ट्रैकर: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "इस साइट के हर पेज पर औसत ट्रैकर — WhoTracks.me का डेटा, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "खोज नतीजों में ट्रैकर"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing और DuckDuckGo के हर नतीजे के पास दिखाता है कि वह साइट एक औसत पेज पर कितने ट्रैकर लोड करती है (WhoTracks.me का डेटा)। यह इसी डिवाइस पर काम करता है; कुछ भी नहीं भेजा जाता।"
   }
 }

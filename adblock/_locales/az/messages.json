@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Təşkilatınız tərəfindən təyin edilib"
+  },
+  "searchTrackersBadge": {
+    "message": "İzləyicilər: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Bu saytda bir səhifəyə düşən orta izləyici sayı — WhoTracks.me məlumatları, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Axtarış nəticələrində izləyicilər"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing və DuckDuckGo nəticələrinin hər birinin yanında həmin saytın orta hesabla bir səhifədə neçə izləyici yüklədiyini göstərir (WhoTracks.me məlumatları). Bu cihazda işləyir; heç nə göndərilmir."
   }
 }

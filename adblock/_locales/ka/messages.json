@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "დაყენებულია თქვენი ორგანიზაციის მიერ"
+  },
+  "searchTrackersBadge": {
+    "message": "ტრეკერები: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ტრეკერების საშუალო რაოდენობა ამ საიტის ერთ გვერდზე — WhoTracks.me-ის მონაცემები, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "ტრეკერები ძიების შედეგებში"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google-ის, Bing-ისა და DuckDuckGo-ს ყოველი შედეგის გვერდით აჩვენებს, რამდენ ტრეკერს ტვირთავს ეს საიტი საშუალოდ ერთ გვერდზე (WhoTracks.me-ის მონაცემები). მუშაობს ამ მოწყობილობაზე; არაფერი იგზავნება."
   }
 }
