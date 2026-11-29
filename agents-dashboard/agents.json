@@ -17098,7 +17098,7 @@
           "DPR 162/1999 · DM 236/1989 · DM 23/07/2009",
           "Индекс без съдържание: research/norme-ascensori/README.md (нормите — в частното репо)"
         ],
-        "lessons": 221
+        "lessons": 224
       },
       "evolution": [
         {
@@ -17130,9 +17130,20 @@
           "date": "2026-11-23",
           "event": "v22.2 — учене",
           "detail": "Научи: Процес — в rilievi името `comunicazioni` в locals на шаблона е запазено за съобщенията … (+26 още)"
+        },
+        {
+          "version": "22.5.0",
+          "date": "2026-11-29",
+          "event": "v22.5 — учене",
+          "detail": "Научи: PdfCraft 0.22.0 info дава JSON с pages, pdf_pages, page_labels и first_page_pt, но без … (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „PdfCraft 0.22.0 info дава JSON с pages, pdf_pages, page_labels и first_page_pt, но без …\" (+2 още) · 1 в карантина"
+        },
         {
           "date": "2026-11-23",
           "type": "learning",
