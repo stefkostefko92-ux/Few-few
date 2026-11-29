@@ -151,6 +151,7 @@ GPU, не main thread; WebGL teardown fallback; LCP/INP не регресира�
   `img` без `alt` (1.1.1), текст-пълнеж; MEDIUM: твърдение, което иска доказателство (→ `marketing-claims-review`) и
   SVG (сменя се — правилото на собственика). Заглушаване само с причина: `design-lint-disable-line <правило>` на реда.
 - **Планирано (M):** bundle/asset budget гейт; Lighthouse/CWV проверка на ефект-страница.
+- **Занаятите на ArtCraft** (умение `zanayati`, само през `tools/artcraft/craft.mjs`): PhotoCraft, VectorCraft, FigCraft (макети → PNG), DesignCraft (печат → PDF), LightCraft. Изход PNG/WebP/PDF — входът отказва нов SVG.
 
 ## Надеждност
 - **Техника:** Reflexion срещу `motion-a11y` + реален FPS/Lighthouse профил — не вярвай „изглежда добре"; докажи 60fps + reduced-motion fallback.
