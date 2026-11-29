@@ -2141,61 +2141,17 @@
           "detail": "Научи: geoip-lite 2.0.3 обявява engines node >=24.0.0 (1.4.10 е бил за по-стар Node), CJS main… (+1 още)"
         },
         {
-          "version": "79.1.0",
-          "date": "2026-11-29",
-          "event": "v79.1 — учене",
-          "detail": "Научи: Рекурсивно разделяне на линия на ±0.25 с проверка „не е кратно на 0.5“ влиза в безкрайн…"
-        },
-        {
-          "version": "79.2.0",
-          "date": "2026-11-29",
-          "event": "v79.2 — учене",
-          "detail": "Научи: В live-run worktree директории на продукти може да липсват (mascot/ не е checkout-нат),…"
-        },
-        {
-          "version": "79.3.0",
-          "date": "2026-11-29",
-          "event": "v79.3 — учене",
-          "detail": "Научи: .pr-review/530.diff е пълен (23 от 23 файла по .stat); minecraft/ е изцяло нов продукт …"
-        },
-        {
-          "version": "79.5.0",
-          "date": "2026-11-29",
-          "event": "v79.5 — учене",
-          "detail": "Научи: В minecraft/deploy auto-update.sh под systemd получава само MC_NAME от /etc/default/min… (+1 още)"
-        },
-        {
           "version": "79.6.0",
           "date": "2026-11-29",
           "event": "v79.6 — учене",
-          "detail": "Научи: .pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run …"
+          "detail": "Научи: .pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run … (+5 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-29",
           "type": "learning",
-          "summary": "Научи: „.pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run …\""
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „В minecraft/deploy auto-update.sh под systemd получава само MC_NAME от /etc/default/min…\" (+1 още)"
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „.pr-review/530.diff е пълен (23 от 23 файла по .stat); minecraft/ е изцяло нов продукт …\""
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „В live-run worktree директории на продукти може да липсват (mascot/ не е checkout-нат),…\""
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „Рекурсивно разделяне на линия на ±0.25 с проверка „не е кратно на 0.5“ влиза в безкрайн…\""
+          "summary": "Научи: „.pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run …\" (+5 още)"
         },
         {
           "date": "2026-11-29",
@@ -4558,6 +4514,11 @@
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „WebFetch връща само видимия текст на страницата, без title/meta description/JSON-LD/hre…\" (+1)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -14897,28 +14858,17 @@
           "detail": "Научи: При PdfCraft run/batch през craft.mjs входът добавя --root <cwd> към аргументите на зан…"
         },
         {
-          "version": "40.5.0",
-          "date": "2026-11-29",
-          "event": "v40.5 — учене",
-          "detail": "Научи: Отчетът на flow-ledger.mjs не сортира _flows.jsonl и смята застоя от ts на последното п…"
-        },
-        {
           "version": "40.7.0",
           "date": "2026-11-29",
           "event": "v40.7 — учене",
-          "detail": "Научи: inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU… (+1 още)"
+          "detail": "Научи: inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU… (+2 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-29",
           "type": "learning",
-          "summary": "Научи: „inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU…\" (+1 още)"
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „Отчетът на flow-ledger.mjs не сортира _flows.jsonl и смята застоя от ts на последното п…\""
+          "summary": "Научи: „inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU…\" (+2 още)"
         },
         {
           "date": "2026-11-29",

@@ -553,6 +553,22 @@
     ],
     "dfcb0ad6907c6f4f7ad5cc7e6971a0e824b559da": [
       "kodadjiyata"
+    ],
+    "dbdc9e6dccabf49594d34667b66d363c0f798dc8": [
+      "ai-djiyata",
+      "goladjiyata",
+      "kodadjiyata"
+    ],
+    "30ee1d5adc017fc4999790eb6933a6d56e0e71f0": [
+      "kodadjiyata"
+    ],
+    "94e616447f054220eb4b835371bd6f54b66a6618": [
+      "ai-djiyata",
+      "kodadjiyata",
+      "vps-adjiyata"
+    ],
+    "c5616d9ea2ca68937238bf4653998d1adb04964c": [
+      "kodadjiyata"
     ]
   },
   "runs": [
@@ -2730,6 +2746,70 @@
       "agent": "kodadjiyata",
       "verdict": "поправки",
       "costUsd": 0.92,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 528,
+      "sha": "dbdc9e6dccabf49594d34667b66d363c0f798dc8",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 0,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 528,
+      "sha": "dbdc9e6dccabf49594d34667b66d363c0f798dc8",
+      "agent": "goladjiyata",
+      "verdict": "поправки",
+      "costUsd": 0,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 528,
+      "sha": "dbdc9e6dccabf49594d34667b66d363c0f798dc8",
+      "agent": "ai-djiyata",
+      "verdict": "чисто",
+      "costUsd": 0,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 529,
+      "sha": "30ee1d5adc017fc4999790eb6933a6d56e0e71f0",
+      "agent": "kodadjiyata",
+      "verdict": "чисто",
+      "costUsd": 1.06,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "94e616447f054220eb4b835371bd6f54b66a6618",
+      "agent": "kodadjiyata",
+      "verdict": "блокер",
+      "costUsd": 1.19,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "94e616447f054220eb4b835371bd6f54b66a6618",
+      "agent": "vps-adjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.33,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "94e616447f054220eb4b835371bd6f54b66a6618",
+      "agent": "ai-djiyata",
+      "verdict": "чисто",
+      "costUsd": 1.2,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 530,
+      "sha": "c5616d9ea2ca68937238bf4653998d1adb04964c",
+      "agent": "kodadjiyata",
+      "verdict": "блокер",
+      "costUsd": 1.52,
       "date": "2026-11-29"
     }
   ]
