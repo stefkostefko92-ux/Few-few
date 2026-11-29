@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 834
+        "lessons": 836
       },
       "evolution": [
         {
@@ -2133,9 +2133,20 @@
           "date": "2026-11-29",
           "event": "v78.8 — учене",
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
+        },
+        {
+          "version": "79.0.0",
+          "date": "2026-11-29",
+          "event": "v79.0 — учене",
+          "detail": "Научи: CSP на Gaming (nginx) допуска data: в img-src и 'unsafe-inline' в style-src, затова вгр… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „CSP на Gaming (nginx) допуска data: в img-src и 'unsafe-inline' в style-src, затова вгр…\" (+1 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
