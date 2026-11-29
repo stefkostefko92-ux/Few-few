@@ -8867,7 +8867,7 @@
           "ffmpeg/WhisperX/auto-editor — скриптуем clip pipeline",
           "Caveman стил — телеграфен изход с точни технически токени"
         ],
-        "lessons": 175
+        "lessons": 176
       },
       "evolution": [
         {
@@ -9277,9 +9277,20 @@
           "date": "2026-11-29",
           "event": "v22.0 — учене",
           "detail": "Научи: PhotoCraft 0.23.1 прави корица 1280x720 от нулата с run --new и стъпки clouds, gradient… (+3 още)"
+        },
+        {
+          "version": "22.1.0",
+          "date": "2026-11-29",
+          "event": "v22.1 — учене",
+          "detail": "Научи: В Piuma `res.locals.csrfToken` се задава глобално за всяка сесия, затова изглед, който …"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „В Piuma `res.locals.csrfToken` се задава глобално за всяка сесия, затова изглед, който …\""
+        },
         {
           "date": "2026-11-29",
           "type": "quarantine",
