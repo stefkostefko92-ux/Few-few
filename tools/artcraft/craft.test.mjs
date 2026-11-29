@@ -457,3 +457,15 @@ test("DeckCraft --cmd-file (команди като текст) иска JSON к
   refuse("deckcraft", ["run", "--cmd", 'file.saveAs={"path":"/etc/x.pptx"}']);
   checkArgs("deckcraft", ["run", "--cmd", 'slide.new={"layout":"blank"}', "--cmd", 'insert.picture={"path":"korpus.png","rect":[48,100,600,400]}', "--save", "korpora.deckcraft"], ctx);
 });
+
+test("AniCraft: приставки (--plugins, plugin.*), експорт през приставка и ActionScript → отказ", () => {
+  refuse("anicraft", ["run", "a.anicraft", "s.json", "--plugins", "plug"]);
+  refuse("anicraft", ["run", "a.anicraft", "s.json", "--plugins=plug"]);
+  refuse("photocraft", ["run", "a.png", "--plugin-dir", "plug", "--out", "b.png"]);
+  refuse("anicraft", ["exec", "a.anicraft", "plugin.run", '{"id":"x"}']);
+  refuse("anicraft", ["exec", "a.anicraft", "file.export_plugin", '{"format":"x","path":"o.bin"}']);
+  refuse("anicraft", ["exec", "a.anicraft", "script.set", '{"text":"trace(1)"}']);
+  writeFileSync(join(work, "ani.json"), JSON.stringify([{ cmd: "plugin.install", params: { path: "x.wasm" } }]));
+  refuse("anicraft", ["run", "a.anicraft", "ani.json"]);
+  checkArgs("anicraft", ["exec", "a.anicraft", "motion.set_key", '{"layer":7,"property":"x","frame":34,"value":392}'], ctx);
+});

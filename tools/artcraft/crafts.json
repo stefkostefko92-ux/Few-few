@@ -155,7 +155,24 @@
         "ai-studio"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "denyCommands": {
+        "ids": [
+          "plugin.install",
+          "plugin.run",
+          "plugin.reload",
+          "plugin.remove",
+          "file.export_plugin",
+          "script.set"
+        ],
+        "why": "приставки .wasm, експорт през приставка и ActionScript в документа; --plugins е забранен флаг (каталог, 29.11)"
+      },
+      "limits": [
+        "new --out x.anicraft --width --height --fps, после run x.anicraft стъпки.json --save x.anicraft --in-place ([{cmd, params}])",
+        "timeline.insert_frame удължава само активния слой — подай layers: [id…] след като всички слоеве са нарисувани",
+        "motion.set_key стойностите са абсолютни (x, y на точката на закрепване — центъра): врата на панта = scale_x + x към левия ръб; вземи началото с exec … motion.info",
+        "render --frame N е 1-базиран; gif/webp/render-seq --out-dir за видео; render НЕ презаписва стар файл без грешка — трий преди"
+      ]
     },
     {
       "id": "designcraft",

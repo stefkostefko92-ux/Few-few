@@ -81,7 +81,7 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
 
 // Подкоманди и флагове, които отварят прозорец, MCP или TCP канал — никога през run.
 const DENY_SUB = new Set(["mcp", "app", "serve", "server", "connect", "bridge", "control", "listen", "ui", "gui", "launch"]);
-const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url)$/i;
+const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url|plugins?|plugin-dir|plugins-dir|plugin-path)$/i;
 // Команди и флагове за теглене на модели (models, download-models, --download-model, --fetch-weights…); името на
 // файл („models.dng“) не е команда — разделителят е - _ :, не точка.
 const MODEL_RE = /^(--?)?(models?|weights|download|fetch|pull)([-_:][\w:-]*)?$/i;
