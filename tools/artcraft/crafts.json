@@ -21,6 +21,20 @@
       "mcpRoots": true,
       "mcpArgs": [
         "--headless"
+      ],
+      "denyCommands": {
+        "ids": [
+          "plugin.install",
+          "plugin.reload",
+          "file.scripts.browse",
+          "file.scripts.scriptEventsManager"
+        ],
+        "why": "приставки .wasm/нативни от base64, стъпки от текст и трайни скриптове по събития (каталог 0.23.1, 29.11)"
+      },
+      "limits": [
+        "PNG/JPEG/WebP сплескват слоевете — за редакция пази .pcraft/.psd",
+        "шрифтове: системните (Inter, DejaVu, Liberation…) — кирилица да; type.fonts ги изброява",
+        "--new {width,height,background} създава документ без входен файл; size на type е в pt (72 ppi → px)"
       ]
     },
     {
@@ -39,8 +53,43 @@
         "Печатните файлове не се представят като сертифицирани от Fogra (данните FOGRA51/52 са само непроменени, с източник)."
       ],
       "mcpRoots": true,
+      "preArgs": [
+        "--safe-mode"
+      ],
       "mcpArgs": [
         "--headless"
+      ],
+      "denyCommands": {
+        "ids": [
+          "plugin.run",
+          "plugin.install",
+          "plugin.reload",
+          "plugin.retry",
+          "plugin.remove",
+          "plugin.setEnabled",
+          "plugin.generate",
+          "plugin.editGenerated",
+          "plugin.dialog",
+          "plugin.applyLastFilter",
+          "file.openWith",
+          "script.run",
+          "script.startup.run",
+          "script.grants.revoke",
+          "ui.runScript",
+          "ui.runInstalledScript",
+          "ui.installPlugin",
+          "attributes.openUrl",
+          "links.editOriginal",
+          "links.reveal"
+        ],
+        "why": "приставки .wasm (и вносители чрез file.openWith), JS/JSX скриптове, URL в браузъра и външни програми — каталог 1640 команди, 29.11; --allow-plugin-grants е забранен флаг"
+      },
+      "limits": [
+        "run [--in FILE] --cmd ID --params JSON … --export FILE; или --commands стъпки.json (масив {command, params}); --ppi за растер",
+        "convert IN OUT --ppi N — PDF/AI/EPS към PNG; при convert SVG е само входът (никога SVG изход)",
+        "нова фигура е само с тънък черен контур: веднага след shape.* дай paint.setFill {color: \"#rrggbb\"} / {none: true}, paint.setStroke и stroke.set {weight} (действат върху избраната, т.е. току-що създадената); text.create {x, y, text, size, font, color} — кирилицата с DejaVu Sans минава",
+        "info FILE и thumbnail --size N IN OUT — бързи проверки без документ",
+        "--safe-mode (без приставки) входът слага сам пред подкомандата (preArgs); MCP — не, докато има забранени команди (Фаза Б)"
       ]
     },
     {
@@ -103,7 +152,13 @@
           "run",
           "batch"
         ]
-      }
+      },
+      "limits": [
+        "page_add_text: само WinAnsi (латиница) без craft-fonts — кирилица рисувай в PhotoCraft като изображение",
+        "rect е по ъгли [x0, y0, x1, y1] от горния ляв ъгъл, не [x, y, w, h]",
+        "doc_create {from: blank|images|text}: text с Inter поддържа кирилица",
+        "--script с $N е забранен — doc id от doc_create е 1 при първия документ"
+      ]
     },
     {
       "id": "effectcraft",
@@ -135,7 +190,24 @@
         "ai-studio"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "denyCommands": {
+        "ids": [
+          "plugin.install",
+          "plugin.run",
+          "plugin.reload",
+          "plugin.remove",
+          "file.export_plugin",
+          "script.set"
+        ],
+        "why": "приставки .wasm, експорт през приставка и ActionScript в документа; --plugins е забранен флаг (каталог, 29.11)"
+      },
+      "limits": [
+        "new --out x.anicraft --width --height --fps, после run x.anicraft стъпки.json --save x.anicraft --in-place ([{cmd, params}])",
+        "timeline.insert_frame удължава само активния слой — подай layers: [id…] след като всички слоеве са нарисувани",
+        "motion.set_key стойностите са абсолютни (x, y на точката на закрепване — центъра): врата на панта = scale_x + x към левия ръб; вземи началото с exec … motion.info",
+        "render --frame N е 1-базиран; gif/webp/render-seq --out-dir за видео; render НЕ презаписва стар файл без грешка — трий преди"
+      ]
     },
     {
       "id": "designcraft",
@@ -149,7 +221,21 @@
         "dizayner",
         "letopisetsa"
       ],
-      "control": "none"
+      "control": "none",
+      "denyCommands": {
+        "ids": [
+          "script",
+          "script.run"
+        ],
+        "why": "command script като текст с препратки $N/$last/${N.x}, сглобявани след проверката — само run --cmd (каталог, 570 команди, 29.11)"
+      },
+      "limits": [
+        "run --cmd \"id={json}\": file.new {preset: A5, intent: print, units: points}; rect е [x0, y0, x1, y1] в pt",
+        "текст: frame.create {content: text, caret: true} → type.char {attrs} → text.insert (type.char върху избрана рамка не форматира текста); fill е ИМЕ на суоч (swatch.create с CMYK), бяло = \"[Paper]\"",
+        "цветна карета: отделна рамка content: unassigned + object.fill, после текстова рамка отгоре",
+        "картини: place.load {path} + place.drop {x, y, rect}; за PDF/X-4 RGB без ICC не минава — PhotoCraft image.mode.cmyk {profile: coated-cmyk} → .tif",
+        "--pdf-options {standard: x4, marks: {crop: true}, bleed: true} преди --export x.pdf; validate-pdf --standard x4 е проверката (не сертификат)"
+      ]
     },
     {
       "id": "figcraft",
@@ -162,7 +248,23 @@
       "agents": [
         "dizayner"
       ],
-      "control": "unknown"
+      "control": "unknown",
+      "denyCommands": {
+        "ids": [
+          "plugin",
+          "plugin.import",
+          "plugin.run",
+          "plugin.event",
+          "plugin.remove"
+        ],
+        "why": "приставки .wasm и публикуване на приставки към сървър (подкомандата plugin) — каталог 669 команди, 29.11"
+      },
+      "limits": [
+        "run script.json (масив {command, params}) --out x.figcraft; node.create {type: frame, …, children: […]} строи цяло дърво с една команда — без препратки между стъпките",
+        "текст: {type: text, characters, width?, props: {fontSize, fontWeight, fontFamily, fill}}; правоъгълник: props {fill, cornerRadius}",
+        "image.place {path, x, y, width, height} — върху страницата; render x.figcraft -o x.png --scale 2 рендерира цялата страница",
+        "export … --format svg съществува — никога SVG: PNG/PDF"
+      ]
     },
     {
       "id": "texturecraft",
@@ -190,7 +292,12 @@
         "3d-maniac",
         "geymara"
       ],
-      "control": "unknown"
+      "control": "unknown",
+      "limits": [
+        "batch {open, steps:[{id, params}], save}; възлите: 29 атомарни (bitmap, normal, gradient_map…), без готов карбон",
+        "цветът в gradient_map е линеен — изнесеният basecolor е sRGB (по-светъл)",
+        "render … --scene sphere рендерира на процесора за ~3 s; export … --format png дава 6 PBR карти"
+      ]
     },
     {
       "id": "soundcraft",
@@ -204,7 +311,58 @@
         "ai-studio"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "denyCommands": {
+        "ids": [
+          "script"
+        ],
+        "why": "файл с команди като текст (ID JSON на ред) покрай проверката — само run --cmd (29.11)"
+      },
+      "allowValues": {
+        "keys": [
+          "plugin",
+          "instrument"
+        ],
+        "ids": [
+          "eq_1band",
+          "eq_7band",
+          "compressor",
+          "expander_gate",
+          "de_esser",
+          "maximizer",
+          "channel_strip",
+          "room_reverb",
+          "plate_reverb",
+          "mod_delay",
+          "auto_pan",
+          "chorus",
+          "flanger",
+          "phaser",
+          "ring_mod",
+          "freq_shifter",
+          "saturator",
+          "lofi",
+          "rectifier",
+          "subharmonic",
+          "pitch_shifter",
+          "time_shift",
+          "gain",
+          "trim",
+          "invert",
+          "dc_offset_removal",
+          "signal_generator",
+          "dither",
+          "subtractive_synth",
+          "drum_synth"
+        ],
+        "why": "само вградените (soundcraft-cli plugins, 29.11) — CLAP/VST3 от системата са чужд нативен код"
+      },
+      "limits": [
+        "run --cmd \"id={json}\" … --bounce x.wav --start 0 --end S --save x.scraft; позициите са в семпли (48 kHz), ticks 480 на четвъртина",
+        "идентификаторите са поредни: track.new → 1, midi.new_clip → 2, следващата писта → 3…; midi.note_add {clip, pitch, start_ticks, length_ticks, velocity}",
+        "инструменти: subtractive_synth, drum_synth (kick 36, clap 39); ефекти: mix.insert {track, slot, plugin}",
+        "силата на звука: tools/video/presets.mjs loudnorm (−14 LUFS, −1,5 dBTP) — проверка с ffmpeg ebur128"
+      ]
     },
     {
       "id": "wordcraft",
@@ -218,7 +376,12 @@
         "letopisetsa"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "limits": [
+        "convert x.md x.docx: заглавия, списъци и таблици да; ![](картина) НЕ се вгражда — run --script с edit.find → caret.home → insert.picture {path, width}",
+        "convert … --strict: кирилица минава (Carlito/Lato); изход 3 = знак или картина би отпаднала",
+        "run --script {file, commands:[{command, params}], save:[docx, pdf]} — един ход към DOCX и PDF; render x.docx p.png --page N за проверка с очи"
+      ]
     },
     {
       "id": "deckcraft",
@@ -232,7 +395,12 @@
         "letopisetsa"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "limits": [
+        "run --cmd \"id={json}\" … --save x.deckcraft; слайд 960×540 pt, rect е [x, y, w, h] (различно от PdfCraft!)",
+        "design.colors {colors:{dk1…accent6}}, design.fonts {major, minor}, design.background {color} — тема от нас; Inter с кирилица",
+        "render x.deckcraft --all --scale 2 папка/ → PNG 1920×1080; convert → .pptx/.pdf; --cmd-file е забранен (текст, не JSON)"
+      ]
     },
     {
       "id": "cadcraft",
@@ -246,7 +414,23 @@
         "3d-maniac"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "denyCommands": {
+        "ids": [
+          "lisp",
+          "appload",
+          "script",
+          "vlisp",
+          "netload",
+          "arx"
+        ],
+        "why": "LISP и скриптове (.scr/.lsp, base64) изпълняват код, който пише навсякъде — само --cmd с JSON (каталог 0.x, 29.11)"
+      },
+      "limits": [
+        "--cmd \"име {json}\" (напр. line, rectang, dimlinear, text) — никога --script/--script-file",
+        "размерите на чертеж в мм искат dimstyle.overrides {DIMTXT, DIMASZ, DIMEXO, DIMEXE} — по подразбиране текстът е 2.5",
+        "TrueType шрифт по име (style {font: \"DejaVu Sans\"}) — кирилица да; --export png е 2400×1600 по подразбиране"
+      ]
     },
     {
       "id": "gridcraft",
@@ -259,7 +443,22 @@
       "agents": [
         "analizatora"
       ],
-      "control": "unknown"
+      "control": "unknown",
+      "denyCommands": {
+        "ids": [
+          "macro.run",
+          "macro.save",
+          "macro.debug",
+          "macro.record",
+          "macro.check"
+        ],
+        "why": "макросът изпълнява стъпки, записани в книгата, покрай проверката (каталог, 29.11)"
+      },
+      "limits": [
+        "--script FILE.jsonl с {command, params} на ред; range.setValues: низ с = е формула",
+        "home.bold превключва — подавай on: true",
+        "PDF изход губи кирилицата без craft-fonts — за човек: XLSX или HTML изход"
+      ]
     }
   ],
   "license": {

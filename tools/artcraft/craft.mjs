@@ -62,6 +62,23 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
     else
       for (const a of c.agents)
         if (!existsSync(join(repoRoot, ".claude", "agents", `${a}.md`))) issues.push(`${id}: няма наш агент „${a}“`);
+    if (c.denyCommands !== undefined) {
+      const d = c.denyCommands;
+      if (!d || typeof d !== "object" || !Array.isArray(d.ids) || !d.ids.length || !d.ids.every((x) => typeof x === "string" && x.trim()))
+        issues.push(`${id}: denyCommands иска {ids: [низове], why}`);
+      else if (!String(d.why ?? "").trim()) issues.push(`${id}: denyCommands без why`);
+    }
+    // Глобални флагове, които входът слага пред подкомандата при run и MCP (VectorCraft --safe-mode): само --флаг,
+    // никога канал, приставки или подкоманда.
+    if (c.preArgs !== undefined && !(Array.isArray(c.preArgs) && c.preArgs.every((x) => typeof x === "string" && /^--[a-z][a-z-]*$/.test(x) && !DENY_FLAG.test(x))))
+      issues.push(`${id}: preArgs иска масив от безопасни --флагове`);
+    if (c.limits !== undefined && !(Array.isArray(c.limits) && c.limits.every((x) => typeof x === "string" && x.trim())))
+      issues.push(`${id}: limits трябва да е масив от низове`);
+    if (c.allowValues !== undefined) {
+      const v = c.allowValues;
+      const strs = (xs) => Array.isArray(xs) && xs.length && xs.every((x) => typeof x === "string" && x.trim());
+      if (!v || !strs(v.keys) || !strs(v.ids) || !String(v.why ?? "").trim()) issues.push(`${id}: allowValues иска {keys, ids, why}`);
+    }
   }
   const checked = new Date(`${reg.checkedAt}T00:00:00Z`);
   const ttl = Number(reg.ttlDays);
@@ -73,7 +90,8 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
 
 // Подкоманди и флагове, които отварят прозорец, MCP или TCP канал — никога през run.
 const DENY_SUB = new Set(["mcp", "app", "serve", "server", "connect", "bridge", "control", "listen", "ui", "gui", "launch"]);
-const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url)$/i;
+// --allow-plugin-grants (VectorCraft, 29.11): права и тежък бюджет на приставка без човек — също забранен.
+const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url|plugins?|plugin-dir|plugins-dir|plugin-path|allow-plugin-grants)$/i;
 // Команди и флагове за теглене на модели (models, download-models, --download-model, --fetch-weights…); името на
 // файл („models.dng“) не е команда — разделителят е - _ :, не точка.
 const MODEL_RE = /^(--?)?(models?|weights|download|fetch|pull)([-_:][\w:-]*)?$/i;
@@ -101,7 +119,13 @@ const SVG_RE = /\.svgz?[\s.]*$/i;
 const stripAds = (v) => v.replace(/::\$data$/i, "");
 const OUT_FLAGS = new Set(["-o", "--out", "--output", "--out-dir", "--export", "--save", "--save-as", "--dest", "--destination"]);
 const OUT_KEYS = /^(path|out|output|out_dir|outdir|dest|destination|export|save|save_as|file)$/i;
-const SCRIPT_FLAGS = new Set(["--script", "--commands", "--actions", "--steps", "--params-file", "--cmds", "--job"]);
+const SCRIPT_FLAGS = new Set(["--script", "--script-file", "--cmd-file", "--commands", "--actions", "--steps", "--params-file", "--cmds", "--job"]);
+// Съдържание в base64 (CADCraft open/script {data}, PhotoCraft plugin.install {data}…) не може да се провери → отказ.
+const BASE64_RE = /^[A-Za-z0-9+/_-]{120,}={0,2}$/;
+const ID_KEYS = /^(id|command|cmd|tool|action)$/i;
+const denied = (c, s) => typeof s === "string" && c.deny?.has(s.trim().toLowerCase());
+// Команди, чийто path е изход (CADCraft saveas/wblock/export/plot/publish/dxfout) — SVG там е изход, не вход.
+const OUT_CMD = /^(saveas|qsave|save|wblock|export|plot|publish|dxfout|pdfout|pngout)\s*=?$/i;
 const MAX_SCRIPT = 1024 * 1024;
 
 function looksLikePath(v, platform) {
@@ -131,16 +155,34 @@ function realCheck(abs, c, where, v) {
 
 function walkJson(x, c, where, out) {
   // VectorCraft сглобява "$1.path" по време на изпълнение (crates/engine/src/steps.rs) — проверката не го вижда.
-  if (typeof x === "string" && /^\$\d/.test(x))
+  // VectorCraft "$1.path", DesignCraft "$last.x" и "…${0.id}…" — сглобяват се след проверката ("$$" е литерал).
+  if (typeof x === "string" && (/^\$(\d|last\b)/.test(x) || /(^|[^$])\$\{/.test(x)))
     throw new CraftError(`${where}: препратки „$N“ в стъпките не се приемат (сглобяват се след проверката) — „${x}“`);
-  if (typeof x === "string") return checkValue(x, c, where, out);
+  if (typeof x === "string") {
+    // [id, params] (PhotoCraft steps), {id|command|tool: …} и всеки низ, който е забранена команда (данни: denyCommands).
+    if (denied(c, x)) throw new CraftError(`${where}: „${x}“ изпълнява код или непроверени стъпки — забранено (${c.denyWhy})`);
+    if (BASE64_RE.test(x.trim())) throw new CraftError(`${where}: съдържание в base64 не се проверява — подай файл под корена`);
+    return checkValue(x, c, where, out);
+  }
   if (Array.isArray(x)) return x.forEach((y) => walkJson(y, c, where, out));
   if (x && typeof x === "object")
     for (const [k, y] of Object.entries(x)) {
       if (/^format$/i.test(k) && typeof y === "string" && /^svgz?$/i.test(y))
         throw new CraftError(`${where}: SVG изход е забранен (никога SVG) — PNG/WebP/PDF`);
+      if (ID_KEYS.test(k) && typeof y === "string") checkCommandToken(y, c, where);
+      // allowValues (SoundCraft plugin/instrument): само вградените — CLAP/VST3 от системата са чужд нативен код.
+      // Fail-closed (прегледът на #523): масив или обект на мястото на името също не минава.
+      if (c.allow?.keys.has(k) && !(typeof y === "string" && c.allow.ids.has(y)))
+        throw new CraftError(`${where}: „${k}: ${y}“ не е в позволения списък (${c.allow.why})`);
       walkJson(y, c, where, OUT_KEYS.test(k));
     }
+}
+
+/** Името на команда (CADCraft „lisp {…}“, GridCraft „macro.run={…}“, PhotoCraft „--cmd plugin.install“). */
+function checkCommandToken(s, c, where) {
+  // Прегледът на #523: и „lisp{…}“ без интервал — името свършва и на „{“ или „[“.
+  const tok = String(s).trim().split(/[\s={[]/)[0];
+  if (denied(c, tok)) throw new CraftError(`${where}: „${tok}“ изпълнява код или непроверени стъпки — забранено (${c.denyWhy})`);
 }
 
 function checkValue(v, c, where, out = false) {
@@ -156,6 +198,20 @@ function checkValue(v, c, where, out = false) {
       j = undefined;
     }
     if (j !== undefined) return walkJson(j, c, where, out);
+  }
+  // CADCraft „име {json}“ / „име [json]“: JSON-ът след името на командата се проверява като стъпка (демото, 29.11).
+  const k = t.search(/[{[]/);
+  if (k > 0 && /^[A-Za-z][\w.:-]*\s*[\s=]?$/.test(t.slice(0, k))) {
+    let j;
+    try {
+      j = JSON.parse(t.slice(k));
+    } catch {
+      j = undefined;
+    }
+    if (j !== undefined) {
+      checkCommandToken(t, c, where);
+      return walkJson(j, c, where, out || OUT_CMD.test(t.slice(0, k).trim()));
+    }
   }
   const m = pathApi(c.platform);
   // „Never SVG — any product“ (04.11.2026): SVG изход — никога; съществуващ .svg е вход (миграцията към растер).
@@ -208,10 +264,15 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
   getCraft(id);
   if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) throw new CraftError("аргументите трябва да са низове");
   if (!roots?.length) throw new CraftError("няма разрешени корени");
-  const c = { roots, cwd, platform, scripts };
-  // R4: при convert SVG може да е само входът (първият позиционен), никъде другаде.
-  const isConvert = args[0]?.toLowerCase() === "convert";
-  const firstPos = isConvert ? args.findIndex((x, k) => k > 0 && !x.startsWith("-")) : -1;
+  const dc = getCraft(id).denyCommands;
+  const av = getCraft(id).allowValues;
+  const allow = av ? { keys: new Set(av.keys), ids: new Set(av.ids), why: av.why } : null;
+  const c = { roots, cwd, platform, scripts, deny: new Set((dc?.ids ?? []).map((x) => x.toLowerCase())), denyWhy: dc?.why ?? "", allow };
+  // R4: при convert SVG може да е само входът (първият позиционен), никъде другаде. Прегледът на #523: и при
+  // глобален флаг пред подкомандата (`--safe-mode convert …`) — convert се търси навсякъде (fail-closed).
+  const ci = args.findIndex((x) => x.toLowerCase() === "convert");
+  const isConvert = ci >= 0;
+  const firstPos = isConvert ? args.findIndex((x, k) => k > ci && !x.startsWith("-")) : -1;
   // Прегледът на #522: забранената подкоманда хваща и след глобален флаг (`--verbose app`), не само на първо място.
   const sub = args.find((x) => DENY_SUB.has(x.toLowerCase()));
   if (sub !== undefined)
@@ -219,6 +280,9 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
   const models = getCraft(id).downloadsModels;
   args.forEach((a, i) => {
     const where = `${id} аргумент ${i + 1}`;
+    checkCommandToken(a, c, where); // denyCommands: „lisp {…}“, „macro.run={…}“, „--cmd plugin.install“
+    // Прегледът на #523 (Кодаджията, AI-джията): „--cmd=plugin.run“ и „cmd=plugin.run“ — и стойността след „=“.
+    if (a.includes("=")) checkCommandToken(a.slice(a.indexOf("=") + 1), c, where);
     // Прегледът на #522 (Кодаджията): слят къс флаг „-o/път“ clap чете като -o /път, а проверката го виждаше като
     // относителен път под cwd. Само „-x стойност“ или „-x=стойност“; отрицателните числа (-6, -0.5) минават.
     if (/^-[A-Za-z][^=]/.test(a)) throw new CraftError(`${where}: слети къси флагове („${a}“) не се приемат — подай „${a.slice(0, 2)} стойност“`);
@@ -235,7 +299,7 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
       throw new CraftError(`${where}: SVG изход е забранен (никога SVG) — PNG/WebP/PDF`);
     const isOut =
       OUT_FLAGS.has(prev) || (flag !== null && OUT_FLAGS.has(flag) && flagVal !== null) ||
-      (args[0]?.toLowerCase() === "convert" && i === args.length - 1 && i > 1);
+      (isConvert && i === args.length - 1 && i > ci + 1);
     if (isConvert && i !== firstPos && SVG_RE.test(stripAds(flagVal ?? a)))
       throw new CraftError(`${where}: SVG изход е забранен (никога SVG) — при convert .svg е само входът`);
     // Командите за износ в SVG (напр. PhotoCraft layer.smartObjects.exportSvg) — никога SVG.
@@ -409,8 +473,12 @@ export function runCraft(
     args[sc.i] = `${sc.prefix}${name}`;
   }
   // Където занаятът сам затваря пътищата (PdfCraft run/batch: --root DIR, `pdfcraft-cli --help` 0.22.0) — и то.
+  // Подкомандата е първият аргумент, който не е флаг (прегледът на #523: „--quiet run“ не изключва --root).
   const nr = craft.nativeRoot;
-  if (nr && nr.subcommands.includes(args[0]) && !args.includes(nr.flag)) args = [...args, nr.flag, cwd];
+  const sub = args.find((x) => !x.startsWith("-"));
+  if (nr && nr.subcommands.includes(sub) && !args.includes(nr.flag)) args = [...args, nr.flag, cwd];
+  // preArgs (VectorCraft --safe-mode): входът ги слага сам пред подкомандата, веднъж — не зависи от агента.
+  for (const f of [...(craft.preArgs ?? [])].reverse()) if (!args.includes(f)) args = [f, ...args];
   const r = spawnSync(bin, args, {
     cwd, env: safeEnv(env), shell: false, windowsHide: true, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024,
   });
@@ -472,6 +540,12 @@ export function mcpConfig(
       excluded.push({ id: c.id, reason: "MCP без затваряне в папки — само run с проверени аргументи" });
       continue;
     }
+    // Прегледът на #523: MCP извикванията не минават през checkArgs → занаят със забранени команди (код, приставки,
+    // макроси) не получава MCP, докато Фаза Б не сложи „Разреши“ пред всяка команда (fail-closed).
+    if (c.denyCommands) {
+      excluded.push({ id: c.id, reason: "забранени команди (denyCommands), които MCP не минава през проверката — само run до Фаза Б" });
+      continue;
+    }
     if (!readRoot || !writeRoot) {
       excluded.push({ id: c.id, reason: "без корени за четене и запис" });
       continue;
@@ -481,7 +555,7 @@ export function mcpConfig(
       missing.push(c.id);
       continue;
     }
-    const args = ["mcp", ...(c.mcpArgs ?? []), "--automation-read-root", readRoot, "--automation-write-root", writeRoot];
+    const args = [...(c.preArgs ?? []), "mcp", ...(c.mcpArgs ?? []), "--automation-read-root", readRoot, "--automation-write-root", writeRoot];
     mcpServers.push({ [c.id]: { type: "stdio", command: bin, args } });
   }
   return { agent: agentId, mcpServers, missing, excluded };
@@ -527,6 +601,13 @@ async function main() {
       else for (const r of rows) console.log(`${r.installed ? "✓" : "·"} ${r.name.padEnd(14)} ${r.installed ? `${r.version ?? "?"}  ${r.path}` : `липсва — node tools/artcraft/craft.mjs install ${r.id}`}`);
       return 0;
     }
+    if (cmd === "info") {
+      // Една справка за агента: назначение, канал, ограничения (limits), забранени команди, инсталиран ли е.
+      const c = getCraft(rest[0]);
+      const bin = findBinary(c.id);
+      console.log(JSON.stringify({ ...c, installed: Boolean(bin), path: bin, version: bin ? versionOf(bin) : null }, null, 2));
+      return 0;
+    }
     if (cmd === "check") {
       const issues = validateRegistry(REG);
       if (issues.length) {
@@ -561,7 +642,7 @@ async function main() {
       console.log(JSON.stringify(mcpConfig(rest[0], o), null, 2));
       return 0;
     }
-    console.log("употреба: craft.mjs list | doctor [--json] | run <занаят> … -- <аргументи> | install <занаят> | mcp-config <агент> | check");
+    console.log("употреба: craft.mjs list | doctor [--json] | info <занаят> | run <занаят> … -- <аргументи> | install <занаят> | mcp-config <агент> | check");
     return 2;
   } catch (e) {
     if (e instanceof CraftError) {

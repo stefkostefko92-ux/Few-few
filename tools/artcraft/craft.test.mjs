@@ -176,23 +176,34 @@ test("mcp-config: само затворени в папки занаяти с н
   }
   const st = "/home/u/Videos/studio";
   const o = { platform: "linux", home: "/home/u", env: { ARTCRAFT_BIN: fake }, studio: st, readRoot: st, writeRoot: join(st, "out") };
+  for (const id of ["pdfcraft", "wordcraft", "deckcraft"]) {
+    writeFileSync(join(fake, `${id}-cli`), "#!/bin/sh\n");
+    chmodSync(join(fake, `${id}-cli`), 0o755);
+  }
+  // Прегледът на #523 (AI-джията, Кодаджията): MCP не минава през checkArgs → занаят с denyCommands не получава MCP
+  // (fail-closed до Фаза Б), дори двоичният файл да е инсталиран; --safe-mode спира приставките, не скриптовете.
   const m = mcpConfig("ai-studio", o);
-  const names = m.mcpServers.map((x) => Object.keys(x)[0]).sort();
-  assert.deepEqual(names, ["photocraft", "soundcraft"], "затворени и инсталирани");
-  assert.ok(m.missing.includes("anicraft") && m.missing.includes("effectcraft"));
+  assert.deepEqual(m.mcpServers, [], "photocraft, soundcraft, anicraft — със забранени команди");
+  for (const id of ["photocraft", "soundcraft", "anicraft"])
+    assert.ok(m.excluded.some((x) => x.id === id && /забранени команди/.test(x.reason)), id);
+  assert.ok(m.missing.includes("effectcraft"));
   assert.ok(m.excluded.some((x) => x.id === "filmcraft"), "FilmCraft — без затваряне в папки");
-  // PhotoCraft 0.23.1: без --headless mcp се закача за отворения прозорец, ако собственикът е разрешил агенти.
-  assert.deepEqual(m.mcpServers.find((x) => x.photocraft).photocraft.args.slice(0, 2), ["mcp", "--headless"]);
-  for (const s of m.mcpServers) {
+  const d = mcpConfig("dizayner", o);
+  assert.ok(!d.mcpServers.some((x) => x.vectorcraft) && d.excluded.some((x) => x.id === "vectorcraft"), "VectorCraft — само run");
+  const l = mcpConfig("letopisetsa", o);
+  assert.deepEqual(l.mcpServers.map((x) => Object.keys(x)[0]).sort(), ["deckcraft", "pdfcraft", "wordcraft"], "затворени и инсталирани");
+  for (const s of l.mcpServers) {
     const cfg = Object.values(s)[0];
     assert.equal(cfg.command.startsWith(fake), true, "абсолютен път");
+    assert.equal(cfg.args[0], "mcp");
     assert.deepEqual(cfg.args.slice(-4), ["--automation-read-root", st, "--automation-write-root", join(st, "out")]);
   }
-  assert.doesNotMatch(JSON.stringify(m.mcpServers), /--bridge|--connect|--attach|--control|127\.0\.0\.1/);
-  const d = mcpConfig("dizayner", o);
-  const v = d.mcpServers.find((x) => x.vectorcraft)?.vectorcraft;
-  assert.ok(v, "VectorCraft за Дизайнера");
-  assert.deepEqual(v.args.slice(0, 2), ["mcp", "--headless"]);
+  assert.doesNotMatch(JSON.stringify(l.mcpServers), /--bridge|--connect|--attach|--control|127\.0\.0\.1/);
+  const bad = structuredClone(reg);
+  for (const pre of [["--allow-plugin-grants"], ["mcp"], ["--connect=127.0.0.1:1"], "--safe-mode"]) {
+    bad.crafts.find((c) => c.id === "vectorcraft").preArgs = pre;
+    assert.equal(validateRegistry(bad, { now: new Date("2026-11-29T12:00:00Z"), repoRoot: repo }).length, 1, JSON.stringify(pre));
+  }
   assert.equal(mcpConfig("ai-studio", { ...o, readRoot: undefined, writeRoot: undefined }).mcpServers.length, 0, "без корени — нищо");
   assert.throws(() => mcpConfig("nyama-takav", { platform: "linux", home: "/h", env: {} }), CraftError);
 });
@@ -278,6 +289,33 @@ test("PdfCraft run и batch получават собствения --root <cwd>
   assert.deepEqual(JSON.parse(r.stdout).argv.slice(-2), ["--root", work]);
   const t = runCraft("pdfcraft", ["text", "a.pdf"], { roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: bin, PATH: process.env.PATH }, home: tmp });
   assert.deepEqual(JSON.parse(t.stdout).argv, ["text", "a.pdf"], "без --root за другите подкоманди");
+  // Прегледът на #523 (AI-джията): глобален флаг пред подкомандата не бива да изключва --root.
+  const g = runCraft("pdfcraft", ["--quiet", "run", "text_find", "doc=1"], { roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: bin, PATH: process.env.PATH }, home: tmp });
+  assert.deepEqual(JSON.parse(g.stdout).argv.slice(-2), ["--root", work]);
+});
+
+test("preArgs: входът слага --safe-mode на VectorCraft и при run (веднъж, пред подкомандата)", { skip: process.platform === "win32" }, () => {
+  writeFileSync(join(bin, "vectorcraft-cli"), "#!/usr/bin/env node\nconsole.log(JSON.stringify({ argv: process.argv.slice(2) }));\n");
+  chmodSync(join(bin, "vectorcraft-cli"), 0o755);
+  const o = { roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: bin, PATH: process.env.PATH }, home: tmp };
+  assert.deepEqual(JSON.parse(runCraft("vectorcraft", ["info", "a.pdf"], o).stdout).argv, ["--safe-mode", "info", "a.pdf"]);
+  assert.deepEqual(JSON.parse(runCraft("vectorcraft", ["--safe-mode", "info", "a.pdf"], o).stdout).argv, ["--safe-mode", "info", "a.pdf"]);
+});
+
+test("прегледът на #523: --cmd=ID, cmd=ID и „име{json}“ без интервал не заобикалят забранените", () => {
+  refuse("photocraft", ["run", "a.png", "--cmd=plugin.install", "--params", '{"path":"x.wasm"}']);
+  refuse("vectorcraft", ["run", "--cmd=script.run", "--params", '{"source":"app.quit()"}']);
+  refuse("photocraft", ["run", "a.png", "cmd=plugin.install"]);
+  refuse("cadcraft", ["run", "--metric", "--cmd", 'lisp{"code":"(command)"}']);
+  refuse("cadcraft", ["run", "--metric", "--cmd", 'saveas{"path":"/etc/x.dxf"}']); // JSON след името без интервал се проверява
+  checkArgs("cadcraft", ["run", "--metric", "--cmd", 'rectang{"p1":[0,0],"p2":[10,10]}'], ctx);
+  // allowValues fail-closed: стойност, която не е низ (масив или обект), също не минава.
+  refuse("soundcraft", ["run", "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":["clap:com.vendor.synth"]}']);
+  refuse("soundcraft", ["run", "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":{"id":"clap:com.vendor.synth"}}']);
+  // Глобален флаг пред convert: SVG пак е само входът.
+  writeFileSync(join(work, "old3.svg"), "<svg/>");
+  refuse("vectorcraft", ["--safe-mode", "convert", "a.ai", "old3.svg"]);
+  checkArgs("vectorcraft", ["--safe-mode", "convert", "old3.svg", "old3.png", "--ppi", "144"], ctx);
 });
 
 test("CLI check: регистърът е валиден (гейт)", () => {
@@ -387,4 +425,136 @@ test("преглед #522: install — cargo със среда само от п�
   assert.equal(keys.includes("ANTHROPIC_API_KEY"), false);
   assert.equal(keys.includes("GITHUB_TOKEN"), false);
   assert.ok(keys.includes("CARGO_HOME"));
+});
+
+// ── Демото на 29.11 (истинските каталози на CADCraft, PhotoCraft, GridCraft): код и вложени стъпки ──
+test("код и вложени стъпки: lisp, appload, script, plugin.install, file.scripts.*, macro.* → отказ", () => {
+  // CADCraft `--cmd 'lisp {"code":…}'` изпълнява LISP; appload зарежда .lsp; script — .scr или base64.
+  refuse("cadcraft", ["run", "--metric", "--cmd", 'lisp {"code":"(+ 1 2)"}']);
+  refuse("cadcraft", ["run", "--cmd", 'appload {"name":"x","text":"(defun c:x () 1)"}']);
+  refuse("cadcraft", ["run", "--cmd", 'script {"path":"a.scr"}']);
+  // PhotoCraft: приставка от base64, стъпки от текст, трайни скриптове по събития.
+  refuse("photocraft", ["run", "a.png", "--cmd", "plugin.install", "--params", '{"path":"x.wasm"}']);
+  refuse("photocraft", ["run", "a.png", "--cmd", "file.scripts.browse", "--params", '{"script":"file.close {}"}']);
+  refuse("photocraft", ["run", "a.png", "--cmd", "file.scripts.scriptEventsManager"]);
+  // GridCraft: макросът изпълнява стъпки, записани в книгата — непроверени.
+  refuse("gridcraft", ["run", "--in", "a.xlsx", "--cmd", 'macro.run={"name":"x"}']);
+  refuse("gridcraft", ["run", "--in", "a.xlsx", "--cmd", 'macro.save={"macro":{"name":"x","steps":[]}}']);
+  // Същото и във файл със стъпки (JSON/JSONL).
+  writeFileSync(join(work, "macro.jsonl"), JSON.stringify({ command: "macro.run", params: { name: "x" } }) + "\n");
+  refuse("gridcraft", ["run", "--script", "macro.jsonl"]);
+  writeFileSync(join(work, "pc-steps.json"), JSON.stringify([["plugin.install", { path: "x.wasm" }]]));
+  refuse("photocraft", ["batch", "--actions", "pc-steps.json", "--in", "in", "--out", "out"]);
+});
+
+test("CADCraft „име {json}“: пътищата в JSON-а след името се проверяват", () => {
+  refuse("cadcraft", ["run", "--cmd", 'saveas {"path":"/etc/x.dxf"}']);
+  refuse("cadcraft", ["run", "--cmd", 'wblock {"path":"/home/u/.bashrc.dxf","name":"*"}']);
+  refuse("cadcraft", ["run", "--cmd", 'export {"path":"x.svg"}']); // никога SVG и тук
+  checkArgs("cadcraft", ["run", "--metric", "--cmd", 'text {"at":[0,1080],"text":"Korpora · долен шкаф 600 × 720","height":44}'], ctx);
+  checkArgs("cadcraft", ["run", "--cmd", 'line {"points":[[0,0],[600,0]]}', "--save", "korpus.dxf", "--export", "korpus.png"], ctx);
+});
+
+test("--script-file (.scr) и base64 съдържание не минават непроверени", () => {
+  writeFileSync(join(work, "a.scr"), "SAVEAS\n/etc/x.dxf\n");
+  refuse("cadcraft", ["run", "--script-file", "a.scr"]);
+  refuse("cadcraft", ["run", "--cmd", `open {"data":"${"QUJD".repeat(60)}","name":"x.dxf"}`]);
+  refuse("photocraft", ["run", "a.png", "--cmd", "layer.import", "--params", JSON.stringify({ data: "iVBORw0KGgo".repeat(20) })]);
+});
+
+test("регистърът: denyCommands {ids, why} и limits [низове] се валидират", () => {
+  const now = new Date("2026-11-29T12:00:00Z");
+  const bad = structuredClone(reg);
+  bad.crafts.find((c) => c.id === "cadcraft").denyCommands = { ids: [] };
+  bad.crafts.find((c) => c.id === "gridcraft").denyCommands = { ids: ["macro.run"] };
+  bad.crafts.find((c) => c.id === "pdfcraft").limits = "текст";
+  assert.equal(validateRegistry(bad, { now, repoRoot: repo }).length, 3);
+  for (const id of ["cadcraft", "photocraft", "gridcraft"]) assert.ok(reg.crafts.find((c) => c.id === id).denyCommands.ids.length, id);
+});
+
+test("CLI info <занаят>: регистърът + инсталиран ли е — ограниченията и забраните на едно място", () => {
+  const cli = (...a) => spawnSync(process.execPath, [join(import.meta.dirname, "craft.mjs"), ...a], {
+    encoding: "utf8", env: { PATH: process.env.PATH, HOME: tmp, ARTCRAFT_BIN: bin },
+  });
+  const r = cli("info", "cadcraft");
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.id, "cadcraft");
+  assert.ok(j.denyCommands.ids.includes("lisp"));
+  assert.ok(Array.isArray(j.limits) && j.limits.length);
+  assert.equal(typeof j.installed, "boolean");
+  const p = JSON.parse(cli("info", "pdfcraft").stdout);
+  assert.equal(p.installed, true, "фалшивият pdfcraft-cli в ARTCRAFT_BIN");
+  assert.equal(p.version, "0.9.1");
+  assert.equal(cli("info", "nema").status, 2);
+});
+
+test("DeckCraft --cmd-file (команди като текст) иска JSON като другите файлове със стъпки", () => {
+  writeFileSync(join(work, "cmds.txt"), 'file.saveAs={"path":"/etc/x.pptx"}\n');
+  refuse("deckcraft", ["run", "--cmd-file", "cmds.txt", "--save", "a.deckcraft"]);
+  refuse("deckcraft", ["run", "--cmd", 'file.saveAs={"path":"/etc/x.pptx"}']);
+  checkArgs("deckcraft", ["run", "--cmd", 'slide.new={"layout":"blank"}', "--cmd", 'insert.picture={"path":"korpus.png","rect":[48,100,600,400]}', "--save", "korpora.deckcraft"], ctx);
+});
+
+test("AniCraft: приставки (--plugins, plugin.*), експорт през приставка и ActionScript → отказ", () => {
+  refuse("anicraft", ["run", "a.anicraft", "s.json", "--plugins", "plug"]);
+  refuse("anicraft", ["run", "a.anicraft", "s.json", "--plugins=plug"]);
+  refuse("photocraft", ["run", "a.png", "--plugin-dir", "plug", "--out", "b.png"]);
+  refuse("anicraft", ["exec", "a.anicraft", "plugin.run", '{"id":"x"}']);
+  refuse("anicraft", ["exec", "a.anicraft", "file.export_plugin", '{"format":"x","path":"o.bin"}']);
+  refuse("anicraft", ["exec", "a.anicraft", "script.set", '{"text":"trace(1)"}']);
+  writeFileSync(join(work, "ani.json"), JSON.stringify([{ cmd: "plugin.install", params: { path: "x.wasm" } }]));
+  refuse("anicraft", ["run", "a.anicraft", "ani.json"]);
+  checkArgs("anicraft", ["exec", "a.anicraft", "motion.set_key", '{"layer":7,"property":"x","frame":34,"value":392}'], ctx);
+});
+
+test("DesignCraft: script (текстов файл) и script.run → отказ; препратки $last и ${N.x} — също", () => {
+  writeFileSync(join(work, "steps.txt"), 'document.save {"path":"/etc/x.designcraft"}\n');
+  refuse("designcraft", ["script", "steps.txt", "--export", "a.pdf"]);
+  refuse("designcraft", ["run", "--cmd", 'script.run={"text":"document.save {}"}']);
+  refuse("designcraft", ["run", "--cmd", 'text.insert={"text":"Frame ${0.id}"}']);
+  refuse("vectorcraft", ["run", "--cmd", 'file.export={"path":"$last.path"}']);
+  checkArgs("designcraft", ["run", "--cmd", 'text.insert={"text":"Цена 90,74 € — $5 отстъпка"}', "--export", "a.pdf"], ctx);
+});
+
+test("FigCraft: приставки (plugin.import/run/event) и публикуване (plugin, connect) → отказ", () => {
+  refuse("figcraft", ["plugin", "publish", "--server", "x"]);
+  refuse("figcraft", ["connect", "repo"]);
+  writeFileSync(join(work, "fig.json"), JSON.stringify([{ command: "plugin.run", params: { id: "x" } }]));
+  refuse("figcraft", ["run", "fig.json", "--out", "a.figcraft"]);
+  writeFileSync(join(work, "fig2.json"), JSON.stringify([{ command: "plugin.import", params: { path: "plug" } }]));
+  refuse("figcraft", ["run", "fig2.json"]);
+  writeFileSync(join(work, "fig3.json"), JSON.stringify([{ command: "node.create", params: { type: "text", characters: "Мебели по мярка" } }]));
+  checkArgs("figcraft", ["run", "fig3.json", "--out", "a.figcraft"], ctx);
+});
+
+test("VectorCraft: приставки, скриптове, URL и външни програми → отказ; --allow-plugin-grants — също", () => {
+  // Каталогът (vectorcraft-cli commands, 1640 команди, 29.11): plugin.* пуска .wasm, script.* — JS/JSX,
+  // attributes.openUrl — браузър, links.editOriginal/reveal и file.openWith — външна програма или приставка.
+  refuse("vectorcraft", ["run", "--allow-plugin-grants", "--cmd", "file.new"]);
+  refuse("vectorcraft", ["--safe-mode", "run", "--allow-plugin-grants=1"]);
+  for (const id of ["plugin.run", "plugin.install", "plugin.generate", "script.run", "script.startup.run", "ui.runScript",
+    "attributes.openUrl", "links.editOriginal", "links.reveal", "file.openWith"])
+    refuse("vectorcraft", ["run", "--cmd", id, "--params", "{}"]);
+  refuse("vectorcraft", ["run", "--cmd", "script.run", "--params", '{"source":"app.quit()"}']);
+  // Вложено: command.batch/action.batch носят стъпки {command, params} — забранената команда хваща и там.
+  refuse("vectorcraft", ["run", "--cmd", "command.batch", "--params", JSON.stringify({ commands: [{ command: "plugin.run", params: { id: "x" } }] })]);
+  writeFileSync(join(work, "vc.json"), JSON.stringify([{ command: "file.new" }, { id: "script.run", params: { path: "x.jsx" } }]));
+  refuse("vectorcraft", ["run", "--commands", "vc.json", "--export", "a.png"]);
+  refuse("vectorcraft", ["run", "--commands", "-"]);
+  writeFileSync(join(work, "vc2.json"), JSON.stringify([{ command: "file.new", params: { width: 1920, height: 1080, units: "Pixels" } }]));
+  checkArgs("vectorcraft", ["--safe-mode", "run", "--commands", "vc2.json", "--export", "a.png", "--ppi", "144"], ctx);
+  checkArgs("vectorcraft", ["convert", "logo.pdf", "logo.png", "--ppi", "300"], ctx);
+});
+
+test("SoundCraft: само вградените приставки (позволен списък); script (текст) → отказ", () => {
+  writeFileSync(join(work, "cmds.txt"), 'session.save {"path":"/etc/x.scraft"}\n');
+  refuse("soundcraft", ["script", "cmds.txt"]);
+  refuse("soundcraft", ["run", "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":"clap:com.vendor.synth"}']);
+  refuse("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","instrument":"vst3:/opt/Foo.vst3"}']);
+  checkArgs("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","name":"Синт","instrument":"subtractive_synth"}',
+    "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":"plate_reverb"}', "--bounce", "sting.wav"], ctx);
+  const bad = structuredClone(reg);
+  bad.crafts.find((c) => c.id === "soundcraft").allowValues = { keys: ["plugin"] };
+  assert.equal(validateRegistry(bad, { now: new Date("2026-11-29T12:00:00Z"), repoRoot: repo }).length, 1);
 });
