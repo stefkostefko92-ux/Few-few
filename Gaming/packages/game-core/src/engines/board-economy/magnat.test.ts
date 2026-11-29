@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOARD, type MagnatEvent, type MagnatState, type MagnatAction } from "@aso/shared";
+import { BOARD, MAGNAT_TRADE_OFFERS_PER_TURN, type MagnatEvent, type MagnatState, type MagnatAction } from "@aso/shared";
 import { magnatEngine, magnatBot } from "./magnat.js";
 import { IllegalActionError } from "../../kernel/contract.js";
 import { SeededRng } from "../../kernel/rng.js";
@@ -252,6 +252,26 @@ describe("МАГНАТ — trading", () => {
     expect(done.cash[1]).toBe(1050);
     expect(done.phase).toBe("MANAGE");
     expect(done.turn).toBe(0); // back to the offerer
+  });
+
+  it("най-много MAGNAT_TRADE_OFFERS_PER_TURN предложения в един ход; новият ход ги нулира", () => {
+    const base = init(2);
+    const owner = base.owner.slice();
+    owner[1] = 0;
+    let s: MagnatState = { ...base, owner, phase: "MANAGE", turn: 0, cash: [1000, 1000] };
+    const offer: MagnatAction = { type: "TRADE_OFFER", to: 1, give: { cash: 0, tiles: [1] }, want: { cash: 10, tiles: [] } };
+    for (let i = 0; i < MAGNAT_TRADE_OFFERS_PER_TURN; i++) {
+      expect(magnatEngine.validate!(s, 0, offer)).toBe(true);
+      s = magnatEngine.reduce(s, offer, new SeededRng("t")).state;
+      s = magnatEngine.reduce(s, { type: "TRADE_DECLINE" }, new SeededRng("t")).state;
+      expect(s.phase).toBe("MANAGE");
+    }
+    expect(magnatEngine.validate!(s, 0, offer)).toBe(false);
+    expect(magnatEngine.legalActions(s, 0).some((a) => a.type === "TRADE_OFFER")).toBe(false);
+    expect(() => magnatEngine.reduce(s, offer, new SeededRng("t"))).toThrow(IllegalActionError);
+    // След края на хода броячът започва отначало.
+    s = magnatEngine.reduce(s, { type: "END" }, new SeededRng("t")).state;
+    expect(s.tradeOffers).toBe(0);
   });
 
   it("strips extra fields from the stored trade bundles", () => {

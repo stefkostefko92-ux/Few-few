@@ -31,7 +31,9 @@
     "online": "Online",
     "offline": "Offline",
     "invite": "Invite",
-    "remove": "Remove"
+    "remove": "Remove",
+    "inviteGame": "Game to invite {{name}} to",
+    "invited": "Invited ✓"
   },
   "notif": {
     "title": "Notifications",
@@ -40,7 +42,8 @@
     "friendAccepted": "Friend request accepted",
     "system": "System notice",
     "achievement": "Achievement unlocked 🏆",
-    "paymentFailed": "A payment didn't go through — check your payment method in the shop"
+    "paymentFailed": "A payment didn't go through — check your payment method in the shop",
+    "titleUnread": "Notifications: {{count}} unread"
   },
   "invite": {
     "received": "{{name}} invited you to {{game}}",
@@ -317,7 +320,9 @@
         "validation_error": "Check the fields.",
         "rate_limited": "Too many attempts — wait a little."
       }
-    }
+    },
+    "order_pending": "Awaiting payment",
+    "order_failed": "Failed"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -372,7 +377,8 @@
     "deleteBody": "This anonymizes your personal data and ends access. Virtual chips, gems, and cosmetics are lost permanently. Are you sure?",
     "cancel": "Cancel",
     "confirmDelete": "Yes, delete",
-    "achievements": "Achievements"
+    "achievements": "Achievements",
+    "deleteFailed": "Your account wasn't deleted. Try again or contact us."
   },
   "cookie": {
     "text": "We use only strictly necessary cookies for sign-in.",
@@ -605,7 +611,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "cookies": "Cookies",
-    "responsible": "Responsible gaming"
+    "responsible": "Responsible gaming",
+    "accessibility": "Accessibility"
   },
   "cosmetics": {
     "title": "Customize",
@@ -626,7 +633,9 @@
       "CUE": "Cue cloth",
       "ESTATE": "Board felt"
     },
-    "buyGems": "Buy gems"
+    "buyGems": "Buy gems",
+    "buyLabel": "Buy “{{name}}” for {{price}} gems",
+    "boughtNotEquipped": "Bought, but it wasn't equipped — equip it manually."
   },
   "outOfChips": {
     "title": "Out of chips",
@@ -670,7 +679,9 @@
   "common": {
     "loading": "Loading…",
     "dismiss": "Dismiss",
-    "close": "Close"
+    "close": "Close",
+    "loadFailed": "We couldn't load this. Please try again.",
+    "retry": "Try again"
   },
   "a11y": {
     "skipToContent": "Skip to content",
@@ -1394,7 +1405,7 @@
     "hard": "Hard"
   },
   "responsible": {
-    "title": "Responsible play",
+    "title": "Responsible gaming",
     "hint": "Tools that help you keep track of your time on АСО. The game is for fun — with virtual chips.",
     "realityLabel": "Play-time reminder",
     "realityHint": "We show “You've been playing for X min” at the chosen interval.",
@@ -1428,7 +1439,8 @@
     "keepPlaying": "Continue",
     "limitTitle": "Daily limit reached",
     "limitBody": "You've played the {{n}} min limit you set for today. New tables and queues open again tomorrow — a good moment for a break.",
-    "understood": "Got it"
+    "understood": "Got it",
+    "saveFailed": "Your change wasn't saved. Please try again."
   },
   "decision": {
     "minimize": "Show the table",

@@ -237,6 +237,8 @@ vi.mock("@aso/db", () => {
         if (skip) continue;
         if (where.email && u.email !== where.email) continue;
         if (where.role?.not && u.role === where.role.not) continue;
+        if (typeof where.emailVerified === "boolean" && u.emailVerified !== where.emailVerified) continue;
+        if (where.deletedAt === null && u.deletedAt !== null) continue;
         if (typeof where.banned === "boolean" && u.banned !== where.banned) continue;
         if (where.banUntil) {
           if ("not" in where.banUntil && where.banUntil.not === null && u.banUntil === null) continue;
@@ -248,7 +250,10 @@ vi.mock("@aso/db", () => {
       }
       return { count };
     }),
-    count: vi.fn(async () => 0),
+    // Броим само по роля (bootstrapOwner); останалите броения в теста са 0.
+    count: vi.fn(async (args?: { where?: { role?: unknown } }) =>
+      typeof args?.where?.role === "string" ? [...users.values()].filter((u) => u.role === args.where!.role).length : 0,
+    ),
     groupBy: vi.fn(async () => []),
   };
 
@@ -453,6 +458,11 @@ vi.mock("../redis.js", () => ({
 }));
 
 vi.mock("../email/mailer.js", () => ({ sendEmail: vi.fn(async () => undefined) }));
+// smtpParams остава истинската; тестовете на bootstrapOwner я подменят за едно извикване.
+vi.mock("../email/settings.js", async (importOriginal) => {
+  const m = await importOriginal<typeof import("../email/settings.js")>();
+  return { ...m, smtpParams: vi.fn(m.smtpParams) };
+});
 
 vi.mock("../integrations/discord.js", () => ({
   discordEnabled: vi.fn(() => false),
@@ -1214,5 +1224,21 @@ describe("bootstrapOwner", () => {
   it("is a no-op when the account does not exist yet", async () => {
     await bootstrapOwner();
     expect(auditRows).toHaveLength(0);
+  });
+
+  it("само при първо пускане: при вече съществуващ OWNER не повишава никого", async () => {
+    addUser({ email: "real-owner@aso.bg", role: "OWNER" });
+    const squatter = addUser({ email: "owner@aso.bg", role: "PLAYER" });
+    await bootstrapOwner();
+    expect(users.get(squatter.id)!.role).toBe("PLAYER");
+    expect(auditRows).toHaveLength(0);
+  });
+
+  it("при настроена поща повишава само потвърден имейл", async () => {
+    const { smtpParams } = await import("../email/settings.js");
+    vi.mocked(smtpParams).mockResolvedValueOnce({} as never);
+    const unverified = addUser({ email: "owner@aso.bg", role: "PLAYER", emailVerified: false });
+    await bootstrapOwner();
+    expect(users.get(unverified.id)!.role).toBe("PLAYER");
   });
 });

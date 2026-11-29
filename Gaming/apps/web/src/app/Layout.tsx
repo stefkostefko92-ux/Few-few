@@ -11,6 +11,7 @@ import { CosmeticsModal } from "../features/shop/CosmeticsModal";
 import { InviteWatcher } from "../features/social/InviteWatcher";
 import { LobbyWatcher } from "../features/lobby/LobbyWatcher";
 import { ErrorToasts } from "./ErrorToasts";
+import { ToastStack } from "../ui";
 import { RealityCheck } from "../features/account/RealityCheck";
 
 /** Authenticated app chrome: skip-link + header + routed content + footer. */
@@ -41,6 +42,7 @@ export function Layout() {
       <Footer />
       <StoreModal />
       <CosmeticsModal />
+      <ToastStack />
       <InviteWatcher />
       <LobbyWatcher />
       <ErrorToasts />
