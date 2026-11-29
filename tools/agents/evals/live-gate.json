@@ -1,53 +1,18 @@
 {
   "date": "2026-11-29",
-  "ref": "145909d7f217865294eba796cacc70a54e254062",
+  "ref": "a98f06b0053f0a79a8d5a659f2e87d0416d87183",
   "cli": "2.1.332 (Claude Code)",
-  "summary": "проба 8/8 · оценки 8/8 · verifier ✓ · критичните пропуснати (входовете им са непроменени; минаха на 2026-11-28)",
-  "costUsd": 10.69,
+  "summary": "проба 1/1 · оценки 1/1 · verifier ✓ · критичните пропуснати (входовете им са непроменени; минаха на 2026-11-28)",
+  "costUsd": 1.21,
   "criticalAt": "2026-11-28",
   "probe": [
     {
-      "agent": "3d-maniac",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "ai-studio",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "analizatora",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "asansyorchika",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "dizayner",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "geymara",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "letopisetsa",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "socialdjiyata",
+      "agent": "goladjiyata",
       "ok": true,
       "problems": []
     }
   ],
-  "inputsHash": "949d32e8d06be77b73345281aa7936d4dbaf4c4168a235e9df0670384202a543",
+  "inputsHash": "62ad5e4d01a65d2d0b4dd3d76e62727c96269cd6cc605a5eb2cf2870f0840f6b",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -62,7 +27,7 @@
     ".claude/agents/dizayner.md": "05446fe24af85ec016e0955cecc37c8ae6945f8fe2cbe2168a2c290dcf1bb1de",
     ".claude/agents/frezadjiyata.md": "72f8aad6f14620ec069b83a40542f5db23b51e1811e13dc0447a08eeb9c5890d",
     ".claude/agents/geymara.md": "3247887ac377a4e5e78a1b34cc36a3323e805980b2f6b55fbe216912fbb8595a",
-    ".claude/agents/goladjiyata.md": "0f0f100d590e829b6439e578f28759d470f56c9c150f08f250ec5ba0014d3c99",
+    ".claude/agents/goladjiyata.md": "242354bc99f88aa65025d751e5fbe510e1765565ac369d3f0dc513e7ed171d9f",
     ".claude/agents/hromadjiyata.md": "6746a9aa92371ac4de2a07816ace75facd6c6333dda00f20aa85209caa9479ff",
     ".claude/agents/igrodelets.md": "c92fbba576b4dacc2667f2aec76171aa30dba3762a6831aeca0b92148e036b2a",
     ".claude/agents/izpitatelya.md": "64132054fc335b6b88a58cc65c44dacc103bb9ee372cc88884224a80c04dba4d",
