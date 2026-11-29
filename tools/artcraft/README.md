@@ -129,8 +129,18 @@ node tools/artcraft/recipes/karbon-twill.mjs --size 1024 --cells 16 --out karbon
    Звук: `ebur128` → −14,7 LUFS, пик −1,3 dBTP.
 
 **Кирилицата:** да в PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft, FigCraft и VectorCraft (DejaVu Sans). Не в текста
-на страница на PdfCraft и в PDF от GridCraft (липсват craft-fonts) — надпис рисува PhotoCraft, таблица отива
-като XLSX или HTML.
+на страница на PdfCraft (липсват craft-fonts) — надпис рисува PhotoCraft. PDF от GridCraft пази кирилицата в
+текстовия слой, но в невграден STSong-Light, затова рендерът не я показва: `pdfcraft text` не доказва
+четимост, таблица отива като XLSX или HTML.
+
+**Учебните сесии на 29.11** (7 агента провериха на живо занаятите си; поуките са в паметта им, уточненията —
+в `limits`): ffmpeg `blend` в YUV; `sampler` в позволения списък на SoundCraft (31 вградени); GridCraft само
+`{"command","params"}` на ред; PdfCraft `info` без шрифтове, `text` по колони; MaterialCraft мълчи при
+непознат `--scene`; FigCraft id-тата на рамките от `info`; PhotoCraft `bounds` на надписа.
+- `mcp-config` от командния ред взема корените само от студиото (`STUDIOPULT_STUDIO`, под дома, извън
+  репото); корени в работната папка се дават през функцията `mcpConfig()`.
+- Входът се вика **през `node`** (`node tools/artcraft/craft.mjs …`). Пряко изпълнен `craft.mjs` е непознат
+  изпълним файл и `guard-self` съди думата `tools` (подкомандата на PdfCraft) като папката с пазачите.
 
 ## Сигурност — какво показаха истинските каталози (29.11)
 README-тата не го казваха; каталозите (`commands`) — да. Всяко е затворено с тест първо в `craft.test.mjs`:

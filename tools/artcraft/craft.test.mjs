@@ -554,6 +554,9 @@ test("SoundCraft: само вградените приставки (позвол
   refuse("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","instrument":"vst3:/opt/Foo.vst3"}']);
   checkArgs("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","name":"Синт","instrument":"subtractive_synth"}',
     "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":"plate_reverb"}', "--bounce", "sting.wav"], ctx);
+  // Учебната сесия на AI Studio (29.11): `soundcraft-cli plugins` дава 31 вградени, sampler липсваше в списъка.
+  checkArgs("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","name":"Семпли","instrument":"sampler"}'], ctx);
+  assert.equal(reg.crafts.find((c) => c.id === "soundcraft").allowValues.ids.length, 31);
   const bad = structuredClone(reg);
   bad.crafts.find((c) => c.id === "soundcraft").allowValues = { keys: ["plugin"] };
   assert.equal(validateRegistry(bad, { now: new Date("2026-11-29T12:00:00Z"), repoRoot: repo }).length, 1);

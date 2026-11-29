@@ -34,7 +34,8 @@
       "limits": [
         "PNG/JPEG/WebP сплескват слоевете — за редакция пази .pcraft/.psd",
         "шрифтове: системните (Inter, DejaVu, Liberation…) — кирилица да; type.fonts ги изброява",
-        "--new {width,height,background} създава документ без входен файл; size на type е в pt (72 ppi → px)"
+        "--new {width,height,background} създава документ без входен файл; size на type е в pt (72 ppi → px)",
+        "type.create връща bounds — сравнявай с ширината на платното (78 pt на 1280 px излиза извън, 62 pt се побира); „DejaVu Sans Bold“ не е семейство — ползвай DejaVu Sans; WebP --quality 80 е ~19× по-лек от PNG за корица"
       ]
     },
     {
@@ -87,7 +88,7 @@
       "limits": [
         "run [--in FILE] --cmd ID --params JSON … --export FILE; или --commands стъпки.json (масив {command, params}); --ppi за растер",
         "convert IN OUT --ppi N — PDF/AI/EPS към PNG; при convert SVG е само входът (никога SVG изход)",
-        "нова фигура е само с тънък черен контур: веднага след shape.* дай paint.setFill {color: \"#rrggbb\"} / {none: true}, paint.setStroke и stroke.set {weight} (действат върху избраната, т.е. току-що създадената); text.create {x, y, text, size, font, color} — кирилицата с DejaVu Sans минава",
+        "нова фигура е с бяла непрозрачна вътрешност и тънък тъмен контур: веднага след shape.* дай paint.setFill {color: \"#rrggbb\"} / {none: true}, paint.setStroke и stroke.set {weight} (действат върху избраната, т.е. току-що създадената); text.create {x, y, text, size, font, color} — кирилицата с DejaVu Sans минава, а bounds в изхода казват дали текстът се побира в артборда",
         "info FILE и thumbnail --size N IN OUT — бързи проверки без документ",
         "--safe-mode (без приставки) входът слага сам пред подкомандата (preArgs); MCP — не, докато има забранени команди (Фаза Б)"
       ]
@@ -157,7 +158,10 @@
         "page_add_text: само WinAnsi (латиница) без craft-fonts — кирилица рисувай в PhotoCraft като изображение",
         "rect е по ъгли [x0, y0, x1, y1] от горния ляв ъгъл, не [x, y, w, h]",
         "doc_create {from: blank|images|text}: text с Inter поддържа кирилица",
-        "--script с $N е забранен — doc id от doc_create е 1 при първия документ"
+        "--script с $N е забранен — doc id от doc_create е 1 при първия документ",
+        "info дава JSON (pages, page_labels, tagged…) без шрифтове — шрифтовете по страница: run --script с doc_open + text_fonts {doc, page} и --report",
+        "text чете таблица по колони, не по редове; без --page страниците се делят с form feed (\\f)",
+        "run/batch получават --root <cwd> от входа; PDF от папка на продукт → изричен --root <папката> след -- (входът го проверява); PDF в docs/ не се чете — docs не е корен"
       ]
     },
     {
@@ -262,7 +266,7 @@
       "limits": [
         "run script.json (масив {command, params}) --out x.figcraft; node.create {type: frame, …, children: […]} строи цяло дърво с една команда — без препратки между стъпките",
         "текст: {type: text, characters, width?, props: {fontSize, fontWeight, fontFamily, fill}}; правоъгълник: props {fill, cornerRadius}",
-        "image.place {path, x, y, width, height} — върху страницата; render x.figcraft -o x.png --scale 2 рендерира цялата страница",
+        "image.place {path, x, y, width, height} — върху страницата; render x.figcraft -o x.png --scale 2 рисува цялата страница (с фона между рамките), export x.figcraft -o папка — по един PNG на рамка с името ѝ; страницата е id 1, първата рамка 2, следващите прескачат id-тата на децата — вземай ги от info",
         "export … --format svg съществува — никога SVG: PNG/PDF"
       ]
     },
@@ -296,7 +300,7 @@
       "limits": [
         "batch {open, steps:[{id, params}], save}; възлите: 29 атомарни (bitmap, normal, gradient_map…), без готов карбон",
         "цветът в gradient_map е линеен — изнесеният basecolor е sRGB (по-светъл)",
-        "render … --scene sphere рендерира на процесора за ~3 s; export … --format png дава 6 PBR карти"
+        "render <материал> <out.png> --scene sphere|cube|rounded_cube|cylinder|plane|torus|material_ball — само вградени сцени, не собствена мрежа (за hero: three.js с картите); непознат --scene мълчаливо дава сцената по подразбиране (изход 0) — проверявай картинката; render няма --help (помощта е в materialcraft-cli --help); export … --format png дава 6 PBR карти"
       ]
     },
     {
@@ -353,15 +357,16 @@
           "signal_generator",
           "dither",
           "subtractive_synth",
-          "drum_synth"
+          "drum_synth",
+          "sampler"
         ],
         "why": "само вградените (soundcraft-cli plugins, 29.11) — CLAP/VST3 от системата са чужд нативен код"
       },
       "limits": [
         "run --cmd \"id={json}\" … --bounce x.wav --start 0 --end S --save x.scraft; позициите са в семпли (48 kHz), ticks 480 на четвъртина",
         "идентификаторите са поредни: track.new → 1, midi.new_clip → 2, следващата писта → 3…; midi.note_add {clip, pitch, start_ticks, length_ticks, velocity}",
-        "инструменти: subtractive_synth, drum_synth (kick 36, clap 39); ефекти: mix.insert {track, slot, plugin}",
-        "силата на звука: tools/video/presets.mjs loudnorm (−14 LUFS, −1,5 dBTP) — проверка с ffmpeg ebur128"
+        "инструменти: subtractive_synth, drum_synth (kick 36, clap 39), sampler; ефекти: mix.insert {track, slot, plugin} — само вградените 31 (soundcraft-cli plugins)",
+        "силата на звука: tools/video/presets.mjs loudnorm (−14 LUFS; таванът −1,5 dBTP се мери на истинския материал — чист синус излиза около −10 dBTP) — проверка с ffmpeg ebur128"
       ]
     },
     {
@@ -399,7 +404,7 @@
       "limits": [
         "run --cmd \"id={json}\" … --save x.deckcraft; слайд 960×540 pt, rect е [x, y, w, h] (различно от PdfCraft!)",
         "design.colors {colors:{dk1…accent6}}, design.fonts {major, minor}, design.background {color} — тема от нас; Inter с кирилица",
-        "render x.deckcraft --all --scale 2 папка/ → PNG 1920×1080; convert → .pptx/.pdf; --cmd-file е забранен (текст, не JSON)"
+        "render x.deckcraft --all --scale 2 папка/ → PNG 1920×1080; convert → .pptx/.pdf (нов документ + slide.new дава 2 слайда); --cmd-file с текст входът отказва, а JSONL {command, params} не е форматът на DeckCraft (unknown command) — само --cmd \"id={json}\""
       ]
     },
     {
@@ -455,9 +460,9 @@
         "why": "макросът изпълнява стъпки, записани в книгата, покрай проверката (каталог, 29.11)"
       },
       "limits": [
-        "--script FILE.jsonl с {command, params} на ред; range.setValues: низ с = е формула",
-        "home.bold превключва — подавай on: true",
-        "PDF изход губи кирилицата без craft-fonts — за човек: XLSX или HTML изход"
+        "--script FILE.jsonl само с {\"command\", \"params\"} на ред — формата id={json} и редовете с # (които CLI-то документира) входът отказва; range.setValues: низ с = е формула",
+        "home.bold без on превключва (true → false → true, разудебелява удебелено) — подавай винаги on: true",
+        "PDF изход слага кирилицата в невграден STSong-Light (UniGB): pdfcraft text я вади, но рендерът без Adobe-GB1 не я показва — проверка с text не доказва четимост; за човек: XLSX или HTML"
       ]
     }
   ],
