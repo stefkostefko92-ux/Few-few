@@ -1161,3 +1161,4 @@
 {"t":"handoff","ts":"2026-11-29T22:45:54.303Z","id":"rbb34afc7","from":"igrodelets","to":"kodadjiyata","status":"има бележки","run":"75376a91"}
 {"t":"handoff","ts":"2026-11-29T22:50:07.504Z","id":"rbb34afc7","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"c2318d0d"}
 {"t":"handoff","ts":"2026-11-29T22:50:09.478Z","id":"rbb34afc7","from":"prodavacha","to":"kodadjiyata","status":"има бележки","run":"10b49f76"}
+{"t":"handoff","ts":"2026-11-29T23:04:02.105Z","id":"rbb34afc7","from":"prevodach","to":"човек","status":"блокер","run":"fdebe878"}
