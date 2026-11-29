@@ -1895,6 +1895,7 @@ deploy_adblock() {
   # filters.json НЕ е тук: той се публикува ЗАЕДНО с подписа си (стъпка 1а).
   for f in index.html privacy.html support.html youtube-ad-blocker.html cookie-banner-blocker.html bye.html \
            status.html accessibility.html for-it-admins.html ublock-origin-alternative.html press.html how-we-measure.html test.html \
+           permissions.html block-youtube-shorts.html pop-up-blocker.html malware-protection.html block-trackers.html manifest-v3-ad-blockers.html twitch-ad-blocker.html compare.html vs-ghostery.html vs-adguard.html vs-adblock-plus.html \
            robots.txt sitemap.xml llms.txt \
            og.png favicon-48.png apple-touch-icon.png icon-512.png shield-380.webp shield-96.webp popup-shot.webp; do
     [ -f "$d/$f" ] && rsync -a "$d/$f" "$ADBLOCK_WWW"/
@@ -1906,6 +1907,13 @@ deploy_adblock() {
     rsync -a "$d/$l/index.html" "$ADBLOCK_WWW/$l/"
     chmod 755 "$ADBLOCK_WWW/$l"; chmod 644 "$ADBLOCK_WWW/$l/index.html"
   done
+  # server/img/: иконите на страниците (PNG маски — adblock/tools/ui_icons.mjs); страниците ги викат като /img/<име>.png
+  if [ -d "$d/img" ]; then
+    mkdir -p "$ADBLOCK_WWW/img"
+    rsync -a --delete "$d/img/" "$ADBLOCK_WWW/img/"
+    chmod 755 "$ADBLOCK_WWW/img"
+    find "$ADBLOCK_WWW/img" -maxdepth 1 -type f -exec chmod 644 {} +
+  fi
   # favicon.svg беше старото лого (заменено с бранд щита) — да не остане да виси.
   rm -f "$ADBLOCK_WWW/favicon.svg"
   # Точните текстове на вградените филтър-листи (по SHA-256 — THIRD_PARTY_NOTICES.txt ги сочи):
@@ -2126,7 +2134,7 @@ health() {
 indexnow_ping() {
   local key="$1"; [ -n "$key" ] || return 0
   local base="https://$ADBLOCK_DOMAIN"
-  local body='{"host":"'"$ADBLOCK_DOMAIN"'","key":"'"$key"'","keyLocation":"'"$base/$key.txt"'","urlList":["'"$base/"'","'"$base/youtube-ad-blocker"'","'"$base/cookie-banner-blocker"'","'"$base/support"'","'"$base/privacy"'","'"$base/status"'","'"$base/accessibility"'","'"$base/for-it-admins"'","'"$base/ublock-origin-alternative"'","'"$base/press"'","'"$base/how-we-measure"'","'"$base/test"'","'"$base/bg/"'","'"$base/de/"'","'"$base/it/"'","'"$base/es/"'","'"$base/fr/"'","'"$base/pt-br/"'"]}'
+  local body='{"host":"'"$ADBLOCK_DOMAIN"'","key":"'"$key"'","keyLocation":"'"$base/$key.txt"'","urlList":["'"$base/"'","'"$base/youtube-ad-blocker"'","'"$base/cookie-banner-blocker"'","'"$base/support"'","'"$base/privacy"'","'"$base/status"'","'"$base/accessibility"'","'"$base/for-it-admins"'","'"$base/ublock-origin-alternative"'","'"$base/press"'","'"$base/how-we-measure"'","'"$base/test"'","'"$base/permissions"'","'"$base/block-youtube-shorts"'","'"$base/pop-up-blocker"'","'"$base/malware-protection"'","'"$base/block-trackers"'","'"$base/manifest-v3-ad-blockers"'","'"$base/twitch-ad-blocker"'","'"$base/compare"'","'"$base/vs-ghostery"'","'"$base/vs-adguard"'","'"$base/vs-adblock-plus"'","'"$base/bg/"'","'"$base/de/"'","'"$base/it/"'","'"$base/es/"'","'"$base/fr/"'","'"$base/pt-br/"'"]}'
   if curl -fsS -m 10 -H "Content-Type: application/json" -d "$body" https://api.indexnow.org/indexnow >/dev/null 2>&1; then
     ok "adblock: IndexNow уведоми Bing/Yandex/Seznam (submit)."
   else

@@ -118,18 +118,16 @@
   .btn.primary:hover{box-shadow:0 14px 48px rgba(0,229,255,.42)}
   .btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line2);color:var(--cream)}
   .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
-  .btn svg{width:18px;height:18px;flex:none;fill:currentColor}
+  .btn .ico{width:18px;height:18px;flex:none}
   .verified{display:inline-flex;align-items:center;gap:12px;margin-top:18px;padding:10px 16px 10px 11px;border-radius:14px;
     border:1px solid rgba(0,229,255,.38);background:linear-gradient(135deg,rgba(0,229,255,.11),rgba(0,229,255,.025));color:var(--cream);text-decoration:none;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 34px rgba(0,229,255,.13);transition:border-color .2s}
   .verified:hover{border-color:var(--cyan)}
-  .verified .seal{width:32px;height:32px;flex:none;filter:drop-shadow(0 0 10px rgba(0,229,255,.55))}
-  .verified .seal polygon{fill:var(--cyan);stroke:var(--cyan);stroke-width:1.2;stroke-linejoin:round}
-  .verified .seal path{fill:none;stroke:#001014;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+  .verified .seal{width:32px;height:32px;flex:none;filter:drop-shadow(0 0 10px rgba(0,229,255,.55))}  
   .verified .vt{display:flex;flex-direction:column;line-height:1.25;text-align:left}
   .verified .vt b{font-size:14.5px;font-weight:750;letter-spacing:.2px}
   .verified .vt small{font-size:12px;color:var(--muted);margin-top:2px}
-  .verified .ext{width:14px;height:14px;flex:none;fill:none;stroke:var(--muted2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .verified .ext{width:14px;height:14px;flex:none;background-color:var(--muted2)}
 
   section.blk{padding:64px 0 0}
   .prose>*{max-width:760px}
@@ -160,7 +158,7 @@
   .scene .pill.no{position:relative;background:#fff;color:#17191d;border:1.5px solid #17191d;box-shadow:0 0 0 4px var(--cyan),0 0 26px rgba(0,229,255,.75)}
   .scene .tapped{position:absolute;top:-13px;right:10px;background:var(--cyan);color:#001014;font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 9px;border-radius:999px}
   .scene .tally{display:flex;align-items:center;gap:10px;margin:22px auto 0;width:max-content;max-width:100%;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:13.5px;color:var(--cream)}
-  .scene .tally svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .scene .tally .ico{width:18px;height:18px;flex:none;background-color:var(--cyan)}
   .scene figcaption{margin-top:14px;font-size:14px;color:var(--muted);text-align:center}
 
   .final{text-align:center;padding:84px 24px 10px}
@@ -180,6 +178,11 @@
   footer nav a:hover{text-decoration:underline}
   footer a:hover{color:var(--cyan)}
   @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  .ico{display:inline-block;flex:none;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  @media(forced-colors:active){.ico{forced-color-adjust:none;background-color:currentColor!important}}
+  .ic-bolt{-webkit-mask-image:url(/img/bolt.png);mask-image:url(/img/bolt.png)}
+  .ic-cookie-x-w18{-webkit-mask-image:url(/img/cookie-x-w18.png);mask-image:url(/img/cookie-x-w18.png)}
+  .ic-ext{-webkit-mask-image:url(/img/ext.png);mask-image:url(/img/ext.png)}
 </style>
 </head>
 <body>
@@ -216,13 +219,13 @@
           <p class="lead">Supreme AdBlock answers cookie banners for you. It presses the banner's own <b>Reject</b> button when there is one, then clears the dimmed background and the scroll lock the banner leaves behind. If it finds no Reject button on the banner itself (it does not open the banner's settings), it presses Accept so you are not stuck.</p>
           <p class="where">Part of Supreme AdBlock, on by default, in Chrome, Edge and Brave.</p>
           <div class="cta">
-            <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=cookie" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.2h6.1L9 22l10.5-11.6h-6.4z"/></svg>Add to Chrome — free</a>
+            <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=cookie" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>Add to Chrome — free</a>
             <a class="btn ghost" href="#never">What it never presses</a>
           </div>
           <a class="verified" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=cookie" target="_blank" rel="noopener">
-            <svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12.00,0.80 14.43,2.92 17.60,2.30 18.65,5.35 21.70,6.40 21.08,9.57 23.20,12.00 21.08,14.43 21.70,17.60 18.65,18.65 17.60,21.70 14.43,21.08 12.00,23.20 9.57,21.08 6.40,21.70 5.35,18.65 2.30,17.60 2.92,14.43 0.80,12.00 2.92,9.57 2.30,6.40 5.35,5.35 6.40,2.30 9.57,2.92"/><path d="M7.7 12.3l2.8 2.8 5.8-6"/></svg>
+            <img class="seal" src="/img/seal.png" alt="" aria-hidden="true" width="32" height="32" />
             <span class="vt"><b>Established Publisher</b> <small>Verified on the Chrome Web Store, no history of violations</small></span>
-            <svg class="ext" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12"/></svg>
+            <span class="ico ic-ext ext" aria-hidden="true"></span>
           </a>
         </div>
         <figure class="scene">
@@ -235,7 +238,7 @@
                 <span class="pill no">Reject all<span class="tapped">pressed for you</span></span>
               </div>
             </div>
-            <div class="tally"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 4 4 0 0 1-5-5 4 4 0 0 1-4-4Z"/><path d="m9 10 6 6m0-6-6 6"/></svg>Cookie banners rejected for you: 1,204</div>
+            <div class="tally"><span class="ico ic-cookie-x-w18"></span>Cookie banners rejected for you: 1,204</div>
           </div>
           <figcaption>A drawing of a typical banner. Supreme AdBlock presses Reject and the popup counts it.</figcaption>
         </figure>
@@ -328,7 +331,7 @@
       <h2>Let it answer the banners</h2>
       <p>The same extension <a href="/youtube-ad-blocker">blocks YouTube ads</a>, trackers and pop-unders. Free on the Chrome Web Store, for Chrome, Edge and Brave.</p>
       <div class="cta">
-        <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=cookie" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.2h6.1L9 22l10.5-11.6h-6.4z"/></svg>Add to Chrome — free</a>
+        <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=cookie" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>Add to Chrome — free</a>
         <a class="btn ghost" href="/#features">See every feature</a>
       </div>
     </div>
@@ -341,6 +344,7 @@
         <div>
           <p><b style="color:var(--cream)">Supreme AdBlock</b> is made by Carbon Stealth VCC, UIC (ЕИК) 208725180</p>
           <p>3 Samuil St., 2670 Bobov Dol, Bulgaria, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>Free and open source (<a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">MIT licence</a>). Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
         </div>
       </div>
       <nav aria-label="Footer">

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ad Blockers Compared: Tests, Memory and Features (2026)</title>
+<meta name="description" content="Supreme AdBlock next to uBlock Origin Lite, Ghostery, AdGuard and Adblock Plus: public lab tests, memory, features and where we lose. With dates and sources." />
+<meta name="keywords" content="ad blocker comparison, best ad blocker for Chrome 2026, uBlock Origin Lite vs AdGuard vs Ghostery, ad blocker test results, ad blocker memory use, Supreme AdBlock, Carbon Stealth" />
+<meta name="author" content="Carbon Stealth" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+<meta name="theme-color" content="#030303" />
+<link rel="canonical" href="https://adblock.carbonstealth.eu/compare" />
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+<link rel="icon" href="/icon-512.png" sizes="512x512" type="image/png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Supreme AdBlock — Carbon Stealth" />
+<meta property="og:title" content="Ad Blockers Compared: Tests, Memory and Features (2026)" />
+<meta property="og:description" content="Supreme AdBlock next to uBlock Origin Lite, Ghostery, AdGuard and Adblock Plus: public lab tests, memory, features and where we lose. With dates and sources." />
+<meta property="og:url" content="https://adblock.carbonstealth.eu/compare" />
+<meta property="og:image" content="https://adblock.carbonstealth.eu/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Supreme AdBlock shield by Carbon Stealth" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Ad Blockers Compared: Tests, Memory and Features (2026)" />
+<meta name="twitter:description" content="Supreme AdBlock next to uBlock Origin Lite, Ghostery, AdGuard and Adblock Plus: public lab tests, memory, features and where we lose. With dates and sources." />
+<meta name="twitter:image" content="https://adblock.carbonstealth.eu/og.png" />
+<meta name="twitter:image:alt" content="Supreme AdBlock shield by Carbon Stealth" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://adblock.carbonstealth.eu/compare#webpage",
+      "url": "https://adblock.carbonstealth.eu/compare",
+      "name": "Ad Blockers Compared: Tests, Memory and Features (2026)",
+      "description": "Supreme AdBlock next to uBlock Origin Lite, Ghostery, AdGuard and Adblock Plus: public lab tests, memory, features and where we lose. With dates and sources.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://adblock.carbonstealth.eu/#site"
+      },
+      "about": {
+        "@id": "https://adblock.carbonstealth.eu/#app"
+      },
+      "publisher": {
+        "@id": "https://carbonstealth.eu/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://adblock.carbonstealth.eu/compare#breadcrumb"
+      },
+      "primaryImageOfPage": "https://adblock.carbonstealth.eu/og.png",
+      "datePublished": "2026-11-30",
+      "dateModified": "2026-11-30"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://adblock.carbonstealth.eu/compare#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Supreme AdBlock",
+          "item": "https://adblock.carbonstealth.eu/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare ad blockers",
+          "item": "https://adblock.carbonstealth.eu/compare"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://adblock.carbonstealth.eu/compare#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Which ad blocker blocks the most?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the two public tests of 27 October 2026, Supreme AdBlock blocked the most hosts on Turtlecute (130 of 132) and Ghostery had the best adblock-tester score (96, ours 95). Results change with test pages and versions."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which ad blocker uses the least memory?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On default settings, uBlock Origin Lite (6 November 2026). Supreme AdBlock on its Basic level used less, with network blocking only."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{color-scheme:dark;
+    --bg:#030303; --bg2:#08090b; --panel:#0b0c0f; --line:#16181d; --line2:#22252c;
+    --cyan:#00e5ff; --cyan-deep:#00b8d4; --cream:#f5f5f0; --body:#d9d9d2; --muted:#a3a39c; --muted2:#8f8f87; --amber:#e6bd4a; --green:#00ff88;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter",Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace}
+  body{font-family:var(--font);background:var(--bg);color:var(--cream);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .field{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+    radial-gradient(1100px 620px at 82% -12%,rgba(0,229,255,.12),transparent 60%),
+    radial-gradient(800px 520px at 6% 112%,rgba(0,255,136,.05),transparent 60%),var(--bg)}
+  a{color:var(--cyan);text-underline-offset:3px}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+  .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--cyan);color:#001014;font-weight:800;padding:10px 16px;border-radius:10px;text-decoration:none}
+  .skip:focus{top:12px}
+  nav.top,.crumbs,main,footer{position:relative;z-index:1}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  nav.top{display:flex;align-items:center;gap:14px;max-width:1120px;margin:0 auto;padding:22px 24px 0}
+  nav.top .brand{display:flex;align-items:center;gap:12px;color:var(--cream);text-decoration:none}
+  nav.top .mark{width:34px;height:34px;filter:drop-shadow(0 0 12px rgba(0,229,255,.45))}
+  nav.top b{display:block;font-weight:800;letter-spacing:.4px;font-size:16px;line-height:1.1}
+  nav.top .tag{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--cyan);font-family:var(--mono)}
+  nav.top .sp{flex:1}
+  nav.top .links{display:flex;gap:22px}
+  nav.top .links a{font-size:13.5px;color:var(--muted);letter-spacing:.3px;text-decoration:none;padding:4px 0}
+  nav.top .links a:hover{color:var(--cream)}
+  nav.top .links a[aria-current="page"]{color:var(--cream);box-shadow:0 2px 0 var(--cyan)}
+  @media(max-width:860px){nav.top .links{display:none}}
+  .crumbs{max-width:1120px;margin:0 auto;padding:30px 24px 0;font-size:13.5px;color:var(--muted)}
+  .crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+  .crumbs li+li::before{content:"/";color:var(--muted2);margin-right:8px}
+  .crumbs a{color:var(--muted);text-decoration:none}
+  .crumbs a:hover{color:var(--cream);text-decoration:underline}
+  .hero{padding:22px 0 8px}
+  h1{font-size:clamp(36px,5vw,58px);line-height:1.05;font-weight:900;letter-spacing:-1.3px;max-width:20ch}
+  .lead{margin-top:20px;font-size:clamp(17px,2vw,19px);color:var(--muted);max-width:64ch}
+  .lead b{color:var(--cream);font-weight:600}
+  .where{margin-top:14px;font-size:14.5px;color:var(--muted2);max-width:64ch}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:14px 24px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.2px;text-decoration:none;border:1px solid transparent;transition:border-color .2s,box-shadow .2s,color .2s}
+  .btn.primary{background:linear-gradient(135deg,var(--cyan),var(--cyan-deep));color:#001014;box-shadow:0 10px 36px rgba(0,229,255,.25)}
+  .btn.primary:hover{box-shadow:0 14px 48px rgba(0,229,255,.42)}
+  .btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line2);color:var(--cream)}
+  .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+  .btn .ico{width:18px;height:18px;flex:none}
+  section.blk{padding:60px 0 0}
+  .prose>*{max-width:780px}
+  .prose>.tbl{max-width:100%}
+  h2{font-size:clamp(26px,3.3vw,36px);line-height:1.12;font-weight:850;letter-spacing:-.6px}
+  h3{font-size:18.5px;line-height:1.3;font-weight:750;letter-spacing:-.1px;margin-top:28px;color:var(--cream)}
+  p{color:var(--body);margin-top:12px}
+  h2+p{margin-top:14px}
+  h3+p{margin-top:6px}
+  p b,li b,td b{color:var(--cream);font-weight:650}
+  .dots{list-style:none;margin-top:14px}
+  .dots li{position:relative;padding-left:24px;margin-top:10px;color:var(--body)}
+  .dots li::before{content:"";position:absolute;left:4px;top:.66em;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px rgba(0,229,255,.55)}
+  .steps{list-style:none;counter-reset:st;margin-top:18px}
+  .steps li{counter-increment:st;position:relative;padding-left:48px;margin-top:16px;color:var(--body);min-height:32px}
+  .steps li::before{content:counter(st);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,229,255,.55);color:var(--cyan);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .limit{margin-top:18px;border:1px solid var(--line2);border-left:3px solid var(--amber);border-radius:12px;background:var(--panel);padding:16px 20px}
+  .limit p:first-child{margin-top:0}
+  .src{font-size:13.5px;color:var(--muted2)}
+  code{font-family:var(--mono);font-size:.88em;color:var(--cream);background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
+  .tbl{margin-top:18px;overflow-x:auto;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+  table{border-collapse:collapse;width:100%;min-width:620px;font-size:14.5px}
+  caption{text-align:left;padding:14px 16px 0;color:var(--muted);font-size:13.5px}
+  th,td{text-align:left;padding:11px 16px;border-top:1px solid var(--line);vertical-align:top;color:var(--body)}
+  thead th{border-top:0;color:var(--cream);font-weight:750;font-size:13.5px;letter-spacing:.2px}
+  tbody th{color:var(--cream);font-weight:650}
+  td.us{color:var(--cream)}
+  .final{text-align:center;padding:80px 24px 10px}
+  .final h2{max-width:24ch;margin:0 auto}
+  .final p{max-width:60ch;margin:14px auto 0;color:var(--muted)}
+  .final .cta{justify-content:center}
+  footer{border-top:1px solid var(--line);margin-top:72px}
+  footer .row{max-width:1120px;margin:0 auto;padding:30px 24px;display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap;color:var(--muted2);font-size:13px}
+  footer .who{display:flex;gap:12px;align-items:flex-start;max-width:560px}
+  footer .who img{width:26px;height:26px;flex:none;margin-top:2px}
+  footer .who p{color:var(--muted2);margin:0}
+  footer .who p+p{margin-top:4px}
+  footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto}
+  footer a{color:var(--muted)}
+  footer nav a{text-decoration:none}
+  footer nav a:hover{text-decoration:underline}
+  footer a:hover{color:var(--cyan)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  .ico{display:inline-block;flex:none;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  @media(forced-colors:active){.ico{forced-color-adjust:none;background-color:currentColor!important}}
+  .ic-bolt{-webkit-mask-image:url(/img/bolt.png);mask-image:url(/img/bolt.png)}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="field" aria-hidden="true"></div>
+
+  <nav class="top" aria-label="Main">
+    <a class="brand" href="/">
+      <img class="mark" src="/shield-96.webp?v=4c70aee9f0" alt="" width="34" height="34" />
+      <span><b>Supreme AdBlock</b><span class="tag">Carbon Stealth</span></span>
+    </a>
+    <span class="sp"></span>
+    <div class="links">
+      <a href="/youtube-ad-blocker">YouTube</a>
+      <a href="/block-trackers">Trackers</a>
+      <a href="/compare" aria-current="page">Compare</a>
+      <a href="/#features">Features</a>
+      <a href="/support">Support</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </nav>
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">Supreme AdBlock</a></li>
+      <li><span aria-current="page">Compare ad blockers</span></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <header class="hero">
+      <div class="wrap">
+        <h1>Ad blockers compared, with dates and sources</h1>
+        <p class="lead">Numbers from two public ad-blocking tests and a memory test, all on default settings, next to what each blocker offers. <b>Where we lose, we say so.</b></p>
+        <p class="where">Lab numbers: 27 October and 6 November 2026, method on <a href="/how-we-measure">how we measure</a>. Store numbers: Chrome Web Store, 29 November 2026.</p>
+        <div class="cta">
+            <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=compare" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>Add to Chrome — free</a>
+          </div>
+      </div>
+    </header>
+
+    <section class="blk" id="lab">
+      <div class="wrap prose">
+        <h2>Blocking, in two public tests</h2>
+        <div class="tbl"><table>
+        <caption>Default settings, headless Chromium, 27 October 2026. Higher is better.</caption>
+        <thead><tr><th scope="col">Blocker</th><th scope="col">Turtlecute (hosts blocked)</th><th scope="col">adblock-tester (score)</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Supreme AdBlock 5.7.0</th><td class="us">130 / 132</td><td class="us">95</td></tr>
+        <tr><th scope="row">Ghostery 10.6.9</th><td>98–100 / 132</td><td><b>96</b></td></tr>
+        <tr><th scope="row">uBlock Origin Lite 2026.1026.1812</th><td>83 / 132</td><td>91</td></tr>
+        <tr><th scope="row">AdGuard 5.5.3.28</th><td>30–31 / 132</td><td>75</td></tr>
+        <tr><th scope="row">Adblock Plus 4.48.0</th><td>31–32 / 132</td><td>75</td></tr>
+        <tr><th scope="row">No blocker</th><td>10 / 132</td><td>41</td></tr>
+        </tbody></table></div>
+        <p class="src">Where we lose: Ghostery scored one point more on adblock-tester. The reason, as far as we can see, is in <a href="/how-we-measure">how we measure</a>. Lab tests are a narrow view; they do not show broken sites or YouTube.</p>
+      </div>
+    </section>
+
+    <section class="blk" id="memory">
+      <div class="wrap prose">
+        <h2>Memory</h2>
+        <div class="tbl"><table>
+        <caption>Default settings, five heavy pages open, 6 November 2026. Lower is better.</caption>
+        <thead><tr><th scope="col">Blocker</th><th scope="col">Extension's own processes</th><th scope="col">The five pages</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">No blocker</th><td>—</td><td>243–245 MB</td></tr>
+        <tr><th scope="row">uBlock Origin Lite</th><td><b>31–32 MB</b></td><td><b>272–273 MB</b></td></tr>
+        <tr><th scope="row">Supreme AdBlock 6.0.0 (Standard)</th><td class="us">52–53 MB</td><td class="us">307–308 MB</td></tr>
+        <tr><th scope="row">Supreme AdBlock 6.0.0 (Basic)</th><td class="us">41 MB</td><td class="us">227–228 MB</td></tr>
+        <tr><th scope="row">Ghostery</th><td>132–149 MB</td><td>256–381 MB</td></tr>
+        <tr><th scope="row">AdGuard</th><td>275–286 MB</td><td>301–341 MB</td></tr>
+        <tr><th scope="row">Adblock Plus</th><td>283–284 MB</td><td>340–341 MB</td></tr>
+        </tbody></table></div>
+        <p class="src">Where we lose: uBlock Origin Lite uses less memory on its default level. On the Basic level Supreme AdBlock uses the least, with network blocking only.</p>
+      </div>
+    </section>
+
+    <section class="blk" id="features">
+      <div class="wrap prose">
+        <h2>Features</h2>
+        <div class="tbl"><table>
+        <caption>What each offers for free, from their own pages and store listings, 29 November 2026</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Supreme AdBlock</th><th scope="col">uBlock Origin Lite</th><th scope="col">Ghostery</th><th scope="col">AdGuard</th><th scope="col">Adblock Plus</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Cookie banners answered</th><td class="us">Yes, reject</td><td>Filter lists</td><td>Yes</td><td>Optional filter</td><td>Premium</td></tr>
+        <tr><th scope="row">Distraction hiding (Shorts, pop-ups, chats)</th><td class="us">Yes, free</td><td>Filter lists</td><td>Yes</td><td>Optional filters</td><td>Premium</td></tr>
+        <tr><th scope="row">Trackers per company</th><td class="us">Yes, 30 days</td><td>—</td><td>Yes</td><td>Log</td><td>—</td></tr>
+        <tr><th scope="row">Trackers in search results</th><td class="us">Yes (6.2.0)</td><td>—</td><td>Yes</td><td>—</td><td>—</td></tr>
+        <tr><th scope="row">Filter data between releases</th><td class="us">Signed, ~twice a day</td><td>With releases</td><td>Automatic</td><td>With releases</td><td>Not checked</td></tr>
+        <tr><th scope="row">Acceptable Ads programme (some ads allowed by default)</th><td class="us">No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+        <tr><th scope="row">Open source</th><td class="us">MIT</td><td>GPL-3.0</td><td>MPL-2.0</td><td>GPL-3.0</td><td>GPL-3.0</td></tr>
+        <tr><th scope="row">Chrome Web Store users / rating</th><td class="us">83 / 4.2 (5 ratings)</td><td>21 million / 4.5</td><td>2 million / 4.8</td><td>17 million / 4.5</td><td>39 million / 3.9</td></tr>
+        </tbody></table></div>
+        <p class="src">Sources: each blocker's Chrome Web Store listing and own site, 29 November 2026; AdGuard on filter updates in Manifest V3: <a href="https://adguard.com/en/blog/adguard-browser-extension-mv3-release.html" rel="noopener">adguard.com</a>; uBlock Origin Lite release notes on <a href="https://github.com/uBlockOrigin/uBOL-home/releases" rel="noopener">GitHub</a>; Adblock Plus Premium: <a href="https://adblockplus.org/premium" rel="noopener">adblockplus.org/premium</a> and Acceptable Ads: <a href="https://adblockplus.org/acceptable-ads" rel="noopener">adblockplus.org/acceptable-ads</a>. Where we lose: we are new and small — far fewer users and ratings.</p>
+      </div>
+    </section>
+
+    <section class="blk" id="pick">
+      <div class="wrap prose">
+        <h2>One to one</h2>
+        <ul class="dots">
+        <li><a href="/ublock-origin-alternative">Supreme AdBlock and uBlock Origin Lite</a></li>
+        <li><a href="/vs-ghostery">Supreme AdBlock and Ghostery</a></li>
+        <li><a href="/vs-adguard">Supreme AdBlock and AdGuard</a></li>
+        <li><a href="/vs-adblock-plus">Supreme AdBlock and Adblock Plus</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="blk" id="faq">
+      <div class="wrap prose">
+        <h2>Questions</h2>
+        <h3>Which ad blocker blocks the most?</h3>
+        <p>In the two public tests of 27 October 2026, Supreme AdBlock blocked the most hosts on Turtlecute (130 of 132) and Ghostery had the best adblock-tester score (96, ours 95). Results change with test pages and versions.</p>
+        <h3>Which ad blocker uses the least memory?</h3>
+        <p>On default settings, uBlock Origin Lite (6 November 2026). Supreme AdBlock on its Basic level used less, with network blocking only.</p>
+      </div>
+    </section>
+
+    <div class="final">
+      <h2>Try it on the sites you use</h2>
+      <p>Numbers are a start; your own sites decide. Supreme AdBlock is free, and Settings imports your rules from another blocker.</p>
+      <div class="cta">
+            <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=compare" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>Add to Chrome — free</a>
+            <a class="btn ghost" href="/#features">See every feature</a>
+          </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="row">
+      <div class="who">
+        <img src="/shield-96.webp?v=4c70aee9f0" alt="" width="26" height="26" />
+        <div>
+          <p><b style="color:var(--cream)">Supreme AdBlock</b> is made by Carbon Stealth VCC, UIC (ЕИК) 208725180</p>
+          <p>3 Samuil St., 2670 Bobov Dol, Bulgaria, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>Free and open source (<a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">MIT licence</a>). Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
+        </div>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/youtube-ad-blocker">YouTube ad blocker</a>
+        <a href="/block-trackers">Tracker blocker</a>
+        <a href="/compare">Compare</a>
+        <a href="/permissions">Permissions</a>
+        <a href="/support">Support</a>
+        <a href="/privacy">Privacy</a>
+        <a href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=compare" target="_blank" rel="noopener">Chrome Web Store</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -523,11 +523,14 @@
           define(next, i + 1);
           return;
         }
+        // Not there yet: a stand-in now, and the page's own object is trapped the moment it is assigned
+        // (`var cfg = {…}` or `window.jQuery = jQuery` replaces the stand-in — until 6.2.0 the trap stayed on the
+        // stand-in, and a function was even thrown away, which broke jQuery; uBO's trapChain takes any Object).
         var proxy = {};
         try {
           Object.defineProperty(owner, prop, {
             get: function () { return proxy; },
-            set: function (v) { if (v && typeof v === "object") proxy = v; },
+            set: function (v) { if (v && (typeof v === "object" || typeof v === "function") && v !== proxy) { proxy = v; define(v, i + 1); } },
             configurable: true,
           });
         } catch (e) { return; }
@@ -1144,9 +1147,12 @@
 
   // ---- bootstrap ----------------------------------------------------------
 
+  // The page's own host first, then each parent: "www.reddit.com" → www.reddit.com, reddit.com. (Until 6.2.0 the
+  // "www." was dropped first, so the uBO rules written for www.<site> — Amazon, Reddit, Facebook, TikTok, MSN… —
+  // never ran.)
   function hostChain() {
     var host = "";
-    try { host = location.hostname.replace(/^www\./, ""); } catch (e) {}
+    try { host = location.hostname; } catch (e) {}
     var chain = [""]; // global bucket always runs
     if (host) {
       var parts = host.split(".");
@@ -1201,11 +1207,16 @@
     collect(MAP, ekeys);
     collect(EXTRA, chain);
     collect(ENT, ekeys);
+    // A directive listed for both www.<site> and <site> runs once.
+    var ran = Object.create(null);
     var runData = function (list) {
       if (!list || !nativeIsArray(list)) return;
       for (var x = 0; x < list.length; x++) {
         var ed = list[x];
-        if (!nativeIsArray(ed) || !ed.length || ed[0] === "#@" || skip[ed.join("\u0001")]) continue;
+        if (!nativeIsArray(ed) || !ed.length || ed[0] === "#@") continue;
+        var key = ed.join("\u0001");
+        if (skip[key] || ran[key]) continue;
+        ran[key] = 1;
         if (SA_POLICY.validateDirective(ed[0], nativeSlice.call(ed, 1), false)) runDirective(ed);
       }
     };

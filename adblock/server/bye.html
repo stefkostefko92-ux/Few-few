@@ -108,7 +108,7 @@
   .btn.primary:hover{box-shadow:0 14px 48px rgba(0,229,255,.42)}
   .btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line2);color:var(--cream)}
   .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
-  .btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .btn .ico{width:18px;height:18px;flex:none}
   .note{margin-top:22px;border:1px solid var(--line2);border-left:3px solid var(--cyan-deep);border-radius:12px;background:var(--panel);padding:14px 18px;font-size:14.5px}
   section.blk .note p{margin-top:0}
 
@@ -124,6 +124,10 @@
   footer nav a:hover{text-decoration:underline}
   footer a:hover{color:var(--cyan)}
   @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  .ico{display:inline-block;flex:none;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  @media(forced-colors:active){.ico{forced-color-adjust:none;background-color:currentColor!important}}
+  .ic-bolt-line{-webkit-mask-image:url(/img/bolt-line.png);mask-image:url(/img/bolt-line.png)}
+  .ic-mail{-webkit-mask-image:url(/img/mail.png);mask-image:url(/img/mail.png)}
 </style>
 </head>
 <body>
@@ -171,7 +175,7 @@
         <h2>Changed your mind?</h2>
         <p>Reinstalling takes a few seconds, from the same Chrome Web Store page. It works in Chrome, Edge and Brave.</p>
         <div class="row">
-          <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=bye" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.2h6.1L9 22l10.5-11.6h-6.4z"/></svg>Install Supreme AdBlock again</a>
+          <a class="btn primary" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=site&amp;utm_medium=bye" target="_blank" rel="noopener"><span class="ico ic-bolt-line" aria-hidden="true"></span>Install Supreme AdBlock again</a>
         </div>
       </div>
     </section>
@@ -181,7 +185,7 @@
         <h2>Tell us why</h2>
         <p>One line is enough. A person at Carbon Stealth reads every message, and what is broken for you is usually broken for others too.</p>
         <div class="row">
-          <a class="btn ghost" href="mailto:info@carbonstealth.eu?subject=Why%20I%20removed%20Supreme%20AdBlock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Email info@carbonstealth.eu</a>
+          <a class="btn ghost" href="mailto:info@carbonstealth.eu?subject=Why%20I%20removed%20Supreme%20AdBlock"><span class="ico ic-mail" aria-hidden="true"></span>Email info@carbonstealth.eu</a>
         </div>
         <div class="note">
           <p>Your browser opened this page when the extension was removed. Its address carries nothing about you, your device or the reason, and this website keeps no access logs. See the <a href="/privacy#uninstall">privacy policy</a>.</p>
@@ -197,6 +201,7 @@
         <div>
           <p><b style="color:var(--cream)">Supreme AdBlock</b> is made by Carbon Stealth VCC, UIC (ЕИК) 208725180</p>
           <p>3 Samuil St., 2670 Bobov Dol, Bulgaria, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>Free and open source (<a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">MIT licence</a>). Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
         </div>
       </div>
       <nav aria-label="Footer">

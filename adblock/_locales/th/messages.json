@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "ตั้งค่าโดยองค์กรของคุณ"
+  },
+  "searchTrackersBadge": {
+    "message": "ตัวติดตาม: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "จำนวนตัวติดตามเฉลี่ยต่อหน้าในเว็บไซต์นี้ — ข้อมูลจาก WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "ตัวติดตามในผลการค้นหา"
+  },
+  "opt_search_trackers_sub": {
+    "message": "แสดงข้างผลการค้นหาแต่ละรายการใน Google, Bing และ DuckDuckGo ว่าเว็บไซต์นั้นโหลดตัวติดตามกี่ตัวในหน้าโดยเฉลี่ย (ข้อมูลจาก WhoTracks.me) ทำงานบนอุปกรณ์นี้ ไม่มีการส่งข้อมูลใดๆ ออกไป"
   }
 }

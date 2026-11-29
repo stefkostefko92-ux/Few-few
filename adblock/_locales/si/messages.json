@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "ඔබේ සංවිධානය විසින් සකසා ඇත"
+  },
+  "searchTrackersBadge": {
+    "message": "ලුහුබඳින්නන්: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "මෙම අඩවියේ පිටුවකට සාමාන්‍ය ලුහුබඳින්නන් ගණන — WhoTracks.me දත්ත, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "සෙවුම් ප්‍රතිඵලවල ලුහුබඳින්නන්"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing සහ DuckDuckGo හි සෑම ප්‍රතිඵලයක් අසලම, එම අඩවිය සාමාන්‍ය පිටුවක ලුහුබඳින්නන් කීයක් පූරණය කරයිදැයි පෙන්වයි (WhoTracks.me දත්ත). මෙය මෙම උපාංගයේම ක්‍රියා කරයි; කිසිවක් යවනු නොලැබේ."
   }
 }

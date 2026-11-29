@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "កំណត់ដោយស្ថាប័នរបស់អ្នក"
+  },
+  "searchTrackersBadge": {
+    "message": "កម្មវិធីតាមដាន៖ $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ចំនួនកម្មវិធីតាមដានជាមធ្យមក្នុងមួយទំព័រនៃគេហទំព័រនេះ — ទិន្នន័យ WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "កម្មវិធីតាមដានក្នុងលទ្ធផលស្វែងរក"
+  },
+  "opt_search_trackers_sub": {
+    "message": "បង្ហាញនៅក្បែរលទ្ធផលនីមួយៗក្នុង Google, Bing និង DuckDuckGo ថាគេហទំព័រនោះផ្ទុកកម្មវិធីតាមដានប៉ុន្មានជាមធ្យមក្នុងមួយទំព័រ (ទិន្នន័យ WhoTracks.me)។ ដំណើរការលើឧបករណ៍នេះ គ្មានអ្វីត្រូវបានផ្ញើទេ។"
   }
 }
