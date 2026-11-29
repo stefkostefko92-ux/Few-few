@@ -118,8 +118,8 @@
 - **Игри**: 21 игри по пълни правила — вкл. българско Реми, руска дама,
   Портес до 3/5/7 с марс, Свара с all-in и странични потове, билярд с ефект и
   обявен джоб, ръчно подреждане в Морски бой, истинско Бинго, обявяване на 66.
-- **Тестове**: game-core 559, api 258, realtime 150, web 122, shared 41,
-  marketing 13, worker 25 (общо 1168). CI: root `.github/workflows/gaming.yml`
+- **Тестове**: game-core 559, api 259, realtime 150, web 122, shared 41,
+  marketing 13, worker 25 (общо 1169). CI: root `.github/workflows/gaming.yml`
   (lint + typecheck + test + build) и `.github/workflows/gaming-e2e.yml`
   (Playwright срещу пълния стек, games-2d + rooms на 3 shard-а, при PR и в `main`).
 - **API документация**: `apps/api/openapi.yaml` (OpenAPI 3.1); тестът
