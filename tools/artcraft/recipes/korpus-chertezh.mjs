@@ -6,6 +6,7 @@
 //   node tools/artcraft/recipes/korpus-chertezh.mjs --w 600 --h 720 --d 560 --out korpus [--cwd ПАПКА]
 //   → korpus.dxf (AutoCAD/CNC), korpus.png (2400×1600), korpus.pdf (вектор)
 import { runCraft, CraftError, WORK_BASE } from "../craft.mjs";
+import { isMain } from "../../lib/is-main.mjs";
 
 /** Редовете отвори Ø5 (y, мм): през 32 мм, на 64 мм над дъното, до 42 мм под тавана. */
 export function holeRows({ h, board = 18, legs = 100 }) {
@@ -81,7 +82,7 @@ export function buildKorpus({ out = "korpus", cwd = WORK_BASE, roots = [cwd], wo
   return { code: r2.code, stdout: r1.stdout + r2.stdout, stderr: r1.stderr + r2.stderr };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const arg = (k, d) => {
     const i = process.argv.indexOf(`--${k}`);
     return i > 0 ? process.argv[i + 1] : d;

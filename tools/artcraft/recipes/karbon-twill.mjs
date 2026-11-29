@@ -9,6 +9,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync, crc32 } from "node:zlib";
 import { runCraft, CraftError, WORK_BASE } from "../craft.mjs";
+import { isMain } from "../../lib/is-main.mjs";
 
 /** Височина 0..1 в точка (x, y) на плочка N px с C×C снопа; периодична по N (безшевна). */
 export function weaveHeight(x, y, N = 1024, C = 16) {
@@ -91,7 +92,7 @@ export function buildKarbon({ size = 1024, cells = 16, out = "karbon", cwd = WOR
   return all;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const arg = (k, d) => {
     const i = process.argv.indexOf(`--${k}`);
     return i > 0 ? process.argv[i + 1] : d;

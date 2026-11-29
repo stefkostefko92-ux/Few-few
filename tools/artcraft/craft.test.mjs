@@ -192,7 +192,13 @@ test("mcp-config: само затворени в папки занаяти с н
   const d = mcpConfig("dizayner", o);
   const v = d.mcpServers.find((x) => x.vectorcraft)?.vectorcraft;
   assert.ok(v, "VectorCraft за Дизайнера");
-  assert.deepEqual(v.args.slice(0, 2), ["mcp", "--headless"]);
+  // --safe-mode е глобален флаг преди подкомандата: MCP сесията на Дизайнера не зарежда и не пуска приставки (29.11).
+  assert.deepEqual(v.args.slice(0, 3), ["--safe-mode", "mcp", "--headless"]);
+  const bad = structuredClone(reg);
+  for (const pre of [["--allow-plugin-grants"], ["mcp"], ["--connect=127.0.0.1:1"], "--safe-mode"]) {
+    bad.crafts.find((c) => c.id === "vectorcraft").mcpPreArgs = pre;
+    assert.equal(validateRegistry(bad, { now: new Date("2026-11-29T12:00:00Z"), repoRoot: repo }).length, 1, JSON.stringify(pre));
+  }
   assert.equal(mcpConfig("ai-studio", { ...o, readRoot: undefined, writeRoot: undefined }).mcpServers.length, 0, "без корени — нищо");
   assert.throws(() => mcpConfig("nyama-takav", { platform: "linux", home: "/h", env: {} }), CraftError);
 });
@@ -488,6 +494,25 @@ test("FigCraft: приставки (plugin.import/run/event) и публикув
   refuse("figcraft", ["run", "fig2.json"]);
   writeFileSync(join(work, "fig3.json"), JSON.stringify([{ command: "node.create", params: { type: "text", characters: "Мебели по мярка" } }]));
   checkArgs("figcraft", ["run", "fig3.json", "--out", "a.figcraft"], ctx);
+});
+
+test("VectorCraft: приставки, скриптове, URL и външни програми → отказ; --allow-plugin-grants — също", () => {
+  // Каталогът (vectorcraft-cli commands, 1640 команди, 29.11): plugin.* пуска .wasm, script.* — JS/JSX,
+  // attributes.openUrl — браузър, links.editOriginal/reveal и file.openWith — външна програма или приставка.
+  refuse("vectorcraft", ["run", "--allow-plugin-grants", "--cmd", "file.new"]);
+  refuse("vectorcraft", ["--safe-mode", "run", "--allow-plugin-grants=1"]);
+  for (const id of ["plugin.run", "plugin.install", "plugin.generate", "script.run", "script.startup.run", "ui.runScript",
+    "attributes.openUrl", "links.editOriginal", "links.reveal", "file.openWith"])
+    refuse("vectorcraft", ["run", "--cmd", id, "--params", "{}"]);
+  refuse("vectorcraft", ["run", "--cmd", "script.run", "--params", '{"source":"app.quit()"}']);
+  // Вложено: command.batch/action.batch носят стъпки {command, params} — забранената команда хваща и там.
+  refuse("vectorcraft", ["run", "--cmd", "command.batch", "--params", JSON.stringify({ commands: [{ command: "plugin.run", params: { id: "x" } }] })]);
+  writeFileSync(join(work, "vc.json"), JSON.stringify([{ command: "file.new" }, { id: "script.run", params: { path: "x.jsx" } }]));
+  refuse("vectorcraft", ["run", "--commands", "vc.json", "--export", "a.png"]);
+  refuse("vectorcraft", ["run", "--commands", "-"]);
+  writeFileSync(join(work, "vc2.json"), JSON.stringify([{ command: "file.new", params: { width: 1920, height: 1080, units: "Pixels" } }]));
+  checkArgs("vectorcraft", ["--safe-mode", "run", "--commands", "vc2.json", "--export", "a.png", "--ppi", "144"], ctx);
+  checkArgs("vectorcraft", ["convert", "logo.pdf", "logo.png", "--ppi", "300"], ctx);
 });
 
 test("SoundCraft: само вградените приставки (позволен списък); script (текст) → отказ", () => {

@@ -115,7 +115,19 @@ node tools/artcraft/recipes/karbon-twill.mjs --size 1024 --cells 16 --out karbon
 | FigCraft | макет на начална страница 1440×900 | FIGCRAFT, PNG ×2 | поглед |
 | SoundCraft | 3 s акцент: синт + барабан + реверб | WAV −14 LUFS, −1,5 dBTP | ffmpeg `ebur128`, спектрограма |
 
-**Кирилицата:** да в PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft и FigCraft. Не в текста
+| VectorCraft 0.24.1 | значка 1200×630: фигури, запълване, кирилски текст, `--safe-mode` | PNG при 144 ppi | поглед (вторият опит — с `paint.setFill`) |
+
+**Key art и кратък филм (вътрешно демо, 29.11)** — когато плосък занаят не стига за „уау“:
+1. MaterialCraft → карбон PBR карти (`karbon-twill.mjs --size 2048 --cells 32`).
+2. **3D е наш three.js** (локален, без CDN) в headless Chromium (`--use-angle=swiftshader`): картите като
+   `MeshPhysicalMaterial` с clearcoat, ивици `RectAreaLight`, bloom и зърно. `window.renderAt(t)` дава
+   детерминиран кадър: 240 кадъра → 8 s/30 fps, около 1,7 s на кадър при 1080p тук.
+3. CADCraft схема → PhotoCraft нива (HUD линии) · FigCraft типография като RGBA слоеве · SoundCraft звук.
+4. ffmpeg монтаж. **Смесването е в RGB** (`format=gbrp` преди `blend`), `yuv420p` чак накрая. В YUV
+   screen върху черно вдига хромата и целият кадър става лилав (видяно в контролните кадри, поправено).
+   Звук: `ebur128` → −14,7 LUFS, пик −1,3 dBTP.
+
+**Кирилицата:** да в PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft, FigCraft и VectorCraft (DejaVu Sans). Не в текста
 на страница на PdfCraft и в PDF от GridCraft (липсват craft-fonts) — надпис рисува PhotoCraft, таблица отива
 като XLSX или HTML.
 
@@ -130,6 +142,10 @@ README-тата не го казваха; каталозите (`commands`) — 
   CADCraft `--script-file` (.scr) → само JSON стъпки, които входът чете.
 - **Пътища, скрити от проверката:** CADCraft `име {json}` (с интервал) — JSON-ът след името вече се проверява;
   препратките `$N`, `$last`, `${N.x}` (сглобяват се след проверката) и base64 съдържание → отказ.
+- **VectorCraft (1640 команди):** `plugin.*`, `script.run`/`script.startup.run`, `ui.runScript`,
+  `file.openWith` (вносител-приставка), `attributes.openUrl` (браузър), `links.editOriginal`/`links.reveal`
+  (външна програма) → `denyCommands`; флагът `--allow-plugin-grants` (права на приставка без човек) →
+  забранен за всички; MCP върви с `--safe-mode` пред `mcp` (`mcpPreArgs`).
 - **Правило за нов занаят:** преди първото пускане прочети `commands` и търси `script`, `plugin`, `macro`,
   `lisp`, `exec`, `eval`, `data: base64`, `--*-file`. Намереното отива в регистъра (`denyCommands`,
   `allowValues`) с тест, преди агент да го пусне.

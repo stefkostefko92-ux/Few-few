@@ -68,6 +68,9 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
         issues.push(`${id}: denyCommands иска {ids: [низове], why}`);
       else if (!String(d.why ?? "").trim()) issues.push(`${id}: denyCommands без why`);
     }
+    // Глобални флагове преди „mcp“ (VectorCraft --safe-mode): само --флаг, никога канал, приставки или подкоманда.
+    if (c.mcpPreArgs !== undefined && !(Array.isArray(c.mcpPreArgs) && c.mcpPreArgs.every((x) => typeof x === "string" && /^--[a-z][a-z-]*$/.test(x) && !DENY_FLAG.test(x))))
+      issues.push(`${id}: mcpPreArgs иска масив от безопасни --флагове`);
     if (c.limits !== undefined && !(Array.isArray(c.limits) && c.limits.every((x) => typeof x === "string" && x.trim())))
       issues.push(`${id}: limits трябва да е масив от низове`);
     if (c.allowValues !== undefined) {
@@ -86,7 +89,8 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
 
 // Подкоманди и флагове, които отварят прозорец, MCP или TCP канал — никога през run.
 const DENY_SUB = new Set(["mcp", "app", "serve", "server", "connect", "bridge", "control", "listen", "ui", "gui", "launch"]);
-const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url|plugins?|plugin-dir|plugins-dir|plugin-path)$/i;
+// --allow-plugin-grants (VectorCraft, 29.11): права и тежък бюджет на приставка без човек — също забранен.
+const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url|plugins?|plugin-dir|plugins-dir|plugin-path|allow-plugin-grants)$/i;
 // Команди и флагове за теглене на модели (models, download-models, --download-model, --fetch-weights…); името на
 // файл („models.dng“) не е команда — разделителят е - _ :, не точка.
 const MODEL_RE = /^(--?)?(models?|weights|download|fetch|pull)([-_:][\w:-]*)?$/i;
@@ -534,7 +538,7 @@ export function mcpConfig(
       missing.push(c.id);
       continue;
     }
-    const args = ["mcp", ...(c.mcpArgs ?? []), "--automation-read-root", readRoot, "--automation-write-root", writeRoot];
+    const args = [...(c.mcpPreArgs ?? []), "mcp", ...(c.mcpArgs ?? []), "--automation-read-root", readRoot, "--automation-write-root", writeRoot];
     mcpServers.push({ [c.id]: { type: "stdio", command: bin, args } });
   }
   return { agent: agentId, mcpServers, missing, excluded };
