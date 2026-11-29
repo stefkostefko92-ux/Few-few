@@ -19,7 +19,15 @@ export function FriendsPage() {
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => api.friends().then(setData).catch(() => undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = () =>
+    api
+      .friends()
+      .then((d) => {
+        setData(d);
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true));
   useEffect(() => {
     void load();
   }, []);
@@ -117,7 +125,14 @@ export function FriendsPage() {
 
       {/* Friends */}
       <Section title={t("friends.yourFriends")}>
-        {data === null ? (
+        {data === null && loadFailed ? (
+          <div role="alert">
+            <p className="text-loss-ink">{t("common.loadFailed")}</p>
+            <Button variant="ghost" className="mt-2" onClick={() => void load()}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        ) : data === null ? (
           <p aria-live="polite" className="text-ink-muted">
             {t("common.loading")}
           </p>
@@ -170,24 +185,38 @@ function FriendRow({
   t: TFunction;
 }) {
   const [game, setGame] = useState<GameKey>((READY_GAMES[0]?.key ?? "CHESS") as GameKey);
+  const [invited, setInvited] = useState(false);
+
+  // Обратна връзка + пауза: без нея „Покани“ не казваше нищо и се натискаше
+  // многократно (сървърът така и така ограничава поканите).
+  useEffect(() => {
+    if (!invited) return;
+    const id = window.setTimeout(() => setInvited(false), 5000);
+    return () => window.clearTimeout(id);
+  }, [invited]);
 
   function invite() {
     getSocket().emit(SOCKET_EVENTS.INVITE_SEND, { toUserId: f.id, game });
+    setInvited(true);
   }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="flex items-center gap-2 text-ink-100">
         <span
+          aria-hidden
           className={`size-2.5 rounded-full ${f.online ? "bg-win" : "bg-ink-muted"}`}
           title={f.online ? t("friends.online") : t("friends.offline")}
         />
         {f.displayName}
+        {/* Статусът не само с цвят (WCAG 1.4.1). */}
+        <span className="sr-only">— {f.online ? t("friends.online") : t("friends.offline")}</span>
         {f.vipTier !== "NONE" ? <Badge tone="vip">VIP</Badge> : null}
       </span>
       <div className="flex items-center gap-2">
         <select
           value={game}
+          aria-label={t("friends.inviteGame", { name: f.displayName })}
           onChange={(e) => setGame(e.target.value as GameKey)}
           className="rounded-card border border-brass-400/20 bg-felt-900/60 px-2 py-1.5 text-sm text-ink-100"
         >
@@ -197,13 +226,13 @@ function FriendRow({
             </option>
           ))}
         </select>
-        <Button variant="felt" disabled={!f.online} onClick={invite}>
-          {t("friends.invite")}
+        <Button variant="felt" disabled={!f.online || invited} onClick={invite} aria-live="polite">
+          {invited ? t("friends.invited") : t("friends.invite")}
         </Button>
         <button
           type="button"
           onClick={() => act(f.id, () => api.friendRemove(f.id))}
-          aria-label={t("friends.remove")}
+          aria-label={`${t("friends.remove")}: ${f.displayName}`}
           className="text-ink-muted hover:text-loss-ink"
         >
           ✕

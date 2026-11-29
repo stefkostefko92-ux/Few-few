@@ -52,16 +52,20 @@ export function Shop() {
   const vip = useVipStatus();
   const subscribed = Boolean(vip?.subscription);
 
+  const [catalog, setCatalog] = useState<"loading" | "ready" | "error">("loading");
+  const [reload, setReload] = useState(0);
   useEffect(() => {
+    setCatalog("loading");
     api
       .catalog()
       .then((c) => {
         setProducts(c.products);
         setVipPerks(c.vipPerks);
         setBillingEnabled(c.billingEnabled !== false);
+        setCatalog("ready");
       })
-      .catch(() => undefined);
-  }, []);
+      .catch(() => setCatalog("error"));
+  }, [reload]);
 
   useEffect(() => {
     const status = params.get("status");
@@ -106,6 +110,19 @@ export function Shop() {
 
       {notice ? (
         <Panel className="mb-6 border-brass-400/40 py-3 text-center text-ink-100">{notice}</Panel>
+      ) : null}
+
+      {catalog === "loading" ? (
+        <p className="mb-6 text-center text-ink-muted" role="status">
+          {t("common.loading")}
+        </p>
+      ) : catalog === "error" ? (
+        <Panel className="mb-6 py-3 text-center" role="alert">
+          <p className="text-loss-ink">{t("common.loadFailed")}</p>
+          <Button variant="ghost" className="mt-2" onClick={() => setReload((n) => n + 1)}>
+            {t("common.retry")}
+          </Button>
+        </Panel>
       ) : null}
 
       <SubscriptionPanel vip={vip} className="mb-6" />

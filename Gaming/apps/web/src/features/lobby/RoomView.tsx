@@ -160,6 +160,56 @@ export function RoomView({ lobby }: { lobby: LobbySnapshot }) {
   );
 }
 
+/**
+ * Число в правилата: пише се свободно (локална чернова), а към лобито отива при
+ * излизане от полето или Enter. Изпращането при всяко натискане режеше „2“ от
+ * „2000“ веднага до минимума 500 — числото не можеше да се въведе.
+ */
+function NumberSetting({
+  value,
+  min,
+  max,
+  step,
+  onCommit,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onCommit: (v: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setDraft(String(value)); // друг (или сървърът) смени стойността
+  }, [value, editing]);
+  const commit = () => {
+    setEditing(false);
+    const n = Number(draft);
+    if (draft.trim() === "" || !Number.isFinite(n)) return setDraft(String(value));
+    const clamped = Math.min(max, Math.max(min, Math.round(n)));
+    setDraft(String(clamped));
+    if (clamped !== value) onCommit(clamped);
+  };
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      step={step}
+      value={draft}
+      onFocus={() => setEditing(true)}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className="rounded-card border border-brass-400/20 bg-felt-900/60 px-2 py-1.5 text-ink-100"
+    />
+  );
+}
+
 /** Host-only МАГНАТ house-rules editor; pushes config to the lobby on change. */
 function MagnatConfigPanel({ lobby }: { lobby: LobbySnapshot }) {
   const { t } = useTranslation();
@@ -172,27 +222,15 @@ function MagnatConfigPanel({ lobby }: { lobby: LobbySnapshot }) {
       <div className="grid grid-cols-2 gap-3 text-sm">
         <label className="flex flex-col gap-1">
           <span className="text-ink-muted">{t("magnat.startingCash")}</span>
-          <input
-            type="number" min={500} max={50000} step={100} value={cfg.startingCash}
-            onChange={(e) => set({ startingCash: Number(e.target.value) })}
-            className="rounded-card border border-brass-400/20 bg-felt-900/60 px-2 py-1.5 text-ink-100"
-          />
+          <NumberSetting min={500} max={50000} step={100} value={cfg.startingCash} onCommit={(v) => set({ startingCash: v })} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-ink-muted">{t("magnat.goBonus")}</span>
-          <input
-            type="number" min={0} max={1000} step={50} value={cfg.goBonus}
-            onChange={(e) => set({ goBonus: Number(e.target.value) })}
-            className="rounded-card border border-brass-400/20 bg-felt-900/60 px-2 py-1.5 text-ink-100"
-          />
+          <NumberSetting min={0} max={1000} step={50} value={cfg.goBonus} onCommit={(v) => set({ goBonus: v })} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-ink-muted">{t("magnat.turnTime")}</span>
-          <input
-            type="number" min={10} max={120} step={5} value={cfg.turnSeconds}
-            onChange={(e) => set({ turnSeconds: Number(e.target.value) })}
-            className="rounded-card border border-brass-400/20 bg-felt-900/60 px-2 py-1.5 text-ink-100"
-          />
+          <NumberSetting min={10} max={120} step={5} value={cfg.turnSeconds} onCommit={(v) => set({ turnSeconds: v })} />
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={cfg.auctions} onChange={(e) => set({ auctions: e.target.checked })} />
@@ -250,6 +288,13 @@ function InviteFriends({ lobbyId, seated }: { lobbyId: string; seated: string[] 
   useEffect(() => {
     void api.friends().then((d) => setFriends(d.friends)).catch(() => undefined);
   }, []);
+  // Поканените — до 5 с (обратна връзка, без многократно натискане).
+  const [invitedIds, setInvitedIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (invitedIds.length === 0) return;
+    const id = window.setTimeout(() => setInvitedIds([]), 5000);
+    return () => window.clearTimeout(id);
+  }, [invitedIds]);
   const invitable = friends.filter((f) => !seated.includes(f.id));
   if (invitable.length === 0) return null;
   return (
@@ -259,11 +304,19 @@ function InviteFriends({ lobbyId, seated }: { lobbyId: string; seated: string[] 
         {invitable.map((f) => (
           <li key={f.id} className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-ink-100">
-              <span className={`size-2.5 rounded-full ${f.online ? "bg-win" : "bg-ink-muted"}`} />
+              <span aria-hidden className={`size-2.5 rounded-full ${f.online ? "bg-win" : "bg-ink-muted"}`} />
               {f.displayName}
+              <span className="sr-only">— {f.online ? t("friends.online") : t("friends.offline")}</span>
             </span>
-            <Button variant="felt" disabled={!f.online} onClick={() => lobbyActions.invite(lobbyId, f.id)}>
-              {t("room.invite")}
+            <Button
+              variant="felt"
+              disabled={!f.online || invitedIds.includes(f.id)}
+              onClick={() => {
+                lobbyActions.invite(lobbyId, f.id);
+                setInvitedIds((ids) => [...ids, f.id]);
+              }}
+            >
+              {invitedIds.includes(f.id) ? t("friends.invited") : t("room.invite")}
             </Button>
           </li>
         ))}

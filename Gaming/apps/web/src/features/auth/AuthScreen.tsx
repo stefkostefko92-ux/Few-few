@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { legalHref } from "../../lib/legalHref";
 import { LOCALES, type Locale } from "@aso/shared";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field, Panel } from "../../ui";
@@ -154,11 +155,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               />
               <span>
                 {t("auth.consentPre")}{" "}
-                <a href="/terms/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+                <a href={legalHref("/terms/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
                   {t("auth.consentTerms")}
                 </a>{" "}
                 {t("auth.consentAnd")}{" "}
-                <a href="/privacy/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+                <a href={legalHref("/privacy/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
                   {t("auth.consentPrivacy")}
                 </a>
                 .
@@ -196,11 +197,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         {oauthAvailable ? (
           <p className="mt-6 text-center text-xs text-ink-muted">
             {t("auth.oauthConsent")}{" "}
-            <a href="/terms/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+            <a href={legalHref("/terms/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
               {t("auth.consentTerms")}
             </a>{" "}
             {t("auth.consentAnd")}{" "}
-            <a href="/privacy/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+            <a href={legalHref("/privacy/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
               {t("auth.consentPrivacy")}
             </a>
             .

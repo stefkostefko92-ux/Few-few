@@ -844,7 +844,9 @@ adminRouter.patch(
 // ── Orders / refunds (read: staff; refund: ADMIN/OWNER) ──────────────────────
 
 // „refunding“ — видимо, за да се довърши заседнало връщане (виж refund маршрута).
-const ORDER_STATUSES = ["completed", "refunding", "refunded"] as const;
+// Всички статуси на покупката — и чакащите/провалените/оспорените, за да се
+// намерят без ръчен SQL.
+const ORDER_STATUSES = ["pending", "completed", "failed", "refunding", "refunded", "disputed"] as const;
 
 /** GET /api/admin/orders?status=&take=&cursor= — global purchase list with the
  *  buyer + product joined, cursor-paginated like the other queues. */

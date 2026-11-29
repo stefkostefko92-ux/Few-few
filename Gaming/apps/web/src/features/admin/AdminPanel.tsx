@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Field, Panel, cn } from "../../ui";
-import { api, type AdminAuditEntry, type AdminFlag, type DiscordConfig, type DiscordEventKey } from "../../lib/api";
+import { api, ApiError, type AdminAuditEntry, type AdminFlag, type DiscordConfig, type DiscordEventKey } from "../../lib/api";
 import { useAuthStore } from "../../lib/store";
 import { isAdmin } from "../../app/RequireRole";
 import { adminApi } from "./adminApi";
@@ -342,8 +342,9 @@ function Discord() {
       const saved = await api.adminDiscordSave(cfg);
       setCfg(saved);
       setNotice(t("admin.saved"));
-    } catch {
-      setNotice(t("admin.discordBadUrl"));
+    } catch (err) {
+      // „грешен URL“ само при отказ от валидацията — иначе мрежа/сървър/права.
+      setNotice(t(err instanceof ApiError && err.status === 400 ? "admin.discordBadUrl" : "errors.generic"));
     } finally {
       setBusy(false);
     }
@@ -355,6 +356,8 @@ function Discord() {
     try {
       const r = await api.adminDiscordTest();
       setNotice(r.sent ? t("admin.discordSent") : t("admin.discordDisabled"));
+    } catch {
+      setNotice(t("errors.generic"));
     } finally {
       setBusy(false);
     }
@@ -368,6 +371,8 @@ function Discord() {
       const r = await api.adminBroadcast(message);
       setNotice(r.sent ? t("admin.discordSent") : t("admin.discordDisabled"));
       setMessage("");
+    } catch {
+      setNotice(t("errors.generic"));
     } finally {
       setBusy(false);
     }

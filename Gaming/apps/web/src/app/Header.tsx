@@ -178,7 +178,8 @@ export function Header() {
               type="button"
               onClick={() => openStore(lowChips ? "chips" : "default")}
               title={t("store.topUp")}
-              aria-label={t("store.topUp")}
+              // Салдото е в името — иначе четецът казваше само „Зареди баланс“.
+              aria-label={`${t("store.topUp")}: ${Number(user.chips).toLocaleString(i18n.language)} ${t("wallet.chips")}, ${user.gems.toLocaleString(i18n.language)} ${t("wallet.gems")}`}
               className={cn(
                 "group flex items-center gap-2.5 rounded-full border bg-charcoal-900/60 py-1 pl-3 pr-1 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] transition-colors",
                 lowChips ? "border-loss/50" : "border-brass-400/20 hover:border-brass-300/70",

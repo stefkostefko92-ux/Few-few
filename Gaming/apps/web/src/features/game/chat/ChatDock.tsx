@@ -26,7 +26,7 @@ export function ChatDock() {
   const [text, setText] = useState("");
   // Seats already reported this match (one report per opponent; visual feedback).
   const [reported, setReported] = useState<Set<number>>(new Set());
-  const seenRef = useRef(0);
+  const seenRef = useRef<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   // Fresh match → forget prior reports; the dock starts closed.
@@ -41,15 +41,19 @@ export function ChatDock() {
     setReported((prev) => new Set(prev).add(seat));
   }
 
-  // Track unread while collapsed; clear when opened.
+  // Track unread while collapsed; clear when opened. By the LAST SEEN message,
+  // not a count: the buffer is capped (60), so its length stops growing and a
+  // count-based badge froze exactly when the chat got busy.
+  const lastCid = messages.at(-1)?.cid ?? null;
   useEffect(() => {
     if (open) {
-      seenRef.current = messages.length;
+      seenRef.current = lastCid;
       setUnread(0);
     } else {
-      setUnread(messages.length - seenRef.current);
+      const idx = seenRef.current === null ? -1 : messages.findIndex((m) => m.cid === seenRef.current);
+      setUnread(idx === -1 ? messages.length : messages.length - 1 - idx);
     }
-  }, [messages.length, open, setUnread]);
+  }, [lastCid, messages, open, setUnread]);
 
   // Auto-scroll to newest when open.
   useEffect(() => {
@@ -103,6 +107,8 @@ export function ChatDock() {
                     type="button"
                     onClick={() => toggleMute(o.seat)}
                     title={muted.has(o.seat) ? t("chat.unmute") : t("chat.mute")}
+                    aria-label={`${t("chat.mute")} ${o.displayName}`}
+                    aria-pressed={muted.has(o.seat)}
                     className={`rounded px-1.5 py-0.5 text-xs ${
                       muted.has(o.seat)
                         ? "text-loss-ink"
@@ -116,13 +122,14 @@ export function ChatDock() {
                     onClick={() => doReport(o.seat)}
                     disabled={reported.has(o.seat)}
                     title={reported.has(o.seat) ? t("chat.reported") : t("chat.report")}
+                    aria-label={`${reported.has(o.seat) ? t("chat.reported") : t("chat.report")}: ${o.displayName}`}
                     className={`rounded px-1 py-0.5 text-xs ${
                       reported.has(o.seat)
                         ? "cursor-default text-loss-ink"
                         : "text-ink-muted hover:text-loss-ink"
                     }`}
                   >
-                    🚩
+                    <span aria-hidden>🚩</span>
                   </button>
                 </div>
               ))}
@@ -138,7 +145,13 @@ export function ChatDock() {
           </div>
 
           {/* messages */}
-          <div ref={listRef} className="flex h-56 flex-col gap-1.5 overflow-y-auto px-3 py-2">
+          <div
+            ref={listRef}
+            role="log"
+            aria-live="polite"
+            aria-label={t("chat.title")}
+            className="flex h-56 flex-col gap-1.5 overflow-y-auto px-3 py-2"
+          >
             {messages.length === 0 ? (
               <p className="m-auto text-center text-xs text-ink-muted">{t("chat.empty")}</p>
             ) : (
@@ -185,6 +198,7 @@ export function ChatDock() {
               onChange={(e) => setText(e.target.value)}
               maxLength={CHAT_MAX_LEN}
               placeholder={t("chat.placeholder")}
+              aria-label={t("chat.placeholder")}
               className="flex-1 rounded-card border border-brass-400/20 bg-felt-900/60 px-3 py-1.5 text-sm text-ink-100 placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brass-300"
             />
             <button

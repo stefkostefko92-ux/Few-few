@@ -1977,7 +1977,7 @@ paths:
       summary: Всички покупки със сума, платена към момента на покупката (курсор).
       x-required-roles: [MODERATOR, SUPPORT, ADMIN, OWNER]
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [completed, refunding, refunded] }, description: "Непозната стойност = без филтър. `refunding` = заседнало връщане за довършване." }
+        - { name: status, in: query, schema: { type: string, enum: [pending, completed, failed, refunding, refunded, disputed] }, description: "Непозната стойност = без филтър. `refunding` = заседнало връщане за довършване." }
         - { $ref: "#/components/parameters/Take" }
         - { $ref: "#/components/parameters/Cursor" }
       responses:

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Panel } from "../../ui";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { useAuthStore } from "../../lib/store";
 
 /** Daily-login claim card shown on the lobby (§12). */
@@ -11,6 +11,7 @@ export function DailyReward() {
   const [state, setState] = useState<{ streak: number; claimedToday: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [reward, setReward] = useState<{ chips: number; gems: number } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   // Lazily discover state by attempting a claim is wrong (it would grant); instead
   // we surface the button and let the server decide (idempotent per day).
@@ -20,6 +21,7 @@ export function DailyReward() {
 
   async function claim() {
     setBusy(true);
+    setFailed(null);
     try {
       const res = await api.claimDaily();
       setState({ streak: res.streak, claimedToday: true });
@@ -29,8 +31,8 @@ export function DailyReward() {
         const me = await api.me();
         setUser(me.user);
       }
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setFailed(err instanceof ApiError && err.code === "rate_limited" ? "errors.rate_limited" : "errors.generic");
     } finally {
       setBusy(false);
     }
@@ -49,6 +51,11 @@ export function DailyReward() {
               ? t("daily.already")
               : t("daily.prompt")}
         </p>
+        {failed ? (
+          <p className="mt-1 text-sm text-loss-ink" role="alert">
+            {t(failed)}
+          </p>
+        ) : null}
       </div>
       <Button onClick={() => void claim()} loading={busy} disabled={state.claimedToday}>
         {t("daily.claim")}

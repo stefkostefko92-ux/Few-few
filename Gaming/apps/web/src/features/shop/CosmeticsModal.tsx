@@ -48,14 +48,26 @@ export function CosmeticsModal() {
       const r = await api.buyCosmetic(item.id);
       setGems(r.gems);
       if (user) setUser({ ...user, gems: r.gems });
-      // Auto-equip the freshly bought item for immediate gratification.
-      const eq = await api.equipCosmetic(item.id);
-      setEquipped(eq.equipped);
-      const fresh = await api.cosmetics(game);
-      setItems(fresh.items);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "";
       setError(code === "insufficient_gems" ? t("cosmetics.needGems") : t("shop.error"));
+      setBusy(null);
+      return;
+    }
+    // Покупката е минала: провал при слагането или презареждането не е „Грешка“
+    // при купуването — предметът е твой, само го сложи ръчно.
+    try {
+      // Auto-equip the freshly bought item for immediate gratification.
+      const eq = await api.equipCosmetic(item.id);
+      setEquipped(eq.equipped);
+    } catch {
+      setError(t("cosmetics.boughtNotEquipped"));
+    }
+    try {
+      const fresh = await api.cosmetics(game);
+      setItems(fresh.items);
+    } catch {
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, owned: true } : i)));
     } finally {
       setBusy(null);
     }
@@ -264,7 +276,7 @@ function CosmeticCard({
   busy: boolean;
   onBuy: () => void;
   onEquip: () => void;
-  t: (k: string) => string;
+  t: (k: string, opts?: Record<string, unknown>) => string;
 }) {
   return (
     <div className="flex flex-col gap-2 rounded-card border border-brass-400/15 bg-felt-800/60 p-2">
@@ -289,8 +301,13 @@ function CosmeticCard({
           🔒 {t("cosmetics.vipOnly")}
         </Button>
       ) : (
-        <Button loading={busy} onClick={onBuy} className="w-full">
-          💎 {item.gemPrice}
+        <Button
+          loading={busy}
+          onClick={onBuy}
+          className="w-full"
+          aria-label={t("cosmetics.buyLabel", { name: item.name, price: item.gemPrice })}
+        >
+          <span aria-hidden>💎</span> {item.gemPrice}
         </Button>
       )}
     </div>
