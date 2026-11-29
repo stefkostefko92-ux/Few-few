@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 832
+        "lessons": 834
       },
       "evolution": [
         {
@@ -2133,9 +2133,20 @@
           "date": "2026-11-29",
           "event": "v78.5 — учене",
           "detail": "Научи: Пазачът guard-readonly блокира в Bash всяко пренасочване към файл, дори в scratchpad-а,… (+98 още)"
+        },
+        {
+          "version": "78.7.0",
+          "date": "2026-11-29",
+          "event": "v78.7 — учене",
+          "detail": "Научи: .pr-review/522.diff е отрязан на 12 от 27 файла (последен agents-dashboard/docs.js); ко… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „.pr-review/522.diff е отрязан на 12 от 27 файла (последен agents-dashboard/docs.js); ко…\" (+1 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
