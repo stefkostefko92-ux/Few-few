@@ -1130,3 +1130,11 @@
 {"t":"start","ts":"2026-11-29T12:15:33.261Z","id":"rede37ff9","flow":"авто","lead":"pravniyat-razbirach","auto":true}
 {"t":"handoff","ts":"2026-11-29T12:15:33.261Z","id":"rede37ff9","from":"pravniyat-razbirach","to":"vps-adjiyata","status":"има бележки","run":"9085bbec"}
 {"t":"handoff","ts":"2026-11-29T12:23:53.388Z","id":"rede37ff9","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"6e44fbc2"}
+{"t":"start","ts":"2026-11-29T18:17:53.112Z","id":"r6450d937","flow":"авто","lead":"socialdjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-29T18:17:53.113Z","id":"r6450d937","from":"socialdjiyata","to":"човек","status":"наред","run":"4975c9f3"}
+{"t":"handoff","ts":"2026-11-29T18:18:01.611Z","id":"r6450d937","from":"ai-studio","to":"kodadjiyata","status":"има бележки","run":"fa7cc317"}
+{"t":"handoff","ts":"2026-11-29T18:18:02.347Z","id":"r6450d937","from":"letopisetsa","to":"ai-djiyata","status":"има бележки","run":"f80ae56c"}
+{"t":"handoff","ts":"2026-11-29T18:18:06.213Z","id":"r6450d937","from":"dizayner","to":"човек","status":"наред","run":"06fe18dc"}
+{"t":"handoff","ts":"2026-11-29T18:18:28.106Z","id":"r6450d937","from":"3d-maniac","to":"човек","status":"има бележки","run":"2805332c"}
+{"t":"handoff","ts":"2026-11-29T18:18:44.595Z","id":"r6450d937","from":"asansyorchika","to":"оркестратор","status":"има бележки","run":"33bc6600"}
+{"t":"handoff","ts":"2026-11-29T18:19:25.976Z","id":"r6450d937","from":"analizatora","to":"ai-djiyata","status":"има бележки","run":"b415b9a1"}
