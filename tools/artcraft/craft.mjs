@@ -569,6 +569,13 @@ async function main() {
       else for (const r of rows) console.log(`${r.installed ? "✓" : "·"} ${r.name.padEnd(14)} ${r.installed ? `${r.version ?? "?"}  ${r.path}` : `липсва — node tools/artcraft/craft.mjs install ${r.id}`}`);
       return 0;
     }
+    if (cmd === "info") {
+      // Една справка за агента: назначение, канал, ограничения (limits), забранени команди, инсталиран ли е.
+      const c = getCraft(rest[0]);
+      const bin = findBinary(c.id);
+      console.log(JSON.stringify({ ...c, installed: Boolean(bin), path: bin, version: bin ? versionOf(bin) : null }, null, 2));
+      return 0;
+    }
     if (cmd === "check") {
       const issues = validateRegistry(REG);
       if (issues.length) {
@@ -603,7 +610,7 @@ async function main() {
       console.log(JSON.stringify(mcpConfig(rest[0], o), null, 2));
       return 0;
     }
-    console.log("употреба: craft.mjs list | doctor [--json] | run <занаят> … -- <аргументи> | install <занаят> | mcp-config <агент> | check");
+    console.log("употреба: craft.mjs list | doctor [--json] | info <занаят> | run <занаят> … -- <аргументи> | install <занаят> | mcp-config <агент> | check");
     return 2;
   } catch (e) {
     if (e instanceof CraftError) {

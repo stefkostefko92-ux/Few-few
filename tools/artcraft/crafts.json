@@ -243,7 +243,12 @@
         "letopisetsa"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "limits": [
+        "convert x.md x.docx: заглавия, списъци и таблици да; ![](картина) НЕ се вгражда — run --script с edit.find → caret.home → insert.picture {path, width}",
+        "convert … --strict: кирилица минава (Carlito/Lato); изход 3 = знак или картина би отпаднала",
+        "run --script {file, commands:[{command, params}], save:[docx, pdf]} — един ход към DOCX и PDF; render x.docx p.png --page N за проверка с очи"
+      ]
     },
     {
       "id": "deckcraft",

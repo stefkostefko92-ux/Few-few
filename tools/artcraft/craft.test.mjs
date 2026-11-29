@@ -433,3 +433,20 @@ test("регистърът: denyCommands {ids, why} и limits [низове] с�
   assert.equal(validateRegistry(bad, { now, repoRoot: repo }).length, 3);
   for (const id of ["cadcraft", "photocraft", "gridcraft"]) assert.ok(reg.crafts.find((c) => c.id === id).denyCommands.ids.length, id);
 });
+
+test("CLI info <занаят>: регистърът + инсталиран ли е — ограниченията и забраните на едно място", () => {
+  const cli = (...a) => spawnSync(process.execPath, [join(import.meta.dirname, "craft.mjs"), ...a], {
+    encoding: "utf8", env: { PATH: process.env.PATH, HOME: tmp, ARTCRAFT_BIN: bin },
+  });
+  const r = cli("info", "cadcraft");
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.id, "cadcraft");
+  assert.ok(j.denyCommands.ids.includes("lisp"));
+  assert.ok(Array.isArray(j.limits) && j.limits.length);
+  assert.equal(typeof j.installed, "boolean");
+  const p = JSON.parse(cli("info", "pdfcraft").stdout);
+  assert.equal(p.installed, true, "фалшивият pdfcraft-cli в ARTCRAFT_BIN");
+  assert.equal(p.version, "0.9.1");
+  assert.equal(cli("info", "nema").status, 2);
+});
