@@ -16555,7 +16555,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 269
+        "lessons": 272
       },
       "evolution": [
         {
@@ -16671,9 +16671,20 @@
           "date": "2026-11-29",
           "event": "v36.7 — учене",
           "detail": "Научи: Нов статус за достъп, добавен до съществуващ флаг с още записвачи (verifiedAt), създава… (+11 още)"
+        },
+        {
+          "version": "37.0.0",
+          "date": "2026-11-29",
+          "event": "v37.0 — учене",
+          "detail": "Научи: vectorcraft-cli mcp без --headless и без --automation-*-root се свързва към работещото … (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „vectorcraft-cli mcp без --headless и без --automation-*-root се свързва към работещото …\" (+2 още) · 2 в карантина"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
