@@ -75,21 +75,26 @@
 <%- include('../partials/home-road', { days, more: urls.einvoicing2028 }) %>
 
 <section class="section section-tint" aria-label="<%= t('site.nav.accountants') %>">
-  <div class="wrap two">
-    <div>
+  <div class="wrap who">
+    <div class="who-co" data-rv>
       <h2><%= t('site.home.who.companies.title') %></h2>
       <p><%= t('site.home.who.companies.text') %></p>
 <% if (registrationOpen) { -%>
       <p><a class="link" href="<%= app.register %>"><%= t('site.home.who.companies.cta') %></a></p>
 <% } -%>
     </div>
-    <div>
+    <div class="who-firm" data-rv>
       <h2><%= t('site.home.who.firms.title') %></h2>
       <p><%= t('site.home.who.firms.text') %></p>
 <% if (firm && firm.perClientCompanyCents !== null && firm.includedClientCompanies !== null) { -%>
-      <p><%= t('site.home.who.firms.price', { included: plural('clients', firm.includedClientCompanies), price: formatEuro(firm.perClientCompanyCents), unit: t('site.units.perClientMonth') }) %></p>
+      <p class="who-price"><%= t('site.home.who.firms.price', { included: plural('clients', firm.includedClientCompanies), price: formatEuro(firm.perClientCompanyCents), unit: t('site.units.perClientMonth') }) %></p>
 <% } -%>
       <p><a class="link" href="<%= urls.accountants %>"><%= t('site.home.who.firms.cta') %></a></p>
+      <div class="who-seals" aria-hidden="true">
+<% for (const l of demoChain) { -%>
+        <canvas class="seal" data-h="<%= l.hash %>"></canvas>
+<% } -%>
+      </div>
     </div>
   </div>
 </section>

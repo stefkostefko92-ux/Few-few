@@ -1,0 +1,23 @@
+<%# „Пълномощните на кантората“: три номинала с печат от гилош (public/js/guilloche.js). Примерни фирми; състоянията са тези на продукта — в сила и чакащо потвърждение. Параметър: chain (demoChain). -%>
+<%
+  const deck = [
+    ['f1', 'active', chain[0].hash],
+    ['f2', 'active', chain[1].hash],
+    ['f3', 'pending', chain[2].hash],
+  ];
+-%>
+<figure class="deck">
+  <ul class="deck-list" aria-label="<%= t('site.accountants.deck.label') %>">
+<% deck.forEach((c, k) => { -%>
+    <li class="pw pw-<%= c[1] %> pw-<%= k + 1 %>">
+      <canvas class="seal" data-h="<%= c[2] %>" aria-hidden="true"></canvas>
+      <div class="pw-body">
+        <p class="pw-firm"><%= t('site.accountants.deck.' + c[0]) %></p>
+        <p class="pw-basis"><%= t('site.accountants.deck.basis') %></p>
+        <p class="pw-st"><span class="ico <%= c[1] === 'active' ? 'ico-ok' : 'ico-info' %>" aria-hidden="true"></span><%= t('site.accountants.deck.' + c[1]) %></p>
+      </div>
+    </li>
+<% }) -%>
+  </ul>
+  <figcaption><%= t('site.accountants.deck.caption') %></figcaption>
+</figure>

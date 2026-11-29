@@ -67,6 +67,15 @@
 <% for (const css of ['tokens', 'icons', 'site-base', 'site-buttons', 'site-top', 'site-sections', 'site-content', 'site-process', 'site-article', 'site-foot', 'site-legal']) { -%>
 <link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
 <% } -%>
+<% if (!isErr && ['home', 'accountants', 'einvoicing2028'].includes(page)) { -%>
+<link rel="stylesheet" href="/css/site-reg.css?v=<%= v %>">
+<% } -%>
+<% if (!isErr && page === 'accountants') { -%>
+<link rel="stylesheet" href="/css/site-acct.css?v=<%= v %>">
+<% } -%>
+<% if (!isErr && page === 'einvoicing2028') { -%>
+<link rel="stylesheet" href="/css/site-e28.css?v=<%= v %>">
+<% } -%>
 <% if (!isErr && page === 'home') { -%>
 <link rel="stylesheet" href="/css/site-home.css?v=<%= v %>">
 <link rel="stylesheet" href="/css/site-proof.css?v=<%= v %>">

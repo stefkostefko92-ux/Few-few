@@ -8,9 +8,14 @@
 }
 
 /* Цели за докосване на телефон (Дизайнера, 25.11.2026): връзките до бутона, съдържанието и футъра. */
-.landing-cta .link,
-.toc a {
+.landing-cta .link {
   display: inline-block;
+  padding-block: 0.55rem;
+}
+
+/* Блок, не inline-block: номерът на списъка стои на първия ред на пренесено заглавие, не на последния. */
+.toc a {
+  display: block;
   padding-block: 0.55rem;
 }
 

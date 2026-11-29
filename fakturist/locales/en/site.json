@@ -383,6 +383,31 @@
         "a": "Documents issued through Fakturist are already also structured XML under EN 16931, in UBL 2.1 and CII. Sending over the network and reporting to the National Revenue Agency are still to come and depend on an ordinance that is not out yet."
       },
       "title": "Questions from accountants"
+    },
+    "deck": {
+      "label": "Sample authorisations of an accounting firm: two in force and one waiting for the company owner",
+      "basis": "Authorisation under Art. 113(7) VAT Act",
+      "active": "In force",
+      "pending": "Awaiting confirmation",
+      "f1": "Alfa Ltd",
+      "f2": "Beta Ltd",
+      "f3": "Gama Sole Trader",
+      "caption": "The authorisation comes into force when the company owner confirms it, or Fakturist does after checking the document."
+    },
+    "trust": {
+      "1": {
+        "name": "The authorisation is confirmed first",
+        "text": "Until the company owner or Fakturist confirms the authorisation, the firm does not see the company and cannot issue on its behalf."
+      },
+      "2": {
+        "name": "Ownership stays with the client",
+        "text": "The accountant works through the firm’s profile. They have no access to the company’s members, plan, authorisations or ownership."
+      },
+      "3": {
+        "name": "Every step is recorded",
+        "text": "Who did what and when is kept in a chain where rewriting shows."
+      },
+      "title": "The client stays the owner of their company"
     }
   },
   "einvoicing2028": {
@@ -465,6 +490,13 @@
         "a": "No. No such approval exists today. The conditions for accredited providers and certified software will be in an ordinance that is not out yet."
       },
       "title": "More questions"
+    },
+    "line": {
+      "today": "Today"
+    },
+    "ready": {
+      "live": "Available today",
+      "later": "Upcoming or under review"
     }
   },
   "menu": {
@@ -550,7 +582,6 @@
       }
     },
     "faq": {
-      "title": "Frequently asked questions",
       "1": {
         "q": "Is it really free?",
         "a": "Yes. The free plan asks for no card and has no trial that runs out. If you issue more than {limit} documents in a month, issuing does not stop — we offer you a paid plan."
@@ -566,7 +597,8 @@
       "4": {
         "q": "Can I issue invoices in a foreign currency?",
         "a": "Yes. You enter the latest ECB rate published at the moment the tax becomes chargeable (for an advance — when the payment is received), and the taxable amount and VAT in euro are calculated for you."
-      }
+      },
+      "title": "Frequently asked questions"
     }
   },
   "proforma": {
@@ -605,7 +637,6 @@
       }
     },
     "faq": {
-      "title": "Questions about pro formas",
       "1": {
         "q": "Is a pro forma a tax document?",
         "a": "No. It is a request for payment. The tax document is the invoice you issue after the payment or the delivery."
@@ -621,7 +652,8 @@
       "4": {
         "q": "What does it cost?",
         "a": "Pro formas are included in every plan, the free one too."
-      }
+      },
+      "title": "Questions about pro formas"
     }
   },
   "vatLedgers": {
@@ -660,7 +692,6 @@
       }
     },
     "faq": {
-      "title": "Questions about the ledgers",
       "1": {
         "q": "Which plan has the ledgers?",
         "a": "The VAT ledgers are on the company’s “VAT ledgers” page in every plan."
@@ -672,7 +703,8 @@
       "3": {
         "q": "What about a copy of the same invoice?",
         "a": "If the same invoice is both in “Incoming” and in the inbox, both go to the manual-entry list until you reject one — they are not entered twice."
-      }
+      },
+      "title": "Questions about the ledgers"
     }
   },
   "saft": {
@@ -716,7 +748,6 @@
       }
     },
     "faq": {
-      "title": "Questions about SAF-T",
       "1": {
         "q": "Does Fakturist file SAF-T?",
         "a": "No. The company files it through its accounting program. Fakturist gives the sales data in its format."
@@ -728,7 +759,8 @@
       "3": {
         "q": "Which plan is it in?",
         "a": "In the plans {safTPlans}."
-      }
+      },
+      "title": "Questions about SAF-T"
     }
   },
   "guides": {

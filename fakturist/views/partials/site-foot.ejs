@@ -51,6 +51,9 @@
   </div>
 </footer>
 <script src="/js/guilloche.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
+<% if (locals.seo && page === 'einvoicing2028') { -%>
+<script src="/js/site-line.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
+<% } -%>
 <% if (locals.seo && page === 'home') { -%>
 <script src="/js/site-home.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
 <script src="/js/site-trial.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
