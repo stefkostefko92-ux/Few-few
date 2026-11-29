@@ -541,6 +541,10 @@
       "ai-djiyata",
       "kodadjiyata",
       "vps-adjiyata"
+    ],
+    "bc14d825ae87a6b8957341aec1e7527b53a93ade": [
+      "ai-djiyata",
+      "kodadjiyata"
     ]
   },
   "runs": [
@@ -2670,6 +2674,22 @@
       "agent": "vps-adjiyata",
       "verdict": "чисто",
       "costUsd": 0.75,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 523,
+      "sha": "bc14d825ae87a6b8957341aec1e7527b53a93ade",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.23,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 523,
+      "sha": "bc14d825ae87a6b8957341aec1e7527b53a93ade",
+      "agent": "ai-djiyata",
+      "verdict": "поправки",
+      "costUsd": 1.39,
       "date": "2026-11-29"
     }
   ]
