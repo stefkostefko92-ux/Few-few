@@ -74,7 +74,9 @@
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed`, `invoice.paid`,
    `invoice.payment_failed`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
+   `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`,
+   `charge.dispute.closed` (спечелен спор връща взетите камъни/чипове). Магазинът се
+   отваря само когато И двата ключа са зададени.
 2. **Customer Portal** в Stripe: разреши отказ от абонамента.
 3. **Адрес на Общите условия** в Stripe (Settings → Public details), после
    `STRIPE_TOS_CONFIGURED=true`.

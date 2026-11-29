@@ -11,6 +11,7 @@ import { getDiscordConfig, setDiscordConfig } from "../settings.js";
 import { getStripe, stripeEnabled } from "../economy/stripe.js";
 import { env } from "../env.js";
 import { logger } from "../logger.js";
+import { smtpParams } from "../email/settings.js";
 import { audit, notFoundError, resolveActorName } from "./adminShared.js";
 import { adminCrudRouter } from "./adminCrud.js";
 import { adminMailRouter } from "./adminMail.js";
@@ -26,8 +27,8 @@ const STAFF_WRITE = requireRole("ADMIN", "OWNER");
 const MOD_WRITE = requireRole("MODERATOR", "ADMIN", "OWNER");
 
 /**
- * First-run owner bootstrap (§14): if BOOTSTRAP_OWNER_EMAIL is set, promote
- * that account to OWNER at boot (idempotent). Registration always grants
+ * First-run owner bootstrap (§14): if BOOTSTRAP_OWNER_EMAIL is set and there is
+ * no OWNER yet, promote that account to OWNER at boot (idempotent). Registration always grants
  * PLAYER, so a fresh deploy would otherwise need manual SQL before anyone can
  * open the admin panel. The user must re-login for the new role to enter the
  * access-token claims.
@@ -35,12 +36,18 @@ const MOD_WRITE = requireRole("MODERATOR", "ADMIN", "OWNER");
 export async function bootstrapOwner(): Promise<void> {
   const email = env.BOOTSTRAP_OWNER_EMAIL.trim().toLowerCase();
   if (!email) return;
+  // First run ONLY: once an owner exists the env var never mints another. It
+  // used to re-promote at every restart (= every deploy), so whoever later
+  // registered that address — while it was free — became a second OWNER.
+  if ((await prisma.user.count({ where: { role: "OWNER" } })) > 0) return;
+  // With mail working the address must also be proven by its owner.
+  const mailOn = (await smtpParams().catch(() => null)) !== null;
   const res = await prisma.user.updateMany({
-    where: { email, role: { not: "OWNER" } },
+    where: { email, role: { not: "OWNER" }, deletedAt: null, ...(mailOn ? { emailVerified: true } : {}) },
     data: { role: "OWNER" },
   });
   if (res.count > 0) {
-    logger.info({ email }, "bootstrap: promoted BOOTSTRAP_OWNER_EMAIL to OWNER");
+    logger.info("bootstrap: promoted BOOTSTRAP_OWNER_EMAIL to OWNER");
     await prisma.adminAudit.create({
       data: {
         actorId: "system",

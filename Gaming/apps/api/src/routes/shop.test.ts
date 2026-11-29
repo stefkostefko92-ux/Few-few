@@ -4,6 +4,7 @@ import request from "supertest";
 // Stripe конфигуриран; стар prod .env (PUBLIC_WEB_URL вече с /app) + WEB_BASE_PATH=/app
 // — линковете трябва да са /app/…, не /app/app/…. Преди първия import на env.js.
 process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_dummy";
 process.env.PUBLIC_WEB_URL = "https://gaming.example.eu/app";
 process.env.WEB_BASE_PATH = "/app";
 

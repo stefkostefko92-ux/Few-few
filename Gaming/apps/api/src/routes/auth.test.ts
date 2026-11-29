@@ -103,8 +103,14 @@ vi.mock("@aso/db", () => {
     ),
   };
 
+  // OAuth links (resolveOAuthUser): none exist up front; create just records.
+  const oAuthAccountDelegate = {
+    findUnique: vi.fn(async () => null),
+    create: vi.fn(async ({ data }: { data: unknown }) => data),
+  };
+
   return {
-    prisma: { user: userDelegate },
+    prisma: { user: userDelegate, oAuthAccount: oAuthAccountDelegate },
     Prisma: { PrismaClientKnownRequestError: FakeKnownRequestError },
     AuthTokenType: { EMAIL_VERIFY: "EMAIL_VERIFY", PASSWORD_RESET: "PASSWORD_RESET" },
     OAuthProvider: { GOOGLE: "GOOGLE", FACEBOOK: "FACEBOOK" },
@@ -485,5 +491,94 @@ describe("revocation is time-based (role change must not lock the player out)", 
     const legacy = await request(app).get("/api/auth/me").set("Cookie", `aso_at=${token(now + 1)}`);
     expect(legacy.status).toBe(401);
     vi.mocked(redis.get).mockResolvedValue(null);
+  });
+});
+
+describe("OAuth не дели акаунт с този, който е заел имейла (pre-hijack)", () => {
+  it("свързване с непотвърден локален акаунт маха чуждата парола и прекратява сесиите му", async () => {
+    const email = "victim@example.com";
+    const reg = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(validRegister({ email }));
+    expect(reg.status).toBe(201);
+    const id = [...users.values()].find((u) => u.email === email)!.id;
+
+    const { resolveOAuthUser } = await import("./auth.js");
+    const linked = await resolveOAuthUser("GOOGLE" as never, {
+      providerAccountId: "g-1",
+      email,
+      emailVerified: true,
+      displayName: "Victim",
+    });
+    expect(linked?.id).toBe(id);
+    const row = users.get(id)!;
+    expect(row.emailVerified).toBe(true);
+    expect(row.passwordHash).toBeNull();
+    expect(row.tokenVersion).toBe(1); // старият refresh токен на заелия вече не важи
+
+    const login = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .send({ email, password: "correct-horse-battery" });
+    expect(login.status).toBe(401);
+  });
+
+  it("потвърден локален акаунт си пази паролата при свързване", async () => {
+    const email = "owner@example.com";
+    await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(validRegister({ email }));
+    const row = [...users.values()].find((u) => u.email === email)!;
+    row.emailVerified = true;
+    const hash = row.passwordHash;
+
+    const { resolveOAuthUser } = await import("./auth.js");
+    await resolveOAuthUser("GOOGLE" as never, { providerAccountId: "g-2", email, emailVerified: true, displayName: "O" });
+    expect(users.get(row.id)!.passwordHash).toBe(hash);
+    expect(users.get(row.id)!.tokenVersion).toBe(0);
+  });
+});
+
+describe("CSRF: Origin, който го има, но не е истински произход", () => {
+  it("`Origin: null` (sandbox iframe, data:, file:) → 403, не „без Origin“", async () => {
+    const res = await request(app).post("/api/auth/logout").set("Origin", "null");
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("csrf_origin");
+  });
+});
+
+describe("грешно тяло на заявката е 4xx, не 500", () => {
+  it("невалиден JSON → 400 bad_request", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .set("Content-Type", "application/json")
+      .send("{not json");
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("bad_request");
+  });
+
+  it("твърде голямо тяло → 413", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ email: "a@b.c", password: "x".repeat(200_000) }));
+    expect(res.status).toBe(413);
+  });
+});
+
+describe("вътрешният маршрут за резултати не е публичен", () => {
+  it("през публичния прокси (X-Forwarded-For) → 404, дори с правилната тайна", async () => {
+    const res = await request(app)
+      .post("/api/progression/internal/match")
+      .set("X-Forwarded-For", "203.0.113.7")
+      .set("x-internal-secret", process.env.INTERNAL_API_SECRET ?? "dev-internal-secret-change-me")
+      .send({});
+    expect(res.status).toBe(404);
+  });
+
+  it("директно, но с грешна тайна → 403", async () => {
+    const res = await request(app)
+      .post("/api/progression/internal/match")
+      .set("x-internal-secret", "wrong-secret-wrong-secret")
+      .send({});
+    expect(res.status).toBe(403);
   });
 });

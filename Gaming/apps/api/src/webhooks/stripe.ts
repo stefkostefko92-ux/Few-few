@@ -160,6 +160,14 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         sub.status === "incomplete_expired";
       const periodEndSec = subscriptionPeriodEnd(sub);
       await prisma.$transaction(async (tx) => {
+        // An event for an OLD subscription (cancelled sub1, the player has since
+        // bought sub2; Stripe retries for days and keeps no order) must not
+        // strip the new one's VIP or mark its row cancelled.
+        const row = await tx.subscription.findUnique({ where: { userId }, select: { stripeSubId: true } });
+        if (row && row.stripeSubId !== sub.id) {
+          await markProcessed(tx, event);
+          return;
+        }
         if (terminal) {
           await clearVip(tx, userId);
         }
