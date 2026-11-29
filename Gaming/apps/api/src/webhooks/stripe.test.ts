@@ -145,9 +145,19 @@ function makeTx() {
       ),
     },
     inventoryItem: { upsert: vi.fn(async () => ({})) },
-    subscription: { upsert: vi.fn(async () => ({})), updateMany: vi.fn(async () => ({})) },
+    subscription: {
+      upsert: vi.fn(async () => ({})),
+      updateMany: subscriptionUpdateMany,
+      findUnique: vi.fn(async () => subscriptionRow),
+    },
   };
 }
+
+// Записаният абонамент на играча (за събитията customer.subscription.*).
+let subscriptionRow: { stripeSubId: string } | null = null;
+const subscriptionUpdateMany = vi.fn(async (args: { where: { stripeSubId?: string } }) => ({
+  count: subscriptionRow && subscriptionRow.stripeSubId === args.where.stripeSubId ? 1 : 0,
+}));
 
 const prismaMock = {
   processedEvent: {
@@ -270,6 +280,7 @@ function deliver(event: unknown) {
 }
 
 beforeEach(() => {
+  subscriptionRow = null;
   processedEvents.clear();
   purchases.clear();
   wallets.clear();
@@ -413,6 +424,31 @@ describe("invoice.paid — VIP ниво", () => {
     });
     expect(res.status).toBe(200);
     expect(applyVip).toHaveBeenCalledWith(expect.anything(), "user_1", "GOLD", new Date(1_900_000_000 * 1000));
+  });
+});
+
+describe("customer.subscription.* — само за текущия абонамент", () => {
+  const subEvent = (id: string, subId: string, status: string) => ({
+    id,
+    type: "customer.subscription.deleted",
+    data: { object: { id: subId, status, metadata: { userId: "user_1" }, items: { data: [] } } },
+  });
+
+  it("късно събитие за стария абонамент не маха VIP на новия", async () => {
+    subscriptionRow = { stripeSubId: "sub_2" };
+    const res = await deliver(subEvent("evt_old_sub", "sub_1", "canceled"));
+    expect(res.status).toBe(200);
+    expect(clearVip).not.toHaveBeenCalled();
+    // условието е в самия update: редът на sub_2 не се пипа
+    expect(await subscriptionUpdateMany.mock.results[0]!.value).toEqual({ count: 0 });
+    expect(processedEvents.has("evt_old_sub")).toBe(true);
+  });
+
+  it("отказ на текущия абонамент маха VIP и записва статуса", async () => {
+    subscriptionRow = { stripeSubId: "sub_2" };
+    await deliver(subEvent("evt_cur_sub", "sub_2", "canceled"));
+    expect(clearVip).toHaveBeenCalledTimes(1);
+    expect(await subscriptionUpdateMany.mock.results[0]!.value).toEqual({ count: 1 });
   });
 });
 

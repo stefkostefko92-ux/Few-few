@@ -20,9 +20,19 @@ import { logger } from "../logger.js";
 
 const key = (userId: string) => `revoked:${userId}`;
 
-export async function revokeUser(userId: string, ttlSec = ACCESS_TOKEN_TTL_SEC): Promise<void> {
+/**
+ * Отменя всички токени, издадени до `atSec` включително (по подразбиране сега).
+ * `revokedAt` сравнява `iat <= at`, затова път, който веднага издава НОВА сесия
+ * (OAuth), подава `atSec = сега − 1` — иначе новият токен от същата секунда
+ * се отменяше и играчът излизаше веднага след входа.
+ */
+export async function revokeUser(
+  userId: string,
+  ttlSec = ACCESS_TOKEN_TTL_SEC,
+  atSec = Math.floor(Date.now() / 1000),
+): Promise<void> {
   try {
-    await redis.set(key(userId), String(Math.floor(Date.now() / 1000)), "EX", ttlSec);
+    await redis.set(key(userId), String(atSec), "EX", ttlSec);
   } catch (err) {
     logger.warn({ err, userId }, "revokeUser failed");
   }

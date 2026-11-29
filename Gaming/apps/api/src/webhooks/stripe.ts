@@ -160,17 +160,28 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         sub.status === "incomplete_expired";
       const periodEndSec = subscriptionPeriodEnd(sub);
       await prisma.$transaction(async (tx) => {
-        if (terminal) {
-          await clearVip(tx, userId);
-        }
-        await tx.subscription.updateMany({
-          where: { userId },
+        // An event for an OLD subscription (cancelled sub1, the player has since
+        // bought sub2; Stripe retries for days and keeps no order) must not
+        // strip the new one's VIP or mark its row cancelled. The match on
+        // stripeSubId is IN the update (atomic), not a separate read before it.
+        const updated = await tx.subscription.updateMany({
+          where: { userId, stripeSubId: sub.id },
           data: {
             status: sub.status,
             // Don't overwrite the stored period with a fabricated value.
             ...(periodEndSec !== null ? { currentPeriodEnd: new Date(periodEndSec * 1000) } : {}),
           },
         });
+        if (updated.count === 0) {
+          const row = await tx.subscription.findUnique({ where: { userId }, select: { stripeSubId: true } });
+          if (row) {
+            await markProcessed(tx, event); // the stored row is another subscription
+            return;
+          }
+        }
+        if (terminal) {
+          await clearVip(tx, userId);
+        }
         await markProcessed(tx, event);
       });
       return;

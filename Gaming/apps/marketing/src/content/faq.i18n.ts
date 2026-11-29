@@ -12,7 +12,7 @@ export const SITE_FAQ_I18N: Partial<Record<"en" | "it", SiteFaq[]>> = {
     {
       question: "Is it free?",
       answer:
-        "Yes, all games are completely free. If you wish, you can buy cosmetics, comfort features or VIP, but never an in-game advantage.",
+        "Yes, all games are completely free. If you wish, you can buy cosmetics, VIP or chips to enter tables — but never better cards, moves or rating.",
     },
     {
       question: "Is АСО gambling?",
@@ -52,7 +52,7 @@ export const SITE_FAQ_I18N: Partial<Record<"en" | "it", SiteFaq[]>> = {
     {
       question: "È gratuito?",
       answer:
-        "Sì, tutti i giochi sono completamente gratuiti. Se vuoi, puoi acquistare oggetti estetici, funzioni di comfort o il VIP, ma mai un vantaggio di gioco.",
+        "Sì, tutti i giochi sono completamente gratuiti. Se vuoi, puoi acquistare oggetti estetici, il VIP o gettoni per entrare ai tavoli — ma mai carte, mosse o punteggio migliori.",
     },
     {
       question: "АСО è gioco d'azzardo?",

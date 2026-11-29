@@ -23,6 +23,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // body-parser: malformed JSON (`entity.parse.failed`), body too large
+  // (`entity.too.large`), bad charset… — the client's fault, not a 500.
+  const bp = err as { status?: unknown; type?: unknown };
+  if (typeof bp.type === "string" && typeof bp.status === "number" && bp.status >= 400 && bp.status < 500) {
+    res.status(bp.status).json({
+      error: { code: bp.status === 413 ? "payload_too_large" : "bad_request", message: "Malformed request body" },
+    });
+    return;
+  }
+
   if (err instanceof HttpError) {
     res
       .status(err.status)

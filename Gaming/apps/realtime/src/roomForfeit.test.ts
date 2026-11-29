@@ -156,6 +156,48 @@ describe("Свара FFA: точките на оттеглилия се се з�
   });
 });
 
+describe("Свара: повторно „Напусни“ не презаписва замразения стек", () => {
+  it("второто оттегляне на същия играч е без ефект — уреждането ползва стека от първото", () => {
+    vi.useFakeTimers();
+    const log: Emit[] = [];
+    const room = new GameRoom(fakeIo(log), "sv7", "SVARA", humans(3), "seed");
+    room.start();
+    someoneMoves(room, log);
+    const inner = room as unknown as { state: { chips: number[] } };
+    const atLeave = inner.state.chips[0]!;
+    room.resign("u0");
+    inner.state = { ...inner.state, chips: [atLeave + 750, ...inner.state.chips.slice(1)] }; // ботът „печели“
+    room.resign("u0"); // напусналият натиска пак, когато му е изгодно
+    expect(room.isDone).toBe(false);
+    room.resign("u1");
+    expect(room.isDone).toBe(true);
+    const pts = (lastFinalize().score as Array<{ seat: number; points?: number }>).find((s) => s.seat === 0)!.points;
+    expect(pts).toBe(atLeave);
+  });
+});
+
+describe("рестарт/деплой: живите маси се затварят без рейтинг (освен със залог)", () => {
+  it("шах по средата на партията → unrated", async () => {
+    vi.useFakeTimers();
+    const log: Emit[] = [];
+    const room = new GameRoom(fakeIo(log), "sd1", "CHESS", humans(2), "seed");
+    room.start();
+    someoneMoves(room, log);
+    await room.abortForShutdown();
+    expect(lastFinalize().unrated).toBe(true);
+  });
+
+  it("Свара → уреждане по текущите стекове (не unrated)", async () => {
+    vi.useFakeTimers();
+    const log: Emit[] = [];
+    const room = new GameRoom(fakeIo(log), "sd2", "SVARA", humans(3), "seed");
+    room.start();
+    someoneMoves(room, log);
+    await room.abortForShutdown();
+    expect(lastFinalize().unrated).toBe(false);
+  });
+});
+
 describe("оттегляне при ply 0 в продължаваща FFA маса (F6)", () => {
   it("мястото не се рейтингува; останалите се уреждат нормално", async () => {
     vi.useFakeTimers();

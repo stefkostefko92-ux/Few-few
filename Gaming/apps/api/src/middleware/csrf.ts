@@ -21,14 +21,22 @@ function originOf(value: string | undefined): string | null {
  * every non-safe `/api/*` request. Requests with NO Origin/Referer are allowed
  * — those are non-browser clients (server-to-server, curl, native apps) which a
  * browser-driven CSRF cannot forge a cookie session for. When an Origin IS
- * present it must be one of the configured CORS origins.
+ * present (even the opaque `null`) it must be one of the configured CORS origins.
  */
 export function csrfOriginGuard(req: Request, res: Response, next: NextFunction): void {
   if (SAFE_METHODS.has(req.method)) {
     next();
     return;
   }
-  const origin = originOf(req.headers.origin) ?? originOf(req.headers.referer);
+  // An Origin header that is present but not a real origin (`Origin: null` from
+  // a sandboxed iframe, data: or file: page) is a browser hiding where it came
+  // from — refuse it instead of treating it as "no Origin".
+  const rawOrigin = req.headers.origin;
+  if (rawOrigin !== undefined && !env.corsOrigins.includes(originOf(rawOrigin) ?? "")) {
+    res.status(403).json({ error: { code: "csrf_origin", message: "Cross-origin request rejected" } });
+    return;
+  }
+  const origin = originOf(rawOrigin) ?? originOf(req.headers.referer);
   if (origin === null || env.corsOrigins.includes(origin)) {
     next();
     return;
