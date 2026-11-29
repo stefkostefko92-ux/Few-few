@@ -356,7 +356,9 @@ export async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthPr
           where: { id: byEmail.id },
           data: { emailVerified: true, passwordHash: null, tokenVersion: { increment: 1 } },
         });
-        await revokeUser(byEmail.id);
+        // Старите сесии на заелия — да; новата, която OAuth издава веднага след това
+        // (в същата секунда) — не.
+        await revokeUser(byEmail.id, undefined, Math.floor(Date.now() / 1000) - 1);
         return upgraded;
       }
       return byEmail;

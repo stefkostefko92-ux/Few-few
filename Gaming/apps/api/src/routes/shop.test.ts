@@ -85,6 +85,7 @@ const portalCreate = vi.fn(async (_params: { customer: string; return_url: strin
 const customersCreate = vi.fn(async () => ({ id: "cus_new" }));
 vi.mock("../economy/stripe.js", () => ({
   stripeEnabled: () => true,
+  stripeKeyConfigured: () => true,
   getStripe: () => ({
     customers: { create: customersCreate },
     checkout: { sessions: { create: sessionsCreate } },
@@ -184,6 +185,21 @@ describe("POST /api/shop/checkout", () => {
     expect((await checkout("gems_small", { consent: undefined })).status).toBe(400);
     expect((await checkout("gems_small", { consent: false })).status).toBe(400);
     expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("двоен клик в прозореца: същите параметри и същият ключ за идемпотентност (иначе Stripe дава грешка)", async () => {
+    addProduct({ sku: "gems_small", kind: "GEMS", priceCents: 250, gems: 120 });
+    await checkout("gems_small").expect(200);
+    await checkout("gems_small").expect(200);
+    const [a, b] = sessionsCreate.mock.calls;
+    // Двете заявки могат да паднат в съседни прозорци само на границата — тогава ключът също е различен.
+    if (a![1].idempotencyKey === b![1].idempotencyKey) {
+      expect(b![0]).toEqual(a![0]);
+    } else {
+      expect((b![0] as { metadata: Record<string, string> }).metadata.consentAt).not.toBe(
+        (a![0] as { metadata: Record<string, string> }).metadata.consentAt,
+      );
+    }
   });
 
   it("съгласието се записва в metadata на сесията: момент, версия, език, вид", async () => {

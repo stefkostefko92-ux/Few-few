@@ -4,7 +4,7 @@ import { CHECKOUT_CONSENT_VERSION, checkoutSchema, VIP_PERKS, type VipTier, effe
 import { asyncHandler, badRequest, conflict, unauthorized, HttpError } from "../http.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { listActiveProducts, toProductView, vipTierForSku } from "../economy/catalog.js";
-import { getStripe, stripeEnabled } from "../economy/stripe.js";
+import { getStripe, stripeEnabled, stripeKeyConfigured } from "../economy/stripe.js";
 import { env } from "../env.js";
 import { webUrl } from "../webUrl.js";
 import { assertNotSelfExcluded } from "../account/responsible.js";
@@ -105,8 +105,12 @@ shopRouter.post(
     const stripe = getStripe();
     const isSubscription = product.kind === "VIP_SUB";
     const consent = consentText(user.locale, isSubscription);
+    // Един 30-секунден прозорец за ключа за идемпотентност И за момента на
+    // съгласието: повторна заявка в прозореца (двоен клик, повтор на SDK-то) трябва
+    // да носи СЪЩИТЕ параметри — иначе Stripe отказва повторения ключ (→ 500).
+    const bucket = Math.floor(Date.now() / 30_000);
     const consentProof = {
-      consentAt: new Date().toISOString(),
+      consentAt: new Date(bucket * 30_000).toISOString(),
       consentVersion: CHECKOUT_CONSENT_VERSION,
       consentLocale: user.locale ?? "bg",
       consentKind: isSubscription ? "subscription" : "immediate",
@@ -195,7 +199,7 @@ shopRouter.post(
       // the key: an admin price edit inside the bucket must not replay the old
       // session (Stripe rejects a reused key with different parameters).
       {
-        idempotencyKey: `checkout:${userId}:${sku}:${row.priceCents}:${Math.floor(Date.now() / 30_000)}`,
+        idempotencyKey: `checkout:${userId}:${sku}:${row.priceCents}:${bucket}`,
       },
     );
 
@@ -211,7 +215,9 @@ shopRouter.post(
 shopRouter.post(
   "/portal",
   asyncHandler(async (req, res) => {
-    if (!stripeEnabled()) throw serviceUnavailable();
+    // Само ключът: отказът от абонамента трябва да е достъпен и докато магазинът
+    // е затворен (напр. липсва webhook тайната).
+    if (!stripeKeyConfigured()) throw serviceUnavailable();
     const userId = req.user!.sub;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw unauthorized();

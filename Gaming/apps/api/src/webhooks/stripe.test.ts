@@ -155,7 +155,9 @@ function makeTx() {
 
 // Записаният абонамент на играча (за събитията customer.subscription.*).
 let subscriptionRow: { stripeSubId: string } | null = null;
-const subscriptionUpdateMany = vi.fn(async () => ({ count: 1 }));
+const subscriptionUpdateMany = vi.fn(async (args: { where: { stripeSubId?: string } }) => ({
+  count: subscriptionRow && subscriptionRow.stripeSubId === args.where.stripeSubId ? 1 : 0,
+}));
 
 const prismaMock = {
   processedEvent: {
@@ -437,7 +439,8 @@ describe("customer.subscription.* — само за текущия абонам�
     const res = await deliver(subEvent("evt_old_sub", "sub_1", "canceled"));
     expect(res.status).toBe(200);
     expect(clearVip).not.toHaveBeenCalled();
-    expect(subscriptionUpdateMany).not.toHaveBeenCalled();
+    // условието е в самия update: редът на sub_2 не се пипа
+    expect(await subscriptionUpdateMany.mock.results[0]!.value).toEqual({ count: 0 });
     expect(processedEvents.has("evt_old_sub")).toBe(true);
   });
 
@@ -445,7 +448,7 @@ describe("customer.subscription.* — само за текущия абонам�
     subscriptionRow = { stripeSubId: "sub_2" };
     await deliver(subEvent("evt_cur_sub", "sub_2", "canceled"));
     expect(clearVip).toHaveBeenCalledTimes(1);
-    expect(subscriptionUpdateMany).toHaveBeenCalledTimes(1);
+    expect(await subscriptionUpdateMany.mock.results[0]!.value).toEqual({ count: 1 });
   });
 });
 

@@ -8,7 +8,7 @@ import { requireAuth, requireRole } from "../middleware/requireAuth.js";
 import { revokeUser, unrevokeUser } from "../auth/revocation.js";
 import { discordEnabled, notifyBroadcast, sendTest } from "../integrations/discord.js";
 import { getDiscordConfig, setDiscordConfig } from "../settings.js";
-import { getStripe, stripeEnabled } from "../economy/stripe.js";
+import { getStripe, stripeKeyConfigured } from "../economy/stripe.js";
 import { env } from "../env.js";
 import { logger } from "../logger.js";
 import { smtpParams } from "../email/settings.js";
@@ -40,8 +40,15 @@ export async function bootstrapOwner(): Promise<void> {
   // used to re-promote at every restart (= every deploy), so whoever later
   // registered that address — while it was free — became a second OWNER.
   if ((await prisma.user.count({ where: { role: "OWNER" } })) > 0) return;
-  // With mail working the address must also be proven by its owner.
-  const mailOn = (await smtpParams().catch(() => null)) !== null;
+  // With mail working the address must also be proven by its owner. If the mail
+  // settings can't even be read, promote nobody this boot (fail closed).
+  let mailOn: boolean;
+  try {
+    mailOn = (await smtpParams()) !== null;
+  } catch (err) {
+    logger.warn({ err }, "bootstrap: mail settings unreadable — owner not promoted this boot");
+    return;
+  }
   const res = await prisma.user.updateMany({
     where: { email, role: { not: "OWNER" }, deletedAt: null, ...(mailOn ? { emailVerified: true } : {}) },
     data: { role: "OWNER" },
@@ -916,7 +923,8 @@ adminRouter.post(
     if (!resuming && purchase.status !== "completed") {
       throw badRequest("not_refundable", "Само завършени поръчки могат да се връщат");
     }
-    if (!stripeEnabled()) throw new HttpError(503, "stripe_not_configured", "Stripe не е конфигуриран");
+    // Връщането иска само ключа — и при затворен магазин платеното се връща.
+    if (!stripeKeyConfigured()) throw new HttpError(503, "stripe_not_configured", "Stripe не е конфигуриран");
 
     // Claim: completed → refunding (атомарно). Докато е „refunding“, webhook-ът
     // charge.refunded не пипа покупката (той взема обратно само от „completed“),

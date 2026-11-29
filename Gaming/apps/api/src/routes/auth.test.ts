@@ -513,6 +513,10 @@ describe("OAuth не дели акаунт с този, който е заел �
     expect(row.emailVerified).toBe(true);
     expect(row.passwordHash).toBeNull();
     expect(row.tokenVersion).toBe(1); // старият refresh токен на заелия вече не важи
+    // Отменят се токените ДО предишната секунда — новата OAuth сесия (същата секунда) важи.
+    const { redis } = await import("../redis.js");
+    const revokedAt = Number(vi.mocked(redis.set).mock.calls.at(-1)![1]);
+    expect(revokedAt).toBeLessThan(Math.floor(Date.now() / 1000));
 
     const login = await request(app)
       .post("/api/auth/login")
