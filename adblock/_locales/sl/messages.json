@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Nastavila vaša organizacija"
+  },
+  "searchTrackersBadge": {
+    "message": "Sledilniki: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Povprečno število sledilnikov na stran na tem spletnem mestu — podatki WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Sledilniki v rezultatih iskanja"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Ob vsakem rezultatu v Google, Bing in DuckDuckGo pokaže, koliko sledilnikov to spletno mesto naloži na povprečni strani (podatki WhoTracks.me). Deluje v tej napravi; nič se ne pošlje."
   }
 }

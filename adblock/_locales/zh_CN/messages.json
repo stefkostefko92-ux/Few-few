@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "由你的组织设置"
+  },
+  "searchTrackersBadge": {
+    "message": "跟踪器：$1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "此网站每个页面的平均跟踪器数量 — WhoTracks.me 数据，$1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "搜索结果中的跟踪器"
+  },
+  "opt_search_trackers_sub": {
+    "message": "在 Google、Bing 和 DuckDuckGo 的每条搜索结果旁显示该网站平均每个页面加载多少跟踪器（WhoTracks.me 数据）。在此设备上运行，不会发送任何内容。"
   }
 }

@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Postavila vaša organizacija"
+  },
+  "searchTrackersBadge": {
+    "message": "Tragači: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Prosječan broj tragača po stranici na ovom sajtu — podaci WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Tragači u rezultatima pretrage"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Pored svakog rezultata na Google, Bing i DuckDuckGo prikazuje koliko tragača taj sajt učitava na prosječnoj stranici (podaci WhoTracks.me). Radi na ovom uređaju; ništa se ne šalje."
   }
 }

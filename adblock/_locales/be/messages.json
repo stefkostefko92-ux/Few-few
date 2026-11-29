@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Зададзена вашай арганізацыяй"
+  },
+  "searchTrackersBadge": {
+    "message": "Трэкеры: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Сярэдняя колькасць трэкераў на старонцы гэтага сайта — звесткі WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Трэкеры ў выніках пошуку"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Паказвае побач з кожным вынікам у Google, Bing і DuckDuckGo, колькі трэкераў у сярэднім загружае старонка гэтага сайта (звесткі WhoTracks.me). Працуе на гэтай прыладзе; нічога не адпраўляецца."
   }
 }

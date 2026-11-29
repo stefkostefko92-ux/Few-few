@@ -134,7 +134,7 @@
   .btn.primary:hover{box-shadow:0 14px 48px rgba(0,229,255,.42)}
   .btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line2);color:var(--cream)}
   .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
-  .btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .btn .ico{width:18px;height:18px;flex:none}
   .facts{margin-top:16px;display:grid;grid-template-columns:max-content 1fr;gap:10px 22px}
   .facts dt{color:var(--muted)}
   .facts dd{color:var(--cream)}
@@ -152,6 +152,9 @@
   footer nav a:hover{text-decoration:underline}
   footer a:hover{color:var(--cyan)}
   @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  .ico{display:inline-block;flex:none;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  @media(forced-colors:active){.ico{forced-color-adjust:none;background-color:currentColor!important}}
+  .ic-mail{-webkit-mask-image:url(/img/mail.png);mask-image:url(/img/mail.png)}
 </style>
 </head>
 <body>
@@ -268,7 +271,7 @@
         <h2>Report a barrier</h2>
         <p>Email <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a>. Tell us the page, what you tried to do, and the assistive technology and browser you use. We read every message and aim to reply; requests about your personal data are answered within one month (see the <a href="/privacy#rights">privacy policy</a>).</p>
         <div class="contact">
-          <a class="btn primary" href="mailto:info@carbonstealth.eu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Email info@carbonstealth.eu</a>
+          <a class="btn primary" href="mailto:info@carbonstealth.eu"><span class="ico ic-mail" aria-hidden="true"></span>Email info@carbonstealth.eu</a>
           <a class="btn ghost" href="/support">Support</a>
         </div>
         <p class="more">What the extension collects, and what it does not: <a href="/privacy">privacy policy</a>.</p>
@@ -283,6 +286,7 @@
         <div>
           <p><b style="color:var(--cream)">Supreme AdBlock</b> is made by Carbon Stealth VCC, UIC (ЕИК) 208725180</p>
           <p>3 Samuil St., 2670 Bobov Dol, Bulgaria, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>Free and open source (<a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">MIT licence</a>). Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
         </div>
       </div>
       <nav aria-label="Footer">

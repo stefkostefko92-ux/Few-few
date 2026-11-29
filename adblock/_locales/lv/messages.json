@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Iestatījusi jūsu organizācija"
+  },
+  "searchTrackersBadge": {
+    "message": "Izsekotāji: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Vidējais izsekotāju skaits vienā lapā šajā vietnē — WhoTracks.me dati, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Izsekotāji meklēšanas rezultātos"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Blakus katram Google, Bing un DuckDuckGo rezultātam rāda, cik izsekotāju šī vietne vidēji ielādē vienā lapā (WhoTracks.me dati). Darbojas šajā ierīcē; nekas netiek sūtīts."
   }
 }

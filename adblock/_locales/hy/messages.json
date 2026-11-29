@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Սահմանված է ձեր կազմակերպության կողմից"
+  },
+  "searchTrackersBadge": {
+    "message": "Հետագծիչներ. $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Այս կայքի մեկ էջում հետագծիչների միջին քանակը — WhoTracks.me-ի տվյալներ, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Հետագծիչներ որոնման արդյունքներում"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google-ի, Bing-ի և DuckDuckGo-ի յուրաքանչյուր արդյունքի կողքին ցույց է տալիս, թե միջինում քանի հետագծիչ է բեռնում այդ կայքը մեկ էջում (WhoTracks.me-ի տվյալներ)։ Աշխատում է այս սարքում, ոչինչ չի ուղարկվում։"
   }
 }

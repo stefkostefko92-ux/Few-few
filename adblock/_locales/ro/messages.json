@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Setat de organizația dvs."
+  },
+  "searchTrackersBadge": {
+    "message": "Trackere: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Numărul mediu de trackere pe pagină pe acest site — date WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Trackere în rezultatele căutării"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Afișează lângă fiecare rezultat din Google, Bing și DuckDuckGo câte trackere încarcă site-ul respectiv pe o pagină medie (date WhoTracks.me). Funcționează pe acest dispozitiv; nu se trimite nimic."
   }
 }
