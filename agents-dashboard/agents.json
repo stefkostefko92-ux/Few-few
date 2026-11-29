@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 836
+        "lessons": 842
       },
       "evolution": [
         {
@@ -2139,9 +2139,20 @@
           "date": "2026-11-29",
           "event": "v79.0 — учене",
           "detail": "Научи: geoip-lite 2.0.3 обявява engines node >=24.0.0 (1.4.10 е бил за по-стар Node), CJS main… (+1 още)"
+        },
+        {
+          "version": "79.6.0",
+          "date": "2026-11-29",
+          "event": "v79.6 — учене",
+          "detail": "Научи: .pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run … (+5 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „.pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run …\" (+5 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -7090,7 +7101,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 321
+        "lessons": 322
       },
       "evolution": [
         {
@@ -7512,9 +7523,20 @@
           "date": "2026-11-29",
           "event": "v29.5 — учене",
           "detail": "Научи: agents-dashboard не се разгръща от deploy/autodeploy (deploy/ не го споменава), затова … (+21 още)"
+        },
+        {
+          "version": "29.6.0",
+          "date": "2026-11-29",
+          "event": "v29.6 — учене",
+          "detail": "Научи: ROOTS на migrate-backup.sh (нощното копие извън сървъра) включва /var/backups и /opt, н…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „ROOTS на migrate-backup.sh (нощното копие извън сървъра) включва /var/backups и /opt, н…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -9236,6 +9258,11 @@
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „PR само за визуален одит на админ панела на Piuma (CSS и views) не засяга чернови-само …\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -14664,7 +14691,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 410
+        "lessons": 413
       },
       "evolution": [
         {
@@ -14840,9 +14867,20 @@
           "date": "2026-11-29",
           "event": "v40.4 — учене",
           "detail": "Научи: При PdfCraft run/batch през craft.mjs входът добавя --root <cwd> към аргументите на зан…"
+        },
+        {
+          "version": "40.7.0",
+          "date": "2026-11-29",
+          "event": "v40.7 — учене",
+          "detail": "Научи: inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU…\" (+2 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -16984,7 +17022,7 @@
           "Домакинско предимство: CIES Football Observatory + COVID естествен експеримент (Frontiers 2021); Nevill (2002) съдийски уклон",
           "Closing Line Value и ефективност на пазара (Pinnacle; Constantinou & Fenton 2013)"
         ],
-        "lessons": 156
+        "lessons": 157
       },
       "evolution": [
         {
@@ -17040,9 +17078,20 @@
           "date": "2026-11-04",
           "event": "v21.2 — учене",
           "detail": "Научи: golad-portfolio.mjs има собствен плосък EV праг по подразбиране 0.02, по-нисък от 0.03 … (+5 още)"
+        },
+        {
+          "version": "21.3.0",
+          "date": "2026-11-29",
+          "event": "v21.3 — учене",
+          "detail": "Научи: При рекурсивно разделяне на четвърт линия (L-0.25, L+0.25) стойност-низ \"2.25\" не гърми…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „При рекурсивно разделяне на четвърт линия (L-0.25, L+0.25) стойност-низ \"2.25\" не гърми…\""
+        },
         {
           "date": "2026-11-04",
           "type": "learning",
