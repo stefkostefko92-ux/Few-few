@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { registerE2EHook } from "../board/e2eHook";
+import { useEquippedCosmetic } from "../../shop/useEquippedCosmetic";
 import type { ChessScene } from "./chessScene";
 import type { ChessAction, Orientation } from "./types";
 
@@ -62,6 +63,12 @@ export function ChessBoard3D({ fen, legalActions, myTurn, orientation, lastMove,
   const e2eRef = useRef({ fen, legalActions, selected, targets, myTurn });
   e2eRef.current = { fen, legalActions, selected, targets, myTurn };
 
+  // Темата на дъската (козметика BOARD) — и в 3D, не само в 2D резервата.
+  const board = useEquippedCosmetic("CHESS", "BOARD");
+  const themeKey = board ? `${board.colors.a},${board.colors.b}` : "";
+  const themeRef = useRef<{ a: string; b: string } | null>(null);
+  themeRef.current = board ? board.colors : null;
+
   useEffect(() => {
     let scene: ChessScene | null = null;
     let ro: ResizeObserver | null = null;
@@ -77,6 +84,7 @@ export function ChessBoard3D({ fen, legalActions, myTurn, orientation, lastMove,
         const s = new ChessScene(canvas, width(), orientation);
         scene = s;
         sceneRef.current = s;
+        s.setBoardTheme(themeRef.current);
         const v = viewRef.current;
         s.setState(v.fen, { selected: v.selected, targets: v.targetSet, last: v.lastMove });
         ro = new ResizeObserver(() => s.resize(width()));
@@ -103,6 +111,10 @@ export function ChessBoard3D({ fen, legalActions, myTurn, orientation, lastMove,
   useEffect(() => {
     sceneRef.current?.setState(fen, { selected, targets: targetSet, last: lastMove });
   }, [fen, selected, targetSet, lastMove]);
+
+  useEffect(() => {
+    sceneRef.current?.setBoardTheme(themeRef.current);
+  }, [themeKey]);
 
   function onClick(e: React.PointerEvent) {
     const scene = sceneRef.current;
