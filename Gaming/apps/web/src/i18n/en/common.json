@@ -13,7 +13,8 @@
     "menu": "Menu",
     "responsible": "Responsible play",
     "account": "Account",
-    "levelProgress": "Level {{level}} · {{into}}/{{needed}} XP"
+    "levelProgress": "Level {{level}} · {{into}}/{{needed}} XP",
+    "cosmetics": "Looks"
   },
   "friends": {
     "title": "Friends",
@@ -631,11 +632,94 @@
       "CARDBACK": "Card back",
       "BOARD": "Board",
       "CUE": "Cue cloth",
-      "ESTATE": "Board felt"
+      "ESTATE": "Board felt",
+      "FRAME": "Avatar frame",
+      "WINFX": "Victory burst"
     },
     "buyGems": "Buy gems",
     "buyLabel": "Buy “{{name}}” for {{price}} gems",
-    "boughtNotEquipped": "Bought, but it wasn't equipped — equip it manually."
+    "boughtNotEquipped": "Bought, but it wasn't equipped — equip it manually.",
+    "profile": "Profile",
+    "shopTitle": "Looks for gems",
+    "shopHint": "An avatar frame everyone at the table sees, a victory burst and looks for every game. None of them gives an in-game advantage.",
+    "typeHint": {
+      "FRAME": "Shown around your initial — in the top bar, at the table to your opponents and on the leaderboard.",
+      "WINFX": "The colours of the confetti when you win."
+    },
+    "names": {
+      "FELT": {
+        "sapphire": "Sapphire felt",
+        "bordeaux": "Bordeaux felt",
+        "midnight": "Midnight felt",
+        "emerald": "Emerald felt",
+        "graphite": "Graphite felt",
+        "amethyst": "Amethyst felt",
+        "teal-abyss": "Teal abyss",
+        "royal": "Royal purple",
+        "crimson-gold": "Crimson and gold",
+        "cosmos": "Cosmic felt"
+      },
+      "CARDBACK": {
+        "ruby": "Ruby back",
+        "sapphire": "Sapphire back",
+        "malachite": "Malachite back",
+        "obsidian": "Obsidian back",
+        "ivory": "Ivory",
+        "brocade": "Brocade back",
+        "peacock": "Peacock back",
+        "nebula": "Nebula back",
+        "carbon": "Carbon back",
+        "aurum": "Aurum back"
+      },
+      "BOARD": {
+        "marble": "Marble board",
+        "walnut": "Walnut board",
+        "ocean": "Ocean board",
+        "onyx": "Onyx board",
+        "rose-gold": "Rose gold",
+        "cobalt": "Cobalt board",
+        "verdant": "Verdant board"
+      },
+      "CUE": {
+        "british-green": "British green",
+        "tournament-blue": "Tournament blue",
+        "burgundy": "Burgundy cloth",
+        "charcoal": "Charcoal",
+        "royal-purple": "Royal purple",
+        "midnight-slate": "Midnight blue",
+        "carbon-cloth": "Carbon cloth"
+      },
+      "ESTATE": {
+        "classic-green": "Classic green",
+        "royal-blue": "Royal blue",
+        "burgundy": "Burgundy",
+        "slate": "Slate grey",
+        "imperial-gold": "Imperial gold",
+        "cosmos-estate": "Cosmic field",
+        "teal-estate": "Teal field"
+      },
+      "FRAME": {
+        "brass": "Brass frame",
+        "silver": "Silver frame",
+        "obsidian": "Obsidian frame",
+        "ruby": "Ruby frame",
+        "emerald": "Emerald frame",
+        "sapphire": "Sapphire frame",
+        "amethyst": "Amethyst frame",
+        "aurora": "Aurora",
+        "phoenix": "Phoenix",
+        "cosmos": "Cosmos",
+        "royal": "Royal frame"
+      },
+      "WINFX": {
+        "gold": "Golden burst",
+        "ruby": "Ruby rain",
+        "emerald": "Emerald sparks",
+        "sapphire": "Sapphire dust",
+        "aurora": "Northern lights",
+        "royal": "Royal fireworks"
+      }
+    }
   },
   "outOfChips": {
     "title": "Out of chips",

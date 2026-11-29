@@ -13,7 +13,8 @@
     "menu": "Menu",
     "responsible": "Gioco responsabile",
     "account": "Account",
-    "levelProgress": "Livello {{level}} · {{into}}/{{needed}} XP"
+    "levelProgress": "Livello {{level}} · {{into}}/{{needed}} XP",
+    "cosmetics": "Stili"
   },
   "friends": {
     "title": "Amici",
@@ -631,11 +632,94 @@
       "CARDBACK": "Dorso delle carte",
       "BOARD": "Tabellone",
       "CUE": "Panno biliardo",
-      "ESTATE": "Panno del tabellone"
+      "ESTATE": "Panno del tabellone",
+      "FRAME": "Cornice dell'avatar",
+      "WINFX": "Esplosione di vittoria"
     },
     "buyGems": "Compra gemme",
     "buyLabel": "Acquista «{{name}}» per {{price}} gemme",
-    "boughtNotEquipped": "Acquistato, ma non equipaggiato — equipaggialo manualmente."
+    "boughtNotEquipped": "Acquistato, ma non equipaggiato — equipaggialo manualmente.",
+    "profile": "Profilo",
+    "shopTitle": "Stili per gemme",
+    "shopHint": "Una cornice per l'avatar che tutti al tavolo vedono, un'esplosione di vittoria e stili per ogni gioco. Nessuno dà vantaggi nel gioco.",
+    "typeHint": {
+      "FRAME": "Appare intorno alla tua iniziale — nella barra in alto, al tavolo davanti agli avversari e in classifica.",
+      "WINFX": "I colori dei coriandoli quando vinci."
+    },
+    "names": {
+      "FELT": {
+        "sapphire": "Panno zaffiro",
+        "bordeaux": "Panno bordeaux",
+        "midnight": "Panno mezzanotte",
+        "emerald": "Panno smeraldo",
+        "graphite": "Panno grafite",
+        "amethyst": "Panno ametista",
+        "teal-abyss": "Abisso turchese",
+        "royal": "Viola reale",
+        "crimson-gold": "Cremisi e oro",
+        "cosmos": "Panno cosmico"
+      },
+      "CARDBACK": {
+        "ruby": "Dorso rubino",
+        "sapphire": "Dorso zaffiro",
+        "malachite": "Dorso malachite",
+        "obsidian": "Dorso ossidiana",
+        "ivory": "Avorio",
+        "brocade": "Dorso broccato",
+        "peacock": "Dorso pavone",
+        "nebula": "Dorso nebulosa",
+        "carbon": "Dorso carbonio",
+        "aurum": "Dorso aurum"
+      },
+      "BOARD": {
+        "marble": "Scacchiera di marmo",
+        "walnut": "Scacchiera di noce",
+        "ocean": "Scacchiera oceano",
+        "onyx": "Scacchiera di onice",
+        "rose-gold": "Oro rosa",
+        "cobalt": "Scacchiera cobalto",
+        "verdant": "Scacchiera verde smeraldo"
+      },
+      "CUE": {
+        "british-green": "Verde inglese",
+        "tournament-blue": "Blu torneo",
+        "burgundy": "Panno borgogna",
+        "charcoal": "Antracite",
+        "royal-purple": "Viola reale",
+        "midnight-slate": "Blu mezzanotte",
+        "carbon-cloth": "Panno carbonio"
+      },
+      "ESTATE": {
+        "classic-green": "Verde classico",
+        "royal-blue": "Blu reale",
+        "burgundy": "Borgogna",
+        "slate": "Grigio ardesia",
+        "imperial-gold": "Oro imperiale",
+        "cosmos-estate": "Campo cosmico",
+        "teal-estate": "Campo turchese"
+      },
+      "FRAME": {
+        "brass": "Cornice in ottone",
+        "silver": "Cornice d'argento",
+        "obsidian": "Cornice di ossidiana",
+        "ruby": "Cornice di rubino",
+        "emerald": "Cornice di smeraldo",
+        "sapphire": "Cornice di zaffiro",
+        "amethyst": "Cornice di ametista",
+        "aurora": "Aurora",
+        "phoenix": "Fenice",
+        "cosmos": "Cosmo",
+        "royal": "Cornice reale"
+      },
+      "WINFX": {
+        "gold": "Esplosione d'oro",
+        "ruby": "Pioggia di rubini",
+        "emerald": "Scintille di smeraldo",
+        "sapphire": "Polvere di zaffiro",
+        "aurora": "Aurora boreale",
+        "royal": "Fuochi d'artificio reali"
+      }
+    }
   },
   "outOfChips": {
     "title": "Gettoni esauriti",
