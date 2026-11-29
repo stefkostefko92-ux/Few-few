@@ -14648,7 +14648,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 409
+        "lessons": 410
       },
       "evolution": [
         {
@@ -14818,9 +14818,20 @@
           "date": "2026-11-29",
           "event": "v40.3 — учене",
           "detail": "Научи: inputFiles в live-gate.mjs хешира само .claude/skills/agent-doctrine/SKILL.md, а другит… (+43 още)"
+        },
+        {
+          "version": "40.4.0",
+          "date": "2026-11-29",
+          "event": "v40.4 — учене",
+          "detail": "Научи: При PdfCraft run/batch през craft.mjs входът добавя --root <cwd> към аргументите на зан…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „При PdfCraft run/batch през craft.mjs входът добавя --root <cwd> към аргументите на зан…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
