@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 844
+        "lessons": 845
       },
       "evolution": [
         {
@@ -2151,9 +2151,20 @@
           "date": "2026-11-29",
           "event": "v79.8 — учене",
           "detail": "Научи: .pr-review/533.diff е пълен (34 от 34 файла по .stat), но mastilko/node_modules липсва … (+1 още)"
+        },
+        {
+          "version": "79.9.0",
+          "date": "2026-11-29",
+          "event": "v79.9 — учене",
+          "detail": "Научи: В live-run worktree Bash с cd в продукт + grep/ls по относителен път иска одобрение (Re…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree Bash с cd в продукт + grep/ls по относителен път иска одобрение (Re…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
