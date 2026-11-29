@@ -14703,7 +14703,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 414
+        "lessons": 415
       },
       "evolution": [
         {
@@ -14879,9 +14879,20 @@
           "date": "2026-11-29",
           "event": "v40.8 — учене",
           "detail": "Научи: Когато в diff-а на PR има записи в tools/agents/pr-reviews.json, които вече са в main (… (+4 още)"
+        },
+        {
+          "version": "40.9.0",
+          "date": "2026-11-29",
+          "event": "v40.9 — учене",
+          "detail": "Научи: Ако файл от .pr-review/<n>/files/ е байт по байт същият като текущия в дървото, клонът …"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „Ако файл от .pr-review/<n>/files/ е байт по байт същият като текущия в дървото, клонът …\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
