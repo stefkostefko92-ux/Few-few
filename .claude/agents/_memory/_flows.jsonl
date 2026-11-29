@@ -1157,3 +1157,7 @@
 {"t":"handoff","ts":"2026-11-29T21:18:04.515Z","id":"r85c24b34","from":"prevodach","to":"оркестратор","status":"има бележки","run":"d03bc3d9"}
 {"t":"start","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"72d68b39"}
+{"t":"start","ts":"2026-11-29T22:45:54.302Z","id":"rbb34afc7","flow":"авто","lead":"igrodelets","auto":true}
+{"t":"handoff","ts":"2026-11-29T22:45:54.303Z","id":"rbb34afc7","from":"igrodelets","to":"kodadjiyata","status":"има бележки","run":"75376a91"}
+{"t":"handoff","ts":"2026-11-29T22:50:07.504Z","id":"rbb34afc7","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"c2318d0d"}
+{"t":"handoff","ts":"2026-11-29T22:50:09.478Z","id":"rbb34afc7","from":"prodavacha","to":"kodadjiyata","status":"има бележки","run":"10b49f76"}
