@@ -11,6 +11,7 @@ export class BillingError extends Error {
       | 'free'
       | 'noPrice'
       | 'noSupplier'
+      | 'unverified'
       | 'notPending'
       | 'amountMismatch'
       | 'needsReview'

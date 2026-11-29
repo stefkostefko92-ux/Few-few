@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from 'playwright';
 import { companyData, PASSWORD, startApp, type E2eApp } from '../tests/e2e/support/app.js';
@@ -194,6 +194,32 @@ async function seed(app: E2eApp) {
     replacePaid: false,
   });
 
+  // Заявка за проверка на Б (подписан PDF, VIES без мрежа) — опашката и прегледът на мастъра (SPEC 102–104).
+  const { submitVerification } = await import('../src/verification/submit.js');
+  const { requestId: verificationId } = await submitVerification({
+    organizationId: b.organizationId,
+    actorId: b.userId,
+    viaFirmId: null,
+    mandateId: null,
+    applicant: 'REPRESENTATIVE',
+    representativeName: 'Ivan Petrov',
+    signing: 'QES',
+    files: [
+      {
+        originalName: 'declaration.pdf',
+        buffer: readFileSync(
+          new URL('../tests/fixtures/verification/signed-rsa.pdf', import.meta.url),
+        ),
+      },
+    ],
+    vies: async () => ({
+      status: 'valid',
+      name: b.legalName.toUpperCase(),
+      address: '1 VITOSHA BLVD, SOFIA 1000',
+      checkedAt: new Date().toISOString(),
+    }),
+  });
+
   const sa = await formLogin(app, a.email);
   const sb = await formLogin(app, b.email);
   const sf = await formLogin(app, f.email);
@@ -324,6 +350,7 @@ async function seed(app: E2eApp) {
     inboxId: inbox?.id ?? null,
     incomingId: incoming.id,
     subscriptionId: sub.id,
+    verificationId,
   };
 }
 
@@ -400,6 +427,7 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       `${o}/saf-t`,
       `${o}/prekratyavane`,
       `${o}/sobstvenost`,
+      `${o}/proverka`,
       '/app/sigurnost',
       '/app/pomosht',
     ],
@@ -409,7 +437,13 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       `${fo}/klienti/nov`,
       `${fo}/palnomoshtni`,
       `${fo}/plan`,
-      ...(s.clientId ? [`/app/o/${s.clientId}`, `/app/o/${s.clientId}/nov`] : []),
+      ...(s.clientId
+        ? [
+            `/app/o/${s.clientId}`,
+            `/app/o/${s.clientId}/nov`,
+            `${fo}/klienti/${s.clientId}/palnomoshtno`,
+          ]
+        : []),
     ],
     master: [
       '/admin',
@@ -420,6 +454,8 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       '/admin/saobshteniya',
       '/admin/iztochnitsi',
       '/admin/iztochnitsi?dni=vsichki',
+      '/admin/proverki',
+      `/admin/proverki/${s.verificationId}`,
       `/admin/veriga/${s.a.organizationId}`,
       `/admin/r/organizations/${s.a.organizationId}`,
       `/admin/r/subscriptions/${s.subscriptionId}`,
