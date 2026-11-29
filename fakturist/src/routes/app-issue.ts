@@ -28,6 +28,7 @@ import {
 } from './app-issue-view.js';
 import { ID } from '../ids.js';
 import { sofiaToday } from '../time.js';
+import { canIssue, verificationEnforced } from '../verification/status.js';
 
 /** „Приспадни аванс по фактура №“ (src/documents/advance.ts) — до 10 цифри или нищо. */
 function advanceOf(body: unknown): { advanceNumber?: string } {
@@ -45,11 +46,31 @@ const PEPPOL_NOT_ACTIVE = {
  * Издаването от формата (views/app/document-new.ejs): нов документ, предварително попълнен от контрагент
  * (`?party=`) или — „Анулирай и издай нов“ (`?zamenya=`, SPEC 47) — от анулирания документ.
  */
+/** Фирмата (или кантората, през която е достъпът) още не може да издава (SPEC 101). */
+async function notIssuable(access: {
+  organizationId: string;
+  viaFirmId: string | null;
+}): Promise<boolean> {
+  if (!verificationEnforced()) return false;
+  const ids = access.viaFirmId
+    ? [access.organizationId, access.viaFirmId]
+    : [access.organizationId];
+  const orgs = await prisma.organization.findMany({
+    where: { id: { in: ids } },
+    select: { verificationStatus: true },
+  });
+  return orgs.some((org) => !canIssue(org.verificationStatus));
+}
+
 export function appIssueRouter(): Router {
   const router = Router();
 
   router.get('/app/o/:orgId/nov', async (req, res) => {
     const access = await requireOrg(req, 'documents.issue');
+    // Непроверена фирма (или кантора) не издава (SPEC 101) — формата води към проверката.
+    if (await notIssuable(access)) {
+      return res.redirect(303, `/app/o/${access.organizationId}/proverka`);
+    }
     const replacing = req.query['zamenya'];
     if (typeof replacing === 'string') {
       if (!roleCan(access.role, 'documents.cancel')) throw new HttpError(404);

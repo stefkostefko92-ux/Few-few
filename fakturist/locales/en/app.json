@@ -86,6 +86,19 @@
         "prosrocheni": "Overdue",
         "plateni": "Paid"
       }
+    },
+    "summary": {
+      "title": "This month at a glance",
+      "issued": "Issued in {month}",
+      "documents": "{count} documents",
+      "documentsOne": "1 document",
+      "unpaid": "Unpaid",
+      "unpaidCount": "documents: {count}",
+      "overdue": "overdue: {count}",
+      "vat": "VAT this month",
+      "eurOnly": "Amounts are in euro only; credit notes are subtracted.",
+      "stamp": "Stamp",
+      "stampTitle": "SHA-256 fingerprint in the chain, shortened"
     }
   },
   "types": {
@@ -217,6 +230,7 @@
     "setup": "Scan the code with an authenticator app (Google Authenticator, Aegis, 1Password) or type the key in, then confirm with the six-digit code.",
     "required": "Two-factor sign-in is mandatory for the master account.",
     "key": "Key",
+    "qrAlt": "QR code for the authenticator app. The same key is written below.",
     "enable": "Enable",
     "ok": {
       "password": "Password changed. Other sessions were signed out.",
@@ -347,7 +361,8 @@
         "notOwner": "Only the owner changes the details.",
         "terminated": "The company is terminated — its details do not change.",
         "peppolActive": "The VAT number is the company’s Peppol address — turn Peppol off first.",
-        "reviewPending": "The ownership is still “under review” — the details change after Fakturist confirms it."
+        "reviewPending": "The ownership is still “under review” — the details change after Fakturist confirms it.",
+        "nameLocked": "We change the name of a verified company — write to us with a document from the register."
       }
     }
   },
@@ -562,7 +577,8 @@
       "revolut": "The payment page did not open. Try again shortly.",
       "expired": "The payment page has expired (24 hours). Place a new order from the page",
       "downgrade": "The unused time covers the whole new period — order this plan after the paid period ends.",
-      "creditStale": "This order deducts a plan that is no longer active. Please place a new order."
+      "creditStale": "This order deducts a plan that is no longer active. Please place a new order.",
+      "unverified": "You can order a plan after the company is verified — within 1 business day after you upload the documents."
     },
     "granted": "granted until {date}",
     "grantedForever": "granted, no end date"
@@ -1200,10 +1216,10 @@
     "intro": "A new version from {date} of the terms of service, the data processing agreement and the privacy policy — it applies to you from your acceptance. Read them and accept the terms (the owner — also the data processing agreement for their company) to continue.",
     "whatsNew": "What is new",
     "changes": {
-      "1": "Ownership handover: to another person by email invitation or to the accounting firm with an active mandate (terms of service, section 8).",
-      "2": "An accounting firm takes over a company only with the declaration under section 1a of the data processing agreement; the company stays the controller of its data.",
-      "3": "In a dispute or after lost access, the Fakturist team may hand over the ownership after checking a document of representation; the people affected receive an email with the reason.",
-      "4": "The owner changes the company details; we correct the EIK only for the same legal entity. A new version may be accepted expressly at sign-in."
+      "1": "Verification of new companies: a new company, accounting firm or client added by a firm issues documents after we check a document of representation — with a QES or scanned, no identity card, within 1 business day (terms, item 3). Companies already registered continue as before.",
+      "2": "A registration without submitted documents for 30 days is deleted, and we change the name of a verified company (item 3).",
+      "3": "The privacy policy describes the verification data, the legal basis (legitimate interest — fraud prevention), the period (while the company is in Fakturist and 5 years after its deletion) and VIES as a recipient of the VAT number only.",
+      "4": "The data processing agreement does not change."
     },
     "docs": {
       "terms": "Terms of service",
@@ -1219,5 +1235,84 @@
   "file": {
     "choose": "Choose a file",
     "none": "No file chosen"
+  },
+  "verification": {
+    "title": "Company verification",
+    "firmTitle": "Authorisation from {name}",
+    "sent": "We received the documents. We review them within 1 business day (Monday–Friday) and will write to you.",
+    "stateTitle": "Status",
+    "status": {
+      "REQUIRED": "Waiting for documents",
+      "SUBMITTED": "Under review",
+      "APPROVED": "Verified",
+      "REJECTED": "Refused",
+      "EXEMPT": "Verified"
+    },
+    "explain": {
+      "REQUIRED": "Before the first document we check that the company was registered by it or with its consent. Until then you can prepare everything — settings, contacts, items, series, members; you cannot issue documents or order a plan.",
+      "SUBMITTED": "We received the documents and a person from our team is reviewing them — within 1 business day (Monday–Friday). We will write to you.",
+      "APPROVED": "The company is verified and issues documents.",
+      "REJECTED": "The verification was refused and the profile is terminated. If you believe we are wrong, write to us — a person reviews the decision.",
+      "EXEMPT": "The company registered before document verification and issues documents as before."
+    },
+    "codeLabel": "Verification code (in the templates):",
+    "howTitle": "What we need",
+    "step1": "Download the template — a declaration if you represent the company in the register, or an authorisation if the representative authorises you. You can also use your own document with the same content and the verification code.",
+    "firmStep1": "Download the authorisation template — the client’s representative authorises the firm to issue on the company’s behalf (Art. 113(7) of the Bulgarian VAT Act).",
+    "step2": "Sign it with a qualified electronic signature (QES) — fastest and safest — or print it, sign it by hand and scan it.",
+    "step3": "Upload it here. We review within 1 business day.",
+    "templateDeclaration": "Template — declaration",
+    "templatePower": "Template — authorisation",
+    "templateFirm": "Template — authorisation to the firm",
+    "noId": "Do not upload an identity card, and cover the personal number (EGN) if it appears on the scan — we do not need them.",
+    "formTitle": "Submit the documents",
+    "applicant": "Who is submitting",
+    "applicantRepresentative": "I represent the company in the register (manager, sole trader, executive director, procurator)",
+    "applicantProxy": "I am authorised by the representative",
+    "representative": "Full name of the representative in the register",
+    "representativeHint": "As entered in the Commercial Register, the NPO register or BULSTAT. If representatives act jointly — all of them.",
+    "signing": "How the document is signed",
+    "signingQes": "With a QES",
+    "signingQesHint": "A signed PDF — the fastest review.",
+    "signingScan": "By hand, scanned",
+    "signingScanHint": "PDF, JPG or PNG; legible, with the signature and the verification code.",
+    "files": "Files",
+    "filesHint": "1–3 files: PDF, JPG or PNG, up to 10 MB each and 11 MB in total.",
+    "declaration": "I declare that the data and documents are true and that I am entitled to submit them.",
+    "submit": "Submit for review",
+    "privacy": "How we keep the documents and for how long —",
+    "privacyLink": "the privacy policy",
+    "history": "Submitted documents",
+    "fileDeleted": "file deleted",
+    "firmUpload": "Upload the authorisation",
+    "request": {
+      "SUBMITTED": "Under review",
+      "APPROVED": "Approved",
+      "NEEDS_MORE": "Another document needed",
+      "REJECTED": "Refused",
+      "CLOSED": "Closed without a decision"
+    },
+    "err": {
+      "state": "You cannot submit now — the documents are already under review or the company is verified.",
+      "rejected": "The verification was refused. If you believe we are wrong, write to us.",
+      "noFiles": "Choose at least one file.",
+      "tooManyFiles": "At most 3 files.",
+      "tooLarge": "The files are too large — up to 10 MB each and 11 MB in total.",
+      "badType": "We accept only PDF, JPG and PNG.",
+      "activeContent": "The PDF contains active content (a script, an embedded file) — save it again as a plain PDF or scan the document.",
+      "unreadablePdf": "The PDF cannot be fully checked — it is password-protected or saved in an unusual way. Save it again as a plain PDF without protection (if it carries a QES, sign the unprotected file again) or scan the document.",
+      "unreadableImage": "The image cannot be opened — try another one or a PDF.",
+      "quota": "Too many submissions today — try again tomorrow.",
+      "representative": "Enter the representative’s name (3–200 characters).",
+      "declaration": "Confirm the declaration.",
+      "note": "Invalid data."
+    },
+    "bar": {
+      "REQUIRED": "Issuing unlocks after we check a document of representation — within 1 business day.",
+      "SUBMITTED": "We are reviewing the documents — within 1 business day. Prepare the company meanwhile.",
+      "REJECTED": "The verification was refused and the profile is terminated.",
+      "upload": "Upload the documents",
+      "open": "To the verification"
+    }
   }
 }

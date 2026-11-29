@@ -1,3 +1,4 @@
+import { monthSummary } from '../documents/summary.js';
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { PEPPOL_BILLING_URN } from '../einvoice/ubl.js';
@@ -20,6 +21,7 @@ import { appBankRouter } from './app-bank.js';
 import { appPeppolRouter } from './app-peppol.js';
 import { appProformaRouter } from './app-proforma.js';
 import { appIncomingRouter } from './app-incoming.js';
+import { appVerificationRouter } from './app-verification.js';
 import { PAYABLE_TYPES } from '../documents/payments.js';
 import { sofiaToday } from '../time.js';
 import {
@@ -48,6 +50,8 @@ import { appLegalRouter, requireCurrentLegal } from './app-legal.js';
 import { newsReadRouter } from './news.js';
 import { appJournalRouter } from './app-journal.js';
 import { appSaftRouter } from './app-saft.js';
+import type { VerificationStatus } from '@prisma/client';
+import { canIssue, verificationEnforced } from '../verification/status.js';
 
 /** Документите, издадени от фирмата през текущия месец — за мекия лимит на безплатния план. */
 async function monthUsage(
@@ -85,6 +89,7 @@ export function appRouter(): Router {
   router.use(appMembersRouter());
   router.use(appOwnershipRouter());
   router.use(appCompanyProfileRouter());
+  router.use(appVerificationRouter());
   router.use(appHelpRouter());
   router.use(appIssueRouter());
   router.use(appExportRouter());
@@ -154,6 +159,9 @@ export function appRouter(): Router {
       canInvite,
       invited: flash('pokana'),
       added: flash('klient'),
+      // Проверката на фирмите (SPEC 107): етикетът само при включена проверка и фирма, която още не издава.
+      verificationShown: (status: VerificationStatus) =>
+        verificationEnforced() && !canIssue(status),
     });
   });
 
@@ -161,10 +169,11 @@ export function appRouter(): Router {
   router.get('/app/o/:orgId', async (req, res) => {
     const access = await requireOrg(req, 'documents.read');
     const filter = readDocumentFilter(req.query);
-    const [org, list, usage] = await Promise.all([
+    const [org, list, usage, summary] = await Promise.all([
       prisma.organization.findUniqueOrThrow({ where: { id: access.organizationId } }),
       listDocuments(access.organizationId, filter, readCursor(req.query['predi'])),
       monthUsage(access.organizationId),
+      monthSummary(access.organizationId),
     ]);
     // Разделите на фирмата (unread, пълномощни, права) са в `orgNav` — orgNavLocals по-долу.
     res.render('app/org', {
@@ -177,6 +186,8 @@ export function appRouter(): Router {
       pager: pagerLinks(req, `/app/o/${org.id}`, 'predi', DOCUMENT_FILTER_PARAMS, list.next),
       lists: { types: LIST_TYPES, statuses: LIST_STATUSES, payments: LIST_PAYMENTS },
       usage: { ...usage, ...softLimitState(usage.limit, usage.issued) },
+      summary,
+      scripts: ['guilloche'],
       // Прекратена фирма — само преглед (SPEC 66): без „Нов документ“.
       canIssue: roleCan(access.role, 'documents.issue') && !org.terminatedAt,
       money: (cents: bigint, currency: string) => money(cents, currency, res.locals.lang),

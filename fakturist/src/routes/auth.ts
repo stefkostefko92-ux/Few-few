@@ -18,6 +18,7 @@ import { queueLockedMail } from '../mail/account-mail.js';
 import { kickOutbox } from '../mail/outbox.js';
 import { appLocale } from '../http/view.js';
 import { CAMPAIGN_FIELDS, readCampaign, type Campaign } from '../marketing/campaign.js';
+import { verificationEnforced } from '../verification/status.js';
 
 /** Входът и регистрацията: най-много 10 опита за 15 минути от адрес. */
 const limiter = rateLimit({
@@ -246,9 +247,10 @@ export function authRouter(): Router {
         .render('auth/register', { open, errors, values: { ...values, password: '' } });
     }
     try {
-      const { userId } = await register(parsed.data, appLocale(req), campaign);
+      const { userId, organizationId } = await register(parsed.data, appLocale(req), campaign);
       await startSession(res, { id: userId, platformRole: 'NONE' }, true);
-      res.redirect(303, '/app');
+      // Новата фирма — направо на проверката (SPEC 107).
+      res.redirect(303, verificationEnforced() ? `/app/o/${organizationId}/proverka` : '/app');
     } catch (error) {
       if (error instanceof RegistrationError) {
         const field = error.code.startsWith('password')
