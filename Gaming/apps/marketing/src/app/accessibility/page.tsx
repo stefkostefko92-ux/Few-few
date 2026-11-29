@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalArticle } from "../../components/LegalArticle";
-import { alternatesFor } from "../../lib/seo";
+import { alternatesFor, ogFor } from "../../lib/seo";
 import { ACCESSIBILITY } from "../../i18n/accessibility";
 import "../legal.css";
 
@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: ACCESSIBILITY.bg.metaTitle,
   description: ACCESSIBILITY.bg.metaDescription,
   alternates: alternatesFor("bg", "/accessibility/"),
+  openGraph: ogFor("bg", "/accessibility/", ACCESSIBILITY.bg.metaTitle, ACCESSIBILITY.bg.metaDescription),
 };
 
 export default function Accessibility() {

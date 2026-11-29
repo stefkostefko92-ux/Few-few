@@ -3,12 +3,10 @@ import { useTranslation } from "react-i18next";
 import { battleshipFleetError, placeFleet } from "@aso/game-core";
 import { Button, cn } from "../../../ui";
 import { playCue } from "../../../lib/sound";
-import { isRotateKey } from "./keys";
+import { columnLetters, isRotateKey } from "./keys";
 import { useRevealOnTurn } from "../useRevealOnTurn";
 
 const SIZE = 10;
-// БГ convention: columns А–К (Й is skipped), rows 1–10.
-const COL_LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "К"];
 
 /** Кораб в редактора: горна/лява клетка, дължина, посока. */
 interface ShipLayout {
@@ -95,7 +93,7 @@ export function BattleshipPlacement({
   fleet?: number[][];
   onReady: (ships: number[][]) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [layout, setLayout] = useState<ShipLayout[]>(randomLayout);
   const [selected, setSelected] = useState<number | null>(null);
   const [sent, setSent] = useState(false);
@@ -194,7 +192,7 @@ export function BattleshipPlacement({
       <div className="bs-board" aria-label={t("battleship.placeTitle")}>
         <span className="bs-corner" />
         <div className="bs-coords bs-coords--top">
-          {COL_LETTERS.map((l) => (
+          {columnLetters(i18n.language).map((l) => (
             <span key={l}>{l}</span>
           ))}
         </div>

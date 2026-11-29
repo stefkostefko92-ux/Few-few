@@ -6,6 +6,7 @@ import {
   GROUP_TILES,
   HOUSE_COST_BY_GROUP,
   isOwnable,
+  MAGNAT_TRADE_OFFERS_PER_TURN,
   type MagnatAction,
   type MagnatEvent,
   type MagnatState,
@@ -395,7 +396,8 @@ export function MagnatView({ title }: { title: string }) {
               ) : state.phase === "MANAGE" ? (
                 <div className="mag-btns">
                   <Button data-action="end" onClick={() => send({ type: "END" })}>{t("magnat.endTurn")}</Button>
-                  {state.config.trading && state.seats > 1 ? (
+                  {/* Сделките в един ход са с таван (сървърът отказва следващата). */}
+                  {state.config.trading && state.seats > 1 && (state.tradeOffers ?? 0) < MAGNAT_TRADE_OFFERS_PER_TURN ? (
                     <Button data-action="trade" variant="felt" onClick={() => setTradeOpen((o) => !o)}>
                       {tradeOpen ? t("magnat.closeTrade") : t("magnat.trade")}
                     </Button>
@@ -409,7 +411,7 @@ export function MagnatView({ title }: { title: string }) {
             </div>
 
             {/* trade composer */}
-            {myTurn && state.phase === "MANAGE" && tradeOpen ? (
+            {myTurn && state.phase === "MANAGE" && tradeOpen && (state.tradeOffers ?? 0) < MAGNAT_TRADE_OFFERS_PER_TURN ? (
               <div className="mag-trade">
                 <h4>{t("magnat.proposeTrade")}</h4>
                 <select

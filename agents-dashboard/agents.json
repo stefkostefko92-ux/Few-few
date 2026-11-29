@@ -2135,28 +2135,17 @@
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
         },
         {
-          "version": "80.3.0",
-          "date": "2026-11-29",
-          "event": "v80.3 — учене",
-          "detail": "Научи: В live-run worktree Bash с cd в продукт + grep/ls по относителен път иска одобрение (Re… (+14 още)"
-        },
-        {
           "version": "80.4.0",
           "date": "2026-11-29",
           "event": "v80.4 — учене",
-          "detail": "Научи: В live-run worktree пускането на node --test върху файл под .pr-review/<N>/files/ и коп…"
+          "detail": "Научи: CSP на Gaming (nginx) допуска data: в img-src и 'unsafe-inline' в style-src, затова вгр… (+15 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-29",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree пускането на node --test върху файл под .pr-review/<N>/files/ и коп…\""
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „В live-run worktree Bash с cd в продукт + grep/ls по относителен път иска одобрение (Re…\" (+14 още) · 1 в карантина"
+          "summary": "Научи: „CSP на Gaming (nginx) допуска data: в img-src и 'unsafe-inline' в style-src, затова вгр…\" (+15 още) · 1 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -10089,14 +10078,14 @@
           "version": "31.8.0",
           "date": "2026-11-29",
           "event": "v31.8 — учене",
-          "detail": "Научи: PR #526 (видеата за монтаж в panev) пипа платежния път само с CSP реда frame-src в pane… (+1 още)"
+          "detail": "Научи: В Gaming/apps/web думата stripe в cue-sports (isStripe, stripeBackground, feltDom.ts) о… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-29",
           "type": "learning",
-          "summary": "Научи: „PR #526 (видеата за монтаж в panev) пипа платежния път само с CSP реда frame-src в pane…\" (+1 още)"
+          "summary": "Научи: „В Gaming/apps/web думата stripe в cue-sports (isStripe, stripeBackground, feltDom.ts) о…\" (+1 още)"
         },
         {
           "date": "2026-11-29",
