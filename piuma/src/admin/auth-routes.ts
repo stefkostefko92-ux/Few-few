@@ -156,7 +156,9 @@ authRouter.get('/admin/2fa', (req, res) => {
   res.render('admin/2fa', { title: tr(res, 'auth.twoFactor'), error: null });
 });
 
-authRouter.post('/admin/2fa', totpLimiter, async (req, res) => {
+// CSRF преди лимита: заявка без токен не харчи опитите на човека и не стига до проверката на кода.
+// Сесията вече съществува (паролата е минала), затова формата носи токена като всяка друга.
+authRouter.post('/admin/2fa', requireCsrf, totpLimiter, async (req, res) => {
   const principal = humanPrincipal(req);
   if (!principal) {
     res.redirect('/admin/login');
