@@ -101,6 +101,7 @@ Mermaid не стига (няма валидатор). Изходът е в `.tm
 - **Инструмент (`tools/docs/`):** `node tools/docs/doc-audit.mjs` — статичен скан: продукт без `README.md`,
   счупени относителни markdown връзки, `TODO`/`TBD`/`FIXME`/`lorem ipsum` в докове, липсващ `CHANGELOG`,
   застарял README (по-стар от кода наоколо), липсващ `llms.txt` при уеб продукт. Допълва, не замества четенето.
+- **Офис и PDF:** умението `zanayati` — WordCraft (DOCX ↔ PDF, `--strict`), PdfCraft (текст, страници), DeckCraft, DesignCraft — през `tools/artcraft/craft.mjs`.
 
 ## Екип
 - Локализация BG→EN→IT → **Преводача**; откриваемост (llms/JSON-LD/sitemap) → **SEO**; правни документи

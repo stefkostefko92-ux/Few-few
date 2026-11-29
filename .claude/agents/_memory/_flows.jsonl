@@ -1127,3 +1127,6 @@
 {"t":"start","ts":"2026-11-28T23:31:34.133Z","id":"re7e6fc31","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-28T23:31:34.134Z","id":"re7e6fc31","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"3f6cddf7"}
 {"t":"handoff","ts":"2026-11-28T23:33:56.923Z","id":"re7e6fc31","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"78da461b"}
+{"t":"start","ts":"2026-11-29T12:15:33.261Z","id":"rede37ff9","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-11-29T12:15:33.261Z","id":"rede37ff9","from":"pravniyat-razbirach","to":"vps-adjiyata","status":"има бележки","run":"9085bbec"}
+{"t":"handoff","ts":"2026-11-29T12:23:53.388Z","id":"rede37ff9","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"6e44fbc2"}
