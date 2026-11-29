@@ -1151,3 +1151,5 @@
 {"t":"handoff","ts":"2026-11-29T18:19:25.976Z","id":"r6450d937","from":"analizatora","to":"ai-djiyata","status":"има бележки","run":"b415b9a1"}
 {"t":"start","ts":"2026-10-10T05:47:44.569Z","id":"rded816bf","flow":"авто","lead":"goladjiyata","auto":true}
 {"t":"handoff","ts":"2026-10-10T05:47:44.569Z","id":"rded816bf","from":"goladjiyata","to":"човек","status":"има бележки","run":"74890fea"}
+{"t":"start","ts":"2026-11-29T20:55:08.840Z","id":"r5620cfc1","flow":"авто","lead":"seo","auto":true}
+{"t":"handoff","ts":"2026-11-29T20:55:08.840Z","id":"r5620cfc1","from":"seo","to":"skorostnika","status":"има бележки","run":"814d0892"}
