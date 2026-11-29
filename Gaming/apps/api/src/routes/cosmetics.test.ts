@@ -84,7 +84,11 @@ vi.mock("@aso/db", () => {
     ),
     updateMany: vi.fn(async ({ where, data }: { where: Where; data: { equipped: boolean } }) => {
       let count = 0;
-      for (const r of inventory) if (matches(r, where)) ((r.equipped = data.equipped), count++);
+      for (const r of inventory) {
+        if (!matches(r, where)) continue;
+        r.equipped = data.equipped;
+        count++;
+      }
       return { count };
     }),
     update: vi.fn(
