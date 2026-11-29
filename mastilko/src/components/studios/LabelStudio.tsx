@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { z } from "zod/v3";
 import { LABEL_PRESETS, MAX_SHEETS, sheetGrid } from "@/lib/print";
 import { BARCODE_TYPES, checkBarcode, type BarcodeType } from "@/lib/barcode";
@@ -148,6 +150,11 @@ function cellContent(s: LabelState, lines: string[], i: number): CellContent | n
   return { text1: s.text1, text2: s.text2, num, barcode };
 }
 
+// Прегледът рисува първите PREVIEW_SHEETS листа: при 100 листа по 65 клетки (FitHeight + баркод)
+// всяко натискане прерисуваше ~6 500 клетки (~750 ms в Chromium, прегледът на #533). При печат
+// (beforeprint) се рисуват всички — синхронно, с flushSync, преди браузърът да снима страницата.
+const PREVIEW_SHEETS = 3;
+
 export default function LabelStudio() {
   const [s, setS] = useLocalState<LabelState>("mastilko-labels", INITIAL, (r) => ProjectSchema.parse(r));
   // „Свой размер“ — за листове, които не са в списъка (размерите са на опаковката).
@@ -187,6 +194,23 @@ export default function LabelStudio() {
     : "";
   // Един QR за целия лист — не по един на клетка.
   const qrSrc = useQrDataUrl(qrText, s.qrColor ? qrSafeColor(theme.accent) : undefined);
+
+  const [printAll, setPrintAll] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrintAll(true));
+    const after = () => setPrintAll(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+  const shownSheets = printAll ? sheets : sheets.slice(0, PREVIEW_SHEETS);
+
+  // „Свой размер“: докато човек пише, полето държи суровия текст — затягането към min/max става
+  // при излизане от полето. Иначе „4“ от „45“ веднага ставаше 10 и 10–99 mm не се въвеждаха.
+  const [drafts, setDrafts] = useState<Partial<Record<string, string>>>({});
 
   // Експорт на контурите (cut lines) като A4 SVG в mm — за режещо плоте
   // (Cricut/Silhouette): печаташ листа, после машината реже по същите позиции.
@@ -258,8 +282,18 @@ export default function LabelStudio() {
                       min={min}
                       max={max}
                       className="field-input !py-1"
-                      value={s[k]}
-                      onChange={(e) => set({ [k]: Math.min(max, Math.max(min, Number(e.target.value) || min)) })}
+                      value={drafts[k] ?? s[k]}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setDrafts({ ...drafts, [k]: raw });
+                        const n = Number(raw);
+                        if (raw !== "" && Number.isFinite(n) && n >= min && n <= max) set({ [k]: n });
+                      }}
+                      onBlur={(e) => {
+                        const n = Number(e.target.value);
+                        set({ [k]: Math.min(max, Math.max(min, Number.isFinite(n) && e.target.value !== "" ? n : s[k])) });
+                        setDrafts({ ...drafts, [k]: undefined });
+                      }}
                     />
                   </label>
                 ))}
@@ -595,7 +629,7 @@ export default function LabelStudio() {
         <PrintBar
           summary={`${printed} етикета (${preset.name.toLowerCase()}) на ${sheets.length} ${sheets.length === 1 ? "лист" : "листа"} А4`}
         />
-        {sheets.map((sheet, si) => (
+        {shownSheets.map((sheet, si) => (
         <SheetPreview key={si} style={fontVars(s)}>
           {sheet.map(({ cell: i, index: ci }) => {
             const content = cellContent(s, listLines, ci);
@@ -704,6 +738,11 @@ export default function LabelStudio() {
           })}
         </SheetPreview>
         ))}
+        {shownSheets.length < sheets.length && (
+          <p className="no-print text-center text-sm text-ink-soft" aria-live="polite">
+            Прегледът показва първите {shownSheets.length} от {sheets.length} листа — при печат излизат всички.
+          </p>
+        )}
       </div>
     </div>
   );
