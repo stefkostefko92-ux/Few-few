@@ -50,7 +50,16 @@ export function scoreMatrix(lambdaHome, lambdaAway, { rho = -0.12, maxGoals = 10
 // Пазари от матрицата (сумиране на клетки). Всичко е вероятност ∈[0,1].
 // Четвърт тотал (2.25, 2.75…) се разделя на две съседни линии, половин залог всяка — както asianHandicap():
 // 2.25 = ½·(над 2.0) + ½·(над 2.5). При точно 2 гола половината се връща (push), половината се губи.
+// Линия за тотал/хендикап: число, кратно на 0.25. Иначе — RangeError (прегледът на #528: низ „2.5“ даваше тихо
+// грешна вероятност, а линия като 2.3 — безкрайна рекурсия, защото ±0.25 никога не стига до половин линия).
+function quarterLine(v, what) {
+  if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v * 4 - Math.round(v * 4)) > 1e-9)
+    throw new RangeError(`${what} трябва да е число, кратно на 0.25 (дадено: ${JSON.stringify(v)})`);
+  return Math.round(v * 4) / 4;
+}
+
 export function markets(M, { totalsLine = 2.5, handicap = 0 } = {}) {
+  totalsLine = quarterLine(totalsLine, "totalsLine");
   if (Math.abs(totalsLine * 2 - Math.round(totalsLine * 2)) > 1e-9) {
     const a = markets(M, { totalsLine: totalsLine - 0.25, handicap }), b = markets(M, { totalsLine: totalsLine + 0.25, handicap });
     return {
@@ -94,7 +103,7 @@ export function drawNoBet(M) {
 // Азиатски хендикап за домакина. line: цяло/половин/четвърт (напр. −0.25, −0.75). Четвъртите се
 // делят на две съседни линии (половин залог всяка). Връща {win, push, loss} дялове (за EV/сетълмент).
 export function asianHandicap(M, line) {
-  const q = Math.round(line * 4) / 4;
+  const q = quarterLine(line, "line");
   if (Math.abs(q * 2 - Math.round(q * 2)) > 1e-9) { // четвърт линия → средно на две половини
     const a = asianHandicap(M, q - 0.25), b = asianHandicap(M, q + 0.25);
     return { line: q, win: (a.win + b.win) / 2, push: (a.push + b.push) / 2, loss: (a.loss + b.loss) / 2 };

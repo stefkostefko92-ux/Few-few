@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import { poisson, tau, scoreMatrix, markets, lambdaFromRatings, timeDecayWeight, rhoBounds } from "./golad-model.mjs";
+import { poisson, tau, scoreMatrix, markets, asianHandicap, lambdaFromRatings, timeDecayWeight, rhoBounds } from "./golad-model.mjs";
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), "golad.mjs");
 import { proportional, power, shin, overround, devig } from "./devig.mjs";
@@ -118,6 +118,24 @@ test("CLI golad.mjs: невалиден вход не дава тих NaN (exit�
   assert.notEqual(run({ lambdaHome: -1, lambdaAway: 1 }), 0, "≤0 λ → грешка");
   assert.notEqual(run({ lambdaHome: "x", lambdaAway: 1 }), 0, "нечислена λ → грешка");
   assert.equal(run({ lambdaHome: 1.5, lambdaAway: 1.0 }), 0, "валидни λ → ок");
+});
+
+test("прегледът на #528: тотал/хендикап като низ, NaN или некратен на 0.25 → грешка, не тиха вероятност или препълване", () => {
+  const M = scoreMatrix(1.5, 1.2, { rho: -0.05 });
+  for (const bad of ["2.5", 2.3, 2.1, NaN, Infinity, null])
+    assert.throws(() => markets(M, { totalsLine: bad }), RangeError, `totalsLine=${bad}`);
+  for (const bad of ["-0.5", NaN, -0.3])
+    assert.throws(() => asianHandicap(M, bad), RangeError, `line=${bad}`);
+  for (const ok of [0.5, 2, 2.25, 2.5, 2.75, 3]) assert.ok(Number.isFinite(markets(M, { totalsLine: ok }).over), String(ok));
+  const run = (obj) => { try { return { code: 0, out: execFileSync("node", [CLI, "--json"], { input: JSON.stringify(obj), encoding: "utf8" }) }; } catch (e) { return { code: e.status || 1, out: "" }; } };
+  assert.notEqual(run({ lambdaHome: 1.5, lambdaAway: 1.0, totalsLine: "2.5" }).code, 0, "низ → грешка");
+  assert.notEqual(run({ lambdaHome: 1.5, lambdaAway: 1.0, totalsLine: 2.3 }).code, 0, "некратен на 0.25 → грешка");
+  // Цяла/четвърт линия: изходът носи totalsPush (иначе над+под < 1 без обяснение).
+  const r = run({ lambdaHome: 1.5, lambdaAway: 1.0, totalsLine: 2 });
+  assert.equal(r.code, 0);
+  const m = JSON.parse(r.out).model;
+  assert.ok(m.totalsPush > 0, "totalsPush в изхода");
+  approx(m.over + m.under + m.totalsPush, 1, 1e-9);
 });
 
 test("markets: четвърт тотал 2.25 = ½·(2.0) + ½·(2.5); при 2 гола половината се връща, половината се губи", () => {
