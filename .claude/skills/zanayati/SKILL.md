@@ -84,14 +84,15 @@ description: >-
 | Брошура A5, PDF/X-4 | DesignCraft · `R designcraft -- run --cmd 'file.new={"preset":"A5","intent":"print"}' … --pdf-options '{"standard":"x4"}' --export x.pdf` |
 | Макет на страница | FigCraft · `R figcraft -- run макет.json --out макет.figcraft` → `render макет.figcraft -o макет.png --scale 2` |
 | Звук, бонс, −14 LUFS | SoundCraft · `R soundcraft -- run --cmd 'track.new={…}' … --bounce x.wav` → `node tools/video/presets.mjs loudnorm --in x.wav --out y.wav --run` |
-| Векторна значка/илюстрация → PNG | VectorCraft · `R vectorcraft -- --safe-mode run --commands стъпки.json --export x.png --ppi 144` (`shape.*` → `paint.setFill` → `text.create`) |
+| Векторна значка/илюстрация → PNG | VectorCraft · `R vectorcraft -- run --commands стъпки.json --export x.png --ppi 144` (`shape.*` → `paint.setFill` → `text.create`) |
 
 **Кирилицата (проверено):** PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft, FigCraft и VectorCraft — да.
 PdfCraft (текст на страница) и PDF от GridCraft — **не** (липсват craft-fonts): български надпис рисувай в
 PhotoCraft, таблица давай като XLSX или HTML.
 
 FilmCraft, LightCraft, EffectCraft и TextureCraft не са пускани тук (тежък билд, RAW, видеокарта). MCP
-(`mcp-config <агент>`) получават само занаятите, затворени в папки, и идва във Фаза Б през Студио пулта.
+(`mcp-config <агент>`) получават само занаятите, затворени в папки и без забранени команди (днес Pdf, Effect,
+Word, Deck). Останалите са само `run`, докато Фаза Б не сложи „Разреши“ през Студио пулта.
 
 ## Грешки
 | Симптом | Причина | Поправка |
@@ -109,4 +110,4 @@ FilmCraft, LightCraft, EffectCraft и TextureCraft не са пускани ту
 | `препратки „$N“` | `$1.path`, `$last`, `${0.id}` | отделни пускания; номерата са поредни (`info` → `limits`) |
 | `съдържание в base64` | `{data: …}` | файл под корена с `path` |
 | целият кадър става лилав или розов след монтажа | ffmpeg `blend` смесва равнините на YUV, а черното платно има хрома 128 | `format=gbrp` на двата входа преди `blend`, `yuv420p` чак в края; гледай контролни кадри преди да предадеш |
-| VectorCraft фигура само с тънък черен контур | новите фигури нямат запълване | `paint.setFill` / `paint.setStroke` веднага след `shape.*`; MCP и `run` — с `--safe-mode` пред подкомандата |
+| VectorCraft фигура само с тънък черен контур | новите фигури нямат запълване | `paint.setFill` / `paint.setStroke` веднага след `shape.*`; `--safe-mode` входът слага сам |

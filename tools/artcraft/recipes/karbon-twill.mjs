@@ -5,10 +5,10 @@
 //
 //   node tools/artcraft/recipes/karbon-twill.mjs --size 1024 --cells 16 --out karbon [--cwd ПАПКА]
 //   → karbon.png (рендер 1200×1200), karbon-maps/Karbon_*.png, karbon.sbs
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync, crc32 } from "node:zlib";
-import { runCraft, CraftError, WORK_BASE } from "../craft.mjs";
+import { runCraft, checkDirs, CraftError, WORK_BASE } from "../craft.mjs";
 import { isMain } from "../../lib/is-main.mjs";
 
 /** Височина 0..1 в точка (x, y) на плочка N px с C×C снопа; периодична по N (безшевна). */
@@ -72,6 +72,11 @@ export function karbonSteps({ bitmapNode = 13, sbs = "karbon.sbs" } = {}) {
 /** Целият материал през нашия вход. Връща {code, stdout, stderr}; при първата грешка спира. */
 export function buildKarbon({ size = 1024, cells = 16, out = "karbon", cwd = WORK_BASE, roots = [cwd], workBase = WORK_BASE } = {}) {
   const opts = { roots, cwd, workBase };
+  // Прегледът на #523: проверка на името и папката ПРЕДИ първия запис (преди това writeFileSync вървеше преди
+  // checkDirs — „--out ../x“ пишеше навън, а на прясна машина липсващата папка даваше ENOENT).
+  if (!/^[\w-]+$/.test(out)) throw new CraftError(`--out „${out}“ трябва да е име без път (букви, цифри, - и _)`);
+  checkDirs({ cwd, roots, workBase });
+  mkdirSync(cwd, { recursive: true });
   const sbs = `${out}.sbs`;
   writeFileSync(join(cwd, `${out}-weave.png`), weavePng(size, cells));
   writeFileSync(join(cwd, `${out}-steps.json`), JSON.stringify(karbonSteps({ sbs })));

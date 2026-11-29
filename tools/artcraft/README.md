@@ -38,7 +38,9 @@ node tools/artcraft/craft.mjs check                # регистърът (в г
   удостоверяване (техните `docs/control-protocol.md`): всеки локален процес може да ги управлява. `run`
   отказва `--control`, `--connect`, `--bridge`, `--port`… и подкомандите `mcp`, `app`, `serve`.
   MCP минава само през `mcp-config`, само без прозорец и само за занаятите, които се затварят в папки
-  (`mcpRoots`: Photo, Vector с `--headless`, Pdf, Effect, Ani, Sound, Word, Deck, CAD), с абсолютен път.
+  (`mcpRoots`) **и нямат забранени команди**: днес Pdf, Effect, Word и Deck, с абсолютен път. MCP извикванията
+  не минават през `checkArgs`, затова Photo, Vector, Ani, Sound и CAD (с `denyCommands`) са само `run` до Фаза Б
+  (прегледът на #523).
   FilmCraft (няма затваряне в папки), LightCraft, DesignCraft, FigCraft, TextureCraft, MaterialCraft и
   GridCraft са само през `run`.
 - **argv без шел, абсолютен път.** На Windows голо име се търси първо в `cwd` (урокът F5 от червения екип на
@@ -114,7 +116,6 @@ node tools/artcraft/recipes/karbon-twill.mjs --size 1024 --cells 16 --out karbon
 | DesignCraft | брошура A5 за печат, CMYK суочове | PDF/X-4, PNG | `validate-pdf --standard x4` (вградена проверка, не сертификат) |
 | FigCraft | макет на начална страница 1440×900 | FIGCRAFT, PNG ×2 | поглед |
 | SoundCraft | 3 s акцент: синт + барабан + реверб | WAV −14 LUFS, −1,5 dBTP | ffmpeg `ebur128`, спектрограма |
-
 | VectorCraft 0.24.1 | значка 1200×630: фигури, запълване, кирилски текст, `--safe-mode` | PNG при 144 ppi | поглед (вторият опит — с `paint.setFill`) |
 
 **Key art и кратък филм (вътрешно демо, 29.11)** — когато плосък занаят не стига за „уау“:
@@ -145,7 +146,10 @@ README-тата не го казваха; каталозите (`commands`) — 
 - **VectorCraft (1640 команди):** `plugin.*`, `script.run`/`script.startup.run`, `ui.runScript`,
   `file.openWith` (вносител-приставка), `attributes.openUrl` (браузър), `links.editOriginal`/`links.reveal`
   (външна програма) → `denyCommands`; флагът `--allow-plugin-grants` (права на приставка без човек) →
-  забранен за всички; MCP върви с `--safe-mode` пред `mcp` (`mcpPreArgs`).
+  забранен за всички; `--safe-mode` входът слага сам пред подкомандата (`preArgs`), а MCP няма до Фаза Б.
+- **Прегледът на #523 (Кодаджията, AI-джията):** `--cmd=ID`, `cmd=ID` и `име{json}` без интервал също
+  заобикаляха списъка, а глобален флаг пред `convert` изключваше проверката за SVG. Сега се проверява и
+  стойността след „=“, името свършва и на `{`/`[`, а `convert` и подкомандата се търсят след флаговете.
 - **Правило за нов занаят:** преди първото пускане прочети `commands` и търси `script`, `plugin`, `macro`,
   `lisp`, `exec`, `eval`, `data: base64`, `--*-file`. Намереното отива в регистъра (`denyCommands`,
   `allowValues`) с тест, преди агент да го пусне.

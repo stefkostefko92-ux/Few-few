@@ -176,27 +176,32 @@ test("mcp-config: само затворени в папки занаяти с н
   }
   const st = "/home/u/Videos/studio";
   const o = { platform: "linux", home: "/home/u", env: { ARTCRAFT_BIN: fake }, studio: st, readRoot: st, writeRoot: join(st, "out") };
+  for (const id of ["pdfcraft", "wordcraft", "deckcraft"]) {
+    writeFileSync(join(fake, `${id}-cli`), "#!/bin/sh\n");
+    chmodSync(join(fake, `${id}-cli`), 0o755);
+  }
+  // Прегледът на #523 (AI-джията, Кодаджията): MCP не минава през checkArgs → занаят с denyCommands не получава MCP
+  // (fail-closed до Фаза Б), дори двоичният файл да е инсталиран; --safe-mode спира приставките, не скриптовете.
   const m = mcpConfig("ai-studio", o);
-  const names = m.mcpServers.map((x) => Object.keys(x)[0]).sort();
-  assert.deepEqual(names, ["photocraft", "soundcraft"], "затворени и инсталирани");
-  assert.ok(m.missing.includes("anicraft") && m.missing.includes("effectcraft"));
+  assert.deepEqual(m.mcpServers, [], "photocraft, soundcraft, anicraft — със забранени команди");
+  for (const id of ["photocraft", "soundcraft", "anicraft"])
+    assert.ok(m.excluded.some((x) => x.id === id && /забранени команди/.test(x.reason)), id);
+  assert.ok(m.missing.includes("effectcraft"));
   assert.ok(m.excluded.some((x) => x.id === "filmcraft"), "FilmCraft — без затваряне в папки");
-  // PhotoCraft 0.23.1: без --headless mcp се закача за отворения прозорец, ако собственикът е разрешил агенти.
-  assert.deepEqual(m.mcpServers.find((x) => x.photocraft).photocraft.args.slice(0, 2), ["mcp", "--headless"]);
-  for (const s of m.mcpServers) {
+  const d = mcpConfig("dizayner", o);
+  assert.ok(!d.mcpServers.some((x) => x.vectorcraft) && d.excluded.some((x) => x.id === "vectorcraft"), "VectorCraft — само run");
+  const l = mcpConfig("letopisetsa", o);
+  assert.deepEqual(l.mcpServers.map((x) => Object.keys(x)[0]).sort(), ["deckcraft", "pdfcraft", "wordcraft"], "затворени и инсталирани");
+  for (const s of l.mcpServers) {
     const cfg = Object.values(s)[0];
     assert.equal(cfg.command.startsWith(fake), true, "абсолютен път");
+    assert.equal(cfg.args[0], "mcp");
     assert.deepEqual(cfg.args.slice(-4), ["--automation-read-root", st, "--automation-write-root", join(st, "out")]);
   }
-  assert.doesNotMatch(JSON.stringify(m.mcpServers), /--bridge|--connect|--attach|--control|127\.0\.0\.1/);
-  const d = mcpConfig("dizayner", o);
-  const v = d.mcpServers.find((x) => x.vectorcraft)?.vectorcraft;
-  assert.ok(v, "VectorCraft за Дизайнера");
-  // --safe-mode е глобален флаг преди подкомандата: MCP сесията на Дизайнера не зарежда и не пуска приставки (29.11).
-  assert.deepEqual(v.args.slice(0, 3), ["--safe-mode", "mcp", "--headless"]);
+  assert.doesNotMatch(JSON.stringify(l.mcpServers), /--bridge|--connect|--attach|--control|127\.0\.0\.1/);
   const bad = structuredClone(reg);
   for (const pre of [["--allow-plugin-grants"], ["mcp"], ["--connect=127.0.0.1:1"], "--safe-mode"]) {
-    bad.crafts.find((c) => c.id === "vectorcraft").mcpPreArgs = pre;
+    bad.crafts.find((c) => c.id === "vectorcraft").preArgs = pre;
     assert.equal(validateRegistry(bad, { now: new Date("2026-11-29T12:00:00Z"), repoRoot: repo }).length, 1, JSON.stringify(pre));
   }
   assert.equal(mcpConfig("ai-studio", { ...o, readRoot: undefined, writeRoot: undefined }).mcpServers.length, 0, "без корени — нищо");
@@ -284,6 +289,33 @@ test("PdfCraft run и batch получават собствения --root <cwd>
   assert.deepEqual(JSON.parse(r.stdout).argv.slice(-2), ["--root", work]);
   const t = runCraft("pdfcraft", ["text", "a.pdf"], { roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: bin, PATH: process.env.PATH }, home: tmp });
   assert.deepEqual(JSON.parse(t.stdout).argv, ["text", "a.pdf"], "без --root за другите подкоманди");
+  // Прегледът на #523 (AI-джията): глобален флаг пред подкомандата не бива да изключва --root.
+  const g = runCraft("pdfcraft", ["--quiet", "run", "text_find", "doc=1"], { roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: bin, PATH: process.env.PATH }, home: tmp });
+  assert.deepEqual(JSON.parse(g.stdout).argv.slice(-2), ["--root", work]);
+});
+
+test("preArgs: входът слага --safe-mode на VectorCraft и при run (веднъж, пред подкомандата)", { skip: process.platform === "win32" }, () => {
+  writeFileSync(join(bin, "vectorcraft-cli"), "#!/usr/bin/env node\nconsole.log(JSON.stringify({ argv: process.argv.slice(2) }));\n");
+  chmodSync(join(bin, "vectorcraft-cli"), 0o755);
+  const o = { roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: bin, PATH: process.env.PATH }, home: tmp };
+  assert.deepEqual(JSON.parse(runCraft("vectorcraft", ["info", "a.pdf"], o).stdout).argv, ["--safe-mode", "info", "a.pdf"]);
+  assert.deepEqual(JSON.parse(runCraft("vectorcraft", ["--safe-mode", "info", "a.pdf"], o).stdout).argv, ["--safe-mode", "info", "a.pdf"]);
+});
+
+test("прегледът на #523: --cmd=ID, cmd=ID и „име{json}“ без интервал не заобикалят забранените", () => {
+  refuse("photocraft", ["run", "a.png", "--cmd=plugin.install", "--params", '{"path":"x.wasm"}']);
+  refuse("vectorcraft", ["run", "--cmd=script.run", "--params", '{"source":"app.quit()"}']);
+  refuse("photocraft", ["run", "a.png", "cmd=plugin.install"]);
+  refuse("cadcraft", ["run", "--metric", "--cmd", 'lisp{"code":"(command)"}']);
+  refuse("cadcraft", ["run", "--metric", "--cmd", 'saveas{"path":"/etc/x.dxf"}']); // JSON след името без интервал се проверява
+  checkArgs("cadcraft", ["run", "--metric", "--cmd", 'rectang{"p1":[0,0],"p2":[10,10]}'], ctx);
+  // allowValues fail-closed: стойност, която не е низ (масив или обект), също не минава.
+  refuse("soundcraft", ["run", "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":["clap:com.vendor.synth"]}']);
+  refuse("soundcraft", ["run", "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":{"id":"clap:com.vendor.synth"}}']);
+  // Глобален флаг пред convert: SVG пак е само входът.
+  writeFileSync(join(work, "old3.svg"), "<svg/>");
+  refuse("vectorcraft", ["--safe-mode", "convert", "a.ai", "old3.svg"]);
+  checkArgs("vectorcraft", ["--safe-mode", "convert", "old3.svg", "old3.png", "--ppi", "144"], ctx);
 });
 
 test("CLI check: регистърът е валиден (гейт)", () => {

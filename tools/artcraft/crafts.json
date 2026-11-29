@@ -53,7 +53,7 @@
         "Печатните файлове не се представят като сертифицирани от Fogra (данните FOGRA51/52 са само непроменени, с източник)."
       ],
       "mcpRoots": true,
-      "mcpPreArgs": [
+      "preArgs": [
         "--safe-mode"
       ],
       "mcpArgs": [
@@ -89,7 +89,7 @@
         "convert IN OUT --ppi N — PDF/AI/EPS към PNG; при convert SVG е само входът (никога SVG изход)",
         "нова фигура е само с тънък черен контур: веднага след shape.* дай paint.setFill {color: \"#rrggbb\"} / {none: true}, paint.setStroke и stroke.set {weight} (действат върху избраната, т.е. току-що създадената); text.create {x, y, text, size, font, color} — кирилицата с DejaVu Sans минава",
         "info FILE и thumbnail --size N IN OUT — бързи проверки без документ",
-        "--safe-mode пред подкомандата: без приставки (MCP върви винаги с него)"
+        "--safe-mode (без приставки) входът слага сам пред подкомандата (preArgs); MCP — не, докато има забранени команди (Фаза Б)"
       ]
     },
     {

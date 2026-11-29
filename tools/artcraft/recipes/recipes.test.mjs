@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync, statSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkArgs, findBinary } from "../craft.mjs";
+import { checkArgs, findBinary, CraftError } from "../craft.mjs";
 import { korpusArgs, holeRows, buildKorpus } from "./korpus-chertezh.mjs";
 import { weaveHeight, weavePng, karbonSteps, buildKarbon } from "./karbon-twill.mjs";
 
@@ -43,6 +43,19 @@ test("карбон twill: безшевна плочка (периодична п
   assert.ok(!JSON.stringify(s).includes("$"));
 });
 
+test("прегледът на #523: buildKarbon проверява папката и името ПРЕДИ да запише нещо", () => {
+  // --out с път и --cwd извън корените → CraftError, без файл навън (преди записът беше преди checkDirs).
+  for (const out of ["../esc", "a/b", ".."])
+    assert.throws(() => buildKarbon({ size: 64, cells: 8, out, cwd: work, roots: [work], workBase: work }), CraftError, out);
+  const outside = mkdtempSync(join(tmpdir(), "artcraft-out-"));
+  try {
+    assert.throws(() => buildKarbon({ size: 64, cells: 8, out: "k", cwd: outside, roots: [outside], workBase: work }), CraftError);
+    assert.equal(existsSync(join(outside, "k-weave.png")), false, "нищо не е записано извън работната база");
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 const hasCad = Boolean(findBinary("cadcraft"));
 test("интеграция: buildKorpus пише DXF, PNG и PDF", { skip: !hasCad && "cadcraft-cli не е инсталиран" }, () => {
   const r = buildKorpus({ w: 450, h: 720, d: 560, out: "k450", cwd: work, roots: [work], workBase: work });
@@ -53,9 +66,11 @@ test("интеграция: buildKorpus пише DXF, PNG и PDF", { skip: !hasC
 
 const hasMat = Boolean(findBinary("materialcraft"));
 test("интеграция: buildKarbon пише рендер и 6 PBR карти", { skip: !hasMat && "materialcraft-cli не е инсталиран" }, () => {
-  const r = buildKarbon({ size: 512, cells: 8, out: "karbon", cwd: work, roots: [work], workBase: work });
+  // Папка, която още я няма (прясна машина) — рецептата я създава, не пада с ENOENT (прегледът на #523).
+  const nova = join(work, "nova");
+  const r = buildKarbon({ size: 512, cells: 8, out: "karbon", cwd: nova, roots: [nova], workBase: work });
   assert.equal(r.code, 0, r.stderr);
-  assert.ok(existsSync(join(work, "karbon.png")));
+  assert.ok(existsSync(join(nova, "karbon.png")));
   for (const m of ["basecolor", "normal", "roughness", "metallic", "height", "ambientocclusion"])
-    assert.ok(existsSync(join(work, "karbon-maps", `Karbon_${m}.png`)), m);
+    assert.ok(existsSync(join(nova, "karbon-maps", `Karbon_${m}.png`)), m);
 });
