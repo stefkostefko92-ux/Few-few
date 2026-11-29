@@ -103,10 +103,14 @@ main() {
   "${COMPOSE[@]}" ps --status running panel 2>/dev/null | grep -q panel || fail "панелът не върви"
   [ "$MC_FLAVOR" = paper ] || { ok "MC_FLAVOR=$MC_FLAVOR — автоматичният ъпдейт е само за Paper"; exit 0; }
 
-  local info uuid status vol old_sha was_running=0 n rc=0
+  local info uuid status egg vol old_sha was_running=0 n rc=0
   info="$(server_info)"
   uuid="$(field SERVER_UUID "$info")"
   status="$(field SERVER_STATUS "$info")"
+  # Под systemd MC_FLAVOR винаги е подразбирането paper — истината е egg-ът на сървъра в панела.
+  # Без това нощният пуск би върнал ръчно сменен на Vanilla сървър обратно на Paper.
+  egg="$(field SERVER_EGG "$info")"
+  [ "$egg" = Paper ] || { ok "„$MC_NAME“ е на egg „$egg“ — автоматичният ъпдейт е само за Paper"; exit 0; }
   [[ "$uuid" =~ ^[0-9a-f-]{36}$ ]] || fail "неочаквано UUID на сървъра: '$uuid'"
   [ "$status" = installed ] || { warn "сървърът е в състояние „$status“ — пропускам"; exit 0; }
   vol="$WINGS_VOLUMES/$uuid"
@@ -127,6 +131,9 @@ main() {
     fi
     was_running=1
     log "никой не играе — спирам „$MC_NAME“ за ъпдейт до Paper $MC_VERSION-$MC_BUILD"
+    # Втора проверка точно преди stop — стеснява прозореца, в който влязъл играч би бил изритан.
+    n="$(players_online)" || { warn "сървърът спря да отговаря на порт $GAME_PORT — пропускам"; exit 0; }
+    if [ "$n" -gt 0 ]; then ok "$n играч(и) влязоха току-що — ъпдейтът чака"; exit 0; fi
     power stop
     for ((i = 0; i < STOP_WAIT; i += 5)); do container_running "$uuid" || break; sleep 5; done
     container_running "$uuid" && { power start; fail "сървърът не спря за ${STOP_WAIT}s — оставен работещ, ъпдейтът е пропуснат"; }

@@ -18,7 +18,8 @@
   прави бекъп на целия сървър преди да пипне панела, проверява jar-а по sha256. Инсталаторите на двата
   egg-а сменят само `server.jar` — светът, ops/whitelist и `server.properties` не се пипат.
 - **Автоматичният ъпдейт** (`deploy/auto-update.sh` + `minecraft-update.timer`) е само за Paper build в
-  рамките на `MC_VERSION`; при играчи онлайн пропуска, никога не изритва. Работи от копието в
+  рамките на `MC_VERSION` и само за сървър на egg „Paper“ (истината е egg-ът в панела, не `MC_FLAVOR` —
+  под systemd той винаги е `paper`); при играчи онлайн пропуска, никога не изритва. Работи от копието в
   `/opt/pelican/deploy/` — промяна в репото стига там с `auto-update.sh --install`.
 - **Портове:** 4330 панел, 4331 Wings (и двата само 127.0.0.1, зад nginx), 2022 SFTP, 25565 игра.
   Нов порт → първо `ss -tlnp` и картата в `deploy/autodeploy.sh` (8080 е на SupremeDiscordBot).
