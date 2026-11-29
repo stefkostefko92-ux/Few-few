@@ -5254,7 +5254,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 312
+        "lessons": 314
       },
       "evolution": [
         {
@@ -5790,9 +5790,20 @@
           "date": "2026-11-29",
           "event": "v34.0 — учене",
           "detail": "Научи: В panev BG сайтът казва „пластина A“ (не „плоча“), „армировка“, „блокиращ елемент“ за b… (+5 още)"
+        },
+        {
+          "version": "34.2.0",
+          "date": "2026-11-29",
+          "event": "v34.2 — учене",
+          "detail": "Научи: В задача за adblock работната папка на Bash е /home/user/Few-few/adblock, затова `node … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „В задача за adblock работната папка на Bash е /home/user/Few-few/adblock, затова `node …\" (+1 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
