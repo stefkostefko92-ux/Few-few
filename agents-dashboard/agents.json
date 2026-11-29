@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 844
+        "lessons": 847
       },
       "evolution": [
         {
@@ -2145,9 +2145,20 @@
           "date": "2026-11-29",
           "event": "v79.8 — учене",
           "detail": "Научи: В adblock sanitizeConfig (background.js) пропуска всеки ключ на filters.json, който не … (+1 още)"
+        },
+        {
+          "version": "80.1.0",
+          "date": "2026-11-29",
+          "event": "v80.1 — учене",
+          "detail": "Научи: В live-run worktree Bash с cd в продукт + grep/ls по относителен път иска одобрение (Re… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree Bash с cd в продукт + grep/ls по относителен път иска одобрение (Re…\" (+2 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -4047,7 +4058,7 @@
           "wshobson/agents — структура и trigger-rich описания",
           "Наследява SEO/GEO/AEO проучването на Правния Разбирач"
         ],
-        "lessons": 266
+        "lessons": 267
       },
       "evolution": [
         {
@@ -4511,9 +4522,20 @@
           "date": "2026-11-29",
           "event": "v26.0 — учене",
           "detail": "Научи: Click-to-load фасада без плейър в HTML-а е описаната от Google причина „Cannot determin… (+9 още)"
+        },
+        {
+          "version": "26.1.0",
+          "date": "2026-11-29",
+          "event": "v26.1 — учене",
+          "detail": "Научи: PR само с функционални промени по студия и обновен sitemap LAST_MODIFIED плюс синхронни…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „PR само с функционални промени по студия и обновен sitemap LAST_MODIFIED плюс синхронни…\""
+        },
         {
           "date": "2026-11-29",
           "type": "quarantine",
@@ -8856,7 +8878,7 @@
           "ffmpeg/WhisperX/auto-editor — скриптуем clip pipeline",
           "Caveman стил — телеграфен изход с точни технически токени"
         ],
-        "lessons": 175
+        "lessons": 176
       },
       "evolution": [
         {
@@ -9266,9 +9288,20 @@
           "date": "2026-11-29",
           "event": "v22.0 — учене",
           "detail": "Научи: PhotoCraft 0.23.1 прави корица 1280x720 от нулата с run --new и стъпки clouds, gradient… (+3 още)"
+        },
+        {
+          "version": "22.1.0",
+          "date": "2026-11-29",
+          "event": "v22.1 — учене",
+          "detail": "Научи: В Piuma `res.locals.csrfToken` се задава глобално за всяка сесия, затова изглед, който …"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „В Piuma `res.locals.csrfToken` се задава глобално за всяка сесия, затова изглед, който …\""
+        },
         {
           "date": "2026-11-29",
           "type": "quarantine",
@@ -14702,7 +14735,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 413
+        "lessons": 414
       },
       "evolution": [
         {
@@ -14878,9 +14911,20 @@
           "date": "2026-11-29",
           "event": "v40.7 — учене",
           "detail": "Научи: inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU… (+3 още)"
+        },
+        {
+          "version": "40.8.0",
+          "date": "2026-11-29",
+          "event": "v40.8 — учене",
+          "detail": "Научи: Когато в diff-а на PR има записи в tools/agents/pr-reviews.json, които вече са в main (…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „Когато в diff-а на PR има записи в tools/agents/pr-reviews.json, които вече са в main (…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
