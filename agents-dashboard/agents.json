@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 842
+        "lessons": 844
       },
       "evolution": [
         {
@@ -2139,9 +2139,20 @@
           "date": "2026-11-29",
           "event": "v79.6 — учене",
           "detail": "Научи: .pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run … (+7 още)"
+        },
+        {
+          "version": "79.8.0",
+          "date": "2026-11-29",
+          "event": "v79.8 — учене",
+          "detail": "Научи: В adblock sanitizeConfig (background.js) пропуска всеки ключ на filters.json, който не … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „В adblock sanitizeConfig (background.js) пропуска всеки ключ на filters.json, който не …\" (+1 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
