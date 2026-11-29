@@ -46,7 +46,7 @@ export function VerifyEmail() {
 
       {status === "failed" ? (
         <div className="flex flex-col gap-4">
-          <p role="alert" className="text-loss">
+          <p role="alert" className="text-loss-ink">
             {t("verify.failed")}
           </p>
           <Link to="/login" className="text-center text-sm text-brass-300 hover:text-brass-100">

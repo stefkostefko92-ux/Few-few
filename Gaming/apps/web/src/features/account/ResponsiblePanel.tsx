@@ -46,7 +46,7 @@ export function ResponsiblePanel() {
         {until ? <Badge tone="felt">{t("responsible.excludedBadge")}</Badge> : null}
       </div>
       <p className="mt-1 text-sm text-ink-muted">{t("responsible.hint")}</p>
-      {isError ? <p className="mt-2 text-sm text-loss">{t("errors.generic")}</p> : null}
+      {isError ? <p className="mt-2 text-sm text-loss-ink">{t("errors.generic")}</p> : null}
 
       {/* Напомняне за време в играта */}
       <fieldset className="mt-4">
@@ -131,7 +131,7 @@ export function ResponsiblePanel() {
                   </option>
                 ))}
               </select>
-              <Button variant="ghost" disabled={!data} onClick={() => setConfirmOpen(true)} className="!text-loss">
+              <Button variant="ghost" disabled={!data} onClick={() => setConfirmOpen(true)} className="!text-loss-ink">
                 {t("responsible.excludeCta")}
               </Button>
             </div>
@@ -147,7 +147,7 @@ export function ResponsiblePanel() {
         <p className="text-ink-300">
           {t("responsible.confirmBody", { period: t(`responsible.period.${period}`) })}
         </p>
-        {exclude.isError ? <p className="mt-2 text-sm text-loss">{t("errors.generic")}</p> : null}
+        {exclude.isError ? <p className="mt-2 text-sm text-loss-ink">{t("errors.generic")}</p> : null}
         <div className="mt-6 flex gap-3">
           <Button variant="ghost" onClick={() => setConfirmOpen(false)} className="flex-1">
             {t("account.cancel")}

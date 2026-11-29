@@ -115,7 +115,7 @@ export function CosmeticsModal() {
       </div>
 
       {error ? (
-        <p role="alert" className="mb-3 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss">
+        <p role="alert" className="mb-3 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss-ink">
           {error}
         </p>
       ) : null}

@@ -93,7 +93,7 @@ export function FriendsPage() {
           <p className="mt-3 text-sm text-ink-muted">{t("friends.noResults")}</p>
         ) : null}
         {error ? (
-          <p role="alert" className="mt-3 text-sm text-loss">
+          <p role="alert" className="mt-3 text-sm text-loss-ink">
             {error}
           </p>
         ) : null}
@@ -204,7 +204,7 @@ function FriendRow({
           type="button"
           onClick={() => act(f.id, () => api.friendRemove(f.id))}
           aria-label={t("friends.remove")}
-          className="text-ink-muted hover:text-loss"
+          className="text-ink-muted hover:text-loss-ink"
         >
           ✕
         </button>

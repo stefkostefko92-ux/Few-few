@@ -105,7 +105,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         </h2>
 
         {oauthError ? (
-          <p role="alert" className="mb-4 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss">
+          <p role="alert" className="mb-4 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss-ink">
             {oauthMessageFor(oauthError)}
           </p>
         ) : null}
@@ -167,7 +167,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-sm text-loss">
+            <p role="alert" className="text-sm text-loss-ink">
               {error}
             </p>
           ) : null}

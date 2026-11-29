@@ -268,7 +268,7 @@ function Flags() {
                 <div className="flex items-center gap-2 text-ink-100">
                   <Badge tone="felt">{gameTitle(t, f.game as GameKey)}</Badge>
                   {f.reason}
-                  <span className="tnum text-loss">({f.score.toFixed(2)})</span>
+                  <span className="tnum text-loss-ink">({f.score.toFixed(2)})</span>
                 </div>
                 <div className="text-xs text-ink-muted">
                   <button type="button" className="text-brass-300 underline" onClick={() => setOpenUser(f.userAId)}>
@@ -297,7 +297,7 @@ function Flags() {
         </ul>
       )}
 
-      {error && flags.length > 0 ? <p className="text-center text-sm text-loss">{errorMessage(error)}</p> : null}
+      {error && flags.length > 0 ? <p className="text-center text-sm text-loss-ink">{errorMessage(error)}</p> : null}
       {cursor && !loading ? (
         <Button variant="ghost" onClick={() => void load(cursor)}>
           {t("admin.loadMore")}
@@ -637,7 +637,7 @@ function Audit() {
         </Panel>
       )}
 
-      {error && items.length > 0 ? <p className="text-center text-sm text-loss">{errorMessage(error)}</p> : null}
+      {error && items.length > 0 ? <p className="text-center text-sm text-loss-ink">{errorMessage(error)}</p> : null}
       {cursor && !loading ? (
         <Button variant="ghost" onClick={() => void load(cursor)}>
           {t("admin.loadMore")}

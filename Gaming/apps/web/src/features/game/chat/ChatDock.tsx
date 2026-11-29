@@ -105,7 +105,7 @@ export function ChatDock() {
                     title={muted.has(o.seat) ? t("chat.unmute") : t("chat.mute")}
                     className={`rounded px-1.5 py-0.5 text-xs ${
                       muted.has(o.seat)
-                        ? "text-loss"
+                        ? "text-loss-ink"
                         : "text-ink-muted hover:text-ink-100"
                     }`}
                   >
@@ -118,8 +118,8 @@ export function ChatDock() {
                     title={reported.has(o.seat) ? t("chat.reported") : t("chat.report")}
                     className={`rounded px-1 py-0.5 text-xs ${
                       reported.has(o.seat)
-                        ? "cursor-default text-loss"
-                        : "text-ink-muted hover:text-loss"
+                        ? "cursor-default text-loss-ink"
+                        : "text-ink-muted hover:text-loss-ink"
                     }`}
                   >
                     🚩

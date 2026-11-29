@@ -79,7 +79,7 @@ export function Shop() {
     setBusy(sku);
     setNotice(null);
     try {
-      const { url } = await api.checkout(sku);
+      const { url } = await api.checkout(sku, true); // стигаме тук само с отметката
       if (url) window.location.href = url;
     } catch (err) {
       setNotice(t(checkoutErrorKey(err)));

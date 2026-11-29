@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { prisma } from "@aso/db";
-import { checkoutSchema, VIP_PERKS, type VipTier, effectiveVipTier } from "@aso/shared";
+import { CHECKOUT_CONSENT_VERSION, checkoutSchema, VIP_PERKS, type VipTier, effectiveVipTier } from "@aso/shared";
 import { asyncHandler, badRequest, conflict, unauthorized, HttpError } from "../http.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { listActiveProducts, toProductView, vipTierForSku } from "../economy/catalog.js";
@@ -105,6 +105,12 @@ shopRouter.post(
     const stripe = getStripe();
     const isSubscription = product.kind === "VIP_SUB";
     const consent = consentText(user.locale, isSubscription);
+    const consentProof = {
+      consentAt: new Date().toISOString(),
+      consentVersion: CHECKOUT_CONSENT_VERSION,
+      consentLocale: user.locale ?? "bg",
+      consentKind: isSubscription ? "subscription" : "immediate",
+    };
 
     // Reuse one Stripe customer per user (no duplicate cus_… on guest checkout;
     // also lets the billing portal resolve the subscription reliably).
@@ -136,9 +142,11 @@ shopRouter.post(
           gems: String(row.gems ?? 0),
           chips: String(row.chips ?? 0),
           cosmeticId: row.cosmeticId ?? "",
+          // Доказателство за изричното съгласие (отметката в приложението).
+          ...consentProof,
         },
         ...(isSubscription
-          ? { subscription_data: { metadata: { userId, sku, vipTier: vipTier ?? "" } } }
+          ? { subscription_data: { metadata: { userId, sku, vipTier: vipTier ?? "", ...consentProof } } }
           : {}),
         // CRD art. 16: show the immediate-supply / withdrawal-right notice above
         // the pay button on every session (`submit`, no Dashboard config needed).

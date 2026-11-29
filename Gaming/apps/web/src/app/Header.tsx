@@ -287,7 +287,7 @@ export function Header() {
                       type="button"
                       role="menuitem"
                       onClick={() => void onLogout()}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink-300 transition-colors hover:bg-loss/10 hover:text-loss"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink-300 transition-colors hover:bg-loss/10 hover:text-loss-ink"
                     >
                       <Icon name="logout" />
                       {t("nav.logout")}
@@ -361,7 +361,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => void onLogout()}
-              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-loss"
+              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-loss-ink"
             >
               <Icon name="logout" />
               {t("nav.logout")}

@@ -105,7 +105,7 @@ export function RoomView({ lobby }: { lobby: LobbySnapshot }) {
                             <button
                               type="button"
                               onClick={() => lobbyActions.removeBot(lobby.id, s.seat)}
-                              className="rounded bg-felt-700 px-2 py-1 text-xs text-ink-200 hover:text-loss"
+                              className="rounded bg-felt-700 px-2 py-1 text-xs text-ink-200 hover:text-loss-ink"
                             >
                               {t("room.removeBot")}
                             </button>
@@ -115,7 +115,7 @@ export function RoomView({ lobby }: { lobby: LobbySnapshot }) {
                               type="button"
                               onClick={() => lobbyActions.kick(lobby.id, s.seat)}
                               aria-label={t("room.kick")}
-                              className="text-ink-muted hover:text-loss"
+                              className="text-ink-muted hover:text-loss-ink"
                             >
                               ✕
                             </button>

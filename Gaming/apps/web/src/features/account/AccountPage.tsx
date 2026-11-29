@@ -109,7 +109,7 @@ export function AccountPage() {
           >
             {t("account.exportData")}
           </a>
-          <Button variant="ghost" onClick={() => setConfirmOpen(true)} className="flex-1 !text-loss">
+          <Button variant="ghost" onClick={() => setConfirmOpen(true)} className="flex-1 !text-loss-ink">
             {t("account.deleteAccount")}
           </Button>
         </div>

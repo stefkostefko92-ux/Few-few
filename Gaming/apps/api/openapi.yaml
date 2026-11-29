@@ -656,9 +656,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [sku]
+              required: [sku, consent]
               properties:
                 sku: { type: string, minLength: 1, maxLength: 64 }
+                consent:
+                  type: boolean
+                  enum: [true]
+                  description: >-
+                    Изричното съгласие за незабавно изпълнение и загуба на правото на отказ
+                    (чл. 16, б. „м“ от Директива 2011/83/ЕС). Записва се в metadata на сесията.
       responses:
         "200":
           description: Адрес на Stripe Checkout, към който да се пренасочи клиентът.

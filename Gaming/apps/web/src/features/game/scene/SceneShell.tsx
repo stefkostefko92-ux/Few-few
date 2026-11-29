@@ -43,7 +43,7 @@ export function SceneHeader({ title }: { title: string }) {
       <RulesButton />
       <Button
         variant="ghost"
-        className={armed ? "!text-loss" : undefined}
+        className={armed ? "!text-loss-ink" : undefined}
         onClick={() => {
           if (live && !armed) {
             setArmed(true);
@@ -130,7 +130,7 @@ export function GameOverPanel({ seat, result }: { seat: number; result: GameOver
         {reward && (reward.chips !== 0 || reward.xp > 0) ? (
           <p className="cine-over__reward tnum" aria-live="polite">
             {reward.chips !== 0 ? (
-              <span className={reward.chips > 0 ? "text-brass-300" : "text-loss"}>
+              <span className={reward.chips > 0 ? "text-brass-300" : "text-loss-ink"}>
                 {reward.chips > 0 ? "+" : ""}
                 {reward.chips.toLocaleString("bg-BG")} {t("wallet.chips")}
               </span>

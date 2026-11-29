@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import { CHECKOUT_CONSENT_VERSION } from "@aso/shared";
 
 // Stripe конфигуриран; стар prod .env (PUBLIC_WEB_URL вече с /app) + WEB_BASE_PATH=/app
 // — линковете трябва да са /app/…, не /app/app/…. Преди първия import на env.js.
@@ -118,7 +119,7 @@ const checkout = (sku: string, extra: Record<string, unknown> = {}) =>
     .post("/api/shop/checkout")
     .set("Origin", ORIGIN)
     .set("Cookie", cookie())
-    .send({ sku, ...extra });
+    .send({ sku, consent: true, ...extra });
 
 beforeEach(() => {
   products.clear();
@@ -176,6 +177,23 @@ describe("POST /api/shop/checkout", () => {
     expect(p.success_url).toBe("https://gaming.example.eu/app/shop?status=success");
     expect(p.cancel_url).toBe("https://gaming.example.eu/app/shop?status=cancel");
     expect(opts.idempotencyKey).toMatch(/^checkout:user_1:gems_small:250:\d+$/);
+  });
+
+  it("без изрично съгласие (чл. 16 „м“) → 400 и без Stripe сесия", async () => {
+    addProduct({ sku: "gems_small", kind: "GEMS", priceCents: 250, gems: 120 });
+    expect((await checkout("gems_small", { consent: undefined })).status).toBe(400);
+    expect((await checkout("gems_small", { consent: false })).status).toBe(400);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("съгласието се записва в metadata на сесията: момент, версия, език, вид", async () => {
+    addProduct({ sku: "gems_small", kind: "GEMS", priceCents: 250, gems: 120 });
+    await checkout("gems_small").expect(200);
+    const meta = (sessionsCreate.mock.calls[0]![0] as { metadata: Record<string, string> }).metadata;
+    expect(meta.consentVersion).toBe(CHECKOUT_CONSENT_VERSION);
+    expect(meta.consentKind).toBe("immediate");
+    expect(Number.isNaN(Date.parse(meta.consentAt!))).toBe(false);
+    expect(meta.consentLocale).toBeTruthy();
   });
 
   it("отговорна игра: самоизключен играч → 403 self_excluded, без Stripe сесия", async () => {

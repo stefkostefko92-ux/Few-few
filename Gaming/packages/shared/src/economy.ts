@@ -121,5 +121,13 @@ export function formatDualPrice(priceCents: number): string {
   return `€${(priceCents / 100).toFixed(2)} / ${(bgnCents(priceCents) / 100).toFixed(2)} лв.`;
 }
 
-export const checkoutSchema = z.object({ sku: z.string().min(1).max(64) });
+/**
+ * Изричното съгласие при покупка (чл. 16, б. „м“ от Директива 2011/83/ЕС /
+ * чл. 57, т. 13 ЗЗП): клиентът го праща само когато отметката е сложена, а
+ * сървърът отказва сесия без него и го записва в metadata на Stripe сесията
+ * (момент, версия на текста, език) като доказателство.
+ */
+export const CHECKOUT_CONSENT_VERSION = "2026-11-29";
+
+export const checkoutSchema = z.object({ sku: z.string().min(1).max(64), consent: z.literal(true) });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
