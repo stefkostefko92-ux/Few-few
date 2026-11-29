@@ -7946,7 +7946,7 @@
           "prs-eth/point2cad + mikacuy/point2cyl — сегментация в призматични/freeform features",
           "QuickSurface Pro docs + easycomposites — числа за draft/offset/фланци"
         ],
-        "lessons": 209
+        "lessons": 210
       },
       "evolution": [
         {
@@ -8368,9 +8368,20 @@
           "date": "2026-11-29",
           "event": "v20.9 — учене",
           "detail": "Научи: CADCraft рецептата korpus-chertezh пише DXF с 7 DIMENSION и 38 кръга r=2.5 (Ø5) на 19 н… (+2 още)"
+        },
+        {
+          "version": "21.0.0",
+          "date": "2026-11-29",
+          "event": "v21.0 — учене",
+          "detail": "Научи: Рецептата korpus-chertezh пише DXF със 7 DIMENSION и 38 кръга r=2.5 (Ø5) на 19 нива, вс…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „Рецептата korpus-chertezh пише DXF със 7 DIMENSION и 38 кръга r=2.5 (Ø5) на 19 нива, вс…\" · 1 в карантина"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
