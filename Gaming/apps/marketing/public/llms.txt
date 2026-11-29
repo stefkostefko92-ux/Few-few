@@ -19,13 +19,13 @@
 - Война: /games/voina/ — 2 играчи, бърза игра на карти
 - Бръкни в морето (Go Fish): /games/brakni-v-moreto/ — 2–4 играчи, събиране на четворки
 - Кент Купе: /games/kent/ — 4 играчи (2 срещу 2), сигнали
-- Реми: /games/remi/ — 2 играчи, поредици и групи
+- Реми: /games/remi/ — 2–4 играчи, поредици и групи
 - Домино: /games/domino/ — 2–4 играчи, плочки
 - Бридж: /games/bridge/ — 4 играчи (2 срещу 2), наддаване и взятки
 - Морски бой: /games/morski-boy/ — 2 играчи, отгатване на флота
-- Покер на зарове: /games/poker-na-zarove/ — 1–4 играчи, пет зара
+- Покер на зарове: /games/poker-na-zarove/ — 2–4 играчи, пет зара
 - Бинго: /games/bingo/ — много играчи, теглене на числа
-- Думи: /games/dumi/ — 2 играчи, словесна игра с букви
+- Думи: /games/dumi/ — 2–4 играчи, словесна игра с букви
 - Билярд (8 топки): /games/bilyard-8/ — 2 играчи, физика и прицелване
 - Билярд (9 топки): /games/bilyard-9/ — 2 играчи, физика и прицелване
 - Снукър: /games/snooker/ — 2 играчи, реалистична маса и удари
@@ -47,4 +47,8 @@
 - Играй: https://gaming.carbonstealth.eu/app/login
 - Всички игри: https://gaming.carbonstealth.eu/games/
 - Въпроси: https://gaming.carbonstealth.eu/faq/
+- Общи условия: https://gaming.carbonstealth.eu/terms/
+- Поверителност: https://gaming.carbonstealth.eu/privacy/
+- Отговорна игра: https://gaming.carbonstealth.eu/responsible/
+- Достъпност: https://gaming.carbonstealth.eu/accessibility/
 - Създател: https://carbonstealth.eu

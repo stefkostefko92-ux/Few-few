@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { legalHref } from "../../lib/legalHref";
+import { safeReturnPath } from "../../lib/returnPath";
 import { LOCALES, type Locale } from "@aso/shared";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field, Panel } from "../../ui";
 import { ApiError, api } from "../../lib/api";
 import { afterLogin } from "../../lib/session";
@@ -15,6 +16,7 @@ type Mode = "login" | "register";
 export function AuthScreen({ mode }: { mode: Mode }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
 
   const [email, setEmail] = useState("");
@@ -80,7 +82,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           ? await api.login({ email, password })
           : await api.register({ email, password, displayName, acceptedTerms: true, locale });
       await afterLogin(res.user);
-      navigate("/", { replace: true });
+      navigate(safeReturnPath((location.state as { from?: unknown } | null)?.from), { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(fieldErrorsFrom(err, t));
