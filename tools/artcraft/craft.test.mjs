@@ -7,7 +7,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  loadRegistry, validateRegistry, checkArgs, checkDirs, safeEnv, findBinary, runCraft, installArgv, mcpConfig, CraftError,
+  loadRegistry, validateRegistry, checkArgs, checkDirs, safeEnv, installEnv, findBinary, runCraft, installArgv, mcpConfig, CraftError,
 } from "./craft.mjs";
 
 const repo = join(import.meta.dirname, "..", "..");
@@ -322,4 +322,69 @@ test("TOCTOU: занаятът чете проверено копие на ст�
   assert.notEqual(copy, "steps2.json", "подава се копие");
   assert.match(copy, /steps2\.json$/);
   assert.equal(existsSync(join(work, copy)), false, "копието се трие след пускането");
+});
+
+// ── Прегледът на PR #522 (Кодаджията, AI-джията, 29.11) ──
+test("преглед #522: слети къси флагове (-o/път) → отказ; разделени флагове и отрицателни числа — да", () => {
+  // Medium (Кодаджията): „-o/etc/x“ минаваше като относителен път под cwd, а clap го чете като -o /etc/x.
+  refuse("figcraft", ["render", "a.figcraft", "-o/etc/x.png"]);
+  refuse("figcraft", ["render", "a.figcraft", "-vo/etc/x.png"]);
+  refuse("pdfcraft", ["text", "-i/etc/passwd"]);
+  refuse("vectorcraft", ["render", "a.vc", "-oout.png"]);
+  checkArgs("figcraft", ["render", "a.figcraft", "-o", "a.png", "--scale", "2"], ctx);
+  checkArgs("figcraft", ["render", "a.figcraft", "-o=a.png"], ctx); // „-x=стойност“ се проверява като стойност
+  assert.throws(() => checkArgs("figcraft", ["render", "a.figcraft", "-o=/etc/x.png"], ctx), CraftError);
+  checkArgs("soundcraft", ["gain", "a.wav", "-6"], ctx);
+  checkArgs("photocraft", ["run", "a.png", "--cmd", "image.offset", "--params", '{"x":-12}'], ctx);
+});
+
+test("преглед #522: забранените подкоманди и след глобален флаг", () => {
+  // Low (Кодаджията): DENY_SUB гледаше само args[0].
+  refuse("designcraft", ["--verbose", "app"]);
+  refuse("lightcraft", ["-v", "serve"]);
+  refuse("photocraft", ["--quiet", "mcp"]);
+});
+
+test("преглед #522: моделите слага човекът — run на занаят с downloadsModels не тегли", () => {
+  // AI-джията (№3): README при rev — LightCraft и EffectCraft слагат моделите от Settings в приложението, без вградени тежести.
+  refuse("lightcraft", ["models", "install", "sam3"]);
+  refuse("effectcraft", ["download-models"]);
+  refuse("filmcraft", ["transcribe", "a.mov", "--download-model"]);
+  refuse("lightcraft", ["denoise", "a.dng", "--fetch-weights=x"]);
+  checkArgs("lightcraft", ["export", "models.dng", "--out", "a.jpg"], ctx); // име на файл — не команда
+  checkArgs("pdfcraft", ["text", "models.pdf"], ctx);
+});
+
+test("преглед #522: таймаут → причина в stderr и в error, не само „изход 1“", { skip: process.platform === "win32" }, () => {
+  const slow = join(tmp, "slowbin");
+  mkdirSync(slow);
+  writeFileSync(join(slow, "gridcraft-cli"), "#!/usr/bin/env node\nsetTimeout(() => {}, 20000);\n");
+  chmodSync(join(slow, "gridcraft-cli"), 0o755);
+  const r = runCraft("gridcraft", ["cat", "a.csv"], {
+    roots: [work], cwd: work, workBase: tmp, env: { ARTCRAFT_BIN: slow, PATH: process.env.PATH }, home: tmp, timeoutMs: 400,
+  });
+  assert.notEqual(r.code, 0);
+  assert.equal(r.error, "ETIMEDOUT");
+  assert.match(r.stderr, /таймаут/);
+});
+
+test("преглед #522: install — cargo със среда само от позволен списък, без ключове", { skip: process.platform === "win32" }, () => {
+  const env = installEnv({
+    PATH: "/usr/bin", HOME: "/home/u", CARGO_HOME: "/c", RUSTUP_HOME: "/r", HTTPS_PROXY: "http://proxy:3128",
+    SSL_CERT_FILE: "/ca.pem", ANTHROPIC_API_KEY: "x", GITHUB_TOKEN: "x", AWS_SECRET_ACCESS_KEY: "x", FOO: "bar",
+  });
+  assert.deepEqual(Object.keys(env).sort(), ["CARGO_HOME", "HOME", "HTTPS_PROXY", "PATH", "RUSTUP_HOME", "SSL_CERT_FILE"]);
+  // CLI: фалшив cargo печата имената от средата си.
+  const fake = join(tmp, "fakecargo");
+  mkdirSync(fake);
+  writeFileSync(join(fake, "cargo"), "#!/usr/bin/env node\nconsole.log(JSON.stringify(Object.keys(process.env)));\n");
+  chmodSync(join(fake, "cargo"), 0o755);
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, "craft.mjs"), "install", "pdfcraft"], {
+    encoding: "utf8", env: { PATH: `${fake}:${process.env.PATH}`, HOME: tmp, ANTHROPIC_API_KEY: "x", GITHUB_TOKEN: "x", CARGO_HOME: "/c" },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const keys = JSON.parse(r.stdout.trim().split("\n").pop());
+  assert.equal(keys.includes("ANTHROPIC_API_KEY"), false);
+  assert.equal(keys.includes("GITHUB_TOKEN"), false);
+  assert.ok(keys.includes("CARGO_HOME"));
 });

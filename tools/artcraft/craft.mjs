@@ -74,6 +74,9 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
 // Подкоманди и флагове, които отварят прозорец, MCP или TCP канал — никога през run.
 const DENY_SUB = new Set(["mcp", "app", "serve", "server", "connect", "bridge", "control", "listen", "ui", "gui", "launch"]);
 const DENY_FLAG = /^--?(control|control-port|control-token|control-token-file|connect|bridge|listen|port|host|bind|serve|server|remote|url)$/i;
+// Команди и флагове за теглене на модели (models, download-models, --download-model, --fetch-weights…); името на
+// файл („models.dng“) не е команда — разделителят е - _ :, не точка.
+const MODEL_RE = /^(--?)?(models?|weights|download|fetch|pull)([-_:][\w:-]*)?$/i;
 
 const pathApi = (platform) => (platform === "win32" ? win32 : posix);
 const norm = (p, platform) => (platform === "win32" ? p.toLowerCase() : p);
@@ -209,10 +212,19 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
   // R4: при convert SVG може да е само входът (първият позиционен), никъде другаде.
   const isConvert = args[0]?.toLowerCase() === "convert";
   const firstPos = isConvert ? args.findIndex((x, k) => k > 0 && !x.startsWith("-")) : -1;
-  if (args.length && DENY_SUB.has(args[0].toLowerCase()))
-    throw new CraftError(`${id}: „${args[0]}“ не се пуска оттук (прозорец, MCP или TCP канал) — MCP само през mcp-config`);
+  // Прегледът на #522: забранената подкоманда хваща и след глобален флаг (`--verbose app`), не само на първо място.
+  const sub = args.find((x) => DENY_SUB.has(x.toLowerCase()));
+  if (sub !== undefined)
+    throw new CraftError(`${id}: „${sub}“ не се пуска оттук (прозорец, MCP или TCP канал) — MCP само през mcp-config`);
+  const models = getCraft(id).downloadsModels;
   args.forEach((a, i) => {
     const where = `${id} аргумент ${i + 1}`;
+    // Прегледът на #522 (Кодаджията): слят къс флаг „-o/път“ clap чете като -o /път, а проверката го виждаше като
+    // относителен път под cwd. Само „-x стойност“ или „-x=стойност“; отрицателните числа (-6, -0.5) минават.
+    if (/^-[A-Za-z][^=]/.test(a)) throw new CraftError(`${where}: слети къси флагове („${a}“) не се приемат — подай „${a.slice(0, 2)} стойност“`);
+    // Моделите слага човекът (Settings в приложението, README при rev) — run на занаят с downloadsModels не тегли.
+    if (models && MODEL_RE.test(a.split("=")[0]))
+      throw new CraftError(`${where}: „${a}“ тегли модели — това е стъпка на човека (Settings в приложението), не на run`);
     const prev = (i > 0 ? args[i - 1] : "").toLowerCase();
     const flag = a.startsWith("-") ? a.split("=")[0].toLowerCase() : null;
     if (flag && DENY_FLAG.test(flag)) throw new CraftError(`${where}: „${flag}“ отваря канал за управление — забранено`);
@@ -334,6 +346,17 @@ export function safeEnv(env = process.env) {
   return Object.fromEntries(Object.entries(env).filter(([k, v]) => ENV_ALLOW.has(k) && typeof v === "string"));
 }
 
+// Прегледът на #522 (AI-джията): cargo install изпълнява build-скриптове и макроси на чужди пакети с мрежа — те не
+// получават ключовете на сесията. Отгоре на safeEnv: само toolchain, проксито и CA (нужни за git/crates.io).
+const INSTALL_ALLOW = new Set([
+  "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "CARGO_NET_GIT_FETCH_WITH_CLI", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
+  "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "CARGO_HTTP_CAINFO", "GIT_SSL_CAINFO",
+]);
+export function installEnv(env = process.env) {
+  const extra = Object.entries(env).filter(([k, v]) => INSTALL_ALLOW.has(k) && typeof v === "string");
+  return { ...safeEnv(env), ...Object.fromEntries(extra) };
+}
+
 function executable(p, platform) {
   try {
     if (!statSync(p).isFile()) return false;
@@ -392,7 +415,14 @@ export function runCraft(
     cwd, env: safeEnv(env), shell: false, windowsHide: true, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024,
   });
   for (const f of copies) rmSync(f, { force: true });
-  return { code: r.status ?? 1, signal: r.signal ?? null, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? String(r.error.message) : "") };
+  // Прегледът на #522: при таймаут или препълнен буфер status е null — причината стига до агента, не само „изход 1“.
+  const error = r.error ? r.error.code || r.error.message : null;
+  let stderr = r.stderr ?? "";
+  if (r.status === null) {
+    const why = error === "ETIMEDOUT" ? `таймаут след ${timeoutMs / 1000} s (--timeout S)` : error === "ENOBUFS" ? "изходът надхвърли 64 MB" : error ?? "спрян";
+    stderr += `${stderr && !stderr.endsWith("\n") ? "\n" : ""}✗ ${id}: ${why}${r.signal ? ` · сигнал ${r.signal}` : ""}\n`;
+  }
+  return { code: r.status ?? 1, signal: r.signal ?? null, error, stdout: r.stdout ?? "", stderr };
 }
 
 export function studioDir(env = process.env) {
@@ -520,7 +550,7 @@ async function main() {
         return 2;
       }
       console.log(`→ ${argv.join(" ")}`);
-      const r = spawnSync(argv[0], argv.slice(1), { stdio: "inherit", shell: false });
+      const r = spawnSync(argv[0], argv.slice(1), { stdio: "inherit", shell: false, env: installEnv() });
       return r.status ?? 1;
     }
     if (cmd === "mcp-config") {
