@@ -569,6 +569,10 @@
     ],
     "c5616d9ea2ca68937238bf4653998d1adb04964c": [
       "kodadjiyata"
+    ],
+    "35cf4e54a3acc7c15fc83ba8064835eff5006a66": [
+      "kodadjiyata",
+      "socialdjiyata"
     ]
   },
   "runs": [
@@ -2810,6 +2814,22 @@
       "agent": "kodadjiyata",
       "verdict": "блокер",
       "costUsd": 1.52,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 532,
+      "sha": "35cf4e54a3acc7c15fc83ba8064835eff5006a66",
+      "agent": "kodadjiyata",
+      "verdict": "чисто",
+      "costUsd": 0.81,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 532,
+      "sha": "35cf4e54a3acc7c15fc83ba8064835eff5006a66",
+      "agent": "socialdjiyata",
+      "verdict": "чисто",
+      "costUsd": 0.63,
       "date": "2026-11-29"
     }
   ]
