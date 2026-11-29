@@ -388,3 +388,48 @@ test("преглед #522: install — cargo със среда само от п�
   assert.equal(keys.includes("GITHUB_TOKEN"), false);
   assert.ok(keys.includes("CARGO_HOME"));
 });
+
+// ── Демото на 29.11 (истинските каталози на CADCraft, PhotoCraft, GridCraft): код и вложени стъпки ──
+test("код и вложени стъпки: lisp, appload, script, plugin.install, file.scripts.*, macro.* → отказ", () => {
+  // CADCraft `--cmd 'lisp {"code":…}'` изпълнява LISP; appload зарежда .lsp; script — .scr или base64.
+  refuse("cadcraft", ["run", "--metric", "--cmd", 'lisp {"code":"(+ 1 2)"}']);
+  refuse("cadcraft", ["run", "--cmd", 'appload {"name":"x","text":"(defun c:x () 1)"}']);
+  refuse("cadcraft", ["run", "--cmd", 'script {"path":"a.scr"}']);
+  // PhotoCraft: приставка от base64, стъпки от текст, трайни скриптове по събития.
+  refuse("photocraft", ["run", "a.png", "--cmd", "plugin.install", "--params", '{"path":"x.wasm"}']);
+  refuse("photocraft", ["run", "a.png", "--cmd", "file.scripts.browse", "--params", '{"script":"file.close {}"}']);
+  refuse("photocraft", ["run", "a.png", "--cmd", "file.scripts.scriptEventsManager"]);
+  // GridCraft: макросът изпълнява стъпки, записани в книгата — непроверени.
+  refuse("gridcraft", ["run", "--in", "a.xlsx", "--cmd", 'macro.run={"name":"x"}']);
+  refuse("gridcraft", ["run", "--in", "a.xlsx", "--cmd", 'macro.save={"macro":{"name":"x","steps":[]}}']);
+  // Същото и във файл със стъпки (JSON/JSONL).
+  writeFileSync(join(work, "macro.jsonl"), JSON.stringify({ command: "macro.run", params: { name: "x" } }) + "\n");
+  refuse("gridcraft", ["run", "--script", "macro.jsonl"]);
+  writeFileSync(join(work, "pc-steps.json"), JSON.stringify([["plugin.install", { path: "x.wasm" }]]));
+  refuse("photocraft", ["batch", "--actions", "pc-steps.json", "--in", "in", "--out", "out"]);
+});
+
+test("CADCraft „име {json}“: пътищата в JSON-а след името се проверяват", () => {
+  refuse("cadcraft", ["run", "--cmd", 'saveas {"path":"/etc/x.dxf"}']);
+  refuse("cadcraft", ["run", "--cmd", 'wblock {"path":"/home/u/.bashrc.dxf","name":"*"}']);
+  refuse("cadcraft", ["run", "--cmd", 'export {"path":"x.svg"}']); // никога SVG и тук
+  checkArgs("cadcraft", ["run", "--metric", "--cmd", 'text {"at":[0,1080],"text":"Korpora · долен шкаф 600 × 720","height":44}'], ctx);
+  checkArgs("cadcraft", ["run", "--cmd", 'line {"points":[[0,0],[600,0]]}', "--save", "korpus.dxf", "--export", "korpus.png"], ctx);
+});
+
+test("--script-file (.scr) и base64 съдържание не минават непроверени", () => {
+  writeFileSync(join(work, "a.scr"), "SAVEAS\n/etc/x.dxf\n");
+  refuse("cadcraft", ["run", "--script-file", "a.scr"]);
+  refuse("cadcraft", ["run", "--cmd", `open {"data":"${"QUJD".repeat(60)}","name":"x.dxf"}`]);
+  refuse("photocraft", ["run", "a.png", "--cmd", "layer.import", "--params", JSON.stringify({ data: "iVBORw0KGgo".repeat(20) })]);
+});
+
+test("регистърът: denyCommands {ids, why} и limits [низове] се валидират", () => {
+  const now = new Date("2026-11-29T12:00:00Z");
+  const bad = structuredClone(reg);
+  bad.crafts.find((c) => c.id === "cadcraft").denyCommands = { ids: [] };
+  bad.crafts.find((c) => c.id === "gridcraft").denyCommands = { ids: ["macro.run"] };
+  bad.crafts.find((c) => c.id === "pdfcraft").limits = "текст";
+  assert.equal(validateRegistry(bad, { now, repoRoot: repo }).length, 3);
+  for (const id of ["cadcraft", "photocraft", "gridcraft"]) assert.ok(reg.crafts.find((c) => c.id === id).denyCommands.ids.length, id);
+});

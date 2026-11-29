@@ -62,6 +62,14 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
     else
       for (const a of c.agents)
         if (!existsSync(join(repoRoot, ".claude", "agents", `${a}.md`))) issues.push(`${id}: няма наш агент „${a}“`);
+    if (c.denyCommands !== undefined) {
+      const d = c.denyCommands;
+      if (!d || typeof d !== "object" || !Array.isArray(d.ids) || !d.ids.length || !d.ids.every((x) => typeof x === "string" && x.trim()))
+        issues.push(`${id}: denyCommands иска {ids: [низове], why}`);
+      else if (!String(d.why ?? "").trim()) issues.push(`${id}: denyCommands без why`);
+    }
+    if (c.limits !== undefined && !(Array.isArray(c.limits) && c.limits.every((x) => typeof x === "string" && x.trim())))
+      issues.push(`${id}: limits трябва да е масив от низове`);
   }
   const checked = new Date(`${reg.checkedAt}T00:00:00Z`);
   const ttl = Number(reg.ttlDays);
@@ -101,7 +109,13 @@ const SVG_RE = /\.svgz?[\s.]*$/i;
 const stripAds = (v) => v.replace(/::\$data$/i, "");
 const OUT_FLAGS = new Set(["-o", "--out", "--output", "--out-dir", "--export", "--save", "--save-as", "--dest", "--destination"]);
 const OUT_KEYS = /^(path|out|output|out_dir|outdir|dest|destination|export|save|save_as|file)$/i;
-const SCRIPT_FLAGS = new Set(["--script", "--commands", "--actions", "--steps", "--params-file", "--cmds", "--job"]);
+const SCRIPT_FLAGS = new Set(["--script", "--script-file", "--commands", "--actions", "--steps", "--params-file", "--cmds", "--job"]);
+// Съдържание в base64 (CADCraft open/script {data}, PhotoCraft plugin.install {data}…) не може да се провери → отказ.
+const BASE64_RE = /^[A-Za-z0-9+/_-]{120,}={0,2}$/;
+const ID_KEYS = /^(id|command|cmd|tool|action)$/i;
+const denied = (c, s) => typeof s === "string" && c.deny?.has(s.trim().toLowerCase());
+// Команди, чийто path е изход (CADCraft saveas/wblock/export/plot/publish/dxfout) — SVG там е изход, не вход.
+const OUT_CMD = /^(saveas|qsave|save|wblock|export|plot|publish|dxfout|pdfout|pngout)\s*=?$/i;
 const MAX_SCRIPT = 1024 * 1024;
 
 function looksLikePath(v, platform) {
@@ -133,14 +147,26 @@ function walkJson(x, c, where, out) {
   // VectorCraft сглобява "$1.path" по време на изпълнение (crates/engine/src/steps.rs) — проверката не го вижда.
   if (typeof x === "string" && /^\$\d/.test(x))
     throw new CraftError(`${where}: препратки „$N“ в стъпките не се приемат (сглобяват се след проверката) — „${x}“`);
-  if (typeof x === "string") return checkValue(x, c, where, out);
+  if (typeof x === "string") {
+    // [id, params] (PhotoCraft steps), {id|command|tool: …} и всеки низ, който е забранена команда (данни: denyCommands).
+    if (denied(c, x)) throw new CraftError(`${where}: „${x}“ изпълнява код или непроверени стъпки — забранено (${c.denyWhy})`);
+    if (BASE64_RE.test(x.trim())) throw new CraftError(`${where}: съдържание в base64 не се проверява — подай файл под корена`);
+    return checkValue(x, c, where, out);
+  }
   if (Array.isArray(x)) return x.forEach((y) => walkJson(y, c, where, out));
   if (x && typeof x === "object")
     for (const [k, y] of Object.entries(x)) {
       if (/^format$/i.test(k) && typeof y === "string" && /^svgz?$/i.test(y))
         throw new CraftError(`${where}: SVG изход е забранен (никога SVG) — PNG/WebP/PDF`);
+      if (ID_KEYS.test(k) && typeof y === "string") checkCommandToken(y, c, where);
       walkJson(y, c, where, OUT_KEYS.test(k));
     }
+}
+
+/** Името на команда (CADCraft „lisp {…}“, GridCraft „macro.run={…}“, PhotoCraft „--cmd plugin.install“). */
+function checkCommandToken(s, c, where) {
+  const tok = String(s).trim().split(/[\s=]/)[0];
+  if (denied(c, tok)) throw new CraftError(`${where}: „${tok}“ изпълнява код или непроверени стъпки — забранено (${c.denyWhy})`);
 }
 
 function checkValue(v, c, where, out = false) {
@@ -156,6 +182,20 @@ function checkValue(v, c, where, out = false) {
       j = undefined;
     }
     if (j !== undefined) return walkJson(j, c, where, out);
+  }
+  // CADCraft „име {json}“ / „име [json]“: JSON-ът след името на командата се проверява като стъпка (демото, 29.11).
+  const k = t.search(/[{[]/);
+  if (k > 0 && /^[A-Za-z][\w.:-]*\s*[\s=]$/.test(t.slice(0, k))) {
+    let j;
+    try {
+      j = JSON.parse(t.slice(k));
+    } catch {
+      j = undefined;
+    }
+    if (j !== undefined) {
+      checkCommandToken(t, c, where);
+      return walkJson(j, c, where, out || OUT_CMD.test(t.slice(0, k).trim()));
+    }
   }
   const m = pathApi(c.platform);
   // „Never SVG — any product“ (04.11.2026): SVG изход — никога; съществуващ .svg е вход (миграцията към растер).
@@ -208,7 +248,8 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
   getCraft(id);
   if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) throw new CraftError("аргументите трябва да са низове");
   if (!roots?.length) throw new CraftError("няма разрешени корени");
-  const c = { roots, cwd, platform, scripts };
+  const dc = getCraft(id).denyCommands;
+  const c = { roots, cwd, platform, scripts, deny: new Set((dc?.ids ?? []).map((x) => x.toLowerCase())), denyWhy: dc?.why ?? "" };
   // R4: при convert SVG може да е само входът (първият позиционен), никъде другаде.
   const isConvert = args[0]?.toLowerCase() === "convert";
   const firstPos = isConvert ? args.findIndex((x, k) => k > 0 && !x.startsWith("-")) : -1;
@@ -219,6 +260,7 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
   const models = getCraft(id).downloadsModels;
   args.forEach((a, i) => {
     const where = `${id} аргумент ${i + 1}`;
+    checkCommandToken(a, c, where); // denyCommands: „lisp {…}“, „macro.run={…}“, „--cmd plugin.install“
     // Прегледът на #522 (Кодаджията): слят къс флаг „-o/път“ clap чете като -o /път, а проверката го виждаше като
     // относителен път под cwd. Само „-x стойност“ или „-x=стойност“; отрицателните числа (-6, -0.5) минават.
     if (/^-[A-Za-z][^=]/.test(a)) throw new CraftError(`${where}: слети къси флагове („${a}“) не се приемат — подай „${a.slice(0, 2)} стойност“`);

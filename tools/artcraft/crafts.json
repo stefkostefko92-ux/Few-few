@@ -21,6 +21,20 @@
       "mcpRoots": true,
       "mcpArgs": [
         "--headless"
+      ],
+      "denyCommands": {
+        "ids": [
+          "plugin.install",
+          "plugin.reload",
+          "file.scripts.browse",
+          "file.scripts.scriptEventsManager"
+        ],
+        "why": "приставки .wasm/нативни от base64, стъпки от текст и трайни скриптове по събития (каталог 0.23.1, 29.11)"
+      },
+      "limits": [
+        "PNG/JPEG/WebP сплескват слоевете — за редакция пази .pcraft/.psd",
+        "шрифтове: системните (Inter, DejaVu, Liberation…) — кирилица да; type.fonts ги изброява",
+        "--new {width,height,background} създава документ без входен файл; size на type е в pt (72 ppi → px)"
       ]
     },
     {
@@ -103,7 +117,13 @@
           "run",
           "batch"
         ]
-      }
+      },
+      "limits": [
+        "page_add_text: само WinAnsi (латиница) без craft-fonts — кирилица рисувай в PhotoCraft като изображение",
+        "rect е по ъгли [x0, y0, x1, y1] от горния ляв ъгъл, не [x, y, w, h]",
+        "doc_create {from: blank|images|text}: text с Inter поддържа кирилица",
+        "--script с $N е забранен — doc id от doc_create е 1 при първия документ"
+      ]
     },
     {
       "id": "effectcraft",
@@ -190,7 +210,12 @@
         "3d-maniac",
         "geymara"
       ],
-      "control": "unknown"
+      "control": "unknown",
+      "limits": [
+        "batch {open, steps:[{id, params}], save}; възлите: 29 атомарни (bitmap, normal, gradient_map…), без готов карбон",
+        "цветът в gradient_map е линеен — изнесеният basecolor е sRGB (по-светъл)",
+        "render … --scene sphere рендерира на процесора за ~3 s; export … --format png дава 6 PBR карти"
+      ]
     },
     {
       "id": "soundcraft",
@@ -246,7 +271,23 @@
         "3d-maniac"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "denyCommands": {
+        "ids": [
+          "lisp",
+          "appload",
+          "script",
+          "vlisp",
+          "netload",
+          "arx"
+        ],
+        "why": "LISP и скриптове (.scr/.lsp, base64) изпълняват код, който пише навсякъде — само --cmd с JSON (каталог 0.x, 29.11)"
+      },
+      "limits": [
+        "--cmd \"име {json}\" (напр. line, rectang, dimlinear, text) — никога --script/--script-file",
+        "размерите на чертеж в мм искат dimstyle.overrides {DIMTXT, DIMASZ, DIMEXO, DIMEXE} — по подразбиране текстът е 2.5",
+        "TrueType шрифт по име (style {font: \"DejaVu Sans\"}) — кирилица да; --export png е 2400×1600 по подразбиране"
+      ]
     },
     {
       "id": "gridcraft",
@@ -259,7 +300,22 @@
       "agents": [
         "analizatora"
       ],
-      "control": "unknown"
+      "control": "unknown",
+      "denyCommands": {
+        "ids": [
+          "macro.run",
+          "macro.save",
+          "macro.debug",
+          "macro.record",
+          "macro.check"
+        ],
+        "why": "макросът изпълнява стъпки, записани в книгата, покрай проверката (каталог, 29.11)"
+      },
+      "limits": [
+        "--script FILE.jsonl с {command, params} на ред; range.setValues: низ с = е формула",
+        "home.bold превключва — подавай on: true",
+        "PDF изход губи кирилицата без craft-fonts — за човек: XLSX или HTML изход"
+      ]
     }
   ],
   "license": {
