@@ -4,3 +4,4 @@ export { Badge } from "./Badge";
 export { Modal } from "./Modal";
 export { Field } from "./Field";
 export { cn } from "./cn";
+export { MaskIcon, type IconName } from "./MaskIcon";
