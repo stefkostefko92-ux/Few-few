@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { QuestPeriod, QuestView } from "@aso/shared";
-import { Badge, Button, Panel, cn } from "../../ui";
+import { Badge, Button, MaskIcon, Panel, cn } from "../../ui";
 import { api } from "../../lib/api";
 import { gameTitle } from "../lobby/games";
 
@@ -124,22 +124,10 @@ export function Quests() {
           className="flex shrink-0 items-center gap-1.5 rounded-full border border-brass-400/20 px-3 py-1.5 text-xs font-medium text-ink-300 transition-colors hover:border-brass-300/60 hover:text-brass-100"
         >
           {collapsed ? t("quests.show") : t("quests.hide")}
-          <svg
-            viewBox="0 0 12 12"
-            aria-hidden
-            className={cn(
-              "size-3 transition-transform motion-reduce:transition-none",
-              !collapsed && "rotate-180",
-            )}
-          >
-            <path
-              d="M2.5 4.5 6 8l3.5-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
+          <MaskIcon
+            name="chevron"
+            className={cn("size-3 transition-transform motion-reduce:transition-none", !collapsed && "rotate-180")}
+          />
         </button>
       </div>
       {collapsed ? (
