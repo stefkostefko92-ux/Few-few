@@ -163,3 +163,18 @@ test('иконата в прегледа на поста не се разпъв�
   );
   assert.match(css, /\.ig-media img\[data-fallback\]\s*\{[^}]*inset: 0/);
 });
+
+/* CSRF: всяка POST форма на панела носи токена на сесията. Изключение е само входът — преди него
+   сесия няма (пази SameSite=Strict + лимитът). Формата за втория фактор НЕ е изключение: сесията вече
+   съществува, а без токен тя беше единствената POST форма, пазена само от SameSite. */
+test('всяка POST форма на панела носи _csrf (освен входа)', () => {
+  const offenders: string[] = [];
+  for (const { name, source } of views) {
+    for (const form of source.matchAll(/<form\b[^>]*method="post"[^>]*>[\s\S]*?<\/form>/gi)) {
+      const action = form[0].match(/action="([^"]*)"/)?.[1] ?? '';
+      if (action === '/admin/login') continue;
+      if (!/name="_csrf"/.test(form[0])) offenders.push(`${name}: ${action}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
