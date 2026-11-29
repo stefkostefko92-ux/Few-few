@@ -276,7 +276,58 @@
         "ai-studio"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "denyCommands": {
+        "ids": [
+          "script"
+        ],
+        "why": "файл с команди като текст (ID JSON на ред) покрай проверката — само run --cmd (29.11)"
+      },
+      "allowValues": {
+        "keys": [
+          "plugin",
+          "instrument"
+        ],
+        "ids": [
+          "eq_1band",
+          "eq_7band",
+          "compressor",
+          "expander_gate",
+          "de_esser",
+          "maximizer",
+          "channel_strip",
+          "room_reverb",
+          "plate_reverb",
+          "mod_delay",
+          "auto_pan",
+          "chorus",
+          "flanger",
+          "phaser",
+          "ring_mod",
+          "freq_shifter",
+          "saturator",
+          "lofi",
+          "rectifier",
+          "subharmonic",
+          "pitch_shifter",
+          "time_shift",
+          "gain",
+          "trim",
+          "invert",
+          "dc_offset_removal",
+          "signal_generator",
+          "dither",
+          "subtractive_synth",
+          "drum_synth"
+        ],
+        "why": "само вградените (soundcraft-cli plugins, 29.11) — CLAP/VST3 от системата са чужд нативен код"
+      },
+      "limits": [
+        "run --cmd \"id={json}\" … --bounce x.wav --start 0 --end S --save x.scraft; позициите са в семпли (48 kHz), ticks 480 на четвъртина",
+        "идентификаторите са поредни: track.new → 1, midi.new_clip → 2, следващата писта → 3…; midi.note_add {clip, pitch, start_ticks, length_ticks, velocity}",
+        "инструменти: subtractive_synth, drum_synth (kick 36, clap 39); ефекти: mix.insert {track, slot, plugin}",
+        "силата на звука: tools/video/presets.mjs loudnorm (−14 LUFS, −1,5 dBTP) — проверка с ffmpeg ebur128"
+      ]
     },
     {
       "id": "wordcraft",

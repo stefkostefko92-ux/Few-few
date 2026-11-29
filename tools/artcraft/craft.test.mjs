@@ -489,3 +489,15 @@ test("FigCraft: приставки (plugin.import/run/event) и публикув
   writeFileSync(join(work, "fig3.json"), JSON.stringify([{ command: "node.create", params: { type: "text", characters: "Мебели по мярка" } }]));
   checkArgs("figcraft", ["run", "fig3.json", "--out", "a.figcraft"], ctx);
 });
+
+test("SoundCraft: само вградените приставки (позволен списък); script (текст) → отказ", () => {
+  writeFileSync(join(work, "cmds.txt"), 'session.save {"path":"/etc/x.scraft"}\n');
+  refuse("soundcraft", ["script", "cmds.txt"]);
+  refuse("soundcraft", ["run", "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":"clap:com.vendor.synth"}']);
+  refuse("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","instrument":"vst3:/opt/Foo.vst3"}']);
+  checkArgs("soundcraft", ["run", "--cmd", 'track.new={"kind":"instrument","name":"Синт","instrument":"subtractive_synth"}',
+    "--cmd", 'mix.insert={"track":1,"slot":0,"plugin":"plate_reverb"}', "--bounce", "sting.wav"], ctx);
+  const bad = structuredClone(reg);
+  bad.crafts.find((c) => c.id === "soundcraft").allowValues = { keys: ["plugin"] };
+  assert.equal(validateRegistry(bad, { now: new Date("2026-11-29T12:00:00Z"), repoRoot: repo }).length, 1);
+});

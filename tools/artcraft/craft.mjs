@@ -70,6 +70,11 @@ export function validateRegistry(reg, { now = new Date(), repoRoot = REPO } = {}
     }
     if (c.limits !== undefined && !(Array.isArray(c.limits) && c.limits.every((x) => typeof x === "string" && x.trim())))
       issues.push(`${id}: limits трябва да е масив от низове`);
+    if (c.allowValues !== undefined) {
+      const v = c.allowValues;
+      const strs = (xs) => Array.isArray(xs) && xs.length && xs.every((x) => typeof x === "string" && x.trim());
+      if (!v || !strs(v.keys) || !strs(v.ids) || !String(v.why ?? "").trim()) issues.push(`${id}: allowValues иска {keys, ids, why}`);
+    }
   }
   const checked = new Date(`${reg.checkedAt}T00:00:00Z`);
   const ttl = Number(reg.ttlDays);
@@ -160,6 +165,9 @@ function walkJson(x, c, where, out) {
       if (/^format$/i.test(k) && typeof y === "string" && /^svgz?$/i.test(y))
         throw new CraftError(`${where}: SVG изход е забранен (никога SVG) — PNG/WebP/PDF`);
       if (ID_KEYS.test(k) && typeof y === "string") checkCommandToken(y, c, where);
+      // allowValues (SoundCraft plugin/instrument): само вградените — CLAP/VST3 от системата са чужд нативен код.
+      if (c.allow?.keys.has(k) && typeof y === "string" && !c.allow.ids.has(y))
+        throw new CraftError(`${where}: „${k}: ${y}“ не е в позволения списък (${c.allow.why})`);
       walkJson(y, c, where, OUT_KEYS.test(k));
     }
 }
@@ -250,7 +258,9 @@ export function checkArgs(id, args, { roots, cwd, platform = process.platform, s
   if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) throw new CraftError("аргументите трябва да са низове");
   if (!roots?.length) throw new CraftError("няма разрешени корени");
   const dc = getCraft(id).denyCommands;
-  const c = { roots, cwd, platform, scripts, deny: new Set((dc?.ids ?? []).map((x) => x.toLowerCase())), denyWhy: dc?.why ?? "" };
+  const av = getCraft(id).allowValues;
+  const allow = av ? { keys: new Set(av.keys), ids: new Set(av.ids), why: av.why } : null;
+  const c = { roots, cwd, platform, scripts, deny: new Set((dc?.ids ?? []).map((x) => x.toLowerCase())), denyWhy: dc?.why ?? "", allow };
   // R4: при convert SVG може да е само входът (първият позиционен), никъде другаде.
   const isConvert = args[0]?.toLowerCase() === "convert";
   const firstPos = isConvert ? args.findIndex((x, k) => k > 0 && !x.startsWith("-")) : -1;
