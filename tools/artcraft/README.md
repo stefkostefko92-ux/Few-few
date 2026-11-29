@@ -91,6 +91,49 @@ node tools/artcraft/craft.mjs check                # регистърът (в г
   --rev …`). Смяна на `rev` минава през преглед. Регистърът е с TTL 30 дни, а `check` го гейтва. Статусът
   и каналите са и в `tools/agents/claims.json` (`artcraft-maturity`, `artcraft-control-channel`).
 
+## Проверени рецепти (демото на 29.11, 11 занаята пуснати тук)
+Всяка команда е минала през `craft.mjs` и изходът е видян с очи. Подробностите за всеки занаят са в
+`node tools/artcraft/craft.mjs info <id>` → `limits`.
+
+**Готови рецепти като код** (параметри, тестове, само през нашия вход):
+```bash
+node tools/artcraft/recipes/korpus-chertezh.mjs --w 600 --h 720 --d 560 --out korpus   # DXF + PNG + PDF
+node tools/artcraft/recipes/karbon-twill.mjs --size 1024 --cells 16 --out karbon       # рендер + 6 PBR карти
+```
+
+| Занаят | Какво направихме | Изход | Проверка |
+|---|---|---|---|
+| PhotoCraft 0.23.1 | корица от нулата: облаци → градиентна карта → отблясък → шрифт; CMYK за печат | PNG, WebP, TIFF CMYK | 1280×720 по `info`; поглед |
+| PdfCraft 0.22.0 | PDF от 2 страници от изображения | PDF | `info`, `render` на страниците |
+| CADCraft | чертеж на корпус: 79 команди, 5 слоя, 7 размера, система 32 | DXF, PNG, PDF | `info` (64 обекта); поглед |
+| MaterialCraft | карбон twill като PBR граф (bitmap → normal, gradient_map) | рендер на сфера, 6 карти | `cook` без грешки; поглед |
+| GridCraft | калкулация с формули и диаграма | XLSX, HTML | `--print` (90,74 € общо) |
+| WordCraft | оферта от Markdown с вграден чертеж | DOCX, PDF | `--strict` мина (кирилица) |
+| DeckCraft | 5 слайда в нашата тема с fade | DECKCRAFT, PPTX, PDF, PNG | `render --all` |
+| AniCraft | вратата се отваря на пантата (72 кадъра, 24 fps) | GIF, WebP, PNG кадри | кадри 14/22/30/72 |
+| DesignCraft | брошура A5 за печат, CMYK суочове | PDF/X-4, PNG | `validate-pdf --standard x4` (вградена проверка, не сертификат) |
+| FigCraft | макет на начална страница 1440×900 | FIGCRAFT, PNG ×2 | поглед |
+| SoundCraft | 3 s акцент: синт + барабан + реверб | WAV −14 LUFS, −1,5 dBTP | ffmpeg `ebur128`, спектрограма |
+
+**Кирилицата:** да в PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft и FigCraft. Не в текста
+на страница на PdfCraft и в PDF от GridCraft (липсват craft-fonts) — надпис рисува PhotoCraft, таблица отива
+като XLSX или HTML.
+
+## Сигурност — какво показаха истинските каталози (29.11)
+README-тата не го казваха; каталозите (`commands`) — да. Всяко е затворено с тест първо в `craft.test.mjs`:
+- **Код в занаята:** CADCraft `lisp`, `appload`, `script`; AniCraft `script.set` (ActionScript) → `denyCommands`.
+- **Приставки (чужд нативен или .wasm код):** PhotoCraft, AniCraft и FigCraft `plugin.*`, флаговете
+  `--plugins`/`--plugin-dir` за всички; FigCraft `plugin` (публикува към сървър); SoundCraft CLAP/VST3 →
+  позволен списък `allowValues` само с вградените.
+- **Непроверени стъпки:** GridCraft `macro.*` (стъпки в книгата), PhotoCraft `file.scripts.browse` и трайни
+  скриптове по събития, DesignCraft и SoundCraft подкомандата `script` (текст), DeckCraft `--cmd-file`,
+  CADCraft `--script-file` (.scr) → само JSON стъпки, които входът чете.
+- **Пътища, скрити от проверката:** CADCraft `име {json}` (с интервал) — JSON-ът след името вече се проверява;
+  препратките `$N`, `$last`, `${N.x}` (сглобяват се след проверката) и base64 съдържание → отказ.
+- **Правило за нов занаят:** преди първото пускане прочети `commands` и търси `script`, `plugin`, `macro`,
+  `lisp`, `exec`, `eval`, `data: base64`, `--*-file`. Намереното отива в регистъра (`denyCommands`,
+  `allowValues`) с тест, преди агент да го пусне.
+
 ## Инсталация
 - **Linux (облачната среда, разработка):** `node tools/artcraft/craft.mjs install <id>`, нужен е Rust.
   - Пуска го човек, не агент: cargo изпълнява build-скриптовете на чуждите пакети с мрежа.

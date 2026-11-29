@@ -57,35 +57,40 @@ description: >-
    - на Linux: `node tools/artcraft/craft.mjs install <id>`. Това е cargo по закотвения commit. То билдва чужд код
      с мрежа, затова го пуска човек;
    - на Windows: ArtCraft Launcher от getartcraft.com.
-2. **Командите на занаята:** `… run <id> -- --help` и `… run <id> -- commands`, където ги има. Не гадай
-   флагове: отговорът на самия CLI е истината за този commit.
+2. **Какво знаем за занаята:** `node tools/artcraft/craft.mjs info <id>`. Командата дава проверените
+   ограничения (`limits`), забранените команди (`denyCommands`), позволения списък (`allowValues`) и версията.
+   После `… run <id> -- --help` и `… run <id> -- commands`, където ги има. Не гадай флагове: отговорът на
+   самия CLI е истината за този commit.
 3. **Изпълни рецептата** (по-долу или от README). Изходът да е под `--root` (репото, студиото или работната
    папка по подразбиране).
 4. **Провери изхода**: размер, брой страници или кадри, `ffprobe` за видео и поглед върху PNG. Изходът е
    готов, когато проверката е показана.
 5. **ПРЕДАВАНЕ**: занаятът и версията (`doctor`), командата, проверката и какво остава за човека.
 
-## Рецепти (`R = node tools/artcraft/craft.mjs run`)
-| Задача | Команда |
+## Рецепти — проверени на живо (29.11, `R = node tools/artcraft/craft.mjs run`)
+Командите с много стъпки (`--cmd "id={json}"` по ред) са в `tools/artcraft/README.md` → „Проверени рецепти“.
+| Задача | Занаят · команда |
 |---|---|
-| Текст от PDF в реда на четене (проверено) | `R pdfcraft -- text норма.pdf --page 12` |
-| Структура на PDF като JSON | `R pdfcraft -- info норма.pdf` |
-| Извличане, сливане, разделяне | `R pdfcraft -- extract a.pdf --pages 1,3-5 --out б.pdf` · `combine a.pdf б.pdf --out в.pdf` · `split a.pdf --every 10 --out-dir части/` |
-| Миниатюра 1280×720 (проверено, интеграционен тест) | `R photocraft -- run корица.psd --cmd image.imageSize --params '{"width":1280,"height":720}' --out thumb.png` |
-| PSD/PNG → WebP или JPEG | `R photocraft -- convert thumb.png thumb.webp` |
-| Партида снимки по действия (JSON) | `R photocraft -- batch --actions grade.json --in ./raw --out ./graded` (`.atn` не минава: проверката иска JSON) |
-| DOCX → PDF без загубени знаци | `R wordcraft -- convert отчет.docx отчет.pdf --strict` (изход 3 = знак или картинка би отпаднал) |
-| Таблица като текст | `R gridcraft -- cat бюджет.xlsx --range B4:F15` |
-| DXF/DWG → PNG | `R cadcraft -- convert чертеж.dxf чертеж.png` |
-| Кадър от 2D анимация | `R anicraft -- render --sample --frame 12 --out кадър.png` (README е с примера; за свой файл — `--help`) |
-| Макет → PNG ×2 | `R figcraft -- render макет.figcraft -o макет.png --scale 2` |
-| Страници на брошура → PNG | `R designcraft -- run --sample --all-pages out/` (README е с примера; за свой документ — `script --help`) |
-| Текстури от материал | `R materialcraft -- export повърхност.sbs textures --format png --depth 16` |
+| Текст от PDF в реда на четене | PdfCraft · `R pdfcraft -- text норма.pdf --page 12` |
+| PDF от изображения на страници | PdfCraft · `R pdfcraft -- run --script стъпки.json` (`doc_create` → `page_add_image {rect: [x0,y0,x1,y1]}` → `doc_save`) |
+| Корица от нулата / миниатюра 1280×720 | PhotoCraft · `R photocraft -- run --new '{"width":1920,"height":1080}' --cmd filter.render.clouds … --out корица.png` |
+| CMYK за печат | PhotoCraft · `R photocraft -- run снимка.png --cmd image.mode.cmyk --params '{"profile":"coated-cmyk"}' --out снимка.tif` |
+| Технически чертеж DXF + PNG + PDF | CADCraft · `R cadcraft -- run --metric --cmd 'rectang {…}' --cmd 'dimlinear {…}' … --save x.dxf --export x.png` |
+| PBR материал и 6 карти | MaterialCraft · `R materialcraft -- batch стъпки.json` → `render x.sbs x.png --scene sphere` → `export x.sbs maps --format png` |
+| Калкулация с формули | GridCraft · `R gridcraft -- run --script оферта.jsonl --out оферта.xlsx --print A3:J22` |
+| Оферта DOCX + PDF | WordCraft · `R wordcraft -- convert оферта.md оферта.docx` → `convert оферта.docx оферта.pdf --strict` |
+| Презентация PPTX/PDF | DeckCraft · `R deckcraft -- run --cmd 'slide.new={"layout":"blank"}' … --save x.deckcraft` → `convert x.deckcraft x.pptx` |
+| 2D анимация GIF/WebP/кадри | AniCraft · `R anicraft -- new --out x.anicraft …` → `run x.anicraft стъпки.json --save x.anicraft --in-place` → `gif` |
+| Брошура A5, PDF/X-4 | DesignCraft · `R designcraft -- run --cmd 'file.new={"preset":"A5","intent":"print"}' … --pdf-options '{"standard":"x4"}' --export x.pdf` |
+| Макет на страница | FigCraft · `R figcraft -- run макет.json --out макет.figcraft` → `render макет.figcraft -o макет.png --scale 2` |
+| Звук, бонс, −14 LUFS | SoundCraft · `R soundcraft -- run --cmd 'track.new={…}' … --bounce x.wav` → `node tools/video/presets.mjs loudnorm --in x.wav --out y.wav --run` |
 
-FilmCraft, VectorCraft, LightCraft, SoundCraft, DeckCraft, EffectCraft и TextureCraft: виж `commands` и
-`--help`. MCP (`mcp-config <агент>`) получават само занаятите, затворени в папки. Той идва във Фаза Б през
-Студио пулта. FilmCraft, LightCraft, DesignCraft, FigCraft, TextureCraft, MaterialCraft и GridCraft остават
-само през `run`.
+**Кирилицата (проверено):** PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft и FigCraft — да.
+PdfCraft (текст на страница) и PDF от GridCraft — **не** (липсват craft-fonts): български надпис рисувай в
+PhotoCraft, таблица давай като XLSX или HTML.
+
+FilmCraft, LightCraft, EffectCraft и TextureCraft не са пускани тук (тежък билд, RAW, видеокарта). MCP
+(`mcp-config <агент>`) получават само занаятите, затворени в папки, и идва във Фаза Б през Студио пулта.
 
 ## Грешки
 | Симптом | Причина | Поправка |
@@ -98,3 +103,7 @@ FilmCraft, VectorCraft, LightCraft, SoundCraft, DeckCraft, EffectCraft и Textur
 | `отваря канал за управление` | `--control`, `--connect`, `--bridge`, `app`, `mcp` | режимът без прозорец (`run`, `render`, `convert`…) |
 | `нов SVG файл е забранен` | изход `.svg` | PNG/WebP/PDF |
 | `адреси не се подават` | URL в аргумент | свали файла с одобрен инструмент, после го подай локално |
+| `изпълнява код или непроверени стъпки` | `lisp`, `script`, `plugin.*`, `macro.*`, `--cmd-file`, `--plugins` | `--cmd` с JSON; кода и приставките ги пуска човек |
+| `не е в позволения списък` | CLAP/VST3 приставка в SoundCraft | само вградените (`soundcraft-cli plugins`) |
+| `препратки „$N“` | `$1.path`, `$last`, `${0.id}` | отделни пускания; номерата са поредни (`info` → `limits`) |
+| `съдържание в base64` | `{data: …}` | файл под корена с `path` |
