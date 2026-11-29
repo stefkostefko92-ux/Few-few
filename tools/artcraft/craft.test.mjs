@@ -478,3 +478,14 @@ test("DesignCraft: script (текстов файл) и script.run → отказ
   refuse("vectorcraft", ["run", "--cmd", 'file.export={"path":"$last.path"}']);
   checkArgs("designcraft", ["run", "--cmd", 'text.insert={"text":"Цена 90,74 € — $5 отстъпка"}', "--export", "a.pdf"], ctx);
 });
+
+test("FigCraft: приставки (plugin.import/run/event) и публикуване (plugin, connect) → отказ", () => {
+  refuse("figcraft", ["plugin", "publish", "--server", "x"]);
+  refuse("figcraft", ["connect", "repo"]);
+  writeFileSync(join(work, "fig.json"), JSON.stringify([{ command: "plugin.run", params: { id: "x" } }]));
+  refuse("figcraft", ["run", "fig.json", "--out", "a.figcraft"]);
+  writeFileSync(join(work, "fig2.json"), JSON.stringify([{ command: "plugin.import", params: { path: "plug" } }]));
+  refuse("figcraft", ["run", "fig2.json"]);
+  writeFileSync(join(work, "fig3.json"), JSON.stringify([{ command: "node.create", params: { type: "text", characters: "Мебели по мярка" } }]));
+  checkArgs("figcraft", ["run", "fig3.json", "--out", "a.figcraft"], ctx);
+});

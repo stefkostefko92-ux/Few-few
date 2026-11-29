@@ -213,7 +213,23 @@
       "agents": [
         "dizayner"
       ],
-      "control": "unknown"
+      "control": "unknown",
+      "denyCommands": {
+        "ids": [
+          "plugin",
+          "plugin.import",
+          "plugin.run",
+          "plugin.event",
+          "plugin.remove"
+        ],
+        "why": "приставки .wasm и публикуване на приставки към сървър (подкомандата plugin) — каталог 669 команди, 29.11"
+      },
+      "limits": [
+        "run script.json (масив {command, params}) --out x.figcraft; node.create {type: frame, …, children: […]} строи цяло дърво с една команда — без препратки между стъпките",
+        "текст: {type: text, characters, width?, props: {fontSize, fontWeight, fontFamily, fill}}; правоъгълник: props {fill, cornerRadius}",
+        "image.place {path, x, y, width, height} — върху страницата; render x.figcraft -o x.png --scale 2 рендерира цялата страница",
+        "export … --format svg съществува — никога SVG: PNG/PDF"
+      ]
     },
     {
       "id": "texturecraft",
