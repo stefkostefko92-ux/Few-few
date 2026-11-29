@@ -87,8 +87,9 @@ description: >-
 | Векторна значка/илюстрация → PNG | VectorCraft · `R vectorcraft -- run --commands стъпки.json --export x.png --ppi 144` (`shape.*` → `paint.setFill` → `text.create`) |
 
 **Кирилицата (проверено):** PhotoCraft, CADCraft, WordCraft, DeckCraft, AniCraft, DesignCraft, FigCraft и VectorCraft — да.
-PdfCraft (текст на страница) и PDF от GridCraft — **не** (липсват craft-fonts): български надпис рисувай в
-PhotoCraft, таблица давай като XLSX или HTML.
+PdfCraft (текст на страница) и PDF от GridCraft — **не** (липсват craft-fonts; GridCraft пази текста, но рендерът
+не го показва — `pdfcraft text` не доказва четимост): български надпис рисувай в PhotoCraft, таблица давай като
+XLSX или HTML.
 
 FilmCraft, LightCraft, EffectCraft и TextureCraft не са пускани тук (тежък билд, RAW, видеокарта). MCP
 (`mcp-config <агент>`) получават само занаятите, затворени в папки и без забранени команди (днес Pdf, Effect,
@@ -109,5 +110,8 @@ Word, Deck). Останалите са само `run`, докато Фаза Б 
 | `не е в позволения списък` | CLAP/VST3 приставка в SoundCraft | само вградените (`soundcraft-cli plugins`) |
 | `препратки „$N“` | `$1.path`, `$last`, `${0.id}` | отделни пускания; номерата са поредни (`info` → `limits`) |
 | `съдържание в base64` | `{data: …}` | файл под корена с `path` |
+| `guard-self: … действие върху папка, която съдържа пазачите` | `craft.mjs` е пуснат пряко, а аргументът `tools` (подкомандата на PdfCraft) се съди като папката `tools/` | винаги `node tools/artcraft/craft.mjs …` |
+| `файлът със стъпки не е JSON/JSONL` | `id={json}` или `#` редове в `--script` | само `{"command","params"}` на ред |
+| PDF от продукта: `outside the allowed directory` (изход 1) | при `run`/`batch` занаятът получава `--root <cwd>` | `--root <папката на продукта>` и **преди** `--` (за нашия вход), и **след** него (за самия занаят); PDF в `docs/` не се чете |
 | целият кадър става лилав или розов след монтажа | ffmpeg `blend` смесва равнините на YUV, а черното платно има хрома 128 | `format=gbrp` на двата входа преди `blend`, `yuv420p` чак в края; гледай контролни кадри преди да предадеш |
 | VectorCraft фигура само с тънък черен контур | новите фигури нямат запълване | `paint.setFill` / `paint.setStroke` веднага след `shape.*`; `--safe-mode` входът слага сам |
