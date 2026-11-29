@@ -2135,28 +2135,17 @@
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
         },
         {
-          "version": "79.0.0",
-          "date": "2026-11-29",
-          "event": "v79.0 — учене",
-          "detail": "Научи: geoip-lite 2.0.3 обявява engines node >=24.0.0 (1.4.10 е бил за по-стар Node), CJS main… (+1 още)"
-        },
-        {
           "version": "79.6.0",
           "date": "2026-11-29",
           "event": "v79.6 — учене",
-          "detail": "Научи: .pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run … (+5 още)"
+          "detail": "Научи: .pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run … (+7 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-29",
           "type": "learning",
-          "summary": "Научи: „.pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run …\" (+5 още)"
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „geoip-lite 2.0.3 обявява engines node >=24.0.0 (1.4.10 е бил за по-стар Node), CJS main…\" (+1 още) · 1 в карантина"
+          "summary": "Научи: „.pr-review/532.diff е пълен (18 от 18 файла по .stat); при преглед на piuma в live-run …\" (+7 още) · 1 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -14863,28 +14852,17 @@
           "detail": "Научи: inputFiles в live-gate.mjs хешира само .claude/skills/agent-doctrine/SKILL.md, а другит… (+43 още)"
         },
         {
-          "version": "40.4.0",
-          "date": "2026-11-29",
-          "event": "v40.4 — учене",
-          "detail": "Научи: При PdfCraft run/batch през craft.mjs входът добавя --root <cwd> към аргументите на зан…"
-        },
-        {
           "version": "40.7.0",
           "date": "2026-11-29",
           "event": "v40.7 — учене",
-          "detail": "Научи: inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU… (+2 още)"
+          "detail": "Научи: inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU… (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-29",
           "type": "learning",
-          "summary": "Научи: „inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU…\" (+2 още)"
-        },
-        {
-          "date": "2026-11-29",
-          "type": "learning",
-          "summary": "Научи: „При PdfCraft run/batch през craft.mjs входът добавя --root <cwd> към аргументите на зан…\""
+          "summary": "Научи: „inputFiles в live-gate.mjs не хешира коренния CLAUDE.md (само дефиниции, PROCEDURE/SECU…\" (+3 още)"
         },
         {
           "date": "2026-11-29",
