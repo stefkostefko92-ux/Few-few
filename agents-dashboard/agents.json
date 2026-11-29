@@ -9699,7 +9699,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 332
+        "lessons": 333
       },
       "evolution": [
         {
@@ -10079,9 +10079,20 @@
           "date": "2026-11-29",
           "event": "v31.8 — учене",
           "detail": "Научи: PR #526 (видеата за монтаж в panev) пипа платежния път само с CSP реда frame-src в pane… (+1 още)"
+        },
+        {
+          "version": "31.9.0",
+          "date": "2026-11-29",
+          "event": "v31.9 — учене",
+          "detail": "Научи: Stripe API v1 сравнява параметрите на заявка с вече ползван Idempotency-Key и връща гре…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „Stripe API v1 сравнява параметрите на заявка с вече ползван Idempotency-Key и връща гре…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
