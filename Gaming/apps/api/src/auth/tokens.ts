@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { Response } from "express";
 import {
@@ -14,6 +15,7 @@ export interface RefreshClaims {
   /** Версия на сесиите (User.tokenVersion) при издаване; липсва в стари токени → 0. */
   tv?: number;
   iat?: number;
+  exp?: number;
 }
 
 /** Access claims + стандартното `iat` (сек.), нужно за денилиста по време. */
@@ -27,6 +29,9 @@ export function signRefreshToken(userId: string, tokenVersion = 0): string {
   return jwt.sign({ sub: userId, tv: tokenVersion } satisfies RefreshClaims, env.JWT_REFRESH_SECRET, {
     expiresIn: REFRESH_TOKEN_TTL_SEC,
     algorithm: "HS256",
+    // Уникален токен: два входа в една секунда не дават един и същ низ, така
+    // изходът отменя само своя (refreshDenylist).
+    jwtid: randomUUID(),
   });
 }
 

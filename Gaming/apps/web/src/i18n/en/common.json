@@ -379,7 +379,9 @@
     "cancel": "Cancel",
     "confirmDelete": "Yes, delete",
     "achievements": "Achievements",
-    "deleteFailed": "Your account wasn't deleted. Try again or contact us."
+    "deleteFailed": "Your account wasn't deleted. Try again or contact us.",
+    "logoutAll": "Sign out of all devices",
+    "logoutAllHint": "Lost a phone or signed in on someone else's computer? This ends every session, including this one."
   },
   "cookie": {
     "text": "We use only strictly necessary cookies for sign-in.",

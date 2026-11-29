@@ -118,11 +118,17 @@ vi.mock("@aso/db", () => {
 });
 
 // Redis denylist: isRevoked() calls redis.exists — return 0 (not revoked).
+// Отменените с „Изход“ refresh токени (rt-revoked:*) — единственото, което
+// тестовете пазят в „Redis“; останалото е без състояние.
+const revokedRefresh = new Set<string>();
 vi.mock("../redis.js", () => ({
   redis: {
-    exists: vi.fn(async () => 0),
+    exists: vi.fn(async (k: string) => (revokedRefresh.has(k) ? 1 : 0)),
     get: vi.fn(async () => null),
-    set: vi.fn(async () => "OK"),
+    set: vi.fn(async (k: string) => {
+      if (k.startsWith("rt-revoked:")) revokedRefresh.add(k);
+      return "OK";
+    }),
     del: vi.fn(async () => 1),
     call: vi.fn(async () => null),
   },
@@ -165,6 +171,7 @@ function cookieValue(setCookie: string[] | undefined, name: string): string | un
 }
 
 beforeEach(() => {
+  revokedRefresh.clear();
   users.clear();
 });
 
@@ -584,5 +591,46 @@ describe("вътрешният маршрут за резултати не е п
       .set("x-internal-secret", "wrong-secret-wrong-secret")
       .send({});
     expect(res.status).toBe(403);
+  });
+});
+
+describe("изход: краят на сесията е и край на refresh токена", () => {
+  async function loggedIn() {
+    const body = validRegister();
+    const reg = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(body);
+    const cookies = reg.headers["set-cookie"] as unknown as string[];
+    return { at: cookieValue(cookies, "aso_at")!, rt: cookieValue(cookies, "aso_rt")!, email: body.email };
+  }
+
+  it("след изход старият refresh токен (напр. откраднато копие) не подновява сесия", async () => {
+    const { rt } = await loggedIn();
+    await request(app).post("/api/auth/logout").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`).expect(200);
+    const again = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`);
+    expect(again.status).toBe(401);
+  });
+
+  it("изходът на едно устройство не изкарва другото (отделен refresh токен)", async () => {
+    const { rt, email } = await loggedIn();
+    const login = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .send({ email, password: "correct-horse-battery" });
+    const rt2 = cookieValue(login.headers["set-cookie"] as unknown as string[], "aso_rt")!;
+    expect(rt2).not.toBe(rt);
+    await request(app).post("/api/auth/logout").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`).expect(200);
+    const other = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt2}`);
+    expect(other.status).toBe(200);
+  });
+
+  it("„Изход от всички устройства“ спира всеки refresh токен (tokenVersion)", async () => {
+    const { at, rt } = await loggedIn();
+    const res = await request(app).post("/api/auth/logout-all").set("Origin", ORIGIN).set("Cookie", `aso_at=${at}`);
+    expect(res.status).toBe(200);
+    const again = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`);
+    expect(again.status).toBe(401);
+  });
+
+  it("„Изход от всички устройства“ без вход → 401", async () => {
+    expect((await request(app).post("/api/auth/logout-all").set("Origin", ORIGIN)).status).toBe(401);
   });
 });

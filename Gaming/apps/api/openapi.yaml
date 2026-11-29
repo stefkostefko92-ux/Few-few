@@ -229,10 +229,18 @@ paths:
     post:
       operationId: authLogout
       tags: [Автентикация]
-      summary: Изход — чисти бисквитките.
+      summary: Изход — отменя refresh токена на тази сесия и чисти бисквитките.
       security: []
       responses:
         "200": { $ref: "#/components/responses/Ok" }
+  /api/auth/logout-all:
+    post:
+      operationId: authLogoutAll
+      tags: [Автентикация]
+      summary: Изход от всички устройства — всеки refresh токен спира (tokenVersion), access токените се отменят.
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/auth/me:
     get:
       operationId: authMe

@@ -379,7 +379,9 @@
     "cancel": "Annulla",
     "confirmDelete": "Sì, elimina",
     "achievements": "Obiettivi",
-    "deleteFailed": "L'account non è stato eliminato. Riprova o contattaci."
+    "deleteFailed": "L'account non è stato eliminato. Riprova o contattaci.",
+    "logoutAll": "Esci da tutti i dispositivi",
+    "logoutAllHint": "Telefono perso o accesso da un computer altrui? Questo chiude tutte le sessioni, compresa questa."
   },
   "cookie": {
     "text": "Usiamo solo cookie strettamente necessari per l'accesso.",
