@@ -1,0 +1,275 @@
+{
+  "_readme": "Занаятите на ArtCraft (github.com/storytold) — ръцете на агентите за снимка, видео, звук, PDF, печат, таблици и 3D. Всеки има <id>-cli и MCP сървър без прозорец. Агентите ги пускат САМО през tools/artcraft/craft.mjs: argv без шел, среда без тайни, пътища под разрешените корени, без TCP канала за управление и без адреси в аргументите. control: token = каналът иска 256-битов токен; none = без удостоверяване (никога); unknown = неизвестно (третира се като none). rev е закотвеният commit за билд от изходния код; смяната минава през преглед. Статусът е от getartcraft.com. ArtCraft Studio (генеративното IDE, облачни модели извън ЕС) НЕ е тук и не се ползва. downloadsModels: занаятът тегли модели по мрежата при нужда — офлайн е само без тях; тегленето е изрична стъпка на човека. license/conditions: прегледът на Правния Разбирач. mcpRoots: MCP сървърът се затваря в папки (--automation-read-root/--automation-write-root по docs/mcp.md при rev); само тези получават MCP през mcp-config. mcpArgs: допълнителни аргументи (--headless: vectorcraft без него първо се свързва към 127.0.0.1:7979; photocraft — към отворения прозорец, ако собственикът е разрешил агенти). nativeRoot: собственият флаг на занаята за затваряне на пътищата, който run добавя.",
+  "checkedAt": "2026-11-29",
+  "ttlDays": 30,
+  "source": "https://getartcraft.com/ (списък и статус) + README.md и docs/control-protocol.md на всяко хранилище при rev",
+  "crafts": [
+    {
+      "id": "photocraft",
+      "name": "PhotoCraft",
+      "cli": "photocraft-cli",
+      "repo": "https://github.com/storytold/photocraft",
+      "rev": "d06a8fca82bc772dbd4184892e23e177d4fbfe15",
+      "purpose": "редактор на изображения (PSD): корици, миниатюри, партиди",
+      "status": "early-alpha",
+      "agents": [
+        "ai-studio",
+        "dizayner",
+        "socialdjiyata"
+      ],
+      "control": "token",
+      "mcpRoots": true,
+      "mcpArgs": [
+        "--headless"
+      ]
+    },
+    {
+      "id": "vectorcraft",
+      "name": "VectorCraft",
+      "cli": "vectorcraft-cli",
+      "repo": "https://github.com/storytold/vectorcraft",
+      "rev": "d4d8da454404607ab510165dd2f7421cf03bb9d1",
+      "purpose": "векторна илюстрация — износ в PNG/PDF (никога SVG в продуктите)",
+      "status": "in-development",
+      "agents": [
+        "dizayner"
+      ],
+      "control": "unknown",
+      "conditions": [
+        "Печатните файлове не се представят като сертифицирани от Fogra (данните FOGRA51/52 са само непроменени, с източник)."
+      ],
+      "mcpRoots": true,
+      "mcpArgs": [
+        "--headless"
+      ]
+    },
+    {
+      "id": "filmcraft",
+      "name": "FilmCraft",
+      "cli": "filmcraft-cli",
+      "repo": "https://github.com/storytold/filmcraft",
+      "rev": "99073f6e407140f9da3850a7d376de7d44d14a18",
+      "purpose": "нелинеен монтаж; FCPXML/AAF към DaVinci Resolve",
+      "status": "in-development",
+      "agents": [
+        "ai-studio"
+      ],
+      "control": "token",
+      "conditions": [
+        "Тежестите на Whisper (MIT) се теглят при работа — изрична стъпка, не по подразбиране."
+      ],
+      "downloadsModels": true
+    },
+    {
+      "id": "lightcraft",
+      "name": "LightCraft",
+      "cli": "lightcraft-cli",
+      "repo": "https://github.com/storytold/lightcraft",
+      "rev": "e4b673581877f4e9492424025b1f6f2d68f91c50",
+      "purpose": "фотобиблиотека и RAW проявяване",
+      "status": "in-development",
+      "agents": [
+        "ai-studio",
+        "dizayner"
+      ],
+      "control": "none",
+      "conditions": [
+        "Имената на места от GeoNames (CC BY 4.0) в метаданните на клиентски снимки → текст „GeoNames, geonames.org“.",
+        "Тежестите на SAM 3 се теглят отделно под SAM License (без военна употреба); RawNIND (GPL-3.0) е изключен по подразбиране — не го включваме."
+      ],
+      "downloadsModels": true
+    },
+    {
+      "id": "pdfcraft",
+      "name": "PdfCraft",
+      "cli": "pdfcraft-cli",
+      "repo": "https://github.com/storytold/pdfcraft",
+      "rev": "d3c6bce44700d8dfd49a92c16b7c4e4f91c5aa33",
+      "purpose": "PDF: текст в реда на четене, info като JSON, сливане, извличане, разделяне",
+      "status": "early-alpha",
+      "agents": [
+        "asansyorchika",
+        "letopisetsa",
+        "analizatora"
+      ],
+      "control": "unknown",
+      "conditions": [
+        "OCR моделите (CC-BY-SA-4.0) се теглят с `cargo xtask models` — не ги разпространяваме."
+      ],
+      "mcpRoots": true,
+      "nativeRoot": {
+        "flag": "--root",
+        "subcommands": [
+          "run",
+          "batch"
+        ]
+      }
+    },
+    {
+      "id": "effectcraft",
+      "name": "EffectCraft",
+      "cli": "effectcraft-cli",
+      "repo": "https://github.com/storytold/effectcraft",
+      "rev": "0e0d7120bf50a3b62dcda77be6e0f55c4a7afac9",
+      "purpose": "motion graphics и VFX — само при изрична заявка (промо клиповете са замразени)",
+      "status": "in-development",
+      "agents": [
+        "ai-studio"
+      ],
+      "control": "unknown",
+      "conditions": [
+        "MobileSAM и MediaPipe (Apache-2.0) се теглят по заявка."
+      ],
+      "downloadsModels": true,
+      "mcpRoots": true
+    },
+    {
+      "id": "anicraft",
+      "name": "AniCraft",
+      "cli": "anicraft-cli",
+      "repo": "https://github.com/storytold/anicraft",
+      "rev": "ea2b059a5774d4a9f59f8b5d95ff6dea05a501b8",
+      "purpose": "2D векторна анимация",
+      "status": "early-alpha",
+      "agents": [
+        "ai-studio"
+      ],
+      "control": "unknown",
+      "mcpRoots": true
+    },
+    {
+      "id": "designcraft",
+      "name": "DesignCraft",
+      "cli": "designcraft-cli",
+      "repo": "https://github.com/storytold/designcraft",
+      "rev": "336b668377512e57d52362d8c0ed37ec3920e61e",
+      "purpose": "предпечат: брошури, визитки, менюта → PDF",
+      "status": "in-development",
+      "agents": [
+        "dizayner",
+        "letopisetsa"
+      ],
+      "control": "none"
+    },
+    {
+      "id": "figcraft",
+      "name": "FigCraft",
+      "cli": "figcraft-cli",
+      "repo": "https://github.com/storytold/figcraft",
+      "rev": "ced8949d213123401573795fce37575c27bd308a",
+      "purpose": "интерфейсни макети → PNG",
+      "status": "early-alpha",
+      "agents": [
+        "dizayner"
+      ],
+      "control": "unknown"
+    },
+    {
+      "id": "texturecraft",
+      "name": "TextureCraft",
+      "cli": "texturecraft-cli",
+      "repo": "https://github.com/storytold/texturecraft",
+      "rev": "b65ef83c632a4610ebf0ad6fb298ed9743a969e5",
+      "purpose": "3D рисуване на текстури (само собствени активи)",
+      "status": "in-development",
+      "agents": [
+        "3d-maniac",
+        "geymara"
+      ],
+      "control": "unknown"
+    },
+    {
+      "id": "materialcraft",
+      "name": "MaterialCraft",
+      "cli": "materialcraft-cli",
+      "repo": "https://github.com/storytold/materialcraft",
+      "rev": "fa31387362af2543e0e127697d41176dfba7b41b",
+      "purpose": "процедурни материали",
+      "status": "in-development",
+      "agents": [
+        "3d-maniac",
+        "geymara"
+      ],
+      "control": "unknown"
+    },
+    {
+      "id": "soundcraft",
+      "name": "SoundCraft",
+      "cli": "soundcraft-cli",
+      "repo": "https://github.com/storytold/soundcraft",
+      "rev": "35dcf1d412b9d33ab8b79b57d24275281dd2265a",
+      "purpose": "звук (DAW); громкостта на мастера остава loudnorm на ffmpeg",
+      "status": "in-development",
+      "agents": [
+        "ai-studio"
+      ],
+      "control": "unknown",
+      "mcpRoots": true
+    },
+    {
+      "id": "wordcraft",
+      "name": "WordCraft",
+      "cli": "wordcraft-cli",
+      "repo": "https://github.com/storytold/wordcraft",
+      "rev": "54f6709a97589998b3c05548e5d3810809c11ba0",
+      "purpose": "текстообработка (DOCX/PDF)",
+      "status": "in-development",
+      "agents": [
+        "letopisetsa"
+      ],
+      "control": "unknown",
+      "mcpRoots": true
+    },
+    {
+      "id": "deckcraft",
+      "name": "DeckCraft",
+      "cli": "deckcraft-cli",
+      "repo": "https://github.com/storytold/deckcraft",
+      "rev": "b6dd921b46498082f4f451673ff694ee83413c08",
+      "purpose": "презентации",
+      "status": "in-development",
+      "agents": [
+        "letopisetsa"
+      ],
+      "control": "unknown",
+      "mcpRoots": true
+    },
+    {
+      "id": "cadcraft",
+      "name": "CADCraft",
+      "cli": "cadcraft-cli",
+      "repo": "https://github.com/storytold/cadcraft",
+      "rev": "32ad922df5aded3c98bcf87ed2a4937200a3a5b5",
+      "purpose": "CAD и чертежи — само преглед и износ; CNC остава зад проверките на Фрезаджията",
+      "status": "in-development",
+      "agents": [
+        "3d-maniac"
+      ],
+      "control": "unknown",
+      "mcpRoots": true
+    },
+    {
+      "id": "gridcraft",
+      "name": "GridCraft",
+      "cli": "gridcraft-cli",
+      "repo": "https://github.com/storytold/gridcraft",
+      "rev": "684d86b78dafe27618ec77122f89ef12ca98c5c9",
+      "purpose": "таблици и анализ на данни (CSV/XLSX)",
+      "status": "in-development",
+      "agents": [
+        "analizatora"
+      ],
+      "control": "unknown"
+    }
+  ],
+  "license": {
+    "spdx": "MIT OR Apache-2.0",
+    "checkedBy": "pravniyat-razbirach, 2026-11-29 — README, LICENSE-MIT/-APACHE, NOTICE, ATTRIBUTION и docs/brand/LICENSE-brand.txt при rev на всеки занаят",
+    "conditions": [
+      "Марката ArtCraft (име и лога) е само за самото приложение: не влиза в клиентски файлове, оферти и наш маркетинг.",
+      "Пускаме само двоични файлове от закотвения rev (билд от изходния код); официалните билдове вграждат craft-fonts, който не е одитиран.",
+      "Не разпространяваме двоичните файлове и моделите им (MPL-2.0 на symphonia/acadrust и CC-BY-SA-4.0 на OCR моделите важат само при разпространение)."
+    ],
+    "note": "Не е правен съвет."
+  }
+}
