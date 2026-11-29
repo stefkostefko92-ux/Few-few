@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Deur jou organisasie gestel"
+  },
+  "searchTrackersBadge": {
+    "message": "Spoorsnyers: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Gemiddelde aantal spoorsnyers per bladsy op hierdie werf — WhoTracks.me-data, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Spoorsnyers in soekresultate"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Wys langs elke resultaat in Google, Bing en DuckDuckGo hoeveel spoorsnyers daardie werf op ’n gemiddelde bladsy laai (WhoTracks.me-data). Dit werk op hierdie toestel; niks word gestuur nie."
   }
 }

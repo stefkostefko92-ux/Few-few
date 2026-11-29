@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Nastaveno vaší organizací"
+  },
+  "searchTrackersBadge": {
+    "message": "Trackery: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Průměrný počet trackerů na stránku tohoto webu — data WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Trackery ve výsledcích vyhledávání"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Ve výsledcích Google, Bing a DuckDuckGo ukazuje u každého webu, kolik trackerů načte na průměrné stránce (data WhoTracks.me). Funguje v tomto zařízení; nic se neodesílá."
   }
 }

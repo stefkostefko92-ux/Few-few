@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Поставено од вашата организација"
+  },
+  "searchTrackersBadge": {
+    "message": "Тракери: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Просечен број тракери по страница на овој сајт — податоци од WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Тракери во резултатите од пребарување"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Покрај секој резултат на Google, Bing и DuckDuckGo прикажува колку тракери вчитува тој сајт на просечна страница (податоци од WhoTracks.me). Работи на овој уред; ништо не се испраќа."
   }
 }

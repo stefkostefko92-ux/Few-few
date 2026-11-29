@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "تنظیم‌شده توسط سازمان شما"
+  },
+  "searchTrackersBadge": {
+    "message": "ردیاب‌ها: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "میانگین تعداد ردیاب‌ها در هر صفحهٔ این سایت — داده‌های WhoTracks.me، $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "ردیاب‌ها در نتایج جستجو"
+  },
+  "opt_search_trackers_sub": {
+    "message": "کنار هر نتیجه در Google، Bing و DuckDuckGo نشان می‌دهد آن سایت به‌طور میانگین در هر صفحه چند ردیاب بارگیری می‌کند (داده‌های WhoTracks.me). روی همین دستگاه کار می‌کند؛ چیزی ارسال نمی‌شود."
   }
 }

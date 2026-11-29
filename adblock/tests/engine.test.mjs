@@ -1,6 +1,6 @@
 // Engine: печени директиви (единственият източник), всички scriptlet-и, ReDoS guard, няма канал на живо.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, ok, done, makeWorld, loadEngine, mkAnchor } from "./_harness.mjs";
@@ -196,6 +196,54 @@ function bake(lines) {
   ok("ubo_engine.js: chunk role, empty MAP, empty popup list",
     /var ROLE = "chunk";/.test(chunkSrc) && /var MAP = \{\};/.test(chunkSrc) && /var POPUP_HOSTS = \[\];/.test(chunkSrc));
   ok("main.js: global role", /var ROLE = "global";/.test(readFileSync(join(ROOT, "scriptlets", "main.js"), "utf8")));
+}
+
+// ---------- 6.2.0: rules written for www.<site> run (the engine used to drop "www." first) ----------
+{
+  const chunk = { "www.shop.de": [["no-setTimeout-if", "wwwOnly", "10"]], "shop.de": [["no-setTimeout-if", "parent", "20"]] };
+  const run = (host) => {
+    const { win } = makeWorld(host);
+    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: chunk, configurable: true });
+    loadEngine(join(ROOT, "scriptlets", "ubo_engine.js"));
+    return [win.setTimeout(function () { return "wwwOnly"; }, 10), win.setTimeout(function () { return "parent"; }, 20)];
+  };
+  const www = run("www.shop.de"), bare = run("shop.de"), sub = run("m.shop.de");
+  ok(`www: a uBO rule for www.shop.de runs there, with the parent's (${www})`, www[0] === 0 && www[1] === 0);
+  ok(`www: …not on shop.de or m.shop.de, where only the parent's runs (${bare} | ${sub})`, bare[0] === 42 && bare[1] === 0 && sub[0] === 42 && sub[1] === 0);
+  // a rule listed for www.<site> and <site> alike runs once: it touches setTimeout exactly as often as when listed once
+  const writes = (data) => {
+    const { win } = makeWorld("www.twice.de");
+    let fn = win.setTimeout, n = 0;
+    Object.defineProperty(win, "setTimeout", { configurable: true, get() { return fn; }, set(v) { n++; fn = v; } });
+    Object.defineProperty(globalThis.document, "__tbabScriptletChunk", { value: data, configurable: true });
+    loadEngine(join(ROOT, "scriptlets", "ubo_engine.js"));
+    return { n, works: win.setTimeout(function () { return "x"; }, 5) === 0 };
+  };
+  const one = writes({ "www.twice.de": [["no-setTimeout-if", "x", "5"]] });
+  const two = writes({ "www.twice.de": [["no-setTimeout-if", "x", "5"]], "twice.de": [["no-setTimeout-if", "x", "5"]] });
+  ok(`www: the same rule under www.<site> and <site> runs once (writes: ${one.n} listed once, ${two.n} listed twice)`, one.n > 0 && two.n === one.n && two.works);
+  // the shipped chunks: www.youtube.com is ours (youtube_main.js), the other www hosts are kept
+  const chunks = readdirSync(join(ROOT, "scriptlets", "ubo")).filter((f) => /^c\d+\.js$/.test(f)).map((f) => readFileSync(join(ROOT, "scriptlets", "ubo", f), "utf8")).join("\n");
+  ok("www: the chunks keep www.reddit.com, www.amazon.com, www.facebook.com, www.tiktok.com, but not www.youtube.com (youtube_main.js owns it)",
+    ['"www.reddit.com"', '"www.amazon.com"', '"www.facebook.com"', '"www.tiktok.com"'].every((k) => chunks.includes(k)) && !chunks.includes('"www.youtube.com"') && chunks.includes('"youtube.com"'));
+}
+
+// ---------- 6.2.0: set-constant on a chain survives the page assigning the parent object later ----------
+{
+  const { win } = makeWorld("www.example.com");
+  bake(["example.com##+js(set-constant, cfg.ads, undefined)", "example.com##+js(set-constant, player.cfg.adsOn, false)"]);
+  win.cfg = { ads: [1], keep: 2 }; // what `var cfg = {…}` in the page does
+  win.player = { cfg: { adsOn: true, other: 1 } };
+  ok(`set-constant chain: the page's own object is trapped when assigned (cfg.ads=${JSON.stringify(win.cfg.ads)}, keep=${win.cfg.keep})`,
+    win.cfg.ads === undefined && win.cfg.keep === 2);
+  ok("set-constant chain: two levels deep too", win.player.cfg.adsOn === false && win.player.cfg.other === 1);
+  win.cfg = { ads: [3] };
+  ok("set-constant chain: …and again when the page assigns a second object", win.cfg.ads === undefined);
+  // review 6.2.0: a FUNCTION assigned later (window.jQuery = jQuery) is kept and trapped — it used to be thrown away
+  bake(["example.com##+js(set-constant, jq.adblock, true)"]);
+  win.jq = function jq() { return 7; };
+  ok(`set-constant chain: a function assigned later stays the page's function, with the constant on it (typeof ${typeof win.jq})`,
+    typeof win.jq === "function" && win.jq() === 7 && win.jq.adblock === true);
 }
 
 done();

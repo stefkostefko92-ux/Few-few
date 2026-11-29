@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "আপনার প্রতিষ্ঠান সেট করেছে"
+  },
+  "searchTrackersBadge": {
+    "message": "ট্র্যাকার: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "এই সাইটের প্রতি পেজে গড় ট্র্যাকার — WhoTracks.me-এর ডেটা, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "সার্চ ফলাফলে ট্র্যাকার"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing ও DuckDuckGo-র প্রতিটি ফলাফলের পাশে দেখায় সেই সাইট গড়ে একটি পেজে কতগুলো ট্র্যাকার লোড করে (WhoTracks.me-এর ডেটা)। এটি এই ডিভাইসেই কাজ করে; কিছুই পাঠানো হয় না।"
   }
 }

@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Angivet af din organisation"
+  },
+  "searchTrackersBadge": {
+    "message": "Trackere: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Gennemsnitligt antal trackere pr. side på dette websted — data fra WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Trackere i søgeresultater"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Viser ved hvert resultat i Google, Bing og DuckDuckGo, hvor mange trackere webstedet indlæser på en gennemsnitlig side (data fra WhoTracks.me). Det virker på denne enhed; intet sendes."
   }
 }

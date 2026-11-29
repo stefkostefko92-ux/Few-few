@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "మీ సంస్థ సెట్ చేసింది"
+  },
+  "searchTrackersBadge": {
+    "message": "ట్రాకర్‌లు: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ఈ సైట్‌లో ఒక్కో పేజీకి సగటు ట్రాకర్‌లు — WhoTracks.me డేటా, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "శోధన ఫలితాల్లో ట్రాకర్‌లు"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing, DuckDuckGo లోని ప్రతి ఫలితం పక్కన, ఆ సైట్ సగటు పేజీలో ఎన్ని ట్రాకర్‌లను లోడ్ చేస్తుందో చూపిస్తుంది (WhoTracks.me డేటా). ఇది ఈ పరికరంలోనే పని చేస్తుంది; ఏదీ పంపబడదు."
   }
 }

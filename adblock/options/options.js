@@ -59,6 +59,7 @@ function load() {
     $("featTopics").checked = res.features.topics !== false;
     $("featPrivacy").checked = res.features.privacy !== false;
     $("featGpc").checked = res.features.gpc !== false;
+    $("featSearchTrackers").checked = res.features.searchTrackers !== false;
     renderMode(res.mode || "standard");
     renderDays(res.daily || {});
     $("smartCount").textContent = (res.smartBlocked || 0).toLocaleString(UI_LANG);
@@ -442,6 +443,7 @@ function saveFeatures() {
       topics: $("featTopics").checked,
       privacy: $("featPrivacy").checked,
       gpc: $("featGpc").checked,
+      searchTrackers: $("featSearchTrackers").checked,
     },
   });
 }
@@ -476,6 +478,7 @@ $("featMalware").addEventListener("change", saveFeatures);
 $("featTopics").addEventListener("change", saveFeatures);
 $("featPrivacy").addEventListener("change", saveFeatures);
 $("featGpc").addEventListener("change", saveFeatures);
+$("featSearchTrackers").addEventListener("change", saveFeatures);
 
 $("autoUpdate").addEventListener("change", () =>
   chrome.runtime.sendMessage({ type: "setAutoUpdate", on: $("autoUpdate").checked })

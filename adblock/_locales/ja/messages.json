@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "組織によって設定されています"
+  },
+  "searchTrackersBadge": {
+    "message": "トラッカー：$1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "このサイトのページあたりの平均トラッカー数 — WhoTracks.me のデータ、$1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "検索結果のトラッカー"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google、Bing、DuckDuckGo の各検索結果の横に、そのサイトが平均的なページで読み込むトラッカーの数を表示します（WhoTracks.me のデータ）。この端末内で動作し、何も送信しません。"
   }
 }
