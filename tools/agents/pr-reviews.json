@@ -578,6 +578,10 @@
       "ai-djiyata",
       "kodadjiyata",
       "seo"
+    ],
+    "1427e6c5cfda4c88f3b478696eb66b6d9dc8684a": [
+      "kodadjiyata",
+      "socialdjiyata"
     ]
   },
   "runs": [
@@ -2859,6 +2863,22 @@
       "agent": "ai-djiyata",
       "verdict": "чисто",
       "costUsd": 0.9,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 534,
+      "sha": "1427e6c5cfda4c88f3b478696eb66b6d9dc8684a",
+      "agent": "kodadjiyata",
+      "verdict": "чисто",
+      "costUsd": 0.78,
+      "date": "2026-11-29"
+    },
+    {
+      "pr": 534,
+      "sha": "1427e6c5cfda4c88f3b478696eb66b6d9dc8684a",
+      "agent": "socialdjiyata",
+      "verdict": "чисто",
+      "costUsd": 0.61,
       "date": "2026-11-29"
     }
   ]

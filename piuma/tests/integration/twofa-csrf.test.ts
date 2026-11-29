@@ -129,5 +129,10 @@ test(
     assert.equal(ok.headers.get('location'), '/admin');
     const inside = await browser.get('/admin');
     assert.equal(inside.status, 200);
+
+    // Без сесия (изтекла, докато човек е на екрана за кода) — към входа, както преди, не 403.
+    const stranger = await new Browser(base).form('/admin/2fa', { code: '000000' });
+    assert.equal(stranger.status, 302);
+    assert.equal(stranger.headers.get('location'), '/admin/login');
   },
 );
