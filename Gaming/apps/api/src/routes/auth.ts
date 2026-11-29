@@ -191,6 +191,9 @@ authRouter.post(
       throw bannedError(user);
     }
 
+    // Ротация: представеният токен се заменя с нов и спира да подновява (след
+    // кратък толеранс за паралелни табове) — откраднато копие не оцелява.
+    await revokeRefreshToken(token, claims.exp, "rotated");
     issueSession(res, user);
     res.json({ user: toPublicUser(user) });
   }),

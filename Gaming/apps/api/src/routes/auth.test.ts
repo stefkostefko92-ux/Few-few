@@ -120,13 +120,13 @@ vi.mock("@aso/db", () => {
 // Redis denylist: isRevoked() calls redis.exists — return 0 (not revoked).
 // Отменените с „Изход“ refresh токени (rt-revoked:*) — единственото, което
 // тестовете пазят в „Redis“; останалото е без състояние.
-const revokedRefresh = new Set<string>();
+const revokedRefresh = new Map<string, string>();
 vi.mock("../redis.js", () => ({
   redis: {
     exists: vi.fn(async (k: string) => (revokedRefresh.has(k) ? 1 : 0)),
-    get: vi.fn(async () => null),
-    set: vi.fn(async (k: string) => {
-      if (k.startsWith("rt-revoked:")) revokedRefresh.add(k);
+    get: vi.fn(async (k: string) => revokedRefresh.get(k) ?? null),
+    set: vi.fn(async (k: string, v: string) => {
+      if (k.startsWith("rt-revoked:")) revokedRefresh.set(k, v);
       return "OK";
     }),
     del: vi.fn(async () => 1),
@@ -497,7 +497,8 @@ describe("revocation is time-based (role change must not lock the player out)", 
     vi.mocked(redis.get).mockResolvedValue("1");
     const legacy = await request(app).get("/api/auth/me").set("Cookie", `aso_at=${token(now + 1)}`);
     expect(legacy.status).toBe(401);
-    vi.mocked(redis.get).mockResolvedValue(null);
+    // Обратно към „Redis“ на теста (денилистът на refresh токените живее в него).
+    vi.mocked(redis.get).mockImplementation(async (k: string) => revokedRefresh.get(k) ?? null);
   });
 });
 
@@ -632,5 +633,30 @@ describe("изход: краят на сесията е и край на refresh
 
   it("„Изход от всички устройства“ без вход → 401", async () => {
     expect((await request(app).post("/api/auth/logout-all").set("Origin", ORIGIN)).status).toBe(401);
+  });
+});
+
+describe("ротация на refresh токена", () => {
+  async function session() {
+    const reg = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(validRegister());
+    return cookieValue(reg.headers["set-cookie"] as unknown as string[], "aso_rt")!;
+  }
+
+  it("след подновяване старият токен спира да подновява (след толеранса за паралелни табове)", async () => {
+    const old = await session();
+    const r1 = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${old}`);
+    expect(r1.status).toBe(200);
+    // Втори таб в същия миг — още минава.
+    const sameMoment = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${old}`);
+    expect(sameMoment.status).toBe(200);
+    // След толеранса — откраднатото старо копие е мъртво.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 31_000);
+    try {
+      const later = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${old}`);
+      expect(later.status).toBe(401);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

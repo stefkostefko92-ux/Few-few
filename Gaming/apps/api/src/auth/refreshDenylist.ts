@@ -10,12 +10,29 @@ import { logger } from "../logger.js";
  */
 const key = (token: string) => `rt-revoked:${createHash("sha256").update(token).digest("hex")}`;
 
-export async function revokeRefreshToken(token: string, expSec: number | undefined): Promise<void> {
-  const ttl = Math.max(1, (expSec ?? Math.floor(Date.now() / 1000) + 30 * 86_400) - Math.floor(Date.now() / 1000));
+/**
+ * При подновяване (ротация) старият токен важи още толкова — два таба, които
+ * подновяват едновременно със същата бисквитка, не бива да изхвърлят играча.
+ */
+export const ROTATION_GRACE_SEC = 30;
+
+const nowSec = () => Math.floor(Date.now() / 1000);
+
+/**
+ * Отменя токена до изтичането му. `reason: "logout"` — веднага;
+ * `"rotated"` — след ROTATION_GRACE_SEC (токенът е заменен с нов при /refresh,
+ * така че откраднато по-старо копие спира да подновява).
+ */
+export async function revokeRefreshToken(
+  token: string,
+  expSec: number | undefined,
+  reason: "logout" | "rotated" = "logout",
+): Promise<void> {
+  const ttl = Math.max(1, (expSec ?? nowSec() + 30 * 86_400) - nowSec());
   try {
-    await redis.set(key(token), "1", "EX", ttl);
+    await redis.set(key(token), reason === "logout" ? "logout" : `rotated:${nowSec()}`, "EX", ttl);
   } catch (err) {
-    logger.warn({ err }, "revokeRefreshToken failed");
+    logger.error({ err }, "revokeRefreshToken failed — the token stays valid until it expires");
   }
 }
 
@@ -25,7 +42,10 @@ export async function revokeRefreshToken(token: string, expSec: number | undefin
  */
 export async function isRefreshRevoked(token: string): Promise<boolean> {
   try {
-    return (await redis.exists(key(token))) > 0;
+    const v = await redis.get(key(token));
+    if (v === null) return false;
+    if (v.startsWith("rotated:")) return nowSec() - Number(v.slice("rotated:".length)) > ROTATION_GRACE_SEC;
+    return true; // logout (или стара стойност)
   } catch (err) {
     logger.warn({ err }, "refresh denylist unavailable");
     return env.isProd;

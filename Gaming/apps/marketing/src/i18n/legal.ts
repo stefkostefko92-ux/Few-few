@@ -85,7 +85,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
         },
         {
           type: "p",
-          text: "**VIP абонаментът** е цифрова услуга с месечно автоматично подновяване до отказ. За него запазваш **правото на отказ в рамките на 14 дни** (чл. 16, б. „а“ от Директива 2011/83/ЕС). Ако поискаш услугата да започне веднага и след това се откажеш, дължиш пропорционална част от цената за реално ползвания период. Може да управляваш и прекратиш абонамента по всяко време.",
+          text: "**VIP абонаментът** е цифрова услуга с месечно автоматично подновяване до отказ. За него запазваш **правото на отказ в рамките на 14 дни** (чл. 16, б. „а“ от Директива 2011/83/ЕС). Ако поискаш услугата да започне веднага и след това се откажеш, дължиш пропорционална част от цената за реално ползвания период. Може да управляваш и прекратиш абонамента по всяко време. Ако плащането за даден месец бъде върнато (refund) или оспорено пред банката (chargeback), **камъните, получени за този месец, се вземат обратно** — до наличния баланс, без той да става отрицателен; ако спорът се реши в наша полза, връщаме ги.",
         },
         { type: "h2", text: "6. Правила за поведение" },
         {
@@ -416,7 +416,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
         },
         {
           type: "p",
-          text: "**The VIP subscription** is a digital service with monthly automatic renewal until cancelled. For it you keep the **14-day right of withdrawal** (Art. 16(a) of Directive 2011/83/EU). If you ask the service to start immediately and then withdraw, you owe a proportionate amount for the period actually used. You can manage and cancel the subscription at any time.",
+          text: "**The VIP subscription** is a digital service with monthly automatic renewal until cancelled. For it you keep the **14-day right of withdrawal** (Art. 16(a) of Directive 2011/83/EU). If you ask the service to start immediately and then withdraw, you owe a proportionate amount for the period actually used. You can manage and cancel the subscription at any time. If the payment for a month is refunded or disputed with your bank (chargeback), **the gems received for that month are taken back** — up to your available balance, never below zero; if the dispute is resolved in our favour, we give them back.",
         },
         { type: "h2", text: "6. Code of conduct" },
         {
@@ -747,7 +747,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
         },
         {
           type: "p",
-          text: "**L'abbonamento VIP** è un servizio digitale con rinnovo automatico mensile fino alla disdetta. Per esso mantieni il **diritto di recesso di 14 giorni** (art. 16, lett. a, della Direttiva 2011/83/UE). Se richiedi che il servizio inizi immediatamente e poi recedi, devi un importo proporzionale al periodo effettivamente utilizzato. Puoi gestire e disdire l'abbonamento in qualsiasi momento.",
+          text: "**L'abbonamento VIP** è un servizio digitale con rinnovo automatico mensile fino alla disdetta. Per esso mantieni il **diritto di recesso di 14 giorni** (art. 16, lett. a, della Direttiva 2011/83/UE). Se richiedi che il servizio inizi immediatamente e poi recedi, devi un importo proporzionale al periodo effettivamente utilizzato. Puoi gestire e disdire l'abbonamento in qualsiasi momento. Se il pagamento di un mese viene rimborsato o contestato presso la banca (chargeback), **le gemme ricevute per quel mese vengono ritirate** — fino al saldo disponibile, senza che diventi negativo; se la contestazione si risolve a nostro favore, te le restituiamo.",
         },
         { type: "h2", text: "6. Regole di condotta" },
         {
