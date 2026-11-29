@@ -109,7 +109,7 @@ const SVG_RE = /\.svgz?[\s.]*$/i;
 const stripAds = (v) => v.replace(/::\$data$/i, "");
 const OUT_FLAGS = new Set(["-o", "--out", "--output", "--out-dir", "--export", "--save", "--save-as", "--dest", "--destination"]);
 const OUT_KEYS = /^(path|out|output|out_dir|outdir|dest|destination|export|save|save_as|file)$/i;
-const SCRIPT_FLAGS = new Set(["--script", "--script-file", "--commands", "--actions", "--steps", "--params-file", "--cmds", "--job"]);
+const SCRIPT_FLAGS = new Set(["--script", "--script-file", "--cmd-file", "--commands", "--actions", "--steps", "--params-file", "--cmds", "--job"]);
 // Съдържание в base64 (CADCraft open/script {data}, PhotoCraft plugin.install {data}…) не може да се провери → отказ.
 const BASE64_RE = /^[A-Za-z0-9+/_-]{120,}={0,2}$/;
 const ID_KEYS = /^(id|command|cmd|tool|action)$/i;

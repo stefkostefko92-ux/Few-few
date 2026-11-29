@@ -262,7 +262,12 @@
         "letopisetsa"
       ],
       "control": "unknown",
-      "mcpRoots": true
+      "mcpRoots": true,
+      "limits": [
+        "run --cmd \"id={json}\" … --save x.deckcraft; слайд 960×540 pt, rect е [x, y, w, h] (различно от PdfCraft!)",
+        "design.colors {colors:{dk1…accent6}}, design.fonts {major, minor}, design.background {color} — тема от нас; Inter с кирилица",
+        "render x.deckcraft --all --scale 2 папка/ → PNG 1920×1080; convert → .pptx/.pdf; --cmd-file е забранен (текст, не JSON)"
+      ]
     },
     {
       "id": "cadcraft",

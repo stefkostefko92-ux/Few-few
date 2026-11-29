@@ -450,3 +450,10 @@ test("CLI info <занаят>: регистърът + инсталиран ли 
   assert.equal(p.version, "0.9.1");
   assert.equal(cli("info", "nema").status, 2);
 });
+
+test("DeckCraft --cmd-file (команди като текст) иска JSON като другите файлове със стъпки", () => {
+  writeFileSync(join(work, "cmds.txt"), 'file.saveAs={"path":"/etc/x.pptx"}\n');
+  refuse("deckcraft", ["run", "--cmd-file", "cmds.txt", "--save", "a.deckcraft"]);
+  refuse("deckcraft", ["run", "--cmd", 'file.saveAs={"path":"/etc/x.pptx"}']);
+  checkArgs("deckcraft", ["run", "--cmd", 'slide.new={"layout":"blank"}', "--cmd", 'insert.picture={"path":"korpus.png","rect":[48,100,600,400]}', "--save", "korpora.deckcraft"], ctx);
+});
