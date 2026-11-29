@@ -9644,7 +9644,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 330
+        "lessons": 331
       },
       "evolution": [
         {
@@ -10018,9 +10018,20 @@
           "date": "2026-11-29",
           "event": "v31.6 — учене",
           "detail": "Научи: PR #335 (claude/security-deps-korpora) в korpora вдига zod 3 на 4 с импорти от zod/v3 и… (+4 още)"
+        },
+        {
+          "version": "31.7.0",
+          "date": "2026-11-29",
+          "event": "v31.7 — учене",
+          "detail": "Научи: PR #526 (видеата за монтаж в panev) пипа платежния път само с CSP реда frame-src в pane…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-29",
+          "type": "learning",
+          "summary": "Научи: „PR #526 (видеата за монтаж в panev) пипа платежния път само с CSP реда frame-src в pane…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
