@@ -34,6 +34,7 @@ import * as backups from './backups.js';
 import { verifyTotp, generateSecret, otpauthUri, generateRecoveryCodes, hashRecoveryCode, verifyRecoveryCode, acceptStep } from './totp.js';
 import { saveConfig } from './config.js';
 import { configuredChannels } from './notify.js';
+import { TOPICS as DISCORD_TOPICS, isDiscordWebhook, webhookLabel } from './discord.js';
 import { RANGES, diskSeries, knownMounts, memPercent } from './history.js';
 import { forecastToLimit, detectAnomaly, changePoint, fmtDuration } from './forecast.js';
 import { probe, resolveHost } from './probe.js';
@@ -87,7 +88,7 @@ const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
 // Версията се показва в подножието на панела и се праща на съседа при `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
 // (числа · необратими действия · известия · съсед · обеми · документи) са затворени.
-export const VERSION = '1.19.0';
+export const VERSION = '1.21.0';
 
 // Маршрути, които peer НИКОГА не пипа при обхват „read" (дори с GET) — това са
 // входовете, които биха дали контрол над машината на компрометиран съсед.
@@ -248,6 +249,9 @@ const NOTIFY_FIELDS = {
   ntfy: ['server', 'topic', 'token', 'minSeverity'],
   webhook: ['url', 'minSeverity'],
   email: ['to', 'from', 'minSeverity'],
+  // Discord: по един уебхук на тема + праг + роля за пинг при критично.
+  // productsTag: форум със задължителен таг (REQUIRE_TAG) иначе отказва нишките.
+  discord: [...DISCORD_TOPICS, 'minSeverity', 'pingRole', 'productsTag'],
 };
 const SEVERITIES = new Set(['', 'info', 'warning', 'critical']);
 
@@ -273,6 +277,18 @@ export function sanitizeNotify(input) {
       // Непознат праг = без филтър; мълчаливото „не разпознах" е по-безопасно от
       // тихо спиране на канала.
       if (f === 'minSeverity' && !SEVERITIES.has(v)) continue;
+      // Discord: адресът Е тайната и пътува до root процес, който ще го чука —
+      // само истински уебхук (или празно = изключи темата). Грешката НЕ повтаря
+      // стойността: тя носи жетона.
+      if (chan === 'discord' && DISCORD_TOPICS.includes(f) && v && !isDiscordWebhook(v)) {
+        throw Object.assign(new Error(`Адресът за „${f}“ не е Discord уебхук (очаква се https://discord.com/api/webhooks/<id>/<жетон>).`), { status: 400 });
+      }
+      if (chan === 'discord' && f === 'pingRole' && v && !/^\d{17,21}$/.test(v)) {
+        throw Object.assign(new Error('Ролята за пинг е числото на ролята в Discord (17–21 цифри).'), { status: 400 });
+      }
+      if (chan === 'discord' && f === 'productsTag' && v && !/^\d{17,21}$/.test(v)) {
+        throw Object.assign(new Error('Тагът на форума е числото на тага в Discord (17–21 цифри).'), { status: 400 });
+      }
       clean[f] = v;
     }
     if (Object.keys(clean).length) out[chan] = clean;
@@ -1061,6 +1077,16 @@ export function buildRouter(ctx) {
           ntfy: cfg.notify?.ntfy?.minSeverity || '',
           webhook: cfg.notify?.webhook?.minSeverity || '',
           email: cfg.notify?.email?.minSeverity || '',
+          discord: cfg.notify?.discord?.minSeverity || '',
+        },
+        // Discord: само МАСКИРАН етикет на тема (жетонът не излиза), ролята е
+        // „зададена/не", и последният резултат от изпращане ПО ТЕМА (общото
+        // здраве криеше мъртъв канал зад живото табло). Тагът не е тайна.
+        discord: {
+          topics: Object.fromEntries(DISCORD_TOPICS.map((t) => [t, isDiscordWebhook(cfg.notify?.discord?.[t]) ? webhookLabel(cfg.notify.discord[t]) : null])),
+          pingRole: Boolean(cfg.notify?.discord?.pingRole),
+          productsTag: /^\d{17,21}$/.test(String(cfg.notify?.discord?.productsTag || '')) ? String(cfg.notify.discord.productsTag) : '',
+          health: ctx.discord ? ctx.discord.healthByTopic() : null,
         },
         accesslog: cfg.accesslog || {},
         // Origin-ът на мъртвеца-ключ е ВИДИМ (пътят носи токена и остава скрит).
@@ -1193,7 +1219,10 @@ export function buildRouter(ctx) {
         if (notifyPatch) patch.notify = notifyPatch;
         if (!Object.keys(patch).length) return { ok: true, note: 'Няма промяна.' };
         saveConfig(cfg, patch);
-        audit.log({ action: 'alerts.channels', user: req.user }); // без стойности — тук има токени
+        // Без стойности — тук има токени. Кои теми на Discord са пипнати обаче
+        // СЕ вижда: всеки адрес е изходящ канал на root процес.
+        const discordTopics = notifyPatch?.discord ? Object.keys(notifyPatch.discord).filter((k) => DISCORD_TOPICS.includes(k)) : [];
+        audit.log({ action: 'alerts.channels', user: req.user, ...(discordTopics.length ? { discord: discordTopics.join(',') } : {}) });
         return { ok: true };
       }),
       { mutating: true }
@@ -1217,6 +1246,21 @@ export function buildRouter(ctx) {
         // безшумен канал навън.
         audit.log({ action: 'alerts.test', sent: entry.sent, failed: entry.failed, user: req.user });
         return { sent: entry.sent, failed: entry.failed };
+      }),
+      { mutating: true }
+    )
+  );
+  // Пробата на Discord: по едно съобщение във всяка настроена тема. Изходящо
+  // действие → следа в одита (кои теми и резултатът, без адресите).
+  r.post(
+    '/api/alerts/discord-test',
+    guard(
+      J(async (req) => {
+        if (!ctx.discord) throw Object.assign(new Error('Discord не е пуснат'), { status: 400 });
+        const results = await ctx.discord.test();
+        if (!Object.keys(results).length) throw Object.assign(new Error('Няма настроен Discord уебхук.'), { status: 400 });
+        audit.log({ action: 'alerts.discordTest', user: req.user, results: Object.entries(results).map(([k, v]) => `${k}:${v === 'ok' ? 'ok' : 'грешка'}`).join(',') });
+        return { results };
       }),
       { mutating: true }
     )

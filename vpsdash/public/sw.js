@@ -3,8 +3,8 @@
 // са живи, а кеширан отговор от контролен панел е опасно подвеждащ.
 // v2 = „Топокарта" (v1.19): нови модули и самохостнатите шрифтове. Смяната на
 // името изхвърля стария кеш — иначе телефонът показва стария облик до безкрай.
-const CACHE = 'csd-shell-v2';
-const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/ui.js', '/ansi.js', '/terrain.js', '/nav.js', '/topo.js', '/i18n.js', '/i18n-dict.js',
+const CACHE = 'csd-shell-v3';
+const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/ui.js', '/ansi.js', '/terrain.js', '/nav.js', '/topo.js', '/looks.js', '/scene.js', '/scene-reactor.js', '/scene-city.js', '/i18n.js', '/i18n-dict.js',
   '/fonts/golos-text-cyrillic.woff2', '/fonts/golos-text-latin.woff2', '/fonts/unbounded-cyrillic.woff2', '/fonts/unbounded-latin.woff2',
   '/favicon.svg', '/manifest.json'];
 

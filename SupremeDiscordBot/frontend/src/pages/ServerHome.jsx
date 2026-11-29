@@ -1,5 +1,10 @@
 // frontend/src/pages/ServerHome.jsx
-// Overview — командният екран на сървъра.
+// Overview — кабината на сървъра („Кокпит“, собственикът, 28.11.2026).
+//
+// В центъра — HUD кръгът със свободните тикети и 3D реакторът зад него; около кръга —
+// показанията (първи отговор, оценка, нови и затворени за периода). Вляво — пултът
+// (бързи действия + състояние на системата), вдясно — опашката с последните тикети,
+// отдолу — конзолен ред с цялото състояние като текст (четим близнак на HUD-а).
 //
 // Дисциплина (dataviz): филтърът за период е ЕДИН ред НАД всичко, което
 // скоупва (не по един на карта); при презареждане държим предишния рендер на
@@ -10,14 +15,14 @@ import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Ticket, FileText, LineChart, Bot, CheckCircle2, Circle, ArrowRight, UserCheck,
-  Inbox, Timer, ClipboardList, Activity, Plus, Send, ChevronRight, AlertCircle, Star,
+  FileText, LineChart, Bot, CheckCircle2, Circle, ArrowRight,
+  Activity, Plus, Send, ChevronRight, AlertCircle, TrendingUp, TrendingDown, Minus,
 } from "../components/icons";
 import { getServer, getPanels, getForms, getDashboard, getStatus } from "../api";
-import StatTile from "../components/StatTile";
 import ServerMeta from "../components/ServerCrest";
 import AreaChart from "../components/charts/AreaChart";
 import BarList from "../components/charts/BarList";
+import { CockpitStage } from "../components/Cockpit";
 import { useT } from "../contexts/I18nContext";
 import { botInviteUrl } from "../lib/invite";
 
@@ -71,6 +76,7 @@ export default function ServerHome() {
 
   const k = dash?.kpis;
   const live = dash?.live;
+  const botStatus = status?.services?.bot?.status;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px]">
@@ -78,9 +84,9 @@ export default function ServerHome() {
           Името на сървъра е в горната лента; тук — „Преглед“, подзаглавие и
           тарифата/ботът като чипове. `/api/status` говори на речника
           operational|degraded|down (не „ok“ — 07.08.2026). */}
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <div className="min-w-0">
-          <h1 className="!text-[1.75rem] sm:!text-3xl !font-bold !tracking-tight text-cs-text leading-tight">{t("overview.title")}</h1>
+          <h1 className="!text-[1.75rem] sm:!text-3xl text-cs-text leading-tight">{t("overview.title")}</h1>
           <p className="text-sm text-cs-muted mt-1">{t("overview.subtitle")}</p>
           <div className="mt-3">
             <ServerMeta server={server} botOnline={status?.services?.bot?.status === "operational"} />
@@ -95,10 +101,10 @@ export default function ServerHome() {
               type="button"
               onClick={() => setDays(p)}
               aria-pressed={days === p}
-              className={`min-h-[32px] px-3 rounded-lg text-[13px] font-medium tabular-nums transition-colors ${
+              className={`min-h-[32px] px-3 rounded-sm font-wide text-[13px] font-bold tabular-nums transition-colors ${
                 days === p
-                  ? "bg-cs-cyan/15 text-cs-cyan ring-1 ring-inset ring-cs-cyan/35"
-                  : "text-cs-muted hover:text-cs-text hover:bg-cs-panel"
+                  ? "bg-cs-cyan text-cs-bg shadow-[0_0_14px_rgba(143,230,0,0.35)]"
+                  : "text-cs-muted hover:text-cs-text hover:bg-cs-cyan/[0.06]"
               }`}
             >
               {t(`overview.range.${p}`)}
@@ -109,71 +115,45 @@ export default function ServerHome() {
 
       {/* Задържаме предишния рендер при презареждане — без скелет-мигане */}
       <div className={dashFetching && !dashLoading ? "opacity-60 transition-opacity" : "transition-opacity"}>
-        {/* ── KPI ред ──────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-          {dashLoading ? (
-            Array.from({ length: 4 }).map((_, i) => <div key={i} className="cs-card h-[112px] animate-pulse bg-cs-panel" />)
-          ) : (
-            <>
-              <StatTile icon={Ticket} label={t("overview.kpi.opened")} value={k?.ticketsOpened?.value}
-                deltaPct={k?.ticketsOpened?.deltaPct} hint={t("overview.kpi.lastDays", { days })} />
-              <StatTile icon={CheckCircle2} label={t("overview.kpi.closed")} value={k?.ticketsClosed?.value}
-                deltaPct={k?.ticketsClosed?.deltaPct} hint={t("overview.kpi.lastDays", { days })} />
-              <StatTile icon={Timer} label={t("overview.kpi.firstReply")} value={k?.avgFirstResponseMin} unit="min"
-                invertDelta hint={k?.avgFirstResponseMin == null ? t("overview.kpi.noReplies") : t("overview.kpi.lowerBetter")} />
-              <StatTile icon={ClipboardList} label={t("overview.kpi.applications")} value={k?.applications?.value}
-                deltaPct={k?.applications?.deltaPct} hint={t("overview.kpi.pendingReview", { n: live?.pendingApplications ?? 0 })} />
-            </>
-          )}
-        </div>
+        {/* ── Кабината ─────────────────────────────────────────────────── */}
+        <CockpitStage
+          label={t("overview.rightNow")}
+          left={<ControlScreen serverId={serverId} status={status} />}
+          hud={<Hud live={live} kpis={k} satisfaction={dash?.satisfaction} days={days} loading={dashLoading} />}
+          right={<QueueScreen tickets={dash?.recentTickets} serverId={serverId} />}
+        />
+        <p className="cp-console">
+          <span className="cp-prompt" aria-hidden="true">&gt;</span>
+          <i>{server?.name || t("common.server")}</i>{" "}
+          {t("overview.console", {
+            open: live?.openTickets ?? "—",
+            claimed: live?.claimedTickets ?? "—",
+            pending: live?.pendingApplications ?? "—",
+            apps: withDelta(k?.applications),
+            days,
+          })}
+          {" · "}
+          {t("overview.console.bot", { state: t(`overview.status.${STATUS_WORD[botStatus] || "unknown"}`) })}
+          <span className="cp-caret" aria-hidden="true" />
+        </p>
 
-        {/* ── Графика + „сега“ ─────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+        {/* ── Графика + разпределение ──────────────────────────────────── */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-6 mb-8">
           <section className="cs-card xl:col-span-2" aria-labelledby="activity-h">
             <div className="flex items-center justify-between mb-3">
-              <h2 id="activity-h" className="!text-base !font-semibold text-cs-text flex items-center gap-2">
+              <h2 id="activity-h" className="!text-base text-cs-text flex items-center gap-2">
                 <Activity className="w-4 h-4 text-cs-cyan" aria-hidden="true" /> {t("overview.activity")}
               </h2>
               <span className="text-[13px] text-cs-dim">{t("overview.kpi.lastDays", { days })}</span>
             </div>
             {dashLoading
-              ? <div className="h-[280px] animate-pulse bg-cs-panel rounded" />
+              ? <div className="h-[280px] animate-pulse bg-cs-panel rounded-sm" />
               : <AreaChart data={dash?.series || []} height={280} />}
           </section>
-
-          <LiveStatePanel live={live} loading={dashLoading} satisfaction={dash?.satisfaction} />
-        </div>
-
-        {/* ── Бързи действия + последни тикети (концепцията) ───────────── */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
-          <section className="cs-card" aria-labelledby="qa-h">
-            <h2 id="qa-h" className="!text-base !font-semibold text-cs-text mb-4">{t("overview.quickActions")}</h2>
-            <div className="grid grid-cols-2 gap-3">
-              <QuickAction to={`/dashboard/${serverId}/panels`} icon={Plus} label={t("overview.qa.createPanel")} />
-              <QuickAction to={`/dashboard/${serverId}/forms`} icon={FileText} label={t("overview.qa.buildForm")} />
-              <QuickAction to={`/dashboard/${serverId}/polls?tab=giveaways`} icon={Send} label={t("overview.qa.startGiveaway")} />
-              <QuickAction to={`/dashboard/${serverId}/analytics`} icon={LineChart} label={t("overview.qa.openAnalytics")} />
-            </div>
-          </section>
-
-          <section className="cs-card xl:col-span-2" aria-labelledby="recent-h">
-            <div className="flex items-center justify-between mb-3">
-              <h2 id="recent-h" className="!text-base !font-semibold text-cs-text">{t("overview.recentTickets")}</h2>
-              <Link to={`/dashboard/${serverId}/tickets`} className="text-[13px] font-medium text-cs-cyan no-underline hover:underline flex items-center gap-1">
-                {t("common.viewAll")} <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-            <RecentTickets tickets={dash?.recentTickets} serverId={serverId} />
-          </section>
-        </div>
-
-        {/* ── Разпределение + здраве на платформата ────────────────────── */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-8">
           <section className="cs-card" aria-labelledby="dist-h">
-            <h2 id="dist-h" className="!text-base !font-semibold text-cs-text mb-3">{t("overview.byPanel")}</h2>
+            <h2 id="dist-h" className="!text-base text-cs-text mb-3">{t("overview.byPanel")}</h2>
             <BarList items={dash?.distribution || []} emptyLabel={t("overview.byPanel.empty")} />
           </section>
-          <SystemStatusPanel status={status} />
         </div>
       </div>
 
@@ -182,53 +162,79 @@ export default function ServerHome() {
   );
 }
 
-/* ─── Живо състояние ─────────────────────────────────────────────────── */
-function LiveStatePanel({ live, loading, satisfaction }) {
+// Число с промяната спрямо предходния период за конзолния ред: „4 (+12%)“. Числата и
+// процентът са еднакви на всички езици, затова не са в речника.
+function withDelta(kpi) {
+  if (kpi?.value == null) return "—";
+  if (kpi.deltaPct == null) return String(kpi.value);
+  return `${kpi.value} (${kpi.deltaPct > 0 ? "+" : ""}${kpi.deltaPct}%)`;
+}
+
+// Речникът на /api/status → ключовете на думите (operational|degraded|down, „ok“ е стар).
+const STATUS_WORD = { operational: "operational", ok: "operational", degraded: "degraded", down: "down" };
+
+/* ─── HUD: кръгът и показанията около него ──────────────────────────── */
+function Hud({ live, kpis: k, satisfaction, days, loading }) {
   const { t } = useT();
+  const v = (x) => (loading || x == null ? "—" : x);
+  const rating = satisfaction?.avg != null ? Number(satisfaction.avg).toFixed(1) : "—";
   return (
-    <section className="cs-card" aria-labelledby="live-h">
-      <h2 id="live-h" className="!text-base !font-semibold text-cs-text mb-4 flex items-center gap-2">
-        <Inbox className="w-4 h-4 text-cs-cyan" aria-hidden="true" /> {t("overview.rightNow")}
-      </h2>
-      {loading ? (
-        <div className="h-40 animate-pulse bg-cs-panel rounded" />
-      ) : (
-        <dl className="space-y-3">
-          <Row icon={Ticket} label={t("overview.openTickets")} value={live?.openTickets ?? 0} />
-          <Row icon={UserCheck} label={t("overview.claimedByStaff")} value={live?.claimedTickets ?? 0} />
-          <Row icon={ClipboardList} label={t("overview.applicationsPending")} value={live?.pendingApplications ?? 0} />
-          <Row
-            icon={Star}
-            label={t("overview.satisfaction")}
-            value={satisfaction?.avg != null ? `${satisfaction.avg} / 5` : "—"}
-            hint={satisfaction?.count ? t("overview.ratings", { n: satisfaction.count }) : t("overview.noRatings")}
-          />
-        </dl>
-      )}
-    </section>
+    <>
+      <span className="cp-ring cp-ring-b" aria-hidden="true" />
+      <span className="cp-ring cp-ring-a" aria-hidden="true" />
+      <span className="cp-ring cp-ring-c" aria-hidden="true" />
+      <p className="cp-readout">
+        <span className="cp-big">{v(live?.openTickets)}</span>
+        <span className="cp-lab">{t("overview.hud.free")}</span>
+        <span className="cp-sub">{t("overview.hud.sub", { claimed: v(live?.claimedTickets), pending: v(live?.pendingApplications) })}</span>
+      </p>
+      <Pin pos="tl" label={t("overview.hud.firstReply")}
+        value={loading || k?.avgFirstResponseMin == null ? "—" : t("overview.hud.minutes", { n: k.avgFirstResponseMin })}
+        hint={loading || !k ? undefined : k.avgFirstResponseMin == null ? t("overview.kpi.noReplies") : t("overview.kpi.lowerBetter")} />
+      <Pin pos="tr" gold label={t("overview.hud.rating")} value={loading ? "—" : rating}
+        scale={!loading && satisfaction?.avg != null ? "/ 5" : undefined}
+        hint={loading || !satisfaction ? undefined : satisfaction.count ? t("overview.ratings", { n: satisfaction.count }) : t("overview.noRatings")} />
+      <Pin pos="bl" label={t("overview.hud.new")} value={v(k?.ticketsOpened?.value)} delta={k?.ticketsOpened?.deltaPct}
+        hint={t("overview.kpi.lastDays", { days })} />
+      <Pin pos="br" label={t("overview.hud.closed")} value={v(k?.ticketsClosed?.value)} delta={k?.ticketsClosed?.deltaPct}
+        hint={t("overview.kpi.lastDays", { days })} />
+    </>
   );
 }
 
-function Row({ icon: Icon, label, value, hint }) {
+// Показание в ъгъла на HUD-а. Делтата е спрямо предходния равен период — със знак и
+// стрелка, никога само цвят.
+function Pin({ pos, label, value, scale, hint, delta, gold = false }) {
+  const flat = delta === 0;
   return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="flex items-center gap-3 text-sm text-cs-muted min-w-0">
-        <span className="cs-icon-tile !w-8 !h-8 !rounded-md">
-          <Icon className="w-4 h-4" aria-hidden="true" />
-        </span>
-        <span className="truncate">{label}</span>
-      </dt>
-      <dd className="text-sm font-semibold text-cs-text tabular-nums text-right">
+    <div className={`cp-pin cp-pin-${pos}${gold ? " cp-pin-gold" : ""}`}>
+      <span className="cp-pin-lab">{label}</span>
+      <span className="cp-pin-val">
         {value}
-        {hint && <span className="block text-[11px] font-normal text-cs-dim">{hint}</span>}
-      </dd>
+        {scale && <span className="cp-pin-scale">{scale}</span>}
+        {delta != null && (
+          <span className={`cp-delta ${flat ? "text-cs-dim" : delta > 0 ? "text-success" : "text-warning"}`}>
+            {flat ? <Minus className="w-3 h-3" aria-hidden="true" />
+              : delta > 0 ? <TrendingUp className="w-3 h-3" aria-hidden="true" />
+              : <TrendingDown className="w-3 h-3" aria-hidden="true" />}
+            {delta > 0 ? "+" : ""}{delta}%
+          </span>
+        )}
+      </span>
+      {hint && <span className="cp-pin-hint">{hint}</span>}
     </div>
   );
 }
 
-/* ─── Здраве на платформата ──────────────────────────────────────────── */
-function SystemStatusPanel({ status }) {
+/* ─── Левият екран: пултът ─────────────────────────────────────────── */
+function ControlScreen({ serverId, status }) {
   const { t } = useT();
+  const actions = [
+    { to: `/dashboard/${serverId}/panels`, icon: Plus, label: t("overview.qa.createPanel") },
+    { to: `/dashboard/${serverId}/forms`, icon: FileText, label: t("overview.qa.buildForm") },
+    { to: `/dashboard/${serverId}/polls?tab=giveaways`, icon: Send, label: t("overview.qa.startGiveaway") },
+    { to: `/dashboard/${serverId}/analytics`, icon: LineChart, label: t("overview.qa.openAnalytics") },
+  ];
   // „API“ е общоприето име и не се превежда; останалите са обикновени думи.
   const services = [
     ["API", status?.services?.api?.status],
@@ -237,16 +243,42 @@ function SystemStatusPanel({ status }) {
     [t("overview.svc.cache"), status?.services?.cache?.status],
   ];
   return (
-    <section className="cs-card" aria-labelledby="sys-h">
-      <h2 id="sys-h" className="!text-base !font-semibold text-cs-text mb-3">{t("overview.systemStatus")}</h2>
-      <ul className="space-y-2">
+    <section aria-labelledby="qa-h">
+      <h2 id="qa-h" className="cp-scr-title">{t("overview.quickActions")}</h2>
+      <ul className="cp-nav">
+        {actions.map((a) => (
+          <li key={a.to}>
+            <Link to={a.to} className="cp-nav-link">
+              <a.icon className="w-4 h-4 flex-none text-cs-cyan" aria-hidden="true" />
+              <span className="flex-1 min-w-0">{a.label}</span>
+              <ChevronRight className="w-3.5 h-3.5 flex-none opacity-60" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <h3 id="sys-h" className="cp-scr-sub">{t("overview.systemStatus")}</h3>
+      <ul className="cp-sys" aria-labelledby="sys-h">
         {services.map(([name, s]) => (
-          <li key={name} className="flex items-center justify-between gap-3">
-            <span className="text-sm text-cs-muted">{name}</span>
+          <li key={name}>
+            <span>{name}</span>
             <StatusPill status={s} />
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/* ─── Десният екран: опашката ──────────────────────────────────────── */
+function QueueScreen({ tickets, serverId }) {
+  const { t } = useT();
+  return (
+    <section aria-labelledby="recent-h">
+      <h2 id="recent-h" className="cp-scr-title">{t("overview.recentTickets")}</h2>
+      <RecentTickets tickets={tickets} serverId={serverId} />
+      <Link to={`/dashboard/${serverId}/tickets`} className="cs-btn-primary w-full mt-3 no-underline">
+        {t("common.viewAll")}
+      </Link>
     </section>
   );
 }
@@ -270,16 +302,15 @@ function StatusPill({ status }) {
   );
 }
 
-/* ─── Последни тикети (концепцията: № · вид · статус с точка) ───────── */
-const PRIORITY_CLS = {
-  URGENT: "text-danger", HIGH: "text-warning", NORMAL: "text-cs-muted", LOW: "text-cs-dim",
-};
-// Статусът — точка + ДУМА, никога само цвят.
+/* ─── Опашката: последните тикети (концепцията на кокпита) ─────────── */
+// Ръбът на реда е по приоритет (спешен — червен, висок — злато), но приоритетът и
+// статусът винаги са и ДУМА — цветът никога не е единственият носител.
+const PRIORITY_ROW = { URGENT: "cp-q-urgent", HIGH: "cp-q-high", LOW: "cp-q-low" };
 const STATUS_DOT = {
-  OPEN: { dot: "bg-success", cls: "text-success border-success/35 bg-success/10" },
-  CLAIMED: { dot: "bg-cs-cyan", cls: "text-cs-cyan border-cs-cyan/35 bg-cs-cyan/10" },
-  CLOSED: { dot: "bg-cs-dim", cls: "text-cs-muted border-cs-line bg-cs-panel" },
-  ARCHIVED: { dot: "bg-cs-dim", cls: "text-cs-muted border-cs-line bg-cs-panel" },
+  OPEN: "bg-success",
+  CLAIMED: "bg-cs-cyan",
+  CLOSED: "bg-cs-dim",
+  ARCHIVED: "bg-cs-dim",
 };
 
 function RecentTickets({ tickets, serverId }) {
@@ -288,48 +319,22 @@ function RecentTickets({ tickets, serverId }) {
     return <p className="text-sm text-cs-muted py-6 text-center">{t("overview.recentTickets.empty")}</p>;
   }
   return (
-    <ul className="divide-y divide-cs-line/70">
-      {tickets.slice(0, 5).map((tk) => {
-        const st = STATUS_DOT[tk.status] || STATUS_DOT.CLOSED;
-        return (
-          <li key={tk.id}>
-            {/* no-underline: цял ред-връзка с баджове и hover състояние, не
-                цветна дума в проза — WCAG 1.4.1 е спазен без подчертаване. */}
-            <Link
-              to={`/dashboard/${serverId}/tickets`}
-              className="flex items-center gap-3 py-2.5 hover:bg-cs-panel/50 rounded-md px-1 -mx-1 transition-colors no-underline"
-            >
-              <span className="w-14 text-[13px] text-cs-dim tabular-nums flex-shrink-0">
-                #{tk.number != null ? String(tk.number).padStart(4, "0") : tk.id.slice(-4)}
-              </span>
-              <span className="text-sm text-cs-text truncate flex-1">{tk.panel?.name || t("overview.directTicket")}</span>
-              {tk.priority !== "NORMAL" && (
-                <span className={`text-xs font-medium flex-shrink-0 ${PRIORITY_CLS[tk.priority] || ""}`}>{t(`priority.${String(tk.priority).toLowerCase()}`)}</span>
-              )}
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium flex-shrink-0 ${st.cls}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} aria-hidden="true" />
-                {t(`status.${String(tk.status).toLowerCase()}`)}
-              </span>
-            </Link>
-          </li>
-        );
-      })}
+    <ul className="cp-queue">
+      {tickets.slice(0, 5).map((tk) => (
+        <li key={tk.id}>
+          {/* no-underline: цял ред-връзка с цветен ръб и hover, не цветна дума в проза. */}
+          <Link to={`/dashboard/${serverId}/tickets`} className={`cp-q no-underline ${PRIORITY_ROW[tk.priority] || ""}`}>
+            <b className="cp-q-no">#{tk.number != null ? String(tk.number).padStart(4, "0") : tk.id.slice(-4)}</b>
+            <span className="cp-q-name">{tk.panel?.name || t("overview.directTicket")}</span>
+            <small className="cp-q-meta">
+              <span className={`w-1.5 h-1.5 rounded-full flex-none ${STATUS_DOT[tk.status] || STATUS_DOT.CLOSED}`} aria-hidden="true" />
+              {t(`status.${String(tk.status).toLowerCase()}`)}
+              {tk.priority !== "NORMAL" && <> · {t(`priority.${String(tk.priority).toLowerCase()}`)}</>}
+            </small>
+          </Link>
+        </li>
+      ))}
     </ul>
-  );
-}
-
-// Бързо действие — плочка с икона в лайм квадрат и надпис под нея (концепцията).
-function QuickAction({ to, icon: Icon, label }) {
-  return (
-    <Link
-      to={to}
-      className="flex flex-col items-center justify-center gap-2.5 text-center rounded-lg border border-cs-line bg-cs-bg/60 px-3 py-4 hover:border-cs-cyan/45 hover:bg-cs-panel/60 transition-colors no-underline min-h-[104px]"
-    >
-      <span className="cs-icon-tile !w-10 !h-10">
-        <Icon className="w-5 h-5" aria-hidden="true" />
-      </span>
-      <span className="text-[13px] font-medium text-cs-text leading-snug">{label}</span>
-    </Link>
   );
 }
 
@@ -390,21 +395,12 @@ function ChecklistRow({ step }) {
 
 function OverviewSkeleton() {
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center gap-4 mb-6">
-        <div className="w-14 h-14 rounded-xl bg-cs-panel animate-pulse" />
-        <div className="space-y-2">
-          <div className="h-7 w-48 bg-cs-panel rounded animate-pulse" />
-          <div className="h-3 w-64 bg-cs-panel rounded animate-pulse" />
-        </div>
+    <div className="p-4 sm:p-6 lg:p-8" aria-hidden="true">
+      <div className="space-y-2 mb-6">
+        <div className="h-8 w-48 bg-cs-panel rounded-sm animate-pulse" />
+        <div className="h-3 w-64 bg-cs-panel rounded-sm animate-pulse" />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {Array.from({ length: 4 }).map((_, i) => <div key={i} className="cs-card h-[104px] animate-pulse bg-cs-panel" />)}
-      </div>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="cs-card h-64 xl:col-span-2 animate-pulse bg-cs-panel" />
-        <div className="cs-card h-64 animate-pulse bg-cs-panel" />
-      </div>
+      <div className="mx-auto w-full max-w-[400px] aspect-square rounded-full border border-cs-cyan/25 animate-pulse" />
     </div>
   );
 }

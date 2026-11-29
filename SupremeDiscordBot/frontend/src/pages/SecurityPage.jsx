@@ -205,7 +205,7 @@ export default function SecurityPage() {
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setModal(null)} className="cs-btn-secondary">{t("common.cancel")}</button>
             <button type="submit" disabled={modalCode.trim().length < 6 || disableMut.isPending || regenMut.isPending}
-              className={modal === "disable" ? "cs-btn-primary bg-danger border-danger" : "cs-btn-primary"}>
+              className={modal === "disable" ? "cs-btn-danger-solid" : "cs-btn-primary"}>
               {modal === "disable" ? t("security.disable") : t("security.regenerate")}
             </button>
           </div>
