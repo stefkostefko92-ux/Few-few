@@ -131,7 +131,7 @@ export function AdminReports() {
         </ul>
       )}
 
-      {error && items.length > 0 ? <p className="text-center text-sm text-loss">{errorMessage(error)}</p> : null}
+      {error && items.length > 0 ? <p className="text-center text-sm text-loss-ink">{errorMessage(error)}</p> : null}
       {cursor && !loading ? (
         <Button variant="ghost" onClick={() => void load(cursor)}>
           {t("admin.loadMore")}

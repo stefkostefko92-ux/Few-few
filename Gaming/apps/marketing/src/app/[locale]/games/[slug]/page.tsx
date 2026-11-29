@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SITE } from "../../../../lib/site";
-import { alternatesFor } from "../../../../lib/seo";
+import { alternatesFor, OG_LOCALE } from "../../../../lib/seo";
 import { getDict } from "../../../../i18n/dictionaries";
 import { localeHref, type Locale } from "../../../../i18n/locales";
 import { GAME_CONTENT, getGameContent } from "../../../../content/games";
@@ -33,6 +33,7 @@ export async function generateMetadata({
       title: `${game.title} — ${SITE.name}`,
       description: game.summary,
       url: `${SITE.url}${localeHref(locale as Locale, `/games/${game.slug}/`)}`,
+      locale: OG_LOCALE[locale as Locale],
       type: "article",
       // Reuse the canonical (BG) per-game share card — the visual is language-neutral.
       images: [`${SITE.url}/games/${game.slug}/opengraph-image`],

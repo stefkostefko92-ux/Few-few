@@ -554,6 +554,9 @@ export class GameRoom {
    */
   private forfeit(seat: number): void {
     if (this.done) return;
+    // Already out: a second „Напусни“ (the leaver still gets the table state)
+    // must not re-freeze the stack at whatever the bot substitute has won since.
+    if (this.forfeited.has(seat)) return;
     const unrated = this.ply === 0;
     if (teamsFor(this.game) > 1 || this.seats.length === 2) {
       void this.finish(this.withLivePoints(this.forfeitScore(seat)), unrated);
@@ -845,6 +848,9 @@ export class GameRoom {
   async abortForShutdown(): Promise<void> {
     if (this.done) return;
     const score: SeatScore[] = this.seats.map((s) => ({ seat: s.seat, result: "draw" }));
-    await this.finish(this.withLivePoints(score));
+    // A deploy is not a result: without stakes the table closes unrated (no
+    // rating draw for a lost position or a table that began a second ago).
+    // Свара still settles on the current stacks — the chips are real.
+    await this.finish(this.withLivePoints(score), !isBettingGame(this.game));
   }
 }

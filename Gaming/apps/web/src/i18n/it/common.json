@@ -31,7 +31,9 @@
     "online": "Online",
     "offline": "Offline",
     "invite": "Invita",
-    "remove": "Rimuovi"
+    "remove": "Rimuovi",
+    "inviteGame": "Gioco per l'invito a {{name}}",
+    "invited": "Invitato ✓"
   },
   "notif": {
     "title": "Notifiche",
@@ -40,7 +42,8 @@
     "friendAccepted": "Richiesta di amicizia accettata",
     "system": "Avviso di sistema",
     "achievement": "Obiettivo sbloccato 🏆",
-    "paymentFailed": "Un pagamento non è andato a buon fine — controlla il metodo di pagamento nel negozio"
+    "paymentFailed": "Un pagamento non è andato a buon fine — controlla il metodo di pagamento nel negozio",
+    "titleUnread": "Notifiche: {{count}} non lette"
   },
   "invite": {
     "received": "{{name}} ti ha invitato a {{game}}",
@@ -317,7 +320,9 @@
         "validation_error": "Controlla i campi.",
         "rate_limited": "Troppi tentativi — aspetta un po'."
       }
-    }
+    },
+    "order_pending": "In attesa di pagamento",
+    "order_failed": "Non riuscita"
   },
   "auth": {
     "loginTitle": "Accedi",
@@ -342,10 +347,10 @@
     "emailUnverified": "La tua email non è ancora verificata.",
     "resend": "Invia di nuovo il link",
     "resendSent": "Abbiamo inviato un nuovo link di verifica.",
-    "consentPre": "Ho 18+ e accetto i",
+    "consentPre": "Ho almeno 18 anni e accetto i",
     "consentTerms": "Termini di servizio",
     "consentAnd": "e la",
-    "consentPrivacy": "Privacy Policy",
+    "consentPrivacy": "Informativa sulla privacy",
     "oauthConsent": "Continuando con Google o Facebook, dichiari di avere 18+ e accetti i",
     "errorBanned": "Questo account è bloccato.",
     "banReason": "Motivo: {{reason}}.",
@@ -372,7 +377,8 @@
     "deleteBody": "Questo anonimizza i tuoi dati personali e termina l'accesso. Gettoni, gemme e cosmetici virtuali andranno persi per sempre. Sei sicuro?",
     "cancel": "Annulla",
     "confirmDelete": "Sì, elimina",
-    "achievements": "Obiettivi"
+    "achievements": "Obiettivi",
+    "deleteFailed": "L'account non è stato eliminato. Riprova o contattaci."
   },
   "cookie": {
     "text": "Usiamo solo cookie strettamente necessari per l'accesso.",
@@ -510,7 +516,7 @@
   },
   "shop": {
     "payButton": "Acquista e paga · {{price}}",
-    "disclaimer": "Il denaro acquista solo cosmetici, comfort e fiche d'ingresso. Le fiche non vengono mai riconvertite in denaro.",
+    "disclaimer": "Il denaro acquista solo oggetti estetici, comfort e gettoni d'ingresso. I gettoni non vengono mai riconvertiti in denaro.",
     "purchaseSuccess": "Grazie! Acquisto completato.",
     "purchaseCancel": "Acquisto annullato.",
     "unavailable": "I pagamenti non sono attivi al momento.",
@@ -605,7 +611,8 @@
     "privacy": "Privacy",
     "terms": "Termini",
     "cookies": "Cookie",
-    "responsible": "Gioco responsabile"
+    "responsible": "Gioco responsabile",
+    "accessibility": "Accessibilità"
   },
   "cosmetics": {
     "title": "Personalizza",
@@ -626,7 +633,9 @@
       "CUE": "Panno biliardo",
       "ESTATE": "Panno del tabellone"
     },
-    "buyGems": "Compra gemme"
+    "buyGems": "Compra gemme",
+    "buyLabel": "Acquista «{{name}}» per {{price}} gemme",
+    "boughtNotEquipped": "Acquistato, ma non equipaggiato — equipaggialo manualmente."
   },
   "outOfChips": {
     "title": "Gettoni esauriti",
@@ -670,7 +679,9 @@
   "common": {
     "loading": "Caricamento…",
     "dismiss": "Chiudi",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "loadFailed": "Non siamo riusciti a caricare. Riprova.",
+    "retry": "Riprova"
   },
   "a11y": {
     "skipToContent": "Vai al contenuto",
@@ -1395,7 +1406,7 @@
   },
   "responsible": {
     "title": "Gioco responsabile",
-    "hint": "Strumenti che ti aiutano a tenere d'occhio il tempo su АСО. Il gioco è per divertimento — con fiches virtuali.",
+    "hint": "Strumenti che ti aiutano a tenere d'occhio il tempo su АСО. Il gioco è per divertimento — con gettoni virtuali.",
     "realityLabel": "Promemoria del tempo di gioco",
     "realityHint": "Mostriamo «Stai giocando da X min» all'intervallo scelto.",
     "off": "Disattivato",
@@ -1428,7 +1439,8 @@
     "keepPlaying": "Continua",
     "limitTitle": "Limite giornaliero raggiunto",
     "limitBody": "Oggi hai giocato il limite di {{n}} min che hai scelto. Nuovi tavoli e code riaprono domani — un buon momento per una pausa.",
-    "understood": "Ho capito"
+    "understood": "Ho capito",
+    "saveFailed": "La modifica non è stata salvata. Riprova."
   },
   "decision": {
     "minimize": "Mostra il tavolo",

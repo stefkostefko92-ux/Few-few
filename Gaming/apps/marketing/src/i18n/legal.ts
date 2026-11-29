@@ -77,7 +77,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
         { type: "h2", text: "5. Покупки и виртуални стоки" },
         {
           type: "p",
-          text: "Плащанията се обработват от Stripe. Купуват се виртуални стоки (камъни, чипове, козметика) и VIP абонамент — за комфорт и облик, без предимство в играта („без плати, за да печелиш“).",
+          text: "Плащанията се обработват от Stripe. Купуват се виртуални стоки (камъни, чипове, козметика) и VIP абонамент — за облик, комфорт и чипове за вход на масите. Покупката не влияе на раздаването, на ходовете и на рейтинга („без плати, за да печелиш“).",
         },
         {
           type: "p",
@@ -263,7 +263,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
           items: [
             "Само за лица над 18 години.",
             "Виртуалните чипове не са пари и не се теглят.",
-            "Без „плати, за да печелиш“ — покупките дават само облик и комфорт.",
+            "Без „плати, за да печелиш“ — покупките дават облик, комфорт и чипове за вход на масите, но не и по-добри карти, ходове или рейтинг.",
             "Безплатни чипове всеки ден — не е нужно да купуваш, за да играеш.",
           ],
         },
@@ -341,7 +341,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
         { type: "h2", text: "5. Purchases and virtual goods" },
         {
           type: "p",
-          text: "Payments are processed by Stripe. Virtual goods (gems, chips, cosmetics) and the VIP subscription are sold — for comfort and appearance, with no in-game advantage (“no pay to win”).",
+          text: "Payments are processed by Stripe. Virtual goods (gems, chips, cosmetics) and the VIP subscription are sold — for appearance, comfort and chips to enter tables. A purchase never affects the deal, the moves or the rating (“no pay to win”).",
         },
         {
           type: "p",
@@ -527,7 +527,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
           items: [
             "For persons over 18 only.",
             "Virtual chips are not money and cannot be withdrawn.",
-            "No “pay to win” — purchases provide only appearance and comfort.",
+            "No “pay to win” — purchases provide appearance, comfort and chips to enter tables, never better cards, moves or rating.",
             "Free chips every day — you don't need to buy in order to play.",
           ],
         },
@@ -605,7 +605,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
         { type: "h2", text: "5. Acquisti e beni virtuali" },
         {
           type: "p",
-          text: "I pagamenti sono elaborati da Stripe. Si acquistano beni virtuali (gemme, fiche, oggetti estetici) e l'abbonamento VIP — per comodità ed estetica, senza vantaggio nel gioco («niente pay to win»).",
+          text: "I pagamenti sono elaborati da Stripe. Si acquistano beni virtuali (gemme, gettoni, oggetti estetici) e l'abbonamento VIP — per estetica, comodità e gettoni per entrare ai tavoli. Un acquisto non influisce mai sulla distribuzione, sulle mosse o sul punteggio («niente pay to win»).",
         },
         {
           type: "p",
@@ -792,7 +792,7 @@ export const LEGAL: Record<Locale, LegalDict> = {
           items: [
             "Solo per persone di età superiore a 18 anni.",
             "Le fiche virtuali non sono denaro e non possono essere prelevate.",
-            "Niente «pay to win» — gli acquisti offrono solo estetica e comodità.",
+            "Niente «pay to win» — gli acquisti offrono estetica, comodità e gettoni per entrare ai tavoli, mai carte, mosse o punteggio migliori.",
             "Fiche gratuite ogni giorno — non è necessario acquistare per giocare.",
           ],
         },

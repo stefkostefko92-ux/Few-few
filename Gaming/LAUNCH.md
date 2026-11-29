@@ -40,6 +40,14 @@
 8. По избор: `SENTRY_DSN` (`SENTRY_TRACES_SAMPLE_RATE=0`), Google/Facebook вход,
    `DISCORD_WEBHOOK_URL` за админ известия.
 9. **Юрист**: Общи условия, Поверителност, Бисквитки, Отговорна игра, Достъпност.
+   Прегледът за пускането (2026-11-29) намери конкретни празнини — дай ги на юриста:
+   - **Общи условия**: приложимо право и подсъдност; модерация и обжалване по DSA
+     (чл. 14 и чл. 17–20) — клиентът вече насочва обжалванията към legal@.
+   - **Поверителност**: съдържанието на чата и докладите, данните за отговорна игра
+     (минути, лимити, самоизключване), приятели, известия, автоматичните сигнали за
+     колюзия (профилиране с човешки преглед); конкретни срокове за IP адреси и журнали.
+   - **Достъпност**: органът за жалби (за България — КЗП).
+   - **Отговорна игра**: национален ресурс за помощ (сега е само BeGambleAware, UK).
 
 Какво прави деплоят сам: билд докато старата версия върви → образите на
 работещата версия стават `:rollback` → `pg_dump` бекъп (последните 14 в
@@ -56,7 +64,10 @@
 
 - Съгласие при плащане за незабавно изпълнение и загуба на правото на отказ
   (чл. 16, б. „м“ от Директива 2011/83/ЕС / чл. 57, т. 13 ЗЗП) — в приложението
-  и на страницата на Stripe; VIP запазва 14-дневното право.
+  и на страницата на Stripe; VIP запазва 14-дневното право. Сървърът отказва
+  сесия без отметката и пази доказателството (момент, версия на текста, език) в
+  metadata на Stripe сесията. За потвърждение на траен носител включи в Stripe
+  **Settings → Customer emails → Successful payments** (разписка по имейл).
 - ДДС по държавата на купувача: `STRIPE_AUTOMATIC_TAX=true` включва Stripe Tax
   (цените са с включен ДДС, адресът за фактура е задължителен).
 - Данни за търговеца (име, адрес, ЕИК, ДДС номер, контакт) във футъра.
@@ -74,7 +85,9 @@
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed`, `invoice.paid`,
    `invoice.payment_failed`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
+   `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`,
+   `charge.dispute.closed` (спечелен спор връща взетите камъни/чипове). Магазинът се
+   отваря само когато И двата ключа са зададени.
 2. **Customer Portal** в Stripe: разреши отказ от абонамента.
 3. **Адрес на Общите условия** в Stripe (Settings → Public details), после
    `STRIPE_TOS_CONFIGURED=true`.
@@ -105,8 +118,8 @@
 - **Игри**: 21 игри по пълни правила — вкл. българско Реми, руска дама,
   Портес до 3/5/7 с марс, Свара с all-in и странични потове, билярд с ефект и
   обявен джоб, ръчно подреждане в Морски бой, истинско Бинго, обявяване на 66.
-- **Тестове**: game-core 545, api 203, realtime 95, web 100, shared 41,
-  marketing 13, worker 25 (общо 1022). CI: root `.github/workflows/gaming.yml`
+- **Тестове**: game-core 559, api 259, realtime 150, web 122, shared 41,
+  marketing 13, worker 25 (общо 1169). CI: root `.github/workflows/gaming.yml`
   (lint + typecheck + test + build) и `.github/workflows/gaming-e2e.yml`
   (Playwright срещу пълния стек, games-2d + rooms на 3 shard-а, при PR и в `main`).
 - **API документация**: `apps/api/openapi.yaml` (OpenAPI 3.1); тестът

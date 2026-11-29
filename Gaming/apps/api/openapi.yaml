@@ -656,9 +656,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [sku]
+              required: [sku, consent]
               properties:
                 sku: { type: string, minLength: 1, maxLength: 64 }
+                consent:
+                  type: boolean
+                  enum: [true]
+                  description: >-
+                    Изричното съгласие (отметката): за еднократните стоки — незабавно изпълнение и
+                    загуба на правото на отказ (чл. 16, б. „м“ от Директива 2011/83/ЕС); за VIP —
+                    условията на абонамента (14-дневното право остава). Записва се в metadata на сесията.
       responses:
         "200":
           description: Адрес на Stripe Checkout, към който да се пренасочи клиентът.
@@ -1971,7 +1978,7 @@ paths:
       summary: Всички покупки със сума, платена към момента на покупката (курсор).
       x-required-roles: [MODERATOR, SUPPORT, ADMIN, OWNER]
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [completed, refunding, refunded] }, description: "Непозната стойност = без филтър. `refunding` = заседнало връщане за довършване." }
+        - { name: status, in: query, schema: { type: string, enum: [pending, completed, failed, refunding, refunded, disputed] }, description: "Непозната стойност = без филтър. `refunding` = заседнало връщане за довършване." }
         - { $ref: "#/components/parameters/Take" }
         - { $ref: "#/components/parameters/Cursor" }
       responses:
