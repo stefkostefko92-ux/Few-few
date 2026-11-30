@@ -28,7 +28,7 @@
   <section aria-labelledby="h-lavori">
     <h3 class="buono-foglio__titolo" id="h-lavori"><%= t('buoni.sezione.lavori') %></h3>
     <% if (d.lavori.length === 0) { %><p class="muted">—</p><% } else { %>
-    <div class="table-scorre"><table class="buono-tabella buono-tabella--larga">
+    <div class="table-scorre"><table class="buono-tabella buono-tabella--larga buono-tabella--lavori">
       <caption class="visually-hidden"><%= t('buoni.sezione.lavori') %></caption>
       <thead><tr>
         <th scope="col" class="buono-tabella__n"><%= t('buoni.lavoro.numero') %></th>
@@ -56,7 +56,7 @@
   <section aria-labelledby="h-materiali">
     <h3 class="buono-foglio__titolo" id="h-materiali"><%= t('buoni.sezione.materiali') %></h3>
     <% if (d.materiali.length === 0) { %><p class="muted"><%= t('buoni.materiale.nessuno') %></p><% } else { %>
-    <table class="buono-tabella">
+    <table class="buono-tabella buono-tabella--materiali">
       <caption class="visually-hidden"><%= t('buoni.sezione.materiali') %></caption>
       <thead><tr>
         <th scope="col" class="buono-tabella__n"><%= t('buoni.lavoro.numero') %></th>
@@ -79,7 +79,7 @@
 
   <section aria-labelledby="h-verifiche">
     <h3 class="buono-foglio__titolo" id="h-verifiche"><%= t('buoni.sezione.verifiche') %></h3>
-    <table class="buono-tabella">
+    <table class="buono-tabella buono-tabella--verifiche">
       <caption class="visually-hidden"><%= t('buoni.sezione.verifiche') %></caption>
       <thead><tr>
         <th scope="col"><%= t('buoni.verifica.colonna') %></th>

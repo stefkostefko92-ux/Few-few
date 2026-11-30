@@ -194,7 +194,9 @@
   display: grid;
   gap: 0;
   margin: 8px 0 0;
-  padding: 0 0 0 1.6em;
+  padding: 0;
+  /* Номерът е в заглавието на реда („Lavoro 1“) — маркерът на списъка би го повторил до първия надпис. */
+  list-style: none;
 }
 
 .rapporto-lavori__riga {
@@ -202,15 +204,17 @@
   border-bottom: 1px solid var(--line);
 }
 
-.rapporto-lavori__riga::marker {
-  font-family: var(--font-cond);
-  font-weight: 600;
-}
-
 .rapporto-lavori__riga > fieldset {
   margin: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
+}
+
+.rapporto-lavori__titolo {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
 }
 
 @media print {

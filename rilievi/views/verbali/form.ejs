@@ -19,6 +19,7 @@
     if (key === 'azienda') return t('scheda.error.azienda');
     if (key === 'scheda') return t('cartelli.daScheda.nonDisponibile');
     if (key === 'data' && errors[key] === 'required') return t('verbali.dataMancante');
+    if (key === 'riserve' && errors[key] === 'required') return t('verbali.riserveMancanti');
     return t('scheda.error.' + errors[key], { maxLength: maxOf(key) });
   };
   const str = (key) => typeof values[key] === 'string' ? values[key] : '';

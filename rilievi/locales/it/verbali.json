@@ -89,6 +89,7 @@
     "chiuso": "Verbale firmato e confermato: non si può più modificare.",
     "dataMancante": "Indica la data della riconsegna.",
     "esitoMancante": "Prima di firmare indica l'esito della riconsegna: apri «Modifica» e sceglilo.",
+    "riserveMancanti": "Con «Riconsegnato con riserve» scrivi quali sono le riserve.",
     "daScheda": {
       "testo": "Cerca la scheda: indirizzo e numero del buono si compilano da soli. Impianto senza scheda? Compila i campi qui sotto.",
       "nessuna": "Nessuna scheda trovata: compila il verbale a mano qui sotto.",

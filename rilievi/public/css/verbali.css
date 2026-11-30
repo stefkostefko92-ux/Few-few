@@ -55,6 +55,7 @@
   font-weight: 400;
 }
 
-.verbale-foglio__documenti > div {
+/* По-специфично от `.rapporto dl > div` (rapporto.css): имената на документите са дълги. */
+.rapporto .verbale-foglio__documenti > div {
   grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
 }

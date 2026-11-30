@@ -129,6 +129,10 @@ describe('the draft form of the closing report', () => {
       'd-manuale': 'option',
     });
     assert.ok(parseVerbale({ ...FORM, 'p-cabina-nota': 'x'.repeat(MAX_NOTA) }).ok);
+    // "Riconsegnato con riserve" names them (the review of Kodadjiyata); the other outcomes do not need them.
+    const senza = parseVerbale({ ...FORM, riserve: '  ' });
+    assert.deepEqual(!senza.ok && senza.errors, { riserve: 'required' });
+    assert.ok(parseVerbale({ ...FORM, esito: 'consegnato', riserve: '' }).ok);
   });
 
   it('shows the saved draft and what was sent back in the form', () => {

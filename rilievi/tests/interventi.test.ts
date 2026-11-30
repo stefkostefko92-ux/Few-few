@@ -322,8 +322,9 @@ describe('the report form', () => {
       prove: 'invalid',
       'l-0-azione': 'option',
     });
-    const rovescio = parseIntervento({ ...body, oraArrivo: '11:00', oraFine: '10:15' });
-    assert.deepEqual(!rovescio.ok && rovescio.errors, { oraFine: 'range' });
+    // A night call past midnight (the review of Kodadjiyata): 23:30 – 00:40 is a valid report of one day.
+    const notte = parseIntervento({ ...body, oraArrivo: '23:30', oraFine: '00:40' });
+    assert.deepEqual(notte.ok && [notte.data.oraArrivo, notte.data.oraFine], ['23:30', '00:40']);
   });
 
   it('opens a saved draft in the shape of the form', () => {

@@ -67,7 +67,7 @@ describe('the intervention reports', () => {
     const bad = await browser.post('/interventi', {
       _csrf: csrf,
       ...FORM,
-      oraFine: '07:00',
+      oraFine: '7:00',
       'l-2-descrizione': 'Senza parte',
       'l-5-parte': 'vano',
       'l-5-azione': 'pulizia',

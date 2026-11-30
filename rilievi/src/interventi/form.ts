@@ -86,13 +86,6 @@ export function parseIntervento(
         ) as FieldErrorCode;
     }
   }
-  if (
-    head.success &&
-    head.data.oraArrivo &&
-    head.data.oraFine &&
-    head.data.oraFine < head.data.oraArrivo
-  )
-    errors.oraFine = 'range';
   const prove = raw.prove;
   if (prove !== undefined && prove !== 'si') errors.prove = 'invalid';
   const lavori = lavoriDalForm(raw);

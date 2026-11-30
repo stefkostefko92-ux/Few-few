@@ -61,9 +61,13 @@ export function parseVerbale(
         ) as FieldErrorCode;
     }
   }
+  // „Riconsegnato con riserve“ назовава резервите (ревюто на Кодаджията): без тях подписаният протокол би казал
+  // „с резерви“, без да казва кои.
+  if (head.success && head.data.esito === 'conRiserve' && head.data.riserve === null)
+    errors.riserve = 'required';
   const parti = partiDalForm(raw);
   if (!parti.ok) Object.assign(errors, parti.errors);
-  if (!head.success || !parti.ok) return { ok: false, errors };
+  if (!head.success || !parti.ok || Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, data: { ...head.data, parti: parti.parti, documenti: parti.documenti } };
 }
 

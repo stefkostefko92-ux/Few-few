@@ -92,7 +92,7 @@
     <ol class="rapporto-lavori__lista">
       <% for (let i = 0; i < righe; i += 1) { %><li class="rapporto-lavori__riga">
         <fieldset>
-          <legend class="visually-hidden"><%= t('interventi.lavoro.riga', { n: i + 1 }) %></legend>
+          <legend class="rapporto-lavori__titolo"><%= t('interventi.lavoro.riga', { n: i + 1 }) %></legend>
           <div class="grid grid--righe">
             <% for (const [col, gruppo] of [['parte', 'parte'], ['azione', 'azione']]) { const k = 'l-' + i + '-' + col; %><div class="field field--doppia field--riga-telefono">
               <label class="field__label" for="f-<%= k %>"><%= t('interventi.colonnaLavori.' + col) %></label>
