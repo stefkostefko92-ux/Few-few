@@ -12,6 +12,7 @@ import { registerUsers } from '../admin/users';
 import { authRequired, signToken } from '../../middleware/auth';
 import { adminRequired } from '../../middleware/admin';
 import { eraseUser } from '../../lib/erasure';
+import { makeAuthLimiter } from '../../lib/authLimits';
 import { getDb } from '../../db';
 
 /**
@@ -242,4 +243,21 @@ test('C3: изходът затваря всички устройства и с�
   const rows = getDb().prepare("SELECT message, meta_json AS meta FROM event_log WHERE action = 'logout'").all() as { message: string; meta: string | null }[];
   assert.ok(rows.length >= 1, 'изходът е в event_log');
   assert.ok(rows.every((x) => !/@/.test(`${x.message} ${x.meta ?? ''}`)), 'без имейл в event_log');
+});
+
+test('C6: изходът не харчи квотата на входа (authLimiter), входът остава лимитиран', async () => {
+  const username = uname('c6');
+  const tokens = [] as string[];
+  await register({ username });
+  for (let i = 0; i < 3; i++) tokens.push((await login(username)).body.token as string);
+  // Същият лимитер като в server.ts, с таван 1 на минута — нова инстанция, собствен брояч.
+  const limited = express();
+  limited.use(express.json());
+  limited.use('/api/auth', makeAuthLimiter(() => 1));
+  limited.use('/api/auth', authRouter);
+  for (const tok of tokens) {
+    assert.equal((await request(limited).post('/api/auth/logout').set('Authorization', `Bearer ${tok}`)).status !== 429, true, 'изходът не е лимитиран');
+  }
+  assert.equal((await request(limited).post('/api/auth/login').send({ username, password: PW })).status, 200, 'квотата е цяла след три изхода');
+  assert.equal((await request(limited).post('/api/auth/login').send({ username, password: PW })).status, 429, 'входът пак се лимитира');
 });
