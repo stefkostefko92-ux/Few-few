@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "ನಿಮ್ಮ ಸಂಸ್ಥೆಯಿಂದ ಹೊಂದಿಸಲಾಗಿದೆ"
+  },
+  "searchTrackersBadge": {
+    "message": "ಟ್ರ್ಯಾಕರ್‌ಗಳು: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ಈ ಸೈಟ್‌ನ ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಸರಾಸರಿ ಟ್ರ್ಯಾಕರ್‌ಗಳು — WhoTracks.me ಡೇಟಾ, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳಲ್ಲಿ ಟ್ರ್ಯಾಕರ್‌ಗಳು"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing ಮತ್ತು DuckDuckGo ನ ಪ್ರತಿ ಫಲಿತಾಂಶದ ಪಕ್ಕದಲ್ಲಿ, ಆ ಸೈಟ್ ಸರಾಸರಿ ಪುಟದಲ್ಲಿ ಎಷ್ಟು ಟ್ರ್ಯಾಕರ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡುತ್ತದೆ ಎಂದು ತೋರಿಸುತ್ತದೆ (WhoTracks.me ಡೇಟಾ). ಇದು ಈ ಸಾಧನದಲ್ಲೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ; ಏನನ್ನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ."
   }
 }

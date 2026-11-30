@@ -20,6 +20,7 @@ import {
 } from "../auth/tokens.js";
 import { issueAuthToken, consumeAuthToken } from "../auth/authTokens.js";
 import { revokeUser } from "../auth/revocation.js";
+import { isRefreshRevoked, revokeRefreshToken } from "../auth/refreshDenylist.js";
 import { banDetails, isBanActive } from "../auth/bans.js";
 import {
   providerEnabled,
@@ -163,6 +164,12 @@ authRouter.post(
       throw unauthorized("Invalid refresh token");
     }
 
+    // Токен, отменен с „Изход“ — не подновява нищо (виж refreshDenylist).
+    if (await isRefreshRevoked(token)) {
+      clearAuthCookies(res);
+      throw unauthorized("Session ended");
+    }
+
     const user = await prisma.user.findUnique({ where: { id: claims.sub } });
     if (!user || user.deletedAt) {
       clearAuthCookies(res);
@@ -184,16 +191,46 @@ authRouter.post(
       throw bannedError(user);
     }
 
+    // Ротация: представеният токен се заменя с нов и спира да подновява (след
+    // кратък толеранс за паралелни табове) — откраднато копие не оцелява.
+    await revokeRefreshToken(token, claims.exp, "rotated");
     issueSession(res, user);
     res.json({ user: toPublicUser(user) });
   }),
 );
 
-/** POST /api/auth/logout */
-authRouter.post("/logout", (_req, res) => {
-  clearAuthCookies(res);
-  res.json({ ok: true });
-});
+/** POST /api/auth/logout — край на тази сесия: refresh токенът ѝ се отменя
+ *  (откраднато копие вече не подновява), бисквитките се чистят. */
+authRouter.post(
+  "/logout",
+  asyncHandler(async (req, res) => {
+    const token = req.cookies?.aso_rt as string | undefined;
+    if (token) {
+      try {
+        const claims = verifyRefreshToken(token);
+        await revokeRefreshToken(token, claims.exp);
+      } catch {
+        // невалиден/изтекъл токен — нищо за отменяне
+      }
+    }
+    clearAuthCookies(res);
+    res.json({ ok: true });
+  }),
+);
+
+/** POST /api/auth/logout-all — изход от всички устройства: вдига версията на
+ *  сесиите (всеки refresh токен спира) и отменя издадените access токени. */
+authRouter.post(
+  "/logout-all",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const userId = req.user!.sub;
+    await prisma.user.update({ where: { id: userId }, data: { tokenVersion: { increment: 1 } } });
+    await revokeUser(userId);
+    clearAuthCookies(res);
+    res.json({ ok: true });
+  }),
+);
 
 /** GET /api/auth/me */
 authRouter.get(
@@ -321,7 +358,7 @@ authRouter.get(
 );
 
 /** Find or create the local user for a federated profile, linking by email. */
-async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthProfile, retry = true) {
+export async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthProfile, retry = true) {
   const existingLink = await prisma.oAuthAccount.findUnique({
     where: {
       provider_providerAccountId: { provider, providerAccountId: profile.providerAccountId },
@@ -347,9 +384,19 @@ async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthProfile, 
       await prisma.oAuthAccount.create({
         data: { userId: byEmail.id, provider, providerAccountId: profile.providerAccountId },
       });
-      // A verified federated email upgrades an unverified local account.
+      // A verified federated email upgrades an unverified local account. Whoever
+      // set that account's password never proved the address — the provider
+      // just did. Drop that password and end its sessions, else a squatter who
+      // pre-registered the victim's email would share the account with them.
       if (profile.emailVerified && !byEmail.emailVerified) {
-        return prisma.user.update({ where: { id: byEmail.id }, data: { emailVerified: true } });
+        const upgraded = await prisma.user.update({
+          where: { id: byEmail.id },
+          data: { emailVerified: true, passwordHash: null, tokenVersion: { increment: 1 } },
+        });
+        // Старите сесии на заелия — да; новата, която OAuth издава веднага след това
+        // (в същата секунда) — не.
+        await revokeUser(byEmail.id, undefined, Math.floor(Date.now() / 1000) - 1);
+        return upgraded;
       }
       return byEmail;
     }

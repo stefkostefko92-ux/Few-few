@@ -116,6 +116,8 @@ export const api = {
   login: (input: LoginInput) =>
     request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify(input) }),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
+  /** Изход от всички устройства (всеки refresh токен спира). */
+  logoutAll: () => request<{ ok: true }>("/auth/logout-all", { method: "POST" }),
   me: () => request<AuthResponse>("/auth/me"),
 
   // Account (GDPR)
@@ -167,10 +169,12 @@ export const api = {
       vipPerks: Record<VipTier, VipPerks>;
       billingEnabled: boolean;
     }>("/shop/catalog"),
-  checkout: (sku: string) =>
+  /** `consent` — отметката за незабавно изпълнение/загуба на правото на отказ
+   *  (чл. 16 „м“); сървърът отказва сесия без нея. */
+  checkout: (sku: string, consent: true) =>
     request<{ url: string | null }>("/shop/checkout", {
       method: "POST",
-      body: JSON.stringify({ sku }),
+      body: JSON.stringify({ sku, consent }),
     }),
   billingPortal: () => request<{ url: string }>("/shop/portal", { method: "POST" }),
   vipStatus: () =>

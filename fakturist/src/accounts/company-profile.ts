@@ -5,6 +5,7 @@ import { audit } from '../audit.js';
 import { consumeTotpCode } from '../auth/step-up.js';
 import { isValidBgVat, isValidEik, normalizeVat } from '../einvoice/bg-ids.js';
 import { lockOrganization, TransferError } from './transfer-core.js';
+import { canIssue, verificationEnforced } from '../verification/status.js';
 
 /**
  * Данните на фирмата (SPEC 82–83; решение на собственика, 15.11.2026): собственикът (пряк член) и
@@ -23,7 +24,8 @@ export class ProfileError extends Error {
       | 'code'
       | 'reason'
       | 'invalidEik'
-      | 'eikTaken',
+      | 'eikTaken'
+      | 'nameLocked',
   ) {
     super(code);
   }
@@ -143,6 +145,15 @@ export async function updateCompanyProfile(input: {
       // Собственик „за проверка“ или фирма със спор за собствеността — данните чакат мастъра.
       if (org.ownerReviewPendingAt || org.ownershipLockedAt)
         throw new ProfileError('reviewPending');
+      // Наименованието на проверена фирма — само мастърът (SPEC 107; Разбивача, Б4): иначе проверено
+      // „ЕТ Х“ би издавало с името на голяма фирма.
+      if (
+        verificationEnforced() &&
+        canIssue(org.verificationStatus) &&
+        data.legalName !== org.legalName
+      ) {
+        throw new ProfileError('nameLocked');
+      }
     }
     // ДДС номерът на българско ЮЛ е „BG“ + ЕИК (като при регистрацията).
     if (data.vatNumber && data.vatNumber !== `BG${org.eik ?? ''}`)

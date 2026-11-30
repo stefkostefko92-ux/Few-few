@@ -227,6 +227,37 @@
       "checkedAt": "2026-11-24",
       "note": "Решение на собственика 24.11.2026 (план Ultra): Ultrareview по избор за PR-и в ядрото, само с „да“; ползва се от core-map.mjs ultrareviewHint, pr-triage и pr-review. Изследователски преглед — цената и наличността се менят, затова TTL 30 дни (преглед на PR #482, AI-джията). Сумите живеят само тук; core-map и commit-pr сочат този запис.",
       "ttlDays": 30
+    },
+    {
+      "id": "artcraft-control-channel",
+      "kind": "platform",
+      "statement": "Занаятите на ArtCraft имат TCP канал за управление на 127.0.0.1: FilmCraft и PhotoCraft искат 256-битов токен (FILMCRAFT_CONTROL_TOKEN; --control-token-file), а DesignCraft и LightCraft нямат удостоверяване („only enable it while you use it“). Затова агентите ги пускат само без прозорец през tools/artcraft/craft.mjs, който отказва --control/--connect/--bridge.",
+      "source": "https://raw.githubusercontent.com/storytold/filmcraft/99073f6e407140f9da3850a7d376de7d44d14a18/docs/control-protocol.md + https://raw.githubusercontent.com/storytold/photocraft/d06a8fca82bc772dbd4184892e23e177d4fbfe15/docs/control-protocol.md + https://raw.githubusercontent.com/storytold/designcraft/336b668377512e57d52362d8c0ed37ec3920e61e/docs/control-protocol.md + https://raw.githubusercontent.com/storytold/lightcraft/e4b673581877f4e9492424025b1f6f2d68f91c50/docs/control-protocol.md",
+      "agents": [
+        "ai-studio",
+        "dizayner",
+        "letopisetsa"
+      ],
+      "checkedAt": "2026-11-29",
+      "ttlDays": 30
+    },
+    {
+      "id": "artcraft-maturity",
+      "kind": "platform",
+      "statement": "Занаятите на ArtCraft са ранна алфа или в разработка (getartcraft.com, 29.11.2026): PhotoCraft, PdfCraft, AniCraft и FigCraft — Early alpha; останалите 12 — In development. Готовият мастер за клиент остава на ffmpeg/NVENC, Resolve и Blender, докато занаятът не мине сверка срещу тях.",
+      "source": "https://getartcraft.com/ (статусите на всеки занаят) + tools/artcraft/crafts.json",
+      "agents": [
+        "ai-studio",
+        "dizayner",
+        "letopisetsa",
+        "analizatora",
+        "asansyorchika",
+        "3d-maniac",
+        "geymara",
+        "socialdjiyata"
+      ],
+      "checkedAt": "2026-11-29",
+      "ttlDays": 30
     }
   ]
 }

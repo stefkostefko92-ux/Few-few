@@ -7,7 +7,7 @@
 //        го пропускат; изричен домейн в командата пак го проверява.
 // Нов продукт с домейн → ред тук. Продукт без домейн (CSPos, treydar, vpsdash…) не влиза.
 export const SITES = [
-  { product: "carbonstealth.eu", url: "https://carbonstealth.eu", note: "хъбът — кодът не е в това репо" },
+  { product: "cs-revolution", url: "https://carbonstealth.eu", key: "cs-revolution/public/cs26a9f3b7d1e4c8592f0a7b3d8e5c1f64.txt" },
   { product: "zabobovdol", url: "https://zabobovdol.carbonstealth.eu", note: "ключът се сервира от маршрут (src/app/indexnow-key.txt/)" },
   { product: "medqr", url: "https://medqr.carbonstealth.eu", skip: "няма деплой засега — собственик, 24.11.2026" },
   { product: "SupremeDiscordBot", url: "https://supremebot.carbonstealth.eu", key: "SupremeDiscordBot/frontend/public/09d438d11f84037ca203486287865836.txt" },

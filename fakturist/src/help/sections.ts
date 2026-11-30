@@ -26,6 +26,8 @@ export interface HelpSection {
 
 export const HELP_SECTIONS: readonly HelpSection[] = [
   { id: 'start', audience: 'both', capability: null, feature: null },
+  // Проверката на фирмата (SPEC 102–108) — преди първия документ.
+  { id: 'verification', audience: 'both', capability: null, feature: null },
   { id: 'company-data', audience: 'both', capability: 'org.settings', feature: null },
   { id: 'issue', audience: 'both', capability: 'documents.issue', feature: 'invoices' },
   { id: 'notes', audience: 'both', capability: 'documents.issue', feature: 'credit-debit-notes' },

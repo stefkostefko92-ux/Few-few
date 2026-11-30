@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Establecido por su organización"
+  },
+  "searchTrackersBadge": {
+    "message": "Rastreadores: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Media de rastreadores por página en este sitio — datos de WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Rastreadores en los resultados de búsqueda"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Muestra junto a cada resultado de Google, Bing y DuckDuckGo cuántos rastreadores carga ese sitio en una página media (datos de WhoTracks.me). Funciona en este dispositivo; no se envía nada."
   }
 }

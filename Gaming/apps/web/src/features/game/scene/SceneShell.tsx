@@ -43,7 +43,7 @@ export function SceneHeader({ title }: { title: string }) {
       <RulesButton />
       <Button
         variant="ghost"
-        className={armed ? "!text-loss" : undefined}
+        className={armed ? "!text-loss-ink" : undefined}
         onClick={() => {
           if (live && !armed) {
             setArmed(true);
@@ -86,7 +86,36 @@ export function Searching() {
 
 /** Win/Loss/Draw card with MMR delta + sound; rendered on game over. */
 export function GameOverPanel({ seat, result }: { seat: number; result: GameOverMsg }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Модален диалог: фокусът влиза в картата, Tab обикаля само бутоните ѝ,
+  // при затваряне се връща там, откъдето е дошъл.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const restore = document.activeElement as HTMLElement | null;
+    const focusables = () => [...card.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")];
+    (focusables()[0] ?? card).focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const els = focusables();
+      if (els.length === 0) return;
+      const first = els[0]!;
+      const last = els[els.length - 1]!;
+      if (e.shiftKey && (document.activeElement === first || !card.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !card.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (restore && document.contains(restore)) restore.focus?.();
+    };
+  }, []);
   const navigate = useNavigate();
   const mine = result.score.find((s) => s.seat === seat)?.result;
   // Games that rank every seat (Не се сърди човече) report the final place.
@@ -106,9 +135,9 @@ export function GameOverPanel({ seat, result }: { seat: number; result: GameOver
   // the game stage it was laid out against the stage box and the verdict card
   // (with „Играй пак“ / „Към лобито“) could sit below the fold.
   return createPortal(
-    <div className="cine-over" role="dialog" aria-modal="true">
+    <div className="cine-over" role="dialog" aria-modal="true" aria-labelledby="aso-gameover-verdict">
       {won ? <WinConfetti /> : null}
-      <div className={`cine-over__card cine-over__card--${mine ?? "draw"}`}>
+      <div ref={cardRef} tabIndex={-1} className={`cine-over__card cine-over__card--${mine ?? "draw"}`}>
         {won ? (
           <div className="cine-over__sparks" aria-hidden>
             {Array.from({ length: 14 }).map((_, i) => (
@@ -117,7 +146,7 @@ export function GameOverPanel({ seat, result }: { seat: number; result: GameOver
           </div>
         ) : null}
         <p className="cine-over__kicker">{t("game.gameOver")}</p>
-        <h2 className="cine-over__verdict">
+        <h2 className="cine-over__verdict" id="aso-gameover-verdict">
           {won ? t("game.youWin") : mine === "loss" ? t("game.youLose") : t("game.draw")}
         </h2>
         {rank ? (
@@ -130,9 +159,9 @@ export function GameOverPanel({ seat, result }: { seat: number; result: GameOver
         {reward && (reward.chips !== 0 || reward.xp > 0) ? (
           <p className="cine-over__reward tnum" aria-live="polite">
             {reward.chips !== 0 ? (
-              <span className={reward.chips > 0 ? "text-brass-300" : "text-loss"}>
+              <span className={reward.chips > 0 ? "text-brass-300" : "text-loss-ink"}>
                 {reward.chips > 0 ? "+" : ""}
-                {reward.chips.toLocaleString("bg-BG")} {t("wallet.chips")}
+                {reward.chips.toLocaleString(i18n.language)} {t("wallet.chips")}
               </span>
             ) : null}
             {reward.xp > 0 ? (

@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Caktuar nga organizata juaj"
+  },
+  "searchTrackersBadge": {
+    "message": "Gjurmues: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Numri mesatar i gjurmuesve për faqe në këtë sajt — të dhëna nga WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Gjurmuesit në rezultatet e kërkimit"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Shfaq pranë çdo rezultati në Google, Bing dhe DuckDuckGo sa gjurmues ngarkon ai sajt në një faqe mesatare (të dhëna nga WhoTracks.me). Funksionon në këtë pajisje; nuk dërgohet asgjë."
   }
 }

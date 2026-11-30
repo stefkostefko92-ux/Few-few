@@ -151,6 +151,7 @@ const refundsCreate = vi.fn(async (_p: unknown, _o: unknown) => {
 });
 vi.mock("../economy/stripe.js", () => ({
   stripeEnabled: () => true,
+  stripeKeyConfigured: () => true,
   getStripe: () => ({
     checkout: { sessions: { retrieve: vi.fn(async () => ({ payment_intent: "pi_1" })) } },
     refunds: { create: refundsCreate },

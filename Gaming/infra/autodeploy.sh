@@ -383,6 +383,10 @@ if command -v nginx >/dev/null; then
         warn "nginx upstream ${up} не сочи към 127.0.0.1:${port} (от .env) — поправи $NGINX_SITE и nginx -s reload"
       fi
     done
+    # api-то само отказва вътрешните маршрути през прокси; блокът в nginx е втори слой
+    if [ -e "$NGINX_SITE" ] && ! grep -q "/api/progression/internal/" "$NGINX_SITE"; then
+      warn "в $NGINX_SITE липсва 'location ^~ /api/progression/internal/ { return 404; }' (виж infra/nginx/aso.conf) — добави го и nginx -s reload"
+    fi
   fi
 else
   warn "nginx не е инсталиран — портовете са само на 127.0.0.1; сложи reverse proxy за публичен достъп"

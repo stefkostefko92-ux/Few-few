@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Määratud teie organisatsiooni poolt"
+  },
+  "searchTrackersBadge": {
+    "message": "Jälgijad: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Keskmine jälgijate arv lehe kohta sellel saidil — WhoTracks.me andmed, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Jälgijad otsingutulemustes"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Näitab iga Google’i, Bingi ja DuckDuckGo tulemuse kõrval, mitu jälgijat see sait keskmisel lehel laadib (WhoTracks.me andmed). Töötab selles seadmes; midagi ei saadeta."
   }
 }

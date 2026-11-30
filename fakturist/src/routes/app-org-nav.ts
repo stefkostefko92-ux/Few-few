@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { prisma } from '../db.js';
 import { requireOrg } from '../auth/guards.js';
 import { roleCan } from '../auth/roles.js';
+import { canIssue, verificationEnforced } from '../verification/status.js';
 
 /** Първият сегмент след /app/o/<id>/ на страниците с менюто на фирмата (HTML; файловете — не). */
 const ORG_NAV_SECTIONS = new Set([
@@ -23,6 +24,7 @@ const ORG_NAV_SECTIONS = new Set([
   'dnevnik',
   'saf-t',
   'sobstvenost',
+  'proverka',
 ]);
 
 /**
@@ -46,7 +48,13 @@ export function orgNavLocals() {
       const [org, unread, pendingMandates] = await Promise.all([
         prisma.organization.findUniqueOrThrow({
           where: { id: access.organizationId },
-          select: { id: true, kind: true, terminatedAt: true, purgeAfter: true },
+          select: {
+            id: true,
+            kind: true,
+            terminatedAt: true,
+            purgeAfter: true,
+            verificationStatus: true,
+          },
         }),
         prisma.inboxEntry.count({ where: { recipientOrgId: access.organizationId, readAt: null } }),
         prisma.clientMandate.count({
@@ -57,6 +65,11 @@ export function orgNavLocals() {
         org,
         unread,
         pendingMandates,
+        // Лентата „Проверка на фирмата“ (SPEC 107) — само при включена проверка и неиздаваща фирма.
+        verification:
+          verificationEnforced() && !canIssue(org.verificationStatus)
+            ? org.verificationStatus
+            : null,
         can: {
           mandates: roleCan(access.role, 'mandates.manage') && direct,
           settings: roleCan(access.role, 'org.settings') && direct,

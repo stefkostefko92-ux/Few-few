@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "A szervezete állította be"
+  },
+  "searchTrackersBadge": {
+    "message": "Nyomkövetők: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Nyomkövetők átlagos száma oldalanként ezen a webhelyen — WhoTracks.me-adatok, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Nyomkövetők a keresési találatokban"
+  },
+  "opt_search_trackers_sub": {
+    "message": "A Google, a Bing és a DuckDuckGo minden találata mellett megmutatja, hány nyomkövetőt tölt be az adott webhely egy átlagos oldalon (WhoTracks.me-adatok). Ezen az eszközön működik; semmit sem küld el."
   }
 }

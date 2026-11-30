@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Badge, Button, Modal, Panel } from "../../ui";
 import { ACCOUNT_EXPORT_URL, api } from "../../lib/api";
 import { useAuthStore } from "../../lib/store";
@@ -17,20 +17,48 @@ export function AccountPage() {
   const user = useAuthStore((s) => s.user);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [allBusy, setAllBusy] = useState(false);
+  const [allFailed, setAllFailed] = useState(false);
+  const { hash } = useLocation();
   const [fourColor, setFourColorState] = useState(getFourColor());
   // VIP абонатът управлява/отказва абонамента и оттук (не само от магазина).
   const vip = useVipStatus();
 
+  // `/account#responsible` (от менюто, паузата и лимита) — превърта до секцията;
+  // SPA навигацията сама не го прави.
+  const ready = Boolean(user);
+  useEffect(() => {
+    if (!ready || !hash) return;
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash, ready]);
+
   if (!user) return null;
+
+  async function onLogoutAll() {
+    setAllBusy(true);
+    setAllFailed(false);
+    try {
+      await api.logoutAll();
+      afterLogout();
+      navigate("/login", { replace: true });
+    } catch {
+      setAllBusy(false);
+      setAllFailed(true);
+    }
+  }
 
   async function onDelete() {
     setBusy(true);
+    setDeleteFailed(false);
     try {
       await api.deleteAccount();
       afterLogout(); // сокет, облици, стая, мач и потребител — нищо не остава
       navigate("/login", { replace: true });
     } catch {
       setBusy(false);
+      setDeleteFailed(true);
     }
   }
 
@@ -109,14 +137,31 @@ export function AccountPage() {
           >
             {t("account.exportData")}
           </a>
-          <Button variant="ghost" onClick={() => setConfirmOpen(true)} className="flex-1 !text-loss">
+          <Button variant="ghost" onClick={() => setConfirmOpen(true)} className="flex-1 !text-loss-ink">
             {t("account.deleteAccount")}
           </Button>
+        </div>
+        {/* Изгубен телефон, чужд компютър: край на всички сесии наведнъж. */}
+        <div className="mt-4 border-t border-brass-400/10 pt-4">
+          <p className="text-sm text-ink-muted">{t("account.logoutAllHint")}</p>
+          <Button variant="ghost" loading={allBusy} onClick={() => void onLogoutAll()} className="mt-2" data-testid="logout-all">
+            {t("account.logoutAll")}
+          </Button>
+          {allFailed ? (
+            <p className="mt-2 text-sm text-loss-ink" role="alert">
+              {t("errors.generic")}
+            </p>
+          ) : null}
         </div>
       </Panel>
 
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t("account.deleteTitle")}>
         <p className="text-ink-300">{t("account.deleteBody")}</p>
+        {deleteFailed ? (
+          <p className="mt-3 text-sm text-loss-ink" role="alert">
+            {t("account.deleteFailed")}
+          </p>
+        ) : null}
         <div className="mt-6 flex gap-3">
           <Button variant="ghost" onClick={() => setConfirmOpen(false)} className="flex-1">
             {t("account.cancel")}

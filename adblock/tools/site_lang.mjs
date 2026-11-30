@@ -85,7 +85,7 @@ function page(L, d) {
       },
     ],
   };
-  const cta = `<a class="btn primary" href="${d._store}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.2h6.1L9 22l10.5-11.6h-6.4z"/></svg>${esc(d.cta)}</a>`;
+  const cta = `<a class="btn primary" href="${d._store}" target="_blank" rel="noopener"><span class="ico ic-bolt" aria-hidden="true"></span>${esc(d.cta)}</a>`;
   const langLinks = ALL.map((a) => `<a href="${a.code ? `/${a.code}/` : "/"}" hreflang="${a.hreflang}" lang="${a.hreflang}"${a.code === L.code ? ' aria-current="page"' : ""}>${esc(a.name)}</a>`).join("\n        ");
   return `<!DOCTYPE html>
 <html lang="${L.hreflang}">
@@ -156,9 +156,9 @@ ${EXTRA_CSS}
             <a class="btn ghost" href="#features">${esc(d.ctaMore)}</a>
           </div>
           <a class="verified" href="${d._store}" target="_blank" rel="noopener">
-            <svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12.00,0.80 14.43,2.92 17.60,2.30 18.65,5.35 21.70,6.40 21.08,9.57 23.20,12.00 21.08,14.43 21.70,17.60 18.65,18.65 17.60,21.70 14.43,21.08 12.00,23.20 9.57,21.08 6.40,21.70 5.35,18.65 2.30,17.60 2.92,14.43 0.80,12.00 2.92,9.57 2.30,6.40 5.35,5.35 6.40,2.30 9.57,2.92"/><path d="M7.7 12.3l2.8 2.8 5.8-6"/></svg>
+            <img class="seal" src="/img/seal.png" alt="" aria-hidden="true" width="32" height="32" />
             <span class="vt"><b lang="en">Established Publisher</b> <small>${esc(d.verifiedSmall)}</small></span>
-            <svg class="ext" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12"/></svg>
+            <span class="ico ext ic-ext" aria-hidden="true"></span>
           </a>
         </div>
         <img class="shield" src="/shield-380.webp?v=${ver("shield-380.webp")}" alt="" width="380" height="380" />
@@ -215,6 +215,7 @@ ${d.faq.map(([q, a]) => `        <h3>${esc(q)}</h3>\n        <p>${rich(a, d)}</p
         <div>
           <p><b style="color:var(--cream)">Supreme AdBlock</b> ${esc(d.footerMade)}</p>
           <p>${esc(d.footerAddr)}, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>MIT · Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
         </div>
       </div>
       <nav class="langs" aria-label="${esc(d.langs)}">

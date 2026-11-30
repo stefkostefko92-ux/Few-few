@@ -3,11 +3,11 @@
 import { useState } from "react";
 import type { GameKey } from "@aso/shared";
 import { LocaleLink as Link } from "../components/LocaleLink";
-import { SITE } from "../lib/site";
-import { SITE_FAQ } from "../content/faq";
+import { SITE, TAGLINE } from "../lib/site";
 import { JsonLd } from "../components/JsonLd";
 import { breadcrumbLd, siteFaqLd } from "../lib/jsonld";
 import { useLocale, useT } from "../i18n/I18nProvider";
+import { localeHref } from "../i18n/locales";
 import { localizedGames, localizedSiteFaq } from "../i18n/content";
 import "./landing.css";
 
@@ -65,8 +65,9 @@ export default function Home() {
     <>
       <JsonLd
         data={[
-          breadcrumbLd([{ name: "Начало", url: `${SITE.url}/` }]),
-          siteFaqLd(HOME_FAQ.map((i) => SITE_FAQ[i]!)),
+          // На езика на страницата — структурираните данни трябва да съвпадат с видимото.
+          breadcrumbLd([{ name: t.breadcrumbs.home, url: `${SITE.url}${localeHref(locale, "/")}` }]),
+          siteFaqLd(HOME_FAQ.map((i) => faq[i]!)),
         ]}
       />
 
@@ -75,7 +76,7 @@ export default function Home() {
         <div className="hall__wall" aria-hidden />
         <div className="hall__inner">
           <div className="hall__copy">
-            <h1 className="ace" aria-label={`${SITE.name} — ${SITE.tagline}`}>
+            <h1 className="ace" aria-label={`${SITE.name} — ${TAGLINE[locale]}`}>
               <span className="ace__index" aria-hidden>
                 <span className="ace__rank">А</span>
                 <span className="ace__pip">♠</span>
@@ -84,7 +85,7 @@ export default function Home() {
                 {SITE.name}
               </span>
             </h1>
-            <p className="hall__tagline">{SITE.tagline}</p>
+            <p className="hall__tagline">{TAGLINE[locale]}</p>
             <p className="hall__lead">{t.home.lead}</p>
             <div className="hall__actions">
               <a className="cta cta-lg" href={SITE.playUrl}>

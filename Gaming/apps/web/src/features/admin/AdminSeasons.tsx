@@ -114,7 +114,7 @@ export function AdminSeasons() {
       )}
 
       {notice ? (
-        <p className={cn("text-center text-sm", notice.tone === "ok" ? "text-win" : "text-loss")}>{notice.text}</p>
+        <p className={cn("text-center text-sm", notice.tone === "ok" ? "text-win" : "text-loss-ink")}>{notice.text}</p>
       ) : null}
 
       {rows.length === 0 ? (

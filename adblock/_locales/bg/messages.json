@@ -903,5 +903,27 @@
   },
   "managedNote": {
     "message": "Зададено от организацията ви"
+  },
+  "searchTrackersBadge": {
+    "message": "Тракери: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Среден брой тракери на страница в този сайт — данни от WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Тракери в резултатите от търсене"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Показва до всеки резултат в Google, Bing и DuckDuckGo колко тракера зарежда средно една страница на сайта (данни от WhoTracks.me). Работи на това устройство; нищо не се изпраща."
   }
 }
