@@ -1151,3 +1151,7 @@
 {"t":"handoff","ts":"2026-11-29T18:19:25.976Z","id":"r6450d937","from":"analizatora","to":"ai-djiyata","status":"има бележки","run":"b415b9a1"}
 {"t":"start","ts":"2026-10-10T05:47:44.569Z","id":"rded816bf","flow":"авто","lead":"goladjiyata","auto":true}
 {"t":"handoff","ts":"2026-10-10T05:47:44.569Z","id":"rded816bf","from":"goladjiyata","to":"човек","status":"има бележки","run":"74890fea"}
+{"t":"start","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"1218b645"}
+{"t":"start","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"43169f56"}
