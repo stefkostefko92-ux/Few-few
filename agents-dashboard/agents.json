@@ -7161,7 +7161,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 324
+        "lessons": 326
       },
       "evolution": [
         {
@@ -7595,9 +7595,20 @@
           "date": "2026-11-30",
           "event": "v29.8 — учене",
           "detail": "Научи: vps-dashboard.service няма ProtectSystem (само ReadWritePaths и BindReadOnlyPaths=-/hom…"
+        },
+        {
+          "version": "30.0.0",
+          "date": "2026-11-30",
+          "event": "v30.0 — учене",
+          "detail": "Научи: deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-30",
+          "type": "learning",
+          "summary": "Научи: „deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с…\" (+1 още)"
+        },
         {
           "date": "2026-11-30",
           "type": "learning",
