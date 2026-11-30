@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-11-22",
+    "updated": "2026-11-30",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -4952,6 +4952,11 @@
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-30",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Playwright в тази среда стартира с executablePath /opt/pw-browsers/chromium-1243/chrome…\""
+        },
         {
           "date": "2026-11-22",
           "type": "learning",
