@@ -1,23 +1,38 @@
 <%
-  // Едно от полетата на изчислението за ограничителя: скоростта (число с десетична запетая), видът на
-  // парашута, нормата при монтажа или какво се сменя (избор); грешката — под него, в подножието на реда (`grid--righe`).
+  // Едно поле на изчислението за ограничителя: число (годината, скоростта, силите и мерките), текст (модел,
+  // формация) или избор (парашутът, ограничителят, въжето — с групи по производител). Грешката — под него, в
+  // подножието на реда (`grid--righe`). `solo` — полето се вижда само при „altro“ на своя избор (limitatore.js).
   const id = 'f-' + key;
   const text = typeof values[key] === 'string' ? values[key] : '';
   const e = errori[key];
-  const errText = e === 'range'
-    ? t('limitatore.errore.range', { min: String(limitiVn[0]).replace('.', ','), max: String(limitiVn[1]).replace('.', ',') })
-    : e ? t('limitatore.errore.' + e) : null;
-  const scelte = key === 'tipo' ? tipi : key === 'norma' ? norme : key === 'intervento' ? interventi : null;
-  // Изборите са дълги — взимат две колони, на телефон — цял ред (righe.css).
-%><div class="field field--<%= key %><%= scelte ? ' field--doppia field--riga-telefono' : '' %>">
+  const fmt2 = (n) => String(n).replace('.', ',');
+  const errText = !e ? null
+    : e === 'range' ? t('limitatore.errore.range', { min: fmt2(limiti[key][0]), max: fmt2(limiti[key][1]) })
+    : e === 'tooLong' ? t('limitatore.errore.tooLong', { max: maxTesto })
+    : t('limitatore.errore.' + e);
+  // Изборите идват само от `campo()` (`scelte`; null — поле за писане), не от данните на родителския изглед.
+  const scelta = Array.isArray(scelte) ? scelte : null;
+  // Поредните възможности от една група (производителят) — в един `optgroup`, в реда на списъка.
+  const blocchi = [];
+  for (const o of scelta || []) {
+    const g = o.gruppo || '';
+    const ultimo = blocchi[blocchi.length - 1];
+    if (ultimo && ultimo.g === g) ultimo.voci.push(o); else blocchi.push({ g, voci: [o] });
+  }
+  const largo = scelta && key !== 'tipo';
+  const obbligatorio = ['anno', 'vn', 'tipo', 'limForza', 'limPuleggia', 'funeDiametro', 'funeCarico'].includes(key);
+  const numerico = ['anno', 'limForza', 'funeCarico', 'funeTrefoli'].includes(key) ? 'numeric' : ['vn', 'limPuleggia', 'funeDiametro'].includes(key) ? 'decimal' : null;
+  const suggerimento = hint || null;
+%><div class="field field--<%= key %><%= largo ? ' field--doppia field--riga-telefono' : '' %>"<% if (solo) { %> <%- solo %><% } %>>
   <label class="field__label" for="<%= id %>"><%= t('limitatore.campo.' + key) %></label>
-  <% if (scelte) { %><select class="select" id="<%= id %>" name="<%= key %>" required<% if (errText) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
-    <option value="">—</option>
-    <% for (const scelta of scelte) { %><option value="<%= scelta %>"<% if (text === scelta) { %> selected<% } %>><%= t('limitatore.opzione.' + key + '.' + scelta) %></option>
+  <% if (scelta) { %><select class="select" id="<%= id %>" name="<%= key %>"<% if (obbligatorio) { %> required<% } %><% if (errText) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
+    <% for (const b of blocchi) { %><% if (b.g) { %><optgroup label="<%= b.g %>"><% } %>
+      <% for (const o of b.voci) { %><option value="<%= o.value %>"<% if (text !== '' && text === o.value) { %> selected<% } %>><%= o.label %></option>
+      <% } %><% if (b.g) { %></optgroup><% } %>
     <% } %>
   </select>
-  <% } else { %><input class="input" id="<%= id %>" name="<%= key %>" type="text" inputmode="decimal" autocomplete="off" required value="<%= text %>"<% if (errText) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
+  <% } else { %><input class="input" id="<%= id %>" name="<%= key %>" type="text"<% if (numerico) { %> inputmode="<%= numerico %>"<% } %> autocomplete="off"<% if (obbligatorio) { %> required<% } %><% if (key === 'limNome' || key === 'funeFormazione') { %> maxlength="<%= maxTesto %>"<% } %> value="<%= text %>"<% if (errText) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
   <% } %>
   <%# Подножието е винаги тук (и празно): третата линия на реда в `.grid--righe`. %>
-  <div class="field__piede"><% if (key === 'vn') { %><p class="field__hint"><%= t('limitatore.hint.vn') %></p><% } %><% if (errText) { %><p class="field__error" id="err-<%= key %>"><%= errText %></p><% } %></div>
+  <div class="field__piede"><% if (suggerimento) { %><p class="field__hint"><%= suggerimento %></p><% } %><% if (errText) { %><p class="field__error" id="err-<%= key %>"><%= errText %></p><% } %></div>
 </div>

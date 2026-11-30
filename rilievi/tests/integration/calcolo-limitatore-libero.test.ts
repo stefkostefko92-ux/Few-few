@@ -1,6 +1,5 @@
-// The overspeed governor calculation page against the real app (the owner, 5 November 2026 — "tab calcolo
-// limitatore" from the workbook Limitatore_velocita_EN81-20-2020.xlsx, following the machine calculation):
-// the menu page with the search (a plate number straight to the calculation of the scheda, a hydraulic
+// The overspeed governor calculation page against the real app (made again on 30 November 2026 from the sheet
+// «Limitatore» of RT-E MOD 10411-1 vers. 1.36, following the machine calculation): the menu page with the search (a plate number straight to the calculation of the scheda, a hydraulic
 // lift listed but not linked) and a calculation without a scheda with its own address, read-only for
 // CLIENTE, deleted for good by who deletes schede, never another company's.
 import assert from 'node:assert/strict';
@@ -33,10 +32,9 @@ async function makeScheda(aziendaId: string, extra: Record<string, unknown> = {}
 
 // The example of the sheet "Limitatore", as the form sends it.
 const FORM: Record<string, string> = {
+  anno: '1990',
   vn: '1,6',
   tipo: 'progressivo',
-  norma: 'en81-20-2020',
-  intervento: 'limitatore',
 };
 
 const pagina = (id: string) => `/schede/${id}/calcolo-limitatore`;
@@ -104,7 +102,7 @@ describe('the governor calculation page and the calculation without a scheda', (
       1,
     );
     const p = `/calcolo-limitatore/${id}`;
-    const page = (await tecnico.browser.get(p)).body;
+    const page = (await tecnico.browser.get(p)).body.replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
     assert.match(page, /Via Dante 2, 20121 Milano \(MI\)/);
     assert.match(page, /data-esito="v1">da 1,84 a 2,15 m\/s</);
     assert.ok(!page.includes('danger-zone'), 'TECNICO does not delete');

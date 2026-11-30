@@ -1,0 +1,4465 @@
+{
+  "_fonte": "RT-E MOD 10411-1 vers. 1.36 (17/11/2026), foglio «Limitatore» con «Dati Generali» e «TABELLE», ricalcolato con LibreOffice 24.2 senza macro: input in Dati Generali H39 (anno di collaudo), G78 (Vn), TABELLE B71 (paracadute: 1 cunei, 2 rulli, 3 progressiva <= 1 m/s, 4 progressiva > 1 m/s), Limitatore S72 (limitatore 1-6, 7 altro: S5, S7, S9), S88 (fune 1-6, 7 altro: AC5, AC7, AC9, AC11). Il file non è nel repository (uso interno del cliente).",
+  "casi": [
+    {
+      "input": {
+        "anno": 1950,
+        "vn": 0.4,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 0.4,
+        "H87": "-",
+        "H90": 0.56,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1950,
+        "vn": 0.85,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 0.85,
+        "H87": "-",
+        "H90": 1.19,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1950,
+        "vn": 1.6,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 1.6,
+        "H87": "-",
+        "H90": 2.24,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1950,
+        "vn": 3.0,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 3,
+        "H87": "-",
+        "H90": 4.2,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1963,
+        "vn": 0.4,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 0.4,
+        "H87": "-",
+        "H90": 0.56,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1963,
+        "vn": 0.85,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 0.85,
+        "H87": "-",
+        "H90": 1.19,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1963,
+        "vn": 1.6,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 1.6,
+        "H87": "-",
+        "H90": 2.24,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1963,
+        "vn": 3.0,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 1,
+        "H85": 3,
+        "H87": "-",
+        "H90": 4.2,
+        "D91": "DL 600/45 articolo 25",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 0.3,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.3,
+        "H87": "-",
+        "H90": 0.84,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 0.6,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.6,
+        "H87": "-",
+        "H90": 0.84,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 0.61,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.61,
+        "H87": "-",
+        "H90": 0.854,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 0.7,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.7,
+        "H87": "-",
+        "H90": 0.98,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 0.85,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.85,
+        "H87": "-",
+        "H90": 1.19,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 1.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1,
+        "H87": "-",
+        "H90": 1.4,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 1.23,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.23,
+        "H87": "-",
+        "H90": 1.722,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 1.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.5,
+        "H87": "-",
+        "H90": 2.1,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 1.51,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.51,
+        "H87": "-",
+        "H90": 2.0083,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 2.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2,
+        "H87": "-",
+        "H90": 2.66,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 2.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2.5,
+        "H87": "-",
+        "H90": 3.325,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 2.51,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2.51,
+        "H87": "-",
+        "H90": 3.1375,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1964,
+        "vn": 3.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 3,
+        "H87": "-",
+        "H90": 3.75,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 0.3,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.3,
+        "H87": "-",
+        "H90": 0.84,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 0.6,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.6,
+        "H87": "-",
+        "H90": 0.84,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 0.61,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.61,
+        "H87": "-",
+        "H90": 0.854,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 0.7,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.7,
+        "H87": "-",
+        "H90": 0.98,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 0.85,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.85,
+        "H87": "-",
+        "H90": 1.19,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 1.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1,
+        "H87": "-",
+        "H90": 1.4,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 1.23,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.23,
+        "H87": "-",
+        "H90": 1.722,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 1.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.5,
+        "H87": "-",
+        "H90": 2.1,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 1.51,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.51,
+        "H87": "-",
+        "H90": 2.0083,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 2.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2,
+        "H87": "-",
+        "H90": 2.66,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 2.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2.5,
+        "H87": "-",
+        "H90": 3.325,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 2.51,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2.51,
+        "H87": "-",
+        "H90": 3.1375,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1975,
+        "vn": 3.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 3,
+        "H87": "-",
+        "H90": 3.75,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 0.3,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.3,
+        "H87": "-",
+        "H90": 0.84,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 0.6,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.6,
+        "H87": "-",
+        "H90": 0.84,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 0.61,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.61,
+        "H87": "-",
+        "H90": 0.854,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 0.7,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.7,
+        "H87": "-",
+        "H90": 0.98,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 0.85,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 0.85,
+        "H87": "-",
+        "H90": 1.19,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 1.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1,
+        "H87": "-",
+        "H90": 1.4,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 1.23,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.23,
+        "H87": "-",
+        "H90": 1.722,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 1.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.5,
+        "H87": "-",
+        "H90": 2.1,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 1.51,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 1.51,
+        "H87": "-",
+        "H90": 2.0083,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 2.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2,
+        "H87": "-",
+        "H90": 2.66,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 2.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2.5,
+        "H87": "-",
+        "H90": 3.325,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 2.51,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 2.51,
+        "H87": "-",
+        "H90": 3.1375,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1987,
+        "vn": 3.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 2,
+        "H85": 3,
+        "H87": "-",
+        "H90": 3.75,
+        "D91": "DPR 1497/63 art. 32, punto 32.2",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.4,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.5,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.63,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.7,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.8,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.0,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.01,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.6,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 2.5,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 4.0,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.4,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.63,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.7,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.8,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.01,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.6,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 2.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 4.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.4,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.5,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.63,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.7,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.8,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.0,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.01,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.6,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 2.5,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 4.0,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.4,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 1.28125,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.5,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 1.25,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.63,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 1.28353174603175,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.7,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 1.32142857142857,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 0.8,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 1.390625,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.0,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5625,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.01,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 1.57190594059406,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 1.6,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 2.1953125,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 2.5,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 3.25,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1988,
+        "vn": 4.0,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 5.078125,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.4,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.5,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.63,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.7,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.8,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.0,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.01,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.6,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 2.5,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 4.0,
+        "tipo": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 0.8,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.4,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.63,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.7,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.8,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.01,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.6,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 2.5,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 4.0,
+        "tipo": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 1,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.4,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.5,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.63,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.7,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.8,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.0,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.01,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.6,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 2.5,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 4.0,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.4,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.4,
+        "H87": 0.46,
+        "H90": 1.28125,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.5,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.5,
+        "H87": 0.575,
+        "H90": 1.25,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.63,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.63,
+        "H87": 0.7245,
+        "H90": 1.28353174603175,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.7,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.7,
+        "H87": 0.805,
+        "H90": 1.32142857142857,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 0.8,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 0.8,
+        "H87": 0.92,
+        "H90": 1.390625,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.0,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5625,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.01,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.01,
+        "H87": 1.1615,
+        "H90": 1.57190594059406,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 1.6,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1.6,
+        "H87": 1.84,
+        "H90": 2.1953125,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 2.5,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 2.5,
+        "H87": 2.875,
+        "H90": 3.25,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1999,
+        "vn": 4.0,
+        "tipo": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 4,
+        "H87": 4.6,
+        "H90": 5.078125,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 2000,
+        "vn": 1.0,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": "-",
+        "H85": 1,
+        "H87": "-",
+        "H90": 0,
+        "D91": "-",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "ATTENZIONE UTILIZZARE RT x 10411.11"
+      }
+    },
+    {
+      "input": {
+        "anno": 2010,
+        "vn": 1.0,
+        "tipo": 3
+      },
+      "celle": {
+        "N43": "-",
+        "H85": 1,
+        "H87": "-",
+        "H90": 0,
+        "D91": "-",
+        "B27": "ATTENZIONE, VELOCITA' NON VERIFICATA, CONTROLLARE PARACADUTE",
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "ATTENZIONE UTILIZZARE RT x 10411.11"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 1,
+        "fune": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1292,
+        "H75": 21100,
+        "H77": 16.3312693498452,
+        "H79": 180,
+        "H81": 50,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 1,
+        "fune": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 29420,
+        "H77": 22.7708978328173,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 1,
+        "fune": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1292,
+        "H75": 0,
+        "H77": 0,
+        "H79": 240,
+        "H81": 37.5,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 1,
+        "fune": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1292,
+        "H75": 18700,
+        "H77": 14.4736842105263,
+        "H79": 180,
+        "H81": 50,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 1,
+        "fune": 5
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1292,
+        "H75": 25400,
+        "H77": 19.6594427244582,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 1,
+        "fune": 6
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1292,
+        "H75": 33200,
+        "H77": 25.6965944272446,
+        "H79": 240,
+        "H81": 37.5,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 300,
+        "H75": 21100,
+        "H77": 70.3333333333333,
+        "H79": 180,
+        "H81": 42.5,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 300,
+        "H75": 29420,
+        "H77": 98.0666666666667,
+        "H79": 210,
+        "H81": 36.4285714285714,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 300,
+        "H75": 0,
+        "H77": 0,
+        "H79": 240,
+        "H81": 31.875,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 300,
+        "H75": 18700,
+        "H77": 62.3333333333333,
+        "H79": 180,
+        "H81": 42.5,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 5
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 300,
+        "H75": 25400,
+        "H77": 84.6666666666667,
+        "H79": 210,
+        "H81": 36.4285714285714,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 6
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 300,
+        "H75": 33200,
+        "H77": 110.666666666667,
+        "H79": 240,
+        "H81": 31.875,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 3,
+        "fune": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 550,
+        "H75": 21100,
+        "H77": 38.3636363636364,
+        "H79": 180,
+        "H81": 33.3333333333333,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 3,
+        "fune": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 550,
+        "H75": 29420,
+        "H77": 53.4909090909091,
+        "H79": 210,
+        "H81": 28.5714285714286,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 3,
+        "fune": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 550,
+        "H75": 0,
+        "H77": 0,
+        "H79": 240,
+        "H81": 25,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 3,
+        "fune": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 550,
+        "H75": 18700,
+        "H77": 34,
+        "H79": 180,
+        "H81": 33.3333333333333,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 3,
+        "fune": 5
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 550,
+        "H75": 25400,
+        "H77": 46.1818181818182,
+        "H79": 210,
+        "H81": 28.5714285714286,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 3,
+        "fune": 6
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 550,
+        "H75": 33200,
+        "H77": 60.3636363636364,
+        "H79": 240,
+        "H81": 25,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 4,
+        "fune": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1233,
+        "H75": 21100,
+        "H77": 17.1127331711273,
+        "H79": 180,
+        "H81": 33.3333333333333,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 4,
+        "fune": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1233,
+        "H75": 29420,
+        "H77": 23.860502838605,
+        "H79": 210,
+        "H81": 28.5714285714286,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 4,
+        "fune": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1233,
+        "H75": 0,
+        "H77": 0,
+        "H79": 240,
+        "H81": 25,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 4,
+        "fune": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1233,
+        "H75": 18700,
+        "H77": 15.1662611516626,
+        "H79": 180,
+        "H81": 33.3333333333333,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 4,
+        "fune": 5
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1233,
+        "H75": 25400,
+        "H77": 20.6001622060016,
+        "H79": 210,
+        "H81": 28.5714285714286,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 4,
+        "fune": 6
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1233,
+        "H75": 33200,
+        "H77": 26.926196269262,
+        "H79": 240,
+        "H81": 25,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 5,
+        "fune": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1766,
+        "H75": 21100,
+        "H77": 11.9479048697622,
+        "H79": 180,
+        "H81": 41.6666666666667,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 5,
+        "fune": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1766,
+        "H75": 29420,
+        "H77": 16.6591166477916,
+        "H79": 210,
+        "H81": 35.7142857142857,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 5,
+        "fune": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1766,
+        "H75": 0,
+        "H77": 0,
+        "H79": 240,
+        "H81": 31.25,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 5,
+        "fune": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1766,
+        "H75": 18700,
+        "H77": 10.5889014722537,
+        "H79": 180,
+        "H81": 41.6666666666667,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 5,
+        "fune": 5
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1766,
+        "H75": 25400,
+        "H77": 14.3827859569649,
+        "H79": 210,
+        "H81": 35.7142857142857,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 5,
+        "fune": 6
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1766,
+        "H75": 33200,
+        "H77": 18.7995469988675,
+        "H79": 240,
+        "H81": 31.25,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 6,
+        "fune": 1
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1668,
+        "H75": 21100,
+        "H77": 12.6498800959233,
+        "H79": 180,
+        "H81": 50,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 6,
+        "fune": 2
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1668,
+        "H75": 29420,
+        "H77": 17.6378896882494,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 6,
+        "fune": 3
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1668,
+        "H75": 0,
+        "H77": 0,
+        "H79": 240,
+        "H81": 37.5,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 6,
+        "fune": 4
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6,
+        "H73": 1668,
+        "H75": 18700,
+        "H77": 11.21103117506,
+        "H79": 180,
+        "H81": 50,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 6,
+        "fune": 5
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 1668,
+        "H75": 25400,
+        "H77": 15.2278177458034,
+        "H79": 210,
+        "H81": 42.8571428571429,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 6,
+        "fune": 6
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 8,
+        "H73": 1668,
+        "H75": 33200,
+        "H77": 19.9040767386091,
+        "H79": 240,
+        "H81": 37.5,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "OK; rapp. diam. >= 30",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 7,
+        "fune": 2,
+        "S5": 800,
+        "S7": 500,
+        "S9": 240
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 7,
+        "H73": 800,
+        "H75": 29420,
+        "H77": 36.775,
+        "H79": 210,
+        "H81": 0,
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "NO! rapp. diam < 30",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 2,
+        "fune": 7,
+        "AC5": 6.5,
+        "AC7": 8,
+        "AC9": "8 x 19 + FC",
+        "AC11": 24000
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 6.5,
+        "H73": 300,
+        "H75": 24000,
+        "H77": 80,
+        "H79": 195,
+        "H81": "#VALUE!",
+        "AU4": "OK; diametro >= 6 mm",
+        "AU6": "OK; coeff. sic. >= 8",
+        "AU8": "#VALUE!",
+        "AU10": "=> 30",
+        "I39": "FORMATO RT OK"
+      }
+    },
+    {
+      "input": {
+        "anno": 1990,
+        "vn": 1.0,
+        "tipo": 3,
+        "lim": 7,
+        "fune": 7,
+        "S5": 250,
+        "S7": 200,
+        "S9": 150,
+        "AC5": 5,
+        "AC7": 6,
+        "AC9": "6 x 19",
+        "AC11": 1500
+      },
+      "celle": {
+        "N43": 3,
+        "H85": 1,
+        "H87": 1.15,
+        "H90": 1.5,
+        "D91": "DM 587/87 all. I, punto 9.9.1",
+        "B27": null,
+        "H65": 5,
+        "H73": 250,
+        "H75": 1500,
+        "H77": 6,
+        "H79": 150,
+        "H81": "#VALUE!",
+        "AU4": "NO! diametro < 6 mm",
+        "AU6": "NO! coeff. sic. < 8",
+        "AU8": "#VALUE!",
+        "AU10": "NO, diametro carrucola non corretto",
+        "I39": "FORMATO RT OK"
+      }
+    }
+  ]
+}

@@ -1146,6 +1146,7 @@ model CalcoloLimitatore {
   numeroImpianto String?
   /// Нормализираният адрес, матрикула и номер (като `Scheda.searchText`) — само без карта.
   searchText     String   @default("")
+  /// Входът по листа „Limitatore“ на RT-E 1.36 (`limitatore/dati.ts`, `datiSchema` — чете се с недоверие).
   dati           Json
   updatedById    String?
   updatedBy      User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)

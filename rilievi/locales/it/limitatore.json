@@ -1,110 +1,151 @@
 {
   "limitatore": {
     "titolo": "Calcolo limitatore",
-    "sottotitolo": "Inserisci velocità, tipo di paracadute, norma alla data di installazione e cosa si modifica. Il risultato indica i limiti della velocità di intervento V1: prima della taratura li verifica un tecnico abilitato.",
-    "normativa": "UNI 10411-1:2024 e UNI 10411-11:2024 — limitatore di velocità del paracadute di cabina",
+    "sottotitolo": "Per impianti collaudati fino al 1999. Inserisci anno di collaudo, velocità e paracadute: il risultato indica i limiti della velocità di intervento V1 secondo la norma del collaudo. Limitatore e fune servono per la verifica della fune. Prima della taratura il calcolo lo verifica un tecnico abilitato.",
+    "normativa": "UNI 10411-1:2024, punto 18 — limiti della norma in vigore al collaudo",
     "apri": "Calcolo limitatore",
     "pdf": "Scarica PDF",
     "stampa": "Apri il PDF",
     "indietro": "Torna alla scheda",
     "calcola": "Calcola e salva",
-    "proposto": "Velocità presa dal modulo «Dati argano» della scheda: controllala, poi scegli il tipo di paracadute, la norma e cosa si modifica.",
+    "proposto": "Anno e velocità presi dalla scheda (anno di installazione e modulo «Dati argano»): controllali con il verbale di collaudo, poi scegli il paracadute.",
     "soloLettura": "Puoi vedere il calcolo ma non modificarlo.",
     "salvatoIl": "Salvato il {quando} da {nome}",
     "nessunCalcolo": "Il calcolo non è ancora stato salvato.",
     "conflitto": "Nel frattempo qualcuno ha salvato un altro calcolo per questo impianto. I tuoi dati sono qui sotto: controllali e salva di nuovo.",
-    "sezione": "Dati dell'impianto",
+    "sezione": {
+      "collaudo": "Collaudo e velocità",
+      "fune": "Limitatore e fune"
+    },
+    "sezioneFuneHint": "Facoltativo. Scegli il limitatore e la sua fune per verificare diametro, coefficiente di sicurezza e rapporto D/d.",
     "flash": {
       "salvato": "Calcolo limitatore salvato.",
       "eliminato": "Calcolo limitatore eliminato."
     },
     "campo": {
+      "anno": "Anno di collaudo",
       "vn": "Velocità nominale (m/s)",
       "tipo": "Tipo di paracadute",
-      "norma": "Norma alla data di installazione",
-      "intervento": "Cosa si modifica"
+      "limitatore": "Limitatore",
+      "limNome": "Modello (facoltativo)",
+      "limForza": "Forza di trazione Fad (N)",
+      "limPuleggia": "Diametro puleggia D (mm)",
+      "fune": "Fune del limitatore",
+      "funeDiametro": "Diametro fune d (mm)",
+      "funeCarico": "Carico di rottura FRm (N)",
+      "funeTrefoli": "Trefoli (facoltativo)",
+      "funeFormazione": "Formazione (facoltativo)"
+    },
+    "hint": {
+      "anno": "Dal verbale di collaudo. Fino al 1963: D.Lgt. 600/1945; fino al 1987: D.P.R. 1497/1963; fino al 1999: D.M. 587/1987.",
+      "vn": "Con il D.P.R. 1497/1963 è la velocità di esercizio.",
+      "limForza": "La forza che il limitatore dà alla fune quando interviene."
     },
     "opzione": {
       "tipo": {
-        "progressivo": "Progressivo",
-        "istantaneo": "Istantaneo",
+        "cunei": "Istantaneo a cunei",
         "rulli": "Istantaneo a rulli",
-        "ammortizzato": "Istantaneo ammortizzato"
+        "ammortizzato": "Istantaneo con effetto ammortizzato",
+        "progressivo": "Progressivo"
       },
-      "norma": {
-        "en81-20-2020": "EN 81-20:2020",
-        "en81-1-1999": "EN 81-1:1999/2008 (CE)",
-        "en81-1-1987": "EN 81-1:1987 (DM 587/87)",
-        "dpr-1497-1963": "D.P.R. 1497/1963",
-        "dlgt-600-1945": "D.Lgt. 600/1945"
+      "limitatore": {
+        "nessuno": "Nessuno (senza verifica della fune)",
+        "altro": "Altro limitatore (dati a mano)"
       },
-      "intervento": {
-        "limitatore": "Solo il limitatore",
-        "paracadute": "Limitatore e paracadute",
-        "velocita": "Vn modificata (pre-CE: oltre il 5%)"
+      "fune": {
+        "nessuna": "Nessuna (senza verifica della fune)",
+        "altro": "Altra fune (dati a mano)",
+        "voce": "Ø {d} mm · FRm {carico} N"
       }
     },
     "nomeNorma": {
-      "en81-20-2020": "UNI EN 81-20:2020",
-      "en81-1-1999": "UNI EN 81-1:1999 o 2008",
-      "en81-1-1987": "UNI EN 81-1:1987 (D.M. 587/1987)",
-      "dpr-1497-1963": "D.P.R. 1497/1963, art. 32",
-      "dlgt-600-1945": "D.Lgt. 600/1945"
+      "dlgt-600-1945": "D.Lgt. 31 agosto 1945, n. 600",
+      "dpr-1497-1963": "D.P.R. 29 maggio 1963, n. 1497",
+      "dm-587-1987": "D.M. 9 dicembre 1987, n. 587"
     },
-    "riferimento": {
-      "primaCe": {
-        "limitatore": "UNI 10411-1:2024, punto 18",
-        "paracadute": "UNI 10411-1:2024, punto 6.7 (sezione 6), per analogia: da valutare dal tecnico",
-        "velocita": "UNI 10411-1:2024, punti 15.1 e 15.13"
-      },
-      "ce": {
-        "limitatore": "UNI 10411-11:2024, punto 18",
-        "paracadute": "UNI 10411-11:2024, punto 18",
-        "velocita": "UNI 10411-11:2024, punto 15 f)"
-      }
+    "siglaNorma": {
+      "dlgt-600-1945": "D.Lgt. 600/1945",
+      "dpr-1497-1963": "D.P.R. 1497/1963",
+      "dm-587-1987": "D.M. 587/1987"
+    },
+    "puntoLimiti": {
+      "dlgt-600-1945": "art. 25",
+      "dpr-1497-1963": "art. 32, punto 32.2",
+      "dm-587-1987": "all. I, punto 9.9.1"
     },
     "errore": {
       "required": "Campo obbligatorio.",
       "decimal": "Inserisci un numero, ad esempio 1,6.",
+      "intero": "Inserisci un numero intero, ad esempio 1250.",
       "range": "Inserisci un valore tra {min} e {max}.",
-      "option": "Scelta non valida."
+      "option": "Scelta non valida.",
+      "dopo1999": "Collaudo dopo il 1999: è un impianto CE, il calcolo si fa secondo la UNI 10411-11 e non con questo foglio.",
+      "coppia": "Scegli sia il limitatore sia la fune, oppure nessuno dei due.",
+      "tooLong": "Al massimo {max} caratteri."
     },
     "r": {
       "titolo": "Risultato",
+      "anno": "Anno di collaudo",
+      "norma": "Norma del collaudo",
+      "vn": "Velocità nominale",
+      "tipo": "Paracadute",
       "v1": "Campo di taratura di V1 (da verificare)",
       "v1Valore": "da {da} a {a} m/s",
       "v1Fino": "fino a {a} m/s",
-      "limite": "Limite di norma",
-      "limiteValore": "da {min} m/s (incluso) a {max} m/s (escluso)",
-      "limiteFino": "fino a {max} m/s ({perc}% della velocità di esercizio, incluso)",
-      "limiteSotto": "sotto {max} m/s (escluso)",
-      "avviso": "Attenzione",
+      "min": "Velocità di intervento minima",
+      "minValore": "{v} m/s (115% di Vn, incluso)",
+      "max": "Velocità di intervento massima",
+      "maxAumento": "{v} m/s (Vn + {perc}%, incluso)",
+      "maxSotto": "sotto {v} m/s (escluso)",
+      "maxFormula": "sotto {v} m/s (1,25·Vn + 0,25/Vn, escluso)",
       "contatto": "Contatto elettrico",
-      "vn": "Velocità nominale",
-      "tipo": "Paracadute",
-      "norma": "Norma all'installazione",
-      "intervento": "Si modifica",
-      "applicata": "Limiti secondo",
-      "applicataValore": "{norma} — {punto}"
+      "prima": "Prima di V1 (UNI EN 81-20:2020, punto 5.6.2.2.1.6)",
+      "alPiuTardi": "Al più tardi a V1 (UNI EN 81-20:2020, punto 5.6.2.2.1.6)",
+      "limiti": "Limiti secondo",
+      "limitiValore": "{norma}, {punto}",
+      "attenzione": "Attenzione"
     },
-    "esito": {
-      "vnNonValida": "Velocità nominale non valida.",
-      "nonAmmesso": "Paracadute istantaneo ammesso solo con velocità nominale fino a 0,63 m/s: serve il progressivo.",
-      "nonAmmessoAmmortizzato": "Istantaneo con effetto ammortizzato ammesso solo con velocità nominale fino a 1 m/s: serve il progressivo.",
-      "tipoNonValido": "Tipo di paracadute non valido.",
-      "tipoNonPrevisto": "La UNI EN 81-20:2020 non prevede il paracadute istantaneo con effetto ammortizzato.",
-      "nonAmmessoDpr": "Con il D.P.R. 1497/1963 il paracadute istantaneo è ammesso solo fino a 0,85 m/s di velocità di esercizio: serve il progressivo.",
-      "montalettighe": "Se è un montalettighe di categoria A, sopra 0,50 m/s il D.P.R. 1497/1963 richiede il paracadute progressivo.",
-      "normaNonDisponibile": "I limiti del D.Lgt. 600/1945 non sono nelle tabelle del portale: vanno verificati sul testo di legge.",
-      "prima": "Prima di V1",
-      "alPiuTardi": "Al più tardi a V1"
+    "avviso": {
+      "nonVerificata": "Velocità non verificata: il minimo (115% di Vn) non è sotto il massimo. Controllare il paracadute.",
+      "montalettighe": "Se è un montalettighe di categoria A, sopra 0,50 m/s il D.P.R. 1497/1963 richiede il paracadute progressivo (art. 32.3).",
+      "confine": "Il {anno} è l'anno di passaggio fra due norme: il calcolo usa la più vecchia ({norma}). Controlla la data del verbale di collaudo."
+    },
+    "no": {
+      "dpr": "Con il D.P.R. 1497/1963 sopra 0,85 m/s serve il paracadute progressivo (art. 32.3).",
+      "dmIstantaneo": "Con il D.M. 587/1987 il paracadute istantaneo è ammesso fino a 0,63 m/s: fino a 1 m/s serve l'istantaneo con effetto ammortizzato o il progressivo (all. I, punto 9.8.2.1).",
+      "dmIstantaneoOltre": "Con il D.M. 587/1987 il paracadute istantaneo è ammesso fino a 0,63 m/s: sopra 1 m/s serve il progressivo (all. I, punto 9.8.2.1).",
+      "dmAmmortizzato": "Con il D.M. 587/1987 l'istantaneo con effetto ammortizzato è ammesso fino a 1 m/s: sopra serve il progressivo (all. I, punto 9.8.2.1)."
+    },
+    "f": {
+      "titolo": "Limitatore e fune",
+      "limitatore": "Limitatore",
+      "limitatoreValore": "{nome} · Fad {forza} N · puleggia D {puleggia} mm",
+      "altro": "Altro",
+      "fune": "Fune",
+      "trefoli": "{n} trefoli",
+      "preformata": "preformata",
+      "carico": "FRm {carico} N",
+      "diametro": "Diametro fune d ≥ 6 mm",
+      "forza": "Forza di trazione Fad ≥ 300 N",
+      "coefficiente": "Coeff. di sicurezza FRm/Fad ≥ 8",
+      "rapporto": "Rapporto D/d ≥ 30",
+      "rapportoValore": "{r} (Dmin = 30·d = {dmin} mm)",
+      "ok": "OK",
+      "no": "NO",
+      "notaForza": "Fad deve essere anche almeno il doppio della forza che serve al paracadute: verificala sui dati del paracadute."
+    },
+    "requisiti": {
+      "titolo": "Il nuovo limitatore",
+      "conformita": "Conforme alla UNI EN 81-20:2020, punto 5.6.2.2.1.1 a), b), c), d).",
+      "componente": "Componente di sicurezza: verifica secondo la UNI EN 81-50:2020, punto 5.4.",
+      "dichiarazione": "Allegare la dichiarazione CE di conformità del tipo del limitatore installato."
     },
     "libero": {
       "indietro": "Tutti i calcoli"
     },
     "elenco": {
       "titolo": "Calcolo limitatore",
-      "sottotitolo": "Cerca l'impianto per matricola, numero o via: se ha la scheda, la velocità si prende dalla scheda. Impianto senza scheda? Crea un calcolo e scrivi tu indirizzo e matricola.",
+      "sottotitolo": "Cerca l'impianto per matricola, numero o via: se ha la scheda, anno e velocità si prendono dalla scheda. Impianto senza scheda? Crea un calcolo e scrivi tu indirizzo e matricola.",
       "cerca": "Matricola, numero impianto o via",
       "cercaBtn": "Cerca",
       "nuovo": "Nuovo calcolo senza scheda",
@@ -134,9 +175,6 @@
         "salvato": "Salvato",
         "autore": "Da"
       }
-    },
-    "hint": {
-      "vn": "Con il D.P.R. 1497/1963 inserisci la velocità di esercizio."
     }
   }
 }
