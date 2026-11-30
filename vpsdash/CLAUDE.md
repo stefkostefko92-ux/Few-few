@@ -243,7 +243,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · smoke (627 теста)
+                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · smoke (638 теста)
 ```
 
 ## Конвенции (важни)
@@ -1330,6 +1330,15 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
   работещ сайт), но се ПОМНИ (`redirect`) и се казва в „Продукти“ и в самопроверката:
   проба към `/` зад HTTPS мери само пренасочването — SLO-то е вечно зелено при
   мъртва база. **4xx не са 5xx:** ботът на `/wp-login.php` не е грешка на сайта.
+- **carbonstealth.eu НЕ е в `KNOWN_PROJECTS` — и не бива да влиза там** (v1.22).
+  Сайтът не минава през `autodeploy.sh`: качва се от клона `deploy-live` (комитнат
+  `dist/`) със собствения `cs-revolution/deploy-all.sh`. Затова има отделен бутон
+  (`siteDeploySpec`, `/api/deploy/site`, клас B + sudo), който прави точно ръчния път.
+  Три правила (`test/sitedeploy.test.js`, С1–С9): нищо от заявката не влиза в скрипта
+  (репо и клон са константи, папката идва през променлива на средата); архивът НЕ остава
+  в `/root` (сваляне → tar по тръба), защото `autodeploy.sh`, пуснат на ръка, взима „най-
+  новия архив“ там и би качил `deploy-live` за ВСИЧКИ продукти; `rm -rf` само върху
+  `…/cs-site-deploy`.
 - **Деплой от GitHub = СЪЩИЯТ `fetch-deploy.sh`.** Панелът не преоткрива деплой.
   Ref-ът се проверява ПРЕДИ задачата по правилото на скрипта, плюс отказ за
   `pull/`/`refs/` (codeload сервира PR от чужди форкове през нашето репо = чужд
@@ -1384,7 +1393,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-627 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+638 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,

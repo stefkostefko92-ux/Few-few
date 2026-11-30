@@ -2151,6 +2151,12 @@ export const ENTRIES = [
   ['Пътят не е в позволените: ⟦0⟧', 'The path is not among the allowed ones: ⟦0⟧', 'Il percorso non è tra quelli consentiti: ⟦0⟧'],
   // ── v1.18: деплой от GitHub, пробите, десктопът ──
   ['Деплой от GitHub', 'Deploy from GitHub', 'Deploy da GitHub'],
+  ['Фирменият сайт не минава през общия деплой: сървърът сваля клона deploy-live (там е готовият билд) и пуска собствения му deploy-all.sh — бекъп, сайт и API, nginx, fail2ban и проверка от край до край. Тайните (smtp-local.php, входът в админа) и данните в api/logs/ остават.', 'The company site does not go through the shared deploy: the server downloads the deploy-live branch (the ready build lives there) and runs its own deploy-all.sh — backup, site and API, nginx, fail2ban and an end-to-end check. The secrets (smtp-local.php, the admin login) and the data in api/logs/ stay.', 'Il sito aziendale non passa dal deploy comune: il server scarica il branch deploy-live (lì c’è la build pronta) ed esegue il suo deploy-all.sh — backup, sito e API, nginx, fail2ban e verifica completa. I segreti (smtp-local.php, l’accesso all’admin) e i dati in api/logs/ restano.'],
+  ['⇩ Деплойни сайта', '⇩ Deploy the site', '⇩ Pubblica il sito'],
+  ['Деплойни сайта', 'Deploy the site', 'Pubblica il sito'],
+  ['Деплой на', 'Deploy of', 'Deploy di'],
+  ['Сайтът ще бъде качен наново от GitHub с deploy-all.sh.', 'The site will be uploaded again from GitHub with deploy-all.sh.', 'Il sito verrà ricaricato da GitHub con deploy-all.sh.'],
+  ['Деплой на ⟦0⟧ (⟦1⟧)', 'Deploy of ⟦0⟧ (⟦1⟧)', 'Deploy di ⟦0⟧ (⟦1⟧)'],
   ['Деплой по канона на репото: сървърът сам тегли архива за точен ref от GitHub (fetch-deploy.sh) и го предава на autodeploy.sh. Резервният път — качен ZIP — е по-долу.', 'Deploy by the repository’s canon: the server itself downloads the archive for an exact ref from GitHub (fetch-deploy.sh) and hands it to autodeploy.sh. The fallback — an uploaded ZIP — is below.', 'Deploy secondo il canone del repository: il server scarica da solo l’archivio per un ref esatto da GitHub (fetch-deploy.sh) e lo passa ad autodeploy.sh. La via di riserva — uno ZIP caricato — è più sotto.'],
   ['fetch-deploy.sh е налице', 'fetch-deploy.sh is present', 'fetch-deploy.sh è presente'],
   ['няма fetch-deploy.sh', 'no fetch-deploy.sh', 'manca fetch-deploy.sh'],

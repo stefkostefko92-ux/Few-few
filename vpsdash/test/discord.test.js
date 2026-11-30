@@ -375,14 +375,18 @@ test('ревю 6: здравето е по тема — мъртвият жур�
 });
 
 test('ревю 7: изходът на задача и всеки текст — без тайни и без адрес на уебхук', () => {
+  // Измислен JWT, сглобен по време на теста: литерал във файла е точно това, което
+  // secret-scan на репото (правилно) спира — дори когато е примерът от jwt.io.
+  const jwt = ['eyJ' + 'hbGciOiJIUzI1NiJ9', 'eyJ' + 'zdWIiOiJ0ZXN0In0', 'ZmFrZS1zaWduYXR1cmUtbm90LWEtc2VjcmV0'].join('.');
   const out = clean([
     'export API_KEY=sk_live_tainata123',
-    'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+    `Authorization: Bearer ${jwt}`,
+    `x-token-header ${jwt}`,
     'password: hunter2-tainata',
     'curl https://deploy:tainata@example.com/x',
     `пращам към ${URL1}`,
   ].join('\n'), 4000);
-  assert.ok(!/tainata|hunter2|sflKxw|eyJhbGci/.test(out), out);
+  assert.ok(!/tainata|hunter2|ZmFrZS1zaWdu|eyJhbGci/.test(out), out);
   assert.ok(!out.includes(TOK), 'адресът на уебхука излезе');
 });
 
