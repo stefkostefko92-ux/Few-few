@@ -1579,7 +1579,9 @@ function digestCard(d) {
         class: 'btn btn-sm', text: '👁 Прегледай (без пращане)',
         onclick: () => {
           out.innerHTML = '';
-          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', text: d.preview || '(празно)' }));
+          // Отчетът е ЗАПИС на един език (БГ) — напуска панела такъв, какъвто е; преводът
+          // би показал нещо различно от изпратеното. Затова raw, като редовете от одита.
+          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', ...(d.preview ? { raw: d.preview } : { text: '(празно)' }) }));
         },
       }),
       el('button', {
@@ -1616,7 +1618,9 @@ function businessCard(d) {
         class: 'btn btn-sm', text: '👁 Прегледай (без пращане)',
         onclick: () => {
           out.innerHTML = '';
-          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', text: d.preview || '(празно)' }));
+          // Отчетът е ЗАПИС на един език (БГ) — напуска панела такъв, какъвто е; преводът
+          // би показал нещо различно от изпратеното. Затова raw, като редовете от одита.
+          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', ...(d.preview ? { raw: d.preview } : { text: '(празно)' }) }));
         },
       }),
       el('button', {
@@ -4158,6 +4162,8 @@ function fetchDeployCard(st) {
     ]),
     el('div', { class: 'muted', text: 'Проекти (нищо избрано = всички):', style: 'margin-top:6px' }),
     box,
+    // Собственикът търсеше сайта тук (от телефон картата му е далеч под списъка).
+    st.site ? el('div', { class: 'metric-sub', text: 'carbonstealth.eu го няма в списъка: той се качва от своя клон deploy-live — картата му е точно под тази.' }) : null,
     el('button', {
       class: 'btn btn-primary',
       text: '⇩ Изтегли и деплойни',
