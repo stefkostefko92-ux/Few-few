@@ -117,14 +117,18 @@ export function sintesiLimitatore(
     },
   ];
   const l = r.limiti;
-  const esito: SintesiLimitatore['esito'] = l
-    ? {
-        taratura:
-          l.min2 !== null
-            ? t('limitatore.r.v1Valore', { da: cifre(l.min2, 2), a: cifre(l.max2, 2) })
-            : t('limitatore.r.v1Fino', { a: cifre(l.max2, 2) }),
-      }
-    : { no: motivo(d, r, t) };
+  // Без стойност между двете граници (B27) няма какво да се настрои: голямото число е предупреждението, а
+  // границите остават в редовете отдолу.
+  const esito: SintesiLimitatore['esito'] = !l
+    ? { no: motivo(d, r, t) }
+    : !l.verificata
+      ? { no: t('limitatore.avviso.nonVerificata') }
+      : {
+          taratura:
+            l.min2 !== null
+              ? t('limitatore.r.v1Valore', { da: cifre(l.min2, 2), a: cifre(l.max2, 2) })
+              : t('limitatore.r.v1Fino', { a: cifre(l.max2, 2) }),
+        };
   const velocita: RigaSintesi[] = [];
   if (l?.min)
     velocita.push({
@@ -149,7 +153,6 @@ export function sintesiLimitatore(
       }),
     });
   const avvisi: string[] = [];
-  if (l && !l.verificata) avvisi.push(t('limitatore.avviso.nonVerificata'));
   if (r.montalettighe && l) avvisi.push(t('limitatore.avviso.montalettighe'));
   if (r.confine && r.norma)
     avvisi.push(t('limitatore.avviso.confine', { anno: d.anno, norma: nomeNorma(t, r.norma) }));

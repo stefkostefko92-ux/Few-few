@@ -129,8 +129,8 @@ describe('the tripping speed to set, with two decimals', () => {
       ['ammortizzato', 0.8, 0.92, 1.49],
       ['progressivo', 0.7, 0.81, 1.49], // 0,805 (0,8049999… as a float) → 0,81
       ['progressivo', 1, 1.15, 1.49],
-      ['progressivo', 1.6, 1.84, 2.15], // 2,15625
-      ['progressivo', 2, 2.3, 2.62], // 2,625 → below it: 2,62
+      ['progressivo', 1.01, 1.17, 1.55], // 1,25·(1,01 + 0,25)/1,01 = 1,5594…
+      ['progressivo', 1.2, 1.38, 1.51], // 1,5104…
     ];
     for (const [tipo, vn, min2, max2] of casi) {
       const l = limitiDiIntervento('dm-587-1987', vn, tipo as 'cunei');
@@ -140,14 +140,31 @@ describe('the tripping speed to set, with two decimals', () => {
     }
   });
 
-  it('the progressive one above 1 m/s is 1,25·v + 0,25/v for every speed', () => {
+  it('the progressive one above 1 m/s is 1,25·(v + 0,25)/v — the formula of the owner — for every speed', () => {
+    // The owner, 30 November 2026, with a photo of the text: „Използвай тази формула, тази от нормативите е
+    // грешна“ — chosen after the numbers: above ~1,3 m/s nothing fits between 115 % of Vn and it.
+    let senza = 0;
     for (let i = 101; i <= 1000; i += 1) {
       const vn = i / 100;
       const l = limitiDiIntervento('dm-587-1987', vn, 'progressivo');
-      assert.ok(Math.abs(l.max.valore - (1.25 * vn + 0.25 / vn)) < 1e-12, String(vn));
+      assert.ok(Math.abs(l.max.valore - (1.25 * (vn + 0.25)) / vn) < 1e-12, String(vn));
       assert.equal(l.formula, true);
       assert.ok(l.max2 < l.max.valore && l.max.valore - l.max2 <= 0.01 + 1e-9, String(vn));
+      assert.equal(l.verificata, l.min2! <= l.max2, String(vn));
+      if (!l.verificata) senza += 1;
     }
+    // From 1,30 m/s up (1,15 · 1,3 = 1,495 > 1,25 · 1,55 / 1,3 = 1,4904…): no value to set.
+    assert.equal(senza, 1000 - 130 + 1);
+    assert.equal(limitiDiIntervento('dm-587-1987', 1.29, 'progressivo').verificata, true);
+    assert.equal(limitiDiIntervento('dm-587-1987', 1.3, 'progressivo').verificata, false);
+  });
+
+  it('says it as the result when nothing fits (Vn 1,6 m/s, progressive, D.M. 587/1987)', () => {
+    const r = calcolo({ anno: 1990, vn: 1.6, tipo: 'progressivo' });
+    assert.equal(r.limiti?.max.valore, 1.4453125);
+    assert.equal(r.limiti?.min2, 1.84);
+    assert.equal(r.limiti?.max2, 1.44);
+    assert.equal(r.limiti?.verificata, false);
   });
 
   it('warns when no value fits: the lowest is not below the highest (B27)', () => {

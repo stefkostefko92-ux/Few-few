@@ -33,7 +33,7 @@ async function makeScheda(aziendaId: string, extra: Record<string, unknown> = {}
 
 const FORM: Record<string, string> = {
   anno: '1990',
-  vn: '1,6',
+  vn: '1,2',
   tipo: 'progressivo',
   limitatore: 'pfb-lk-250',
   fune: 'donati-8',
@@ -48,7 +48,7 @@ describe('the governor calculation of a scheda', () => {
     const azienda = await makeAzienda();
     const scheda = await makeScheda(azienda.id, {
       annoInstallazione: 1990,
-      preventivoArgano: { modulo: 'rilievo-dati-argani', valori: { velocita: '1,6 m/s' } },
+      preventivoArgano: { modulo: 'rilievo-dati-argani', valori: { velocita: '1,2 m/s' } },
     });
     const { user, browser } = await signedIn('TECNICO', azienda.id);
     assert.match(
@@ -58,7 +58,7 @@ describe('the governor calculation of a scheda', () => {
     const form = testo((await browser.get(pagina(scheda.id))).body);
     assert.match(form, /Anno e velocità presi dalla scheda/);
     assert.match(form, /id="f-anno"[^>]*value="1990"/);
-    assert.match(form, /id="f-vn"[^>]*value="1,6"/);
+    assert.match(form, /id="f-vn"[^>]*value="1,2"/);
     assert.match(form, /<option value="">—<\/option>\s*<option value="cunei">/, 'no gear chosen');
     assert.match(form, /<optgroup label="Donati">/);
     assert.ok(!form.includes('debiase-8'), 'the rope without a breaking load is not offered');
@@ -77,7 +77,7 @@ describe('the governor calculation of a scheda', () => {
     assert.equal(row.aziendaId, azienda.id);
     assert.deepEqual(row.dati, {
       anno: 1990,
-      vn: 1.6,
+      vn: 1.2,
       tipo: 'progressivo',
       limitatore: { id: 'pfb-lk-250' },
       fune: { id: 'donati-8' },
@@ -89,9 +89,10 @@ describe('the governor calculation of a scheda', () => {
 
     const page = testo((await browser.get(pagina(scheda.id))).body);
     assert.match(page, /data-esito="norma">D\.M\. 9 dicembre 1987, n\. 587</);
-    assert.match(page, /data-esito="v1">da 1,84 a 2,15 m\/s</);
-    assert.match(page, /data-esito="min">1,84 m\/s \(115% di Vn, incluso\)</);
-    assert.match(page, /data-esito="max">sotto 2,15625 m\/s \(1,25·Vn \+ 0,25\/Vn, escluso\)</);
+    // The owner's formula 1,25·(v + 0,25)/v (30 November 2026): 1,2 m/s → below 1,5104… m/s.
+    assert.match(page, /data-esito="v1">da 1,38 a 1,51 m\/s</);
+    assert.match(page, /data-esito="min">1,38 m\/s \(115% di Vn, incluso\)</);
+    assert.match(page, /data-esito="max">sotto 1,51042 m\/s \(1,25·\(Vn \+ 0,25\)\/Vn, escluso\)</);
     assert.match(page, /data-esito="contatto">Prima di V1/);
     assert.match(page, /data-esito="limiti">D\.M\. 587\/1987, all\. I, punto 9\.9\.1</);
     // PFB LK-250 (1766 N, 250 mm) with Donati 8 mm (33 200 N): x = 18,7; D/d = 31,25.
@@ -145,6 +146,27 @@ describe('the governor calculation of a scheda', () => {
       /data-esito="motivo">Con il D\.M\. 587\/1987 il paracadute istantaneo è ammesso fino a 0,63 m\/s/,
     );
     assert.ok(!page.includes('data-esito="v1"'));
+    // Progressive at 1,6 m/s: 1,25·(1,6 + 0,25)/1,6 = 1,445… is below 115 % of Vn — no value to set.
+    await browser.submit(pagina(scheda.id), pagina(scheda.id), {
+      base: baseDi(page),
+      anno: '1990',
+      vn: '1,6',
+      tipo: 'progressivo',
+    });
+    const page2 = testo((await browser.get(pagina(scheda.id))).body);
+    assert.match(page2, /data-esito="motivo">Velocità non verificata: il minimo/);
+    assert.match(page2, /data-esito="min">1,84 m\/s/);
+    assert.match(page2, /data-esito="max">sotto 1,44531 m\/s/);
+    assert.ok(!page2.includes('data-esito="v1"'));
+  });
+
+  it('says why at once when the scheda has a year after 1999 (CE)', async () => {
+    const azienda = await makeAzienda();
+    const scheda = await makeScheda(azienda.id, { annoInstallazione: 2005 });
+    const { browser } = await signedIn('TECNICO', azienda.id);
+    const page = testo((await browser.get(pagina(scheda.id))).body);
+    assert.match(page, /id="f-anno"[^>]*value="2005"/);
+    assert.match(page, /Collaudo dopo il 1999: è un impianto CE/);
   });
 
   it('follows the standard of the year: D.P.R. 1497/1963 — the example of the note, and the warnings', async () => {

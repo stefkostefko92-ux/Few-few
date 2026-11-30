@@ -5,7 +5,8 @@
 // macros): the year of the final inspection (H39), Vn (G78), the safety gear (TABELLE B71), the governor (S72)
 // and its rope (S88). Each cell is compared one to one — except where the workbook is wrong, and there the test
 // says how it differs and why:
-// - S96: `1.25*((v+0.25/v))` is 1,25·v + 0,3125/v; the norm (D.M. 587/1987 all. I, B 9.9.1 d)) is 1,25·v + 0,25/v;
+// - S96: `1.25*((v+0.25/v))`; here 1,25·(v + 0,25)/v — the formula of the owner's photo of the text (30 November
+//   2026: "use this formula, the one of the norms is wrong"), not that of the notes on the norms (1,25·v + 0,25/v);
 // - B27: "VELOCITA' NON VERIFICATA" compares the text "-" with a number, so it shows on every DL 600/45 and
 //   DPR 1497/63 sheet; the meaning (the lowest tripping speed is not below the highest) is checked instead;
 // - H81 and AU10 with a governor or a rope typed by hand ("altro") read the table, not the typed values (0 or
@@ -94,7 +95,7 @@ describe('the governor calculation against the workbook RT-E 1.36', () => {
     assert.equal(n, 47);
   });
 
-  it('gives H87 and H90 for D.M. 587/1987 — the progressive one above 1 m/s by the norm, not by S96', () => {
+  it("gives H87 and H90 for D.M. 587/1987 — the progressive one above 1 m/s by the owner's formula, not by S96", () => {
     let uguali = 0;
     let formula = 0;
     for (const { input, celle } of casi) {
@@ -116,9 +117,9 @@ describe('the governor calculation against the workbook RT-E 1.36', () => {
       assert.equal(l.min!.incluso, true);
       assert.equal(l.max.incluso, false, 'B 9.9.1: before the car reaches it');
       if (input.tipo === 4) {
-        // S96 = 1,25·(v + 0,25/v): 0,0625/v above the norm.
-        vicino(l.max.valore, 1.25 * vn + 0.25 / vn, `formula Vn ${vn}`);
-        vicino((celle.H90 as number) - l.max.valore, 0.0625 / vn, `S96 Vn ${vn}`);
+        // S96 = 1,25·(v + 0,25/v): 1,25·(v − 1) above the owner's 1,25·(v + 0,25)/v.
+        vicino(l.max.valore, (1.25 * (vn + 0.25)) / vn, `formula Vn ${vn}`);
+        vicino((celle.H90 as number) - l.max.valore, 1.25 * (vn - 1), `S96 Vn ${vn}`);
         formula += 1;
       } else {
         vicino(l.max.valore, celle.H90 as number, `${tipo} Vn ${vn}`);

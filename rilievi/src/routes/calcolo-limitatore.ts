@@ -3,7 +3,13 @@ import { principalOf, requireCapability, requireCsrf } from '../auth/guards.js';
 import { canIn } from '../auth/scope.js';
 import { setFlash } from '../http/flash.js';
 import { pdfLimiter } from '../http/limits.js';
-import { formDaDati, parseDatiLimitatore, prefillLimitatore } from '../limitatore/dati.js';
+import {
+  ANNO_ULTIMO,
+  formDaDati,
+  parseDatiLimitatore,
+  prefillLimitatore,
+  type ErroriLimitatore,
+} from '../limitatore/dati.js';
 import { leggiCalcolo, salvaCalcolo } from '../limitatore/service.js';
 import { ARGANI } from '../ordini/moduli.js';
 import { storedValori } from '../ordini/valori.js';
@@ -68,10 +74,13 @@ calcoloLimitatoreRouter.get('/schede/:id/calcolo-limitatore', read, async (req, 
   const values = salvato?.dati
     ? formDaDati(salvato.dati)
     : prefillLimitatore(scheda, storedValori(ARGANI, scheda.preventivoArgano));
+  // Карта на уредба с колаудо след 1999 (CE): формата казва още при отварянето защо не се смята тук.
+  const errori: ErroriLimitatore =
+    !salvato?.dati && Number(values.anno) > ANNO_ULTIMO ? { anno: 'dopo1999' } : {};
   render(req, res, 200, scheda, {
     salvato,
     values,
-    errori: {},
+    errori,
     base: salvato ? salvato.updatedAt.toISOString() : '',
     proposto: !salvato?.dati && Object.keys(values).length > 0,
   });

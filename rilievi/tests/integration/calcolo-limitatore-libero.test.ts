@@ -33,7 +33,7 @@ async function makeScheda(aziendaId: string, extra: Record<string, unknown> = {}
 // The example of the sheet "Limitatore", as the form sends it.
 const FORM: Record<string, string> = {
   anno: '1990',
-  vn: '1,6',
+  vn: '1,2',
   tipo: 'progressivo',
 };
 
@@ -104,7 +104,7 @@ describe('the governor calculation page and the calculation without a scheda', (
     const p = `/calcolo-limitatore/${id}`;
     const page = (await tecnico.browser.get(p)).body.replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
     assert.match(page, /Via Dante 2, 20121 Milano \(MI\)/);
-    assert.match(page, /data-esito="v1">da 1,84 a 2,15 m\/s</);
+    assert.match(page, /data-esito="v1">da 1,38 a 1,51 m\/s</);
     assert.ok(!page.includes('danger-zone'), 'TECNICO does not delete');
     const pdf = await tecnico.browser.get(`${p}/pdf`);
     assert.equal(pdf.status, 200);

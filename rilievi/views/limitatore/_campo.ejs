@@ -19,7 +19,8 @@
     const ultimo = blocchi[blocchi.length - 1];
     if (ultimo && ultimo.g === g) ultimo.voci.push(o); else blocchi.push({ g, voci: [o] });
   }
-  const largo = scelta && key !== 'tipo';
+  // Изборите са дълги („Istantaneo con effetto ammortizzato“) — две колони, на телефон — цял ред (righe.css).
+  const largo = Boolean(scelta);
   const obbligatorio = ['anno', 'vn', 'tipo', 'limForza', 'limPuleggia', 'funeDiametro', 'funeCarico'].includes(key);
   const numerico = ['anno', 'limForza', 'funeCarico', 'funeTrefoli'].includes(key) ? 'numeric' : ['vn', 'limPuleggia', 'funeDiametro'].includes(key) ? 'decimal' : null;
   const suggerimento = hint || null;

@@ -31,7 +31,7 @@ export async function checkLimitatore(page, { shots, scheme, sheetUrl }) {
   }
   await page.setViewportSize(viewport);
   await page.fill('#f-anno', '1990');
-  await page.fill('#f-vn', '1,6');
+  await page.fill('#f-vn', '1,2');
   await page.selectOption('#f-tipo', 'progressivo');
   await page.selectOption('#f-limitatore', 'pfb-lk-250');
   if (await page.locator('#f-limForza').isVisible())
@@ -47,8 +47,8 @@ export async function checkLimitatore(page, { shots, scheme, sheetUrl }) {
       .trim();
   const attesi = {
     norma: 'D.M. 9 dicembre 1987, n. 587',
-    v1: 'da 1,84 a 2,15 m/s',
-    max: 'sotto 2,15625 m/s (1,25·Vn + 0,25/Vn, escluso)',
+    v1: 'da 1,38 a 1,51 m/s',
+    max: 'sotto 1,51042 m/s (1,25·(Vn + 0,25)/Vn, escluso)',
     contatto: 'Prima di V1 (UNI EN 81-20:2020, punto 5.6.2.2.1.6)',
     limiti: 'D.M. 587/1987, all. I, punto 9.9.1',
     coefficiente: '18,7 — OK',
@@ -70,7 +70,7 @@ export async function checkLimitatore(page, { shots, scheme, sheetUrl }) {
   if (pdf.status() !== 200 || pdf.headers()['content-type'] !== 'application/pdf')
     fail(`${name}: the PDF answers ${pdf.status()}`);
 
-  const head = (await page.textContent('.page-head__sub strong')).replace(/ /g, ' ');
+  const head = (await page.textContent('.page-head__sub strong')).replace(/\u00a0/g, ' ');
   const numero = /N° impianto (\d+)/.exec(head)?.[1];
   if (!numero) return fail(`${name}: no lift number in the head (${head})`);
   await page.goto(`${origin}/calcolo-limitatore`);

@@ -28,6 +28,19 @@ export const LIMITI = {
 
 export const MAX_TESTO = 60;
 
+/**
+ * Управляващите и невидимите знаци — C0, DEL, C1, нулевите ширини и посоката (bidi: RLO и пр. обръщат на
+ * страницата и в PDF-а реда на целия ред с Fad и D; ревюто на Кодаджията). Формата ги маха, записът с тях не се чете.
+ */
+const INVISIBILI =
+  /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
+const INVISIBILI_TUTTI = new RegExp(INVISIBILI.source, 'g');
+const testoPulito = z
+  .string()
+  .min(1)
+  .max(MAX_TESTO)
+  .refine((x) => !INVISIBILI.test(x));
+
 const IDS_LIMITATORI = new Set(LIMITATORI.map((l) => l.id));
 const IDS_FUNI = new Set(FUNI.map((f) => f.id));
 
@@ -37,7 +50,7 @@ const limitatoreSchema = z.union([
   z.object({ id: z.string().refine((id) => IDS_LIMITATORI.has(id)) }),
   z.object({
     altro: z.object({
-      nome: z.string().min(1).max(MAX_TESTO).nullable(),
+      nome: testoPulito.nullable(),
       forza: tra('limForza').int(),
       puleggia: tra('limPuleggia'),
     }),
@@ -51,7 +64,7 @@ const funeSchema = z.union([
       diametro: tra('funeDiametro'),
       carico: tra('funeCarico').int(),
       trefoli: tra('funeTrefoli').int().nullable(),
-      formazione: z.string().min(1).max(MAX_TESTO).nullable(),
+      formazione: testoPulito.nullable(),
     }),
   }),
 ]);
@@ -117,7 +130,7 @@ function leggiIntero(raw: unknown): number | null | 'intero' {
 
 /** Текст по избор: празно → null, без управляващи знаци. */
 function leggiTesto(raw: unknown): string | null | 'tooLong' {
-  const s = stringa(raw)?.replace(/[\u0000-\u001f\u007f]/g, '') ?? '';
+  const s = stringa(raw)?.replace(INVISIBILI_TUTTI, '').trim() ?? '';
   if (s === '') return null;
   return s.length > MAX_TESTO ? 'tooLong' : s;
 }
@@ -197,8 +210,12 @@ export function parseDatiLimitatore(body: Record<string, unknown>): {
   errori: ErroriLimitatore;
 } {
   const errori: ErroriLimitatore = {};
-  const anno = numero(body, 'anno', leggiIntero, errori);
-  if (anno !== null && anno > ANNO_ULTIMO) errori.anno = 'dopo1999';
+  // След 1999 — винаги „dopo1999“ (и над горната граница на полето: иначе подканата би водила към 2000–2100).
+  const grezzo = leggiIntero(body.anno);
+  const anno =
+    typeof grezzo === 'number' && grezzo > ANNO_ULTIMO
+      ? ((errori.anno = 'dopo1999'), null)
+      : numero(body, 'anno', leggiIntero, errori);
   const vn = numero(body, 'vn', leggiDecimale, errori);
   const tipo = TIPI_PARACADUTE.find((t) => t === body.tipo);
   if (!tipo) errori.tipo = body.tipo === undefined || body.tipo === '' ? 'required' : 'option';
@@ -253,8 +270,8 @@ export function formDaDati(d: DatiLimitatore): ValoriForm {
 }
 
 /**
- * Първото отваряне от картата: годината — „Anno di installazione“ на картата (и след 1999 — формата казва защо не
- * се смята), Vn — скоростта от „Modulo rilievi dati argani“; парашутът, ограничителят и въжето се избират.
+ * Първото отваряне от картата: годината — „Anno di installazione“ на картата (след 1999 маршрутът казва още при
+ * отварянето защо не се смята), Vn — скоростта от „Modulo rilievi dati argani“; парашутът, ограничителят и въжето се избират.
  */
 export function prefillLimitatore(
   scheda: { annoInstallazione: number | null },

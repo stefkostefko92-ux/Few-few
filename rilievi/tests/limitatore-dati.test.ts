@@ -33,6 +33,8 @@ describe('the form of the governor calculation', () => {
   it('refuses a year after 1999: that lift is CE, its calculation is by UNI 10411-11', () => {
     assert.equal(parseDatiLimitatore({ ...BASE, anno: '2000' }).errori.anno, 'dopo1999');
     assert.equal(parseDatiLimitatore({ ...BASE, anno: '1999' }).errori.anno, undefined);
+    // Above the field's limit too (the review of Кодаджията: "tra 1850 e 2100" pointed to another wrong year).
+    assert.equal(parseDatiLimitatore({ ...BASE, anno: '2150' }).errori.anno, 'dopo1999');
     assert.equal(parseDatiLimitatore({ ...BASE, anno: '1849' }).errori.anno, 'range');
     assert.equal(parseDatiLimitatore({ ...BASE, anno: '75' }).errori.anno, 'range');
     assert.equal(parseDatiLimitatore({ ...BASE, anno: '19a5' }).errori.anno, 'intero');
@@ -132,6 +134,31 @@ describe('the form of the governor calculation', () => {
       fune: 'donati-6',
     });
     assert.deepEqual(tabella.errori, {});
+  });
+
+  it('drops control, invisible and direction characters from the texts, and never reads them saved', () => {
+    // U+202E (RLO) would turn the whole row "{nome} · Fad … N · puleggia D … mm" around on the page and the PDF.
+    const { dati } = parseDatiLimitatore({
+      ...BASE,
+      limitatore: 'altro',
+      limNome: '\u202eKO\u200b \u2066LV\u2069\u0007',
+      limForza: '800',
+      limPuleggia: '240',
+      fune: 'altro',
+      funeDiametro: '6',
+      funeCarico: '20000',
+      funeFormazione: '\ufeff6 × 19\u2028',
+    });
+    assert.deepEqual(dati?.limitatore, { altro: { nome: 'KO LV', forza: 800, puleggia: 240 } });
+    assert.equal(dati?.fune && 'altro' in dati.fune ? dati.fune.altro.formazione : null, '6 × 19');
+    const salvato = {
+      anno: 1990,
+      vn: 1,
+      tipo: 'progressivo',
+      limitatore: { altro: { nome: '\u202eKO', forza: 800, puleggia: 240 } },
+      fune: { id: 'donati-6' },
+    };
+    assert.equal(datiSalvati(salvato), null);
   });
 
   it('gives the saved calculation back to the form, and the form gives it back the same', () => {
