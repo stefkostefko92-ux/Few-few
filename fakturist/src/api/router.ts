@@ -186,6 +186,10 @@ export function apiRouter(): Router {
     if (typeof type === 'string' && type.startsWith('entity.'))
       return fail(res, 400, 'invalidJson');
     if (error instanceof HttpError && error.status === 404) return fail(res, 404, 'notFound');
+    // Фирмата чака проверка (SPEC 101) — издаването спира, четенето работи.
+    if (error instanceof HttpError && error.message === 'unverified') {
+      return fail(res, 403, 'unverified');
+    }
     logger.error({ err: errorMessage(error) }, 'грешка в API');
     fail(res, 500, 'error');
   });

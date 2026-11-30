@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "നിങ്ങളുടെ സ്ഥാപനം സജ്ജമാക്കിയത്"
+  },
+  "searchTrackersBadge": {
+    "message": "ട്രാക്കറുകൾ: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "ഈ സൈറ്റിലെ ഓരോ പേജിലും ശരാശരി ട്രാക്കറുകൾ — WhoTracks.me ഡാറ്റ, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "തിരയൽ ഫലങ്ങളിലെ ട്രാക്കറുകൾ"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing, DuckDuckGo എന്നിവയിലെ ഓരോ ഫലത്തിനും അരികിൽ, ആ സൈറ്റ് ശരാശരി ഒരു പേജിൽ എത്ര ട്രാക്കറുകൾ ലോഡ് ചെയ്യുന്നു എന്ന് കാണിക്കുന്നു (WhoTracks.me ഡാറ്റ). ഇത് ഈ ഉപകരണത്തിൽ തന്നെ പ്രവർത്തിക്കുന്നു; ഒന്നും അയയ്ക്കുന്നില്ല."
   }
 }

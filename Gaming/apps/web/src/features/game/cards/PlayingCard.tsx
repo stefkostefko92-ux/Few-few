@@ -4,8 +4,15 @@ import { useTranslation } from "react-i18next";
 import { isGameKey } from "@aso/shared";
 import { cn } from "../../../ui";
 import { useEquippedCosmetic } from "../../shop/useEquippedCosmetic";
-import { SuitGlyph, SUIT_COLOR, type SuitChar } from "./suits";
+import { maskStyle, SuitGlyph, SUIT_COLOR, type SuitChar } from "./suits";
 import { PIP_LAYOUTS, RANK_LABEL } from "./pips";
+
+/** Фигурите K/Q/J по масти — PNG маски (Vite ги хешира и зарежда при нужда). */
+const COURT_MASK: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("./img/court-*.png", { eager: true, import: "default" })).map(
+    ([path, url]) => [path.slice("./img/court-".length, -".png".length), url],
+  ),
+);
 
 export interface PlayingCardProps {
   /** Card id like "AS", "TH", "9D"; "?" for face-down. */
@@ -50,7 +57,7 @@ function CornerIndex({ rank, suit, color, glyph }: { rank: string; suit: SuitCha
 }
 
 /**
- * A premium playing card rendered as crisp SVG/DOM (vector suits, classic pip
+ * A premium playing card rendered as DOM + raster masks (suits, classic pip
  * layouts, ornate court/ace treatment, brass-patterned back). Built to scale
  * cleanly and animate via transforms (GSAP) without re-rendering React.
  */
@@ -126,7 +133,7 @@ export const PlayingCard = memo(function PlayingCard({
               <SuitGlyph suit={suit} size={size === "lg" ? 62 : size === "md" ? 47 : 32} color={color} />
             </span>
           ) : isCourt ? (
-            <CourtArt rank={rank} suit={suit} color={color} size={size} />
+            <CourtArt rank={rank} suit={suit} color={color} />
           ) : pips ? (
             <span className="aso-card__pips">
               {pips.map((pip, i) => (
@@ -150,71 +157,22 @@ export const PlayingCard = memo(function PlayingCard({
   );
 });
 
-/** One half of a two-headed art-deco court figure (line art, suit-tinted). */
-function CourtMotif({ rank, suit, color }: { rank: string; suit: SuitChar; color: string }) {
-  return (
-    <g stroke={color} fill="none" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
-      {rank === "K" ? (
-        <>
-          {/* crown: three rays + tip orbs + jewelled band */}
-          <path d="M27 42 L27 16 L39 34 L50 10 L61 34 L73 16 L73 42 Z" />
-          <circle cx="27" cy="13" r="3" fill={color} stroke="none" />
-          <circle cx="50" cy="7" r="3.4" fill={color} stroke="none" />
-          <circle cx="73" cy="13" r="3" fill={color} stroke="none" />
-          <path d="M27 42 H73 V50 H27 Z" />
-          <path d="M50 43 l5 3.5 -5 3.5 -5 -3.5 Z" fill={color} stroke="none" />
-        </>
-      ) : rank === "Q" ? (
-        <>
-          {/* art-deco fan + diadem orbs */}
-          <path d="M18 50 A32 32 0 0 1 82 50" />
-          <path d="M31 50 A19 19 0 0 1 69 50" />
-          <path d="M50 50 L50 18 M50 50 L30 25 M50 50 L70 25 M50 50 L21 38 M50 50 L79 38" />
-          <circle cx="50" cy="15" r="3" fill={color} stroke="none" />
-          <circle cx="27" cy="22" r="2.6" fill={color} stroke="none" />
-          <circle cx="73" cy="22" r="2.6" fill={color} stroke="none" />
-        </>
-      ) : (
-        <>
-          {/* halberd + plumed cap */}
-          <path d="M30 50 L66 12" />
-          <path d="M66 12 L82 20 L62 28 Z" fill={color} stroke="none" />
-          <path d="M56 26 L72 34" strokeWidth={2.6} />
-          <path d="M22 30 A20 20 0 0 1 50 16" strokeWidth={2.6} />
-          <path d="M24 24 l-5 -7 M31 20 l-3 -8 M39 17 l-1 -8" strokeWidth={2.2} />
-        </>
-      )}
-      <g transform="translate(41,54) scale(0.18)">
-        <SuitGlyph suit={suit} size={100} color={color} />
-      </g>
-    </g>
-  );
-}
-
 /** Two-headed art-deco court figure (crown/fan/halberd line art, like real
- *  mirrored courts) inside the brass frame — replaces the plain monogram. */
-function CourtArt({
-  rank,
-  suit,
-  color,
-  size,
-}: {
-  rank: string;
-  suit: SuitChar;
-  color: string;
-  size: "sm" | "md" | "lg";
-}) {
-  void size; // the SVG scales with the frame
+ *  mirrored courts) inside the brass frame. The figure is a PNG mask
+ *  rasterised from the original line art, tinted with the suit colour. */
+function CourtArt({ rank, suit, color }: { rank: string; suit: SuitChar; color: string }) {
+  const src = COURT_MASK[`${rank}-${suit}`];
   return (
     <span className="aso-card__court">
       <span className="aso-card__court-frame" aria-hidden />
-      <svg viewBox="0 0 100 148" style={{ position: "relative", zIndex: 1, width: "84%", height: "92%" }} aria-hidden>
-        <CourtMotif rank={rank} suit={suit} color={color} />
-        <g transform="rotate(180 50 74)">
-          <CourtMotif rank={rank} suit={suit} color={color} />
-        </g>
-        <line x1="16" y1="74" x2="84" y2="74" stroke={color} strokeWidth={1.4} opacity={0.45} />
-      </svg>
+      {src ? (
+        <span
+          aria-hidden
+          data-court={rank}
+          // 84% × 92% of the frame, centred — the old vector box.
+          style={{ ...maskStyle(src, color), position: "absolute", inset: "4% 8%", zIndex: 1 }}
+        />
+      ) : null}
     </span>
   );
 }

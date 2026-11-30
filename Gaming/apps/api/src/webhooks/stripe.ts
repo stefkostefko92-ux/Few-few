@@ -122,7 +122,11 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         invoice.billing_reason === "subscription_cycle";
       await prisma.$transaction(async (tx) => {
         await applyVip(tx, userId, tier, periodEnd);
-        if (cyclic) await grantVipStipend(tx, userId, VIP_PERKS[tier].monthlyGems, invoice.id);
+        // Бизнес-ключът по фактура: камъни само веднъж на фактура и не след
+        // refund/спор, изпреварил това събитие (виж clawbackVipStipend).
+        if (cyclic && invoice.id && (await claimStipend(tx, invoice.id))) {
+          await grantVipStipend(tx, userId, VIP_PERKS[tier].monthlyGems, invoice.id);
+        }
         await tx.subscription.upsert({
           where: { userId },
           create: {
@@ -160,17 +164,28 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         sub.status === "incomplete_expired";
       const periodEndSec = subscriptionPeriodEnd(sub);
       await prisma.$transaction(async (tx) => {
-        if (terminal) {
-          await clearVip(tx, userId);
-        }
-        await tx.subscription.updateMany({
-          where: { userId },
+        // An event for an OLD subscription (cancelled sub1, the player has since
+        // bought sub2; Stripe retries for days and keeps no order) must not
+        // strip the new one's VIP or mark its row cancelled. The match on
+        // stripeSubId is IN the update (atomic), not a separate read before it.
+        const updated = await tx.subscription.updateMany({
+          where: { userId, stripeSubId: sub.id },
           data: {
             status: sub.status,
             // Don't overwrite the stored period with a fabricated value.
             ...(periodEndSec !== null ? { currentPeriodEnd: new Date(periodEndSec * 1000) } : {}),
           },
         });
+        if (updated.count === 0) {
+          const row = await tx.subscription.findUnique({ where: { userId }, select: { stripeSubId: true } });
+          if (row) {
+            await markProcessed(tx, event); // the stored row is another subscription
+            return;
+          }
+        }
+        if (terminal) {
+          await clearVip(tx, userId);
+        }
         await markProcessed(tx, event);
       });
       return;
@@ -359,8 +374,13 @@ async function clawbackPurchase(
   reason: "REFUND" | "DISPUTE",
 ): Promise<void> {
   const found = paymentIntentId ? await findByPaymentIntent(paymentIntentId) : null;
+  if (!found && paymentIntentId) {
+    // Плащане по фактура на абонамент: месечните камъни на VIP се вземат обратно
+    // (самият VIP статус се отнема от subscription събитията).
+    await clawbackVipStipend(event, paymentIntentId, reason);
+    return;
+  }
   if (!found || !paymentIntentId) {
-    // Напр. плащане по фактура на абонамент (VIP се отнема от subscription събитията).
     logger.warn({ id: event.id, type: event.type, paymentIntentId }, "clawback: no matching purchase");
     await prisma.$transaction((tx) => markProcessed(tx, event));
     return;
@@ -466,6 +486,10 @@ async function clawbackPurchase(
  */
 async function restoreDisputed(event: Stripe.Event, paymentIntentId: string | null): Promise<void> {
   const found = paymentIntentId ? await findByPaymentIntent(paymentIntentId) : null;
+  if (!found && paymentIntentId) {
+    await restoreVipStipend(event, paymentIntentId);
+    return;
+  }
   if (!found || !("purchase" in found)) {
     logger.warn({ id: event.id, paymentIntentId }, "dispute won: no matching purchase");
     await prisma.$transaction((tx) => markProcessed(tx, event));
@@ -507,6 +531,172 @@ async function restoreDisputed(event: Stripe.Event, paymentIntentId: string | nu
       if (restored === 0n) {
         // Начислено е, но балансът е бил 0 при спора (само недостиг) — нищо за връщане.
         logger.warn({ id: event.id, purchaseId }, "dispute won: clawback was shortfall only — nothing to restore");
+      }
+    }
+    await markProcessed(tx, event);
+  });
+}
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * Месечните камъни на VIP имат собствен бизнес-ключ по фактура — ред в
+ * `ProcessedEvent` с id `vip-stipend:<invoice.id>` (не се сблъсква с `evt_…`), чийто
+ * `type` е състоянието: granted → clawed:REFUND|DISPUTE → restored. Преходите са
+ * INSERT … ON CONFLICT DO NOTHING и условен `updateMany` — Postgres сериализира
+ * паралелните транзакции по този ред, затова от две събития за една фактура само
+ * едното дебитира/връща. Без миграция: таблицата не се чисти.
+ */
+const stipendKey = (invoiceId: string): string => `vip-stipend:${invoiceId}`;
+const STIPEND_GRANTED = "vip_stipend:granted";
+const STIPEND_RESTORED = "vip_stipend:restored";
+const STIPEND_CLAWED = { REFUND: "vip_stipend:clawed:REFUND", DISPUTE: "vip_stipend:clawed:DISPUTE" } as const;
+
+/** invoice.paid: true само ако фактурата още няма ключ (първо начисляване, без изпреварил clawback). */
+async function claimStipend(tx: Tx, invoiceId: string): Promise<boolean> {
+  const ins = await tx.processedEvent.createMany({
+    data: [{ id: stipendKey(invoiceId), type: STIPEND_GRANTED }],
+    skipDuplicates: true,
+  });
+  return ins.count === 1;
+}
+
+/**
+ * Фактурите, платени с този PaymentIntent. В basil `Charge` няма `invoice`;
+ * връзката е InvoicePayment (docs.stripe.com/api/invoice-payment/list,
+ * `payment[type]=payment_intent`, `payment[payment_intent]`). Грешка от Stripe
+ * хвърля → 500 → Stripe повтаря събитието (fail closed).
+ */
+async function invoicesForPaymentIntent(paymentIntentId: string): Promise<string[]> {
+  const list = await getStripe().invoicePayments.list({
+    payment: { type: "payment_intent", payment_intent: paymentIntentId },
+    limit: 100,
+  });
+  const ids = list.data
+    .map((p) => (typeof p.invoice === "string" ? p.invoice : p.invoice.id))
+    .filter((id): id is string => Boolean(id));
+  return [...new Set(ids)];
+}
+
+/** Нетна сума на редовете от регистъра по играч. */
+function netByUser(rows: Array<{ userId: string; delta: bigint | number }>): Map<string, bigint> {
+  const net = new Map<string, bigint>();
+  for (const r of rows) net.set(r.userId, (net.get(r.userId) ?? 0n) + BigInt(r.delta));
+  return net;
+}
+
+/**
+ * Пълен refund / спор по плащане на VIP фактура → взема обратно камъните, дадени
+ * за нея (редовете VIP_STIPEND с refId = invoice.id), с clamp до 0 и записан
+ * недостиг (`debitClamped`, ред REFUND/DISPUTE с refId = invoice.id). Идемпотентно
+ * по event.id (ProcessedEvent в същата транзакция) и по фактура (ключът по-горе):
+ * втори refund/спор не взема пак; спор → пълен refund затваря като REFUND без
+ * втори дебит (тогава dispute.closed не връща — парите са при играча).
+ *
+ * Редът не е гарантиран: събитие преди invoice.paid оставя надгробен ключ и
+ * късният invoice.paid не дава камъни. VIP статусът НЕ се пипа тук.
+ */
+async function clawbackVipStipend(
+  event: Stripe.Event,
+  paymentIntentId: string,
+  reason: "REFUND" | "DISPUTE",
+): Promise<void> {
+  const invoiceIds = await invoicesForPaymentIntent(paymentIntentId);
+  if (invoiceIds.length === 0) {
+    logger.warn({ id: event.id, type: event.type, paymentIntentId }, "clawback: no matching purchase or invoice");
+  }
+  await prisma.$transaction(async (tx) => {
+    for (const invoiceId of invoiceIds) {
+      const key = stipendKey(invoiceId);
+      const fresh = await tx.processedEvent.createMany({
+        data: [{ id: key, type: STIPEND_CLAWED[reason] }],
+        skipDuplicates: true,
+      });
+      // Без ключ: стара фактура (отпреди ключа) или събитие преди invoice.paid.
+      let take = fresh.count === 1;
+      if (!take) {
+        const moved = await tx.processedEvent.updateMany({
+          where: { id: key, type: { in: [STIPEND_GRANTED, STIPEND_RESTORED] } },
+          data: { type: STIPEND_CLAWED[reason] },
+        });
+        take = moved.count === 1;
+        if (!take && reason === "REFUND") {
+          // Пълен refund на оспорена фактура: DISPUTE вече е взел — само затваряме.
+          await tx.processedEvent.updateMany({
+            where: { id: key, type: STIPEND_CLAWED.DISPUTE },
+            data: { type: STIPEND_CLAWED.REFUND },
+          });
+        }
+      }
+      if (!take) continue;
+
+      const granted = netByUser(
+        await tx.currencyLedger.findMany({
+          where: { refId: invoiceId, reason: "VIP_STIPEND", currency: "GEMS" },
+          select: { userId: true, delta: true },
+        }),
+      );
+      if (granted.size === 0) {
+        logger.warn(
+          { id: event.id, invoiceId },
+          fresh.count === 1
+            ? "clawback: invoice without VIP stipend (or before invoice.paid) — key recorded, nothing taken"
+            : "clawback: invoice key without VIP stipend rows — nothing taken",
+        );
+        continue;
+      }
+      for (const [userId, gems] of granted) {
+        if (gems <= 0n) continue;
+        const r = await debitClamped(tx, userId, "GEMS", gems, reason, invoiceId);
+        if (r.shortfall > 0n) {
+          logger.warn(
+            { id: event.id, invoiceId, gemsShortfall: r.shortfall.toString() },
+            "clawback: VIP stipend — balance stopped at 0, shortfall recorded",
+          );
+        }
+      }
+    }
+    await markProcessed(tx, event);
+  });
+}
+
+/**
+ * Спор по VIP фактура, затворен в наша полза (won / warning_closed) → връща точно
+ * взетото при спора: нетната сума DISPUTE (refId = invoice.id), без недостига.
+ * Само от „clawed:DISPUTE“ (условен преход → идемпотентно); фактура, затворена
+ * междувременно с пълен refund, не се връща. Спор без нито един ред DISPUTE
+ * (надгробен ключ) остава за ръчна проверка.
+ */
+async function restoreVipStipend(event: Stripe.Event, paymentIntentId: string): Promise<void> {
+  const invoiceIds = await invoicesForPaymentIntent(paymentIntentId);
+  if (invoiceIds.length === 0) {
+    logger.warn({ id: event.id, paymentIntentId }, "dispute won: no matching purchase or invoice");
+  }
+  await prisma.$transaction(async (tx) => {
+    for (const invoiceId of invoiceIds) {
+      const key = stipendKey(invoiceId);
+      const moved = await tx.processedEvent.updateMany({
+        where: { id: key, type: STIPEND_CLAWED.DISPUTE },
+        data: { type: STIPEND_RESTORED },
+      });
+      if (moved.count === 0) continue;
+      const rows = await tx.currencyLedger.findMany({
+        where: { refId: invoiceId, reason: "DISPUTE", currency: "GEMS" },
+        select: { userId: true, delta: true },
+      });
+      if (rows.length === 0) {
+        await tx.processedEvent.updateMany({ where: { id: key }, data: { type: STIPEND_CLAWED.DISPUTE } });
+        logger.warn({ id: event.id, invoiceId }, "dispute won: VIP invoice — nothing was clawed back, manual review");
+        continue;
+      }
+      let restored = 0n;
+      for (const [userId, net] of netByUser(rows)) {
+        if (net >= 0n) continue;
+        await credit(tx, userId, "GEMS", -net, "DISPUTE", invoiceId);
+        restored += -net;
+      }
+      if (restored === 0n) {
+        logger.warn({ id: event.id, invoiceId }, "dispute won: VIP stipend clawback was shortfall only — nothing to restore");
       }
     }
     await markProcessed(tx, event);

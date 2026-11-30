@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Ditetapkan oleh organisasi anda"
+  },
+  "searchTrackersBadge": {
+    "message": "Penjejak: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Purata penjejak bagi setiap halaman di tapak ini — data WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Penjejak dalam hasil carian"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Menunjukkan di sebelah setiap hasil Google, Bing dan DuckDuckGo berapa banyak penjejak yang dimuatkan oleh tapak itu secara purata pada setiap halaman (data WhoTracks.me). Berfungsi pada peranti ini; tiada apa-apa yang dihantar."
   }
 }

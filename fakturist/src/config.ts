@@ -33,6 +33,11 @@ const schema = z.object({
    * обработване са публикувани (SPEC.md, „Блокери преди продукция“).
    */
   REGISTRATION_OPEN: flag.default(false),
+  /**
+   * Проверката на фирмите при издаване (SPEC 100): `false` само за тестове и разработка — изключва проверката
+   * при издаване, никога статуса (новите фирми пак са REQUIRED).
+   */
+  VERIFICATION_REQUIRED: flag.default(true),
   /** Webhook на Revolut Merchant API — тайната за подписа (`wsk_…`). Без нея webhook-ът отказва всичко. */
   REVOLUT_WEBHOOK_SECRET: optionalText(),
   /** IBAN на Revolut Business за плащане по банков път (показва се в поръчката на плана). */

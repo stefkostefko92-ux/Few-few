@@ -25,6 +25,9 @@ const MULTIPART_PATHS = [
   new RegExp(`^/app/o/${ID_PATTERN}/nastroyki/logo$`),
   new RegExp(`^/app/o/${ID_PATTERN}/vhodyashti$`),
   new RegExp(`^/app/o/${ID_PATTERN}/banka$`),
+  // Проверката на фирмата (SPEC 102, 106).
+  new RegExp(`^/app/o/${ID_PATTERN}/proverka$`),
+  new RegExp(`^/app/o/${ID_PATTERN}/klienti/${ID_PATTERN}/palnomoshtno$`),
 ];
 
 /**

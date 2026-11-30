@@ -6,6 +6,7 @@
   const navIdsF = ['home', 'pricing', 'accountants', 'einvoicing2028', 'freeInvoicing', 'proforma', 'vatLedgers', 'saft', 'help', 'news'];
 -%>
 <footer class="foot">
+  <div class="wrap foot-ribbon"><canvas class="ribbon" aria-hidden="true"></canvas></div>
   <div class="wrap foot-grid">
     <div class="foot-id">
       <p class="foot-name"><%= lang === 'bg' ? brand.name : brand.nameLatin %></p>
@@ -49,6 +50,10 @@
     <p class="foot-credit">Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
   </div>
 </footer>
+<script src="/js/guilloche.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
+<% if (locals.seo && page === 'einvoicing2028') { -%>
+<script src="/js/site-line.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
+<% } -%>
 <% if (locals.seo && page === 'home') { -%>
 <script src="/js/site-home.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>
 <script src="/js/site-trial.js?v=<%= v %>" defer nonce="<%= cspNonce %>"></script>

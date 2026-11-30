@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button, Field } from "../../ui";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { AuthShell } from "./AuthShell";
 
 /** Request a password-reset link. The server answers the same way regardless
@@ -12,16 +12,21 @@ export function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [limited, setLimited] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setLimited(false);
     try {
       await api.forgotPassword({ email });
-    } catch {
-      // Intentionally ignore — never reveal whether the address is registered.
-    } finally {
       setSent(true);
+    } catch (err) {
+      // Never reveal whether the address is registered — except that the
+      // request itself was throttled: then nothing was sent, say so.
+      if (err instanceof ApiError && err.code === "rate_limited") setLimited(true);
+      else setSent(true);
+    } finally {
       setBusy(false);
     }
   }
@@ -46,6 +51,11 @@ export function ForgotPassword() {
             autoComplete="email"
             required
           />
+          {limited ? (
+            <p className="text-sm text-loss-ink" role="alert">
+              {t("errors.rate_limited")}
+            </p>
+          ) : null}
           <Button type="submit" loading={busy} className="mt-2 w-full">
             {t("forgot.submit")}
           </Button>

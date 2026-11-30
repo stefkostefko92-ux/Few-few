@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import { RedisStore } from "rate-limit-redis";
 import { redis } from "../redis.js";
 import { env } from "../env.js";
+import { isTrustedInternalCall } from "./internalSecret.js";
 
 /**
  * Rate limiting backed by Redis so the window is shared across API instances
@@ -36,6 +37,9 @@ export const globalLimiter: RequestHandler = failOpen(
     standardHeaders: true,
     legacyHeaders: false,
     store: store("rl:global:"),
+    // Match results from realtime all share one IP: throttling them silently
+    // lost quest progress and leaderboard updates under load.
+    skip: isTrustedInternalCall,
   }),
 );
 

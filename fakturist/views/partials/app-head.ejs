@@ -7,13 +7,17 @@
 <% if (locals.refreshSeconds) { %><meta http-equiv="refresh" content="<%= Number(locals.refreshSeconds) %>"><% } %>
 <title><%= title %> · <%= lang === 'bg' ? brand.name : brand.nameLatin %></title>
 <%- include('pwa-head') %>
-<link rel="stylesheet" href="/fonts/fonts-app.css?v=<%= v %>">
-<link rel="stylesheet" href="/css/app.css?v=<%= v %>">
+<% if (!currentUser) { /* Вход и регистрация са първата страница: шрифтът е на първото зареждане (swap + preload), не „optional“. */ for (const subset of lang === 'bg' ? ['latin', 'cyrillic'] : ['latin']) { for (const face of [['sofia-sans', 400], ['sofia-sans', 600], ['piazzolla', 500]]) { %><link rel="preload" href="/fonts/<%= face[0] %>-<%= subset %>-<%= face[1] %>-normal.woff2" as="font" type="font/woff2" crossorigin>
+<% } } } %><link rel="stylesheet" href="/fonts/<%= currentUser ? 'fonts-app' : 'fonts' %>.css?v=<%= v %>">
+<% for (const css of ['tokens', 'icons', 'app-base', 'app-bar', 'app-forms', 'app-lists', 'app-nav', 'app-pages', 'app-misc', 'app-polish', 'app-summary', 'app-admin']) { %><link rel="stylesheet" href="/css/<%= css %>.css?v=<%= v %>">
+<% } %>
 <script src="/js/app.js?v=<%= v %>" defer></script>
+<% if (!currentUser || (locals.path || '').startsWith('/admin')) { %><script src="/js/guilloche.js?v=<%= v %>" defer></script>
+<% } %>
 <% if (locals.newsPopup) { %><script src="/js/news.js?v=<%= v %>" defer></script>
 <% } %><% for (const script of (locals.scripts || [])) { %><script src="/js/<%= script %>.js?v=<%= v %>" defer></script>
 <% } %></head>
-<body class="app">
+<body class="app<%= currentUser ? '' : ' guest' %>">
 <a class="skip" href="#main"><%= t('app.nav.skip') %></a>
 <header class="bar">
   <a class="mark" href="<%= currentUser ? '/app' : '/' %>"><%- include('logo', { height: 32 }) %></a>

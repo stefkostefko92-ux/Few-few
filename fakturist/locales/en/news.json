@@ -7,6 +7,11 @@
     "ok": "Got it"
   },
   "entries": {
+    "2026-11-28-versiya-3-0": {
+      "area": "App and site",
+      "title": "A new look and verification of every new company (version 3.0)",
+      "text": "Fakturist has a new look — calmer and more precise, in the spirit of documents you can trust. And more importantly: every new company is now checked by a person before it issues its first document. You upload a declaration or an authorisation, signed with a QES or scanned (no identity card), and we write to you within 1 business day. This way nobody can issue invoices in another company's name. Companies already registered continue as before."
+    },
     "2026-11-28-versiya-2-3": {
       "area": "App",
       "title": "SAF-T data and the VAT ledgers are being checked with the NRA’s tools (version 2.3)",

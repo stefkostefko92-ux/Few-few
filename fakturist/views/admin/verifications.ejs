@@ -1,0 +1,35 @@
+<%- include('../partials/app-head', { title: t('admin.verification.title') }) %>
+<h1><%= t('admin.verification.title') %></h1>
+<%- include('_nav') %>
+<p class="lead"><%= t('admin.verification.intro') %></p>
+<nav class="actions" aria-label="<%= t('admin.verification.filter') %>">
+  <a class="<%= showAll ? 'button-secondary' : 'button' %>" href="/admin/proverki"<%- showAll ? '' : ' aria-current="page"' %>><%= t('admin.verification.waiting') %></a>
+  <a class="<%= showAll ? 'button' : 'button-secondary' %>" href="/admin/proverki?vsichki=1"<%- showAll ? ' aria-current="page"' : '' %>><%= t('admin.verification.all') %></a>
+</nav>
+<% if (requests.length === 0) { %>
+<p class="muted"><%= showAll ? t('admin.verification.none') : t('admin.verification.noneWaiting') %></p>
+<% } else { %>
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th scope="col"><%= t('admin.verification.submitted') %></th>
+    <th scope="col"><%= t('admin.verification.company') %></th>
+    <th scope="col"><%= t('admin.verification.applicant') %></th>
+    <th scope="col"><%= t('admin.verification.signing') %></th>
+    <th scope="col"><%= t('admin.verification.state') %></th>
+  </tr></thead>
+  <tbody>
+  <% requests.forEach((r) => { %>
+    <tr>
+      <td><a href="/admin/proverki/<%= r.id %>"><%= bgDate(r.createdAt) %></a><% if (r.status === 'SUBMITTED' && r.overdue) { %> <span class="tag tag-pending"><%= t('admin.verification.overdue') %></span><% } %></td>
+      <td><%= r.organization.legalName %><br><span class="hint mono"><%= r.organization.eik || '—' %></span><% if (r.viaFirm) { %><br><span class="hint"><%= t('admin.verification.viaFirm', { name: r.viaFirm.legalName }) %></span><% } %></td>
+      <td><%= t('admin.verification.applicants.' + r.applicant) %></td>
+      <td><%= t('admin.verification.signings.' + r.signing) %> · <%= r._count.files %></td>
+      <td><span class="tag"><%= t('app.verification.request.' + r.status) %></span></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../partials/app-foot') %>

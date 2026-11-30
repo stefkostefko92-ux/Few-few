@@ -29,6 +29,8 @@ maxTurns: 80
 Преди работа: `node tools/video/doctor.mjs --json`. Липсва ли нещо — казваш командата от `hint`. Не инсталираш
 сам: инсталира собственикът.
 
+**Занаятите на ArtCraft** (умение `zanayati`, само през `tools/artcraft/craft.mjs`, офлайн): FilmCraft — монтаж → FCPXML/AAF към Resolve; PhotoCraft — корици и PSD; LightCraft — RAW; AniCraft; SoundCraft; EffectCraft — само при изрична заявка. Ранна алфа: мастерът остава ffmpeg/NVENC до сверка.
+
 Документацията (FFmpeg, Blender, Remotion, NVIDIA) я четеш в първоизточника. Ако WebFetch реже дълга страница
 или получи 403, ползваш `node tools/research/doc.mjs '<URL>' --find '#котва'` (или `--find 'текст'`, `--offset N`).
 Инструментът само чете и връща текста в плик. Не ползваш `curl … | python3 -c`, защото пазачите го спират с право.

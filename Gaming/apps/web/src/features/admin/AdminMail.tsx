@@ -135,7 +135,7 @@ export function AdminMail() {
         </p>
       ) : null}
       {!view.keyReady ? (
-        <p className="mt-3 rounded-card border border-loss/40 px-3 py-2 text-sm text-loss" role="alert">
+        <p className="mt-3 rounded-card border border-loss/40 px-3 py-2 text-sm text-loss-ink" role="alert">
           {t("admin.mail.keyMissing")}
         </p>
       ) : null}
@@ -227,7 +227,7 @@ export function AdminMail() {
         </div>
       </form>
       {notice ? (
-        <p className={`mt-3 text-sm ${notice.ok ? "text-win" : "text-loss"}`} role="status" data-testid="mail-notice">
+        <p className={`mt-3 text-sm ${notice.ok ? "text-win" : "text-loss-ink"}`} role="status" data-testid="mail-notice">
           {notice.text}
         </p>
       ) : null}

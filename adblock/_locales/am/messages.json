@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "በድርጅትዎ የተቀናበረ"
+  },
+  "searchTrackersBadge": {
+    "message": "መከታተያዎች፦ $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "በዚህ ጣቢያ በአንድ ገጽ ላይ ያሉ መከታተያዎች አማካይ ብዛት — የWhoTracks.me ውሂብ፣ $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "በፍለጋ ውጤቶች ውስጥ ያሉ መከታተያዎች"
+  },
+  "opt_search_trackers_sub": {
+    "message": "ከእያንዳንዱ የGoogle፣ Bing እና DuckDuckGo ውጤት አጠገብ ያ ጣቢያ በአማካይ በአንድ ገጽ ላይ ስንት መከታተያዎችን እንደሚጭን ያሳያል (የWhoTracks.me ውሂብ)። በዚህ መሣሪያ ላይ ይሰራል፤ ምንም አይላክም።"
   }
 }

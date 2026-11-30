@@ -36,7 +36,7 @@ export default {
           muted: token("--ink-muted"),
         },
         win: token("--win"),
-        loss: token("--loss"),
+        loss: { DEFAULT: token("--loss"), ink: token("--loss-ink") },
         vip: token("--vip"),
       },
       fontFamily: {
