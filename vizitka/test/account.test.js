@@ -364,6 +364,59 @@ await test('развалена тайна → кодът се ОТКАЗВА (fa
   assert.equal((await d.post('/login/2fa', { code: codes[0] })).status, 302);
 });
 
+// Прегледът на Кодаджията (#550, Medium): IP лимитът сам не спира нападател с паролата и много
+// IP адреси — кодовете се пробват по акаунт. 10 грешни за 15 мин → и верният код получава 429.
+await test('2FA: таван на грешните кодове ПО АКАУНТ (не само по IP)', async () => {
+  const c = client();
+  await c.post('/register', {
+    name: 'Лимит Проба',
+    email: 'limit2fa@example.com',
+    password: PASSWORD,
+  });
+  const html = (await settingsPage(c)).html;
+  const page = await (await c.post('/settings/2fa/setup', { _csrf: csrfOf(html) })).text();
+  const secret = page.match(/class="totp-secret">([A-Z2-7 ]+)</)[1].replace(/ /g, '');
+  await c.post('/settings/2fa/enable', { _csrf: csrfOf(page), code: hotp(secret, currentStep()) });
+  const d = client();
+  assert.equal(
+    (await d.post('/login', { email: 'limit2fa@example.com', password: PASSWORD })).status,
+    302
+  );
+  for (let i = 0; i < 10; i++)
+    assert.equal(
+      (await d.post('/login/2fa', { code: hotp(secret, currentStep() + 10 + i) })).status,
+      401,
+      `опит ${i + 1}`
+    );
+  // Нова първа стъпка (нова бисквитка) не нулира брояча — той е по акаунт.
+  await d.post('/login', { email: 'limit2fa@example.com', password: PASSWORD });
+  assert.equal(
+    (await d.post('/login/2fa', { code: hotp(secret, currentStep() + 1) })).status,
+    429,
+    'и верен код след тавана'
+  );
+});
+
+// Прегледът на Кодаджията (#550, Low): работникът на инсталираното приложение кешираше и
+// СКРИТАТА визитка на собственика — на споделено устройство тя оставаше офлайн след изход отдругаде.
+await test('скрита визитка за собственика: Cache-Control no-store (работникът не я пази)', async () => {
+  const c = client();
+  await c.post('/register', {
+    name: 'Скрита Проба',
+    email: 'skrita@example.com',
+    password: PASSWORD,
+  });
+  const slug = db
+    .prepare(
+      "SELECT slug FROM profiles WHERE user_id = (SELECT id FROM users WHERE email = 'skrita@example.com')"
+    )
+    .get().slug;
+  const own = await c.request(`/p/${slug}`);
+  assert.equal(own.status, 200);
+  assert.match(own.headers.get('cache-control') || '', /no-store/);
+  assert.equal((await fetch(`${base}/p/${slug}`)).status, 404, 'чужд не я вижда');
+});
+
 await test('изтриване: потвърждение, 410, снимките изчезват, адресът не се дава на друг', async () => {
   const user = db.prepare('SELECT id FROM users WHERE email = ?').get(EMAIL);
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id);

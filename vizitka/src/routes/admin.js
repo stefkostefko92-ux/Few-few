@@ -463,7 +463,7 @@ function renderMail(req, res, status = 200, extra = {}) {
 
 router.get('/admin/poshta', requireAdmin, (req, res) => renderMail(req, res));
 
-router.post('/admin/poshta', requireAdmin, csrfProtect, mailLimiter, async (req, res) => {
+router.post('/admin/poshta', requireAdmin, csrfProtect, mailLimiter, async (req, res, next) => {
   const form = readMailForm(req.body);
   // С паролата на админа (+ код при 2FA): оттук тръгват ВСИЧКИ писма — връзките за нова парола,
   // потвърждаването на имейла, писмата за сигурност.
@@ -494,7 +494,8 @@ router.post('/admin/poshta', requireAdmin, csrfProtect, mailLimiter, async (req,
   try {
     saveMail(req.user, form.values);
   } catch (err) {
-    if (!(err instanceof MailConflictError)) throw err;
+    // Express 4 не хваща отхвърлен promise — throw тук сваля процеса (прегледът на #550).
+    if (!(err instanceof MailConflictError)) return next(err);
     const v = (k) => String(req.body[k] ?? '').slice(0, 300);
     return renderMail(req, res, 409, {
       values: {

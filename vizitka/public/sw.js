@@ -105,11 +105,14 @@ async function trim(cache, test, max) {
   for (const r of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(r);
 }
 
+// Сървърът казва „не пази“ (скритата визитка на собственика) → не влиза в кеша.
+const noStore = (res) => /no-store/i.test(res.headers.get('Cache-Control') || '');
+
 async function card(request) {
   const cache = await caches.open(CARDS);
   try {
     const res = await fetch(request);
-    if (res.status === 200 && !res.redirected) {
+    if (res.status === 200 && !res.redirected && !noStore(res)) {
       await cache.delete(request); // наново в края — най-скоро отворената се пази най-дълго
       await cache.put(request, res.clone());
       await trim(cache, CARD_PATH, MAX_CARDS);

@@ -37,6 +37,23 @@ const authLimiter = rateLimit({
   message: 'Твърде много опити. Опитай отново след 15 минути.',
 });
 
+// Вторият фактор — таван ПО АКАУНТ, в добавка към IP лимита (прегледът на Кодаджията, #550).
+// Нападател с паролата и много IP адреси иначе пробва кодове без край (±1 стъпка ≈ 3/10⁶ на опит).
+// Броят се само грешните кодове; ключът е потребителят от подписаната бисквитка, затова нов
+// POST /login (нова бисквитка) не нулира брояча. Паметта на процеса стига — един процес.
+const secondFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const id = pendingLoginUser(req)?.id;
+    return id ? `u:${id}` : 'none';
+  },
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: 'Твърде много грешни кодове за този акаунт. Опитай отново след 15 минути.',
+});
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const clip = (v, n) =>
@@ -167,7 +184,7 @@ router.get('/login/2fa', (req, res) => {
   res.render('login-2fa', { title: 'Код за вход', error: null });
 });
 
-router.post('/login/2fa', sameOriginOnly, authLimiter, (req, res) => {
+router.post('/login/2fa', sameOriginOnly, authLimiter, secondFactorLimiter, (req, res) => {
   const user = pendingLoginUser(req);
   // Изтекла/липсваща първа стъпка → обратно към паролата (не издаваме нищо повече).
   if (!user) return res.redirect('/login');

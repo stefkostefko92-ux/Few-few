@@ -80,6 +80,9 @@ router.get('/p/:slug', (req, res) => {
     return res.status(404).render('404', { title: 'Няма такава визитка' });
   }
   const isOwner = profile.user_id === req.user?.id;
+  // Скритата визитка я вижда само собственикът — не се пази нито в браузъра, нито от работника на
+  // инсталираното приложение (иначе остава офлайн на споделено устройство; прегледът на #550).
+  if (!profile.is_public) res.setHeader('Cache-Control', 'private, no-store');
   const publicUrl = `${baseUrl(req)}/p/${profile.slug}`;
   // Броим само чуждите преглеждания на публична визитка — и то веднъж на посетител
   // за 12 часа. Без това всеки refresh (дори HEAD) надуваше брояча и статистиката

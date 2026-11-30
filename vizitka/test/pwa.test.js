@@ -96,6 +96,9 @@ await test('работникът не кешира лични страници �
   assert.match(src, /whenInstalled\(request, \(r\) => cacheFirst\(r, CARDS, PHOTO_PATH/);
   // Изходът и изтриването на акаунта изпразват запазеното.
   assert.match(src, /logout\|settings\\\/delete/);
+  // Отговор с no-store (скритата визитка на собственика) не влиза в кеша (прегледът на #550).
+  assert.match(src, /no-store/);
+  assert.match(src, /async function card\(request\)[\s\S]*?!noStore\(res\)[\s\S]*?cache\.put/);
 });
 
 await test('посетител на визитка: работникът не се регистрира (public/app.js)', async () => {
