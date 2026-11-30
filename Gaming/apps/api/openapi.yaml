@@ -229,10 +229,18 @@ paths:
     post:
       operationId: authLogout
       tags: [Автентикация]
-      summary: Изход — чисти бисквитките.
+      summary: Изход — отменя refresh токена на тази сесия и чисти бисквитките.
       security: []
       responses:
         "200": { $ref: "#/components/responses/Ok" }
+  /api/auth/logout-all:
+    post:
+      operationId: authLogoutAll
+      tags: [Автентикация]
+      summary: Изход от всички устройства — всеки refresh токен спира (tokenVersion), access токените се отменят.
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/auth/me:
     get:
       operationId: authMe
@@ -757,7 +765,7 @@ paths:
       tags: [Козметики]
       summary: Каталог за игра с флагове притежавана/екипирана/заключена.
       parameters:
-        - { name: game, in: query, required: true, description: "Ключ на играта (регистърът не е от значение).", schema: { $ref: "#/components/schemas/GameKey" } }
+        - { name: game, in: query, required: true, description: "Ключ на играта или `PROFILE` (рамки на аватара, победна заря); регистърът не е от значение.", schema: { type: string } }
       responses:
         "200":
           description: Козметиките за играта.
@@ -767,7 +775,7 @@ paths:
                 type: object
                 required: [game, gems, vipTier, items]
                 properties:
-                  game: { $ref: "#/components/schemas/GameKey" }
+                  game: { type: string, description: "Ключ на играта или PROFILE." }
                   gems: { type: integer }
                   vipTier: { type: string }
                   items: { type: array, items: { $ref: "#/components/schemas/CosmeticItem" } }

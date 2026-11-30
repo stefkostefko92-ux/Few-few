@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { isGameKey } from "@aso/shared";
-import { cn } from "../../../ui";
-import { useEquippedCosmetic } from "../../shop/useEquippedCosmetic";
+import { AvatarFrame, cn } from "../../../ui";
+import { useEquippedCosmetic, useSeatFrame } from "../../shop/useEquippedCosmetic";
 import "./table.css";
 
 export type SeatPos = "bottom" | "top" | "left" | "right";
@@ -56,11 +56,15 @@ interface SeatProps {
 /** A player position around the table: name plate + their card area. */
 export function Seat({ pos, name, active, badge, children }: SeatProps) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
+  // Рамката на аватара (козметика): долното място е винаги играчът.
+  const frame = useSeatFrame(name, pos === "bottom");
   return (
     <div className="aso-seat" data-pos={pos}>
       {pos === "bottom" ? children : null}
       <div className="aso-seat__plate" data-active={active ? "true" : undefined}>
-        <span className="aso-seat__avatar">{initial}</span>
+        <AvatarFrame frame={frame}>
+          <span className="aso-seat__avatar">{initial}</span>
+        </AvatarFrame>
         <span className="aso-seat__name">{name}</span>
         {badge}
       </div>
