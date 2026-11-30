@@ -36,26 +36,18 @@ export function dailyViews(profileId, days = 30) {
   return out;
 }
 
-// Готова за изгледа графика: точки за SVG (без JavaScript — CSP-безопасно) + сборове.
+// Готова за изгледа графика: дневните числа за <canvas> (data-views) + сборове.
 export function viewsChart(profileId, days = 30) {
   const series = dailyViews(profileId, days);
   const max = Math.max(1, ...series.map((p) => p.views));
-  const W = 300;
-  const H = 64;
-  const step = W / (series.length - 1);
-  const points = series.map((p, i) => [
-    Math.round(i * step * 10) / 10,
-    Math.round((H - (p.views / max) * (H - 4) - 2) * 10) / 10,
-  ]);
-  const line = points.map(([x, y]) => `${x},${y}`).join(' ');
   const sum = (n) => series.slice(-n).reduce((a, p) => a + p.views, 0);
   return {
     series,
     max,
-    width: W,
-    height: H,
-    line,
-    area: `0,${H} ${line} ${W},${H}`,
+    // Пропорциите на <canvas> в таблото; рисува го public/app.js (никога SVG).
+    width: 300,
+    height: 64,
+    values: series.map((p) => p.views).join(','),
     last7: sum(7),
     last30: sum(30),
     // Предходните 7 дни — за посоката („+3 спрямо предишната седмица“).

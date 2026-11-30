@@ -72,7 +72,7 @@ src/pwa.js           инсталируемо приложение: манифе
 src/routes/pwa.js    /manifest.webmanifest + /sw.js (преди статиката, no-cache) · /app (стъпки)
 public/sw.js         service worker-ът (виж „Инсталируемо приложение“ по-долу)
 public/icons/        икони 192/512 (any + maskable) + apple-touch-icon 180
-src/stats.js         дневна статистика (profile_views_daily) + SVG графика за таблото
+src/stats.js         дневна статистика (profile_views_daily) + числата за <canvas> графиката в таблото
 src/routes/dashboard.js  /dashboard, /profile (редакция+тема), /profile/photo (multer)
 src/routes/public.js /p/:slug (views), qr.png, vizitka.vcf, /p/:slug/print, /api/print/:token, /photo/:file
 src/routes/admin.js  /admin (requireAdmin) — визитки: списък+търсене+странициране на всички
@@ -257,7 +257,9 @@ medqr — rsync без `data/`, npm ci, снимка на базата, health c
   снимките, `PROCHETI.txt`. **Никога** хеш на парола, 2FA тайна или CSRF/сесийни ключове —
   тестът ги търси в байтовете на архива.
 - **Дневна статистика:** `profile_views_daily` (само брой на ден, 400 дни, чисти се при старт
-  и дневно) → SVG графика в таблото без JavaScript; 7/30 дни и посока спрямо предната седмица.
+  и дневно) → `<canvas>` графика в таблото (никога SVG): сървърът дава числата в `data-views`,
+  рисува `public/app.js` (CSP: само `'self'`); без JS остава текстът с броя за 30 дни. 7/30 дни и
+  посока спрямо предната седмица.
 - **Инсталируемо приложение (PWA, моделът на rilievi):** манифест (`standalone`, start `/dashboard`,
   икони any+maskable, бързи връзки), `/sw.js` от корена (монтиран ПРЕДИ `express.static`, `no-cache`),
   страница `/app` (noindex, `Vary: User-Agent`) — бутонът на Chrome/Edge (`beforeinstallprompt`) и

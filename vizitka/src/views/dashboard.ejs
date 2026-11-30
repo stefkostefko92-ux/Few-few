@@ -54,12 +54,10 @@
       <div class="stats-box">
         <p class="stat-number"><%= profile.views %></p>
         <p class="muted small">преглеждания общо (сканирания и посещения, без твоите)</p>
-        <%# Графика за 30 дни — SVG от сървъра, без JavaScript (CSP) и без чужди скриптове. %>
-        <svg class="views-chart" viewBox="0 0 <%= chart.width %> <%= chart.height %>" preserveAspectRatio="none"
-             role="img" aria-label="Преглеждания за последните 30 дни: <%= chart.last30 %>">
-          <polygon class="area" points="<%= chart.area %>"/>
-          <polyline class="line" points="<%= chart.line %>"/>
-        </svg>
+        <%# Графика за 30 дни — <canvas> (никога SVG); рисува я public/app.js от data-views. %>
+        <canvas class="views-chart" width="<%= chart.width %>" height="<%= chart.height %>"
+                data-views="<%= chart.values %>"
+                role="img" aria-label="Преглеждания за последните 30 дни: <%= chart.last30 %>">Преглеждания за последните 30 дни: <%= chart.last30 %></canvas>
         <div class="stats-row small">
           <span><strong><%= chart.last7 %></strong> за 7 дни
             <% const diff = chart.last7 - chart.prev7; if (diff !== 0) { %>

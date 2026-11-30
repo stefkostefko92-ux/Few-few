@@ -1588,23 +1588,14 @@ body.card-theme {
   margin: 0.4rem 0;
 }
 
-/* Графика на преглежданията в таблото (SVG без JavaScript). */
+/* Графика на преглежданията в таблото: <canvas>, рисува я public/app.js с цвета от `color`. */
 .views-chart {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 300 / 64;
   margin-top: 0.5rem;
-}
-.views-chart .area {
-  fill: color-mix(in srgb, var(--brand) 14%, transparent);
-}
-.views-chart .line {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  color: var(--brand);
 }
 .stats-row {
   display: flex;

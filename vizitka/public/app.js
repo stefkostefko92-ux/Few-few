@@ -98,6 +98,60 @@
     });
   }
 
+  // Графика на преглежданията в таблото: <canvas> (никога SVG), числата идват от сървъра
+  // в data-views (src/stats.js). Цветът е от темата (CSS color); пречертава се при смяна на ширината.
+  document.querySelectorAll('canvas.views-chart[data-views]').forEach(function (canvas) {
+    const values = canvas
+      .getAttribute('data-views')
+      .split(',')
+      .map(function (v) {
+        return Number(v) || 0;
+      });
+    if (values.length < 2 || !canvas.getContext) return;
+    const ratio =
+      Number(canvas.getAttribute('height')) / Number(canvas.getAttribute('width')) || 0.2;
+    function draw() {
+      const cssW = canvas.clientWidth || 300;
+      const cssH = Math.round(cssW * ratio);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const max = Math.max.apply(null, values.concat(1));
+      const step = cssW / (values.length - 1);
+      const y = function (v) {
+        return cssH - (v / max) * (cssH - 4) - 2;
+      };
+      const color = getComputedStyle(canvas).color;
+      ctx.beginPath();
+      values.forEach(function (v, i) {
+        if (i === 0) ctx.moveTo(0, y(v));
+        else ctx.lineTo(i * step, y(v));
+      });
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.lineTo(cssW, cssH);
+      ctx.lineTo(0, cssH);
+      ctx.closePath();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    draw();
+    let lastW = canvas.clientWidth;
+    window.addEventListener('resize', function () {
+      if (canvas.clientWidth !== lastW) {
+        lastW = canvas.clientWidth;
+        draw();
+      }
+    });
+  });
+
   // ── Инсталируемо приложение (src/pwa.js, public/sw.js) ─────────────────────────
   const installed =
     window.matchMedia(

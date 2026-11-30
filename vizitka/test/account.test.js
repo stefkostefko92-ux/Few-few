@@ -294,7 +294,13 @@ await test('дневна статистика: посещенията влиза
     .get(user.id);
   assert.equal(row.views, 3);
   const dash = await (await main.request('/dashboard')).text();
-  assert.match(dash, /<svg class="views-chart"/);
+  // Графиката е <canvas> (никога SVG — правилото на собственика); числата идват от сървъра.
+  assert.doesNotMatch(dash, /<svg[^>]*views-chart/);
+  const views = dash.match(/<canvas class="views-chart"[^>]*data-views="([0-9,]+)"/);
+  assert.ok(views, 'графиката е canvas с data-views');
+  const series = views[1].split(',').map(Number);
+  assert.equal(series.length, 30);
+  assert.equal(series.at(-1), 3, 'днешните 3 посещения са последната точка');
   assert.match(dash, /<strong>3<\/strong> за 7 дни/);
   assert.match(dash, /aria-label="Преглеждания за последните 30 дни: 3"/);
   assert.match(dash, /href="\/settings"/);
