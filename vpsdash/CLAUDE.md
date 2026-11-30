@@ -243,7 +243,7 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
                          forecast · slo · manage · security · investigate ·
                          observe · stack · ux · guard · deployfiles · ports · backupsched · diskusage · traffic · volrestore · i18n · panelbackup ·
                          maintenance · guardians · digest · apthealth · reclaim · coverage · fileops · selfcheck ·
-                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · smoke (638 теста)
+                         machine · desktopgate · proposals · nav · topo · looks · overview-live · discord · sitedeploy · smoke (641 теста)
 ```
 
 ## Конвенции (важни)
@@ -1338,7 +1338,9 @@ test/                    unit · level1 · level2 · ansi · hardening · sessio
   (репо и клон са константи, папката идва през променлива на средата); архивът НЕ остава
   в `/root` (сваляне → tar по тръба), защото `autodeploy.sh`, пуснат на ръка, взима „най-
   новия архив“ там и би качил `deploy-live` за ВСИЧКИ продукти; `rm -rf` само върху
-  `…/cs-site-deploy`.
+  `…/cs-site-deploy`. Бекъпите, които `deploy-all.sh` оставя (`/root/cs-backup-<дата>`,
+  носят и api/logs — лични данни), се чистят от „Какво може да се освободи“
+  (`siteBackups`, v1.23): само истински папки с точното име, НАЙ-НОВИЯТ се пази винаги.
 - **Деплой от GitHub = СЪЩИЯТ `fetch-deploy.sh`.** Панелът не преоткрива деплой.
   Ref-ът се проверява ПРЕДИ задачата по правилото на скрипта, плюс отказ за
   `pull/`/`refs/` (codeload сервира PR от чужди форкове през нашето репо = чужд
@@ -1393,7 +1395,7 @@ node -e "import('/opt/node22/lib/node_modules/playwright/index.mjs')…"
 отворен по дизайн. Ползвай `domcontentloaded`.
 
 ## Тестове
-638 теста, `node --test`, без мокове на системата — тестват се само детерминистични
+641 теста, `node --test`, без мокове на системата — тестват се само детерминистични
 чисти функции: пароли/сесии, TOTP (с контролните вектори на RFC 4226), парсване на
 `/proc`, рутера, allowlist-ите (unit имена, архиви, ufw правила, compose, dump),
 историята, сливането на конфига, файловия запис, SLO математиката (бюджет,
