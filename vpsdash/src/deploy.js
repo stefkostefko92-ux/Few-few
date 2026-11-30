@@ -73,7 +73,7 @@ export function deployState(cfg) {
   } catch {
     /* ок */
   }
-  return { releases, current, archives, knownProjects: KNOWN_PROJECTS, fetchDeploy: Boolean(fetchDeployScript(cfg)) };
+  return { releases, current, archives, knownProjects: KNOWN_PROJECTS, fetchDeploy: Boolean(fetchDeployScript(cfg)), site: { ...SITE } };
 }
 
 export function autodeployScript(cfg) {
@@ -171,6 +171,86 @@ export function fetchDeploySpec(cfg, { ref, projects, allowRefSwitch = false } =
     env,
     exclusive: 'system',
     timeoutMs: 60 * 60 * 1000,
+  };
+}
+
+// ── Деплой на carbonstealth.eu — сайтът НЕ минава през autodeploy.sh ──────────
+// Той се качва от клона `deploy-live` (там е готовият билд dist/) със собствения си
+// `cs-revolution/deploy-all.sh` (PHP API, nginx, fail2ban, cs-admin; бекъп и откат
+// са вътре в него). Бутонът прави ТОЧНО ръчния път — канонът не се мени.
+// Спецификацията: test/sitedeploy.test.js (С1–С9).
+//
+// Три решения, всяко с причина:
+//  · Нищо от заявката не влиза в скрипта. Репото и клонът са КОНСТАНТИ, папката идва
+//    през env — скриптът е един и същ низ за всеки човек и всяка заявка.
+//  · Архивът не се пази: curl → tar по тръба. autodeploy.sh, пуснат на ръка, взима
+//    „най-новия архив в /root" — архив на deploy-live там би качил този клон за
+//    ВСИЧКИ продукти. Плюс 400 MB по-малко на диска.
+//  · `rm -rf` само върху папка, която завършва на `/cs-site-deploy` (С7) — env е
+//    вход и може да е грешен; грешен вход тук не бива да е изразим като изтриване.
+//    Родителят е на процеса и само негов (С12), иначе е TOCTOU към root.
+//  · Свалянето е най-много 3 × 300 s (С10) — половината от тавана на задачата:
+//    иначе бавна връзка оставя deploy-all.sh без време и SIGKILL го убива по
+//    средата на rsync, където собственият му откат (trap ERR) не тръгва.
+//  · tar без собственика и правата от архива (С11): setuid от чужд архив не оцелява.
+export const SITE = Object.freeze({ domain: 'carbonstealth.eu', ref: 'deploy-live', repo: 'stefkostefko92-ux/Few-few' });
+const SITE_SCRIPT = `set -Eeuo pipefail
+REPO='${SITE.repo}'
+REF='${SITE.ref}'
+die() { printf '✘ %s\\n' "$1" >&2; exit 1; }
+DIR="\${CSD_SITE_DIR:-}"
+case "$DIR" in
+  /?*/cs-site-deploy) ;;
+  *) die "Неочаквана папка за сайта: „$DIR“ — очаква се абсолютен път, завършващ на /cs-site-deploy." ;;
+esac
+PARENT="\${DIR%/*}"
+[ -d "$PARENT" ] || die "Няма папка $PARENT."
+# Родителят е на НАС и в него не пишат други: иначе чужд потребител подменя
+# папката между проверките и exec-а, и root пуска неговия deploy-all.sh.
+[ "$(stat -c %u "$PARENT")" = "$(id -u)" ] || die "Папката $PARENT е чужда (собственик uid $(stat -c %u "$PARENT")) — сайтът не се разопакова там."
+[ -z "$(find "$PARENT" -maxdepth 0 -perm /022)" ] || die "В $PARENT пишат и други (права $(stat -c %a "$PARENT")) — сайтът не се разопакова там."
+probe="$PARENT/.cs-site-probe-$$"
+{ : > "$probe"; } 2>/dev/null || die "Не мога да пиша в $PARENT (дял само за четене или свършили inode-и)."
+rm -f -- "$probe"
+free_kb="$(df -Pk "$PARENT" | awk 'NR==2{print $4}')"
+if [ -n "$free_kb" ] && [ "$free_kb" -lt $((200 * 1024)) ]; then
+  die "Място в $PARENT: $((free_kb / 1024)) MB свободни, а сайтът иска поне 200 MB. Освободи място („Диск“ → „Какво може да се освободи“)."
+fi
+rm -rf -- "$DIR"
+mkdir -p -- "$DIR"
+URL="https://codeload.github.com/$REPO/tar.gz/$REF"
+echo "▸ Свалям $REPO@$REF (само cs-revolution/)…"
+set +e
+curl -fsSL --retry 2 --retry-delay 2 --retry-connrefused --max-time 300 "$URL" \\
+  | tar -xz --no-same-owner --no-same-permissions -C "$DIR" --strip-components=1 --wildcards '*/cs-revolution/*'
+st=("\${PIPESTATUS[@]}")
+set -e
+c="\${st[0]}"; t="\${st[1]}"
+case "$c" in
+  0|23) ;;
+  22) die "GitHub няма $REPO@$REF (HTTP грешка) — има ли клон $REF и публично ли е репото?" ;;
+  6|7|28|35|52|56) die "Връзката до codeload.github.com падна (curl код $c) — DNS, изходяща защитна стена или GitHub не отговаря." ;;
+  *) die "Свалянето падна (curl код $c)." ;;
+esac
+[ "$t" = 0 ] || die "Архивът не се разопакова (tar код $t) — повреден е или в $REF няма cs-revolution/."
+SRC="$DIR/cs-revolution"
+[ -f "$SRC/deploy-all.sh" ] || die "В $REF няма cs-revolution/deploy-all.sh."
+[ -f "$SRC/dist/index.html" ] || die "В $REF няма билд (cs-revolution/dist/index.html) — първо билд и commit на dist/ в $REF."
+compgen -G "$SRC/api/*.php" > /dev/null || die "В $REF няма cs-revolution/api/*.php — сайтът без API връща „File not found.“ на всяка форма."
+bash -n "$SRC/deploy-all.sh" || die "deploy-all.sh от $REF не е валиден bash — нищо не е пипнато."
+echo "✔ Свален: $(find "$SRC/dist" -type f | wc -l) файла в dist/, $(compgen -G "$SRC/api/*.php" | wc -l) PHP файла."
+echo "▸ Пускам deploy-all.sh (бекъп, сайт и API, nginx, fail2ban, проверка от край до край)…"
+exec bash "$SRC/deploy-all.sh"
+`;
+// Сайтът не идва от тялото на заявката — вторият аргумент е само за да е
+// невъзможно някой да го „поправи“ към ref от заявката (С1 го пази).
+export function siteDeploySpec(cfg, _ignored = {}) {
+  return {
+    title: `Деплой на ${SITE.domain} (${SITE.ref})`,
+    shell: SITE_SCRIPT,
+    env: { CSD_SITE_DIR: path.join(cfg.paths.archiveDir, 'cs-site-deploy') },
+    exclusive: 'system',
+    timeoutMs: 30 * 60 * 1000,
   };
 }
 

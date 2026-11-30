@@ -6,6 +6,7 @@ import { Badge, Button, Panel } from "../../ui";
 import { api } from "../../lib/api";
 import { useAuthStore } from "../../lib/store";
 import { SubscriptionPanel, useVipStatus } from "./SubscriptionPanel";
+import { CosmeticsSection } from "./CosmeticsSection";
 import { checkoutErrorKey } from "./shopErrors";
 
 type VipPerksMap = Record<VipTier, VipPerks>;
@@ -126,6 +127,8 @@ export function Shop() {
       ) : null}
 
       <SubscriptionPanel vip={vip} className="mb-6" />
+
+      <CosmeticsSection />
 
       {grouped.map((group) => (
         <section key={group.kind} className="mb-8">

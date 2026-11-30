@@ -4,6 +4,7 @@ import { useAuthStore } from "../../../lib/store";
 import { playCue } from "../../../lib/sound";
 import { cn } from "../../../ui";
 import { BoardFrame } from "../board/BoardFrame";
+import { useEquippedCosmetic } from "../../shop/useEquippedCosmetic";
 import { useMatch } from "../useMatch";
 import { useGameAnnouncements, Announcements } from "../anim/useTableFx";
 import { Scene, ScorePill } from "../scene/SceneShell";
@@ -124,6 +125,14 @@ export function DraughtsView({ title }: { title: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<DraughtsScene | null>(null);
+  // Темата на дъската (козметика BOARD) — и в 3D, не само в 2D резервата.
+  const board3dTheme = useEquippedCosmetic("DRAUGHTS", "BOARD");
+  const themeKey = board3dTheme ? `${board3dTheme.colors.a},${board3dTheme.colors.b}` : "";
+  const themeRef = useRef<{ a: string; b: string } | null>(null);
+  themeRef.current = board3dTheme ? board3dTheme.colors : null;
+  useEffect(() => {
+    sceneRef.current?.setBoardTheme(themeRef.current);
+  }, [themeKey]);
   const clickRef = useRef(onCell);
   clickRef.current = onCell;
   const viewRef = useRef({ board: state?.board, from, targets });
@@ -150,6 +159,7 @@ export function DraughtsView({ title }: { title: string }) {
         const s = new DraughtsScene(canvas, width(), seat === 1 ? "black" : "white");
         scene = s;
         sceneRef.current = s;
+        s.setBoardTheme(themeRef.current);
         const v = viewRef.current;
         if (v.board) s.setState(v.board, { selected: v.from, targets: new Set(v.targets) });
         ro = new ResizeObserver(() => s.resize(width()));

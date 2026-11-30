@@ -1579,7 +1579,9 @@ function digestCard(d) {
         class: 'btn btn-sm', text: '👁 Прегледай (без пращане)',
         onclick: () => {
           out.innerHTML = '';
-          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', text: d.preview || '(празно)' }));
+          // Отчетът е ЗАПИС на един език (БГ) — напуска панела такъв, какъвто е; преводът
+          // би показал нещо различно от изпратеното. Затова raw, като редовете от одита.
+          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', ...(d.preview ? { raw: d.preview } : { text: '(празно)' }) }));
         },
       }),
       el('button', {
@@ -1616,7 +1618,9 @@ function businessCard(d) {
         class: 'btn btn-sm', text: '👁 Прегледай (без пращане)',
         onclick: () => {
           out.innerHTML = '';
-          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', text: d.preview || '(празно)' }));
+          // Отчетът е ЗАПИС на един език (БГ) — напуска панела такъв, какъвто е; преводът
+          // би показал нещо различно от изпратеното. Затова raw, като редовете от одита.
+          out.appendChild(el('pre', { class: 'term-out', style: 'max-height:280px', ...(d.preview ? { raw: d.preview } : { text: '(празно)' }) }));
         },
       }),
       el('button', {
@@ -4158,6 +4162,8 @@ function fetchDeployCard(st) {
     ]),
     el('div', { class: 'muted', text: 'Проекти (нищо избрано = всички):', style: 'margin-top:6px' }),
     box,
+    // Собственикът търсеше сайта тук (от телефон картата му е далеч под списъка).
+    st.site ? el('div', { class: 'metric-sub', text: 'carbonstealth.eu го няма в списъка: той се качва от своя клон deploy-live — картата му е точно под тази.' }) : null,
     el('button', {
       class: 'btn btn-primary',
       text: '⇩ Изтегли и деплойни',
@@ -4179,12 +4185,43 @@ function fetchDeployCard(st) {
   return card;
 }
 
+// carbonstealth.eu НЕ минава през autodeploy.sh, затова го нямаше в списъка с
+// проекти: качва се от клона deploy-live (готовият билд) със собствения
+// deploy-all.sh. Бутонът прави точно ръчния път (src/deploy.js → siteDeploySpec).
+function siteDeployCard(st) {
+  const s = st.site;
+  if (!s) return null;
+  return el('div', { class: 'card', style: 'margin-bottom:16px' }, [
+    el('div', { class: 'card-head' }, [el('h3', { raw: s.domain }), el('span', { class: 'pill mono', raw: `${s.repo}@${s.ref}` })]),
+    el('div', { class: 'metric-sub', text: 'Фирменият сайт не минава през общия деплой: сървърът сваля клона deploy-live (там е готовият билд) и пуска собствения му deploy-all.sh — бекъп, сайт и API, nginx, fail2ban и проверка от край до край. Тайните (smtp-local.php, входът в админа) и данните в api/logs/ остават.' }),
+    el('div', { class: 'toolbar', style: 'margin-top:8px' }, [
+      el('button', {
+        class: 'btn btn-primary',
+        text: '⇩ Деплойни сайта',
+        onclick: async (e) => {
+          if (!confirm(`${t('Деплой на')} ${s.domain} (${s.ref})?\n${t('Сайтът ще бъде качен наново от GitHub с deploy-all.sh.')}`)) return;
+          e.target.disabled = true;
+          try {
+            const job = await api('/deploy/site', { method: 'POST', body: {} });
+            streamJob(job.id, job.title);
+          } catch (err) {
+            toast(err.message, 'bad');
+          }
+          e.target.disabled = false;
+        },
+      }),
+    ]),
+  ]);
+}
+
 async function renderDeploy() {
   const view = document.getElementById('view');
   const st = await api('/deploy/state');
   view.innerHTML = '';
   view.appendChild(el('p', { class: 'section-desc', text: 'Деплой по канона на репото: сървърът сам тегли архива за точен ref от GitHub (fetch-deploy.sh) и го предава на autodeploy.sh. Резервният път — качен ZIP — е по-долу.' }));
   view.appendChild(fetchDeployCard(st));
+  const site = siteDeployCard(st);
+  if (site) view.appendChild(site);
 
   const projBox = el('div', { class: 'toolbar' });
   const checks = {};

@@ -131,7 +131,7 @@ test('разпознаването вижда всеки вид shell — и н�
 const SHELL_COVERAGE = {
   'backups.js': 'shellspec + backupscripts.test.js',
   'databases.js': 'shellspec',
-  'deploy.js': 'bash <файл> — скрипт от диска, не низ (autodeploy.sh минава през собствения си гейт)',
+  'deploy.js': 'bash <файл> за autodeploy.sh; деплоят на сайта (низ) — sitedeploy.test.js: bash -n + истинско пускане',
   'desktop.js': 'shellspec (actionSpec)',
   'fileops.js': 'fileops.test.js (TAR_SAFE_SH: bash -n + истински tar със setuid и FIFO)',
   'diskusage.js': 'shellspec + diskusage.test.js',
