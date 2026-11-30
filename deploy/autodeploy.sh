@@ -244,6 +244,25 @@ warn() { printf '\033[33m⚠ %s\033[0m\n' "$*"; }
 die()  { printf '\033[31m✘ %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" = "0" ] || die "Пусни като root (sudo)."
+command -v runuser >/dev/null || die "Липсва runuser (util-linux) — без него не мога да пусна командите като потребителя на продукта."
+
+# Команда като системния потребител на продукта: `as_user <потребител> <команда> [арг…]`.
+# НЕ `sudo -u`: таблото (vps-dashboard.service) пуска този скрипт с NoNewPrivileges=true, а
+# sudo на Debian 13 (1.9.16) отказва под този флаг дори когато вече е root („sudo: The "no new
+# privileges" flag is set…“). Деплоят от таблото падаше на `npm ci` и правеше откат (30.11.2026,
+# panev), а по SSH минаваше. runuser не е setuid — root само сваля правата си, флагът не пречи.
+# Средата се чисти като при sudo (env_reset + secure_path): иначе NODE_ENV=production от unit-а
+# на таблото стига до `npm ci` на mastilko и той тихо пропуска devDependencies → билдът пада.
+as_user() {
+  local u="$1" home
+  shift
+  home="$(getent passwd "$u" | cut -d: -f6)" || home=""
+  [ -n "$home" ] || { warn "Няма системен потребител $u."; return 1; }
+  runuser -u "$u" -- env -i \
+    PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    HOME="$home" USER="$u" LOGNAME="$u" SHELL=/bin/sh LANG="${LANG:-C.UTF-8}" \
+    ${TERM:+"TERM=$TERM"} "$@"
+}
 TS="$(date +%Y%m%d-%H%M%S)"
 
 # ── 1) Намери архива (или ползвай вече разопакован release) ───────────────────
@@ -510,14 +529,14 @@ deploy_medqr() {
     --exclude data/ --exclude node_modules/ --exclude .env \
     "$d"/ "$MEDQR_DIR"/
   chown -R medqr:medqr "$MEDQR_DIR"
-  ( cd "$MEDQR_DIR" && sudo -u medqr npm ci --omit=dev ) \
+  ( cd "$MEDQR_DIR" && as_user medqr npm ci --omit=dev ) \
     || { warn "medqr: npm ci се провали след rsync — кодът вече е сменен, връщам предишния."; medqr_rollback; deploy_failed=1; return; }
   # Консистентен snapshot на базата ПРЕДИ рестарт — миграциите се пускат при старт
   # (db.js), затова пазим възстановима точка. Не разчитаме на cp заради WAL.
   local db="$MEDQR_DIR/data/medqr.sqlite"
   local dbbak="${db}.pre-$TS"
   if [ -f "$db" ]; then
-    sudo -u medqr sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
+    as_user medqr sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
     log "Снимка на базата преди миграция: $dbbak"
   fi
   # Провал на рестарта решава health check-ът долу (той води до отката) — иначе
@@ -590,9 +609,9 @@ deploy_vizitka() {
   # тръгва услугата (ExecStart). npm ci компилира за node-а от PATH на sudo; ако на
   # машината има две версии, модулът е за грешната (NODE_MODULE_VERSION) и услугата
   # умира при старт — пак хванато на репетиция, пак с престой до отката.
-  if ! ( cd "$VIZITKA_DIR" && sudo -u vizitka npm ci --omit=dev \
-    && sudo -u vizitka npm ls --omit=dev --depth=0 >/dev/null \
-    && sudo -u vizitka "$VIZITKA_NODE" -e "new (require('better-sqlite3'))(':memory:').close()" ); then
+  if ! ( cd "$VIZITKA_DIR" && as_user vizitka npm ci --omit=dev \
+    && as_user vizitka npm ls --omit=dev --depth=0 >/dev/null \
+    && as_user vizitka "$VIZITKA_NODE" -e "new (require('better-sqlite3'))(':memory:').close()" ); then
     warn "vizitka: npm ci се провали — връщам предишния код; услугата не е рестартирана."
     vizitka_restore_code
     deploy_failed=1; return
@@ -603,8 +622,8 @@ deploy_vizitka() {
   local db="$VIZITKA_DIR/data/vizitka.db"
   local dbbak="${db}.pre-$TS"
   if [ -f "$db" ]; then
-    if ! { command -v sqlite3 >/dev/null && sudo -u vizitka sqlite3 "$db" ".backup '$dbbak'"; } &&
-      ! ( cd "$VIZITKA_DIR" && sudo -u vizitka node -e \
+    if ! { command -v sqlite3 >/dev/null && as_user vizitka sqlite3 "$db" ".backup '$dbbak'"; } &&
+      ! ( cd "$VIZITKA_DIR" && as_user vizitka node -e \
         "new (require('better-sqlite3'))(process.argv[1],{readonly:true}).backup(process.argv[2]).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1)})" \
         "$db" "$dbbak" ); then
       warn "vizitka: снимката на базата не стана — НЕ рестартирам (миграция без бекъп)."
@@ -701,8 +720,21 @@ EOF
   # достъп за четене през директорията (файловете са публични; data/ остава 700).
   chmod 755 "$PANEV_DIR"
   install -d -o panev -g panev -m 700 "$PANEV_DIR/data"
-  ( cd "$PANEV_DIR" && sudo -u panev npm ci --omit=dev ) \
-    || { warn "panev: npm ci се провали — бекъпът е в ${PANEV_DIR}.bak-$TS."; deploy_failed=1; return; }
+  # Провал тук идва СЛЕД rsync-а: без връщане на диска остава новият код при стария процес —
+  # nginx и Express сервират новите файлове със старите заглавки (30.11.2026: новите страници
+  # със старата CSP). Затова кодът се връща, както при medqr/vizitka/mastilko; услугата не е пипана.
+  if ! ( cd "$PANEV_DIR" && as_user panev npm ci --omit=dev ); then
+    deploy_failed=1
+    if [ "$prev" = 1 ] && [ -d "${PANEV_DIR}.bak-$TS" ]; then
+      warn "panev: npm ci се провали — връщам предишния код; услугата не е рестартирана."
+      rsync -a --delete --exclude data/ "${PANEV_DIR}.bak-$TS"/ "$PANEV_DIR"/
+      chown -R panev:panev "$PANEV_DIR"
+      chmod 755 "$PANEV_DIR"
+    else
+      warn "panev: npm ci се провали при първи деплой — няма предишен код за връщане."
+    fi
+    return
+  fi
 
   # 3) Първо пускане → сийд (админ + каталог за /admin). Сийдът е идемпотентен,
   # но го пускаме само при липсваща база. Ако ADMIN_PASSWORD не е зададена,
@@ -710,7 +742,7 @@ EOF
   local db="$PANEV_DIR/data/panev.db"
   if [ ! -f "$db" ]; then
     log "Първо пускане на panev — сийдвам базата…"
-    sudo -u panev bash -c 'set -a; . "$1"; set +a; cd "$2" && node scripts/seed.js' \
+    as_user panev bash -c 'set -a; . "$1"; set +a; cd "$2" && node scripts/seed.js' \
       _ "$PANEV_ENV" "$PANEV_DIR" \
       || warn "panev: сийдът не мина — влез после ръчно (виж panev/DEPLOY.md)."
   fi
@@ -718,7 +750,7 @@ EOF
   # 4) Снимка на базата ПРЕДИ рестарт (миграциите/схемата се прилагат при старт).
   local dbbak="${db}.pre-$TS"
   if [ -f "$db" ]; then
-    sudo -u panev sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
+    as_user panev sqlite3 "$db" ".backup '$dbbak'" || cp -a "$db" "$dbbak"
     log "Снимка на базата преди рестарт: $dbbak"
   fi
 
@@ -987,15 +1019,15 @@ deploy_mastilko() {
     || { warn "mastilko: chown се провали — връщам предишния код."; mastilko_rollback; deploy_failed=1; return; }
   # Билд на сървъра: пълни зависимости → next build → сваляне до продукционни.
   ( cd "$MASTILKO_DIR" \
-    && sudo -u mastilko npm ci \
-    && sudo -u mastilko npm run build \
-    && sudo -u mastilko npm prune --omit=dev ) \
+    && as_user mastilko npm ci \
+    && as_user mastilko npm run build \
+    && as_user mastilko npm prune --omit=dev ) \
     || { warn "mastilko: билдът се провали — връщам предишния код; продължавам с останалите проекти."; mastilko_rollback; deploy_failed=1; return; }
   # ReadWritePaths в unit-а изисква пътищата да съществуват при старт.
   # data/ пази JSON-а на рекламните банери — НЕ се трие при деплой (rsync
   # exclude), за да оцелее между версиите като .env.
   # systemd unit — самоинсталиращ се/обновяващ се при всеки деплой.
-  { sudo -u mastilko mkdir -p "$MASTILKO_DIR/.next/cache" "$MASTILKO_DIR/data" \
+  { as_user mastilko mkdir -p "$MASTILKO_DIR/.next/cache" "$MASTILKO_DIR/data" \
     && install -m 644 "$MASTILKO_DIR/deploy/mastilko.service" /etc/systemd/system/mastilko.service \
     && systemctl daemon-reload; } \
     || { warn "mastilko: подготовката на systemd unit-а се провали — връщам предишния код."; mastilko_rollback; deploy_failed=1; return; }
@@ -1009,7 +1041,7 @@ deploy_mastilko() {
     ls -1dt "${MASTILKO_DIR}".bak-* 2>/dev/null | tail -n +3 | xargs -r rm -rf || true
     [ -f "$MASTILKO_DIR/.env" ] || warn "Няма $MASTILKO_DIR/.env — сайтът работи, но AI подсказките са изключени (виж mastilko/deploy/DEPLOY.md)."
     # Известяваме Bing/Yandex през IndexNow за обновените URL-и (не чупи деплоя).
-    ( cd "$MASTILKO_DIR" && sudo -u mastilko node scripts/indexnow.mjs ) \
+    ( cd "$MASTILKO_DIR" && as_user mastilko node scripts/indexnow.mjs ) \
       || warn "IndexNow пропуснат (виж лога по-горе)."
   else
     deploy_failed=1
