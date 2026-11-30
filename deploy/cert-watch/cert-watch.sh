@@ -27,8 +27,17 @@ LIVE_DIR="${LIVE_DIR:-/etc/letsencrypt/live}"
 RENEW_DAYS="${RENEW_DAYS:-30}"
 ALARM_DAYS="${ALARM_DAYS:-7}"
 NGINX_PID="${NGINX_PID:-/run/nginx.pid}"
+NGINX_CONF_DIR="${NGINX_CONF_DIR:-/etc/nginx}"
 
 log() { echo "cert-watch: $*"; }
+
+# Ползва ли nginx този сертификат? Изоставен сертификат (домейн, който вече не сочи тук) пада при
+# подновяване всеки ден и би държал услугата постоянно failed — тогава нова, истинска тревога не
+# променя нищо (прегледът на #550). Без nginx не можем да кажем → всеки се брои за ползван.
+in_use() {
+  command -v nginx >/dev/null && [ -d "$NGINX_CONF_DIR" ] || return 0
+  grep -rqsF "/live/$1/" "$NGINX_CONF_DIR"
+}
 
 days_left() {
   local end
@@ -57,6 +66,10 @@ for dir in "$LIVE_DIR"/*/; do
   name="$(basename "$dir")"
   cert="$dir/fullchain.pem"
   [ -f "$cert" ] || continue
+  if ! in_use "$name"; then
+    log "предупреждение: $name не се ползва от nginx — пропускам (махни го с: certbot delete --cert-name $name)"
+    continue
+  fi
   left="$(days_left "$cert")" || { log "$name: не мога да прочета сертификата"; alarm=1; continue; }
 
   if [ "$left" -le "$RENEW_DAYS" ]; then
@@ -94,8 +107,13 @@ if [ -f "$NGINX_PID" ]; then
   done
 fi
 if [ "$renewed" = 1 ] || [ "$stale" = 1 ]; then
-  reload_nginx || alarm=1
-  [ -f "$NGINX_PID" ] && touch "$NGINX_PID"   # отбелязва „заредено“ за следващата проверка
+  # „Заредено“ се отбелязва САМО след успешен reload. Иначе утре „стар сертификат в паметта“ не се
+  # вижда, тревогата изчезва, а nginx сервира стария до изтичането му (прегледът на #550).
+  if reload_nginx; then
+    [ -f "$NGINX_PID" ] && touch "$NGINX_PID"
+  else
+    alarm=1
+  fi
 fi
 
 [ "$alarm" = 0 ] && log "всички сертификати са наред" || exit 1

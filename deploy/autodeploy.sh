@@ -2662,11 +2662,13 @@ install_cert_watch() {
   [ -d "$cw" ] || return 0
   command -v certbot >/dev/null || return 0
   command -v systemctl >/dev/null || return 0
-  install -m 755 "$cw/cert-watch.sh" /usr/local/sbin/cert-watch
-  install -D -m 755 "$cw/reload-nginx.sh" /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
-  install -m 644 "$cw/cert-watch.service" /etc/systemd/system/cert-watch.service
-  install -m 644 "$cw/cert-watch.timer" /etc/systemd/system/cert-watch.timer
-  systemctl daemon-reload
+  # Под `install_cert_watch || warn` bash изключва set -e в цялото тяло — всяка стъпка сама връща
+  # грешката, иначе провален install (пълен диск) пак би завършил с „активно“ (VPS-аджията, #550).
+  install -m 755 "$cw/cert-watch.sh" /usr/local/sbin/cert-watch || return 1
+  install -D -m 755 "$cw/reload-nginx.sh" /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh || return 1
+  install -m 644 "$cw/cert-watch.service" /etc/systemd/system/cert-watch.service || return 1
+  install -m 644 "$cw/cert-watch.timer" /etc/systemd/system/cert-watch.timer || return 1
+  systemctl daemon-reload || return 1
   systemctl enable --now cert-watch.timer >/dev/null 2>&1 || warn "cert-watch.timer не тръгна"
   # Таймерът на самия certbot (от пакета) — ако по някаква причина е изключен.
   systemctl enable --now certbot.timer >/dev/null 2>&1 || true

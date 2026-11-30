@@ -91,8 +91,11 @@ grep -rln "vizitka-bg.com" /etc/nginx/sites-enabled/   # трябва да ос�
 ln -sf ../sites-available/vizitka.conf /etc/nginx/sites-enabled/vizitka.conf
 install -d /var/www/html
 PORT_NOW="$(sed -n 's/^PORT=//p' /etc/vizitka/vizitka.env)"
+BAK="/etc/nginx/sites-available/vizitka.conf.bak.$(date +%F-%H%M)"
+cp -a /etc/nginx/sites-available/vizitka.conf "$BAK"   # живият файл може да носи редакции от certbot
 sed "s|127\.0\.0\.1:3105|127.0.0.1:${PORT_NOW:-3105}|g" \
   /opt/few-few/current/vizitka/deploy/nginx/vizitka.conf > /etc/nginx/sites-available/vizitka.conf
+nginx -t || { cp -a "$BAK" /etc/nginx/sites-available/vizitka.conf; echo "върнат е $BAK"; }
 nginx -t && systemctl reload nginx            # 80: www → https://vizitka-bg.com (+ ACME)
 certbot certonly --webroot -w /var/www/html --cert-name vizitka-bg.com --expand \
   -d vizitka-bg.com -d www.vizitka-bg.com
