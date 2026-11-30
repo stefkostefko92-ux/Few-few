@@ -42,4 +42,20 @@ describe("логовете не носят сесии и тайни", () => {
     for (const s of ["INTERNAL-SECRET", "v1=SIG", "ACCESS", "TOKEN"]) expect(out).not.toContain(s);
     expect(out).toContain("realtime");
   });
+
+  it("не пази IP адреси (remoteAddress, X-Forwarded-For, X-Real-IP)", () => {
+    const { log, lines } = capture();
+    log.info({
+      req: {
+        url: "/api/auth/login",
+        remoteAddress: "203.0.113.7",
+        remotePort: 51515,
+        headers: { "x-forwarded-for": "198.51.100.9", "x-real-ip": "198.51.100.9", "user-agent": "ua" },
+      },
+    });
+    const out = lines.join("");
+    expect(out).not.toContain("203.0.113.7");
+    expect(out).not.toContain("198.51.100.9");
+    expect(out).toContain("/api/auth/login");
+  });
 });

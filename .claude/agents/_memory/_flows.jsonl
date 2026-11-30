@@ -1138,6 +1138,8 @@
 {"t":"start","ts":"2026-11-28T23:31:34.133Z","id":"re7e6fc31","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-28T23:31:34.134Z","id":"re7e6fc31","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"3f6cddf7"}
 {"t":"handoff","ts":"2026-11-28T23:33:56.923Z","id":"re7e6fc31","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"78da461b"}
+{"t":"start","ts":"2026-11-30T07:24:31.742Z","id":"r649b109c","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-30T07:24:31.742Z","id":"r649b109c","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"b458dd67"}
 {"t":"start","ts":"2026-11-29T12:15:33.261Z","id":"rede37ff9","flow":"авто","lead":"pravniyat-razbirach","auto":true}
 {"t":"handoff","ts":"2026-11-29T12:15:33.261Z","id":"rede37ff9","from":"pravniyat-razbirach","to":"vps-adjiyata","status":"има бележки","run":"9085bbec"}
 {"t":"handoff","ts":"2026-11-29T12:23:53.388Z","id":"rede37ff9","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"6e44fbc2"}
@@ -1157,3 +1159,10 @@
 {"t":"handoff","ts":"2026-11-29T21:18:04.515Z","id":"r85c24b34","from":"prevodach","to":"оркестратор","status":"има бележки","run":"d03bc3d9"}
 {"t":"start","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"72d68b39"}
+{"t":"start","ts":"2026-11-29T22:45:54.302Z","id":"rbb34afc7","flow":"авто","lead":"igrodelets","auto":true}
+{"t":"handoff","ts":"2026-11-29T22:45:54.303Z","id":"rbb34afc7","from":"igrodelets","to":"kodadjiyata","status":"има бележки","run":"75376a91"}
+{"t":"handoff","ts":"2026-11-29T22:50:07.504Z","id":"rbb34afc7","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"c2318d0d"}
+{"t":"handoff","ts":"2026-11-29T22:50:09.478Z","id":"rbb34afc7","from":"prodavacha","to":"kodadjiyata","status":"има бележки","run":"10b49f76"}
+{"t":"handoff","ts":"2026-11-29T23:04:02.105Z","id":"rbb34afc7","from":"prevodach","to":"човек","status":"блокер","run":"fdebe878"}
+{"t":"start","ts":"2026-11-30T05:40:33.814Z","id":"r9d233ff9","flow":"авто","lead":"skorostnika","auto":true}
+{"t":"handoff","ts":"2026-11-30T05:40:33.814Z","id":"r9d233ff9","from":"skorostnika","to":"човек","status":"има бележки","run":"7aa8fe46"}

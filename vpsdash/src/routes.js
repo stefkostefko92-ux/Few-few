@@ -88,7 +88,7 @@ const cookieName = (c) => (c?.trustProxy ? COOKIE_HOST : COOKIE_BASE);
 // Версията се показва в подножието на панела и се праща на съседа при `/api/ping`.
 // 1.0.0: всичките 37 секции работят, гейтът е 14 проверки, а шестте кръга одит
 // (числа · необратими действия · известия · съсед · обеми · документи) са затворени.
-export const VERSION = '1.21.0';
+export const VERSION = '1.23.0';
 
 // Маршрути, които peer НИКОГА не пипа при обхват „read" (дори с GET) — това са
 // входовете, които биха дали контрол над машината на компрометиран съсед.
@@ -1015,6 +1015,20 @@ export function buildRouter(ctx) {
         const b = await readJson(req);
         const spec = deploy.fetchDeploySpec(cfg, { ref: b.ref, projects: b.projects, allowRefSwitch: b.allowRefSwitch === true });
         audit.log({ action: 'deploy.fetch', ref: spec.env.REF, projects: spec.env.PROJECTS || 'всички', refSwitch: Boolean(spec.env.ALLOW_REF_SWITCH), user: req.user });
+        return jobs.start(spec, { user: req.user });
+      }),
+      { mutating: true }
+    )
+  );
+
+  // carbonstealth.eu: клонът deploy-live + собственият му deploy-all.sh (не
+  // autodeploy.sh). Тялото не се чете — сайтът и клонът са константи в deploy.js.
+  r.post(
+    '/api/deploy/site',
+    guard(
+      J(async (req) => {
+        const spec = deploy.siteDeploySpec(cfg);
+        audit.log({ action: 'deploy.site', domain: deploy.SITE.domain, ref: deploy.SITE.ref, user: req.user });
         return jobs.start(spec, { user: req.user });
       }),
       { mutating: true }

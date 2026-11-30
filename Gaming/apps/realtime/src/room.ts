@@ -36,6 +36,8 @@ export interface RoomSeat {
   isBot: boolean;
   displayName: string;
   bot?: RandomBot;
+  /** Сложената рамка на аватара (козметика за камъни), ако има. */
+  frame?: string;
 }
 
 /** Seat metadata in an admin live-tables snapshot (no hidden game state). */
@@ -179,6 +181,7 @@ export class GameRoom {
       seat: s.seat,
       displayName: s.displayName,
       isBot: s.isBot,
+      ...(s.frame ? { frame: s.frame } : {}),
     }));
     for (const s of this.seats) {
       if (!s.userId) continue;
