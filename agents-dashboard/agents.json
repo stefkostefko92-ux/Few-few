@@ -2146,28 +2146,17 @@
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
         },
         {
-          "version": "80.7.0",
-          "date": "2026-11-30",
-          "event": "v80.7 — учене",
-          "detail": "Научи: jsonwebtoken слага iat = floor(Date.now()/1000), затова отмяна по време с проверка issu… (+18 още)"
-        },
-        {
           "version": "80.8.0",
           "date": "2026-11-30",
           "event": "v80.8 — учене",
-          "detail": "Научи: В live-run worktree git diff main...HEAD може да покаже файлове извън .pr-review/<N>.st…"
+          "detail": "Научи: В live-run worktree git diff main...HEAD може да покаже файлове извън .pr-review/<N>.st… (+19 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-30",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree git diff main...HEAD може да покаже файлове извън .pr-review/<N>.st…\""
-        },
-        {
-          "date": "2026-11-30",
-          "type": "learning",
-          "summary": "Научи: „jsonwebtoken слага iat = floor(Date.now()/1000), затова отмяна по време с проверка issu…\" (+18 още) · 1 в карантина"
+          "summary": "Научи: „В live-run worktree git diff main...HEAD може да покаже файлове извън .pr-review/<N>.st…\" (+19 още) · 1 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -12370,28 +12359,17 @@
           "detail": "Научи: VectorCraft - фигура без paint.setFill има непрозрачно бяла вътрешност и тънък тъмен ко… (+4 още)"
         },
         {
-          "version": "27.9.0",
-          "date": "2026-11-30",
-          "event": "v27.9 — учене",
-          "detail": "Научи: PNG маска за икона с mask-image върху .ico губи цвета си, ако базовото правило `.ico{ba…"
-        },
-        {
           "version": "28.0.0",
           "date": "2026-11-30",
           "event": "v28.0 — учене",
-          "detail": "Научи: При PR без .css/.tsx и без ключови думи за движение в диффа, визуалният преглед е чист …"
+          "detail": "Научи: При PR без .css/.tsx и без ключови думи за движение в диффа, визуалният преглед е чист … (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-11-30",
           "type": "learning",
-          "summary": "Научи: „При PR без .css/.tsx и без ключови думи за движение в диффа, визуалният преглед е чист …\""
-        },
-        {
-          "date": "2026-11-30",
-          "type": "learning",
-          "summary": "Научи: „PNG маска за икона с mask-image върху .ico губи цвета си, ако базовото правило `.ico{ba…\" · 1 в карантина"
+          "summary": "Научи: „При PR без .css/.tsx и без ключови думи за движение в диффа, визуалният преглед е чист …\" (+1 още) · 1 в карантина"
         },
         {
           "date": "2026-11-29",

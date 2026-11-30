@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { api, setToken, getToken, setBannedHandler, setUnauthorizedHandler } from './api';
+import { api, setToken, getToken, serverLogout, setBannedHandler, setUnauthorizedHandler } from './api';
 import type { Character, Derived } from './types';
 
 interface User {
@@ -149,6 +149,9 @@ export const useStore = create<State>((set, get) => ({
   },
 
   logout() {
+    // Токенът се взема ПРЕДИ изчистването — сървърът го обезсилва (всички сесии).
+    const tok = getToken();
+    if (tok) serverLogout(tok);
     setToken(null);
     set({ token: null, user: null, character: null, derived: null, cooldowns: {}, unreadMail: 0 });
   },
