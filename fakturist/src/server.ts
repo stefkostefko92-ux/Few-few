@@ -14,11 +14,13 @@ import { isLocale, translator, type Locale } from './i18n.js';
 import { assetVersion } from './http/assets.js';
 import { SITE_PAGES } from './seo/pages.js';
 import { healthRouter } from './routes/health.js';
+import { internalRouter } from './routes/internal.js';
 import { seoRouter } from './routes/seo.js';
 import { siteRouter } from './routes/site.js';
 import { pwaRouter } from './routes/pwa.js';
 import { legalRouter } from './routes/legal.js';
 import { mountApp } from './routes/mount.js';
+import { HttpError } from './auth/guards.js';
 import { newsFeedRouter } from './routes/news.js';
 import { queryLocale } from './http/view.js';
 import { bgDate } from './time.js';
@@ -115,16 +117,24 @@ export function createServer(): Express {
       autoLogging: { ignore: (req) => req.url === '/health' },
     }),
   );
-  app.use(
-    express.static(join(ROOT, 'public'), {
-      index: false,
-      maxAge: isProduction() ? '365d' : 0,
-      immutable: isProduction(),
-    }),
+  // Версионираните файлове (`?v=`) — година и immutable; без версия (favicon, OG картинките, иконите в
+  // манифеста) — ден: иначе смяната им не стига до хората цяла година (Скоростника, 25.11.2026).
+  const versioned = express.static(join(ROOT, 'public'), {
+    index: false,
+    maxAge: isProduction() ? '365d' : 0,
+    immutable: isProduction(),
+  });
+  const plain = express.static(join(ROOT, 'public'), {
+    index: false,
+    maxAge: isProduction() ? '1d' : 0,
+  });
+  app.use((req, res, next) =>
+    (typeof req.query['v'] === 'string' ? versioned : plain)(req, res, next),
   );
   app.use(cookieParser());
 
   app.use(healthRouter());
+  app.use(internalRouter());
   app.use(pwaRouter());
   app.use(seoRouter());
   app.use(siteRouter());
@@ -134,6 +144,12 @@ export function createServer(): Express {
 
   app.use((req, res) => renderError(req, res, 404));
   app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+    // Издаване на непроверена фирма (SPEC 101), стигнало до проверката под заключването — към „Проверка на
+    // фирмата“, не гол код. Формите показват причината по-рано; това е мрежата под тях.
+    if (error instanceof HttpError && error.message === 'unverified' && !res.headersSent) {
+      const org = /^\/app\/o\/([A-Za-z0-9_-]{1,40})(?:\/|$)/.exec(req.path);
+      if (org) return res.redirect(303, `/app/o/${org[1]}/proverka`);
+    }
     const status = errorStatus(error);
     if (status >= 500) logger.error({ err: errorMessage(error) }, 'грешка в заявката');
     if (status === 404 || status === 500) return renderError(req, res, status);

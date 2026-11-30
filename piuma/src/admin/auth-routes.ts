@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import QRCode from 'qrcode';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { audit } from '../audit.js';
 import { config } from '../config.js';
 import { decryptSecret, encryptSecret } from '../crypto.js';
@@ -156,35 +156,49 @@ authRouter.get('/admin/2fa', (req, res) => {
   res.render('admin/2fa', { title: tr(res, 'auth.twoFactor'), error: null });
 });
 
-authRouter.post('/admin/2fa', totpLimiter, async (req, res) => {
-  const principal = humanPrincipal(req);
-  if (!principal) {
-    res.redirect('/admin/login');
-    return;
-  }
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: principal.user.id } });
-  if (!user.totpSecretEnc) {
+// CSRF преди лимита: заявка без токен не харчи опитите на човека и не стига до проверката на кода.
+// Сесията вече съществува (паролата е минала), затова формата носи токена като всяка друга.
+// Без сесия (изтекла на екрана за кода) — към входа, не 403 от requireCsrf.
+authRouter.post(
+  '/admin/2fa',
+  (req, res, next) => {
+    if (!humanPrincipal(req)) {
+      res.redirect('/admin/login');
+      return;
+    }
+    requireCsrf(req, res, next);
+  },
+  totpLimiter,
+  async (req, res) => {
+    const principal = humanPrincipal(req);
+    if (!principal) {
+      res.redirect('/admin/login');
+      return;
+    }
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: principal.user.id } });
+    if (!user.totpSecretEnc) {
+      res.redirect('/admin');
+      return;
+    }
+    const secret = decryptSecret(user.totpSecretEnc, config().TOKEN_ENC_KEY);
+    // Един код = едно ползване: вече използвана (или по-стара) стъпка е отказ, като грешен код.
+    const step = matchTotpStep(secret, stringField(req.body, 'code'));
+    if (step === null || !(await consumeTotpStep(user.id, step))) {
+      await audit(actorOf(req), {
+        action: 'auth.totp.failed',
+        detail: step === null ? undefined : { reason: 'replay' },
+      });
+      res.status(401).render('admin/2fa', {
+        title: tr(res, 'auth.twoFactor'),
+        error: tr(res, 'flash.wrongCode'),
+      });
+      return;
+    }
+    await markMfaPassed(principal.session.id);
+    await audit(actorOf(req), { action: 'auth.login' });
     res.redirect('/admin');
-    return;
-  }
-  const secret = decryptSecret(user.totpSecretEnc, config().TOKEN_ENC_KEY);
-  // Един код = едно ползване: вече използвана (или по-стара) стъпка е отказ, като грешен код.
-  const step = matchTotpStep(secret, stringField(req.body, 'code'));
-  if (step === null || !(await consumeTotpStep(user.id, step))) {
-    await audit(actorOf(req), {
-      action: 'auth.totp.failed',
-      detail: step === null ? undefined : { reason: 'replay' },
-    });
-    res.status(401).render('admin/2fa', {
-      title: tr(res, 'auth.twoFactor'),
-      error: tr(res, 'flash.wrongCode'),
-    });
-    return;
-  }
-  await markMfaPassed(principal.session.id);
-  await audit(actorOf(req), { action: 'auth.login' });
-  res.redirect('/admin');
-});
+  },
+);
 
 /* ---------- Профил: включване на TOTP, смяна на парола ---------- */
 

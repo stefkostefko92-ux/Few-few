@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { levelFromXp } from "@aso/shared";
-import { Badge, cn } from "../ui";
+import { Badge, cn, MaskIcon, type IconName } from "../ui";
 import { useAuthStore, useStoreModal } from "../lib/store";
 import { api } from "../lib/api";
 import { afterLogout } from "../lib/session";
@@ -13,93 +13,15 @@ import { NotificationsBell } from "../features/social/NotificationsBell";
 /** Below this, the wallet nudges the player toward a top-up. */
 const LOW_CHIPS = 500;
 
-// ── Икони (inline SVG, 20×20, currentColor) ─────────────────────────────────
-const ICON_PATHS: Record<string, ReactNode> = {
-  lobby: (
-    <>
-      <rect x="3" y="3" width="6" height="6" rx="1.5" />
-      <rect x="11" y="3" width="6" height="6" rx="1.5" />
-      <rect x="3" y="11" width="6" height="6" rx="1.5" />
-      <rect x="11" y="11" width="6" height="6" rx="1.5" />
-    </>
-  ),
-  rooms: (
-    <>
-      <path d="M4 17V5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5V17" />
-      <path d="M2.5 17h15" />
-      <circle cx="12.5" cy="11" r=".9" fill="currentColor" stroke="none" />
-    </>
-  ),
-  shop: (
-    <>
-      <path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3Z" />
-      <path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" />
-    </>
-  ),
-  friends: (
-    <>
-      <circle cx="7.5" cy="7" r="2.8" />
-      <path d="M2.5 16.5c.6-2.8 2.6-4.3 5-4.3s4.4 1.5 5 4.3" />
-      <circle cx="14" cy="7.8" r="2.2" />
-      <path d="M13.4 12.3c2.1.1 3.6 1.4 4.1 3.7" />
-    </>
-  ),
-  leaderboard: (
-    <>
-      <path d="M6 3.5h8v3.8a4 4 0 0 1-8 0Z" />
-      <path d="M6 5H3.5v1a2.5 2.5 0 0 0 2.6 2.5M14 5h2.5v1a2.5 2.5 0 0 1-2.6 2.5" />
-      <path d="M10 11.3v2.7M7 17h6M8 14h4" />
-    </>
-  ),
-  admin: (
-    <>
-      <path d="M10 2.8 16 5v4.6c0 3.7-2.5 6.5-6 7.6-3.5-1.1-6-3.9-6-7.6V5Z" />
-      <path d="m7.4 10 1.8 1.8 3.5-3.6" />
-    </>
-  ),
-  profile: (
-    <>
-      <circle cx="10" cy="7" r="3.2" />
-      <path d="M3.8 17c.8-3.2 3.2-4.9 6.2-4.9s5.4 1.7 6.2 4.9" />
-    </>
-  ),
-  shield: (
-    <>
-      <path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z" />
-      <path d="M10 6.5V10l2.5 1.6" />
-    </>
-  ),
-  logout: (
-    <>
-      <path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" />
-      <path d="M12 6.5 15.5 10 12 13.5M15.5 10H8" />
-    </>
-  ),
-};
-
-function Icon({ name, className }: { name: string; className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={cn("size-[18px] shrink-0", className)}
-    >
-      {ICON_PATHS[name]}
-    </svg>
-  );
+// ── Икони: PNG маски (ui/icons), цветът е currentColor ───────────────────────
+function Icon({ name, className }: { name: IconName; className?: string }) {
+  return <MaskIcon name={name} className={cn("size-[18px]", className)} />;
 }
 
 /** Нивото като пръстен: запълнената дъга е напредъкът на XP към следващото ниво. */
 function LevelRing({ xp, label }: { xp: number; label: string }) {
   const { level, intoLevel, needed } = levelFromXp(xp);
   const share = needed > 0 ? Math.min(1, intoLevel / needed) : 0;
-  const r = 15;
-  const c = 2 * Math.PI * r;
   return (
     <span
       className="relative hidden size-10 place-items-center sm:grid"
@@ -107,25 +29,16 @@ function LevelRing({ xp, label }: { xp: number; label: string }) {
       aria-label={label}
       role="img"
     >
-      <svg viewBox="0 0 36 36" className="absolute inset-0 size-10 -rotate-90" aria-hidden>
-        <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(217,178,95,.15)" strokeWidth="2.5" />
-        <circle
-          cx="18"
-          cy="18"
-          r={r}
-          fill="none"
-          stroke="url(#aso-level-grad)"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray={`${c * share} ${c}`}
-        />
-        <defs>
-          <linearGradient id="aso-level-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="var(--brass-100)" />
-            <stop offset="1" stopColor="var(--brass-400)" />
-          </linearGradient>
-        </defs>
-      </svg>
+      {/* Пръстенът е conic-gradient, изрязан с радиална маска до 2.5px линия. */}
+      <span
+        aria-hidden
+        className="absolute inset-[2px] rounded-full"
+        style={{
+          background: `conic-gradient(var(--brass-100) 0deg, var(--brass-400) ${share * 360}deg, rgba(217,178,95,.15) ${share * 360}deg)`,
+          maskImage: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px))",
+          WebkitMaskImage: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px))",
+        }}
+      />
       <span className="tnum font-display text-sm font-semibold text-brass-100">{level}</span>
     </span>
   );
@@ -180,14 +93,14 @@ export function Header() {
   const lowChips = user ? Number(user.chips) < LOW_CHIPS : false;
   const staff = user ? ["MODERATOR", "SUPPORT", "ADMIN", "OWNER"].includes(user.role) : false;
 
-  const links: Array<{ to: string; label: string; icon: string }> = user
+  const links: Array<{ to: string; label: string; icon: IconName }> = user
     ? [
         { to: "/", label: t("nav.lobby"), icon: "lobby" },
         { to: "/rooms", label: t("nav.rooms"), icon: "rooms" },
         { to: "/shop", label: t("nav.shop"), icon: "shop" },
         { to: "/friends", label: t("nav.friends"), icon: "friends" },
         { to: "/leaderboard", label: t("nav.leaderboard"), icon: "leaderboard" },
-        ...(staff ? [{ to: "/admin", label: t("nav.admin"), icon: "admin" }] : []),
+        ...(staff ? [{ to: "/admin", label: t("nav.admin"), icon: "admin" as const }] : []),
       ]
     : [];
 
@@ -265,7 +178,8 @@ export function Header() {
               type="button"
               onClick={() => openStore(lowChips ? "chips" : "default")}
               title={t("store.topUp")}
-              aria-label={t("store.topUp")}
+              // Салдото е в името — иначе четецът казваше само „Зареди баланс“.
+              aria-label={`${t("store.topUp")}: ${Number(user.chips).toLocaleString(i18n.language)} ${t("wallet.chips")}, ${user.gems.toLocaleString(i18n.language)} ${t("wallet.gems")}`}
               className={cn(
                 "group flex items-center gap-2.5 rounded-full border bg-charcoal-900/60 py-1 pl-3 pr-1 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] transition-colors",
                 lowChips ? "border-loss/50" : "border-brass-400/20 hover:border-brass-300/70",
@@ -326,22 +240,10 @@ export function Header() {
                 <span className="hidden max-w-[9rem] truncate text-sm text-ink-100 xl:inline">
                   {user.displayName}
                 </span>
-                <svg
-                  viewBox="0 0 12 12"
-                  aria-hidden
-                  className={cn(
-                    "size-3 text-ink-300 transition-transform",
-                    profileOpen && "rotate-180",
-                  )}
-                >
-                  <path
-                    d="M2.5 4.5 6 8l3.5-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <MaskIcon
+                  name="chevron"
+                  className={cn("size-3 text-ink-300 transition-transform", profileOpen && "rotate-180")}
+                />
                 <span className="sr-only">{t("nav.account")}</span>
               </button>
               {profileOpen ? (
@@ -386,7 +288,7 @@ export function Header() {
                       type="button"
                       role="menuitem"
                       onClick={() => void onLogout()}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink-300 transition-colors hover:bg-loss/10 hover:text-loss"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink-300 transition-colors hover:bg-loss/10 hover:text-loss-ink"
                     >
                       <Icon name="logout" />
                       {t("nav.logout")}
@@ -410,23 +312,7 @@ export function Header() {
             aria-label={t("nav.menu")}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <svg viewBox="0 0 20 20" aria-hidden className="size-5">
-              {menuOpen ? (
-                <path
-                  d="M5 5l10 10M15 5 5 15"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              ) : (
-                <path
-                  d="M3.5 6h13M3.5 10h13M3.5 14h13"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              )}
-            </svg>
+            <MaskIcon name={menuOpen ? "close" : "menu"} className="size-5" />
           </button>
         ) : null}
       </div>
@@ -449,7 +335,7 @@ export function Header() {
             </div>
           </div>
           <nav className="grid grid-cols-2 gap-2" aria-label={t("nav.menu")}>
-            {[...links, { to: "/account", label: t("nav.profile"), icon: "profile" }].map((l) => (
+            {[...links, { to: "/account", label: t("nav.profile"), icon: "profile" as IconName }].map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
@@ -476,7 +362,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => void onLogout()}
-              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-loss"
+              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-loss-ink"
             >
               <Icon name="logout" />
               {t("nav.logout")}
@@ -488,7 +374,7 @@ export function Header() {
   );
 }
 
-function MenuLink({ to, icon, label }: { to: string; icon: string; label: string }) {
+function MenuLink({ to, icon, label }: { to: string; icon: IconName; label: string }) {
   return (
     <Link
       to={to}

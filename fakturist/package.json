@@ -1,6 +1,6 @@
 {
   "name": "fakturist",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "Фактурист by Carbon Stealth VCC — онлайн фактуриране за фирми и счетоводни кантори, с ядро върху EN 16931 (структурирани е-фактури UBL 2.1 и CII).",
@@ -63,6 +63,9 @@
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/piazzolla": "5.3.0",
+    "@fontsource/sofia-sans": "5.3.0",
+    "@fontsource/sofia-sans-extra-condensed": "5.3.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/ejs": "^3.1.5",
     "@types/express": "^5.0.6",

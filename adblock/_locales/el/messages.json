@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Ορίστηκε από τον οργανισμό σας"
+  },
+  "searchTrackersBadge": {
+    "message": "Ιχνηλάτες: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Μέσος αριθμός ιχνηλατών ανά σελίδα σε αυτόν τον ιστότοπο — δεδομένα WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Ιχνηλάτες στα αποτελέσματα αναζήτησης"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Δείχνει δίπλα σε κάθε αποτέλεσμα στο Google, το Bing και το DuckDuckGo πόσους ιχνηλάτες φορτώνει αυτός ο ιστότοπος σε μια μέση σελίδα (δεδομένα WhoTracks.me). Λειτουργεί σε αυτή τη συσκευή· δεν αποστέλλεται τίποτα."
   }
 }

@@ -8,8 +8,10 @@
     "support": "Support"
   },
   "planned": "Coming · {target}",
+  "review": "Being checked with the NRA’s tools",
+  "reviewNotice": "Being checked with the NRA’s tools: the files will be available once they pass the NRA’s official validator and software with real data. Until then, keep them as you do now.",
   "invoices": {
-    "name": "Invoices with every field the Bulgarian VAT Act requires",
+    "name": "Invoices under Art. 114 of the VAT Act, checked on issue",
     "description": "Art. 114 of the VAT Act is checked on issue: number, exemption basis, tax point."
   },
   "credit-debit-notes": {
@@ -22,7 +24,7 @@
   },
   "eur-vat-bg": {
     "name": "VAT in euro for any currency",
-    "description": "For an invoice in dollars or francs, the base and VAT are also computed in euro at the ECB rate."
+    "description": "For an invoice in dollars or francs, the base and VAT are also computed in euro at the ECB rate you enter."
   },
   "tamper-evident-ledger": {
     "name": "Tamper-evident document ledger",
@@ -38,7 +40,7 @@
   },
   "pdf": {
     "name": "PDF for your customer",
-    "description": "The readable copy, generated from the same XML, with Cyrillic and your logo."
+    "description": "The readable copy from the same data as the XML, with Cyrillic and your logo."
   },
   "recurring": {
     "name": "Recurring invoices",
@@ -62,7 +64,7 @@
   },
   "audit-log": {
     "name": "Audit trail",
-    "description": "Who did what and when, in a chain that cannot be rewritten."
+    "description": "Who did what and when, in a chain where any rewriting shows."
   },
   "two-factor": {
     "name": "Two-factor sign-in",
@@ -83,6 +85,10 @@
   "nra-reporting": {
     "name": "Reporting to the National Revenue Agency",
     "description": "Data for every document sent to the NRA system once the ordinance is out."
+  },
+  "vat-ledgers": {
+    "name": "VAT ledgers",
+    "description": "The month’s sales ledger (PRODAGBI.TXT) and purchase ledger (POKUPKI.TXT) under the NRA’s description — the company files them."
   },
   "saf-t": {
     "name": "Data for SAF-T",

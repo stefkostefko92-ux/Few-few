@@ -4,21 +4,59 @@
   // Само предстоящите (status: 'planned') — налична функция тук би била „(undefined)“.
   const planned = features.filter((f) => f.status === 'planned').map((f) => `${t('features.' + f.code + '.name')} (${f.target})`).join('; ');
   const toc = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'];
+  const deadline = Date.UTC(2028, 6, 1);
+  const left = Math.ceil((deadline - Date.now()) / 86400000);
+  const days = left > 0 ? left : null;
+  // Налично или не — само по регистъра на функциите; „предстои“ и „проверява се“ никога не са в лявата колона.
+  const codes = ['en16931-xml', 'invoices', 'credit-debit-notes', 'eur-vat-bg', 'tamper-evident-ledger', 'inbox', 'peppol', 'nra-reporting', 'vat-ledgers', 'saf-t'];
+  const picked = codes.map((c) => features.find((f) => f.code === c)).filter(Boolean);
+  const liveNow = picked.filter((f) => f.status === 'live');
+  const later = picked.filter((f) => f.status !== 'live');
+  const dates = [1, 2, 3, 4].map((n) => ({ n, date: t('site.home.why.t' + n + '.date'), title: t('site.home.why.t' + n + '.title'), text: t('site.home.why.t' + n + '.text') }));
 -%>
 <%- include('../partials/site-head') %>
 <main id="main">
 
 <article class="article" aria-labelledby="h1">
-  <header class="page-head">
-    <div class="wrap">
-      <h1 id="h1"><%= t('site.einvoicing2028.title') %></h1>
-      <p class="byline">
-        <span><%= t('site.einvoicing2028.byline.author') %>: <a href="<%= company.url %>" rel="author"><%= company.name %></a></span>
-        <span><%= t('site.einvoicing2028.byline.published') %>: <time datetime="<%= articlePublished %>"><%= dayText(articlePublished) %></time></span>
-        <span><%= t('site.einvoicing2028.byline.updated') %>: <time datetime="<%= contentUpdated %>"><%= dayText(contentUpdated) %></time></span>
-      </p>
+  <header class="page-head eh">
+    <div class="wrap eh-grid">
+      <div>
+        <h1 id="h1"><%= t('site.einvoicing2028.title') %></h1>
+        <p class="byline">
+          <span><%= t('site.einvoicing2028.byline.author') %>: <a href="<%= company.url %>" rel="author"><%= company.name %></a></span>
+          <span><%= t('site.einvoicing2028.byline.published') %>: <time datetime="<%= articlePublished %>"><%= dayText(articlePublished) %></time></span>
+          <span><%= t('site.einvoicing2028.byline.updated') %>: <time datetime="<%= contentUpdated %>"><%= dayText(contentUpdated) %></time></span>
+        </p>
+      </div>
+      <div class="plaque">
+        <canvas class="ribbon" aria-hidden="true"></canvas>
+        <p class="plaque-k"><%= t('site.home.why.timelineLabel') %></p>
+        <p class="plaque-date serial"><%= dates[3].date %></p>
+        <p class="plaque-t"><%= dates[3].title %></p>
+        <p class="plaque-n"><%= days !== null ? t('landing.road.countdown', { days: t('landing.road.days.' + (days === 1 ? 'one' : 'other'), { n: days }) }) : t('landing.road.flat') %></p>
+      </div>
     </div>
   </header>
+
+  <section class="section section-tint eline" aria-labelledby="q2">
+    <div class="wrap">
+      <h2 id="q2"><%= t('site.einvoicing2028.q2.title') %></h2>
+      <p class="eline-lead"><%= t('site.einvoicing2028.q2.p1') %></p>
+      <div class="eline-plot">
+        <canvas class="eline-cv" aria-hidden="true" data-line data-d1="2026-11-05" data-d2="2026-11-12" data-d3="2027-07-01" data-d4="2028-07-01" data-today="<%= t('site.einvoicing2028.line.today') %>"></canvas>
+      </div>
+      <ol class="eline-list">
+<% for (const d of dates) { -%>
+        <li>
+          <span class="eline-no serial" aria-hidden="true"><%= d.n %></span>
+          <p class="tl-date"><%= d.date %></p>
+          <p class="tl-title"><%= d.title %></p>
+          <p class="tl-text"><%= d.text %></p>
+        </li>
+<% } -%>
+      </ol>
+    </div>
+  </section>
 
   <div class="wrap article-grid">
     <aside class="toc" aria-label="<%= t('site.einvoicing2028.toc') %>">
@@ -36,18 +74,6 @@
       <h2 id="q1"><%= t('site.einvoicing2028.q1.title') %></h2>
       <p><%= t('site.einvoicing2028.q1.p1') %></p>
       <p><%= t('site.einvoicing2028.q1.p2') %></p>
-
-      <h2 id="q2"><%= t('site.einvoicing2028.q2.title') %></h2>
-      <p><%= t('site.einvoicing2028.q2.p1') %></p>
-      <ol class="timeline">
-<% for (const n of [1, 2, 3, 4]) { -%>
-        <li>
-          <p class="tl-date"><%= t('site.home.why.t' + n + '.date') %></p>
-          <p class="tl-title"><%= t('site.home.why.t' + n + '.title') %></p>
-          <p class="tl-text"><%= t('site.home.why.t' + n + '.text') %></p>
-        </li>
-<% } -%>
-      </ol>
 
       <h2 id="q3"><%= t('site.einvoicing2028.q3.title') %></h2>
       <p><%= t('site.einvoicing2028.q3.p1') %></p>
@@ -78,11 +104,48 @@
         <li><%= t('site.einvoicing2028.q7.' + n) %></li>
 <% } -%>
       </ul>
+    </div>
+  </div>
 
+  <section class="section section-tint eready" aria-labelledby="q8">
+    <div class="wrap">
       <h2 id="q8"><%= t('site.einvoicing2028.q8.title') %></h2>
-      <p><%= t('site.einvoicing2028.q8.p1', { planned }) %></p>
-      <p><a class="link" href="<%= urls.pricing %>"><%= t('site.einvoicing2028.q8.link') %></a></p>
+      <p class="eready-lead"><%= t('site.einvoicing2028.q8.p1', { planned }) %></p>
+      <div class="eready-grid">
+        <div class="sheet-box">
+          <h3 class="h-quiet"><%= t('site.einvoicing2028.ready.live') %></h3>
+          <ul class="feat">
+<% for (const f of liveNow) { -%>
+            <li>
+              <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
+              <span class="f-desc"><%= t('features.' + f.code + '.description') %></span>
+            </li>
+<% } -%>
+          </ul>
+        </div>
+        <div class="sheet-box sheet-later">
+          <h3 class="h-quiet"><%= t('site.einvoicing2028.ready.later') %></h3>
+          <ul class="feat">
+<% for (const f of later) { -%>
+            <li>
+              <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
+<% if (f.status === 'planned') { -%>
+              <span class="tag-planned"><%= t('features.planned', { target: f.target }) %></span>
+<% } else { -%>
+              <span class="tag-planned"><%= t('features.review') %></span>
+<% } -%>
+              <span class="f-desc"><%= t('features.' + f.code + '.description') %></span>
+            </li>
+<% } -%>
+          </ul>
+        </div>
+      </div>
+      <p class="eready-link"><a class="link" href="<%= urls.pricing %>"><%= t('site.einvoicing2028.q8.link') %></a></p>
+    </div>
+  </section>
 
+  <section class="section esrc" aria-labelledby="src">
+    <div class="wrap">
       <h2 id="src"><%= t('site.einvoicing2028.sources.title') %></h2>
       <p><%= t('site.einvoicing2028.sources.p1') %></p>
       <ul class="sources">
@@ -90,9 +153,10 @@
         <li><a class="link" href="https://www.strategy.bg/bg/public-consultations/12733" target="_blank" rel="noopener"><%= t('site.einvoicing2028.sources.strategy') %></a></li>
       </ul>
     </div>
-  </div>
+  </section>
 </article>
 
+<%- include('../partials/site-guides') %>
 <%- include('../partials/site-faq') %>
 <%- include('../partials/site-cta') %>
 </main>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { resolveTheme, fontVars, elementFont, sheetBg, readableAccent, StyleSchemaShape, type StyleState } from "@/lib/style";
 import { useLocalState } from "@/lib/use-local-state";
 import BackgroundDecor from "@/components/BackgroundDecor";
@@ -56,7 +56,8 @@ function parseMenu(body: string): Section[] {
       cur = { heading: line.replace(/^#+/, "").trim(), items: [] };
       sections.push(cur);
     } else {
-      const [name, price] = line.split("|").map((x) => x.trim());
+      // „|“ или табулация (ценоразпис, поставен от Excel: ястие ⇥ цена).
+      const [name, price] = line.split(/[|\t]/).map((x) => x.trim());
       if (!cur) {
         cur = { heading: "", items: [] };
         sections.push(cur);

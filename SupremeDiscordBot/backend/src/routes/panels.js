@@ -1,7 +1,7 @@
 // backend/src/routes/panels.js
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
 import { notifyBot, notifyBotVerbose } from "../services/botNotifier.js";
 import { validatePremiumFields, getServerTier } from "../lib/premium.js";
@@ -24,7 +24,7 @@ async function assertFormsOwned(buttons, serverId) {
 router.use(requireAuth, loadUser);
 
 export const PREMIUM_PANEL_LIMIT = 50;
-const BASE_PANEL_LIMIT = 1;
+export const BASE_PANEL_LIMIT = 1;
 
 // Map of panel fields → premium feature keys, for bulk validation on POST/PUT
 const PANEL_PREMIUM_FIELDS = {

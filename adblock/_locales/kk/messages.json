@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Ұйымыңыз орнатқан"
+  },
+  "searchTrackersBadge": {
+    "message": "Трекерлер: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Бұл сайттың бір бетіндегі трекерлердің орташа саны — WhoTracks.me деректері, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Іздеу нәтижелеріндегі трекерлер"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing және DuckDuckGo нәтижелерінің әрқайсысының жанында сол сайт орташа бір бетте қанша трекер жүктейтінін көрсетеді (WhoTracks.me деректері). Осы құрылғыда жұмыс істейді; ештеңе жіберілмейді."
   }
 }

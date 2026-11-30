@@ -28,6 +28,22 @@
         "2": "On a phone, the “Sections” menu collapses to the current section. Change the language with the “Language” switch."
       }
     },
+    "verification": {
+      "title": "Company verification",
+      "intro": "Before the first document we check that the company was registered by it or with its consent — so nobody issues invoices in someone else's name. A person checks, within 1 business day.",
+      "steps": {
+        "1": "After registration open “Company verification” (the bar at the top takes you there).",
+        "2": "Download the template: a declaration if you represent the company in the register, or an authorisation if the representative authorises you. The template carries the verification code.",
+        "3": "Sign it with a QES, or print, sign and scan it. Do not attach an identity card and cover the personal number.",
+        "4": "Upload it (1–3 files: PDF, JPG or PNG) with the representative's name and the declaration tick.",
+        "5": "Within 1 business day you get an email: the company is verified, another document is needed (with the reason), or refused."
+      },
+      "tips": {
+        "1": "Meanwhile prepare everything — settings, contacts, items, series, members.",
+        "2": "Accounting firm: for a client you created, upload the authorisation from its representative under “Clients” on the home page.",
+        "3": "A registration without documents for 30 days is deleted — we write to you on day 23."
+      }
+    },
     "company-data": {
       "title": "Company details",
       "intro": "You change the company's name, address, VAT number, bank account, email and phone — and with them, the look of the PDF.",
@@ -305,7 +321,7 @@
       },
       "tips": {
         "1": "Amounts are text with a dot (“100.00”), dates are YYYY-MM-DD. The number and the supplier come from Fakturist, not from the request.",
-        "2": "Errors: 400 — invalid request, 401 — key, 403 — rights or plan, 422 — the document fails the checks, 429 — too many requests. The limit is 120 requests per minute per key, of which up to 30 issues.",
+        "2": "Errors: 400 — invalid request, 401 — key, 403 — rights, plan or current terms not yet accepted (sign in to the app and accept them), 422 — the document fails the checks, 429 — too many requests. The limit is 120 requests per minute per key, of which up to 30 issues.",
         "3": "The key acts on behalf of its creator and with their rights. When the creator stops being a member of the company, the key stops working."
       }
     },
@@ -350,7 +366,7 @@
         "2": "Reporting to the NRA — coming. Target: first quarter of 2028. It depends on the ordinance, which has not been published yet.",
         "3": "Mandatory structured e-invoices are planned under the bill from 1 July 2028. This is a bill, not a law in force.",
         "4": "You already have structured XML — UBL 2.1 and CII under EN 16931 — for every issued document.",
-        "5": "You already have the files for the VAT ledgers and the SAF-T data. You or your accountant file them."
+        "5": "The files for the VAT ledgers and the SAF-T data are being checked with the NRA’s tools and will be available after the check. You or your accountant file them."
       },
       "tips": {
         "1": "The dates are a target, not a promise. Until a feature is launched, Fakturist shows it as “coming”."
@@ -360,7 +376,7 @@
   "faq": {
     "1": {
       "q": "Does Fakturist file the VAT ledgers and SAF-T with the NRA?",
-      "a": "No. Fakturist gives you the files — PRODAGBI.TXT and POKUPKI.TXT for the ledgers and the month's sales for SAF-T — and the company or the accountant files them. The monthly SAF-T file also needs the general ledger, purchases and balances, which are kept in the accounting software."
+      "a": "No. Fakturist will give you the files — PRODAGBI.TXT and POKUPKI.TXT for the ledgers and the month's sales for SAF-T — once they pass the check with the NRA’s tools; the company or the accountant files them. The monthly SAF-T file also needs the general ledger, purchases and balances, which are kept in the accounting software."
     },
     "2": {
       "q": "Can I correct an invoice I have already issued?",

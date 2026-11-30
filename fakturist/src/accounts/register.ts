@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
+import { newOrganizationVerification } from '../verification/status.js';
 import { audit } from '../audit.js';
 import { hashPassword, passwordProblem, PASSWORD_MAX_LENGTH } from '../auth/password.js';
 import { isValidBgVat, isValidEik, normalizeVat } from '../einvoice/bg-ids.js';
@@ -8,6 +9,7 @@ import { recordRegistrationAcceptance } from '../legal/acceptance.js';
 import { issueToken } from './tokens.js';
 import { DEFAULT_SERIES_NAME } from '../system-text.js';
 import type { Locale } from '../i18n.js';
+import type { Campaign } from '../marketing/campaign.js';
 
 /** Данните на фирма (своята или фирма-клиент на кантора) — проверени, преди да стигнат до базата. */
 export const OrganizationDataSchema = z
@@ -72,6 +74,8 @@ export async function register(
   data: Registration,
   /** Езикът на профила — този на страницата за регистрация. */
   locale: Locale = 'bg',
+  /** Откъде е дошла регистрацията (SPEC 93) — от скритите полета на формата, вече проверен. */
+  campaign: Campaign | null = null,
 ): Promise<{ userId: string; organizationId: string }> {
   const problem = passwordProblem(data.password, [data.email, data.name]);
   if (problem) throw new RegistrationError(`password.${problem}`);
@@ -107,6 +111,13 @@ export async function register(
           iban: data.iban || null,
           eAddressScheme: data.vatNumber ? '9926' : null,
           eAddressValue: data.vatNumber ?? null,
+          signupSource: campaign?.source ?? null,
+          signupMedium: campaign?.medium ?? null,
+          signupCampaign: campaign?.campaign ?? null,
+          signupContent: campaign?.content ?? null,
+          signupTerm: campaign?.term ?? null,
+          // Проверката на фирмата (SPEC 100): нова регистрация не издава до одобрението.
+          ...newOrganizationVerification(),
         },
       });
       await tx.membership.create({

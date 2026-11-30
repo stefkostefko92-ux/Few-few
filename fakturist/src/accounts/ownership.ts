@@ -2,6 +2,7 @@ import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import { lockOrganization, TransferError } from './transfer-core.js';
 import { revokeOpenMemberInvites } from './member-invite-revoke.js';
+import { setVerification } from '../verification/status.js';
 
 /**
  * Проверката на собственост, дошла чрез покана от кантора (остатъчният риск в SECURITY.md: кантора може
@@ -123,8 +124,10 @@ export async function revokeOwnership(input: {
     });
     await tx.organization.update({
       where: { id: input.organizationId },
-      data: { verifiedAt: null, ownerReviewPendingAt: null, ownershipLockedAt: now },
+      data: { ownerReviewPendingAt: null, ownershipLockedAt: now },
     });
+    // Отнета собственост → фирмата пак чака проверка (SPEC 106); `setVerification` маха и `verifiedAt`.
+    await setVerification(tx, input.organizationId, 'REQUIRED', now);
     const result = {
       removedMembers: removed.count,
       suspendedMandates: suspended.count,
@@ -157,13 +160,17 @@ export async function confirmOwnerReview(input: {
     await lockOrThrow(tx, input.organizationId);
     const org = await tx.organization.findUniqueOrThrow({
       where: { id: input.organizationId },
-      select: { verifiedAt: true, ownerReviewPendingAt: true },
+      select: { verifiedAt: true, ownerReviewPendingAt: true, verificationStatus: true },
     });
     if (org.verifiedAt && !org.ownerReviewPendingAt) throw new OwnershipError('nothingToConfirm');
     await tx.organization.update({
       where: { id: input.organizationId },
       data: { verifiedAt: org.verifiedAt ?? new Date(), ownerReviewPendingAt: null },
     });
+    // „Собственикът е проверен“ след документ за представителство = проверена фирма (SPEC 106).
+    if (org.verificationStatus !== 'EXEMPT') {
+      await setVerification(tx, input.organizationId, 'APPROVED');
+    }
     await audit(tx, {
       actorId: input.actorId,
       organizationId: input.organizationId,

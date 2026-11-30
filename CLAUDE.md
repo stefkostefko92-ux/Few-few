@@ -35,14 +35,21 @@ file holds only what is true across all products. Keep it that way.
 | `SupremeBot/` | Tanoth Master Bot — автоматизира дневната рутина в браузърната игра Tanoth | Chrome MV3 · vanilla JS · XML-RPC към играта · лиценз-сървър (Node · Docker · Caddy) | EN/многоезичен · **автоматизацията може да наруши ToS на Gameforge → бан на акаунта**; не се качва в Web Store |
 | `FiveM/` | Thraex PVP — директория на българските FiveM RP сървъри | Next.js 15 · React 19 · TS · Prisma · PostgreSQL · Tailwind | BG · жив статус от `info.json`/`dynamic.json` · **от `players.json` само имената, идентификаторите никога** (лични данни) · thraex.carbonstealth.eu |
 | `ospedalitrasparenti/` | Ospedali Trasparenti — ETL + статичен сайт + разследване на финансите на публичните болници в Италия (BDAP/MEF + dati.salute) | Node ≥20 · plain JS ESM · нула зависимости | IT · отчет за всяка SSN структура · сигнали и аномалии · официални open data |
-| `mascot/` | Маскотът на Carbon Stealth — бранд персонаж | SVG (3 нива на детайл) · генериран React компонент · plain JS ESM · нула зависимости | BG · бранд асет, **не** продукт с деплой · продуктите копират каквото ползват |
-| `vpsdash/` | Carbon Stealth VPS Dashboard — контролен панел за сървъра (метрики, systemd, Docker, деплой, бекъпи, терминал… → `vpsdash/CLAUDE.md`) | Node ≥20 · `node:http` · vanilla ES modules · нула зависимости | BG · systemd на 127.0.0.1 зад Nginx+TLS · един сървър (federation по избор) · owner: VPS-аджията |
+| `mascot/` | Маскотът → `mascot/CLAUDE.md` | SVG · React · ESM | бранд асет, без деплой |
+| `kniga-bobov-dol/` | Книга „Бобов дол“ → `kniga-bobov-dol/CLAUDE.md` | Python · reportlab | PDF, без деплой |
+| `vpsdash/` | VPS Dashboard → `vpsdash/CLAUDE.md` | Node ≥20 · нула зависимости | 127.0.0.1 зад Nginx · owner: VPS-аджията |
+| `minecraft/` | Minecraft (Paper + Pelican) → `minecraft/CLAUDE.md` | Docker · bash | ръчен `install.sh`, панел 4330 |
 | `piuma/` | Piuma — Instagram контент-двигател (чернова → човешко одобрение → публикуване) + управлявани страници | Node 22 · TS · Express 5 · Prisma · PostgreSQL · BullMQ + Redis · Anthropic SDK | BG/EN/IT · официален Instagram Platform API · агентът — само чернови · акаунти се създават **ръчно** (ToS на Meta) |
 | `agentgw/` | Агентски шлюз — нашите агенти за сайтовете от ЕС сървър чрез агентски ключове | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Vertex SDK · уиджет | BG/EN/IT · Claude **само през Vertex AI в ЕС** · публичните агенти — нула инструменти · разговорите не се пазят |
 | `korpora/` | Korpora — корпусни мебели в браузъра (3D, разкрой, чертежи за пробиване, DXF/G-code) | Node 22 · TS · Express 5 · Prisma · PostgreSQL · three.js · Docker | BG/EN/IT · korpora.carbonstealth.eu · плановете се активират **ръчно** · каталогът е в репото **само шифрован** |
 | `fakturist/` | Фактурист — фактуриране върху EN 16931 (UBL + CII) за фирми и кантори | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Docker | BG/EN · fakturist.carbonstealth.eu |
 | `rilievi/` | Rilievi Impianti — портал за схемите за оглед на асансьори (карти, листове за интервенция, табели) | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Docker | IT · rilievi.carbonstealth.eu (порт 4330) · **само покана** · многофирмен, 7 роли · 2FA по избор |
+| `lovets/` | Ловец — вътрешно B2B търсене на клиенти + „може ли да пишем/звъним“ (КЗП, RPO) | Node 22 · TS · Express 5 · Prisma · PostgreSQL | BG/IT · само собственикът · порт 4360 |
 | `cs-revolution/` | Carbon Stealth — фирменият сайт (уеб агенция и софтуер) | Vite · React 18 SPA (началната) + ~400 статични страници от Python генератори · PHP API · живи сцени от Blender (`public/js/cs-live.js`) | IT/EN/BG · carbonstealth.eu · деплой от клон `deploy-live` с `deploy-all.sh` (**не** през autodeploy) · **логото не се променя** |
+| `semki/` | Semki Bot — Discord бот за изтичането на семките във FiveM + дашборд с вход през Discord | Node 22 · TS · Express 5 · discord.js v14 · Prisma · PostgreSQL · Docker | BG · vps2.carbonstealth.eu (порт от 4340, `HTTP_PORT`) |
+| `liftcon/` | LiftCon — консултации за асансьори → `liftcon/CLAUDE.md` | статичен генератор + Node 22 · TS · Express 5 · Prisma · Brevo | IT · liftcon.it (порт 4370) · **никога** verifica ufficiale/certificazione |
+| `otgovorko/` | Отговорко — поддръжка → `otgovorko/CLAUDE.md` | Vertex ЕС | 4380 |
+| `studiopult/` | Студио пулт → `studiopult/CLAUDE.md` | Agent SDK | само 127.0.0.1 |
 
 Non-product dirs: `agents-dashboard/` (live agent dashboard → Netlify), `tools/`
 (agents' "hands" — real scripts), `deploy/` (autodeploy), `.claude/` (agents,
@@ -80,8 +87,7 @@ hooks, skills).
   **IndexNow** (Bing, Yandex, Seznam, Naver, Yep — one call reaches all):
   `node tools/seo/indexnow.mjs https://<live-domain>` (needs the site deployed with
   its `indexnow-key.txt` at web root). `deploy/autodeploy.sh` pings after a healthy release for
-  zabobovdol, SupremeDiscordBot, mastilko, ospedali, adblock, korpora and linketto (details: `deploy/README.md`);
-  for the rest run the command yourself. **Google does NOT
+  the products listed in `deploy/README.md`; for the rest run the command yourself. **Google does NOT
   support IndexNow** (sitemap ping retired 2023) — for Google keep the sitemap fresh
   (auto-discovered) and use Search Console (`tools/seo/gsc.mjs`).
 - **Keywords: always ≥5, one always „Carbon Stealth“.** Every site we build/touch
@@ -92,6 +98,10 @@ hooks, skills).
 - **Promo clips are frozen — any product** (owner, 2026-10-15): no re-render, proposal or "replace
   the clip" step on any version/UI/copy change; only on the owner's explicit request. Not covered:
   video that is a product feature (e.g. Piuma's content engine).
+- **Never SVG — any product** (owner, 2026-11-04): illustrations → 3D (three.js, bundled, no CDN), charts →
+  `<canvas>`, icons → raster. Shipped SVG too (2026-11-27): one PR per product, `docs/svg-migration.md`.
+- **CI unwatched while jobs don't start** (owner, 2026-11-02): no wait/re-run/fix/comment.
+  Proof = local gate (product or `tools/agents/gate.mjs`) + `secret-scan`.
 - **Deploy commands ⇒ merge into `main` first — mandatory, every project** (owner, 2026-11-15): unmerged
   work goes into `main` (gate green, `base.ref` checked), commands only from `main`. → skill `deploy`.
 - **Generic agents: hard cap 10 per session** (anything not in `.claude/agents/`; enforced by the
@@ -99,7 +109,7 @@ hooks, skills).
 
 ## Custom agents — `.claude/agents/`
 
-34 purpose-built subagents (BG system prompt, least-privilege `tools`, `maxTurns` checkpoint), each with
+35 purpose-built subagents (BG system prompt, least-privilege `tools`, `maxTurns` checkpoint), each with
 **durable verified memory** and a **hook-enforced self-learning loop**: lessons land in their own branch
 `agents/memory` (never the task branch; one standing PR brings them to `main`) and are retrieved at start
 by relevance to the actual task. Every agent preloads the **security doctrine + procedure** as the
@@ -132,18 +142,14 @@ Shared glossary `ф:р · PI · LT · QG · RM · SC · ИоМ` — internal not
 
 ## Skills — `.claude/skills/`
 
-Ours (BG, vetted; 62; metadata only until triggered): **агентски** — agent-doctrine; **процедури** — deploy · prisma-migrate · quality-gate · verify ·
-seed-author · commit-pr · new-product · release-changelog · agent-eval · systematic-debugging ·
-razpit · skill-author · sapernik; **предпазители** — fiscal-bg · stripe-payment · revolut-payment · motion-a11y · gdpr-launch ·
-db-readonly · owasp-review · wcag-audit · incident-breach · pentest-engagement; **SEO/perf** — indexnow · keywords-seo · i18n-parity ·
-web-vitals; plus uchitel; **домейн** — youtube-reddit · fivem-mlo · fivem-clothing · fivem-livery; **външни, адаптирани** (14, вкл. archify-diagrams) и **правни** (15) — ростерът е в `tools/agents/CLAUDE.md`, произходът в `.claude/skills/THIRD_PARTY_NOTICES.md`. Gate: `tools/skills/lint.mjs` + `trigger-check.mjs --check`.
+Ours (BG, vetted; 68; metadata only until triggered): procedures (deploy · quality-gate · verify · commit-pr …), guardrails (fiscal-bg · stripe-payment · revolut-payment · gdpr-launch · owasp-review …), SEO/perf, domain, **външни, адаптирани** (17) и **правни** (15) — пълният ростер е в `tools/agents/CLAUDE.md`, произходът в `.claude/skills/THIRD_PARTY_NOTICES.md`. Gate: `tools/skills/lint.mjs` + `trigger-check.mjs --check`.
 **Own BG skills; never import third-party wholesale**; външно — само с изрично „да“ от собственика (`tools/agents/CLAUDE.md`).
 
 **Guard hooks (8):** `guard-prompt` · `guard-dangerous` (only catastrophic Bash) · `guard-secrets` (before the write) ·
 `guard-exfil` (secrets/PII out via any net verb, interpreter, Monitor or MCP argument) · `guard-readonly` ·
 `guard-config` (mid-session settings can't weaken guards) · `guard-self` (an agent can't rewrite hooks, settings, mods
 or memory; main session → human confirms) · `guard-model` (never Haiku). One secret list, fail-closed on a hit,
-red-teamed through the CLI; `permissions.deny` (read+write) for `.env`/keys (`.env.example` open). Hook context >10,000 chars never reaches an agent (doctrine = `agent-doctrine` skill).
+red-teamed through the CLI; `permissions.deny` (read+write) for `.env`/keys (`.env.example` open).
 **Learning ⇒ the fleet Artifact is republished, always** (owner's rule; `artifact-sync` Stop hook).
 Details → `.claude/hooks/README.md`.
 
@@ -167,14 +173,8 @@ sudo bash /root/deploy/fetch-deploy.sh                    # main, all configured
 sudo REF=<клон|таг|SHA> PROJECTS="piuma" bash /opt/few-few/current/deploy/fetch-deploy.sh
 ```
 
-`fetch-deploy.sh` downloads, verifies the archive really is this repo, keeps the last two
-downloads and passes `ARCHIVE=` explicitly to `autodeploy.sh`. Uploading a ZIP by hand
-still works and is the fallback when the box has no outbound network:
-
-```bash
-cd /root && unzip -o Few-few.zip >/dev/null
-sudo bash /root/few-few-*/deploy/autodeploy.sh   # idempotent, monorepo-aware
-```
+Box without outbound network → upload the ZIP by hand and run its `autodeploy.sh`
+(fallback flow: `deploy/README.md`).
 
 `autodeploy.sh` (ships in the archive) unpacks a timestamped release under
 `/opt/few-few/releases/` and deploys each configured project with a health-check and code

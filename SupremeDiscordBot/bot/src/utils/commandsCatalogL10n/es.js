@@ -35,7 +35,7 @@ export default {
     "/tag list": "Lista todas las respuestas predefinidas y cuántas veces se ha usado cada una.",
     "Reply with tag": "Elige entre las 25 respuestas más usadas y publícala en este canal.",
     "/panel spawn": "Publica en el canal actual un panel creado en el panel de control.",
-    "/setup wizard": "Asistente interactivo de inicio rápido: elige roles de soporte, una categoría de tickets y, opcionalmente, un canal de registro; después crea tu primer panel desde el panel de control.",
+    "/setup wizard": "Asistente interactivo de inicio rápido: elige los roles de soporte, una categoría de tickets y, opcionalmente, un canal de registro, y crea con ellos tu primer panel de tickets. El panel se guarda, pero no se publica; publícalo desde el panel de control o con /panel spawn.",
     "/setup sync": "Fuerza la sincronización de todos los paneles publicados con su configuración actual del panel de control.",
     "/form spawn": "Publica en este canal un botón de formulario de solicitud.",
     "/form review": "Aprueba o rechaza manualmente una solicitud por ID. Igual que los botones Approve/Deny del mensaje de revisión.",
@@ -77,7 +77,7 @@ export default {
     "/wyr": "¿Qué prefieres…? Publica una pregunta de dos opciones con botones de voto 🅰️/🅱️ de nuestro banco SFW.",
     "/tod": "Verdad o reto: una propuesta SFW aleatoria para ti de nuestro banco.",
     "/privacy info": "Muestra qué guarda Supreme Bot sobre ti (tickets, mensajes, solicitudes, instantáneas de roles) y dónde está la política de privacidad.",
-    "/privacy delete": "Elimina o anonimiza los datos que Supreme Bot tiene sobre ti en todos los servidores (botón de confirmación). El texto de los tickets se queda como registro del servidor; para el borrado completo, escribe a privacy@carbonstealth.eu.",
+    "/privacy delete": "Elimina o anonimiza los datos que Supreme Bot tiene sobre ti en todos los servidores (botón de confirmación). El texto de los tickets se queda como registro del servidor; para el borrado completo, escribe a info@carbonstealth.eu.",
   },
   features: {
     "Create verification panel": ["Crear panel de verificación", "Botón / captcha matemático / reacción. Configura los roles que otorga, la antigüedad mínima de la cuenta y los tiempos de espera."],

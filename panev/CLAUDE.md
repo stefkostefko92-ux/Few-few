@@ -22,7 +22,7 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
   `i18n/<език>/families.mjs`): `staffe-porte-di-piano`, `supporti-guide-contrappeso`, `staffe-guida-sg`,
   `staffe-su-misura` (+ EN/BG slug-ове) — H1 с търсената фраза, отговор отпред, таблиците от
   ценоразписа, FAQ, линк към страниците в PDF-а, breadcrumbs (визуални + schema). Продуктите носят
-  Product + Offer (`priceValidUntil` = `CATALOG_VALID_UNTIL` в `products.mjs` — **поднови го за 2027**).
+  Product + Offer (`priceValidUntil` = `CATALOG_VALID_UNTIL` в `products.mjs` — изданието е 2027 от 24.11.2026, **поднови го за 2028**).
 - **Задълбочени страници** (`site/templates/guides.mjs`, текстове в `i18n/<език>/guides.mjs`), по една
   за въпрос, който купувачът задава на търсачка или на AI: **патентът** (`/brevetto`, `/en/patent`,
   `/bg/patent`: данните от сертификата, какво защитава, частите на планката, FAQ) и **неравни зидарии**
@@ -31,6 +31,24 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
   08, 10, 66); имената на притежателите на патента не се изписват на сайта („v. registro“ в `llms.txt`).
   `/brevetto` беше адрес и на стария Wix сайт: вече е истинска страница, а `/en/brevetto` и
   `/bg/brevetto` водят към нея (`lib/legacy.js`).
+- **Инструкции за монтаж във видео** (собственикът, 26.11.2026; `site/templates/videos.mjs`, факти в
+  `site/data/videos.mjs`, текстове в `i18n/<език>/videos.mjs`):
+  - Хъб `/istruzioni-montaggio` (+ `/en/installation-instructions`, `/bg/instruktsii-za-montazh`) и по една страница
+    за всеки клип: вратите (`/montaggio-staffe-porte-di-piano`) и водачите (`/montaggio-guide-contrappeso`). Видеото
+    е най-горе („watch page“), стъпките са текст под него с минутата си. Има VideoObject и HowTo, WebPage.mainEntity
+    сочи видеото, а снимката за Google е без `?v=`.
+  - **YouTube само след клик** (правният преглед, 26.11.2026). До клика на страницата има наша снимка
+    (`img/video/`, прави ги `cd 3d && node scripts/video-posters.mjs <кадър.png>=<име>`), бутон и видимо известие
+    (Google, IP, данни на устройството, САЩ) с линк към `privacy#video`. `js/video.js` създава iframe от
+    youtube-nocookie.com чак при клика. Изборът не се помни, нито localStorage, нито бисквитка. Без JS снимката е
+    линк към YouTube.
+  - Нищо от Google не се зарежда при отваряне на страница: пази го `test/videos.test.js` (без iframe, без външен
+    `src`). Пази още известието, данните за Google, informativa на трите езика и CSP-то (`frame-src` пуска само
+    youtube-nocookie.com).
+  - Нов клип: факти в `videos.mjs` (секунди и стъпки от `timeline.py`, дата на качване от собственика), текстове на
+    трите езика, снимка със скрипта.
+  - Линкове към видеата: менюто („Istruzioni“), футърът, началната страница, страниците на семействата (карта към
+    своето видео) и каталогът. От 3D страницата няма линк: тя е отделен документ на цял екран.
 - **SEO чеклистът е тест** (`test/seo.test.js`, върху генерираните страници от `sitemap.xml`): canonical
   към себе си, взаимен hreflang it/en/bg/x-default, заглавие ≤ 60 и описание 70–160 знака (уникални),
   един H1, ≥ 5 ключови думи с „Carbon Stealth“, разчитаем JSON-LD, снимки с alt и размери. Нова
@@ -92,7 +110,9 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
   трябва: `css/vista-3d.css` (3D рендерите и 3D изгледа — начална и продукти) и
   `css/listino.css` (таблиците в продуктовите карти на тясно, container queries).
   Линковете с `?v=<хеш>` ги слага `site/build.mjs`. Менюто се свива в бутон под
-  1180 px — българските надписи са най-дългите и не се събират по-тясно.
+  1180 px — българските надписи са най-дългите и не се събират по-тясно. С шестия пункт („Монтаж“) в
+  българската лента стоят по-кратките надписи от `navShort` („Каталог“, „Контакти“). Пълните остават в пътеките и
+  във футъра. Без тях менюто минаваше на два реда и свиваше логото.
 - **Поръчка:** списък в `localStorage` (`js/site.js`) → mailto или
   `POST /api/contact` (съществуващият бекенд с honeypot + rate limit + nodemailer).
 - **server.js:** clean URLs (без `.html`, важи и за `en/`/`bg/`), 301 legacy
@@ -151,7 +171,7 @@ npm run build:site       # node site/build.mjs — регенерира 42-те 
 npm run dev              # nodemon server.js
 npm start                # node server.js
 npm run db:seed          # node scripts/seed.js (admin/legacy данни)
-npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, SEO чеклистът върху генерираните страници
+npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, SEO чеклистът върху генерираните страници
 node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --revoke <имейл>   # на сървъра: случайна / своя (по тръба) парола / край на сесиите
 ```
 
@@ -178,11 +198,16 @@ node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --
   EN следва EN 81, BG — асансьорния жаргон („планка“, „етажна врата“,
   „водачи на противотежестта“). Кодове/размери/цени не се превеждат.
 - **SEO:** всяка страница ≥5 ключови думи, една винаги „Carbon Stealth“;
-  hreflang it/en/bg + x-default; при промяна по страници/sitemap → IndexNow. Ключът е на
-  `<ключ>.txt` в корена на сайта, не на `/indexnow-key.txt`, затова командата иска
+  hreflang it/en/bg + x-default; при промяна по страници/sitemap → IndexNow. `deploy/autodeploy.sh`
+  го подава сам след здрав релийз (`panev_ping_indexnow`; тестове `tools/vps/autodeploy-panev.test.mjs`
+  и `test/indexnow-key.test.js` — точно един ключов файл, sitemap на каноничния домейн).
+  Ключът е на `<ключ>.txt` в корена на сайта, не на `/indexnow-key.txt`, затова ръчната команда иска
   `--key-file` и `--key-location` (цялата е в `DEPLOY.md` → „IndexNow“); само с адреса спира с
   „Липсва валиден IndexNow ключ“. Пуска се от корена на репото (на сървъра: `/opt/few-few/current`).
 - **Правно:** сайтът е без бисквитки/трекери — не добавяй такива без банер за
   съгласие и обновена informativa; формата изисква privacy checkbox (GDPR
   чл. 13). Правен изход завършва с „не е правен съвет“.
+  - Единственото външно съдържание са видеата от YouTube, и то само след клик. Съгласието е кликът, а известието
+    стои до бутона. informativa го описва в раздела `#video`: Google Ireland, DPF, оттегляне. Затова банер няма.
+  - Друго вграждане (карта, шрифт, аналитика) иска нов преглед от Правния Разбирач.
 - **Тайни** (SMTP, JWT) само в `.env` (виж `.env.example`), никога в репото.

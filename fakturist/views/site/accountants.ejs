@@ -9,29 +9,36 @@
 <%- include('../partials/site-head') %>
 <main id="main">
 
-<section class="page-head">
-  <div class="wrap">
-    <h1 id="h1"><%= t('site.accountants.title') %></h1>
-    <p class="lead"><%= t('site.accountants.lead') %></p>
-    <div class="actions">
+<section class="page-head ah" aria-labelledby="h1">
+  <div class="wrap ah-grid">
+    <div class="ah-side">
+      <h1 id="h1"><%= t('site.accountants.title') %></h1>
+      <p class="lead"><%= t('site.accountants.lead') %></p>
+      <div class="actions">
 <% if (registrationOpen) { -%>
-      <a class="btn" href="<%= app.register %>"><%= t('site.cta.registerFree') %></a>
+        <a class="btn" href="<%= app.register %>"><%= t('site.cta.registerFree') %></a>
 <% } else { -%>
-      <p class="muted"><%= t('site.cta.closed') %></p>
+        <p class="muted"><%= t('site.cta.closed') %></p>
 <% } -%>
-      <a class="btn btn-ghost" href="<%= urls.pricing %>"><%= t('site.home.pricing.link') %></a>
+        <a class="btn btn-ghost" href="<%= urls.pricing %>"><%= t('site.home.pricing.link') %></a>
+      </div>
     </div>
+    <%- include('../partials/acct-deck', { chain: demoChain }) %>
   </div>
 </section>
 
 <section class="section" aria-labelledby="flow-h">
+  <div class="wrap"><canvas class="ribbon ribbon-top" aria-hidden="true"></canvas></div>
   <div class="wrap split">
     <h2 id="flow-h"><%= t('site.accountants.flow.title') %></h2>
-    <ol class="steps">
+    <ol class="reg">
 <% for (const n of [1, 2, 3, 4]) { -%>
       <li>
-        <h3><%= t('site.accountants.flow.' + n + '.title') %></h3>
-        <p><%= t('site.accountants.flow.' + n + '.text') %></p>
+        <span class="reg-no serial" aria-hidden="true"><%= n %></span>
+        <div>
+          <h3><%= t('site.accountants.flow.' + n + '.title') %></h3>
+          <p><%= t('site.accountants.flow.' + n + '.text') %></p>
+        </div>
       </li>
 <% } -%>
     </ol>
@@ -44,7 +51,7 @@
       <h2 id="mandate-h"><%= t('site.accountants.mandate.title') %></h2>
       <p><%= t('site.accountants.mandate.text') %></p>
     </div>
-    <div>
+    <div class="sheet-box">
       <h3 class="h-quiet"><%= t('site.accountants.roles.title') %></h3>
       <dl class="roles">
 <% for (const r of ['owner', 'admin', 'accountant', 'issuer', 'viewer']) { -%>
@@ -52,6 +59,17 @@
 <% } -%>
       </dl>
     </div>
+  </div>
+</section>
+
+<section class="section acct-trust" aria-labelledby="trust-h">
+  <div class="wrap">
+    <h2 id="trust-h"><%= t('site.accountants.trust.title') %></h2>
+    <dl class="trust-trio">
+<% for (const n of [1, 2, 3]) { -%>
+      <div><dt><%= t('site.accountants.trust.' + n + '.name') %></dt><dd><%= t('site.accountants.trust.' + n + '.text') %></dd></div>
+<% } -%>
+    </dl>
   </div>
 </section>
 
@@ -64,25 +82,27 @@
 <% } -%>
     </div>
 <% if (priced) { -%>
-    <table class="calc">
-      <caption class="sr"><%= t('site.accountants.price.caption') %></caption>
-      <thead>
-        <tr>
-          <th scope="col"><%= t('site.accountants.price.clients') %></th>
-          <th scope="col" class="num"><%= t('site.accountants.price.net') %></th>
-          <th scope="col" class="num"><%= t('site.accountants.price.gross') %></th>
-        </tr>
-      </thead>
-      <tbody>
+    <div class="sheet-box">
+      <table class="calc">
+        <caption class="sr"><%= t('site.accountants.price.caption') %></caption>
+        <thead>
+          <tr>
+            <th scope="col"><%= t('site.accountants.price.clients') %></th>
+            <th scope="col" class="num"><%= t('site.accountants.price.net') %></th>
+            <th scope="col" class="num"><%= t('site.accountants.price.gross') %></th>
+          </tr>
+        </thead>
+        <tbody>
 <% for (const n of counts) { const cents = monthly(n); -%>
-        <tr>
-          <th scope="row"><%= n %></th>
-          <td class="num"><%= cents === 0 ? t('site.accountants.price.free') : formatEuro(cents) %></td>
-          <td class="num"><%= cents === 0 ? t('site.accountants.price.free') : formatEuro(Math.round(cents * 1.2)) %></td>
-        </tr>
+          <tr>
+            <th scope="row"><%= n %></th>
+            <td class="num"><%= cents === 0 ? t('site.accountants.price.free') : formatEuro(cents) %></td>
+            <td class="num"><%= cents === 0 ? t('site.accountants.price.free') : formatEuro(Math.round(cents * 1.2)) %></td>
+          </tr>
 <% } -%>
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </div>
 <% } else { -%>
     <p class="notice" role="status"><%= t('site.accountants.price.unavailable', { email: company.email }) %></p>
 <% } -%>
@@ -90,9 +110,9 @@
 </section>
 
 <% if (firm) { -%>
-<section class="section section-tint" aria-labelledby="inc-h">
-  <div class="wrap split">
-    <div class="split-head">
+<section class="section section-tint acct-inc" aria-labelledby="inc-h">
+  <div class="wrap">
+    <div class="split-head inc-head">
       <h2 id="inc-h"><%= t('site.accountants.included.title') %></h2>
       <p class="muted"><%= t('site.accountants.included.lead') %></p>
     </div>
@@ -102,6 +122,8 @@
         <span class="f-name"><%= t('features.' + f.code + '.name') %></span>
 <% if (f.status === 'planned') { -%>
         <span class="tag-planned"><%= t('features.planned', { target: f.target }) %></span>
+<% } else if (f.status === 'review') { -%>
+        <span class="tag-planned"><%= t('features.review') %></span>
 <% } -%>
         <span class="f-desc"><%= t('features.' + f.code + '.description') %></span>
       </li>
@@ -111,6 +133,7 @@
 </section>
 <% } -%>
 
+<%- include('../partials/site-guides') %>
 <%- include('../partials/site-faq') %>
 <%- include('../partials/site-cta') %>
 </main>

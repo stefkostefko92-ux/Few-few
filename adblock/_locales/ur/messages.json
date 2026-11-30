@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "آپ کی تنظیم نے سیٹ کیا ہے"
+  },
+  "searchTrackersBadge": {
+    "message": "ٹریکرز: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "اس سائٹ کے ہر صفحے پر ٹریکرز کی اوسط تعداد — WhoTracks.me کا ڈیٹا، $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "تلاش کے نتائج میں ٹریکرز"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google، Bing اور DuckDuckGo کے ہر نتیجے کے ساتھ دکھاتا ہے کہ وہ سائٹ اوسطاً ایک صفحے پر کتنے ٹریکرز لوڈ کرتی ہے (WhoTracks.me کا ڈیٹا)۔ یہ اسی ڈیوائس پر کام کرتا ہے؛ کچھ بھی نہیں بھیجا جاتا۔"
   }
 }

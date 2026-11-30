@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { legalHref } from "../../lib/legalHref";
+import { safeReturnPath } from "../../lib/returnPath";
 import { LOCALES, type Locale } from "@aso/shared";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field, Panel } from "../../ui";
 import { ApiError, api } from "../../lib/api";
 import { afterLogin } from "../../lib/session";
@@ -14,6 +16,7 @@ type Mode = "login" | "register";
 export function AuthScreen({ mode }: { mode: Mode }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
 
   const [email, setEmail] = useState("");
@@ -79,7 +82,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           ? await api.login({ email, password })
           : await api.register({ email, password, displayName, acceptedTerms: true, locale });
       await afterLogin(res.user);
-      navigate("/", { replace: true });
+      navigate(safeReturnPath((location.state as { from?: unknown } | null)?.from), { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(fieldErrorsFrom(err, t));
@@ -105,7 +108,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         </h2>
 
         {oauthError ? (
-          <p role="alert" className="mb-4 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss">
+          <p role="alert" className="mb-4 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss-ink">
             {oauthMessageFor(oauthError)}
           </p>
         ) : null}
@@ -154,11 +157,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               />
               <span>
                 {t("auth.consentPre")}{" "}
-                <a href="/terms/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+                <a href={legalHref("/terms/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
                   {t("auth.consentTerms")}
                 </a>{" "}
                 {t("auth.consentAnd")}{" "}
-                <a href="/privacy/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+                <a href={legalHref("/privacy/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
                   {t("auth.consentPrivacy")}
                 </a>
                 .
@@ -167,7 +170,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-sm text-loss">
+            <p role="alert" className="text-sm text-loss-ink">
               {error}
             </p>
           ) : null}
@@ -196,11 +199,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         {oauthAvailable ? (
           <p className="mt-6 text-center text-xs text-ink-muted">
             {t("auth.oauthConsent")}{" "}
-            <a href="/terms/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+            <a href={legalHref("/terms/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
               {t("auth.consentTerms")}
             </a>{" "}
             {t("auth.consentAnd")}{" "}
-            <a href="/privacy/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+            <a href={legalHref("/privacy/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
               {t("auth.consentPrivacy")}
             </a>
             .

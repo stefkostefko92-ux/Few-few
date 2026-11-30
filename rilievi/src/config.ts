@@ -58,11 +58,20 @@ const schema = z
      */
     INTERVENTI_SEAL_KEY: hexKey('INTERVENTI_SEAL_KEY'),
     /**
+     * Ключът на модулите на доставчиците — в репото те са само шифровани (src/ordini/moduli-sigillo.ts).
+     * В продукция без него процесът не тръгва (`assertModuli`); локално без него се чете незашифрованото
+     * копие, ако го има на машината. Четенето е в src/ordini/moduli.ts (`chiaveModuli`) — тук само формата.
+     */
+    MODULI_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      hexKey('MODULI_KEY').optional(),
+    ),
+    /**
      * Пощата е по избор: без SMTP поканите и връзките за нова парола се показват на екрана за копиране,
      * а „Забравена парола“ казва да се поиска връзка от администратор.
      */
     SMTP_HOST: optionalText(),
-    /** Brevo приема 2525 — минава и при хостинг, който блокира 25/465/587 (Hetzner го правеше). */
+    /** Brevo приема 2525 — минава и при хостинг, който блокира 25/465/587. */
     SMTP_PORT: z.coerce.number().int().positive().default(2525),
     SMTP_SECURE: flag.default(false),
     SMTP_USER: optionalText(),

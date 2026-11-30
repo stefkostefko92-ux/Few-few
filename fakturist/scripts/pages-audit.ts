@@ -1,7 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from 'playwright';
 import { companyData, PASSWORD, startApp, type E2eApp } from '../tests/e2e/support/app.js';
+import { SITE_PAGES } from '../src/seo/pages.js';
+import { isLanding } from '../src/seo/landing.js';
 
 /**
  * Визуален одит на всяка страница (собственикът, 15.11.2026: „преди да слееш в мейн провери визуално всяка
@@ -192,6 +194,32 @@ async function seed(app: E2eApp) {
     replacePaid: false,
   });
 
+  // Заявка за проверка на Б (подписан PDF, VIES без мрежа) — опашката и прегледът на мастъра (SPEC 102–104).
+  const { submitVerification } = await import('../src/verification/submit.js');
+  const { requestId: verificationId } = await submitVerification({
+    organizationId: b.organizationId,
+    actorId: b.userId,
+    viaFirmId: null,
+    mandateId: null,
+    applicant: 'REPRESENTATIVE',
+    representativeName: 'Ivan Petrov',
+    signing: 'QES',
+    files: [
+      {
+        originalName: 'declaration.pdf',
+        buffer: readFileSync(
+          new URL('../tests/fixtures/verification/signed-rsa.pdf', import.meta.url),
+        ),
+      },
+    ],
+    vies: async () => ({
+      status: 'valid',
+      name: b.legalName.toUpperCase(),
+      address: '1 VITOSHA BLVD, SOFIA 1000',
+      checkedAt: new Date().toISOString(),
+    }),
+  });
+
   const sa = await formLogin(app, a.email);
   const sb = await formLogin(app, b.email);
   const sf = await formLogin(app, f.email);
@@ -322,10 +350,13 @@ async function seed(app: E2eApp) {
     inboxId: inbox?.id ?? null,
     incomingId: incoming.id,
     subscriptionId: sub.id,
+    verificationId,
   };
 }
 
 type Seeded = Awaited<ReturnType<typeof seed>>;
+
+const LANDING_PAGES = SITE_PAGES.filter((page) => isLanding(page.id));
 
 function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[]> {
   const o = `/app/o/${s.a.organizationId}`;
@@ -336,6 +367,8 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       '/ceni',
       '/za-schetovoditeli',
       '/e-fakturi-2028',
+      // Страниците за рекламите — само публикуваните (функция „проверява се“ няма страница, SPEC 99).
+      ...LANDING_PAGES.map((page) => page.paths.bg),
       '/kakvo-novo',
       '/obshti-usloviya',
       '/poveritelnost',
@@ -343,6 +376,7 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       '/en/',
       '/en/pricing',
       '/en/accountants',
+      ...LANDING_PAGES.map((page) => page.paths.en),
       '/en/e-invoicing-2028',
       '/en/whats-new',
       '/en/terms',
@@ -393,6 +427,7 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       `${o}/saf-t`,
       `${o}/prekratyavane`,
       `${o}/sobstvenost`,
+      `${o}/proverka`,
       '/app/sigurnost',
       '/app/pomosht',
     ],
@@ -402,7 +437,13 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       `${fo}/klienti/nov`,
       `${fo}/palnomoshtni`,
       `${fo}/plan`,
-      ...(s.clientId ? [`/app/o/${s.clientId}`, `/app/o/${s.clientId}/nov`] : []),
+      ...(s.clientId
+        ? [
+            `/app/o/${s.clientId}`,
+            `/app/o/${s.clientId}/nov`,
+            `${fo}/klienti/${s.clientId}/palnomoshtno`,
+          ]
+        : []),
     ],
     master: [
       '/admin',
@@ -411,6 +452,10 @@ function urls(s: Seeded): Record<'public' | 'owner' | 'firm' | 'master', string[
       '/admin/planove/business',
       '/admin/mastari',
       '/admin/saobshteniya',
+      '/admin/iztochnitsi',
+      '/admin/iztochnitsi?dni=vsichki',
+      '/admin/proverki',
+      `/admin/proverki/${s.verificationId}`,
       `/admin/veriga/${s.a.organizationId}`,
       `/admin/r/organizations/${s.a.organizationId}`,
       `/admin/r/subscriptions/${s.subscriptionId}`,

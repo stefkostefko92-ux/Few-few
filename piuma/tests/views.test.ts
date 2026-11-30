@@ -97,3 +97,84 @@ test('прегледът на поста пази мястото си и не п
     'скритата медия не заема рамката',
   );
 });
+
+/* AI Act чл. 50(4): преди одобрение на AI чернова човекът вижда, че поема редакционната
+   отговорност — само за чернова от модел, не за ръчно писан пост. */
+test('бележката за AI текста стои само при AI чернова, преди одобрение', () => {
+  const detail = readFileSync(join(VIEWS, 'post-detail.ejs'), 'utf8');
+  const line = detail.split('\n').find((l) => l.includes("t('post.aiApproveNote')"));
+  assert.ok(line, 'post-detail.ejs не показва post.aiApproveNote');
+  assert.match(line, /post\.aiAssisted && post\.status === 'DRAFT'/);
+});
+
+/* Инвариант 14: „AI“ на чипа беше единственият зашит низ на латиница — гейтът за
+   кирилица не го хваща, затова го пазим поименно. */
+test('чипът за AI в списъка минава през речника', () => {
+  const posts = readFileSync(join(VIEWS, 'posts.ejs'), 'utf8');
+  assert.doesNotMatch(posts, /%>\s*AI<\/span>/);
+  assert.match(posts, /t\('posts\.aiChip'\)/);
+});
+
+test('всяко падащо меню има име за екранен четец', () => {
+  const offenders: string[] = [];
+  for (const { name, source } of views) {
+    // Меню вътре в <label>…</label> е етикетирано; иначе иска aria-label.
+    const unlabeled = source
+      .replace(/<label\b[\s\S]*?<\/label>/g, '')
+      .match(/<select\b(?![^>]*aria-label)[^>]*>/g);
+    if (unlabeled) offenders.push(`${name}: ${unlabeled.length}`);
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('няма празно заглавие на колона', () => {
+  const offenders = views
+    .filter(({ source }) => /<th(\s[^>]*)?><\/th>/.test(source))
+    .map(({ name }) => name);
+  assert.deepEqual(offenders, [], 'колоната с действия носи .sr-only надпис');
+});
+
+test('самостоятелните страници имат главна зона и H1', () => {
+  for (const name of ['login.ejs', 'error.ejs', '2fa.ejs']) {
+    const source = readFileSync(join(VIEWS, name), 'utf8');
+    assert.match(source, /<main\b/, `${name}: без <main>`);
+    assert.match(source, /<h1\b/, `${name}: без <h1>`);
+  }
+});
+
+test('шаблонът за валидация е валиден и в режим v на браузъра', () => {
+  // Chrome компилира `pattern` с флага v: тире в края на клас без „\\“ е синтактична грешка
+  // и браузърът тихо спира да проверява полето.
+  const offenders: string[] = [];
+  for (const { name, source } of views) {
+    for (const [, pattern] of source.matchAll(/pattern="([^"]+)"/g)) {
+      if (/\[[^\]]*[^\\]-\]/.test(pattern!)) offenders.push(`${name}: ${pattern}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('иконата в прегледа на поста не се разпъва до размера на медията', () => {
+  const css = readFileSync('public/admin-views.css', 'utf8');
+  assert.doesNotMatch(
+    css,
+    /\.ig-media img\s*\{/,
+    'общото `img` хваща и иконата — тя е <img> в спрайта',
+  );
+  assert.match(css, /\.ig-media img\[data-fallback\]\s*\{[^}]*inset: 0/);
+});
+
+/* CSRF: всяка POST форма на панела носи токена на сесията. Изключение е само входът — преди него
+   сесия няма (пази SameSite=Strict + лимитът). Формата за втория фактор НЕ е изключение: сесията вече
+   съществува, а без токен тя беше единствената POST форма, пазена само от SameSite. */
+test('всяка POST форма на панела носи _csrf (освен входа)', () => {
+  const offenders: string[] = [];
+  for (const { name, source } of views) {
+    for (const form of source.matchAll(/<form\b[^>]*method="post"[^>]*>[\s\S]*?<\/form>/gi)) {
+      const action = form[0].match(/action="([^"]*)"/)?.[1] ?? '';
+      if (action === '/admin/login') continue;
+      if (!/name="_csrf"/.test(form[0])) offenders.push(`${name}: ${action}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});

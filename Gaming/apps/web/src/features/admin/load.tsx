@@ -57,7 +57,7 @@ export function ErrorPanel({ error, onRetry }: { error: unknown; onRetry: () => 
   const expired = error instanceof ApiError && error.status === 401;
   return (
     <Panel className="flex flex-col items-center gap-3 py-8 text-center">
-      <p className="text-sm font-medium text-loss">
+      <p className="text-sm font-medium text-loss-ink">
         {expired
           ? t("admin.sessionExpired", "Сесията е изтекла — влез отново.")
           : t("admin.loadError", "Грешка при зареждане.")}

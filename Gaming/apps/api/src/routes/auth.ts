@@ -321,7 +321,7 @@ authRouter.get(
 );
 
 /** Find or create the local user for a federated profile, linking by email. */
-async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthProfile, retry = true) {
+export async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthProfile, retry = true) {
   const existingLink = await prisma.oAuthAccount.findUnique({
     where: {
       provider_providerAccountId: { provider, providerAccountId: profile.providerAccountId },
@@ -347,9 +347,19 @@ async function resolveOAuthUser(provider: OAuthProvider, profile: OAuthProfile, 
       await prisma.oAuthAccount.create({
         data: { userId: byEmail.id, provider, providerAccountId: profile.providerAccountId },
       });
-      // A verified federated email upgrades an unverified local account.
+      // A verified federated email upgrades an unverified local account. Whoever
+      // set that account's password never proved the address — the provider
+      // just did. Drop that password and end its sessions, else a squatter who
+      // pre-registered the victim's email would share the account with them.
       if (profile.emailVerified && !byEmail.emailVerified) {
-        return prisma.user.update({ where: { id: byEmail.id }, data: { emailVerified: true } });
+        const upgraded = await prisma.user.update({
+          where: { id: byEmail.id },
+          data: { emailVerified: true, passwordHash: null, tokenVersion: { increment: 1 } },
+        });
+        // Старите сесии на заелия — да; новата, която OAuth издава веднага след това
+        // (в същата секунда) — не.
+        await revokeUser(byEmail.id, undefined, Math.floor(Date.now() / 1000) - 1);
+        return upgraded;
       }
       return byEmail;
     }

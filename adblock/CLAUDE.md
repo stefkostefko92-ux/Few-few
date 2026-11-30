@@ -45,6 +45,14 @@ lib/who.js · rules/who.json  6.0 „Кого спряхме“ (Настрой�
                         се ГЕНЕРИРА: `node tools/build_who.mjs` след build_filters/generate_rules и след промяна на
                         popup/companies.js (`--check` е в tests/who.test.mjs); броенето е в refreshBadge (getMatchedRules,
                         по timeStamp, белегът на раздела в storage.session), картата — options/who.js
+search_trackers.js · rules/site_trackers.json  6.2.0 „Тракери в търсенето“: значка „Тракери: N“ до резултатите в
+                        Google/Bing/DuckDuckGo (manifest, include_globs, idle, само top frame). Данните — WhoTracks.me
+                        (CC BY 4.0) през `node tools/build_search_trackers.mjs` (пише и блока в THIRD_PARTY_NOTICES;
+                        build_filters го пази). Страницата пита SW (`searchTrackers` — content-script съобщение); SW
+                        отговаря само от пакета и само ако функцията е включена, няма пауза, сайтът не е разрешен и не
+                        е на Basic. Селекторите могат да дойдат от liveConfig.search (данни, без `<>{}`).
+icons/ui/ · server/img/ PNG маски вместо SVG (правилото „никога SVG“, 6.2.0): `tools/ui_icons.mjs` ги рисува (Path2D в
+                        Chromium); `tests/no-svg.test.mjs` пада при `<svg`/`.svg`. Нова икона = ред в ui_icons.mjs.
 lib/managed.js          6.1 политики за организации (managed_schema.json): clean/apply/allows/locks; UI — options/managed.js
 lib/modes.js            6.0 режими Basic/Standard/Strict (глобално + `siteModes` по сайт): чист планер (SA_MODES) —
                         кои страницови скриптове къде (`pageScriptPlan`, id `sa-page-*`); SW, Firefox background,
@@ -116,7 +124,11 @@ store/ · docs/          store графики + листинг/submission тек
                         popup на съответния език. store/cws-unlisted.json = 10-те езика, които магазинът не показва.
 server/                 сайтът adblock.carbonstealth.eu: index, privacy, support, youtube-ad-blocker,
                         cookie-banner-blocker, ublock-origin-alternative, for-it-admins, how-we-measure, accessibility,
-                        press, status, bye (+ sitemap, llms.txt, robots, filters.json, sources/). **Нова страница =**
+                        press, status, bye (+ sitemap, llms.txt, robots, filters.json, sources/). Страниците по намерение
+                        (permissions, block-youtube-shorts, pop-up-blocker, malware-protection, block-trackers,
+                        manifest-v3-ad-blockers, twitch-ad-blocker, compare, vs-*) се ГЕНЕРИРАТ: `node tools/site_pages.mjs`
+                        от tools/site-pages/pages.mjs (`--check` в site.test) — не ги пипай на ръка; твърдения за
+                        конкуренти — само с източник и дата. **Нова страница =**
                         кратък адрес в nginx.conf И Caddyfile + файлът в списъка на deploy/autodeploy.sh + IndexNow
                         `urlList` там + llms.txt + `node tools/sitemap.mjs` (sitemap.xml се ГЕНЕРИРА от страниците: без
                         noindex, lastmod = dateModified, hreflang на езиковата група) — `tests/site.test.mjs` гейтва
@@ -156,7 +168,8 @@ bash tools/package.sh                         # билд + самопровер�
 
 - **Режими (6.0).** content.js/.css, cosmetic_generic.css, cookies, antiadblock и picker НЕ са в manifest-а:
   SW ги регистрира по `lib/modes.js` (`syncPageScripts`, persistAcrossSessions). Basic — нищо наше на страницата
-  (и без main.js/uBO парчета/gpc.js, без meta.js; YouTube/Twitch остават — свой превключвател); Standard — само
+  (и без main.js/uBO парчета/gpc.js, без meta.js; YouTube/Twitch остават — свой превключвател: изключват се САМО
+  за разрешен сайт, никога по Basic — 6.1.1, гейт в tests/twitch.test.mjs + youtube.browser); Standard — само
   top frame + cookies.js в рамките на CMP-тата (`CMP_FRAME_HOSTS` == регекса в cookies.js, гейт); Strict — всички
   рамки (поведението на 5.8). **main.js следва същия план** (`-content` записите: Standard — главната рамка,
   Strict — всички, id `sa-scriptlets[-strict|-standard]`); uBO парчетата остават във всички рамки (поправки по
@@ -200,6 +213,10 @@ bash tools/package.sh                         # билд + самопровер�
   нито директиви идват от мрежата; engine-ът не слуша никакво DOM събитие, а ключ
   `scriptlets` във `filters.json` се игнорира (CWS: нищо изтеглено не управлява MAIN
   world). Нула eval.
+  **Веригата от хостове (6.2.0):** пълният хост, после родителите (`www.reddit.com` → `www.reddit.com`,
+  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO парчетата при билда
+  (`OWN_HOSTS` в build_scriptlets: днес `www.youtube.com` → `youtube_main.js`). `set-constant` по верига слага
+  капана и върху обекта, който страницата присвоява по-късно (тест в engine.test).
   Билд-валидаторът е allowlist на имена + строга проверка на аргументите;
   `set-constant` стойностите — само от фиксиран речник. **След промяна на
   engine.js или list.txt пусни `node tools/build_scriptlets.mjs`** и препакетирай.
@@ -221,9 +238,22 @@ bash tools/package.sh                         # билд + самопровер�
   като НАШ код в `youtube_main.js` (само www.youtube.com, не за Premium): реклама, вшита в потока („SSAP, AD“ в
   `getStatsForNerds`) → `seekTo` до края ѝ през API-то на плейъра — единственото позволено превъртане, и никога ако
   „продължителността на рекламата“ е тази на клипа; `<video>` не се пипа. Отказ (UNPLAYABLE → answer/3037019 +
-  WEB_PAGE_TYPE_UNKNOWN, без captcha) или 0x0 за 10 s → `loadVideoById` на място със следващата форма
-  (channel → lactmilli → inline → yahi → както е), всяка веднъж, изчаква новия отговор (8 s); ПРЕДИ отказ заявката не
-  се пипа. „abnormality“ колбекът (иглата е сглобена, за да не я съдържа нашата функция) не тича. Аварийни стопове —
+  WEB_PAGE_TYPE_UNKNOWN, без captcha) или засядане на 0x0 → `loadVideoById` на място със следващата форма, всяка
+  веднъж, изчаква новия отговор (8 s); ПРЕДИ отказ/засядане заявката не се пипа. **6.1.1 — формите са тези на uBO
+  quick-fixes (2026-11):** watch channel → yahi → inline (isInlinePlaybackNoAd) → oaeb (params oAEBogYBLg) → както е;
+  embed channel → eafg (eAFgAQ); всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
+  `videostatsPlaybackUrl`). Смени ли uBO реда — същото тук + tests/youtube.test.mjs. Засядането: щом плейърът го
+  каже (`Map.prototype.has("onSnackbarMessage")` или самостоятелен Uint8Array от 104/105 байта в `push` — куките
+  само записват часа, четат през родните getter-и) и засядането се задържи 1 s, иначе след 10 s; дума отпреди
+  отговора на последния опит не се брои. Куките стоят САМО докато клипът тръгва (watch/embed, нов клип, опит) и се
+  махат след 2 s игра — `push` е най-горещата функция на страницата. Списъкът с форми е по клип. Всеки опит праща `tbab-yt-retry` на документа
+  (родният dispatchEvent, взет преди страницата) → `youtube_skip` рестартира часовника си (25 s спиране и 8 s
+  Playback ID; най-много 1/s и 20 на страница): bypass-ът от 6 ч е само след изчерпани опити. Отказ завършва с
+  един опит „както е“; засядане — с формите и после заявки както са, без нов опит. След опит в плейлист плейлистът се връща.
+  **Вграденият `ytInitialPlayerResponse` (пълно зареждане)** го чисти `youtube_main` при присвояване (неприсвоен
+  капан се маха при DOMContentLoaded) — правилата на uBO
+  за `www.youtube.com` НЕ тичат (двигателят търси правилата по хоста без „www.“ — отделен дефект, 21 www-ключа) и на
+  Basic изобщо ги няма. „abnormality“ колбекът (иглата е сглобена, за да не я съдържа нашата функция) не тича. Аварийни стопове —
   `youtube.noShapes` / `youtube.noSsapJump` (булеви). **Изключение от „никога googlevideo“:** само фалшивата заявка с
   `expire` в миналото — динамично правило 69998 от днешната дата (`fakeGvRule`, опреснява се на 12 ч), НИКОГА фиксиран
   регекс (този на uBO хваща истински заявки от януари 2027); RE2 има 2 KB лимит — `tests/ytrules.test.mjs`.

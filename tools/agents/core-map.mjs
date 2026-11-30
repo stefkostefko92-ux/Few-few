@@ -9,7 +9,7 @@
 //
 //   node tools/agents/core-map.mjs <файл…>            # кои от тях са ядро
 //   node tools/agents/core-map.mjs --diff [base]      # ядро без тест в текущия diff (изход 1)
-// Ползва се от pr-triage (ядро без тест → и Изпитателят) и от уменията commit-pr и verify.
+// Ползва се от pr-triage (ядро без тест → и Изпитателят; ядро → Ultrareview по избор) и от уменията commit-pr и verify.
 
 import { execFileSync } from "node:child_process";
 import { isMain } from "../lib/is-main.mjs";
@@ -20,9 +20,12 @@ const CORE_RE = /(fiscal|payment|stripe|checkout|billing|webhook|\bauth|session|
 const LEAF_RE = /(\/views\/|\/public\/|\/components\/|\/vendor\/|page\.tsx$|layout\.tsx$|\.ejs$|\.css$|\.html$|\.md$|\.svg$|\.png$|\.jpe?g$|\.webp$)/i;
 // Продуктови изключения (път → причина), когато ключовите думи не стигат.
 export const CORE_EXTRA = [
+  [/^studiopult\/src\//i, "вход и изпълнение на команди на компютъра на собственика: ключът, одобренията, резолверът, опциите на SDK"],
   [/^treydar\/src\/(exchange|executor|position|sizing)/i, "трейдинг: поръчки и размер на позицията"],
   [/^CSPos\/(src\/lib\/(money|vat|euro|db)|desktop\/main)/i, "каса: пари, ДДС, евро, офлайн база"],
   [/^medqr\/src\/(db|crypto|share)/i, "медицински профил (чл. 9 GDPR)"],
+  [/^lovets\/src\/(compliance|registry|check|draft|store)\/|^lovets\/src\/http\/public-routes/i, "лични данни: допустимост на контакт, „не ме търсете“, отписване (ОРЗД чл. 14, 21)"],
+  [/^otgovorko\/src\/(inbound|tickets|draft)\/|^otgovorko\/src\/http\/inbound-routes/i, "лични данни: писмата на клиентите, шифроване, чернова през модела"],
 ];
 export const TEST_RE = /(\.test\.|\.spec\.|__tests__\/|\/tests?\/|\/e2e\/)/i;
 
@@ -51,6 +54,18 @@ export const PLAN_REVIEW = "↳ ядро: планът минава през в�
   "Качествения (дизайн и поддръжка) или умение razpit; после тест първо, човекът чете тестовете.";
 export function planReviewHint(report) { return report?.core?.length ? PLAN_REVIEW : ""; }
 
+// Ядро → по избор и втори, независим преглед извън флота: Ultrareview (решение на собственика 24.11.2026, план
+// Ultra). Платен е (usage credits след безплатните) и се пуска САМО от човек — Claude не го стартира
+// сам (договор ultrareview-human-only, цената — claims.json ultrareview-pricing). PR режимът клонира от GitHub, без
+// да качва работното дърво (на Windows без WSL клонът качва и непубликуваните промени във файловете).
+export function ultrareviewLine(pr) {
+  return `↳ ядро: по избор и само с „да“ на собственика — Ultrareview: \`/code-review ultra ${pr || "<номер на PR>"}\` ` +
+    "(облачен флот от проверяващи, всяка находка възпроизведена; платен — usage credits след безплатните, цена: claims.json ultrareview-pricing). " +
+    "PR режимът клонира PR-а от GitHub и не качва работното дърво; без --post — находките не отиват в PR, освен ако собственикът избере. " +
+    "От Bash (`claude ultrareview`) не се пуска — пазачът го спира.";
+}
+export function ultrareviewHint(report, pr) { return report?.core?.length ? ultrareviewLine(pr) : ""; }
+
 async function runCli() {
   const argv = process.argv.slice(2);
   if (argv[0] === "--diff") {
@@ -61,6 +76,7 @@ async function runCli() {
     if (!r.core.length) { console.log("✓ core-map: diff-ът не пипа ядро — листа."); process.exit(0); }
     console.log(`ядро (${r.core.length}): ${r.core.join(", ")}`);
     console.log(planReviewHint(r));
+    console.log(ultrareviewHint(r));
     if (r.coreWithoutTest.length) {
       console.log(`✗ ядро без тест в същия продукт: ${r.coreWithoutTest.join(", ")} — първо тест (умение test-driven-development), човекът чете тестовете.`);
       process.exit(1);

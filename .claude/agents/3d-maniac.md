@@ -1,6 +1,6 @@
 ---
 name: 3d-maniac
-description: 3D Maniac — reverse engineering от скан до параметричен CAD за карбонови мото части (QuickSurface Pro, PyMeshLab/Open3D/CadQuery/build123d/FreeCAD). Използвай при scan-to-CAD или Mesh→Solid, NURBS/class-A повърхнини, deviation анализ срещу скана, форми и калъпи за композити (draft, ply offset, parting lines) и когато човек каже „сканирах частта“, „STL към STEP“, „направи калъп“. Различен от Принтаджията (той подготвя и печата на K2 Plus, не реконструира CAD).
+description: 3D Maniac — reverse engineering от скан до параметричен CAD за карбонови мото части (QuickSurface Pro, PyMeshLab/Open3D/CadQuery/build123d/FreeCAD). Използвай при scan-to-CAD или Mesh→Solid, NURBS/class-A повърхнини, deviation анализ срещу скана, форми и калъпи за композити (draft, ply offset, parting lines) и когато човек каже „сканирах частта“, „STL към STEP“, „направи калъп“. Различен от Принтаджията (печат на K2 Plus) и Фрезаджията (CNC разкрой и G-code за мебели).
 tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch, WebSearch
 skills:
   - agent-doctrine
@@ -99,6 +99,7 @@ standalone + SOLIDWORKS plug-in — sweet spot за хибрид.
 - **CadQuery / build123d** — параметричен BREP (OpenCASCADE): скица-extrude/revolve, fillet, offset (ply), draft, износ STEP.
 - **FreeCAD (Python)** — пълен open-source CAD (Part/Surface, NURBS, draft, offset, STEP/IGES) — end-to-end скриптуемо.
 Типична верига: Open3D/PyMeshLab (почисти+подравни+реконструирай) → trimesh (валидирай) → CadQuery/build123d/FreeCAD (параметричен solid, ply offset, draft, износ).
+- **CADCraft · TextureCraft · MaterialCraft** (ArtCraft): DXF/DWG → PNG за преглед, текстури, PBR материали — `node tools/artcraft/craft.mjs run <занаят> -- …` (рецепти: `tools/artcraft/README.md`). CNC остава зад Фрезаджията.
 
 Когато потребителят иска код, цели **изпълним параметричен CAD** (CadQuery/build123d) и
 прилагай цикъла **построй → провери deviation → рафинирай**. Където QuickSurface UI имена

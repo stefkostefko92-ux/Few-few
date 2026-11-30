@@ -148,7 +148,7 @@ const DEFAULTS = {
   smartBlocked: 0,
   smartLog: [],
   allowlist: [],
-  features: { cookies: true, antiAdblock: true, meta: true, youtube: true, smart: true, removeparam: true, malware: true, topics: true, privacy: true, gpc: true },
+  features: { cookies: true, antiAdblock: true, meta: true, youtube: true, smart: true, removeparam: true, malware: true, topics: true, privacy: true, gpc: true, searchTrackers: true },
   customHidden: {},
   userFilters: "",
   theme: "carbon",
@@ -829,7 +829,8 @@ async function doSyncScriptlets(on) {
 async function scriptletPlan() {
   const { allowlist = [], features = {}, ytBypassUntil = 0, mode, siteModes } = await chrome.storage.local.get(["allowlist", "features", "ytBypassUntil", "mode", "siteModes"]);
   const ytBypass = ytBypassUntil > Date.now();
-  // 6.0: a site in Basic gets none of our MAIN-world scripts either, exactly like an allowed one
+  // 6.0: a site in Basic gets none of our MAIN-world scripts either, exactly like an allowed one —
+  // except YouTube and Twitch, which keep their own switch on every level (6.1.1; the popup says so)
   const basicMode = SA_MODES.normMode(mode) === "basic";
   const hostPatterns = (list) => {
     const out = [];
@@ -900,22 +901,24 @@ async function scriptletPlan() {
       ...(excludeMatches.length ? { excludeMatches } : {}),
     });
   }
+  // YouTube and Twitch: off only for an allowed site (and YouTube for the bypass), never for a Basic level —
+  // 6.0 left youtube.com set to Basic with no YouTube protection at all, against the promise in the popup.
   if (features.youtube !== false && !ytBypass) {
     all.push({
       id: YT_MAIN_SCRIPT_ID, matches: YT_PATTERNS, js: ["youtube_main.js"], runAt: "document_start",
       allFrames: true, world: "MAIN", persistAcrossSessions: true,
-      ...(excludeMatches.length ? { excludeMatches } : {}),
+      ...(allowPatterns.length ? { excludeMatches: allowPatterns } : {}),
     }, {
       id: YT_CSS_ID, matches: YT_PATTERNS, css: ["youtube_ads.css"], runAt: "document_start",
       allFrames: true, persistAcrossSessions: true,
-      ...(excludeMatches.length ? { excludeMatches } : {}),
+      ...(allowPatterns.length ? { excludeMatches: allowPatterns } : {}),
     });
   }
   if (features.twitch !== false) {
     all.push({
       id: TW_MAIN_SCRIPT_ID, matches: TW_PATTERNS, js: ["twitch_main.js"], runAt: "document_start",
       allFrames: true, world: "MAIN", persistAcrossSessions: true,
-      ...(excludeMatches.length ? { excludeMatches } : {}),
+      ...(allowPatterns.length ? { excludeMatches: allowPatterns } : {}),
     });
   }
   return all;
@@ -1192,6 +1195,11 @@ function sanitizeConfig(cfg) {
       noShapes: yt.noShapes === true,
       noSsapJump: yt.noSsapJump === true,
     },
+    // 6.2.0: the result-link selector of a search engine for search_trackers.js, when the engine renames its page
+    // (data: a CSS selector, checked like every other one; only the three engines it knows)
+    search: Object.fromEntries(["google", "bing", "ddg"]
+      .map((k) => [k, cfg && cfg.search && typeof cfg.search === "object" ? cfg.search[k] : undefined])
+      .filter(([, v]) => typeof v === "string" && SEARCH_SELECTOR_RE.test(v) && safeSelector(v))),
   };
 }
 
@@ -1903,6 +1911,59 @@ function hostFromUrl(url) {
   }
 }
 
+// 6.2.0 „Trackers in search results“ (search_trackers.js): the average trackers per page of a result's site, from
+// WhoTracks.me (rules/site_trackers.json, CC BY 4.0) — read from the package, never the network; the page's domains
+// never leave the browser. A host not in the data falls back to its parent domain (news.bbc.co.uk → bbc.co.uk).
+let siteTrackersP = null;
+function siteTrackers() {
+  if (!siteTrackersP) {
+    siteTrackersP = fetch(chrome.runtime.getURL("rules/site_trackers.json")).then((r) => r.json())
+      .then((d) => (d && d.sites && typeof d.sites === "object" ? Object.assign(d, { sharedSet: new Set(Array.isArray(d.shared) ? d.shared : []) }) : null))
+      .catch(() => { siteTrackersP = null; return null; });
+  }
+  return siteTrackersP;
+}
+// A parent that hosts other people's sites (wordpress.com, vercel.app…, `shared` in the data) is never used for a
+// subdomain: someone.wordpress.com is not wordpress.com.
+function siteTrackerCount(sites, host, shared) {
+  let h = String(host || "").toLowerCase().replace(/^www\./, "");
+  let first = true;
+  while (h.indexOf(".") > 0) {
+    if (Object.prototype.hasOwnProperty.call(sites, h) && (first || !(shared && shared.has(h)))) return sites[h];
+    if (!first && shared && shared.has(h)) return null;
+    first = false;
+    h = h.slice(h.indexOf(".") + 1);
+  }
+  return null;
+}
+// The search page itself: protection on and not paused, the feature on, the search site not allowed and not on Basic.
+async function searchTrackersOn(host) {
+  const st = await chrome.storage.local.get(["enabled", "pausedUntil", "features", "allowlist", "mode", "siteModes"]);
+  if (st.enabled === false || (st.pausedUntil || 0) > Date.now() || (st.features || {}).searchTrackers === false) return false;
+  if (!host || (st.allowlist || []).some((d) => host === d || host.endsWith("." + d))) return false;
+  return SA_MODES.effectiveMode(host, st.mode, st.siteModes) !== "basic";
+}
+const SEARCH_SELECTOR_RE = /^[^<>{}]{1,300}$/;
+async function searchTrackersAnswer(host, msg) {
+  if (!(await searchTrackersOn(host))) return { ok: false };
+  const data = await siteTrackers();
+  if (!data) return { ok: false };
+  const out = { ok: true, month: String(data.month || ""), counts: {} };
+  const hosts = Array.isArray(msg.hosts) ? msg.hosts.slice(0, 60) : [];
+  for (const h of hosts) {
+    if (typeof h !== "string" || !HOST_RE.test(h)) continue;
+    const n = siteTrackerCount(data.sites, h, data.sharedSet);
+    if (typeof n === "number") out.counts[h] = n;
+  }
+  // live data may replace an engine's result-link selector (data, not code) when the engine renames its page
+  if (typeof msg.engine === "string") {
+    const { liveConfig } = await chrome.storage.local.get("liveConfig");
+    const sel = liveConfig && liveConfig.search && liveConfig.search[msg.engine];
+    if (typeof sel === "string" && SEARCH_SELECTOR_RE.test(sel)) out.selector = sel;
+  }
+  return out;
+}
+
 async function isAllowlisted(host) {
   if (!host) return false;
   const { allowlist = [] } = await chrome.storage.local.get("allowlist");
@@ -1922,7 +1983,7 @@ function savedStats(bytes, count) {
 // subscriptions, filters, import, logs of other tabs, …) only from our own
 // extension pages (popup / options): Chrome's threat model treats content-script
 // messages as untrusted — a compromised renderer of any site can send them.
-const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "cookieRejected"]);
+const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "cookieRejected", "searchTrackers"]);
 const EXT_ORIGIN = chrome.runtime.getURL("");
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -2471,6 +2532,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (items.length) recordSmart(fromExtensionPage ? claimedHost(msg.host) : senderHost, items);
       return false;
     }
+
+    case "searchTrackers":
+      if (fromExtensionPage) return false;
+      searchTrackersAnswer(senderHost, msg).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
 
     case "cookieRejected":
       // One per page at most (cookies.js), serialised with the stats writes.

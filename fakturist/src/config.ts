@@ -33,6 +33,11 @@ const schema = z.object({
    * обработване са публикувани (SPEC.md, „Блокери преди продукция“).
    */
   REGISTRATION_OPEN: flag.default(false),
+  /**
+   * Проверката на фирмите при издаване (SPEC 100): `false` само за тестове и разработка — изключва проверката
+   * при издаване, никога статуса (новите фирми пак са REQUIRED).
+   */
+  VERIFICATION_REQUIRED: flag.default(true),
   /** Webhook на Revolut Merchant API — тайната за подписа (`wsk_…`). Без нея webhook-ът отказва всичко. */
   REVOLUT_WEBHOOK_SECRET: optionalText(),
   /** IBAN на Revolut Business за плащане по банков път (показва се в поръчката на плана). */
@@ -55,6 +60,14 @@ const schema = z.object({
   /** Адресът за връзка на публичната страница и в JSON-LD. */
   CONTACT_EMAIL: z.string().email().default('info@carbonstealth.eu'),
   PRIVACY_EMAIL: z.string().email().default('privacy@carbonstealth.eu'),
+  /**
+   * Токенът за `/internal/weekly` — сборовете за петъчния отчет на vpsdash (32 байта в hex). Празен —
+   * крайната точка я няма (404). Само за локален извикващ: заявка през nginx е скрита (src/stats/internal-access.ts).
+   */
+  INTERNAL_STATS_TOKEN: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    hexKey('INTERNAL_STATS_TOKEN').optional(),
+  ),
 });
 
 export type AppConfig = z.infer<typeof schema>;

@@ -37,38 +37,38 @@
       <span id="statusText" data-i18n="blockingHere">Blocking ads on this page</span>
     </div>
     <button class="pause" id="pauseBtn" type="button">
-      <svg id="pauseIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+      <span class="ico ic-pause" id="pauseIcon" aria-hidden="true"></span>
       <span id="pauseLabel" data-i18n="pause30">Pause for 30 minutes</span>
     </button>
   </section>
 
   <section class="metrics">
     <div class="metric">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z"/></svg>
+      <span class="ico ic-metric-shield" aria-hidden="true"></span>
       <b id="blockedTotal">0</b>
       <small data-i18n="blocked">Blocked</small>
     </div>
     <div class="metric">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 5c0 1.7 3.6 3 8 3s8-1.3 8-3M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/></svg>
+      <span class="ico ic-metric-data" aria-hidden="true"></span>
       <b id="savedData">0</b>
       <small data-i18n="dataSaved">Data saved</small>
     </div>
     <div class="metric">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+      <span class="ico ic-metric-time" aria-hidden="true"></span>
       <b id="savedTime">0</b>
       <small data-i18n="timeSaved">Time saved</small>
     </div>
   </section>
 
   <p class="rejections" id="rejLine" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 4 4 0 0 1-5-5 4 4 0 0 1-4-4Z"/><path d="m9 10 6 6m0-6-6 6"/></svg>
+    <span class="ico ic-cookie-x" aria-hidden="true"></span>
     <span id="rejText"></span>
   </p>
 
   <div class="site-group">
     <section class="site">
       <div class="site-id">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg>
+        <span class="ico ic-site-globe" aria-hidden="true"></span>
         <span id="siteHost" data-i18n="thisSite">this site</span>
       </div>
       <label class="switch sm" data-i18n-title="blockOnSite" title="Block ads on this site">
@@ -80,7 +80,7 @@
 
     <section class="site sub" id="modeRow">
       <div class="site-id">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="M9 12h6"/></svg>
+        <span class="ico ic-site-mode" aria-hidden="true"></span>
         <label for="modeSel" data-i18n="modeHere">Protection here</label>
       </div>
       <select id="modeSel" class="mode-sel" data-i18n-title="modeHint" title="Basic: network blocking only. Standard: recommended. Strict: also inside frames. The page reloads.">
@@ -93,7 +93,7 @@
 
   <details class="log" id="logBox">
     <summary>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span class="ico ic-log-lines" aria-hidden="true"></span>
       <span data-i18n="blockedHere">Blocked on this page</span>
       <b id="logCount">0</b>
     </summary>
@@ -109,22 +109,22 @@
 
   <div class="actions">
     <button id="pickBtn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+      <span class="ico ic-pick" aria-hidden="true"></span>
       <span data-i18n="hideElement">Hide element</span>
     </button>
     <!-- what the picker hid on this site: ↶ + the count; the full sentence is its name and tooltip -->
     <button id="undoBtn" class="undo" type="button" hidden title="Elements you hid here: 1 · Undo the last" aria-label="Elements you hid here: 1 · Undo the last">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      <span class="ico ic-undo" aria-hidden="true"></span>
       <b id="undoCount">1</b>
     </button>
     <button id="settingsBtn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1l-.4-2.5h-3.8l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 11a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h3.8l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6Z"/></svg>
+      <span class="ico ic-gear" aria-hidden="true"></span>
       <span data-i18n="settings">Settings</span>
     </button>
   </div>
 
   <button id="reportBtn" class="report-link" type="button" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>
+    <span class="ico ic-alert" aria-hidden="true"></span>
     <span data-i18n="reportBroken">Site broken? Fix it or tell us</span>
   </button>
 
@@ -133,28 +133,28 @@
   <footer class="bar foot">
     <span class="links">
       <a id="donate" href="https://revolut.me/vycanismajoris" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5.5 6 5.5c2 0 3.2 1.2 4 2.4.8-1.2 2-2.4 4-2.4 3.5 0 5 3.5 3.5 6.5C19 16.5 12 21 12 21Z"/></svg>
+        <span class="ico ic-heart" aria-hidden="true"></span>
         <span data-i18n="support">Support</span>
       </a>
       <!-- тихата ★: href идва от service worker-а (само при инсталация от Chrome Web Store); Настройки я махат -->
       <a id="rate" class="rate" target="_blank" rel="noopener" data-i18n-title="rateTitle" title="Rate Supreme AdBlock on the Chrome Web Store" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3-4.6-4.4 6.3-.8Z"/></svg>
+        <span class="ico ic-star" aria-hidden="true"></span>
         <span data-i18n="rate">Rate</span>
       </a>
       <!-- „Сподели“: копира чистия адрес на листинга (без параметри) — само при инсталация от Chrome Web Store -->
       <button id="share" class="rate" type="button" data-i18n-title="shareTitle" title="Copy the Chrome Web Store link to Supreme AdBlock" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a3 3 0 1 0-2.8-4L8.6 7.9a3 3 0 1 0 0 4.2l6.6 3.9A3 3 0 1 0 16 14.2L9.4 10.4a3 3 0 0 0 0-.8L16 5.8A3 3 0 0 0 18 8Z"/></svg>
+        <span class="ico ic-share" aria-hidden="true"></span>
         <span data-i18n="share">Share</span>
       </button>
     </span>
     <span id="shareStatus" class="sr-only" role="status"></span>
-    <span class="meta"><i id="listDot">filters</i><i class="v">v6.1.0</i></span>
+    <span class="meta"><i id="listDot">filters</i><i class="v">v6.2.0</i></span>
   </footer>
 
   <!-- Картата след успех: най-много два пъти, решава service worker-ът (reviewDue). Лист отдолу над
        клавишите — popup-ът е на тавана си от 600 px, затова не го удължава; покритото става inert. -->
   <aside class="review" id="review" aria-labelledby="reviewTitle" aria-describedby="reviewText" hidden>
-    <span class="review-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3-4.6-4.4 6.3-.8Z"/></svg></span>
+    <span class="review-star" aria-hidden="true"><span class="ico ic-star"></span></span>
     <h2 id="reviewTitle">Requests blocked so far</h2>
     <p id="reviewText" data-i18n="reviewAsk">If Supreme AdBlock is useful to you, a short review on the Chrome Web Store helps others find it.</p>
     <div class="review-actions">
@@ -166,7 +166,7 @@
 
   <!-- 5.6: „Сайтовете се чупят?“ — веднъж, при признаци (SW: helpDue); като листа за отзив, никога заедно с него -->
   <aside class="review help" id="help" aria-labelledby="helpTitle" aria-describedby="helpText" hidden>
-    <span class="review-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.5 2.6l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5Z"/></svg></span>
+    <span class="review-star" aria-hidden="true"><span class="ico ic-wrench"></span></span>
     <h2 id="helpTitle" data-i18n="helpTitle">Sites breaking?</h2>
     <p id="helpText" data-i18n="helpText">One site at a time is enough: allow its ads for an hour, or turn off element hiding just there. Telling us fixes it for everyone.</p>
     <div class="review-actions">
@@ -178,7 +178,7 @@
 
   <!-- 5.6: месечната „разписка“ — от дневните броячи за 30 дни (SW: receiptOf), веднъж на месец -->
   <aside class="review receipt" id="receipt" aria-labelledby="receiptTitle" aria-describedby="receiptText" hidden>
-    <span class="review-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20v-9h3v9H5Zm5.5 0V5h3v15h-3ZM16 20v-6h3v6h-3Z"/></svg></span>
+    <span class="review-star" aria-hidden="true"><span class="ico ic-bars"></span></span>
     <h2 id="receiptTitle" data-i18n="receiptTitle">Your last 30 days</h2>
     <p id="receiptText">—</p>
     <div class="review-actions">

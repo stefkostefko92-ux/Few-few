@@ -44,7 +44,7 @@
       "publisher": { "@id": "https://carbonstealth.eu/#organization" },
       "breadcrumb": { "@id": "https://adblock.carbonstealth.eu/support#breadcrumb" },
       "datePublished": "2026-10-16",
-      "dateModified": "2026-11-13"
+      "dateModified": "2026-11-30"
     },
     {
       "@type": "BreadcrumbList",
@@ -134,7 +134,7 @@
   .btn.primary:hover{box-shadow:0 14px 48px rgba(0,229,255,.42)}
   .btn.ghost{background:rgba(255,255,255,.02);border-color:var(--line2);color:var(--cream)}
   .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
-  .btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .btn .ico{width:18px;height:18px;flex:none}
   .facts{margin-top:16px;display:grid;grid-template-columns:max-content 1fr;gap:10px 22px}
   .facts dt{color:var(--muted)}
   .facts dd{color:var(--cream)}
@@ -152,6 +152,9 @@
   footer nav a:hover{text-decoration:underline}
   footer a:hover{color:var(--cyan)}
   @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  .ico{display:inline-block;flex:none;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+  @media(forced-colors:active){.ico{forced-color-adjust:none;background-color:currentColor!important}}
+  .ic-mail{-webkit-mask-image:url(/img/mail.png);mask-image:url(/img/mail.png)}
 </style>
 </head>
 <body>
@@ -283,7 +286,7 @@
         <p>Email <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a>. For a broken site, the <b>Site broken?</b> page writes the message for you, with the site name, your description, the extension and browser version and which lists are on, and you read every word before sending it.</p>
         <p>You can also ask on the support tab of the Chrome Web Store listing.</p>
         <div class="contact">
-          <a class="btn primary" href="mailto:info@carbonstealth.eu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Email info@carbonstealth.eu</a>
+          <a class="btn primary" href="mailto:info@carbonstealth.eu"><span class="ico ic-mail" aria-hidden="true"></span>Email info@carbonstealth.eu</a>
           <a class="btn ghost" href="https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk/support?utm_source=site&amp;utm_medium=support" target="_blank" rel="noopener">Chrome Web Store support tab</a>
         </div>
         <div class="limit">
@@ -296,7 +299,7 @@
       <div class="wrap prose">
         <h2>About this version</h2>
         <dl class="facts">
-          <dt>Version</dt><dd>6.1.0, released 13 November 2026</dd>
+          <dt>Version</dt><dd>6.2.0, released 30 November 2026</dd>
           <dt>Browsers</dt><dd>Chrome, Edge, Brave and other Chromium browsers, version 121 or newer</dd>
           <dt>Price</dt><dd>Free, with no account and no paid tier</dd>
           <dt>Privacy</dt><dd>No analytics, no telemetry. <a href="/privacy">Privacy policy</a></dd>
@@ -313,6 +316,7 @@
         <div>
           <p><b style="color:var(--cream)">Supreme AdBlock</b> is made by Carbon Stealth VCC, UIC (ЕИК) 208725180</p>
           <p>3 Samuil St., 2670 Bobov Dol, Bulgaria, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
+          <p>Free and open source (<a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">MIT licence</a>). Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
         </div>
       </div>
       <nav aria-label="Footer">

@@ -10,13 +10,13 @@ import type { Locale } from '../i18n.js';
  */
 export const LEGAL_DOCUMENTS = {
   terms: {
-    version: '2026-11-17.2',
-    date: '2026-11-17',
+    version: '2026-11-28',
+    date: '2026-11-28',
     paths: { bg: '/obshti-usloviya', en: '/en/terms' },
   },
   privacy: {
-    version: '2026-11-17.2',
-    date: '2026-11-17',
+    version: '2026-11-28',
+    date: '2026-11-28',
     paths: { bg: '/poveritelnost', en: '/en/privacy' },
   },
   dpa: {

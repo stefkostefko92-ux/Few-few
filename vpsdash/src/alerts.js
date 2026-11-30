@@ -6,7 +6,7 @@
 // има cooldown, за да не спами; „възстановено“ също се известява.
 import fs from 'node:fs';
 import path from 'node:path';
-import { notify, configuredChannels, heartbeat } from './notify.js';
+import { notify, notifyDiscordFeed, configuredChannels, heartbeat } from './notify.js';
 import { failedServicesSafe, tlsCertsSafe } from './system.js';
 import { productHealth } from './deploy.js';
 import { nodesStatus } from './nodes.js';
@@ -31,6 +31,7 @@ import { saveConfig } from './config.js';
 import { Guardians } from './guardians.js';
 import { aptHealth, aptConditions } from './apthealth.js';
 import { composeDigest, DigestSchedule } from './digest.js';
+import { composeBusiness, businessData, BUSINESS_SCHEDULE } from './business.js';
 import { backupAge } from './drill.js';
 import { plural } from './text.js';
 
@@ -42,6 +43,7 @@ export class AlertEngine {
   constructor({ cfg, metrics, audit, history, slo, logminer, drill, accesslog, portBaseline, backupSchedule, traffic, revoked, shipper }) {
     this.guardians = new Guardians(cfg.paths.stateDir); // /etc дрейф + SSH входове
     this.digest = new DigestSchedule(cfg.paths.stateDir); // седмичният пулс към човека
+    this.business = new DigestSchedule(cfg.paths.stateDir, BUSINESS_SCHEDULE); // петъчните числа на бизнеса
     this.portBaseline = portBaseline; // базова линия за „НОВО изложен порт"
     this.drill = drill; // за алармите „липсващ/остарял бекъп" и „провалена проба"
     this.backupSchedule = backupSchedule; // за алармите на самия ГРАФИК
@@ -395,7 +397,10 @@ export class AlertEngine {
       });
     }
 
-    for (const p of await productHealth(this.cfg)) {
+    const probes = await productHealth(this.cfg);
+    // За живото табло в Discord: последната проба на всеки продукт, с часа ѝ.
+    this.lastProducts = { ts: Date.now(), list: probes.map((p) => ({ name: p.name, up: p.up })) };
+    for (const p of probes) {
       // Всяка проба влиза в SLO историята — оттам идват burn-rate алармите.
       this.slo?.record(p.name, { up: p.up, ms: p.ms, latencyTargetMs: this.cfg.slo?.latencyTargetMs });
       if (!p.up) {
@@ -965,7 +970,9 @@ export class AlertEngine {
     if (total < minRequests || !server) return out;
     const rate = (server / total) * 100;
     if (rate < pct) return out;
-    const top = (r.topByErrors || []).filter((p) => Object.keys(p.statuses || {}).some((s) => Number(s) >= 500)).slice(0, 3);
+    // Само 5xx и с ДЯЛА на 5xx: процентът „грешки" брои и 404/429, което в
+    // аларма за отказ на услугата праща човека по грешен път.
+    const top = (r.topByServerErrors || []).slice(0, 3);
     out.push({
       key: 'http5xx',
       severity: rate >= pct * 2 ? 'critical' : 'warning',
@@ -976,7 +983,7 @@ export class AlertEngine {
       body:
         `${server} сървърни грешки от ${total} заявки на истински посетители за последните ` +
         `${Math.round(windowMs / 60000)} мин (праг ${pct}%; ботовете не се броят).` +
-        (top.length ? `\nНай-засегнати:\n${top.map((p) => `• ${p.method} ${safePath(p.path)} — ${p.errorPct}% от ${p.count}`).join('\n')}` : ''),
+        (top.length ? `\nНай-засегнати:\n${top.map((p) => `• ${p.method} ${safePath(p.path)} — ${p.serverErrorPct}% 5xx от ${p.count}`).join('\n')}` : ''),
     });
     return out;
   }
@@ -1260,6 +1267,7 @@ export class AlertEngine {
     this.ping({ ok: true });
     await this.expireMaintenance();
     await this.maybeDigest().catch(() => {});
+    await this.maybeBusiness().catch(() => {});
     return { firing: this.listActive(), events };
   }
 
@@ -1344,6 +1352,41 @@ export class AlertEngine {
     return text;
   }
 
+  // Петъчният отчет „Бизнесът тази седмица" (src/business.js): числата на
+  // продуктите (локалните им `/internal/weekly`), разходът на агентите и „Чака
+  // теб". Отделно съобщение от машинния дайджест; върви с force като него.
+  async maybeBusiness(now = Date.now()) {
+    if (!this.business.due(this.cfg, now)) return null;
+    return this.sendBusiness(now);
+  }
+
+  async businessText(now = Date.now()) {
+    return composeBusiness(await businessData(this.cfg, now));
+  }
+
+  // `manual` = „Прати сега" от панела: праща, но НЕ пипа графика — иначе натискане
+  // в сряда отмества lastSentAt и изяжда петъчния слот, а паднал канал пуска 24
+  // часови опита извън него. Връща колко канала са настроени и колко са доставили,
+  // за да не казва панелът „пратено", когато нищо не е стигнало.
+  async sendBusiness(now = Date.now(), { manual = false } = {}) {
+    const text = await this.businessText(now);
+    const results = await notify(this.cfg, { type: 'business', key: 'business', severity: 'info', title: 'Бизнесът тази седмица', body: text, force: true });
+    const sent = results.filter((r) => r.ok && !r.skipped);
+    const channels = Object.values(configuredChannels(this.cfg)).filter(Boolean).length;
+    if (!manual) {
+      // Нищо не стигна, а канали има → не е пратен: графикът опитва пак след час (до 24 пъти).
+      // Без нито един настроен канал няма какво да се догонва — записва се (прегледът е в панела).
+      if (sent.length || !channels) this.business.record(text);
+      else this.business.attempt(now);
+    }
+    this.audit?.log({ action: 'alerts.business', manual, delivered: sent.length });
+    // Без тялото: дневникът се чете и с агентския ключ (GET /api/alerts), а сумите
+    // на продуктите са за собственика. Текстът е в каналите и в прегледа на панела.
+    this.log.push({ ts: new Date().toISOString(), key: 'business', type: 'business', severity: 'info', title: 'Бизнесът тази седмица', manual, sent: sent.map((r) => r.channel) });
+    this.save();
+    return { text, delivered: sent.length, channels };
+  }
+
   // Наличност по продукт за последните 7 дни — от собствените минутни агрегати.
   sloWeek(now = Date.now()) {
     if (!this.slo?.read) return [];
@@ -1413,6 +1456,10 @@ export class AlertEngine {
     if (ev.severity === 'info' && !this.cfg.alerts?.notifyInfo && ev.type !== 'test') {
       entry.sent = [];
       entry.infoOnly = true;
+      // Discord е и ДНЕВНИК: събитието отива в собствения канал на темата си
+      // (сигурност, журнал), без пинг — телефонът пак мълчи.
+      const fed = await notifyDiscordFeed(ev);
+      if (fed?.ok && !fed.skipped) entry.sent = ['discord'];
       return entry;
     }
 

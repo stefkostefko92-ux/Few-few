@@ -2,7 +2,7 @@
 
 > Supreme Bot is a Discord ticket bot and multi-tenant SaaS platform by Carbon Stealth VCC. Provides ticket systems, application forms, AI auto-replies, white-label custom bots, verification, a bait channel for spam bots, automation, analytics, a leveling and collecting game (Server Season: XP, level roles, sparks, shop, companions, server quests, counting, trivia), and a public REST API. EU-hosted, with self-service data export and deletion.
 
-Carbon Stealth VCC is an EU-registered software company (EIK 208725180, VAT BG208725180) headquartered in Bobov Dol, Bulgaria, with an office in Sofia. Supreme Bot is one of several digital products in our portfolio. The platform serves Discord communities, esports organizations, customer support teams, agencies, and content creators worldwide.
+Carbon Stealth VCC is an EU-registered software company (EIK 208725180, VAT BG208725180) headquartered in Bobov Dol, Bulgaria. Supreme Bot is one of several digital products in our portfolio. The platform serves Discord communities, esports organizations, customer support teams, agencies, and content creators worldwide.
 
 Pricing (EUR, VAT included; monthly only, sold and billed through the Discord store — Discord is the seller of record): Free tier (1 panel, 2 forms with up to 5 questions, 1 verification panel, persistent transcripts with 30-day retention); Premium €4.99/server/month (up to 50 panels, 50 forms and 50 questions, AI replies, round-robin, webhooks, REST API, unlimited retention); White-label €9.99/server/month (everything in Premium plus a white-label custom bot under your own brand). No annual plans, no free trial, no multi-server bundles.
 
@@ -28,6 +28,7 @@ Pricing (EUR, VAT included; monthly only, sold and billed through the Discord st
 - [Server Season: XP, Sparks, Companions and Quests](https://supremebot.carbonstealth.eu/docs/server-season): Turn on Server Season, set XP and rewards, build a shop, understand companions, spawn odds and battles, and run weekly quests. Sparks are earned, never sold.
 - [Polls, Giveaways, Sticky and Scheduled Messages](https://supremebot.carbonstealth.eu/docs/messages-and-engagement): Run polls and giveaways with role requirements, keep a sticky message at the bottom of a channel, and schedule one-off or repeating messages in your local time.
 - [Webhooks and Public API Reference](https://supremebot.carbonstealth.eu/docs/webhooks-and-api): Reference for Supreme Bot webhooks and the public REST API: events and payloads, HMAC signatures, retries, endpoints, scopes, query parameters and rate limits.
+- [Back Up and Restore Your Discord Server](https://supremebot.carbonstealth.eu/docs/server-backups): What a backup contains, plan limits, bringing back deleted channels and roles, restoring a deleted server into a new one, and why the bot needs Administrator for the restore.
 - [Troubleshooting Supreme Bot](https://supremebot.carbonstealth.eu/docs/troubleshooting): Fixes for This interaction failed, roles the bot cannot give, a full ticket category, missing permissions, AI replies that do not start and a bait that is off.
 - [All features](https://supremebot.carbonstealth.eu/features): Hub page listing every feature with a one-paragraph answer each
 - [Discord ticket system](https://supremebot.carbonstealth.eu/features/discord-ticket-system): Panels, private channels or threads, claim/escalate/priority, two-step close, HTML transcripts that survive channel deletion; Free 1 panel and 30-day retention, Premium 50 panels and unlimited retention
@@ -44,7 +45,7 @@ Pricing (EUR, VAT included; monthly only, sold and billed through the Discord st
 - [White-label bot](https://supremebot.carbonstealth.eu/features/white-label-discord-bot): Run the full feature set under your own bot name and avatar with your own Discord bot application's token, encrypted at rest; €9.99/server/month
 - [Leveling & Server Season game](https://supremebot.carbonstealth.eu/features/discord-leveling-game): XP from activity events (message text is never read), MEE6-style level curve with stacking level roles, /daily sparks with streaks, server shop (roles for a period, custom perks), 60 original collectible companions that show up on their own at random moments in active channels and evolve, with four stats members train with sparks and battles against other members' companions (/companion attack — the loser loses 1–3 % of their sparks, less against a stronger opponent, wins pay sparks within a daily cap, opt out with /companion pvp off), weekly cooperative server quests with a progress bar, counting channel, trivia rounds (question bank; Premium adds daily rounds and questions built from the server's knowledge base), /wyr and /tod party commands (Premium); no gambling, sparks cannot be bought; Free 5 level roles, 5 shop items, 1 companion slot, 1 quest — Premium 100, 50, unlimited, 3
 - [Terms of Service](https://supremebot.carbonstealth.eu/terms): Legal terms governing use of Supreme Bot SaaS
-- [Privacy Policy](https://supremebot.carbonstealth.eu/privacy): Data processing details, subprocessor list (Hetzner, Discord, Google, Stripe for legacy subscriptions), data subject rights, retention policy
+- [Privacy Policy](https://supremebot.carbonstealth.eu/privacy): Data processing details, subprocessor list (netcup, Discord, Google, Stripe for legacy subscriptions), data subject rights, retention policy
 - [Cookie Policy](https://supremebot.carbonstealth.eu/cookies): Cookie usage details and consent management options
 - [End-User License Agreement](https://supremebot.carbonstealth.eu/eula): Software license terms governing customer use
 
@@ -90,8 +91,6 @@ GDPR-native data handling.
 
 - [Carbon Stealth main site](https://carbonstealth.eu/): Parent company catalog of digital products beyond Supreme Bot — includes ERP systems, gaming platforms, e-commerce solutions, carbon fiber composites
 - [Support Discord](https://supremebot.carbonstealth.eu/support): Community support server (this address redirects to the current invite)
-- General contact: discord@carbonstealth.eu
-- Privacy and DPO matters: privacy@carbonstealth.eu
-- Security disclosures: security@carbonstealth.eu
+- Contact (general, privacy and security): info@carbonstealth.eu
 - Italian customer support: +39 379 296 9699
 - Bulgarian customer support: +359 877 414 874

@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Kusethwe yinhlangano yakho"
+  },
+  "searchTrackersBadge": {
+    "message": "Abalandeleli: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Isilinganiso sabalandeleli ekhasini ngalinye kule sayithi — idatha ye-WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Abalandeleli emiphumeleni yosesho"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Ibonisa eduze komphumela ngamunye we-Google, Bing ne-DuckDuckGo ukuthi leyo sayithi ilayisha abalandeleli abangaki ekhasini elijwayelekile (idatha ye-WhoTracks.me). Isebenza kule divayisi; akukho okuthunyelwayo."
   }
 }

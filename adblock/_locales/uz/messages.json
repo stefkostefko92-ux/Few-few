@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Tashkilotingiz tomonidan oʻrnatilgan"
+  },
+  "searchTrackersBadge": {
+    "message": "Trekerlar: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Bu saytda bir sahifaga oʻrtacha trekerlar soni — WhoTracks.me maʼlumotlari, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Qidiruv natijalaridagi trekerlar"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing va DuckDuckGo natijalarining har biri yonida shu sayt oʻrtacha bir sahifada nechta treker yuklashini koʻrsatadi (WhoTracks.me maʼlumotlari). Shu qurilmada ishlaydi; hech narsa yuborilmaydi."
   }
 }

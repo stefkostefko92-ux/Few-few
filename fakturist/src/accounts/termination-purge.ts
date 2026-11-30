@@ -25,6 +25,10 @@ export const KEPT_AFTER_PURGE = [
   'RecurringInvoice.viaFirmId',
   'ClientMandate.firmId',
   'Organization.createdByFirmId',
+  // Проверката на фирмата (SPEC 103, 105; собственикът, 28.11.2026): заявките и файловете — 5 години
+  // след изтриването, доказателство при спор или разследване на измама (src/verification/lifecycle.ts).
+  'VerificationRequest.organizationId',
+  'VerificationRequest.viaFirmId',
 ] as const;
 
 const PURGE_TIMEOUT_MS = 2 * MINUTE;
@@ -169,6 +173,12 @@ async function purgeOrganization(organizationId: string, now: Date): Promise<boo
           ownerReviewPendingAt: null,
           ownershipLockedAt: null,
           remindersEnabled: false,
+          // Източникът на регистрацията — „докато фирмата е регистрирана“ (политиката, SPEC 93).
+          signupSource: null,
+          signupMedium: null,
+          signupCampaign: null,
+          signupContent: null,
+          signupTerm: null,
         },
       });
       if (owners.length > 0) {

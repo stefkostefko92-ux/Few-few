@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Nustatė jūsų organizacija"
+  },
+  "searchTrackersBadge": {
+    "message": "Sekimo elementai: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Vidutinis sekimo elementų skaičius puslapyje šioje svetainėje — WhoTracks.me duomenys, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Sekimo elementai paieškos rezultatuose"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Prie kiekvieno Google, Bing ir DuckDuckGo rezultato rodo, kiek sekimo elementų ta svetainė įkelia vidutiniame puslapyje (WhoTracks.me duomenys). Veikia šiame įrenginyje; niekas nesiunčiama."
   }
 }

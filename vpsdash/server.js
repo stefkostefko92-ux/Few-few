@@ -26,6 +26,9 @@ import { TrafficStore } from './src/traffic.js';
 import { backupAllSpec } from './src/backups.js';
 import { ensurePanelKey } from './src/panelbackup.js';
 import { trashExpire } from './src/fileops.js';
+import { Discord } from './src/discord.js';
+import { attachDiscord } from './src/notify.js';
+import { fail2banStatus } from './src/posture.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -53,6 +56,13 @@ try {
 }
 const audit = new Audit(cfg.paths.stateDir);
 const jobs = new Jobs(audit);
+// Discord (v1.21): канал за известията + табло + прогрес на задачите + одит на
+// живо + обобщения. Конфигът се чете при всяко пращане — смяна на уебхук важи
+// веднага, без рестарт.
+const discord = new Discord(() => cfg, cfg.paths.stateDir);
+attachDiscord(discord);
+audit.onEntry = (e) => discord.auditEntry(e);
+jobs.onStart = (job) => { discord.jobStarted(job).catch(() => {}); };
 const metrics = new MetricsCollector();
 const history = new MetricsHistory(cfg.paths.stateDir);
 metrics.listeners.add((snap) => history.maybeAppend(snap));
@@ -223,6 +233,7 @@ sloCompact.unref?.();
 // Провалена системна задача (деплой/ъпдейт/бекъп) вдига известие веднага —
 // иначе научаваш за счупен деплой чак когато продуктът падне.
 jobs.onEnd = (job) => {
+  discord.jobEnded(job).catch(() => {});
   if (job.code === 0 || !job.exclusive) return;
   alerts
     .event({
@@ -284,8 +295,39 @@ audit.onWriteFailure = (err) => {
     .catch(() => {});
 };
 
+// Живото табло в Discord: едно съобщение на възел, редактирано всяка минута.
+// Продуктите са от последната проба на алармите — по-стара от 10 мин значи
+// „не знам", не „всички отговарят".
+{
+  const tick = () => {
+    const lp = alerts.lastProducts;
+    const products = lp && Date.now() - lp.ts < 10 * 60000 ? lp.list : [];
+    // Спряла оценка → „алармите не отговориха", не празен списък (= „спокойно").
+    const fresh = alerts.health().fresh;
+    discord.board(metrics.latest, { alerts: fresh === false || !alerts.health().enabled ? null : alerts.listActive(), products }).catch(() => {});
+  };
+  setTimeout(tick, 20000).unref?.();
+  setInterval(tick, 60000).unref?.();
+}
+// Обобщения на всеки час: журналът (маскирани шаблони, p≤4) и fail2ban (бройки).
+// Само към СОБСТВЕН канал — в алармите биха били шум.
+{
+  const hourly = async () => {
+    try {
+      const r = await logminer.collect({ persist: false, sinceMin: 60, priority: 4 });
+      if (r.available) await discord.logDigest(r.groups.filter((g) => g.priority <= 4));
+    } catch { /* следващият час опитва пак */ }
+    try {
+      await discord.f2bHourly(await fail2banStatus());
+    } catch { /* fail2ban липсва — нищо за казване */ }
+  };
+  setTimeout(hourly, 3 * 60000).unref?.();
+  setInterval(hourly, 3600 * 1000).unref?.();
+}
+
 const router = buildRouter({
   cfg,
+  discord,
   audit,
   jobs,
   metrics,
@@ -378,7 +420,13 @@ const server = http.createServer(async (req, res) => {
   // Автентикацията обаче е СЪЩАТА — иначе рамката става втора врата към
   // машината без вход.
   if (url.pathname === desktop.PREFIX || url.pathname.startsWith(`${desktop.PREFIX}/`)) {
-    if (!router.authenticate(req)) return sendError(res, 401, 'Не си вписан.');
+    const who = router.authenticate(req);
+    if (!who) return sendError(res, 401, 'Не си вписан.');
+    // Този път е ИЗВЪН рутера, значи и извън guard(): там живеят AGENT_ALLOW и
+    // peerScope. Само `authenticate` пускаше и агентския ключ (облакът), и жетона
+    // на съседа до графична root сесия — `/api/desktop` им отказваше, а
+    // `/desktop/` ги проксираше (поука на Кодаджията, доказана с жива заявка).
+    if (desktopDenied(who)) return sendError(res, 403, 'Десктопът е само за човек, влязъл в ТОЗИ панел.');
     // Заглавките на ПАНЕЛА трябва да отпаднат от отговора на десктопа, иначе
     // рамката остава черна без нито едно съобщение за грешка:
     //   • `x-frame-options: DENY` забранява рамкирането ДОРИ от същия произход
@@ -435,6 +483,16 @@ const server = http.createServer(async (req, res) => {
 //
 // Автентикацията е ЗАДЪЛЖИТЕЛНА и тук. Пропускът ѝ е класическата дупка при
 // такова прокси: обикновените заявки са зад вход, а сокетът — не.
+// Десктопът е само за ЧОВЕК с браузърна сесия на ТОЗИ панел. Агентът по
+// конструкция стига само до четене и предложения; съседът — дори при „пълен
+// контрол“ — не рамкира чужд десктоп (`/desktop/` е нашият произход). Одит,
+// защото опит оттук е сигнал: ключът или жетонът са попаднали другаде.
+function desktopDenied(who) {
+  if (!who.agent && !who.peer) return false;
+  audit.log({ action: 'desktop.denied', by: who.agent ? 'agent' : 'peer', user: who.user });
+  return true;
+}
+
 server.on('upgrade', (req, socket, head) => {
   let url;
   try {
@@ -444,8 +502,13 @@ server.on('upgrade', (req, socket, head) => {
   }
   if (!ipGateAllows(req, cfg, url.pathname, clientIp)) return socket.destroy();
   if (url.pathname !== desktop.PREFIX && !url.pathname.startsWith(`${desktop.PREFIX}/`)) return socket.destroy();
-  if (!router.authenticate(req)) {
+  const who = router.authenticate(req);
+  if (!who) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    return socket.destroy();
+  }
+  if (desktopDenied(who)) {
+    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     return socket.destroy();
   }
   desktop.proxyUpgrade(cfg, req, socket, head);
@@ -495,6 +558,9 @@ process.on('uncaughtException', (err) => {
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
     console.log(`\n▸ Спирам (${sig})…`);
+    // Последните до 10 s одит иначе не стигат до Discord (таймерът е unref).
+    // Флъшът е best-effort и е в същия таван от 3 s.
+    discord.flushAudit().catch(() => {});
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   });

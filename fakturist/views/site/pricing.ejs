@@ -10,6 +10,9 @@
   <div class="wrap">
     <h1 id="h1"><%= t('site.pricing.title') %></h1>
     <p class="lead"><%= t('site.pricing.lead') %></p>
+<% if (locals.registrationOpen !== false) { -%>
+    <p class="landing-cta"><a class="btn" href="<%= app.register %>"><%= t('site.cta.registerFree') %></a></p>
+<% } -%>
   </div>
 </section>
 
@@ -123,8 +126,10 @@
               <span class="muted" aria-label="<%= t('site.pricing.table.notIncluded') %>">–</span>
 <% } else if (f.status === 'planned') { -%>
               <span class="tag-planned"><%= t('features.planned', { target: f.target }) %></span>
+<% } else if (f.status === 'review') { -%>
+              <span class="tag-planned"><%= t('features.review') %></span>
 <% } else { -%>
-              <svg class="tick" width="18" height="18" viewBox="0 0 18 18" role="img" aria-label="<%= t('site.pricing.table.included') %>"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <span class="ico ico-check tick" role="img" aria-label="<%= t('site.pricing.table.included') %>"></span>
 <% } -%>
             </td>
 <% } -%>
@@ -153,6 +158,7 @@
   </div>
 </section>
 
+<%- include('../partials/site-guides') %>
 <%- include('../partials/site-faq') %>
 <%- include('../partials/site-cta') %>
 </main>

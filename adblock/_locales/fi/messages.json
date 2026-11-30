@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Organisaatiosi asettama"
+  },
+  "searchTrackersBadge": {
+    "message": "Seuraimet: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Seuraimia keskimäärin sivua kohden tällä sivustolla — WhoTracks.me-tiedot, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Seuraimet hakutuloksissa"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Näyttää jokaisen Google-, Bing- ja DuckDuckGo-tuloksen vieressä, montako seurainta sivusto lataa keskimääräisellä sivulla (WhoTracks.me-tiedot). Toimii tällä laitteella; mitään ei lähetetä."
   }
 }

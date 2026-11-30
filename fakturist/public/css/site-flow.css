@@ -62,23 +62,94 @@
   box-shadow: 0 10px 24px -14px rgb(12 25 41 / 0.4);
 }
 
-.page svg {
-  width: 100%;
-  height: auto;
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  aspect-ratio: 4 / 5;
+  padding: 11% 10%;
 }
 
-.pg-d {
-  fill: #2a3544;
+.page i,
+.page hr {
+  display: block;
+  height: 0.4rem;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
 }
 
-.pg-l {
-  fill: #c3ccd6;
+.page hr {
+  height: 2px;
 }
 
-.pg-s {
-  fill: none;
-  stroke: #05a699;
-  stroke-width: 2;
+.page .pd {
+  background: #2a3b38;
+}
+
+.page .pl {
+  background: #c1d0cb;
+}
+
+.pg-top,
+.pg-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pg-top i:first-child {
+  width: 38%;
+  height: 0.55rem;
+}
+
+.pg-top i:last-child {
+  width: 28%;
+}
+
+.pg-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+  margin: 0.8rem 0 0.4rem;
+}
+
+.pg-cols div {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.pg-cols i:first-child {
+  width: 90%;
+}
+
+.pg-line i:first-child {
+  width: 55%;
+}
+
+.pg-line i:last-child {
+  width: 22%;
+}
+
+.pg-seal {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: auto;
+}
+
+.pg-seal b {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid var(--tq);
+  border-radius: 50%;
+}
+
+.pg-seal div {
+  display: grid;
+  flex: 1;
+  gap: 0.5rem;
 }
 
 .scan {
@@ -137,6 +208,8 @@
 }
 
 .pf-ok {
+  width: 1rem;
+  height: 1rem;
   color: var(--accent);
 }
 

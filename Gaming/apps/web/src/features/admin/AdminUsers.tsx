@@ -137,7 +137,7 @@ export function AdminUsers() {
                         {u.banned ? (
                           <Badge
                             tone="vip"
-                            className="!bg-loss/15 !text-loss !border-loss/40"
+                            className="!bg-loss/15 !text-loss-ink !border-loss/40"
                             title={u.banReason ?? undefined}
                           >
                             BAN
@@ -177,7 +177,7 @@ export function AdminUsers() {
           </Panel>
           {loading ? <p className="mt-3 text-center text-sm text-ink-muted">{t("common.loading")}</p> : null}
           {error && rows.length > 0 ? (
-            <p className="mt-3 text-center text-sm text-loss">{errorMessage(error)}</p>
+            <p className="mt-3 text-center text-sm text-loss-ink">{errorMessage(error)}</p>
           ) : null}
           {nextCursor && !loading ? (
             <Button variant="ghost" className="mt-3 w-full" onClick={() => void load(nextCursor)}>
@@ -311,7 +311,7 @@ export function UserDetailModal({
           </div>
 
           {u.banned ? (
-            <div className="rounded-card border border-loss/40 bg-loss/10 px-3 py-2 text-sm text-loss">
+            <div className="rounded-card border border-loss/40 bg-loss/10 px-3 py-2 text-sm text-loss-ink">
               <div className="font-semibold">
                 {t("admin.banned")}
                 {" · "}
@@ -439,7 +439,7 @@ export function UserDetailModal({
                   </div>
                 </div>
               ) : (
-                <Button variant="ghost" onClick={() => setBanOpen(true)} className="w-full !text-loss">
+                <Button variant="ghost" onClick={() => setBanOpen(true)} className="w-full !text-loss-ink">
                   {t("admin.ban")}
                 </Button>
               )}
@@ -449,7 +449,7 @@ export function UserDetailModal({
           )}
 
           {msg ? (
-            <p className={`text-center text-sm ${msgTone === "ok" ? "text-win" : "text-loss"}`}>{msg}</p>
+            <p className={`text-center text-sm ${msgTone === "ok" ? "text-win" : "text-loss-ink"}`}>{msg}</p>
           ) : null}
 
           <UserDataSections
@@ -546,7 +546,7 @@ function MatchHistory({ userId }: { userId: string }) {
   if (loading && items.length === 0) return <p className="text-xs text-ink-muted">{t("common.loading")}</p>;
   if (error && items.length === 0)
     return (
-      <p className="text-xs text-loss">
+      <p className="text-xs text-loss-ink">
         {errorMessage(error)}{" "}
         <button type="button" className="underline" onClick={() => void load()}>
           {t("admin.retry", "Опитай пак")}
@@ -564,7 +564,7 @@ function MatchHistory({ userId }: { userId: string }) {
               {gameTitle(m.game)}
               <span className="text-ink-muted"> · {m.mode}</span>
               {m.result ? (
-                <span className={m.result === "win" ? "text-win" : m.result === "loss" ? "text-loss" : "text-ink-muted"}>
+                <span className={m.result === "win" ? "text-win" : m.result === "loss" ? "text-loss-ink" : "text-ink-muted"}>
                   {" "}
                   · {m.result}
                 </span>

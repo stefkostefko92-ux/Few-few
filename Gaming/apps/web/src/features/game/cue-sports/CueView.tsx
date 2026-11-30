@@ -23,6 +23,7 @@ import { SpinPad, type Spin } from "./SpinPad";
 import { animFrameAt, pocketForSlot, pocketHole, replayDecision, spaceShoots, type FocusTarget } from "./cueControls";
 import { cueE2E, type CueShotLog } from "./e2eHook";
 import { DecisionTable, type MiniBall } from "./DecisionTable";
+import { at, clothBackground, cqw, disc, FELT, stripeBackground } from "./feltDom";
 import { onEight as onEightOf, openDecision } from "./cueDecision";
 import "./cue-table.css";
 
@@ -92,7 +93,7 @@ export function CueView({ title, game }: { title: string; game: CueVariant }) {
 
   const useGL = useMemo(() => webglSupported(), []);
   const glRef = useRef<CueTableHandle>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
+  const feltRef = useRef<HTMLDivElement>(null);
   const [angle, setAngle] = useState(0);
   const [power, setPower] = useState(0.55);
   const [placing, setPlacing] = useState(false);
@@ -285,9 +286,9 @@ export function CueView({ title, game }: { title: string; game: CueVariant }) {
 
   // Pointer → table coordinates.
   function toTable(e: React.PointerEvent): { x: number; y: number } | null {
-    const svg = svgRef.current;
-    if (!svg) return null;
-    const r = svg.getBoundingClientRect();
+    const felt = feltRef.current;
+    if (!felt) return null;
+    const r = felt.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * TABLE.w, y: ((e.clientY - r.top) / r.height) * TABLE.h };
   }
 
@@ -500,7 +501,7 @@ export function CueView({ title, game }: { title: string; game: CueVariant }) {
             className={useGL ? "aso-cue aso-cue--gl" : "aso-cue"}
             data-testid="cue-table"
             data-variant={game}
-            data-renderer={useGL ? "gl" : "svg"}
+            data-renderer={useGL ? "gl" : "dom"}
             data-shot={state.shotNo}
             data-animating={animating}
             data-ready={myTurn && !pending}
@@ -526,12 +527,13 @@ export function CueView({ title, game }: { title: string; game: CueVariant }) {
               </div>
             ) : (
             <div className="aso-cue__rim">
-              <svg
-                ref={svgRef}
-                className="aso-cue__svg"
-                viewBox={`0 0 ${TABLE.w} ${TABLE.h}`}
-                data-table="svg"
+              <div
+                ref={feltRef}
+                className="aso-cue__felt"
+                data-table="dom"
                 data-locked={myTurn ? undefined : "true"}
+                aria-hidden="true"
+                style={{ background: clothBackground(cloth) }}
                 onPointerDown={(e) => {
                   const p = toTable(e);
                   if (!p) return;
@@ -550,128 +552,89 @@ export function CueView({ title, game }: { title: string; game: CueVariant }) {
                 }}
                 onPointerCancel={cancelAim}
               >
-                <defs>
-                  <radialGradient id="cueCloth" cx="40%" cy="35%" r="80%">
-                    <stop offset="0%" stopColor={cloth.a} />
-                    <stop offset="100%" stopColor={cloth.b} />
-                  </radialGradient>
-                </defs>
-                <rect x={0} y={0} width={TABLE.w} height={TABLE.h} fill="url(#cueCloth)" />
-
                 {/* baulk line + D for snooker flavour */}
                 {game === "SNOOKER" ? (
-                  <g stroke="rgba(255,255,255,.18)" strokeWidth={0.004} fill="none">
-                    <line x1={BAULK_X} y1={0} x2={BAULK_X} y2={TABLE.h} />
-                    <path d={`M ${BAULK_X} ${TABLE.h / 2 - D_RADIUS} A ${D_RADIUS} ${D_RADIUS} 0 0 0 ${BAULK_X} ${TABLE.h / 2 + D_RADIUS}`} />
-                  </g>
+                  <>
+                    <span className="aso-cue__line" style={{ ...at(FELT, BAULK_X, 0), opacity: 0.18 }} />
+                    <span className="aso-cue__d" style={disc(FELT, BAULK_X, TABLE.h / 2, D_RADIUS)} />
+                  </>
                 ) : (
                   /* pool head string — the break is placed behind this line */
-                  <line
-                    x1={HEAD_STRING_X}
-                    y1={0}
-                    x2={HEAD_STRING_X}
-                    y2={TABLE.h}
-                    stroke="rgba(255,255,255,.12)"
-                    strokeWidth={0.004}
-                  />
+                  <span className="aso-cue__line" style={{ ...at(FELT, HEAD_STRING_X, 0), opacity: 0.12 }} />
                 )}
 
                 {/* pockets */}
                 {POCKETS.map(([px, py], i) => (
-                  <circle key={i} cx={px} cy={py} r={TABLE.pocketR} fill="#0a0a0a" opacity={0.92} />
+                  <span key={i} className="aso-cue__hole" style={disc(FELT, px, py, TABLE.pocketR)} />
                 ))}
 
                 {/* 8-ball: обявеният за осмицата джоб */}
                 {onEight && calledPocket !== null ? (
-                  <circle
-                    cx={POCKETS[calledPocket]![0]}
-                    cy={POCKETS[calledPocket]![1]}
-                    r={TABLE.pocketR * 1.45}
-                    fill="none"
-                    stroke="#f2cf7a"
-                    strokeWidth={0.012}
+                  <span
+                    className="aso-cue__called-ring"
+                    style={{
+                      ...disc(FELT, POCKETS[calledPocket]![0], POCKETS[calledPocket]![1], TABLE.pocketR * 1.45),
+                      borderWidth: cqw(FELT, 0.012),
+                    }}
                   />
                 ) : null}
 
                 {/* aim guide */}
                 {myTurn && !placing ? (
-                  <line
-                    x1={cuePos.x}
-                    y1={cuePos.y}
-                    x2={gx}
-                    y2={gy}
-                    stroke="rgba(255,255,255,.6)"
-                    strokeWidth={0.006}
-                    strokeDasharray="0.02 0.02"
+                  <span
+                    className="aso-cue__guide"
+                    style={{
+                      ...at(FELT, cuePos.x, cuePos.y),
+                      width: cqw(FELT, Math.hypot(gx - cuePos.x, gy - cuePos.y)),
+                      transform: `rotate(${Math.atan2(gy - cuePos.y, gx - cuePos.x)}rad)`,
+                    }}
                   />
                 ) : null}
 
-                {/* balls */}
+                {/* balls — data-x/y: the drawn centre, for tooling/e2e */}
                 {liveBalls.map((b) => {
                   const color = ballColor(b.id, game);
                   const r = TABLE.ballR;
                   const stripe = isStripe(b.id, game);
                   return (
-                    <g key={b.id} data-ball={b.id}>
-                      {/* stripes match the GL texture: white ball + colour band */}
-                      <circle
-                        cx={b.x}
-                        cy={b.y}
-                        r={r}
-                        fill={stripe ? "#f4f1e8" : color}
-                        stroke="rgba(0,0,0,.35)"
-                        strokeWidth={0.003}
-                      />
-                      {stripe ? (
-                        <>
-                          <clipPath id={`aso-cue-ball-${b.id}`}>
-                            <circle cx={b.x} cy={b.y} r={r} />
-                          </clipPath>
-                          <rect
-                            x={b.x - r}
-                            y={b.y - r * 0.42}
-                            width={r * 2}
-                            height={r * 0.84}
-                            fill={color}
-                            clipPath={`url(#aso-cue-ball-${b.id})`}
-                          />
-                        </>
-                      ) : null}
+                    <span
+                      key={b.id}
+                      className="aso-cue__ball"
+                      data-ball={b.id}
+                      data-x={b.x}
+                      data-y={b.y}
+                      style={{
+                        ...disc(FELT, b.x, b.y, r),
+                        // stripes match the GL texture: white ball + colour band
+                        background: stripe ? stripeBackground(color) : color,
+                      }}
+                    >
                       {/* numbered disc for pool */}
                       {game !== "SNOOKER" && b.id !== 0 ? (
-                        <>
-                          <circle cx={b.x} cy={b.y} r={r * 0.42} fill="#fffdf6" opacity={0.95} />
-                          <text
-                            x={b.x}
-                            y={b.y}
-                            fontSize={r * 0.56}
-                            fontWeight={700}
-                            fill="#1c1c1c"
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                          >
-                            {b.id}
-                          </text>
-                        </>
+                        <span className="aso-cue__ballnum" style={{ fontSize: cqw(FELT, r * 0.56) }}>
+                          {b.id}
+                        </span>
                       ) : null}
                       {/* highlight cue */}
-                      {b.id === 0 ? (
-                        <circle cx={b.x - r * 0.3} cy={b.y - r * 0.3} r={r * 0.22} fill="#ffffff" opacity={0.8} />
-                      ) : null}
-                    </g>
+                      {b.id === 0 ? <span className="aso-cue__ballhl" /> : null}
+                    </span>
                   );
                 })}
 
                 {/* balls dropping into pockets */}
                 {sinks.map((s) => (
-                  <circle key={s.key} className="aso-cue__sink" cx={s.x} cy={s.y} r={TABLE.ballR} fill={s.color} />
+                  <span
+                    key={s.key}
+                    className="aso-cue__sink"
+                    style={{ ...disc(FELT, s.x, s.y, TABLE.ballR), background: s.color }}
+                  />
                 ))}
 
                 {/* ball-in-hand ghost */}
                 {ballInHand && placedCue ? (
-                  <circle cx={placedCue.x} cy={placedCue.y} r={TABLE.ballR} fill="#fff" opacity={0.5} />
+                  <span className="aso-cue__ghost" style={disc(FELT, placedCue.x, placedCue.y, TABLE.ballR)} />
                 ) : null}
-              </svg>
+              </div>
             </div>
             )}
 

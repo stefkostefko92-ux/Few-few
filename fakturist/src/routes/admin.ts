@@ -24,8 +24,10 @@ import { adminTerminationRouter } from './admin-termination.js';
 import { adminGrantRouter } from './admin-grant.js';
 import { adminHandoverRouter } from './admin-handover.js';
 import { adminCompanyRouter } from './admin-company.js';
+import { adminVerificationRouter } from './admin-verification.js';
 import { grantView } from '../billing/grant.js';
 import { adminAnnouncementsRouter } from './admin-announcements.js';
+import { adminSourcesRouter } from './admin-sources.js';
 
 /**
  * Регистърът по групи за менюто на панела (views/admin/_nav.ejs). „Планове“ са отделна връзка в главните,
@@ -53,6 +55,8 @@ export function adminRouter(): Router {
   router.use(adminGrantRouter());
   router.use(adminHandoverRouter());
   router.use(adminCompanyRouter());
+  router.use(adminVerificationRouter());
+  router.use(adminSourcesRouter());
   router.use(adminAnnouncementsRouter());
 
   router.get('/admin', async (_req, res) => {
@@ -73,6 +77,10 @@ export function adminRouter(): Router {
       prisma.auditLog.findMany({ orderBy: { id: 'desc' }, take: 15 }),
     ]);
     const review = await ownershipReviewQueue();
+    // Проверките на фирми (SPEC 105) — подадените чакат решение до 1 работен ден.
+    const verificationsWaiting = await prisma.verificationRequest.count({
+      where: { status: 'SUBMITTED' },
+    });
     // Банкови преводи за план, които чакат потвърждение повече от 3 дни: фактурата се издава до 5 дни
     // от получаването на плащането (чл. 113, ал. 4 ЗДДС) — мастърът сверява извлечението навреме.
     const staleTransfers = await prisma.payment.count({
@@ -92,6 +100,7 @@ export function adminRouter(): Router {
       revenue: money(revenue._sum.amountCents ?? 0, 'EUR', res.locals.lang),
       recent,
       review,
+      verificationsWaiting,
     });
   });
 
@@ -131,6 +140,15 @@ export function adminRouter(): Router {
       resource.model === 'Organization' ? await transferStatus(String(row['id'])) : null;
     // Картата на фирмата — и ръчно даденият план (SPEC 71).
     const grant = resource.model === 'Organization' ? await grantView(String(row['id'])) : null;
+    // Проверката на фирмата (SPEC 105, 107): статусът и последната заявка — за „Отнеми“ и „Освободи ЕИК“.
+    const verification =
+      resource.model === 'Organization'
+        ? await prisma.verificationRequest.findFirst({
+            where: { organizationId: String(row['id']) },
+            orderBy: { createdAt: 'desc' },
+            select: { id: true, status: true, createdAt: true },
+          })
+        : null;
     const planFlash = req.query['plan'];
     const error = typeof req.query['greshka'] === 'string' ? req.query['greshka'] : null;
     res.render('admin/record', {
@@ -139,11 +157,16 @@ export function adminRouter(): Router {
       row,
       transfer,
       grant,
+      verification,
       planFlash: planFlash === 'ok' || planFlash === 'ended' ? planFlash : null,
       revoked: req.query['otneta'] === '1',
       terminationDone: req.query['prekratyavane'] === '1',
       handoverDone: req.query['predadeno'] === '1',
       profileDone: req.query['danni'] === '1',
+      verificationDone:
+        req.query['proverkaFirma'] === 'otnemi' || req.query['proverkaFirma'] === 'osvobodi'
+          ? String(req.query['proverkaFirma'])
+          : null,
       error: error && /^[a-zA-Z.]{1,40}$/.test(error) ? error : null,
       check:
         typeof req.query['proverka'] === 'string' && /^[a-zA-Z-]{1,40}$/.test(req.query['proverka'])
