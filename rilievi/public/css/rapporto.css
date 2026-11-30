@@ -130,9 +130,13 @@
 }
 
 .rapporto__tabella th {
-  border-bottom-color: #000000;
   color: #4a4a4a;
   font-weight: 400;
+}
+
+/* Черната линия — само под главата на таблицата; заглавието на ред (частите в протокола) е със сивата на реда. */
+.rapporto__tabella thead th {
+  border-bottom-color: #000000;
 }
 
 .rapporto__tabella th:nth-child(1) {

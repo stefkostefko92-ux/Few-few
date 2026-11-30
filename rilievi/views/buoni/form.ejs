@@ -144,9 +144,15 @@
 
   <fieldset class="section">
     <legend class="section__title"><%= t('buoni.sezione.tempi') %></legend>
+    <%# Началото и краят — всеки на свой ред (ден и час един до друг): в обща решетка часът на края падаше сам
+        на следващия ред. %>
     <div class="grid grid--righe">
       <%- campo('inizioLavori', 'date') %><%- campo('inizioOra', 'time') %>
+    </div>
+    <div class="grid grid--righe">
       <%- campo('fineLavori', 'date') %><%- campo('fineOra', 'time') %>
+    </div>
+    <div class="grid grid--righe">
       <%- campo('tecnici', 'text', true) %>
       <%- campo('note', 'textarea', true) %>
     </div>

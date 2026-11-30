@@ -118,7 +118,9 @@
     <legend class="section__title"><%= t('interventi.sezione.esito') %></legend>
     <div class="grid grid--righe">
       <%- campo('esito', 'select', { opzioni: opzioni('esito') }) %>
-      <div class="field"><span class="field__label" aria-hidden="true">&nbsp;</span><label class="tick"><input type="checkbox" id="f-prove" name="prove" value="si"<% if (str('prove') === 'si') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('interventi.campo.prove') %></span></label><div class="field__piede"></div></div>
+      <%# Отметката — две колони (на телефон — цял ред): в една колона надписът ѝ се пренасяше на три реда и
+          разтягаше избора и часовете до нея. %>
+      <div class="field field--doppia field--riga-telefono"><span class="field__label" aria-hidden="true">&nbsp;</span><label class="tick"><input type="checkbox" id="f-prove" name="prove" value="si"<% if (str('prove') === 'si') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('interventi.campo.prove') %></span></label><div class="field__piede"></div></div>
       <%- campo('oreTecnico', 'decimal') %><%- campo('oreTotali', 'decimal') %>
       <%- campo('note', 'textarea', { wide: true }) %>
     </div>
