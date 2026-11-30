@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
-import db from '../db.js';
+import db, { createAccount } from '../db.js';
 import {
   hashPassword,
   verifyPassword,
@@ -99,14 +99,17 @@ router.post('/register', sameOriginOnly, authLimiter, async (req, res) => {
   if (isReservedAdminEmail(email))
     return fail('Този имейл не може да се регистрира оттук. Свържи се с администратор.');
 
-  const info = db
-    .prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)')
-    .run(email, await hashPassword(password));
+  const passwordHash = await hashPassword(password);
   // Privacy-by-default: профилът тръгва СКРИТ и без предварително попълнен имейл —
   // потребителят сам решава какво да публикува от таблото (чл. 25(2) ОРЗД).
-  db.prepare(
-    'INSERT INTO profiles (user_id, slug, type, display_name, is_public) VALUES (?, ?, ?, ?, 0)'
-  ).run(info.lastInsertRowid, uniqueSlug(name), type, name);
+  // id-тата са над всички издавани досега (и на изтрити акаунти) — виж createAccount.
+  const { userId } = createAccount({
+    email,
+    passwordHash,
+    slug: uniqueSlug(name),
+    type,
+    displayName: name,
+  });
 
   // Prefill от Мастилко („Направи я жива визитка"): попълваме публичните полета на
   // новата (скрита) визитка. Имейл НЕ пипаме — остава по избор от таблото.
@@ -114,16 +117,16 @@ router.post('/register', sameOriginOnly, authLimiter, async (req, res) => {
     db.prepare(
       `UPDATE profiles SET headline = @role, company = @company, phone = @phone, website = @website
        WHERE user_id = @uid`
-    ).run({ ...prefill, uid: info.lastInsertRowid });
+    ).run({ ...prefill, uid: userId });
   }
 
   // Потвърждаване на имейла — по избор, не спира нищо (виж src/emailflow.js).
-  const verifyToken = issueToken(Number(info.lastInsertRowid), 'verify', email);
+  const verifyToken = issueToken(userId, 'verify', email);
   sendVerifyEmail(email, `${baseUrl(req)}/verify-email?token=${verifyToken}`).catch((err) =>
     console.error('Писмото за потвърждаване не беше изпратено:', err.message)
   );
 
-  createSession(res, Number(info.lastInsertRowid), req);
+  createSession(res, userId, req);
   res.redirect(fromMastilko ? '/dashboard?welcome=mastilko' : '/dashboard');
 });
 

@@ -249,6 +249,55 @@ db.exec(`
   );
 `);
 
+// Пенсионираните id-та на изтрития акаунт (прегледът на Кодаджията, #550). Таблиците са без
+// AUTOINCREMENT, затова SQLite дава на нов ред max(id)+1 — изтрит ПОСЛЕДЕН профил би предал id-то
+// си на следващата регистрация, а то излиза навън: сериен номер и objectId на портфейлите, одитът.
+const retiredCols = new Set(
+  db
+    .prepare('PRAGMA table_info(retired_slugs)')
+    .all()
+    .map((c) => c.name)
+);
+if (!retiredCols.has('user_id')) db.exec('ALTER TABLE retired_slugs ADD COLUMN user_id INTEGER');
+if (!retiredCols.has('profile_id'))
+  db.exec('ALTER TABLE retired_slugs ADD COLUMN profile_id INTEGER');
+
+/**
+ * Нов акаунт (потребител + скрит профил) с id-та над ВСИЧКИ издавани досега — живи и изтрити.
+ * Синхронно и в една транзакция: между избора на id-та и записа няма друга заявка.
+ */
+export function createAccount({ email, passwordHash, isAdmin = 0, slug, type, displayName }) {
+  return db.transaction(() => {
+    const ids = db
+      .prepare(
+        `SELECT MAX(COALESCE((SELECT MAX(id) FROM users), 0),
+                    COALESCE((SELECT MAX(user_id) FROM retired_slugs), 0)) + 1 AS userId,
+                MAX(COALESCE((SELECT MAX(id) FROM profiles), 0),
+                    COALESCE((SELECT MAX(profile_id) FROM retired_slugs), 0)) + 1 AS profileId`
+      )
+      .get();
+    db.prepare('INSERT INTO users (id, email, password_hash, is_admin) VALUES (?, ?, ?, ?)').run(
+      ids.userId,
+      email,
+      passwordHash,
+      isAdmin ? 1 : 0
+    );
+    // Privacy-by-default: профилът тръгва СКРИТ (чл. 25(2) ОРЗД).
+    db.prepare(
+      'INSERT INTO profiles (id, user_id, slug, type, display_name, is_public) VALUES (?, ?, ?, ?, ?, 0)'
+    ).run(ids.profileId, ids.userId, slug, type, displayName);
+    return ids;
+  })();
+}
+
+/** Изтриването пенсионира адреса И id-тата — нито едното не се дава на друг. */
+export function retireAccount({ slug, userId, profileId }) {
+  db.prepare(
+    `INSERT INTO retired_slugs (slug, user_id, profile_id) VALUES (?, ?, ?)
+     ON CONFLICT(slug) DO UPDATE SET user_id = excluded.user_id, profile_id = excluded.profile_id`
+  ).run(slug, userId, profileId);
+}
+
 // Пазим дневната статистика 13 месеца — година назад плюс сравнение със същия месец.
 export const VIEWS_RETENTION_DAYS = 400;
 export function purgeOldDailyViews() {

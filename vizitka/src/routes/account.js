@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { join } from 'node:path';
 import QRCode from 'qrcode';
-import db, { UPLOADS_DIR } from '../db.js';
+import db, { UPLOADS_DIR, retireAccount } from '../db.js';
 import { requireAuth, verifyPassword, hashPassword, destroySession } from '../auth.js';
 import { csrfProtect, sameOriginOnly } from '../csrf.js';
 import { baseUrl } from '../config.js';
@@ -532,7 +532,7 @@ router.post('/settings/delete', requireAuth, csrfProtect, sensitiveLimiter, asyn
   notifyWalletUpdate({ ...profile, is_public: 0 }, base);
 
   db.transaction(() => {
-    db.prepare('INSERT OR IGNORE INTO retired_slugs (slug) VALUES (?)').run(profile.slug);
+    retireAccount({ slug: profile.slug, userId: user.id, profileId: profile.id });
     db.prepare('DELETE FROM apple_pass_registrations WHERE serial_number = ?').run(
       String(profile.id)
     );

@@ -445,6 +445,54 @@ await test('изтриване: потвърждение, 410, снимките 
   assert.match(await take.text(), /Този адрес вече е зает/);
 });
 
+// Прегледът на Кодаджията (#550, High): без AUTOINCREMENT SQLite дава на нов ред max(id)+1 —
+// изтрит последен профил би предал id-то си (сериен номер на портфейла, одит) на следващия.
+await test('изтрит последен акаунт: новият НЕ взема неговите id-та, нито одита му', async () => {
+  const c = client();
+  await c.post('/register', {
+    name: 'Последна Проба',
+    email: 'posledna@example.com',
+    password: PASSWORD,
+  });
+  const old = db
+    .prepare(
+      "SELECT u.id uid, p.id pid, p.slug FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.email = 'posledna@example.com'"
+    )
+    .get();
+  assert.equal(
+    old.pid,
+    db.prepare('SELECT MAX(id) m FROM profiles').get().m,
+    'тя е с най-голямото id'
+  );
+  db.prepare(
+    "INSERT INTO admin_audit (admin_user_id, admin_email, profile_id, action, detail) VALUES (0, 'admin@example.com', ?, 'hide', 'сигнал')"
+  ).run(old.pid);
+  const { html } = await settingsPage(c);
+  const del = await c.post('/settings/delete', {
+    _csrf: csrfOf(html),
+    confirm: old.slug,
+    password: PASSWORD,
+  });
+  assert.equal(del.status, 200);
+
+  const d = client();
+  await d.post('/register', { name: 'Нова Проба', email: 'nova@example.com', password: PASSWORD });
+  const fresh = db
+    .prepare(
+      "SELECT u.id uid, p.id pid FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.email = 'nova@example.com'"
+    )
+    .get();
+  assert.ok(fresh.pid > old.pid, `профилът взе id ${fresh.pid}, изтритият беше ${old.pid}`);
+  assert.ok(fresh.uid > old.uid, `потребителят взе id ${fresh.uid}, изтритият беше ${old.uid}`);
+
+  const zip = Buffer.from(await (await d.request('/settings/export')).arrayBuffer()).toString(
+    'utf8'
+  );
+  const start = zip.indexOf('{\n  "format": "vizitka-export/1"');
+  const data = JSON.parse(zip.slice(start, zip.indexOf('\n}', start) + 2));
+  assert.deepEqual(data.moderation, [], 'чужд одит в изтеглените данни');
+});
+
 server.close();
 fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
 if (failures) {
