@@ -1,21 +1,32 @@
 import { z } from 'zod';
 import {
+  choiceParser,
   dateParser,
   ERROR_CODES,
   textParser,
-  yesNoParser,
   type FieldErrorCode,
   type FieldErrors,
   type FormValues,
 } from '../schede/field-parsers.js';
 import { dayFromDate } from '../time.js';
-import { valoriVerbale, VOCI_VERBALE, vociDalForm, type ValoriVerbale } from './voci.js';
+import {
+  documentiSalvati,
+  DOCUMENTI,
+  ESITI_VERBALE,
+  MAX_RISERVE,
+  PARTI_VERBALE,
+  partiDalForm,
+  partiSalvate,
+  type DocumentiVerbale,
+  type EsitoVerbale,
+  type PartiVerbale,
+} from './voci.js';
 
 /**
- * Формата на черновата на протокола: главата (дата, адрес, „N° buono“), редовете по раздели (voci.ts) и
- * „Verbale positivo“ SÌ/NO. Подписите и имената не са тук — слагат се само с потвърждението (firma.ts на
- * протокола). Всичко от външния свят минава оттук (zod); грешките са кодовете на картата
- * (`scheda.error.<код>`).
+ * Формата на черновата на протокола (voci.ts): главата (дата, адрес, номерът на бона), частите на уредбата с
+ * докъде са предадени и бележка, предадените документи, изходът и резервите. Подписите и имената не са тук —
+ * слагат се само с потвърждението (conferma.ts на протокола). Всичко от външния свят минава оттук (zod);
+ * грешките са кодовете на картата (`scheda.error.<код>`).
  */
 export const MAX_INDIRIZZO = 200;
 export const MAX_BUONO = 60;
@@ -24,11 +35,13 @@ const headSchema = z.object({
   data: dateParser(),
   indirizzo: textParser({ kind: 'text', maxLength: MAX_INDIRIZZO }),
   buono: textParser({ kind: 'text', maxLength: MAX_BUONO }),
-  positivo: yesNoParser(),
+  esito: choiceParser<EsitoVerbale>(ESITI_VERBALE),
+  riserve: textParser({ kind: 'textarea', maxLength: MAX_RISERVE }),
 });
 
 export interface VerbaleData extends z.infer<typeof headSchema> {
-  voci: ValoriVerbale;
+  parti: PartiVerbale;
+  documenti: DocumentiVerbale;
 }
 
 const HEAD_KEYS = Object.keys(headSchema.shape) as Array<keyof typeof headSchema.shape>;
@@ -48,10 +61,10 @@ export function parseVerbale(
         ) as FieldErrorCode;
     }
   }
-  const voci = vociDalForm(raw);
-  if (!voci.ok) Object.assign(errors, voci.errors);
-  if (!head.success || !voci.ok) return { ok: false, errors };
-  return { ok: true, data: { ...head.data, voci: voci.voci } };
+  const parti = partiDalForm(raw);
+  if (!parti.ok) Object.assign(errors, parti.errors);
+  if (!head.success || !parti.ok) return { ok: false, errors };
+  return { ok: true, data: { ...head.data, parti: parti.parti, documenti: parti.documenti } };
 }
 
 /** Записаната чернова във вида на формата (за „Modifica“). */
@@ -59,20 +72,25 @@ export function formValuesFromVerbale(row: {
   data: Date;
   indirizzo: string | null;
   buono: string | null;
-  voci: unknown;
-  positivo: boolean | null;
+  parti: unknown;
+  documenti: unknown;
+  esito: string | null;
+  riserve: string | null;
 }): FormValues {
   const out: FormValues = {
     data: dayFromDate(row.data),
     indirizzo: row.indirizzo ?? '',
     buono: row.buono ?? '',
-    positivo: row.positivo === null ? '' : row.positivo ? 'si' : 'no',
+    esito: row.esito ?? '',
+    riserve: row.riserve ?? '',
   };
-  const voci = valoriVerbale(row.voci);
-  for (const voce of VOCI_VERBALE) {
-    out[`t-${voce.key}`] = voci[voce.key]?.t ?? '';
-    if (voce.certificato) out[`c-${voce.key}`] = voci[voce.key]?.c ?? '';
+  const parti = partiSalvate(row.parti);
+  for (const key of PARTI_VERBALE) {
+    out[`p-${key}-stato`] = parti[key]?.s ?? '';
+    out[`p-${key}-nota`] = parti[key]?.n ?? '';
   }
+  const documenti = documentiSalvati(row.documenti);
+  for (const key of DOCUMENTI) out[`d-${key}`] = documenti[key] ?? '';
   return out;
 }
 
@@ -82,15 +100,16 @@ export function formValuesDalBody(body: unknown): FormValues {
   const text = (value: unknown): string => (typeof value === 'string' ? value.slice(0, 2000) : '');
   const out: FormValues = {};
   for (const key of [...HEAD_KEYS, 'azienda', 'scheda']) out[key] = text(raw[key]);
-  for (const voce of VOCI_VERBALE) {
-    out[`t-${voce.key}`] = text(raw[`t-${voce.key}`]);
-    if (voce.certificato) out[`c-${voce.key}`] = text(raw[`c-${voce.key}`]);
+  for (const key of PARTI_VERBALE) {
+    out[`p-${key}-stato`] = text(raw[`p-${key}-stato`]);
+    out[`p-${key}-nota`] = text(raw[`p-${key}-nota`]);
   }
+  for (const key of DOCUMENTI) out[`d-${key}`] = text(raw[`d-${key}`]);
   return out;
 }
 
 /**
- * Новият протокол от картата (собственикът, 5 ноември 2026): от картата идват само адресът и „N° buono“
+ * Новият протокол от картата (собственикът, 5 ноември 2026): от картата идват само адресът и номерът на бона
  * (работната поръчка на огледа), датата е днешната — всичко друго пише и избира човекът.
  */
 export function valoriDaScheda(

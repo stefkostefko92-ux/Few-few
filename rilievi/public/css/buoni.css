@@ -1,61 +1,61 @@
-/* „Buono di lavoro“ (views/buoni/): формата — редовете с работа и проверките като карти с подпис по избор;
-   листът само за четене — данните, таблиците, подписите в малко; подписите долу. Монохромно, като портала. */
+/* „Buono di lavoro“ (views/buoni/): формата — работата и материалите като номериран списък с черта между
+   редовете, проверките при предаването, подписите по избор; листът само за четене — бял и в тъмната тема, като
+   PDF-а (src/buoni/pdf-sezioni.ts) и като „Rapporto di intervento“ (rapporto.css); двата подписа долу. */
 
 .buono-righe {
   display: grid;
-  gap: 14px;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0 0 0 1.6em;
 }
 
 .buono-riga {
-  margin: 0;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 10px 0 6px;
+  border-bottom: 1px solid var(--line);
   min-width: 0;
 }
 
-.buono-riga + .buono-riga {
-  margin-top: 0;
+.buono-riga::marker {
+  font-family: var(--font-cond);
+  font-weight: 600;
 }
 
-.buono-controllo {
-  margin-top: 12px;
+.buono-riga > fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
 .buono-riga__titolo {
-  padding: 0 6px;
+  padding: 0;
+  margin-bottom: 6px;
   font-weight: 600;
 }
 
-/* Подписаният ред: само за четене, с плътна рамка — личи, че е подписан. */
-.buono-riga--firmata {
-  border-color: var(--line-strong);
+/* Подписаният ред: само за четене, с черта отляво — личи, че е подписан. */
+.buono-riga--firmata > fieldset {
+  padding-left: 12px;
+  border-left: 3px solid var(--line-strong);
 }
 
-.buono-riga__campi {
-  margin-bottom: 8px;
+/* Проверките при предаването: без номер, изходът и денят на един ред от 640 px. */
+.buono-verifiche {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.buono-gruppo {
-  margin: 20px 0 4px;
-  font-size: 1rem;
-}
-
-.buono-pos {
+.buono-verifica__campi {
   display: grid;
-  gap: 4px 16px;
+  gap: 8px 20px;
 }
 
 @media (min-width: 640px) {
-  .buono-pos {
-    grid-template-columns: auto minmax(0, 1fr);
+  .buono-verifica__campi {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: end;
   }
-}
-
-.buono-pos__nota {
-  margin: 0;
-  font-weight: 600;
 }
 
 /* Подписът по избор — затворен, докато не се поиска. */
@@ -91,8 +91,7 @@
   aspect-ratio: 3 / 1;
   color: #000000;
   background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-bottom: 1px solid #000000;
 }
 
 .buono-firmata--non-valida {
@@ -101,16 +100,16 @@
   border-radius: var(--radius);
 }
 
-/* Стойностите на подписан ред и на листа: надпис над стойността, в колони от 640 px. */
+/* Стойностите на подписан ред във формата: надпис над стойността, в колони от 640 px. */
 .buono-letta {
   display: grid;
-  gap: 10px 20px;
+  gap: 8px 20px;
   margin: 0;
 }
 
 @media (min-width: 640px) {
   .buono-letta {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 }
 
@@ -136,55 +135,125 @@
   white-space: pre-line;
 }
 
-/* Листът само за четене. */
+/* Листът само за четене: бял лист като PDF-а. */
 .buono-foglio {
   display: grid;
-  /* minmax(0, 1fr): широката таблица превърта себе си (.table-scorre), не разпъва листа — на телефон
-     страницата излизаше встрани до 678 px (визуалната проверка, 16 ноември 2026). */
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 18px;
+  width: min(210mm, 100%);
+  margin: 0 auto;
+  padding: 9mm;
+  background: #ffffff;
+  color: #000000;
+  color-scheme: light;
+  box-shadow: 0 0 0 1px #c8c8c8;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .buono-foglio__titolo {
-  margin: 0 0 10px;
-  padding-bottom: 6px;
-  border-bottom: 2px solid var(--line-strong);
-  font-size: 1rem;
+  margin: 0 0 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #000000;
+  font-family: var(--font-cond);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.buono-foglio__colonne {
+  display: grid;
+  gap: 4px 24px;
+}
+
+@media (min-width: 640px) {
+  .buono-foglio__colonne {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Двойките „надпис — стойност“: надписът в сиво, стойността удебелена, на една линия. */
+.buono-coppie {
+  margin: 0;
+}
+
+.buono-coppie > div {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 2px 0;
+}
+
+.buono-coppie--larga > div {
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+}
+
+@media (max-width: 479px) {
+  .buono-coppie > div,
+  .buono-coppie--larga > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.buono-coppie dt {
+  color: #4a4a4a;
+}
+
+.buono-coppie dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: break-word;
 }
 
 .buono-tabella {
-  min-width: 560px;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: #000000;
 }
 
-.buono-tabella td,
-.buono-tabella th {
+.buono-tabella th,
+.buono-tabella td {
+  padding: 4px 6px 4px 0;
+  border-bottom: 1px solid #bdbdbd;
+  text-align: left;
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
-.buono-tabella__gruppo th {
-  font-weight: 600;
-  background: var(--surface, transparent);
+.buono-tabella thead th {
+  border-bottom-color: #000000;
+  color: #4a4a4a;
+  font-weight: 400;
+}
+
+.buono-tabella tbody th {
+  font-weight: 400;
+}
+
+/* Шест колони: под 560 px таблицата се превърта сама (.table-scorre), не страницата. */
+.buono-tabella--larga {
+  min-width: 540px;
+}
+
+.buono-tabella__n {
+  width: 2.2em;
+  color: #4a4a4a;
 }
 
 .buono-firma-mini {
   display: block;
-  width: 120px;
+  width: 100%;
+  max-width: 110px;
   height: auto;
   aspect-ratio: 3 / 1;
-  margin-top: 4px;
   color: #000000;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 
 .buono-firma-mini--non-valida {
   width: auto;
   aspect-ratio: auto;
-  padding: 2px 6px;
-  color: var(--muted);
-  background: transparent;
-  border-style: dashed;
+  color: #4a4a4a;
+  font-style: italic;
 }
 
 .buono-finali__grid {
@@ -206,4 +275,12 @@
 .buono-elimina > summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+@media print {
+  .buono-foglio {
+    width: auto;
+    padding: 0;
+    box-shadow: none;
+  }
 }

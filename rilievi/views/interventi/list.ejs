@@ -1,5 +1,5 @@
 <%
-  // Листовете за интервенция на фирмата — най-новите отгоре; номерът е на фирмата (шест цифри).
+  // Рапортите за интервенция на фирмата — най-новите отгоре; номерът е на фирмата, от 1.
   const showAzienda = aziende.length > 0;
   const base = '/interventi' + (aziendaFilter ? '?azienda=' + encodeURIComponent(aziendaFilter) : '');
   const luogo = (row) => [row.indirizzo, row.citta].filter(Boolean).join(', ');
@@ -28,6 +28,7 @@
       <th scope="col"><%= t('interventi.colonna.luogo') %></th>
       <th scope="col"><%= t('interventi.colonna.matricola') %></th>
       <th scope="col"><%= t('interventi.colonna.tecnici') %></th>
+      <th scope="col"><%= t('interventi.colonna.esito') %></th>
       <% if (showAzienda) { %><th scope="col"><%= t('scheda.field.azienda') %></th><% } %>
       <th scope="col"><%= t('interventi.stato.label') %></th>
     </tr>
@@ -39,6 +40,7 @@
       <td class="wide" data-label="<%= t('interventi.colonna.luogo') %>"><%= luogo(row) || '—' %></td>
       <td class="num" data-label="<%= t('interventi.colonna.matricola') %>"><%= row.matricola || '—' %></td>
       <td data-label="<%= t('interventi.colonna.tecnici') %>"><%= row.tecnici || '—' %></td>
+      <td data-label="<%= t('interventi.colonna.esito') %>"><%= row.esito ? t('interventi.esito.' + row.esito) : '—' %></td>
       <% if (showAzienda) { %><td data-label="<%= t('scheda.field.azienda') %>"><%= row.azienda.name %></td><% } %>
       <td data-label="<%= t('interventi.stato.label') %>"><span class="stato<%= row.confermatoAt ? ' stato--chiuso' : '' %>"><%= t(row.confermatoAt ? 'interventi.stato.chiuso' : 'interventi.stato.bozza') %></span></td>
     </tr>

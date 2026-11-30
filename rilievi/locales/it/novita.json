@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-11-30-versione-6-0": {
+        "area": "Documenti di assistenza",
+        "titolo": "Versione 6.0: i documenti di assistenza rifatti da capo",
+        "testo": "I tre documenti di assistenza hanno una struttura e un aspetto nuovi, uguali sullo schermo e nel PDF. Il rapporto di intervento (prima «foglio di intervento») racconta la chiamata, com'era l'impianto all'arrivo, i lavori fatti parte per parte e come lo lasci. Il buono di lavoro segue il cantiere: lavori per parte con il loro stato, materiali installati, verifiche alla riconsegna, sicurezza e interruzioni, due firme in fondo (responsabile dei lavori e committente). Il verbale di chiusura cantiere elenca le parti consegnate, i documenti consegnati, l'esito e le riserve, ed è firmato per l'impresa e per il committente. I rapporti, i buoni e i verbali salvati prima di oggi sono stati cancellati; la numerazione dei rapporti riparte da 1."
+      },
       "2026-11-30-versione-5-10": {
         "area": "Calcolo limitatore",
         "titolo": "Versione 5.10: calcolo limitatore rifatto secondo il collaudo",

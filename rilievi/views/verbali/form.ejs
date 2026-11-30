@@ -1,19 +1,18 @@
 <%
-  // Формата на черновата на протокола — разделите като хартиения лист: главата (дата, адрес, „N° buono“),
-  // редовете (текст; „Certificato“ SÌ/NO там, където го има), „Verbale positivo“. Подписите не са тук:
+  // Формата на черновата на протокола (src/verbali/voci.ts): главата (дата, адрес, номерът на бона), частите на
+  // уредбата с докъде са предадени и бележка, предадените документи, изходът и резервите. Подписите не са тук:
   // слагат се на страницата „Firma e conferma“ върху окончателния протокол (firma.ejs).
   const isEdit = verbale !== null;
   const action = isEdit ? '/verbali/' + verbale.id : '/verbali';
   const errorKeys = Object.keys(errors);
-  const voceDi = (key) => sezioni.flatMap((s) => s.voci.map((v) => ({ ...v, sezione: s.key }))).find((v) => v.key === key);
-  const maxOf = (key) => key.startsWith('t-') ? maxDi(voceDi(key.slice(2)) || {}) : { indirizzo: maxIndirizzo, buono: maxBuono }[key];
+  const maxOf = (key) => /^p-\w+-nota$/.test(key) ? maxNota : { indirizzo: maxIndirizzo, buono: maxBuono, riserve: maxRiserve }[key];
   const labelOf = (key) => {
     if (key === 'azienda') return t('scheda.field.azienda');
     if (key === 'scheda') return t('cartelli.daScheda.titolo');
-    if (key === 'positivo') return t('verbali.positivo');
-    const voce = voceDi(key.slice(2));
-    if (voce && key.startsWith('t-')) return t('verbali.voceDi', { voce: t('verbali.voce.' + voce.key), sezione: t('verbali.sezione.' + voce.sezione) });
-    if (voce && key.startsWith('c-')) return t('verbali.certificatoDi', { voce: t('verbali.voce.' + voce.key) });
+    let m = /^p-(\w+)-(stato|nota)$/.exec(key);
+    if (m) return t('verbali.parte.' + m[1]) + ' — ' + t('verbali.colonna.' + m[2]);
+    m = /^d-(\w+)$/.exec(key);
+    if (m) return t('verbali.documento.' + m[1]);
     return t('verbali.campo.' + key);
   };
   const messageOf = (key) => {
@@ -24,7 +23,6 @@
   };
   const str = (key) => typeof values[key] === 'string' ? values[key] : '';
   const aria = (key) => errors[key] ? ' aria-invalid="true" aria-describedby="err-' + key + '"' : '';
-  const siNo = (name, legend) => include('_si-no', { name, legend, message: errors[name] ? messageOf(name) : '' });
   const collegata = isEdit ? verbale.scheda : null;
 %><%- include('../partials/top', { titleKey: isEdit ? 'verbali.modifica' : 'verbali.new', narrowMain: true }) %>
 <div class="page-head">
@@ -66,47 +64,85 @@
   <% } %>
 
   <fieldset class="section">
-    <legend class="section__title"><%= t('verbali.sezione.testata') %></legend>
-    <div class="grid">
+    <legend class="section__title"><%= t('verbali.sezione.cantiere') %></legend>
+    <div class="grid grid--righe">
       <div class="field">
         <label class="field__label" for="f-data"><%= t('verbali.campo.data') %></label>
         <input class="input" id="f-data" name="data" type="date" required min="1950-01-01" max="2099-12-31" value="<%= str('data') %>"<%- aria('data') %>>
-        <% if (errors.data) { %><p class="field__error" id="err-data"><%= messageOf('data') %></p><% } %>
+        <div class="field__piede"><% if (errors.data) { %><p class="field__error" id="err-data"><%= messageOf('data') %></p><% } %></div>
       </div>
       <div class="field">
         <label class="field__label" for="f-buono"><%= t('verbali.campo.buono') %></label>
         <input class="input" id="f-buono" name="buono" type="text" maxlength="<%= maxBuono %>" autocomplete="off" value="<%= str('buono') %>"<%- aria('buono') %>>
-        <% if (errors.buono) { %><p class="field__error" id="err-buono"><%= messageOf('buono') %></p><% } %>
+        <div class="field__piede"><% if (errors.buono) { %><p class="field__error" id="err-buono"><%= messageOf('buono') %></p><% } %></div>
       </div>
       <div class="field field--wide">
         <label class="field__label" for="f-indirizzo"><%= t('verbali.campo.indirizzo') %></label>
         <input class="input" id="f-indirizzo" name="indirizzo" type="text" maxlength="<%= maxIndirizzo %>" autocomplete="street-address" value="<%= str('indirizzo') %>"<%- aria('indirizzo') %>>
-        <% if (errors.indirizzo) { %><p class="field__error" id="err-indirizzo"><%= messageOf('indirizzo') %></p><% } %>
+        <div class="field__piede"><% if (errors.indirizzo) { %><p class="field__error" id="err-indirizzo"><%= messageOf('indirizzo') %></p><% } %></div>
       </div>
     </div>
   </fieldset>
 
-  <% for (const sezione of sezioni) { %>
-  <fieldset class="section verbale-sezione">
-    <legend class="section__title"><%= t('verbali.sezione.' + sezione.key) %></legend>
-    <% for (const voce of sezione.voci) { const key = 't-' + voce.key; %>
-    <div class="verbale-riga<%= voce.certificato ? ' verbale-riga--cert' : '' %>">
-      <div class="field">
-        <label class="field__label" for="f-<%= key %>"><%= t('verbali.voce.' + voce.key) %></label>
-        <% if (voce.varie) { %><textarea class="textarea" id="f-<%= key %>" name="<%= key %>" rows="3" maxlength="<%= maxDi(voce) %>"<%- aria(key) %>><%= str(key) %></textarea>
-        <% } else { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="text" maxlength="<%= maxDi(voce) %>" autocomplete="off" value="<%= str(key) %>"<%- aria(key) %>>
-        <% } %>
-        <% if (errors[key]) { %><p class="field__error" id="err-<%= key %>"><%= messageOf(key) %></p><% } %>
+  <fieldset class="section">
+    <legend class="section__title"><%= t('verbali.sezione.parti') %></legend>
+    <p class="field__hint"><%= t('verbali.parteHint') %></p>
+    <ul class="verbale-parti">
+      <% for (const key of elencoParti) { const ks = 'p-' + key + '-stato', kn = 'p-' + key + '-nota'; %><li class="verbale-parte">
+        <fieldset>
+          <legend class="verbale-parte__nome"><%= t('verbali.parte.' + key) %></legend>
+          <div class="grid grid--righe">
+            <div class="field">
+              <label class="field__label" for="f-<%= ks %>"><%= t('verbali.colonna.stato') %></label>
+              <select class="select" id="f-<%= ks %>" name="<%= ks %>"<%- aria(ks) %>>
+                <option value="">—</option>
+                <% for (const s of stati) { %><option value="<%= s %>"<% if (str(ks) === s) { %> selected<% } %>><%= t('verbali.stato.' + s) %></option>
+                <% } %>
+              </select>
+              <div class="field__piede"><% if (errors[ks]) { %><p class="field__error" id="err-<%= ks %>"><%= messageOf(ks) %></p><% } %></div>
+            </div>
+            <div class="field field--doppia">
+              <label class="field__label" for="f-<%= kn %>"><%= t('verbali.colonna.nota') %></label>
+              <input class="input" id="f-<%= kn %>" name="<%= kn %>" type="text" maxlength="<%= maxNota %>" autocomplete="off" value="<%= str(kn) %>"<%- aria(kn) %>>
+              <div class="field__piede"><% if (errors[kn]) { %><p class="field__error" id="err-<%= kn %>"><%= messageOf(kn) %></p><% } %></div>
+            </div>
+          </div>
+        </fieldset>
+      </li><% } %>
+    </ul>
+  </fieldset>
+
+  <fieldset class="section">
+    <legend class="section__title"><%= t('verbali.sezione.documenti') %></legend>
+    <% for (const key of elencoDocumenti) { const kd = 'd-' + key; %>
+    <fieldset class="choice verbale-documento" id="f-<%= kd %>"<% if (errors[kd]) { %> aria-describedby="err-<%= kd %>"<% } %>>
+      <legend><%= t('verbali.documento.' + key) %></legend>
+      <div class="choice__opts">
+        <% for (const r of risposte) { %><label class="tick"><input type="radio" name="<%= kd %>" value="<%= r %>" data-clearable<% if (str(kd) === r) { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('verbali.risposta.' + r) %></span></label><% } %>
       </div>
-      <% if (voce.certificato) { %><%- siNo('c-' + voce.key, t('verbali.certificatoDi', { voce: t('verbali.voce.' + voce.key) })) %><% } %>
-    </div>
+      <% if (errors[kd]) { %><p class="field__error" id="err-<%= kd %>"><%= messageOf(kd) %></p><% } %>
+    </fieldset>
     <% } %>
   </fieldset>
-  <% } %>
 
   <fieldset class="section">
     <legend class="section__title"><%= t('verbali.sezione.esito') %></legend>
-    <%- siNo('positivo', t('verbali.positivo')) %>
+    <div class="grid grid--righe">
+      <div class="field field--doppia field--riga-telefono">
+        <label class="field__label" for="f-esito"><%= t('verbali.campo.esito') %></label>
+        <select class="select" id="f-esito" name="esito"<%- aria('esito') %>>
+          <option value="">—</option>
+          <% for (const e of esiti) { %><option value="<%= e %>"<% if (str('esito') === e) { %> selected<% } %>><%= t('verbali.esito.' + e) %></option>
+          <% } %>
+        </select>
+        <div class="field__piede"><% if (errors.esito) { %><p class="field__error" id="err-esito"><%= messageOf('esito') %></p><% } %></div>
+      </div>
+      <div class="field field--wide">
+        <label class="field__label" for="f-riserve"><%= t('verbali.campo.riserve') %></label>
+        <textarea class="textarea" id="f-riserve" name="riserve" rows="3" maxlength="<%= maxRiserve %>" aria-describedby="h-riserve<%= errors.riserve ? ' err-riserve' : '' %>"<% if (errors.riserve) { %> aria-invalid="true"<% } %>><%= str('riserve') %></textarea>
+        <div class="field__piede"><p class="field__hint" id="h-riserve"><%= t('verbali.aiuto.riserve') %></p><% if (errors.riserve) { %><p class="field__error" id="err-riserve"><%= messageOf('riserve') %></p><% } %></div>
+      </div>
+    </div>
   </fieldset>
 
   <div class="actions">

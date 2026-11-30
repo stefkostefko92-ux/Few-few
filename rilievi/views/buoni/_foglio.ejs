@@ -1,85 +1,120 @@
 <%
-  // „Buono di lavoro“ като на хартия, само за четене: общите данни, редовете с работа, проверките, отчетът.
-  // Подписите по редовете и проверките — щрихите (валидните), иначе „—“; подписите долу са в show.ejs.
+  // „Buono di lavoro“ само за четене (бял и в тъмната тема, като PDF-а — src/buoni/pdf-sezioni.ts): обектът,
+  // работата по части, материалите, проверките при предаването, безопасността и спиранията, времената и екипът.
+  // Подписите по работата и проверките — щрихите (валидните), иначе нищо; двата подписа долу са в show.ejs.
   const d = dati;
   const giorno = (day) => day ? fmt.day(new Date(day + 'T00:00:00Z')) : '—';
-  const esitoLabel = (e) => e === 'ok' ? t('buoni.esito.ok') : e === 'nonOk' ? t('buoni.esito.nonOk') : '—';
   const siNo = (v) => v === true ? t('buoni.si') : v === false ? t('buoni.no') : '—';
+  const periodo = [d.inizioPrevisto, d.finePrevista].some(Boolean) ? [d.inizioPrevisto, d.finePrevista].map((g) => g ? giorno(g) : '…').join(' – ') : '—';
+  const quando = (g, ora) => [g ? giorno(g) : '', ora || ''].filter(Boolean).join(' · ') || '—';
 %><article class="buono-foglio" aria-labelledby="h-foglio">
   <h2 class="visually-hidden" id="h-foglio"><%= t('buoni.titolo') %></h2>
-  <section aria-labelledby="h-dati">
-    <h3 class="buono-foglio__titolo" id="h-dati"><%= t('buoni.sezione.dati') %></h3>
-    <dl class="buono-letta buono-letta--dati">
-      <% for (const [k, v] of [['numero', d.numero], ['dataConferma', giorno(d.dataConferma)], ['geometra', d.geometra], ['ordine', d.ordine], ['offerta', d.offerta], ['inizioPrevisto', giorno(d.inizioPrevisto)], ['finePrevista', giorno(d.finePrevista)], ['matricola', d.matricola]]) { %><div><dt><%= t('buoni.campo.' + k) %></dt><dd><%= v || '—' %></dd></div>
-      <% } %>
-      <div class="buono-letta__wide"><dt><%= t('buoni.campo.ubicazione') %></dt><dd><%= d.ubicazione || '—' %></dd></div>
-      <div class="buono-letta__wide"><dt><%= t('buoni.campo.pos') %></dt><dd><%= siNo(d.pos) %> <span class="muted"><%= t('buoni.posNota') %></span></dd></div>
-      <div class="buono-letta__wide"><dt><%= t('buoni.campo.note') %></dt><dd class="buono-testo"><%= d.note || '—' %></dd></div>
-    </dl>
+  <section aria-labelledby="h-cantiere">
+    <h3 class="buono-foglio__titolo" id="h-cantiere"><%= t('buoni.sezione.cantiere') %></h3>
+    <div class="buono-foglio__colonne">
+      <dl class="buono-coppie">
+        <div><dt><%= t('buoni.campo.committente') %></dt><dd><%= d.committente || '—' %></dd></div>
+        <div><dt><%= t('buoni.campo.indirizzo') %></dt><dd><%= d.indirizzo || '—' %></dd></div>
+        <div><dt><%= t('buoni.campo.matricola') %></dt><dd><%= d.matricola || '—' %></dd></div>
+      </dl>
+      <dl class="buono-coppie">
+        <div><dt><%= t('buoni.campo.riferimento') %></dt><dd><%= d.riferimento || '—' %></dd></div>
+        <div><dt><%= t('buoni.campo.responsabile') %></dt><dd><%= d.responsabile || '—' %></dd></div>
+        <div><dt><%= t('buoni.campo.periodo') %></dt><dd><%= periodo %></dd></div>
+      </dl>
+    </div>
   </section>
 
-  <section aria-labelledby="h-seq">
-    <h3 class="buono-foglio__titolo" id="h-seq"><%= t('buoni.sezione.sequenze') %></h3>
-    <% if (d.sequenze.length === 0) { %><p class="muted">—</p><% } else { %>
-    <div class="table-scorre">
-    <table class="table buono-tabella">
-      <caption class="visually-hidden"><%= t('buoni.sezione.sequenze') %></caption>
+  <section aria-labelledby="h-lavori">
+    <h3 class="buono-foglio__titolo" id="h-lavori"><%= t('buoni.sezione.lavori') %></h3>
+    <% if (d.lavori.length === 0) { %><p class="muted">—</p><% } else { %>
+    <div class="table-scorre"><table class="buono-tabella buono-tabella--larga">
+      <caption class="visually-hidden"><%= t('buoni.sezione.lavori') %></caption>
       <thead><tr>
-        <th scope="col"><%= t('buoni.riga.numero') %></th>
-        <th scope="col"><%= t('buoni.riga.descrizione') %></th>
-        <th scope="col"><%= t('buoni.riga.esito') %></th>
-        <th scope="col"><%= t('buoni.riga.dataFirma') %></th>
-        <th scope="col"><%= t('buoni.riga.fornitore') %></th>
+        <th scope="col" class="buono-tabella__n"><%= t('buoni.lavoro.numero') %></th>
+        <th scope="col"><%= t('buoni.lavoro.parte') %></th>
+        <th scope="col"><%= t('buoni.lavoro.descrizione') %></th>
+        <th scope="col"><%= t('buoni.lavoro.stato') %></th>
+        <th scope="col"><%= t('buoni.lavoro.data') %></th>
+        <th scope="col"><%= t('buoni.lavoro.firma') %></th>
       </tr></thead>
       <tbody>
-        <% d.sequenze.forEach((r, i) => { const f = firme.get(postoRiga(r.id)); %><tr>
-          <td class="num"><%= i + 1 %></td>
-          <td class="buono-testo"><%= r.descrizione || '—' %></td>
-          <td><%= esitoLabel(r.esito) %></td>
-          <td><%= giorno(r.data) %><%- include('_firma-vista', { f, label: t('buoni.riga.firma') }) %></td>
-          <td><%= r.fornitore || '—' %></td>
+        <% d.lavori.forEach((l, i) => { %><tr>
+          <td class="buono-tabella__n"><%= i + 1 %></td>
+          <td><strong><%= l.parte ? t('interventi.parte.' + l.parte) : '—' %></strong></td>
+          <td class="buono-testo"><%= l.descrizione %></td>
+          <td><strong><%= l.stato ? t('buoni.stato.' + l.stato) : '—' %></strong></td>
+          <td><%= giorno(l.data) %></td>
+          <td><%- include('_firma-vista', { f: firme.get(postoLavoro(l.id)), label: t('buoni.lavoro.titolo', { n: i + 1 }) }) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section aria-labelledby="h-materiali">
+    <h3 class="buono-foglio__titolo" id="h-materiali"><%= t('buoni.sezione.materiali') %></h3>
+    <% if (d.materiali.length === 0) { %><p class="muted"><%= t('buoni.materiale.nessuno') %></p><% } else { %>
+    <table class="buono-tabella">
+      <caption class="visually-hidden"><%= t('buoni.sezione.materiali') %></caption>
+      <thead><tr>
+        <th scope="col" class="buono-tabella__n"><%= t('buoni.lavoro.numero') %></th>
+        <th scope="col"><%= t('buoni.materiale.descrizione') %></th>
+        <th scope="col"><%= t('buoni.materiale.quantita') %></th>
+        <th scope="col"><%= t('buoni.materiale.fornitore') %></th>
+      </tr></thead>
+      <tbody>
+        <% d.materiali.forEach((m, i) => { %><tr>
+          <td class="buono-tabella__n"><%= i + 1 %></td>
+          <td class="buono-testo"><%= m.descrizione %></td>
+          <td><%= m.quantita || '—' %></td>
+          <td><%= m.fornitore || '—' %></td>
         </tr>
         <% }) %>
       </tbody>
     </table>
-    </div>
     <% } %>
   </section>
 
-  <section aria-labelledby="h-ctl">
-    <h3 class="buono-foglio__titolo" id="h-ctl"><%= t('buoni.sezione.controlli') %></h3>
-    <div class="table-scorre">
-    <table class="table buono-tabella">
-      <caption class="visually-hidden"><%= t('buoni.sezione.controlli') %></caption>
+  <section aria-labelledby="h-verifiche">
+    <h3 class="buono-foglio__titolo" id="h-verifiche"><%= t('buoni.sezione.verifiche') %></h3>
+    <table class="buono-tabella">
+      <caption class="visually-hidden"><%= t('buoni.sezione.verifiche') %></caption>
       <thead><tr>
-        <th scope="col"><%= t('buoni.controllo.colonna') %></th>
-        <th scope="col"><%= t('buoni.controllo.esito') %></th>
-        <th scope="col"><%= t('buoni.controllo.data') %></th>
-        <th scope="col"><%= t('buoni.controllo.firma') %></th>
+        <th scope="col"><%= t('buoni.verifica.colonna') %></th>
+        <th scope="col"><%= t('buoni.verifica.esito') %></th>
+        <th scope="col"><%= t('buoni.verifica.data') %></th>
+        <th scope="col"><%= t('buoni.verifica.firma') %></th>
       </tr></thead>
       <tbody>
-        <% let gruppo = 'generale'; for (const c of controlli) { const v = d.controlli[c.key]; %>
-        <% if (c.gruppo !== gruppo) { gruppo = c.gruppo; %><tr class="buono-tabella__gruppo"><th scope="rowgroup" colspan="4"><%= t('buoni.controllo.gruppoQuadro') %></th></tr><% } %>
-        <tr>
-          <th scope="row"><%= t('buoni.controllo.' + c.key) %></th>
-          <td><%= esitoLabel(v.esito) %></td>
+        <% for (const key of verifiche) { const v = d.verifiche[key]; %><tr>
+          <th scope="row"><%= t('buoni.verifica.' + key) %></th>
+          <td><strong><%= v.esito ? t('buoni.esito.' + v.esito) : '—' %></strong></td>
           <td><%= giorno(v.data) %></td>
-          <td><%- include('_firma-vista', { f: firme.get(postoControllo(c.key)), label: t('buoni.controllo.' + c.key) }) %></td>
+          <td><%- include('_firma-vista', { f: firme.get(postoVerifica(key)), label: t('buoni.verifica.' + key) }) %></td>
         </tr>
         <% } %>
       </tbody>
     </table>
-    </div>
-    <dl class="buono-letta"><div class="buono-letta__wide"><dt><%= t('buoni.campo.noteControlli') %></dt><dd class="buono-testo"><%= d.noteControlli || '—' %></dd></div></dl>
   </section>
 
-  <section aria-labelledby="h-res">
-    <h3 class="buono-foglio__titolo" id="h-res"><%= t('buoni.sezione.resoconto') %></h3>
-    <dl class="buono-letta buono-letta--dati">
-      <div><dt><%= t('buoni.campo.inizioLavori') %></dt><dd><%= giorno(d.inizioLavori) %><%= d.inizioOra ? ' · ' + d.inizioOra : '' %></dd></div>
-      <div><dt><%= t('buoni.campo.fineLavori') %></dt><dd><%= giorno(d.fineLavori) %><%= d.fineOra ? ' · ' + d.fineOra : '' %></dd></div>
-      <div class="buono-letta__wide"><dt><%= t('buoni.campo.sospensioni') %></dt><dd class="buono-testo"><%= d.sospensioni || '—' %></dd></div>
-      <div class="buono-letta__wide"><dt><%= t('buoni.campo.tecnici') %></dt><dd><%= d.tecnici || '—' %></dd></div>
+  <section aria-labelledby="h-sicurezza">
+    <h3 class="buono-foglio__titolo" id="h-sicurezza"><%= t('buoni.sezione.sicurezza') %></h3>
+    <dl class="buono-coppie buono-coppie--larga">
+      <div><dt><%= t('buoni.campo.pos') %></dt><dd><%= siNo(d.pos) %></dd></div>
+      <div><dt><%= t('buoni.campo.sicurezza') %></dt><dd class="buono-testo"><%= d.sicurezza || '—' %></dd></div>
+      <div><dt><%= t('buoni.campo.interruzioni') %></dt><dd class="buono-testo"><%= d.interruzioni || '—' %></dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="h-tempi">
+    <h3 class="buono-foglio__titolo" id="h-tempi"><%= t('buoni.sezione.tempi') %></h3>
+    <dl class="buono-coppie buono-coppie--larga">
+      <div><dt><%= t('buoni.campo.inizioLavori') %></dt><dd><%= quando(d.inizioLavori, d.inizioOra) %></dd></div>
+      <div><dt><%= t('buoni.campo.fineLavori') %></dt><dd><%= quando(d.fineLavori, d.fineOra) %></dd></div>
+      <div><dt><%= t('buoni.campo.tecnici') %></dt><dd><%= d.tecnici || '—' %></dd></div>
+      <% if (d.note) { %><div><dt><%= t('buoni.campo.note') %></dt><dd class="buono-testo"><%= d.note %></dd></div><% } %>
     </dl>
   </section>
 </article>

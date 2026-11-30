@@ -1,50 +1,58 @@
 <%
-  // Формата на „Buono di lavoro“ — разделите като хартиения лист: общите данни, редовете с работа (колкото
-  // трябват — routes/buoni.ts дава записаните и още няколко празни), шестте проверки, отчетът и фамилиите на
-  // техниците. Подписите по редовете и проверките — по избор, тук; подписите долу — на страницата на листа.
+  // Формата на „Buono di lavoro“ (src/buoni/voci.ts): обектът, работата по части (колкото трябват —
+  // routes/buoni.ts дава записаните и още няколко празни), материалите, проверките при предаването, безопасността и
+  // спиранията, времената и екипът, бележките. Подписите по работата и проверките — по избор, тук; двата подписа
+  // долу — на страницата на листа.
   const isEdit = buono !== null;
   const action = isEdit ? '/buoni/' + buono.id : '/buoni';
   const errorKeys = Object.keys(errors);
   const str = (key) => typeof values[key] === 'string' ? values[key] : '';
   const aria = (key) => errors[key] ? ' aria-invalid="true" aria-describedby="err-' + key + '"' : '';
-  const posizione = (i) => righe.indexOf(i) + 1;
+  const posizione = (lista, i) => lista.indexOf(i) + 1;
   const labelOf = (key) => {
     if (key === 'azienda') return t('scheda.field.azienda');
     if (key === 'scheda') return t('cartelli.daScheda.titolo');
-    if (key === 'firme' || key === 'sequenze') return t('buoni.campo.sequenze');
-    let m = /^seq-(\d+)-(\w+)$/.exec(key);
-    if (m) return t('buoni.riga.titolo', { n: posizione(Number(m[1])) || Number(m[1]) + 1 }) + ' — ' + t('buoni.riga.' + m[2]);
-    m = /^ctl-(\w+)-(\w+)$/.exec(key);
-    if (m) return t('buoni.controllo.' + m[1]) + ' — ' + t('buoni.controllo.' + m[2]);
+    if (key === 'firme' || key === 'lavori') return t('buoni.campo.lavori');
+    if (key === 'materiali') return t('buoni.campo.materiali');
+    let m = /^lav-(\d+)-(\w+)$/.exec(key);
+    if (m) return t('buoni.lavoro.titolo', { n: posizione(righeLavori, Number(m[1])) || Number(m[1]) + 1 }) + ' — ' + t('buoni.lavoro.' + m[2]);
+    m = /^mat-(\d+)-(\w+)$/.exec(key);
+    if (m) return t('buoni.materiale.titolo', { n: posizione(righeMateriali, Number(m[1])) || Number(m[1]) + 1 }) + ' — ' + t('buoni.materiale.' + m[2]);
+    m = /^ver-(\w+)-(\w+)$/.exec(key);
+    if (m) return t('buoni.verifica.' + m[1]) + ' — ' + t('buoni.verifica.' + m[2]);
     return t('buoni.campo.' + key);
   };
-  const MAXLEN = { numero: max.numero, geometra: max.geometra, ordine: max.ordine, offerta: max.offerta, matricola: max.matricola, ubicazione: max.ubicazione, note: max.note, noteControlli: max.noteControlli, sospensioni: max.sospensioni, tecnici: max.tecnici };
+  const MAXLEN = { numero: max.numero, committente: max.committente, indirizzo: max.indirizzo, matricola: max.matricola, riferimento: max.riferimento, responsabile: max.responsabile, sicurezza: max.sicurezza, interruzioni: max.interruzioni, tecnici: max.tecnici, note: max.note };
   const messageOf = (key) => {
     const code = errors[key];
     if (key === 'azienda') return t('scheda.error.azienda');
     if (key === 'scheda') return t('cartelli.daScheda.nonDisponibile');
-    if (key === 'sequenze') return t('buoni.errore.sequenze', { n: maxSequenze });
+    if (key === 'lavori') return t('buoni.errore.lavori', { n: maxLavori });
+    if (key === 'materiali') return t('buoni.errore.materiali', { n: maxMateriali });
     if (code === 'range') return t('buoni.errore.range');
     if (key === 'firme' || key.endsWith('-firma')) return t('buoni.errore.' + code);
-    if (/^ctl-\w+-esito$/.test(key) && code === 'required') return t('buoni.errore.esitoFirma');
-    const m = /^seq-\d+-(\w+)$/.exec(key);
-    const maxLength = m ? max[m[1]] : MAXLEN[key];
-    return t('scheda.error.' + code, { maxLength });
+    if (/^lav-\d+-stato$/.test(key) && code === 'required') return t('buoni.errore.statoFirma');
+    if (/^ver-\w+-esito$/.test(key) && code === 'required') return t('buoni.errore.esitoFirma');
+    let m = /^lav-\d+-(\w+)$/.exec(key);
+    if (m) return t('scheda.error.' + code, { maxLength: max[m[1]] });
+    m = /^mat-\d+-(\w+)$/.exec(key);
+    if (m) return t('scheda.error.' + code, { maxLength: m[1] === 'descrizione' ? max.materiale : max[m[1]] });
+    return t('scheda.error.' + code, { maxLength: MAXLEN[key] });
   };
   const anchorOf = (key) => {
-    if (key === 'firme' || key === 'sequenze') return 'sequenze';
+    if (key === 'firme' || key === 'lavori') return 'lavori';
+    if (key === 'materiali') return 'materiali';
     return 'f-' + key;
   };
-  const campo = (key, tipo, wide) => include('_campo', { key, tipo, wide: !!wide, maxLength: MAXLEN[key], valore: str(key), errore: errors[key] ? messageOf(key) : '' });
-  const testo = (key) => campo(key, 'textarea', true);
+  const campo = (key, tipo, wide, aiuto) => include('_campo', { key, tipo, wide: !!wide, aiuto: aiuto || '', maxLength: MAXLEN[key], valore: str(key), errore: errors[key] ? messageOf(key) : '' });
   const collegata = isEdit ? buono.scheda : null;
-  const rigaVuota = { values: {}, errors: {}, firmata: null, messageOf, max };
+  const vuota = { values: {}, errors: {}, firmata: null, messageOf, max, parti, stati };
 %><%- include('../partials/top', { titleKey: isEdit ? 'buoni.modifica' : 'buoni.new', narrowMain: true, scripts }) %>
 <div class="page-head">
   <div>
     <a href="<%= isEdit ? '/buoni/' + buono.id : '/buoni' %>"><%= isEdit ? t('buoni.torna') : t('buoni.indietro') %></a>
     <h1><%= isEdit ? t('buoni.titolo') : t('buoni.new') %></h1>
-    <% if (isEdit) { %><p class="page-head__sub"><%= buono.azienda.name %><%= buono.numero ? ' · ' + t('buoni.campo.numero') + ' ' + buono.numero : '' %></p><% } %>
+    <% if (isEdit) { %><p class="page-head__sub"><%= buono.azienda.name %><%= buono.numero ? ' · n. ' + buono.numero : '' %></p><% } %>
   </div>
 </div>
 <div class="stack-gap">
@@ -81,58 +89,66 @@
   <% } %>
 
   <fieldset class="section">
-    <legend class="section__title"><%= t('buoni.sezione.dati') %></legend>
-    <div class="grid">
-      <%- campo('numero', 'text') %>
-      <%- campo('dataConferma', 'date') %>
-      <%- campo('geometra', 'text') %>
-      <%- campo('ordine', 'text') %>
-      <%- campo('offerta', 'text') %>
-      <%- campo('inizioPrevisto', 'date') %>
-      <%- campo('finePrevista', 'date') %>
-      <%- campo('matricola', 'text') %>
-      <%- campo('ubicazione', 'text', true) %>
-      <div class="field field--wide buono-pos">
-        <%- include('_scelta', { name: 'pos', legend: t('buoni.campo.pos'), opzioni: [{ value: 'si', label: t('buoni.si') }, { value: 'no', label: t('buoni.no') }], message: errors.pos ? messageOf('pos') : '' }) %>
-        <p class="buono-pos__nota"><%= t('buoni.posNota') %></p>
-      </div>
-      <%- testo('note') %>
+    <legend class="section__title"><%= t('buoni.sezione.cantiere') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('numero', 'text') %><%- campo('committente', 'text') %>
+      <%- campo('indirizzo', 'text', true) %>
+      <%- campo('matricola', 'text') %><%- campo('riferimento', 'text') %>
+      <%- campo('responsabile', 'text') %><%- campo('inizioPrevisto', 'date') %><%- campo('finePrevista', 'date') %>
     </div>
   </fieldset>
 
-  <fieldset class="section" id="sequenze">
-    <legend class="section__title"><%= t('buoni.sezione.sequenze') %></legend>
+  <fieldset class="section" id="lavori">
+    <legend class="section__title"><%= t('buoni.sezione.lavori') %></legend>
     <p class="field__hint"><%= t('buoni.firma.facoltative') %></p>
-    <div class="buono-righe" data-buono-righe data-max="<%= maxSequenze %>" data-prossimo="<%= prossimo %>">
-      <% righe.forEach((i, pos) => {
-           const id = str('seq-' + i + '-id');
-           const firmata = id ? (firme.get(postoRiga(id)) || null) : null; %>
-      <%- include('_riga', { i, n: pos + 1, firmata, messageOf, max }) %>
+    <ol class="buono-righe" data-buono-righe="lavoro" data-max="<%= maxLavori %>" data-prossimo="<%= prossimoLavoro %>">
+      <% righeLavori.forEach((i, pos) => {
+           const id = str('lav-' + i + '-id');
+           const firmata = id ? (firme.get(postoLavoro(id)) || null) : null; %>
+      <%- include('_lavoro', { i, n: pos + 1, firmata, messageOf, max, parti, stati }) %>
       <% }) %>
+    </ol>
+    <p class="field__hint" data-buono-senza-js><%= t('buoni.lavoro.hint') %></p>
+    <button class="btn" type="button" data-buono-aggiungi="lavoro" hidden><%- include('../partials/icon', { name: 'plus' }) %><%= t('buoni.lavoro.aggiungi') %></button>
+    <template data-buono-modello="lavoro"><%- include('_lavoro', { ...vuota, i: '__i__', n: '__n__' }) %></template>
+  </fieldset>
+
+  <fieldset class="section" id="materiali">
+    <legend class="section__title"><%= t('buoni.sezione.materiali') %></legend>
+    <ol class="buono-righe" data-buono-righe="materiale" data-max="<%= maxMateriali %>" data-prossimo="<%= prossimoMateriale %>">
+      <% righeMateriali.forEach((i, pos) => { %>
+      <%- include('_materiale', { i, n: pos + 1, messageOf, max }) %>
+      <% }) %>
+    </ol>
+    <p class="field__hint" data-buono-senza-js><%= t('buoni.materiale.hint') %></p>
+    <button class="btn" type="button" data-buono-aggiungi="materiale" hidden><%- include('../partials/icon', { name: 'plus' }) %><%= t('buoni.materiale.aggiungi') %></button>
+    <template data-buono-modello="materiale"><%- include('_materiale', { values: {}, errors: {}, messageOf, max, i: '__i__', n: '__n__' }) %></template>
+  </fieldset>
+
+  <fieldset class="section">
+    <legend class="section__title"><%= t('buoni.sezione.verifiche') %></legend>
+    <p class="field__hint"><%= t('buoni.verifica.intro') %></p>
+    <ul class="buono-verifiche">
+      <% for (const key of verifiche) { %><%- include('_verifica', { key, firmata: firme.get(postoVerifica(key)) || null, messageOf, esiti }) %><% } %>
+    </ul>
+  </fieldset>
+
+  <fieldset class="section">
+    <legend class="section__title"><%= t('buoni.sezione.sicurezza') %></legend>
+    <div class="grid grid--righe">
+      <div class="field field--wide"><%- include('_scelta', { name: 'pos', legend: t('buoni.campo.pos'), opzioni: [{ value: 'si', label: t('buoni.si') }, { value: 'no', label: t('buoni.no') }], message: errors.pos ? messageOf('pos') : '' }) %></div>
+      <%- campo('sicurezza', 'textarea', true, t('buoni.aiuto.sicurezza')) %>
+      <%- campo('interruzioni', 'textarea', true, t('buoni.aiuto.interruzioni')) %>
     </div>
-    <p class="field__hint" data-buono-senza-js><%= t('buoni.riga.hint') %></p>
-    <button class="btn" type="button" data-buono-aggiungi hidden><%- include('../partials/icon', { name: 'plus' }) %><%= t('buoni.riga.aggiungi') %></button>
-    <template data-buono-modello><%- include('_riga', { ...rigaVuota, i: '__i__', n: '__n__' }) %></template>
   </fieldset>
 
   <fieldset class="section">
-    <legend class="section__title"><%= t('buoni.sezione.controlli') %></legend>
-    <% let gruppo = 'generale'; for (const c of controlli) { %>
-    <% if (c.gruppo !== gruppo) { gruppo = c.gruppo; %><h3 class="buono-gruppo"><%= t('buoni.controllo.gruppoQuadro') %></h3><% } %>
-    <%- include('_controllo', { c, firmata: firme.get(postoControllo(c.key)) || null, messageOf }) %>
-    <% } %>
-    <div class="grid"><%- testo('noteControlli') %></div>
-  </fieldset>
-
-  <fieldset class="section">
-    <legend class="section__title"><%= t('buoni.sezione.resoconto') %></legend>
-    <div class="grid">
-      <%- campo('inizioLavori', 'date') %>
-      <%- campo('inizioOra', 'time') %>
-      <%- campo('fineLavori', 'date') %>
-      <%- campo('fineOra', 'time') %>
-      <%- testo('sospensioni') %>
+    <legend class="section__title"><%= t('buoni.sezione.tempi') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('inizioLavori', 'date') %><%- campo('inizioOra', 'time') %>
+      <%- campo('fineLavori', 'date') %><%- campo('fineOra', 'time') %>
       <%- campo('tecnici', 'text', true) %>
+      <%- campo('note', 'textarea', true) %>
     </div>
     <p class="field__hint"><%= t('buoni.firma.finaliHint') %></p>
   </fieldset>

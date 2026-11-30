@@ -23,9 +23,9 @@ import { notFound } from './schede-shared.js';
 import { loadVerbale, vistaFoglio } from './verbali.js';
 
 /**
- * „Firma e conferma“ на протокола — като листа за интервенция: страницата показва окончателния протокол
- * само за четене и отпечатъка му; техникът изпълнител и супервайзърът подписват под него. Без „Verbale
- * positivo“ протоколът не се подписва — обратно към формата. После — двата PDF-а от едно и също подписано
+ * „Firma e conferma“ на протокола — като рапорта за интервенция: страницата показва окончателния протокол само
+ * за четене и отпечатъка му; за изпълняващата фирма и за комитента подписват под него. Без изход на
+ * предаването протоколът не се подписва — обратно към формата. После — двата PDF-а от едно и също подписано
  * съдържание: „Copia azienda“ и „Copia installatore“, само при непокътнат печат.
  */
 export const verbaliFirmaRouter: Router = Router();
@@ -73,7 +73,7 @@ const valoriVuoti = (req: Request): Record<CampoFirmaVerbale, string> => ({
   firmaSupervisoreNome: '',
 });
 
-/** Протоколът за подпис: само чернова, само с право на запис във фирмата, само с „Verbale positivo“. */
+/** Протоколът за подпис: само чернова, само с право на запис във фирмата, само с изход на предаването. */
 async function bozzaDaFirmare(req: Request, res: Response): Promise<VerbaleFull | null> {
   const row = await loadVerbale(req);
   if (!row || !canIn(principalOf(req).user, 'interventi:write', row.aziendaId)) {
@@ -85,8 +85,8 @@ async function bozzaDaFirmare(req: Request, res: Response): Promise<VerbaleFull 
     res.redirect(303, `/verbali/${row.id}`);
     return null;
   }
-  if (row.positivo === null) {
-    setFlash(res, 'error', 'verbali.positivoMancante');
+  if (row.esito === null) {
+    setFlash(res, 'error', 'verbali.esitoMancante');
     res.redirect(303, `/verbali/${row.id}/modifica`);
     return null;
   }
