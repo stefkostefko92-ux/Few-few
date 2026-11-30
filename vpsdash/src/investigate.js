@@ -82,7 +82,11 @@ export function timeline({ at, windowMs = 30 * 60000, audit = [], alerts = [], r
   }
   for (const a of alerts) {
     if (!inWindow(a.ts)) continue;
-    events.push({ kind: a.type === 'resolved' ? 'възстановено' : 'аларма', ts: a.ts, title: a.title, detail: a.body?.slice(0, 200) || null, severity: a.severity });
+    // Седмичният отчет е цял запис на един език (БГ), не улика: в линията остава
+    // „пратен е“, без тялото. То беше непреводимо и обиколката на трите езика
+    // падаше точно в часа на отчета (test/investigate.test.js).
+    const detail = a.type === 'digest' ? null : a.body?.slice(0, 200) || null;
+    events.push({ kind: a.type === 'resolved' ? 'възстановено' : 'аларма', ts: a.ts, title: a.title, detail, severity: a.severity });
   }
   for (const r of releases) {
     if (!inWindow(r.deployedAt || r.mtime)) continue;
