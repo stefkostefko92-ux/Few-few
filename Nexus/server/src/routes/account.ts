@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getDb } from '../db';
 import { detachFromGuild } from '../game/guild';
 import { authRequired } from '../middleware/auth';
-import { passwordRule, PASSWORD_BCRYPT_ROUNDS } from './auth';
+import { passwordRule, PASSWORD_BCRYPT_ROUNDS, identityPasswordError } from './auth';
 import { eraseUser } from '../lib/erasure';
 import { withMonitoring } from '../lib/observability';
 
@@ -36,9 +36,14 @@ router.post('/password', withMonitoring(async (req, res) => {
     return;
   }
   const db = getDb();
-  const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.auth!.uid) as { password_hash: string } | undefined;
+  const user = db.prepare('SELECT username, email, password_hash FROM users WHERE id = ?').get(req.auth!.uid) as { username: string; email: string; password_hash: string } | undefined;
   if (!user) {
     res.status(404).json({ error: 'User not found' });
+    return;
+  }
+  const identityErr = identityPasswordError(parse.data.next, user.username, user.email);
+  if (identityErr) {
+    res.status(400).json({ error: identityErr });
     return;
   }
   const ok = await bcrypt.compare(parse.data.current, user.password_hash);
