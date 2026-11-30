@@ -1157,3 +1157,5 @@
 {"t":"handoff","ts":"2026-11-29T21:18:04.515Z","id":"r85c24b34","from":"prevodach","to":"оркестратор","status":"има бележки","run":"d03bc3d9"}
 {"t":"start","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"72d68b39"}
+{"t":"start","ts":"2026-11-30T15:19:25.591Z","id":"rd6ae231b","flow":"авто","lead":"kachestveniyat","auto":true}
+{"t":"handoff","ts":"2026-11-30T15:19:25.591Z","id":"rd6ae231b","from":"kachestveniyat","to":"човек","status":"наред","run":"6925e372"}
