@@ -1162,3 +1162,5 @@
 {"t":"handoff","ts":"2026-11-29T22:50:07.504Z","id":"rbb34afc7","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"c2318d0d"}
 {"t":"handoff","ts":"2026-11-29T22:50:09.478Z","id":"rbb34afc7","from":"prodavacha","to":"kodadjiyata","status":"има бележки","run":"10b49f76"}
 {"t":"handoff","ts":"2026-11-29T23:04:02.105Z","id":"rbb34afc7","from":"prevodach","to":"човек","status":"блокер","run":"fdebe878"}
+{"t":"start","ts":"2026-11-30T05:40:33.814Z","id":"r9d233ff9","flow":"авто","lead":"skorostnika","auto":true}
+{"t":"handoff","ts":"2026-11-30T05:40:33.814Z","id":"r9d233ff9","from":"skorostnika","to":"човек","status":"има бележки","run":"7aa8fe46"}
