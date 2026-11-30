@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
-import db from '../db.js';
+import db, { createAccount } from '../db.js';
 import {
   hashPassword,
   verifyPassword,
@@ -10,11 +10,15 @@ import {
   isReservedAdminEmail,
   createSession,
   destroySession,
-  requireAuth,
+  startPendingLogin,
+  pendingLoginUser,
+  clearPendingLogin,
 } from '../auth.js';
+import { verifySecondFactor, remainingRecoveryCodes } from '../twofactor.js';
 import { csrfProtect, sameOriginOnly } from '../csrf.js';
 import { uniqueSlug } from '../slug.js';
-import { sendPasswordReset } from '../mailer.js';
+import { sendPasswordReset, sendVerifyEmail, notifySafely } from '../mailer.js';
+import { issueToken, cancelPendingChange } from '../emailflow.js';
 import { baseUrl } from '../config.js';
 
 const RESET_TTL_MS = 60 * 60 * 1000; // токенът за нулиране важи 1 час
@@ -31,6 +35,23 @@ const authLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: 'Твърде много опити. Опитай отново след 15 минути.',
+});
+
+// Вторият фактор — таван ПО АКАУНТ, в добавка към IP лимита (прегледът на Кодаджията, #550).
+// Нападател с паролата и много IP адреси иначе пробва кодове без край (±1 стъпка ≈ 3/10⁶ на опит).
+// Броят се само грешните кодове; ключът е потребителят от подписаната бисквитка, затова нов
+// POST /login (нова бисквитка) не нулира брояча. Паметта на процеса стига — един процес.
+const secondFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const id = pendingLoginUser(req)?.id;
+    return id ? `u:${id}` : 'none';
+  },
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: 'Твърде много грешни кодове за този акаунт. Опитай отново след 15 минути.',
 });
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -95,14 +116,17 @@ router.post('/register', sameOriginOnly, authLimiter, async (req, res) => {
   if (isReservedAdminEmail(email))
     return fail('Този имейл не може да се регистрира оттук. Свържи се с администратор.');
 
-  const info = db
-    .prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)')
-    .run(email, await hashPassword(password));
+  const passwordHash = await hashPassword(password);
   // Privacy-by-default: профилът тръгва СКРИТ и без предварително попълнен имейл —
   // потребителят сам решава какво да публикува от таблото (чл. 25(2) ОРЗД).
-  db.prepare(
-    'INSERT INTO profiles (user_id, slug, type, display_name, is_public) VALUES (?, ?, ?, ?, 0)'
-  ).run(info.lastInsertRowid, uniqueSlug(name), type, name);
+  // id-тата са над всички издавани досега (и на изтрити акаунти) — виж createAccount.
+  const { userId } = createAccount({
+    email,
+    passwordHash,
+    slug: uniqueSlug(name),
+    type,
+    displayName: name,
+  });
 
   // Prefill от Мастилко („Направи я жива визитка"): попълваме публичните полета на
   // новата (скрита) визитка. Имейл НЕ пипаме — остава по избор от таблото.
@@ -110,10 +134,16 @@ router.post('/register', sameOriginOnly, authLimiter, async (req, res) => {
     db.prepare(
       `UPDATE profiles SET headline = @role, company = @company, phone = @phone, website = @website
        WHERE user_id = @uid`
-    ).run({ ...prefill, uid: info.lastInsertRowid });
+    ).run({ ...prefill, uid: userId });
   }
 
-  createSession(res, Number(info.lastInsertRowid));
+  // Потвърждаване на имейла — по избор, не спира нищо (виж src/emailflow.js).
+  const verifyToken = issueToken(userId, 'verify', email);
+  sendVerifyEmail(email, `${baseUrl(req)}/verify-email?token=${verifyToken}`).catch((err) =>
+    console.error('Писмото за потвърждаване не беше изпратено:', err.message)
+  );
+
+  createSession(res, userId, req);
   res.redirect(fromMastilko ? '/dashboard?welcome=mastilko' : '/dashboard');
 });
 
@@ -138,7 +168,45 @@ router.post('/login', sameOriginOnly, authLimiter, async (req, res) => {
       .status(401)
       .render('login', { title: 'Вход', error: 'Грешен имейл или парола.', values: { email } });
   }
-  createSession(res, user.id);
+  // Включен ли е 2FA — паролата сама не стига: сесия има едва след верния код.
+  if (user.totp_enabled) {
+    startPendingLogin(res, user.id);
+    return res.redirect('/login/2fa');
+  }
+  createSession(res, user.id, req);
+  res.redirect('/dashboard');
+});
+
+// ── Втора стъпка на входа (2FA) ──────────────────────────────────────────────
+router.get('/login/2fa', (req, res) => {
+  if (req.user) return res.redirect('/dashboard');
+  if (!pendingLoginUser(req)) return res.redirect('/login');
+  res.render('login-2fa', { title: 'Код за вход', error: null });
+});
+
+router.post('/login/2fa', sameOriginOnly, authLimiter, secondFactorLimiter, (req, res) => {
+  const user = pendingLoginUser(req);
+  // Изтекла/липсваща първа стъпка → обратно към паролата (не издаваме нищо повече).
+  if (!user) return res.redirect('/login');
+  const method = verifySecondFactor(user, req.body.code);
+  if (!method)
+    return res.status(401).render('login-2fa', {
+      title: 'Код за вход',
+      error: 'Грешен или вече използван код. Опитай с нов код от приложението.',
+    });
+  clearPendingLogin(res);
+  createSession(res, user.id, req);
+  // Влязъл с резервен код → насочваме към настройките: кодовете намаляват, а
+  // телефонът вероятно е изгубен.
+  if (method === 'recovery') {
+    const left = remainingRecoveryCodes(user.id);
+    notifySafely(
+      user.email,
+      'Влизане в акаунта ти с резервен код',
+      `Използван е един от резервните кодове за двуфакторно влизане; остават ${left}.`
+    );
+    return res.redirect(`/settings?recovery_used=${left}`);
+  }
   res.redirect('/dashboard');
 });
 
@@ -207,34 +275,23 @@ router.post('/reset', sameOriginOnly, authLimiter, async (req, res) => {
     db.prepare('UPDATE password_resets SET used = 1 WHERE id = ?').run(reset.id);
     // Инвалидираме всички сесии на потребителя — новата парола е задължителна.
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(reset.user_id);
+    // Висяща смяна на имейла (може да е на нападателя) — също отпада.
+    cancelPendingChange(reset.user_id);
   });
   tx();
+  const owner = db.prepare('SELECT email FROM users WHERE id = ?').get(reset.user_id);
+  if (owner)
+    notifySafely(
+      owner.email,
+      'Паролата за акаунта ти е сменена',
+      'Смяната е през „Забравена парола“; всички устройства излязоха от акаунта.'
+    );
   res.render('login', {
     title: 'Вход',
     error: null,
     values: {},
     notice: 'Паролата е сменена. Влез с новата.',
   });
-});
-
-// Смяна на парола от таблото (изисква текущата парола).
-router.post('/settings/password', requireAuth, csrfProtect, authLimiter, async (req, res) => {
-  const current = String(req.body.current_password || '');
-  const next = String(req.body.new_password || '');
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-  if (!(await verifyPassword(current, user.password_hash))) {
-    return res.status(400).send('Грешна текуща парола. Върни се и опитай пак.');
-  }
-  if (next.length < 8 || next.length > 200) {
-    return res.status(400).send('Новата парола трябва да е поне 8 знака. Върни се и опитай пак.');
-  }
-  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
-    await hashPassword(next),
-    req.user.id
-  );
-  // Инвалидираме всички други сесии — само текущата остава.
-  db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(req.user.id, req.session.id);
-  res.redirect('/dashboard?pw=1');
 });
 
 router.post('/logout', csrfProtect, (req, res) => {
