@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 853
+        "lessons": 854
       },
       "evolution": [
         {
@@ -2150,9 +2150,20 @@
           "date": "2026-11-30",
           "event": "v80.7 — учене",
           "detail": "Научи: jsonwebtoken слага iat = floor(Date.now()/1000), затова отмяна по време с проверка issu… (+18 още)"
+        },
+        {
+          "version": "80.8.0",
+          "date": "2026-11-30",
+          "event": "v80.8 — учене",
+          "detail": "Научи: В live-run worktree git diff main...HEAD може да покаже файлове извън .pr-review/<N>.st…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-11-30",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree git diff main...HEAD може да покаже файлове извън .pr-review/<N>.st…\""
+        },
         {
           "date": "2026-11-30",
           "type": "learning",
