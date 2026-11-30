@@ -71,6 +71,8 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
       writeFileSync(join(live, "package.json"), "{}\n");
       writeFileSync(join(live, "VERSION"), "old\n");
       writeFileSync(join(live, "data", "panev.db"), "db\n");
+      mkdirSync(join(live, "node_modules"), { recursive: true });
+      writeFileSync(join(live, "node_modules", "MARKER"), "old-deps\n");
     }
     mkdirSync(dirname(envFile), { recursive: true });
     writeFileSync(envFile, "SMTP_PASS=set\n");
@@ -85,10 +87,10 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
       'id(){ return 0; }; useradd(){ return 0; }; chown(){ return 0; }; sleep(){ :; }; install(){ return 0; }',
       'systemctl(){ echo "systemctl $*" >> "$L"; }',
       'as_user(){ shift; "$@"; }',
-      'npm(){ [ "$FAIL" != ci ]; }; sqlite3(){ return 1; }',
+      'npm(){ if [ "$FAIL" = ci ]; then rm -rf node_modules; return 1; fi; }; sqlite3(){ return 1; }',
       'health(){ echo "health $1" >> "$L"; [ "$FAIL" != health ]; }',
       // rsync: последните два аргумента са източник/цел; --delete чисти целта без data/ и node_modules/.
-      'rsync(){ local a=("$@"); local n=${#a[@]}; local s="${a[n-2]}" d="${a[n-1]}";',
+      'rsync(){ echo "rsync $*" >> "$L"; local a=("$@"); local n=${#a[@]}; local s="${a[n-2]}" d="${a[n-1]}";',
       '  find "$d" -mindepth 1 -maxdepth 1 ! -name data ! -name node_modules -exec rm -rf {} +;',
       '  cp -a "$s". "$d"; }',
       fn("panev_ping_indexnow"), fn("deploy_panev"),
@@ -101,7 +103,10 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
     if (fail === "indexnow") procEnv.INDEXNOW_RC = "1";
     try { execFileSync("bash", ["-c", cfg], { encoding: "utf8", stdio: "pipe", env: procEnv }); }
     catch (e) { code = e.status; }
-    return { code, src, log: readFileSync(log, "utf8"), version: readFileSync(join(live, "VERSION"), "utf8").trim() };
+    const deps = join(live, "node_modules", "MARKER");
+    let nodeModules = null;
+    try { nodeModules = readFileSync(deps, "utf8").trim(); } catch { /* няма node_modules */ }
+    return { code, src, log: readFileSync(log, "utf8"), version: readFileSync(join(live, "VERSION"), "utf8").trim(), nodeModules };
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
@@ -139,6 +144,10 @@ test("провал на `npm ci`: предишният код е върнат, �
   assert.equal(r.code, 0);
   assert.match(r.log, /NEXT_PRODUCT_RAN failed=1/);
   assert.equal(r.version, "old", "кодът на диска е върнат от бекъпа");
+  assert.equal(r.nodeModules, "old-deps", "node_modules, изтрити от npm ci, са върнати от бекъпа");
+  // Заглушката на rsync не прилага --exclude, затова договорът се сверява по аргументите: връща се
+  // ВСИЧКО освен data/ — и node_modules, които истинският `npm ci` вече е изтрил.
+  assert.match(r.log, /^rsync -a --delete --exclude data\/ \S+\/opt\/panev\.bak-20261113-000000\/ \S+\/opt\/panev\/$/m);
   assert.doesNotMatch(r.log, /systemctl restart/, "услугата не е рестартирана");
   assert.doesNotMatch(r.log, /^indexnow /m);
 });
