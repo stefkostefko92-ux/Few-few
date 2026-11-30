@@ -1159,3 +1159,5 @@
 {"t":"handoff","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"72d68b39"}
 {"t":"start","ts":"2026-11-30T15:19:25.591Z","id":"rd6ae231b","flow":"авто","lead":"kachestveniyat","auto":true}
 {"t":"handoff","ts":"2026-11-30T15:19:25.591Z","id":"rd6ae231b","from":"kachestveniyat","to":"човек","status":"наред","run":"6925e372"}
+{"t":"start","ts":"2026-11-30T18:42:01.309Z","id":"r176c07bd","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-11-30T18:42:01.309Z","id":"r176c07bd","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"3a3cde06"}
