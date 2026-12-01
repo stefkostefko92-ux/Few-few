@@ -5320,7 +5320,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 317
+        "lessons": 318
       },
       "evolution": [
         {
@@ -5862,9 +5862,20 @@
           "date": "2026-12-01",
           "event": "v34.5 — учене",
           "detail": "Научи: Във fr/messages.json на adblock modeStrictDesc има непрекъсваем интервал преди двоеточи… (+4 още)"
+        },
+        {
+          "version": "34.6.0",
+          "date": "2026-12-01",
+          "event": "v34.6 — учене",
+          "detail": "Научи: IT термини eIDAS 2.0 по ОВ — „portafoglio europeo di identità digitale“, „parte facente…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „IT термини eIDAS 2.0 по ОВ — „portafoglio europeo di identità digitale“, „parte facente…\" · 7 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
