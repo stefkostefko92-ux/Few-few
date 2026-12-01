@@ -618,6 +618,21 @@
       "dizayner",
       "kodadjiyata",
       "seo"
+    ],
+    "1e19a4c1edc75736e79e5d8803ad0af459c1928d": [
+      "kasadjiyata",
+      "kodadjiyata",
+      "konveyera"
+    ],
+    "a9846ef0fa0f51b29796d9d1019414e45b2cb152": [
+      "kasadjiyata",
+      "kodadjiyata",
+      "konveyera"
+    ],
+    "8e288e32bbf1a031f1366d671554d2c7eaa9edf7": [
+      "kasadjiyata",
+      "kodadjiyata",
+      "konveyera"
     ]
   },
   "runs": [
@@ -3075,6 +3090,78 @@
       "agent": "dizayner",
       "verdict": "чисто",
       "costUsd": 0.84,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "1e19a4c1edc75736e79e5d8803ad0af459c1928d",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.19,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "1e19a4c1edc75736e79e5d8803ad0af459c1928d",
+      "agent": "kasadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.7,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "1e19a4c1edc75736e79e5d8803ad0af459c1928d",
+      "agent": "konveyera",
+      "verdict": "поправки",
+      "costUsd": 0.54,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "a9846ef0fa0f51b29796d9d1019414e45b2cb152",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 2.66,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "a9846ef0fa0f51b29796d9d1019414e45b2cb152",
+      "agent": "kasadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.99,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "a9846ef0fa0f51b29796d9d1019414e45b2cb152",
+      "agent": "konveyera",
+      "verdict": "поправки",
+      "costUsd": 0.56,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "8e288e32bbf1a031f1366d671554d2c7eaa9edf7",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 3.12,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "8e288e32bbf1a031f1366d671554d2c7eaa9edf7",
+      "agent": "kasadjiyata",
+      "verdict": "поправки",
+      "costUsd": 2.23,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "8e288e32bbf1a031f1366d671554d2c7eaa9edf7",
+      "agent": "konveyera",
+      "verdict": "поправки",
+      "costUsd": 0.54,
       "date": "2026-12-01"
     }
   ]
