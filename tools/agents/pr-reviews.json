@@ -613,6 +613,11 @@
       "kodadjiyata",
       "seo",
       "vps-adjiyata"
+    ],
+    "d28c43e7aa180af9471fd8539ac366e8057580a2": [
+      "dizayner",
+      "kodadjiyata",
+      "seo"
     ]
   },
   "runs": [
@@ -3047,6 +3052,30 @@
       "verdict": "чисто",
       "costUsd": 1.83,
       "date": "2026-11-30"
+    },
+    {
+      "pr": 551,
+      "sha": "d28c43e7aa180af9471fd8539ac366e8057580a2",
+      "agent": "kodadjiyata",
+      "verdict": "чисто",
+      "costUsd": 1.98,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 551,
+      "sha": "d28c43e7aa180af9471fd8539ac366e8057580a2",
+      "agent": "seo",
+      "verdict": "поправки",
+      "costUsd": 1.49,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 551,
+      "sha": "d28c43e7aa180af9471fd8539ac366e8057580a2",
+      "agent": "dizayner",
+      "verdict": "чисто",
+      "costUsd": 0.84,
+      "date": "2026-12-01"
     }
   ]
 }
