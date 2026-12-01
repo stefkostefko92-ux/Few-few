@@ -60,6 +60,9 @@ warn() { printf '\033[33m⚠ chatchat: %s\033[0m\n' "$*" >&2; }
 fail() {
   local code="$1"
   shift
+  # След `stop app worker` (switch_db_image) старият код вече не работи: „спрях преди смяната“ (1) би
+  # излъгал autodeploy, че работи предишният — затова 4, а откатът спира на .pending и вика човек.
+  if [ "${CONTAINERS_TOUCHED:-0}" = 1 ] && [ "$code" = 1 ]; then code=4; fi
   printf '\033[31m✘ chatchat: %s\033[0m\n' "$*" >&2
   exit "$code"
 }
@@ -338,6 +341,7 @@ switch_db_image() {
   # подреждане; новият release ги вдига след миграцията (прегледът на VPS-аджията, #556).
   install -d -m 700 "$(dirname "$PGVECTOR_MARK")"
   printf '%s\n' "$TS" >"$PGVECTOR_MARK.pending"
+  CONTAINERS_TOUCHED=1
   docker compose stop app worker >/dev/null 2>&1 || true
   docker compose up -d --no-deps --wait db >/dev/null ||
     fail 4 "базата не тръгна на новия образ. Виж: cd $APP_DIR && docker compose logs --tail=80 db"
@@ -349,8 +353,8 @@ switch_db_image() {
 
 mark_pgvector() {
   if [ ! -f "$PGVECTOR_MARK" ]; then
-    install -d -m 700 "$(dirname "$PGVECTOR_MARK")"
-    printf '%s\n' "$TS" >"$PGVECTOR_MARK"
+    { install -d -m 700 "$(dirname "$PGVECTOR_MARK")" && printf '%s\n' "$TS" >"$PGVECTOR_MARK"; } ||
+      fail 1 "маркерът $PGVECTOR_MARK не се записа (диск?) — нужен е човек (DEPLOY.md, т. 11)."
   fi
   rm -f "$PGVECTOR_MARK.pending"
 }

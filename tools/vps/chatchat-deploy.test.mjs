@@ -198,6 +198,24 @@ test("повторен деплой след .pending: REINDEX пак, посл�
   assert.ok(!existsSync(join(L.shared, ".db-pgvector.pending")));
 }));
 
+// Вторият преглед на VPS-аджията (#556, Н1): след `stop app worker` старият код вече НЕ работи — провал
+// с код 1 оттам нататък (ролите на базата, маркерът) става 4, за да не каже autodeploy „работи предишният
+// код“, а откатът да спре на .pending и да извика човек.
+test("REINDEX мина, ролите паднаха: изход 4 (контейнерите вече са спрени), не 1", () => withLayout((L) => {
+  sharedEnv(L);
+  const r = deploy(L, { VOLUME_RC: "0", ROLES_RC: "1" });
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.log, /compose stop app worker/);
+}));
+
+test("ролите паднаха без смяна на базата (маркерът е налице): пак изход 1", () => withLayout((L) => {
+  sharedEnv(L);
+  writeFileSync(join(L.shared, ".db-pgvector"), "x\n");
+  const r = deploy(L, { VOLUME_RC: "0", ROLES_RC: "1" });
+  assert.equal(r.status, 1, r.stderr);
+  assert.doesNotMatch(r.log, /compose stop app worker/);
+}));
+
 test("маркерът е налице: бекъп, но без REINDEX", () => withLayout((L) => {
   sharedEnv(L);
   writeFileSync(join(L.shared, ".db-pgvector"), "x\n");
