@@ -114,9 +114,12 @@ test("пръв деплой: ключовете се раждат в shared/.env
   assert.notEqual(env.match(/^INTEGRATION_KEK=(\S+)$/m)[1], env.match(/^FILES_KEK=(\S+)$/m)[1], "отделен ключ");
   assert.match(env, /^SSO_KEK=\S{40,}$/m, "ключът за client secret на единния вход");
   assert.equal(Buffer.from(env.match(/^SSO_KEK=(\S+)$/m)[1], "base64").length, 32, "SSO_KEK — 32 байта");
+  assert.match(env, /^SETTINGS_KEK=\S{40,}$/m, "ключът на тайните на мастър панела");
+  assert.equal(Buffer.from(env.match(/^SETTINGS_KEK=(\S+)$/m)[1], "base64").length, 32, "SETTINGS_KEK — 32 байта");
+  assert.notEqual(env.match(/^SETTINGS_KEK=(\S+)$/m)[1], env.match(/^SSO_KEK=(\S+)$/m)[1], "отделен ключ");
   assert.match(env, /^REDIS_PASSWORD=[0-9a-f]{64}$/m, "паролата на Redis — hex (влиза в REDIS_URL)");
   assert.equal(mode(join(L.shared, ".env")), "600");
-  assert.doesNotMatch(r.stderr + r.log, /ATTACHMENT_URL_KEY=|MFA_ENC_KEY=|FILES_KEK=|INTEGRATION_KEK=|SSO_KEK=|REDIS_PASSWORD=/, "стойностите не се печатат");
+  assert.doesNotMatch(r.stderr + r.log, /ATTACHMENT_URL_KEY=|MFA_ENC_KEY=|FILES_KEK=|INTEGRATION_KEK=|SSO_KEK=|SETTINGS_KEK=|REDIS_PASSWORD=/, "стойностите не се печатат");
   assert.doesNotMatch(r.stderr, /worker-ът не е здрав/, "здрав worker — без предупреждение");
   order(r.log, "/readyz", "compose exec -T app node dist/cli/files.js encrypt");
   assert.match(r.stderr, /pgdata-encrypt\.sh enable/, "подсказва шифрования том на базата");

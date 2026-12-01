@@ -1,22 +1,20 @@
 import type { Server } from 'node:http';
 import { diagnose } from './ai/orchestrator.js';
-import { VertexDiagnosisModel } from './ai/model.js';
 import { createApp, type Diagnoser } from './app.js';
+import { CircuitBreaker, CircuitOpenError } from './ai/breaker.js';
+import { attachmentsEnabled, loadConfig, mfaKey, redisEnabled } from './config.js';
+import { loadRetentionConfig } from './config-retention.js';
 import {
-  BreakerDiagnosisModel,
-  BreakerEmbeddingModel,
-  CircuitBreaker,
-  CircuitOpenError,
-} from './ai/breaker.js';
-import { embeddingModelFrom } from './ai/embeddings.js';
-import {
-  aiEnabled,
-  attachmentsEnabled,
-  emailEnabled,
-  loadConfig,
-  mfaKey,
-  redisEnabled,
-} from './config.js';
+  AiDisabledError,
+  AiRuntime,
+  PlatformEmbeddingModel,
+} from './services/platform/ai-runtime.js';
+import type { PlatformDeps } from './services/platform/deps.js';
+import { retentionEnvDefaults, uploadMaxBytes } from './services/platform/limits.js';
+import { MailRuntime } from './services/platform/mail-runtime.js';
+import type { EmailRuntimeConfig } from './services/platform/runtime-types.js';
+import { platformEnvDefaults, platformProviderFrom } from './services/platform/setup.js';
+import { probeVertex, vertexBundle } from './services/platform/vertex.js';
 import { loadIntegrationsConfig } from './config-integrations.js';
 import { loadSsoConfig } from './config-sso.js';
 import { createDbClients, ensureDbRoles } from './db/clients.js';
@@ -26,7 +24,6 @@ import { helpdeskHooks } from './observability/helpdesk.js';
 import { BREAKER_STATE_VALUE, createMetrics, type BreakerName } from './observability/catalog.js';
 import { startMetricsServer } from './observability/server.js';
 import type { AttachmentDeps } from './services/attachments.js';
-import type { MailPolicy } from './services/email/enqueue.js';
 import { BrevoMailer } from './services/email/mailer.js';
 import { EmailWorker } from './services/email/worker.js';
 import { integrationsFrom } from './services/integrations/setup.js';
@@ -69,103 +66,124 @@ function breakerFor(name: BreakerName): CircuitBreaker {
   });
 }
 
-let diagnoser: Diagnoser | null = null;
-let indexer: EmbeddingIndexer | null = null;
-let modelBreaker: CircuitBreaker | null = null;
-if (aiEnabled(config)) {
-  // Семантичното търсене е по избор и fail-open; генерирането остава fail-closed.
-  const rawEmbedder = embeddingModelFrom(config);
-  const embedder = rawEmbedder
-    ? new BreakerEmbeddingModel(rawEmbedder, breakerFor('vertex_embeddings'))
-    : null;
-  const store = new PrismaKnowledgeStore(db, {
-    embedder,
-    queryTimeoutMs: config.EMBEDDING_TIMEOUT_MS,
-    onError: (err) => {
-      // Отвореният breaker е вече в лога (прехода) и в метриките — не пълним лога при всеки въпрос.
-      if (err instanceof CircuitOpenError) return;
-      logger.warn(
-        { err: (err as Error).name, status: (err as { status?: number }).status ?? null },
-        'семантичното търсене е пропуснато — точно + пълнотекстово',
-      );
-    },
+// Мастър панелът (docs/specs/platform-settings.md): панел > .env > подразбиране; другите процеси
+// виждат промяната по версията. Имейлът, AI, ретенцията, таваните и марката четат оттук.
+const { provider: platform, keyring: settingsKeyring } = await platformProviderFrom(
+  system,
+  platformEnvDefaults(config, retentionEnvDefaults(loadRetentionConfig())),
+  logger,
+);
+
+// AI по настройките на панела: нов клиент към Vertex при смяна; breaker-ите са за процеса.
+// Изключен/непълен → /chat/messages 503 (fail-closed); embeddings — fail-open (лексикално).
+const modelBreaker = breakerFor('vertex_messages');
+const embedBreaker = breakerFor('vertex_embeddings');
+const ai = new AiRuntime(platform, (cfg) => {
+  // Нова настройка (напр. поправен ключ) — отказите на старата не държат чата затворен.
+  modelBreaker.reset();
+  embedBreaker.reset();
+  return vertexBundle(cfg, {
+    timeoutMs: config.AI_TIMEOUT_MS,
+    embeddingTimeoutMs: config.EMBEDDING_TIMEOUT_MS,
+    modelBreaker,
+    embedBreaker,
   });
-  // С Redis векторите са в worker-а (опашка `embed` + периодичен преглед) — не в процеса на API-то.
-  if (embedder && !redisEnabled(config)) {
-    // Прегледът обикаля публикуваното знание на всички клиенти — системната роля.
-    indexer = new EmbeddingIndexer(system, embedder, logger, config.EMBEDDING_SWEEP_SECONDS);
-    indexer.start();
-  }
-  modelBreaker = breakerFor('vertex_messages');
-  const model = new BreakerDiagnosisModel(new VertexDiagnosisModel(config), modelBreaker);
-  diagnoser = instrumentDiagnoser(
-    (input, signal) =>
-      diagnose(
-        {
-          store,
-          model,
-          snapshotId: () => knowledgeSnapshotId(db, input.scope.tenantId),
-          config,
-        },
-        input,
-        signal,
-      ),
-    metrics,
-  );
-} else {
-  logger.warn('VERTEX_PROJECT_ID липсва — AI е изключен, /chat/messages връща 503');
+});
+const embedder = new PlatformEmbeddingModel(ai);
+const store = new PrismaKnowledgeStore(db, {
+  embedder,
+  queryTimeoutMs: config.EMBEDDING_TIMEOUT_MS,
+  onError: (err) => {
+    // Отвореният breaker е вече в лога (прехода) и в метриките — не пълним лога при всеки въпрос.
+    if (err instanceof CircuitOpenError) return;
+    logger.warn(
+      { err: (err as Error).name, status: (err as { status?: number }).status ?? null },
+      'семантичното търсене е пропуснато — точно + пълнотекстово',
+    );
+  },
+});
+let indexer: EmbeddingIndexer | null = null;
+// С Redis векторите са в worker-а (опашка `embed` + периодичен преглед) — не в процеса на API-то.
+if (!redisEnabled(config)) {
+  // Прегледът обикаля публикуваното знание на всички клиенти — системната роля.
+  indexer = new EmbeddingIndexer(system, embedder, logger, config.EMBEDDING_SWEEP_SECONDS);
+  indexer.start();
 }
+const diagnoser: Diagnoser = instrumentDiagnoser((input, signal) => {
+  const current = ai.current();
+  if (!current) throw new AiDisabledError();
+  return diagnose(
+    {
+      store,
+      model: current.bundle.model,
+      snapshotId: () => knowledgeSnapshotId(db, input.scope.tenantId),
+      config: { ...config, AI_MODEL: current.cfg.model },
+    },
+    input,
+    signal,
+  );
+}, metrics);
+if (!ai.available())
+  logger.warn('AI е изключен (мастър панел / VERTEX_PROJECT_ID) — /chat/messages връща 503');
 
 // Прикачени файлове: без хранилище — изключени; без антивирус — качването е изключено (503),
 // а вече проверените файлове остават достъпни.
+const scanner = config.CLAMAV_HOST
+  ? meteredScanner(
+      new ClamdScanner({
+        host: config.CLAMAV_HOST,
+        port: config.CLAMAV_PORT,
+        timeoutMs: config.CLAMAV_TIMEOUT_MS,
+      }),
+      metrics,
+    )
+  : null;
 let attachments: AttachmentDeps | null = null;
 if (attachmentsEnabled(config)) {
   attachments = {
     // Шифровано в покой (NFR-03): FILES_KEK е проверен от config.ts — без него процесът не стига дотук.
     store: attachmentStoreFrom(config),
-    scanner: config.CLAMAV_HOST
-      ? meteredScanner(
-          new ClamdScanner({
-            host: config.CLAMAV_HOST,
-            port: config.CLAMAV_PORT,
-            timeoutMs: config.CLAMAV_TIMEOUT_MS,
-          }),
-          metrics,
-        )
-      : null,
+    scanner,
     urlKey: config.ATTACHMENT_URL_KEY,
+    // Таваните от мастър панела — само по-ниски от твърдите.
+    maxBytes: (kind) => uploadMaxBytes(platform.get(), kind),
   };
   if (!attachments.scanner) logger.warn('CLAMAV_HOST липсва — качването на файлове е изключено');
 } else {
   logger.warn('ATTACHMENTS_DIR липсва — прикачените файлове са изключени');
 }
-// Имейл известия (Brevo, HTTPS): без ключ — изключени, известията в приложението работят (fail-open).
-let mail: MailPolicy | null = null;
-let emailWorker: EmailWorker | null = null;
-if (emailEnabled(config)) {
-  mail = { delayMs: config.EMAIL_DELAY_SECONDS * 1000 };
-  emailWorker = new EmailWorker(
-    {
-      db,
-      system,
-      mailer: new BrevoMailer({
-        apiKey: config.BREVO_API_KEY,
-        apiUrl: config.BREVO_API_URL,
-        fromEmail: config.MAIL_FROM_EMAIL,
-        fromName: config.MAIL_FROM_NAME,
-        timeoutMs: config.EMAIL_TIMEOUT_MS,
-      }),
-      logger,
-      baseUrl: config.PUBLIC_BASE_URL,
-      maxAttempts: config.EMAIL_MAX_ATTEMPTS,
-      digestHour: config.EMAIL_DIGEST_HOUR,
+// Имейл известия (Brevo, HTTPS) по мастър панела: ключът/подателят се четат при всяко изпращане;
+// изключени → нищо не влиза в outbox-а и не се праща (известията в приложението работят).
+const brevoFor = (cfg: EmailRuntimeConfig) =>
+  new BrevoMailer({ ...cfg, apiUrl: config.BREVO_API_URL, timeoutMs: config.EMAIL_TIMEOUT_MS });
+const mailRuntime = new MailRuntime(platform, brevoFor);
+const mail = mailRuntime.policy;
+const emailWorker = new EmailWorker(
+  {
+    db,
+    system,
+    mailer: mailRuntime,
+    logger,
+    baseUrl: config.PUBLIC_BASE_URL,
+    maxAttempts: config.EMAIL_MAX_ATTEMPTS,
+    get digestHour() {
+      return platform.get().limits.digestHour.value;
     },
-    config.EMAIL_SWEEP_SECONDS,
-  );
-  emailWorker.start();
-} else {
-  logger.warn('BREVO_API_KEY липсва — имейл известията са изключени');
-}
+    enabled: () => mail.enabled(),
+    productName: () => platform.get().brand.productName.value,
+  },
+  config.EMAIL_SWEEP_SECONDS,
+);
+emailWorker.start();
+if (!mail.enabled()) logger.warn('имейл известията са изключени (мастър панел / BREVO_API_KEY)');
+const platformDeps: PlatformDeps = {
+  system,
+  keyring: settingsKeyring,
+  provider: platform,
+  mailerFor: brevoFor,
+  probeAi: (cfg) => probeVertex(cfg, 15_000),
+  scanner,
+};
 
 // Интеграцията с helpdesk (FR-09, §14.4): само с INTEGRATION_KEK — тайните на конекторите са шифровани.
 const integrations = integrationsFrom(
@@ -232,7 +250,9 @@ const app = createApp({
   hub,
   evalReportsDir: config.EVAL_REPORTS_DIR,
   metrics,
-  aiCircuit: () => modelBreaker?.current ?? null,
+  aiCircuit: () => (ai.available() ? modelBreaker.current : null),
+  aiAvailable: () => ai.available(),
+  platform: platformDeps,
   mail,
   integrations: integrations?.deps ?? null,
   sso,
@@ -246,9 +266,10 @@ const server = app.listen(config.PORT, config.HOST, () => {
     {
       host: config.HOST,
       port: config.PORT,
-      ai: diagnoser !== null,
+      ai: ai.available(),
       uploads: attachments?.scanner != null,
-      email: mail !== null,
+      email: mail.enabled(),
+      settingsPanel: platform.available,
       helpdesk: integrations !== null,
       sso: sso !== null,
       filesEncrypted: attachments ? config.FILES_ENCRYPTION === 'on' : null,
@@ -288,7 +309,8 @@ if (config.METRICS_PORT > 0) {
 function shutdown(signal: string): void {
   logger.info({ signal }, 'спиране');
   indexer?.stop();
-  emailWorker?.stop();
+  emailWorker.stop();
+  platform.stop();
   integrations?.worker.stop();
   metricsServer?.close();
   // Отворените SSE потоци държат сървъра жив — затваряме ги, клиентите се връщат по REST.

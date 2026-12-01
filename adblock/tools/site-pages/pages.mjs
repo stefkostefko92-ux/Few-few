@@ -7,13 +7,13 @@ const LAB = "/how-we-measure";
 export const PAGES = [
   // ---------------------------------------------------------------- permissions
   {
-    slug: "permissions", medium: "permissions", crumb: "Permissions", published: "2026-11-30", modified: "2026-11-30",
+    slug: "permissions", medium: "permissions", crumb: "Permissions", published: "2026-11-30", modified: "2026-12-01",
     title: "Why Supreme AdBlock asks for its permissions",
-    desc: "What each Chrome permission of Supreme AdBlock is for, what the extension never does with it, and how to check it yourself. Free and open source.",
+    desc: "What each Chrome permission of Supreme AdBlock is for, what the extension never does with it, and how to check it yourself. Free, no account.",
     keywords: ["ad blocker permissions", "read and change all your data on all websites", "is Supreme AdBlock safe", "Chrome extension permissions explained", "privacy ad blocker", "Supreme AdBlock", "Carbon Stealth"],
     h1: "Why it asks to read and change data on all websites",
     lead: "An ad blocker has to see a page to remove its ads, so Chrome warns that it can <b>read and change all your data on all websites</b>. Here is what each permission is for, and what Supreme AdBlock never does with it.",
-    where: "The list below is the extension's manifest, word for word. The code is public under the MIT licence, so anyone can check it.",
+    where: "The list below is the extension's manifest, word for word. The code in the package is not minified or obfuscated, so anyone can check it.",
     sections: [
       { id: "list", h2: "Every permission, and what it is for", html: `
 <div class="tbl"><table>
@@ -40,7 +40,7 @@ export const PAGES = [
 <ol class="steps">
 <li>Open <code>chrome://extensions</code>, choose <b>Details</b> under Supreme AdBlock and read <b>Permissions</b> and <b>Site access</b>.</li>
 <li>Switch on <b>Developer mode</b>, click <b>service worker</b> under the extension and open the <b>Network</b> tab: the only request to us is <code>filters.json</code> and its signature.</li>
-<li>Read the code: it is on <a href="https://github.com/stefkostefko92-ux/Few-few/tree/main/adblock">GitHub</a>, MIT licence, the same files the store package is built from.</li>
+<li>Read the code: in the same <b>Details</b> page, or by unpacking the store package. Nothing is minified or obfuscated, so what you read is what runs.</li>
 </ol>
 <p>Organizations can also lock or switch off features with a browser policy: see <a href="/for-it-admins">for IT admins</a>.</p>` },
     ],
@@ -48,7 +48,7 @@ export const PAGES = [
     faq: [
       ["Can I limit the extension to a few sites?", "Yes. In Chrome's extension details, Site access can be set to “On specific sites” or “On click”. Ads will then be blocked only there; on other sites only the network rules still apply."],
       ["Why does Chrome say it can read my data?", "Chrome uses the same warning for every extension that works on all sites, because such an extension could read pages. Supreme AdBlock reads a page only to remove ads and trackers from it, on your device, and sends nothing about it anywhere."],
-      ["Is Supreme AdBlock open source?", "Yes. The code is public on GitHub under the MIT licence, and the filter lists keep their own licences, listed in the extension's notices."],
+      ["Is Supreme AdBlock open source?", "No. Supreme AdBlock is free, but its code is not open source. The code in the package is not minified or obfuscated, so you can read what runs, and the bundled filter lists keep their own licences, listed in the extension's notices."],
     ],
     final: { h2: "Blocking ads without watching you", p: "Free, no account, no analytics, no paid tier. For Chrome, Edge and Brave." },
   },
@@ -296,7 +296,7 @@ export const PAGES = [
 <tr><th scope="row">Trackers in search results</th><td class="us">Yes (6.2.0)</td><td>—</td><td>Yes</td><td>—</td><td>—</td></tr>
 <tr><th scope="row">Filter data between releases</th><td class="us">Signed, ~twice a day</td><td>With releases</td><td>Automatic</td><td>With releases</td><td>Not checked</td></tr>
 <tr><th scope="row">Acceptable Ads programme (some ads allowed by default)</th><td class="us">No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
-<tr><th scope="row">Open source</th><td class="us">MIT</td><td>GPL-3.0</td><td>MPL-2.0</td><td>GPL-3.0</td><td>GPL-3.0</td></tr>
+<tr><th scope="row">Open source</th><td class="us">No (free; the code in the package is readable)</td><td><b>Yes</b> (GPL-3.0)</td><td><b>Yes</b> (MPL-2.0)</td><td><b>Yes</b> (GPL-3.0)</td><td><b>Yes</b> (GPL-3.0)</td></tr>
 <tr><th scope="row">Chrome Web Store users / rating</th><td class="us">83 / 4.2 (5 ratings)</td><td>21 million / 4.5</td><td>2 million / 4.8</td><td>17 million / 4.5</td><td>39 million / 3.9</td></tr>
 </tbody></table></div>
 <p class="src">Sources: each blocker's Chrome Web Store listing and own site, ${STORE_DATE}; AdGuard on filter updates in Manifest V3: <a href="https://adguard.com/en/blog/adguard-browser-extension-mv3-release.html" rel="noopener">adguard.com</a>; uBlock Origin Lite release notes on <a href="https://github.com/uBlockOrigin/uBOL-home/releases" rel="noopener">GitHub</a>; Adblock Plus Premium: <a href="https://adblockplus.org/premium" rel="noopener">adblockplus.org/premium</a> and Acceptable Ads: <a href="https://adblockplus.org/acceptable-ads" rel="noopener">adblockplus.org/acceptable-ads</a>. Where we lose: we are new and small — far fewer users and ratings.</p>` },

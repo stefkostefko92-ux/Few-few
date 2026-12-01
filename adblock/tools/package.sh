@@ -58,6 +58,7 @@ refs.add("lib/foreign.js");       // Settings + welcome: import from another ad 
 refs.add("blocked/blocked.js"); refs.add("blocked/blocked.css"); // the warning page instead of a malware site
 refs.add("report/report.html");   // opened from the popup
 refs.add("popup/companies.js");   // the company behind each host in "Connections on this page"
+refs.add("popup/aurora.js");      // the live background behind the glass, loaded by popup.js after first paint
 refs.add("lib/who.js"); refs.add("rules/who.json"); refs.add("options/who.js"); // 6.0 "Who we stopped"
 refs.add("lib/managed.js"); refs.add("managed_schema.json"); refs.add("rules/passive.json"); // 6.1 policies, what counts as blocked
 refs.add("welcome/welcome.html"); refs.add("welcome/welcome.js"); refs.add("welcome/welcome.css"); // first install

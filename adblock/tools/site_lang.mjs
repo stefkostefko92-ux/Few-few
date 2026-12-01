@@ -215,7 +215,7 @@ ${d.faq.map(([q, a]) => `        <h3>${esc(q)}</h3>\n        <p>${rich(a, d)}</p
         <div>
           <p><b style="color:var(--cream)">Supreme AdBlock</b> ${esc(d.footerMade)}</p>
           <p>${esc(d.footerAddr)}, <a href="mailto:info@carbonstealth.eu">info@carbonstealth.eu</a></p>
-          <p>MIT · Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
+          <p>Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></p>
         </div>
       </div>
       <nav class="langs" aria-label="${esc(d.langs)}">

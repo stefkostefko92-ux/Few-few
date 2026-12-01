@@ -33,6 +33,13 @@ export interface EmbeddingModel {
    */
   readonly id: string;
   embed(inputs: EmbeddingInput[], task: EmbeddingTask, signal?: AbortSignal): Promise<number[][]>;
+  /** Следва мастър панела (изключени embeddings → false: търсенето е само лексикално). */
+  enabled?(): boolean;
+}
+
+/** Има ли embedder и включен ли е в момента. */
+export function embedderActive(e: EmbeddingModel | null | undefined): e is EmbeddingModel {
+  return e != null && (e.enabled?.() ?? true);
 }
 
 export class EmbeddingError extends Error {

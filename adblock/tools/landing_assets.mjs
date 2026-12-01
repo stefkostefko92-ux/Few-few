@@ -57,7 +57,7 @@ try {
     log: [["EasyPrivacy", 14], ["EasyList", 9], ["Supreme core rules", 4], ["Tracking parameters", 2]],
   };
   const html = readFileSync(join(ROOT, "popup", "popup.html"), "utf8")
-    .replace('<script src="popup.js"></script>', `<script>
+    .replace('<script src="popup.js"></script>', `<script src="aurora.js"></script><script>
       (function () {
         var $ = function (i) { return document.getElementById(i); };
         var d = ${JSON.stringify(demo)};

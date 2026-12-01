@@ -90,18 +90,20 @@ sync_env() {
   fi
 }
 
-# Ключовете (подписът на адресите за сваляне, шифроването на MFA, главният ключ на файловете FILES_KEK и
+# Ключовете (подписът на адресите за сваляне, шифроването на MFA, главният ключ на файловете FILES_KEK,
 # тайните на helpdesk конекторите INTEGRATION_KEK, SSO_KEK за client secret на доставчиците на единния
-# вход и паролата на Redis) са чисто случайни: щом ги няма, приложението не е тръгвало с тях (compose иска
-# част от тях с `:?`; без INTEGRATION_KEK/SSO_KEK съответната функция е изключена), тоест няма нищо,
-# подписано или шифровано с тях. Затова тук — и само тук — липсващ ключ се ражда на сървъра: дописва се в
-# $SHARED/.env (600), никога не се презаписва, никога не се печата. Съществуващ не се пипа.
+# вход, SETTINGS_KEK за тайните на мастър панела и паролата на Redis) са чисто случайни: щом ги няма,
+# приложението не е тръгвало с тях (compose иска част от тях с `:?`; без INTEGRATION_KEK/SSO_KEK/
+# SETTINGS_KEK съответната функция е изключена), тоест няма нищо, подписано или шифровано с тях. Затова
+# тук — и само тук — липсващ ключ се ражда на сървъра: дописва се в $SHARED/.env (600), никога не се
+# презаписва, никога не се печата. Съществуващ не се пипа.
 # REDIS_PASSWORD и паролите на ролите на базата (APP_DB_PASSWORD, SYSTEM_DB_PASSWORD) са hex: влизат
 # некодирани в адресите (base64 би имал „/“ и „+“). Ролите ги подравнява ensure_db_roles при всеки пробег.
 # Изгубен SSO_KEK не губи данни: администраторът въвежда секрета на доставчика наново (sso:off при нужда).
+# Изгубен SETTINGS_KEK — също: ключът на Brevo и service account-ът се въвеждат наново в мастър панела.
 ensure_keys() {
   local name added="" value
-  for name in ATTACHMENT_URL_KEY MFA_ENC_KEY FILES_KEK INTEGRATION_KEK SSO_KEK REDIS_PASSWORD \
+  for name in ATTACHMENT_URL_KEY MFA_ENC_KEY FILES_KEK INTEGRATION_KEK SSO_KEK SETTINGS_KEK REDIS_PASSWORD \
     APP_DB_PASSWORD SYSTEM_DB_PASSWORD; do
     [ -z "$(env_value "$name")" ] || continue
     if [ "$name" = FILES_KEK ] && sealed_files_exist; then
