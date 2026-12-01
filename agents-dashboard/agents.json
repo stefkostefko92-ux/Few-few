@@ -7167,7 +7167,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 330
+        "lessons": 331
       },
       "evolution": [
         {
@@ -7613,9 +7613,20 @@
           "date": "2026-12-01",
           "event": "v30.4 — учене",
           "detail": "Научи: Към 7f492a54d chatchat deploy.sh записва .db-pgvector.pending преди базата да тръгне на…"
+        },
+        {
+          "version": "30.5.0",
+          "date": "2026-12-01",
+          "event": "v30.5 — учене",
+          "detail": "Научи: Пазачът guard-exfil блокира Bash пайп, който търси в .github/workflows файл с шаблони к…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Пазачът guard-exfil блокира Bash пайп, който търси в .github/workflows файл с шаблони к…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
