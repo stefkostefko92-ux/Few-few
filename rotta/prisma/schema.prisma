@@ -1,0 +1,534 @@
+// Rotta — модел на данните (SPEC.md, раздел 4). Многофирмен: всеки ред носи companyId и всеки достъп се
+// скоупва по фирмата от сесията или от устройството. Миграции само с `prisma migrate deploy`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Ролите във фирмата. Платформеният админ НЕ е роля тук (User.platformAdmin) — SPEC инв. 2.
+enum Role {
+  OWNER
+  ADMIN
+  MANAGER
+  DISPATCHER
+  DRIVER
+  VIEWER
+}
+
+enum TripStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum StopKind {
+  PICKUP
+  DELIVERY
+}
+
+enum StopStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+enum LegalBasis {
+  UNION_AGREEMENT
+  INL_AUTHORIZATION
+}
+
+enum AttachmentKind {
+  PHOTO
+  SCAN
+  SIGNATURE
+  LEGAL_BASIS
+}
+
+enum ExportStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+}
+
+model Company {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  vatNumber String?  @unique
+  createdAt DateTime @default(now())
+
+  memberships   Membership[]
+  supportGrants SupportGrant[]
+  drivers       Driver[]
+  vehicles      Vehicle[]
+  trailers      Trailer[]
+  customers     Customer[]
+  trips         Trip[]
+  stops         Stop[]
+  parcels       Parcel[]
+  devices       Device[]
+  activations   ActivationCode[]
+  compliance    ComplianceProfile?
+  sessions      TrackingSession[]
+  positions     PositionSample[]
+  attachments   Attachment[]
+  exports       ExportJob[]
+  trackingLinks TrackingLink[]
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  /// Винаги малки букви; търси се точно (без ILIKE).
+  email           String    @unique
+  name            String
+  passwordHash    String
+  /// TOTP тайната, шифрована с AES-256-GCM (ключ TOTP_KEY).
+  totpSecretEnc   String?
+  /// Последната използвана 30-секундна стъпка — един код не минава два пъти.
+  totpLastStep    Int?
+  /// Тайната е потвърдена с първи верен код (до тогава входът иска настройка).
+  totpConfirmedAt DateTime?
+  platformAdmin   Boolean   @default(false)
+  sessionVersion  Int       @default(0)
+  failedLogins    Int       @default(0)
+  lockouts        Int       @default(0)
+  lockedUntil     DateTime?
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  memberships Membership[]
+  grantsGiven SupportGrant[] @relation("grantedBy")
+  grantsHeld  SupportGrant[] @relation("grantee")
+}
+
+model Membership {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  companyId String   @db.Uuid
+  role      Role
+  /// Вдига се при всяка смяна на ролята — старите сесии падат (SPEC инв. 3).
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, companyId])
+  @@index([companyId])
+}
+
+model SupportGrant {
+  id               String    @id @default(uuid()) @db.Uuid
+  companyId        String    @db.Uuid
+  grantedById      String    @db.Uuid
+  granteeId        String    @db.Uuid
+  includePositions Boolean   @default(false)
+  includeFiles     Boolean   @default(false)
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  grantedBy User    @relation("grantedBy", fields: [grantedById], references: [id], onDelete: Cascade)
+  grantee   User    @relation("grantee", fields: [granteeId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, granteeId])
+  @@index([granteeId])
+  @@index([grantedById])
+}
+
+model Driver {
+  id            String    @id @default(uuid()) @db.Uuid
+  companyId     String    @db.Uuid
+  firstName     String
+  lastName      String
+  phone         String?
+  /// Език на приложението: it, bg, en, ro, es-419.
+  locale        String    @default("it")
+  active        Boolean   @default(true)
+  deactivatedAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  company     Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips       Trip[]
+  devices     Device[]
+  activations ActivationCode[]
+  sessions    TrackingSession[]
+  positions   PositionSample[]
+
+  @@index([companyId, lastName])
+}
+
+model Vehicle {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  plate       String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips   Trip[]
+
+  @@unique([companyId, plate])
+}
+
+model Trailer {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  plate       String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips   Trip[]
+
+  @@unique([companyId, plate])
+}
+
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @db.Uuid
+  name      String
+  vatNumber String?
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stops   Stop[]
+
+  @@index([companyId, name])
+}
+
+model Trip {
+  id        String     @id @default(uuid()) @db.Uuid
+  companyId String     @db.Uuid
+  reference String?
+  date      DateTime   @db.Date
+  driverId  String?    @db.Uuid
+  vehicleId String?    @db.Uuid
+  trailerId String?    @db.Uuid
+  status    TripStatus @default(PLANNED)
+  notes     String?
+  version   Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver   Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle  Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  trailer  Trailer?          @relation(fields: [trailerId], references: [id], onDelete: SetNull)
+  stops    Stop[]
+  sessions TrackingSession[]
+  links    TrackingLink[]
+
+  @@index([companyId, date])
+  @@index([driverId, date])
+  @@index([vehicleId])
+  @@index([trailerId])
+}
+
+model Stop {
+  id         String    @id @default(uuid()) @db.Uuid
+  companyId  String    @db.Uuid
+  tripId     String    @db.Uuid
+  seq        Int
+  kind       StopKind
+  customerId String?   @db.Uuid
+  name       String
+  address    String
+  city       String?
+  postalCode String?
+  province   String?
+  country    String    @default("IT")
+  /// Координатите на адреса (не на шофьора).
+  lat        Float?
+  lng        Float?
+  windowFrom DateTime?
+  windowTo   DateTime?
+  /// „Scarico: 08:00 richiesto dal cliente“.
+  requiredAt DateTime?
+  notes      String?
+
+  // Товарни данни, съвместими с LVe (DL 193/2026, чл. 5) и eFTI.
+  consignorName    String?
+  consigneeName    String?
+  goodsDescription String?
+  packageCount     Int?
+  grossWeightGrams Int?
+
+  /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
+  expectedCents  Int?
+  collectedCents Int?
+
+  status              StopStatus @default(PENDING)
+  outcomeCode         String?
+  outcomeNote         String?
+  completedAt         DateTime?
+  completedByDeviceId String?    @db.Uuid
+  version             Int        @default(0)
+  updatedAt           DateTime   @updatedAt
+
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip        Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  parcels     Parcel[]
+  attachments Attachment[]
+
+  @@index([tripId, seq])
+  @@index([companyId])
+  @@index([customerId])
+}
+
+model Parcel {
+  id        String    @id @default(uuid()) @db.Uuid
+  companyId String    @db.Uuid
+  stopId    String    @db.Uuid
+  barcode   String
+  scannedAt DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stop    Stop    @relation(fields: [stopId], references: [id], onDelete: Cascade)
+
+  @@unique([stopId, barcode])
+  @@index([companyId])
+}
+
+model Device {
+  id         String    @id @default(uuid()) @db.Uuid
+  companyId  String    @db.Uuid
+  driverId   String    @db.Uuid
+  label      String?
+  pushToken  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+
+  company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver   Driver            @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  refresh  RefreshToken[]
+  syncOps  SyncOp[]
+  sessions TrackingSession[]
+
+  @@index([companyId])
+  @@index([driverId])
+}
+
+model ActivationCode {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  driverId       String    @db.Uuid
+  /// SHA-256 на тайната част; самата тайна е само в QR кода.
+  secretHash     String
+  expiresAt      DateTime
+  usedAt         DateTime?
+  failedAttempts Int       @default(0)
+  createdById    String    @db.Uuid
+  createdAt      DateTime  @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([driverId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  deviceId  String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId])
+}
+
+/// Идемпотентност на синхронизацията: ключът е (deviceId, opId) — SPEC инв. 10.
+model SyncOp {
+  deviceId  String   @db.Uuid
+  opId      String   @db.Uuid
+  companyId String   @db.Uuid
+  result    Json
+  createdAt DateTime @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, opId])
+  @@index([createdAt])
+}
+
+model ComplianceProfile {
+  companyId       String      @id @db.Uuid
+  active          Boolean     @default(false)
+  legalBasis      LegalBasis?
+  legalReference  String?
+  legalDate       DateTime?   @db.Date
+  legalDocumentId String?     @db.Uuid
+  samplingSeconds Int         @default(300)
+  retentionDays   Int         @default(30)
+  maxSessionHours Int         @default(14)
+  liveViewRoles   Role[]      @default([MANAGER, DISPATCHER])
+  updatedAt       DateTime    @updatedAt
+  updatedById     String?     @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model TrackingSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  driverId       String    @db.Uuid
+  deviceId       String    @db.Uuid
+  tripId         String    @db.Uuid
+  startedAt      DateTime  @default(now())
+  endedAt        DateTime?
+  endReason      String?
+  lastAcceptedAt DateTime?
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver    Driver           @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  device    Device           @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  breaks    TrackingBreak[]
+  positions PositionSample[]
+
+  @@index([companyId, endedAt])
+  @@index([driverId])
+  @@index([deviceId])
+  @@index([tripId])
+}
+
+model TrackingBreak {
+  id        String    @id @default(uuid()) @db.Uuid
+  sessionId String    @db.Uuid
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  session TrackingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model PositionSample {
+  id         BigInt   @id @default(autoincrement())
+  companyId  String   @db.Uuid
+  sessionId  String   @db.Uuid
+  tripId     String   @db.Uuid
+  driverId   String   @db.Uuid
+  recordedAt DateTime
+  receivedAt DateTime @default(now())
+  lat        Float
+  lng        Float
+  accuracyM  Int?
+  /// Срокът за изтриване, записан при приемане — удължен срок не важи назад (SPEC инв. 17).
+  purgeAt    DateTime
+
+  company Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  session TrackingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  driver  Driver          @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, tripId, recordedAt])
+  @@index([sessionId])
+  @@index([driverId])
+  @@index([purgeAt])
+}
+
+model Attachment {
+  id                String         @id @db.Uuid
+  companyId         String         @db.Uuid
+  stopId            String?        @db.Uuid
+  kind              AttachmentKind
+  mime              String
+  sizeBytes         Int
+  /// SHA-256 на прекодирания файл (преди шифроване).
+  sha256            String
+  createdByDeviceId String?        @db.Uuid
+  createdByUserId   String?        @db.Uuid
+  createdAt         DateTime       @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stop    Stop?   @relation(fields: [stopId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([stopId])
+}
+
+/// Само за добавяне — тригер в миграцията отказва UPDATE и DELETE (SPEC инв. 26).
+model AuditLog {
+  id              BigInt   @id @default(autoincrement())
+  companyId       String?  @db.Uuid
+  actorUserId     String?  @db.Uuid
+  actorDeviceId   String?  @db.Uuid
+  action          String
+  entity          String
+  entityId        String?
+  /// Шофьорът, чиито данни (позиции) са прочетени или изнесени — SPEC инв. 19.
+  subjectDriverId String?  @db.Uuid
+  meta            Json?
+  at              DateTime @default(now())
+
+  @@index([companyId, at])
+  @@index([subjectDriverId])
+}
+
+model ExportJob {
+  id                String       @id @default(uuid()) @db.Uuid
+  companyId         String       @db.Uuid
+  requestedById     String       @db.Uuid
+  status            ExportStatus @default(QUEUED)
+  downloadTokenHash String?      @unique
+  downloadExpiresAt DateTime?
+  downloadedAt      DateTime?
+  fileName          String?
+  error             String?
+  createdAt         DateTime     @default(now())
+  finishedAt        DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model TrackingLink {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  tripId      String    @db.Uuid
+  tokenHash   String    @unique
+  createdById String    @db.Uuid
+  revokedAt   DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([tripId])
+}
+
+/// Опашка на фоновите задачи (SELECT … FOR UPDATE SKIP LOCKED) — без Redis.
+model Job {
+  id        BigInt    @id @default(autoincrement())
+  kind      String
+  payload   Json
+  runAt     DateTime  @default(now())
+  lockedAt  DateTime?
+  attempts  Int       @default(0)
+  lastError String?
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([doneAt, runAt])
+}

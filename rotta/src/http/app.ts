@@ -1,0 +1,87 @@
+import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { errorHandler } from './errors.js';
+import { officeSession, sameOrigin } from './guards.js';
+import { authRoutes, meRoute } from './routes/auth.js';
+import { memberRoutes } from './routes/members.js';
+import { registryRoutes } from './routes/registry.js';
+import { tripRoutes } from './routes/trips.js';
+import { positionRoutes } from './routes/positions.js';
+import { fileRoutes } from './routes/files.js';
+import { complianceRoutes } from './routes/compliance.js';
+import { exportRoutes } from './routes/exports.js';
+import { driverRoutes } from './routes/driver.js';
+import { publicRoutes } from './routes/public.js';
+import type { AppDeps } from './deps.js';
+
+export type { AppDeps } from './deps.js';
+
+/**
+ * Редът на middleware-ите е част от сигурността: заглавки → health/публично → шофьорското API (Bearer, без
+ * бисквитки) → офисът (бисквитка + Origin + сесия, ролята от базата при всяка заявка) → грешки.
+ */
+export function createApp(deps: AppDeps): express.Express {
+  const { config } = deps;
+  const app = express();
+  app.disable('x-powered-by');
+  if (config.trustProxy) app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          'default-src': ["'self'"],
+          'script-src': ["'self'"],
+          'style-src': ["'self'"],
+          'img-src': ["'self'", 'data:', 'blob:'],
+          'connect-src': ["'self'"],
+          'form-action': ["'self'"],
+          'frame-ancestors': ["'none'"],
+        },
+      },
+      strictTransportSecurity: { maxAge: 63_072_000, includeSubDomains: true },
+      referrerPolicy: { policy: 'no-referrer' },
+      crossOriginResourcePolicy: { policy: 'same-origin' },
+    }),
+  );
+  // Приложението и линковете за клиенти не са за търсачките (SPEC инв. 30).
+  app.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  });
+
+  app.get('/health', async (_req, res) => {
+    const ok = await deps.db.$queryRaw`SELECT 1`.then(
+      () => true,
+      () => false,
+    );
+    res.status(ok ? 200 : 503).json({ ok, app: 'rotta' });
+  });
+
+  app.use(publicRoutes(deps));
+  app.use('/api/driver/v1', driverRoutes(deps));
+
+  const office = express.Router();
+  office.use(express.json({ limit: '1mb' }));
+  office.use(cookieParser());
+  office.use(sameOrigin(config.appOrigin));
+  office.use('/auth', authRoutes(deps));
+  office.use(officeSession(deps));
+  office.use(meRoute(deps));
+  office.use(memberRoutes(deps));
+  office.use(registryRoutes(deps));
+  office.use(tripRoutes(deps));
+  office.use(positionRoutes(deps));
+  office.use(fileRoutes(deps));
+  office.use(complianceRoutes(deps));
+  office.use(exportRoutes(deps));
+  app.use('/api/v1', office);
+
+  app.use((_req: Request, res: Response, _next: NextFunction) => {
+    res.status(404).json({ error: 'NOT_FOUND' });
+  });
+  app.use(errorHandler(deps.logger));
+  return app;
+}

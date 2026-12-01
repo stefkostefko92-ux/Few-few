@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+const base64Key = z
+  .string()
+  .refine((v) => Buffer.from(v, 'base64').length === 32, 'трябва да е 32 байта в base64');
+
+/** docker-compose подава `${X:-}` като празен низ — той значи „няма стойност“. */
+const blank = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema);
+
+const EnvSchema = z
+  .object({
+    DATABASE_URL: z.string().startsWith('postgresql://'),
+    OFFICE_JWT_SECRET: z.string().min(32),
+    DEVICE_JWT_SECRET: z.string().min(32),
+    TOTP_KEY: base64Key,
+    MEDIA_KEY: base64Key,
+    MEDIA_DIR: blank(z.string().min(1).default('./media')),
+    APP_ORIGIN: z.url(),
+    PUBLIC_URL: blank(z.url().optional()),
+    COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
+    HTTP_PORT: blank(z.coerce.number().int().min(1).max(65535).default(4390)),
+    TRUST_PROXY: z.enum(['true', 'false']).default('true'),
+  })
+  .refine((e) => e.OFFICE_JWT_SECRET !== e.DEVICE_JWT_SECRET, {
+    message: 'тайните на офиса и на устройствата трябва да са различни',
+    path: ['DEVICE_JWT_SECRET'],
+  });
+
+export interface AppConfig {
+  officeJwtSecret: string;
+  deviceJwtSecret: string;
+  /** Ключът (base64, 32 байта) на TOTP тайните в базата. */
+  totpKey: string;
+  /** Главният ключ (base64, 32 байта) на файловете; от него HKDF вади ключ по фирма. */
+  mediaKey: string;
+  mediaDir: string;
+  appOrigin: string;
+  /** Адресът за линковете към клиентите; по подразбиране APP_ORIGIN. */
+  publicUrl: string;
+  cookieSecure: boolean;
+  httpPort: number;
+  trustProxy: boolean;
+  maxImageBytes: number;
+  maxImagePixels: number;
+  /** Заявки към входа и активирането от един IP за 15 мин. */
+  authRateLimit: number;
+}
+
+/** Конфигурацията от средата; тайните идват само от сървъра (mode 600), никога от репото. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const e = EnvSchema.parse(env);
+  return {
+    officeJwtSecret: e.OFFICE_JWT_SECRET,
+    deviceJwtSecret: e.DEVICE_JWT_SECRET,
+    totpKey: e.TOTP_KEY,
+    mediaKey: e.MEDIA_KEY,
+    mediaDir: e.MEDIA_DIR,
+    appOrigin: new URL(e.APP_ORIGIN).origin,
+    publicUrl: new URL(e.PUBLIC_URL ?? e.APP_ORIGIN).origin,
+    cookieSecure: e.COOKIE_SECURE === 'true',
+    httpPort: e.HTTP_PORT,
+    trustProxy: e.TRUST_PROXY === 'true',
+    maxImageBytes: 15 * 1024 * 1024,
+    maxImagePixels: 50_000_000,
+    authRateLimit: 30,
+  };
+}

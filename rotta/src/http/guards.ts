@@ -1,0 +1,152 @@
+import type { NextFunction, Request, Response } from 'express';
+import type { Role } from '../domain/roles.js';
+import { atLeast, canUseOffice, isRole } from '../domain/roles.js';
+import { verifyDevice, verifyOffice } from '../auth/tokens.js';
+import { forbidden, notFound, unauthorized } from './errors.js';
+import { nowOf, type AppDeps } from './deps.js';
+
+export const SESSION_COOKIE = 'rotta_session';
+
+/** Офисът в res.locals — ролята е прочетена от базата при ТАЗИ заявка (C2). */
+export interface OfficeContext {
+  userId: string;
+  platformAdmin: boolean;
+  companyId: string | null;
+  role: Role | null;
+  /** Платформен админ по SupportGrant — само четене (M2). */
+  support: { includePositions: boolean; includeFiles: boolean } | null;
+}
+
+export interface DeviceContext {
+  deviceId: string;
+  companyId: string;
+  driverId: string;
+}
+
+export const officeOf = (res: Response): OfficeContext => {
+  const o = res.locals.office as OfficeContext | undefined;
+  if (!o) throw unauthorized();
+  return o;
+};
+
+/** Фирмата на сесията — единственият източник на companyId (инв. 1). Без фирма → 404. */
+export const companyOf = (res: Response): string => {
+  const id = officeOf(res).companyId;
+  if (!id) throw notFound();
+  return id;
+};
+
+export const deviceOf = (res: Response): DeviceContext => {
+  const d = res.locals.device as DeviceContext | undefined;
+  if (!d) throw unauthorized();
+  return d;
+};
+
+/** CSRF: всяка заявка с бисквитка, която променя нещо, идва от нашия Origin (плюс SameSite=Strict). */
+export function sameOrigin(appOrigin: string) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (req.method === 'GET' || req.method === 'HEAD') return next();
+    if (req.get('origin') === appOrigin) return next();
+    res.status(403).json({ error: 'BAD_ORIGIN' });
+  };
+}
+
+export function officeSession(deps: AppDeps) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const token: unknown = req.cookies?.[SESSION_COOKIE];
+    if (typeof token !== 'string') throw unauthorized();
+    const claims = await verifyOffice(token, deps.config.officeJwtSecret);
+    if (!claims) throw unauthorized();
+    const user = await deps.db.user.findUnique({ where: { id: claims.userId } });
+    if (!user || !user.active || user.sessionVersion !== claims.sessionVersion)
+      throw unauthorized();
+
+    const ctx: OfficeContext = {
+      userId: user.id,
+      platformAdmin: user.platformAdmin,
+      companyId: null,
+      role: null,
+      support: null,
+    };
+    if (claims.companyId) {
+      const m = await deps.db.membership.findUnique({
+        where: { userId_companyId: { userId: user.id, companyId: claims.companyId } },
+      });
+      if (m && isRole(m.role) && canUseOffice(m.role)) {
+        ctx.companyId = m.companyId;
+        ctx.role = m.role;
+      } else if (user.platformAdmin) {
+        const grant = await deps.db.supportGrant.findFirst({
+          where: {
+            companyId: claims.companyId,
+            granteeId: user.id,
+            revokedAt: null,
+            expiresAt: { gt: nowOf(deps) },
+          },
+          orderBy: { expiresAt: 'desc' },
+        });
+        if (grant) {
+          ctx.companyId = claims.companyId;
+          ctx.role = 'VIEWER';
+          ctx.support = {
+            includePositions: grant.includePositions,
+            includeFiles: grant.includeFiles,
+          };
+        }
+      }
+    }
+    res.locals.office = ctx;
+    next();
+  };
+}
+
+/** Фирма + минимална роля. Поддръжката е само за четене. */
+export function requireRole(min: Role) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const o = officeOf(res);
+    companyOf(res);
+    if (!o.role || !atLeast(o.role, min)) throw forbidden();
+    if (o.support && req.method !== 'GET') throw forbidden();
+    next();
+  };
+}
+
+/** Точно определени роли (не стълба) — например профилът за GPS (само OWNER). */
+export function requireExactly(...roles: Role[]) {
+  return (_req: Request, res: Response, next: NextFunction): void => {
+    const o = officeOf(res);
+    companyOf(res);
+    if (o.support || !o.role || !roles.includes(o.role)) throw forbidden();
+    next();
+  };
+}
+
+export function deviceSession(deps: AppDeps) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const auth = req.get('authorization') ?? '';
+    const m = /^Bearer (\S+)$/.exec(auth);
+    if (!m?.[1]) throw unauthorized();
+    const claims = await verifyDevice(m[1], deps.config.deviceJwtSecret);
+    if (!claims) throw unauthorized();
+    const device = await deps.db.device.findUnique({
+      where: { id: claims.deviceId },
+      include: { driver: { select: { active: true } } },
+    });
+    // Всяка заявка проверява отписването и активността на шофьора (H2).
+    if (
+      !device ||
+      device.revokedAt ||
+      !device.driver.active ||
+      device.companyId !== claims.companyId ||
+      device.driverId !== claims.driverId
+    ) {
+      throw unauthorized();
+    }
+    res.locals.device = {
+      deviceId: device.id,
+      companyId: device.companyId,
+      driverId: device.driverId,
+    } satisfies DeviceContext;
+    next();
+  };
+}

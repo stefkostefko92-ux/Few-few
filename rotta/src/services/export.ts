@@ -1,0 +1,173 @@
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { PrismaClient } from '@prisma/client';
+import type { AppConfig } from '../config.js';
+import { decryptFile, encryptFile } from '../auth/crypto.js';
+import { buildTarGz, type TarFile } from '../export/tar.js';
+import { loadImage } from './attachments.js';
+import { audit } from './audit.js';
+
+/**
+ * Пълен износ на фирмата по Data Act (SPEC инв. 27): машинночетим JSON + файловете, без тайни и хешове.
+ * Архивът на диска също е шифрован; дешифрира се само при свалянето.
+ */
+
+const UUID = /^[0-9a-f-]{36}$/i;
+export function exportPath(mediaDir: string, companyId: string, exportId: string): string {
+  if (!UUID.test(companyId) || !UUID.test(exportId)) throw new Error('невалидно id');
+  return join(mediaDir, 'exports', companyId, `${exportId}.bin`);
+}
+
+const json = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) => (typeof x === 'bigint' ? x.toString() : x), 2);
+
+export async function buildExport(
+  db: PrismaClient,
+  config: AppConfig,
+  exportId: string,
+): Promise<void> {
+  const job = await db.exportJob.findUniqueOrThrow({ where: { id: exportId } });
+  const companyId = job.companyId;
+  await db.exportJob.update({ where: { id: exportId }, data: { status: 'RUNNING' } });
+  try {
+    const where = { companyId };
+    const [
+      company,
+      members,
+      drivers,
+      vehicles,
+      trailers,
+      customers,
+      trips,
+      stops,
+      parcels,
+      devices,
+      profile,
+      sessions,
+      positions,
+      attachments,
+      links,
+      auditLog,
+    ] = await Promise.all([
+      db.company.findUniqueOrThrow({ where: { id: companyId } }),
+      db.membership.findMany({
+        where,
+        select: {
+          id: true,
+          role: true,
+          createdAt: true,
+          user: { select: { id: true, name: true, email: true } },
+        },
+      }),
+      db.driver.findMany({ where }),
+      db.vehicle.findMany({ where }),
+      db.trailer.findMany({ where }),
+      db.customer.findMany({ where }),
+      db.trip.findMany({ where }),
+      db.stop.findMany({ where }),
+      db.parcel.findMany({ where }),
+      db.device.findMany({
+        where,
+        select: {
+          id: true,
+          driverId: true,
+          label: true,
+          createdAt: true,
+          lastSeenAt: true,
+          revokedAt: true,
+        },
+      }),
+      db.complianceProfile.findUnique({ where }),
+      db.trackingSession.findMany({ where, include: { breaks: true } }),
+      db.positionSample.findMany({ where, orderBy: { recordedAt: 'asc' } }),
+      db.attachment.findMany({ where }),
+      db.trackingLink.findMany({
+        where,
+        select: { id: true, tripId: true, createdAt: true, expiresAt: true, revokedAt: true },
+      }),
+      db.auditLog.findMany({ where, orderBy: { id: 'asc' } }),
+    ]);
+    const data = {
+      format: 'rotta-export',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      company,
+      members,
+      drivers,
+      vehicles,
+      trailers,
+      customers,
+      trips,
+      stops,
+      parcels,
+      devices,
+      complianceProfile: profile,
+      trackingSessions: sessions,
+      positions,
+      attachments,
+      trackingLinks: links,
+      auditLog,
+    };
+    const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
+    for (const a of attachments) {
+      files.push({ name: `files/${a.id}.webp`, data: await loadImage(config, a) });
+    }
+    const gz = buildTarGz(files);
+    const path = exportPath(config.mediaDir, companyId, exportId);
+    await mkdir(join(config.mediaDir, 'exports', companyId), { recursive: true, mode: 0o700 });
+    await writeFile(`${path}.tmp`, encryptFile(gz, config.mediaKey, companyId, exportId), {
+      mode: 0o600,
+    });
+    await rename(`${path}.tmp`, path);
+
+    await db.$transaction(async (tx) => {
+      await tx.exportJob.update({
+        where: { id: exportId },
+        data: {
+          status: 'READY',
+          finishedAt: new Date(),
+          fileName: `rotta-export-${new Date().toISOString().slice(0, 10)}.tar.gz`,
+        },
+      });
+      // Износът чете позициите на всеки шофьор — одит за всеки (инв. 19, H5).
+      for (const d of drivers) {
+        await audit(tx, {
+          companyId,
+          action: 'positions.export',
+          entity: 'ExportJob',
+          entityId: exportId,
+          actorUserId: job.requestedById,
+          subjectDriverId: d.id,
+          meta: { positions: positions.filter((p) => p.driverId === d.id).length },
+        });
+      }
+    });
+  } catch (e) {
+    await db.exportJob.update({
+      where: { id: exportId },
+      data: {
+        status: 'FAILED',
+        error: e instanceof Error ? e.name : 'Error',
+        finishedAt: new Date(),
+      },
+    });
+    throw e;
+  }
+}
+
+export async function readExport(
+  config: AppConfig,
+  companyId: string,
+  exportId: string,
+): Promise<Buffer> {
+  const box = await readFile(exportPath(config.mediaDir, companyId, exportId));
+  return decryptFile(box, config.mediaKey, companyId, exportId);
+}
+
+export async function deleteExport(
+  config: AppConfig,
+  companyId: string,
+  exportId: string,
+): Promise<void> {
+  await rm(exportPath(config.mediaDir, companyId, exportId), { force: true });
+}
