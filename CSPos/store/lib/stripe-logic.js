@@ -71,3 +71,17 @@ export function revokeRefs(event) {
   if (!paymentIntent && !invoice) return null;
   return { paymentIntent, invoice };
 }
+
+/**
+ * Само първите `seats` активни устройства (по време на активиране) получават лиценз — при
+ * намалени места вече активираните над бройката спират да се подновяват (третият преглед, #553).
+ */
+export function withinSeats(activeDeviceIds, deviceId, seats) {
+  const i = activeDeviceIds.indexOf(deviceId);
+  return i >= 0 && i < seats;
+}
+
+/** Маха записите на rate limit-а, по-стари от прозореца — Map-ът не расте без граница. */
+export function pruneHits(hits, now, windowMs) {
+  for (const [ip, rec] of hits) if (now - rec.t > windowMs) hits.delete(ip);
+}

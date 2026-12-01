@@ -103,3 +103,20 @@ test("чарджбек (Dispute): отнемане по PaymentIntent, факт�
 test("без PaymentIntent и фактура → нищо за отнемане", () => {
   assert.equal(revokeRefs({ type: "charge.dispute.created", data: { object: {} } }), null);
 });
+
+// Третият преглед на Кодаджията (#553, Low).
+import { withinSeats, pruneHits } from "../lib/stripe-logic.js";
+
+test("намалени места: само първите N активирани каси (по време на активиране) се подновяват", () => {
+  const active = ["dev-a", "dev-b", "dev-c"]; // подредени по activatedAt
+  assert.equal(withinSeats(active, "dev-a", 1), true);
+  assert.equal(withinSeats(active, "dev-b", 1), false);
+  assert.equal(withinSeats(active, "dev-c", 3), true);
+  assert.equal(withinSeats(active, "dev-x", 3), false, "неактивирано устройство");
+});
+
+test("броячът за rate limit не расте без граница — старите записи падат", () => {
+  const hits = new Map([["1.1.1.1", { n: 3, t: 0 }], ["2.2.2.2", { n: 1, t: 50_000 }]]);
+  pruneHits(hits, 70_000, 60_000);
+  assert.deepEqual([...hits.keys()], ["2.2.2.2"]);
+});

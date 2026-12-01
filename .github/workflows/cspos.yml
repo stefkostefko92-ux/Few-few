@@ -62,6 +62,9 @@ jobs:
     # electron-builder). Публикуването е в отделния job „release" по-долу.
     permissions:
       contents: read
+    # релийз = таг cspos-v* (едно място за условието — подписът и задължителният подпис го ползват)
+    env:
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/cspos-v') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -93,9 +96,12 @@ jobs:
           # т. 4: подпис на манифеста на компилацията (Ed25519). Само в тази стъпка и САМО при таг
           # cspos-v*: ръчното пускане (workflow_dispatch) върви от произволен клон, чийто код и
           # зависимости не са преглеждани — там ключът не влиза, а инсталаторът е неподписан (тест).
-          CSPOS_SIGNING_KEY: ${{ startsWith(github.ref, 'refs/tags/cspos-v') && secrets.CSPOS_SIGNING_KEY || '' }}
+          # Остатъчен риск (прегледите на #553): таг може да бутне всеки с право на запис, а тук
+          # тичат и скриптовете на зависимостите. Защитата е в GitHub (действие на собственика):
+          # environment с одобряващи за ключа + ruleset, който ограничава кой създава cspos-v*.
+          CSPOS_SIGNING_KEY: ${{ env.IS_RELEASE == 'true' && secrets.CSPOS_SIGNING_KEY || '' }}
           # релийз (таг) без подпис не се прави
-          CSPOS_REQUIRE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/cspos-v') && '1' || '0' }}
+          CSPOS_REQUIRE_SIGNATURE: ${{ env.IS_RELEASE == 'true' && '1' || '0' }}
 
       - name: Качване на инсталатора като artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

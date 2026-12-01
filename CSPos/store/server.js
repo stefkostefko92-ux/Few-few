@@ -18,7 +18,7 @@ import { db, claimEvent, releaseEvent } from "./lib/db.js";
 import { generateKey, normalizeKey, hashKey, signLicenseBlob } from "./lib/license.js";
 import { PLANS, MAX_SEATS, GRACE_DAYS, isValidPlan } from "./lib/plans.js";
 import { sendLicenseEmail } from "./lib/mail.js";
-import { seatsFromStripe, webhookMode, runOnce, fulfillsLicense, revokeRefs } from "./lib/stripe-logic.js";
+import { seatsFromStripe, webhookMode, runOnce, fulfillsLicense, revokeRefs, withinSeats, pruneHits } from "./lib/stripe-logic.js";
 
 const {
   STRIPE_SECRET_KEY,
@@ -50,6 +50,8 @@ app.set("trust proxy", "loopback");
 // ── Прост rate limit (в паметта; касата е един процес) ──────────────────────
 function limiter(max, windowMs) {
   const hits = new Map();
+  // старите записи падат — иначе сменящ адресите си (IPv6) нападател надува паметта
+  setInterval(() => pruneHits(hits, Date.now(), windowMs), windowMs).unref();
   return (req, res, next) => {
     const now = Date.now();
     const rec = hits.get(req.ip) ?? { n: 0, t: now };
@@ -367,11 +369,20 @@ app.get("/download", limiter(30, 60_000), (req, res) => {
 });
 
 // ── Активация от касата ──────────────────────────────────────────────────────
+/** Активните устройства по реда на активиране — първите `seats` са в лиценза. */
+function activeDevices(licenseId) {
+  return db
+    .prepare("SELECT deviceId FROM activations WHERE licenseId=? AND deactivatedAt IS NULL ORDER BY activatedAt, id")
+    .all(licenseId)
+    .map((r) => r.deviceId);
+}
+
 const activateTx = db.transaction((lic, deviceId, deviceName) => {
   const existing = db
     .prepare("SELECT * FROM activations WHERE licenseId=? AND deviceId=? AND deactivatedAt IS NULL")
     .get(lic.id, deviceId);
-  if (existing) return "ok"; // re-issue за вече активирано устройство
+  // re-issue за вече активирано устройство — само ако е в рамките на (евентуално намалените) места
+  if (existing) return withinSeats(activeDevices(lic.id), deviceId, lic.seats) ? "ok" : "full";
   const used = db
     .prepare("SELECT COUNT(*) n FROM activations WHERE licenseId=? AND deactivatedAt IS NULL")
     .get(lic.id).n;
@@ -437,6 +448,9 @@ app.post("/api/validate", limiter(60, 60_000), (req, res) => {
     .get(lic.id, String(deviceId ?? ""));
   if (!active) return res.status(403).json({ error: "Устройството не е активирано." });
   if (!licenseUsable(lic)) return res.status(403).json({ error: "Лицензът е изтекъл или отнет." });
+  if (!withinSeats(activeDevices(lic.id), String(deviceId ?? ""), lic.seats)) {
+    return res.status(409).json({ error: `Лицензът е за ${lic.seats} каси — тази е над бройката. Деактивирайте устройство или добавете каси.` });
+  }
   res.json({ blob: issueBlob(lic, String(deviceId)) });
 });
 
