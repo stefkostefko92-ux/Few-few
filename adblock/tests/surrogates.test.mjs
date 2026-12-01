@@ -42,37 +42,61 @@ const tp = rules.filter((r) => /turtlecute/.test(r.condition.urlFilter || ""));
 ok("test-page rules: exact script paths on adblock.turtlecute.org, nothing broader",
   tp.length === 2 && tp.every((r) => /^\|\|adblock\.turtlecute\.org\/js\/[\w/]+\.js$/.test(r.condition.urlFilter) && r.condition.resourceTypes.join() === "script"));
 
-// ---- Strict (6.2.1): the stand-ins give way to an outright block; the video SDK keeps its stand-in ----
+// ---- Strict (6.2.1): each stand-in's redirect gives way to a block of exactly the same URL; IMA keeps its stand-in ----
 const { makeChrome, sendMessage } = await import("./_chrome.mjs");
 const { loadBackground } = await import("./_harness.mjs");
 const mock = makeChrome({ storage: { enabled: true, features: {}, allowlist: [], mode: "standard", siteModes: {} } });
-const bg = loadBackground({ chrome: mock.chrome, exports: "strictStandinRules, STANDIN_HOSTS" });
-const sur = JSON.parse(readFileSync(join(ROOT, "rules", "surrogates.json"), "utf8"));
-const hostOf = (f) => f.replace(/^\|\|/, "").split("/")[0].replace(/^www\./, "");
-const covered = (h) => bg.STANDIN_HOSTS.some((s) => h === s || h.endsWith("." + s));
-const notCovered = sur.map((r) => hostOf(r.condition.urlFilter)).filter((h) => !covered(h));
-ok(`Strict covers every stand-in host but the video SDK (left: ${[...new Set(notCovered)].join(", ")})`,
-  JSON.stringify([...new Set(notCovered)]) === JSON.stringify(["imasdk.googleapis.com"]));
+const SUR = readFileSync(join(ROOT, "rules", "surrogates.json"), "utf8");
+globalThis.fetch = async (u) => ({ json: async () => (String(u).endsWith("rules/surrogates.json") ? JSON.parse(SUR) : {}) });
+const bg = loadBackground({ chrome: mock.chrome, exports: "strictStandinRules, standinConditions" });
+const sur = JSON.parse(SUR);
+const conds = await bg.standinConditions();
+const imaKept = sur.filter((r) => r.action.redirect.extensionPath === "/resources/ima3.js");
+ok(`Strict blocks exactly the stand-ins' own URLs, all but the video SDK (${conds.length} of ${sur.length})`,
+  conds.length === sur.length - imaKept.length && conds.every((c) => sur.some((r) => r.condition.urlFilter === c.urlFilter && r.action.redirect.extensionPath !== "/resources/ima3.js")) &&
+  !conds.some((c) => c.requestDomains));
 const prio = Math.max(...sur.map((r) => r.priority));
-const R = (m, sm) => bg.strictStandinRules(m, sm);
+const R = (m, sm) => bg.strictStandinRules(m, sm, conds);
 ok("Standard / Basic with no site set to Strict: no rule (the stand-ins answer as before)", R("standard", {}).length === 0 && R("basic", { "a.com": "basic" }).length === 0);
 const g = R("strict", {});
-ok("global Strict: one script block over the stand-ins (priority above the redirect, far below the allowlist)",
-  g.length === 1 && g[0].priority === prio + 1 && g[0].priority < 10 && g[0].action.type === "block" && g[0].condition.resourceTypes.join() === "script");
+ok("global Strict: one block per stand-in, same condition, priority just above the redirect (far below the allowlist)",
+  g.length === conds.length && g.every((r, i) => r.priority === prio + 1 && r.priority < 10 && r.action.type === "block" &&
+  r.condition.urlFilter === conds[i].urlFilter && JSON.stringify(r.condition.resourceTypes) === JSON.stringify(conds[i].resourceTypes)));
+const allow = JSON.parse(readFileSync(join(ROOT, "rules", "easylist.json"), "utf8")).find((r) => r.action.type === "allow" && /googletagmanager\.com\/gtm\.js/.test(r.condition.urlFilter || ""));
+ok("the lists' exceptions on those hosts still win where no stand-in redirect does (e.g. EasyList's @@ for gtm.js on some sites)",
+  !allow || g.every((r) => r.condition.urlFilter !== allow.condition.urlFilter || r.priority > allow.priority));
 const mixed = R("strict", { "news.com": "basic", "shop.com": "standard", "deep.news.com": "strict" });
-ok("global Strict: sites set lower keep the stand-ins; a Strict site under them gets its own rule",
-  JSON.stringify(mixed[0].condition.excludedInitiatorDomains.sort()) === JSON.stringify(["news.com", "shop.com"]) &&
-  JSON.stringify(mixed[1].condition.initiatorDomains) === JSON.stringify(["deep.news.com"]));
-const one = R("standard", { "x.org": "strict" });
-ok("a single site at Strict under Standard: only that site", one.length === 1 && JSON.stringify(one[0].condition.initiatorDomains) === JSON.stringify(["x.org"]));
+const gl = mixed.filter((r) => r.id < 69940), st = mixed.filter((r) => r.id >= 69940);
+ok("global Strict: sites set lower keep the stand-ins; a Strict site under them gets its own rules",
+  gl.every((r) => JSON.stringify([...r.condition.excludedInitiatorDomains].sort()) === JSON.stringify(["news.com", "shop.com"])) &&
+  st.length === conds.length && st.every((r) => JSON.stringify(r.condition.initiatorDomains) === JSON.stringify(["deep.news.com"])));
+const nested = R("standard", { "news.com": "strict", "sub.news.com": "basic" });
+ok("a subdomain set lower under a Strict site keeps the stand-ins (review 6.2.1)",
+  nested.length === conds.length && nested.every((r) => JSON.stringify(r.condition.initiatorDomains) === JSON.stringify(["news.com"]) &&
+  JSON.stringify(r.condition.excludedInitiatorDomains) === JSON.stringify(["sub.news.com"])));
+const ids = [...g, ...st].map((r) => r.id);
+ok("ids stay inside 69900…69979 and never repeat", ids.every((i) => i >= 69900 && i < 69980) && new Set(R("strict", { "x.org": "strict", "y.org": "basic" }).map((r) => r.id)).size === 2 * conds.length);
 // through the service worker, as the Settings page does it
+const inRange = () => mock.dynamic().filter((r) => r.id >= 69900 && r.id < 69980);
 await sendMessage(mock.listeners, { type: "setMode", mode: "strict" });
-const after = mock.dynamic().filter((r) => r.id === 69990 || r.id === 69991);
+const after = inRange().length;
 await sendMessage(mock.listeners, { type: "setMode", mode: "standard" });
-const back = mock.dynamic().filter((r) => r.id === 69990 || r.id === 69991);
-ok("Settings → Strict adds the rule; back to Standard removes it", after.length === 1 && after[0].id === 69990 && back.length === 0);
+ok(`Settings → Strict adds the blocks (${after}); back to Standard removes them`, after === conds.length && inRange().length === 0);
 const bgSrc = readFileSync(join(ROOT, "background.js"), "utf8");
-ok("the stand-in rules are counted as our core rules in „Blocked on this page“",
-  /id === STRICT_STANDIN_RULE_ID \|\| id === STRICT_STANDIN_SITES_RULE_ID\) return "core"/.test(bgSrc));
+ok("the blocks are counted as our core rules in „Blocked on this page“", /id >= STRICT_STANDIN_BASE && id < STRICT_STANDIN_BASE \+ 2 \* STRICT_STANDIN_SPAN\) return "core"/.test(bgSrc));
+
+// ---- ga.js twice on one page (gtag + gtm), a real tracker already there, a frozen dataLayer (review 6.2.1) ----
+let once = 0;
+const dl2 = [args("event", "conversion", { event_callback: () => { once++; } })];
+const w4 = run({ dataLayer: dl2 }); run(w4);
+w4.dataLayer.push(args("event", "x", { event_callback: () => { once++; } }));
+ok("loaded twice: each callback runs once", once === 2);
+const real = function () {}; real.loaded = true; real.getByName = () => ({ get: () => "real" });
+const w5 = run({ ga: real });
+ok("a working analytics.js (self-hosted) is left in place", w5.ga === real);
+const frozen = Object.freeze([args("js", 1)]);
+let threw = false;
+try { run({ dataLayer: frozen }); } catch (e) { threw = true; }
+ok("a frozen dataLayer does not make the stand-in throw", !threw);
 
 done();

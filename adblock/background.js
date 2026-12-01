@@ -28,8 +28,8 @@ const YT_BYPASS_RULE_ID = 70000; // YouTube session bypass (allowAllRequests); b
 const PAUSE_RULE_ID = 69999;      // off / paused: one allowAllRequests rule above everything (dynamic rules too)
 const PAUSE_ALLOW_RULE_ID = 69997; // …and a plain allow for every request (6.1: allowAllRequests alone races — see setPauseRule)
 const FAKE_GV_RULE_ID = 69998;    // YouTube's fake googlevideo request (expire time in the past) — see fakeGvRule
-const STRICT_STANDIN_RULE_ID = 69990;       // 6.2.1 Strict: Google's ad/analytics scripts blocked outright (global level)
-const STRICT_STANDIN_SITES_RULE_ID = 69991; // …and on the sites set to Strict one by one
+const STRICT_STANDIN_BASE = 69900;  // 6.2.1 Strict: one block per stand-in — global level BASE+i, sites set to Strict BASE+SPAN+i
+const STRICT_STANDIN_SPAN = 40;     // ≤ 40 stand-ins (rules/surrogates.json has 14) → ids 69900…69979
 const DANGER_RULE_BASE = 69000;   // malware sites: the navigation goes to the warning page (≤ 50 rules)
 const DANGER_RULE_END = 69050;
 const SITE_BLOCK_BASE = 60000;    // "Connections on this page" → blocked on that site (one rule per site)
@@ -743,24 +743,39 @@ function syncPageScripts() {
 // is the default. At Strict the user asked for the most blocking: those scripts are blocked outright — a dynamic
 // block at priority 6 beats the redirect, while the allowlist (10000), the pause (69999) and YouTube's own allows (10)
 // stay above it. The video SDK (IMA) keeps its stand-in even there: without it many players never start.
-const STANDIN_HOSTS = ["googletagservices.com", "securepubads.g.doubleclick.net", "pagead2.googlesyndication.com",
-  "google-analytics.com", "googletagmanager.com", "amazon-adsystem.com", "scorecardresearch.com", "widgets.outbrain.com"];
-function strictStandinRules(mode, siteModes) {
+// The block copies each stand-in's own condition (rules/surrogates.json — the one list), so it replaces exactly the
+// redirect and nothing else: the lists' exceptions for other files on those hosts (priority 2) and the user's own @@
+// rules keep working (review 6.2.1). IMA keeps its stand-in.
+const STRICT_KEEP_STANDINS = ["/resources/ima3.js"];
+let standinConds = null;
+async function standinConditions() {
+  if (!standinConds) {
+    const rules = await (await fetch(chrome.runtime.getURL("rules/surrogates.json"))).json();
+    standinConds = rules.filter((r) => r.action && r.action.type === "redirect" && !STRICT_KEEP_STANDINS.includes(r.action.redirect.extensionPath) &&
+      !r.condition.initiatorDomains && !r.condition.excludedInitiatorDomains).map((r) => r.condition).slice(0, STRICT_STANDIN_SPAN);
+  }
+  return standinConds;
+}
+function strictStandinRules(mode, siteModes, conds) {
   const sm = SA_MODES.cleanSiteModes(siteModes), sites = Object.keys(sm);
   const lower = sites.filter((h) => sm[h] !== "strict"), strict = sites.filter((h) => sm[h] === "strict");
-  const rule = (id, extra) => ({ id, priority: 6, action: { type: "block" },
-    condition: Object.assign({ requestDomains: STANDIN_HOSTS, resourceTypes: ["script"] }, extra) });
+  const under = (h, parents) => parents.some((p) => h.endsWith("." + p));
+  const rules = (base, extra) => conds.map((c, i) => ({ id: base + i, priority: 6, action: { type: "block" }, condition: Object.assign({}, c, extra) }));
   const out = [];
-  if (SA_MODES.normMode(mode) === "strict") out.push(rule(STRICT_STANDIN_RULE_ID, lower.length ? { excludedInitiatorDomains: lower } : {}));
-  // a site set to Strict on its own (also under a parent set lower: its own rule is more specific than the exclusion)
-  if (strict.length) out.push(rule(STRICT_STANDIN_SITES_RULE_ID, { initiatorDomains: strict }));
+  if (SA_MODES.normMode(mode) === "strict") out.push(...rules(STRICT_STANDIN_BASE, lower.length ? { excludedInitiatorDomains: lower } : {}));
+  // a site set to Strict on its own (also under a parent set lower — its own entry is the more specific one); a
+  // subdomain of it set lower again keeps the stand-ins (Chrome decides by the most specific listed domain)
+  if (strict.length) {
+    const back = lower.filter((h) => under(h, strict));
+    out.push(...rules(STRICT_STANDIN_BASE + STRICT_STANDIN_SPAN, Object.assign({ initiatorDomains: strict }, back.length ? { excludedInitiatorDomains: back } : {})));
+  }
   return out;
 }
 function syncStandins() {
   return inDnrQueue(async () => {
     const { mode, siteModes } = await chrome.storage.local.get(["mode", "siteModes"]);
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [STRICT_STANDIN_RULE_ID, STRICT_STANDIN_SITES_RULE_ID],
-      addRules: strictStandinRules(mode, siteModes) });
+    const ids = Array.from({ length: 2 * STRICT_STANDIN_SPAN }, (_, i) => STRICT_STANDIN_BASE + i);
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids, addRules: strictStandinRules(mode, siteModes, await standinConditions()) });
   }).catch((e) => console.warn("stand-ins", e));
 }
 // 6.0: one site's mode (the popup's "Protection here", the repair page); the global mode clears the entry
@@ -1916,7 +1931,7 @@ function logListKey(rule) {
   if (rs === "_dynamic") {
     if (id === YT_BYPASS_RULE_ID || id === PAUSE_RULE_ID || id === PAUSE_ALLOW_RULE_ID || (id >= ALLOW_RULE_BASE && id < LIVE_RULE_BASE)) return null;
     if (id === FAKE_GV_RULE_ID) return "youtube";
-    if (id === STRICT_STANDIN_RULE_ID || id === STRICT_STANDIN_SITES_RULE_ID) return "core";
+    if (id >= STRICT_STANDIN_BASE && id < STRICT_STANDIN_BASE + 2 * STRICT_STANDIN_SPAN) return "core";
     if (id >= DANGER_RULE_BASE && id < DANGER_RULE_END) return "malware";
     if (id >= REMOTE_RULE_BASE) return "lists";
     if (id >= LIVE_RULE_BASE) return "live";
