@@ -38,7 +38,7 @@ export function refsOf(source) {
 export function seenIn(jsonlText) {
   const fetched = [];
   const seen = [];
-  const opened = []; // само входът на инструментите — действията на агента, никога изходът им (01.12.2026, F2)
+  const opened = []; // само файловете, прочетени с Read/Edit/NotebookEdit — никога изход на инструмент (01.12.2026, F2)
   for (const line of String(jsonlText || "").split("\n")) {
     if (!line.trim()) continue;
     let e;
@@ -52,7 +52,9 @@ export function seenIn(jsonlText) {
       if (b.type === "tool_use") {
         const raw = JSON.stringify(b.input ?? {});
         seen.push(raw);
-        opened.push(raw);
+        // Ретест на Разбивача (F2-остатък): „отворен“ е само файл, прочетен с инструмент за четене/редакция —
+        // `echo <път>` или Grep по пътя не доказват, че съдържанието е видяно.
+        if (/^(?:Read|Edit|MultiEdit|NotebookEdit|NotebookRead)$/.test(b.name)) opened.push(String(b.input?.file_path ?? b.input?.notebook_path ?? ""));
         if (/^(WebFetch|Bash|Monitor)$/.test(b.name) || /^mcp__/.test(b.name)) fetched.push(raw);
       } else if (b.type === "tool_result") {
         seen.push(typeof b.content === "string" ? b.content : JSON.stringify(b.content ?? ""));

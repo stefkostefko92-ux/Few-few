@@ -58,7 +58,7 @@ export function studyTask({ repo, sha, dir, license = "провери LICENSE/NO
 - Факт за закон или стандарт сверяваш с първоизточника (eur-lex.europa.eu, openid.net/specs, datatracker.ietf.org,
   developer.android.com, developer.apple.com, lex.bg …). Не успееш ли — confidence: probable.
 - source на поука: първоизточникът ИЛИ закотвен адрес https://${repo}/blob/${sha}/<оригинален път>#L<ред>
-  (X.as-data.txt → X, _github-as-data → .github …). Отвори локалния файл, който цитираш — иначе куката го сваля.
+  (X.as-data.txt → X, _github-as-data → .github …). Отвори цитирания файл с Read (не през Bash) — иначе куката го сваля.
 - scope назовава ситуация в НАШАТА работа (продукт, вид задача), никога „global“ или името на чуждото репо.
 - Без лични данни и без тайни: примерни ЕГН, имена, ключове от тестовете им не влизат в поуки.
 - MedQR, Minyor и kebab са извън обхвата (решение на собственика).

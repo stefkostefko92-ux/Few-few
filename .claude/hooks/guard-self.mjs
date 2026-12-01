@@ -318,7 +318,12 @@ function argvVerdict(argvRaw, state, set) {
     // оставяше стария cwd → следващият относителен запис се съдеше спрямо корена. Флаговете се махат, `--` ги спира.
     const dd = args.indexOf("--");
     const rest = dd >= 0 ? args.slice(dd + 1) : args.filter((w) => !/^-[LPe@n]+$/.test(w));
-    if (rest[0] && (dd >= 0 || !rest[0].startsWith("-"))) state.cwd = resolve(state.cwd, expandHome(rest[0]));
+    // Ретест на Разбивача (F1-остатък): `cd -` и `cd "$OLDPWD"` връщат в предишната папка — пазачът я помни.
+    const prev = state.cwd;
+    if (dd < 0 && rest[0] === "-") { if (state.oldpwd) state.cwd = state.oldpwd; }
+    else if (/^\$(?:OLDPWD|\{OLDPWD\})$/.test(rest[0] || "")) { if (state.oldpwd) state.cwd = state.oldpwd; }
+    else if (rest[0] && (dd >= 0 || !rest[0].startsWith("-"))) state.cwd = resolve(state.cwd, expandHome(rest[0]));
+    state.oldpwd = prev;
     return ["", ""];
   }
   // git, който изключва нашата .githooks кука или пише кръпка „по данни“ в работното дърво.

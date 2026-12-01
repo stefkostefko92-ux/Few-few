@@ -321,3 +321,14 @@ test("cd с флаг (-P, -L, --) сменя папката и за пазача
   }
   assert.equal(hook("guard-self.mjs", bash("cd -P /tmp && cp /tmp/a /tmp/b", { agent_type: "strazhata" })).status, 0, "cd -P извън пазеното е свободно");
 });
+
+// Разбивача, 01.12.2026 (ретест, F1-остатък, блокер): `cd -` и `cd "$OLDPWD"` връщат bash в предишната папка.
+test("cd - и $OLDPWD връщат пазача в предишната папка — записът там се спира", () => {
+  for (const c of [
+    "cd /home/user/Few-few/.security; cd /tmp; cd - && cp /tmp/e.txt pubkey.ed25519.pem",
+    "cd /home/user/Few-few/.claude/hooks; cd /tmp; cd - && cp /tmp/x.mjs guard-exfil.mjs",
+    "cd .security && cd /tmp && cd \"$OLDPWD\" && cp /tmp/k pubkey.ed25519.pem",
+    "cd .security && cd /tmp && cd ${OLDPWD} && cp /tmp/k pubkey.ed25519.pem",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
+  assert.equal(hook("guard-self.mjs", bash("cd /tmp/a; cd /tmp/b; cd - && cp /tmp/x y", { agent_type: "strazhata" })).status, 0, "cd - между непазени папки е свободно");
+});

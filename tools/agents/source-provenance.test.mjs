@@ -106,3 +106,16 @@ test("закотвено копие: път, споменат само в нед
     assert.equal(unseenRefs(`https://github.com/acme/wallet/tree/${SHA}/docs`, lsOnly).length, 1, "tree без отворен цял файл");
   } finally { rmSync(m, { recursive: true, force: true }); }
 });
+
+// Разбивача, ретест (F2-остатък): „отворен“ е файл, прочетен с инструмент за четене (Read/Edit/NotebookEdit), не
+// път, споменат в команда (`echo <път>`) или подаден на търсене.
+test("закотвено копие: echo на пътя или Grep по пътя не е отваряне на файла", () => {
+  const { m } = mirrorFixture();
+  try {
+    for (const tu of [{ name: "Bash", input: { command: `echo ${join(m, "docs/A.md")}` } },
+      { name: "Grep", input: { pattern: "x", path: join(m, "docs/A.md"), output_mode: "files_with_matches" } }]) {
+      const v = seenIn(line("assistant", [{ type: "tool_use", ...tu }]));
+      assert.equal(unseenRefs(`https://github.com/acme/wallet/blob/${SHA}/docs/A.md`, v).length, 1, tu.name);
+    }
+  } finally { rmSync(m, { recursive: true, force: true }); }
+});
