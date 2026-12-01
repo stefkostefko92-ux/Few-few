@@ -48,6 +48,7 @@ file holds only what is true across all products. Keep it that way.
 | `cs-revolution/` | Carbon Stealth — фирменият сайт (уеб агенция и софтуер) | Vite · React 18 SPA (началната) + ~400 статични страници от Python генератори · PHP API · живи сцени от Blender (`public/js/cs-live.js`) | IT/EN/BG · carbonstealth.eu · деплой от клон `deploy-live` с `deploy-all.sh` (**не** през autodeploy) · **логото не се променя** |
 | `semki/` | Semki Bot — Discord бот за изтичането на семките във FiveM + дашборд с вход през Discord | Node 22 · TS · Express 5 · discord.js v14 · Prisma · PostgreSQL · Docker | BG · vps2.carbonstealth.eu (порт от 4340, `HTTP_PORT`) |
 | `liftcon/` | LiftCon — консултации за асансьори → `liftcon/CLAUDE.md` | статичен генератор + Node 22 · TS · Express 5 · Prisma · Brevo | IT · liftcon.it (порт 4370) · **никога** verifica ufficiale/certificazione |
+| `chatchat/` | ChatChat — AI техническа поддръжка за табла за управление на асансьори (диагноза с цитати от версионирана база знания + Safety Gate + ескалация) | Node 22 · TS strict (ESM) · Express 5 · Zod · Prisma · PostgreSQL (tsvector) · `@anthropic-ai/vertex-sdk` · ванилов UI | IT/EN (интерфейсът — само тези два) · chatchat.carbonstealth.eu · Claude **само през Vertex AI в ЕС** · AI вижда само PUBLISHED знание по аудитория · детерминистичен Safety Gate след модела · помощ за решение, отговорността е на техника |
 | `otgovorko/` | Отговорко — поддръжка → `otgovorko/CLAUDE.md` | Vertex ЕС | 4380 |
 | `studiopult/` | Студио пулт → `studiopult/CLAUDE.md` | Agent SDK | само 127.0.0.1 |
 

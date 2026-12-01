@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatChat — Workspace tecnico | Carbon Stealth</title>
+    <meta
+      name="description"
+      content="ChatChat: assistenza tecnica AI per quadri di manovra di ascensori. Diagnosi con fonti verificabili, controlli di sicurezza ed escalation al supporto umano."
+    />
+    <meta name="robots" content="noindex" />
+    <meta
+      name="keywords"
+      content="ChatChat, Carbon Stealth, assistenza tecnica ascensori, quadri di manovra, diagnostica guasti, supporto tecnico AI"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0b5a8c" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/app/styles.css" />
+    <link rel="stylesheet" href="/app/workspace.css" />
+    <link rel="stylesheet" href="/app/viewer.css" />
+    <link rel="stylesheet" href="/app/composer.css" />
+    <link rel="stylesheet" href="/app/flow.css" />
+    <link rel="stylesheet" href="/app/ws-search.css" />
+    <link rel="stylesheet" href="/app/auth/sso.css" />
+    <link rel="stylesheet" href="/app/docsearch.css" />
+    <script type="module" src="/app/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#chat-pane" data-i18n="a11y.skip">Vai alla conversazione</a>
+    <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <p class="noscript">
+        ChatChat richiede JavaScript. / ChatChat изисква JavaScript. / ChatChat requires JavaScript.
+      </p>
+    </noscript>
+
+    <!-- Accesso -->
+    <main id="login-view" class="login" hidden>
+      <div class="login-card">
+        <h1 class="brand brand-lg">ChatChat</h1>
+        <p class="login-sub" data-i18n="app.subtitle">Workspace tecnico</p>
+        <p class="login-ai" data-i18n="login.aiNotice"></p>
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="login-email" data-i18n="login.email">Email</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="login-password" data-i18n="login.password">Password</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+          <p id="login-note" class="form-note" role="status" hidden></p>
+          <button id="login-submit" class="btn btn-primary btn-block" type="submit">
+            <span data-i18n="login.submit">Accedi</span>
+          </button>
+        </form>
+        <!-- Единен вход (OIDC / Entra ID): видим само ако домейнът на имейла има доставчик -->
+        <div id="login-sso" class="login-sso" hidden>
+          <p class="login-or" data-i18n="sso.login.or">oppure</p>
+          <button id="login-sso-btn" class="btn btn-secondary btn-block btn-sso" type="button">
+            <img id="login-sso-logo" src="/app/auth/microsoft.svg" alt="" hidden />
+            <span id="login-sso-label"></span>
+          </button>
+        </div>
+        <div class="login-lang">
+          <label for="login-lang" data-i18n="lang.label">Lingua</label>
+          <select id="login-lang" class="lang-select" data-lang-select>
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+      </div>
+    </main>
+
+    <!-- Втори фактор: код след парола -->
+    <main id="mfa-view" class="login" hidden>
+      <div class="login-card">
+        <h1 class="brand brand-lg">ChatChat</h1>
+        <h2 class="login-h" data-i18n="mfa.title">Verifica in due passaggi</h2>
+        <p class="login-sub" data-i18n="mfa.intro"></p>
+        <form id="mfa-form" novalidate>
+          <div class="field">
+            <label for="mfa-code" data-i18n="mfa.code">Codice a 6 cifre</label>
+            <input
+              id="mfa-code"
+              name="code"
+              class="mono code-input"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="10"
+              spellcheck="false"
+              required
+            />
+            <p class="hint" data-i18n="mfa.codeHint"></p>
+          </div>
+          <p id="mfa-error" class="form-error" role="alert" hidden></p>
+          <button id="mfa-submit" class="btn btn-primary btn-block" type="submit">
+            <span data-i18n="mfa.submit">Conferma</span>
+          </button>
+        </form>
+        <p class="login-alt">
+          <button id="mfa-cancel" class="btn btn-quiet" type="button">
+            <span data-i18n="mfa.cancel">Esci</span>
+          </button>
+        </p>
+      </div>
+    </main>
+
+    <!-- Втори фактор: задължителна настройка за персонала -->
+    <main id="setup-view" class="login" hidden>
+      <div class="login-card login-card-wide">
+        <h1 class="brand brand-lg">ChatChat</h1>
+        <h2 class="login-h" data-i18n="mfa.setup.title">Attiva la verifica in due passaggi</h2>
+        <p class="login-sub" data-i18n="mfa.setup.required"></p>
+        <div id="setup-host"></div>
+        <p class="login-alt">
+          <button id="setup-cancel" class="btn btn-quiet" type="button">
+            <span data-i18n="mfa.cancel">Esci</span>
+          </button>
+        </p>
+      </div>
+    </main>
+
+    <!-- Задължителен единен вход: сесия само за свързване на акаунта с доставчика (auth/sso-link.js) -->
+    <main id="sso-link-view" class="login" hidden>
+      <div class="login-card">
+        <h1 class="brand brand-lg">ChatChat</h1>
+        <h2 class="login-h" data-i18n="sso.link.screenTitle">Colleghi l’account aziendale</h2>
+        <p class="login-sub" data-i18n="sso.link.screenIntro"></p>
+        <p id="sso-link-error" class="form-error" role="alert" hidden></p>
+        <button id="sso-link-btn" class="btn btn-primary btn-block btn-sso" type="button">
+          <img id="sso-link-logo" src="/app/auth/microsoft.svg" alt="" hidden />
+          <span id="sso-link-label"></span>
+        </button>
+        <p class="login-alt">
+          <button id="sso-link-cancel" class="btn btn-quiet" type="button">
+            <span data-i18n="mfa.cancel">Esci</span>
+          </button>
+        </p>
+      </div>
+    </main>
+
+    <!-- Нова парола по еднократния линк /reset#… -->
+    <main id="reset-view" class="login" hidden>
+      <div class="login-card">
+        <h1 class="brand brand-lg">ChatChat</h1>
+        <h2 class="login-h" data-i18n="reset.title">Imposta una nuova password</h2>
+        <form id="reset-form" novalidate>
+          <p class="login-sub" data-i18n="reset.intro"></p>
+          <div class="field">
+            <label for="reset-password" data-i18n="reset.password">Nuova password</label>
+            <input
+              id="reset-password"
+              type="password"
+              autocomplete="new-password"
+              minlength="12"
+              maxlength="256"
+              required
+              aria-describedby="reset-rules"
+            />
+            <p id="reset-rules" class="hint" data-i18n="reset.rules"></p>
+          </div>
+          <div class="field">
+            <label for="reset-password2" data-i18n="reset.password2">Ripeti la password</label>
+            <input
+              id="reset-password2"
+              type="password"
+              autocomplete="new-password"
+              maxlength="256"
+              required
+            />
+          </div>
+          <button id="reset-submit" class="btn btn-primary btn-block" type="submit">
+            <span data-i18n="reset.submit">Salva la password</span>
+          </button>
+        </form>
+        <p id="reset-error" class="form-error" role="alert" hidden></p>
+        <div id="reset-done" hidden>
+          <p class="form-note" role="status" data-i18n="reset.done"></p>
+          <button id="reset-login" class="btn btn-primary btn-block" type="button">
+            <span data-i18n="reset.toLogin">Vai all'accesso</span>
+          </button>
+        </div>
+        <button id="reset-home" class="btn btn-secondary btn-block" type="button" hidden>
+          <span data-i18n="reset.toLogin">Vai all'accesso</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Workspace -->
+    <div id="app-view" class="app" data-view="cases" data-main="case" hidden>
+      <header class="topbar">
+        <div class="topbar-id">
+          <span class="brand">ChatChat</span>
+          <span class="topbar-sub" data-i18n="app.subtitle">Workspace tecnico</span>
+        </div>
+        <button id="btn-show-cases" class="btn btn-quiet only-narrow" type="button">
+          <span data-i18n="side.back">Elenco</span>
+        </button>
+        <button id="btn-switch" class="btn btn-secondary only-narrow" type="button">
+          <span data-i18n="switch.open">Passa a…</span>
+          <span id="switch-badge" class="badge" hidden></span>
+        </button>
+        <div class="topbar-tools">
+          <span id="conn-status" class="conn" role="status"></span>
+          <button id="btn-inbox" class="btn btn-quiet" type="button">
+            <span data-i18n="inbox.title">Inbox</span>
+            <span id="bell-badge" class="badge" hidden></span>
+          </button>
+          <span id="user-name" class="user-name"></span>
+          <label class="sr-only" for="app-lang" data-i18n="lang.label">Lingua</label>
+          <select id="app-lang" class="lang-select" data-lang-select>
+            <option value="it">IT</option>
+            <option value="en">EN</option>
+          </select>
+          <a id="btn-admin" class="btn btn-quiet" href="/admin.html" hidden>
+            <span data-i18n="admin.title">Amministrazione</span>
+          </a>
+          <button id="btn-security" class="btn btn-quiet" type="button">
+            <span data-i18n="sec.open">Account</span>
+          </button>
+          <button id="btn-logout" class="btn btn-quiet" type="button">
+            <span data-i18n="auth.logout">Esci</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <!-- Барата: действия, Inbox, Cronologia, предпочитани, случаи, канали, лични -->
+        <nav id="side" class="pane pane-side" aria-labelledby="side-title">
+          <h2 id="side-title" class="sr-only" data-i18n="side.title">Navigazione</h2>
+          <div class="side-actions">
+            <button id="btn-new-case" class="btn btn-primary" type="button">
+              <span data-i18n="cases.new">Nuovo caso</span>
+            </button>
+            <button id="btn-scan" class="btn btn-secondary" type="button">
+              <span data-i18n="qr.scan">Scansiona QR</span>
+            </button>
+            <button id="btn-codelookup" class="btn btn-secondary" type="button">
+              <span data-i18n="docsearch.openCode">Codice errore</span>
+            </button>
+            <button id="btn-docsearch" class="btn btn-secondary" type="button">
+              <span data-i18n="docsearch.open">Cerca documenti</span>
+            </button>
+          </div>
+          <ul class="side-nav">
+            <li>
+              <button id="nav-inbox" class="nav-item" type="button">
+                <span data-i18n="inbox.title">Inbox</span>
+                <span id="inbox-badge" class="badge" hidden></span>
+              </button>
+            </li>
+            <li>
+              <button id="nav-history" class="nav-item" type="button">
+                <span data-i18n="history.title">Cronologia</span>
+              </button>
+            </li>
+            <li>
+              <button id="nav-queue" class="nav-item" type="button" hidden>
+                <span data-i18n="queue.title">Coda ticket</span>
+              </button>
+            </li>
+            <li>
+              <button id="nav-search" class="nav-item" type="button">
+                <span data-i18n="ws.nav.search">Cerca</span>
+              </button>
+            </li>
+            <li>
+              <button id="nav-todo" class="nav-item" type="button">
+                <span data-i18n="ws.nav.todo">Da fare</span>
+              </button>
+            </li>
+            <li>
+              <button id="nav-saved" class="nav-item" type="button">
+                <span data-i18n="ws.nav.saved">Messaggi preferiti</span>
+              </button>
+            </li>
+          </ul>
+
+          <details class="side-group" id="grp-starred" open>
+            <summary>
+              <span data-i18n="side.starred">Preferiti</span>
+              <span class="count" data-count="starred"></span>
+            </summary>
+            <ul id="starred-list" class="side-list"></ul>
+            <p class="muted side-empty" data-i18n="side.starredEmpty"></p>
+          </details>
+
+          <details class="side-group" id="grp-assigned" open>
+            <summary>
+              <span data-i18n="side.assigned">Casi assegnati</span>
+              <span class="count" data-count="assigned"></span>
+            </summary>
+            <ul id="assigned-list" class="cases-list"></ul>
+            <p class="muted side-empty" data-i18n="side.assignedEmpty"></p>
+          </details>
+
+          <details class="side-group" id="grp-cases" open>
+            <summary>
+              <span id="cases-title" data-i18n="cases.title">Casi</span>
+              <span class="count" data-count="cases"></span>
+            </summary>
+            <p id="cases-state" class="muted" hidden></p>
+            <ul id="cases-list" class="cases-list"></ul>
+          </details>
+
+          <details class="side-group" id="grp-channels" open>
+            <summary>
+              <span data-i18n="side.channels">Canali</span>
+              <span class="count" data-count="channels"></span>
+            </summary>
+            <div class="side-tools">
+              <button id="btn-browse" class="btn btn-secondary btn-sm" type="button">
+                <span data-i18n="side.browse">Sfoglia canali</span>
+              </button>
+              <button id="btn-new-channel" class="btn btn-secondary btn-sm" type="button">
+                <span data-i18n="side.newChannel">Nuovo canale</span>
+              </button>
+            </div>
+            <ul id="channels-list" class="side-list"></ul>
+            <p class="muted side-empty" data-i18n="side.channelsEmpty"></p>
+          </details>
+
+          <details class="side-group" id="grp-dms" open>
+            <summary>
+              <span data-i18n="side.dms">Messaggi diretti</span>
+              <span class="count" data-count="dms"></span>
+            </summary>
+            <div class="side-tools">
+              <button id="btn-new-dm" class="btn btn-secondary btn-sm" type="button">
+                <span data-i18n="side.newDm">Nuovo messaggio</span>
+              </button>
+            </div>
+            <ul id="dms-list" class="side-list"></ul>
+            <p class="muted side-empty" data-i18n="side.dmsEmpty"></p>
+          </details>
+        </nav>
+
+        <!-- Случаят: разговор с AI + технически контекст -->
+        <main id="conversation" class="pane pane-chat" tabindex="-1">
+          <section class="ctx" id="ctx" data-open="false" aria-labelledby="ctx-title">
+            <button
+              id="ctx-toggle"
+              class="ctx-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="ctx-body"
+            >
+              <span id="ctx-title" class="ctx-title" data-i18n="ctx.title">Contesto tecnico</span>
+              <span id="ctx-summary" class="ctx-summary"></span>
+              <span class="ctx-chevron" aria-hidden="true"></span>
+            </button>
+            <div id="ctx-body" class="ctx-body">
+              <p id="ctx-empty" class="muted" data-i18n="ctx.empty">
+                Seleziona un caso o creane uno nuovo.
+              </p>
+              <form id="ctx-form" novalidate hidden>
+                <div class="field">
+                  <label for="ctx-model" data-i18n="ctx.model">Modello</label>
+                  <input
+                    id="ctx-model"
+                    name="productModel"
+                    list="product-options"
+                    autocomplete="off"
+                    required
+                  />
+                  <datalist id="product-options"></datalist>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="ctx-hw" data-i18n="ctx.hw">Revisione HW</label>
+                    <input id="ctx-hw" name="hardwareRevision" autocomplete="off" />
+                  </div>
+                  <div class="field">
+                    <label for="ctx-fw" data-i18n="ctx.fw">Firmware</label>
+                    <input id="ctx-fw" name="firmware" autocomplete="off" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="ctx-serial" data-i18n="ctx.serial">Numero di serie</label>
+                  <input id="ctx-serial" name="serial" autocomplete="off" class="mono" />
+                </div>
+                <p id="ctx-options" class="hint ctx-options" hidden></p>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="ctx-error" data-i18n="ctx.error">Codice errore</label>
+                    <input
+                      id="ctx-error"
+                      name="errorCode"
+                      autocomplete="off"
+                      autocapitalize="characters"
+                      class="mono"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="ctx-phase" data-i18n="ctx.phase">Fase</label>
+                    <select id="ctx-phase" name="phase"></select>
+                  </div>
+                </div>
+                <p id="ctx-feedback" class="form-note" role="status" hidden></p>
+                <button class="btn btn-secondary btn-block" type="submit">
+                  <span data-i18n="ctx.save">Aggiorna contesto</span>
+                </button>
+                <p class="hint" data-i18n="ctx.saveHint">
+                  L'assistente usa il contesto aggiornato dal messaggio successivo.
+                </p>
+              </form>
+
+              <div id="actions" class="actions" hidden>
+                <h3 data-i18n="actions.title">Azioni sul caso</h3>
+                <dl class="case-facts">
+                  <div>
+                    <dt data-i18n="case.assignee">Assegnato a</dt>
+                    <dd id="case-assignee"></dd>
+                  </div>
+                  <div>
+                    <dt data-i18n="case.ticket">Ticket</dt>
+                    <dd id="case-ticket-fact"></dd>
+                  </div>
+                </dl>
+                <p id="case-outcome" class="outcome-line"></p>
+                <p id="case-ticket" class="outcome-line" hidden></p>
+                <!-- Тикетът, предаването и действията на оператора (FR-09, FR-19) — flow/panel.js -->
+                <div id="ticket-panel" class="ticket-panel"></div>
+                <button id="btn-ticket" class="btn btn-secondary btn-block" type="button">
+                  <span data-i18n="actions.ticket">Apri ticket</span>
+                </button>
+                <div class="btn-pair">
+                  <button id="btn-resolved" class="btn btn-secondary" type="button">
+                    <span data-i18n="actions.resolved">Segna come risolto</span>
+                  </button>
+                  <button id="btn-unresolved" class="btn btn-secondary" type="button">
+                    <span data-i18n="actions.unresolved">Segna come non risolto</span>
+                  </button>
+                </div>
+                <button id="btn-timeline" class="btn btn-secondary btn-block" type="button">
+                  <span data-i18n="timeline.open">Cronologia del caso</span>
+                </button>
+                <!-- „Решен случай → знание“ (§11.3) — само за персонала; proposals-case.js -->
+                <button id="btn-propose" class="btn btn-secondary btn-block" type="button" hidden>
+                  <span data-i18n="proposal.open">Proponi per la base di conoscenza</span>
+                </button>
+                <p id="propose-status" class="form-note" role="status" hidden></p>
+                <button id="btn-assign" class="btn btn-secondary btn-block" type="button" hidden>
+                  <span data-i18n="case.take">Prendi in carico</span>
+                </button>
+                <button
+                  id="btn-case-discussion"
+                  class="btn btn-secondary btn-block"
+                  type="button"
+                  hidden
+                >
+                  <span data-i18n="case.discussion">Discussione interna</span>
+                </button>
+                <p id="actions-feedback" class="form-note" role="status" hidden></p>
+              </div>
+            </div>
+          </section>
+
+          <div class="chat" id="chat-pane" tabindex="-1">
+            <p class="disclaimer" role="note">
+              <span class="disclaimer-mark" aria-hidden="true">i</span>
+              <span data-i18n="disclaimer.text"></span>
+            </p>
+
+            <div id="chat-empty" class="chat-empty">
+              <h2 data-i18n="chat.emptyTitle">Nessun caso aperto</h2>
+              <p data-i18n="chat.emptyText">
+                Apri un nuovo caso con modello, revisione e codice errore del quadro.
+              </p>
+              <button id="btn-new-case-empty" class="btn btn-primary" type="button">
+                <span data-i18n="cases.new">Nuovo caso</span>
+              </button>
+            </div>
+
+            <div id="chat-body" class="chat-body" hidden>
+              <div
+                id="messages"
+                class="messages"
+                role="log"
+                aria-live="off"
+                aria-label="Conversazione"
+                data-i18n-attr="aria-label:chat.log"
+              ></div>
+              <form id="composer" class="composer" novalidate>
+                <label for="composer-text" data-i18n="chat.label"
+                  >Descrivi cosa vedi sul quadro</label
+                >
+                <p class="composer-hint" data-i18n="chat.privacyHint"></p>
+                <div id="tray-host"></div>
+                <div id="composer-wrap" class="qr-wrap">
+                  <textarea
+                    id="composer-text"
+                    name="text"
+                    rows="2"
+                    maxlength="4000"
+                    required
+                    data-i18n-attr="placeholder:chat.placeholder"
+                  ></textarea>
+                </div>
+                <p id="composer-error" class="form-error" role="alert" hidden></p>
+                <div class="composer-row">
+                  <p id="composer-status" class="composer-status" role="status"></p>
+                  <button id="composer-send" class="btn btn-primary btn-send" type="submit">
+                    <span data-i18n="chat.send">Invia</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </main>
+
+        <!-- Разговор от работното пространство: канал, директно съобщение, група, дискусия по случай -->
+        <section id="conv-pane" class="pane pane-conv" aria-labelledby="conv-title">
+          <section
+            class="ctx conv-info"
+            id="conv-info"
+            data-open="false"
+            aria-labelledby="info-title"
+          >
+            <button
+              id="info-toggle"
+              class="ctx-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="info-body"
+            >
+              <span id="info-title" class="ctx-title" data-i18n="conv.details">Dettagli</span>
+              <span id="info-summary" class="ctx-summary"></span>
+              <span class="ctx-chevron" aria-hidden="true"></span>
+            </button>
+            <div id="info-body" class="ctx-body"></div>
+          </section>
+          <div class="conv-main">
+            <header class="conv-head">
+              <div class="conv-head-id">
+                <h2 id="conv-title" class="conv-title" tabindex="-1"></h2>
+                <p id="conv-sub" class="muted conv-sub"></p>
+              </div>
+              <div class="conv-head-tools">
+                <button
+                  id="conv-star"
+                  class="btn btn-secondary btn-sm"
+                  type="button"
+                  aria-pressed="false"
+                >
+                  <span data-i18n="conv.star">Preferito</span>
+                </button>
+                <button id="conv-popout" class="btn btn-secondary btn-sm only-wide" type="button">
+                  <span data-i18n="win.popout">Apri in finestra</span>
+                </button>
+              </div>
+            </header>
+            <div id="conv-host" class="conv-host"></div>
+          </div>
+        </section>
+
+        <!-- Списъци в основната част: Inbox, Cronologia, Преглед на канали -->
+        <section id="list-pane" class="pane pane-list" aria-labelledby="list-title">
+          <header class="list-head">
+            <h2 id="list-title" tabindex="-1"></h2>
+            <div id="list-tools" class="list-tools"></div>
+          </header>
+          <div id="list-body" class="list-body"></div>
+        </section>
+      </div>
+
+      <!-- Плаващи прозорци (само на широк екран) -->
+      <div
+        id="dock"
+        class="dock"
+        role="region"
+        aria-label="Finestre di chat"
+        data-i18n-attr="aria-label:win.dock"
+      ></div>
+
+      <footer class="foot">
+        <small>
+          <a id="privacy-link" class="privacy-link" hidden target="_blank" rel="noopener"
+            ><span data-i18n="footer.privacy">Informativa privacy</span></a
+          >
+          Created and Designed by
+          <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a>
+        </small>
+      </footer>
+    </div>
+
+    <!-- Dialog: nuovo caso -->
+    <dialog id="dlg-new" class="dlg" aria-labelledby="dlg-new-title">
+      <form id="new-form" method="dialog" novalidate>
+        <h2 id="dlg-new-title" data-i18n="new.title">Nuovo caso</h2>
+        <div class="field">
+          <label for="new-serial" data-i18n="ctx.serial">Numero di serie</label>
+          <div class="inline">
+            <input id="new-serial" name="serial" autocomplete="off" class="mono" />
+            <button id="new-lookup" class="btn btn-secondary" type="button">
+              <span data-i18n="new.lookup">Cerca</span>
+            </button>
+          </div>
+          <p id="new-lookup-msg" class="form-note" role="status" hidden></p>
+          <p id="new-options" class="hint" hidden></p>
+        </div>
+        <div class="field">
+          <label for="new-model" data-i18n="ctx.model">Modello</label>
+          <input
+            id="new-model"
+            name="productModel"
+            list="product-options"
+            autocomplete="off"
+            required
+          />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="new-hw" data-i18n="ctx.hw">Revisione HW</label>
+            <input id="new-hw" name="hardwareRevision" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="new-fw" data-i18n="ctx.fw">Firmware</label>
+            <input id="new-fw" name="firmware" autocomplete="off" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="new-error" data-i18n="ctx.error">Codice errore</label>
+            <input
+              id="new-error"
+              name="errorCode"
+              autocomplete="off"
+              autocapitalize="characters"
+              class="mono"
+            />
+          </div>
+          <div class="field">
+            <label for="new-phase" data-i18n="ctx.phase">Fase</label>
+            <select id="new-phase" name="phase"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="new-symptoms" data-i18n="new.symptoms">Sintomi (uno per riga)</label>
+          <textarea id="new-symptoms" name="symptoms" rows="3"></textarea>
+        </div>
+        <p id="new-error-msg" class="form-error" role="alert" hidden></p>
+        <div class="dlg-actions">
+          <button class="btn btn-quiet" type="button" data-close>
+            <span data-i18n="common.cancel">Annulla</span>
+          </button>
+          <button id="new-submit" class="btn btn-primary" type="submit">
+            <span data-i18n="new.submit">Crea caso</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: caso risolto → base di conoscenza (§11.3, FR-10) -->
+    <dialog id="dlg-propose" class="dlg dlg-wide" aria-labelledby="pr-title">
+      <form id="pr-form" method="dialog" novalidate>
+        <h2 id="pr-title" data-i18n="proposal.title">Proponi il caso per la base di conoscenza</h2>
+        <p class="hint" data-i18n="proposal.hint"></p>
+        <div class="field">
+          <label for="pr-name" data-i18n="proposal.field.title">Titolo</label>
+          <input id="pr-name" maxlength="200" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="pr-cause" data-i18n="proposal.field.rootCause">Causa</label>
+          <textarea id="pr-cause" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="field">
+          <label for="pr-solution" data-i18n="proposal.field.solution">Soluzione</label>
+          <textarea
+            id="pr-solution"
+            rows="3"
+            maxlength="4000"
+            aria-describedby="pr-solution-hint"
+          ></textarea>
+          <p id="pr-solution-hint" class="hint" data-i18n="proposal.field.solutionHint"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="pr-audience" data-i18n="proposal.field.audience">Destinatari</label>
+            <select id="pr-audience">
+              <option value="INTERNAL" data-i18n="proposal.audience.INTERNAL">Interni</option>
+              <option value="PORTAL" data-i18n="proposal.audience.PORTAL">Portale</option>
+              <option value="ENGINEERING" data-i18n="proposal.audience.ENGINEERING">
+                Engineering
+              </option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pr-fw" data-i18n="proposal.field.firmware">Firmware</label>
+            <select id="pr-fw">
+              <option value="exact" data-i18n="proposal.fw.exact">Solo questo firmware</option>
+              <option value="all" data-i18n="proposal.fw.all">Tutte le versioni</option>
+            </select>
+          </div>
+        </div>
+        <label class="check-row"
+          ><input id="pr-options" type="checkbox" />
+          <span data-i18n="proposal.field.matchOptions"
+            >Solo per quadri con le stesse opzioni</span
+          ></label
+        >
+        <div class="field">
+          <label for="pr-note" data-i18n="proposal.field.note">Nota per il responsabile</label>
+          <textarea id="pr-note" rows="2" maxlength="1000"></textarea>
+        </div>
+        <p class="hint" data-i18n="proposal.privacy"></p>
+        <p id="pr-error" class="form-error" role="alert" hidden></p>
+        <div class="dlg-actions">
+          <button class="btn btn-quiet" type="button" data-close>
+            <span data-i18n="common.cancel">Annulla</span>
+          </button>
+          <button id="pr-submit" class="btn btn-primary" type="submit">
+            <span data-i18n="proposal.submit">Invia la proposta</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: ricerca documenti e codici errore (FR-03, §12.1) -->
+    <dialog id="dlg-docsearch" class="dlg dlg-wide dlg-docsearch" aria-labelledby="ds-title">
+      <div class="dlg-head">
+        <h2 id="ds-title" data-i18n="docsearch.title">Documenti e codici errore</h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <div
+        class="ds-tabs"
+        role="tablist"
+        aria-label="Ricerca"
+        data-i18n-attr="aria-label:docsearch.tabs"
+      >
+        <button
+          id="ds-tab-docs"
+          class="ds-tab"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="ds-panel-docs"
+        >
+          <span data-i18n="docsearch.tab.docs">Documenti</span>
+        </button>
+        <button
+          id="ds-tab-code"
+          class="ds-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="ds-panel-code"
+          tabindex="-1"
+        >
+          <span data-i18n="docsearch.tab.code">Codice errore</span>
+        </button>
+      </div>
+      <fieldset class="ds-board">
+        <legend data-i18n="docsearch.board">Quadro</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="ds-serial" data-i18n="ctx.serial">Numero di serie</label>
+            <input id="ds-serial" class="mono" autocomplete="off" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="ds-model" data-i18n="ctx.model">Modello</label>
+            <input id="ds-model" list="product-options" autocomplete="off" maxlength="80" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ds-hw" data-i18n="ctx.hw">Revisione HW</label>
+            <input id="ds-hw" autocomplete="off" maxlength="20" />
+          </div>
+          <div class="field">
+            <label for="ds-fw" data-i18n="ctx.fw">Firmware</label>
+            <input id="ds-fw" autocomplete="off" maxlength="20" />
+          </div>
+        </div>
+        <p class="hint" data-i18n="docsearch.boardHint"></p>
+      </fieldset>
+      <section id="ds-panel-docs" role="tabpanel" aria-labelledby="ds-tab-docs">
+        <form id="ds-form" class="ds-form" novalidate>
+          <div class="field">
+            <label for="ds-q" data-i18n="docsearch.q">Cerca nel testo, codice o titolo</label>
+            <input id="ds-q" type="search" maxlength="200" autocomplete="off" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="ds-type" data-i18n="docsearch.type">Tipo</label>
+              <select id="ds-type"></select>
+            </div>
+            <div class="field">
+              <label for="ds-lang" data-i18n="docsearch.language">Lingua</label>
+              <select id="ds-lang">
+                <option value="" data-i18n="docsearch.anyLanguage">Tutte</option>
+                <option value="it">Italiano</option>
+                <option value="en">English</option>
+                <option value="bg">Български</option>
+                <option value="de">Deutsch</option>
+                <option value="fr">Français</option>
+                <option value="es">Español</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">
+            <span data-i18n="docsearch.submit">Cerca</span>
+          </button>
+        </form>
+        <p id="ds-status" class="form-note" role="status"></p>
+        <ul id="ds-results" class="ds-results"></ul>
+      </section>
+      <section id="ds-panel-code" role="tabpanel" aria-labelledby="ds-tab-code" hidden>
+        <form id="ds-code-form" class="ds-form" novalidate>
+          <div class="field">
+            <label for="ds-code" data-i18n="docsearch.code">Codice errore</label>
+            <input
+              id="ds-code"
+              class="mono code-input"
+              autocomplete="off"
+              autocapitalize="characters"
+              maxlength="20"
+            />
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">
+            <span data-i18n="docsearch.codeSubmit">Mostra il codice</span>
+          </button>
+        </form>
+        <p id="ds-code-status" class="form-note" role="status"></p>
+        <div id="ds-code-results" class="ds-results"></div>
+      </section>
+    </dialog>
+
+    <!-- Dialog: ticket -->
+    <dialog id="dlg-ticket" class="dlg" aria-labelledby="dlg-ticket-title">
+      <form id="ticket-form" method="dialog" novalidate>
+        <h2 id="dlg-ticket-title" data-i18n="ticket.title">Apri ticket</h2>
+        <p class="hint" data-i18n="ticket.hint">
+          Il ticket passa il caso al supporto tecnico con contesto e conversazione.
+        </p>
+        <div class="field">
+          <label for="ticket-reason" data-i18n="ticket.reason">Motivo</label>
+          <textarea id="ticket-reason" name="reason" rows="5" required></textarea>
+        </div>
+        <p id="ticket-error" class="form-error" role="alert" hidden></p>
+        <div class="dlg-actions">
+          <button class="btn btn-quiet" type="button" data-close>
+            <span data-i18n="common.cancel">Annulla</span>
+          </button>
+          <button id="ticket-submit" class="btn btn-primary" type="submit">
+            <span data-i18n="ticket.submit">Apri ticket</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: pagina del documento -->
+    <dialog id="dlg-doc" class="dlg dlg-doc dlg-viewer" aria-labelledby="dlg-doc-title">
+      <div class="dlg-head">
+        <h2 id="dlg-doc-title" data-i18n="doc.title">Fonte</h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <div id="doc-body" class="doc-body" aria-live="polite"></div>
+    </dialog>
+    <!-- Dialog: conferma azione irreversibile -->
+    <dialog id="dlg-confirm" class="dlg" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <div class="dlg-actions">
+          <button id="confirm-no" class="btn btn-secondary" value="no"></button>
+          <button id="confirm-yes" class="btn btn-primary" value="yes"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: account e sicurezza -->
+    <dialog id="dlg-security" class="dlg dlg-wide" aria-labelledby="sec-title">
+      <div class="dlg-head">
+        <h2 id="sec-title" data-i18n="sec.title">Account e sicurezza</h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <div id="sec-body"></div>
+    </dialog>
+
+    <!-- Dialog: allegato -->
+    <dialog id="dlg-file" class="dlg dlg-doc" aria-labelledby="file-title">
+      <div class="dlg-head">
+        <h2 id="file-title" class="file-title"></h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <div id="file-body" class="file-body" aria-live="polite"></div>
+    </dialog>
+
+    <!-- Dialog: scansione QR del quadro -->
+    <dialog id="dlg-scan" class="dlg" aria-labelledby="scan-title">
+      <div class="dlg-head">
+        <h2 id="scan-title" data-i18n="qr.scanTitle">Scansiona il QR del quadro</h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <div id="scan-camera" class="scan-camera" hidden>
+        <video id="scan-video" class="scan-video" playsinline muted></video>
+        <p class="hint" data-i18n="qr.cameraHint"></p>
+      </div>
+      <p id="scan-msg" class="form-note" role="status" hidden></p>
+      <form id="scan-form" novalidate>
+        <div class="field">
+          <label for="scan-serial" data-i18n="qr.manual">Oppure inserisci il numero di serie</label>
+          <div class="inline">
+            <input id="scan-serial" class="mono" autocomplete="off" autocapitalize="characters" />
+            <button class="btn btn-primary" type="submit">
+              <span data-i18n="qr.find">Cerca</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: nuova conversazione / canale -->
+    <dialog id="dlg-newconv" class="dlg dlg-wide" aria-labelledby="nc-title">
+      <form id="nc-form" method="dialog" novalidate>
+        <h2 id="nc-title"></h2>
+        <fieldset id="nc-types" class="nc-types">
+          <legend class="sr-only" data-i18n="nc.type">Tipo</legend>
+          <label class="check-row"
+            ><input type="radio" name="nc-type" value="DIRECT" />
+            <span data-i18n="nc.direct">Messaggio diretto</span></label
+          >
+          <label class="check-row"
+            ><input type="radio" name="nc-type" value="GROUP" />
+            <span data-i18n="nc.group">Gruppo</span></label
+          >
+          <label class="check-row"
+            ><input type="radio" name="nc-type" value="CHANNEL" />
+            <span data-i18n="nc.channel">Canale</span></label
+          >
+        </fieldset>
+        <div id="nc-name-field" class="field" hidden>
+          <label for="nc-name" data-i18n="nc.name">Nome</label>
+          <input id="nc-name" maxlength="80" autocomplete="off" />
+        </div>
+        <div id="nc-vis-field" class="field" hidden>
+          <label for="nc-vis" data-i18n="nc.visibility">Visibilità</label>
+          <select id="nc-vis">
+            <option value="" data-i18n="nc.vis.auto">Automatica in base al nome</option>
+            <option value="PUBLIC" data-i18n="nc.vis.PUBLIC">Pubblico (tutto il personale)</option>
+            <option value="PRIVATE" data-i18n="nc.vis.PRIVATE">Privato (solo i membri)</option>
+          </select>
+          <p class="hint" data-i18n="nc.vis.hint"></p>
+        </div>
+        <div class="field">
+          <label for="nc-search" data-i18n="nc.people">Persone</label>
+          <input id="nc-search" type="search" autocomplete="off" />
+        </div>
+        <ul
+          id="nc-chosen"
+          class="chip-list"
+          aria-label="Selezionati"
+          data-i18n-attr="aria-label:nc.chosen"
+        ></ul>
+        <ul
+          id="nc-results"
+          class="pick-list"
+          aria-label="Risultati"
+          data-i18n-attr="aria-label:nc.results"
+        ></ul>
+        <p id="nc-error" class="form-error" role="alert" hidden></p>
+        <div class="dlg-actions">
+          <button class="btn btn-quiet" type="button" data-close>
+            <span data-i18n="common.cancel">Annulla</span>
+          </button>
+          <button id="nc-submit" class="btn btn-primary" type="submit">
+            <span data-i18n="nc.create">Crea</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: preferenze delle notifiche (FR-18, §14.1) -->
+    <dialog id="dlg-notif" class="dlg" aria-labelledby="np-title">
+      <form id="np-form" method="dialog" novalidate>
+        <h2 id="np-title" data-i18n="notif.prefs.title">Preferenze delle notifiche</h2>
+        <p id="np-unavailable" class="hint" hidden data-i18n="notif.prefs.emailUnavailable"></p>
+        <label class="check-row"
+          ><input id="np-email" type="checkbox" />
+          <span data-i18n="notif.prefs.email"
+            >Email per menzioni, nuovi messaggi e casi presi in carico</span
+          ></label
+        >
+        <label class="check-row"
+          ><input id="np-digest" type="checkbox" />
+          <span data-i18n="notif.prefs.digest"
+            >Riepilogo giornaliero dei non letti via email</span
+          ></label
+        >
+        <fieldset class="np-quiet">
+          <legend data-i18n="notif.prefs.quiet">Ore di silenzio (nessuna email)</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="np-from" data-i18n="notif.prefs.quietFrom">Dalle</label>
+              <input id="np-from" type="time" step="300" />
+            </div>
+            <div class="field">
+              <label for="np-to" data-i18n="notif.prefs.quietTo">Alle</label>
+              <input id="np-to" type="time" step="300" />
+            </div>
+          </div>
+          <p id="np-zone" class="hint"></p>
+        </fieldset>
+        <p class="hint" data-i18n="notif.prefs.noContent"></p>
+        <p class="hint" data-i18n="notif.prefs.perConversation"></p>
+        <p id="np-error" class="form-error" role="alert" hidden></p>
+        <div class="dlg-actions">
+          <button class="btn btn-quiet" type="button" data-close>
+            <span data-i18n="common.cancel">Annulla</span>
+          </button>
+          <button id="np-submit" class="btn btn-primary" type="submit">
+            <span data-i18n="notif.prefs.save">Salva</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Dialog: cambio rapido (mobile) -->
+    <dialog id="dlg-switch" class="dlg" aria-labelledby="switch-title">
+      <div class="dlg-head">
+        <h2 id="switch-title" data-i18n="switch.title">Passa a un altro thread</h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <ul id="switch-list" class="side-list"></ul>
+    </dialog>
+
+    <!-- Dialog: cronologia del caso -->
+    <dialog id="dlg-timeline" class="dlg dlg-doc" aria-labelledby="tl-title">
+      <div class="dlg-head">
+        <h2 id="tl-title" data-i18n="timeline.title">Cronologia del caso</h2>
+        <button class="btn btn-quiet" type="button" data-close>
+          <span data-i18n="common.close">Chiudi</span>
+        </button>
+      </div>
+      <div id="tl-body" class="tl-body" aria-live="polite"></div>
+    </dialog>
+  </body>
+</html>
