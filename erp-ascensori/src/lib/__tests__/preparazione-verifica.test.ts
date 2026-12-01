@@ -86,6 +86,11 @@ describe("шестте точки", () => {
     );
     assert.equal(scaduta.esito, "MANCA");
     assert.match(scaduta.dettaglio, /20\/11\/2026/);
+    const oggi = voce(
+      pronto({ prossimaVerifica: d("2026-12-01T08:00:00Z") }),
+      "data",
+    );
+    assert.deepEqual([oggi.esito, oggi.dettaglio], ["OK", "Prevista oggi"]);
   });
 
   test("данните: първият проблем от проверката за съответствие", () => {

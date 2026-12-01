@@ -14,7 +14,6 @@ import {
   mappaColonne,
   convertiValore,
   rigaDaCelle,
-  chiaveNaturale,
   chiaviNaturali,
   csvModello,
 } from "../importazione";
@@ -45,14 +44,20 @@ describe("CSV", () => {
   });
 });
 
-/** ZIP с deflate — какъвто прави Excel (нашият `creaZip` е само „stored“). */
-function zipDeflate(voci: { nome: string; testo: string }[]): Uint8Array {
+/**
+ * ZIP с deflate — какъвто прави Excel (нашият `creaZip` е само „stored“).
+ * `dichiarata` — лъжлив размер в директорията; `rotto` — повреден поток.
+ */
+function zipDeflate(
+  voci: { nome: string; testo: string; dichiarata?: number; rotto?: boolean }[],
+): Uint8Array {
   const parti: Buffer[] = [];
   const centrale: Buffer[] = [];
   let off = 0;
   for (const v of voci) {
     const dati = Buffer.from(v.testo);
-    const compr = deflateRawSync(dati);
+    // 0xff… — блок от тип 3 (запазен): невалиден deflate.
+    const compr = v.rotto ? Buffer.alloc(8, 0xff) : deflateRawSync(dati);
     const nome = Buffer.from(v.nome);
     const h = Buffer.alloc(30);
     h.writeUInt32LE(0x04034b50, 0);
@@ -69,7 +74,7 @@ function zipDeflate(voci: { nome: string; testo: string }[]): Uint8Array {
     c.writeUInt16LE(8, 10);
     c.writeUInt32LE(crc32(dati), 16);
     c.writeUInt32LE(compr.length, 20);
-    c.writeUInt32LE(dati.length, 24);
+    c.writeUInt32LE(v.dichiarata ?? dati.length, 24);
     c.writeUInt16LE(nome.length, 28);
     c.writeUInt32LE(off, 42);
     parti.push(h, nome, compr);
@@ -128,6 +133,16 @@ describe("XLSX", () => {
       numeri: [1, 2, 4],
     });
   });
+  test("числовите ентитети в клетка; непознатите остават, нулата отпада", () => {
+    const foglio = `<worksheet><sheetData><row r="1"><c r="A1" t="str"><v>&#65;&#x42;&#0;&amp;&foo;</v></c></row></sheetData></worksheet>`;
+    const r = leggiXlsx(
+      zipDeflate([
+        ...voci.slice(0, 2),
+        { nome: "xl/worksheets/sheet1.xml", testo: foglio },
+      ]),
+    );
+    assert.deepEqual(r, { ok: true, righe: [["AB&&foo;"]], numeri: [1] });
+  });
   test("не е ZIP, без лист, с DTD — отказ с причина", () => {
     assert.equal(leggiXlsx(new TextEncoder().encode("a;b")).ok, false);
     const r = leggiXlsx(
@@ -157,6 +172,28 @@ describe("XLSX", () => {
     assert.deepEqual(leggiXlsx(bomba), {
       ok: false,
       motivo: "File Excel troppo grande una volta decompresso",
+    });
+    // Директорията обявява 10 байта, потокът дава повече от тавана: спира се
+    // ПО ВРЕМЕ на разархивирането, не след него.
+    const bugiardo = zipDeflate([
+      ...voci.slice(0, 3),
+      {
+        nome: "xl/worksheets/sheet1.xml",
+        testo: "<a>" + " ".repeat(LIMITI_XLSX.decompressi + 10) + "</a>",
+        dichiarata: 10,
+      },
+    ]);
+    assert.deepEqual(leggiXlsx(bugiardo), {
+      ok: false,
+      motivo: "File Excel troppo grande una volta decompresso",
+    });
+    const rotto = zipDeflate([
+      ...voci.slice(0, 3),
+      { nome: "xl/worksheets/sheet1.xml", testo: FOGLIO, rotto: true },
+    ]);
+    assert.deepEqual(leggiXlsx(rotto), {
+      ok: false,
+      motivo: "Il file non è un file Excel (.xlsx) valido",
     });
     const tanti = zipDeflate(
       Array.from({ length: LIMITI_XLSX.voci + 1 }, (_, i) => ({
@@ -223,6 +260,12 @@ describe("стойностите", () => {
     assert.deepEqual(convertiValore({ tipo: "decimale" }, "4,20"), {
       valore: "4.20",
     });
+    assert.deepEqual(convertiValore({ tipo: "decimale" }, "1.234,56"), {
+      valore: "1234.56",
+    });
+    assert.deepEqual(convertiValore({ tipo: "decimale" }, "4,2,0"), {
+      errore: "numero non valido",
+    });
     assert.deepEqual(convertiValore({ tipo: "data" }, "31/01/2027"), {
       valore: "2027-01-31",
     });
@@ -284,22 +327,24 @@ describe("стойностите", () => {
     assert.deepEqual(r.riferimenti, { condominio: "Cond. Aurora" });
   });
   test("естественият ключ — без регистър и интервали; резервният", () => {
-    assert.equal(
-      chiaveNaturale("fornitori", {
+    assert.deepEqual(
+      chiaviNaturali("fornitori", {
         partitaIva: " 01234567890 ",
-        ragioneSociale: "X",
       }),
-      "piva:01234567890",
+      ["piva:01234567890"],
     );
-    assert.equal(
-      chiaveNaturale("fornitori", { ragioneSociale: "Ricambi  Nord" }),
-      "nome:ricambi nord",
+    assert.deepEqual(
+      chiaviNaturali("fornitori", { ragioneSociale: "Ricambi  Nord" }),
+      ["nome:ricambi nord"],
     );
-    assert.equal(
-      chiaveNaturale("articoli_magazzino", { codice: "Fun-D10" }),
-      "codice:fun-d10",
+    assert.deepEqual(
+      chiaviNaturali("articoli_magazzino", { codice: "Fun-D10" }),
+      ["codice:fun-d10"],
     );
-    assert.equal(chiaveNaturale("amministratori", { nome: "X" }), null);
+    assert.deepEqual(chiaviNaturali("articoli_magazzino", {}), []);
+    assert.deepEqual(chiaviNaturali("amministratori", { nome: "X" }), []);
+    assert.deepEqual(chiaviNaturali("condomini", { nome: "Solo nome" }), []);
+    assert.deepEqual(chiaviNaturali("dipendenti", { nome: "G" }), []);
   });
 });
 

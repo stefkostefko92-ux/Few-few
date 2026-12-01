@@ -719,53 +719,11 @@ const k = (v: unknown) =>
     : null;
 
 /**
- * Естественият ключ на записа — за дубликатите в базата и във файла; `null`,
- * когато няма по какво да се сравни (тогава редът не е дубликат).
- */
-export function chiaveNaturale(
-  entita: EntitaImport,
-  d: Record<string, unknown>,
-): string | null {
-  const piva = k(d.partitaIva);
-  const cf = k(d.codiceFiscale);
-  switch (entita) {
-    case "amministratori":
-      return piva
-        ? `piva:${piva}`
-        : cf
-          ? `cf:${cf}`
-          : k(d.email)
-            ? `email:${k(d.email)}`
-            : null;
-    case "condomini":
-      return cf
-        ? `cf:${cf}`
-        : k(d.nome) && k(d.indirizzo)
-          ? `nome:${k(d.nome)}|${k(d.indirizzo)}`
-          : null;
-    case "impianti":
-      return k(d.matricola) ? `matricola:${k(d.matricola)}` : null;
-    case "articoli_magazzino":
-      return k(d.codice) ? `codice:${k(d.codice)}` : null;
-    case "dipendenti":
-      return cf
-        ? `cf:${cf}`
-        : k(d.nome) && k(d.cognome)
-          ? `nome:${k(d.nome)}|${k(d.cognome)}|${k(d.email) ?? ""}`
-          : null;
-    case "fornitori":
-      return piva
-        ? `piva:${piva}`
-        : k(d.ragioneSociale)
-          ? `nome:${k(d.ragioneSociale)}`
-          : null;
-  }
-}
-
-/**
- * ВСИЧКИ идентификатори на записа (P. IVA, данъчен номер, имейл…): дубликат
- * е съвпадение по който и да е — нов ред само с данъчен номер иначе минава
- * покрай съществуващ запис, който има и P. IVA.
+ * Естествените ключове на записа — ВСИЧКИ идентификатори (P. IVA, данъчен
+ * номер, имейл…), без регистър и излишни интервали: дубликат е съвпадение по
+ * който и да е — нов ред само с данъчен номер иначе минава покрай съществуващ
+ * запис, който има и P. IVA. Празен списък — няма по какво да се сравни
+ * (тогава редът не е дубликат).
  */
 export function chiaviNaturali(
   entita: EntitaImport,
@@ -804,8 +762,12 @@ export function chiaviNaturali(
         k(d.ragioneSociale) && `nome:${k(d.ragioneSociale)}`,
       );
       break;
-    default:
-      out.push(chiaveNaturale(entita, d));
+    case "impianti":
+      out.push(k(d.matricola) && `matricola:${k(d.matricola)}`);
+      break;
+    case "articoli_magazzino":
+      out.push(k(d.codice) && `codice:${k(d.codice)}`);
+      break;
   }
   return out.filter((x): x is string => !!x);
 }

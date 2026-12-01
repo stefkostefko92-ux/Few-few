@@ -106,6 +106,16 @@ describe("групиране и ред", () => {
       g.map((z) => z.zona),
       ["Milano", "Monza", SENZA_ZONA],
     );
+    // „Без зона“ отпред във входа — пак накрая.
+    assert.deepEqual(
+      raggruppaPerZona([
+        v({ id: "4" }),
+        v({ id: "2", comune: "Monza" }),
+        v({ id: "6" }),
+        v({ id: "1", comune: "Milano" }),
+      ]).map((z) => z.zona),
+      ["Milano", "Monza", SENZA_ZONA],
+    );
     assert.deepEqual(
       g[0].visite.map((x) => x.id),
       ["3", "5", "1"],
