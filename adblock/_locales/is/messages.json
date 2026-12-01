@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Sýnir við hverja niðurstöðu í Google, Bing og DuckDuckGo hve marga rekjara vefsvæðið hleður á meðalsíðu (gögn frá WhoTracks.me). Virkar á þessu tæki; ekkert er sent."
+  },
+  "opt_spotify_ads": {
+    "message": "Auglýsingar í vefspilara Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Þaggar niður og sleppir hljóðauglýsingum og felur borðaauglýsingar í vefspilara Spotify. Slökktu ef tónlist spilast ekki þar."
   }
 }

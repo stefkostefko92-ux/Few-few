@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing eta DuckDuckGo-ko emaitza bakoitzaren ondoan erakusten du webgune horrek batez beste zenbat jarraipen-elementu kargatzen dituen orri bakoitzean (WhoTracks.me-ren datuak). Gailu honetan funtzionatzen du; ez da ezer bidaltzen."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify web erreproduzitzailearen iragarkiak"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Audio-iragarkiak mutututzen eta saltatzen ditu, eta bannerrak ezkutatzen ditu Spotify web erreproduzitzailean. Desaktibatu musika bertan entzuten ez bada."
   }
 }

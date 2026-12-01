@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Menampilkan di samping setiap hasil Google, Bing, dan DuckDuckGo berapa banyak pelacak yang dimuat situs itu rata-rata per halaman (data WhoTracks.me). Berfungsi di perangkat ini; tidak ada yang dikirim."
+  },
+  "opt_spotify_ads": {
+    "message": "Iklan di pemutar web Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Membisukan dan melewati iklan audio serta menyembunyikan iklan banner di pemutar web Spotify. Matikan jika musik tidak diputar di sana."
   }
 }

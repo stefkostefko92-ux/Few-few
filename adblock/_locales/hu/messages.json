@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "A Google, a Bing és a DuckDuckGo minden találata mellett megmutatja, hány nyomkövetőt tölt be az adott webhely egy átlagos oldalon (WhoTracks.me-adatok). Ezen az eszközön működik; semmit sem küld el."
+  },
+  "opt_spotify_ads": {
+    "message": "Hirdetések a Spotify webes lejátszóban"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Elnémítja és átugorja a hanghirdetéseket, és elrejti a bannereket a Spotify webes lejátszójában. Kapcsolja ki, ha a zene nem szól ott."
   }
 }

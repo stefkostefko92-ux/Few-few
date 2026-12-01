@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "מציג ליד כל תוצאה ב-Google, ב-Bing וב-DuckDuckGo כמה רכיבי מעקב האתר טוען בעמוד ממוצע (נתוני WhoTracks.me). פועל במכשיר הזה; שום דבר לא נשלח."
+  },
+  "opt_spotify_ads": {
+    "message": "פרסומות בנגן האינטרנט של Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "משתיק ומדלג על פרסומות שמע ומסתיר פרסומות באנר בנגן האינטרנט של Spotify. כבו אם המוזיקה לא מתנגנת שם."
   }
 }

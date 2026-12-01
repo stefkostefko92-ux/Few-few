@@ -84,6 +84,10 @@ ok("locks: none without a policy", !M.locks({}).any && !M.locks(null).mode);
     refused(await sendMessage(mock.listeners, { type: "toggle", enabled: false })) && mock.store.get("enabled") === true);
   const f = await sendMessage(mock.listeners, { type: "setFeatures", features: { cookies: true, gpc: false } });
   ok("SW: a locked feature keeps the policy's value, the others follow the user", f && f.ok && mock.store.get("features").cookies === false && mock.store.get("features").gpc === false);
+  // a key the sending page has no row for (twitch: no switch in Settings) keeps its stored value — it used to be dropped
+  mock.store.set("features", { ...mock.store.get("features"), twitch: false });
+  await sendMessage(mock.listeners, { type: "setFeatures", features: { cookies: true, gpc: true } });
+  ok("SW: setFeatures merges — a stored key the page did not send (twitch) is kept", mock.store.get("features").twitch === false && mock.store.get("features").gpc === true);
   ok("SW: a locked list and a locked switch are refused", refused(await sendMessage(mock.listeners, { type: "setList", id: "reg-de", on: false })) &&
     refused(await sendMessage(mock.listeners, { type: "setAutoUpdate", on: true })));
   await sendMessage(mock.listeners, { type: "importSettings", data: { mode: "basic", allowlist: [], features: { cookies: true } } });

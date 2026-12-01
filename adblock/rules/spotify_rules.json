@@ -1,0 +1,94 @@
+[
+  {
+    "id": 1,
+    "priority": 5,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/resources/noop-1s.mp3"
+      }
+    },
+    "condition": {
+      "urlFilter": "||adstudio-assets.scdn.co/",
+      "initiatorDomains": [
+        "open.spotify.com"
+      ],
+      "resourceTypes": [
+        "media"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 5,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/resources/noop-1s.mp3"
+      }
+    },
+    "condition": {
+      "urlFilter": "||creativeservice-production.scdn.co/mp3-ad/",
+      "initiatorDomains": [
+        "open.spotify.com"
+      ],
+      "resourceTypes": [
+        "media"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 5,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/resources/noop-1s.mp3"
+      }
+    },
+    "condition": {
+      "urlFilter": "||media-us.amillionads.com/",
+      "initiatorDomains": [
+        "open.spotify.com"
+      ],
+      "resourceTypes": [
+        "media"
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 5,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "extensionPath": "/resources/noop-1s.mp3"
+      }
+    },
+    "condition": {
+      "urlFilter": "||cf.adxcel.com/",
+      "initiatorDomains": [
+        "open.spotify.com"
+      ],
+      "resourceTypes": [
+        "media"
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "priority": 5,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||open.spotifycdn.com/cdn/templates/leaderboard.html",
+      "initiatorDomains": [
+        "open.spotify.com"
+      ],
+      "resourceTypes": [
+        "sub_frame"
+      ]
+    }
+  }
+]

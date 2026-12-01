@@ -1,5 +1,31 @@
 # Changelog
 
+## Непубликувано
+
+**Spotify уеб плейър (open.spotify.com): рекламите — три слоя, собствен превключвател `features.spotify`.**
+
+- **Мрежа** (`rules/spotify_rules.json`, ГЕНЕРИРА се от `tools/generate_rules.py`, фиксирани id 1–5, следва превключвателя):
+  заявка от тип `media` към рекламните CDN хостове (`adstudio-assets.scdn.co`, `creativeservice-production.scdn.co/mp3-ad/`,
+  `media-us.amillionads.com`, `cf.adxcel.com`), само от open.spotify.com → `resources/noop-1s.mp3` (1 s тишина, 1 KB; елементът
+  свършва сам и плейърът продължава). Музиката върви през MediaSource (`blob:`), реклама е файл в `src` — затова XHR/fetch и
+  аудио CDN-ите (`audio-*.scdn.co`, `spotifycdn.com/audio`, akamaized — там може да дойде и стар MP3 или епизод) НЕ се пипат.
+  Блок на рамката `open.spotifycdn.com/cdn/templates/leaderboard.html` (банерът не се рисува, няма „viewed“ събитие).
+- **Козметика** (`spotify_ads.css`, стил на разширението като `youtube_ads.css`): `iframe#leaderboard-ad-element`,
+  `[data-testid="scroll-card-ad"]`, `div[aria-label="Advertisement"]`, `a[data-context-item-type="ad"]` — само стабилни куки
+  (класовете на плейъра са хеширани).
+- **Резерва** (`spotify_main.js`, MAIN, document_start, само горната рамка): реклама, която все пак стигне до `<audio>`/`<video>`
+  като обикновен http(s) файл (хост, който правилата не покриват), докато плейър лентата показва реклама
+  (`context-item-info-ad-title|subtitle`, `ad-countdown-timer`) → прескача се до края, а при неизвестна дължина се заглушава до
+  смяна на източника. `blob:`/MediaSource никога. Единствената обвивка е `HTMLMediaElement.prototype.play` (Proxy + маскиран
+  toString); нищо не се пише по страницата. Една константа `FALLBACK`. Без обвивки на fetch/XHR/appendChild.
+- **Превключвател:** Настройки („Spotify web player ads“, 73 локала) + политика `features.spotify`; подразбиране — ЕДНА константа
+  `SPOTIFY_DEFAULT` в `background.js`. Изключен за разрешен сайт, пауза и при изключено разширение; не зависи от нивото Basic.
+- Не е доказано без акаунт (остава за ръчен тест): къде точно ads core на плейъра иска слотовете (не е в бандъла — задава се
+  при изпълнение), затова НЕ режем отговори и НЕ блокираме `ad-logic`/`spclient`; хостът на аудио рекламата идва в манифеста на
+  рекламата — списъкът е от публични филтри и може да изисква допълване.
+- Тестове: `tests/spotify.test.mjs`, `tests/browser/spotify.browser.mjs` (в `test:browser`), факти от плейъра —
+  `tests/fixtures/spotify-player-facts.json`.
+
 ## 6.2.2 — 2026-12-01
 
 **Прозорчето с нов вид — същите цветове, същото поведение.** Блокирането не е пипано; измерванията на 6.2.1 важат.

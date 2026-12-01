@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Yn dangos wrth bob canlyniad yn Google, Bing a DuckDuckGo faint o dracwyr y mae’r wefan honno’n eu llwytho ar dudalen arferol (data WhoTracks.me). Mae’n gweithio ar y ddyfais hon; does dim byd yn cael ei anfon."
+  },
+  "opt_spotify_ads": {
+    "message": "Hysbysebion chwaraewr gwe Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Mae'n tawelu ac yn hepgor hysbysebion sain ac yn cuddio hysbysebion baner yn chwaraewr gwe Spotify. Diffoddwch os nad yw cerddoriaeth yn chwarae yno."
   }
 }

@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Viser ved hvert resultat i Google, Bing og DuckDuckGo hvor mange sporere nettstedet laster inn på en gjennomsnittlig side (data fra WhoTracks.me). Det fungerer på denne enheten; ingenting sendes."
+  },
+  "opt_spotify_ads": {
+    "message": "Annonser i Spotifys nettspiller"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Demper og hopper over lydannonser og skjuler bannerannonser i Spotifys nettspiller. Slå av hvis musikken ikke spilles der."
   }
 }

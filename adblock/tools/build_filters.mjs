@@ -454,7 +454,7 @@ if (OUT === ROOT) {
 }
 
 // Броим и ръчно поддържаните рулсети, за да е пълна статистиката в UI.
-for (const f of ["ad_rules", "youtube_rules", "removeparam", "surrogates", "headers", "privacy"]) {
+for (const f of ["ad_rules", "youtube_rules", "spotify_rules", "removeparam", "surrogates", "headers", "privacy"]) {
   const p = join(ROOT, "rules", f + ".json");
   if (existsSync(p)) counts[f] = JSON.parse(readFileSync(p, "utf-8")).length;
 }

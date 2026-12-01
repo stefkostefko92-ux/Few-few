@@ -87,7 +87,7 @@ ok("applyState: Global Privacy Control is on unless switched off (Sec-GPC rulese
 mock.store.set("enabled", false);
 await bg.applyState();
 last = mock.calls.rulesets.at(-1);
-ok("applyState: global off disables every ruleset and unregisters the engine", last.enable.length === 0 && last.disable.length === 10 && mock.registered().length === 0);
+ok("applyState: global off disables every ruleset and unregisters the engine", last.enable.length === 0 && last.disable.length === 11 && mock.registered().length === 0);
 mock.store.set("enabled", true);
 
 // ---------- 4) health ----------

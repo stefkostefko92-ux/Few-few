@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "在 Google、Bing 和 DuckDuckGo 的每条搜索结果旁显示该网站平均每个页面加载多少跟踪器（WhoTracks.me 数据）。在此设备上运行，不会发送任何内容。"
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify 网页播放器广告"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "在 Spotify 网页播放器中静音并跳过音频广告，隐藏横幅广告。如果音乐无法播放，请关闭。"
   }
 }

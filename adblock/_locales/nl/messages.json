@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Toont naast elk resultaat in Google, Bing en DuckDuckGo hoeveel trackers die website op een gemiddelde pagina laadt (gegevens van WhoTracks.me). Werkt op dit apparaat; er wordt niets verzonden."
+  },
+  "opt_spotify_ads": {
+    "message": "Advertenties in de Spotify-webspeler"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Dempt en slaat audioadvertenties over en verbergt banners in de Spotify-webspeler. Schakel uit als er daar geen muziek wordt afgespeeld."
   }
 }

@@ -1,4 +1,4 @@
-// tools/generate_rules.py е източникът на rules/ad_rules.json и rules/youtube_rules.json:
+// tools/generate_rules.py е източникът на rules/ad_rules.json, rules/youtube_rules.json и rules/spotify_rules.json:
 // ребилд във временна папка трябва да е БАЙТ ПО БАЙТ същият като комитнатите файлове —
 // иначе следващото пускане на генератора тихо би изтрило поправка (така се бяха разминали
 // #238, #239 и пропуснатите YouTube id-та 1001/1003).
@@ -13,7 +13,7 @@ try {
   const py = spawnSync("python3", ["-I", join(ROOT, "tools", "generate_rules.py"), "--out", out], { encoding: "utf8" });
   ok("generate_rules.py runs (python3)", py.status === 0);
   if (py.status !== 0) console.error(py.error ? String(py.error) : py.stderr);
-  for (const name of ["ad_rules.json", "youtube_rules.json"]) {
+  for (const name of ["ad_rules.json", "youtube_rules.json", "spotify_rules.json"]) {
     let same = false;
     try { same = readFileSync(join(out, name), "utf8") === readFileSync(join(ROOT, "rules", name), "utf8"); } catch {}
     ok(`generate_rules.py reproduces rules/${name} byte for byte`, same);

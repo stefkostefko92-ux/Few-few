@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Menunjukkan di sebelah setiap hasil Google, Bing dan DuckDuckGo berapa banyak penjejak yang dimuatkan oleh tapak itu secara purata pada setiap halaman (data WhoTracks.me). Berfungsi pada peranti ini; tiada apa-apa yang dihantar."
+  },
+  "opt_spotify_ads": {
+    "message": "Iklan pemain web Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Menyenyapkan dan melangkau iklan audio serta menyembunyikan iklan sepanduk dalam pemain web Spotify. Matikan jika muzik tidak dimainkan di sana."
   }
 }

@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Huonyesha karibu na kila tokeo la Google, Bing na DuckDuckGo idadi ya vifuatiliaji ambavyo tovuti hiyo hupakia kwenye ukurasa wa wastani (data ya WhoTracks.me). Inafanya kazi kwenye kifaa hiki; hakuna kinachotumwa."
+  },
+  "opt_spotify_ads": {
+    "message": "Matangazo ya kicheza wavuti cha Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Hunyamazisha na kuruka matangazo ya sauti na kuficha matangazo ya bango kwenye kicheza wavuti cha Spotify. Zima ikiwa muziki haucheza huko."
   }
 }

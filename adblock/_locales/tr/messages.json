@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing ve DuckDuckGo sonuçlarının her birinin yanında, o sitenin ortalama bir sayfada kaç izleyici yüklediğini gösterir (WhoTracks.me verileri). Bu cihazda çalışır; hiçbir şey gönderilmez."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify web oynatıcı reklamları"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Spotify web oynatıcısında sesli reklamları susturup atlar, banner reklamları gizler. Müzik orada çalmıyorsa kapatın."
   }
 }

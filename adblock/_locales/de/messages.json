@@ -925,5 +925,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Zeigt neben jedem Ergebnis bei Google, Bing und DuckDuckGo, wie viele Tracker diese Website auf einer durchschnittlichen Seite lädt (Daten von WhoTracks.me). Funktioniert auf diesem Gerät; es wird nichts gesendet."
+  },
+  "opt_spotify_ads": {
+    "message": "Werbung im Spotify-Webplayer"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Schaltet Audiowerbung stumm und überspringt sie und blendet Bannerwerbung im Spotify-Webplayer aus. Ausschalten, falls dort keine Musik abgespielt wird."
   }
 }

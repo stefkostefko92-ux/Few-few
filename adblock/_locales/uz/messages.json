@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing va DuckDuckGo natijalarining har biri yonida shu sayt oʻrtacha bir sahifada nechta treker yuklashini koʻrsatadi (WhoTracks.me maʼlumotlari). Shu qurilmada ishlaydi; hech narsa yuborilmaydi."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify veb pleyeridagi reklamalar"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Spotify veb pleyerida audio reklamalarni ovozsiz qiladi va o'tkazib yuboradi, bannerlarni yashiradi. Musiqa ijro etilmasa, o'chiring."
   }
 }

@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Blakus katram Google, Bing un DuckDuckGo rezultātam rāda, cik izsekotāju šī vietne vidēji ielādē vienā lapā (WhoTracks.me dati). Darbojas šajā ierīcē; nekas netiek sūtīts."
+  },
+  "opt_spotify_ads": {
+    "message": "Reklāmas Spotify tīmekļa atskaņotājā"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Izslēdz skaņu un izlaiž audioreklāmas, kā arī paslēpj reklāmas baneri Spotify tīmekļa atskaņotājā. Izslēdziet, ja tur neskan mūzika."
   }
 }

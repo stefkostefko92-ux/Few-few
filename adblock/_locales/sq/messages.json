@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Shfaq pranë çdo rezultati në Google, Bing dhe DuckDuckGo sa gjurmues ngarkon ai sajt në një faqe mesatare (të dhëna nga WhoTracks.me). Funksionon në këtë pajisje; nuk dërgohet asgjë."
+  },
+  "opt_spotify_ads": {
+    "message": "Reklamat në luajtësin web të Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Heshtin dhe kapërcen reklamat audio dhe fsheh banerat në luajtësin web të Spotify. Çaktivizoje nëse muzika nuk luhet atje."
   }
 }
