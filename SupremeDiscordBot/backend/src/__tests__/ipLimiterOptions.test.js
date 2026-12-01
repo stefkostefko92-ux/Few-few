@@ -20,3 +20,30 @@ describe("ipLimiterOptions", () => {
     expect(ipKeyGenerator({ ip: "2001:db8:abcd:12ff::1" })).toBe("2001:db8:abcd:1200::/56");
   });
 });
+
+// Вторият преглед на #561: и лимитерите извън index.js (gdpr, publicApi) ключуват през req.ip —
+// всеки такъв лимитер носи validate, иначе v8 пише ValidationError при старта.
+import { readFileSync, readdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+describe("всеки лимитер с IP ключ носи validate", () => {
+  it("src/**/*.js: rateLimit({…req.ip…}) → validate", () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const files = [];
+    const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.name === "__tests__" || e.name === "node_modules") continue;
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p); else if (p.endsWith(".js")) files.push(p);
+    } };
+    walk(root);
+    const bad = [];
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      for (const m of src.matchAll(/rateLimit\(\{[\s\S]*?\n\}\)/g)) {
+        if (/req\.ip|ipKeyGenerator/.test(m[0]) && !/validate:/.test(m[0])) bad.push(`${f.slice(root.length + 1)}: ${m[0].split("\n")[0]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
