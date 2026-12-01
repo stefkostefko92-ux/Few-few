@@ -45,11 +45,12 @@ Minecraft (`minecraft/CLAUDE.md`) — там `.env` носи `HTTP_PORT=<сво�
 | `MFA_ENC_KEY`        | `openssl rand -base64 32`                                             | **всички MFA устройства** (тайните им в базата не се разшифроват) |
 | `FILES_KEK`          | `openssl rand -base64 32`                                             | **всички прикачени файлове** — смяна само с ротация (т. 12)       |
 | `INTEGRATION_KEK`    | `openssl rand -base64 32`                                             | токените на helpdesk конектора (въвеждат се наново в конзолата)   |
+| `SETTINGS_KEK`       | `openssl rand -base64 32`                                             | ключът на Brevo и service account-ът в мастър панела (наново)     |
 | `REDIS_PASSWORD`     | `openssl rand -hex 32` (само hex — влиза некодирана в `REDIS_URL`)    | само чакащите задачи (т. 17)                                      |
 | `APP_DB_PASSWORD`    | `openssl rand -hex 32` (ролята `chatchat_app` — т. 18)                | нищо: `deploy.sh` подравнява ролята при всеки деплой              |
 | `SYSTEM_DB_PASSWORD` | `openssl rand -hex 32` (ролята `chatchat_system` — т. 18)             | нищо: `deploy.sh` подравнява ролята при всеки деплой              |
 
-Ключовете са различни. Ако `ATTACHMENT_URL_KEY`, `MFA_ENC_KEY`, `FILES_KEK`, `INTEGRATION_KEK`, `SSO_KEK`, `REDIS_PASSWORD`, `APP_DB_PASSWORD` или `SYSTEM_DB_PASSWORD` липсват, `deploy.sh` ги
+Ключовете са различни. Ако `ATTACHMENT_URL_KEY`, `MFA_ENC_KEY`, `FILES_KEK`, `INTEGRATION_KEK`, `SSO_KEK`, `SETTINGS_KEK`, `REDIS_PASSWORD`, `APP_DB_PASSWORD` или `SYSTEM_DB_PASSWORD` липсват, `deploy.sh` ги
 генерира сам (само тях, само ако ги няма, никога не ги презаписва и не ги печата) и казва това —
 **копирай `.env` и извън сървъра** (password manager), **никога заедно с бекъпите**: без `MFA_ENC_KEY`
 бекъпът на базата не връща MFA, а без `FILES_KEK` прикачените файлове (и тези в бекъпите) са загубени.

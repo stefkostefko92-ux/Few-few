@@ -121,6 +121,9 @@ src/
   services/chat-replay.ts  NFR-12: повтор със същия clientMessageId, `claimAi`, изчакване на паралелен повтор
   services/steps/    изпълнени стъпки (execute.ts) и човешко разрешение §11.2 (policy.ts, approvals.ts)
   services/email/    имейл известия през Brevo (outbox в транзакцията на известието, изпращач със SKIP LOCKED)
+  services/platform/ мастър панелът: schema (проверки) · effective (панел > .env > подразбиране, изглед без
+               тайни) · seal (SETTINGS_KEK) · provider (ЕДИНСТВЕНИЯТ доставчик, версия, лого) ·
+               mail-runtime / ai-runtime / vertex (сглобяване по настройката) · limits · brand · setup
   cli/         tenant.ts — клиент/потребител/линк за парола от средата; retention.ts — дневната ретенция
                (класове: config-retention.ts, retention-classes.ts, audit-retention.ts); files.ts — криптирането;
                embed.ts — векторите
@@ -226,8 +229,8 @@ tests/e2e/     Playwright потоците (техник, мобилен, сни
   за транзакцията; без контекст — нула редове и отказан запис. Преди клиента (вход, SSO, линк за
   парола, входящ helpdesk) — само `db/discovery.ts` (тесни SECURITY DEFINER функции, връщат само id).
   `chatchat_system` (BYPASSRLS) — само за взимане от outbox-ите, дайджести, клиента на файла,
-  векторите, агрегатите на метриките и CLI-тата; обработката на ред — пак под RLS. Всяка таблица с
-  данни на клиент има политика (`tests/integration/rls-isolation.test.ts` е по каталога: нова таблица =
+  векторите, агрегатите на метриките, CLI-тата и платформените настройки (мастър панелът);
+  обработката на ред — пак под RLS. Всяка таблица с данни на клиент има политика (`tests/integration/rls-isolation.test.ts` е по каталога: нова таблица =
   политика в миграция + ред в `rls-world.ts`). Забранено: `$transaction([...])`. Права — само през
   `chatchat_apply_grants()`. P2002 под RLS идва без `target` → `isUniqueOn` + потвърждение с четене;
   `@@` под RLS → кандидати през `chatchat_search_*`. Ролите ги създава `deploy.sh` (`ensure_db_roles`).
@@ -260,6 +263,15 @@ tests/e2e/     Playwright потоците (техник, мобилен, сни
   цитираните източници; отговорникът решава (четири очи за safety важат и тук).
 - **Одит в конзолата:** всяко действие от `appendAudit` има етикет и група (`tests/audit-labels.test.ts`
   — ново действие без превод = червен тест).
+- **Мастър панелът (docs/specs/platform-settings.md):** само `platform:settings` (PLATFORM_ADMIN с минат
+  втори фактор); имейлът (Brevo), AI (Vertex в ЕС), марката, сроковете и таваните се четат САМО от
+  `PlatformConfigProvider` (`services/platform/`) — панел > `.env` > подразбиране, промяната важи без
+  рестарт (другите процеси — по `version`, ≤ 15 s). Тайните (ключът на Brevo, service account) — само за
+  запис, AES-256-GCM със `SETTINGS_KEK` (≠ другите ключове), навън само „зададена ли е“; без ключа —
+  само за четене (503 `settings_unavailable`). `PlatformSettings`/`PlatformAsset` са под RLS без политика —
+  чете/пише ги само `chatchat_system` (изключение като outbox-ите), след проверката на правата в рутера;
+  одитът е платформен (`tenantId` null, само имена на полета). Таваните за качване могат само да се
+  намалят; регионът — само ЕС; акцентът ≥ 3:1 върху бяло; логото — растер по магически байтове, никога SVG.
 - Миграции: само `prisma migrate deploy` на сървъра, никога `db push`. Файл >300 реда → раздели.
 - Продуктите/документите в тестовете са фикстури; реални данни на клиента в репото — никога.
 - **Прикачени файлове:** типът — по магическите байтове, не по името; антивирус ПРЕДИ всичко

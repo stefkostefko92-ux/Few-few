@@ -485,6 +485,16 @@ if (!navigator.webdriver && !matchMedia("(prefers-reduced-motion: reduce), (pref
   }, 0)));
 }
 
+// Течният фон зад стъклото (popup/aurora.js, canvas 2D): също след първото рисуване. Евтин е, затова тича и под
+// автоматизация; при reduced-motion рисува един статичен кадър. Без него (reduced-data/-transparency) остава CSS сиянието.
+if (!matchMedia("(prefers-reduced-data: reduce), (prefers-reduced-transparency: reduce)").matches) {
+  addEventListener("load", () => requestAnimationFrame(() => setTimeout(() => {
+    const s = document.createElement("script");
+    s.src = "aurora.js";
+    document.head.appendChild(s);
+  }, 0)));
+}
+
 // Liquid Glass: отблясъкът по стъклото следва курсора (CSS --mx/--my), веднъж на кадър.
 // Без движение при reduced-motion — тогава остава на мястото си горе вляво.
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {

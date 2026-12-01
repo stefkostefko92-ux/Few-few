@@ -353,4 +353,16 @@ export async function seedGlobal(): Promise<void> {
       lastAt: new Date(),
     },
   });
+  // Мастър панелът — платформени, без клиент (само системната роля ги вижда).
+  await db.platformSettings.create({ data: { id: 'platform', values: {}, version: 1 } });
+  await db.platformAsset.create({
+    data: {
+      key: 'logo',
+      mime: 'image/png',
+      bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      sha256: hex(32),
+      width: 1,
+      height: 1,
+    },
+  });
 }

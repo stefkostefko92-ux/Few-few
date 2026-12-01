@@ -3,6 +3,7 @@
 // които ролята има способност (от /auth/me); сървърът проверява всяко действие наново.
 
 import { api } from '../api.js';
+import { applyBrand } from '../brand.js';
 import { $, clear, h } from '../dom.js';
 import { guessLang, setLang, t } from '../i18n.js';
 import { can, goToLogin, me, setSession } from './core.js';
@@ -41,6 +42,13 @@ const SECTIONS = [
   },
   // Единният вход (OIDC / Entra ID) — доставчик, домейни, режим, MFA на доставчика.
   { id: 'sso', cap: 'sso:manage', label: 'admin.sso.nav', load: () => import('./sso.js') },
+  // Мастър панелът — платформените настройки (имейл, AI, марка, срокове); само PLATFORM_ADMIN.
+  {
+    id: 'platform',
+    cap: 'platform:settings',
+    label: 'admin.platform.nav',
+    load: () => import('./platform.js'),
+  },
 ];
 
 const labelOf = (s) => t(s.label ?? `admin.nav.${s.id}`);
@@ -97,6 +105,7 @@ async function route() {
 }
 
 async function init() {
+  void api('GET', '/meta').then(applyBrand, () => {});
   let session;
   try {
     session = await api('GET', '/auth/me');

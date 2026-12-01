@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 536
+        "lessons": 539
       },
       "evolution": [
         {
@@ -663,9 +663,20 @@
           "date": "2026-12-01",
           "event": "v48.9 — учене",
           "detail": "Научи: ЗИДПУ чл. 2 ал. 2 т. 7 обхваща „услуги за електронна търговия“, а чл. 54 ал. 1 т. 10 въ… (+2 още)"
+        },
+        {
+          "version": "49.2.0",
+          "date": "2026-12-01",
+          "event": "v49.2 — учене",
+          "detail": "Научи: Рег. за изпълнение (ЕС) 2025/848 за регистрация на доверяващи се страни (приет 06.05.20… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Рег. за изпълнение (ЕС) 2025/848 за регистрация на доверяващи се страни (приет 06.05.20…\" (+2 още) · 5 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -1278,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 875
+        "lessons": 898
       },
       "evolution": [
         {
@@ -2146,17 +2157,55 @@
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
         },
         {
-          "version": "82.9.0",
+          "version": "83.8.0",
           "date": "2026-12-01",
-          "event": "v82.9 — учене",
-          "detail": "Научи: String.prototype.replaceAll(string, string) тълкува $&, $', $` и $$ в низа-заместител, … (+40 още)"
+          "event": "v83.8 — учене",
+          "detail": "Научи: .pr-review/570.diff при sha e819be276 е отрязан на 3161 реда (последен src/app/(app)/pr… (+49 още)"
+        },
+        {
+          "version": "84.0.0",
+          "date": "2026-12-01",
+          "event": "v84.0 — учене",
+          "detail": "Научи: Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр… (+1 още)"
+        },
+        {
+          "version": "84.7.0",
+          "date": "2026-12-01",
+          "event": "v84.7 — учене",
+          "detail": "Научи: Таван на разархивирания обем (maxOutputLength) при .xlsx не е таван на паметта на разбо… (+6 още)"
+        },
+        {
+          "version": "84.8.0",
+          "date": "2026-12-01",
+          "event": "v84.8 — учене",
+          "detail": "Научи: Rilievi API ограничава и по мрежа (apiReteLimiter 1200/ч), не само по ключ (600/ч) — вс…"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „String.prototype.replaceAll(string, string) тълкува $&, $', $` и $$ в низа-заместител, …\" (+40 още) · 6 в карантина"
+          "summary": "Научи: „Rilievi API ограничава и по мрежа (apiReteLimiter 1200/ч), не само по ключ (600/ч) — вс…\""
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Таван на разархивирания обем (maxOutputLength) при .xlsx не е таван на паметта на разбо…\" (+6 още) · 2 в карантина"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „При SD-JWT хешът на всяко разкрито поле се смята върху base64url низа на разкриването т…\" (+7)"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „.pr-review/570.diff при sha e819be276 е отрязан на 3161 реда (последен src/app/(app)/pr…\" (+49 още) · 6 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -5276,7 +5325,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 320
+        "lessons": 323
       },
       "evolution": [
         {
@@ -5814,17 +5863,17 @@
           "detail": "Научи: В panev BG сайтът казва „пластина A“ (не „плоча“), „армировка“, „блокиращ елемент“ за b… (+5 още)"
         },
         {
-          "version": "34.8.0",
+          "version": "34.9.0",
           "date": "2026-12-01",
-          "event": "v34.8 — учене",
-          "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+7 още)"
+          "event": "v34.9 — учене",
+          "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+8 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число …\" (+7 още) · 1 в карантина"
+          "summary": "Научи: „В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число …\" (+8 още) · 8 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -7123,7 +7172,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 332
+        "lessons": 339
       },
       "evolution": [
         {
@@ -7554,6 +7603,11 @@
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Изолация на няколко бази в един Postgres — всяка услуга има своя роля, която има CONNEC…\" (+8)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -9715,7 +9769,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 335
+        "lessons": 341
       },
       "evolution": [
         {
@@ -10095,9 +10149,20 @@
           "date": "2026-12-01",
           "event": "v32.1 — учене",
           "detail": "Научи: В stripe-node 18.5.0 (basil) InvoicePaymentListParams.payment е { type: 'payment_intent… (+4 още)"
+        },
+        {
+          "version": "32.4.0",
+          "date": "2026-12-01",
+          "event": "v32.4 — учене",
+          "detail": "Научи: EBA Q&A 2020_5133 - ако окончателната сума е по-висока от автентикираната, PSP на плате… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „EBA Q&A 2020_5133 - ако окончателната сума е по-висока от автентикираната, PSP на плате…\" (+2 още) · 6 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -10531,7 +10596,7 @@
           "developer.apple.com / developer.android.com — App Review, Privacy Manifest, AAB, target API, Data Safety",
           "Bubblewrap / Capacitor / EAA (EN 301 549) — двата пътя на обвиване + достъпност"
         ],
-        "lessons": 219
+        "lessons": 223
       },
       "evolution": [
         {
@@ -10863,9 +10928,20 @@
           "date": "2026-11-23",
           "event": "v21.0 — учене",
           "detail": "Научи: Safari/iOS задава PointerEvent width/height на touch като 2*radiusX и 2*radiusY (не 1×)… (+1 още)"
+        },
+        {
+          "version": "21.4.0",
+          "date": "2026-12-01",
+          "event": "v21.4 — учене",
+          "detail": "Научи: Android Key Attestation се проверява на отделен доверен сървър, не на устройството; Goo… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Android Key Attestation се проверява на отделен доверен сървър, не на устройството; Goo…\" (+3 още) · 6 в карантина"
+        },
         {
           "date": "2026-11-23",
           "type": "learning",
@@ -11893,7 +11969,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 299
+        "lessons": 304
       },
       "evolution": [
         {
@@ -12359,28 +12435,27 @@
           "detail": "Научи: VectorCraft - фигура без paint.setFill има непрозрачно бяла вътрешност и тънък тъмен ко… (+4 още)"
         },
         {
-          "version": "29.0.0",
-          "date": "2026-12-01",
-          "event": "v29.0 — учене",
-          "detail": "Научи: Заявка за визуален ъпдейт/редизайн → промяната трябва да се вижда от пръв поглед; доказ… (+11 още)"
-        },
-        {
           "version": "29.1.0",
           "date": "2026-12-01",
           "event": "v29.1 — учене",
-          "detail": "Научи: Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н…"
+          "detail": "Научи: Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н… (+12 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н…\" · 1 в карантина"
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Динамичните съобщения живеят в постоянни регионите в статичния HTML (`role=status aria-…\" (+2)"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Екран за съгласие и избирателно споделяне стои безопасно, когато: първо е кой иска данн…\" (+7)"
         },
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „Заявка за визуален ъпдейт/редизайн → промяната трябва да се вижда от пръв поглед; доказ…\" (+11 още) · 2 в карантина"
+          "summary": "Научи: „Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н…\" (+12 още) · 3 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -12878,7 +12953,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 235
+        "lessons": 236
       },
       "evolution": [
         {
@@ -13272,15 +13347,15 @@
           "detail": "Научи: PR #461 (adblock 6.1.1) не променя права/CSP/host_permissions (само версията в manifest…"
         },
         {
-          "version": "21.7.0",
+          "version": "21.8.0",
           "date": "2026-12-01",
-          "event": "v21.7 — учене",
-          "detail": "Научи: Предупреждения при инсталация (официален списък): history = „Read and change your brows… (+1 още)"
+          "event": "v21.8 — учене",
+          "detail": "Научи: Предупреждения при инсталация (официален списък): history = „Read and change your brows… (+2 още)"
         },
         {
-          "version": "22.0.0",
+          "version": "22.1.0",
           "date": "2026-12-01",
-          "event": "v22.0 — учене",
+          "event": "v22.1 — учене",
           "detail": "Научи: Уеб плейърът на Spotify пуска музика и епизоди през MediaSource (media елементът получа… (+2 още)"
         }
       ],
@@ -13293,7 +13368,7 @@
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „Предупреждения при инсталация (официален списък): history = „Read and change your brows…\" (+1 още) · 2 в карантина"
+          "summary": "Научи: „Предупреждения при инсталация (официален списък): history = „Read and change your brows…\" (+2 още) · 2 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -13705,7 +13780,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 228
+        "lessons": 229
       },
       "evolution": [
         {
@@ -14049,9 +14124,20 @@
           "date": "2026-11-29",
           "event": "v22.5 — учене",
           "detail": "Научи: Edit Webhook Message не приема username/avatar_url/thread_name (само content, embeds, f… (+5 още)"
+        },
+        {
+          "version": "22.6.0",
+          "date": "2026-12-01",
+          "event": "v22.6 — учене",
+          "detail": "Научи: Dependabot PR „вълна“ със смесен обхват може да върне назад вече влети bot/package.json…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Dependabot PR „вълна“ със смесен обхват може да върне назад вече влети bot/package.json…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -14752,7 +14838,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 421
+        "lessons": 435
       },
       "evolution": [
         {
@@ -14924,17 +15010,39 @@
           "detail": "Научи: inputFiles в live-gate.mjs хешира само .claude/skills/agent-doctrine/SKILL.md, а другит… (+43 още)"
         },
         {
-          "version": "41.5.0",
+          "version": "41.8.0",
           "date": "2026-12-01",
-          "event": "v41.5 — учене",
-          "detail": "Научи: @anthropic-ai/vertex-sdk 0.19.11 обвива всяка грешка при взимане на Google OAuth токена… (+11 още)"
+          "event": "v41.8 — учене",
+          "detail": "Научи: Файлът .pr-review/<n>.diff може да е отрязан (по-малко блокове diff --git от броя файло… (+14 още)"
+        },
+        {
+          "version": "42.0.0",
+          "date": "2026-12-01",
+          "event": "v42.0 — учене",
+          "detail": "Научи: Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения … (+1 още)"
+        },
+        {
+          "version": "42.1.0",
+          "date": "2026-12-01",
+          "event": "v42.1 — учене",
+          "detail": "Научи: В bash `pushd -n <dir>` само добавя папката в стека и НЕ сменя текущата папка, затова п…"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „@anthropic-ai/vertex-sdk 0.19.11 обвива всяка грешка при взимане на Google OAuth токена…\" (+11 още)"
+          "summary": "Научи: „В bash `pushd -n <dir>` само добавя папката в стека и НЕ сменя текущата папка, затова п…\""
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения …\" (+1 още) · 8 в карантина"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Файлът .pr-review/<n>.diff може да е отрязан (по-малко блокове diff --git от броя файло…\" (+14 още)"
         },
         {
           "date": "2026-11-29",
@@ -15362,7 +15470,7 @@
           "Meta Advertising Standards + Conversions API + Platform Terms/Developer Policies",
           "OWASP ASVS/MASVS (via CASA/MASA), fastlane precheck (metadata lint модел)"
         ],
-        "lessons": 251
+        "lessons": 260
       },
       "evolution": [
         {
@@ -15490,9 +15598,20 @@
           "date": "2026-11-24",
           "event": "v23.5 — учене",
           "detail": "Научи: Chrome Web Store премахна всички останали MV2 разширения на 31.08.2026 (времевата линия… (+1 още)"
+        },
+        {
+          "version": "24.4.0",
+          "date": "2026-12-01",
+          "event": "v24.4 — учене",
+          "detail": "Научи: iOS ползва ли Bluetooth, NSBluetoothAlwaysUsageDescription е задължителен (въведен в iO… (+8 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „iOS ползва ли Bluetooth, NSBluetoothAlwaysUsageDescription е задължителен (въведен в iO…\" (+8 още)"
+        },
         {
           "date": "2026-11-24",
           "type": "learning",
@@ -15672,7 +15791,7 @@
           "Playwright CI docs; setup-node caching в монорепо; dorny/paths-filter; nektos/act",
           "Това репо: CLAUDE.md (path-filtered CI, security.yml hard-gate, deploy границата), deploy/README.md"
         ],
-        "lessons": 230
+        "lessons": 237
       },
       "evolution": [
         {
@@ -15754,17 +15873,22 @@
           "detail": "Научи: PR 515 (studiopult.yml) вече покрива агентския слой в paths (.claude/agents/**, .claude… (+4 още)"
         },
         {
-          "version": "22.6.0",
+          "version": "22.7.0",
           "date": "2026-12-01",
-          "event": "v22.6 — учене",
-          "detail": "Научи: PR 559 (deja.yml) е нов продуктов workflow със SHA пинове, persist-credentials:false, c… (+2 още)"
+          "event": "v22.7 — учене",
+          "detail": "Научи: PR 560 (portfolio.yml) повтаря дефектите на PR 232/44/307 — checkout/setup-node по @v4 … (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Python зависимости в CI се инсталират с `pip install --require-hashes --only-binary=:al…\" (+6)"
+        },
+        {
+          "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „PR 559 (deja.yml) е нов продуктов workflow със SHA пинове, persist-credentials:false, c…\" (+2 още) · 2 в карантина"
+          "summary": "Научи: „PR 560 (portfolio.yml) повтаря дефектите на PR 232/44/307 — checkout/setup-node по @v4 …\" (+3 още) · 2 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -15914,7 +16038,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 228
+        "lessons": 235
       },
       "evolution": [
         {
@@ -16027,6 +16151,11 @@
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Оракулен тест за валидатор се строи като валидна фикстура плюс ТОЧНО едно нарушение на …\" (+8)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -16206,7 +16335,7 @@
           "Docusaurus/MkDocs/VitePress (docs сайтове, версиониране, i18n); markdownlint/Vale",
           "Това репо: per-product CLAUDE.md/README, BG източник, runbook-и (deploy/DEPLOY.md), safety-critical низове"
         ],
-        "lessons": 238
+        "lessons": 246
       },
       "evolution": [
         {
@@ -16283,6 +16412,11 @@
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Таблица „предмет → единствен каноничен дом“ в корена на документацията, плюс индекси, к…\" (+7)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -16432,7 +16566,7 @@
           "Kubernetes probes docs (liveness/readiness/startup), graceful shutdown/SIGTERM",
           "Това репо: CLAUDE.md (продуктов стек), границата VPS-аджията (машина/деплой) и Конвейерът (CI)"
         ],
-        "lessons": 218
+        "lessons": 227
       },
       "evolution": [
         {
@@ -16494,9 +16628,20 @@
           "date": "2026-11-04",
           "event": "v21.1 — учене",
           "detail": "Научи: Параметърът `resolve` на `server` в nginx upstream (следи смяната на IP без рестарт, из… (+7 още)"
+        },
+        {
+          "version": "21.3.0",
+          "date": "2026-12-01",
+          "event": "v21.3 — учене",
+          "detail": "Научи: Postgres to_regclass(text) връща NULL (не грешка), ако релацията липсва — евтина провер… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Postgres to_regclass(text) връща NULL (не грешка), ако релацията липсва — евтина провер…\" (+1 още) · 7 в карантина"
+        },
         {
           "date": "2026-11-04",
           "type": "learning",
@@ -16824,7 +16969,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 274
+        "lessons": 291
       },
       "evolution": [
         {
@@ -16940,9 +17085,53 @@
           "date": "2026-11-29",
           "event": "v37.2 — учене",
           "detail": "Научи: Node path.resolve маха „..“ лексически, а ядрото първо следва symlink и после се качва,… (+16 още)"
+        },
+        {
+          "version": "37.4.0",
+          "date": "2026-12-01",
+          "event": "v37.4 — учене",
+          "detail": "Научи: Пакетно издаване, което преизползва единичен преход, наследява и дефектите му — преди о… (+1 още)"
+        },
+        {
+          "version": "38.0.0",
+          "date": "2026-12-01",
+          "event": "v38.0 — учене",
+          "detail": "Научи: OpenID4VP 1.0 §14.1.2 изисква доказателството в представянето да е вързано към nonce на… (+5 още)"
+        },
+        {
+          "version": "38.5.0",
+          "date": "2026-12-01",
+          "event": "v38.5 — учене",
+          "detail": "Научи: Поправка на cd-трекер, която маха option-флагове, пак пропуска OLDPWD — `cd -` (и `cd \"… (+4 още)"
+        },
+        {
+          "version": "38.6.0",
+          "date": "2026-12-01",
+          "event": "v38.6 — учене",
+          "detail": "Научи: cd-трекер, който съди по плосък списък команди със споделен state, изтича cwd от подобв…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „cd-трекер, който съди по плосък списък команди със споделен state, изтича cwd от подобв…\""
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Поправка на cd-трекер, която маха option-флагове, пак пропуска OLDPWD — `cd -` (и `cd \"…\" (+4 още)"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „OpenID4VP 1.0 §14.1.2 изисква доказателството в представянето да е вързано към nonce на…\" (+5 още) · 3 в карантина"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Пакетно издаване, което преизползва единичен преход, наследява и дефектите му — преди о…\" (+1 още)"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -17290,7 +17479,7 @@
           "DPR 162/1999 · DM 236/1989 · DM 23/07/2009",
           "Индекс без съдържание: research/norme-ascensori/README.md (нормите — в частното репо)"
         ],
-        "lessons": 224
+        "lessons": 226
       },
       "evolution": [
         {
@@ -17328,9 +17517,20 @@
           "date": "2026-11-29",
           "event": "v22.5 — учене",
           "detail": "Научи: PdfCraft 0.22.0 info дава JSON с pages, pdf_pages, page_labels и first_page_pt, но без … (+2 още)"
+        },
+        {
+          "version": "22.7.0",
+          "date": "2026-12-01",
+          "event": "v22.7 — учене",
+          "detail": "Научи: Таблиците A–C на DM 23/07/2009 сочат номерата на опасностите по UNI EN 81-80 (1–74); но… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Таблиците A–C на DM 23/07/2009 сочат номерата на опасностите по UNI EN 81-80 (1–74); но…\" (+1 още) · 1 в карантина"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -17705,7 +17905,7 @@
           "Нашите пластове: tools/security/secret-scan.mjs, guard-куките, .github/workflows/security.yml",
           "Границата: Наблюдателя (SRE здраве), VPS-аджията (машина), Правния Разбирач (правен текст)"
         ],
-        "lessons": 238
+        "lessons": 248
       },
       "evolution": [
         {
@@ -17719,9 +17919,20 @@
           "date": "2026-11-23",
           "event": "v23.8 — учене",
           "detail": "Научи: grep -q '^KEY=..*' приема ред KEY=\"\" (две кавички) за зададена стойност, така че провер… (+236 още)"
+        },
+        {
+          "version": "24.4.0",
+          "date": "2026-12-01",
+          "event": "v24.4 — учене",
+          "detail": "Научи: По Рег. за изпълнение (ЕС) 2025/847 чл. 4(3) и 5(1) при спиране на портфейл държавата в… (+5 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „По Рег. за изпълнение (ЕС) 2025/847 чл. 4(3) и 5(1) при спиране на портфейл държавата в…\" (+5 още) · 4 в карантина"
+        },
         {
           "date": "2026-11-23",
           "type": "learning",

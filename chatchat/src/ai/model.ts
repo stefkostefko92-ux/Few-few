@@ -1,4 +1,5 @@
 import { AnthropicVertex } from '@anthropic-ai/vertex-sdk';
+import type { GoogleAuth } from 'google-auth-library';
 import type {
   Message,
   MessageCreateParamsNonStreaming,
@@ -23,7 +24,11 @@ export interface DiagnosisModel {
 export class VertexDiagnosisModel implements DiagnosisModel {
   private readonly client: AnthropicVertex;
 
-  constructor(cfg: Pick<Config, 'VERTEX_PROJECT_ID' | 'VERTEX_REGION' | 'AI_TIMEOUT_MS'>) {
+  /** `googleAuth` — ключът от мастър панела; без него — ADC (GOOGLE_APPLICATION_CREDENTIALS). */
+  constructor(
+    cfg: Pick<Config, 'VERTEX_PROJECT_ID' | 'VERTEX_REGION' | 'AI_TIMEOUT_MS'>,
+    googleAuth?: GoogleAuth,
+  ) {
     // Конфигът вече го проверява; второ заключване, ако някой подаде ръчно сглобен обект.
     if (!EU_REGION.test(cfg.VERTEX_REGION)) {
       throw new Error(`VERTEX_REGION „${cfg.VERTEX_REGION}“ не е ЕС регион`);
@@ -38,6 +43,7 @@ export class VertexDiagnosisModel implements DiagnosisModel {
       timeout: cfg.AI_TIMEOUT_MS,
       // Повторни опити при 429/5xx/мрежа — SDK ги прави с нарастващо чакане (като agentgw).
       maxRetries: 2,
+      ...(googleAuth ? { googleAuth } : {}),
     });
   }
 
