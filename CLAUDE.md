@@ -23,6 +23,7 @@ file holds only what is true across all products. Keep it that way.
 | `Nexus/` | Nexus Dominion — браузър игра (клиент) | React · Vite · Three.js · TS | — |
 | `scuolabulgara/` | Qui Bulgaria — бълг. училище Милано (CMS) | Next.js · React · TS · Prisma | IT/BG/EN · www.scuolabulgaramilano.it |
 | `panev/` | Panev Ascensori — сайт + e-commerce | Express · SQLite · Stripe | IT |
+| `erp-ascensori/` | ERP Ascensori — гестионал за асансьорни фирми → `erp-ascensori/CLAUDE.md` | Next.js 15 · Prisma · PostgreSQL | IT · 3050 · деплой само изрично (`PROJECTS`) |
 | `kebab/` | Uylas Kebap Center — сайт | static | IT |
 | `Ivan/` | sklad — складов backend | Express · Prisma | — |
 | `CSPos/` | Carbon Stealth POS — касова система за хранителни магазини | Next.js 15 · React 19 · TS · Prisma · SQLite · Tailwind · Electron (.exe) | BG · Н-18/СУПТО/евро · фискални у-ва + ПОС терминали · тъч |
