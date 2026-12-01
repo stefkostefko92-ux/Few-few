@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-01-versione-6-1": {
+        "area": "Foto",
+        "titolo": "Versione 6.1: «Annota» anche nella pagina della scheda",
+        "testo": "Quando scatti una foto dalla pagina della scheda, sotto la foto pronta trovi «Annota»: si apre la tavola degli schizzi sopra la foto, come in «Modifica». Prima il pulsante c'era solo nella modifica della scheda. Chi può solo leggere la scheda vede le annotazioni, ma non il pulsante."
+      },
       "2026-11-30-versione-6-0": {
         "area": "Documenti di assistenza",
         "titolo": "Versione 6.0: i documenti di assistenza rifatti da capo",
