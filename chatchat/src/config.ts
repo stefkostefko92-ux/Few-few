@@ -13,8 +13,11 @@ export { redisEnabled } from './config-queue.js';
  * Тайните (DATABASE_URL, SESSION_PEPPER, GCP данните) живеят само на сървъра (mode 600).
  */
 
-/** Vertex AI само в ЕС: `eu` (мулти-регион) или `europe-*` — като agentgw. */
-export const EU_REGION = /^(eu|europe-[a-z]+\d+)$/;
+/**
+ * Vertex AI само в ЕС: `eu` (мулти-регион) или изброените региони в държави от ЕС. НЕ `europe-*`
+ * изобщо: europe-west2 е Лондон, europe-west6 — Цюрих (прегледът на #556).
+ */
+export const EU_REGION = /^(eu|europe-(west(1|3|4|8|9|10|12)|north(1|2)|central2|southwest1))$/;
 
 const EnvSchema = z.object({
   ...FILES_ENV,

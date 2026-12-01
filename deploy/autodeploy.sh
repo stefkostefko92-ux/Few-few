@@ -225,7 +225,7 @@ CHATCHAT_LAST_GOOD="${CHATCHAT_LAST_GOOD:-$CHATCHAT_SHARED/last-good}"
 
 # chatchat-staging (STAGING на ChatChat — същият compose файл, проект chatchat-staging, 127.0.0.1:4331,
 # staging-chatchat.carbonstealth.eu само с парола/allowlist). НЕ е в PROJECTS по подразбиране — само изрично:
-#   sudo REF=<клон> PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
+#   sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
 # Стъпките (копие на release-а, .env, пазачите, deploy.sh, оценъчният набор) са в chatchat/deploy/staging.sh.
 # Работните копия и last-good са в CHATCHAT_STAGING_SHARED/releases — извън releases/ (чистенето тук не ги
 # пипа). Пробег САМО със staging проекти не мести `current` (той казва какво върви в продукцията).

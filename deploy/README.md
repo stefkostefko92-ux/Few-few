@@ -219,7 +219,7 @@ ZIP отпреди месец.
   `CHATCHAT_SKIP_BACKUP=1`; без откат при провалена миграция (`P3018`/`P3009`) и към release отпреди
   pgvector, щом базата вече е минала — вика човек → `chatchat/DEPLOY.md`.
 - **chatchat-staging** (staging на ChatChat, §17.1) — **само изрично**, не е в `PROJECTS` по подразбиране:
-  `sudo REF=<клон> PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh`. Стъпките са в
+  `sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh`. Стъпките са в
   `chatchat/deploy/staging.sh`: същият `docker-compose.yml` като compose проект `chatchat-staging` (свои
   контейнери, томове, база), тайни в `/opt/few-few/shared/chatchat-staging/.env` (600, собствени — пазачът
   отказва при тайна, порт, адрес или папка на продукцията), работно копие на кода извън `releases/`,

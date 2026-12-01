@@ -110,7 +110,7 @@ ensure_keys() {
       *) value="$(openssl rand -base64 32)" ;;
     esac
     # пренасочването е на същия ред: стойността отива само във файла
-    printf '%s=%s\n' "$name" "$value" >>"$SHARED/.env"
+    env_append "$SHARED/.env" "$name=$value"
     added="$added $name"
   done
   [ -n "$added" ] || return 0
@@ -132,14 +132,28 @@ sealed_files_exist() {
 # `chatchat-staging`, със собствена папка, и .env, който казва същото (ръчните `docker compose` от
 # папката му отиват там). Продукцията: .env без чуждо COMPOSE_PROJECT_NAME — то би бутнало compose
 # към друг проект (напр. копиран .env на staging) въпреки `name: chatchat`.
+# Нов ред в .env САМО след нов ред: файл без \n в края иначе залепва ключа за последната
+# променлива (паролата на базата) — прегледът на #556.
+env_append() {
+  [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || printf '\n' >>"$1"
+  printf '%s\n' "$2" >>"$1"
+}
+
 check_project() {
   local named
   named="$(env_value COMPOSE_PROJECT_NAME)"
   if [ "$STAGING" != 1 ]; then
     [ -z "$named" ] || [ "$named" = chatchat ] ||
       fail 1 "COMPOSE_PROJECT_NAME=$named в $SHARED/.env — това не е .env на продукцията (staging ли е?). Не пипам нищо."
+    # образът на продукцията — винаги своят; наследена стойност (staging) не важи
+    export CHATCHAT_APP_IMAGE=chatchat-app
     return 0
   fi
+  # staging строи СВОЙ образ: общият таг би пренесъл кода на клона в продукцията при следващото
+  # `compose up` там (и миграциите му — в продукционната база). Прегледът на #556, блокер.
+  [ -n "${CHATCHAT_APP_IMAGE:-}" ] && [ "$CHATCHAT_APP_IMAGE" != chatchat-app ] ||
+    fail 1 "staging иска свой образ (CHATCHAT_APP_IMAGE=chatchat-staging-app), не chatchat-app на продукцията."
+  export CHATCHAT_APP_IMAGE
   [ "$PROJECT" = chatchat-staging ] || fail 1 "staging иска COMPOSE_PROJECT_NAME=chatchat-staging (дадено: ${PROJECT:-празно})."
   [ "$named" = "$PROJECT" ] || fail 1 "staging: .env трябва да носи COMPOSE_PROJECT_NAME=$PROJECT (там: ${named:-няма})."
   [ "$SHARED" != /opt/few-few/shared/chatchat ] || fail 1 "staging не ползва папката на продукцията ($SHARED)."

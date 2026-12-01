@@ -9,7 +9,7 @@
 #   · порт 127.0.0.1:4331 (регистърът на портовете — deploy/README.md); vhost
 #     staging-chatchat.carbonstealth.eu (TLS, noindex, само с basic auth или IP allowlist).
 #
-#   sudo REF=<клон> PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
+#   sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
 #   sudo bash /opt/few-few/releases/<час>/<корен>/chatchat/deploy/staging.sh          # ръчно
 #
 # Ред: копие на chatchat/ от release-а в $SHARED/releases/<час> (отделна работна папка — .env на staging
@@ -117,6 +117,12 @@ bootstrap_env() {
 }
 
 # Пазачите — всичко ПРЕДИ първата промяна. Всеки провал е изход 1 (работещото не е пипано).
+# Нов ред в .env САМО след нов ред (файл без \n в края залепва ключа за последната променлива).
+env_append() {
+  [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || printf '\n' >>"$1"
+  printf '%s\n' "$2" >>"$1"
+}
+
 check_guards() {
   local named shared port prod_port metrics prod_metrics url prod_url same name v pv ours busy
   [ "$SHARED" != "$PROD_SHARED" ] || fail 1 "папката на staging е тази на продукцията ($SHARED)."
@@ -126,13 +132,13 @@ check_guards() {
   # Проектът и папката: compose ги чете от .env (и ръчните команди от копието отиват в staging).
   named="$(env_get "$ENV_FILE" COMPOSE_PROJECT_NAME)"
   if [ -z "$named" ]; then
-    printf 'COMPOSE_PROJECT_NAME=%s\n' "$PROJECT" >>"$ENV_FILE"
+    env_append "$ENV_FILE" "COMPOSE_PROJECT_NAME=$PROJECT"
   elif [ "$named" != "$PROJECT" ]; then
     fail 1 "COMPOSE_PROJECT_NAME=$named в $ENV_FILE — staging е само $PROJECT."
   fi
   shared="$(env_get "$ENV_FILE" CHATCHAT_SHARED)"
   if [ -z "$shared" ]; then
-    printf 'CHATCHAT_SHARED=%s\n' "$SHARED" >>"$ENV_FILE"
+    env_append "$ENV_FILE" "CHATCHAT_SHARED=$SHARED"
   elif [ "$shared" != "$SHARED" ]; then
     # иначе compose би монтирал чужди прикачени файлове/отчети (по подразбиране — тези на продукцията)
     fail 1 "CHATCHAT_SHARED=$shared в $ENV_FILE — трябва да е $SHARED."
@@ -145,7 +151,7 @@ check_guards() {
   port="$(env_get "$ENV_FILE" HTTP_PORT | tr -dc '0-9')"
   if [ -z "$port" ]; then
     port="$DEFAULT_PORT"
-    printf 'HTTP_PORT=%s\n' "$port" >>"$ENV_FILE"
+    env_append "$ENV_FILE" "HTTP_PORT=$port"
   fi
   prod_port="$(env_get "$PROD_ENV" HTTP_PORT | tr -dc '0-9')"
   prod_port="${prod_port:-4330}"
@@ -358,14 +364,14 @@ main() {
   printf '%s\n' "$APP" >"$SHARED/last-attempt.tmp" && mv -f "$SHARED/last-attempt.tmp" "$SHARED/last-attempt"
   log "разгръщам $APP като compose проект $PROJECT…"
   # Всичко, което deploy.sh чете от средата, е изрично — нищо наследено от продукцията.
-  env CHATCHAT_STAGING=1 COMPOSE_PROJECT_NAME="$PROJECT" CHATCHAT_SHARED="$SHARED" \
+  env CHATCHAT_STAGING=1 COMPOSE_PROJECT_NAME="$PROJECT" CHATCHAT_SHARED="$SHARED" CHATCHAT_APP_IMAGE=chatchat-staging-app \
     CHATCHAT_DOMAIN="$DOMAIN" CHATCHAT_NGINX_SITE="$NGINX_SITE" CHATCHAT_NGINX_LINK="$NGINX_LINK" \
     CHATCHAT_LAST_GOOD="$SHARED/.last-live" CHATCHAT_PGVECTOR_MARK="$SHARED/.db-pgvector" \
     CHATCHAT_PGDATA_CONF_DIR=/nonexistent/chatchat-staging \
     bash "$APP/deploy/deploy.sh" || rc=$?
   [ "$rc" = 0 ] || exit "$rc"
   cd "$APP"
-  export COMPOSE_PROJECT_NAME="$PROJECT"
+  export COMPOSE_PROJECT_NAME="$PROJECT" CHATCHAT_APP_IMAGE=chatchat-staging-app
   if [ "$SKIP_EVAL" = 1 ]; then
     log "STAGING_SKIP_EVAL=1 (откат) — кодът на last-good вече е минал оценката"
   elif ! run_eval; then

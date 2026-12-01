@@ -513,7 +513,7 @@ sudo certbot certonly --nginx -d staging-chatchat.carbonstealth.eu --deploy-hook
 | работна папка  | папката на release-а                | копие в `shared/chatchat-staging/releases/<час>` (последните 3 + `last-good`) |
 
 ```bash
-sudo REF=<клон> PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
+sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh
 ```
 
 `chatchat-staging` **не** е в `PROJECTS` по подразбиране, а пробег само със staging **не мести**

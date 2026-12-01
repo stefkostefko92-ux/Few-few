@@ -14,7 +14,7 @@ Node ≥22 · TypeScript strict (ESM, `NodeNext`) · Express 5 · Zod 4 на в�
 PostgreSQL 16 (пълнотекстово `tsvector` + GIN; семантично pgvector `vector(768)` + HNSW, косинус) · Redis 7 (опашки
 BullMQ, pub/sub между инстанциите, общи лимити — по избор) · pino (без съдържание и PII) · Argon2id · openid-client (OIDC) ·
 mammoth (DOCX) · pdftoppm + tesseract (OCR, само в образа, `execFile` без shell) · Claude през
-`@anthropic-ai/vertex-sdk` **само в ЕС** (`VERTEX_REGION` = `eu`/`europe-*`) · UI: ванилови ES модули
+`@anthropic-ai/vertex-sdk` **само в ЕС** (`VERTEX_REGION` = `eu` или изброените ЕС региони — без Лондон `europe-west2` и Цюрих `europe-west6`) · UI: ванилови ES модули
 в `public/` без билд, строг CSP (`script-src 'self'`, без inline) · тестове `node:test` през tsx.
 
 ## Команди (гейтът)

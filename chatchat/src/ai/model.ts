@@ -4,6 +4,7 @@ import type {
   MessageCreateParamsNonStreaming,
 } from '@anthropic-ai/sdk/resources/messages/messages';
 import { EU_REGION, type Config } from '../config.js';
+import { vertexBaseUrl } from './embeddings.js';
 
 /**
  * Минималният договор към модела — истинският е Vertex AI (само ЕС), в тестовете е фалшив
@@ -31,6 +32,9 @@ export class VertexDiagnosisModel implements DiagnosisModel {
     this.client = new AnthropicVertex({
       projectId: cfg.VERTEX_PROJECT_ID,
       region: cfg.VERTEX_REGION,
+      // Изрично: иначе ANTHROPIC_VERTEX_BASE_URL от средата надделява над региона и заобикаля
+      // проверката за ЕС (прегледът на #556)
+      baseURL: vertexBaseUrl(cfg.VERTEX_REGION),
       timeout: cfg.AI_TIMEOUT_MS,
       // Повторни опити при 429/5xx/мрежа — SDK ги прави с нарастващо чакане (като agentgw).
       maxRetries: 2,

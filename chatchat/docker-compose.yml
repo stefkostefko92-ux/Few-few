@@ -166,7 +166,8 @@ services:
   app:
     build: .
     # Именуваният образ ползва и worker-ът (същият код, друга команда) — билдът е само тук.
-    image: chatchat-app
+    # параметър: staging строи свой образ (chatchat-staging-app) — иначе пише върху тага на продукцията
+    image: ${CHATCHAT_APP_IMAGE:-chatchat-app}
     <<: *hardening
     cap_drop: [ALL]
     tmpfs:
@@ -302,7 +303,8 @@ services:
     # документи (разбор в отделна нишка), OCR (pdftoppm + tesseract, execFile без shell), вектори (Vertex
     # в ЕС). Без HTTP; публикуван е само слушателят на метриките (по избор, само 127.0.0.1). Без миграции
     # (entrypoint-ът е node): тръгва СЛЕД като app е здрав, т.е. миграциите са приложени.
-    image: chatchat-app
+    # параметър: staging строи свой образ (chatchat-staging-app) — иначе пише върху тага на продукцията
+    image: ${CHATCHAT_APP_IMAGE:-chatchat-app}
     pull_policy: never
     <<: *hardening
     cap_drop: [ALL]
