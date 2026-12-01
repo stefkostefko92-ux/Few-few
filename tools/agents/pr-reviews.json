@@ -623,6 +623,11 @@
       "kasadjiyata",
       "kodadjiyata",
       "konveyera"
+    ],
+    "a9846ef0fa0f51b29796d9d1019414e45b2cb152": [
+      "kasadjiyata",
+      "kodadjiyata",
+      "konveyera"
     ]
   },
   "runs": [
@@ -3104,6 +3109,30 @@
       "agent": "konveyera",
       "verdict": "поправки",
       "costUsd": 0.54,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "a9846ef0fa0f51b29796d9d1019414e45b2cb152",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 2.66,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "a9846ef0fa0f51b29796d9d1019414e45b2cb152",
+      "agent": "kasadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.99,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "a9846ef0fa0f51b29796d9d1019414e45b2cb152",
+      "agent": "konveyera",
+      "verdict": "поправки",
+      "costUsd": 0.56,
       "date": "2026-12-01"
     }
   ]
