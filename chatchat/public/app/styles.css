@@ -1,69 +1,6 @@
 /* ChatChat — workspace tecnico. Strumento di lavoro: contrasto, bersagli grandi, nessun effetto.
    Un solo elemento forte: il blocco "Sicurezza". Tutto il resto resta calmo. */
 
-:root {
-  color-scheme: light dark;
-
-  --bg: #e8ecf0;
-  --surface: #ffffff;
-  --surface-2: #f2f5f8;
-  --ink: #101c26;
-  --ink-2: #3a4a58;
-  --line: #c3ccd5;
-  --line-strong: #66788a; /* contorni dei controlli: >= 3:1 */
-  --accent: #0b5a8c;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcebf6;
-  --ai-bg: #e6f0f8;
-  --ai-line: #0b5a8c;
-  --human-bg: #ffffff;
-  --warn-bg: #fff1cf;
-  --warn-ink: #4d3000;
-  --warn-line: #a35f00;
-  --stop-bg: #fbe1e3;
-  --stop-ink: #6e0d1b;
-  --stop-line: #b3162b;
-  --stop-solid: #a8132a;
-  --stop-solid-ink: #ffffff;
-  --ok-ink: #0d5a2c;
-  --err-ink: #8a1020;
-  --focus: #0b5a8c;
-
-  --font: 'Segoe UI', 'Roboto', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
-  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
-  --tap: 3rem; /* 48px */
-  --radius: 0.5rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d151c;
-    --surface: #16212a;
-    --surface-2: #1d2b36;
-    --ink: #e9eff4;
-    --ink-2: #b4c2cd;
-    --line: #2f4251;
-    --line-strong: #8499ab;
-    --accent: #8cc8f0;
-    --accent-ink: #06202f;
-    --accent-soft: #1b3447;
-    --ai-bg: #15293a;
-    --ai-line: #8cc8f0;
-    --human-bg: #1d2b36;
-    --warn-bg: #3a2c08;
-    --warn-ink: #ffe3a6;
-    --warn-line: #e3a42c;
-    --stop-bg: #4a1019;
-    --stop-ink: #ffdadd;
-    --stop-line: #ff7684;
-    --stop-solid: #ff7684;
-    --stop-solid-ink: #2c050b;
-    --ok-ink: #7fdba0;
-    --err-ink: #ff9aa5;
-    --focus: #8cc8f0;
-  }
-}
-
 *,
 *::before,
 *::after {
