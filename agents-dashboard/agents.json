@@ -10531,7 +10531,7 @@
           "developer.apple.com / developer.android.com — App Review, Privacy Manifest, AAB, target API, Data Safety",
           "Bubblewrap / Capacitor / EAA (EN 301 549) — двата пътя на обвиване + достъпност"
         ],
-        "lessons": 219
+        "lessons": 223
       },
       "evolution": [
         {
@@ -10863,9 +10863,20 @@
           "date": "2026-11-23",
           "event": "v21.0 — учене",
           "detail": "Научи: Safari/iOS задава PointerEvent width/height на touch като 2*radiusX и 2*radiusY (не 1×)… (+1 още)"
+        },
+        {
+          "version": "21.4.0",
+          "date": "2026-12-01",
+          "event": "v21.4 — учене",
+          "detail": "Научи: Android Key Attestation се проверява на отделен доверен сървър, не на устройството; Goo… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Android Key Attestation се проверява на отделен доверен сървър, не на устройството; Goo…\" (+3 още) · 6 в карантина"
+        },
         {
           "date": "2026-11-23",
           "type": "learning",
