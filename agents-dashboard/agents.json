@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-11-29",
+    "updated": "2026-12-01",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -1267,7 +1267,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 834
+        "lessons": 835
       },
       "evolution": [
         {
@@ -2133,9 +2133,20 @@
           "date": "2026-11-29",
           "event": "v78.8 — учене",
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
+        },
+        {
+          "version": "78.9.0",
+          "date": "2026-12-01",
+          "event": "v78.9 — учене",
+          "detail": "Научи: В Tailwind 3 `@layer base/components/utilities` не е нативен cascade layer, а пренарежд…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В Tailwind 3 `@layer base/components/utilities` не е нативен cascade layer, а пренарежд…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
