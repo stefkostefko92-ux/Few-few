@@ -70,3 +70,11 @@ test("отказ: кратък или невалиден sha, вече съще�
     assert.equal(run(r, sha, "--out", join(base, "d")).status, 2, "локален път без --repo");
   } finally { rmSync(r, { recursive: true, force: true }); rmSync(base, { recursive: true, force: true }); }
 });
+
+// Прегледът на #574 (AI-джията): `.mirror.json` от чуждото репо (вложен или в корена) е данни, не маркер.
+test("localPath: .mirror.json на всяко ниво става данни", async () => {
+  const { localPath } = await import("./mirror.mjs");
+  assert.equal(localPath(".mirror.json"), ".mirror.json.as-data.txt");
+  assert.equal(localPath("x/.mirror.json"), "x/.mirror.json.as-data.txt");
+  assert.equal(localPath("x/mirror.json"), "x/mirror.json");
+});

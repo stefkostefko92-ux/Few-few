@@ -10,7 +10,7 @@
 // Без транскрипт проверката не се прави (ръчен запис от оркестратора) — решава `isRealSource`.
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { localPath, TOOL_ID } from "../research/mirror.mjs";
 
@@ -84,16 +84,23 @@ export function mirrorSeen(url, seenView, { read = (p) => readFileSync(p) } = {}
   // Разбивача, 01.12.2026 (F2): коренът идва само от входа на инструментите (какво агентът сам е отворил) — пътят,
   // споменат в уеб съдържание или в резултат от търсене, не доказва нищо.
   const seen = String(seenView.opened || "");
+  const openedSet = new Set(seen.split("\n"));
+  // Прегледът на #574: корен вътре в друго закотвено копие е вложен маркер от чуждото репо, не копие от mirror.mjs.
+  const nested = (root) => {
+    for (let d = dirname(root); d !== dirname(d); d = dirname(d)) { try { read(join(d, ".mirror.json")); return true; } catch { /* няма */ } }
+    return false;
+  };
   const tail = kind === "tree" ? "(?:/|[\"'\\s]|$)" : "(?![\\w./-])";
   const roots = new Set([...seen.matchAll(new RegExp(`(/[^\\s"'\`,;<>]*?)/${esc(local)}${tail}`, "g"))].map((x) => x[1]));
   for (const root of roots) {
     let mk;
     try { mk = JSON.parse(read(join(root, ".mirror.json")).toString("utf8")); } catch { continue; }
     if (mk?.tool !== TOOL_ID || String(mk.repo).toLowerCase() !== repo || String(mk.sha).toLowerCase() !== sha || !mk.manifest) continue;
+    if (nested(root)) continue;
     if (kind === "tree") {
       // F3: папката е видяна, ако поне един файл в нея е отворен от агента и още е байт по байт от манифеста.
       for (const [k, e] of Object.entries(mk.manifest)) {
-        if (!k.startsWith(path + "/") || !seen.includes(join(root, e.local))) continue;
+        if (!k.startsWith(path + "/") || !openedSet.has(join(root, e.local))) continue;
         try { if (sha256(read(join(root, e.local))) === e.sha256) return true; } catch { /* липсва */ }
       }
       continue;

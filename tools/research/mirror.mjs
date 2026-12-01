@@ -25,7 +25,8 @@ import { isMain } from "../lib/is-main.mjs";
 
 export const SHA_RE = /^[0-9a-f]{40}$/;
 export const TOOL_ID = "tools/research/mirror.mjs";
-const INSTR_FILE = /^(?:CLAUDE|AGENTS|GEMINI|SKILL)\.md$|^\.(?:cursorrules|windsurfrules)$/;
+// `.mirror.json` от източника също е данни (прегледът на #574): иначе вложен маркер подправя произхода на друго репо.
+const INSTR_FILE = /^(?:CLAUDE|AGENTS|GEMINI|SKILL)\.md$|^\.(?:cursorrules|windsurfrules)$|^\.mirror\.json$/;
 const INSTR_DIRS = new Set([".claude", ".codex", ".cursor", ".github", ".windsurf", ".gemini", ".agents"]);
 
 /** Локалният път на файл от чуждото репо: агентските инструкции стават данни. */

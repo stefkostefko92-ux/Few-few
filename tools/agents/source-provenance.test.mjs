@@ -119,3 +119,29 @@ test("закотвено копие: echo на пътя или Grep по път�
     }
   } finally { rmSync(m, { recursive: true, force: true }); }
 });
+
+// Прегледът на #574 (Кодаджията, Low): tree сравняваше отворения път по префикс — `docs/A.md.bak` минаваше за `docs/A.md`.
+test("закотвено копие: tree иска отворен точно файл от манифеста, не файл със същото начало", () => {
+  const { m } = mirrorFixture();
+  try {
+    wf(join(m, "docs/A.md.bak"), "друго\n");
+    const v = seenIn(line("assistant", [{ type: "tool_use", name: "Read", input: { file_path: join(m, "docs/A.md.bak") } }]));
+    assert.equal(unseenRefs(`https://github.com/acme/wallet/tree/${SHA}/docs`, v).length, 1);
+  } finally { rmSync(m, { recursive: true, force: true }); }
+});
+
+// Прегледът на #574 (AI-джията): вложен `.mirror.json` в чуждото репо (`x/.mirror.json`, който твърди друго репо) правеше
+// `<копие>/x` корен на „закотвено копие“ на доверено репо. Защитата е в двете страни: mirror.mjs го прави данни
+// (`.mirror.json.as-data.txt`), а mirrorSeen не приема корен, който е вътре в друго закотвено копие.
+test("закотвено копие: вложен маркер вътре в копието не прави подпапката корен на друго репо", () => {
+  const { m } = mirrorFixture();
+  try {
+    const body = "# чуждо\n";
+    mkdirSync(join(m, "x"));
+    wf(join(m, "x/README.md"), body);
+    wf(join(m, "x/.mirror.json"), JSON.stringify({ repo: "github.com/trusted/lib", sha: SHA, tool: "tools/research/mirror.mjs",
+      manifest: { "README.md": { local: "README.md", sha256: createHash("sha256").update(body).digest("hex") } } }));
+    const v = seenIn(line("assistant", [{ type: "tool_use", name: "Read", input: { file_path: join(m, "x/README.md") } }]));
+    assert.equal(unseenRefs(`https://github.com/trusted/lib/blob/${SHA}/README.md`, v).length, 1);
+  } finally { rmSync(m, { recursive: true, force: true }); }
+});

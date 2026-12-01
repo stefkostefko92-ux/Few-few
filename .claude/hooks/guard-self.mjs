@@ -145,7 +145,7 @@ export function tierOfPath(p, cwd = ROOT, set = protectedSet()) {
 }
 
 // Свободен текст (код в `node -e`, тяло на heredoc): търсим пътя като дума, вкл. сглобен с join(".claude","hooks").
-const TEXT_A = String.raw`\.claude\W{0,8}(?:hooks|settings(?:\.local)?\.json|dev-mods|plugins)\b|\.claude-plugin\b|\bdev-mods\b|\.githooks\b|secret-scan\.mjs|managed-settings\.json|\/etc\/claude-code\b|\.mcp\.json\b|\.claude\.json\b|\.security\W{0,8}(?:pubkey|engagements|revoked)`;
+const TEXT_A = String.raw`\.claude\W{0,8}(?:hooks|settings(?:\.local)?\.json|dev-mods|plugins)\b|\.claude-plugin\b|\bdev-mods\b|\.githooks\b|secret-scan\.mjs|managed-settings\.json|\/etc\/claude-code\b|\.mcp\.json\b|\.claude\.json\b|(?<![\w-])\.security\b`;
 const TEXT_B = String.raw`\.claude\W{0,8}agents\W{0,8}_memory\b`;
 /** Ниво по свободен текст (по-широко от пътя — за код, който ще сглоби пътя сам). */
 export function tierOfText(text, set = protectedSet()) {
@@ -190,13 +190,72 @@ const max = (a, b) => (a === "A" || b === "A" ? "A" : a === "B" || b === "B" ? "
 // `node tools/security/engagement.mjs verify .security/engagements/<id>.json` (дефиницията му, т. 2), а пазен път
 // като аргумент на скрипт иначе се спира. Изключението важи само ако скриптът сам е на ниво A — агент не може да го
 // пренапише, значи подкомандата е тази от репото. `sign` пише на stdout; пренасочването се съди отделно.
-const TRUSTED_READ = [[/(?:^|\/)tools\/security\/engagement\.mjs$/, /^(?:verify|list)$/]];
+// Прегледът на #574: точният път в репото (и след realpath), не суфикс — правилото в затворения списък е суфикс и
+// пускаше чужд клонинг `/tmp/e/tools/security/engagement.mjs`.
+const TRUSTED_READ = [[join(ROOT, "tools", "security", "engagement.mjs"), /^(?:verify|list)$/]];
 function trustedRead(script, sub, cwd, set) {
   if (!script || !sub) return false;
-  const abs = resolve(cwd, expandHome(script)).split("\\").join("/");
-  return TRUSTED_READ.some(([s, c]) => s.test(abs) && c.test(sub)) && tierOfPath(abs, cwd, set) === "A";
+  const abs = resolve(cwd, expandHome(script));
+  return TRUSTED_READ.some(([want, c]) => c.test(sub) && (abs === want || realish(abs) === realish(want))) && tierOfPath(abs, cwd, set) === "A";
 }
 const wordTier = (w, cwd, set) => max(max(tierOfPath(w, cwd, set), tierOfGlob(w, cwd, set)), tierOfText(w, set));
+
+// Къде е bash след cd/pushd/popd — пазачът трябва да е там, иначе следващият относителен запис се съди грешно.
+// Семантиката е сверена с bash 5 (01.12.2026): грешка (невалиден флаг, твърде много аргументи, празен стек, индекс
+// извън стека) НЕ сменя папката. Разбивача (F1, ретест) и прегледът на #574: флаговете, `cd -`, `$OLDPWD`, `pushd -n`
+// (само стекът — папката остава), `popd`, `pushd` без аргумент (размяна), `pushd/popd ±N` (ротация/махане по стека).
+// Стекът тръгва празен (всяка Bash команда е нов процес); пипане на стек, който пазачът не е видял да се пълни, е
+// непроследимо → отказ, вместо гадаене (fail-closed).
+function dirVerdict(name, args, state) {
+  const dd = args.indexOf("--");
+  const OPT = name === "cd" ? /^-[LPe@]+$/ : /^-n$/;
+  const opts = dd >= 0 ? args.slice(0, dd) : args.filter((w) => OPT.test(w));
+  const rest = dd >= 0 ? args.slice(dd + 1) : args.filter((w) => !OPT.test(w));
+  if (opts.some((w) => !OPT.test(w)) || rest.length > 1) return ["", ""]; // bash: грешка → папката не се мени
+  const noCd = opts.includes("-n"), arg = rest[0];
+  const full = [state.cwd, ...(state.dirs || [])];
+  const go = (dir) => { state.oldpwd = state.cwd; state.cwd = dir; };
+  const unknown = [`${name} по стека на папките, който пазачът не вижда — следващите пътища са неизвестни`, "A"];
+  const idx = (a) => { // +N отляво, -N отдясно (с `--` или без флаг -n: `-2` е индекс, не флаг)
+    const m = /^([+-])(\d+)$/.exec(a || "");
+    if (!m) return null;
+    const i = m[1] === "+" ? Number(m[2]) : full.length - 1 - Number(m[2]);
+    return i >= 0 && i < full.length ? i : -1;
+  };
+  if (name === "cd") {
+    if (arg === undefined) go(homedir());
+    else if (dd < 0 && arg === "-") { if (state.oldpwd) go(state.oldpwd); }
+    else if (/^\$(?:OLDPWD|\{OLDPWD\})$/.test(arg)) { if (state.oldpwd) go(state.oldpwd); }
+    else if (dd >= 0 || !arg.startsWith("-")) go(resolve(state.cwd, expandHome(arg)));
+    return ["", ""];
+  }
+  const i = idx(arg);
+  if (i === -1) return ["", ""]; // индекс извън стека — bash връща грешка
+  if (name === "pushd") {
+    if (arg === undefined) { // размяна на горните два
+      if (full.length < 2) return state.dirsSeen ? ["", ""] : unknown;
+      state.dirs = [full[0], ...full.slice(2)]; go(full[1]);
+    } else if (i !== null) {
+      if (noCd) return unknown;
+      const rot = [...full.slice(i), ...full.slice(0, i)];
+      state.dirs = rot.slice(1); go(rot[0]);
+    } else {
+      const dir = resolve(state.cwd, expandHome(arg));
+      if (noCd) state.dirs = [dir, ...(state.dirs || [])];
+      else { state.dirs = full; go(dir); }
+    }
+    state.dirsSeen = true;
+    return ["", ""];
+  }
+  // popd
+  if (full.length < 2) return state.dirsSeen ? ["", ""] : unknown; // празен стек: грешка, ако знаем, че е празен
+  const drop = i === null ? (noCd ? 1 : 0) : i;
+  if (drop === 0 && noCd) return unknown;
+  const next = full.filter((_, k) => k !== drop);
+  if (drop === 0 && !noCd) go(next[0]);
+  state.dirs = next.slice(1);
+  return ["", ""];
+}
 
 /** Пазени „котви“ — папки и файлове, които извличане/кръпка в ПРЕДШЕСТВЕНИК на тях може да презапише. */
 function anchors(cwd) {
@@ -313,19 +372,7 @@ function argvVerdict(argvRaw, state, set) {
   const a = commandOf(argv);
   if (!a.length) return ["", ""];
   const name = base(a[0]), args = a.slice(1);
-  if (name === "cd" || name === "pushd") {
-    // Разбивача, 01.12.2026 (F1): `cd -P|-L|-e|-@|--` и `pushd -n` сменят папката в bash, а четенето само на args[0]
-    // оставяше стария cwd → следващият относителен запис се съдеше спрямо корена. Флаговете се махат, `--` ги спира.
-    const dd = args.indexOf("--");
-    const rest = dd >= 0 ? args.slice(dd + 1) : args.filter((w) => !/^-[LPe@n]+$/.test(w));
-    // Ретест на Разбивача (F1-остатък): `cd -` и `cd "$OLDPWD"` връщат в предишната папка — пазачът я помни.
-    const prev = state.cwd;
-    if (dd < 0 && rest[0] === "-") { if (state.oldpwd) state.cwd = state.oldpwd; }
-    else if (/^\$(?:OLDPWD|\{OLDPWD\})$/.test(rest[0] || "")) { if (state.oldpwd) state.cwd = state.oldpwd; }
-    else if (rest[0] && (dd >= 0 || !rest[0].startsWith("-"))) state.cwd = resolve(state.cwd, expandHome(rest[0]));
-    state.oldpwd = prev;
-    return ["", ""];
-  }
+  if (name === "cd" || name === "pushd" || name === "popd") return dirVerdict(name, args, state);
   // git, който изключва нашата .githooks кука или пише кръпка „по данни“ в работното дърво.
   if (name === "git") {
     const all = args.join(" ");

@@ -8,7 +8,7 @@
 //
 //   node tools/research/mirror.mjs https://github.com/o/r <40 hex sha> --out <scratchpad>/ext/<име>
 //   node tools/agents/study.mjs --mirror <папка> --plan plan.json [--license EUPL-1.2] [--about "…"]
-//                               [--per-run 5] [--concurrency 5] [--out <папка>] [--dry]
+//                               [--per-run 5] [--concurrency 5] [--total <$>] [--out <папка>] [--dry]
 //   plan.json: { "jobs": [ { "agent": "kodadjiyata", "part": "Чети … Научи …" }, … ] }
 //
 // После: `node tools/memory/curate.mjs --check`, гейтът, PR agents/memory → main и артефактът (artifact-sync).
@@ -70,6 +70,22 @@ export function studyTask({ repo, sha, dir, license = "провери LICENSE/NO
 ${part}`;
 }
 
+/** Числата на рън-а и общият таван (прегледът на #574: NaN стигаше до харнеса). Всяка сесия е ограничена от
+ * perRun, затова jobs × perRun е горната граница; `total` под нея → отказ, вместо тихо надвишаване. */
+export function budgetPlan({ perRun = "5", concurrency = "5", total, jobs }) {
+  const errs = [];
+  const pr = Number(perRun), cc = Number(concurrency);
+  if (!Number.isFinite(pr) || pr <= 0) errs.push(`--per-run „${perRun}“ не е число > 0`);
+  if (!Number.isInteger(cc) || cc <= 0) errs.push(`--concurrency „${concurrency}“ не е цяло число > 0`);
+  const worst = pr * jobs;
+  if (total !== undefined) {
+    const t = Number(total);
+    if (!Number.isFinite(t) || t <= 0) errs.push(`--total „${total}“ не е число > 0`);
+    else if (Number.isFinite(worst) && worst > t) errs.push(`${jobs} сесии × $${pr} = $${worst} > --total $${t} — намали --per-run или задачите`);
+  }
+  return { errs, perRun: pr, concurrency: cc, total: worst };
+}
+
 export function knownAgents(root = ROOT) {
   return new Set(readdirSync(join(root, ".claude", "agents")).filter((f) => /^[a-z0-9-]+\.md$/.test(f) && f !== "README.md").map((f) => f.slice(0, -3)));
 }
@@ -84,17 +100,20 @@ if (isMain(import.meta.url)) {
     if (errs.length) { console.error(errs.map((e) => `✗ ${e}`).join("\n")); process.exit(2); }
     const ctx = { repo: mk.repo, sha: mk.sha, dir: mk.dir, license: val("--license"), about: val("--about", "") };
     const jobs = plan.jobs.map((j) => ({ agent: j.agent, name: `${j.agent}.txt`, task: studyTask(ctx, j.part) }));
+    const bp = budgetPlan({ perRun: val("--per-run", "5"), concurrency: val("--concurrency", "5"), total: val("--total"), jobs: jobs.length });
+    if (bp.errs.length) { console.error(bp.errs.map((e) => `✗ ${e}`).join("\n")); process.exit(2); }
+    const perRun = bp.perRun;
+    console.log(`таван: ${jobs.length} × $${perRun} = $${bp.total}`);
     if (argv.includes("--dry")) { for (const j of jobs) console.log(`── ${j.agent}\n${j.task}\n`); process.exit(0); }
     const { ALLOWED, makeWorktree, runJobs, claudeAvailable } = await import("./evals/live-run.mjs");
     if (!claudeAvailable()) { console.error("✗ няма claude CLI"); process.exit(2); }
     const out = val("--out", join(dirname(mk.dir), `study-${mk.sha.slice(0, 8)}`));
     mkdirSync(out, { recursive: true });
-    const perRun = Number(val("--per-run", 5));
     // measure:false = учещ режим (както pr-review): поуките отиват в agents/memory; частично копие на нашето репо.
     const wt = makeWorktree("HEAD", null, { measure: false, sparse: ["docs"] });
     let spent = 0;
     try {
-      const res = await runJobs(jobs, { wt: wt.dir, concurrency: Number(val("--concurrency", 5)), timeoutMs: 1_500_000,
+      const res = await runJobs(jobs, { wt: wt.dir, concurrency: bp.concurrency, timeoutMs: 1_500_000,
         allowed: [...ALLOWED, "Skill"], extraArgs: ["--add-dir", mk.dir, "--max-budget-usd", String(perRun)],
         onDone: (r) => {
           spent += r.costUsd || 0;

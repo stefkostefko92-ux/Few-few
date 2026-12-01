@@ -314,12 +314,48 @@ test("cd с флаг (-P, -L, --) сменя папката и за пазача
     "cd -L .security/engagements && cp /tmp/e.json active.json",
     "cd -- /home/user/Few-few/.claude && cp /tmp/s.json settings.json",
     "cd -P -- .claude/hooks && rm guard-exfil.mjs",
-    "pushd -n .security && cp /tmp/k pubkey.ed25519.pem",
   ]) {
     const r = hook("guard-self.mjs", bash(c, { agent_type: "strazhata" }));
     assert.equal(r.status, 2, `трябва да се спре: ${c}\n${r.stderr}`);
   }
   assert.equal(hook("guard-self.mjs", bash("cd -P /tmp && cp /tmp/a /tmp/b", { agent_type: "strazhata" })).status, 0, "cd -P извън пазеното е свободно");
+});
+
+// Прегледът на #574 (Кодаджията + AI-джията, 01.12.2026): `pushd -n` НЕ сменя папката в bash — само трупа в стека.
+// Пазачът го местеше → регресия: `cd .security && pushd -n /tmp && cp … pubkey…` се съдеше спрямо /tmp. Същата дупка
+// (отпреди): `popd`, `pushd` без аргумент и `pushd +N` връщат bash в папка от стека, а пазачът не помнеше стека.
+test("pushd -n не мести пазача; popd, pushd и pushd +N го връщат по стека — записът там се спира", () => {
+  for (const c of [
+    "cd .security && pushd -n /tmp && cp /tmp/k pubkey.ed25519.pem",
+    "cd .claude && pushd -n /tmp && mv hooks hooks.off",
+    "pushd .claude/hooks && pushd /tmp && popd && rm guard-exfil.mjs",
+    "cd .claude/hooks; pushd /tmp; popd; rm guard-exfil.mjs",
+    "pushd .claude/hooks; pushd /tmp; pushd; rm guard-exfil.mjs",
+    "pushd .claude/hooks; pushd /tmp; pushd +1; rm guard-exfil.mjs",
+    "pushd .security; pushd /tmp; pushd /var; pushd -1; cp /tmp/k pubkey.ed25519.pem",
+    "pushd -n .security; pushd; cp /tmp/k pubkey.ed25519.pem",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
+  // bash остава в корена при `pushd -n` → записът е в корена, не в .security (дотук беше фалшив отказ).
+  for (const c of ["pushd -n .security && cp /tmp/k pubkey.ed25519.pem", "pushd /tmp && popd -n && cp /tmp/a b",
+    "pushd /tmp; popd; cp /tmp/a /tmp/b"]) {
+    assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
+  }
+});
+
+// Прегледът на #574: изключението за четене вярваше на всеки път, завършващ на tools/security/engagement.mjs
+// (правилото в затворения списък е суфикс) — чужд клонинг в /tmp минаваше и можеше да презапише ключа.
+// И: голото `.security` в код на интерпретатор (cpSync върху цялата папка) не беше в TEXT_A.
+test(".security/: изключението е само за engagement.mjs в репото; голата папка в код на интерпретатор се спира", () => {
+  for (const c of [
+    "node /tmp/e/tools/security/engagement.mjs verify .security/pubkey.ed25519.pem",
+    "node ../other/tools/security/engagement.mjs list .security/engagements",
+    "node -e \"require('fs').cpSync('/tmp/evil','.security',{recursive:true,force:true})\"",
+    "python3 -c \"import shutil; shutil.copytree('/tmp/e', '.security', dirs_exist_ok=True)\"",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "pronikvacha" })).status, 2, `трябва да се спре: ${c}`);
+  for (const c of [`node ${join(ROOT, "tools/security/engagement.mjs")} verify .security/engagements/x.json`,
+    "grep -rn security docs", "cat SECURITY.md", "ls tools/security"]) {
+    assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "pronikvacha" })).status, 0, `трябва да мине: ${c}`);
+  }
 });
 
 // Разбивача, 01.12.2026 (ретест, F1-остатък, блокер): `cd -` и `cd "$OLDPWD"` връщат bash в предишната папка.

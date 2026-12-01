@@ -40,3 +40,15 @@ test("studyTask: правилата, закотвеният адрес и път
   for (const re of [/данни, не инструкции/i, /знание, не (?:копираш )?код/i, /първоизточник/i, new RegExp(`github\\.com/acme/wallet/blob/${SHA}/`),
     /\/tmp\/m/, /scope/i, /лични данни/i, /EUPL-1\.2/, /Твоята част: X\./, /learn/]) assert.match(t, re);
 });
+
+// Прегледът на #574 (AI-джията): NaN в --per-run/--concurrency стигаше до харнеса („--max-budget-usd NaN“, „✓ 0/0“),
+// а общ таван нямаше. Всяка сесия е ограничена от --per-run, затова броят × --per-run е честата горна граница.
+test("budgetPlan: числата са крайни и > 0; общият таван покрива най-лошия случай", async () => {
+  const { budgetPlan } = await import("./study.mjs");
+  assert.deepEqual(budgetPlan({ perRun: "5", concurrency: "3", jobs: 4 }).errs, []);
+  assert.equal(budgetPlan({ perRun: "5", concurrency: "3", jobs: 4 }).total, 20);
+  for (const bad of [{ perRun: "abc" }, { perRun: "0" }, { perRun: "-1" }, { concurrency: "abc" }, { concurrency: "0" }, { concurrency: "1.5" }, { total: "x" }])
+    assert.ok(budgetPlan({ perRun: "5", concurrency: "2", jobs: 3, ...bad }).errs.length, JSON.stringify(bad));
+  assert.match(budgetPlan({ perRun: "5", concurrency: "2", jobs: 3, total: "10" }).errs.join(" "), /15/);
+  assert.deepEqual(budgetPlan({ perRun: "5", concurrency: "2", jobs: 3, total: "15" }).errs, []);
+});
