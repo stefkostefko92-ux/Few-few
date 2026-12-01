@@ -11,6 +11,8 @@ import { useAuth } from "../contexts/AuthContext";
 import SupremeLogo, { SupremeWordmark } from "../components/SupremeLogo";
 import Seo from "../components/Seo";
 import { LandingFooter } from "../components/LandingParts";
+// Един източник за видимите въпроси и FAQPage JSON-LD (prerender го вписва само на „/“).
+import { EN_LANDING_FAQ } from "../data/landingFaqEn";
 import AuthErrorNotice from "../components/AuthErrorNotice";
 import GameShowcase from "../components/GameShowcase";
 import LandingNav from "../components/LandingNav";
@@ -59,19 +61,6 @@ const EN_FEATURES = [
   { key: "webhooks", title: "Webhooks & API", desc: "HMAC-signed events for tickets, applications, giveaways and verification, plus a public REST API." },
 ];
 
-// Въпросите — същите като FAQPage в index.html (видимото съдържание пази
-// паритета със структурираните данни; prerender чете оттам).
-const EN_FAQ = [
-  { q: "How do I pay for Premium?", a: "Through Discord only. Open the Discord store for Supreme Bot, pick Premium or White-label for your server and complete Discord's checkout. Discord is the seller of record: it shows the final price with VAT, charges you and sends the receipt — we never see your card. Subscriptions are monthly; cancel anytime from Discord's User Settings → Subscriptions and keep access until the end of the paid period." },
-  { q: "How is pricing calculated?", a: "Premium is billed per server — €4.99/server/month — not per seat, per agent or per ticket. Every server also has the Free tier forever at €0. Put a server on Premium when it needs it, drop it back to Free when it doesn't; you only ever pay for the servers you actively upgrade." },
-  { q: "Where is my data stored?", a: "All data is stored in the EU (Germany, netcup); Carbon Stealth VCC operates from Bulgaria. Some sub-processors — Discord, Google (optional, for AI replies) and Sentry — are located in the US; those transfers are governed by Standard Contractual Clauses (see Privacy Policy §5-6). Custom bot tokens and Discord OAuth tokens are encrypted at rest with AES-256-GCM. We never sell or share your data." },
-  { q: "Can I use my own Discord bot?", a: "Yes — on the White-label tier (€9.99 per server per month, bought in the Discord store) you connect your own Discord bot application (its bot token from the Discord Developer Portal) and it runs under your brand: your bot's name, avatar and server presence. The token is encrypted at rest with AES-256-GCM." },
-  { q: "What happens if I cancel — can I take my data?", a: "No lock-in. Cancel anytime in Discord (User Settings → Subscriptions) — access continues until the end of the period you paid for, then the server reverts to the Free tier. Panels, forms, applications and settings are kept; transcripts of tickets closed more than 30 days ago are deleted on the Free tier. Export what you need to CSV or PDF before the period ends." },
-  { q: "Do you support multiple servers?", a: "Yes — connect unlimited Discord servers from one Supreme Bot account. Each server has independent settings, panels, forms, and billing." },
-  { q: "Is there an API?", a: "Yes — a public REST API is available on Premium at /public/v1 with bearer token authentication and scoped permissions. Rate limit is 300 req/min per key." },
-  { q: "Does the leveling game read our messages?", a: "No. XP is counted per message event with a cooldown — the text is never read or stored for the game. The only exception is the counting channel an admin designates, where the bot checks whether a message is the next number and stores nothing else. The game is off by default, has no gambling, and sparks can't be bought; members can delete their game data with /privacy delete." },
-  { q: "How do I get support?", a: "Join our Discord server — direct support from the team that built Supreme Bot (not outsourced). Response times are best-effort; no contractual SLA is included." },
-];
 
 export default function Login() {
   const { user, loading } = useAuth();
@@ -290,7 +279,7 @@ export default function Login() {
           </div>
         </section>
 
-        <FaqSection c={C} items={EN_FAQ} />
+        <FaqSection c={C} items={EN_LANDING_FAQ} />
 
         {/* FINAL CTA */}
         <section data-reveal className="px-6 sm:px-8 py-20 sm:py-24 text-center">
