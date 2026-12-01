@@ -24,8 +24,12 @@ export async function GET() {
   return guard(async () => {
     await requireSession();
     const lic = await getSetting("license");
-    const deviceId = await deviceIdentity();
-    const state = licenseState(lic.blob || null, deviceId, PUBLIC_KEY);
+    // четенето не пише (одиторският профил, вторият преглед на #553): идентификатор се създава
+    // само при активация (POST); без него касата още не е активирана
+    if (!lic.deviceId) {
+      return Response.json({ status: "none", plan: null, seats: null, expiresAt: null, keyMasked: null });
+    }
+    const state = licenseState(lic.blob || null, lic.deviceId, PUBLIC_KEY);
     return Response.json({
       status: state.status,
       plan: state.payload?.plan ?? null,

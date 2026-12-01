@@ -4,7 +4,14 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { guard, jsonError, requireRead, requireRole } from "@/lib/auth";
-import { isStale, recordInterrupted, releaseInterrupted } from "@/lib/reconcile";
+import {
+  isStale,
+  listStornoLocks,
+  recordInterrupted,
+  recordStornoLock,
+  releaseInterrupted,
+  releaseStornoLock,
+} from "@/lib/reconcile";
 import { PRINTING_MARK, type PaymentIntent } from "@/lib/sale-draft";
 
 export async function GET() {
@@ -34,13 +41,23 @@ export async function GET() {
           terminalRef: d.terminalRef,
         };
       }),
+      // висящи сторна (F3, #553): резервацията е в PRINTING (неизвестен изход) или RECONCILE
+      stornos: await listStornoLocks(),
     });
   });
 }
 
+const receiptNumber = z.string().trim().min(1).max(40).optional();
 const schema = z.discriminatedUnion("resolution", [
-  z.object({ draftId: z.string().min(1), resolution: z.literal("record"), receiptNumber: z.string().trim().min(1).max(40).optional() }),
+  z.object({ draftId: z.string().min(1), resolution: z.literal("record"), receiptNumber }),
   z.object({ draftId: z.string().min(1), resolution: z.literal("release"), confirmNotPrinted: z.boolean().optional() }),
+  z.object({
+    saleId: z.string().min(1),
+    resolution: z.literal("storno-record"),
+    receiptNumber,
+    reason: z.enum(["OPERATOR_ERROR", "RETURN", "TAX_BASE_CUT"]).optional(),
+  }),
+  z.object({ saleId: z.string().min(1), resolution: z.literal("storno-release"), confirmNotPrinted: z.boolean().optional() }),
 ]);
 
 export async function POST(req: Request) {
@@ -49,6 +66,13 @@ export async function POST(req: Request) {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) throw jsonError(400, "Невалидно решение за сверка.");
     const body = parsed.data;
+    if (body.resolution === "storno-release") {
+      return Response.json(await releaseStornoLock(body.saleId, s.userId, { confirmNotPrinted: body.confirmNotPrinted }));
+    }
+    if (body.resolution === "storno-record") {
+      const r = await recordStornoLock(body.saleId, s.userId, { receiptNumber: body.receiptNumber, reason: body.reason });
+      return Response.json(r, { status: 201 });
+    }
     if (body.resolution === "release") {
       return Response.json(await releaseInterrupted(body.draftId, s.userId, { confirmNotPrinted: body.confirmNotPrinted }));
     }

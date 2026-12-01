@@ -110,3 +110,12 @@ test("КП-П.2: смяната на ПИН иска сесия и стария 
   assert.match(src, /bcrypt\.compare\(currentPin/);
   assert.match(src, /pinPolicyError\(/);
 });
+
+test("никой четящ хендлър не пише (одиторът не оставя следа без дневник) — вторият преглед на #553", () => {
+  const WRITES = /setSetting\(|deviceIdentity\(|prisma\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/;
+  const bad = handlers()
+    .filter((h) => h.method === "GET")
+    .filter((h) => WRITES.test(h.body))
+    .map((h) => h.key);
+  assert.deepEqual(bad, [], "GET, който пише в базата — четенето трябва да е без странични ефекти");
+});

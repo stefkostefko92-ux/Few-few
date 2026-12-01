@@ -26,6 +26,12 @@ export interface RecordSaleInput {
   closedAt: Date;
   /** От кое състояние се приключва (PAYING при плащане, PAYING/RECONCILE при сверка). */
   fromStates: string[];
+  /**
+   * Смяната на записа — отворената смяна на касиера при плащане. По подразбиране смяната на
+   * откритата продажба. Затворена смяна не приема продажби (празна задържана продажба от стара
+   * смяна иначе би влязла в нея и наличността в брой би се разминала).
+   */
+  shiftId?: string;
 }
 
 export async function recordSale(input: RecordSaleInput) {
@@ -34,7 +40,11 @@ export async function recordSale(input: RecordSaleInput) {
   const total = lines.reduce((a, l) => a + l.totalCents, 0);
   const number = await nextSaleNumber();
 
+  const shiftId = input.shiftId ?? draft.shiftId;
+
   return prisma.$transaction(async (tx) => {
+    const open = await tx.shift.findFirst({ where: { id: shiftId, closedAt: null }, select: { id: true } });
+    if (!open) throw new Error("Смяната е затворена — продажбата не се записва в нея.");
     const closed = await tx.saleDraft.updateMany({
       where: { id: draft.id, state: { in: input.fromStates } },
       data: { state: "COMPLETED", closedAt: input.closedAt },
@@ -49,7 +59,7 @@ export async function recordSale(input: RecordSaleInput) {
         openedAt: draft.openedAt,
         storeCode: draft.storeCode,
         workplaceCode: draft.workplaceCode,
-        shiftId: draft.shiftId,
+        shiftId,
         userId: draft.userId,
         customerId: input.customerId,
         subtotalCents: subtotal,

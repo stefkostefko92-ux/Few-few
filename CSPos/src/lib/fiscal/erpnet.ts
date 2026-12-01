@@ -4,6 +4,7 @@
 // Това е препоръчаният производствен път: един JSON API покрива всички марки.
 
 import { VAT_GROUPS } from "../constants";
+import { sentNothing } from "./outcome";
 import type {
   FiscalDriver,
   FiscalReceiptData,
@@ -57,6 +58,10 @@ export class ErpNetFiscalDriver implements FiscalDriver {
         deviceDateTime?: string;
         messages?: Array<{ type: string; text: string }>;
       };
+      // успех е само изричното ok: true — иначе „без бон няма продажба“ зависи от формата на отговора
+      if (res.ok && typeof json.ok !== "boolean") {
+        return { ok: false, uncertain: body !== undefined, error: "ErpNet.FP: отговор без потвърждение (ok)." };
+      }
       if (!res.ok || json.ok === false) {
         const err =
           json.messages?.filter((m) => m.type === "error").map((m) => m.text).join("; ") ??
@@ -72,6 +77,8 @@ export class ErpNetFiscalDriver implements FiscalDriver {
     } catch (e) {
       return {
         ok: false,
+        // пишеща команда, изпратена без отговор → бонът може да е издаден (F2, #553)
+        uncertain: body !== undefined && !sentNothing(e),
         error: `Няма връзка с ErpNet.FP на ${this.cfg.host}:${this.cfg.port} — ${e instanceof Error ? e.message : String(e)}`,
       };
     }

@@ -48,6 +48,11 @@ export interface FiscalResult {
   /** Пълен текст на бона (демо/преглед). */
   receiptText?: string;
   error?: string;
+  /**
+   * Неизвестен изход: командата е изпратена, но отговор няма (таймаут, прекъсната връзка) —
+   * бонът МОЖЕ да е издаден. Не е отказ: картата не се връща, продажбата чака сверка.
+   */
+  uncertain?: boolean;
 }
 
 export interface FiscalStatus {

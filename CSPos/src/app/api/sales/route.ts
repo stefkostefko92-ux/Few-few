@@ -15,13 +15,14 @@ import { guard, jsonError, requireRead, requireRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { getFiscalDriver } from "@/lib/fiscal";
 import { fiscalNow, requireFiscalForPayment } from "@/lib/fiscal/link";
+import { sameFiscalDevice } from "@/lib/fiscal/readiness";
+import type { FiscalResult } from "@/lib/fiscal/types";
 import { getTerminalDriver } from "@/lib/terminal";
 import { getSetting, isDualDisplayActive } from "@/lib/settings";
 import { UNITS } from "@/lib/constants";
 import { manualDiscountAllowed, toFiscalItem, type PricedLine } from "@/lib/pricing";
 import { recordSale } from "@/lib/sale-record";
 import {
-  abortPrinting,
   beginPrinting,
   lockDraftForPayment,
   markCardCharged,
@@ -30,6 +31,7 @@ import {
   priceLines,
   pricingContext,
   releaseDraft,
+  settlePrintFailure,
   snapshotLines,
   type PaymentIntent,
 } from "@/lib/sale-draft";
@@ -140,6 +142,10 @@ export async function POST(req: Request) {
 
     // т. 8: готовност на ФУ на живо — ПРЕДИ картата и преди заключването
     const liveSerial = await requireFiscalForPayment();
+    // т. 9 (F4, #553): УНП носи ИН от откриването — бонът не излиза от друго ФУ
+    if (!sameFiscalDevice(pre.draft.fiscalSerial, liveSerial)) {
+      throw jsonError(409, "Фискалното устройство е сменено след откриването на продажбата — анулирайте я и я открийте наново.");
+    }
 
     if (!(await lockDraftForPayment(draftId, s.userId, intent))) {
       throw jsonError(409, "Продажбата вече се плаща — изчакайте резултата.");
@@ -148,6 +154,7 @@ export async function POST(req: Request) {
     let terminalRef: string | null = null;
     let token: Date | null = null;
     let printed = false;
+    let printUncertain = false;
     let lines: PricedLine[] = [];
     let customerId: string | null = null;
     let receipt: { receiptNumber: string | null; deviceSerial: string | null; receiptText: string | null } | null = null;
@@ -183,7 +190,8 @@ export async function POST(req: Request) {
       }
       const fiscalCfg = await getSetting("fiscal");
       const fiscal = await getFiscalDriver();
-      const r = await fiscal.printReceipt({
+      // драйвер, който хвърля: командата може да е изпратена — изходът е неизвестен (F2)
+      const r: FiscalResult = await fiscal.printReceipt({
         unp: fiscalCfg.suptoMode ? locked.draft.unp : null,
         operatorCode: s.operatorCode,
         operatorName: s.name,
@@ -196,11 +204,17 @@ export async function POST(req: Request) {
         totalCents: intent.totalCents,
         changeCents: intent.change,
         dualDisplay: await isDualDisplayActive(),
-      });
+      }).catch((err: unknown): FiscalResult => ({ ok: false, uncertain: true, error: err instanceof Error ? err.message : String(err) }));
       if (!r.ok) {
-        await abortPrinting(draftId, token);
+        if ((await settlePrintFailure(draftId, token, r)) === "uncertain") {
+          // бонът може да е издаден: маркерът „печата се“ остава, картата НЕ се връща, продажбата
+          // чака сверка по контролната лента (Сверка → „Бонът е издаден“ / „Няма бон“)
+          printUncertain = true;
+          await audit(s.userId, "FISCAL_UNCERTAIN", "SaleDraft", draftId, { error: r.error }, { unp: locked.draft.unp });
+          throw jsonError(504, `ФУ не потвърди бона. Продажба ${locked.draft.unp} чака сверка — не връщайте картата, проверете контролната лента и уведомете управителя.`);
+        }
         await audit(s.userId, "FISCAL_FAILED", "SaleDraft", draftId, { error: r.error }, { unp: locked.draft.unp });
-        throw jsonError(502, r.error ?? "Фискалното устройство не отговори.");
+        throw jsonError(502, r.error ?? "Фискалното устройство отказа бона.");
       }
       printed = true;
       receipt = { receiptNumber: r.receiptNumber ?? null, deviceSerial: r.deviceSerial ?? liveSerial, receiptText: r.receiptText ?? null };
@@ -216,8 +230,12 @@ export async function POST(req: Request) {
         terminalRef,
         closedAt: await fiscalNow(),
         fromStates: ["PAYING"],
+        // в отворената смяна на касиера (не в смяната на откриването — тя може да е затворена)
+        shiftId: shift.id,
       });
     } catch (e) {
+      // неизвестен изход от ФУ: нищо не се връща и нищо не се отваря — решава сверката
+      if (printUncertain) throw e;
       if (printed) {
         // бонът е издаден, записът не успя: сверка от управител; картата НЕ се връща
         await markReconcile(draftId, token).catch(() => undefined);

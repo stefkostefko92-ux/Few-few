@@ -9,6 +9,7 @@
 import { Socket } from "net";
 import { VAT_GROUPS } from "../constants";
 import { findDeviceSerial, parseDeviceDateTime } from "./device-time";
+import { sentNothing } from "./outcome";
 import type {
   FiscalDriver,
   FiscalReceiptData,
@@ -116,6 +117,7 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
     } catch (e) {
       return {
         ok: false,
+        uncertain: !sentNothing(e),
         error: `Datecs LAN ${this.cfg.host}:${this.cfg.port} — ${e instanceof Error ? e.message : String(e)}`,
       };
     }
@@ -149,7 +151,7 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
       CMD.OPEN_RECEIPT,
       `${data.operatorCode},${pass},${data.unp ?? "1"}\t`
     );
-    if (!open.ok) return open;
+    if (!open.ok) return { ...open, uncertain: false };
 
     for (const it of data.items) {
       // 49: {PluName}\t{TaxCd}{Price}[*{Qwan}][,Perc]
@@ -165,7 +167,7 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
         CMD.SALE,
         `${it.name.slice(0, 36)}\t${VAT_LETTER[it.vatGroup]}${(it.unitPriceCents / 100).toFixed(2)}*${qty}${disc}`
       );
-      if (!sale.ok) return sale;
+      if (!sale.ok) return { ...sale, uncertain: false };
     }
 
     for (const p of data.payments) {
@@ -174,9 +176,10 @@ export class DatecsLanFiscalDriver implements FiscalDriver {
         CMD.TOTAL,
         `${p.type === "CASH" ? "0" : "1"}${(p.amountCents / 100).toFixed(2)}`
       );
-      if (!total.ok) return total;
+      if (!total.ok) return { ...total, uncertain: false };
     }
 
+    // затварянето без отговор → неизвестен изход (uncertain от run) — F2, #553
     return this.run(CMD.CLOSE_RECEIPT, "");
   }
 

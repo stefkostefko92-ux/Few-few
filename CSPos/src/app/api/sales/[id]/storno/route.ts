@@ -16,8 +16,8 @@ import { audit } from "@/lib/audit";
 import { getFiscalDriver } from "@/lib/fiscal";
 import { fiscalNow, requireFiscalForStorno } from "@/lib/fiscal/link";
 import { getTerminalDriver } from "@/lib/terminal";
-import { nextSaleNumber } from "@/lib/counters";
-import { eurCentsToBgnCents } from "@/lib/money";
+import { recordStorno, stornoLockKey, stornoMoney, type StornoLock } from "@/lib/storno-record";
+import type { FiscalResult } from "@/lib/fiscal/types";
 import { toFiscalItem } from "@/lib/pricing";
 import { getSetting, isDualDisplayActive } from "@/lib/settings";
 import { UNITS, type StornoReasonKey } from "@/lib/constants";
@@ -57,10 +57,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     await requireFiscalForStorno();
 
     // резервация преди печата — Setting.key е първичен ключ, второто създаване пада с P2002
-    const lockKey = `stornoLock:${original.id}`;
+    const lockKey = stornoLockKey(original.id);
+    const lockValue = (v: Omit<StornoLock, "by" | "reason">) => JSON.stringify({ by: s.userId, reason, ...v } satisfies StornoLock);
     try {
       await prisma.setting.create({
-        data: { key: lockKey, value: JSON.stringify({ by: s.userId, at: new Date().toISOString(), state: "PRINTING" }) },
+        data: { key: lockKey, value: lockValue({ at: new Date().toISOString(), state: "PRINTING" }) },
       });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
@@ -70,14 +71,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
 
     const fiscalCfg = await getSetting("fiscal");
-    // при намаление на данъчната основа реално НЕ излизат пари от касата
-    const noCashMove = reason === "TAX_BASE_CUT";
-    const stornoCashCents = noCashMove ? 0 : original.cashCents;
-    const stornoCardCents = noCashMove ? 0 : original.cardCents;
+    const { cashCents: stornoCashCents, cardCents: stornoCardCents } = stornoMoney(original, reason);
 
     const fiscal = await getFiscalDriver();
     const releaseLock = () => prisma.setting.delete({ where: { key: lockKey } }).catch(() => undefined);
-    // драйвер, който ХВЪРЛЯ вместо да върне ok:false, не бива да оставя резервацията завинаги
+    // драйвер, който ХВЪРЛЯ вместо да върне ok:false: изходът е неизвестен (бонът може да е издаден)
     const receipt = await fiscal.printStorno({
       // УНП е номер на ПРОДАЖБАТА: сторно бонът носи УНП на сторнираната (т. 10)
       unp: fiscalCfg.suptoMode ? original.unp : null,
@@ -112,93 +110,42 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       reason,
       originalReceiptNo: original.fiscalReceiptNo ?? String(original.number),
       originalReceiptDate: original.createdAt.toISOString(),
-    }).catch(async (e: unknown) => {
-      await releaseLock();
-      throw e;
-    });
+    }).catch((e: unknown): FiscalResult => ({ ok: false, uncertain: true, error: e instanceof Error ? e.message : String(e) }));
     if (!receipt.ok) {
-      // нищо не е отпечатано — резервацията се освобождава, може да се опита отново
+      if (receipt.uncertain) {
+        // F2 (#553): бонът може да е издаден — резервацията ОСТАВА (второ сторно е невъзможно),
+        // картата не се връща; управителят решава по контролната лента (Сверка → висящи сторна)
+        await audit(s.userId, "STORNO_FISCAL_UNCERTAIN", "Sale", id, { error: receipt.error }, { unp: original.unp });
+        throw jsonError(504, `ФУ не потвърди сторно бона. Сторното на ${original.unp} чака сверка — проверете контролната лента.`);
+      }
+      // окончателен отказ: нищо не е отпечатано — резервацията се освобождава, може да се опита отново
       await releaseLock();
       await audit(s.userId, "STORNO_FISCAL_FAILED", "Sale", id, { error: receipt.error }, { unp: original.unp });
       throw jsonError(502, receipt.error ?? "Фискалното устройство отказа сторно бона.");
     }
 
-    const returnStock = reason !== "TAX_BASE_CUT";
     const at = await fiscalNow();
-    let storno: Awaited<ReturnType<typeof prisma.sale.create>>;
+    let storno: Awaited<ReturnType<typeof recordStorno>>;
     try {
-      const number = await nextSaleNumber();
-      storno = await prisma.$transaction(async (tx) => {
-        const created = await tx.sale.create({
-          data: {
-            // УНП е на продажбата; редът на сторно документа пази препратка, не нов УНП (т. 9)
-            unp: `СТОРНО-${original.unp}`,
-            number,
-            status: "STORNO",
-            shiftId: shift.id,
-            userId: s.userId,
-            customerId: original.customerId,
-            storeCode: original.storeCode,
-            workplaceCode: original.workplaceCode,
-            openedAt: at,
-            subtotalCents: original.subtotalCents,
-            discountCents: original.discountCents,
-            totalCents: original.totalCents,
-            totalBgnCents: eurCentsToBgnCents(original.totalCents),
-            paymentType: original.paymentType,
-            cashCents: stornoCashCents,
-            cardCents: stornoCardCents,
-            terminalRef: original.terminalRef,
-            fiscalReceiptNo: receipt.receiptNumber ?? null,
-            fiscalDeviceSn: receipt.deviceSerial ?? original.fiscalDeviceSn ?? fiscalCfg.deviceSerial,
-            stornoOfId: original.id,
-            stornoReason: reason,
-            createdAt: at,
-            items: {
-              create: original.items.map((it) => ({
-                productId: it.productId,
-                pluSnapshot: it.pluSnapshot || it.product.plu,
-                nameSnapshot: it.nameSnapshot,
-                unitPriceCents: it.unitPriceCents,
-                qtyMilli: it.qtyMilli,
-                vatGroup: it.vatGroup,
-                vatRatePermille: it.vatRatePermille,
-                discountPermille: it.discountPermille,
-                discountCents: it.discountCents,
-                priceLockedCents: it.priceLockedCents,
-                totalCents: it.totalCents,
-                vatCents: it.vatCents,
-              })),
-            },
-          },
-        });
-        if (original.paymentType === "CREDIT" && original.customerId) {
-          await tx.customer.update({
-            where: { id: original.customerId },
-            data: { balanceCents: { decrement: original.totalCents } },
-          });
-        }
-        if (returnStock) {
-          for (const it of original.items) {
-            await tx.product.update({ where: { id: it.productId }, data: { stockMilli: { increment: it.qtyMilli } } });
-            await tx.stockMovement.create({
-              data: { productId: it.productId, type: "STORNO", qtyMilliDelta: it.qtyMilli, refId: created.id },
-            });
-          }
-        }
-        await tx.setting.update({
-          where: { key: lockKey },
-          data: { value: JSON.stringify({ by: s.userId, at: at.toISOString(), state: "DONE", stornoId: created.id }) },
-        });
-        return created;
+      storno = await recordStorno({
+        original,
+        shiftId: shift.id,
+        userId: s.userId,
+        reason,
+        receipt: {
+          receiptNumber: receipt.receiptNumber ?? null,
+          deviceSerial: receipt.deviceSerial ?? original.fiscalDeviceSn ?? fiscalCfg.deviceSerial,
+        },
+        at,
+        fromLockStates: ["PRINTING"],
       });
     } catch (e) {
       // сторно бонът е издаден (парите са изплатени), записът не успя: резервацията остава
-      // (второ сторно е невъзможно), а следата с номера на бона е за ръчна сверка
+      // (второ сторно е невъзможно) със състояние RECONCILE и номера на бона — за сверката
       await prisma.setting
         .update({
           where: { key: lockKey },
-          data: { value: JSON.stringify({ by: s.userId, at: at.toISOString(), state: "RECONCILE", receiptNo: receipt.receiptNumber ?? null }) },
+          data: { value: lockValue({ at: at.toISOString(), state: "RECONCILE", receiptNo: receipt.receiptNumber ?? null }) },
         })
         .catch(() => undefined);
       await audit(s.userId, "STORNO_RECORD_FAILED", "Sale", original.id, {
@@ -221,9 +168,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
     // връщане по картата — СЛЕД записа (не при намаление на основата)
     let cardRefunded = false;
-    if (!noCashMove && original.cardCents > 0 && original.terminalRef) {
+    if (stornoCardCents > 0 && original.terminalRef) {
       const terminal = await getTerminalDriver();
-      const refund = await terminal?.refund(original.cardCents, original.terminalRef).catch(() => null);
+      const refund = await terminal?.refund(stornoCardCents, original.terminalRef).catch(() => null);
       cardRefunded = !!refund?.ok;
       if (!cardRefunded) {
         await audit(
@@ -231,7 +178,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           "STORNO_CARD_REFUND_FAILED",
           "Sale",
           storno.id,
-          { cardCents: original.cardCents, terminalRef: original.terminalRef },
+          { cardCents: stornoCardCents, terminalRef: original.terminalRef },
           { unp: original.unp }
         );
       }
@@ -241,7 +188,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       {
         storno,
         receiptText: receipt.receiptText ?? null,
-        cardRefundManual: !noCashMove && original.cardCents > 0 && !cardRefunded,
+        cardRefundManual: stornoCardCents > 0 && !cardRefunded,
       },
       { status: 201 }
     );

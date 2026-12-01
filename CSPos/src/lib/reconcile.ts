@@ -11,12 +11,20 @@
 // 2) „record“ пресмяташе цените наново (изтекла промоция, нова цена → 409 завинаги и смяната не се
 //    затваря). Сега записва снимката от момента на плащането (snapshotLines);
 // 3) „release“ се допускаше и при RECONCILE (бонът е издаден!). Сега само при PAYING.
+//
+// Вторият преглед (#553):
+// F1) „record“ приемаше продажба, за която печат никога не е започвал (PAYING без маркер) —
+//     продажба без бон в базата и склада. Сега 409: без маркер бон няма.
+// F3) висящото сторно (`stornoLock:<id>` в PRINTING/RECONCILE) нямаше път за сверка — продажбата
+//     не можеше да се сторнира никога. Сега е в същия списък с „записано по бона“ / „няма бон“.
 
 import { prisma } from "./db";
 import { jsonError } from "./auth";
 import { audit } from "./audit";
 import { fiscalNow } from "./fiscal/link";
 import { recordSale } from "./sale-record";
+import { parseStornoLock, recordStorno, stornoLockKey, stornoMoney, type StornoLock } from "./storno-record";
+import type { StornoReasonKey } from "./constants";
 import {
   NO_NUMBER_MARK,
   PRINTING_MARK,
@@ -87,11 +95,15 @@ export async function recordInterrupted(draftId: string, actorUserId: string, op
   });
   if (!draft || !["PAYING", "RECONCILE"].includes(draft.state)) throw jsonError(404, "Няма прекъснато плащане с този номер.");
   if (!isStale(draft)) throw jsonError(409, "Плащането още тече — изчакайте пет минути.");
+  if (!draft.paymentJson) throw jsonError(409, "Липсва записано плащане — продажбата не може да се приключи автоматично.");
+  const payment = JSON.parse(draft.paymentJson) as StoredPayment;
+  // F1: по новия поток (със снимка) PAYING без маркер значи, че печатът не е започвал — бон няма
+  if (draft.state === "PAYING" && draft.fiscalReceiptNo === null && payment.lines?.length) {
+    throw jsonError(409, "Печатът на бона не е започвал — бон за тази продажба няма. Върнете я за ново плащане.");
+  }
   const stored = draft.fiscalReceiptNo;
   const receiptNumber = stored && stored !== NO_NUMBER_MARK && stored !== PRINTING_MARK ? stored : opts.receiptNumber;
   if (!receiptNumber) throw jsonError(400, "Въведете номера на издадения бон от контролната лента на ФУ.");
-  if (!draft.paymentJson) throw jsonError(409, "Липсва записано плащане — продажбата не може да се приключи автоматично.");
-  const payment = JSON.parse(draft.paymentJson) as StoredPayment;
   const { customer } = await pricingContext(draft.customerCard, new Date(), { lenient: true });
 
   let lines: PricedLine[];
@@ -127,4 +139,123 @@ export async function recordInterrupted(draftId: string, actorUserId: string, op
     { unp: draft.unp }
   );
   return sale;
+}
+
+// ── Висящо сторно (F3) ────────────────────────────────────────────────────────
+
+export interface PendingStorno {
+  saleId: string;
+  unp: string;
+  state: "PRINTING" | "RECONCILE";
+  stale: boolean;
+  at: string;
+  reason: StornoReasonKey | null;
+  receiptNo: string | null;
+  totalCents: number;
+  cardCents: number;
+}
+
+function stornoStale(lock: StornoLock, now = Date.now()): boolean {
+  if (lock.state === "RECONCILE") return true;
+  const t = Date.parse(lock.at);
+  return Number.isNaN(t) || now - t > STALE_MS;
+}
+
+/** Резервациите на сторно, които не са стигнали до DONE (сторно бонът се печата или чака запис). */
+export async function listStornoLocks(): Promise<PendingStorno[]> {
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: "stornoLock:" } } });
+  const out: PendingStorno[] = [];
+  for (const r of rows) {
+    const lock = parseStornoLock(r.value);
+    if (!lock || lock.state === "DONE") continue;
+    const saleId = r.key.slice("stornoLock:".length);
+    const sale = await prisma.sale.findUnique({ where: { id: saleId }, select: { unp: true, totalCents: true, cashCents: true, cardCents: true } });
+    if (!sale) continue;
+    const reason = lock.reason ?? null;
+    out.push({
+      saleId,
+      unp: sale.unp,
+      state: lock.state,
+      stale: stornoStale(lock),
+      at: lock.at,
+      reason,
+      receiptNo: lock.receiptNo ?? null,
+      totalCents: sale.totalCents,
+      cardCents: reason ? stornoMoney(sale, reason).cardCents : sale.cardCents,
+    });
+  }
+  return out.sort((a, b) => a.at.localeCompare(b.at));
+}
+
+async function readStornoLock(saleId: string): Promise<{ lock: StornoLock; raw: string }> {
+  const row = await prisma.setting.findUnique({ where: { key: stornoLockKey(saleId) } });
+  const lock = row ? parseStornoLock(row.value) : null;
+  if (!row || !lock) throw jsonError(404, "Няма висящо сторно за тази продажба.");
+  if (lock.state === "DONE") throw jsonError(409, "Сторното на тази продажба вече е записано.");
+  return { lock, raw: row.value };
+}
+
+/** „Няма сторно бон“ — само при PRINTING, след прага и с потвърждение по контролната лента. */
+export async function releaseStornoLock(saleId: string, actorUserId: string, opts: { confirmNotPrinted?: boolean }) {
+  const { lock, raw } = await readStornoLock(saleId);
+  if (lock.state === "RECONCILE") throw jsonError(409, "Сторно бонът е издаден — сторното се записва, не се освобождава.");
+  if (!stornoStale(lock)) throw jsonError(409, "Сторното още тече — изчакайте пет минути.");
+  if (!opts.confirmNotPrinted) {
+    throw jsonError(409, "Проверете контролната лента на ФУ: има ли сторно бон — запишете го с номера му; няма ли — потвърдете, че бон няма.");
+  }
+  // условно по стойността: паралелна сверка или запис не се губят
+  const r = await prisma.setting.deleteMany({ where: { key: stornoLockKey(saleId), value: raw } });
+  if (r.count !== 1) throw jsonError(409, "Състоянието на сторното се промени — опреснете.");
+  const sale = await prisma.sale.findUnique({ where: { id: saleId }, select: { unp: true } });
+  await audit(actorUserId, "SALE_RECONCILED", "Sale", saleId, { resolution: "storno-release", confirmedNotPrinted: true }, { unp: sale?.unp ?? null });
+  return { ok: true as const };
+}
+
+/** „Сторно бонът е издаден“ — записът по номера от ФУ (резервацията) или от контролната лента. */
+export async function recordStornoLock(
+  saleId: string,
+  actorUserId: string,
+  opts: { receiptNumber?: string; reason?: StornoReasonKey }
+) {
+  const { lock } = await readStornoLock(saleId);
+  if (!stornoStale(lock)) throw jsonError(409, "Сторното още тече — изчакайте пет минути.");
+  const receiptNumber = lock.receiptNo ?? opts.receiptNumber;
+  if (!receiptNumber) throw jsonError(400, "Въведете номера на сторно бона от контролната лента на ФУ.");
+  const reason = lock.reason ?? opts.reason;
+  if (!reason) throw jsonError(400, "Изберете причината за сторно (както е на бона).");
+  const original = await prisma.sale.findUnique({
+    where: { id: saleId },
+    include: { items: { include: { product: true } }, stornoBy: true },
+  });
+  if (!original) throw jsonError(404, "Продажбата не е намерена.");
+  if (original.stornoBy) throw jsonError(409, "Продажбата вече е сторнирана.");
+  const shift = await prisma.shift.findFirst({ where: { userId: actorUserId, closedAt: null } });
+  if (!shift) throw jsonError(409, "Няма отворена смяна — отворете смяна, за да запишете сторното.");
+  const { stornoBy: _done, ...sale } = original;
+  void _done;
+  let storno: Awaited<ReturnType<typeof recordStorno>>;
+  try {
+    storno = await recordStorno({
+      original: sale,
+      shiftId: shift.id,
+      userId: actorUserId,
+      reason,
+      receipt: { receiptNumber, deviceSerial: original.fiscalDeviceSn },
+      at: await fiscalNow(),
+      fromLockStates: ["PRINTING", "RECONCILE"],
+    });
+  } catch (e) {
+    throw jsonError(409, e instanceof Error ? e.message : "Сторното не можа да се запише.");
+  }
+  const { cardCents } = stornoMoney(original, reason);
+  await audit(
+    actorUserId,
+    "SALE_RECONCILED",
+    "Sale",
+    storno.id,
+    { resolution: "storno-record", originalId: saleId, reason, fiscalReceiptNo: receiptNumber, totalCents: original.totalCents },
+    { unp: original.unp }
+  );
+  // при сверка картата не се връща автоматично — управителят я връща от терминала
+  return { storno, manualCardRefund: cardCents > 0 && Boolean(original.terminalRef) };
 }

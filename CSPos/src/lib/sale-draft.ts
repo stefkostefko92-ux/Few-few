@@ -414,6 +414,22 @@ export async function abortPrinting(draftId: string, token?: Date | null): Promi
   });
 }
 
+/**
+ * ФУ не издаде бон. Окончателен отказ → маркерът пада (продажбата може да се върне за ново
+ * плащане, картата — автоматично). Неизвестен изход (uncertain) → маркерът ОСТАВА: бонът може да
+ * е издаден, затова нито картата се връща, нито продажбата се отваря — решава сверката по
+ * контролната лента (вторият преглед на Касаджията, #553, F2).
+ */
+export async function settlePrintFailure(
+  draftId: string,
+  token: Date | null | undefined,
+  r: { uncertain?: boolean }
+): Promise<"uncertain" | "refused"> {
+  if (r.uncertain) return "uncertain";
+  await abortPrinting(draftId, token);
+  return "refused";
+}
+
 /** ФУ издаде бона — номерът се пази веднага, преди записа на продажбата. */
 export async function markPrinted(draftId: string, receiptNo: string | null, deviceSn: string | null, token?: Date | null): Promise<void> {
   await prisma.saleDraft.updateMany({

@@ -36,6 +36,14 @@ export function clockOffsetMs(
   return epoch - localNow.getTime();
 }
 
+/**
+ * т. 9: УНП започва с ИН на ФУ от откриването на продажбата. Ако на живо при плащането отговаря
+ * друго ФУ, бонът би излязъл с чужд ИН в УНП — плащането се спира (вторият преглед, #553, F4).
+ */
+export function sameFiscalDevice(draftSerial: string, liveSerial: string | null | undefined): boolean {
+  return Boolean(liveSerial) && draftSerial === liveSerial;
+}
+
 /** т. 20: в режим СУПТО няма демо/тестови драйвери. null = конфигурацията е допустима. */
 export function suptoConfigError(
   fiscal: { suptoMode: boolean; driver: string },
