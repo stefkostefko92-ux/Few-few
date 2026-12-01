@@ -12,13 +12,19 @@
 | `supreme-adblock-promo-<версия>-social-cover.png` | 1080×1920 | Корица: мигът на удара + „This ad just died.“ |
 | `supreme-adblock-promo-<версия>.mp4` | 1920×1080 (16:9), 43 s | YouTube, сайтът, X, LinkedIn |
 | `supreme-adblock-promo-<версия>-store.mp4` | 1920×1080, 35 s | **Само** за Chrome Web Store |
+| `supreme-adblock-promo-<версия>-youtube.mp4` | 1920×1080 (16:9), 42 s, −14 LUFS | YouTube (дълъг формат): ъпдейтите 6.0 → 6.2.0, по-грубият клип |
+| `supreme-adblock-promo-<версия>-youtube-thumb.jpg` | 1280×720, < 2 MB | Миниатюра за YouTube: „Ads. Shattered.“ |
 
 > **Клиповете не се обновяват повече** (решение на собственика, 2026-10-15): нито за нова версия, нито
 > при промени. Публикуват се вече рендерираните; командите долу са само за изрично искане на собственика.
+> Такова искане: 2026-12-01 — „нов, по-брутален клип за YouTube, който рекламира последните ъпдейти“ →
+> cut `youtube` (`film-youtube.html` + `.js`; сценарий: Социалджията). Старите три клипа не са пипнати
+> (звукът им е байт по байт същият — проверено при добавянето на новите ефекти в `audio.py`).
 
 ```bash
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut social
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs              # 16:9
+PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut youtube # 16:9, YouTube
 # преглед, без видео: --only-frames --every 6 (всеки 6-и кадър в dist/promo/frames-social/)
 ```
 
@@ -67,7 +73,37 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
 
 Линкът е в първия коментар.
 
-**YouTube (дълъг формат).** Хоризонталният клип (43 s).
+**YouTube (дълъг формат).** От 2026-12-01 — клипът `-youtube.mp4` (42 s, ъпдейтите 6.0 → 6.2.0); старият
+хоризонтален (43 s) остава за сайта, X и LinkedIn. Текстовете (Социалджията, 2026-12-01):
+
+- **Заглавие:** `Supreme AdBlock 6.2.0: YouTube ads, trackers, 21 hosts fixed`
+  (алтернатива: `New in Supreme AdBlock 6.0 to 6.2.0, in 42 seconds`)
+- **Описание:**
+
+  ```
+  Supreme AdBlock 6.2.0: tracker counts in your search results, plus filter fixes for 21 hosts.
+  Free, no account, no telemetry, open source (MIT). Chrome · Edge · Brave.
+  Get it: https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video
+
+  What is new from 6.0 to 6.2.0
+  - 6.2.0: "Trackers: N" badge on Google, Bing and DuckDuckGo results (average trackers per page, WhoTracks.me data, CC BY 4.0, bundled, nothing sent out).
+  - 6.2.0: uBlock filter fixes now also run on www addresses, 21 hosts.
+  - 6.2.0: open source under the MIT licence.
+  - 6.1.1: YouTube, no ads after reload; a stalled start is retried in under 1.5 s instead of 10 s.
+  - 6.0: Basic / Standard / Strict protection (global and per site), "Who we stopped" (on your device), lighter pages.
+  - 5.7: Twitch stitched-in ads, YouTube stitched-in ads skipped.
+
+  Measured comparison: Turtlecute, hosts blocked of 132, 27 Oct 2026, default settings, clean profile. Supreme AdBlock 5.7.0: 130; Ghostery: 98-100; uBlock Origin Lite: 83; AdGuard: 30-31; Adblock Plus: 31-32; no blocker: 10. On adblock-tester the same day Ghostery scored 96 and we scored 95. Different tests give different results. Versions and method: https://adblock.carbonstealth.eu/compare?utm_source=youtube&utm_medium=video
+
+  Created and Designed by Carbon Stealth VCC.
+  ```
+- **Глави:** без — при 42 s главите на YouTube (първа на 00:00, ≥ 3, всяка ≥ 10 s) носят малко.
+- **Тагове:** Supreme AdBlock, adblock, ad blocker, YouTube ads, Chrome extension, Edge extension, Brave,
+  tracker blocker, privacy, open source, Carbon Stealth, Twitch ads.
+- **Закачен коментар:** `What should we fix next? Which site still shows ads or trackers for you? Tell us the page, we read every one. Free, open source (MIT): https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video`
+- **Миниатюра:** `-youtube-thumb.jpg` („Ads. Shattered.“ върху счупената реклама).
+- **Внимание:** числото 130 е на 5.7.0 (версията е на екрана) — при съмнение пусни теста наново; Firefox и
+  Opera не се споменават, докато листингите не са живи. Флаш тест: прегледай на 0.25× преди публикуване.
 
 ## Сезонен календар (текстови постове, без нови клипове)
 

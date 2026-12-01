@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Supreme AdBlock — YouTube promo (6.0 → 6.2.0)</title>
+<meta name="keywords" content="Supreme AdBlock, Carbon Stealth, ad blocker, YouTube ads, trackers, promo film" />
+<!-- Клипът за YouTube 1920×1080 (16:9), 42 s — по-грубият: твърди срезове, удари, текст, който се стоварва.
+     Сценарий: Социалджията (2026-12-01), по изрично искане на собственика. НЕ е за Chrome Web Store
+     (там е film.html, cut „store“): тук има „Free“, генеричен рекламен плейър и измерено сравнение.
+     Агресията е към рекламите, никога към конкурентите; сравнението е с източник и дата на екрана.
+     Без SVG (правило на собственика): пукнатините са <canvas>, парчетата — clip-path.
+     Ударите не осветяват кадъра (мащаб, тръс и тъмен удар); светват само мълниите, ≥ 2 s една от друга.
+     render.mjs: --cut youtube. Логиката е във film-youtube.js. -->
+<link rel="stylesheet" href="../../dist/promo/fonts/fonts.css" />
+<style>
+  :root {
+    --ink: #040507; --cream: #f2efe6; --dim: rgba(242, 239, 230, 0.66); --hair: rgba(242, 239, 230, 0.18);
+    --cyan: #00e5ff; --cyan2: #00b8d4; --ad: #ffcc00; --red: #ff2d55;
+    --display: "Archivo", "Liberation Sans", sans-serif;
+    --body: "Alegreya Sans SC", "Liberation Sans", sans-serif;
+    --mono: "Martian Mono", "DejaVu Sans Mono", monospace;
+    --halo: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.85), 0 8px 34px rgba(0, 0, 0, 0.8);
+  }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); color: var(--cream); -webkit-font-smoothing: antialiased; }
+  #bg { position: fixed; inset: 0;
+    background: radial-gradient(1400px 900px at 72% 14%, rgba(0, 229, 255, 0.08), transparent 60%),
+      radial-gradient(1100px 800px at 6% 110%, rgba(255, 45, 85, 0.05), transparent 60%), var(--ink); }
+  #grid { position: fixed; inset: -66px; opacity: 0.35;
+    background-image: radial-gradient(rgba(0, 229, 255, 0.09) 1px, transparent 1.4px),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 22px 22px, 66px 66px, 66px 66px;
+    -webkit-mask-image: radial-gradient(circle at 70% 20%, #000 0%, transparent 75%); }
+  #cam { position: fixed; inset: 0; will-change: transform; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+
+  /* text that slams in */
+  .col { position: absolute; left: 150px; top: 50%; transform: translateY(-50%); width: 860px; }
+  .eyebrow { margin: 0 0 26px; font: 400 17px/1.2 var(--mono); letter-spacing: 0.26em; text-transform: uppercase; color: var(--cyan); }
+  .stack { position: relative; }
+  .sl { margin: 0; font: 900 124px/0.9 var(--display); letter-spacing: -0.02em; text-transform: uppercase; text-shadow: var(--halo); transform-origin: 0 50%; opacity: 0; }
+  .sl .ln { display: block; width: max-content; white-space: nowrap; }
+  .sl .c, .big .c { color: var(--cyan); }
+  .sl.alt { position: absolute; left: 0; top: 0; }
+  .sl.mid { font-size: 66px; line-height: 1; margin-top: 30px; }
+  .fx { opacity: 0; }
+  .fine { margin: 28px 0 0; font: 400 19px/1.6 var(--mono); letter-spacing: 0.05em; color: var(--dim); max-width: 820px; text-shadow: var(--halo); }
+  .fine b { color: var(--cream); font-weight: 400; }
+  .center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .center .sl { transform-origin: 50% 50%; font-size: 190px; line-height: 0.88; }
+  .center .sl .ln { margin-inline: auto; }
+  .center .tag.sl { font-size: 30px; line-height: 1; }
+  .center .sl.alt { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+  .tag { margin: 26px 0 0; font: 400 26px/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cream); text-shadow: var(--halo); }
+  .tag b { color: var(--cyan); font-weight: 400; }
+
+  /* the right column */
+  .right { position: absolute; left: 1080px; top: 50%; width: 760px; transform: translateY(-50%); }
+
+  /* generic player — no logo or interface of any real platform; designed at 760×428, scaled by its wrapper */
+  .pw { position: absolute; transform-origin: 50% 50%; }
+  .player { position: relative; width: 760px; height: 428px; }
+  .clip { position: absolute; inset: 0; border-radius: 20px; overflow: hidden;
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(242, 239, 230, 0.12); }
+  .vid { position: absolute; inset: 0; overflow: hidden;
+    background: linear-gradient(180deg, #071a33 0%, #0e3a5c 46%, #2d6f86 64%, #f0a25e 78%, #c9644a 86%, #4a2a3a 100%); }
+  .sun { position: absolute; left: 470px; top: 236px; width: 120px; height: 120px; border-radius: 50%;
+    background: radial-gradient(circle, #fff3d6 0%, #ffd29a 38%, rgba(255, 180, 110, 0) 70%); filter: blur(1px); }
+  .mtn { position: absolute; left: -80px; right: -80px; bottom: 0; }
+  .m1 { height: 230px; background: #24485e; clip-path: polygon(0 62%, 9% 38%, 18% 55%, 30% 22%, 42% 50%, 52% 30%, 63% 58%, 76% 26%, 88% 52%, 100% 34%, 100% 100%, 0 100%); }
+  .m2 { height: 170px; background: #14303f; clip-path: polygon(0 48%, 12% 70%, 24% 36%, 37% 64%, 49% 42%, 61% 72%, 73% 40%, 85% 66%, 100% 44%, 100% 100%, 0 100%); }
+  .m3 { height: 92px; background: #0a1a23; clip-path: polygon(0 40%, 15% 62%, 31% 30%, 46% 58%, 60% 34%, 77% 60%, 92% 36%, 100% 52%, 100% 100%, 0 100%); }
+  .vbar { position: absolute; left: 22px; right: 22px; bottom: 22px; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.22); }
+  .vbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 2%; border-radius: 6px; background: var(--cyan); box-shadow: 0 0 12px rgba(0, 229, 255, 0.8); }
+  .vtime { position: absolute; left: 24px; bottom: 40px; font: 400 22px/1 var(--mono); color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+  .player[data-live] .vbar, .player[data-live] .vtime { display: none; }
+  .live { position: absolute; left: 22px; top: 20px; padding: 6px 12px; border-radius: 6px; background: var(--red); font: 700 20px/1 "Liberation Sans", sans-serif; letter-spacing: 0.06em; color: #fff; }
+  .ad { position: absolute; inset: 0; }
+  .adart { position: absolute; inset: 0; overflow: hidden; display: grid; place-content: center; text-align: center;
+    background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.07) 0 14px, transparent 14px 28px), linear-gradient(135deg, #ff2d75 0%, #ff5b3a 52%, #ff9f1a 100%); }
+  .adart b { display: block; color: #fff; font-family: var(--display); text-shadow: 0 6px 0 rgba(120, 0, 40, 0.35); }
+  .adart .big { font-size: 64px; font-weight: 900; font-style: italic; letter-spacing: 0.02em; line-height: 1; }
+  .adart .pct { font-size: 168px; font-weight: 900; line-height: 0.86; letter-spacing: -0.03em; color: #fff7c2; }
+  .adart .cta { justify-self: center; margin-top: 14px; padding: 10px 26px; border-radius: 40px; background: #fff; color: #e0245e; font: 900 30px/1 var(--display); }
+  .adchip { position: absolute; left: 22px; bottom: 40px; display: flex; align-items: center; gap: 12px; font: 600 24px/1 "Liberation Sans", sans-serif; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+  .adchip b { padding: 6px 10px; border-radius: 6px; background: var(--ad); color: #111; font-size: 22px; }
+  .adskip { position: absolute; right: 0; bottom: 70px; padding: 16px 22px; background: rgba(0, 0, 0, 0.62); border: 1px solid rgba(255, 255, 255, 0.35); border-right: 0;
+    font: 600 26px/1 "Liberation Sans", sans-serif; color: #fff; }
+  .adbar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(255, 255, 255, 0.25); }
+  .adbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 22%; background: var(--ad); box-shadow: 0 0 18px rgba(255, 204, 0, 0.9); }
+  .shards { position: absolute; inset: 0; pointer-events: none; }
+  .shard { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; will-change: transform, opacity; }
+  .crk { position: absolute; left: 0; top: 0; width: 760px; height: 428px; pointer-events: none; }
+  .veil { position: absolute; inset: 0; border-radius: 20px; background: rgba(4, 5, 7, 0.62); opacity: 0; }
+  .ring { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+    border: 9px solid rgba(255, 255, 255, 0.9); border-top-color: transparent; opacity: 0; }
+  .counter { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; }
+  .counter small { font: 400 22px/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .counter b { font: 400 150px/1 var(--mono); color: var(--cyan); text-shadow: 0 0 30px rgba(0, 229, 255, 0.5); font-variant-numeric: tabular-nums; }
+
+  /* the search page (generic: no logo of any search engine; marked „Example“) */
+  .serp { width: 760px; border-radius: 18px; overflow: hidden; background: #f3f4f6; color: #202124; font-family: "Liberation Sans", Arial, sans-serif;
+    box-shadow: 0 50px 120px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 229, 255, 0.12); }
+  .chrome { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; background: #e9ebee; }
+  .chrome i { width: 13px; height: 13px; border-radius: 50%; background: #c4c7cc; }
+  .chrome span { margin-left: 14px; flex: 1; height: 28px; border-radius: 14px; background: #fff; font: 400 15px/28px "Liberation Sans", sans-serif; color: #5f6368; padding: 0 14px; }
+  .sbox { display: flex; align-items: center; justify-content: space-between; margin: 22px 28px 10px; padding: 12px 20px; border: 1px solid #dadce0; border-radius: 26px; font-size: 21px; }
+  .sbox em { font-style: normal; padding: 4px 10px; border-radius: 6px; background: #f1f3f4; font: 700 13px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #5f6368; }
+  .res { margin: 0 28px; padding: 14px 0 16px; border-bottom: 1px solid #f1f3f4; }
+  .res .dom { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #4d5156; }
+  .res .dom i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 "Liberation Sans", sans-serif; color: #fff; font-style: normal; }
+  .res .t { margin: 6px 0 6px; font-size: 22px; line-height: 1.3; }
+  .res .t a { color: #1a4fd6; text-decoration: none; }
+  .res .sn { height: 10px; border-radius: 5px; background: #e8eaed; margin-top: 7px; }
+  /* the badge — the extension's own style (search_trackers.js) */
+  .badge { display: inline-block; margin: 0 0 0 12px; padding: 2px 12px; border-radius: 14px; font: 700 20px/28px "Liberation Sans", system-ui, sans-serif; vertical-align: middle; white-space: nowrap; opacity: 0; }
+
+  /* 21 hosts */
+  .tiles { display: grid; grid-template-columns: repeat(7, 98px); gap: 12px; }
+  .tile { position: relative; height: 112px; border-radius: 12px; border: 2px solid rgba(242, 239, 230, 0.14); background: rgba(242, 239, 230, 0.03); overflow: visible; }
+  .tile .lab { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 400 14px/1 var(--mono); color: var(--cream); opacity: 0; }
+  .tile .lab u { display: inline-block; width: 34px; height: 9px; margin-left: 2px; border-radius: 3px; background: rgba(242, 239, 230, 0.45); text-decoration: none; }
+  .tile .ok { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font: 900 40px/1 var(--display); color: var(--cyan); opacity: 0; text-shadow: 0 0 18px rgba(0, 229, 255, 0.6); }
+  .tile .half { position: absolute; inset: 6px; border-radius: 8px; display: grid; place-items: center; font: 900 30px/1 var(--display); font-style: italic; color: #fff;
+    background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.1) 0 8px, transparent 8px 16px), linear-gradient(135deg, #ff2d75, #ff9f1a); }
+
+  /* protection levels */
+  .plates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .plate { height: 330px; border-radius: 18px; border: 2px solid var(--hair); background: rgba(242, 239, 230, 0.04); display: grid; align-content: end; padding: 26px 22px; opacity: 0; }
+  .plate b { font: 900 42px/1 var(--display); letter-spacing: -0.01em; }
+  .plate span { margin-top: 12px; font: 400 16px/1.4 var(--mono); color: var(--dim); }
+  .plate.def { border-color: var(--cyan); box-shadow: 0 0 40px rgba(0, 229, 255, 0.25), inset 0 0 30px rgba(0, 229, 255, 0.08); }
+  .plate.def b { color: var(--cyan); }
+  .plate em { font: 400 13px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; font-style: normal; color: var(--cyan); margin-bottom: auto; }
+  .mem { opacity: 0; }
+  .mrow { display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 22px; margin: 0 0 30px; }
+  .mrow .n { font: 500 26px/1.1 var(--body); letter-spacing: 0.08em; color: var(--dim); text-align: right; }
+  .mrow .track { position: relative; height: 64px; background: rgba(242, 239, 230, 0.05); border: 1px solid var(--hair); }
+  .mrow .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(242, 239, 230, 0.3), rgba(242, 239, 230, 0.5)); }
+  .mrow .v { position: absolute; top: 50%; transform: translateY(-50%); font: 400 26px/1 var(--mono); color: var(--cream); white-space: nowrap; opacity: 0; }
+  .mrow .v.in { color: #0b0d10; }
+  .mrow.us .n { color: var(--cream); font-weight: 700; }
+  .mrow.us .fill { background: linear-gradient(90deg, var(--cyan2), var(--cyan)); box-shadow: 0 0 26px rgba(0, 229, 255, 0.5); }
+  .who { width: 760px; border-radius: 20px; padding: 26px 30px; background: rgba(10, 14, 20, 0.92); border: 1px solid rgba(0, 229, 255, 0.22);
+    box-shadow: 0 50px 120px rgba(0, 0, 0, 0.7); font-family: "Liberation Sans", sans-serif; opacity: 0; box-sizing: border-box; }
+  .who h3 { margin: 0; font: 700 28px/1.2 "Liberation Sans", sans-serif; color: var(--cream); }
+  .who p { margin: 6px 0 16px; font: 400 16px/1.3 var(--mono); color: var(--dim); }
+  .wrow { display: grid; grid-template-columns: 34px 1fr 170px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(242, 239, 230, 0.08); opacity: 0; }
+  .wrow i { width: 34px; height: 34px; border-radius: 9px; }
+  .wrow u { display: block; height: 14px; border-radius: 7px; background: rgba(242, 239, 230, 0.28); text-decoration: none; }
+  .wrow s { display: block; margin-top: 8px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--cyan2), var(--cyan)); text-decoration: none; }
+  .wrow b { text-align: right; font: 400 20px/1 var(--mono); color: var(--cream); font-variant-numeric: tabular-nums; }
+
+  /* stitched-in ads: the stream's timeline */
+  .seg { position: relative; width: 760px; height: 20px; margin-top: 26px; border-radius: 10px; background: rgba(242, 239, 230, 0.1); }
+  .seg .adseg { position: absolute; left: 40%; width: 18%; top: 0; bottom: 0; background: var(--ad); box-shadow: 0 0 18px rgba(255, 204, 0, 0.6); }
+  .seg .adseg::after { content: "AD"; position: absolute; left: 0; right: 0; top: 30px; text-align: center; font: 700 16px/1 var(--mono); letter-spacing: 0.2em; color: var(--ad); }
+  .seg .played { position: absolute; left: 0; top: 0; bottom: 0; width: 20%; border-radius: 10px 0 0 10px; background: var(--cyan); box-shadow: 0 0 14px rgba(0, 229, 255, 0.7); }
+  .seg .head { position: absolute; top: 50%; left: 20%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff; box-shadow: 0 0 18px rgba(0, 229, 255, 0.9); }
+  .seg .streak { position: absolute; top: 2px; bottom: 2px; left: 40%; width: 0; background: linear-gradient(90deg, rgba(0, 229, 255, 0), rgba(0, 229, 255, 0.9)); opacity: 0; }
+
+  /* measured */
+  .bars { width: 760px; }
+  .bar { display: grid; grid-template-columns: 250px 1fr 120px; align-items: center; gap: 22px; margin: 0 0 24px; }
+  .bar .n { font: 500 24px/1.05 var(--body); letter-spacing: 0.06em; color: var(--dim); text-align: right; }
+  .bar .v { font: 400 24px/1 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar .track { position: relative; height: 28px; background: rgba(242, 239, 230, 0.06); border: 1px solid var(--hair); }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(242, 239, 230, 0.35), rgba(242, 239, 230, 0.55)); }
+  .bar .rng { position: absolute; top: 0; bottom: 0; width: 0; background: rgba(242, 239, 230, 0.22); }
+  .bar.us .n, .bar.us .v { color: var(--cream); font-weight: 700; }
+  .bar.us .fill { background: linear-gradient(90deg, var(--cyan2), var(--cyan)); box-shadow: 0 0 26px rgba(0, 229, 255, 0.55); }
+  .bars .axis { margin: 6px 0 0 272px; font: 400 15px/1.4 var(--mono); letter-spacing: 0.08em; color: var(--dim); }
+  .bars .also { margin: 26px 0 0 272px; font: 400 19px/1.45 var(--mono); color: var(--cream); opacity: 0; }
+  .source { position: absolute; left: 150px; right: 150px; bottom: 74px; font: 400 16px/1.6 var(--mono); letter-spacing: 0.05em; color: var(--dim); opacity: 0; }
+
+  /* end card */
+  .end { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .end img { width: 230px; height: 230px; filter: drop-shadow(0 0 46px rgba(0, 229, 255, 0.5)); opacity: 0; }
+  .end h2 { margin: 16px 0 16px; font: 900 132px/0.9 var(--display); letter-spacing: -0.015em; opacity: 0; }
+  .end h2 .c { color: var(--cyan); }
+  .end .line { margin: 0; font: 500 32px/1.3 var(--body); letter-spacing: 0.14em; color: var(--cream); opacity: 0; }
+  .end .url { margin: 26px 0 0; font: 400 28px/1 var(--mono); letter-spacing: 0.06em; color: var(--cyan); opacity: 0; }
+  .end .credit { margin: 44px 0 0; font: 400 15px/1.6 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); opacity: 0; }
+
+  /* film furniture */
+  .slate { position: fixed; top: 40px; right: 48px; display: grid; justify-items: end; gap: 8px; font: 300 13px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; z-index: 70; }
+  .slate .rec { color: var(--cream); }
+  .slate .rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red); vertical-align: 1px; }
+  .brand { position: fixed; top: 36px; left: 48px; display: flex; align-items: center; gap: 14px; font: 300 13px/1.2 var(--mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim); z-index: 70; }
+  .brand img { width: 34px; height: 34px; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.4)); }
+  #storm { position: fixed; inset: 0; width: 1920px; height: 1080px; z-index: 61; mix-blend-mode: screen; pointer-events: none; }
+  #dim { position: fixed; inset: 0; z-index: 62; background: #000; opacity: 0; pointer-events: none; }
+  #gl { position: fixed; inset: 0; z-index: 63; pointer-events: none; }
+  #gl i { position: absolute; left: 0; right: 0; opacity: 0; }
+  #vig { position: fixed; inset: 0; z-index: 64; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.62) 100%); }
+  #grain { position: fixed; inset: 0; width: 1920px; height: 1080px; z-index: 65; opacity: 0.06; mix-blend-mode: overlay; pointer-events: none; }
+  #black { position: fixed; inset: 0; z-index: 80; background: #000; opacity: 1; }
+</style>
+</head>
+<body>
+  <div id="bg"></div><div id="grid"></div>
+  <div id="cam">
+
+  <!-- 1 — hook: the ad is shattered -->
+  <section class="scene" id="s0">
+    <div class="pw" id="pw0" style="left:580px;top:326px"><div class="player" id="p0" data-ad="1" data-shatter="0.9"></div></div>
+    <div class="center"><div>
+      <h2 class="sl" id="hook" data-t="1.0"><span class="ln">Shatter</span><span class="ln c">every ad.</span></h2>
+      <p class="tag sl" data-t="1.35">New in <b>6.0 → 6.2.0</b></p>
+    </div></div>
+  </section>
+
+  <!-- 2 — YouTube 6.1.1 -->
+  <section class="scene" id="s1">
+    <div class="col">
+      <p class="eyebrow fx" data-t="2.3">YouTube · 6.1.1</p>
+      <div class="stack">
+        <h2 class="sl" data-t="2.4" data-o="4.3"><span class="ln">No ads</span><span class="ln c">after reload.</span></h2>
+        <h2 class="sl alt" data-t="4.4"><span class="ln">Retry in</span><span class="ln c">under 1.5 s.</span></h2>
+      </div>
+      <p class="fine fx" data-t="4.8">Was <b>10 s</b> · when YouTube stalls the player · measured in Chromium</p>
+    </div>
+    <div class="pw" id="pw1" style="left:1080px;top:326px"><div class="player" id="p1" data-ad="1" data-shatter="2.9"></div></div>
+  </section>
+
+  <!-- 3 — trackers in search results, 6.2.0 -->
+  <section class="scene" id="s2">
+    <div class="col">
+      <p class="eyebrow fx" data-t="7.0">New · 6.2.0</p>
+      <h2 class="sl" data-t="7.15"><span class="ln">Trackers.</span><span class="ln c">Now visible.</span></h2>
+      <h3 class="sl mid" data-t="9.4"><span class="ln">Average per site.</span></h3>
+      <p class="fine fx" data-t="9.65">Next to every result on <b>Google · Bing · DuckDuckGo</b><br />Data: WhoTracks.me (CC BY 4.0) · nothing leaves your device</p>
+    </div>
+    <div class="right" id="serpWrap">
+      <div class="serp">
+        <div class="chrome"><i></i><i></i><i></i><span>search.example/?q=running+shoes</span></div>
+        <div class="sbox">running shoes <em>Example</em></div>
+        <div class="res"><div class="dom"><i style="background:#2e7d32">S</i>strideguide.example</div><div class="t"><a>Running shoes for beginners: a buying guide</a></div><div class="sn" style="width:92%"></div><div class="sn" style="width:64%"></div></div>
+        <div class="res"><div class="dom"><i style="background:#c62828">T</i>trailmag.example</div><div class="t"><a>Trail running shoes, compared on one page</a></div><div class="sn" style="width:88%"></div><div class="sn" style="width:51%"></div></div>
+        <div class="res"><div class="dom"><i style="background:#6a1b9a">R</i>runnersdesk.example</div><div class="t"><a>How to choose running shoes</a></div><div class="sn" style="width:95%"></div><div class="sn" style="width:70%"></div></div>
+        <div class="res"><div class="dom"><i style="background:#ef6c00">D</i>shoe-deals.example</div><div class="t"><a>Ten running shoes under €100</a></div><div class="sn" style="width:84%"></div><div class="sn" style="width:46%"></div></div>
+        <div class="res" style="border:0"><div class="dom"><i style="background:#1565c0">F</i>fitnotes.example</div><div class="t"><a>Running shoe sizes, explained</a></div><div class="sn" style="width:90%"></div><div class="sn" style="width:58%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 — 21 hosts, 6.2.0 -->
+  <section class="scene" id="s3">
+    <div class="col">
+      <p class="eyebrow fx" data-t="12.5">6.2.0</p>
+      <h2 class="sl" data-t="12.65" style="font-size:210px"><span class="ln">21 <span class="c">hosts.</span></span></h2>
+      <h3 class="sl mid" data-t="14.65"><span class="ln">Filter fixes</span><span class="ln c">now on www.</span></h3>
+      <p class="fine fx" data-t="14.95">Fixes from the uBlock Origin filter lists now also run on www. addresses</p>
+    </div>
+    <div class="right"><div class="tiles" id="tiles"></div></div>
+  </section>
+
+  <!-- 5 — protection levels, lighter pages, who we stopped (6.0) -->
+  <section class="scene" id="s4">
+    <div class="col">
+      <p class="eyebrow fx" data-t="17.0">6.0</p>
+      <div class="stack">
+        <h2 class="sl" data-t="17.15" data-o="19.0"><span class="ln">Three levels.</span><span class="ln c">Per site.</span></h2>
+        <h2 class="sl alt" data-t="19.15" data-o="21.3"><span class="ln">Lighter</span><span class="ln c">pages.</span></h2>
+        <h2 class="sl alt" data-t="21.4"><span class="ln">Who we</span><span class="ln c">stopped.</span></h2>
+      </div>
+      <div class="stack">
+        <h3 class="sl mid" data-t="20.4" data-o="21.3"><span class="ln">+64 MB, not +123.</span></h3>
+        <p class="fine fx" data-t="20.6" data-o="21.3" style="position:absolute;left:0;top:96px">Memory added on 5 heavy test pages · 6.0 Standard vs 5.8</p>
+        <p class="fine fx" data-t="21.7" style="position:absolute;left:0;top:0">The companies we kept your browser away from<br />Last 30 days · counted only on your device</p>
+      </div>
+    </div>
+    <div class="right">
+      <div class="plates" id="plates" style="position:absolute;left:0;top:50%;width:760px;transform:translateY(-50%)">
+        <div class="plate" data-t="17.4"><em></em><b>Basic</b><span>Network only. Nothing on the page.</span></div>
+        <div class="plate def" data-t="17.65"><em>Default</em><b>Standard</b><span>+ the page itself.</span></div>
+        <div class="plate" data-t="17.9"><em></em><b>Strict</b><span>+ every embedded frame.</span></div>
+      </div>
+      <div class="mem" id="mem" style="position:absolute;left:0;top:50%;width:760px;transform:translateY(-50%)">
+        <div class="mrow"><span class="n">5.8</span><span class="track"><span class="fill"></span><span class="v">+123–125 MB</span></span></div>
+        <div class="mrow us"><span class="n">6.0</span><span class="track"><span class="fill"></span><span class="v">+64–65 MB</span></span></div>
+      </div>
+      <div class="who" id="who" style="position:absolute;left:0;top:50%;transform:translateY(-50%)">
+        <h3>Who we stopped</h3>
+        <p>Last 30 days · on this device only</p>
+        <div class="wrow"><i style="background:#4285f4"></i><span><u style="width:46%"></u><s style="width:96%"></s></span><b>4,812</b></div>
+        <div class="wrow"><i style="background:#7e57c2"></i><span><u style="width:38%"></u><s style="width:71%"></s></span><b>3,560</b></div>
+        <div class="wrow"><i style="background:#ef6c00"></i><span><u style="width:52%"></u><s style="width:44%"></s></span><b>2,207</b></div>
+        <div class="wrow"><i style="background:#00897b"></i><span><u style="width:30%"></u><s style="width:27%"></s></span><b>1,349</b></div>
+        <div class="wrow"><i style="background:#c2185b"></i><span><u style="width:42%"></u><s style="width:15%"></s></span><b>768</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 — stitched-in ads (5.7) -->
+  <section class="scene" id="s5">
+    <div class="col">
+      <p class="eyebrow fx" data-t="23.0">Twitch · YouTube</p>
+      <div class="stack">
+        <h2 class="sl" data-t="23.15" data-o="24.3"><span class="ln">Stitched-in</span><span class="ln c">ads?</span></h2>
+        <h2 class="sl alt" data-t="24.4" style="font-size:180px"><span class="ln c">Skipped.</span></h2>
+      </div>
+      <p class="fine fx" data-t="24.8">When the ad is inside the stream itself</p>
+    </div>
+    <div class="right">
+      <div class="player" id="p2" data-live="1"></div>
+      <div class="seg" id="seg"><span class="adseg"></span><span class="played" id="played"></span><span class="streak" id="streak"></span><span class="head" id="head"></span></div>
+    </div>
+  </section>
+
+  <!-- 7 — measured, not claimed -->
+  <section class="scene" id="s6">
+    <div class="col" style="width:760px">
+      <p class="eyebrow fx" data-t="27.0">Public test page · same conditions for every blocker</p>
+      <h2 class="sl" data-t="27.15" style="font-size:104px"><span class="ln">Measured.</span><span class="ln c">Not claimed.</span></h2>
+      <p class="fine fx" data-t="27.9" style="font-size:24px;color:var(--cream)">Hosts blocked, of 132 tested.</p>
+    </div>
+    <div class="right" style="left:1040px;width:800px"><div class="bars" id="bars"></div></div>
+    <p class="source" id="source">Turtlecute test page · 27 Oct 2026 · default settings · clean profile · Supreme AdBlock 5.7.0 · versions and method: adblock.carbonstealth.eu/compare</p>
+  </section>
+
+  <!-- 8 — trust -->
+  <section class="scene" id="s7">
+    <div class="center">
+      <h2 class="sl alt" data-t="34.4" data-o="35.6"><span class="ln">No account.</span><span class="ln c">No telemetry.</span></h2>
+      <h2 class="sl alt" data-t="35.65" data-o="36.85"><span class="ln">Open source.</span><span class="ln c">MIT.</span></h2>
+      <h2 class="sl alt" data-t="36.9"><span class="ln"><b id="langs" style="font-weight:inherit">70</b> languages.</span><span class="ln c">Free.</span></h2>
+    </div>
+  </section>
+
+  <!-- 9 — end card -->
+  <section class="scene" id="s8">
+    <div class="end"><div>
+      <img id="endShield" src="../../server/shield-380.webp" alt="" />
+      <h2 id="endName">Supreme <span class="c">AdBlock</span></h2>
+      <p class="line" id="endLine">Free · For Chrome · Edge · Brave</p>
+      <p class="url" id="endUrl">adblock.carbonstealth.eu</p>
+      <p class="credit" id="endCredit">Created and Designed by Carbon Stealth VCC</p>
+    </div></div>
+  </section>
+
+  </div>
+
+  <div class="brand"><img src="../../server/shield-96.webp" alt="" />Carbon Stealth</div>
+  <div class="slate"><span>Supreme AdBlock · <b id="ver" style="font-weight:300">5.1</b></span><span class="rec" id="tc">00:00:00:00</span></div>
+  <div id="dim"></div>
+  <div id="gl"></div>
+  <div id="vig"></div>
+  <canvas id="grain" width="960" height="540"></canvas>
+  <div id="black"></div>
+
+<script>
+  // A deterministic clock: the renderer sets the time; nothing here reads the real one.
+  (function () {
+    var s = 0x5a17a3;
+    Math.random = function () { s |= 0; s = (s + 0x6d2b79f5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    window.__now = 0; window.__q = [];
+    performance.now = function () { return window.__now; };
+    window.requestAnimationFrame = function (cb) { window.__q.push(cb); return window.__q.length; };
+    window.cancelAnimationFrame = function () {};
+  })();
+</script>
+<script id="storm-src">/*__STORM__*/</script>
+<script src="film-youtube.js"></script>
+</body>
+</html>
