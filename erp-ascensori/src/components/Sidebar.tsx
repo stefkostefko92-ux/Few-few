@@ -55,6 +55,7 @@ import {
   Siren,
   Path,
   SealWarning,
+  Pulse,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -104,6 +105,11 @@ const GRUPPI: Gruppo[] = [
         href: "/reperibilita",
         label: "Reperibilità",
         icona: <Siren size={DIM.navigazione} />,
+      },
+      {
+        href: "/guasti",
+        label: "Guasti ricorrenti",
+        icona: <Pulse size={DIM.navigazione} />,
       },
     ],
   },

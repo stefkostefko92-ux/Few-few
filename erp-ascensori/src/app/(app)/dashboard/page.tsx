@@ -118,6 +118,8 @@ interface Stats {
     dipendentiAttivi: number;
     automezziRosso: number;
     prescrizioniScadute: number;
+    guastiRicorrenti: number;
+    guastiCritici: number;
   };
   impiantiPerStato: PuntoCategoria[];
   ordiniPerStato: PuntoCategoria[];
@@ -555,6 +557,12 @@ function RigaKpi({ stats }: { stats: Stats }) {
       critico: k.scadenze30gg > 0,
     },
     {
+      label: "Guasti ricorrenti",
+      valore: k.guastiRicorrenti,
+      href: "/guasti",
+      critico: k.guastiCritici > 0,
+    },
+    {
       label: "Prescrizioni scadute",
       valore: k.prescrizioniScadute,
       href: "/prescrizioni",
@@ -582,7 +590,7 @@ function RigaKpi({ stats }: { stats: Stats }) {
     });
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {voci.map((v) => (
         <Link
           key={v.label}

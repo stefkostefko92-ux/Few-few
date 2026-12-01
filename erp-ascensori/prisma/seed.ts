@@ -792,6 +792,38 @@ async function main() {
     });
   }
 
+  // ── Guasti ricorrenti (docs/spec/guasti-ricorrenti.md) ───────────────────
+  // impianti[1] спира за трети път за 90 дни (заедно с CH-0001 отгоре):
+  // страницата и таблото имат какво да предупредят в демото.
+  const annoGuasti = new Date().getFullYear();
+  const giorniFa = (g: number, minuti = 0) =>
+    new Date(Date.now() - g * 86_400_000 + minuti * 60_000);
+  for (const g of [
+    { n: "0004", tipo: "GUASTO_FERMO" as const, giorni: 12 },
+    { n: "0005", tipo: "GUASTO_IN_SERVIZIO" as const, giorni: 41 },
+  ]) {
+    const numero = `CH-${annoGuasti}-${g.n}`;
+    if (await prisma.chiamata.findFirst({ where: { numero, tenantId: null } }))
+      continue;
+    await prisma.chiamata.create({
+      data: {
+        numero,
+        canale: "TELEFONO",
+        tipo: g.tipo,
+        ricevutaAt: giorniFa(g.giorni),
+        impiantoId: impianti[1].id,
+        descrizione:
+          g.tipo === "GUASTO_FERMO"
+            ? "Cabina ferma al secondo piano, porte chiuse."
+            : "Porte di piano che si riaprono più volte.",
+        stato: "CHIUSA",
+        chiusaAt: giorniFa(g.giorni, 180),
+        esito: "Ripristinato dal tecnico",
+        registrataDa: "Demo",
+      },
+    });
+  }
+
   // ── Giri di manutenzione (docs/spec/giri.md) ─────────────────────────────
   // Четири посещения в ТЕКУЩИЯ месец в две общини, три — още неразпределени:
   // страницата с обиколките има какво да покаже и да разпредели в демото.

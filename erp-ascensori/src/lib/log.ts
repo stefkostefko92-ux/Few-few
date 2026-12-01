@@ -102,6 +102,7 @@ export const SEGMENTI_NOTI = new Set([
   "reperibilita",
   "segnalazioni",
   "prescrizioni",
+  "guasti",
   "i",
   "ai",
   "amministrazione",

@@ -81,6 +81,7 @@ const PAGINE = [
   ["35-reperibilita", "/reperibilita"],
   ["38-giri", "/giri"],
   ["39-prescrizioni", "/prescrizioni"],
+  ["40-guasti", "/guasti"],
 ];
 
 let server;
@@ -304,6 +305,7 @@ async function main() {
     ["d09-amministrazione", "/amministrazione"],
     ["d10-utenti", "/utenti"],
     ["d11-prescrizioni", "/prescrizioni"],
+    ["d12-guasti", "/guasti"],
   ])
     await scatta(buio, nome, percorso, opzioni);
   await scuro.close();

@@ -187,16 +187,17 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 
 ### Повиквания и дежурства (docs/spec/chiamate.md)
 
-| Маршрут                     | Метод        | Достъп                                                                                        |
-| --------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
-| `/api/chiamate`             | `GET`/`POST` | OPERATORE; `?stato=` (`NUOVA`…), `?q=`; канал `QR` не се въвежда на ръка                      |
-| `/api/chiamate/:id`         | `GET`        | OPERATORE; при `NUOVA` носи `suggerimento` (дежурен / назначен, с причината)                  |
-| `/api/chiamate/:id/ordine`  | `POST`       | OPERATORE; ордин направо `EMESSO`, приоритет по вида, `segnalatoAt = ricevutaAt`; втори → 409 |
-| `/api/chiamate/:id/stato`   | `PATCH`      | OPERATORE; само `CHIUSA`/`ANNULLATA` с `esito` (≥ 3 знака); с ордин не се анулира (409)       |
-| `/api/reperibilita`         | `GET`/`POST` | `GET` — OPERATORE (смените + `ora`); `POST` — RESPONSABILE, застъпване → 422                  |
-| `/api/reperibilita/:id`     | `DELETE`     | RESPONSABILE                                                                                  |
-| `/api/segnalazioni`         | `POST`       | **публичен** — сигнал от QR; капан `sito`; 10/ч на импиант, 5/ч на IP (100/ч общо без прокси) |
-| `/api/segnalazioni/:codice` | `GET`        | **публичен** — само етап, номер, вид и часове                                                 |
+| Маршрут                     | Метод        | Достъп                                                                                         |
+| --------------------------- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `/api/chiamate`             | `GET`/`POST` | OPERATORE; `?stato=` (`NUOVA`…), `?q=`; канал `QR` не се въвежда на ръка                       |
+| `/api/chiamate/:id`         | `GET`        | OPERATORE; при `NUOVA` носи `suggerimento` (дежурен / назначен, с причината)                   |
+| `/api/chiamate/:id/ordine`  | `POST`       | OPERATORE; ордин направо `EMESSO`, приоритет по вида, `segnalatoAt = ricevutaAt`; втори → 409  |
+| `/api/chiamate/:id/stato`   | `PATCH`      | OPERATORE; само `CHIUSA`/`ANNULLATA` с `esito` (≥ 3 знака); с ордин не се анулира (409)        |
+| `/api/reperibilita`         | `GET`/`POST` | `GET` — OPERATORE (смените + `ora`); `POST` — RESPONSABILE, застъпване → 422                   |
+| `/api/reperibilita/:id`     | `DELETE`     | RESPONSABILE                                                                                   |
+| `/api/segnalazioni`         | `POST`       | **публичен** — сигнал от QR; капан `sito`; 10/ч на импиант, 5/ч на IP (100/ч общо без прокси)  |
+| `/api/segnalazioni/:codice` | `GET`        | **публичен** — само етап, номер, вид и часове                                                  |
+| `/api/guasti`               | `GET`        | OPERATORE; `?impianto=<uuid>` — импиантите с чести повреди (90 дни), ниво и последните събития |
 
 Ординът, роден от повикване, го затваря сам, щом стигне `COMPLETATO`, `CHIUSO`
 или `ANNULLATO` (в транзакцията на `/api/ordini/:id/stato`). Публичният етап

@@ -9,6 +9,7 @@ import { filtroTenant } from "@/lib/tenant";
 import { toCents, fromCents } from "@/lib/totals";
 import { mezzanotteRoma } from "@/lib/prescrizioni";
 import { ESITI_CON_PRESCRIZIONI } from "@/lib/prescrizioni-db";
+import { segnaliGuasti } from "@/lib/guasti-db";
 
 function mesiIndietro(n: number): { chiave: string; label: string }[] {
   const out: { chiave: string; label: string }[] = [];
@@ -48,6 +49,7 @@ export const GET = gestito(async () => {
     automezzi,
     dipendentiAttivi,
     prescrizioniScadute,
+    guasti,
   ] = await Promise.all([
     prisma.impianto.count({ where: { attivo: true, ...t } }),
     prisma.impianto.groupBy({
@@ -117,6 +119,8 @@ export const GET = gestito(async () => {
         scadenzaPrescrizioni: { lt: mezzanotteRoma(oggi) },
       },
     }),
+    // Чести повреди (docs/spec/guasti-ricorrenti.md): импиантите с ниво.
+    segnaliGuasti(t, oggi),
   ]);
 
   const automezziPerStato = { verde: 0, giallo: 0, rosso: 0 } as Record<
@@ -136,6 +140,8 @@ export const GET = gestito(async () => {
       dipendentiAttivi,
       automezziRosso: automezziPerStato.rosso,
       prescrizioniScadute,
+      guastiRicorrenti: guasti.length,
+      guastiCritici: guasti.filter((g) => g.livello === "CRITICO").length,
     },
     impiantiPerStato: impiantiPerStato.map((r) => ({
       nome: r.stato,

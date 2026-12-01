@@ -25,6 +25,7 @@ import {
   ETICHETTA_STATO_PRESCRIZIONI,
   statoPrescrizioni,
 } from "@/lib/prescrizioni";
+import { ETICHETTA_LIVELLO, type LivelloGuasti } from "@/lib/guasti";
 import CompilaConAi from "@/components/CompilaConAi";
 import {
   problemiConformita,
@@ -182,6 +183,10 @@ export default function Pagina() {
   const [errore, setErrore] = useState<string | null>(null);
   const [modaleAssegna, setModaleAssegna] = useState(false);
   const [modaleVerifica, setModaleVerifica] = useState(false);
+  const [guasti, setGuasti] = useState<{
+    livello: LivelloGuasti;
+    spiegazione: string;
+  } | null>(null);
   const ruolo = useRuolo();
   // Проверки и назначения се вписват от RESPONSABILE нагоре (сървърът го
   // налага); по-ниските не виждат бутон, който само ще върне 403.
@@ -191,12 +196,17 @@ export default function Pagina() {
     // Филтрирането е СЪРВЪРНО (?impiantoId=…). Дърпането на цялата таблица и
     // филтриране в браузъра тихо губеше записите след първата страница.
     type Lista = { righe?: unknown[] };
-    const [ri, rs, ra, rv] = await Promise.all([
+    const [ri, rs, ra, rv, rg] = await Promise.all([
       apiFetch<Impianto & { error?: string }>(`/api/impianti/${id}`),
       apiFetch<Lista>(`/api/scadenze?impiantoId=${id}`),
       apiFetch<Lista>(`/api/assegnazioni?impiantoId=${id}`),
       apiFetch<Lista>(`/api/impianti/${id}/verifiche`),
+      apiFetch<{
+        righe?: { livello: LivelloGuasti; spiegazione: string }[];
+      }>(`/api/guasti?impianto=${id}`),
     ]);
+    // Чести повреди (docs/spec/guasti-ricorrenti.md): лентата е само при ниво.
+    setGuasti(rg.ok ? (rg.dati.righe?.[0] ?? null) : null);
     if (!ri.ok) {
       setErrore(ri.dati.error ?? "Impianto non trovato");
       return;
@@ -241,6 +251,24 @@ export default function Pagina() {
         <IcoIndietro />
         Impianti
       </button>
+      {guasti && (
+        <p
+          role="status"
+          className={`mb-4 rounded-md px-3 py-2 text-sm ${
+            guasti.livello === "CRITICO"
+              ? "bg-danger-subtle text-danger-text"
+              : "bg-warning-subtle text-warning-text"
+          }`}
+        >
+          <span className="font-medium">
+            Guasti ricorrenti — {ETICHETTA_LIVELLO[guasti.livello]}:
+          </span>{" "}
+          {guasti.spiegazione}.{" "}
+          <Link href="/guasti" className="underline">
+            Vedi tutti
+          </Link>
+        </p>
+      )}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-mono text-2xl font-semibold tracking-tight text-text-1">
