@@ -885,7 +885,7 @@
     "message": "Rekomenduojama: visiška apsauga pačiame puslapyje."
   },
   "modeStrictDesc": {
-    "message": "Ir įterptų rėmelių viduje: paslepia daugiausia, naudoja daugiausia atminties."
+    "message": "Ir įterptų rėmelių viduje, o Google reklamų ir analitikos scenarijai blokuojami tiesiogiai, užuot juos pakeitus: blokuoja daugiausia, gali sugadinti kai kurias svetaines."
   },
   "opt_who": {
     "message": "Ką sustabdėme"

@@ -887,7 +887,7 @@
     "message": "Consigliata: protezione completa sulla pagina stessa."
   },
   "modeStrictDesc": {
-    "message": "Anche dentro i frame incorporati: nasconde di più, usa più memoria."
+    "message": "Anche dentro i frame incorporati, e gli script di Google per pubblicità e analisi vengono bloccati direttamente invece che sostituiti: blocca di più, può causare problemi su alcuni siti."
   },
   "opt_who": {
     "message": "Chi abbiamo fermato"

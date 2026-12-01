@@ -885,7 +885,7 @@
     "message": "Recommandé : protection complète sur la page elle-même."
   },
   "modeStrictDesc": {
-    "message": "Aussi dans les cadres intégrés : masque le plus, utilise le plus de mémoire."
+    "message": "Aussi dans les cadres intégrés, et les scripts publicitaires et d’analyse de Google sont bloqués directement au lieu d’être remplacés : bloque le plus, peut casser certains sites."
   },
   "opt_who": {
     "message": "Qui nous avons arrêté"

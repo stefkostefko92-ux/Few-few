@@ -885,7 +885,7 @@
     "message": "Argymhellir: diogelwch llawn ar y dudalen ei hun."
   },
   "modeStrictDesc": {
-    "message": "Y tu mewn i fframiau wedi’u mewnosod hefyd: yn cuddio fwyaf, yn defnyddio’r mwyaf o gof."
+    "message": "Y tu mewn i fframiau wedi’u mewnosod hefyd, ac mae sgriptiau hysbysebu a dadansoddeg Google yn cael eu rhwystro’n llwyr yn lle eu disodli: yn rhwystro fwyaf, gallai dorri ambell wefan."
   },
   "opt_who": {
     "message": "Pwy wnaethon ni eu hatal"

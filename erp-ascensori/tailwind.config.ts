@@ -55,6 +55,7 @@ const config: Config = {
         md: "8px",
         lg: "12px",
         xl: "16px",
+        "2xl": "22px",
       },
       boxShadow: {
         xs: "var(--shadow-xs)",
