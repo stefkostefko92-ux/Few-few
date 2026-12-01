@@ -28,7 +28,7 @@
 .badges{gap:10px 0;padding:16px clamp(16px,4vw,40px);font-size:13px;letter-spacing:.04em;text-transform:uppercase;font-weight:500}
 .badges span{padding:0 22px;border-left:1px solid var(--line)}
 .badges span:first-child{border-left:0}
-.badges svg{display:none}
+.badges .ico{display:none}
 
 /* Оферта-банер */
 .offer{background:var(--accent);color:var(--on-accent)}
@@ -84,3 +84,9 @@
 
 /* LITE (слаба машина по Navigator API, demo.js): Ken Burns + color blend върху цялото hero всеки кадър е най-скъпото в демото */
 .lite .hero-bg picture{animation:none;will-change:auto}.lite .hero-bg .tint{mix-blend-mode:normal;opacity:.14}.lite .lightbox{backdrop-filter:none;-webkit-backdrop-filter:none}.lite .g-item img,.lite .about-photo img{transition:none}
+
+/* Икони — PNG маски (никога SVG): цветът е currentColor, формата — /assets/ico/*.png */
+.ico{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ico-arrow{--ico:url(/assets/ico/arrow.png)}.ico-check{--ico:url(/assets/ico/check.png)}.ico-phone{--ico:url(/assets/ico/phone.png)}.ico-mail{--ico:url(/assets/ico/mail.png)}.ico-pin{--ico:url(/assets/ico/pin.png)}.ico-clock{--ico:url(/assets/ico/clock.png)}.ico-star{--ico:url(/assets/ico/star.png)}.ico-globe{--ico:url(/assets/ico/globe.png)}.ico-cart{--ico:url(/assets/ico/cart.png)}.ico-bolt{--ico:url(/assets/ico/bolt.png)}.ico-shield{--ico:url(/assets/ico/shield.png)}.ico-search{--ico:url(/assets/ico/search.png)}.ico-layers{--ico:url(/assets/ico/layers.png)}.ico-euro{--ico:url(/assets/ico/euro.png)}.ico-heart{--ico:url(/assets/ico/heart.png)}.ico-menu{--ico:url(/assets/ico/menu.png)}
+.ico-star{width:16px;height:16px}.ico-cart{width:20px;height:20px}.ico-bolt,.ico-shield,.ico-search,.ico-layers,.ico-euro,.ico-heart{width:22px;height:22px}.ico-menu{width:24px;height:24px}
+.ico-demo{width:48px;height:48px}.ico-demo-wrench{--ico:url(/assets/ico/demo-wrench.png)}.ico-demo-dumbbell{--ico:url(/assets/ico/demo-dumbbell.png)}.ico-demo-chair{--ico:url(/assets/ico/demo-chair.png)}.ico-demo-scales{--ico:url(/assets/ico/demo-scales.png)}.ico-demo-scissors{--ico:url(/assets/ico/demo-scissors.png)}.ico-demo-bell{--ico:url(/assets/ico/demo-bell.png)}.ico-demo-calc{--ico:url(/assets/ico/demo-calc.png)}.ico-demo-car{--ico:url(/assets/ico/demo-car.png)}.ico-demo-hanger{--ico:url(/assets/ico/demo-hanger.png)}.ico-demo-bag{--ico:url(/assets/ico/demo-bag.png)}.ico-demo-tooth{--ico:url(/assets/ico/demo-tooth.png)}.ico-demo-fork{--ico:url(/assets/ico/demo-fork.png)}.ico-demo-key{--ico:url(/assets/ico/demo-key.png)}.ico-demo-hardhat{--ico:url(/assets/ico/demo-hardhat.png)}.ico-demo-burger{--ico:url(/assets/ico/demo-burger.png)}

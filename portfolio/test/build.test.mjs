@@ -259,7 +259,7 @@ test("достъпност: a11y/report.json покрива всички BG ст
     assert.ok(hub.includes(`href="${PATHS.a11y[lang]}"`) && hub.includes(`href="${BROCHURE_PDF[lang]}" download`), `${lang}: линкове към декларацията и PDF брошурата`);
     const b = readFileSync(join(OUT, PATHS.brochure[lang].slice(1), "index.html"), "utf8");
     assert.ok(b.includes('content="noindex, follow"') && (b.match(/<section class="bp/g) || []).length === 6, `${lang}: брошурата е noindex с 6 страници`);
-    assert.equal((b.match(/<li>(?:<svg)/g) || []).length, DEMOS.length, `${lang}: всички демота в брошурата`);
+    assert.equal((b.match(/<li>(?:<span class="ico )/g) || []).length, DEMOS.length, `${lang}: всички демота в брошурата`);
     const pdf = readFileSync(join(ROOT_DIR, "public", BROCHURE_PDF[lang]), "latin1");
     assert.ok(pdf.startsWith("%PDF-") && (pdf.match(/\/Type\s*\/Page(?!s)/g) || []).length === 6, `${lang}: PDF брошура с 6 страници (node tools/brochure.mjs)`);
     assert.ok(!readFileSync(join(OUT, "sitemap.xml"), "utf8").includes(PATHS.brochure[lang]), `${lang}: брошурата не е в sitemap`);
@@ -338,4 +338,23 @@ test("маркетинг слой: proof ред, оферта, линк във �
   const hub = readFileSync(join(OUT, "bg/index.html"), "utf8");
   assert.ok(hub.includes('id="devmodal"') && (hub.match(/class="dev-btn"/g) || []).length === DEMOS.length, "device preview за всяко демо");
   assert.ok(hub.includes('class="hero-proof"') && (hub.match(/class="inc"/g) || []).length === DEMOS.length, "proof ред + „включва“ на всяка карта");
+});
+
+// Правилото на собственика „никога SVG“ (04.11; и наличния — 27.11): нито файл, нито инлайн, нито data URI.
+test("dist/ е без SVG — иконите са PNG маски, шумът е PNG", () => {
+  const bad = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d)) {
+      const p = join(d, e);
+      if (statSync(p).isDirectory()) { walk(p); continue; }
+      if (/\.svg$/i.test(e)) { bad.push(p); continue; }
+      if (!/\.(html|css|js|xml|txt)$/i.test(e)) continue;
+      const t = readFileSync(p, "utf8");
+      if (/<svg[\s>]|image\/svg\+xml/i.test(t)) bad.push(p);
+    }
+  };
+  walk(OUT);
+  assert.deepEqual(bad, []);
+  assert.ok(existsSync(join(OUT, "assets", "ico", "arrow.png")));
+  assert.ok(existsSync(join(OUT, "assets", "noise.png")));
 });

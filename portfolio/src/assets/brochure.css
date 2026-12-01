@@ -24,7 +24,7 @@ body{background:#2a2c31;font:400 9.5pt/1.45 var(--display);color:var(--ink);disp
 /* демота */
 .bp-demos{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:2.4mm}
 .bp-demos li{border:1px solid var(--line);padding:2.6mm 2.6mm 2.2mm;display:grid;gap:.8mm}
-.bp-demos svg{width:6mm;height:6mm;stroke:var(--cyan);fill:none;stroke-width:2.2;margin-bottom:.8mm}
+.bp-demos .ico{width:6mm;height:6mm;background-color:var(--cyan);margin-bottom:.8mm}
 .bp-demos b{font-size:8.6pt;line-height:1.15}
 .bp-demos span{font-size:7pt;color:var(--muted)}
 .bp-demos small{font:400 5.6pt/1.2 var(--mono);color:var(--muted);word-break:break-all;margin-top:.6mm}
@@ -70,3 +70,9 @@ body{background:#2a2c31;font:400 9.5pt/1.45 var(--display);color:var(--ink);disp
 @page{size:A5;margin:0}
 @media print{body{background:#fff;padding:0;gap:0;display:block}.bp-bar{display:none}.bp{page-break-after:always;break-after:page;width:148mm;height:210mm}.bp:last-child{page-break-after:auto;break-after:auto}}
 @media(max-width:620px){body{padding:70px 0 20px}.bp{transform-origin:top center;zoom:.62}}
+
+/* Икони — PNG маски (никога SVG): цветът е currentColor, формата — /assets/ico/*.png */
+.ico{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ico-arrow{--ico:url(/assets/ico/arrow.png)}.ico-check{--ico:url(/assets/ico/check.png)}.ico-phone{--ico:url(/assets/ico/phone.png)}.ico-mail{--ico:url(/assets/ico/mail.png)}.ico-pin{--ico:url(/assets/ico/pin.png)}.ico-clock{--ico:url(/assets/ico/clock.png)}.ico-star{--ico:url(/assets/ico/star.png)}.ico-globe{--ico:url(/assets/ico/globe.png)}.ico-cart{--ico:url(/assets/ico/cart.png)}.ico-bolt{--ico:url(/assets/ico/bolt.png)}.ico-shield{--ico:url(/assets/ico/shield.png)}.ico-search{--ico:url(/assets/ico/search.png)}.ico-layers{--ico:url(/assets/ico/layers.png)}.ico-euro{--ico:url(/assets/ico/euro.png)}.ico-heart{--ico:url(/assets/ico/heart.png)}.ico-menu{--ico:url(/assets/ico/menu.png)}
+.ico-star{width:16px;height:16px}.ico-cart{width:20px;height:20px}.ico-bolt,.ico-shield,.ico-search,.ico-layers,.ico-euro,.ico-heart{width:22px;height:22px}.ico-menu{width:24px;height:24px}
+.ico-demo{width:48px;height:48px}.ico-demo-wrench{--ico:url(/assets/ico/demo-wrench.png)}.ico-demo-dumbbell{--ico:url(/assets/ico/demo-dumbbell.png)}.ico-demo-chair{--ico:url(/assets/ico/demo-chair.png)}.ico-demo-scales{--ico:url(/assets/ico/demo-scales.png)}.ico-demo-scissors{--ico:url(/assets/ico/demo-scissors.png)}.ico-demo-bell{--ico:url(/assets/ico/demo-bell.png)}.ico-demo-calc{--ico:url(/assets/ico/demo-calc.png)}.ico-demo-car{--ico:url(/assets/ico/demo-car.png)}.ico-demo-hanger{--ico:url(/assets/ico/demo-hanger.png)}.ico-demo-bag{--ico:url(/assets/ico/demo-bag.png)}.ico-demo-tooth{--ico:url(/assets/ico/demo-tooth.png)}.ico-demo-fork{--ico:url(/assets/ico/demo-fork.png)}.ico-demo-key{--ico:url(/assets/ico/demo-key.png)}.ico-demo-hardhat{--ico:url(/assets/ico/demo-hardhat.png)}.ico-demo-burger{--ico:url(/assets/ico/demo-burger.png)}
