@@ -1289,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 895
+        "lessons": 897
       },
       "evolution": [
         {
@@ -2173,9 +2173,20 @@
           "date": "2026-12-01",
           "event": "v84.5 — учене",
           "detail": "Научи: В React ефект, който await-ва getUserMedia, потокът трябва да се спре и в клона „fermo“… (+4 още)"
+        },
+        {
+          "version": "84.7.0",
+          "date": "2026-12-01",
+          "event": "v84.7 — учене",
+          "detail": "Научи: Таван на разархивирания обем (maxOutputLength) при .xlsx не е таван на паметта на разбо… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Таван на разархивирания обем (maxOutputLength) при .xlsx не е таван на паметта на разбо…\" (+1 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
