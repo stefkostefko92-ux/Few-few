@@ -14741,7 +14741,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 416
+        "lessons": 417
       },
       "evolution": [
         {
@@ -14923,9 +14923,20 @@
           "date": "2026-12-01",
           "event": "v41.0 — учене",
           "detail": "Научи: @anthropic-ai/vertex-sdk 0.19.11 също чете ANTHROPIC_VERTEX_BASE_URL от средата като по…"
+        },
+        {
+          "version": "41.1.0",
+          "date": "2026-12-01",
+          "event": "v41.1 — учене",
+          "detail": "Научи: Claude Opus 5 струва $5/$25 за MTok, а Opus 5.5 — $4/$20 и е препоръчаният default; от …"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Claude Opus 5 струва $5/$25 за MTok, а Opus 5.5 — $4/$20 и е препоръчаният default; от …\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
