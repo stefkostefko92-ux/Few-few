@@ -1963,7 +1963,13 @@ deploy_erp_ascensori() {
   local port url
   port="$(sed -n 's/^APP_PORT=//p' "$d/.env" 2>/dev/null | head -1 | tr -dc '0-9' || true)"
   url="${ERP_HEALTH_URL:-http://127.0.0.1:${port:-3050}/api/readyz}"
-  health "$url" "erp-ascensori" '"pronto":true' || { deploy_failed=1; erp_rollback "$d" || true; return; }
+  # health() вижда ~30 s, а entrypoint-ът пуска миграциите ПРЕДИ сървъра (start_period 40 s). Падне ли
+  # сондата, първо се чака healthcheck-ът на контейнера да излезе от `starting` — иначе откатът би спрял
+  # app по средата на `migrate deploy` (третият преглед на #558).
+  if ! health "$url" "erp-ascensori" '"pronto":true'; then
+    erp_wait_settled "$d"
+    health "$url" "erp-ascensori" '"pronto":true' || { deploy_failed=1; erp_rollback "$d" || true; return; }
+  fi
 
   # ГЕЙТ НА ИЗДАНИЕТО, НЕ НА ТРАФИКА. `pronto` казва само „пускай ли трафик"
   # (база + схема + ключове) — нарочно, за да не свали пълен диск целия
@@ -1986,7 +1992,13 @@ deploy_erp_ascensori() {
   fi
   # Here-string вместо printf | curl: стойността пак минава по stdin (не в `ps`), а deploy-check
   # (ред по ред) не го чете като печат на тайна в лога.
-  corpo="$(curl -fsS --max-time 5 --config - "$url" <<<"header = \"x-health-token: $token\"" || true)"
+  # До 3 опита: временен таймаут не бива да води до откат (третият преглед на #558).
+  local opit
+  for opit in 1 2 3; do
+    corpo="$(curl -fsS --max-time 5 --config - "$url" <<<"header = \"x-health-token: $token\"" || true)"
+    case "$corpo" in *'"rilascio":true'*) break ;; esac
+    [ "$opit" = 3 ] || sleep 5
+  done
   case "$corpo" in
     *'"rilascio":true'*)
       ok "erp-ascensori: изданието минава (архив записваем, RLS активна, номерацията уникална)."
@@ -2029,12 +2041,32 @@ erp_rollback() {
     return 1
   fi
   warn "erp-ascensori: връщам предишното издание ($good)…"
+  # Каноничната конфигурация е в $SHARED_DIR — копието в стария release може да е отпреди промяна
+  # (BACKUP_AGE_RECIPIENT празен = некриптирани дъмпове).
+  if [ -f "$SHARED_DIR/erp-ascensori/.env" ]; then
+    install -m 600 "$SHARED_DIR/erp-ascensori/.env" "$good/.env"
+  fi
   if ( cd "$good" && docker compose up -d --build ); then
     ok "erp-ascensori: предишното издание е вдигнато."
   else
     warn "erp-ascensori: откатът не тръгна — нужен е човек (cd $good && docker compose logs app)."
     return 1
   fi
+}
+
+# Чака healthcheck-ът на контейнера app да излезе от `starting` (миграциите в entrypoint-а), с таван
+# ERP_SETTLE_WAIT секунди (по подразбиране 240 = start_period 40 s + 5 опита по 30 s и запас).
+erp_wait_settled() {
+  local d="$1" cid st waited=0 cap="${ERP_SETTLE_WAIT:-240}"
+  cid="$( cd "$d" && docker compose ps -q app 2>/dev/null | head -n 1 )" || cid=""
+  [ -n "$cid" ] || return 0
+  while [ "$waited" -lt "$cap" ]; do
+    st="$(docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || true)"
+    [ "$st" = starting ] || return 0
+    log "erp-ascensori: app още стартира (миграции?) — чакам…"
+    sleep 5
+    waited=$((waited + 5))
+  done
 }
 
 # ── 3к) chatchat — Docker Compose (db + clamav + app); стъпките са в chatchat/deploy/deploy.sh ──

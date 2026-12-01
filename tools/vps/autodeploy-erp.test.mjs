@@ -52,8 +52,14 @@ function release(L, nome, codice = 0, migrazioni = ["0001_init"]) {
   return join(L.releases, nome);
 }
 
-function run(L, src, { volume = false, backup = false, sano = true, rilascio = true, url = "http://127.0.0.1:3050/api/readyz" } = {}) {
+// `sano` — сондата минава ли; `sanoDopo` — пада толкова пъти, после минава; `stati` — поредни
+// Health.Status на контейнера app; `rilasci` — поредни отговори на гейта (последният се повтаря).
+function run(L, src, { volume = false, backup = false, sano = true, sanoDopo = 0, rilascio = true, rilasci = null, stati = [], url = "http://127.0.0.1:3050/api/readyz" } = {}) {
   const calls = join(L.base, "docker-calls");
+  const seq = (name, arr) => { writeFileSync(join(L.base, name), arr.join("\n") + (arr.length ? "\n" : "")); };
+  seq("stati", stati);
+  seq("rilasci", (rilasci ?? [rilascio]).map(String));
+  writeFileSync(join(L.base, "health-n"), "0\n");
   const cfg = [
     "set -euo pipefail",
     `SRC="${src}"`,
@@ -63,14 +69,21 @@ function run(L, src, { volume = false, backup = false, sano = true, rilascio = t
     `ERP_HEALTH_URL="${url}"`,
     "deploy_failed=0",
     "log() { :; }; ok() { :; }; warn() { echo \"WARN $*\"; }",
-    `health() { echo "health $*" >> "${calls}"; return ${sano ? 0 : 1}; }`,
+    "sleep() { :; }",
+    // поредна стойност от файл: първият ред се маха, последният остава
+    `next_of() { local f="${L.base}/$1" v; v="$(head -n 1 "$f")"; if [ "$(wc -l < "$f")" -gt 1 ]; then sed -i 1d "$f"; fi; printf '%s' "$v"; }`,
+    `health() { echo "health $*" >> "${calls}"; local n; n=$(( $(cat "${L.base}/health-n") + 1 )); echo "$n" > "${L.base}/health-n";` +
+      ` if [ ${sano ? 1 : 0} = 1 ] && [ "$n" -gt ${sanoDopo} ]; then return 0; fi; return 1; }`,
     // docker: том и работещ backup по избор; всяко извикване се записва с папката (кое издание).
     `docker() { echo "$PWD :: $*" >> "${calls}"; if [ "$1 $2" = "volume inspect" ]; then return ${volume ? 0 : 1}; fi;` +
-      ` if [ "$*" = "compose ps --status running --services" ]; then ${backup ? "echo backup" : ":"}; fi; return 0; }`,
+      ` if [ "$*" = "compose ps --status running --services" ]; then ${backup ? "echo backup" : ":"}; fi;` +
+      ` if [ "$*" = "compose ps -q app" ]; then echo cid-app; fi;` +
+      ` if [ "$1" = inspect ]; then next_of stati; echo; fi; return 0; }`,
     // curl: записва конфигурацията от stdin — там стои токенът.
-    `curl() { cat > "${L.base}/curl-config"; echo '{"pronto":true,"rilascio":${rilascio}}'; }`,
+    `curl() { cat > "${L.base}/curl-config"; printf '{"pronto":true,"rilascio":%s}\\n' "$(next_of rilasci)"; }`,
     fn("carry_env"),
     fn("erp_rollback"),
+    fn("erp_wait_settled"),
     fn("deploy_erp_ascensori"),
     "deploy_erp_ascensori",
     'echo "FAILED=$deploy_failed"',
@@ -200,4 +213,32 @@ test("сондата: портът от APP_PORT в .env и маркер \"pront
   env(L, "APP_PORT=3055\n");
   assert.match(run(L, release(L, "r1"), { url: "" }), /FAILED=0/);
   assert.match(calls(L), /health http:\/\/127\.0\.0\.1:3055\/api\/readyz erp-ascensori "pronto":true/);
+}));
+
+// ── Третият преглед на #558 (VPS-аджията) ─────────────────────────────────────────────────────────
+test("бавен старт (миграции в entrypoint): сондата пада, контейнерът е starting → изчакване, после жив — без откат и без stop", () => withL((L) => {
+  env(L);
+  const r1 = release(L, "r1", 0, ["0001_init"]);
+  assert.match(run(L, r1), /FAILED=0/);
+  const r2 = release(L, "r2", 0, ["0001_init", "0002_nuova"]);
+  const out = run(L, r2, { sanoDopo: 1, stati: ["starting", "starting", "healthy"] });
+  assert.match(out, /FAILED=0/, out);
+  assert.doesNotMatch(calls(L), /compose stop app automatismi/);
+  assert.equal(readFileSync(lastGood(L), "utf8").trim(), join(r2, "erp-ascensori"));
+}));
+
+test("откатът вдига стария код с ТЕКУЩАТА конфигурация от $SHARED_DIR, не с копието отпреди", () => withL((L) => {
+  env(L);
+  const r1 = release(L, "r1");
+  assert.match(run(L, r1), /FAILED=0/);
+  env(L, "BACKUP_AGE_RECIPIENT=age1nuovo\n");
+  const out = run(L, release(L, "r2"), { rilascio: false });
+  assert.match(out, /FAILED=1/);
+  assert.match(readFileSync(join(r1, "erp-ascensori", ".env"), "utf8"), /age1nuovo/);
+}));
+
+test("гейтът на изданието: временен отказ се опитва пак (до 3 пъти), не води до откат", () => withL((L) => {
+  env(L);
+  const out = run(L, release(L, "r1"), { rilasci: ["false", "true"] });
+  assert.match(out, /FAILED=0/, out);
 }));
