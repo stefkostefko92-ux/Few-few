@@ -137,7 +137,7 @@ import botHoneypotRouter from "./routes/bot_honeypot.js";     // v52 — кап�
 import "./services/scheduler.js"; // Start background jobs
 import { prisma } from "./lib/prisma.js";
 import { csrfOriginGuard } from "./middleware/csrfOrigin.js";
-import { ipKeyGenerator } from "./lib/ipKey.js";
+import { ipKeyGenerator, ipLimiterOptions } from "./lib/ipKey.js";
 import { sessionCookieName, sessionCookieOptions, clearLegacySessionCookie } from "./lib/sessionCookie.js";
 
 const app = express();
@@ -230,6 +230,7 @@ app.use(
 // Global limiter: 200 req/min per IP for all API routes
 const globalLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 200,
   store: redisStore("rl:global"),
@@ -265,6 +266,7 @@ const globalLimiter = rateLimit({
 // NAT) заключваха входа за 15 минути (Кодаджията, 10.10.2026).
 const authLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
   store: redisStore("rl:auth"),
@@ -276,6 +278,7 @@ const authLimiter = rateLimit({
 // Strict limiter for bot-internal endpoints (should only be called by 1 bot process)
 const botLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 600, // 10/s — generous for message logging
   store: redisStore("rl:bot"),
@@ -291,6 +294,7 @@ const botLimiter = rateLimit({
 // пази ресурса: познат линк, пуснат в цикъл, е безплатен товар върху базата.
 const archiveLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 60,
   store: redisStore("rl:archive"),
@@ -303,6 +307,7 @@ const archiveLimiter = rateLimit({
 // Евтино е (стойността е в паметта), но анонимен адрес без таван е покана за цикъл.
 const supportLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 60,
   store: redisStore("rl:support"),
@@ -315,6 +320,7 @@ const supportLimiter = rateLimit({
 // гарда срещу налучкване по потребител в routes/mfa.js.
 const mfaLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 15 * 60 * 1000,
   max: 30,
   store: redisStore("rl:mfa"),
