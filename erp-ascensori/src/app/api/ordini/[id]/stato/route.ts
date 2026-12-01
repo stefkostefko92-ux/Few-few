@@ -107,6 +107,21 @@ export const PATCH = gestito(async (req, ctx) => {
           prescrizioniEsito: esitoDaOrdine(ordine.numero, stato),
         },
       });
+    // Оспорена работа (COMPLETATO → CONTESTATO) не е свършена работа: каквото
+    // този ордин е затворил, се отваря наново — повикването и предписанията.
+    // Само ТОВА, което е затворил той (причината започва с номера му): ръчно
+    // приключеното от човек остава (преглед на Кодаджията, PR #570).
+    if (stato === "CONTESTATO") {
+      const daQuestoOrdine = { startsWith: `Ordine ${ordine.numero}:` };
+      await tx.chiamata.updateMany({
+        where: { ordineLavoroId: id, stato: "CHIUSA", esito: daQuestoOrdine },
+        data: { stato: "IN_GESTIONE", chiusaAt: null, esito: null },
+      });
+      await tx.verificaImpianto.updateMany({
+        where: { ordinePrescrizioniId: id, prescrizioniEsito: daQuestoOrdine },
+        data: { prescrizioniRisolteAt: null, prescrizioniEsito: null },
+      });
+    }
     await emettiEvento(
       "ordine.stato_cambiato",
       { id, numero: ordine.numero, da, a: stato },

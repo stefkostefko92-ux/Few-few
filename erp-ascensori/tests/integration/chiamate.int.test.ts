@@ -166,6 +166,54 @@ describe("повикване → ордин", () => {
     assert.ok(chiusa?.chiusaAt);
   });
 
+  test("оспорен ордин отваря наново повикването, което е затворил", async () => {
+    // Преглед на Кодаджията, PR #570: COMPLETATO → CONTESTATO оставяше
+    // повикването затворено, а работата — неприета.
+    const c = await nuova({ tipo: "GUASTO_IN_SERVIZIO" });
+    const o = await operatore.post<{ id: string }>(
+      `/api/chiamate/${c.id}/ordine`,
+      {},
+    );
+    assert.equal(o.status, 201, JSON.stringify(o.dati));
+    for (const stato of ["CONFERMATO", "IN_LAVORO", "COMPLETATO"])
+      await direzione.patch(`/api/ordini/${o.dati.id}/stato`, { stato });
+    assert.equal(
+      (await prisma.chiamata.findUniqueOrThrow({ where: { id: c.id } })).stato,
+      "CHIUSA",
+    );
+    assert.equal(
+      (
+        await direzione.patch(`/api/ordini/${o.dati.id}/stato`, {
+          stato: "CONTESTATO",
+        })
+      ).status,
+      200,
+    );
+    const riaperta = await prisma.chiamata.findUniqueOrThrow({
+      where: { id: c.id },
+    });
+    assert.equal(riaperta.stato, "IN_GESTIONE");
+    assert.equal(riaperta.chiusaAt, null);
+    assert.equal(riaperta.esito, null);
+    // Ръчно затворено повикване не се пипа от ордина.
+    const m = await nuova({ tipo: "GUASTO_IN_SERVIZIO" });
+    const om = await operatore.post<{ id: string }>(
+      `/api/chiamate/${m.id}/ordine`,
+      {},
+    );
+    await operatore.patch(`/api/chiamate/${m.id}/stato`, {
+      stato: "CHIUSA",
+      esito: "Risolto al telefono",
+    });
+    for (const stato of ["CONFERMATO", "IN_LAVORO", "COMPLETATO", "CONTESTATO"])
+      await direzione.patch(`/api/ordini/${om.dati.id}/stato`, { stato });
+    const manuale = await prisma.chiamata.findUniqueOrThrow({
+      where: { id: m.id },
+    });
+    assert.equal(manuale.stato, "CHIUSA");
+    assert.equal(manuale.esito, "Risolto al telefono");
+  });
+
   test("затваряне без ордин иска причина; чуждо повикване → 404", async () => {
     const c = await nuova({ tipo: "ALTRO" });
     assert.equal(

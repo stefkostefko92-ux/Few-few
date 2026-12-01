@@ -181,6 +181,56 @@ describe("приключване (т. 3, 4, 5)", () => {
     assert.ok(!(await elenco("aperte")).some((r) => r.id === v.id));
   });
 
+  test("оспорен след „Completato“ ордин ги отваря наново (преглед на #570)", async () => {
+    const imp = await impianto();
+    const v = await verifica(imp, {
+      esito: "CON_PRESCRIZIONI",
+      prescrizioni: "Sostituire il contatto della porta di piano",
+      scadenzaPrescrizioni: giorno(30),
+    });
+    const o = v.ordinePrescrizioniId!;
+    await porta(o, ["CONFERMATO", "IN_LAVORO", "COMPLETATO"]);
+    assert.ok(
+      (await prisma.verificaImpianto.findUniqueOrThrow({ where: { id: v.id } }))
+        .prescrizioniRisolteAt,
+    );
+    // Администраторът оспорва работата → предписанията не са изпълнени.
+    await porta(o, ["CONTESTATO"]);
+    const riaperta = (await elenco("aperte")).find((r) => r.id === v.id);
+    assert.equal(riaperta?.stato, "APERTE");
+    assert.equal(riaperta?.esitoChiusura, null);
+    // …и ако ординът падне, може да се роди нов.
+    await porta(o, ["ANNULLATO"]);
+    const dopo = (await elenco("aperte")).find((r) => r.id === v.id);
+    assert.equal(dopo?.puoNuovoOrdine, true);
+  });
+
+  test("ръчно приключените не се отварят от оспорване на ордина", async () => {
+    const imp = await impianto();
+    const v = await verifica(imp, {
+      esito: "CON_PRESCRIZIONI",
+      prescrizioni: "Ripristinare la segnaletica di piano",
+      scadenzaPrescrizioni: giorno(30),
+    });
+    assert.equal(
+      (
+        await responsabile.patch(`/api/prescrizioni/${v.id}`, {
+          esito: "Eseguite dal condominio",
+        })
+      ).status,
+      200,
+    );
+    await porta(v.ordinePrescrizioniId!, [
+      "CONFERMATO",
+      "IN_LAVORO",
+      "COMPLETATO",
+      "CONTESTATO",
+    ]);
+    const r = (await elenco()).find((x) => x.id === v.id);
+    assert.equal(r?.stato, "RISOLTE");
+    assert.equal(r?.esitoChiusura, "Eseguite dal condominio");
+  });
+
   test("анулиран ордин оставя предписанията отворени; нов — един", async () => {
     const imp = await impianto();
     const v = await verifica(imp, {
