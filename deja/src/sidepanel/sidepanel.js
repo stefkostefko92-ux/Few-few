@@ -5,7 +5,7 @@
 import { applyI18n, t } from '../lib/i18n.js';
 import { send } from '../lib/msg.js';
 import { el, countLabel } from '../lib/dom.js';
-import { initAmbient } from '../lib/ambient.js';
+import { initAmbient, cardRects } from '../lib/ambient.js';
 import { icon } from '../lib/icons.js';
 import { recordWin, mountRateNudge } from '../lib/rate.js';
 import { mountAnswer } from '../lib/answer-ui.js';
@@ -83,7 +83,7 @@ async function doSearch(query) {
     } else {
       status.textContent = countLabel(results.length, 'statusResultsOne', 'statusResults');
       results.forEach((r, i) => resultsEl.append(card(r, i)));
-      ambient.surface(results.length);
+      ambient.surface(results.length, cardRects(resultsEl.children));
       answer.run(query, results);
     }
   } catch (err) {

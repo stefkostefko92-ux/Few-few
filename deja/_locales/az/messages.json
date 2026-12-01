@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Bu brauzerdə daxili süni intellekt yoxdur — Déjà-da qalan hər şey həmişəki kimi işləyir."
+  },
+  "galaxyTitle": {
+    "message": "Yaddaşının qalaktikası"
+  },
+  "galaxyHint": {
+    "message": "Yaxın ulduzlar məna baxımından da yaxındır. Fırlatmaq üçün sürüşdür · yaxınlaşdırmaq üçün çarxı fırlat · nə olduğunu görmək üçün kursoru ulduzun üzərinə gətir, açmaq üçün klik et."
+  },
+  "galaxyAria": {
+    "message": "Mənaya görə $CLUSTERS$ bürcə düzülmüş $COUNT$ xatirənin xəritəsi",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Qalaktikan bir neçə səhifə oxuduqdan sonra yaranır."
+  },
+  "galaxyFocus": {
+    "message": "«$QUERY$» üçün ulduzlar",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Hamısını göstər"
+  },
+  "galaxySeeResults": {
+    "message": "Onları qalaktikanda gör"
   }
 }

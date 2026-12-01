@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Selles brauseris pole sisseehitatud tehisintellekti – kõik muu Déjàs töötab nagu alati."
+  },
+  "galaxyTitle": {
+    "message": "Sinu mälu galaktika"
+  },
+  "galaxyHint": {
+    "message": "Lähedased tähed on ka tähenduselt lähedased. Lohista pööramiseks · keri suumimiseks · osuta tähele, et näha, mis see on, klõpsa avamiseks."
+  },
+  "galaxyAria": {
+    "message": "Tähenduse järgi tähtkujudeks rühmitatud mälestuste kaart (mälestusi: $COUNT$, tähtkujusid: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Sinu galaktika sünnib pärast mõnda loetud lehte."
+  },
+  "galaxyFocus": {
+    "message": "Tähed päringule „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Näita kõiki"
+  },
+  "galaxySeeResults": {
+    "message": "Vaata neid oma galaktikas"
   }
 }

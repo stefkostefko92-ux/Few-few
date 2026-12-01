@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "เบราว์เซอร์นี้ไม่มี AI ในตัว — ส่วนอื่นๆ ของ Déjà ยังทำงานได้ตามปกติ"
+  },
+  "galaxyTitle": {
+    "message": "กาแล็กซีแห่งความทรงจำของคุณ"
+  },
+  "galaxyHint": {
+    "message": "ดาวที่อยู่ใกล้กันมีความหมายใกล้เคียงกัน ลากเพื่อหมุน · เลื่อนเพื่อซูม · ชี้ที่ดาวเพื่อดูว่าคืออะไร คลิกเพื่อเปิด"
+  },
+  "galaxyAria": {
+    "message": "แผนที่ความทรงจำ $COUNT$ รายการ ที่จัดเรียงตามความหมายเป็นกลุ่มดาว $CLUSTERS$ กลุ่ม",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "กาแล็กซีของคุณจะถือกำเนิดหลังจากอ่านไปสักสองสามหน้า"
+  },
+  "galaxyFocus": {
+    "message": "ดาวสำหรับ “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "แสดงทั้งหมด"
+  },
+  "galaxySeeResults": {
+    "message": "ดูในกาแล็กซีของคุณ"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Tento prohlížeč nemá vestavěnou AI — vše ostatní v Déjà funguje jako vždy."
+  },
+  "galaxyTitle": {
+    "message": "Galaxie tvé paměti"
+  },
+  "galaxyHint": {
+    "message": "Blízké hvězdy jsou si blízké i významem. Táhnutím otáčíš · kolečkem přibližuješ · najeď na hvězdu a uvidíš, co to je, kliknutím ji otevřeš."
+  },
+  "galaxyAria": {
+    "message": "Mapa vzpomínek seřazených podle významu do souhvězdí (vzpomínky: $COUNT$, souhvězdí: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaxie se zrodí po několika přečtených stránkách."
+  },
+  "galaxyFocus": {
+    "message": "Hvězdy pro „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Zobrazit vše"
+  },
+  "galaxySeeResults": {
+    "message": "Prohlédni si je v galaxii"
   }
 }

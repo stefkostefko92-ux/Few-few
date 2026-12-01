@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Այս դիտարկիչը ներկառուցված AI չունի — Déjà-ի մնացած ամեն ինչ աշխատում է ինչպես միշտ։"
+  },
+  "galaxyTitle": {
+    "message": "Քո հիշողության գալակտիկան"
+  },
+  "galaxyHint": {
+    "message": "Մոտ աստղերը մոտ են նաև իմաստով։ Քաշիր՝ պտտելու համար · ոլորիր՝ մեծացնելու համար · ցույց տուր աստղը՝ տեսնելու, թե ինչ է, սեղմիր՝ բացելու համար։"
+  },
+  "galaxyAria": {
+    "message": "$COUNT$ հուշի քարտեզ՝ իմաստով դասավորված $CLUSTERS$ համաստեղության մեջ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Քո գալակտիկան ծնվում է մի քանի կարդացած էջից հետո։"
+  },
+  "galaxyFocus": {
+    "message": "Աստղեր «$QUERY$»-ի համար",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Ցույց տալ բոլորը"
+  },
+  "galaxySeeResults": {
+    "message": "Տես դրանք քո գալակտիկայում"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Bu brauzerda ichki sunʼiy intellekt yoʻq — Déjàdagi qolgan hamma narsa odatdagidek ishlaydi."
+  },
+  "galaxyTitle": {
+    "message": "Xotiralaring galaktikasi"
+  },
+  "galaxyHint": {
+    "message": "Yaqin yulduzlar maʼno jihatidan ham yaqin. Burish uchun sudra · kattalashtirish uchun gʻildirakchani aylantir · nima ekanini koʻrish uchun yulduzga kursorni olib bor, ochish uchun bos."
+  },
+  "galaxyAria": {
+    "message": "Maʼnosiga koʻra $CLUSTERS$ ta yulduz turkumiga joylashtirilgan $COUNT$ ta xotira xaritasi",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Bir necha sahifa oʻqiganingdan keyin galaktikang tugʻiladi."
+  },
+  "galaxyFocus": {
+    "message": "«$QUERY$» uchun yulduzlar",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Hammasini koʻrsatish"
+  },
+  "galaxySeeResults": {
+    "message": "Ularni galaktikangda koʻr"
   }
 }

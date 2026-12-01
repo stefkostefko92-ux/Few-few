@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "اس براؤزر میں بلٹ اِن AI نہیں ہے — Déjà میں باقی سب کچھ ہمیشہ کی طرح کام کرتا ہے۔"
+  },
+  "galaxyTitle": {
+    "message": "تمہاری یادوں کی کہکشاں"
+  },
+  "galaxyHint": {
+    "message": "قریب قریب ستارے معنی میں بھی قریب ہیں۔ گھمانے کے لیے گھسیٹو · زوم کے لیے اسکرول کرو · یہ دیکھنے کے لیے کہ وہ کیا ہے کسی ستارے پر پوائنٹر لے جاؤ، کھولنے کے لیے کلک کرو۔"
+  },
+  "galaxyAria": {
+    "message": "معنی کے لحاظ سے $CLUSTERS$ جھرمٹوں میں ترتیب دی گئی $COUNT$ یادوں کا نقشہ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "چند صفحات پڑھنے کے بعد تمہاری کہکشاں جنم لیتی ہے۔"
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” کے ستارے",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "سب دکھاؤ"
+  },
+  "galaxySeeResults": {
+    "message": "انہیں اپنی کہکشاں میں دیکھو"
   }
 }

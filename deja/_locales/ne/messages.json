@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "यो ब्राउजरमा बिल्ट-इन AI छैन — Déjà का बाँकी सबै कुरा सधैँझैँ काम गर्छन्।"
+  },
+  "galaxyTitle": {
+    "message": "तिम्रा सम्झनाहरूको आकाशगंगा"
+  },
+  "galaxyHint": {
+    "message": "नजिकका ताराहरू अर्थमा पनि नजिक हुन्छन्। घुमाउन ड्र्याग गर · जुम गर्न स्क्रोल गर · त्यो के हो हेर्न तारामा पोइन्टर लैजाऊ, खोल्न क्लिक गर।"
+  },
+  "galaxyAria": {
+    "message": "अर्थअनुसार $CLUSTERS$ तारामण्डलमा मिलाइएका $COUNT$ सम्झनाहरूको नक्सा",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "केही पेजहरू पढेपछि तिम्रो आकाशगंगा जन्मिन्छ।"
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” का लागि ताराहरू",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "सबै देखाऊ"
+  },
+  "galaxySeeResults": {
+    "message": "तिनीहरूलाई आफ्नो आकाशगंगामा हेर"
   }
 }

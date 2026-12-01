@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "This browser has no built-in AI — everything else in Déjà works as always."
+  },
+  "galaxyTitle": {
+    "message": "Your memory galaxy"
+  },
+  "galaxyHint": {
+    "message": "Stars that are close are close in meaning. Drag to rotate · scroll to zoom · point at a star to see what it is, click to open it."
+  },
+  "galaxyAria": {
+    "message": "Map of $COUNT$ memories arranged by meaning into $CLUSTERS$ constellations",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Your galaxy is born after a few pages you've read."
+  },
+  "galaxyFocus": {
+    "message": "Stars for “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Show all"
+  },
+  "galaxySeeResults": {
+    "message": "See them in your galaxy"
   }
 }

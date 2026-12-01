@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Deze browser heeft geen ingebouwde AI – al het andere in Déjà werkt zoals altijd."
+  },
+  "galaxyTitle": {
+    "message": "Het sterrenstelsel van je herinneringen"
+  },
+  "galaxyHint": {
+    "message": "Sterren die dicht bij elkaar staan, liggen ook qua betekenis dicht bij elkaar. Sleep om te draaien · scroll om te zoomen · wijs een ster aan om te zien wat het is, klik om hem te openen."
+  },
+  "galaxyAria": {
+    "message": "Kaart van $COUNT$ herinneringen, op betekenis geordend in $CLUSTERS$ sterrenbeelden",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Je sterrenstelsel ontstaat na een paar gelezen pagina’s."
+  },
+  "galaxyFocus": {
+    "message": "Sterren voor “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Alles tonen"
+  },
+  "galaxySeeResults": {
+    "message": "Bekijk ze in je sterrenstelsel"
   }
 }

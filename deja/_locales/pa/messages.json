@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਿਲਟ-ਇਨ AI ਨਹੀਂ ਹੈ — Déjà ਵਿੱਚ ਬਾਕੀ ਸਭ ਕੁਝ ਹਮੇਸ਼ਾ ਵਾਂਗ ਕੰਮ ਕਰਦਾ ਹੈ।"
+  },
+  "galaxyTitle": {
+    "message": "ਤੁਹਾਡੀਆਂ ਯਾਦਾਂ ਦੀ ਅਕਾਸ਼ਗੰਗਾ"
+  },
+  "galaxyHint": {
+    "message": "ਨੇੜਲੇ ਤਾਰੇ ਅਰਥ ਵਿੱਚ ਵੀ ਨੇੜੇ ਹਨ। ਘੁਮਾਉਣ ਲਈ ਖਿੱਚੋ · ਜ਼ੂਮ ਕਰਨ ਲਈ ਸਕ੍ਰੋਲ ਕਰੋ · ਇਹ ਕੀ ਹੈ ਵੇਖਣ ਲਈ ਤਾਰੇ ਵੱਲ ਪੌਇੰਟਰ ਲਿਜਾਓ, ਖੋਲ੍ਹਣ ਲਈ ਕਲਿੱਕ ਕਰੋ।"
+  },
+  "galaxyAria": {
+    "message": "ਅਰਥ ਅਨੁਸਾਰ $CLUSTERS$ ਤਾਰਾਮੰਡਲਾਂ ਵਿੱਚ ਵਿਵਸਥਿਤ $COUNT$ ਯਾਦਾਂ ਦਾ ਨਕਸ਼ਾ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "ਕੁਝ ਪੰਨੇ ਪੜ੍ਹਨ ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੀ ਅਕਾਸ਼ਗੰਗਾ ਜਨਮ ਲੈਂਦੀ ਹੈ।"
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” ਲਈ ਤਾਰੇ",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "ਸਭ ਦਿਖਾਓ"
+  },
+  "galaxySeeResults": {
+    "message": "ਇਨ੍ਹਾਂ ਨੂੰ ਆਪਣੀ ਅਕਾਸ਼ਗੰਗਾ ਵਿੱਚ ਵੇਖੋ"
   }
 }

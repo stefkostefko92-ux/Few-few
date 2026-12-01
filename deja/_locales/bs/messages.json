@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Ovaj preglednik nema ugrađenu vještačku inteligenciju — sve ostalo u Déjà radi kao i uvijek."
+  },
+  "galaxyTitle": {
+    "message": "Galaksija tvog pamćenja"
+  },
+  "galaxyHint": {
+    "message": "Zvijezde koje su blizu bliske su i po značenju. Povuci za okretanje · kotačić za zumiranje · pokaži na zvijezdu da vidiš šta je, klikni da je otvoriš."
+  },
+  "galaxyAria": {
+    "message": "Mapa sjećanja raspoređenih po značenju u sazviježđa (sjećanja: $COUNT$, sazviježđa: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksija se rađa nakon nekoliko pročitanih stranica."
+  },
+  "galaxyFocus": {
+    "message": "Zvijezde za „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Prikaži sve"
+  },
+  "galaxySeeResults": {
+    "message": "Pogledaj ih u galaksiji"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Ta przeglądarka nie ma wbudowanej AI — wszystko inne w Déjà działa jak zawsze."
+  },
+  "galaxyTitle": {
+    "message": "Galaktyka twoich wspomnień"
+  },
+  "galaxyHint": {
+    "message": "Gwiazdy położone blisko siebie są sobie bliskie znaczeniem. Przeciągnij, aby obrócić · przewiń, aby przybliżyć · wskaż gwiazdę, aby zobaczyć, co to jest, kliknij, aby ją otworzyć."
+  },
+  "galaxyAria": {
+    "message": "Mapa wspomnień uporządkowanych według znaczenia w gwiazdozbiory (wspomnienia: $COUNT$, gwiazdozbiory: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Twoja galaktyka narodzi się po kilku przeczytanych stronach."
+  },
+  "galaxyFocus": {
+    "message": "Gwiazdy dla „$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Pokaż wszystko"
+  },
+  "galaxySeeResults": {
+    "message": "Zobacz je w swojej galaktyce"
   }
 }

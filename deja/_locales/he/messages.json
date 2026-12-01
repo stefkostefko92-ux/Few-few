@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "בדפדפן הזה אין AI מובנה — כל השאר ב-Déjà עובד כרגיל."
+  },
+  "galaxyTitle": {
+    "message": "גלקסיית הזיכרון שלך"
+  },
+  "galaxyHint": {
+    "message": "כוכבים קרובים קרובים גם במשמעות. גרור כדי לסובב · גלול כדי להתקרב · הצבע על כוכב כדי לראות מה הוא, לחץ כדי לפתוח אותו."
+  },
+  "galaxyAria": {
+    "message": "מפה של $COUNT$ זיכרונות המסודרים לפי משמעות ב-$CLUSTERS$ קבוצות כוכבים",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "הגלקסיה שלך נולדת אחרי קריאה של כמה דפים."
+  },
+  "galaxyFocus": {
+    "message": "כוכבים עבור \"$QUERY$\"",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "הצג הכול"
+  },
+  "galaxySeeResults": {
+    "message": "צפה בהם בגלקסיה שלך"
   }
 }

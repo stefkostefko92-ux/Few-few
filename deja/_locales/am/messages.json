@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "ይህ አሳሽ አብሮ የተሰራ AI የለውም — በDéjà ውስጥ ያለው ሌላው ሁሉ እንደወትሮው ይሰራል።"
+  },
+  "galaxyTitle": {
+    "message": "የትውስታዎ ጋላክሲ"
+  },
+  "galaxyHint": {
+    "message": "ተቀራራቢ ኮከቦች በትርጉምም ተቀራራቢ ናቸው። ለማሽከርከር ይጎትቱ · ለማጉላት ያሸብልሉ · ምን እንደሆነ ለማየት ወደ ኮከብ ያመልክቱ፣ ለመክፈት ጠቅ ያድርጉ።"
+  },
+  "galaxyAria": {
+    "message": "በትርጉም ወደ $CLUSTERS$ ህብረ ከዋክብት የተደራጁ የ$COUNT$ ትውስታዎች ካርታ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "ጋላክሲዎ ጥቂት ገጾችን ካነበቡ በኋላ ይወለዳል።"
+  },
+  "galaxyFocus": {
+    "message": "ለ«$QUERY$» የሆኑ ኮከቦች",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "ሁሉንም አሳይ"
+  },
+  "galaxySeeResults": {
+    "message": "በጋላክሲዎ ውስጥ ይመልከቷቸው"
   }
 }

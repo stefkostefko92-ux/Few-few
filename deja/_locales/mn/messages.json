@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Энэ хөтөчид суулгасан AI алга — Déjà-гийн бусад бүх зүйл урьдын адил ажиллана."
+  },
+  "galaxyTitle": {
+    "message": "Чиний дурсамжийн галактик"
+  },
+  "galaxyHint": {
+    "message": "Ойр байгаа одод утгаараа ч ойр. Эргүүлэх бол чир · томруулах бол гүйлгэ · од дээр заагч аваачвал юу болох нь харагдана, дарвал нээгдэнэ."
+  },
+  "galaxyAria": {
+    "message": "Утгаар нь $CLUSTERS$ одны ордонд бүлэглэсэн $COUNT$ дурсамжийн газрын зураг",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Хэдэн хуудас уншсаны дараа галактик чинь төрнө."
+  },
+  "galaxyFocus": {
+    "message": "«$QUERY$» хайлтын одод",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Бүгдийг харуулах"
+  },
+  "galaxySeeResults": {
+    "message": "Галактик дээрээ хар"
   }
 }

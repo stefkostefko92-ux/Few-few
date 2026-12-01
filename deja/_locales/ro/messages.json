@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Acest browser nu are AI integrat — restul funcțiilor Déjà merg ca întotdeauna."
+  },
+  "galaxyTitle": {
+    "message": "Galaxia amintirilor tale"
+  },
+  "galaxyHint": {
+    "message": "Stelele apropiate sunt apropiate și ca sens. Trage pentru a roti · derulează pentru zoom · indică o stea ca să vezi ce este, dă clic ca s-o deschizi."
+  },
+  "galaxyAria": {
+    "message": "Harta amintirilor, grupate după sens în constelații (amintiri: $COUNT$, constelații: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaxia ta se naște după câteva pagini citite."
+  },
+  "galaxyFocus": {
+    "message": "Stelele pentru „$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Arată tot"
+  },
+  "galaxySeeResults": {
+    "message": "Vezi-le în galaxia ta"
   }
 }

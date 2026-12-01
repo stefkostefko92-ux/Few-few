@@ -8,6 +8,11 @@ import { mountBookmarkCard } from '../lib/bookmarks-ui.js';
 
 applyI18n();
 const ambient = initAmbient();
+// кинематографичен вход: мрежата избухва от логото и се наслагва по места
+{
+  const logo = document.querySelector('.logo')?.getBoundingClientRect();
+  if (logo) ambient.bang(logo.left + logo.width / 2, logo.top + logo.height / 2);
+}
 
 // Отметките: полза от първата минута, вместо празна памет за седмици.
 // Мрежата отзад расте с всяка научена партида — паметта буквално се пълни.

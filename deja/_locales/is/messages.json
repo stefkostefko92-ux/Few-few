@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Þessi vafri er ekki með innbyggða gervigreind – allt annað í Déjà virkar eins og venjulega."
+  },
+  "galaxyTitle": {
+    "message": "Vetrarbraut minninga þinna"
+  },
+  "galaxyHint": {
+    "message": "Stjörnur sem eru nálægt hver annarri eru líka skyldar að merkingu. Dragðu til að snúa · skrunaðu til að þysja · bentu á stjörnu til að sjá hvað hún er, smelltu til að opna hana."
+  },
+  "galaxyAria": {
+    "message": "Kort af minningum raðað eftir merkingu í stjörnumerki (minningar: $COUNT$, stjörnumerki: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Vetrarbrautin þín verður til eftir nokkrar lesnar síður."
+  },
+  "galaxyFocus": {
+    "message": "Stjörnur fyrir „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Sýna allt"
+  },
+  "galaxySeeResults": {
+    "message": "Sjáðu þær í vetrarbrautinni þinni"
   }
 }

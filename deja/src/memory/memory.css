@@ -149,3 +149,111 @@
     animation: none;
   }
 }
+
+/* --- Галактиката на паметта --- */
+/* по-широка от колоната със списъка: картата е героят на страницата */
+.galaxy {
+  border-radius: 24px;
+  margin-block: 8px 18px;
+  margin-inline: calc(50% - min(550px, 50vw - 16px));
+  padding: 16px 18px 12px;
+}
+
+.galaxy-head {
+  align-items: baseline;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.galaxy-title {
+  color: var(--text);
+  font-size: 16px;
+  margin: 0;
+}
+
+.galaxy-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.galaxy-stage {
+  height: clamp(320px, 52vh, 520px);
+  margin-top: 8px;
+  position: relative;
+}
+
+.galaxy-canvas {
+  border-radius: 16px;
+  cursor: grab;
+  display: block;
+  inset: 0;
+  position: absolute;
+  touch-action: none;
+}
+
+.galaxy-canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.galaxy-tip {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  background: var(--glass-tint-strong, rgba(22, 18, 40, 0.75));
+  border: 1px solid var(--glass-edge, rgba(255, 255, 255, 0.15));
+  border-radius: 12px;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 320px;
+  padding: 8px 12px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.galaxy-tip-title {
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.galaxy-tip-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.galaxy-empty {
+  color: var(--muted);
+  inset: 0;
+  margin: auto;
+  max-width: 340px;
+  position: absolute;
+  text-align: center;
+  top: 45%;
+}
+
+.galaxy-hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 2px 0;
+  text-align: center;
+}
+
+.galaxy-focus {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: -6px 0 16px;
+}
+
+.galaxy-focus-label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}

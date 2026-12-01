@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "這個瀏覽器沒有內建 AI——Déjà 的其他功能照常運作。"
+  },
+  "galaxyTitle": {
+    "message": "你的記憶星系"
+  },
+  "galaxyHint": {
+    "message": "距離越近的星星，含義也越相近。拖曳可旋轉 · 捲動可縮放 · 指向星星可查看內容，點擊即可開啟。"
+  },
+  "galaxyAria": {
+    "message": "依含義排列成 $CLUSTERS$ 個星座的 $COUNT$ 則記憶地圖",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "讀過幾個網頁後，你的星系就會誕生。"
+  },
+  "galaxyFocus": {
+    "message": "「$QUERY$」的星星",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "顯示全部"
+  },
+  "galaxySeeResults": {
+    "message": "在你的星系中查看"
   }
 }

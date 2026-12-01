@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "या ब्राउझरमध्ये अंगभूत AI नाही — Déjà मधील बाकी सर्व नेहमीप्रमाणे काम करते."
+  },
+  "galaxyTitle": {
+    "message": "तुमच्या आठवणींची आकाशगंगा"
+  },
+  "galaxyHint": {
+    "message": "जवळचे तारे अर्थानेही जवळचे असतात. फिरवण्यासाठी ड्रॅग करा · झूम करण्यासाठी स्क्रोल करा · तो काय आहे हे पाहण्यासाठी ताऱ्यावर पॉइंटर न्या, उघडण्यासाठी क्लिक करा."
+  },
+  "galaxyAria": {
+    "message": "अर्थानुसार $CLUSTERS$ तारकासमूहांमध्ये मांडलेल्या $COUNT$ आठवणींचा नकाशा",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "काही पेजेस वाचल्यानंतर तुमची आकाशगंगा जन्म घेते."
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” साठी तारे",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "सर्व दाखवा"
+  },
+  "galaxySeeResults": {
+    "message": "त्यांना तुमच्या आकाशगंगेत पाहा"
   }
 }

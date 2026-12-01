@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Denne nettleseren har ingen innebygd AI – alt annet i Déjà fungerer som før."
+  },
+  "galaxyTitle": {
+    "message": "Minnegalaksen din"
+  },
+  "galaxyHint": {
+    "message": "Stjerner som ligger nær hverandre, ligger også nær hverandre i betydning. Dra for å rotere · rull for å zoome · pek på en stjerne for å se hva den er, klikk for å åpne den."
+  },
+  "galaxyAria": {
+    "message": "Kart over $COUNT$ minner ordnet etter betydning i $CLUSTERS$ stjernebilder",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksen din blir født etter noen få leste sider."
+  },
+  "galaxyFocus": {
+    "message": "Stjerner for «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Vis alle"
+  },
+  "galaxySeeResults": {
+    "message": "Se dem i galaksen din"
   }
 }

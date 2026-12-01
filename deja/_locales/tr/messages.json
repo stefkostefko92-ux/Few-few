@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Bu tarayıcıda yerleşik yapay zekâ yok — Déjà'daki diğer her şey her zamanki gibi çalışır."
+  },
+  "galaxyTitle": {
+    "message": "Anılarının galaksisi"
+  },
+  "galaxyHint": {
+    "message": "Birbirine yakın yıldızlar anlamca da yakındır. Döndürmek için sürükle · yakınlaştırmak için kaydır · ne olduğunu görmek için bir yıldızın üzerine gel, açmak için tıkla."
+  },
+  "galaxyAria": {
+    "message": "Anlamına göre $CLUSTERS$ takımyıldıza ayrılmış $COUNT$ anının haritası",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksin, birkaç sayfa okuduktan sonra doğar."
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” için yıldızlar",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Tümünü göster"
+  },
+  "galaxySeeResults": {
+    "message": "Onları galaksinde gör"
   }
 }

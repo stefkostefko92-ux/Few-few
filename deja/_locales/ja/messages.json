@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "このブラウザには組み込み AI がありません — Déjà のその他の機能はいつもどおり使えます。"
+  },
+  "galaxyTitle": {
+    "message": "あなたの記憶の銀河"
+  },
+  "galaxyHint": {
+    "message": "近くにある星どうしは、意味も近いものです。ドラッグで回転 · スクロールでズーム · 星を指すと内容が見え、クリックで開きます。"
+  },
+  "galaxyAria": {
+    "message": "$COUNT$ 件の記憶を意味ごとに $CLUSTERS$ 個の星座に並べたマップ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "数ページ読むと、あなたの銀河が生まれます。"
+  },
+  "galaxyFocus": {
+    "message": "「$QUERY$」の星",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "すべて表示"
+  },
+  "galaxySeeResults": {
+    "message": "銀河で見る"
   }
 }

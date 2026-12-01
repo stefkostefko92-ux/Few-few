@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Este navegador non ten IA integrada — todo o demais de Déjà funciona coma sempre."
+  },
+  "galaxyTitle": {
+    "message": "A galaxia da túa memoria"
+  },
+  "galaxyHint": {
+    "message": "As estrelas próximas tamén o están no significado. Arrastra para xirar · despraza para facer zoom · sinala unha estrela para ver que é, fai clic para abrila."
+  },
+  "galaxyAria": {
+    "message": "Mapa de $COUNT$ lembranzas ordenadas por significado en $CLUSTERS$ constelacións",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "A túa galaxia nace despois dunhas cantas páxinas lidas."
+  },
+  "galaxyFocus": {
+    "message": "Estrelas para «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Amosar todo"
+  },
+  "galaxySeeResults": {
+    "message": "Míraas na túa galaxia"
   }
 }

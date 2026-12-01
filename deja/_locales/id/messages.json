@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Browser ini tidak memiliki AI bawaan — fitur Déjà lainnya tetap berfungsi seperti biasa."
+  },
+  "galaxyTitle": {
+    "message": "Galaksi ingatanmu"
+  },
+  "galaxyHint": {
+    "message": "Bintang yang berdekatan juga dekat maknanya. Seret untuk memutar · gulir untuk memperbesar · arahkan ke bintang untuk melihat isinya, klik untuk membukanya."
+  },
+  "galaxyAria": {
+    "message": "Peta $COUNT$ ingatan yang disusun menurut makna ke dalam $CLUSTERS$ rasi bintang",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksimu lahir setelah kamu membaca beberapa halaman."
+  },
+  "galaxyFocus": {
+    "message": "Bintang untuk “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Tampilkan semua"
+  },
+  "galaxySeeResults": {
+    "message": "Lihat di galaksimu"
   }
 }

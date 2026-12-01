@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Ce navigateur n'a pas d'IA intégrée — tout le reste de Déjà fonctionne comme d'habitude."
+  },
+  "galaxyTitle": {
+    "message": "La galaxie de ta mémoire"
+  },
+  "galaxyHint": {
+    "message": "Les étoiles proches le sont aussi par le sens. Fais glisser pour tourner · fais défiler pour zoomer · pointe une étoile pour voir ce que c'est, clique pour l'ouvrir."
+  },
+  "galaxyAria": {
+    "message": "Carte de $COUNT$ souvenirs classés par sens en $CLUSTERS$ constellations",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Ta galaxie naît après quelques pages lues."
+  },
+  "galaxyFocus": {
+    "message": "Étoiles pour « $QUERY$ »",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Tout afficher"
+  },
+  "galaxySeeResults": {
+    "message": "Les voir dans ta galaxie"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Ebben a böngészőben nincs beépített mesterséges intelligencia — a Déjà minden más funkciója a megszokott módon működik."
+  },
+  "galaxyTitle": {
+    "message": "Az emlékezeted galaxisa"
+  },
+  "galaxyHint": {
+    "message": "Az egymáshoz közeli csillagok jelentésben is közel állnak. Húzd a forgatáshoz · görgess a nagyításhoz · mutass egy csillagra, hogy lásd, mi az, kattints a megnyitásához."
+  },
+  "galaxyAria": {
+    "message": "$COUNT$ emlék térképe, jelentés szerint $CLUSTERS$ csillagképbe rendezve",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "A galaxisod néhány elolvasott oldal után születik meg."
+  },
+  "galaxyFocus": {
+    "message": "Csillagok ehhez: „$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Összes megjelenítése"
+  },
+  "galaxySeeResults": {
+    "message": "Nézd meg őket a galaxisodban"
   }
 }

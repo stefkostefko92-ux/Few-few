@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Dieser Browser hat keine integrierte KI – alles andere in Déjà funktioniert wie immer."
+  },
+  "galaxyTitle": {
+    "message": "Die Galaxie deines Gedächtnisses"
+  },
+  "galaxyHint": {
+    "message": "Nahe Sterne liegen auch inhaltlich nah beieinander. Zum Drehen ziehen · zum Zoomen scrollen · auf einen Stern zeigen, um zu sehen, was er ist, klicken, um ihn zu öffnen."
+  },
+  "galaxyAria": {
+    "message": "Karte von $COUNT$ Erinnerungen, nach Bedeutung in $CLUSTERS$ Sternbilder geordnet",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Deine Galaxie entsteht nach ein paar gelesenen Seiten."
+  },
+  "galaxyFocus": {
+    "message": "Sterne zu „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Alle anzeigen"
+  },
+  "galaxySeeResults": {
+    "message": "In deiner Galaxie ansehen"
   }
 }

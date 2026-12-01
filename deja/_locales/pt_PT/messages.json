@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Este navegador não tem IA integrada — tudo o resto no Déjà funciona como sempre."
+  },
+  "galaxyTitle": {
+    "message": "A tua galáxia de recordações"
+  },
+  "galaxyHint": {
+    "message": "Estrelas próximas são próximas no significado. Arrasta para rodar · desloca para fazer zoom · aponta para uma estrela para veres o que é, clica para a abrires."
+  },
+  "galaxyAria": {
+    "message": "Mapa de $COUNT$ recordações organizadas por significado em $CLUSTERS$ constelações",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "A tua galáxia nasce depois de leres algumas páginas."
+  },
+  "galaxyFocus": {
+    "message": "Estrelas para «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Mostrar tudo"
+  },
+  "galaxySeeResults": {
+    "message": "Vê-as na tua galáxia"
   }
 }

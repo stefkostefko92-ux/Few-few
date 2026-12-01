@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Nabigatzaile honek ez du AA integraturik — Déjàren gainerako guztiak betiko moduan funtzionatzen du."
+  },
+  "galaxyTitle": {
+    "message": "Zure memoriaren galaxia"
+  },
+  "galaxyHint": {
+    "message": "Hurbil dauden izarrak esanahiz ere hurbil daude. Arrastatu biratzeko · korritu zooma egiteko · seinalatu izar bat zer den ikusteko, egin klik irekitzeko."
+  },
+  "galaxyAria": {
+    "message": "Esanahiaren arabera konstelaziotan antolatutako oroitzapenen mapa (oroitzapenak: $COUNT$, konstelazioak: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Zure galaxia orri batzuk irakurri ondoren jaiotzen da."
+  },
+  "galaxyFocus": {
+    "message": "«$QUERY$» bilaketaren izarrak",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Erakutsi guztiak"
+  },
+  "galaxySeeResults": {
+    "message": "Ikusi zure galaxian"
   }
 }

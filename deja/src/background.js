@@ -9,6 +9,7 @@ import { getSettings, isDenied } from './lib/settings.js';
 import { createBookmarkSync } from './bookmark-sync.js';
 import { recordWin } from './lib/rate.js';
 import { gateMessage } from './lib/sender-gate.js';
+import { buildGalaxy, centroidOf } from './lib/galaxy-math.js';
 
 const EMBED_BATCH = 8; // парчета на една заявка към offscreen — пази паметта
 const TOP_PAGES = 10; // колко резултата връщаме
@@ -18,6 +19,7 @@ const OFFSCREEN_IDLE_MIN = 10; // минути без embed → затварям
 const RETENTION_ALARM = 'deja-retention';
 const OFFSCREEN_GC_ALARM = 'deja-offscreen-gc';
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const GALAXY_MAX = 4000; // най-новите N звезди — PCA + k-means остават под ~1 s
 
 // --- offscreen документ (там живее моделът) ---
 
@@ -294,6 +296,43 @@ async function search(query, minTime = 0) {
   return results;
 }
 
+// Кешът е в storage.session (оцелява рестарт на SW, изчезва със сесията) и се пази по
+// „отпечатък“ на паметта: брой + най-новото време + сумата от времената (забравена или
+// добавена страница сменя отпечатъка). 4000 звезди се смятат ~1–2 s — повторното отваряне е мигновено.
+async function galaxy() {
+  const all = await db.getAllPages();
+  let newest = 0;
+  let sum = 0;
+  for (const p of all) {
+    newest = Math.max(newest, p.time || 0);
+    sum = (sum + (p.time || 0)) % 1e15;
+  }
+  const print = `${all.length}:${newest}:${sum}`;
+  const { galaxyCache } = await chrome.storage.session.get('galaxyCache');
+  if (galaxyCache?.print === print) return galaxyCache.data;
+  const data = await computeGalaxy(all);
+  await chrome.storage.session.set({ galaxyCache: { print, data } }).catch(() => {});
+  return data;
+}
+
+async function computeGalaxy(all) {
+  const meta = new Map(all.map((p) => [p.urlKey, p]));
+  const pages = [];
+  await db.forEachPageVec((pv) => {
+    const page = meta.get(pv.urlKey);
+    if (!page || !pv.count || !pv.data) return;
+    pages.push({ urlKey: pv.urlKey, title: page.title, time: page.time, kind: page.kind, pv });
+  });
+  // по време, после по адрес — една и съща памет дава една и съща галактика при всяко отваряне
+  pages.sort((a, b) => (b.time || 0) - (a.time || 0) || (a.urlKey < b.urlKey ? -1 : 1));
+  const kept = pages.slice(0, GALAXY_MAX);
+  const dim = kept[0]?.pv.dim;
+  const usable = kept
+    .filter((p) => p.pv.dim === dim)
+    .map(({ pv, ...rest }) => ({ ...rest, vec: centroidOf(pv) }));
+  return { ...buildGalaxy(usable), total: pages.length };
+}
+
 // „Свързани спомени“: центроидът на страницата срещу всички други страници.
 async function related(urlKey) {
   const pv = await db.getPageVec(urlKey);
@@ -337,6 +376,9 @@ const handlers = {
   'deja:search': (msg) => search(msg.query, msg.minTime || 0),
   'deja:related': (msg) => related(msg.urlKey),
   'deja:stats': async () => ({ pages: await db.countPages() }),
+  // Галактиката на паметта: 3D карта на прочетеното, подредено по смисъл (само от
+  // страниците на разширението — sender-gate). Смята се тук, връщат се само координати.
+  'deja:galaxy': () => galaxy(),
   // „Изчисти паметта“ трие всичко — вкл. отметките, и спира синхрона им
   // (иначе той би ги върнал при следващата промяна)
   'deja:clear': async () => {

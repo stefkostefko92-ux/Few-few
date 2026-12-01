@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "මෙම බ්‍රව්සරයේ ගොඩනංවන ලද AI නැත — Déjà හි අනෙක් සියල්ල සුපුරුදු පරිදි ක්‍රියා කරයි."
+  },
+  "galaxyTitle": {
+    "message": "ඔබේ මතකයන්ගේ මන්දාකිනිය"
+  },
+  "galaxyHint": {
+    "message": "ළඟින් ඇති තාරකා අර්ථයෙන්ද ළඟය. කරකැවීමට අදින්න · විශාලනය කිරීමට අනුචලනය කරන්න · එය කුමක්දැයි බැලීමට තාරකාවක් වෙත යොමු කරන්න, විවෘත කිරීමට ක්ලික් කරන්න."
+  },
+  "galaxyAria": {
+    "message": "අර්ථය අනුව තාරකා මණ්ඩල $CLUSTERS$ කට සකස් කළ මතකයන් $COUNT$ ක සිතියම",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "පිටු කිහිපයක් කියවූ පසු ඔබේ මන්දාකිනිය උපදී."
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” සඳහා තාරකා",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "සියල්ල පෙන්වන්න"
+  },
+  "galaxySeeResults": {
+    "message": "ඒවා ඔබේ මන්දාකිනියේ බලන්න"
   }
 }

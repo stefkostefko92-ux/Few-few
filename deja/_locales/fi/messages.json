@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Tässä selaimessa ei ole sisäänrakennettua tekoälyä – kaikki muu Déjàssa toimii kuten aina."
+  },
+  "galaxyTitle": {
+    "message": "Muistisi galaksi"
+  },
+  "galaxyHint": {
+    "message": "Lähekkäiset tähdet ovat lähellä toisiaan myös merkitykseltään. Vedä kääntääksesi · vieritä zoomataksesi · osoita tähteä nähdäksesi, mikä se on, napsauta avataksesi sen."
+  },
+  "galaxyAria": {
+    "message": "Muistojen kartta merkityksen mukaan tähdistöihin järjestettynä (muistoja: $COUNT$, tähdistöjä: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksisi syntyy, kun olet lukenut muutaman sivun."
+  },
+  "galaxyFocus": {
+    "message": "Tähdet haulle ”$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Näytä kaikki"
+  },
+  "galaxySeeResults": {
+    "message": "Katso ne galaksissasi"
   }
 }
