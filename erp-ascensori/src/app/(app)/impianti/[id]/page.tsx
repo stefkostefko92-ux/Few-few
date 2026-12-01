@@ -223,7 +223,7 @@ export default function Pagina() {
     // Филтрирането е СЪРВЪРНО (?impiantoId=…). Дърпането на цялата таблица и
     // филтриране в браузъра тихо губеше записите след първата страница.
     type Lista = { righe?: unknown[] };
-    const [ri, rs, ra, rv, rg, rp, rar] = await Promise.all([
+    const [ri, rs, ra, rv, rg, rp] = await Promise.all([
       apiFetch<Impianto & { error?: string }>(`/api/impianti/${id}`),
       apiFetch<Lista>(`/api/scadenze?impiantoId=${id}`),
       apiFetch<Lista>(`/api/assegnazioni?impiantoId=${id}`),
@@ -238,12 +238,7 @@ export default function Pagina() {
           prontezza: { ok: number; totale: number; pronto: boolean };
         }[];
       }>(`/api/verifiche-periodiche?impianto=${id}`),
-      // TECNICO+: за по-ниските отговорът е 403 и разделът не се показва.
-      apiFetch<{ righe?: NonNullable<typeof analisi> }>(
-        `/api/impianti/${id}/analisi-rischi`,
-      ),
     ]);
-    setAnalisi(rar.ok ? (rar.dati.righe ?? []) : null);
     setPreparazione(rp.ok ? (rp.dati.righe?.[0] ?? null) : null);
     // Чести повреди (docs/spec/guasti-ricorrenti.md): лентата е само при ниво.
     setGuasti(rg.ok ? (rg.dati.righe?.[0] ?? null) : null);
@@ -262,6 +257,22 @@ export default function Pagina() {
   useEffect(() => {
     void carica();
   }, [carica]);
+
+  // Анализите на рисковете са TECNICO+: по-ниските не питат изобщо — заявка,
+  // която сигурно ще върне 403, е шум в логовете и грешка в обиколката по роли.
+  const vedeAnalisi = ruolo !== null && haPermesso(ruolo, "TECNICO");
+  useEffect(() => {
+    if (!vedeAnalisi) {
+      setAnalisi(null);
+      return;
+    }
+    void (async () => {
+      const r = await apiFetch<{ righe?: NonNullable<typeof analisi> }>(
+        `/api/impianti/${id}/analisi-rischi`,
+      );
+      setAnalisi(r.ok ? (r.dati.righe ?? []) : null);
+    })();
+  }, [id, vedeAnalisi]);
 
   if (errore) return <p className="text-text-3">{errore}</p>;
   if (!imp) return <ScheletroDettaglio />;

@@ -41,11 +41,50 @@ test("дирекцията вписва проверка с предписани
   ).toBeVisible();
 });
 
-test("просроченото от демото е най-отгоре; нов ордин с едно натискане", async ({
+test("просроченото е най-отгоре; нов ордин с едно натискане", async ({
   page,
 }) => {
+  // Собствено просрочено предписание, не демото: другите e2e вписват проверки
+  // на демо импиантите, а нова проверка законно покрива старите (т. 6).
   await entra(page, UTENTI.DIREZIONE);
   await page.goto("/prescrizioni");
+  const testo = unico("Ripristinare la luce del vano");
+  await page.evaluate(async (testo) => {
+    const h = { "Content-Type": "application/json" };
+    const giorno = (n: number) =>
+      new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const imp = (await (
+      await fetch("/api/impianti", {
+        method: "POST",
+        headers: h,
+        body: JSON.stringify({
+          matricola: `PRE-${testo.slice(-8)}`.toUpperCase(),
+          marca: "Otis",
+          modello: "Gen2",
+        }),
+      })
+    ).json()) as { id: string };
+    const v = (await (
+      await fetch(`/api/impianti/${imp.id}/verifiche`, {
+        method: "POST",
+        headers: h,
+        body: JSON.stringify({
+          data: giorno(-200),
+          esito: "CON_PRESCRIZIONI",
+          prescrizioni: testo,
+          scadenzaPrescrizioni: giorno(-140),
+        }),
+      })
+    ).json()) as { ordinePrescrizioniId: string };
+    // Ординът е анулиран → предписанията са отворени и чакат нов.
+    await fetch(`/api/ordini/${v.ordinePrescrizioniId}/stato`, {
+      method: "PATCH",
+      headers: h,
+      body: JSON.stringify({ stato: "ANNULLATO" }),
+    });
+  }, testo);
+
+  await page.reload();
   await expect(
     page.getByRole("heading", { name: "Prescrizioni degli organismi" }),
   ).toBeVisible();
@@ -53,9 +92,8 @@ test("просроченото от демото е най-отгоре; нов 
   await expect(prima).toContainText("Scadute");
   await expect(prima).toContainText(/scadute da \d+ giorni/);
 
-  const riga = page
-    .getByRole("listitem")
-    .filter({ hasText: "illuminazione di emergenza in cabina" });
+  const riga = page.getByRole("listitem").filter({ hasText: testo });
+  await expect(riga).toContainText("scadute da 140 giorni");
   await riga.getByRole("button", { name: "Crea ordine di lavoro" }).click();
   await expect(page.getByRole("status")).toContainText(
     /Ordine ODL-\d{4}-\d{4} creato/,
