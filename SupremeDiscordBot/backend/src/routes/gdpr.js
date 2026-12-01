@@ -11,7 +11,7 @@ import { gameDataFor } from "../lib/game/privacy.js";
 import { eraseDiscordUser } from "../lib/dsr.js";
 import { requireAuth, loadUser } from "../middleware/auth.js";
 import { redisStore } from "../lib/rateLimitStore.js";
-import { ipKey } from "../lib/ipKey.js";
+import { ipKey, ipLimiterOptions } from "../lib/ipKey.js";
 
 const router = Router();
 router.use(requireAuth, loadUser);
@@ -30,6 +30,7 @@ const subjectRightsLimiter = rateLimit({
   max: 5,
   store: redisStore("rl:gdpr"),
   keyGenerator: (req) => req.user?.id || ipKey(req.ip),
+  validate: ipLimiterOptions.validate, // IPv6 по /56 сами (lib/ipKey.js)
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many data-subject requests. Try again in an hour." },

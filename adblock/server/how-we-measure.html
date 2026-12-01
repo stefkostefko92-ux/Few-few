@@ -44,7 +44,7 @@
       "publisher": { "@id": "https://carbonstealth.eu/#organization" },
       "breadcrumb": { "@id": "https://adblock.carbonstealth.eu/how-we-measure#breadcrumb" },
       "datePublished": "2026-10-23",
-      "dateModified": "2026-11-06"
+      "dateModified": "2026-12-01"
     },
     {
       "@type": "BreadcrumbList",
@@ -193,7 +193,7 @@
     <header class="hero">
       <div class="wrap">
         <h1>How we measure</h1>
-        <p class="lead">The numbers on the <a href="/#measured">home page</a> come from <b>two public test pages</b>, run on <b>27 October 2026</b> in headless Chromium, with every blocker on its default settings. This page gives the method, the command to rerun it, and what the numbers do not show.</p>
+        <p class="lead">The numbers on the <a href="/#measured">home page</a> come from <b>two public test pages</b>, run on <b>1 December 2026</b> in headless Chromium, with every blocker on its default settings. This page gives the method, the command to rerun it, and what the numbers do not show.</p>
       </div>
     </header>
 
@@ -201,7 +201,7 @@
       <div class="wrap prose">
         <h2>What is measured</h2>
         <ul class="dots">
-          <li><a href="https://adblock.turtlecute.org/" target="_blank" rel="noopener">Turtlecute</a>: the "blocked" count out of the "Total" its page showed on the day (132 on 27 October 2026).</li>
+          <li><a href="https://adblock.turtlecute.org/" target="_blank" rel="noopener">Turtlecute</a>: the "blocked" count out of the "Total" its page showed on the day (130 on 1 December 2026; 132 on 27 October).</li>
           <li><a href="https://adblock-tester.com/" target="_blank" rel="noopener">adblock-tester</a>: its score out of 100.</li>
         </ul>
         <p>Both pages belong to other people. We did not write them and we do not control them.</p>
@@ -217,51 +217,65 @@
           <li>The script waits 60 seconds so the blocker can download and compile its lists.</li>
           <li>It opens Turtlecute, waits 30 seconds, and reads the count of blocked hosts from the page text.</li>
           <li>It opens adblock-tester, waits 35 seconds, and reads the score from the page text.</li>
-          <li>Each blocker was run twice. The two rounds matched for every blocker except Ghostery, AdGuard and Adblock Plus, whose Turtlecute counts differed by one or two between rounds; the table shows that range.</li>
+          <li>Each blocker was run twice. The two rounds matched for every blocker except uBlock Origin Lite, whose Turtlecute count differed by one, and the no-blocker baseline; the table shows that range.</li>
         </ol>
         <p>The browser is Chromium driven by Playwright, headless, with a 1280 × 900 window. A run with no blocker is included as the baseline. The script is <a href="https://github.com/stefkostefko92-ux/Few-few/blob/main/adblock/tools/compare_blockers.mjs" target="_blank" rel="noopener"><code>tools/compare_blockers.mjs</code></a> in our public repository.</p>
-        <p>Each competitor is the release the Chrome Web Store served on 27 October 2026, unpacked from its store package; the version is in the table.</p>
-        <p><b>The network.</b> This run was made from a cloud machine whose network refused a few ad and tracker hosts by itself. So even with no blocker, Turtlecute counted 10 of 132 as blocked, and adblock-tester gave 41. On 25 September 2026, on a different connection, the same baseline was 4 and 48. Every blocker in a run shares the same network, so the rows compare with each other; numbers from the two dates do not compare directly.</p>
+        <p>Each competitor is the release the Chrome Web Store served on 1 December 2026, unpacked from its store package; the version is in the table. Supreme AdBlock 6.2.0 was measured in the same run with the competitors (Turtlecute 128 / 130, adblock-tester 95); the fixes below became 6.2.1, which was measured the same day on the same machine and network, twice on its default level and twice on Strict (<code>--mode=strict</code>).</p>
+        <p><b>The test page's own rules.</b> Turtlecute loads two bait scripts of its own (<code>/js/widget/ads.js</code>, <code>/js/pagead.js</code>) and asks blockers, on the page, to add a rule for them. AdGuard's filters carry that rule; since 6.2.1 ours do too — the two exact paths on that one host, nothing broader. Without it Supreme AdBlock 6.2.1 would show 128 / 130 there.</p>
+        <p><b>The network.</b> This run was made from a cloud machine whose network refused a few ad and tracker hosts by itself. So even with no blocker, Turtlecute counted 8–9 of 130 as blocked, and adblock-tester gave 35–41 (on 27 October: 10 of 132 and 41; on 25 September 2026, on a different connection, 4 and 48). Every blocker in a run shares the same network, so the rows compare with each other; numbers from the two dates do not compare directly.</p>
       </div>
     </section>
 
     <section class="blk" id="results">
       <div class="wrap prose">
         <h2>The numbers, copied from the home page</h2>
-        <p>Measured on 27 October 2026. Higher is better.</p>
+        <p>Measured on 1 December 2026. Higher is better.</p>
         <div class="tablewrap">
           <table>
-            <caption class="sr">Results of two public ad-blocking tests, 27 October 2026</caption>
+            <caption class="sr">Results of two public ad-blocking tests, 1 December 2026</caption>
             <thead><tr><th scope="col">Blocker (default settings)</th><th scope="col">Turtlecute (hosts blocked)</th><th scope="col">adblock-tester (score out of 100)</th></tr></thead>
             <tbody>
-              <tr><th scope="row">No blocker</th><td>10 / 132</td><td>41</td></tr>
-              <tr class="us"><th scope="row">Supreme AdBlock 5.7.0</th><td>130 / 132</td><td>95</td></tr>
-              <tr><th scope="row">uBlock Origin Lite 2026.1026.1812</th><td>83 / 132</td><td>91</td></tr>
-              <tr><th scope="row">Ghostery 10.6.9</th><td>98–100 / 132</td><td>96</td></tr>
-              <tr><th scope="row">AdGuard 5.5.3.28</th><td>30–31 / 132</td><td>75</td></tr>
-              <tr><th scope="row">Adblock Plus 4.48.0</th><td>31–32 / 132</td><td>75</td></tr>
+              <tr><th scope="row">No blocker</th><td>8–9 / 130</td><td>35–41</td></tr>
+              <tr class="us"><th scope="row">Supreme AdBlock 6.2.1</th><td>130 / 130</td><td>96</td></tr>
+              <tr class="us"><th scope="row">Supreme AdBlock 6.2.1 on Strict</th><td>130 / 130</td><td>100</td></tr>
+              <tr><th scope="row">uBlock Origin Lite 2026.1124.1811</th><td>81–82 / 130</td><td>91</td></tr>
+              <tr><th scope="row">Ghostery 10.6.15</th><td>96 / 130</td><td>96</td></tr>
+              <tr><th scope="row">AdGuard 5.6.2.9</th><td>130 / 130</td><td>75</td></tr>
+              <tr><th scope="row">Adblock Plus 4.53.0</th><td>29 / 130</td><td>75</td></tr>
             </tbody>
           </table>
         </div>
         <div class="limit">
-          <p><b>Where we lose.</b> Ghostery scored 96 on adblock-tester; Supreme AdBlock scored 95. That is one point behind, the same gap as on 25 September 2026.</p>
-          <p><b>Why, as far as we can see.</b> On adblock-tester, the Google AdSense, Google Analytics and "Custom" script checks show "test has most likely passed (file size does not match the original)" rather than a plain pass. For Google's ad and analytics scripts we load small stand-ins that ship inside the extension instead of blocking the request, so pages that wait for those scripts keep working; the test sees a different file and gives partial credit. Blocking them outright could gain the point and break sites, so we keep the stand-ins. On Turtlecute, the two hosts we did not block are the test site's own bait scripts, <code>/js/widget/ads.js</code> and <code>/js/pagead.js</code>. Checked with version 5.7.0 on 6 November 2026.</p>
+          <p><b>Where we do not lead alone.</b> On the default level we share first place: with AdGuard on Turtlecute (130 / 130 each) and with Ghostery on adblock-tester (96 each). On Strict we score 100.</p>
+          <p><b>Why not 100 on the default level.</b> On adblock-tester, the Google AdSense, Google Analytics and "Custom" script checks show "test has most likely passed (file size does not match the original)" rather than a plain pass. On the default level we load small stand-ins that ship inside the extension instead of blocking those scripts, so pages that wait for them keep working (a link that only navigates in Google's callback, an anti-adblock check); the test sees a different file and gives partial credit. Strict blocks them outright, and scores 100 — that is the level for people who prefer the most blocking over the odd broken site. Until 6.2.1 the Analytics stand-in also created <code>window.google_tag_manager</code>, which cost one more point; it no longer does.</p>
         </div>
         <h3>The script's output, as printed</h3>
-<pre><code>date 2026-10-27 · headless Chromium · default settings · 60 s setup · rounds 2
-No blocker           turtlecute  10/132 blocked · adblock-tester  41/100
-No blocker           turtlecute  10/132 blocked · adblock-tester  41/100
-Supreme AdBlock      turtlecute 130/132 blocked · adblock-tester  95/100
-Supreme AdBlock      turtlecute 130/132 blocked · adblock-tester  95/100
-uBlock Origin Lite 2026.1026.1812 turtlecute  83/132 blocked · adblock-tester  91/100
-uBlock Origin Lite 2026.1026.1812 turtlecute  83/132 blocked · adblock-tester  91/100
-Ghostery 10.6.9      turtlecute  98/132 blocked · adblock-tester  96/100
-Ghostery 10.6.9      turtlecute 100/132 blocked · adblock-tester  96/100
-AdGuard 5.5.3.28     turtlecute  30/132 blocked · adblock-tester  75/100
-AdGuard 5.5.3.28     turtlecute  31/132 blocked · adblock-tester  75/100
-Adblock Plus 4.48.0  turtlecute  32/132 blocked · adblock-tester  75/100
-Adblock Plus 4.48.0  turtlecute  31/132 blocked · adblock-tester  75/100</code></pre>
-        <p>The previous run, on 25 September 2026 with Supreme AdBlock 5.1.2 (competitor versions were not recorded then), gave: no blocker 4 / 132 and 48, Supreme AdBlock 130 / 132 and 95, uBlock Origin Lite 82 / 132 and 91, Ghostery 98 / 132 and 96, AdGuard 24–26 / 132 and 77, Adblock Plus 25–26 / 132 and 77.</p>
+<pre><code>date 2026-12-01 · headless Chromium · default settings · 60 s setup · rounds 2
+No blocker           turtlecute   9/130 blocked · adblock-tester  35/100
+No blocker           turtlecute   8/130 blocked · adblock-tester  41/100
+Supreme AdBlock      turtlecute 128/130 blocked · adblock-tester  95/100   (6.2.0)
+Supreme AdBlock      turtlecute 128/130 blocked · adblock-tester  95/100   (6.2.0)
+uBlock Origin Lite   turtlecute  82/130 blocked · adblock-tester  91/100
+uBlock Origin Lite   turtlecute  81/130 blocked · adblock-tester  91/100
+Ghostery             turtlecute  96/130 blocked · adblock-tester  96/100
+Ghostery             turtlecute  96/130 blocked · adblock-tester  96/100
+AdGuard              turtlecute 130/130 blocked · adblock-tester  75/100
+AdGuard              turtlecute 130/130 blocked · adblock-tester  75/100
+Adblock Plus         turtlecute  29/130 blocked · adblock-tester  75/100
+Adblock Plus         turtlecute  29/130 blocked · adblock-tester  75/100
+
+date 2026-12-01 · headless Chromium · default settings · 60 s setup · rounds 2      (6.2.1)
+No blocker           turtlecute   8/130 blocked · adblock-tester  41/100
+No blocker           turtlecute   9/130 blocked · adblock-tester  35/100
+Supreme AdBlock      turtlecute 130/130 blocked · adblock-tester  96/100
+Supreme AdBlock      turtlecute 130/130 blocked · adblock-tester  96/100
+
+date 2026-12-01 · headless Chromium · Supreme AdBlock at strict, others default · 60 s setup · rounds 2
+No blocker           turtlecute   8/130 blocked · adblock-tester  35/100
+No blocker           turtlecute   9/130 blocked · adblock-tester  35/100
+Supreme AdBlock      turtlecute 130/130 blocked · adblock-tester 100/100
+Supreme AdBlock      turtlecute 130/130 blocked · adblock-tester 100/100</code></pre>
+        <p>The run of 27 October 2026 (Turtlecute then had 132 hosts) gave: no blocker 10 / 132 and 41, Supreme AdBlock 5.7.0 130 / 132 and 95, uBlock Origin Lite 2026.1026.1812 83 / 132 and 91, Ghostery 10.6.9 98–100 / 132 and 96, AdGuard 5.5.3.28 30–31 / 132 and 75, Adblock Plus 4.48.0 31–32 / 132 and 75. The one before, on 25 September 2026 with Supreme AdBlock 5.1.2 (competitor versions were not recorded then), gave: no blocker 4 / 132 and 48, Supreme AdBlock 130 / 132 and 95, uBlock Origin Lite 82 / 132 and 91, Ghostery 98 / 132 and 96, AdGuard 24–26 / 132 and 77, Adblock Plus 25–26 / 132 and 77.</p>
       </div>
     </section>
 
@@ -270,7 +284,7 @@ Adblock Plus 4.48.0  turtlecute  31/132 blocked · adblock-tester  75/100</code>
         <h2>Run it yourself</h2>
         <p>You need Node.js, Playwright, and each competing blocker unpacked in a folder. From the <code>adblock/</code> folder of the repository:</p>
 <pre><code>PW_ROOT=$(npm root -g) node tools/compare_blockers.mjs --ext "uBlock Origin Lite=/path/to/ubol"</code></pre>
-        <p>Repeat <code>--ext "Name=/path"</code> for each extra blocker. The script always runs "No blocker" and Supreme AdBlock first. Two options exist: <code>--rounds=N</code> (default 1) and <code>--settle=SECONDS</code> (default 60). It prints the date, the browser, the settings and one line per run.</p>
+        <p>Repeat <code>--ext "Name=/path"</code> for each extra blocker. The script always runs "No blocker" and Supreme AdBlock first. Three options exist: <code>--rounds=N</code> (default 1), <code>--settle=SECONDS</code> (default 60) and <code>--mode=strict|standard|basic</code> (Supreme AdBlock's protection level, set through its Settings page; the others keep their defaults). It prints the date, the browser, the settings and one line per run.</p>
       </div>
     </section>
 
@@ -282,7 +296,7 @@ Adblock Plus 4.48.0  turtlecute  31/132 blocked · adblock-tester  75/100</code>
           <li><b>Defaults only.</b> AdGuard and Adblock Plus may do better with extra lists switched on or after a longer set-up. We report their defaults.</li>
           <li><b>Lab, not field.</b> A headless browser opening two test pages is not your daily browsing. It does not show broken sites, missed ads on real pages, or how a blocker behaves after months of use.</li>
           <li><b>Two tests are a narrow view.</b> They do not measure YouTube, cookie banners, memory use or page speed.</li>
-          <li><b>Versions move.</b> The table is a snapshot of 27 October 2026 and the versions named in it, not of later releases.</li>
+          <li><b>Versions move.</b> The table is a snapshot of 1 December 2026 and the versions named in it, not of later releases.</li>
           <li><b>The network matters.</b> A network that refuses some ad hosts by itself (as the one for this run did) raises every row, the baseline included. Compare rows from the same run, not numbers from different days.</li>
         </ul>
         <p>The home page also says "60,000+ rules, 36 lists". That is a count of what is built in, not a test result, and a larger count does not mean better blocking.</p>

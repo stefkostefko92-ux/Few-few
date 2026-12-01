@@ -885,7 +885,7 @@
     "message": "Preporučeno: potpuna zaštita na samoj stranici."
   },
   "modeStrictDesc": {
-    "message": "I unutar ugrađenih okvira: skriva najviše, troši najviše memorije."
+    "message": "I unutar ugrađenih okvira, a Googleove skripte za oglase i analitiku blokiraju se direktno umjesto da se zamijene: blokira najviše, može pokvariti poneku stranicu."
   },
   "opt_who": {
     "message": "Koga smo zaustavili"

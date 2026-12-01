@@ -885,7 +885,7 @@
     "message": "Zalecana: pełna ochrona na samej stronie."
   },
   "modeStrictDesc": {
-    "message": "Także wewnątrz osadzonych ramek: ukrywa najwięcej, zużywa najwięcej pamięci."
+    "message": "Także wewnątrz osadzonych ramek, a skrypty reklamowe i analityczne Google są od razu blokowane, a nie zastępowane: blokuje najwięcej, może zepsuć niektóre strony."
   },
   "opt_who": {
     "message": "Kogo zatrzymaliśmy"

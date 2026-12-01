@@ -885,7 +885,7 @@
     "message": "Nên dùng: bảo vệ đầy đủ ngay trên trang."
   },
   "modeStrictDesc": {
-    "message": "Cả bên trong khung nhúng: ẩn được nhiều nhất, dùng nhiều bộ nhớ nhất."
+    "message": "Cả bên trong khung nhúng, và script quảng cáo, phân tích của Google bị chặn hẳn thay vì được thay thế: chặn nhiều nhất, có thể làm hỏng một số trang web."
   },
   "opt_who": {
     "message": "Những bên chúng tôi đã chặn"

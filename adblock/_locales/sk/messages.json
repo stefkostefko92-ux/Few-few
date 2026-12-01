@@ -885,7 +885,7 @@
     "message": "Odporúča sa: plná ochrana priamo na stránke."
   },
   "modeStrictDesc": {
-    "message": "Aj vnútri vložených rámcov: skryje najviac, spotrebuje najviac pamäte."
+    "message": "Aj vnútri vložených rámcov a reklamné a analytické skripty Googlu priamo blokuje, namiesto aby ich nahradila: blokuje najviac, môže pokaziť niektoré weby."
   },
   "opt_who": {
     "message": "Koho sme zastavili"

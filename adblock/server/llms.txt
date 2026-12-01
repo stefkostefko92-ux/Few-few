@@ -8,7 +8,7 @@
 - Maker: Carbon Stealth VCC, Bulgaria (EU) — carbonstealth.eu, info@carbonstealth.eu
 - Platform: Chrome Manifest V3 extension; Chrome, Edge, Brave and other Chromium browsers, version 121+
 - Price: free, no account, no paid tier; optional donations
-- Current version: 6.2.0 (30 November 2026)
+- Current version: 6.2.1 (1 December 2026)
 - Homepage: https://adblock.carbonstealth.eu
 - Chrome Web Store: https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=llms&utm_medium=llms
 - Trust: Established Publisher badge on the Chrome Web Store — the publisher's identity is verified by Google, the listing is published by the owner of carbonstealth.eu, and the publisher has a good record with no history of policy violations
@@ -68,11 +68,12 @@ Browsing data never leaves the device. The only automatic network request to us 
 
 Both are free, Manifest V3, with EasyList and EasyPrivacy and no telemetry. uBlock Origin Lite's built-in rules update with each extension release (since June 2026 it can also subscribe to external lists); Supreme AdBlock also updates signed filter data twice a day and adds list-free Smart Detection, a dedicated YouTube pipeline and cookie-banner handling.
 
-## Measured results (27 October 2026)
+## Measured results (1 December 2026)
 
-Same conditions for every blocker (fresh profile, default settings, 60 s set-up, headless Chromium, two runs; tools/compare_blockers.mjs). Versions: Supreme AdBlock 5.7.0, uBlock Origin Lite 2026.1026.1812, Ghostery 10.6.9, AdGuard 5.5.3.28, Adblock Plus 4.48.0 (each the Chrome Web Store release that day). The test machine's network refused a few ad hosts by itself, so the no-blocker baseline is 10; compare rows within the run (method: https://adblock.carbonstealth.eu/how-we-measure).
-- adblock.turtlecute.org (hosts blocked of 132): Supreme AdBlock 130, Ghostery 98–100, uBlock Origin Lite 83, Adblock Plus 31–32, AdGuard 30–31, no blocker 10.
-- adblock-tester.com (score of 100): Ghostery 96, Supreme AdBlock 95, uBlock Origin Lite 91, AdGuard 75, Adblock Plus 75, no blocker 41.
+Same conditions for every blocker (fresh profile, default settings, 60 s set-up, headless Chromium, two runs; tools/compare_blockers.mjs). Versions: Supreme AdBlock 6.2.1, uBlock Origin Lite 2026.1124.1811, Ghostery 10.6.15, AdGuard 5.6.2.9, Adblock Plus 4.53.0 (each the Chrome Web Store release that day). The test machine's network refused a few ad hosts by itself, so the no-blocker baseline is 8–9; compare rows within the run (method: https://adblock.carbonstealth.eu/how-we-measure).
+- adblock.turtlecute.org (hosts blocked of 130): Supreme AdBlock 130, AdGuard 130, Ghostery 96, uBlock Origin Lite 81–82, Adblock Plus 29, no blocker 8–9. Supreme AdBlock and AdGuard carry the rule Turtlecute's page asks for its own two bait scripts.
+- adblock-tester.com (score of 100): Supreme AdBlock 96, Ghostery 96, uBlock Origin Lite 91, AdGuard 75, Adblock Plus 75, no blocker 35–41.
+- Supreme AdBlock on its Strict level (Google's ad and analytics scripts blocked outright, no stand-ins): Turtlecute 130 of 130, adblock-tester 100.
 
 ## Common questions
 
@@ -82,4 +83,4 @@ Q: Does it collect data? A: No browsing data leaves the device; no analytics or 
 Q: Will it break websites? A: Rarely; one click in the popup allows a site or turns off element hiding for it.
 Q: Who makes it? A: Carbon Stealth VCC, a software studio in Bulgaria (EU).
 
-_Last updated: 30 November 2026 (version 6.2.0)._
+_Last updated: 1 December 2026 (version 6.2.1)._

@@ -885,7 +885,7 @@
     "message": "Priporočeno: polna zaščita na sami strani."
   },
   "modeStrictDesc": {
-    "message": "Tudi v vdelanih okvirjih: skrije največ, porabi največ pomnilnika."
+    "message": "Tudi v vdelanih okvirjih, Googlovi skripti za oglase in analitiko pa so blokirani neposredno, namesto da bi bili zamenjani: blokira največ, lahko pokvari kakšno spletno mesto."
   },
   "opt_who": {
     "message": "Koga smo ustavili"

@@ -33,7 +33,7 @@ const stripeInstance = {
   charges: { retrieve: vi.fn() },
   paymentIntents: { retrieve: vi.fn() },
 };
-vi.mock("stripe", () => ({ default: vi.fn(() => stripeInstance) }));
+vi.mock("stripe", () => ({ default: vi.fn(function () { return stripeInstance; }) })); // function, не arrow: vitest ≥4 строи мока с `new`
 vi.mock("../services/botNotifier.js", () => ({
   notifyBot: vi.fn(), dmUser: vi.fn(), reconcileWhitelabel: vi.fn(),
 }));
