@@ -885,7 +885,7 @@
     "message": "Recomendada: proteção completa na própria página."
   },
   "modeStrictDesc": {
-    "message": "Também dentro de frames incorporados: oculta mais e usa mais memória."
+    "message": "Também dentro de frames incorporados, e os scripts de anúncios e análise do Google são bloqueados diretamente em vez de substituídos: bloqueia mais e pode estragar alguns sites."
   },
   "opt_who": {
     "message": "Quem travámos"

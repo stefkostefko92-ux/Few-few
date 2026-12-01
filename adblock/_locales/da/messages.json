@@ -885,7 +885,7 @@
     "message": "Anbefalet: fuld beskyttelse på selve siden."
   },
   "modeStrictDesc": {
-    "message": "Også inde i indlejrede rammer: skjuler mest, bruger mest hukommelse."
+    "message": "Også inde i indlejrede rammer, og Googles annonce- og analysescripts blokeres direkte i stedet for at blive erstattet: blokerer mest, kan få enkelte websites til at gå i stykker."
   },
   "opt_who": {
     "message": "Hvem vi stoppede"

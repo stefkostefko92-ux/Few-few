@@ -885,7 +885,7 @@
     "message": "Tövsiyə olunur: səhifənin özündə tam qoruma."
   },
   "modeStrictDesc": {
-    "message": "Daxil edilmiş freymlərin içində də: ən çox gizlədir, ən çox yaddaş işlədir."
+    "message": "Daxil edilmiş freymlərin içində də, Google-un reklam və analitika skriptləri isə əvəz edilmək yerinə birbaşa bloklanır: ən çox bloklayır, bəzi saytların işini poza bilər."
   },
   "opt_who": {
     "message": "Kimləri dayandırdıq"

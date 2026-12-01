@@ -885,7 +885,7 @@
     "message": "Gomendatua: babes osoa orrian bertan."
   },
   "modeStrictDesc": {
-    "message": "Txertatutako markoen barruan ere bai: gehien ezkutatzen du, memoria gehien erabiltzen du."
+    "message": "Txertatutako markoen barruan ere bai, eta Google-ren iragarki- eta analitika-scriptak zuzenean blokeatzen dira, ordezkatu beharrean: gehien blokeatzen du, webgune batzuk hautsi ditzake."
   },
   "opt_who": {
     "message": "Nor gelditu dugu"
