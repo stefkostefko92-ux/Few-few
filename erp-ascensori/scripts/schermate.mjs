@@ -83,6 +83,11 @@ const PAGINE = [
   ["39-prescrizioni", "/prescrizioni"],
   ["40-guasti", "/guasti"],
   ["41-verifiche-periodiche", "/verifiche-periodiche"],
+  ["42-emissione-fatture", "/fatture/emissione"],
+  ["43-adeguamento-istat", "/contratti/istat"],
+  ["44-fornitori", "/fornitori"],
+  ["45-ordini-fornitore", "/ordini-fornitore"],
+  ["46-ordine-fornitore-dettaglio", null, { primo: "/ordini-fornitore" }],
 ];
 
 let server;

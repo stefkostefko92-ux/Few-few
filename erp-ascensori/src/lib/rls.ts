@@ -57,6 +57,9 @@ export const TABELLE_CON_TENANT = [
   "chiamate",
   "turni_reperibilita",
   "analisi_rischi",
+  "fornitori",
+  "ordini_fornitore",
+  "righe_ordine_fornitore",
 ] as const;
 
 /** Обхватът на MASTER: вижда всички фирми на инсталацията. */
@@ -190,6 +193,7 @@ export const INDICI_UNICI_PER_AZIENDA = [
   "fatture_tenantId_numero_key",
   "impianti_tenantId_matricola_key",
   "notifiche_tenantId_chiave_destinatario_key",
+  "ordini_fornitore_tenantId_numero_key",
   "ordini_lavoro_tenantId_numero_key",
   "preventivi_tenantId_numero_key",
   "rapportini_tenantId_numero_key",

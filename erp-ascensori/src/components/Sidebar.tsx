@@ -59,6 +59,8 @@ import {
   ListChecks,
   Stack,
   TrendUp,
+  Factory,
+  ShoppingCart,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -183,6 +185,16 @@ const GRUPPI: Gruppo[] = [
         href: "/movimenti",
         label: "Movimenti",
         icona: <ArrowsLeftRight size={DIM.navigazione} />,
+      },
+      {
+        href: "/ordini-fornitore",
+        label: "Ordini a fornitore",
+        icona: <ShoppingCart size={DIM.navigazione} />,
+      },
+      {
+        href: "/fornitori",
+        label: "Fornitori",
+        icona: <Factory size={DIM.navigazione} />,
       },
     ],
   },

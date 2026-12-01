@@ -50,6 +50,9 @@ export const ENTITA_CONTABILI = [
   "ordini_lavoro",
   "movimenti_magazzino",
   "articoli_magazzino",
+  // Поръчката към доставчик е копие на изпратена търговска кореспонденция
+  // (чл. 2220 c.c.: „copie delle lettere… spedite") — 10 години, като склада.
+  "ordini_fornitore",
 ] as const;
 
 /** Дни за оперативната телеметрия на автоматизмите. */

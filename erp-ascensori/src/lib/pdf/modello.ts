@@ -27,6 +27,7 @@ export const TIPI_DOCUMENTO = [
   "ddt",
   "rapportino",
   "libretto",
+  "ordineFornitore",
 ] as const;
 export type TipoDocumento = (typeof TIPI_DOCUMENTO)[number];
 
@@ -104,6 +105,7 @@ export const TITOLI_PREDEFINITI: Record<TipoDocumento, string> = {
   ddt: "Documento di trasporto",
   rapportino: "Rapportino di intervento",
   libretto: "Libretto dell'impianto",
+  ordineFornitore: "Ordine a fornitore",
 };
 
 const schemaDocumenti = z.object({
@@ -112,6 +114,9 @@ const schemaDocumenti = z.object({
   ddt: schemaDocumento(TITOLI_PREDEFINITI.ddt, { iban: false }),
   rapportino: schemaDocumento(TITOLI_PREDEFINITI.rapportino, { iban: false }),
   libretto: schemaDocumento(TITOLI_PREDEFINITI.libretto, { iban: false }),
+  ordineFornitore: schemaDocumento(TITOLI_PREDEFINITI.ordineFornitore, {
+    iban: false,
+  }),
 });
 
 const DOCUMENTI_PREDEFINITI = schemaDocumenti.parse({});

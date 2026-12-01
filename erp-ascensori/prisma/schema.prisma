@@ -944,13 +944,17 @@ model ArticoloMagazzino {
   aliquotaIva    Decimal       @default(22) @db.Decimal(5, 2)
   note           String?
   attivo         Boolean       @default(true)
+  /// Предпочитаният доставчик — групира предложението за поръчка.
+  fornitoreId    String?       @db.Uuid
   tenantId       String?       @db.Uuid // изолация по фирма (мулти-инсталация)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  movimenti           MovimentoMagazzino[]
-  vociPreventivo      VocePreventivo[]
-  materialiRapportino MaterialeRapportino[]
+  fornitore            Fornitore?            @relation(fields: [fornitoreId], references: [id])
+  movimenti            MovimentoMagazzino[]
+  vociPreventivo       VocePreventivo[]
+  materialiRapportino  MaterialeRapportino[]
+  righeOrdineFornitore RigaOrdineFornitore[]
 
   @@unique([tenantId, codice])
   @@index([tenantId])
@@ -982,6 +986,84 @@ model MovimentoMagazzino {
   /// пълно сканиране на най-голямата таблица във фирмата.
   @@index([ordineLavoroId])
   @@map("movimenti_magazzino")
+}
+
+/// Поръчки към доставчици (docs/spec/ordini-fornitore.md). Получаването е
+/// ЕДИНСТВЕНИЯТ път към PARZIALE/RICEVUTO и движи склада в същата транзакция.
+enum StatoOrdineFornitore {
+  BOZZA
+  INVIATO
+  PARZIALE
+  RICEVUTO
+  ANNULLATO
+}
+
+model Fornitore {
+  id             String   @id @default(uuid()) @db.Uuid
+  ragioneSociale String
+  partitaIva     String?
+  email          String?
+  pec            String?
+  telefono       String?
+  indirizzo      String?
+  note           String?
+  attivo         Boolean  @default(true)
+  tenantId       String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  articoli ArticoloMagazzino[]
+  ordini   OrdineFornitore[]
+
+  @@index([tenantId])
+  @@map("fornitori")
+}
+
+model OrdineFornitore {
+  id           String               @id @default(uuid()) @db.Uuid
+  numero       String
+  fornitoreId  String               @db.Uuid
+  stato        StatoOrdineFornitore @default(BOZZA)
+  dataOrdine   DateTime             @default(now())
+  dataPrevista DateTime?
+  note         String?
+  /// От редовете, никога на ръка (`totaleOrdineCents`).
+  totale       Decimal              @default(0) @db.Decimal(12, 2)
+  inviatoAt    DateTime?
+  utenteId     String?              @db.Uuid
+  tenantId     String?              @db.Uuid
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  fornitore Fornitore             @relation(fields: [fornitoreId], references: [id])
+  righe     RigaOrdineFornitore[]
+
+  @@unique([tenantId, numero])
+  @@index([tenantId])
+  @@index([fornitoreId])
+  @@map("ordini_fornitore")
+}
+
+model RigaOrdineFornitore {
+  id               String   @id @default(uuid()) @db.Uuid
+  ordineId         String   @db.Uuid
+  /// Без артикул (транспорт, услуга) редът не движи склада.
+  articoloId       String?  @db.Uuid
+  descrizione      String
+  quantita         Int
+  quantitaRicevuta Int      @default(0)
+  /// До 4 десетични: до цент се закръглява РЕДЪТ, не цената.
+  prezzoUnitario   Decimal  @default(0) @db.Decimal(14, 4)
+  tenantId         String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  ordine   OrdineFornitore    @relation(fields: [ordineId], references: [id], onDelete: Cascade)
+  articolo ArticoloMagazzino? @relation(fields: [articoloId], references: [id])
+
+  @@index([tenantId])
+  @@index([ordineId])
+  @@index([articoloId])
+  @@map("righe_ordine_fornitore")
 }
 
 // ─── Активен цикъл ──────────────────────────────────────────────────────────

@@ -30,6 +30,7 @@ const NOMI: Record<TipoDocumento, string> = {
   ddt: "DDT",
   rapportino: "Rapportino",
   libretto: "Libretto impianto",
+  ordineFornitore: "Ordine a fornitore",
 };
 
 interface Stato {

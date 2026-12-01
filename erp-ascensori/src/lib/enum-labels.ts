@@ -102,6 +102,8 @@ export const ENTITA_AUDIT: Record<string, string> = {
   chiamate: "Chiamata",
   turni_reperibilita: "Turno di reperibilità",
   analisi_rischi: "Analisi dei rischi",
+  fornitori: "Fornitore",
+  ordini_fornitore: "Ordine a fornitore",
 };
 
 /** Статусите, показани извън баджовете (падащи менюта, съобщения). */

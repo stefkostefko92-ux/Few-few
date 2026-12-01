@@ -15,7 +15,8 @@ type ModelloNumerato =
   | "ddt"
   | "contratto"
   | "rapportino"
-  | "chiamata";
+  | "chiamata"
+  | "ordineFornitore";
 
 export const PREFISSI = {
   contratto: "CTR",
@@ -26,6 +27,7 @@ export const PREFISSI = {
   fatturaRicevuta: "FR",
   ddt: "DDT",
   chiamata: "CH",
+  ordineFornitore: "OF",
 } as const;
 
 export async function prossimoNumero(

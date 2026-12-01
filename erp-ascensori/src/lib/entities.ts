@@ -315,6 +315,40 @@ const squadraBase = z.object({
   note: strOpt,
 });
 
+const fornitoreBase = z.object({
+  ragioneSociale: str,
+  partitaIva: z.string().trim().max(20).nullish(),
+  email: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .nullish()
+    .or(z.literal("").transform(() => null)),
+  pec: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .nullish()
+    .or(z.literal("").transform(() => null)),
+  telefono: strOpt,
+  indirizzo: strOpt,
+  note: strOpt,
+  attivo: z.boolean().optional(),
+});
+
+/** Доставчиците (docs/spec/ordini-fornitore.md): четене OPERATORE+, запис RESPONSABILE+. */
+export const fornitori: CrudConfig = {
+  entita: "fornitori",
+  model: "fornitore",
+  schemaCreate: fornitoreBase,
+  schemaUpdate: fornitoreBase.partial(),
+  ruoloScrittura: "RESPONSABILE",
+  searchFields: ["ragioneSociale", "partitaIva"],
+  orderBy: { ragioneSociale: "asc" },
+};
+
 export const squadre: CrudConfig = {
   entita: "squadre",
   model: "squadra",
@@ -509,6 +543,8 @@ const articoloBase = z.object({
   aliquotaIva: aliquota.nullish().transform(assente),
   note: strOpt,
   attivo: z.boolean().optional(),
+  /** Предпочитаният доставчик — групира предложението за поръчка. */
+  fornitoreId: uuidOpt,
   // quantita НЕ е тук: движи се само чрез движения
 });
 

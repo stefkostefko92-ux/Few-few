@@ -110,6 +110,7 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 | `scadenze`       | —                             | срокове по закон                          |
 | `assegnazioni`   | —                             | писане от `RESPONSABILE`                  |
 | `articoli`       | codice, descrizione           | **`giacenza` не се пише тук**             |
+| `fornitori`      | ragioneSociale, partitaIva    | запис `RESPONSABILE`; деактивиране        |
 | `documenti`      | titolo                        | документи по обект                        |
 | `tenants`        | slug, ragioneSociale          | четене/писане `ADMIN`, изтриване `MASTER` |
 
@@ -266,6 +267,22 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 `giacenza` не е писуемо поле на артикула. `USCITA` под нула се отказва (`409`).
 `RETTIFICA` е подписана корекция, не безследна презапис. Записът е условен, така че
 две едновременни изписвания не могат да вкарат количеството в минус.
+
+### Поръчки към доставчици ([спецификация](spec/ordini-fornitore.md))
+
+| Маршрут                            | Метод          | Достъп                   | Описание                                                                    |
+| ---------------------------------- | -------------- | ------------------------ | --------------------------------------------------------------------------- |
+| `/api/ordini-fornitore`            | `GET`          | OPERATORE                | `?stato=&fornitoreId=&q=` — списък                                          |
+| `/api/ordini-fornitore`            | `POST`         | RESPONSABILE             | `{ fornitoreId, dataPrevista?, note?, righe[] }` → чернова `OF-ГГГГ-NNNN`   |
+| `/api/ordini-fornitore/:id`        | `GET` · `PUT`  | OPERATORE · RESPONSABILE | `PUT` — заглавие и редове, само в `BOZZA` (иначе 409)                       |
+| `/api/ordini-fornitore/:id/stato`  | `PATCH`        | RESPONSABILE             | `{ stato: INVIATO \| ANNULLATO }` — единствените ръчни преходи              |
+| `/api/ordini-fornitore/:id/ricevi` | `POST`         | TECNICO                  | `{ righe: [{ rigaId, quantita }] }` → `ENTRATA` в склада, в една транзакция |
+| `/api/ordini-fornitore/:id/pdf`    | `GET`          | OPERATORE                | поръчката за доставчика (цени без ДДС, не е фискален документ)              |
+| `/api/ordini-fornitore/proposta`   | `GET` · `POST` | RESPONSABILE             | под минимума, по доставчик / по една чернова на доставчик                   |
+
+Редът носи цена до 4 десетични; до цент се закръглява РЕДЪТ. Получаването е
+единственият път към `PARZIALE`/`RICEVUTO`: над поръчаното → 422 по ред, без
+движение; две едновременни получавания се сериализират (`FOR UPDATE`).
 
 ## 6. Срокове и автоматизми
 

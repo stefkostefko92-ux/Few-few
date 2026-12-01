@@ -40,6 +40,7 @@ import {
   dipendenti,
   automezzi,
   cottimisti,
+  fornitori,
   squadre,
   impianti,
   scadenzeImpianti,
@@ -285,6 +286,18 @@ describe("празният низ при поле с проверка на фо�
       cottimisti.schemaCreate,
       { ragioneSociale: "D" },
       "email",
+    ],
+    [
+      "fornitori.email",
+      fornitori.schemaCreate,
+      { ragioneSociale: "F" },
+      "email",
+    ],
+    [
+      "fornitori.pec",
+      fornitori.schemaCreate,
+      { ragioneSociale: "F" },
+      "pec",
     ],
     [
       "impianti.velocita",

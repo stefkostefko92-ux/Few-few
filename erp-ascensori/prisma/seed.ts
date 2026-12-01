@@ -421,6 +421,74 @@ async function main() {
     );
   }
 
+  // ── Доставчици и поръчка (docs/spec/ordini-fornitore.md) ──────────────────
+  // PULS-LED остава под минимума без поръчка — предложението има какво да
+  // покаже; за въжето има изпратена поръчка, която чака стоката.
+  const fornitoreRicambi = await creaSeMancante(
+    prisma.fornitore,
+    { ragioneSociale: "Ricambi Ascensori Nord S.r.l.", tenantId: null },
+    {
+      ragioneSociale: "Ricambi Ascensori Nord S.r.l.",
+      partitaIva: "09876543210",
+      email: "ordini@ricambinord.example",
+      telefono: "02 5550 1234",
+      indirizzo: "Via dell'Industria 4, 20090 Segrate (MI)",
+    },
+  );
+  const fornitoreOleodinamica = await creaSeMancante(
+    prisma.fornitore,
+    { ragioneSociale: "Oleodinamica Lombarda S.p.A.", tenantId: null },
+    {
+      ragioneSociale: "Oleodinamica Lombarda S.p.A.",
+      partitaIva: "01122334455",
+      email: "vendite@oleolombarda.example",
+    },
+  );
+  await prisma.articoloMagazzino.updateMany({
+    where: {
+      codice: { in: ["FUNE-D10", "PULS-LED"] },
+      tenantId: null,
+      fornitoreId: null,
+    },
+    data: { fornitoreId: fornitoreRicambi.id },
+  });
+  await prisma.articoloMagazzino.updateMany({
+    where: { codice: "OLIO-H68", tenantId: null, fornitoreId: null },
+    data: { fornitoreId: fornitoreOleodinamica.id },
+  });
+  const fune = await prisma.articoloMagazzino.findFirst({
+    where: { codice: "FUNE-D10", tenantId: null },
+  });
+  await creaSeMancante(
+    prisma.ordineFornitore,
+    { numero: "OF-2026-0001", tenantId: null },
+    {
+      numero: "OF-2026-0001",
+      fornitoreId: fornitoreRicambi.id,
+      stato: "INVIATO",
+      dataOrdine: fraGiorni(-4),
+      inviatoAt: fraGiorni(-3),
+      dataPrevista: fraGiorni(4),
+      totale: "445.00",
+      utenteId: master.id,
+      righe: {
+        create: [
+          {
+            articoloId: fune?.id ?? null,
+            descrizione: "FUNE-D10 — Fune d'acciaio Ø10 mm (metro)",
+            quantita: 100,
+            prezzoUnitario: "4.2000",
+          },
+          {
+            descrizione: "Trasporto",
+            quantita: 1,
+            prezzoUnitario: "25.0000",
+          },
+        ],
+      },
+    },
+  );
+
   // ── Preventivo с voci ────────────────────────────────────────────────────
   const preventivo = await creaSeMancante(
     prisma.preventivo,

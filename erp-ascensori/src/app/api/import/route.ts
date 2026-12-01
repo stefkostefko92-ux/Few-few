@@ -13,6 +13,7 @@ import {
   impianti,
   articoli,
   dipendenti,
+  fornitori,
 } from "@/lib/entities";
 import type { CrudConfig } from "@/lib/crud";
 
@@ -22,6 +23,7 @@ const IMPORTABILI: Record<string, CrudConfig> = {
   impianti,
   articoli_magazzino: articoli,
   dipendenti,
+  fornitori,
 };
 
 const schema = z.object({
