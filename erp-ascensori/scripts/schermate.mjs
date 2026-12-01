@@ -89,6 +89,7 @@ const PAGINE = [
   ["45-ordini-fornitore", "/ordini-fornitore"],
   ["46-ordine-fornitore-dettaglio", null, { primo: "/ordini-fornitore" }],
   ["47-riba", "/incassi/riba"],
+  ["48-fattura-elettronica", "/fatture/sdi"],
 ];
 
 let server;
