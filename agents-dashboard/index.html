@@ -7425,7 +7425,7 @@ const FALLBACK = {
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 331
+        "lessons": 332
       },
       "evolution": [
         {
@@ -7877,9 +7877,20 @@ const FALLBACK = {
           "date": "2026-12-01",
           "event": "v30.5 — учене",
           "detail": "Научи: Пазачът guard-exfil блокира Bash пайп, който търси в .github/workflows файл с шаблони к…"
+        },
+        {
+          "version": "30.6.0",
+          "date": "2026-12-01",
+          "event": "v30.6 — учене",
+          "detail": "Научи: health() в deploy/autodeploy.sh прави 10 опита с sleep 3 и curl --max-time 5, затова пр…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „health() в deploy/autodeploy.sh прави 10 опита с sleep 3 и curl --max-time 5, затова пр…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
