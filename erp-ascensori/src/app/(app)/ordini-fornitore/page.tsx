@@ -80,16 +80,27 @@ export default function Pagina() {
     if (responsabile) void caricaProposta();
   }, [responsabile, caricaProposta]);
 
+  const conFornitore = proposta?.filter((g) => g.fornitore?.attivo) ?? [];
+
   async function creaBozze() {
     if (invio) return;
     setInvio(true);
     setErrore(null);
     try {
+      // Само видяното на екрана: двойките доставчик–артикул от предложението.
+      const righe = conFornitore.flatMap((g) =>
+        g.righe.map((r) => ({
+          fornitoreId: g.fornitore!.id,
+          articoloId: r.articoloId,
+        })),
+      );
       const r = await apiFetch<{
         creati: { id: string; numero: string }[];
-        senzaFornitore: number;
         error?: string;
-      }>("/api/ordini-fornitore/proposta", { method: "POST" });
+      }>("/api/ordini-fornitore/proposta", {
+        method: "POST",
+        body: JSON.stringify({ righe }),
+      });
       if (!r.ok) {
         setErrore(r.dati.error ?? "Errore");
         return;
@@ -105,8 +116,6 @@ export default function Pagina() {
       setInvio(false);
     }
   }
-
-  const conFornitore = proposta?.filter((g) => g.fornitore?.attivo) ?? [];
 
   return (
     <div>
@@ -248,9 +257,8 @@ export default function Pagina() {
                 disabled={invio || conFornitore.length === 0}
                 onClick={() => void creaBozze()}
               >
-                Crea {conFornitore.length}{" "}
-                {conFornitore.length === 1 ? "bozza" : "bozze"} (una per
-                fornitore)
+                Crea le bozze ({conFornitore.length}{" "}
+                {conFornitore.length === 1 ? "fornitore" : "fornitori"})
               </button>
             </>
           )}

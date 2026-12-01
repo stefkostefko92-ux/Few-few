@@ -376,7 +376,10 @@ export async function pdfOrdineFornitore(
 ): Promise<DocumentoPdf | null> {
   const o = await prisma.ordineFornitore.findFirst({
     where: { id, tenantId },
-    include: { fornitore: true, righe: { orderBy: { createdAt: "asc" } } },
+    include: {
+      fornitore: true,
+      righe: { orderBy: [{ posizione: "asc" }, { id: "asc" }] },
+    },
   });
   if (!o) return null;
   const f = o.fornitore;

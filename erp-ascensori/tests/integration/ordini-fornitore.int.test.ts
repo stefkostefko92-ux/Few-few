@@ -4,6 +4,7 @@
 
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { BASE, comeRuolo, Sessione, PASSWORD, unico } from "./_client";
 import { prisma } from "../../src/lib/prisma";
 
@@ -374,13 +375,16 @@ describe("предложение (т. 3)", () => {
         ?.righe.some((r) => r.articoloId === senza),
     );
 
-    const c = await admin.post<{
-      creati: { id: string; numero: string }[];
-      senzaFornitore: number;
-    }>("/api/ordini-fornitore/proposta");
+    const visti = mio!.righe.map((r) => ({
+      fornitoreId: f,
+      articoloId: r.articoloId,
+    }));
+    const c = await admin.post<{ creati: { id: string; numero: string }[] }>(
+      "/api/ordini-fornitore/proposta",
+      { righe: visti },
+    );
     assert.equal(c.status, 201, JSON.stringify(c.dati));
     assert.equal(c.dati.creati.length, 1, "една чернова — един доставчик");
-    assert.ok(c.dati.senzaFornitore >= 1);
     const bozza = await prisma.ordineFornitore.findFirstOrThrow({
       where: { fornitoreId: f, tenantId },
       include: { righe: true },
@@ -397,16 +401,186 @@ describe("предложение (т. 3)", () => {
     // Вече в чернова → поръчаното се изважда, второ натискане не дублира.
     const ancora = await admin.post<{ creati: unknown[] }>(
       "/api/ordini-fornitore/proposta",
+      { righe: visti },
     );
     assert.equal(
       await prisma.ordineFornitore.count({ where: { fornitoreId: f } }),
       1,
     );
-    assert.ok(Array.isArray(ancora.dati.creati));
+    assert.deepEqual(ancora.dati.creati, []);
     assert.equal(
       (await tecnico.get("/api/ordini-fornitore/proposta")).status,
       403,
     );
+  });
+
+  test("само видяното: артикул, появил се след показването, не влиза", async () => {
+    const f = await fornitore();
+    const visto = await articolo(0, 3, f);
+    const nuovo = await articolo(0, 3, f);
+    const c = await admin.post<{ creati: { id: string }[] }>(
+      "/api/ordini-fornitore/proposta",
+      { righe: [{ fornitoreId: f, articoloId: visto }] },
+    );
+    assert.equal(c.status, 201, JSON.stringify(c.dati));
+    const righe = await prisma.rigaOrdineFornitore.findMany({
+      where: { ordineId: c.dati.creati[0].id },
+    });
+    assert.deepEqual(
+      righe.map((r) => r.articoloId),
+      [visto],
+    );
+    assert.ok(nuovo);
+  });
+
+  test("над 200 реда — няколко чернови, всяка в тавана; редовете — по позиция", async () => {
+    const f = await fornitore();
+    const ids: string[] = [];
+    for (let i = 0; i < 201; i++) ids.push(randomUUID());
+    await prisma.articoloMagazzino.createMany({
+      data: ids.map((id, i) => ({
+        id,
+        codice: `${unico("MASS")}-${String(i).padStart(3, "0")}`,
+        nome: "Vite",
+        sogliaMinima: 1,
+        fornitoreId: f,
+        tenantId,
+      })),
+    });
+    const c = await admin.post<{ creati: { id: string }[] }>(
+      "/api/ordini-fornitore/proposta",
+      { righe: ids.map((articoloId) => ({ fornitoreId: f, articoloId })) },
+    );
+    assert.equal(c.status, 201, JSON.stringify(c.dati));
+    assert.equal(c.dati.creati.length, 2);
+    const conteggi = await Promise.all(
+      c.dati.creati.map((o) =>
+        prisma.rigaOrdineFornitore.count({ where: { ordineId: o.id } }),
+      ),
+    );
+    assert.deepEqual(
+      conteggi.sort((a, b) => a - b),
+      [1, 200],
+    );
+    const grande =
+      c.dati.creati.find((_, i) => conteggi[i] === 200) ?? c.dati.creati[0];
+    const d = await admin.get<{ righe: { posizione: number }[] }>(
+      `/api/ordini-fornitore/${grande.id}`,
+    );
+    assert.deepEqual(
+      d.dati.righe.map((r) => r.posizione),
+      [...Array(d.dati.righe.length).keys()],
+    );
+  });
+});
+
+describe("поправките от прегледа", () => {
+  test("„Chiudi a saldo“: с причина, без движение; остатъкът вече не чака", async () => {
+    const f = await fornitore();
+    const art = await articolo(0, 10, f);
+    const o = await ordine(f, [{ articoloId: art, quantita: 20 }]);
+    await invia(o.id);
+    const [r] = (await leggi(o.id)).righe;
+    await tecnico.post(`/api/ordini-fornitore/${o.id}/ricevi`, {
+      righe: [{ rigaId: r.id, quantita: 5 }],
+    });
+    // Остатъкът 15 се брои като поръчан: 2×10 − 5 − 15 = 0 → не се предлага.
+    const prima = await admin.get<
+      { fornitore: { id: string } | null; righe: { articoloId: string }[] }[]
+    >("/api/ordini-fornitore/proposta");
+    assert.ok(
+      !prima.dati.some((g) => g.righe.some((x) => x.articoloId === art)),
+    );
+    const senza = await admin.patch(`/api/ordini-fornitore/${o.id}/stato`, {
+      stato: "CHIUSO",
+    });
+    assert.equal(senza.status, 400, "без причина");
+    const chiudi = await admin.patch(`/api/ordini-fornitore/${o.id}/stato`, {
+      stato: "CHIUSO",
+      motivo: "Il fornitore non consegna il resto",
+    });
+    assert.equal(chiudi.status, 200, JSON.stringify(chiudi.dati));
+    assert.equal(await giacenza(art), 5, "складът не мърда");
+    const dopo = await admin.get<
+      {
+        fornitore: { id: string } | null;
+        righe: { articoloId: string; quantita: number }[];
+      }[]
+    >("/api/ordini-fornitore/proposta");
+    const riga = dopo.dati
+      .flatMap((g) => g.righe)
+      .find((x) => x.articoloId === art);
+    assert.equal(riga?.quantita, 15, "2×10 − 5, остатъкът вече не чака");
+    // Затворена — финална.
+    assert.equal(
+      (
+        await tecnico.post(`/api/ordini-fornitore/${o.id}/ricevi`, {
+          righe: [{ rigaId: r.id, quantita: 1 }],
+        })
+      ).status,
+      409,
+    );
+    const traccia = await prisma.auditLog.findFirst({
+      where: {
+        entita: "ordini_fornitore",
+        entitaId: o.id,
+        azione: "STATE_CHANGE",
+      },
+      orderBy: { seq: "desc" },
+    });
+    assert.match(JSON.stringify(traccia?.dettagli), /non consegna il resto/);
+  });
+
+  test("изпращане на чернова, сменена след показването → 409", async () => {
+    const f = await fornitore();
+    const o = await ordine(f, [{ quantita: 2 }]);
+    const vista = await admin.get<{ updatedAt: string }>(
+      `/api/ordini-fornitore/${o.id}`,
+    );
+    await admin.put(`/api/ordini-fornitore/${o.id}`, {
+      fornitoreId: f,
+      righe: [{ descrizione: "Cambiata", quantita: 9, prezzoUnitario: "1" }],
+    });
+    const vecchia = await admin.patch(`/api/ordini-fornitore/${o.id}/stato`, {
+      stato: "INVIATO",
+      versione: vista.dati.updatedAt,
+    });
+    assert.equal(vecchia.status, 409);
+    const fresca = await admin.get<{ updatedAt: string }>(
+      `/api/ordini-fornitore/${o.id}`,
+    );
+    const ok = await admin.patch(`/api/ordini-fornitore/${o.id}/stato`, {
+      stato: "INVIATO",
+      versione: fresca.dati.updatedAt,
+    });
+    assert.equal(ok.status, 200, JSON.stringify(ok.dati));
+  });
+
+  test("тотал над колоната → 400, не 500", async () => {
+    const f = await fornitore();
+    const r = await admin.post("/api/ordini-fornitore", {
+      fornitoreId: f,
+      righe: [
+        { descrizione: "X", quantita: 1_000_000, prezzoUnitario: "99999999" },
+      ],
+    });
+    assert.equal(r.status, 400, JSON.stringify(r.dati));
+  });
+
+  test("импорт: артикул с доставчик на чужда фирма → грешка по ред", async () => {
+    const fAltro = await fornitore(estranea);
+    const r = await admin.post<{
+      importate: number;
+      errori: { riga: number; errore: string }[];
+    }>("/api/import", {
+      entita: "articoli_magazzino",
+      righe: [{ codice: unico("IMP"), nome: "Fune", fornitoreId: fAltro }],
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.dati));
+    assert.equal(r.dati.importate, 0);
+    assert.deepEqual(r.dati.errori, [
+      { riga: 1, errore: "riferimento non valido" },
+    ]);
   });
 });
 

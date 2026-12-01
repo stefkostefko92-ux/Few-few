@@ -12,6 +12,8 @@ import { conNumero, PREFISSI } from "@/lib/numerazione";
 import { fromCents } from "@/lib/totals";
 import {
   erroriRicevimento,
+  MASSIMO_RIGHE_ORDINE,
+  MIN_MOTIVO_CHIUSURA,
   propostaRiordino,
   ricevibile,
   righeModificabili,
@@ -75,7 +77,8 @@ async function fornitoreAttivo(s: Sessione, id: string, db: Tx) {
 }
 
 const datiRighe = (s: Sessione, righe: readonly RigaInput[]) =>
-  righe.map((r) => ({
+  righe.map((r, posizione) => ({
+    posizione,
     articoloId: r.articoloId ?? null,
     descrizione: r.descrizione,
     quantita: r.quantita,
@@ -139,7 +142,7 @@ async function bloccaOrdine(tx: Tx, s: Sessione, id: string) {
   await tx.$executeRaw`SELECT 1 FROM "ordini_fornitore" WHERE "id" = ${id}::uuid FOR UPDATE`;
   const o = await tx.ordineFornitore.findFirst({
     where: { id, ...filtroTenant(s) },
-    include: { righe: { orderBy: { createdAt: "asc" } } },
+    include: { righe: { orderBy: [{ posizione: "asc" }, { id: "asc" }] } },
   });
   if (!o) throw new ErroreHttp(404, "Ordine non trovato");
   return o;
@@ -190,26 +193,50 @@ export async function aggiornaBozza(
   });
 }
 
-/** Т. 1: изпращане и анулиране — единствените ръчни преходи. */
+/**
+ * Т. 1: ръчните преходи — изпращане, анулиране, „Chiudi a saldo“.
+ *
+ * `versione` е `updatedAt` на ПОКАЗАНАТА поръчка: изпращане на черновата,
+ * сменена междувременно, би отбелязало като изпратено не това, което е
+ * видяно и свалено като PDF (409).
+ */
 export async function cambiaStatoOrdineFornitore(
   s: Sessione,
   id: string,
-  stato: "INVIATO" | "ANNULLATO",
+  stato: "INVIATO" | "ANNULLATO" | "CHIUSO",
+  opz: { versione?: string; motivo?: string } = {},
 ) {
   return prisma.$transaction(async (tx) => {
     const o = await bloccaOrdine(tx, s, id);
+    if (
+      opz.versione &&
+      o.updatedAt.getTime() !== new Date(opz.versione).getTime()
+    )
+      throw new ErroreHttp(
+        409,
+        "L'ordine è stato modificato nel frattempo: ricaricare la pagina",
+      );
     if (!transizioneManualeAmmessa(o.stato, stato))
       throw new ErroreHttp(
         409,
         o.stato === "PARZIALE"
-          ? "Ordine già ricevuto in parte: non si annulla, si riceve il resto"
+          ? "Ordine già ricevuto in parte: non si annulla, si chiude a saldo"
           : "Transizione non ammessa",
+      );
+    const motivo = opz.motivo?.trim() ?? "";
+    if (stato === "CHIUSO" && motivo.length < MIN_MOTIVO_CHIUSURA)
+      throw new ErroreHttp(
+        400,
+        `Indicare il motivo della chiusura (almeno ${MIN_MOTIVO_CHIUSURA} caratteri)`,
       );
     await tx.ordineFornitore.update({
       where: { id },
       data: {
         stato,
         ...(stato === "INVIATO" ? { inviatoAt: new Date() } : {}),
+        ...(stato === "CHIUSO"
+          ? { chiusoAt: new Date(), motivoChiusura: motivo }
+          : {}),
       },
     });
     await scriviAudit(
@@ -217,7 +244,20 @@ export async function cambiaStatoOrdineFornitore(
         azione: "STATE_CHANGE",
         entita: "ordini_fornitore",
         entitaId: id,
-        dettagli: { valori: { stato: { da: o.stato, a: stato } } },
+        dettagli: {
+          valori: { stato: { da: o.stato, a: stato } },
+          ...(stato === "CHIUSO"
+            ? {
+                motivo,
+                nonRicevuto: o.righe
+                  .filter((r) => r.quantitaRicevuta < r.quantita)
+                  .map((r) => ({
+                    rigaId: r.id,
+                    quantita: r.quantita - r.quantitaRicevuta,
+                  })),
+              }
+            : {}),
+        },
         utenteId: s.sub,
         tenantId: s.tenantId,
       },
@@ -399,78 +439,91 @@ export async function leggiProposta(s: Sessione) {
   }));
 }
 
+/** Таван на черновите от едно натискане — защита от безкраен цикъл. */
+const MASSIMO_BOZZE_PER_FORNITORE = 50;
+
 /**
- * „Crea bozze“: по една чернова на доставчик. Сериализирано по фирма и
- * преизчислено ВЪТРЕ в заключването: две натискания не поръчват два пъти —
- * второто вижда черновите на първото като „вече поръчано“.
+ * „Crea bozze“: черновите на ВИДЯНОТО — само двойките доставчик–артикул,
+ * които офисът е видял в предложението; количеството е текущото (вече
+ * поръчаното се изважда наново). Над 200 реда групата става няколко
+ * чернови. Сериализирано по фирма и преизчислено ВЪТРЕ в заключването: две
+ * натискания не поръчват два пъти — второто вижда черновите на първото.
  */
-export async function creaBozzeDaProposta(s: Sessione) {
-  const iniziale = await calcolaProposta(s, prisma);
-  const fornitori = iniziale.gruppi
-    .map((g) => g.fornitoreId)
-    .filter((x): x is string => !!x);
-  const creati: { id: string; numero: string }[] = [];
-  for (const fornitoreId of fornitori) {
-    const o = await conNumero(
-      "ordineFornitore",
-      PREFISSI.ordineFornitore,
-      s.tenantId ?? null,
-      (numero) =>
-        prisma.$transaction(async (tx) => {
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`riordino:${s.tenantId ?? "-"}`}, 0))`;
-          const { gruppi, articoli } = await calcolaProposta(s, tx);
-          const g = gruppi.find((x) => x.fornitoreId === fornitoreId);
-          if (!g) return null;
-          const f = await tx.fornitore.findFirst({
-            where: { id: fornitoreId, ...filtroTenant(s) },
-            select: { attivo: true },
-          });
-          if (!f?.attivo) return null;
-          const righe: RigaInput[] = g.righe.map((r) => {
-            const a = articoli.get(r.articoloId)!;
-            return {
-              articoloId: a.id,
-              descrizione: `${a.codice} — ${a.nome}`,
-              quantita: r.quantita,
-              prezzoUnitario: a.prezzoAcquisto?.toString() ?? "0",
-            };
-          });
-          const creato = await tx.ordineFornitore.create({
-            data: {
-              numero,
-              fornitoreId,
-              totale: totale(righe),
-              utenteId: s.sub,
-              ...tenantDiCreazione(s),
-              righe: { create: datiRighe(s, righe) },
-            },
-            select: { id: true, numero: true },
-          });
-          await scriviAudit(
-            {
-              azione: "CREATE",
-              entita: "ordini_fornitore",
-              entitaId: creato.id,
-              dettagli: {
-                numero: creato.numero,
-                righe: righe.length,
-                origine: "proposta di riordino",
-              },
-              utenteId: s.sub,
-              tenantId: s.tenantId,
-            },
-            tx,
-          );
-          return creato;
-        }),
-    );
-    if (o) creati.push(o);
+export async function creaBozzeDaProposta(
+  s: Sessione,
+  visti: readonly { fornitoreId: string; articoloId: string }[],
+) {
+  const perFornitore = new Map<string, Set<string>>();
+  for (const v of visti) {
+    const set = perFornitore.get(v.fornitoreId) ?? new Set<string>();
+    set.add(v.articoloId);
+    perFornitore.set(v.fornitoreId, set);
   }
-  return {
-    creati,
-    senzaFornitore:
-      iniziale.gruppi.find((g) => g.fornitoreId === null)?.righe.length ?? 0,
-  };
+  const creati: { id: string; numero: string }[] = [];
+  for (const [fornitoreId, articoliVisti] of perFornitore) {
+    for (let pezzo = 0; pezzo < MASSIMO_BOZZE_PER_FORNITORE; pezzo++) {
+      const o = await conNumero(
+        "ordineFornitore",
+        PREFISSI.ordineFornitore,
+        s.tenantId ?? null,
+        (numero) =>
+          prisma.$transaction(async (tx) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`riordino:${s.tenantId ?? "-"}`}, 0))`;
+            const { gruppi, articoli } = await calcolaProposta(s, tx);
+            const g = gruppi.find((x) => x.fornitoreId === fornitoreId);
+            if (!g) return null;
+            const f = await tx.fornitore.findFirst({
+              where: { id: fornitoreId, ...filtroTenant(s) },
+              select: { attivo: true },
+            });
+            if (!f?.attivo) return null;
+            const righe: RigaInput[] = g.righe
+              .filter((r) => articoliVisti.has(r.articoloId))
+              .slice(0, MASSIMO_RIGHE_ORDINE)
+              .map((r) => {
+                const a = articoli.get(r.articoloId)!;
+                return {
+                  articoloId: a.id,
+                  descrizione: `${a.codice} — ${a.nome}`,
+                  quantita: r.quantita,
+                  prezzoUnitario: a.prezzoAcquisto?.toString() ?? "0",
+                };
+              });
+            if (!righe.length) return null;
+            const creato = await tx.ordineFornitore.create({
+              data: {
+                numero,
+                fornitoreId,
+                totale: totale(righe),
+                utenteId: s.sub,
+                ...tenantDiCreazione(s),
+                righe: { create: datiRighe(s, righe) },
+              },
+              select: { id: true, numero: true },
+            });
+            await scriviAudit(
+              {
+                azione: "CREATE",
+                entita: "ordini_fornitore",
+                entitaId: creato.id,
+                dettagli: {
+                  numero: creato.numero,
+                  righe: righe.length,
+                  origine: "proposta di riordino",
+                },
+                utenteId: s.sub,
+                tenantId: s.tenantId,
+              },
+              tx,
+            );
+            return creato;
+          }),
+      );
+      if (!o) break;
+      creati.push(o);
+    }
+  }
+  return { creati };
 }
 
 /** Картичката: поръчката с редовете, доставчика и тотала на всеки ред. */
@@ -490,7 +543,7 @@ export async function leggiOrdineFornitore(s: Sessione, id: string) {
         },
       },
       righe: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ posizione: "asc" }, { id: "asc" }],
         include: { articolo: { select: { codice: true, quantita: true } } },
       },
     },

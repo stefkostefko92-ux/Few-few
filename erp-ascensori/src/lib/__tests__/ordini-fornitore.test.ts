@@ -19,6 +19,9 @@ import {
   ricevibile,
   AVVERTENZA_ORDINE_FORNITORE,
   ETICHETTA_STATO_ORDINE_FORNITORE,
+  MIN_MOTIVO_CHIUSURA,
+  MASSIMO_RIGHE_ORDINE,
+  TOTALE_MASSIMO_CENTS,
 } from "../ordini-fornitore";
 
 describe("преходите (т. 1)", () => {
@@ -29,10 +32,16 @@ describe("преходите (т. 1)", () => {
       "PARZIALE",
       "RICEVUTO",
       "ANNULLATO",
+      "CHIUSO",
     ]);
     assert.equal(transizioneManualeAmmessa("BOZZA", "INVIATO"), true);
     assert.equal(transizioneManualeAmmessa("BOZZA", "ANNULLATO"), true);
     assert.equal(transizioneManualeAmmessa("INVIATO", "ANNULLATO"), true);
+    // Частично получена — само „a saldo“, с причина.
+    assert.equal(transizioneManualeAmmessa("PARZIALE", "CHIUSO"), true);
+    assert.equal(MIN_MOTIVO_CHIUSURA, 5);
+    for (const da of ["BOZZA", "INVIATO", "RICEVUTO", "ANNULLATO"] as const)
+      assert.equal(transizioneManualeAmmessa(da, "CHIUSO"), false, da);
     for (const [da, a] of [
       ["INVIATO", "RICEVUTO"],
       ["INVIATO", "PARZIALE"],
@@ -46,19 +55,27 @@ describe("преходите (т. 1)", () => {
   test("получаване — само от изпратена или частично получена", () => {
     assert.equal(ricevibile("INVIATO"), true);
     assert.equal(ricevibile("PARZIALE"), true);
-    for (const st of ["BOZZA", "RICEVUTO", "ANNULLATO"] as const)
+    for (const st of ["BOZZA", "RICEVUTO", "ANNULLATO", "CHIUSO"] as const)
       assert.equal(ricevibile(st), false, st);
   });
   test("всяко състояние има етикет; PARZIALE е за стоката, не за плащане", () => {
-    assert.deepEqual(
-      Object.keys(ETICHETTA_STATO_ORDINE_FORNITORE),
-      [...STATI_ORDINE_FORNITORE],
+    assert.deepEqual(Object.keys(ETICHETTA_STATO_ORDINE_FORNITORE), [
+      ...STATI_ORDINE_FORNITORE,
+    ]);
+    assert.equal(
+      ETICHETTA_STATO_ORDINE_FORNITORE.PARZIALE,
+      "Ricevuto in parte",
     );
-    assert.equal(ETICHETTA_STATO_ORDINE_FORNITORE.PARZIALE, "Ricevuto in parte");
   });
   test("редовете — само в чернова (т. 2)", () => {
     assert.equal(righeModificabili("BOZZA"), true);
-    for (const s of ["INVIATO", "PARZIALE", "RICEVUTO", "ANNULLATO"] as const)
+    for (const s of [
+      "INVIATO",
+      "PARZIALE",
+      "RICEVUTO",
+      "ANNULLATO",
+      "CHIUSO",
+    ] as const)
       assert.equal(righeModificabili(s), false, s);
   });
 });
@@ -112,6 +129,12 @@ describe("предложението (т. 3)", () => {
       new Map([["z", 10]]),
     );
     assert.deepEqual(k.righe, [{ articoloId: "z", quantita: 1 }]);
+    // Минимумът е огромен → редът спира на тавана, не чупи черновата.
+    const [g] = propostaRiordino(
+      [{ id: "w", quantita: 0, sogliaMinima: 900_000, fornitoreId: "f" }],
+      new Map(),
+    );
+    assert.equal(g.righe[0].quantita, QUANTITA_MASSIMA_RIGA);
   });
 });
 
@@ -208,6 +231,20 @@ describe("тоталът", () => {
         JSON.stringify(cattivo),
       );
     assert.equal(righeOrdineSchema.safeParse([]).success, false);
+    assert.equal(MASSIMO_RIGHE_ORDINE, 200);
+    assert.equal(
+      righeOrdineSchema.safeParse(Array(201).fill(ok)).success,
+      false,
+      "над 200 реда",
+    );
+    // Тотал над колоната Decimal(12,2) → отказ при валидацията, не 500.
+    assert.equal(TOTALE_MASSIMO_CENTS, 999_999_999_999);
+    assert.equal(
+      righeOrdineSchema.safeParse([
+        { ...ok, quantita: 1_000_000, prezzoUnitario: "99999999" },
+      ]).success,
+      false,
+    );
   });
 });
 

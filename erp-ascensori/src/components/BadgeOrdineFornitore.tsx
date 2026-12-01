@@ -12,6 +12,7 @@ const STILE: Record<StatoOrdineFornitore, string> = {
   PARZIALE: "bg-warning-subtle text-warning-text",
   RICEVUTO: "bg-success-subtle text-success-text",
   ANNULLATO: "bg-surface-2 text-text-3",
+  CHIUSO: "bg-surface-3 text-text-2",
 };
 
 export default function BadgeOrdineFornitore({

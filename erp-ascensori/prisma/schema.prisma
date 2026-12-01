@@ -996,6 +996,8 @@ enum StatoOrdineFornitore {
   PARZIALE
   RICEVUTO
   ANNULLATO
+  /// Частично получена, остатъкът — отписан с причина (без движение).
+  CHIUSO
 }
 
 model Fornitore {
@@ -1020,20 +1022,23 @@ model Fornitore {
 }
 
 model OrdineFornitore {
-  id           String               @id @default(uuid()) @db.Uuid
-  numero       String
-  fornitoreId  String               @db.Uuid
-  stato        StatoOrdineFornitore @default(BOZZA)
-  dataOrdine   DateTime             @default(now())
-  dataPrevista DateTime?
-  note         String?
+  id             String               @id @default(uuid()) @db.Uuid
+  numero         String
+  fornitoreId    String               @db.Uuid
+  stato          StatoOrdineFornitore @default(BOZZA)
+  dataOrdine     DateTime             @default(now())
+  dataPrevista   DateTime?
+  note           String?
   /// От редовете, никога на ръка (`totaleOrdineCents`).
-  totale       Decimal              @default(0) @db.Decimal(12, 2)
-  inviatoAt    DateTime?
-  utenteId     String?              @db.Uuid
-  tenantId     String?              @db.Uuid
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
+  totale         Decimal              @default(0) @db.Decimal(12, 2)
+  inviatoAt      DateTime?
+  /// „Chiudi a saldo“: причината и кога — остатъкът не се чака повече.
+  motivoChiusura String?
+  chiusoAt       DateTime?
+  utenteId       String?              @db.Uuid
+  tenantId       String?              @db.Uuid
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   fornitore Fornitore             @relation(fields: [fornitoreId], references: [id])
   righe     RigaOrdineFornitore[]
@@ -1054,6 +1059,9 @@ model RigaOrdineFornitore {
   quantitaRicevuta Int      @default(0)
   /// До 4 десетични: до цент се закръглява РЕДЪТ, не цената.
   prezzoUnitario   Decimal  @default(0) @db.Decimal(14, 4)
+  /// Редът в документа — по позиция, не по `createdAt` (една транзакция,
+  /// едно и също време).
+  posizione        Int      @default(0)
   tenantId         String?  @db.Uuid
   createdAt        DateTime @default(now())
 

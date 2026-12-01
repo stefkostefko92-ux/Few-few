@@ -40,6 +40,7 @@ export default function EditorOrdineFornitore({
   righeIniziali,
   etichettaSalva,
   onSalva,
+  onModificato,
 }: {
   iniziale: TestataEditor;
   righeIniziali: RigaEditor[];
@@ -47,6 +48,8 @@ export default function EditorOrdineFornitore({
   onSalva: (
     corpo: Record<string, unknown>,
   ) => Promise<string | null /* грешка */>;
+  /** Незаписани промени — родителят спира изпращането и PDF-а дотогава. */
+  onModificato?: (sporco: boolean) => void;
 }) {
   const [testata, setTestata] = useState(iniziale);
   const [righe, setRighe] = useState<RigaEditor[]>(
@@ -89,8 +92,11 @@ export default function EditorOrdineFornitore({
     })();
   }, []);
 
-  const cambia = (i: number, campo: Partial<RigaEditor>) =>
+  const sporca = () => onModificato?.(true);
+  const cambia = (i: number, campo: Partial<RigaEditor>) => {
+    sporca();
     setRighe((rr) => rr.map((r, j) => (j === i ? { ...r, ...campo } : r)));
+  };
 
   function scegliArticolo(i: number, id: string) {
     const a = articoli.find((x) => x.id === id);
@@ -124,6 +130,7 @@ export default function EditorOrdineFornitore({
         })),
       });
       if (err) setErrore(err);
+      else onModificato?.(false);
     } finally {
       setInvio(false);
     }
@@ -149,9 +156,10 @@ export default function EditorOrdineFornitore({
             className="input"
             required
             value={testata.fornitoreId}
-            onChange={(e) =>
-              setTestata({ ...testata, fornitoreId: e.target.value })
-            }
+            onChange={(e) => {
+              sporca();
+              setTestata({ ...testata, fornitoreId: e.target.value });
+            }}
           >
             <option value="">Scegli…</option>
             {fornitori
@@ -172,9 +180,10 @@ export default function EditorOrdineFornitore({
             type="date"
             className="input"
             value={testata.dataPrevista}
-            onChange={(e) =>
-              setTestata({ ...testata, dataPrevista: e.target.value })
-            }
+            onChange={(e) => {
+              sporca();
+              setTestata({ ...testata, dataPrevista: e.target.value });
+            }}
           />
         </div>
         <div>
@@ -186,7 +195,10 @@ export default function EditorOrdineFornitore({
             className="input"
             maxLength={2000}
             value={testata.note}
-            onChange={(e) => setTestata({ ...testata, note: e.target.value })}
+            onChange={(e) => {
+              sporca();
+              setTestata({ ...testata, note: e.target.value });
+            }}
           />
         </div>
       </div>
@@ -280,7 +292,10 @@ export default function EditorOrdineFornitore({
                   type="button"
                   className="btn-ghost h-9 px-2"
                   disabled={righe.length === 1}
-                  onClick={() => setRighe((rr) => rr.filter((_, j) => j !== i))}
+                  onClick={() => {
+                    sporca();
+                    setRighe((rr) => rr.filter((_, j) => j !== i));
+                  }}
                 >
                   <IcoElimina />
                   <span className="sr-only">Togli la riga {i + 1}</span>
@@ -298,7 +313,10 @@ export default function EditorOrdineFornitore({
         <button
           type="button"
           className="btn-secondary inline-flex h-9 items-center gap-1.5 px-3 text-sm"
-          onClick={() => setRighe((rr) => [...rr, { ...RIGA_VUOTA }])}
+          onClick={() => {
+            sporca();
+            setRighe((rr) => [...rr, { ...RIGA_VUOTA }]);
+          }}
         >
           <IcoNuovoPiccolo />
           Aggiungi riga

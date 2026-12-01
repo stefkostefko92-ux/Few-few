@@ -7,6 +7,7 @@ import { ok, corpoValidato, gestito } from "@/lib/api";
 import { richiedeRuolo, ErroreHttp } from "@/lib/auth";
 import { scriviAudit } from "@/lib/audit";
 import { tenantDiCreazione } from "@/lib/tenant";
+import { verificaRiferimenti } from "@/lib/riferimenti";
 import {
   amministratori,
   condomini,
@@ -52,6 +53,14 @@ export const POST = gestito(async (req) => {
           .map((x) => `${x.path.join(".")}: ${x.message}`)
           .join("; "),
       });
+      continue;
+    }
+    try {
+      // Външните ключове на реда (напр. `fornitoreId` на артикул) — по фирма,
+      // както при единичния запис: FK в базата проверява само съществуване.
+      await verificaRiferimenti(s, parsed.data);
+    } catch {
+      errori.push({ riga: i + 1, errore: "riferimento non valido" });
       continue;
     }
     try {

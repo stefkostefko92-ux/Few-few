@@ -36,6 +36,9 @@ interface Ordine {
   dataOrdine: string;
   dataPrevista: string | null;
   inviatoAt: string | null;
+  chiusoAt: string | null;
+  motivoChiusura: string | null;
+  updatedAt: string;
   note: string | null;
   totale: string;
   fornitore: {
@@ -63,6 +66,8 @@ export default function Pagina() {
   const [errore, setErrore] = useState<string | null>(null);
   const [messaggio, setMessaggio] = useState<string | null>(null);
   const [invio, setInvio] = useState(false);
+  // Незаписани промени в черновата: изпращане и PDF — след записа.
+  const [sporco, setSporco] = useState(false);
 
   const carica = useCallback(async () => {
     const r = await apiFetch<Ordine>(`/api/ordini-fornitore/${id}`);
@@ -86,26 +91,38 @@ export default function Pagina() {
     void carica();
   }, [carica]);
 
-  async function stato(nuovo: "INVIATO" | "ANNULLATO") {
-    if (invio) return;
-    if (
-      nuovo === "ANNULLATO" &&
-      !window.confirm("Annullare l'ordine? Non si potrà riaprire.")
-    )
-      return;
+  async function stato(nuovo: "INVIATO" | "ANNULLATO" | "CHIUSO") {
+    if (invio || !o) return;
+    let motivo: string | undefined;
+    if (nuovo === "ANNULLATO") {
+      if (!window.confirm("Annullare l'ordine? Non si potrà riaprire.")) return;
+    }
+    if (nuovo === "CHIUSO") {
+      const m = window.prompt(
+        "Motivo della chiusura a saldo (es. il fornitore non consegna il resto):",
+      );
+      if (m === null) return;
+      motivo = m;
+    }
     setInvio(true);
     setErrore(null);
     try {
       const r = await apiFetch<{ error?: string }>(
         `/api/ordini-fornitore/${id}/stato`,
-        { method: "PATCH", body: JSON.stringify({ stato: nuovo }) },
+        {
+          method: "PATCH",
+          // Показаната версия: сменена междувременно поръчка дава 409.
+          body: JSON.stringify({ stato: nuovo, versione: o.updatedAt, motivo }),
+        },
       );
       if (!r.ok) setErrore(r.dati.error ?? "Errore");
       else
         setMessaggio(
           nuovo === "INVIATO"
             ? "Ordine segnato come inviato"
-            : "Ordine annullato",
+            : nuovo === "CHIUSO"
+              ? "Ordine chiuso a saldo: il resto non è più atteso"
+              : "Ordine annullato",
         );
       void carica();
     } finally {
@@ -126,12 +143,14 @@ export default function Pagina() {
       }>(`/api/ordini-fornitore/${id}/ricevi`, {
         method: "POST",
         body: JSON.stringify({
+          // Само редовете с пристигнало количество: тавaнът на заявката е 200.
           righe: o.righe
             .filter((x) => x.quantitaRicevuta < x.quantita)
             .map((x) => ({
               rigaId: x.id,
               quantita: Number(ricevute[x.id] ?? 0),
-            })),
+            }))
+            .filter((x) => x.quantita > 0),
         }),
       });
       if (!r.ok) {
@@ -192,23 +211,34 @@ export default function Pagina() {
               : ""}{" "}
             · totale {euro(o.totale)} (IVA esclusa)
           </p>
+          {o.stato === "CHIUSO" && o.motivoChiusura && (
+            <p className="mt-1 text-xs text-text-2">
+              Chiuso a saldo il {dataIt(o.chiusoAt)}: {o.motivoChiusura}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            className="btn-secondary inline-flex items-center gap-1.5"
-            href={`/api/ordini-fornitore/${id}/pdf`}
-            target="_blank"
-            rel="noopener"
-          >
-            <IcoStampa />
-            PDF per il fornitore
-          </a>
+          {sporco ? (
+            <span className="text-xs text-warning-text">
+              Salvare la bozza per scaricare il PDF e inviarla
+            </span>
+          ) : (
+            <a
+              className="btn-secondary inline-flex items-center gap-1.5"
+              href={`/api/ordini-fornitore/${id}/pdf`}
+              target="_blank"
+              rel="noopener"
+            >
+              <IcoStampa />
+              PDF per il fornitore
+            </a>
+          )}
           <BadgeOrdineFornitore stato={o.stato} />
           {responsabile && o.stato === "BOZZA" && (
             <button
               type="button"
               className="btn-primary h-9 px-3 text-sm"
-              disabled={invio}
+              disabled={invio || sporco}
               onClick={() => void stato("INVIATO")}
             >
               Segna come inviato
@@ -222,6 +252,16 @@ export default function Pagina() {
               onClick={() => void stato("ANNULLATO")}
             >
               Annulla ordine
+            </button>
+          )}
+          {responsabile && o.stato === "PARZIALE" && (
+            <button
+              type="button"
+              className="btn-secondary h-9 px-3 text-sm"
+              disabled={invio}
+              onClick={() => void stato("CHIUSO")}
+            >
+              Chiudi a saldo
             </button>
           )}
         </div>
@@ -277,6 +317,7 @@ export default function Pagina() {
               }
               return r.errore;
             }}
+            onModificato={setSporco}
           />
         </>
       ) : (

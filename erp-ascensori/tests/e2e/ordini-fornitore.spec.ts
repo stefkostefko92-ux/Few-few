@@ -62,7 +62,7 @@ test("от минимума до склада: предложение, черн�
   const riga = proposta.getByRole("row").filter({ hasText: codice });
   await expect(riga).toContainText("16");
   await senzaViolazioni(page);
-  await proposta.getByRole("button", { name: /^Crea \d+ bozz/ }).click();
+  await proposta.getByRole("button", { name: /^Crea le bozze/ }).click();
   await expect(page.getByRole("status")).toContainText("Bozze create");
   // Вече поръчано — изчезва от предложението.
   await expect(riga).toHaveCount(0);

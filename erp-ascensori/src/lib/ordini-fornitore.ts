@@ -9,6 +9,7 @@ export const STATI_ORDINE_FORNITORE = [
   "PARZIALE",
   "RICEVUTO",
   "ANNULLATO",
+  "CHIUSO",
 ] as const;
 export type StatoOrdineFornitore = (typeof STATI_ORDINE_FORNITORE)[number];
 
@@ -22,6 +23,7 @@ export const ETICHETTA_STATO_ORDINE_FORNITORE: Record<
   PARZIALE: "Ricevuto in parte",
   RICEVUTO: "Ricevuto",
   ANNULLATO: "Annullato",
+  CHIUSO: "Chiuso a saldo",
 };
 
 /**
@@ -32,10 +34,16 @@ export const ETICHETTA_STATO_ORDINE_FORNITORE: Record<
 const MANUALI: Record<StatoOrdineFornitore, readonly StatoOrdineFornitore[]> = {
   BOZZA: ["INVIATO", "ANNULLATO"],
   INVIATO: ["ANNULLATO"],
-  PARZIALE: [],
+  // Доставчикът няма да довърши: остатъкът се отписва с причина, складът не
+  // мърда. Без този изход неполученото „чака“ завинаги и потиска предложението.
+  PARZIALE: ["CHIUSO"],
   RICEVUTO: [],
   ANNULLATO: [],
+  CHIUSO: [],
 };
+
+/** Причината при „Chiudi a saldo“ — задължителна, за одита и за човека след нас. */
+export const MIN_MOTIVO_CHIUSURA = 5;
 
 export function transizioneManualeAmmessa(
   da: StatoOrdineFornitore,
@@ -55,6 +63,9 @@ export function ricevibile(stato: StatoOrdineFornitore): boolean {
 }
 
 export const SENZA_FORNITORE = null;
+
+/** Таван на реда: и количество, и цена — правдоподобни за склад. */
+export const QUANTITA_MASSIMA_RIGA = 1_000_000;
 
 /**
  * Т. 3: под минимума, по `2 × минимум − наличност`, без вече поръчаното и
@@ -79,7 +90,10 @@ export function propostaRiordino(
   >();
   for (const a of articoli) {
     if (a.quantita >= a.sogliaMinima) continue;
-    const q = 2 * a.sogliaMinima - a.quantita - (inOrdine.get(a.id) ?? 0);
+    const q = Math.min(
+      2 * a.sogliaMinima - a.quantita - (inOrdine.get(a.id) ?? 0),
+      QUANTITA_MASSIMA_RIGA,
+    );
     if (q < 1) continue;
     const l = gruppi.get(a.fornitoreId) ?? [];
     l.push({ articoloId: a.id, quantita: q });
@@ -159,9 +173,6 @@ export function totaleOrdineCents(
   );
 }
 
-/** Таван на реда: и количество, и цена — правдоподобни за склад. */
-export const QUANTITA_MASSIMA_RIGA = 1_000_000;
-
 export const rigaOrdineSchema = z.object({
   articoloId: z.string().uuid().nullish(),
   descrizione: z.string().trim().min(1).max(300),
@@ -172,7 +183,19 @@ export const rigaOrdineSchema = z.object({
     .regex(RE_PREZZO_FORNITORE, "Prezzo non valido (max 4 decimali)"),
 });
 
-export const righeOrdineSchema = z.array(rigaOrdineSchema).min(1).max(200);
+/** Редове на поръчка — таванът е един и за ръчната, и за „Crea bozze“. */
+export const MASSIMO_RIGHE_ORDINE = 200;
+
+/** Тавaнът на колоната `totale` (Decimal(12,2)) в центове. */
+export const TOTALE_MASSIMO_CENTS = 999_999_999_999;
+
+export const righeOrdineSchema = z
+  .array(rigaOrdineSchema)
+  .min(1)
+  .max(MASSIMO_RIGHE_ORDINE)
+  .refine((r) => totaleOrdineCents(r) <= TOTALE_MASSIMO_CENTS, {
+    message: "Totale dell'ordine oltre il massimo",
+  });
 
 /** Носи го всяка поръчка на хартия: цената е без ДДС, документът не е фискален. */
 export const AVVERTENZA_ORDINE_FORNITORE =
