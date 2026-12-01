@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { ErroreHttp } from "@/lib/auth";
 import {
+  annoIstatAmmesso,
   annoIstatSchema,
   riferimentoIstatSchema,
   variazioneInBp,
@@ -15,6 +16,8 @@ export const parametriIstatSchema = z.object({
 });
 
 export function parametri(d: z.infer<typeof parametriIstatSchema>) {
+  if (!annoIstatAmmesso(d.anno, new Date()))
+    throw new ErroreHttp(400, "Anno non valido: non può essere futuro");
   const variazioneBp = variazioneInBp(d.variazione);
   if (variazioneBp === null)
     throw new ErroreHttp(

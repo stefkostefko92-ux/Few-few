@@ -10,6 +10,7 @@ import {
   riferimentoIstatSchema,
   annoIstatSchema,
   quotaIstatSchema,
+  annoIstatAmmesso,
 } from "../istat";
 
 describe("изменението (т. 1)", () => {
@@ -66,6 +67,20 @@ describe("годината и квотата (т. 3, клаузата)", () => {
     assert.equal(quotaIstatSchema.parse(75), 75);
     for (const q of [0, 101, -5, 50.5])
       assert.equal(quotaIstatSchema.safeParse(q).success, false, String(q));
+  });
+});
+
+describe("годината не е в бъдещето", () => {
+  test("по календара на Рим, и около Нова година", () => {
+    const ora = new Date("2026-12-01T10:00:00Z");
+    assert.equal(annoIstatAmmesso(2026, ora), true);
+    assert.equal(annoIstatAmmesso(2025, ora), true);
+    assert.equal(annoIstatAmmesso(2027, ora), false);
+    // 31.12 23:30 UTC = 1.01 00:30 в Рим: новата година вече е започнала
+    assert.equal(
+      annoIstatAmmesso(2027, new Date("2026-12-31T23:30:00Z")),
+      true,
+    );
   });
 });
 

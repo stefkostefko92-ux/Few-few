@@ -109,6 +109,13 @@ test("дирекцията задава клаузата и прилага ISTAT
   await expect(riga).toContainText("1215,60 €");
   await senzaViolazioni(page);
 
+  // Смяна на параметър след прегледа го обезсилва: прилага се само видяното.
+  await page.getByLabel("Variazione (%)").fill("13");
+  await expect(riga).toHaveCount(0);
+  await page.getByLabel("Variazione (%)").fill("1,3");
+  await page.getByRole("button", { name: "Anteprima" }).click();
+  await expect(riga).toContainText("1215,60 €");
+
   // Само нашият договор.
   for (const box of await page
     .getByRole("checkbox", { name: /^Applica a / })

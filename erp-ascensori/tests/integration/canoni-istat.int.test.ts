@@ -159,6 +159,40 @@ describe("издаване на пакет (част 1)", () => {
     assert.ok(d[0].lotto && d[0].lotto === d[1].lotto, "един пакет");
   });
 
+  test("партидите на един избор носят ЕДИН лот, подаден от интерфейса", async () => {
+    const a = await bozza();
+    const b = await bozza();
+    const lotto = randomUUID();
+    for (const id of [a.id, b.id]) {
+      const r = await direzione.post<Esito>("/api/fatture/emetti", {
+        ids: [id],
+        lotto,
+      });
+      assert.equal(r.status, 200, JSON.stringify(r.dati));
+    }
+    const tracce = await prisma.auditLog.findMany({
+      where: {
+        entita: "fatture",
+        entitaId: { in: [a.id, b.id] },
+        azione: "STATE_CHANGE",
+      },
+      select: { dettagli: true },
+    });
+    assert.deepEqual(
+      tracce.map((t) => (t.dettagli as { lotto?: string }).lotto),
+      [lotto, lotto],
+    );
+    assert.equal(
+      (
+        await direzione.post("/api/fatture/emetti", {
+          ids: [a.id],
+          lotto: "non-un-uuid",
+        })
+      ).status,
+      400,
+    );
+  });
+
   test("два едновременни пакета — всяка фактура се издава веднъж", async () => {
     const f = await bozza();
     const [x, y] = await Promise.all([
@@ -338,6 +372,51 @@ describe("ISTAT (част 2)", () => {
       ).status,
       403,
     );
+  });
+
+  test("бъдеща година → 400 (не маркира договорите за години напред)", async () => {
+    const r = await direzione.post("/api/contratti/istat/anteprima", {
+      anno: new Date().getFullYear() + 2,
+      variazione: "1",
+      riferimento: "FOI futuro",
+    });
+    assert.equal(r.status, 400, JSON.stringify(r.dati));
+  });
+
+  test("форма, отворена преди ISTAT, не връща стария абонамент (409)", async () => {
+    const id = await contratto({ quota: 100 });
+    const letto = await direzione.get<{ updatedAt: string }>(
+      `/api/contratti/${id}`,
+    );
+    const app = await direzione.post<{ aggiornati: number }>(
+      "/api/contratti/istat/applica",
+      { anno: 2026, variazione: "2", riferimento: "FOI stale", ids: [id] },
+    );
+    assert.equal(app.dati.aggiornati, 1);
+    const sosp = await direzione.patch(`/api/contratti/${id}/stato`, {
+      stato: "SOSPESO",
+    });
+    assert.equal(sosp.status, 200, JSON.stringify(sosp.dati));
+    const vecchia = await direzione.put(`/api/contratti/${id}`, {
+      canone: "1200.00",
+      versione: letto.dati.updatedAt,
+    });
+    assert.equal(vecchia.status, 409, JSON.stringify(vecchia.dati));
+    assert.equal(
+      String(
+        (await prisma.contratto.findUniqueOrThrow({ where: { id } })).canone,
+      ),
+      "1224",
+      "абонаментът след ISTAT остава",
+    );
+    const fresca = await direzione.get<{ updatedAt: string }>(
+      `/api/contratti/${id}`,
+    );
+    const ok = await direzione.put(`/api/contratti/${id}`, {
+      note: "aggiornato",
+      versione: fresca.dati.updatedAt,
+    });
+    assert.equal(ok.status, 200, JSON.stringify(ok.dati));
   });
 
   test("веригата на одита остава цяла", async () => {

@@ -23,8 +23,14 @@ export async function emettiUna(
 ): Promise<EsitoEmissione> {
   try {
     return await prisma.$transaction(async (tx) => {
-      // Заключването е ПЪРВО: ред, сменен между проверката и прехода, би
-      // бил издаден непроверен.
+      // Обхватът е преди заключването: познат чужд UUID не заключва чужд ред.
+      const nostra = await tx.fattura.findFirst({
+        where: { id, ...filtroTenant(s) },
+        select: { id: true },
+      });
+      if (!nostra) return { esito: "saltata", numero: null };
+      // Заключването е преди ПРОВЕРКАТА: ред, сменен между проверката и
+      // прехода, би бил издаден непроверен.
       await tx.$executeRaw`SELECT 1 FROM "fatture" WHERE "id" = ${id}::uuid FOR UPDATE`;
       const f = await tx.fattura.findFirst({
         where: { id, ...filtroTenant(s) },

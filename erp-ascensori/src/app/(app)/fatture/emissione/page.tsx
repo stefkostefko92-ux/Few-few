@@ -9,6 +9,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Vuoto } from "@/components/ui";
 import { apiFetch } from "@/lib/fetch-client";
 import { dataIt, euro } from "@/lib/format";
+import { fromCents, toCents } from "@/lib/totals";
+
+/** Таванът на една заявка към `/api/fatture/emetti` — изборът се праща на партиди. */
+const PARTITA = 200;
 
 interface Riga {
   id: string;
@@ -47,7 +51,7 @@ export default function Pagina() {
     }
     setErrore(null);
     setRighe(r.dati.righe);
-    // Proposta: tutte quelle senza problemi.
+    // Предложение: всички без проблеми.
     setScelte(
       new Set(r.dati.righe.filter((x) => !x.problemi.length).map((x) => x.id)),
     );
@@ -61,24 +65,46 @@ export default function Pagina() {
     () => righe.filter((r) => !r.problemi.length),
     [righe],
   );
-  const totaleScelto = righe
-    .filter((r) => scelte.has(r.id))
-    .reduce((n, r) => n + Number(r.totaleLordo), 0);
+  const totaleScelto = fromCents(
+    righe
+      .filter((r) => scelte.has(r.id))
+      .reduce((n, r) => n + toCents(r.totaleLordo), 0),
+  );
 
   async function emetti() {
     if (invio || scelte.size === 0) return;
     setInvio(true);
     setEsito(null);
     try {
-      const r = await apiFetch<Esito & { error?: string }>(
-        "/api/fatture/emetti",
-        { method: "POST", body: JSON.stringify({ ids: [...scelte] }) },
-      );
-      if (!r.ok) {
-        setErrore(r.dati.error ?? "Errore");
-        return;
+      // На партиди по 200 (тавана на сървъра), последователно и със СЪЩИЯ
+      // лот: 400 избрани иначе даваха 400 Bad Request и не се издаваше нищо.
+      const ids = [...scelte];
+      const lotto = crypto.randomUUID();
+      const tutto: Esito = { emesse: [], scartate: [], saltate: [] };
+      for (let i = 0; i < ids.length; i += PARTITA) {
+        const r = await apiFetch<Esito & { error?: string }>(
+          "/api/fatture/emetti",
+          {
+            method: "POST",
+            body: JSON.stringify({ ids: ids.slice(i, i + PARTITA), lotto }),
+          },
+        );
+        if (!r.ok) {
+          setErrore(
+            `${r.dati.error ?? "Errore"}` +
+              (tutto.emesse.length
+                ? ` (già emesse in questo passaggio: ${tutto.emesse.length})`
+                : ""),
+          );
+          setEsito(tutto);
+          void carica();
+          return;
+        }
+        tutto.emesse.push(...r.dati.emesse);
+        tutto.scartate.push(...r.dati.scartate);
+        tutto.saltate.push(...r.dati.saltate);
       }
-      setEsito(r.dati);
+      setEsito(tutto);
       void carica();
     } finally {
       setInvio(false);

@@ -110,13 +110,16 @@ export async function applicaIstat(
         return `già adeguato per il ${c.istatUltimoAnno}`;
       const { attuale, nuovo } = calcola(c, p.variazioneBp);
       if (nuovo > CANONE_MASSIMO_CENTS) return "canone oltre il massimo";
-      // CAS: il contratto è quello letto — canone e anno — o niente.
+      // Условен запис: договорът е прочетеният — абонамент, година и клауза —
+      // или нищо (клауза, сменена междувременно, не се прилага на сляпо).
       const upd = await tx.contratto.updateMany({
         where: {
           id,
           stato: "ATTIVO",
           canone: c.canone,
           istatUltimoAnno: c.istatUltimoAnno,
+          istatQuota: c.istatQuota,
+          istatSoloAumento: c.istatSoloAumento,
         },
         data: {
           canone: fromCents(nuovo),

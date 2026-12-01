@@ -49,5 +49,20 @@ export const riferimentoIstatSchema = z.string().trim().min(3).max(80);
 /** Т. 3: ключът за идемпотентност — една година, една актуализация. */
 export const annoIstatSchema = z.number().int().min(2000).max(2100);
 
+/**
+ * Годината не е в бъдещето (по календара на Рим): „2062“ вместо „2026“ щеше
+ * да маркира стотици договори като актуализирани за години напред, а
+ * прилагането за годината не се отменя от продукта.
+ */
+export function annoIstatAmmesso(anno: number, ora: Date): boolean {
+  const corrente = Number(
+    new Intl.DateTimeFormat("en", {
+      timeZone: "Europe/Rome",
+      year: "numeric",
+    }).format(ora),
+  );
+  return anno <= corrente;
+}
+
 /** Колко процента от изменението се прилагат по клаузата. */
 export const quotaIstatSchema = z.number().int().min(1).max(100);

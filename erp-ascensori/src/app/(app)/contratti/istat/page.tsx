@@ -35,6 +35,15 @@ interface RigaAnteprima {
   bozzePrecedenti: number;
 }
 
+/** Таванът на една заявка към `/applica` — изборът се праща на партиди. */
+const PARTITA = 500;
+
+interface Parametri {
+  anno: number;
+  variazione: string;
+  riferimento: string;
+}
+
 export default function Pagina() {
   const [contratti, setContratti] = useState<Contratto[]>([]);
   const [anno, setAnno] = useState(String(new Date().getFullYear()));
@@ -44,6 +53,10 @@ export default function Pagina() {
     righe: RigaAnteprima[];
     sospesi: { id: string; numero: string; oggetto: string }[];
   } | null>(null);
+  // Параметрите, с които е направен ПОКАЗАНИЯТ преглед: прилага се точно
+  // видяното, не текущото съдържание на полетата.
+  const [parametriAnteprima, setParametriAnteprima] =
+    useState<Parametri | null>(null);
   const [scelte, setScelte] = useState<Set<string>>(new Set());
   const [messaggio, setMessaggio] = useState<string | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -61,30 +74,40 @@ export default function Pagina() {
     void caricaContratti();
   }, [caricaContratti]);
 
-  const corpo = () => ({
+  const corpo = (): Parametri => ({
     anno: Number(anno),
     variazione,
     riferimento,
   });
 
+  /** Всяка промяна на параметрите обезсилва прегледа. */
+  const nuovoParametro = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setAnteprima(null);
+    setParametriAnteprima(null);
+  };
+
   async function vediAnteprima(e: React.FormEvent) {
     e.preventDefault();
     setErrore(null);
     setMessaggio(null);
+    const inviati = corpo();
     const r = await apiFetch<{
       righe: RigaAnteprima[];
       sospesi: { id: string; numero: string; oggetto: string }[];
       error?: string;
     }>("/api/contratti/istat/anteprima", {
       method: "POST",
-      body: JSON.stringify(corpo()),
+      body: JSON.stringify(inviati),
     });
     if (!r.ok) {
       setAnteprima(null);
+      setParametriAnteprima(null);
       setErrore(r.dati.error ?? "Errore");
       return;
     }
     setAnteprima(r.dati);
+    setParametriAnteprima(inviati);
     setScelte(
       new Set(
         r.dati.righe
@@ -95,28 +118,47 @@ export default function Pagina() {
   }
 
   async function applica() {
-    if (invio || scelte.size === 0) return;
+    if (invio || scelte.size === 0 || !parametriAnteprima) return;
     setInvio(true);
     setErrore(null);
     try {
-      const r = await apiFetch<{
-        aggiornati: number;
-        invariati: number;
-        saltati: { id: string; motivo: string }[];
-        error?: string;
-      }>("/api/contratti/istat/applica", {
-        method: "POST",
-        body: JSON.stringify({ ...corpo(), ids: [...scelte] }),
-      });
-      if (!r.ok) {
-        setErrore(r.dati.error ?? "Errore");
-        return;
+      const ids = [...scelte];
+      let aggiornati = 0;
+      let invariati = 0;
+      let saltati = 0;
+      for (let i = 0; i < ids.length; i += PARTITA) {
+        const r = await apiFetch<{
+          aggiornati: number;
+          invariati: number;
+          saltati: { id: string; motivo: string }[];
+          error?: string;
+        }>("/api/contratti/istat/applica", {
+          method: "POST",
+          body: JSON.stringify({
+            ...parametriAnteprima,
+            ids: ids.slice(i, i + PARTITA),
+          }),
+        });
+        if (!r.ok) {
+          setErrore(
+            `${r.dati.error ?? "Errore"}` +
+              (aggiornati ? ` (già adeguati: ${aggiornati})` : ""),
+          );
+          setAnteprima(null);
+          setParametriAnteprima(null);
+          void caricaContratti();
+          return;
+        }
+        aggiornati += r.dati.aggiornati;
+        invariati += r.dati.invariati;
+        saltati += r.dati.saltati.length;
       }
       setMessaggio(
-        `Canoni adeguati: ${r.dati.aggiornati} · invariati: ${r.dati.invariati}` +
-          (r.dati.saltati.length ? ` · saltati: ${r.dati.saltati.length}` : ""),
+        `Canoni adeguati: ${aggiornati} · invariati: ${invariati}` +
+          (saltati ? ` · saltati: ${saltati}` : ""),
       );
       setAnteprima(null);
+      setParametriAnteprima(null);
       void caricaContratti();
     } finally {
       setInvio(false);
@@ -184,7 +226,7 @@ export default function Pagina() {
               inputMode="numeric"
               required
               value={anno}
-              onChange={(e) => setAnno(e.target.value)}
+              onChange={(e) => nuovoParametro(setAnno)(e.target.value)}
             />
           </div>
           <div>
@@ -197,7 +239,7 @@ export default function Pagina() {
               placeholder="es. 1,3"
               required
               value={variazione}
-              onChange={(e) => setVariazione(e.target.value)}
+              onChange={(e) => nuovoParametro(setVariazione)(e.target.value)}
             />
           </div>
           <div>
@@ -212,7 +254,7 @@ export default function Pagina() {
               minLength={3}
               maxLength={80}
               value={riferimento}
-              onChange={(e) => setRiferimento(e.target.value)}
+              onChange={(e) => nuovoParametro(setRiferimento)(e.target.value)}
             />
           </div>
           <button type="submit" className="btn-secondary h-10 px-4 text-sm">
