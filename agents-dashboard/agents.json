@@ -12878,7 +12878,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 232
+        "lessons": 235
       },
       "evolution": [
         {
@@ -13276,9 +13276,20 @@
           "date": "2026-12-01",
           "event": "v21.7 — учене",
           "detail": "Научи: Предупреждения при инсталация (официален списък): history = „Read and change your brows… (+1 още)"
+        },
+        {
+          "version": "22.0.0",
+          "date": "2026-12-01",
+          "event": "v22.0 — учене",
+          "detail": "Научи: Уеб плейърът на Spotify пуска музика и епизоди през MediaSource (media елементът получа… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Уеб плейърът на Spotify пуска музика и епизоди през MediaSource (media елементът получа…\" (+2 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
