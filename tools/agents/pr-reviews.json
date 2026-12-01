@@ -618,6 +618,11 @@
       "dizayner",
       "kodadjiyata",
       "seo"
+    ],
+    "1e19a4c1edc75736e79e5d8803ad0af459c1928d": [
+      "kasadjiyata",
+      "kodadjiyata",
+      "konveyera"
     ]
   },
   "runs": [
@@ -3075,6 +3080,30 @@
       "agent": "dizayner",
       "verdict": "чисто",
       "costUsd": 0.84,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "1e19a4c1edc75736e79e5d8803ad0af459c1928d",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.19,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "1e19a4c1edc75736e79e5d8803ad0af459c1928d",
+      "agent": "kasadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.7,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 553,
+      "sha": "1e19a4c1edc75736e79e5d8803ad0af459c1928d",
+      "agent": "konveyera",
+      "verdict": "поправки",
+      "costUsd": 0.54,
       "date": "2026-12-01"
     }
   ]
