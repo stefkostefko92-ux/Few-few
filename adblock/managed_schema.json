@@ -34,7 +34,8 @@
         "topics": { "type": "boolean" },
         "privacy": { "type": "boolean" },
         "gpc": { "type": "boolean" },
-        "twitch": { "type": "boolean" }
+        "twitch": { "type": "boolean" },
+        "searchTrackers": { "type": "boolean" }
       }
     },
     "lists": {

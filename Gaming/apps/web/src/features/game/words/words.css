@@ -31,7 +31,7 @@
   color: var(--brass-100);
 }
 .words-lives {
-  color: var(--loss);
+  color: var(--loss-ink);
   letter-spacing: 1px;
 }
 .words-chain {
@@ -129,7 +129,7 @@
   box-shadow: 0 0 0 2px var(--loss);
 }
 .words-error {
-  color: var(--loss);
+  color: var(--loss-ink);
   font-size: 0.85rem;
 }
 .words-pass {

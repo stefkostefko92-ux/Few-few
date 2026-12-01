@@ -41,6 +41,51 @@ function ignoredOf(rels, root = ROOT) {
 const SRC = /\.(mjs|js|ts|tsx|jsx)$/;
 const SKIP_DIR = new Set(["node_modules", ".next", "dist", "build", ".git", "coverage"]);
 
+/** JSONC (tsconfig) → JSON: маха ред и блок коментари и висящи запетаи, но САМО извън низовете —
+ *  глобовете в `include` носят „/*“ (прегледът на #537: регекс без оглед на низовете чупеше парсването). */
+function stripJsonc(text) {
+  let out = "", i = 0, inStr = false;
+  while (i < text.length) {
+    const c = text[i], n = text[i + 1];
+    if (inStr) {
+      out += c;
+      if (c === "\\") { out += n ?? ""; i += 2; continue; }
+      if (c === '"') inStr = false;
+      i++;
+    } else if (c === '"') { inStr = true; out += c; i++; }
+    else if (c === "/" && n === "/") { while (i < text.length && text[i] !== "\n") i++; }
+    else if (c === "/" && n === "*") { const e = text.indexOf("*/", i + 2); i = e < 0 ? text.length : e + 2; }
+    else { out += c; i++; }
+  }
+  return out.replace(/,(\s*[}\]])/g, "$1");
+}
+
+/**
+ * Компилиран изход на tsc: целта е под `outDir` на най-близкия tsconfig.json в продукта и има сорс под
+ * `rootDir`, който съществува и git НЕ игнорира (`dist/auth/totp.js` ← `src/auth/totp.ts`) — тоест
+ * проследен или ще бъде при `git add`. Тест, пуснат след билда, внася точно това — не е скрит сорс.
+ * Без outDir+rootDir, без сорс, със скрит сорс или с нечетим tsconfig → не е пропуск (пада).
+ */
+function compiledFromTrackedSource(target, root, product) {
+  for (let d = dirname(target); d === product || d.startsWith(product + "/"); d = dirname(d)) {
+    const tsconfig = join(root, d, "tsconfig.json");
+    if (!existsSync(tsconfig)) continue;
+    let opts;
+    try {
+      opts = JSON.parse(stripJsonc(readFileSync(tsconfig, "utf8"))).compilerOptions ?? {};
+    } catch { return false; }
+    if (typeof opts.outDir !== "string" || typeof opts.rootDir !== "string") return false;
+    const out = join(d, opts.outDir);
+    if (!target.startsWith(out + "/")) return false;
+    const inOut = target.slice(out.length + 1);
+    const stem = join(d, opts.rootDir, inOut.replace(/\.(m|c)?js$/, ""));
+    const ext = inOut.match(/\.(m|c)?js$/)?.[1] ?? "";
+    const candidates = [`${stem}.${ext}ts`, ...(ext ? [] : [`${stem}.tsx`]), `${stem}.${ext}js`];
+    return candidates.some((c) => existsSync(join(root, c)) && !isIgnored(c, root));
+  }
+  return false;
+}
+
 /**
  * Сорс, който внася файл, скрит от .gitignore. Внасящият, който git САМ игнорира, не се съди: това е
  * изход на билд (бъндъл, който внася собствените си парчета — korpora/public/editor/), прави се
@@ -67,7 +112,7 @@ function offenders(root, products) {
         const target = rel(join(dirname(f), m[1]));
         // Съди ПАПКАТА на целта: липсващ файл е друг проблем (може да е .ts→.js), скрит е този.
         const dir = dirname(target);
-        if (isIgnored(dir, root) || isIgnored(target, root))
+        if ((isIgnored(dir, root) || isIgnored(target, root)) && !compiledFromTrackedSource(target, root, p))
           found.push(`${rel(f)} внася „${m[1]}" → „${target}", но git го ИГНОРИРА`);
       }
     }
@@ -100,6 +145,47 @@ test("изход на билд, който внася своите парчет�
     writeFileSync(join(dir, "app", "out", "chunks", "a.js"), "export {};\n");
     assert.deepEqual(offenders(dir, ["app"]), [
       'app/src/main.js внася „../out/chunks/a.js" → „app/out/chunks/a.js", но git го ИГНОРИРА',
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Тестове, пуснати СЛЕД билда (`npm run build && node --test`), внасят компилирания изход — liftcon/server
+// внася `../dist/*.js` (outDir на tsconfig). Това не е скрит сорс: `dist/a.js` идва от ПРОСЛЕДЕНИЯ
+// `src/a.ts`. Гейтът беше червен в main само заради това (29.11.2026). Пропускът е тесен: целта трябва да е
+// под `outDir` на tsconfig.json в продукта И да има проследен сорс под `rootDir`. Иначе пада, както преди.
+test("тест, който внася компилирания изход на tsc (outDir ← проследен rootDir), не е нарушение — dist без сорс е", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gitignore-scope-tsc-"));
+  try {
+    assert.equal(spawnSync("git", ["init", "-q"], { cwd: dir }).status, 0, "git init");
+    const app = join(dir, "app");
+    mkdirSync(join(app, "src", "auth"), { recursive: true });
+    mkdirSync(join(app, "test"), { recursive: true });
+    mkdirSync(join(app, "dist", "auth"), { recursive: true });
+    writeFileSync(join(app, ".gitignore"), "dist/\nsrc/private.ts\n");
+    // JSONC: ред и блок коментари, а глобовете в `include` носят „/*“ и „*/“ ВЪТРЕ в низове — махане на
+    // коментари без оглед на низовете ги чупеше (прегледът на #537) и гейтът ставаше фалшиво червен.
+    writeFileSync(join(app, "tsconfig.json"), [
+      "{",
+      "  // коментар — tsconfig е JSONC",
+      '  /* блок */ "compilerOptions": { "outDir": "dist", "rootDir": "src" },',
+      '  "include": ["src/*"],',
+      '  /* изключени */ "exclude": ["src/**/*.spec.ts"]',
+      "}",
+    ].join("\n") + "\n");
+    writeFileSync(join(app, "src", "app.ts"), "export const a = 1;\n");
+    writeFileSync(join(app, "src", "auth", "totp.ts"), "export const t = 1;\n");
+    writeFileSync(join(app, "src", "private.ts"), "export const p = 1;\n");
+    writeFileSync(join(app, "test", "app.test.mjs"), [
+      'import "../dist/app.js";',          // ← src/app.ts: пропуска се
+      'import "../dist/auth/totp.js";',    // ← src/auth/totp.ts: пропуска се
+      'import "../dist/ghost.js";',        // няма src/ghost.ts → пада
+      'import "../dist/private.js";',      // сорсът е СКРИТ (src/private.ts игнориран) → пада
+    ].join("\n") + "\n");
+    assert.deepEqual(offenders(dir, ["app"]).sort(), [
+      'app/test/app.test.mjs внася „../dist/ghost.js" → „app/dist/ghost.js", но git го ИГНОРИРА',
+      'app/test/app.test.mjs внася „../dist/private.js" → „app/dist/private.js", но git го ИГНОРИРА',
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

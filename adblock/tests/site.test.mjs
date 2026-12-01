@@ -35,7 +35,9 @@ const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
 const metrics = readFileSync(join(ROOT, "docs", "METRICS.md"), "utf8");
 const MEDIUM = (f) => f === "index.html" ? "home" : isLang(f) ? "home_" + f.split("/")[0].replace(/-/g, "_")
   : ({ "youtube-ad-blocker.html": "youtube", "cookie-banner-blocker.html": "cookie", "for-it-admins.html": "it_admins",
-    "ublock-origin-alternative.html": "ubo_alternative", "how-we-measure.html": "method" })[f] || f.replace(/\.html$/, "");
+    "ublock-origin-alternative.html": "ubo_alternative", "how-we-measure.html": "method",
+    "block-youtube-shorts.html": "shorts", "pop-up-blocker.html": "popups", "malware-protection.html": "malware", "block-trackers.html": "trackers",
+    "manifest-v3-ad-blockers.html": "mv3", "twitch-ad-blocker.html": "twitch", "vs-ghostery.html": "vs_ghostery", "vs-adguard.html": "vs_adguard", "vs-adblock-plus.html": "vs_abp" })[f] || f.replace(/\.html$/, "");
 const SOURCES = ["site", "github", "hn", "reddit", "lemmy", "mastodon", "alternativeto", "slant", "press", "llms"];
 
 ok(`site: ${pages.length} pages (${pages.join(", ")})`, pages.length >= 5);
@@ -118,6 +120,8 @@ ok(`language pages are fresh (node tools/site_lang.mjs --check): ${(gen.stdout +
 const st = spawnSync(process.execPath, [join(ROOT, "tools", "status_page.mjs"), "--check"], { encoding: "utf8" });
 ok(`status page is fresh (node tools/status_page.mjs --check): ${(st.stdout + st.stderr).trim()}`, st.status === 0);
 const sm = spawnSync(process.execPath, [join(ROOT, "tools", "sitemap.mjs"), "--check"], { encoding: "utf8" });
+const sp = spawnSync(process.execPath, [join(ROOT, "tools", "site_pages.mjs"), "--check"], { encoding: "utf8" });
+ok(`intent pages are generated, fresh (node tools/site_pages.mjs --check): ${(sp.stdout + sp.stderr).trim()}`, sp.status === 0);
 ok(`sitemap.xml is generated from the pages, fresh (node tools/sitemap.mjs --check): ${(sm.stdout + sm.stderr).trim()}`, sm.status === 0);
 ok("sitemap.xml: no changefreq/priority (ignored by Google), the language group carries hreflang + x-default",
   !/<changefreq>|<priority>/.test(sitemap) && (sitemap.match(/hreflang="x-default"/g) || []).length === LANG_DIRS.length + 1);

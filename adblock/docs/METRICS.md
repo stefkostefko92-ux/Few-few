@@ -56,6 +56,15 @@ UTM-ите са само в линковете **към** магазина; ст
 | `method` | /how-we-measure |
 | `press` | /press (и fact sheet-ът) |
 | `test` | /test (демонстрацията) |
+| `permissions` | /permissions |
+| `shorts` | /block-youtube-shorts |
+| `popups` | /pop-up-blocker |
+| `malware` | /malware-protection |
+| `trackers` | /block-trackers |
+| `mv3` | /manifest-v3-ad-blockers |
+| `twitch` | /twitch-ad-blocker |
+| `compare` | /compare |
+| `vs_ghostery` · `vs_adguard` · `vs_abp` | /vs-ghostery · /vs-adguard · /vs-adblock-plus |
 | `readme` | README.md |
 | `llms` | llms.txt |
 | `post` · `comment` · `profile` · `listing` | външните места: пост, коментар, профил, запис в каталог (напр. `utm_source=hn&utm_medium=post`) |

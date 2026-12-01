@@ -67,6 +67,26 @@ function makeTx() {
         processedEvents.set(data.id, data);
         return data;
       }),
+      // INSERT … ON CONFLICT DO NOTHING — бизнес-ключът по фактура (атомарно).
+      createMany: vi.fn(async ({ data }: { data: Array<{ id: string; type: string }>; skipDuplicates?: boolean }) => {
+        let count = 0;
+        for (const row of data) {
+          if (processedEvents.has(row.id)) continue;
+          processedEvents.set(row.id, { ...row });
+          count++;
+        }
+        return { count };
+      }),
+      // UPDATE … WHERE <условие> — условен преход на състоянието (редът се заключва).
+      updateMany: vi.fn(async ({ where, data }: { where: Where; data: { type: string } }) => {
+        let count = 0;
+        for (const row of processedEvents.values()) {
+          if (!matches(row as unknown as Record<string, unknown>, where)) continue;
+          row.type = data.type;
+          count++;
+        }
+        return { count };
+      }),
     },
     user: {
       // Кредит (`credit` в @aso/db/ledger) — инкремент на портфейла.
@@ -145,9 +165,19 @@ function makeTx() {
       ),
     },
     inventoryItem: { upsert: vi.fn(async () => ({})) },
-    subscription: { upsert: vi.fn(async () => ({})), updateMany: vi.fn(async () => ({})) },
+    subscription: {
+      upsert: vi.fn(async () => ({})),
+      updateMany: subscriptionUpdateMany,
+      findUnique: vi.fn(async () => subscriptionRow),
+    },
   };
 }
+
+// Записаният абонамент на играча (за събитията customer.subscription.*).
+let subscriptionRow: { stripeSubId: string } | null = null;
+const subscriptionUpdateMany = vi.fn(async (args: { where: { stripeSubId?: string } }) => ({
+  count: subscriptionRow && subscriptionRow.stripeSubId === args.where.stripeSubId ? 1 : 0,
+}));
 
 const prismaMock = {
   processedEvent: {
@@ -178,10 +208,13 @@ const prismaMock = {
       purchases: new Map([...purchases].map(([k, v]) => [k, { ...v }])),
       wallets: new Map([...wallets].map(([k, v]) => [k, { ...v }])),
       ledger: [...ledger],
+      processedEvents: new Map([...processedEvents].map(([k, v]) => [k, { ...v }])),
     };
     try {
       return await cb(makeTx());
     } catch (err) {
+      processedEvents.clear();
+      for (const [k, v] of saved.processedEvents) processedEvents.set(k, v);
       purchases.clear();
       for (const [k, v] of saved.purchases) purchases.set(k, v);
       wallets.clear();
@@ -201,11 +234,18 @@ const constructEvent = vi.fn(() => stagedEvent);
 let stagedSub: unknown = {};
 // Резервен път за стари покупки без записан PaymentIntent: сесия по payment_intent.
 const sessionsList = vi.fn(async (_q: { payment_intent: string }) => ({ data: [] as Array<{ id: string }> }));
+// Плащане ↔ фактура (basil: Charge няма `invoice`) — InvoicePayments по PaymentIntent.
+const invoicePaymentsList = vi.fn(
+  async (_q: { payment: { type: "payment_intent"; payment_intent: string }; limit?: number }) => ({
+    data: [] as Array<{ invoice: string; payment: { type: string; payment_intent: string }; status: string }>,
+  }),
+);
 vi.mock("../economy/stripe.js", () => ({
   getStripe: () => ({
     webhooks: { constructEvent },
     subscriptions: { retrieve: vi.fn(async () => stagedSub) },
     checkout: { sessions: { list: sessionsList } },
+    invoicePayments: { list: invoicePaymentsList },
   }),
   stripeEnabled: () => true,
 }));
@@ -270,6 +310,7 @@ function deliver(event: unknown) {
 }
 
 beforeEach(() => {
+  subscriptionRow = null;
   processedEvents.clear();
   purchases.clear();
   wallets.clear();
@@ -413,6 +454,31 @@ describe("invoice.paid — VIP ниво", () => {
     });
     expect(res.status).toBe(200);
     expect(applyVip).toHaveBeenCalledWith(expect.anything(), "user_1", "GOLD", new Date(1_900_000_000 * 1000));
+  });
+});
+
+describe("customer.subscription.* — само за текущия абонамент", () => {
+  const subEvent = (id: string, subId: string, status: string) => ({
+    id,
+    type: "customer.subscription.deleted",
+    data: { object: { id: subId, status, metadata: { userId: "user_1" }, items: { data: [] } } },
+  });
+
+  it("късно събитие за стария абонамент не маха VIP на новия", async () => {
+    subscriptionRow = { stripeSubId: "sub_2" };
+    const res = await deliver(subEvent("evt_old_sub", "sub_1", "canceled"));
+    expect(res.status).toBe(200);
+    expect(clearVip).not.toHaveBeenCalled();
+    // условието е в самия update: редът на sub_2 не се пипа
+    expect(await subscriptionUpdateMany.mock.results[0]!.value).toEqual({ count: 0 });
+    expect(processedEvents.has("evt_old_sub")).toBe(true);
+  });
+
+  it("отказ на текущия абонамент маха VIP и записва статуса", async () => {
+    subscriptionRow = { stripeSubId: "sub_2" };
+    await deliver(subEvent("evt_cur_sub", "sub_2", "canceled"));
+    expect(clearVip).toHaveBeenCalledTimes(1);
+    expect(await subscriptionUpdateMany.mock.results[0]!.value).toEqual({ count: 1 });
   });
 });
 
@@ -714,5 +780,199 @@ describe("charge.dispute.closed — спечелен спор връща точ�
     expect(grantProduct).not.toHaveBeenCalled();
     expect(wallets.get("user_1")!.gems).toBe(0);
     expect(ledger.filter((l) => l.refId === purchases.get("cs_tomb")!.id)).toHaveLength(0);
+  });
+});
+
+describe("VIP фактура — refund/спор взема месечните камъни (VIP_STIPEND) обратно", () => {
+  const INV = "in_vip";
+  const PI = "pi_vip";
+  // Камъните, дадени от invoice.paid: ред VIP_STIPEND с refId = invoice.id.
+  const seedStipend = (gems = 160) => {
+    ledger.push({ userId: "user_1", currency: "GEMS", delta: BigInt(gems), reason: "VIP_STIPEND", refId: INV, shortfall: 0n });
+  };
+  const refund = (id: string, refunded = true) => ({
+    id,
+    type: "charge.refunded",
+    data: { object: { id: "ch_vip", object: "charge", payment_intent: PI, refunded, amount: 999, amount_refunded: refunded ? 999 : 100 } },
+  });
+  const dispute = (id: string, type: string, status: string) => ({
+    id,
+    type,
+    data: { object: { id: "dp_vip", object: "dispute", charge: "ch_vip", payment_intent: PI, amount: 999, reason: "fraudulent", status } },
+  });
+  const invoicePaid = (id: string) => ({
+    id,
+    type: "invoice.paid",
+    data: { object: { id: INV, subscription: "sub_vip", billing_reason: "subscription_cycle" } },
+  });
+  const debits = (reason: string) =>
+    ledger.filter((l) => l.reason === reason && l.refId === INV && BigInt(l.delta as bigint) <= 0n);
+
+  beforeEach(() => {
+    // Няма покупка по този PaymentIntent; фактурата се намира през InvoicePayments.
+    invoicePaymentsList.mockResolvedValue({
+      data: [{ invoice: INV, payment: { type: "payment_intent", payment_intent: PI }, status: "paid" }],
+    });
+    stagedSub = {
+      id: "sub_vip",
+      status: "active",
+      metadata: { userId: "user_1", vipTier: "GOLD" },
+      current_period_end: 1_900_000_000,
+    };
+  });
+  afterEach(() => {
+    invoicePaymentsList.mockResolvedValue({ data: [] });
+  });
+
+  it("пълен refund по VIP фактура → взема камъните (refId = invoice.id), търси фактурата по PaymentIntent", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    const res = await deliver(refund("evt_vrf1"));
+    expect(res.status).toBe(200);
+    expect(invoicePaymentsList).toHaveBeenCalledWith(
+      expect.objectContaining({ payment: { type: "payment_intent", payment_intent: PI } }),
+    );
+    expect(wallets.get("user_1")!.gems).toBe(40);
+    expect(ledger).toContainEqual(
+      expect.objectContaining({ userId: "user_1", currency: "GEMS", delta: -160n, reason: "REFUND", refId: INV }),
+    );
+    expect(processedEvents.has("evt_vrf1")).toBe(true);
+    // VIP статусът не се пипа тук (управляват го subscription събитията).
+    expect(clearVip).not.toHaveBeenCalled();
+    expect(applyVip).not.toHaveBeenCalled();
+  });
+
+  it("никога под 0: балансът спира на 0, недостигът се записва", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 100, chips: 0n });
+    await deliver(refund("evt_vrf_short"));
+    expect(wallets.get("user_1")!.gems).toBe(0);
+    expect(ledger).toContainEqual(
+      expect.objectContaining({ currency: "GEMS", delta: -100n, shortfall: 60n, reason: "REFUND", refId: INV }),
+    );
+  });
+
+  it("фактура без ред VIP_STIPEND (напр. BRONZE/проразия) → нищо не се взема", async () => {
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    const res = await deliver(refund("evt_vrf_none"));
+    expect(res.status).toBe(200);
+    expect(wallets.get("user_1")!.gems).toBe(200);
+    expect(debits("REFUND")).toHaveLength(0);
+    expect(processedEvents.has("evt_vrf_none")).toBe(true);
+  });
+
+  it("частичен refund по VIP фактура → нищо автоматично", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    await deliver(refund("evt_vrf_part", false));
+    expect(wallets.get("user_1")!.gems).toBe(200);
+    expect(debits("REFUND")).toHaveLength(0);
+  });
+
+  it("двоен refund (същото и друго събитие за фактурата) → един дебит", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 500, chips: 0n });
+    await deliver(refund("evt_vrf2"));
+    await deliver(refund("evt_vrf2")); // повторна доставка
+    await deliver(refund("evt_vrf3")); // друго събитие, същата фактура
+    expect(wallets.get("user_1")!.gems).toBe(340);
+    expect(debits("REFUND")).toHaveLength(1);
+  });
+
+  it("спор, после пълен refund → един дебит (DISPUTE), без REFUND", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 500, chips: 0n });
+    await deliver(dispute("evt_vdc1", "charge.dispute.created", "needs_response"));
+    expect(wallets.get("user_1")!.gems).toBe(340);
+    expect(debits("DISPUTE")).toHaveLength(1);
+    await deliver(dispute("evt_vdc2", "charge.dispute.created", "needs_response")); // втори спор
+    await deliver(refund("evt_vrf4"));
+    expect(wallets.get("user_1")!.gems).toBe(340);
+    expect(debits("DISPUTE")).toHaveLength(1);
+    expect(debits("REFUND")).toHaveLength(0);
+  });
+
+  it("спор won → връща точно взетото (без недостига); идемпотентно", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 100, chips: 0n }); // взети 100, недостиг 60
+    await deliver(dispute("evt_vdc3", "charge.dispute.created", "needs_response"));
+    expect(wallets.get("user_1")!.gems).toBe(0);
+    const res = await deliver(dispute("evt_vdw1", "charge.dispute.closed", "won"));
+    expect(res.status).toBe(200);
+    expect(wallets.get("user_1")!.gems).toBe(100);
+    expect(ledger).toContainEqual(
+      expect.objectContaining({ userId: "user_1", currency: "GEMS", delta: 100n, reason: "DISPUTE", refId: INV }),
+    );
+    await deliver(dispute("evt_vdw1", "charge.dispute.closed", "won")); // повторна доставка
+    await deliver(dispute("evt_vdw2", "charge.dispute.closed", "won")); // друго събитие
+    expect(wallets.get("user_1")!.gems).toBe(100);
+  });
+
+  it("inquiry warning_closed → връща взетото", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    await deliver(dispute("evt_vdc4", "charge.dispute.created", "warning_needs_response"));
+    expect(wallets.get("user_1")!.gems).toBe(40);
+    await deliver(dispute("evt_vdwc", "charge.dispute.closed", "warning_closed"));
+    expect(wallets.get("user_1")!.gems).toBe(200);
+  });
+
+  it("спор lost → нищо не се връща", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    await deliver(dispute("evt_vdc5", "charge.dispute.created", "needs_response"));
+    await deliver(dispute("evt_vdl", "charge.dispute.closed", "lost"));
+    expect(wallets.get("user_1")!.gems).toBe(40);
+  });
+
+  it("спор → пълен refund → warning_closed НЕ връща (парите са при играча)", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    await deliver(dispute("evt_vdc6", "charge.dispute.created", "warning_needs_response"));
+    await deliver(refund("evt_vrf5"));
+    await deliver(dispute("evt_vdwc2", "charge.dispute.closed", "warning_closed"));
+    expect(wallets.get("user_1")!.gems).toBe(40);
+    expect(ledger.filter((l) => l.reason === "DISPUTE" && BigInt(l.delta as bigint) > 0n)).toHaveLength(0);
+  });
+
+  it("invoice.paid → refund: камъните от webhook-а се вземат по маркера на фактурата", async () => {
+    wallets.set("user_1", { gems: 0, chips: 0n });
+    grantVipStipend.mockImplementationOnce((async (_tx: unknown, userId: string, gems: number, refId: string) => {
+      wallets.get(userId)!.gems += gems;
+      ledger.push({ userId, currency: "GEMS", delta: BigInt(gems), reason: "VIP_STIPEND", refId, shortfall: 0n });
+    }) as never);
+    await deliver(invoicePaid("evt_vip_paid"));
+    expect(grantVipStipend).toHaveBeenCalledTimes(1);
+    expect(wallets.get("user_1")!.gems).toBe(160);
+    await deliver(refund("evt_vrf6"));
+    expect(wallets.get("user_1")!.gems).toBe(0);
+    expect(debits("REFUND")).toHaveLength(1);
+  });
+
+  it("refund ПРЕДИ invoice.paid (редът не е гарантиран) → късният invoice.paid НЕ дава камъни", async () => {
+    wallets.set("user_1", { gems: 0, chips: 0n });
+    const rf = await deliver(refund("evt_vrf_early"));
+    expect(rf.status).toBe(200);
+    const paid = await deliver(invoicePaid("evt_vip_late"));
+    expect(paid.status).toBe(200);
+    expect(grantVipStipend).not.toHaveBeenCalled();
+    // VIP периодът пак се прилага — статусът е на subscription събитията.
+    expect(applyVip).toHaveBeenCalledTimes(1);
+  });
+
+  it("второ invoice.paid събитие за същата фактура не дава камъни втори път", async () => {
+    await deliver(invoicePaid("evt_vip_p1"));
+    await deliver(invoicePaid("evt_vip_p2"));
+    expect(grantVipStipend).toHaveBeenCalledTimes(1);
+  });
+
+  it("грешка от Stripe при търсене на фактурата → 500, събитието не е маркирано (ретрай)", async () => {
+    seedStipend(160);
+    wallets.set("user_1", { gems: 200, chips: 0n });
+    invoicePaymentsList.mockRejectedValueOnce(new Error("stripe down"));
+    const res = await deliver(refund("evt_vrf_err"));
+    expect(res.status).toBe(500);
+    expect(processedEvents.has("evt_vrf_err")).toBe(false);
+    expect(wallets.get("user_1")!.gems).toBe(200);
   });
 });

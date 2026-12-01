@@ -103,8 +103,14 @@ vi.mock("@aso/db", () => {
     ),
   };
 
+  // OAuth links (resolveOAuthUser): none exist up front; create just records.
+  const oAuthAccountDelegate = {
+    findUnique: vi.fn(async () => null),
+    create: vi.fn(async ({ data }: { data: unknown }) => data),
+  };
+
   return {
-    prisma: { user: userDelegate },
+    prisma: { user: userDelegate, oAuthAccount: oAuthAccountDelegate },
     Prisma: { PrismaClientKnownRequestError: FakeKnownRequestError },
     AuthTokenType: { EMAIL_VERIFY: "EMAIL_VERIFY", PASSWORD_RESET: "PASSWORD_RESET" },
     OAuthProvider: { GOOGLE: "GOOGLE", FACEBOOK: "FACEBOOK" },
@@ -112,11 +118,17 @@ vi.mock("@aso/db", () => {
 });
 
 // Redis denylist: isRevoked() calls redis.exists — return 0 (not revoked).
+// Отменените с „Изход“ refresh токени (rt-revoked:*) — единственото, което
+// тестовете пазят в „Redis“; останалото е без състояние.
+const revokedRefresh = new Map<string, string>();
 vi.mock("../redis.js", () => ({
   redis: {
-    exists: vi.fn(async () => 0),
-    get: vi.fn(async () => null),
-    set: vi.fn(async () => "OK"),
+    exists: vi.fn(async (k: string) => (revokedRefresh.has(k) ? 1 : 0)),
+    get: vi.fn(async (k: string) => revokedRefresh.get(k) ?? null),
+    set: vi.fn(async (k: string, v: string) => {
+      if (k.startsWith("rt-revoked:")) revokedRefresh.set(k, v);
+      return "OK";
+    }),
     del: vi.fn(async () => 1),
     call: vi.fn(async () => null),
   },
@@ -159,6 +171,7 @@ function cookieValue(setCookie: string[] | undefined, name: string): string | un
 }
 
 beforeEach(() => {
+  revokedRefresh.clear();
   users.clear();
 });
 
@@ -484,6 +497,166 @@ describe("revocation is time-based (role change must not lock the player out)", 
     vi.mocked(redis.get).mockResolvedValue("1");
     const legacy = await request(app).get("/api/auth/me").set("Cookie", `aso_at=${token(now + 1)}`);
     expect(legacy.status).toBe(401);
-    vi.mocked(redis.get).mockResolvedValue(null);
+    // Обратно към „Redis“ на теста (денилистът на refresh токените живее в него).
+    vi.mocked(redis.get).mockImplementation(async (k: string) => revokedRefresh.get(k) ?? null);
+  });
+});
+
+describe("OAuth не дели акаунт с този, който е заел имейла (pre-hijack)", () => {
+  it("свързване с непотвърден локален акаунт маха чуждата парола и прекратява сесиите му", async () => {
+    const email = "victim@example.com";
+    const reg = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(validRegister({ email }));
+    expect(reg.status).toBe(201);
+    const id = [...users.values()].find((u) => u.email === email)!.id;
+
+    const { resolveOAuthUser } = await import("./auth.js");
+    const linked = await resolveOAuthUser("GOOGLE" as never, {
+      providerAccountId: "g-1",
+      email,
+      emailVerified: true,
+      displayName: "Victim",
+    });
+    expect(linked?.id).toBe(id);
+    const row = users.get(id)!;
+    expect(row.emailVerified).toBe(true);
+    expect(row.passwordHash).toBeNull();
+    expect(row.tokenVersion).toBe(1); // старият refresh токен на заелия вече не важи
+    // Отменят се токените ДО предишната секунда — новата OAuth сесия (същата секунда) важи.
+    const { redis } = await import("../redis.js");
+    const revokedAt = Number(vi.mocked(redis.set).mock.calls.at(-1)![1]);
+    expect(revokedAt).toBeLessThan(Math.floor(Date.now() / 1000));
+
+    const login = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .send({ email, password: "correct-horse-battery" });
+    expect(login.status).toBe(401);
+  });
+
+  it("потвърден локален акаунт си пази паролата при свързване", async () => {
+    const email = "owner@example.com";
+    await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(validRegister({ email }));
+    const row = [...users.values()].find((u) => u.email === email)!;
+    row.emailVerified = true;
+    const hash = row.passwordHash;
+
+    const { resolveOAuthUser } = await import("./auth.js");
+    await resolveOAuthUser("GOOGLE" as never, { providerAccountId: "g-2", email, emailVerified: true, displayName: "O" });
+    expect(users.get(row.id)!.passwordHash).toBe(hash);
+    expect(users.get(row.id)!.tokenVersion).toBe(0);
+  });
+});
+
+describe("CSRF: Origin, който го има, но не е истински произход", () => {
+  it("`Origin: null` (sandbox iframe, data:, file:) → 403, не „без Origin“", async () => {
+    const res = await request(app).post("/api/auth/logout").set("Origin", "null");
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("csrf_origin");
+  });
+});
+
+describe("грешно тяло на заявката е 4xx, не 500", () => {
+  it("невалиден JSON → 400 bad_request", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .set("Content-Type", "application/json")
+      .send("{not json");
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("bad_request");
+  });
+
+  it("твърде голямо тяло → 413", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ email: "a@b.c", password: "x".repeat(200_000) }));
+    expect(res.status).toBe(413);
+  });
+});
+
+describe("вътрешният маршрут за резултати не е публичен", () => {
+  it("през публичния прокси (X-Forwarded-For) → 404, дори с правилната тайна", async () => {
+    const res = await request(app)
+      .post("/api/progression/internal/match")
+      .set("X-Forwarded-For", "203.0.113.7")
+      .set("x-internal-secret", process.env.INTERNAL_API_SECRET ?? "dev-internal-secret-change-me")
+      .send({});
+    expect(res.status).toBe(404);
+  });
+
+  it("директно, но с грешна тайна → 403", async () => {
+    const res = await request(app)
+      .post("/api/progression/internal/match")
+      .set("x-internal-secret", "wrong-secret-wrong-secret")
+      .send({});
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("изход: краят на сесията е и край на refresh токена", () => {
+  async function loggedIn() {
+    const body = validRegister();
+    const reg = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(body);
+    const cookies = reg.headers["set-cookie"] as unknown as string[];
+    return { at: cookieValue(cookies, "aso_at")!, rt: cookieValue(cookies, "aso_rt")!, email: body.email };
+  }
+
+  it("след изход старият refresh токен (напр. откраднато копие) не подновява сесия", async () => {
+    const { rt } = await loggedIn();
+    await request(app).post("/api/auth/logout").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`).expect(200);
+    const again = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`);
+    expect(again.status).toBe(401);
+  });
+
+  it("изходът на едно устройство не изкарва другото (отделен refresh токен)", async () => {
+    const { rt, email } = await loggedIn();
+    const login = await request(app)
+      .post("/api/auth/login")
+      .set("Origin", ORIGIN)
+      .send({ email, password: "correct-horse-battery" });
+    const rt2 = cookieValue(login.headers["set-cookie"] as unknown as string[], "aso_rt")!;
+    expect(rt2).not.toBe(rt);
+    await request(app).post("/api/auth/logout").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`).expect(200);
+    const other = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt2}`);
+    expect(other.status).toBe(200);
+  });
+
+  it("„Изход от всички устройства“ спира всеки refresh токен (tokenVersion)", async () => {
+    const { at, rt } = await loggedIn();
+    const res = await request(app).post("/api/auth/logout-all").set("Origin", ORIGIN).set("Cookie", `aso_at=${at}`);
+    expect(res.status).toBe(200);
+    const again = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${rt}`);
+    expect(again.status).toBe(401);
+  });
+
+  it("„Изход от всички устройства“ без вход → 401", async () => {
+    expect((await request(app).post("/api/auth/logout-all").set("Origin", ORIGIN)).status).toBe(401);
+  });
+});
+
+describe("ротация на refresh токена", () => {
+  async function session() {
+    const reg = await request(app).post("/api/auth/register").set("Origin", ORIGIN).send(validRegister());
+    return cookieValue(reg.headers["set-cookie"] as unknown as string[], "aso_rt")!;
+  }
+
+  it("след подновяване старият токен спира да подновява (след толеранса за паралелни табове)", async () => {
+    const old = await session();
+    const r1 = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${old}`);
+    expect(r1.status).toBe(200);
+    // Втори таб в същия миг — още минава.
+    const sameMoment = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${old}`);
+    expect(sameMoment.status).toBe(200);
+    // След толеранса — откраднатото старо копие е мъртво.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 31_000);
+    try {
+      const later = await request(app).post("/api/auth/refresh").set("Origin", ORIGIN).set("Cookie", `aso_rt=${old}`);
+      expect(later.status).toBe(401);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

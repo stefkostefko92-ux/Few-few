@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { levelFromXp } from "@aso/shared";
-import { Badge, cn, MaskIcon, type IconName } from "../ui";
+import { AvatarFrame, Badge, cn, MaskIcon, type IconName } from "../ui";
+import { useOwnFrame } from "../features/shop/useEquippedCosmetic";
 import { useAuthStore, useStoreModal } from "../lib/store";
 import { api } from "../lib/api";
 import { afterLogout } from "../lib/session";
@@ -52,6 +53,7 @@ function initials(name: string): string {
 
 export function Header() {
   const { t, i18n } = useTranslation();
+  const ownFrame = useOwnFrame();
   const user = useAuthStore((s) => s.user);
   const openStore = useStoreModal((s) => s.openStore);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -178,7 +180,8 @@ export function Header() {
               type="button"
               onClick={() => openStore(lowChips ? "chips" : "default")}
               title={t("store.topUp")}
-              aria-label={t("store.topUp")}
+              // Салдото е в името — иначе четецът казваше само „Зареди баланс“.
+              aria-label={`${t("store.topUp")}: ${Number(user.chips).toLocaleString(i18n.language)} ${t("wallet.chips")}, ${user.gems.toLocaleString(i18n.language)} ${t("wallet.gems")}`}
               className={cn(
                 "group flex items-center gap-2.5 rounded-full border bg-charcoal-900/60 py-1 pl-3 pr-1 shadow-[inset_0_1px_0_rgba(255,255,255,.05)] transition-colors",
                 lowChips ? "border-loss/50" : "border-brass-400/20 hover:border-brass-300/70",
@@ -230,12 +233,17 @@ export function Header() {
                 )}
                 data-testid="profile-button"
               >
-                <span
-                  aria-hidden
-                  className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-brass-300 via-brass-400 to-charcoal-900 text-xs font-bold tracking-wide text-charcoal-900 ring-2 ring-brass-300/30"
-                >
-                  {initials(user.displayName)}
-                </span>
+                <AvatarFrame frame={ownFrame}>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-8 place-items-center rounded-full bg-gradient-to-br from-brass-300 via-brass-400 to-charcoal-900 text-xs font-bold tracking-wide text-charcoal-900",
+                      !ownFrame && "ring-2 ring-brass-300/30",
+                    )}
+                  >
+                    {initials(user.displayName)}
+                  </span>
+                </AvatarFrame>
                 <span className="hidden max-w-[9rem] truncate text-sm text-ink-100 xl:inline">
                   {user.displayName}
                 </span>
@@ -272,6 +280,7 @@ export function Header() {
                   </div>
                   <div className="p-1.5">
                     <MenuLink to="/account" icon="profile" label={t("nav.profile")} />
+                    <MenuLink to="/shop#cosmetics" icon="shop" label={t("nav.cosmetics")} />
                     <MenuLink
                       to="/account#responsible"
                       icon="shield"
@@ -287,7 +296,7 @@ export function Header() {
                       type="button"
                       role="menuitem"
                       onClick={() => void onLogout()}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink-300 transition-colors hover:bg-loss/10 hover:text-loss"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink-300 transition-colors hover:bg-loss/10 hover:text-loss-ink"
                     >
                       <Icon name="logout" />
                       {t("nav.logout")}
@@ -361,7 +370,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => void onLogout()}
-              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-loss"
+              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-loss-ink"
             >
               <Icon name="logout" />
               {t("nav.logout")}

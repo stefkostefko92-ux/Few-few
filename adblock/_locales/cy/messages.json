@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Wedi’i osod gan eich sefydliad"
+  },
+  "searchTrackersBadge": {
+    "message": "Tracwyr: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Nifer cyfartalog y tracwyr fesul tudalen ar y wefan hon — data WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Tracwyr yng nghanlyniadau chwilio"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Yn dangos wrth bob canlyniad yn Google, Bing a DuckDuckGo faint o dracwyr y mae’r wefan honno’n eu llwytho ar dudalen arferol (data WhoTracks.me). Mae’n gweithio ar y ddyfais hon; does dim byd yn cael ei anfon."
   }
 }

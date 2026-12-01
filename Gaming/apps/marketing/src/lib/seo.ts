@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LOCALES, DEFAULT_LOCALE, localeHref, type Locale } from "../i18n/locales";
+import { SITE } from "./site";
 
 type Languages = NonNullable<NonNullable<Metadata["alternates"]>["languages"]>;
 
@@ -26,4 +27,23 @@ export const KEYWORDS: Record<Locale, string[]> = {
 /** canonical (self) + reciprocal hreflang alternates for a page in `locale`. */
 export function alternatesFor(locale: Locale, barePath: string): Metadata["alternates"] {
   return { canonical: localeHref(locale, barePath), languages: altLanguages(barePath) };
+}
+
+/** og:locale за всеки език на сайта. */
+export const OG_LOCALE: Record<Locale, string> = { bg: "bg_BG", en: "en_GB", it: "it_IT" };
+
+/**
+ * OpenGraph на една страница: собствен адрес, език, заглавие и описание.
+ * Без него страницата наследяваше og-данните на началната (адрес „/“, bg_BG и
+ * нейното заглавие) — споделена страница с условията изглеждаше като началото.
+ */
+export function ogFor(locale: Locale, barePath: string, title: string, description: string): Metadata["openGraph"] {
+  return {
+    type: "website",
+    siteName: SITE.name,
+    title: `${title} — ${SITE.name}`,
+    description,
+    url: `${SITE.url}${localeHref(locale, barePath)}`,
+    locale: OG_LOCALE[locale],
+  };
 }

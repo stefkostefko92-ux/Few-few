@@ -1,20 +1,38 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { makeCustomCosmeticId, type CosmeticType, type GameKey } from "@aso/shared";
-import { Badge, Button, Modal } from "../../ui";
+import { makeCustomCosmeticId, PROFILE_SCOPE, type CosmeticScope, type CosmeticType } from "@aso/shared";
+import { AvatarFrame, Badge, Button, Modal } from "../../ui";
+import { cosmeticName } from "./cosmeticName";
 import { ApiError, api, type CosmeticView } from "../../lib/api";
 import { useAuthStore, useCosmeticsModal, useCosmeticsStore, useStoreModal } from "../../lib/store";
 import { gameTitle } from "../lobby/games";
 
-const TYPE_ORDER: CosmeticType[] = ["FELT", "CARDBACK", "BOARD", "CUE", "ESTATE"];
+const TYPE_ORDER: CosmeticType[] = ["FRAME", "WINFX", "FELT", "CARDBACK", "BOARD", "CUE", "ESTATE"];
+/** Типовете с кратко пояснение под заглавието (какво точно купуваш). */
+const TYPE_HINT = new Set<CosmeticType>(["FRAME", "WINFX"]);
 const VIP_TIERS = ["SILVER", "GOLD", "PLATINUM"];
 
-/** Per-game cosmetics shop. Buys with gems; equips instantly. Opened from the
- *  lobby tile or in-match via `useCosmeticsModal`. */
+/** Per-game cosmetics shop (modal). Opened from the lobby tile or in-match via
+ *  `useCosmeticsModal`; the same catalog lives in the shop's „Облици“ section. */
 export function CosmeticsModal() {
   const { t } = useTranslation();
   const game = useCosmeticsModal((s) => s.game);
   const close = useCosmeticsModal((s) => s.closeCosmetics);
+  if (!game) return null;
+  const title = gameTitle(t, game);
+  return (
+    <Modal open onClose={close} title={`${t("cosmetics.title")} · ${title}`}>
+      <CosmeticsCatalog game={game} scroll />
+    </Modal>
+  );
+}
+
+/**
+ * Каталогът на един обхват (игра или PROFILE): купуване с камъни, слагане,
+ * собствена палитра за VIP. Ползват го модалът и магазинът.
+ */
+export function CosmeticsCatalog({ game, scroll = false }: { game: CosmeticScope; scroll?: boolean }) {
+  const { t } = useTranslation();
   const openStore = useStoreModal((s) => s.openStore);
   const setEquipped = useCosmeticsStore((s) => s.setEquipped);
   const user = useAuthStore((s) => s.user);
@@ -25,44 +43,53 @@ export function CosmeticsModal() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (!game) return;
     setError(null);
+    setLoading(true);
     api
       .cosmetics(game)
       .then((r) => {
         setItems(r.items);
         setGems(r.gems);
       })
-      .catch(() => setError(t("shop.error")));
+      .catch(() => setError(t("shop.error")))
+      .finally(() => setLoading(false));
   }, [game, t]);
 
-  if (!game) return null;
-  const title = gameTitle(t, game);
-
   async function buy(item: CosmeticView) {
-    if (!game) return;
     setBusy(item.id);
     setError(null);
     try {
       const r = await api.buyCosmetic(item.id);
       setGems(r.gems);
       if (user) setUser({ ...user, gems: r.gems });
-      // Auto-equip the freshly bought item for immediate gratification.
-      const eq = await api.equipCosmetic(item.id);
-      setEquipped(eq.equipped);
-      const fresh = await api.cosmetics(game);
-      setItems(fresh.items);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "";
       setError(code === "insufficient_gems" ? t("cosmetics.needGems") : t("shop.error"));
+      setBusy(null);
+      return;
+    }
+    // Покупката е минала: провал при слагането или презареждането не е „Грешка“
+    // при купуването — предметът е твой, само го сложи ръчно.
+    try {
+      // Auto-equip the freshly bought item for immediate gratification.
+      const eq = await api.equipCosmetic(item.id);
+      setEquipped(eq.equipped);
+    } catch {
+      setError(t("cosmetics.boughtNotEquipped"));
+    }
+    try {
+      const fresh = await api.cosmetics(game);
+      setItems(fresh.items);
+    } catch {
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, owned: true } : i)));
     } finally {
       setBusy(null);
     }
   }
 
   async function equip(item: CosmeticView) {
-    if (!game) return;
     setBusy(item.id);
     try {
       const eq = await api.equipCosmetic(item.id);
@@ -83,8 +110,8 @@ export function CosmeticsModal() {
   const isVip = !!user && VIP_TIERS.includes(user.vipTier);
 
   async function equipCustom(type: CosmeticType, a: string, b: string) {
-    if (!game) return;
-    const id = makeCustomCosmeticId(game as GameKey, type, a, b);
+    if (game === PROFILE_SCOPE) return; // собствени палитри има само за масите
+    const id = makeCustomCosmeticId(game, type, a, b);
     setBusy(id);
     setError(null);
     try {
@@ -101,8 +128,8 @@ export function CosmeticsModal() {
   }
 
   return (
-    <Modal open onClose={close} title={`${t("cosmetics.title")} · ${title}`}>
-      <div className="-mt-2 mb-4 flex items-center justify-between">
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-xs text-ink-muted">{t("cosmetics.subtitle")}</p>
         <button
           type="button"
@@ -115,26 +142,37 @@ export function CosmeticsModal() {
       </div>
 
       {error ? (
-        <p role="alert" className="mb-3 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss">
+        <p role="alert" className="mb-3 rounded-card bg-loss/10 px-3 py-2 text-sm text-loss-ink">
           {error}
         </p>
       ) : null}
 
-      <div className="max-h-[60vh] overflow-y-auto pr-1">
+      {loading ? (
+        <p className="py-6 text-center text-sm text-ink-muted" role="status">
+          {t("common.loading")}
+        </p>
+      ) : null}
+
+      <div className={scroll ? "max-h-[60vh] overflow-y-auto pr-1" : undefined}>
         {TYPE_ORDER.map((type) => {
           const group = items.filter((i) => i.type === type);
           if (!group.length) return null;
           return (
             <div key={type} className="mb-5">
-              <h3 className="mb-2 text-sm font-semibold text-ink-300">{t(`cosmetics.type.${type}`)}</h3>
-              <CustomPalette
-                type={type}
-                isVip={isVip}
-                busy={busy}
-                onEquip={(a, b) => equipCustom(type, a, b)}
-                onNeedVip={() => openStore("vip")}
-                t={t}
-              />
+              <h3 className="mb-1 text-sm font-semibold text-ink-300">{t(`cosmetics.type.${type}`)}</h3>
+              {TYPE_HINT.has(type) ? (
+                <p className="mb-2 text-xs text-ink-muted">{t(`cosmetics.typeHint.${type}`)}</p>
+              ) : null}
+              {game !== PROFILE_SCOPE ? (
+                <CustomPalette
+                  type={type}
+                  isVip={isVip}
+                  busy={busy}
+                  onEquip={(a, b) => equipCustom(type, a, b)}
+                  onNeedVip={() => openStore("vip")}
+                  t={t}
+                />
+              ) : null}
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {group.map((item) => (
                   <li key={item.id}>
@@ -152,7 +190,7 @@ export function CosmeticsModal() {
           );
         })}
       </div>
-    </Modal>
+    </div>
   );
 }
 
@@ -224,6 +262,33 @@ function CustomPalette({
 
 function Swatch({ item }: { item: CosmeticView }) {
   const { a, b } = item.colors;
+  if (item.type === "FRAME") {
+    // Рамката около аватар с инициал — както я виждат другите на масата.
+    return (
+      <span className="grid h-16 w-full place-items-center rounded-md border border-brass-400/15 bg-felt-900/60">
+        <AvatarFrame frame={item.id} className="size-11">
+          <span className="grid size-full place-items-center rounded-full bg-gradient-to-br from-brass-300 via-brass-400 to-charcoal-900 text-sm font-bold text-charcoal-900">
+            А
+          </span>
+        </AvatarFrame>
+      </span>
+    );
+  }
+  if (item.type === "WINFX") {
+    // Шепа конфети в цветовете на зарята.
+    const bits = [a, b, "#fff3d8", a, b, a, b, "#fff3d8", b];
+    return (
+      <span className="relative block h-16 w-full overflow-hidden rounded-md border border-brass-400/15 bg-felt-900/70" aria-hidden>
+        {bits.map((c, i) => (
+          <span
+            key={i}
+            className="absolute h-3 w-1.5 rounded-[2px]"
+            style={{ background: c, left: `${8 + ((i * 37) % 84)}%`, top: `${10 + ((i * 53) % 70)}%`, transform: `rotate(${(i * 47) % 180}deg)` }}
+          />
+        ))}
+      </span>
+    );
+  }
   if (item.type === "CARDBACK") {
     return (
       <span
@@ -264,14 +329,14 @@ function CosmeticCard({
   busy: boolean;
   onBuy: () => void;
   onEquip: () => void;
-  t: (k: string) => string;
+  t: (k: string, opts?: Record<string, unknown>) => string;
 }) {
   return (
     <div className="flex flex-col gap-2 rounded-card border border-brass-400/15 bg-felt-800/60 p-2">
       <Swatch item={item} />
       <div className="flex items-center justify-between gap-1">
-        <span className="truncate text-xs text-ink-100" title={item.name}>
-          {item.name}
+        <span className="truncate text-xs text-ink-100" title={cosmeticName(t, item)}>
+          {cosmeticName(t, item)}
         </span>
         {item.vipExclusive ? <Badge tone="vip">VIP</Badge> : null}
       </div>
@@ -289,8 +354,13 @@ function CosmeticCard({
           🔒 {t("cosmetics.vipOnly")}
         </Button>
       ) : (
-        <Button loading={busy} onClick={onBuy} className="w-full">
-          💎 {item.gemPrice}
+        <Button
+          loading={busy}
+          onClick={onBuy}
+          className="w-full"
+          aria-label={t("cosmetics.buyLabel", { name: cosmeticName(t, item), price: item.gemPrice })}
+        >
+          <span aria-hidden>💎</span> {item.gemPrice}
         </Button>
       )}
     </div>

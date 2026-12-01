@@ -76,6 +76,7 @@ cutting items off; on screens where the menu fits nothing moved. The nav bar kee
 ```bash
 npm install
 npx vite build                     # public/ + src/ → dist/
+node scripts/prerender-home.cjs    # AFTER every build: the homepage's rendered content into dist/index.html (#cs-prerender) for crawlers without JS; hidden for JS visitors (.cs-js), so LCP/CLS don't change
 python3 scripts/generate-*.py      # regenerate a static content cluster
 python3 scripts/inject-widgets.py  # re-inject WA float + a11y + SW after regenerating
 python3 scripts/rebrand-static.py  # nav/footer tweaks (logo size, pricing link, footer link style)

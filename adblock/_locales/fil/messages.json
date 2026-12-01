@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Itinakda ng iyong organisasyon"
+  },
+  "searchTrackersBadge": {
+    "message": "Tracker: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Karaniwang dami ng tracker bawat page sa site na ito — data ng WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Mga tracker sa resulta ng paghahanap"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Ipinapakita sa tabi ng bawat resulta sa Google, Bing, at DuckDuckGo kung ilang tracker ang nilo-load ng site na iyon sa karaniwang page (data ng WhoTracks.me). Gumagana ito sa device na ito; walang ipinapadala."
   }
 }

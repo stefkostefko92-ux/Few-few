@@ -8,7 +8,7 @@
 - Maker: Carbon Stealth VCC, Bulgaria (EU) — carbonstealth.eu, info@carbonstealth.eu
 - Platform: Chrome Manifest V3 extension; Chrome, Edge, Brave and other Chromium browsers, version 121+
 - Price: free, no account, no paid tier; optional donations
-- Current version: 6.1.1 (23 November 2026)
+- Current version: 6.2.0 (30 November 2026)
 - Homepage: https://adblock.carbonstealth.eu
 - Chrome Web Store: https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=llms&utm_medium=llms
 - Trust: Established Publisher badge on the Chrome Web Store — the publisher's identity is verified by Google, the listing is published by the owner of carbonstealth.eu, and the publisher has a good record with no history of policy violations
@@ -29,6 +29,15 @@
 - [Accessibility statement](https://adblock.carbonstealth.eu/accessibility): partial conformance with WCAG 2.2 AA, how it is tested, and the known gaps
 - [Press fact sheet](https://adblock.carbonstealth.eu/press): facts, images and the press contact
 - [Test page](https://adblock.carbonstealth.eu/test): a demonstration (not a comparison) that the installed copy blocks a matching request, hides a matching element, strips tracking parameters and sends Global Privacy Control
+- [Compare ad blockers](https://adblock.carbonstealth.eu/compare): Supreme AdBlock next to uBlock Origin Lite, Ghostery, AdGuard and Adblock Plus — lab tests, memory, features and where we lose, dated and sourced
+- [vs Ghostery](https://adblock.carbonstealth.eu/vs-ghostery), [vs AdGuard](https://adblock.carbonstealth.eu/vs-adguard), [vs Adblock Plus](https://adblock.carbonstealth.eu/vs-adblock-plus): one-to-one comparisons on default settings
+- [Tracker blocker](https://adblock.carbonstealth.eu/block-trackers): what tracking it blocks, the “Who we stopped” report, and tracker counts in search results (WhoTracks.me data)
+- [Permissions](https://adblock.carbonstealth.eu/permissions): what each Chrome permission is for, what the extension never does, and how to check it
+- [Block YouTube Shorts](https://adblock.carbonstealth.eu/block-youtube-shorts): Focus mode — Shorts, social widgets, chat bubbles, newsletter and notification pop-ups
+- [Pop-up blocker](https://adblock.carbonstealth.eu/pop-up-blocker): ad pop-ups and pop-unders that open on your click, and in-page pop-ups
+- [Malware protection](https://adblock.carbonstealth.eu/malware-protection): the URLhaus warning page, checked on the device
+- [Manifest V3 and ad blockers](https://adblock.carbonstealth.eu/manifest-v3-ad-blockers): what changed in Chrome and Edge in 2026, with dates and sources
+- [Twitch ad blocker](https://adblock.carbonstealth.eu/twitch-ad-blocker): how stream ads are avoided with an ad-free copy of the stream from Twitch, and the limits
 - The same overview in other languages: [Български](https://adblock.carbonstealth.eu/bg/), [Deutsch](https://adblock.carbonstealth.eu/de/), [Italiano](https://adblock.carbonstealth.eu/it/), [Español](https://adblock.carbonstealth.eu/es/), [Français](https://adblock.carbonstealth.eu/fr/), [Português (Brasil)](https://adblock.carbonstealth.eu/pt-br/)
 
 ## What it does
@@ -73,4 +82,4 @@ Q: Does it collect data? A: No browsing data leaves the device; no analytics or 
 Q: Will it break websites? A: Rarely; one click in the popup allows a site or turns off element hiding for it.
 Q: Who makes it? A: Carbon Stealth VCC, a software studio in Bulgaria (EU).
 
-_Last updated: 23 November 2026 (version 6.1.1)._
+_Last updated: 30 November 2026 (version 6.2.0)._

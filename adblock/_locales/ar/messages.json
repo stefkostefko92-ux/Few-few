@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "تم تعيينه من قِبل مؤسستك"
+  },
+  "searchTrackersBadge": {
+    "message": "أدوات التتبع: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "متوسط عدد أدوات التتبع في كل صفحة من هذا الموقع — بيانات WhoTracks.me، $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "أدوات التتبع في نتائج البحث"
+  },
+  "opt_search_trackers_sub": {
+    "message": "يعرض بجانب كل نتيجة في Google وBing وDuckDuckGo عدد أدوات التتبع التي يحمّلها ذلك الموقع في الصفحة الواحدة في المتوسط (بيانات WhoTracks.me). يعمل على هذا الجهاز، ولا يُرسَل أي شيء."
   }
 }

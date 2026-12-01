@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Establert per la vostra organització"
+  },
+  "searchTrackersBadge": {
+    "message": "Rastrejadors: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Mitjana de rastrejadors per pàgina en aquest lloc — dades de WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Rastrejadors als resultats de cerca"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Mostra al costat de cada resultat de Google, Bing i DuckDuckGo quants rastrejadors carrega aquest lloc en una pàgina mitjana (dades de WhoTracks.me). Funciona en aquest dispositiu; no s’envia res."
   }
 }

@@ -6,6 +6,7 @@ import {
   achievementMet,
   applyXpMultiplier,
   effectiveVipTier,
+  PROFILE_SCOPE,
   isoWeek,
   leaderboardKey,
   levelFromXp,
@@ -308,20 +309,30 @@ export async function leaderboard(game: GameKey, limit = 20): Promise<Leaderboar
     scores.push(Number(raw[i + 1]));
   }
   if (ids.length === 0) return [];
-  const users = await prisma.user.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, displayName: true, vipTier: true, vipUntil: true },
-  });
+  const [users, frames] = await Promise.all([
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, displayName: true, vipTier: true, vipUntil: true },
+    }),
+    // Рамките на аватара (козметика за камъни) — виждат се и в класацията.
+    prisma.inventoryItem.findMany({
+      where: { userId: { in: ids }, equipped: true, cosmeticId: { startsWith: `${PROFILE_SCOPE}.FRAME.` } },
+      select: { userId: true, cosmeticId: true },
+    }),
+  ]);
   const byId = new Map(users.map((u) => [u.id, u]));
+  const frameBy = new Map(frames.map((f) => [f.userId, f.cosmeticId]));
   const now = new Date();
   return ids.map((id, i) => {
     const u = byId.get(id);
+    const frame = frameBy.get(id);
     return {
       rank: i + 1,
       userId: id,
       displayName: u?.displayName ?? "—",
       rating: scores[i] ?? 0,
       vipTier: effectiveVipTier(u?.vipTier, u?.vipUntil, now),
+      ...(frame ? { frame } : {}),
     };
   });
 }

@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Stillt af fyrirtækinu þínu"
+  },
+  "searchTrackersBadge": {
+    "message": "Rekjarar: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Meðalfjöldi rekjara á hverri síðu á þessu vefsvæði — gögn frá WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Rekjarar í leitarniðurstöðum"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Sýnir við hverja niðurstöðu í Google, Bing og DuckDuckGo hve marga rekjara vefsvæðið hleður á meðalsíðu (gögn frá WhoTracks.me). Virkar á þessu tæki; ekkert er sent."
   }
 }
