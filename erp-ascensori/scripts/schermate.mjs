@@ -91,6 +91,7 @@ const PAGINE = [
   ["47-riba", "/incassi/riba"],
   ["48-fattura-elettronica", "/fatture/sdi"],
   ["49-furgoni", "/furgoni", { clicca: "GA123BC" }],
+  ["50-importa-dati", "/importa"],
 ];
 
 let server;

@@ -31,6 +31,7 @@ import {
   Wrench,
   Receipt,
   FileArrowDown,
+  FileArrowUp,
   Files,
   ShieldCheck,
   ChartLineUp,
@@ -328,6 +329,12 @@ const GRUPPI: Gruppo[] = [
         href: "/utenti",
         label: "Utenti",
         icona: <UserCircle size={DIM.navigazione} />,
+        minimo: "ADMIN",
+      },
+      {
+        href: "/importa",
+        label: "Importa dati",
+        icona: <FileArrowUp size={DIM.navigazione} />,
         minimo: "ADMIN",
       },
       {
