@@ -79,6 +79,35 @@
   --shadow-sm: 0 1px 3px oklch(0% 0 0 / 0.06), 0 1px 2px oklch(0% 0 0 / 0.04);
   --shadow-md: 0 4px 8px oklch(0% 0 0 / 0.06), 0 2px 4px oklch(0% 0 0 / 0.04);
   --shadow-lg: 0 12px 24px oklch(0% 0 0 / 0.08), 0 4px 8px oklch(0% 0 0 / 0.04);
+
+  /* ── Течно стъкло ─────────────────────────────────────────────────────────
+   * Фонът е шахтата: студена светлина от тавана на кабината и топъл отблясък
+   * от бутона на етажа. Стъклото е над нея. Алфите и светлините се проверяват
+   * от `contrasto.test.ts` срещу СМЕСЕНИЯ цвят — смяна тук без зелен тест
+   * чупи 4,5:1 мълчаливо, защото axe не смята фон от градиент. */
+  --luce-fredda: oklch(92% 0.07 238 / 0.95);
+  --luce-calda: oklch(94% 0.08 78 / 0.9);
+  /* Картите: полупрозрачни, без размазване (зад тях е само гладък фон). */
+  --vetro: oklch(100% 0 0 / 0.5);
+  /* Рамката (странично меню, горна лента, диалог): зад нея минава съдържание,
+   * затова е по-плътна и размазва. */
+  --vetro-cornice: oklch(99.5% 0.002 250 / 0.86);
+  --vetro-hover: oklch(100% 0 0 / 0.7);
+  --vetro-bordo: oklch(100% 0 0 / 0.8);
+  --vetro-luce: oklch(100% 0 0 / 0.95);
+  --vetro-ombra-interna: oklch(40% 0.02 250 / 0.06);
+  --vetro-contorno: oklch(45% 0.03 250 / 0.12);
+  --vetro-ombra:
+    0 1px 2px oklch(30% 0.03 250 / 0.05),
+    0 12px 32px -12px oklch(30% 0.04 250 / 0.22);
+  --velo: oklch(25% 0.03 250 / 0.32);
+  /* Бутонът: долният край потъмнява — при светъл текст това само вдига контраста. */
+  --lustro: linear-gradient(
+    180deg,
+    oklch(100% 0 0 / 0.1),
+    oklch(0% 0 0 / 0.14)
+  );
+  --bagliore-accento: oklch(52% 0.14 250 / 0.45);
 }
 
 .dark {
@@ -138,6 +167,28 @@
   --shadow-sm: 0 1px 3px oklch(0% 0 0 / 0.09), 0 1px 2px oklch(0% 0 0 / 0.06);
   --shadow-md: 0 4px 8px oklch(0% 0 0 / 0.09), 0 2px 4px oklch(0% 0 0 / 0.06);
   --shadow-lg: 0 12px 24px oklch(0% 0 0 / 0.12), 0 4px 8px oklch(0% 0 0 / 0.06);
+
+  /* На тъмно светлините са тихи: `--text-3` на 66 % понася фон най-много около
+   * 27 % светлота (виж горе), тоест шахтата не бива да свети повече от това. */
+  --luce-fredda: oklch(31% 0.09 252 / 0.85);
+  --luce-calda: oklch(28% 0.06 60 / 0.75);
+  --vetro: oklch(24% 0.012 250 / 0.55);
+  --vetro-cornice: oklch(19% 0.01 250 / 0.82);
+  --vetro-hover: oklch(100% 0 0 / 0.06);
+  --vetro-bordo: oklch(100% 0 0 / 0.08);
+  --vetro-luce: oklch(100% 0 0 / 0.11);
+  --vetro-ombra-interna: oklch(0% 0 0 / 0.25);
+  --vetro-contorno: oklch(0% 0 0 / 0.45);
+  --vetro-ombra:
+    0 1px 2px oklch(0% 0 0 / 0.3), 0 16px 40px -16px oklch(0% 0 0 / 0.6);
+  --velo: oklch(8% 0.01 250 / 0.55);
+  /* Тук текстът на бутона е ТЪМЕН — затова лъскавината изсветлява горния край. */
+  --lustro: linear-gradient(
+    180deg,
+    oklch(100% 0 0 / 0.16),
+    oklch(100% 0 0 / 0)
+  );
+  --bagliore-accento: oklch(70% 0.13 250 / 0.35);
 }
 
 @layer base {
@@ -148,6 +199,25 @@
     @apply bg-bg text-text-1 antialiased;
     font-size: 0.875rem;
     line-height: 1.25rem;
+    min-height: 100vh;
+    /* Шахтата: светлина отгоре вляво и топъл отблясък долу вдясно. Само
+     * градиенти — без изображение, без SVG шум, нула заявки. */
+    background-image:
+      radial-gradient(
+        ellipse 95rem 60rem at 6% -14%,
+        var(--luce-fredda),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 72rem 50rem at 100% 110%,
+        var(--luce-calda),
+        transparent 74%
+      );
+    background-attachment: fixed;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1 {
+    letter-spacing: -0.02em;
   }
   table {
     font-variant-numeric: tabular-nums;
@@ -160,25 +230,120 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-text-inverse transition-colors duration-150 hover:bg-accent-hover active:bg-accent-active disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-text-inverse transition-[background-color,box-shadow,transform] duration-150 hover:bg-accent-hover active:translate-y-px active:bg-accent-active disabled:pointer-events-none disabled:opacity-45;
+    background-image: var(--lustro);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.22),
+      0 1px 2px oklch(0% 0 0 / 0.12),
+      0 6px 16px -6px var(--bagliore-accento);
   }
   .btn-secondary {
-    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-text-1 transition-colors duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium text-text-1 transition-[background-color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45;
+    background-color: var(--vetro-cornice);
+    border-color: var(--vetro-bordo);
+    box-shadow:
+      inset 0 1px 0 var(--vetro-luce),
+      0 0 0 1px var(--vetro-contorno),
+      0 1px 2px oklch(0% 0 0 / 0.06);
+  }
+  .btn-secondary:hover {
+    @apply bg-surface;
   }
   .btn-ghost {
-    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-text-2 transition-colors duration-150 hover:bg-surface-2 hover:text-text-1 disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-text-2 transition-colors duration-150 hover:text-text-1 disabled:pointer-events-none disabled:opacity-45;
+  }
+  .btn-ghost:hover {
+    background-color: var(--vetro-hover);
   }
   .btn-danger {
-    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-md bg-danger px-4 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90 disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-danger px-4 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90 disabled:pointer-events-none disabled:opacity-45;
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.2);
   }
   .input {
-    @apply h-9 w-full rounded-md border border-border bg-bg px-3 text-sm text-text-1 placeholder:text-text-3;
+    @apply h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text-1 transition-[border-color,box-shadow] duration-150 placeholder:text-text-3 hover:border-border-strong;
+    box-shadow: inset 0 1px 2px oklch(0% 0 0 / 0.05);
   }
   .label {
     @apply mb-1.5 block text-[13px] font-medium leading-4 text-text-2;
   }
+
+  /* Картата е стъкло без размазване: зад нея е само гладкият фон, а размит
+   * гладък градиент изглежда същият — тоест `backdrop-filter` тук би бил
+   * чиста цена в GPU на всяка карта на таблото. Ръбът е три слоя: светла
+   * горна линия (отражение), бяла рамка и тънък тъмен контур навън. */
   .card {
-    @apply rounded-lg border border-border bg-surface shadow-xs;
+    @apply rounded-xl border;
+    background-color: var(--vetro);
+    border-color: var(--vetro-bordo);
+    box-shadow:
+      inset 0 1px 0 var(--vetro-luce),
+      inset 0 -1px 0 var(--vetro-ombra-interna),
+      0 0 0 1px var(--vetro-contorno),
+      var(--vetro-ombra);
+  }
+  /* Рамката: там, където съдържание минава ЗАД стъклото (менюто над
+   * страницата на телефон, горната лента, диалогът) — тук размазването е
+   * смисълът. */
+  .vetro {
+    background-color: var(--vetro-cornice);
+    border-color: var(--vetro-bordo);
+    box-shadow:
+      inset 0 1px 0 var(--vetro-luce),
+      0 0 0 1px var(--vetro-contorno),
+      var(--vetro-ombra);
+    -webkit-backdrop-filter: blur(24px) saturate(1.7);
+    backdrop-filter: blur(24px) saturate(1.7);
+  }
+
+  /* Фокусът е по-силен от сянката на бутона: без това `box-shadow` на
+   * компонента (по-късен слой) изтрива пръстена от `:focus-visible` в base —
+   * клавиатурата губи къде е (WCAG 2.4.7). */
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .btn-ghost:focus-visible,
+  .btn-danger:focus-visible,
+  .card:focus-visible,
+  .vetro:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+  .input:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* БЕЗ СТЪКЛО, когато то пречи или го няма:
+ * — браузър без `backdrop-filter` — рамката става плътна, иначе текстът стои
+ *   върху несмесено съдържание;
+ * — „по-малко прозрачност" в системата (macOS/iOS, Windows) — човекът го е
+ *   поискал заради четимостта;
+ * — принудени цветове (Windows High Contrast) — сенките изчезват, рамката
+ *   остава системна. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .vetro {
+    background-color: var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body {
+    background-image: none;
+  }
+  .card,
+  .vetro,
+  .btn-secondary {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .card,
+  .vetro {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: CanvasText;
   }
 }
 

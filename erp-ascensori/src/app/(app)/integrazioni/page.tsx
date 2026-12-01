@@ -170,50 +170,54 @@ export default function Pagina() {
         {chiavi.length === 0 ? (
           <p className="mb-4 text-sm text-text-3">Nessuna chiave attiva.</p>
         ) : (
-          <table className="mb-5 w-full text-sm">
-            <thead className="border-b border-border text-left text-xs uppercase text-text-3">
-              <tr>
-                <th className="pb-2">Etichetta</th>
-                <th className="pb-2">Prefisso</th>
-                <th className="pb-2">Ambiti</th>
-                <th className="pb-2">Ultimo uso</th>
-                <th className="pb-2 text-right">Azioni</th>
-              </tr>
-            </thead>
-            <tbody>
-              {chiavi.map((k) => (
-                <tr
-                  key={k.id}
-                  className="border-b border-border/60 last:border-0"
-                >
-                  <td className="py-2">{k.etichetta}</td>
-                  <td className="py-2 font-mono text-xs text-text-2">
-                    {k.prefisso}…
-                  </td>
-                  <td className="py-2 text-xs text-text-2">
-                    {k.ambiti.join(", ")}
-                  </td>
-                  <td className="py-2 text-text-3">
-                    {k.ultimoUso ? dataIt(k.ultimoUso) : "mai usata"}
-                  </td>
-                  <td className="py-2 text-right">
-                    <button
-                      className="btn-ghost h-7 px-2 text-xs text-danger-text"
-                      disabled={inCorso}
-                      onClick={() =>
-                        void elimina(
-                          `/api/chiavi/${k.id}`,
-                          `Revocare la chiave «${k.etichetta}»? Il software che la usa riceverà subito un errore e la chiave non si può riattivare.`,
-                        )
-                      }
-                    >
-                      Revoca
-                    </button>
-                  </td>
+          // Свой скрол: на телефон таблицата е по-широка от екрана, а без
+          // обвивка разлива ЦЯЛАТА страница (mobile.spec.ts).
+          <div className="relative mb-5 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs uppercase text-text-3">
+                <tr>
+                  <th className="pb-2">Etichetta</th>
+                  <th className="pb-2">Prefisso</th>
+                  <th className="pb-2">Ambiti</th>
+                  <th className="pb-2">Ultimo uso</th>
+                  <th className="pb-2 text-right">Azioni</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {chiavi.map((k) => (
+                  <tr
+                    key={k.id}
+                    className="border-b border-border/60 last:border-0"
+                  >
+                    <td className="py-2">{k.etichetta}</td>
+                    <td className="py-2 font-mono text-xs text-text-2">
+                      {k.prefisso}…
+                    </td>
+                    <td className="py-2 text-xs text-text-2">
+                      {k.ambiti.join(", ")}
+                    </td>
+                    <td className="py-2 text-text-3">
+                      {k.ultimoUso ? dataIt(k.ultimoUso) : "mai usata"}
+                    </td>
+                    <td className="py-2 text-right">
+                      <button
+                        className="btn-ghost h-7 px-2 text-xs text-danger-text"
+                        disabled={inCorso}
+                        onClick={() =>
+                          void elimina(
+                            `/api/chiavi/${k.id}`,
+                            `Revocare la chiave «${k.etichetta}»? Il software che la usa riceverà subito un errore e la chiave non si può riattivare.`,
+                          )
+                        }
+                      >
+                        Revoca
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <form onSubmit={creaChiave} className="border-t border-border pt-4">
@@ -269,66 +273,70 @@ export default function Pagina() {
             Nessun webhook configurato.
           </p>
         ) : (
-          <table className="mb-5 w-full text-sm">
-            <thead className="border-b border-border text-left text-xs uppercase text-text-3">
-              <tr>
-                <th className="pb-2">Indirizzo</th>
-                <th className="pb-2">Eventi</th>
-                <th className="pb-2">Stato</th>
-                <th className="pb-2 text-right">Consegne</th>
-                <th className="pb-2 text-right">Azioni</th>
-              </tr>
-            </thead>
-            <tbody>
-              {webhooks.map((w) => (
-                <tr
-                  key={w.id}
-                  className="border-b border-border/60 last:border-0"
-                >
-                  <td className="max-w-xs truncate py-2 font-mono text-xs">
-                    {w.url}
-                  </td>
-                  <td className="py-2 text-xs text-text-2">
-                    {w.eventi.join(", ")}
-                  </td>
-                  <td className="py-2">
-                    {w.attivo ? (
-                      <span className="inline-flex items-center gap-1 text-success-text">
-                        <IcoIntegro />
-                        attivo
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-danger-text">
-                        <IcoAttenzione />
-                        disattivato ({w.fallimenti}{" "}
-                        {w.fallimenti === 1
-                          ? "consegna non riuscita"
-                          : "consegne non riuscite"}
-                        )
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2 text-right font-mono text-text-2">
-                    {w._count.consegne}
-                  </td>
-                  <td className="py-2 text-right">
-                    <button
-                      className="btn-ghost h-7 px-2 text-xs text-danger-text"
-                      disabled={inCorso}
-                      onClick={() =>
-                        void elimina(
-                          `/api/webhooks/${w.id}`,
-                          "Eliminare il webhook? Si perde anche lo storico delle consegne.",
-                        )
-                      }
-                    >
-                      Elimina
-                    </button>
-                  </td>
+          // Свой скрол: на телефон таблицата е по-широка от екрана, а без
+          // обвивка разлива ЦЯЛАТА страница (mobile.spec.ts).
+          <div className="relative mb-5 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs uppercase text-text-3">
+                <tr>
+                  <th className="pb-2">Indirizzo</th>
+                  <th className="pb-2">Eventi</th>
+                  <th className="pb-2">Stato</th>
+                  <th className="pb-2 text-right">Consegne</th>
+                  <th className="pb-2 text-right">Azioni</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {webhooks.map((w) => (
+                  <tr
+                    key={w.id}
+                    className="border-b border-border/60 last:border-0"
+                  >
+                    <td className="max-w-xs truncate py-2 font-mono text-xs">
+                      {w.url}
+                    </td>
+                    <td className="py-2 text-xs text-text-2">
+                      {w.eventi.join(", ")}
+                    </td>
+                    <td className="py-2">
+                      {w.attivo ? (
+                        <span className="inline-flex items-center gap-1 text-success-text">
+                          <IcoIntegro />
+                          attivo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-danger-text">
+                          <IcoAttenzione />
+                          disattivato ({w.fallimenti}{" "}
+                          {w.fallimenti === 1
+                            ? "consegna non riuscita"
+                            : "consegne non riuscite"}
+                          )
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 text-right font-mono text-text-2">
+                      {w._count.consegne}
+                    </td>
+                    <td className="py-2 text-right">
+                      <button
+                        className="btn-ghost h-7 px-2 text-xs text-danger-text"
+                        disabled={inCorso}
+                        onClick={() =>
+                          void elimina(
+                            `/api/webhooks/${w.id}`,
+                            "Eliminare il webhook? Si perde anche lo storico delle consegne.",
+                          )
+                        }
+                      >
+                        Elimina
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <form onSubmit={creaWebhook} className="border-t border-border pt-4">
