@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 872
+        "lessons": 874
       },
       "evolution": [
         {
@@ -2150,9 +2150,20 @@
           "date": "2026-12-01",
           "event": "v82.6 — учене",
           "detail": "Научи: .pr-review/559.diff (deja в main) е отрязан на 25 от 258 файла (последен deja/_locales/… (+37 още)"
+        },
+        {
+          "version": "82.8.0",
+          "date": "2026-12-01",
+          "event": "v82.8 — учене",
+          "detail": "Научи: String.prototype.replaceAll(string, string) тълкува $&, $', $` и $$ в низа-заместител, … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „String.prototype.replaceAll(string, string) тълкува $&, $', $` и $$ в низа-заместител, …\" (+1 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
