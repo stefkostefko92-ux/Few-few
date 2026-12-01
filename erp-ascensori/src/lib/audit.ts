@@ -2,7 +2,12 @@
 import { headers } from "next/headers";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { firmaAudit, VERSIONE_CORRENTE, firmaAncora } from "@/lib/audit-hmac";
+import {
+  firmaAudit,
+  VERSIONE_CORRENTE,
+  firmaAncora,
+  dettagliPerFirma,
+} from "@/lib/audit-hmac";
 import { ipClient } from "@/lib/ip-client";
 
 export type AzioneAudit =
@@ -58,7 +63,8 @@ export async function scriviAudit(
     azione: opts.azione,
     entita: opts.entita,
     entitaId: opts.entitaId ?? null,
-    dettagli: opts.dettagli ?? null,
+    // Подписва се това, което jsonb ще върне (виж `dettagliPerFirma`).
+    dettagli: dettagliPerFirma(opts.dettagli),
     ip,
     userAgent: userAgent ?? null,
     utenteId: opts.utenteId ?? null,

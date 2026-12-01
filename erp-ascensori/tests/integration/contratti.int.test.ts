@@ -187,12 +187,17 @@ describe("договори за поддръжка", () => {
 
   test("с автоматично подновяване срокът се мести напред", async () => {
     const c = await creaContratto({ rinnovoAutomatico: true });
-    await master.patch(`/api/contratti/${c.dati.id}/stato`, {
-      stato: "ATTIVO",
-    });
+    // Базата се чете ДОКАТО договорът е чернова — автоматизмът не пипа
+    // черновите. Прочетена след активирането, тя се състезаваше с
+    // `tenant.int.test.ts`, който също пуска `/api/contratti/elabora`: при
+    // паралелен пуск договорът се подновяваше преди четенето и „преди" и
+    // „след" излизаха равни.
     const prima = await master.get<{ dataFine: string }>(
       `/api/contratti/${c.dati.id}`,
     );
+    await master.patch(`/api/contratti/${c.dati.id}/stato`, {
+      stato: "ATTIVO",
+    });
     await master.post("/api/contratti/elabora");
     const dopo = await master.get<{ dataFine: string; stato: string }>(
       `/api/contratti/${c.dati.id}`,
