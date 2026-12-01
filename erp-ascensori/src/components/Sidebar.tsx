@@ -57,6 +57,8 @@ import {
   SealWarning,
   Pulse,
   ListChecks,
+  Stack,
+  TrendUp,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -193,6 +195,12 @@ const GRUPPI: Gruppo[] = [
         icona: <Handshake size={DIM.navigazione} />,
       },
       {
+        href: "/contratti/istat",
+        label: "Adeguamento ISTAT",
+        icona: <TrendUp size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
         href: "/preventivi",
         label: "Preventivi",
         icona: <FileText size={DIM.navigazione} />,
@@ -224,6 +232,12 @@ const GRUPPI: Gruppo[] = [
         href: "/fatture",
         label: "Fatture",
         icona: <Receipt size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
+        href: "/fatture/emissione",
+        label: "Emissione fatture",
+        icona: <Stack size={DIM.navigazione} />,
         minimo: "DIREZIONE",
       },
       {

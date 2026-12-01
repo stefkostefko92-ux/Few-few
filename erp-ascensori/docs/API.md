@@ -269,20 +269,25 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 
 ## 6. Срокове и автоматизми
 
-| Маршрут                                 | Метод          | Достъп                   | Описание                                                             |
-| --------------------------------------- | -------------- | ------------------------ | -------------------------------------------------------------------- |
-| `/api/scadenze` · `/api/scadenze/:id`   | CRUD           | OPERATORE / RESPONSABILE |                                                                      |
-| `/api/scadenze/check`                   | `POST`         | RESPONSABILE             | ръчно пускане на автоматизма                                         |
-| `/api/impianti/:id/verifiche`           | `GET` · `POST` | OPERATORE · RESPONSABILE | законовите проверки (чл. 13/14)                                      |
-| `/api/impianti/:id/libretto`            | `GET`          | OPERATORE                | досието на уредбата в PDF                                            |
-| `/api/impianti/:id/analisi-rischi`      | `GET` · `POST` | TECNICO                  | анализите на рисковете (UNI EN 81-80) с обобщение                    |
-| `/api/analisi-rischi/:id`               | `GET` · `PUT`  | TECNICO                  | `PUT` → 409, ако от анализа вече има оферта                          |
-| `/api/analisi-rischi/:id/preventivo`    | `POST`         | RESPONSABILE             | оферта BOZZA от несъответствията (цена 0); 409 без тях или втори път |
-| `/api/verifiche-periodiche`             | `GET`          | OPERATORE                | `?impianto=<uuid>` — проверките до 90 дни и шестте точки             |
-| `/api/impianti/:id/assistenza-verifica` | `POST`         | RESPONSABILE             | `{ data?, tecnicoId? }` — техник за деня на проверката; 409 при жив  |
-| `/api/prescrizioni`                     | `GET`          | OPERATORE                | `?stato=aperte\|tutte` — предписанията на органа като работа         |
-| `/api/prescrizioni/:id/ordine`          | `POST`         | RESPONSABILE             | нов ордин; 409 при жив ордин или изпълнени                           |
-| `/api/prescrizioni/:id`                 | `PATCH`        | RESPONSABILE             | `{ esito }` (≥ 5 знака) — ръчно приключване                          |
+| Маршрут                                 | Метод          | Достъп                   | Описание                                                                             |
+| --------------------------------------- | -------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `/api/scadenze` · `/api/scadenze/:id`   | CRUD           | OPERATORE / RESPONSABILE |                                                                                      |
+| `/api/scadenze/check`                   | `POST`         | RESPONSABILE             | ръчно пускане на автоматизма                                                         |
+| `/api/impianti/:id/verifiche`           | `GET` · `POST` | OPERATORE · RESPONSABILE | законовите проверки (чл. 13/14)                                                      |
+| `/api/impianti/:id/libretto`            | `GET`          | OPERATORE                | досието на уредбата в PDF                                                            |
+| `/api/fatture/da-emettere`              | `GET`          | DIREZIONE                | `?soloCanoni=1` — черновите с проблемите за SDI                                      |
+| `/api/fatture/emetti`                   | `POST`         | DIREZIONE                | `{ ids }` (до 200) → `{ lotto, emesse, scartate, saltate }`; всяка в своя транзакция |
+| `/api/contratti/:id/istat`              | `PATCH`        | DIREZIONE                | `{ quota (1–100) \| null, soloAumento }` — клаузата ISTAT                            |
+| `/api/contratti/istat/anteprima`        | `POST`         | DIREZIONE                | `{ anno, variazione, riferimento }` → прегледът, без запис                           |
+| `/api/contratti/istat/applica`          | `POST`         | DIREZIONE                | същото + `ids` → `{ aggiornati, invariati, saltati }`; една година — веднъж          |
+| `/api/impianti/:id/analisi-rischi`      | `GET` · `POST` | TECNICO                  | анализите на рисковете (UNI EN 81-80) с обобщение                                    |
+| `/api/analisi-rischi/:id`               | `GET` · `PUT`  | TECNICO                  | `PUT` → 409, ако от анализа вече има оферта                                          |
+| `/api/analisi-rischi/:id/preventivo`    | `POST`         | RESPONSABILE             | оферта BOZZA от несъответствията (цена 0); 409 без тях или втори път                 |
+| `/api/verifiche-periodiche`             | `GET`          | OPERATORE                | `?impianto=<uuid>` — проверките до 90 дни и шестте точки                             |
+| `/api/impianti/:id/assistenza-verifica` | `POST`         | RESPONSABILE             | `{ data?, tecnicoId? }` — техник за деня на проверката; 409 при жив                  |
+| `/api/prescrizioni`                     | `GET`          | OPERATORE                | `?stato=aperte\|tutte` — предписанията на органа като работа                         |
+| `/api/prescrizioni/:id/ordine`          | `POST`         | RESPONSABILE             | нов ордин; 409 при жив ордин или изпълнени                                           |
+| `/api/prescrizioni/:id`                 | `PATCH`        | RESPONSABILE             | `{ esito }` (≥ 5 знака) — ръчно приключване                                          |
 
 **Законовата проверка мени правния статус на уредбата.** Вписването на
 отрицателен изход я слага във `FERMO_AMMINISTRATIVO` (чл. 14, ал. 2
