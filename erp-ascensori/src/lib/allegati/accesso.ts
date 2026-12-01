@@ -10,11 +10,17 @@ import { haPermesso, type Ruolo } from "@/lib/roles";
 /** Минималната роля за ЧЕТЕНЕ на файловете на даден модул. */
 const MINIMO_LETTURA: Record<string, Ruolo> = {
   fatture: "DIREZIONE",
+  // ordini/[id] и rapportini/[id] искат TECNICO — OPERATORE не стига до файловете им по id
+  // (прегледът на Кодаджията, #558).
+  ordini_lavoro: "TECNICO",
+  rapportini: "TECNICO",
 };
 
 /** Минималната роля за КАЧВАНЕ/ИЗТРИВАНЕ — никога по-ниска от четенето. */
 const MINIMO_SCRITTURA: Record<string, Ruolo> = {
   fatture: "DIREZIONE",
+  ordini_lavoro: "TECNICO",
+  rapportini: "TECNICO",
 };
 
 /**
