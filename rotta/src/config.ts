@@ -21,6 +21,13 @@ const EnvSchema = z
     COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
     HTTP_PORT: blank(z.coerce.number().int().min(1).max(65535).default(4390)),
     TRUST_PROXY: z.enum(['true', 'false']).default('true'),
+    /** Push е изключен по подразбиране (SPEC инв. 34); fcm — след решение на собственика. */
+    PUSH_PROVIDER: blank(z.enum(['none', 'fcm']).default('none')),
+    FCM_SERVICE_ACCOUNT_FILE: blank(z.string().min(1).optional()),
+  })
+  .refine((e) => e.PUSH_PROVIDER !== 'fcm' || Boolean(e.FCM_SERVICE_ACCOUNT_FILE), {
+    message: 'PUSH_PROVIDER=fcm иска FCM_SERVICE_ACCOUNT_FILE',
+    path: ['FCM_SERVICE_ACCOUNT_FILE'],
   })
   .refine((e) => e.OFFICE_JWT_SECRET !== e.DEVICE_JWT_SECRET, {
     message: 'тайните на офиса и на устройствата трябва да са различни',
@@ -45,6 +52,8 @@ export interface AppConfig {
   maxImagePixels: number;
   /** Заявки към входа и активирането от един IP за 15 мин. */
   authRateLimit: number;
+  pushProvider: 'none' | 'fcm';
+  fcmServiceAccountFile: string | null;
 }
 
 /** Конфигурацията от средата; тайните идват само от сървъра (mode 600), никога от репото. */
@@ -64,5 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     maxImageBytes: 15 * 1024 * 1024,
     maxImagePixels: 50_000_000,
     authRateLimit: 30,
+    pushProvider: e.PUSH_PROVIDER,
+    fcmServiceAccountFile: e.FCM_SERVICE_ACCOUNT_FILE ?? null,
   };
 }

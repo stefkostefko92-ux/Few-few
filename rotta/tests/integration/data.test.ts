@@ -39,7 +39,7 @@ describe('данни: одит, износ, линк за клиента (кри
   });
 
   test('10: износът — всичко от фирмата, нищо от друга, одит по шофьор, еднократен линк', async () => {
-    await enableTracking(h, A.id, { samplingSeconds: 60 });
+    await enableTracking(h, A.id, { samplingSeconds: 120 });
     const dispA = await login(h, A.users.DISPATCHER);
     const dispB = await login(h, B.users.DISPATCHER);
     const d = await activateDevice(h, dispA, A.drivers[0]!.id);

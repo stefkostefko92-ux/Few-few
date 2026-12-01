@@ -34,10 +34,31 @@
 - **Заглавки:** CSP, HSTS, `nosniff`, `noindex`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`.
 - **Логове:** без координати, имейли, токени и стойности от невалиден вход.
 
+## Бекъпи
+
+Нощно в 02:40 (systemd таймер `rotta-backup.timer`, `deploy/backup.sh`): `pg_dump -Fc` на базата и томът
+с файловете, всеки шифрован с gpg AES-256 с ключа `/opt/few-few/shared/rotta/backup.pass` (mode 600, копие в
+сейфа, отделно от бекъпите). Пазят се 14 дни. Възстановяване:
+
+```bash
+gpg --batch --pinentry-mode loopback --passphrase-file backup.pass -d rotta-db-<ts>.dump.gpg \
+  | docker compose exec -T db pg_restore --clean --if-exists -U rotta -d rotta
+gpg --batch --pinentry-mode loopback --passphrase-file backup.pass -d rotta-media-<ts>.tar.gpg \
+  | docker compose exec -T app tar -C /app -xf -
+```
+
+Препоръка: копие извън сървъра (друг ЕС доставчик) и тест на възстановяването веднъж месечно.
+
+## Край на договора
+
+OWNER иска изтриване с повторна парола + TOTP; след 30 дни worker-ът изтрива всичко на фирмата, включително
+одита и файловете, и записва протокол без лични данни (`ErasureRecord`). Бекъпите изтичат до 14 дни след това.
+
 ## Тайни
 
 Само на сървъра в `/opt/few-few/shared/rotta/.env` (mode 600), създадени от `deploy/setup-env.sh`: `POSTGRES_PASSWORD`,
-`OFFICE_JWT_SECRET`, `DEVICE_JWT_SECRET` (различни), `TOTP_KEY`, `MEDIA_KEY`. Никога в репото и в архива.
+`OFFICE_JWT_SECRET`, `DEVICE_JWT_SECRET` (различни), `TOTP_KEY`, `MEDIA_KEY`; отделно `backup.pass` и по избор
+ключът на FCM (`FCM_SERVICE_ACCOUNT_FILE`, само ако `PUSH_PROVIDER=fcm`). Никога в репото и в архива.
 **`MEDIA_KEY` отваря файловете** — копие в сейфа; без него снимките и POD не се възстановяват.
 
 ## Контейнери

@@ -55,7 +55,7 @@ Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell'
 
 ## 10. Restituzione e cancellazione
 10.1 Prima della cessazione l'OWNER può generare l'esportazione completa (archivio `.tar.gz` con JSON e file decifrati; scaricabile con token monouso valido 24 ore).
-10.2 Entro [30] giorni dalla cessazione il Responsabile cancella i dati del Titolare dai sistemi di produzione. Backup: [frequenza e tempi di cancellazione — da verificare]. Registro di audit (non modificabile per progettazione): [conservazione o anonimizzazione — da definire]. Account degli utenti ufficio: [procedura — da definire]. Restano salvi gli obblighi di conservazione previsti dal diritto dell'UE o nazionale.
+10.2 L'OWNER richiede la cessazione nel servizio; dopo 30 giorni (periodo per l'esportazione e il passaggio ad altro fornitore) il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell'UE o nazionale.
 10.3 Su richiesta, il Responsabile conferma per iscritto l'avvenuta cancellazione.
 
 ## 11. Disposizioni finali
@@ -74,6 +74,8 @@ Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati pre
 - **Log:** mai coordinate, email, token o valori di input non validi.
 - **Web:** HSTS, CSP, nosniff; noindex.
 - **Hosting:** UE (Germania).
-- [Da completare: backup e ripristino; cifratura a riposo di database e dischi; gestione delle vulnerabilità; formazione e riservatezza del personale; piano di risposta agli incidenti.]
+- **Backup:** ogni notte, database e file cifrati (GPG AES-256), chiave separata sul server, conservati 14 giorni.
+- **Notifiche push:** disattivate per impostazione predefinita; se attivate, prive di contenuto (solo segnale di sincronizzazione).
+- [Da completare: cifratura dei dischi del server; gestione delle vulnerabilità (CRA); formazione e riservatezza del personale; piano di risposta agli incidenti.]
 
 Bozza — non costituisce consulenza legale; da rivedere con un avvocato.

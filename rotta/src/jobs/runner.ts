@@ -2,12 +2,34 @@ import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { AppConfig } from '../config.js';
 import { buildExport } from '../services/export.js';
+import { eraseCompany } from '../services/erasure.js';
+import { NoopPush, syncMessage, type PushProvider } from '../push/provider.js';
 import { claimNext, finish } from './queue.js';
 
 export interface RunnerDeps {
   db: PrismaClient;
   config: AppConfig;
   logger?: Logger;
+  push?: PushProvider;
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v.length ? v : null);
+
+/** Събужда телефоните на шофьора със съобщение без съдържание; мъртвите токени се махат. */
+async function pushSync(deps: RunnerDeps, driverId: string): Promise<void> {
+  const push = deps.push ?? new NoopPush();
+  if (!push.enabled) return;
+  const devices = await deps.db.device.findMany({
+    where: { driverId, revokedAt: null, pushToken: { not: null } },
+    select: { id: true, pushToken: true },
+  });
+  for (const d of devices) {
+    if (!d.pushToken) continue;
+    const result = await push.send(d.pushToken, syncMessage(d.pushToken));
+    if (result === 'INVALID_TOKEN') {
+      await deps.db.device.update({ where: { id: d.id }, data: { pushToken: null } });
+    }
+  }
 }
 
 /** Изпълнява всички чакащи задачи; връща колко са минали. Грешка в една не спира другите. */
@@ -18,8 +40,12 @@ export async function runPendingJobs(deps: RunnerDeps, max = 50): Promise<number
     if (!job) break;
     try {
       const payload = (job.payload ?? {}) as Record<string, unknown>;
-      if (job.kind === 'EXPORT' && typeof payload.exportId === 'string') {
-        await buildExport(deps.db, deps.config, payload.exportId);
+      if (job.kind === 'EXPORT' && str(payload.exportId)) {
+        await buildExport(deps.db, deps.config, String(payload.exportId));
+      } else if (job.kind === 'ERASE_COMPANY' && str(payload.companyId)) {
+        await eraseCompany(deps.db, deps.config, String(payload.companyId), new Date());
+      } else if (job.kind === 'PUSH_SYNC' && str(payload.driverId)) {
+        await pushSync(deps, String(payload.driverId));
       } else {
         throw new Error(`непозната задача: ${job.kind}`);
       }

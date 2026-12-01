@@ -52,6 +52,8 @@ export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harne
     maxImageBytes: 15 * 1024 * 1024,
     maxImagePixels: 50_000_000,
     authRateLimit: 10_000,
+    pushProvider: 'none',
+    fcmServiceAccountFile: null,
     ...over,
   };
   const logs: string[] = [];
@@ -256,7 +258,9 @@ export async function enableTracking(
     legalBasis: 'INL_AUTHORIZATION' as const,
     legalReference: 'INL-BO-2026-0001',
     legalDate: new Date('2026-10-01'),
-    samplingSeconds: over.samplingSeconds ?? 60,
+    samplingSeconds: over.samplingSeconds ?? 300,
+    samplingJustification:
+      (over.samplingSeconds ?? 300) < 300 ? 'Test: consegne con finestre strette' : null,
     retentionDays: over.retentionDays ?? 30,
   };
   await h.db.complianceProfile.upsert({

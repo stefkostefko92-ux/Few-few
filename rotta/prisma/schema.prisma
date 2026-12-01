@@ -58,10 +58,14 @@ enum ExportStatus {
 }
 
 model Company {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  vatNumber String?  @unique
-  createdAt DateTime @default(now())
+  id                   String    @id @default(uuid()) @db.Uuid
+  name                 String
+  vatNumber            String?   @unique
+  createdAt            DateTime  @default(now())
+  /// Край на договора (SPEC инв. 31): кога е поискано и кога ще се изтрие всичко (30 дни за износ и преход).
+  closureRequestedAt   DateTime?
+  closureScheduledFor  DateTime?
+  closureRequestedById String?   @db.Uuid
 
   memberships   Membership[]
   supportGrants SupportGrant[]
@@ -370,18 +374,20 @@ model SyncOp {
 }
 
 model ComplianceProfile {
-  companyId       String      @id @db.Uuid
-  active          Boolean     @default(false)
-  legalBasis      LegalBasis?
-  legalReference  String?
-  legalDate       DateTime?   @db.Date
-  legalDocumentId String?     @db.Uuid
-  samplingSeconds Int         @default(300)
-  retentionDays   Int         @default(30)
-  maxSessionHours Int         @default(14)
-  liveViewRoles   Role[]      @default([MANAGER, DISPATCHER])
-  updatedAt       DateTime    @updatedAt
-  updatedById     String?     @db.Uuid
+  companyId             String      @id @db.Uuid
+  active                Boolean     @default(false)
+  legalBasis            LegalBasis?
+  legalReference        String?
+  legalDate             DateTime?   @db.Date
+  legalDocumentId       String?     @db.Uuid
+  samplingSeconds       Int         @default(300)
+  /// Задължителна при честота под 300 s (DPIA; Garante docweb 9023246).
+  samplingJustification String?
+  retentionDays         Int         @default(30)
+  maxSessionHours       Int         @default(14)
+  liveViewRoles         Role[]      @default([MANAGER, DISPATCHER])
+  updatedAt             DateTime    @updatedAt
+  updatedById           String?     @db.Uuid
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
@@ -531,4 +537,16 @@ model Job {
   createdAt DateTime  @default(now())
 
   @@index([doneAt, runAt])
+}
+
+/// Протокол за изтриване на фирма в края на договора (чл. 28(3)(g) GDPR) — без лични данни и без id на фирмата.
+model ErasureRecord {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// SHA-256 на id-то на фирмата: потвърждава изтриването пред бившия клиент, без да пази самото id.
+  companyRef  String
+  requestedAt DateTime
+  erasedAt    DateTime @default(now())
+  stats       Json
+
+  @@index([companyRef])
 }

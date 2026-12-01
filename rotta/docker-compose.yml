@@ -31,6 +31,8 @@ x-app-env: &app-env
   COOKIE_SECURE: 'true'
   TRUST_PROXY: 'true'
   LOG_LEVEL: ${LOG_LEVEL:-info}
+  PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
+  FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
 
 services:
   db:

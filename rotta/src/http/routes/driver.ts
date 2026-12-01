@@ -32,6 +32,7 @@ const Sample = z.object({
   accuracyM: z.number().min(0).max(100_000).optional(),
 });
 const PositionsBody = z.strictObject({ samples: z.array(Sample).min(1).max(500) });
+const PushTokenBody = z.strictObject({ token: z.string().min(16).max(4096) });
 const AttachmentQuery = z.object({
   stopId: z.uuid(),
   kind: z.enum(['PHOTO', 'SCAN', 'SIGNATURE']),
@@ -155,6 +156,33 @@ export function driverRoutes(deps: AppDeps): Router {
           }
         : { open: false },
     });
+  });
+
+  /** Правото на достъп (чл. 15 GDPR) от самото приложение: собствените позиции, нищо чуждо (инв. 33). */
+  r.get('/tracking/history', auth, async (_req, res) => {
+    const dev = deviceOf(res);
+    const positions = await deps.db.positionSample.findMany({
+      where: { companyId: dev.companyId, driverId: dev.driverId },
+      orderBy: { recordedAt: 'desc' },
+      select: {
+        recordedAt: true,
+        lat: true,
+        lng: true,
+        accuracyM: true,
+        tripId: true,
+        purgeAt: true,
+      },
+      take: 5000,
+    });
+    res.json({ positions });
+  });
+
+  /** Токенът за push — само за сигнала „синхронизирай“ (инв. 34). */
+  r.post('/push-token', auth, json, async (req, res) => {
+    const body = parse(PushTokenBody, req.body);
+    const dev = deviceOf(res);
+    await deps.db.device.update({ where: { id: dev.deviceId }, data: { pushToken: body.token } });
+    res.json({ ok: true });
   });
 
   r.post(

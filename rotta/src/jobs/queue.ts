@@ -3,7 +3,7 @@ import type { Tx } from '../http/deps.js';
 
 /** Опашка в PostgreSQL: SELECT … FOR UPDATE SKIP LOCKED — няколко worker-а не взимат една задача. */
 
-export type JobKind = 'EXPORT';
+export type JobKind = 'EXPORT' | 'ERASE_COMPANY' | 'PUSH_SYNC';
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 10;
 
@@ -11,8 +11,9 @@ export async function enqueue(
   db: PrismaClient | Tx,
   kind: JobKind,
   payload: Prisma.InputJsonObject,
+  runAt?: Date,
 ): Promise<void> {
-  await db.job.create({ data: { kind, payload } });
+  await db.job.create({ data: { kind, payload, ...(runAt ? { runAt } : {}) } });
 }
 
 export interface ClaimedJob {

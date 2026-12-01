@@ -43,12 +43,12 @@ Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970)
 ## 7. Per quanto tempo
 - Posizioni: [___] giorni (tra 1 e 90), poi cancellazione automatica.
 - Altri dati: [per categoria].
-- Registro di audit: [da definire].
+- Registro di audit (chi ha consultato le tue posizioni): finché dura il contratto tra il Titolare e Carbon Stealth; alla cessazione viene cancellato con gli altri dati.
 - Dopo la cessazione del rapporto: [___].
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app vedi se il tracciamento è attivo e quali regole si applicano. Per una copia dei tuoi dati, compreso lo storico delle posizioni, scrivi a [contatto]: rispondiamo entro un mese.
+Nell'app vedi se il tracciamento è attivo, quali regole si applicano e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
 
 ## 9. Obbligatorietà

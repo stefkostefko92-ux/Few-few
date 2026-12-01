@@ -117,4 +117,12 @@ if command -v nginx >/dev/null 2>&1; then
     warn "няма сертификат за $DOMAIN — веднъж: certbot certonly --nginx -d $DOMAIN"
   fi
 fi
+# 9. Нощният шифрован бекъп (systemd таймер) — идемпотентно.
+if command -v systemctl >/dev/null 2>&1 && [ -d /etc/systemd/system ]; then
+  install -m 644 "$APP_DIR/deploy/systemd/rotta-backup.service" /etc/systemd/system/rotta-backup.service
+  install -m 644 "$APP_DIR/deploy/systemd/rotta-backup.timer" /etc/systemd/system/rotta-backup.timer
+  systemctl daemon-reload
+  systemctl enable --now rotta-backup.timer >/dev/null 2>&1 && ok "бекъп таймер: rotta-backup.timer"
+  [ -s "$SHARED/backup.pass" ] || warn "няма $SHARED/backup.pass — бекъпът няма да тръгне: sudo bash $APP_DIR/deploy/setup-env.sh"
+fi
 ok "готово"

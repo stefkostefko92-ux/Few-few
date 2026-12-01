@@ -11,6 +11,7 @@ import { positionRoutes } from './routes/positions.js';
 import { fileRoutes } from './routes/files.js';
 import { complianceRoutes } from './routes/compliance.js';
 import { exportRoutes } from './routes/exports.js';
+import { closureRoutes } from './routes/closure.js';
 import { driverRoutes } from './routes/driver.js';
 import { publicRoutes } from './routes/public.js';
 import type { AppDeps } from './deps.js';
@@ -77,6 +78,7 @@ export function createApp(deps: AppDeps): express.Express {
   office.use(fileRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(exportRoutes(deps));
+  office.use(closureRoutes(deps));
   app.use('/api/v1', office);
 
   app.use((_req: Request, res: Response, _next: NextFunction) => {

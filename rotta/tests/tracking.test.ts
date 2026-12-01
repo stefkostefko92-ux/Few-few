@@ -68,8 +68,8 @@ test('правило 4: честотата — растящо време и по
 test('правило 5: скоростта не се пази; точността и координатите се закръглят', () => {
   const d = decideSample(base(), sample(10, { speedKmh: 88, accuracyM: 14 }));
   assert.ok(d.accept);
-  assert.equal(d.sample.lat, 44.49489);
-  assert.equal(d.sample.lng, 11.34262);
+  assert.equal(d.sample.lat, 44.4949, '4 знака ≈ 11 м — достатъчно за доставка, по-малко данни');
+  assert.equal(d.sample.lng, 11.3426);
   assert.equal(d.sample.accuracyM, 10);
   const up = decideSample(base(), sample(10, { accuracyM: 16 }));
   assert.ok(up.accept);

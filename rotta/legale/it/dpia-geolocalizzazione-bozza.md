@@ -10,8 +10,8 @@ Monitoraggio sistematico di lavoratori (interessati in posizione di squilibrio) 
 - **Finalità:** [es. organizzazione dei viaggi, sicurezza dell'autista, tutela del carico — da indicare]
 - **Fonte:** app Android dell'autista su dispositivo [aziendale/personale].
 - **Quando:** solo tra «Inizia viaggio» e «Fine», premuti dall'autista. L'ufficio non può avviare il tracciamento. La sessione si chiude da sola dopo [14] ore. Durante le pause («Pausa») nessuna posizione viene accettata.
-- **Dati:** latitudine/longitudine (5 decimali), precisione arrotondata a 10 m, ora di rilevazione e di ricezione, viaggio, autista, pause. Nessuna velocità.
-- **Frequenza:** un campione ogni [___] s (consentiti 60–900; predefinito 300).
+- **Dati:** latitudine/longitudine (4 decimali, circa 11 m), precisione arrotondata a 10 m, ora di rilevazione e di ricezione, viaggio, autista, pause. Nessuna velocità.
+- **Frequenza:** un campione ogni [___] s (consentiti 120–900; predefinito 300; sotto 300 solo con motivazione scritta registrata nel sistema).
 - **Conservazione:** [___] giorni (1–90; predefinito 30), poi cancellazione automatica; un'estensione del periodo non vale per i dati già raccolti.
 - **Chi vede:** posizione dal vivo — ruoli [___] tra OWNER, ADMIN, MANAGER, DISPATCHER (predefiniti MANAGER e DISPATCHER); storico — [ruoli]; il ruolo VIEWER non vede posizioni; il Responsabile vede le posizioni solo con autorizzazione dell'OWNER che le includa espressamente.
 - **Clienti finali:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 min, solo prima della consegna; mai coordinate, nome dell'autista o targa; scade 24 ore dopo l'ultima consegna; revocabile.
@@ -29,7 +29,7 @@ Monitoraggio sistematico di lavoratori (interessati in posizione di squilibrio) 
 | --- | --- | --- |
 | Minimizzazione | solo durante il viaggio; pause; nessuna velocità | [___] |
 | Frequenza | [___] s. Nel docweb 9023246 il Garante ha ritenuto sproporzionati 120 s con 365 giorni di conservazione. Se si scelgono meno di 300 s, motivare per iscritto. | [___] |
-| Precisione | coordinate a circa 1 m: è necessaria? | [___] |
+| Precisione | coordinate a circa 11 m (4 decimali) | [___] |
 | Conservazione | [___] giorni, cancellazione automatica | [___] |
 | Alternative valutate | [es. solo stato delle fermate, senza GPS] | [___] |
 | Trasparenza | informativa art. 13 prima dell'attivazione; nell'app l'autista vede se il tracciamento è attivo e le regole applicate | [___] |

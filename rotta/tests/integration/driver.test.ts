@@ -221,7 +221,8 @@ describe('шофьор: устройство, синхронизация, GPS, �
       legalReference: 'INL-BO-2026-0042',
       legalDate: '2026-10-01',
       legalDocumentId: doc.json.id,
-      samplingSeconds: 60,
+      samplingSeconds: 120,
+      samplingJustification: 'Consegne urbane con finestre orarie di 15 minuti',
       retentionDays: 30,
       maxSessionHours: 14,
       liveViewRoles: ['MANAGER', 'DISPATCHER'],
@@ -254,8 +255,20 @@ describe('шофьор: устройство, синхронизация, GPS, �
       },
     });
     assert.equal(noDoc.status, 400);
+    // Под 300 с — само с писмена обосновка (DPIA; Garante docweb 9023246).
+    const noJustification = await call(h, 'PUT', '/api/v1/compliance-profile', {
+      cookie: owner,
+      body: {
+        ...body,
+        ...reauth,
+        totpCode: currentTotp(A.users.OWNER),
+        samplingJustification: undefined,
+      },
+    });
+    assert.equal(noJustification.status, 400);
+    assert.equal(noJustification.json.error, 'SAMPLING_JUSTIFICATION_REQUIRED');
     for (const bad of [
-      { samplingSeconds: 59 },
+      { samplingSeconds: 119 },
       { samplingSeconds: 901 },
       { retentionDays: 0 },
       { retentionDays: 91 },
@@ -283,7 +296,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
   });
 
   test('7: сесията — само от устройството; почивка; честота; край; координати не в логовете', async () => {
-    await enableTracking(h, A.id, { samplingSeconds: 60 });
+    await enableTracking(h, A.id, { samplingSeconds: 120 });
     const d = await activateDevice(h, dispA, A.drivers[1]!.id);
     const t = await createTrip(h, dispA, A.drivers[1]!.id);
     const patched = await call(h, 'PATCH', `/api/v1/trips/${t.tripId}`, {
@@ -326,7 +339,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
       ['TOO_DENSE', 'OUT_OF_WINDOW'],
     );
     const row = await h.db.positionSample.findFirstOrThrow({ where: { tripId: t.tripId } });
-    assert.equal(row.lat, 44.49489);
+    assert.equal(row.lat, 44.4949);
     assert.equal(row.accuracyM, 10);
 
     await call(h, 'POST', '/api/driver/v1/tracking/break', { bearer: d.accessToken });
@@ -358,7 +371,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
   });
 
   test('7: позиции на живо и история — роли, одит, чужда фирма', async () => {
-    await enableTracking(h, A.id, { samplingSeconds: 60 });
+    await enableTracking(h, A.id, { samplingSeconds: 120 });
     const drv = await h.db.driver.create({
       data: { companyId: A.id, firstName: 'Live', lastName: 'X' },
     });
@@ -393,7 +406,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
   });
 
   test('7: сесията се затваря сама; изключен профил затваря сесиите; срокът не важи назад', async () => {
-    await enableTracking(h, A.id, { samplingSeconds: 60, retentionDays: 30 });
+    await enableTracking(h, A.id, { samplingSeconds: 120, retentionDays: 30 });
     const drv = await h.db.driver.create({
       data: { companyId: A.id, firstName: 'Auto', lastName: 'Y' },
     });
@@ -408,7 +421,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
       body: { samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
     });
     const sample = await h.db.positionSample.findFirstOrThrow({ where: { tripId: t.tripId } });
-    await enableTracking(h, A.id, { samplingSeconds: 60, retentionDays: 90 });
+    await enableTracking(h, A.id, { samplingSeconds: 120, retentionDays: 90 });
     const same = await h.db.positionSample.findUniqueOrThrow({ where: { id: sample.id } });
     assert.equal(same.purgeAt.getTime(), sample.purgeAt.getTime(), 'удълженият срок не важи назад');
 
@@ -465,7 +478,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
     );
 
     // Сесия на фирма B — не се пипа, когато A изключи профила си.
-    await enableTracking(h, B.id, { samplingSeconds: 60 });
+    await enableTracking(h, B.id, { samplingSeconds: 120 });
     const dBs = await activateDevice(h, dispB, B.drivers[1]!.id);
     const tBs = await createTrip(h, dispB, B.drivers[1]!.id);
     const sB = await call(h, 'POST', '/api/driver/v1/tracking/start', {
@@ -485,7 +498,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
       cookie: owner,
       body: {
         active: false,
-        samplingSeconds: 60,
+        samplingSeconds: 300,
         retentionDays: 30,
         maxSessionHours: 14,
         liveViewRoles: ['MANAGER'],

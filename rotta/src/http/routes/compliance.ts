@@ -1,13 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { decryptSecret } from '../../auth/crypto.js';
-import { verifyPassword } from '../../auth/password.js';
-import { verifyTotp } from '../../auth/totp.js';
+import { requireReauth } from '../../auth/reauth.js';
 import { isValidLiveViewRoles, ROLES } from '../../domain/roles.js';
 import { audit } from '../../services/audit.js';
 import { closeSessions } from '../../services/devices.js';
 import { loadProfile, profileView } from '../../services/tracking.js';
-import { HttpError, badRequest, parse } from '../errors.js';
+import { badRequest, parse } from '../errors.js';
 import { companyOf, officeOf, requireExactly, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
@@ -21,7 +19,8 @@ const ProfileBody = z.strictObject({
   legalReference: z.string().trim().min(1).max(120).optional(),
   legalDate: z.iso.date().optional(),
   legalDocumentId: z.uuid().optional(),
-  samplingSeconds: z.number().int().min(60).max(900),
+  samplingSeconds: z.number().int().min(120).max(900),
+  samplingJustification: z.string().trim().min(10).max(500).optional(),
   retentionDays: z.number().int().min(1).max(90),
   maxSessionHours: z.number().int().min(1).max(24),
   liveViewRoles: z
@@ -31,8 +30,6 @@ const ProfileBody = z.strictObject({
   password: z.string().max(256).optional(),
   totpCode: z.string().max(10).optional(),
 });
-
-const reauthFailed = (): HttpError => new HttpError(401, 'REAUTH_FAILED');
 
 export function complianceRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -47,6 +44,10 @@ export function complianceRoutes(deps: AppDeps): Router {
     const body = parse(ProfileBody, req.body);
 
     // Правилата на съдържанието — преди повторния вход, за да не се хаби TOTP код.
+    // Под 300 s — само с писмена обосновка (DPIA; Garante docweb 9023246: 120 s с 365 дни — прекомерно).
+    if (body.samplingSeconds < 300 && !body.samplingJustification) {
+      throw badRequest('SAMPLING_JUSTIFICATION_REQUIRED');
+    }
     if (body.active) {
       if (!body.legalBasis || !body.legalReference || !body.legalDate) {
         throw badRequest('LEGAL_BASIS_REQUIRED');
@@ -58,19 +59,8 @@ export function complianceRoutes(deps: AppDeps): Router {
       if (!doc) throw badRequest('LEGAL_DOCUMENT_REQUIRED');
     }
 
-    const user = await deps.db.user.findUniqueOrThrow({ where: { id: o.userId } });
-    if (!body.password || !body.totpCode || !user.totpSecretEnc || !user.totpConfirmedAt) {
-      throw reauthFailed();
-    }
-    if (!(await verifyPassword(user.passwordHash, body.password))) throw reauthFailed();
     const now = nowOf(deps);
-    const step = verifyTotp(
-      decryptSecret(user.totpSecretEnc, deps.config.totpKey),
-      body.totpCode,
-      Math.floor(now.getTime() / 1000),
-      user.totpLastStep,
-    );
-    if (step === null) throw reauthFailed();
+    await requireReauth(deps.db, deps.config.totpKey, o.userId, body.password, body.totpCode, now);
 
     const data = {
       active: body.active,
@@ -79,17 +69,14 @@ export function complianceRoutes(deps: AppDeps): Router {
       legalDate: body.legalDate ? new Date(`${body.legalDate}T00:00:00Z`) : null,
       legalDocumentId: body.legalDocumentId ?? null,
       samplingSeconds: body.samplingSeconds,
+      samplingJustification:
+        body.samplingSeconds < 300 ? (body.samplingJustification ?? null) : null,
       retentionDays: body.retentionDays,
       maxSessionHours: body.maxSessionHours,
       liveViewRoles: body.liveViewRoles,
       updatedById: o.userId,
     };
     const saved = await deps.db.$transaction(async (tx) => {
-      const taken = await tx.user.updateMany({
-        where: { id: user.id, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },
-        data: { totpLastStep: step },
-      });
-      if (taken.count !== 1) throw reauthFailed();
       const before = await tx.complianceProfile.findUnique({ where: { companyId } });
       const p = await tx.complianceProfile.upsert({
         where: { companyId },

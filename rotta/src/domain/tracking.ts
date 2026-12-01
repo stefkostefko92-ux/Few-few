@@ -83,8 +83,8 @@ export function decideSample(ctx: TrackingContext, s: SampleInput): SampleDecisi
     accept: true,
     sample: {
       recordedAt: s.recordedAt,
-      lat: round(s.lat, 5),
-      lng: round(s.lng, 5),
+      lat: round(s.lat, 4),
+      lng: round(s.lng, 4),
       accuracyM: accuracy,
       purgeAt: new Date(ctx.now.getTime() + ctx.profile.retentionDays * DAY_MS),
     },

@@ -1,0 +1,11 @@
+# Нощен шифрован бекъп на Rotta (deploy/backup.sh). Инсталира го deploy/deploy.sh.
+[Unit]
+Description=Rotta — шифрован бекъп на базата и файловете
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /opt/few-few/current/rotta/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle

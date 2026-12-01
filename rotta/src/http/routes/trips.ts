@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
 import { audit, diff } from '../../services/audit.js';
+import { enqueue } from '../../jobs/queue.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps, Tx } from '../deps.js';
@@ -150,6 +151,7 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { stops: t.stops.length },
       });
+      if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
       return t;
     });
     res.status(201).json({ trip });
@@ -186,6 +188,9 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: diff(before, body) ?? {},
       });
+      for (const driverId of new Set([before.driverId, t.driverId])) {
+        if (driverId) await enqueue(tx, 'PUSH_SYNC', { driverId });
+      }
       return t;
     });
     res.json({ trip });

@@ -13,6 +13,7 @@ export interface ProfileView {
   legalReference: string | null;
   legalDate: Date | null;
   samplingSeconds: number;
+  samplingJustification: string | null;
   retentionDays: number;
   maxSessionHours: number;
   liveViewRoles: string[];
@@ -24,6 +25,7 @@ export const DEFAULT_PROFILE: ProfileView = {
   legalReference: null,
   legalDate: null,
   samplingSeconds: 300,
+  samplingJustification: null,
   retentionDays: 30,
   maxSessionHours: 14,
   liveViewRoles: ['MANAGER', 'DISPATCHER'],
@@ -37,6 +39,7 @@ export function profileView(p: ComplianceProfile | null): ProfileView {
     legalReference: p.legalReference,
     legalDate: p.legalDate,
     samplingSeconds: p.samplingSeconds,
+    samplingJustification: p.samplingJustification,
     retentionDays: p.retentionDays,
     maxSessionHours: p.maxSessionHours,
     liveViewRoles: p.liveViewRoles,
