@@ -5,7 +5,9 @@ import { t } from '../i18n.js';
 import { call } from './core.js';
 import { $, clear, confirmDialog, dialog, errText, h, onceSecret, toast } from './ui.js';
 
-const svgSrc = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+// PNG data URL от сървъра (не SVG); всичко друго → празно (няма изображение)
+const pngSrc = (png) =>
+  typeof png === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(png) ? png : '';
 
 function printLabel(device, src) {
   const sheet = $('#print-sheet');
@@ -46,7 +48,7 @@ export async function issueQr(device, reload) {
     return;
   }
   reload();
-  const src = svgSrc(res.svg);
+  const src = pngSrc(res.png);
   dialog({
     title: t('admin.devices.qr.ready', { serial: device.serial }),
     cancel: false,

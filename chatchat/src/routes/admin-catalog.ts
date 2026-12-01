@@ -10,7 +10,7 @@ import {
   requireCsrf,
   requireUser,
 } from '../auth/guards.js';
-import { qrSvg } from '../qr.js';
+import { qrPng } from '../qr.js';
 import { hashToken, randomToken } from '../crypto.js';
 import { isVersion, normalizeRevision } from '../domain/versions.js';
 import { QR_TOKEN_BYTES } from '../services/devices.js';
@@ -170,7 +170,7 @@ export function adminCatalogRouter(deps: AppDeps): Router {
         objectId: device.id,
       });
       const url = `${deps.publicOrigin}/q/${token}`;
-      res.json({ url, svg: await qrSvg(url) });
+      res.json({ url, png: await qrPng(url) });
     } catch (err) {
       next(err);
     }

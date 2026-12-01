@@ -10,7 +10,7 @@ import { PASSWORD_MAX_LENGTH, verifyPassword } from '../auth/password.js';
 import { ssoProofOf } from '../auth/sso-proof.js';
 import { generateTotpSecret, otpauthUrl } from '../auth/totp.js';
 import { encryptSecret } from '../crypto.js';
-import { qrSvg } from '../qr.js';
+import { qrPng } from '../qr.js';
 
 /**
  * Втори фактор (TOTP, RFC 6238; §12.4, §15.1). Пътищата са достъпни със сесия БЕЗ минат втори
@@ -68,7 +68,7 @@ export function authMfaRouter(deps: AppDeps, replay: TotpReplayStore): Router {
       });
       if (started.count !== 1) return apiError(res, 409, 'mfa_already_enabled');
       const otpauthUri = otpauthUrl(MFA_ISSUER, user.email, secret);
-      res.json({ otpauthUri, secret, qrSvg: await qrSvg(otpauthUri) });
+      res.json({ otpauthUri, secret, qrPng: await qrPng(otpauthUri) });
     } catch (err) {
       next(err);
     }

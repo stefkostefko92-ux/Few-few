@@ -61,7 +61,7 @@ describe('QR етикет на таблото (FR-13)', () => {
     const res = await w.ownerA1.post('/api/v1/admin/devices/SN-ALFA-1/qr');
     assert.equal(res.status, 200);
     assert.match(res.body.url, new RegExp(`^${ORIGIN}/q/[A-Za-z0-9_-]{32}$`));
-    assert.match(res.body.svg, /^<svg[\s\S]*<\/svg>\s*$/);
+    assert.match(res.body.png, /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/);
     const token = res.body.url.split('/q/')[1] as string;
     const device = await db.device.findFirstOrThrow({ where: { serial: 'SN-ALFA-1' } });
     assert.equal(device.qrTokenHash, hashToken(token, PEPPER));

@@ -81,7 +81,7 @@ describe('Персонал без TOTP: задължителна настрой�
       assert.equal(setup.status, 200);
       const secret = setup.body.secret as string;
       assert.match(setup.body.otpauthUri, /^otpauth:\/\/totp\/ChatChat%3Anuovo%40example\.test\?/);
-      assert.match(setup.body.qrSvg, /^<svg[\s\S]*<\/svg>\s*$/);
+      assert.match(setup.body.qrPng, /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/);
 
       // В базата: шифрована тайна, още НЕ включена.
       const pending = await db.user.findUniqueOrThrow({ where: { id: user.id } });

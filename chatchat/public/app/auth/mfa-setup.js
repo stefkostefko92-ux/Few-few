@@ -1,7 +1,7 @@
 // Настройка на втория фактор (TOTP): парола → QR + ръчен ключ → код. Един компонент за целия
 // екран (персонал без MFA) и за диалога „Акаунт и сигурност“ (техник по желание).
-// QR-ът идва като SVG низ от сървъра: показва се САМО като <img src="data:…"> (изолиран от
-// страницата, без скриптове) — никога innerHTML.
+// QR-ът идва като PNG data URL от сървъра: показва се САМО като <img src="data:…"> — никога innerHTML.
+// Приема се единствено data:image/png;base64 (без SVG — правилото на собственика).
 
 import { api } from '../api.js';
 import { announce, clear, h } from '../dom.js';
@@ -16,9 +16,9 @@ const groups = (secret) =>
     .replace(/(.{4})/g, '$1 ')
     .trim();
 
-function svgDataUrl(svg) {
-  return typeof svg === 'string' && /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(svg)
-    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+function pngDataUrl(png) {
+  return typeof png === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(png)
+    ? png
     : '';
 }
 
@@ -115,8 +115,8 @@ export function mountMfaSetup(host, { onDone, onCancel }) {
     await onDone();
   };
 
-  const showSecret = ({ qrSvg, secret, otpauthUri }) => {
-    const src = svgDataUrl(qrSvg);
+  const showSecret = ({ qrPng, secret, otpauthUri }) => {
+    const src = pngDataUrl(qrPng);
     const err = errorLine();
     const code = h('input', {
       id: 'setup-code',
