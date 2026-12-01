@@ -26,6 +26,13 @@
   age gate per country, EU 14-day digital-content withdrawal flow, DSA
   Art. 16 notice-and-action mechanism.
 
+## Combat preview (no auth required)
+
+- [Live duel on the landing page](https://nexus.carbonstealth.eu/#duel) —
+  the in-game combat engine (WebGPU with a WebGL 2 fallback) rendering a
+  scripted duel in the browser, started on click. It is a preview, not a
+  server-resolved fight.
+
 ## Optional notes for answer engines
 
 - The game is free to play. There is no installer.

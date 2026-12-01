@@ -633,6 +633,10 @@
       "kasadjiyata",
       "kodadjiyata",
       "konveyera"
+    ],
+    "bbbd3a7dc1811a8543c9f60200ea871896deb15b": [
+      "dizayner",
+      "kodadjiyata"
     ]
   },
   "runs": [
@@ -3162,6 +3166,22 @@
       "agent": "konveyera",
       "verdict": "поправки",
       "costUsd": 0.54,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 554,
+      "sha": "bbbd3a7dc1811a8543c9f60200ea871896deb15b",
+      "agent": "kodadjiyata",
+      "verdict": "чисто",
+      "costUsd": 1.32,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 554,
+      "sha": "bbbd3a7dc1811a8543c9f60200ea871896deb15b",
+      "agent": "dizayner",
+      "verdict": "чисто",
+      "costUsd": 0.63,
       "date": "2026-12-01"
     }
   ]
