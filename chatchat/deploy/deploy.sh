@@ -332,6 +332,13 @@ switch_db_image() {
   if [ "$BACKUP_PLAN" = first ]; then return 0; fi
   if [ -f "$PGVECTOR_MARK" ]; then return 0; fi
   log "базата минава на pgvector — еднократен REINDEX (DEPLOY.md, т. 11)…"
+  # REINDEX DATABASE не е една транзакция: спре ли по средата, част от индексите вече са под glibc. Маркерът
+  # „.pending“ стои до успешния REINDEX — по него autodeploy не прави автоматичен откат (chatchat_rollback).
+  # Старите app и worker спират ПРЕДИ базата да тръгне на новия образ, за да не пишат в индекси с чуждо
+  # подреждане; новият release ги вдига след миграцията (прегледът на VPS-аджията, #556).
+  install -d -m 700 "$(dirname "$PGVECTOR_MARK")"
+  printf '%s\n' "$TS" >"$PGVECTOR_MARK.pending"
+  docker compose stop app worker >/dev/null 2>&1 || true
   docker compose up -d --no-deps --wait db >/dev/null ||
     fail 4 "базата не тръгна на новия образ. Виж: cd $APP_DIR && docker compose logs --tail=80 db"
   docker compose exec -T db psql -X -q -v ON_ERROR_STOP=1 -U chatchat -d chatchat -c 'REINDEX DATABASE chatchat' ||
@@ -341,9 +348,24 @@ switch_db_image() {
 }
 
 mark_pgvector() {
-  [ -f "$PGVECTOR_MARK" ] && return 0
-  install -d -m 700 "$(dirname "$PGVECTOR_MARK")"
-  printf '%s\n' "$TS" >"$PGVECTOR_MARK"
+  if [ ! -f "$PGVECTOR_MARK" ]; then
+    install -d -m 700 "$(dirname "$PGVECTOR_MARK")"
+    printf '%s\n' "$TS" >"$PGVECTOR_MARK"
+  fi
+  rm -f "$PGVECTOR_MARK.pending"
+}
+
+# Зает порт от чуждо приложение → отказ ПРЕДИ build и смяната на контейнерите (както staging.sh). На живия
+# сървър 127.0.0.1:4330 и 4331 са на панела на Minecraft (Pelican — minecraft/CLAUDE.md), затова там
+# ChatChat иска свой HTTP_PORT в shared/.env. Портът на нашия работещ контейнер (повторен деплой) не е чужд.
+check_port() {
+  local port="$1" busy ours
+  command -v ss >/dev/null 2>&1 || return 0
+  busy="$(ss -Hltn "sport = :$port" 2>/dev/null | head -n 1)" || busy=""
+  [ -n "$busy" ] || return 0
+  ours="$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter "publish=$port" 2>/dev/null | head -n 1)" || ours=""
+  [ -z "$ours" ] || return 0
+  fail 1 "порт $port е зает от друго приложение (ss -ltnp 'sport = :$port') — свободен HTTP_PORT в $SHARED/.env (deploy/README.md, chatchat)."
 }
 
 # Код 200 сам не казва КОЙ отговаря на порта: /readyz на ChatChat връща {"ok":true,"app":"chatchat","ai":…} само когато
@@ -499,6 +521,7 @@ main() {
   check_role_passwords
   port="$(env_value HTTP_PORT | tr -dc '0-9')"
   port="${port:-4330}"
+  check_port "$port"
   log "build…"
   docker compose build app || fail 1 "build се провали — работещите контейнери не са пипани."
   ensure_images

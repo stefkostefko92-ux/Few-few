@@ -54,15 +54,18 @@ docker() {
     "compose exec -T db psql"*"REINDEX"*) return "$REINDEX_RC" ;;
     "compose exec -T db psql -X -q -v ON_ERROR_STOP=1 -U chatchat -d chatchat") cat >> "$LOG.sql"; return "$ROLES_RC" ;;
     "compose exec -T db psql"*) echo 1 ;;
+    "compose up -d --no-deps --wait db") return "$DBUP_RC" ;;
     "compose build app") return "$BUILD_RC" ;;
     "compose up -d --remove-orphans") return "$UP_RC" ;;
     "compose exec -T app node dist/cli/files.js encrypt") return "$FILES_RC" ;;
     "compose ps -q worker") echo wcid ;;
+    "ps -q --filter label=com.docker.compose.project=chatchat --filter publish="*) [ -z "$OURS" ] || echo "$OURS" ;;
     "inspect -f {{.State.Health.Status}} wcid") echo "$WORKER_HEALTH" ;;
   esac
   return 0
 }
 curl() { echo "curl \${*: -1}" >> "$LOG"; printf '%s' "$HEALTH_BODY"; }
+ss() { echo "ss $*" >> "$LOG"; [ -z "$SS_BUSY" ] || printf '%s\n' "$SS_BUSY"; }
 mountpoint() { echo "mountpoint $*" >> "$LOG"; [ "$PGDATA_MOUNTED" = 1 ]; }
 nginx() { echo "nginx $*" >> "$LOG"; }
 systemctl() { echo "systemctl $*" >> "$LOG"; return 0; }
@@ -74,13 +77,13 @@ function deploy(L, env = {}) {
     env: { ...process.env, SCRIPT: join(L.app, "deploy", "deploy.sh"), LOG: L.log,
       CHATCHAT_SHARED: L.shared, CHATCHAT_LE_DIR: join(L.base, "le"), CHATCHAT_HEALTH_WAIT: "0",
       CHATCHAT_SYSTEMD_DIR: L.systemd, CHATCHAT_SBIN: L.sbin, CHATCHAT_AGE: "true",
-      VOLUME_RC: "1", IMAGE_RC: "0", DUMP_RC: "0", REINDEX_RC: "0", BUILD_RC: "0", UP_RC: "0", FILES_RC: "0", ROLES_RC: "0",
+      VOLUME_RC: "1", IMAGE_RC: "0", DUMP_RC: "0", REINDEX_RC: "0", DBUP_RC: "0", BUILD_RC: "0", UP_RC: "0", FILES_RC: "0", ROLES_RC: "0",
       CHATCHAT_PGDATA_CONF_DIR: L.etc, PGDATA_MOUNTED: "0",
-      HEALTH_BODY: '{"ok":true,"ai":false}', WORKER_HEALTH: "healthy", ...env },
+      HEALTH_BODY: '{"ok":true,"ai":false}', WORKER_HEALTH: "healthy", SS_BUSY: "", OURS: "", ...env },
   });
   const log = existsSync(L.log) ? readFileSync(L.log, "utf8") : "";
   writeFileSync(L.log, "");
-  return { status: res.status, stderr: res.stderr, log };
+  return { status: res.status, stdout: res.stdout, stderr: res.stderr, log };
 }
 const order = (log, ...steps) => {
   let at = -1;
@@ -157,6 +160,44 @@ test("съществуваща база без маркер: бекъп → ба
   assert.ok(existsSync(join(L.shared, ".db-pgvector")));
 }));
 
+// Прегледът на VPS-аджията (#556, средна): REINDEX DATABASE не е една транзакция — спре ли по средата, част
+// от индексите вече са построени под glibc. Затова: app и worker спират преди базата да тръгне на новия образ
+// (не пишат в индекси с чуждо подреждане), а маркерът „.pending“ стои, докато REINDEX не мине — по него
+// autodeploy не прави автоматичен откат към alpine.
+test("смяната на базата: app и worker спират преди db на новия образ; .pending се маха след REINDEX", () => withLayout((L) => {
+  sharedEnv(L);
+  const r = deploy(L, { VOLUME_RC: "0" });
+  assert.equal(r.status, 0, r.stderr);
+  order(r.log, "pg_dump", "compose stop app worker", "compose up -d --no-deps --wait db", "REINDEX DATABASE chatchat");
+  assert.ok(existsSync(join(L.shared, ".db-pgvector")));
+  assert.ok(!existsSync(join(L.shared, ".db-pgvector.pending")), "след успешен REINDEX няма .pending");
+}));
+
+test("провален REINDEX: остава .pending (автоматичният откат го чете), без маркер", () => withLayout((L) => {
+  sharedEnv(L);
+  const r = deploy(L, { VOLUME_RC: "0", REINDEX_RC: "1" });
+  assert.equal(r.status, 4);
+  assert.ok(existsSync(join(L.shared, ".db-pgvector.pending")));
+  assert.ok(!existsSync(join(L.shared, ".db-pgvector")));
+}));
+
+test("базата не тръгна на новия образ: също .pending", () => withLayout((L) => {
+  sharedEnv(L);
+  const r = deploy(L, { VOLUME_RC: "0", DBUP_RC: "1" });
+  assert.equal(r.status, 4);
+  assert.ok(existsSync(join(L.shared, ".db-pgvector.pending")));
+}));
+
+test("повторен деплой след .pending: REINDEX пак, после маркер и без .pending", () => withLayout((L) => {
+  sharedEnv(L);
+  writeFileSync(join(L.shared, ".db-pgvector.pending"), "x\n");
+  const r = deploy(L, { VOLUME_RC: "0" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.log, /REINDEX DATABASE chatchat/);
+  assert.ok(existsSync(join(L.shared, ".db-pgvector")));
+  assert.ok(!existsSync(join(L.shared, ".db-pgvector.pending")));
+}));
+
 test("маркерът е налице: бекъп, но без REINDEX", () => withLayout((L) => {
   sharedEnv(L);
   writeFileSync(join(L.shared, ".db-pgvector"), "x\n");
@@ -193,6 +234,27 @@ test("сондата не вижда ChatChat (чуждо тяло): изход 
   const r = deploy(L, { HEALTH_BODY: '{"ok":true}' });
   assert.equal(r.status, 4);
   assert.ok(!existsSync(join(L.shared, "last-good")));
+}));
+
+// На живия сървър 127.0.0.1:4330/4331 са на панела на Minecraft (Pelican, minecraft/CLAUDE.md) — затова rilievi
+// е на 4340. Портът на ChatChat по подразбиране е същият 4330: зает порт от чуждо приложение → отказ ПРЕДИ
+// build и смяната на контейнерите, с ясна подсказка (както staging.sh). Иначе: up пада, а при свободен порт
+// и чужд процес по-късно vhost-ът би сочил чуждо приложение.
+test("порт, зает от чуждо приложение: изход 1 преди build, подсказка за HTTP_PORT", () => withLayout((L) => {
+  sharedEnv(L);
+  const r = deploy(L, { SS_BUSY: "LISTEN 0 511 127.0.0.1:4330 0.0.0.0:*" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /порт 4330 е зает от друго приложение/);
+  assert.match(r.stderr, /HTTP_PORT/);
+  assert.doesNotMatch(r.log, /compose build|compose up/);
+}));
+
+test("портът е на нашия контейнер (повторен деплой): продължава", () => withLayout((L) => {
+  sharedEnv(L, "HTTP_PORT=4384\n");
+  const r = deploy(L, { SS_BUSY: "LISTEN 0 4096 127.0.0.1:4384 0.0.0.0:*", OURS: "cid1" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.log, /ss -Hltn sport = :4384/);
+  assert.match(r.log, /curl http:\/\/127\.0\.0\.1:4384\/readyz/);
 }));
 
 test("build пада: изход 1, без up", () => withLayout((L) => {
@@ -282,6 +344,17 @@ test("сменен clamd.conf: clamav се рестартира след up; с�
   assert.equal(r.status, 0);
   order(r.log, "compose up -d --remove-orphans", "compose restart clamav");
   assert.doesNotMatch(deploy(L).log, /restart clamav/);
+}));
+
+// Прегледът на VPS-аджията (#556, ниска): първият бекъп (oneshot с TimeoutStartSec=2h) не държи деплоя —
+// пуска се на заден план, а деплоят казва къде да се види резултатът.
+test("пръв деплой с получател: първият бекъп тръгва на заден план (--no-block), деплоят не чака", () => withLayout((L) => {
+  sharedEnv(L);
+  writeFileSync(join(L.shared, "backup-recipients.txt"), "age1xyz\n", { mode: 0o600 });
+  const r = deploy(L);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.log, /systemctl start --no-block chatchat-backup\.service/);
+  assert.match(r.stdout + r.stderr, /journalctl -u chatchat-backup/);
 }));
 
 // ── backup.sh: истински age, docker е заглушка ───────────────────────────────────────────────────

@@ -1891,6 +1891,13 @@ chatchat_rollback() {
     warn "chatchat: няма предишен работещ release за откат — нужен е човек (cd $1 && docker compose logs app)."
     return 1
   fi
+  # REINDEX е започнат, но не е минал (маркерът .pending от deploy.sh): част от индексите вече са под glibc —
+  # никакъв автоматичен откат, следващият деплой или човек довършва REINDEX (прегледът на VPS-аджията, #556).
+  if [ -f "$CHATCHAT_SHARED/.db-pgvector.pending" ]; then
+    warn "chatchat: смяната на базата към pgvector спря преди края на REINDEX — НЕ връщам стар код автоматично."
+    warn "chatchat: нужен е човек (chatchat/DEPLOY.md, т. 11; cd $1 && docker compose logs db)."
+    return 1
+  fi
   if [ -f "$CHATCHAT_SHARED/.db-pgvector" ] && ! grep -q 'pgvector/pgvector' "$prev/docker-compose.yml" 2>/dev/null; then
     warn "chatchat: предишният release ($prev) е отпреди pgvector, а базата вече е минала — НЕ го вдигам автоматично."
     warn "chatchat: нужен е човек (chatchat/DEPLOY.md, т. 11; cd $1 && docker compose logs app)."
@@ -2840,7 +2847,7 @@ install_cert_watch || warn "cert-watch не се инсталира — серт
 # Дотук symlink-ът се вдигаше безусловно: провалил се деплой пак ставаше
 # „текущият", тоест следващият откат сочеше към счупеното, а човек, който гледа
 # `current`, вижда версия, която никога не е тръгнала. (VPS-аджията, 07.08.2026)
-# Само staging в пробега (PROJECTS="chatchat-staging", обикновено от клон) → `current` остава: той сочи
+# Само staging в пробега (PROJECTS="chatchat-staging", от main) → `current` остава: той сочи
 # кода на продукцията, а оттам се вземат fetch-deploy.sh, тайните „от current“ и командите в DEPLOY.md.
 only_staging=1
 for p in $PROJECTS; do

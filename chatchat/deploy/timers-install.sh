@@ -74,12 +74,13 @@ install_timers() {
     it_ok "дневният шифрован бекъп е на място (chatchat-backup.timer, 02:45 UTC)"
     return 0
   fi
-  it_log "няма пълен бекъп от последните $((FRESH_MIN / 60)) ч — пускам един сега…"
-  if ! systemctl start chatchat-backup.service; then
-    it_warn "бекъпът не мина — journalctl -u chatchat-backup -n 50"
+  # На заден план: oneshot-ът е с TimeoutStartSec=2h и иначе би държал деплоя (и целия autodeploy) дотогава.
+  it_log "няма пълен бекъп от последните $((FRESH_MIN / 60)) ч — пускам един сега на заден план…"
+  if ! systemctl start --no-block chatchat-backup.service; then
+    it_warn "бекъпът не тръгна — journalctl -u chatchat-backup -n 50"
     return 1
   fi
-  it_ok "дневният шифрован бекъп мина и е на място (chatchat-backup.timer, 02:45 UTC)"
+  it_ok "шифрованият бекъп тече на заден план — резултатът: journalctl -u chatchat-backup -n 50 (после всеки ден в 02:45 UTC)"
 }
 
 # Изпълнен — слага таймерите; зареден със `source` (deploy.sh, тестовете) — само дефинира функциите.

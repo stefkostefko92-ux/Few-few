@@ -208,7 +208,9 @@ ZIP отпреди месец.
   `RILIEVI_LAST_GOOD` с `RILIEVI_SKIP_BACKUP=1`; при провалена миграция — човек → `rilievi/DEPLOY.md`.
   Първият MASTER — веднъж с `rilievi/deploy/create-master.sh`; останалите само с покана.
 - **chatchat** (AI поддръжка за табла на асансьори): Docker Compose (db с pgvector + clamav + app на
-  `127.0.0.1:4330`). Моделът на korpora — стъпките са в `chatchat/deploy/deploy.sh` (и за ръчния деплой):
+  `127.0.0.1:<HTTP_PORT>`, по подразбиране 4330 — **на живия сървър 4330/4331 са на панела и Wings на
+  Minecraft** (`minecraft/CLAUDE.md`), затова там `HTTP_PORT` в `.env` е задължителен, а за staging — друг
+  свободен; `deploy.sh` отказва преди build при порт, зает от чуждо приложение). Моделът на korpora — стъпките са в `chatchat/deploy/deploy.sh` (и за ръчния деплой):
   тайните от `/opt/few-few/shared/chatchat/.env` (не се генерират; без тях chatchat се пропуска като „още
   ненастроен“ — само `ATTACHMENT_URL_KEY`/`MFA_ENC_KEY` се раждат на сървъра, ако липсват), папката за
   прикачените файлове (`shared/chatchat/attachments`, uid 1000, 700), `build`, образите на db/clamav —

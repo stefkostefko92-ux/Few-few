@@ -139,6 +139,20 @@ test("базата е на pgvector, а работещият release е отпр
   assert.match(log, /failed=1/);
 }));
 
+// Прегледът на VPS-аджията (#556, средна): REINDEX е започнат, но не е минал (.db-pgvector.pending) —
+// част от индексите вече са под glibc, затова и откат към alpine, и към каквото и да е друго иска човек.
+test("REINDEX е започнат, но не е минал (.pending): без автоматичен откат, вика човек", () => withLayout((L) => {
+  const old = release(L, "old", 0, false);
+  remember(L, old);
+  mkdirSync(L.shared, { recursive: true });
+  writeFileSync(join(L.shared, ".db-pgvector.pending"), "x\n");
+  const log = run(L, release(L, "new", 4));
+  assert.doesNotMatch(log, /deploy\.sh old/);
+  assert.match(log, /REINDEX/);
+  assert.match(log, /нужен е човек/);
+  assert.match(log, /failed=1/);
+}));
+
 test("release отпреди pgvector, но базата още не е минала: откатът е позволен", () => withLayout((L) => {
   const old = release(L, "old", 0, false);
   remember(L, old);

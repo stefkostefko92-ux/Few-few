@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
 # deploy/provision/chatchat-host.sh — възпроизводимо подготвяне на сървър за ChatChat (IaC): нов
-# Hetzner/Ubuntu 24.04+ хост става готов за `PROJECTS="chatchat"` / `"chatchat-staging"` без ръчни стъпки
+# netcup (ЕС)/Ubuntu 24.04+ хост става готов за `PROJECTS="chatchat"` / `"chatchat-staging"` без ръчни стъпки
 # по памет. Идемпотентен: всяка стъпка първо гледа състоянието и пипа само разликата.
 #
 #   sudo bash deploy/provision/chatchat-host.sh            # прилага
