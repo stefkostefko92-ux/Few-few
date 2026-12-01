@@ -79,6 +79,7 @@ const PAGINE = [
   ["33-modello-documenti", "/impostazioni/documenti"],
   ["34-chiamate", "/chiamate"],
   ["35-reperibilita", "/reperibilita"],
+  ["38-giri", "/giri"],
 ];
 
 let server;

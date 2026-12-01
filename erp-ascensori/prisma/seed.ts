@@ -792,6 +792,35 @@ async function main() {
     });
   }
 
+  // ── Giri di manutenzione (docs/spec/giri.md) ─────────────────────────────
+  // Четири посещения в ТЕКУЩИЯ месец в две общини, три — още неразпределени:
+  // страницата с обиколките има какво да покаже и да разпредели в демото.
+  // Номерата са в отделна поредица (`ODL-<година>-09xx`), за да не се
+  // сблъскат с номерата, които приложението ще дава.
+  const ora = new Date();
+  const anno = ora.getFullYear();
+  const visiteDemo = [
+    { n: 901, imp: impianti[0], giorno: 8, tecnico: null },
+    { n: 902, imp: impianti[2], giorno: 8, tecnico: null },
+    { n: 903, imp: impianti[0], giorno: 22, tecnico: null },
+    { n: 904, imp: impianti[1], giorno: 15, tecnico: dipendenti[0] },
+  ];
+  for (const v of visiteDemo)
+    await creaSeMancante(
+      prisma.ordineLavoro,
+      { numero: `ODL-${anno}-0${v.n}`, tenantId: null },
+      {
+        numero: `ODL-${anno}-0${v.n}`,
+        stato: "EMESSO",
+        priorita: "ORDINARIA",
+        oggetto: `Manutenzione programmata — impianto ${v.imp.matricola}`,
+        descrizione: "Visita periodica (demo).",
+        dataInizio: new Date(anno, ora.getMonth(), v.giorno, 9),
+        impiantoId: v.imp.id,
+        tecnicoId: v.tecnico?.id,
+      },
+    );
+
   // Броячът трябва да е след издадения код: иначе следващата фактура получава
   // 00001 наново и SDI я отхвърля като дубликат.
   if ((await prisma.contatoreSdi.count({ where: { tenantId: null } })) === 0) {

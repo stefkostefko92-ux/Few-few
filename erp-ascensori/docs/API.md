@@ -201,6 +201,13 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 Ординът, роден от повикване, го затваря сам, щом стигне `COMPLETATO` или
 `CHIUSO` (в транзакцията на `/api/ordini/:id/stato`).
 
+### Обиколки по зони (docs/spec/giri.md)
+
+| Маршрут             | Метод  | Достъп                                                                                      |
+| ------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `/api/giri`         | `GET`  | TECNICO; `?mese=AAAA-MM` — отворените ордини с импиант, по зона, с връзки за маршрут в Maps |
+| `/api/giri/assegna` | `POST` | RESPONSABILE; `{ ordineIds, tecnicoId, ancheAssegnati? }` → `{ aggiornati }`                |
+
 ### Fatture и DDT
 
 | Маршрут                                        | Метод                               | Достъп                   |

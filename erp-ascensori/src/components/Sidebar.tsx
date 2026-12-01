@@ -53,6 +53,7 @@ import {
   House,
   PhoneCall,
   Siren,
+  Path,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -182,6 +183,12 @@ const GRUPPI: Gruppo[] = [
         href: "/ordini",
         label: "Ordini di lavoro",
         icona: <Wrench size={DIM.navigazione} />,
+        minimo: "TECNICO",
+      },
+      {
+        href: "/giri",
+        label: "Giri di manutenzione",
+        icona: <Path size={DIM.navigazione} />,
         minimo: "TECNICO",
       },
       {
