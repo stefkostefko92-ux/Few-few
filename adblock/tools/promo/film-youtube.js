@@ -145,7 +145,7 @@
     return { d, fill: row.querySelector(".fill"), rng: row.querySelector(".rng"), v: row.querySelector(".v") };
   });
   const axis = document.createElement("p"); axis.className = "axis"; axis.textContent = "hosts blocked, of 132 · higher is better"; bars.appendChild(axis);
-  const also = document.createElement("p"); also.className = "also"; also.textContent = "Another test, same day (adblock-tester):\nGhostery 96, us 95."; bars.appendChild(also);
+  const also = document.createElement("p"); also.className = "also"; also.textContent = "Another test, same day:\nadblock-tester — Ghostery 96, us 95."; bars.appendChild(also);
 
   // ---- glitch bands (shifted, tinted stripes — not a flash)
   const gl = $("gl"), bands = [];
