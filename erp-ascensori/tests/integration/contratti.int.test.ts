@@ -163,6 +163,56 @@ describe("договори за поддръжка", () => {
     assert.equal(secondo.dati.fatture.length, primo.dati.fatture.length);
   });
 
+  test("два ЕДНОВРЕМЕННИ пуска раждат същото, каквото един", async () => {
+    // Cron и ръчно натискане в една и съща секунда: всеки пуск проверява
+    // „има ли вече документ за периода" и после го създава. Без сериализация
+    // двата виждаха „няма" и раждаха по един — двойни посещения и фактури.
+    const solo = await creaContratto();
+    const doppio = await creaContratto();
+    for (const c of [solo, doppio])
+      await master.patch(`/api/contratti/${c.dati.id}/stato`, {
+        stato: "ATTIVO",
+      });
+    await Promise.all([
+      master.post("/api/contratti/elabora"),
+      master.post("/api/contratti/elabora"),
+    ]);
+    const conta = async (id: string) => {
+      const d = await master.get<{ ordini: unknown[]; fatture: unknown[] }>(
+        `/api/contratti/${id}`,
+      );
+      return [d.dati.ordini.length, d.dati.fatture.length];
+    };
+    const [a, b] = await Promise.all([
+      conta(solo.dati.id),
+      conta(doppio.dati.id),
+    ]);
+    // Еднакви договори → еднакви документи, колкото и пуска да е имало.
+    assert.deepEqual(b, a);
+    assert.ok(a[0] > 0 && a[1] > 0);
+  });
+
+  test("пускът не спира, докато хора създават ордини в същата секунда", async () => {
+    // Номерата на автоматизма вървяха през голо `prossimoNumero`: ордин от
+    // човек в същия миг вземаше номера, записът удряше уникалния индекс и
+    // целият пуск спираше — договорите след този оставаха необработени.
+    const c = await creaContratto({ rinnovoAutomatico: false });
+    await master.patch(`/api/contratti/${c.dati.id}/stato`, {
+      stato: "ATTIVO",
+    });
+    const [esito] = await Promise.all([
+      master.post("/api/contratti/elabora"),
+      ...Array.from({ length: 10 }, () =>
+        master.post("/api/ordini", { oggetto: unico("Parallelo") }),
+      ),
+    ]);
+    assert.equal(esito.status, 200, JSON.stringify(esito.dati));
+    const d = await master.get<{ stato: string }>(
+      `/api/contratti/${c.dati.id}`,
+    );
+    assert.equal(d.dati.stato, "SCADUTO");
+  });
+
   test("договор с документи не се трие — прекратява се", async () => {
     const c = await creaContratto();
     await master.patch(`/api/contratti/${c.dati.id}/stato`, {
