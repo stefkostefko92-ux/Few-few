@@ -90,8 +90,10 @@
   /* Картите: полупрозрачни, без размазване (зад тях е само гладък фон). */
   --vetro: oklch(100% 0 0 / 0.5);
   /* Рамката (странично меню, горна лента, диалог): зад нея минава съдържание,
-   * затова е по-плътна и размазва. */
-  --vetro-cornice: oklch(99.5% 0.002 250 / 0.86);
+   * затова е по-плътна и размазва. 0,9 е ДОЛНАТА граница: при 0,86 непрозрачен
+   * акцентен бутон точно под текста сваля `--text-3` до 4,46:1 (тестът го
+   * мери, в двете теми). */
+  --vetro-cornice: oklch(99.5% 0.002 250 / 0.9);
   --vetro-hover: oklch(100% 0 0 / 0.7);
   --vetro-bordo: oklch(100% 0 0 / 0.8);
   --vetro-luce: oklch(100% 0 0 / 0.95);
@@ -173,7 +175,7 @@
   --luce-fredda: oklch(31% 0.09 252 / 0.85);
   --luce-calda: oklch(28% 0.06 60 / 0.75);
   --vetro: oklch(24% 0.012 250 / 0.55);
-  --vetro-cornice: oklch(19% 0.01 250 / 0.82);
+  --vetro-cornice: oklch(19% 0.01 250 / 0.9);
   --vetro-hover: oklch(100% 0 0 / 0.06);
   --vetro-bordo: oklch(100% 0 0 / 0.08);
   --vetro-luce: oklch(100% 0 0 / 0.11);
@@ -222,7 +224,12 @@
   table {
     font-variant-numeric: tabular-nums;
   }
-  :focus-visible {
+  /* Специфичността е НАРОЧНА — (0,2,0) чрез `[tabindex]` в `:is()`: в
+   * Tailwind 3 utilities идват СЛЕД base, и `shadow-sm` (0,1,0) върху активната
+   * връзка изтриваше пръстена (преглед на Кодаджията, PR #565). Така никоя
+   * сянка с един клас не може да скрие фокуса (WCAG 2.4.7). */
+  :focus-visible,
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
   }
@@ -344,6 +351,9 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border-color: CanvasText;
+    /* Браузърът сменя цвета със системния, но ЗАПАЗВА алфата — без това
+     * диалогът остава прозрачен и формата се чете върху страницата отзад. */
+    background-color: Canvas;
   }
 }
 
