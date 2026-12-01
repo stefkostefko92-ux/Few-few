@@ -15415,7 +15415,7 @@
           "Meta Advertising Standards + Conversions API + Platform Terms/Developer Policies",
           "OWASP ASVS/MASVS (via CASA/MASA), fastlane precheck (metadata lint модел)"
         ],
-        "lessons": 251
+        "lessons": 260
       },
       "evolution": [
         {
@@ -15543,9 +15543,20 @@
           "date": "2026-11-24",
           "event": "v23.5 — учене",
           "detail": "Научи: Chrome Web Store премахна всички останали MV2 разширения на 31.08.2026 (времевата линия… (+1 още)"
+        },
+        {
+          "version": "24.4.0",
+          "date": "2026-12-01",
+          "event": "v24.4 — учене",
+          "detail": "Научи: iOS ползва ли Bluetooth, NSBluetoothAlwaysUsageDescription е задължителен (въведен в iO… (+8 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „iOS ползва ли Bluetooth, NSBluetoothAlwaysUsageDescription е задължителен (въведен в iO…\" (+8 още)"
+        },
         {
           "date": "2026-11-24",
           "type": "learning",
