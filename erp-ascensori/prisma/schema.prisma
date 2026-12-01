@@ -365,6 +365,8 @@ enum TipoNotifica {
   PREVENTIVO_SCADUTO
   CHIAMATA_NUOVA
   CHIAMATA_ASSEGNATA
+  /// Предписанията на органа: последните 15 дни или изтекъл срок.
+  PRESCRIZIONI
 }
 
 enum StatoNotifica {
@@ -602,30 +604,38 @@ model Impianto {
 /// Дотук продуктът пазеше само дата „prossimaRevisione" — число без протокол,
 /// без орган, без предписания и без начин да се докаже, че проверката е минала.
 model VerificaImpianto {
-  id                   String        @id @default(uuid()) @db.Uuid
-  impiantoId           String        @db.Uuid
-  tipo                 TipoVerifica  @default(PERIODICA)
-  data                 DateTime
-  esito                EsitoVerifica
+  id                    String        @id @default(uuid()) @db.Uuid
+  impiantoId            String        @db.Uuid
+  tipo                  TipoVerifica  @default(PERIODICA)
+  data                  DateTime
+  esito                 EsitoVerifica
   /// Кой я е извършил.
-  organismo            String?
+  organismo             String?
   /// Номерът на протокола — по него се доказва пред контролния орган.
-  numeroVerbale        String?
+  numeroVerbale         String?
   /// Предписанията при `CON_PRESCRIZIONI` и срокът за изпълнението им.
-  prescrizioni         String?
-  scadenzaPrescrizioni DateTime?
+  prescrizioni          String?
+  scadenzaPrescrizioni  DateTime?
+  /// Ординът, който ги изпълнява (docs/spec/prescrizioni.md). Уникален: ордин
+  /// служи на най-много една проверка. При анулиран се заменя с нов.
+  ordinePrescrizioniId  String?       @unique @db.Uuid
+  ordinePrescrizioni    OrdineLavoro? @relation("PrescrizioniVerifica", fields: [ordinePrescrizioniId], references: [id], onDelete: SetNull)
+  /// Кога са изпълнени; NULL = отворени. Причината — ордин, ръчно или
+  /// „покрити" от следващата проверка — е в `prescrizioniEsito`.
+  prescrizioniRisolteAt DateTime?
+  prescrizioniEsito     String?
   /// Кога е следващата. Извежда се от датата, но се пази явно: органът може да
   /// определи по-кратък срок.
-  prossimaVerifica     DateTime?
+  prossimaVerifica      DateTime?
   /// Сканираният протокол. `SetNull`: изтрит документ не бива да отнася със
   /// себе си доказателството, че проверката е минала.
-  documentoId          String?       @db.Uuid
-  documento            Documento?    @relation(fields: [documentoId], references: [id], onDelete: SetNull)
-  note                 String?
-  utenteId             String?       @db.Uuid
-  tenantId             String?       @db.Uuid
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  documentoId           String?       @db.Uuid
+  documento             Documento?    @relation(fields: [documentoId], references: [id], onDelete: SetNull)
+  note                  String?
+  utenteId              String?       @db.Uuid
+  tenantId              String?       @db.Uuid
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   impianto Impianto @relation(fields: [impiantoId], references: [id], onDelete: Cascade)
 
@@ -1113,18 +1123,20 @@ model OrdineLavoro {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  impianto   Impianto?            @relation(fields: [impiantoId], references: [id])
-  preventivo Preventivo?          @relation(fields: [preventivoId], references: [id])
-  contratto  Contratto?           @relation(fields: [contrattoId], references: [id])
-  tecnico    Dipendente?          @relation(fields: [tecnicoId], references: [id])
-  cottimista Cottimista?          @relation(fields: [cottimistiId], references: [id])
-  squadra    Squadra?             @relation(fields: [squadraId], references: [id])
-  storico    StoricoStato[]
-  movimenti  MovimentoMagazzino[]
-  fatture    Fattura[]
-  ddt        Ddt[]
-  rapportini Rapportino[]
-  chiamata   Chiamata?
+  impianto             Impianto?            @relation(fields: [impiantoId], references: [id])
+  preventivo           Preventivo?          @relation(fields: [preventivoId], references: [id])
+  contratto            Contratto?           @relation(fields: [contrattoId], references: [id])
+  tecnico              Dipendente?          @relation(fields: [tecnicoId], references: [id])
+  cottimista           Cottimista?          @relation(fields: [cottimistiId], references: [id])
+  squadra              Squadra?             @relation(fields: [squadraId], references: [id])
+  storico              StoricoStato[]
+  movimenti            MovimentoMagazzino[]
+  fatture              Fattura[]
+  ddt                  Ddt[]
+  rapportini           Rapportino[]
+  chiamata             Chiamata?
+  /// Проверката, чиито предписания изпълнява този ордин.
+  verificaPrescrizioni VerificaImpianto?    @relation("PrescrizioniVerifica")
 
   @@unique([tenantId, numero])
   @@index([tenantId])

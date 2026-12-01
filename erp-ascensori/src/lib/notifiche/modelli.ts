@@ -24,7 +24,8 @@ export type TipoNotifica =
   | "FATTURA_SCADUTA"
   | "PREVENTIVO_SCADUTO"
   | "CHIAMATA_NUOVA"
-  | "CHIAMATA_ASSEGNATA";
+  | "CHIAMATA_ASSEGNATA"
+  | "PRESCRIZIONI";
 
 export interface Modello {
   tipo: TipoNotifica;
@@ -74,6 +75,36 @@ export function modelloScadenzaImpianto(v: {
       "Se l'adempimento è già stato eseguito, registrarlo nel gestionale: " +
       "l'avviso si ripete alle soglie successive finché la scadenza risulta aperta." +
       piede(v.appUrl, `/impianti/${v.impiantoId}`),
+  };
+}
+
+/**
+ * Предписанията на органа: последните 15 дни или изтекъл срок
+ * (docs/spec/prescrizioni.md, т. 8). Без текста на предписанията и без адреса —
+ * препратено по грешка, писмото не казва какво не е наред в чия сграда.
+ * Ключът носи СРОКА: нов срок е ново събитие.
+ */
+export function modelloPrescrizioni(v: {
+  verificaId: string;
+  matricola: string;
+  scadenza: Date;
+  soglia: "15" | "scadute";
+  impiantoId: string;
+  appUrl: string;
+}): Modello {
+  const scadute = v.soglia === "scadute";
+  return {
+    tipo: "PRESCRIZIONI",
+    chiave: `prescrizioni:${v.verificaId}:${v.scadenza.toISOString().slice(0, 10)}:${v.soglia}`,
+    oggetto: `Prescrizioni ${scadute ? "scadute" : "in scadenza"} — impianto ${v.matricola}`,
+    corpo:
+      `Impianto ${v.matricola}\n` +
+      `Termine per le prescrizioni dell'organismo: ${dataIt(v.scadenza)}\n\n` +
+      (scadute
+        ? "Il termine è superato e le prescrizioni risultano ancora aperte. "
+        : "Mancano 15 giorni o meno al termine e le prescrizioni risultano ancora aperte. ") +
+      "Se sono già state eseguite, registrarlo nel gestionale." +
+      piede(v.appUrl, "/prescrizioni"),
   };
 }
 

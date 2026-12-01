@@ -2,6 +2,7 @@
 
 // Детайл на импианта: технически данни + allegati + scadenze + tecnici assegnati.
 
+import Link from "next/link";
 import { TIPO_SCADENZA } from "@/lib/enum-labels";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -20,6 +21,10 @@ import { apiFetch, tutteLeRighe } from "@/lib/fetch-client";
 import { useRuolo } from "@/components/useRuolo";
 import { haPermesso } from "@/lib/roles";
 import Allegati from "@/components/Allegati";
+import {
+  ETICHETTA_STATO_PRESCRIZIONI,
+  statoPrescrizioni,
+} from "@/lib/prescrizioni";
 import CompilaConAi from "@/components/CompilaConAi";
 import {
   problemiConformita,
@@ -43,6 +48,9 @@ interface Verifica {
   prescrizioni: string | null;
   scadenzaPrescrizioni: string | null;
   prossimaVerifica: string | null;
+  prescrizioniRisolteAt: string | null;
+  prescrizioniEsito: string | null;
+  ordinePrescrizioni: { id: string; numero: string; stato: string } | null;
 }
 
 interface Impianto {
@@ -94,6 +102,77 @@ interface Impianto {
     attiva: boolean;
     dipendente: { id: string; nome: string; cognome: string };
   }[];
+}
+
+/**
+ * Предписанията на една проверка: текстът, срокът, докъде са стигнали и с кой
+ * ордин (docs/spec/prescrizioni.md). При „positivo" текстът е само бележка.
+ */
+function StatoPrescrizioniVerifica({ v }: { v: Verifica }) {
+  const ruolo = useRuolo();
+  const seguite = v.esito !== "POSITIVO";
+  const stato = statoPrescrizioni(
+    {
+      scadenza: v.scadenzaPrescrizioni
+        ? new Date(v.scadenzaPrescrizioni)
+        : null,
+      risolteAt: v.prescrizioniRisolteAt
+        ? new Date(v.prescrizioniRisolteAt)
+        : null,
+    },
+    new Date(),
+  );
+  const colore =
+    !seguite || stato === "RISOLTE"
+      ? "text-text-2"
+      : stato === "SCADUTE"
+        ? "text-danger-text"
+        : "text-warning-text";
+  return (
+    <span className={`w-full text-xs ${colore}`}>
+      Prescrizioni: {v.prescrizioni}
+      {v.scadenzaPrescrizioni
+        ? ` (entro il ${dataIt(v.scadenzaPrescrizioni)})`
+        : ""}
+      {seguite && (
+        <>
+          {" · "}
+          <span className="font-medium">
+            {ETICHETTA_STATO_PRESCRIZIONI[stato]}
+          </span>
+          {v.prescrizioniRisolteAt && v.prescrizioniEsito
+            ? ` — ${v.prescrizioniEsito}`
+            : ""}
+          {v.ordinePrescrizioni && (
+            <>
+              {" · ordine "}
+              {ruolo && haPermesso(ruolo, "TECNICO") ? (
+                <Link
+                  href={`/ordini/${v.ordinePrescrizioni.id}`}
+                  className="font-mono text-accent-text hover:underline"
+                >
+                  {v.ordinePrescrizioni.numero}
+                </Link>
+              ) : (
+                <span className="font-mono">{v.ordinePrescrizioni.numero}</span>
+              )}
+            </>
+          )}
+          {!v.prescrizioniRisolteAt && (
+            <>
+              {" · "}
+              <Link
+                href="/prescrizioni"
+                className="text-accent-text hover:underline"
+              >
+                gestisci
+              </Link>
+            </>
+          )}
+        </>
+      )}
+    </span>
+  );
 }
 
 export default function Pagina() {
@@ -309,14 +388,7 @@ export default function Pagina() {
                     prossima: {dataIt(v.prossimaVerifica)}
                   </span>
                 )}
-                {v.prescrizioni && (
-                  <span className="w-full text-xs text-warning-text">
-                    Prescrizioni: {v.prescrizioni}
-                    {v.scadenzaPrescrizioni
-                      ? ` (entro il ${dataIt(v.scadenzaPrescrizioni)})`
-                      : ""}
-                  </span>
-                )}
+                {v.prescrizioni && <StatoPrescrizioniVerifica v={v} />}
                 {/* САМИЯТ ВЕРБАЛ. Дотук се пазеше само НОМЕРЪТ му — а при
                     проверка се иска документът, не номерът. Той идва от
                     организма на хартия или в PDF и трябва да стои закачен за
@@ -692,6 +764,7 @@ function FormVerifica({
               id="v-scadenza"
               type="date"
               className="input"
+              required={form.esito === "CON_PRESCRIZIONI"}
               value={form.scadenzaPrescrizioni}
               onChange={(e) =>
                 setForm({ ...form, scadenzaPrescrizioni: e.target.value })
@@ -705,11 +778,18 @@ function FormVerifica({
             <textarea
               id="v-prescrizioni"
               className="input min-h-20 py-2"
+              required={form.esito === "CON_PRESCRIZIONI"}
+              aria-describedby="v-prescrizioni-aiuto"
               value={form.prescrizioni}
               onChange={(e) =>
                 setForm({ ...form, prescrizioni: e.target.value })
               }
             />
+            <p id="v-prescrizioni-aiuto" className="mt-1 text-xs text-text-3">
+              {form.esito === "POSITIVO"
+                ? "Con esito positivo il testo resta una nota."
+                : "Con prescrizioni si crea subito un ordine di lavoro con il termine come scadenza, assegnato al tecnico dell'impianto."}
+            </p>
           </div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="v-note">

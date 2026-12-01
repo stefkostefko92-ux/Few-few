@@ -15,6 +15,7 @@ import {
 } from "@/lib/normativa/verifiche";
 import { TIPI_INTERVENTO } from "@/lib/normativa/interventi";
 import { TIPI_IMPIANTO, REGIMI_IMPIANTO } from "@/lib/normativa/impianti";
+import { erroriPrescrizioni } from "@/lib/prescrizioni";
 
 // Приема точка ИЛИ запетая като десетичен разделител; нормализира към точка.
 // Таванът е 8 цифри (< 100 милиона): произведението количество × цена трябва да
@@ -373,7 +374,7 @@ const impiantoBase = z.object({
 });
 
 /** Законова проверка от трета страна (чл. 13/14). */
-export const verificaImpiantoSchema = z.object({
+const verificaImpiantoBase = z.object({
   tipo: z.enum(TIPI_VERIFICA).nullish().transform(assente),
   data: dataObbl,
   esito: z.enum(ESITI_VERIFICA),
@@ -386,6 +387,14 @@ export const verificaImpiantoSchema = z.object({
   documentoId: uuidOpt,
   note: strOpt,
 });
+
+/** Предписанията: какво и до кога (docs/spec/prescrizioni.md, т. 1). */
+export const verificaImpiantoSchema = verificaImpiantoBase.superRefine(
+  (v, ctx) => {
+    for (const e of erroriPrescrizioni(v))
+      ctx.addIssue({ code: "custom", path: [e.path], message: e.message });
+  },
+);
 
 export const impianti: CrudConfig = {
   entita: "impianti",
@@ -913,7 +922,7 @@ export const impiantoSchemaAi = impiantoBase
   })
   .partial();
 
-export const verificaSchemaAi = verificaImpiantoSchema
+export const verificaSchemaAi = verificaImpiantoBase
   .pick({
     data: true,
     esito: true,

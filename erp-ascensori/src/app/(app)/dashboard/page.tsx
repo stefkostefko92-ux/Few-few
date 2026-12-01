@@ -117,6 +117,7 @@ interface Stats {
     sottoScorta: number;
     dipendentiAttivi: number;
     automezziRosso: number;
+    prescrizioniScadute: number;
   };
   impiantiPerStato: PuntoCategoria[];
   ordiniPerStato: PuntoCategoria[];
@@ -554,6 +555,12 @@ function RigaKpi({ stats }: { stats: Stats }) {
       critico: k.scadenze30gg > 0,
     },
     {
+      label: "Prescrizioni scadute",
+      valore: k.prescrizioniScadute,
+      href: "/prescrizioni",
+      critico: k.prescrizioniScadute > 0,
+    },
+    {
       label: "Sotto scorta",
       valore: k.sottoScorta,
       href: "/magazzino",
@@ -575,7 +582,7 @@ function RigaKpi({ stats }: { stats: Stats }) {
     });
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8">
       {voci.map((v) => (
         <Link
           key={v.label}

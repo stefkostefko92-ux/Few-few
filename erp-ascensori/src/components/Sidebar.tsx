@@ -54,6 +54,7 @@ import {
   PhoneCall,
   Siren,
   Path,
+  SealWarning,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -118,6 +119,11 @@ const GRUPPI: Gruppo[] = [
         href: "/scadenze",
         label: "Scadenze",
         icona: <CalendarCheck size={DIM.navigazione} />,
+      },
+      {
+        href: "/prescrizioni",
+        label: "Prescrizioni",
+        icona: <SealWarning size={DIM.navigazione} />,
       },
       {
         href: "/condomini",

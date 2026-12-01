@@ -80,6 +80,7 @@ const PAGINE = [
   ["34-chiamate", "/chiamate"],
   ["35-reperibilita", "/reperibilita"],
   ["38-giri", "/giri"],
+  ["39-prescrizioni", "/prescrizioni"],
 ];
 
 let server;
@@ -250,6 +251,7 @@ async function main() {
   for (const [nome, percorso, opzioni] of [
     ["m1-dashboard", "/dashboard"],
     ["m17-chiamate", "/chiamate"],
+    ["m18-prescrizioni", "/prescrizioni"],
     ["m2-ordini", "/ordini"],
     ["m3-impianti", "/impianti"],
     ["m4-impianto-dettaglio", null, { primo: "/impianti" }],
@@ -301,6 +303,7 @@ async function main() {
     ["d08-integrazioni", "/integrazioni"],
     ["d09-amministrazione", "/amministrazione"],
     ["d10-utenti", "/utenti"],
+    ["d11-prescrizioni", "/prescrizioni"],
   ])
     await scatta(buio, nome, percorso, opzioni);
   await scuro.close();

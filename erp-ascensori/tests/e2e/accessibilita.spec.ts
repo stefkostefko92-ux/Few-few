@@ -84,6 +84,7 @@ for (const [nome, percorso] of [
   ["шаблонът на документите", "/impostazioni/documenti"],
   ["централата за повикванията", "/chiamate"],
   ["дежурствата", "/reperibilita"],
+  ["предписанията на органа", "/prescrizioni"],
 ] as const) {
   test(`${nome} е достъпна`, async ({ page }) => {
     await entra(page, UTENTI.ADMIN);

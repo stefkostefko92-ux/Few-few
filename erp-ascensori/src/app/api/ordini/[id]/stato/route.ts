@@ -11,6 +11,7 @@ import { scriviAudit } from "@/lib/audit";
 import { emettiEvento } from "@/lib/webhook/emetti";
 import { STATI_ORDINE, transizioneAmmessa, type Stato } from "@/lib/workflow";
 import { chiamataDaChiudere } from "@/lib/chiamate";
+import { esitoDaOrdine, ordineEsegueLePrescrizioni } from "@/lib/prescrizioni";
 
 const schema = z.object({
   stato: z.enum(STATI_ORDINE),
@@ -93,6 +94,17 @@ export const PATCH = gestito(async (req, ctx) => {
           stato: "CHIUSA",
           chiusaAt: new Date(),
           esito: `Ordine ${ordine.numero}: ${etichetta(STATO_LABEL, stato)}`,
+        },
+      });
+    // Ординът за предписанията на органа ги изпълнява с „Completato"
+    // (docs/spec/prescrizioni.md, т. 3). Анулираният — НЕ: те остават
+    // отворени и може да се роди нов ордин.
+    if (ordineEsegueLePrescrizioni(stato))
+      await tx.verificaImpianto.updateMany({
+        where: { ordinePrescrizioniId: id, prescrizioniRisolteAt: null },
+        data: {
+          prescrizioniRisolteAt: new Date(),
+          prescrizioniEsito: esitoDaOrdine(ordine.numero, stato),
         },
       });
     await emettiEvento(

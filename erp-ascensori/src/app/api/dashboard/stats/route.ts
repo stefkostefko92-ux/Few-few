@@ -7,6 +7,8 @@ import { richiedeRuolo } from "@/lib/auth";
 import { haPermesso } from "@/lib/roles";
 import { filtroTenant } from "@/lib/tenant";
 import { toCents, fromCents } from "@/lib/totals";
+import { mezzanotteRoma } from "@/lib/prescrizioni";
+import { ESITI_CON_PRESCRIZIONI } from "@/lib/prescrizioni-db";
 
 function mesiIndietro(n: number): { chiave: string; label: string }[] {
   const out: { chiave: string; label: string }[] = [];
@@ -45,6 +47,7 @@ export const GET = gestito(async () => {
     sottoScorta,
     automezzi,
     dipendentiAttivi,
+    prescrizioniScadute,
   ] = await Promise.all([
     prisma.impianto.count({ where: { attivo: true, ...t } }),
     prisma.impianto.groupBy({
@@ -103,6 +106,17 @@ export const GET = gestito(async () => {
       select: { stato: true },
     }),
     prisma.dipendente.count({ where: { attivo: true, ...t } }),
+    // Предписания на органа с минал срок (docs/spec/prescrizioni.md, т. 7):
+    // „минал" по календара на Рим — денят на срока още не е просрочие.
+    prisma.verificaImpianto.count({
+      where: {
+        ...t,
+        esito: { in: [...ESITI_CON_PRESCRIZIONI] },
+        prescrizioni: { not: null },
+        prescrizioniRisolteAt: null,
+        scadenzaPrescrizioni: { lt: mezzanotteRoma(oggi) },
+      },
+    }),
   ]);
 
   const automezziPerStato = { verde: 0, giallo: 0, rosso: 0 } as Record<
@@ -121,6 +135,7 @@ export const GET = gestito(async () => {
       sottoScorta: sottoScorta.length,
       dipendentiAttivi,
       automezziRosso: automezziPerStato.rosso,
+      prescrizioniScadute,
     },
     impiantiPerStato: impiantiPerStato.map((r) => ({
       nome: r.stato,
