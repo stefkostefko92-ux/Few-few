@@ -17,7 +17,7 @@ const SESSION_COOKIE = "ea_session";
  * Наклонената черта в края е част от правилото: без нея „/impianti" би
  * започвало с „/i".
  */
-const PUBLIC_PATHS = ["/login", "/i/", "/s/"];
+const PUBLIC_PATHS = ["/login", "/i/", "/s/", "/approva/"];
 
 /**
  * Обвивката на инсталируемото приложение.

@@ -25,7 +25,8 @@ export type TipoNotifica =
   | "PREVENTIVO_SCADUTO"
   | "CHIAMATA_NUOVA"
   | "CHIAMATA_ASSEGNATA"
-  | "PRESCRIZIONI";
+  | "PRESCRIZIONI"
+  | "PREVENTIVO_DECISO";
 
 export interface Modello {
   tipo: TipoNotifica;
@@ -166,6 +167,29 @@ export function modelloFatturaScaduta(v: {
 }
 
 /** Изтекла оферта — търговско, не нормативно, но се губи по същия начин. */
+/**
+ * Решение онлайн по оферта (docs/spec/approvazione-preventivo.md): номер и
+ * решение. Без името на решилия и без суми — те са в продукта, зад вход.
+ */
+export function modelloPreventivoDeciso(v: {
+  preventivoId: string;
+  numero: string;
+  decisione: "APPROVATO" | "RIFIUTATO";
+  appUrl: string;
+}): Modello {
+  const esito = v.decisione === "APPROVATO" ? "approvato" : "rifiutato";
+  return {
+    tipo: "PREVENTIVO_DECISO",
+    chiave: `preventivo-deciso:${v.preventivoId}`,
+    oggetto: `Preventivo ${v.numero} ${esito} online`,
+    corpo:
+      `Preventivo ${v.numero}\n` +
+      `Il committente lo ha ${esito} tramite il link di approvazione.\n\n` +
+      "Chi ha deciso, quando e l'impronta del documento sono nella scheda del preventivo." +
+      piede(v.appUrl, `/preventivi/${v.preventivoId}`),
+  };
+}
+
 export function modelloPreventivoScaduto(v: {
   preventivoId: string;
   numero: string;

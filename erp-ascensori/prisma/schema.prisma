@@ -375,6 +375,8 @@ enum TipoNotifica {
   CHIAMATA_ASSEGNATA
   /// Предписанията на органа: последните 15 дни или изтекъл срок.
   PRESCRIZIONI
+  /// Офертата е приета или отказана онлайн от възложителя.
+  PREVENTIVO_DECISO
 }
 
 enum StatoNotifica {
@@ -985,22 +987,32 @@ model MovimentoMagazzino {
 // ─── Активен цикъл ──────────────────────────────────────────────────────────
 
 model Preventivo {
-  id               String          @id @default(uuid()) @db.Uuid
-  numero           String
-  stato            StatoPreventivo @default(BOZZA)
-  oggetto          String
-  descrizione      String?
-  totaleNetto      Decimal         @default(0) @db.Decimal(12, 2) // преизчислява се от редовете
-  totaleIva        Decimal         @default(0) @db.Decimal(12, 2)
-  totaleLordo      Decimal         @default(0) @db.Decimal(12, 2)
-  validitaGiorni   Int             @default(30)
-  impiantoId       String?         @db.Uuid
-  amministratoreId String?         @db.Uuid
-  utenteId         String?         @db.Uuid
-  note             String?
-  tenantId         String?         @db.Uuid // изолация по фирма (мулти-инсталация)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  id                    String          @id @default(uuid()) @db.Uuid
+  numero                String
+  stato                 StatoPreventivo @default(BOZZA)
+  oggetto               String
+  descrizione           String?
+  totaleNetto           Decimal         @default(0) @db.Decimal(12, 2) // преизчислява се от редовете
+  totaleIva             Decimal         @default(0) @db.Decimal(12, 2)
+  totaleLordo           Decimal         @default(0) @db.Decimal(12, 2)
+  validitaGiorni        Int             @default(30)
+  /// Одобрение онлайн (docs/spec/approvazione-preventivo.md). Пази се САМО
+  /// SHA-256 на ключа от връзката: изтекла база не дава работещи връзки.
+  approvazioneTokenHash String?         @unique
+  approvazioneScadeAt   DateTime?
+  /// Кой и кога е решил онлайн, бележката и отпечатъкът на съдържанието, по
+  /// което е решено — доказателството какво точно е прието.
+  decisoAt              DateTime?
+  decisoDa              String?
+  decisioneNota         String?
+  decisioneImpronta     String?
+  impiantoId            String?         @db.Uuid
+  amministratoreId      String?         @db.Uuid
+  utenteId              String?         @db.Uuid
+  note                  String?
+  tenantId              String?         @db.Uuid // изолация по фирма (мулти-инсталация)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 
   impianto       Impianto?        @relation(fields: [impiantoId], references: [id])
   amministratore Amministratore?  @relation(fields: [amministratoreId], references: [id])

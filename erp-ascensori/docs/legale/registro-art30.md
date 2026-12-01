@@ -58,13 +58,14 @@ interessati, solo la mappa dei trattamenti)_
 
 ### c) Categorie di interessati e di dati
 
-| Interessati                                     | Dati                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Dipendenti e collaboratori del titolare         | identificativi, contatti, qualifica, costo orario, assegnazioni, ore lavorate                                                                          |
-| Amministratori di condominio e loro personale   | identificativi, contatti, P.IVA, codice fiscale, indirizzo                                                                                             |
-| Referenti di condominio / clienti               | identificativi, contatti, firma in calce al rapportino                                                                                                 |
-| Chi segnala un guasto (telefono o QR in cabina) | nome e telefono, solo se indicati e — dal QR — solo con la richiesta di essere richiamati; descrizione del guasto. L'indirizzo IP non viene registrato |
-| Utenti del gestionale                           | e-mail, hash della password, ruolo, sessioni, momento e IP del solo accesso                                                                            |
+| Interessati                                       | Dati                                                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dipendenti e collaboratori del titolare           | identificativi, contatti, qualifica, costo orario, assegnazioni, ore lavorate                                                                          |
+| Amministratori di condominio e loro personale     | identificativi, contatti, P.IVA, codice fiscale, indirizzo                                                                                             |
+| Referenti di condominio / clienti                 | identificativi, contatti, firma in calce al rapportino                                                                                                 |
+| Chi segnala un guasto (telefono o QR in cabina)   | nome e telefono, solo se indicati e — dal QR — solo con la richiesta di essere richiamati; descrizione del guasto. L'indirizzo IP non viene registrato |
+| Chi decide un preventivo dal link di approvazione | nome e cognome, data e ora della decisione, nota facoltativa, impronta del documento deciso. L'indirizzo IP non viene registrato                       |
+| Utenti del gestionale                             | e-mail, hash della password, ruolo, sessioni, momento e IP del solo accesso                                                                            |
 
 **Categorie particolari (art. 9) e dati giudiziari (art. 10): non trattati.**
 Il servizio non li prevede e il titolare si obbliga contrattualmente a non
@@ -92,6 +93,7 @@ disattivata su ogni installazione.**
 | Ogni altra traccia operativa                       | 24 mesi                                                                                                                |
 | Telemetria tecnica                                 | 90 giorni                                                                                                              |
 | Nome e telefono di chi segnala un guasto           | 12 mesi dalla chiusura della chiamata, poi cancellati (la chiamata e gli orari restano: provano i tempi di intervento) |
+| Nome di chi decide un preventivo online            | con il preventivo: è la prova di cosa è stato accettato e da chi                                                       |
 | Dati del titolare dopo la cessazione del contratto | 60 giorni, poi cancellazione                                                                                           |
 | Backup                                             | 31 giorni di rotazione                                                                                                 |
 

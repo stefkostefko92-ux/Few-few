@@ -9,7 +9,9 @@ import { useParams, useRouter } from "next/navigation";
 import { Badge, ScheletroDettaglio } from "@/components/ui";
 import { IcoIndietro, IcoStampa } from "@/components/icone";
 import VociEditor, { type VoceRiga } from "@/components/VociEditor";
-import { euro, dataIt } from "@/lib/format";
+import { euro, dataIt, dataOraIt } from "@/lib/format";
+import { useRuolo } from "@/components/useRuolo";
+import { haPermesso } from "@/lib/roles";
 import { apiFetch } from "@/lib/fetch-client";
 import { TRANSIZIONI_PREVENTIVO } from "@/lib/regole-fiscali";
 
@@ -32,6 +34,11 @@ interface Preventivo {
   } | null;
   voci: VoceRiga[];
   ordiniLavoro: { id: string; numero: string; stato: string }[];
+  approvazioneScadeAt: string | null;
+  decisoAt: string | null;
+  decisoDa: string | null;
+  decisioneNota: string | null;
+  decisioneImpronta: string | null;
   /** Само от DIREZIONE нагоре (икономически данни). */
   fatture?: {
     id: string;
@@ -51,6 +58,12 @@ export default function Pagina() {
   const [errore, setErrore] = useState<string | null>(null);
   const [erroreAzione, setErroreAzione] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  const [link, setLink] = useState<{ url: string; scadeAt: string } | null>(
+    null,
+  );
+  const [copiato, setCopiato] = useState(false);
+  const ruolo = useRuolo();
+  const creaLink = ruolo !== null && haPermesso(ruolo, "RESPONSABILE");
 
   const carica = useCallback(async () => {
     const r = await apiFetch<Preventivo & { error?: string }>(
@@ -189,6 +202,107 @@ export default function Pagina() {
         >
           {erroreAzione}
         </p>
+      )}
+
+      {/* Одобрение онлайн (docs/spec/approvazione-preventivo.md). */}
+      {(p.decisoAt || (p.stato === "INVIATO" && creaLink)) && (
+        <section className="card mb-6 p-5" aria-labelledby="t-online">
+          <h2 id="t-online" className="text-lg font-semibold text-text-1">
+            Approvazione online
+          </h2>
+          {p.decisoAt ? (
+            <div className="mt-2 text-sm text-text-1">
+              <p>
+                {p.stato === "APPROVATO" ? "Approvato" : "Rifiutato"} online da{" "}
+                <span className="font-medium">{p.decisoDa}</span> il{" "}
+                {dataOraIt(p.decisoAt)}.
+              </p>
+              {p.decisioneNota && (
+                <p className="mt-1 text-text-2">{p.decisioneNota}</p>
+              )}
+              {p.decisioneImpronta && (
+                <p className="mt-1 text-xs text-text-3">
+                  Impronta del documento deciso (SHA-256):{" "}
+                  <span className="break-all font-mono">
+                    {p.decisioneImpronta}
+                  </span>
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="mt-2 space-y-3 text-sm">
+              <p className="text-text-2">
+                Il committente vede il preventivo e lo accetta o lo rifiuta
+                senza accesso al gestionale. Un nuovo link annulla il
+                precedente.
+              </p>
+              {link ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="sr-only" htmlFor="url-approvazione">
+                    Link di approvazione
+                  </label>
+                  <input
+                    id="url-approvazione"
+                    className="input flex-1 font-mono text-xs"
+                    readOnly
+                    value={link.url}
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary h-9 px-3 text-xs"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(link.url);
+                        setCopiato(true);
+                      } catch {
+                        setCopiato(false);
+                      }
+                    }}
+                  >
+                    {copiato ? "Copiato" : "Copia"}
+                  </button>
+                  <p className="w-full text-xs text-text-3" role="status">
+                    Valido fino al {dataIt(link.scadeAt)}: il link si vede solo
+                    ora, conservarlo nel messaggio al committente.
+                  </p>
+                </div>
+              ) : (
+                p.approvazioneScadeAt && (
+                  <p className="text-xs text-text-3">
+                    Link attivo fino al {dataIt(p.approvazioneScadeAt)}.
+                  </p>
+                )
+              )}
+              <button
+                type="button"
+                className="btn-primary h-9 px-3 text-xs"
+                disabled={inCorso}
+                onClick={async () => {
+                  setErroreAzione(null);
+                  const r = await apiFetch<{
+                    url?: string;
+                    scadeAt?: string;
+                    error?: string;
+                  }>(`/api/preventivi/${id}/approvazione`, {
+                    method: "POST",
+                    body: "{}",
+                  });
+                  if (!r.ok || !r.dati.url || !r.dati.scadeAt) {
+                    setErroreAzione(r.dati.error ?? "Errore");
+                    return;
+                  }
+                  setCopiato(false);
+                  setLink({ url: r.dati.url, scadeAt: r.dati.scadeAt });
+                }}
+              >
+                {p.approvazioneScadeAt || link
+                  ? "Crea un nuovo link"
+                  : "Crea link di approvazione"}
+              </button>
+            </div>
+          )}
+        </section>
       )}
 
       <div className="card mb-6 p-5">
