@@ -39,6 +39,11 @@ che è gratuito, e passiamo in produzione solo quando i volumi lo giustificano. 
 "stile BlueNext" per i commercialisti è un progetto di altra scala: richiede anche contabilità,
 dichiarazioni e invii Entratel.
 
+**Con una società estera** (sede legale e operativa all'estero, nell'UE) si può fare: esiste una
+procedura ufficiale di accreditamento per gli operatori esteri senza stabile organizzazione. Servono una
+persona con codice fiscale italiano, una firma qualificata e una PEC. Restano escluse le funzioni
+riservate agli intermediari italiani, e ritenute e stabile organizzazione vanno chiarite (§11).
+
 ---
 
 ## 1. Il quadro normativo
@@ -317,8 +322,10 @@ del modello di business di BlueNext, Aruba e simili.
      **firmato digitalmente** dal titolare del canale e inviato via PEC a `agenziaentratepec@pce.agenziaentrate.it`.
 3. **Accordo di servizio** tra l'Agenzia delle Entrate e il **Sottoscrittore** ("società o persona fisica
    titolare di Partita IVA"), con un **Riferimento** persona fisica e uno o più **Referenti tecnici**.
-   ⚠️ Il terzo caso del punto 2 lascia intendere che il titolare può essere anche estero senza P.IVA
-   italiana. Va confermato con l'assistenza SdI prima di partire.
+   ✅ Il modulo per il terzo caso del punto 2 è "riservato ai soli operatori esteri senza stabile
+   organizzazione in Italia" e chiede l'identificativo fiscale estero con il codice paese [S32]: il
+   titolare del canale può quindi essere una società estera senza P.IVA italiana. Resta comunque utile
+   una conferma scritta dell'assistenza SdI (vedi §11).
 4. **Un solo canale WS e un solo canale SFTP per titolare**. Il canale WS può essere accreditato in
    trasmissione, in ricezione o in entrambe; l'SFTP è sempre bidirezionale.
 5. **Richiesta dei certificati** sul Sistema di Accreditamento (validi anche per la produzione).
@@ -565,15 +572,91 @@ criteri di accettazione e test prima del codice.
 
 ## 10. Punti aperti da verificare
 
-1. Se un titolare **estero senza P.IVA italiana** può essere Sottoscrittore dell'Accordo di servizio
-   (le pagine ufficiali sono ambigue, §3.3). Da chiedere all'assistenza SdI (form "Richiedi assistenza
-   tecnica" su fatturapa.gov.it).
+1. Conferma scritta dell'assistenza SdI che l'Accordo di servizio si sottoscrive con il solo
+   identificativo fiscale estero. Il modulo ufficiale per gli operatori esteri lo indica già (§3.3, §11).
+   Da chiedere con il form "Richiedi assistenza tecnica" su fatturapa.gov.it.
 2. Il testo ufficiale e le date del **decreto italiano di recepimento di ViDA** (ottobre 2026, ⚠️) e del
    **testo unico sanzioni** dal 2027.
 3. Le date esatte del **bollo** nel 2027, da verificare sul calendario dell'Agenzia.
 4. Il termine di conservazione (3 mesi dalla dichiarazione) sul testo del DM 17 giugno 2014.
 5. I requisiti **ACN** per vendere SaaS alla PA.
 6. I prezzi pubblici dei concorrenti diversi da Aruba.
+
+---
+
+## 11. Si può fare con una società estera (sede legale e operativa all'estero)?
+
+**Sì.** Le regole SdI e IVA lette in questa ricerca non richiedono una società italiana, né per il
+canale accreditato né per emettere e conservare le fatture per conto dei clienti. Servono però alcuni
+passaggi in Italia, e due aree vanno chiarite con un consulente: le **ritenute** sui canoni e la
+**stabile organizzazione**. Il quadro qui sotto vale per una società con sede **nell'UE** (ad esempio
+in Bulgaria). Per una società extra-UE vedi l'ultima colonna.
+
+### 11.1 Cosa può fare una società estera senza stabile organizzazione e senza identificazione in Italia
+
+| Attività | Possibile? | Condizioni | Extra-UE |
+|---|---|---|---|
+| **Titolare del canale SdICoop o SFTP** | ✅ sì | Modulo dedicato agli "operatori esteri senza stabile organizzazione", con identificativo fiscale estero e codice paese, **firmato digitalmente** dal titolare e inviato via **PEC** all'Agenzia [S9, S10, S32] | uguale |
+| **Persona che opera sul Sistema di Accreditamento** | ✅ con CF italiano | Persona fisica (anche straniera) con **codice fiscale italiano** e SPID/CIE/CNS o **Fisconline** [S10]. Il CF si ottiene in **qualsiasi ufficio dell'Agenzia** con un documento d'identità; Fisconline si chiede al **Centro Operativo di Pescara** via e-mail o PEC, allegando il documento [S33] | uguale |
+| **Trasmittente** | ✅ sì | `IdTrasmittente` con l'identificativo del proprio paese; nome file `BG…_xxxxx.xml` (2–28 caratteri). Lo SdI non verifica in anagrafe gli identificativi esteri [S2, S4] | uguale |
+| **Emettere fatture per conto dei clienti** (terzo emittente) | ✅ sì | La responsabilità resta del cedente (art. 21, c. 1, DPR 633/72). Solo per un terzo **residente in un paese senza strumento di reciproca assistenza** servono una comunicazione preventiva all'Agenzia e un cliente attivo da almeno 5 anni senza contestazioni IVA [S34] | ⚠️ verificare se esiste lo strumento di assistenza con quel paese |
+| **Conservare le fatture all'estero** | ✅ sì | Il luogo di conservazione può essere in un altro Stato con strumento di reciproca assistenza; il contribuente italiano deve garantire l'**accesso automatizzato** all'archivio e la possibilità di stampa ed export (art. 39, c. 3, DPR 633/72) [S35]. Per il marketplace AgID basta il "registro delle imprese o equivalente registro valido in ambito europeo" [S24] | data center fuori UE: consultazione preventiva del Garante (art. 36 GDPR) [S24] |
+| **Servizi Massivi** (download del passivo, elenchi bollo) | ✅ sì | Riservati ai provider accreditati SdICoop; nessun requisito di residenza nelle specifiche [S11] | uguale |
+| **Consultare o scaricare dall'area riservata del cliente, registrare il suo indirizzo telematico** | ❌ no | Delegabili solo agli intermediari abilitati (art. 3, c. 3, DPR 322/1998) [S18] | uguale |
+| **Delega "fatturazione elettronica e conservazione" nel portale dell'Agenzia** | ⚠️ con CF italiano della società | Delegabile anche a non intermediari [S18], ma il delegato si identifica con codice fiscale. Una società estera può chiederlo con il modello **AA5/6**; secondo fonti secondarie la pratica è macchinosa [S38]. **Non serve** se usiamo il nostro canale SdICoop | uguale |
+| **Firma qualificata per le fatture PA** | ⚠️ da testare | eIDAS riconosce in tutta l'UE la firma qualificata di un QTSP di qualsiasi Stato membro, ma le specifiche SdI rinviano all'elenco AgID (art. 29 CAD) [S4]. Non c'è una fonte ufficiale che confermi l'accettazione di un certificato bulgaro. Soluzione: provarlo nell'**ambiente di test SdI**, oppure usare la firma remota di un QTSP italiano [S39] | come UE |
+| **Peppol / NSO con AgID** (ordini PA) | ⚠️ non chiaro | AgID chiede la **visura camerale** o una dichiarazione sostitutiva di iscrizione alla **CCIAA**, cioè un'iscrizione italiana [S25]. Il percorso per un provider estero va verificato (Peppol Authority del proprio paese o OpenPeppol). Serve solo per gli ordini elettronici della PA | uguale |
+
+### 11.2 La fiscalità della società estera che vende il servizio
+
+- ✅ **IVA**: un servizio B2B a un cliente italiano soggetto passivo ha luogo in Italia (art. 7-ter DPR 633;
+  dal 2027 art. 17 TU IVA) e l'imposta la assolve il **cliente** (art. 17, c. 2; dal 2027 art. 64, c. 2)
+  [S23]. **Non serve una partita IVA italiana** per vendere solo a imprese e professionisti. La nostra
+  fattura non passa dallo SdI, perché non siamo stabiliti in Italia.
+- ✅ **Attrito per il cliente**: il cliente italiano deve integrare la nostra fattura e comunicarne i dati
+  via SdI (**TD17**) entro il **15 del mese successivo** (art. 1, c. 3-bis, lett. b, D.Lgs. 127/2015)
+  [S14, S2]. Per un artigiano o un forfettario è un adempimento in più ogni mese. Il nostro stesso
+  prodotto può generare e inviare quel TD17 in automatico, e diventa un argomento di vendita.
+- ⚠️ **Ritenute**: i canoni per l'uso di software pagati a non residenti possono essere qualificati
+  come **royalties**, con ritenuta del **30%** (art. 25, c. 4, DPR 600/1973) ridotta dalle convenzioni.
+  La prassi distingue in base ai diritti concessi: un accesso al servizio senza licenza di sfruttamento
+  del software dovrebbe essere reddito d'impresa [S37]. Il contratto va scritto come **servizio**
+  (accesso alla piattaforma), e la qualificazione va confermata da un tributarista, anche alla luce
+  della convenzione Italia–Bulgaria (non letta).
+- ✅ **Stabile organizzazione** (art. 162 TUIR) [S36]. Nasce se c'è:
+  - una **sede fissa d'affari** in Italia;
+  - un **agente che abitualmente conclude contratti** in nome della società;
+  - per la legge interna, anche una "**significativa e continuativa presenza economica**" senza
+    consistenza fisica (c. 2, lett. f-bis).
+
+  Restano fatte salve le convenzioni più favorevoli (art. 169 TUIR, richiamato al c. 1).
+
+  In pratica, per non crearla:
+  - nessun ufficio e nessun dipendente in Italia;
+  - server fuori dall'Italia;
+  - venditori italiani solo **indipendenti** (ad esempio studi partner che agiscono in nome proprio).
+
+  ⚠️ La valutazione definitiva è del consulente.
+- **GDPR**: per una società con sede principale nell'UE l'autorità capofila è quella dello Stato della
+  sede principale (art. 56 GDPR); per la Bulgaria è la КЗЛД. Una società extra-UE deve invece nominare
+  un **rappresentante nell'UE** (art. 27) e gestire i trasferimenti di dati (capo V).
+
+### 11.3 Percorso pratico per una società bulgara
+
+1. Il legale rappresentante (o un dipendente fidato) ottiene il **codice fiscale italiano** in un ufficio
+   dell'Agenzia in Italia, poi **Fisconline** tramite il Centro Operativo di Pescara [S33].
+2. Si procura una **firma digitale qualificata** eIDAS, per il modulo e l'Accordo, e una **casella PEC**
+   italiana (⚠️ i requisiti dei gestori PEC per i soggetti esteri vanno verificati).
+3. Invia via PEC il **modulo per operatori esteri** che autorizza la persona del punto 1 [S32].
+4. Chiede all'assistenza SdI la conferma scritta che l'Accordo si sottoscrive con l'identificativo estero.
+5. Accredita il canale SdICoop in **test**: certificati, test di interoperabilità (incluso un test di
+   firma con il certificato bulgaro), Accordo, poi passaggio in **produzione** (§3.3).
+6. Prima di vendere, chiede un **parere fiscale** su ritenute, stabile organizzazione e flusso IVA (TD17).
+
+**Quando conviene comunque una società italiana (S.r.l.)**: per Peppol/NSO con AgID, per i servizi
+riservati agli intermediari (che richiedono comunque un professionista italiano), se la
+qualificazione dei canoni come royalties pesa sui clienti, o per la fiducia di un mercato che
+preferisce un fornitore italiano. Nessuno di questi motivi blocca la partenza.
 
 ---
 
@@ -649,3 +732,20 @@ Consultate il 2026-12-01, salvo diversa indicazione.
   https://www.mysolution.it/fisco/informazioni/news/2026/01/13/prestazioni-sanitarie-a-regime-il-divieto-di-fatturazione-elettronica-ai-privati/
 - ⚠️ **[S31]** Qualificazione cloud ACN per la PA, fonti secondarie:
   https://www.agendadigitale.eu/sicurezza/regolamento-acn-per-infrastrutture-digitali-e-cloud-cosa-fare-per-diventare-fornitori-della-pa/
+- **[S32]** Modulo "Comunicazione soggetto da abilitare/revocare" v2a, riservato agli operatori esteri senza
+  stabile organizzazione: https://www.fatturapa.gov.it/export/documenti/guide/Comunicazione-soggetto-da-abilitare_revocare_v2a.pdf
+- **[S33]** Agenzia delle Entrate – Services for foreign citizens (codice fiscale, Fisconline):
+  https://www.agenziaentrate.gov.it/portale/web/guest/agenzia/amministrazione-trasparente/servizi-erogati/carta-servizi/servizi-per-gli-stranieri/services-for-foreign-citizens
+- **[S34]** Normattiva – DPR 633/1972, art. 21 (vigente al 01/12/2026):
+  https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1972-10-26;633~art21
+- **[S35]** Normattiva – DPR 633/1972, art. 39:
+  https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1972-10-26;633~art39
+- **[S36]** Normattiva – TUIR (DPR 917/1986), art. 162:
+  https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1986-12-22;917~art162
+- ⚠️ **[S37]** Canoni software a non residenti, fonti secondarie:
+  https://www.fiscoetasse.com/approfondimenti/16145-la-tassazione-dei-canoni-pagati-per-luso-o-la-concessione-in-uso-di-un-software.html ·
+  https://www.ipsoa.it/documents/quotidiano/2023/02/21/uso-software-qualificazione-compensi-fini-convenzioni-doppie-imposizioni
+- ⚠️ **[S38]** Codice fiscale per società estere (modello AA5/6), fonti secondarie:
+  https://arlettipartners.com/it/codice-fiscale-aziende/ ·
+  https://www.fiscoetasse.com/rassegna-stampa/8547-adempimenti-stranieri-codici-fiscali-difficili.html
+- ⚠️ **[S39]** Certificati di firma esteri e SdI, fonte non ufficiale: https://forum.italia.it/t/firma-digital-e-trust-list-de-francia/6037
