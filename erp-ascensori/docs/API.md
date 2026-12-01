@@ -139,8 +139,8 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 
 | Маршрут                      | Метод                | Достъп                                                                                       |
 | ---------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
-| `/api/ordini`                | `GET`/`POST`         | OPERATORE                                                                                    |
-| `/api/ordini/:id`            | `GET`/`PUT`/`DELETE` | OPERATORE / RESPONSABILE                                                                     |
+| `/api/ordini`                | `GET`/`POST`         | `GET` — TECNICO; `POST` — OPERATORE (създава, но не отваря)                                  |
+| `/api/ordini/:id`            | `GET`/`PUT`/`DELETE` | TECNICO / RESPONSABILE                                                                       |
 | `/api/ordini/:id/stato`      | `PATCH`              | `TECNICO`; за `ANNULLATO` и `CHIUSO` — `RESPONSABILE`                                        |
 | `/api/ordini/:id/rapportini` | `GET`/`POST`         | TECNICO                                                                                      |
 | `/api/ordini/:id/fattura`    | `POST`               | DIREZIONE; не от `BOZZA`/`ANNULLATO` — редове от офертата, иначе материалите (`senzaPrezzo`) |
@@ -178,6 +178,22 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 `STATE_CHANGE` в същата транзакция. Записът е условен (`updateMany` по текущия
 статус), така че две паралелни заявки от едно състояние не могат да успеят и двете —
 точно една минава, другата получава `409`.
+
+### Повиквания и дежурства (docs/spec/chiamate.md)
+
+| Маршрут                     | Метод        | Достъп                                                                                        |
+| --------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| `/api/chiamate`             | `GET`/`POST` | OPERATORE; `?stato=` (`NUOVA`…), `?q=`; канал `QR` не се въвежда на ръка                      |
+| `/api/chiamate/:id`         | `GET`        | OPERATORE; при `NUOVA` носи `suggerimento` (дежурен / назначен, с причината)                  |
+| `/api/chiamate/:id/ordine`  | `POST`       | OPERATORE; ордин направо `EMESSO`, приоритет по вида, `segnalatoAt = ricevutaAt`; втори → 409 |
+| `/api/chiamate/:id/stato`   | `PATCH`      | OPERATORE; само `CHIUSA`/`ANNULLATA` с `esito` (≥ 3 знака); с ордин не се анулира (409)       |
+| `/api/reperibilita`         | `GET`/`POST` | `GET` — OPERATORE (смените + `ora`); `POST` — RESPONSABILE, застъпване → 422                  |
+| `/api/reperibilita/:id`     | `DELETE`     | RESPONSABILE                                                                                  |
+| `/api/segnalazioni`         | `POST`       | **публичен** — сигнал от QR; капан `sito`; 10/ч на импиант, 5/ч на IP (100/ч общо без прокси) |
+| `/api/segnalazioni/:codice` | `GET`        | **публичен** — само етап, номер, вид и часове                                                 |
+
+Ординът, роден от повикване, го затваря сам, щом стигне `COMPLETATO` или
+`CHIUSO` (в транзакцията на `/api/ordini/:id/stato`).
 
 ### Fatture и DDT
 

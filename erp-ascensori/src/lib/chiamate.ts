@@ -242,13 +242,18 @@ export function chiamataDaChiudere(statoOrdine: string): boolean {
 
 export const MESI_CONSERVAZIONE_CHIAMANTE = 12;
 
+/** Затворените преди този момент губят името и телефона на подаващия. */
+export function limiteDatiChiamante(ora: Date): Date {
+  const limite = new Date(ora);
+  limite.setUTCMonth(limite.getUTCMonth() - MESI_CONSERVAZIONE_CHIAMANTE);
+  return limite;
+}
+
 /** Име и телефон на подаващия падат 12 месеца след затварянето. */
 export function datiChiamanteDaCancellare(
   chiusaAt: Date | null,
   ora: Date,
 ): boolean {
   if (!chiusaAt) return false;
-  const limite = new Date(ora);
-  limite.setUTCMonth(limite.getUTCMonth() - MESI_CONSERVAZIONE_CHIAMANTE);
-  return chiusaAt.getTime() < limite.getTime();
+  return chiusaAt.getTime() < limiteDatiChiamante(ora).getTime();
 }

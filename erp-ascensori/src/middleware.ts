@@ -10,7 +10,14 @@ import { jwtVerify } from "jose";
 import { costruisciCsp, generaNonce, nomeHeaderCsp } from "@/lib/csp";
 
 const SESSION_COOKIE = "ea_session";
-const PUBLIC_PATHS = ["/login"];
+/**
+ * Страниците без вход. `/i/` е QR стикерът в кабината (живущият подава сигнал,
+ * техникът със сесия минава към картата), `/s/` — статусът на сигнала. И
+ * двете сами решават какво да покажат; middleware-ът само не ги спира.
+ * Наклонената черта в края е част от правилото: без нея „/impianti" би
+ * започвало с „/i".
+ */
+const PUBLIC_PATHS = ["/login", "/i/", "/s/"];
 
 /**
  * Обвивката на инсталируемото приложение.

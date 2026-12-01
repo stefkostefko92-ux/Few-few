@@ -20,6 +20,7 @@ import {
   chiaviLimiteSegnalazione,
   chiamataDaChiudere,
   datiChiamanteDaCancellare,
+  limiteDatiChiamante,
   MESI_CONSERVAZIONE_CHIAMANTE,
   MAX_GIORNI_TURNO,
   LIMITI_SEGNALAZIONE,
@@ -283,6 +284,10 @@ describe("затваряне от ордина (т. 6) и срок за данн
     assert.equal(datiChiamanteDaCancellare(d("2025-11-30T00:00Z"), ora), true);
     assert.equal(datiChiamanteDaCancellare(d("2025-12-02T00:00Z"), ora), false);
     assert.equal(datiChiamanteDaCancellare(null, ora), false);
+    assert.equal(
+      limiteDatiChiamante(ora).toISOString(),
+      "2025-12-01T00:00:00.000Z",
+    );
   });
 });
 

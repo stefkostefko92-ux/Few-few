@@ -96,6 +96,9 @@ export function descriviErrore(e: unknown): {
  */
 export const SEGMENTI_NOTI = new Set([
   "api",
+  "chiamate",
+  "reperibilita",
+  "segnalazioni",
   "i",
   "ai",
   "amministrazione",

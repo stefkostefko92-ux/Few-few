@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { comeRuolo, Sessione, BASE, unico } from "./_client";
 import { prisma } from "../../src/lib/prisma";
+import { cancellaDatiChiamanti } from "../../src/lib/retention-runner";
 
 let operatore: Sessione;
 let responsabile: Sessione;
@@ -369,5 +370,54 @@ describe("сигнал от QR (публичен)", () => {
       tipo: "PERSONA_BLOCCATA",
     });
     assert.equal(bloccato.status, 201);
+  });
+});
+
+describe("срок за данните на подаващия", () => {
+  test("12 месеца след затварянето падат името и телефона, не повикването", async () => {
+    const vecchia = await nuova({
+      tipo: "ALTRO",
+      nomeChiamante: "Sig.ra Bianchi",
+      telefonoChiamante: "+39 02 7654321",
+    });
+    const recente = await nuova({
+      tipo: "ALTRO",
+      nomeChiamante: "Portineria",
+      telefonoChiamante: "+39 02 1112223",
+    });
+    const tredici = new Date();
+    tredici.setUTCMonth(tredici.getUTCMonth() - 13);
+    await prisma.chiamata.update({
+      where: { id: vecchia.id },
+      data: { stato: "CHIUSA", chiusaAt: tredici, esito: "prova" },
+    });
+    await prisma.chiamata.update({
+      where: { id: recente.id },
+      data: { stato: "CHIUSA", chiusaAt: new Date(), esito: "prova" },
+    });
+    assert.ok((await cancellaDatiChiamanti()) >= 1);
+    const v = await prisma.chiamata.findUnique({ where: { id: vecchia.id } });
+    assert.equal(v?.nomeChiamante, null);
+    assert.equal(v?.telefonoChiamante, null);
+    assert.equal(v?.numero, vecchia.numero, "повикването остава");
+    const r = await prisma.chiamata.findUnique({ where: { id: recente.id } });
+    assert.equal(r?.telefonoChiamante, "+39 02 1112223");
+  });
+});
+
+describe("одитът", () => {
+  test("повикванията и смените не чупят веригата на подписа", async () => {
+    const admin = await comeRuolo("ADMIN");
+    const v = await admin.post<{
+      integro: boolean;
+      corrotte?: string[];
+      catenaRotta?: string[];
+    }>("/api/audit/verifica", { limite: 2000 });
+    assert.equal(v.status, 200);
+    const righe = await prisma.auditLog.findMany({
+      where: { id: { in: v.dati.corrotte ?? [] } },
+      select: { azione: true, entita: true, dettagli: true },
+    });
+    assert.equal(v.dati.integro, true, JSON.stringify({ ...v.dati, righe }));
   });
 });

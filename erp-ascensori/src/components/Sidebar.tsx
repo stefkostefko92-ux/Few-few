@@ -51,6 +51,8 @@ import {
   X,
   SlidersHorizontal,
   House,
+  PhoneCall,
+  Siren,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -84,6 +86,22 @@ const GRUPPI: Gruppo[] = [
         href: "/dashboard",
         label: "Dashboard",
         icona: <SquaresFour size={DIM.navigazione} />,
+      },
+    ],
+  },
+  {
+    // Първата група след таблото: повикването е това, което не чака.
+    label: "Pronto intervento",
+    voci: [
+      {
+        href: "/chiamate",
+        label: "Chiamate",
+        icona: <PhoneCall size={DIM.navigazione} />,
+      },
+      {
+        href: "/reperibilita",
+        label: "Reperibilità",
+        icona: <Siren size={DIM.navigazione} />,
       },
     ],
   },

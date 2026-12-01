@@ -82,6 +82,8 @@ for (const [nome, percorso] of [
   ["панелът за администриране", "/amministrazione"],
   ["потребителите", "/utenti"],
   ["шаблонът на документите", "/impostazioni/documenti"],
+  ["централата за повикванията", "/chiamate"],
+  ["дежурствата", "/reperibilita"],
 ] as const) {
   test(`${nome} е достъпна`, async ({ page }) => {
     await entra(page, UTENTI.ADMIN);
@@ -195,3 +197,22 @@ test("в режим „висок контраст“ диалогът е плъ
   // rgba(…, <1) значи, че страницата отзад се чете през формата.
   expect(sfondo).not.toMatch(/rgba\(.*,\s*0?\.\d+\)$/);
 });
+
+// Публичните страници на сигнала — живущият е с телефон в ръка, често в стрес:
+// тук достъпността е най-малко по избор.
+for (const [nome, percorso] of [
+  ["формата за сигнал от QR", "/i/MI-2024-0158"],
+  ["статусът на сигнала", "/s/demoStatoSegnalazione1"],
+] as const)
+  test(`${nome} е достъпна без вход, в двете теми`, async ({ page }) => {
+    for (const scuro of [false, true]) {
+      await page.emulateMedia({ colorScheme: scuro ? "dark" : "light" });
+      await page.goto(percorso);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const v = await analizza(page);
+      expect(
+        v.length,
+        `нарушения на ${percorso} (${scuro ? "тъмна" : "светла"}):${descrivi(v)}`,
+      ).toBe(0);
+    }
+  });

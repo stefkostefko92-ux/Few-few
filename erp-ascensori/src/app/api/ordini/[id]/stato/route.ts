@@ -10,6 +10,7 @@ import { filtroTenant } from "@/lib/tenant";
 import { scriviAudit } from "@/lib/audit";
 import { emettiEvento } from "@/lib/webhook/emetti";
 import { STATI_ORDINE, transizioneAmmessa, type Stato } from "@/lib/workflow";
+import { chiamataDaChiudere } from "@/lib/chiamate";
 
 const schema = z.object({
   stato: z.enum(STATI_ORDINE),
@@ -82,6 +83,18 @@ export const PATCH = gestito(async (req, ctx) => {
     );
     // Известието се ЗАПИСВА в същата транзакция, но се ПРАЩА от автоматизъм:
     // паднал получател не бива да проваля прехода.
+    // Повикването, от което е роден ординът, се затваря с него (правило 6 в
+    // docs/spec/chiamate.md) — в СЪЩАТА транзакция: иначе публичният статус
+    // казва „организирано" седмица след като асансьорът работи.
+    if (chiamataDaChiudere(stato))
+      await tx.chiamata.updateMany({
+        where: { ordineLavoroId: id, stato: "IN_GESTIONE" },
+        data: {
+          stato: "CHIUSA",
+          chiusaAt: new Date(),
+          esito: `Ordine ${ordine.numero}: ${etichetta(STATO_LABEL, stato)}`,
+        },
+      });
     await emettiEvento(
       "ordine.stato_cambiato",
       { id, numero: ordine.numero, da, a: stato },

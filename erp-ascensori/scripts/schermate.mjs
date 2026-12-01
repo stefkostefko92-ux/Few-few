@@ -77,6 +77,8 @@ const PAGINE = [
   ["31-amministrazione", "/amministrazione"],
   ["32-utente-sicurezza", "/utenti", { clicca: "Sicurezza" }],
   ["33-modello-documenti", "/impostazioni/documenti"],
+  ["34-chiamate", "/chiamate"],
+  ["35-reperibilita", "/reperibilita"],
 ];
 
 let server;
@@ -219,6 +221,9 @@ async function main() {
 
   // Входът се снима БЕЗ сесия — иначе се пренасочва.
   await scatta(page, "01-login", "/login");
+  // Сигналът от QR и статусът му — каквото вижда живущият, без вход.
+  await scatta(page, "36-segnalazione-qr", "/i/MI-2024-0158");
+  await scatta(page, "37-stato-segnalazione", "/s/demoStatoSegnalazione1");
   await entra(page);
   for (const [nome, percorso, opzioni] of PAGINE) {
     if (opzioni?.senzaSessione) continue;
@@ -236,11 +241,14 @@ async function main() {
     timezoneId: "Europe/Rome",
   });
   const tel = await mobile.newPage();
+  // Живущият сканира от телефон — снимката е без сесия, преди входа.
+  await scatta(tel, "m0-segnalazione-qr", "/i/MI-2024-0158");
   await entra(tel);
   // Потокът на техника от телефон: списък → детайл → срокове → документи.
   // Детайлите са там, където таблиците и формите се чупят първи на тясно.
   for (const [nome, percorso, opzioni] of [
     ["m1-dashboard", "/dashboard"],
+    ["m17-chiamate", "/chiamate"],
     ["m2-ordini", "/ordini"],
     ["m3-impianti", "/impianti"],
     ["m4-impianto-dettaglio", null, { primo: "/impianti" }],

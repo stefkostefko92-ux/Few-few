@@ -723,6 +723,75 @@ async function main() {
     });
   }
 
+  // ── Reperibilità + chiamate (docs/spec/chiamate.md) ──────────────────────
+  // Дежурство без дупки: седмични смени от понеделник 08:00, двама техници на
+  // смени, от миналия понеделник 12 седмици напред — „кой е дежурен сега" има
+  // отговор по всяко време, в което някой отвори демото.
+  const tecniciDemo = dipendenti.filter((d) => d.tipo === "TECNICO");
+  if (
+    tecniciDemo.length >= 2 &&
+    (await prisma.turnoReperibilita.count({ where: { tenantId: null } })) === 0
+  ) {
+    const lunedi = new Date();
+    lunedi.setHours(8, 0, 0, 0);
+    lunedi.setDate(lunedi.getDate() - ((lunedi.getDay() + 6) % 7) - 7);
+    for (let s = 0; s < 13; s++) {
+      const inizio = new Date(lunedi.getTime() + s * 7 * 86_400_000);
+      await prisma.turnoReperibilita.create({
+        data: {
+          dipendenteId: tecniciDemo[s % 2].id,
+          inizio,
+          fine: new Date(inizio.getTime() + 7 * 86_400_000),
+          note: "Turno settimanale (demo)",
+        },
+      });
+    }
+  }
+  if ((await prisma.chiamata.count({ where: { tenantId: null } })) === 0) {
+    const anno = new Date().getFullYear();
+    const minutiFa = (m: number) => new Date(Date.now() - m * 60_000);
+    await prisma.chiamata.create({
+      data: {
+        numero: `CH-${anno}-0001`,
+        canale: "TELEFONO",
+        tipo: "GUASTO_FERMO",
+        ricevutaAt: minutiFa(25),
+        impiantoId: impianti[1].id,
+        descrizione:
+          "La cabina resta ferma al piano terra con le porte aperte.",
+        nomeChiamante: "Portineria",
+        telefonoChiamante: "+39 02 5550101",
+        registrataDa: "Demo",
+      },
+    });
+    await prisma.chiamata.create({
+      data: {
+        numero: `CH-${anno}-0002`,
+        canale: "QR",
+        tipo: "GUASTO_IN_SERVIZIO",
+        ricevutaAt: minutiFa(70),
+        impiantoId: impianti[0].id,
+        descrizione: "Rumore forte quando la cabina riparte dal terzo piano.",
+        // Код за статуса с фиксирана демо стойност — 22 знака, като истинския.
+        codicePubblico: "demoStatoSegnalazione1",
+      },
+    });
+    await prisma.chiamata.create({
+      data: {
+        numero: `CH-${anno}-0003`,
+        canale: "TELEFONO",
+        tipo: "ALTRO",
+        ricevutaAt: minutiFa(60 * 26),
+        impiantoId: impianti[2].id,
+        descrizione: "Richiesta di informazioni sulla prossima verifica.",
+        stato: "CHIUSA",
+        chiusaAt: minutiFa(60 * 25),
+        esito: "Informazione data al telefono",
+        registrataDa: "Demo",
+      },
+    });
+  }
+
   // Броячът трябва да е след издадения код: иначе следващата фактура получава
   // 00001 наново и SDI я отхвърля като дубликат.
   if ((await prisma.contatoreSdi.count({ where: { tenantId: null } })) === 0) {
