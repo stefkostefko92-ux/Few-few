@@ -25,6 +25,8 @@
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut social
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs              # 16:9
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut youtube # 16:9, YouTube
+# музиката на youtube cut-а (tools/promo/music.py) се свири от записани инструменти: apt-get install fluidsynth
+# musescore-general-soundfont (MIT; струнните — VSCO 2 CE, CC0; пианото — public domain); друг soundfont: SOUNDFONT=…
 # преглед, без видео: --only-frames --every 6 (всеки 6-и кадър в dist/promo/frames-social/)
 ```
 

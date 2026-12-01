@@ -114,7 +114,11 @@ tools/                  build_filters.mjs (EasyList→DNR + каталога too
                         6.0 → 6.2.0, по-грубият: удари/тръс/тъмен удар, бийт; без SVG — пукнатините са canvas;
                         сравнението с източник и дата; гейт tests/promo.test.mjs). Новите звуци в audio.py
                         (slam/hit/riser/glitch, beat, ducks, rain/drone) са само за cut, който ги поиска —
-                        звукът на старите три е байт по байт същият.
+                        звукът на старите три е байт по байт същият. Музиката (`music.py`, хибриден трейлър:
+                        струнни ostinato, валдхорни/тромбони, брас, хор, тимпани/тайко, барабани, пиано) е
+                        композирана в код и се свири от ЗАПИСАНИ инструменти — MuseScore General през FluidSynth
+                        (`midi.py`; `apt-get install fluidsynth musescore-general-soundfont`); синтезът звучеше като
+                        игра от 80-те (собственикът, 2026-12-01) — не връщай осцилаторите за мелодия/акорди.
                         + popup_shield3d.mjs (three.js от CDN САМО в инструмента → popup/img/; `PW_ROOT=$(npm root -g) node tools/popup_shield3d.mjs`;
                         `--hero <png>` = голям щит за промото)
                         + store_promo.mjs (промо плочка 440×280 + marquee 1400×560: 3D щитът, ударен от мълния — БЕЗ текст,
