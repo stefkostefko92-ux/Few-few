@@ -198,6 +198,18 @@ export default function Pagina() {
     prontezza: { ok: number; totale: number; pronto: boolean };
   } | null>(null);
   const [esitoAssistenza, setEsitoAssistenza] = useState<string | null>(null);
+  const [analisi, setAnalisi] = useState<
+    | {
+        id: string;
+        data: string;
+        riepilogo: {
+          nonConformi: { A: number; B: number; C: number };
+          percentuale: number;
+        };
+        preventivo: { id: string; numero: string; stato: string } | null;
+      }[]
+    | null
+  >(null);
   const [guasti, setGuasti] = useState<{
     livello: LivelloGuasti;
     spiegazione: string;
@@ -211,7 +223,7 @@ export default function Pagina() {
     // Филтрирането е СЪРВЪРНО (?impiantoId=…). Дърпането на цялата таблица и
     // филтриране в браузъра тихо губеше записите след първата страница.
     type Lista = { righe?: unknown[] };
-    const [ri, rs, ra, rv, rg, rp] = await Promise.all([
+    const [ri, rs, ra, rv, rg, rp, rar] = await Promise.all([
       apiFetch<Impianto & { error?: string }>(`/api/impianti/${id}`),
       apiFetch<Lista>(`/api/scadenze?impiantoId=${id}`),
       apiFetch<Lista>(`/api/assegnazioni?impiantoId=${id}`),
@@ -226,7 +238,12 @@ export default function Pagina() {
           prontezza: { ok: number; totale: number; pronto: boolean };
         }[];
       }>(`/api/verifiche-periodiche?impianto=${id}`),
+      // TECNICO+: за по-ниските отговорът е 403 и разделът не се показва.
+      apiFetch<{ righe?: NonNullable<typeof analisi> }>(
+        `/api/impianti/${id}/analisi-rischi`,
+      ),
     ]);
+    setAnalisi(rar.ok ? (rar.dati.righe ?? []) : null);
     setPreparazione(rp.ok ? (rp.dati.righe?.[0] ?? null) : null);
     // Чести повреди (docs/spec/guasti-ricorrenti.md): лентата е само при ниво.
     setGuasti(rg.ok ? (rg.dati.righe?.[0] ?? null) : null);
@@ -513,6 +530,66 @@ export default function Pagina() {
             <ElencoPreparazione voci={preparazione.voci} />
           </section>
         )}
+
+      {analisi && (
+        <section
+          id="analisi-rischi"
+          className="card mb-6 p-5"
+          aria-labelledby="titolo-analisi"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="titolo-analisi"
+              className="text-sm font-semibold text-text-2"
+            >
+              Analisi dei rischi (metodo UNI EN 81-80)
+            </h2>
+            <button
+              type="button"
+              className="btn-secondary h-8 px-3 text-xs"
+              onClick={async () => {
+                const r = await apiFetch<{ id?: string }>(
+                  `/api/impianti/${id}/analisi-rischi`,
+                  { method: "POST", body: JSON.stringify({ voci: {} }) },
+                );
+                if (r.ok && r.dati.id)
+                  router.push(`/analisi-rischi/${r.dati.id}`);
+              }}
+            >
+              Nuova analisi
+            </button>
+          </div>
+          {analisi.length === 0 ? (
+            <p className="text-sm text-text-3">
+              Nessuna analisi. Il sopralluogo segue l&apos;elenco dei rischi
+              della norma; le non conformità diventano le righe di un preventivo
+              di ammodernamento.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border text-sm">
+              {analisi.map((x) => (
+                <li
+                  key={x.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <Link
+                    href={`/analisi-rischi/${x.id}`}
+                    className="text-accent-text hover:underline"
+                  >
+                    Sopralluogo del {dataIt(x.data)}
+                  </Link>
+                  <span className="text-xs text-text-2">
+                    Non conformi A {x.riepilogo.nonConformi.A} · B{" "}
+                    {x.riepilogo.nonConformi.B} · C {x.riepilogo.nonConformi.C}{" "}
+                    · esaminati {x.riepilogo.percentuale}%
+                    {x.preventivo ? ` · preventivo ${x.preventivo.numero}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <div className="mb-6">
         <Allegati

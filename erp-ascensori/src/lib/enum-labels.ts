@@ -101,6 +101,7 @@ export const ENTITA_AUDIT: Record<string, string> = {
   righe_ddt: "Riga di DDT",
   chiamate: "Chiamata",
   turni_reperibilita: "Turno di reperibilità",
+  analisi_rischi: "Analisi dei rischi",
 };
 
 /** Статусите, показани извън баджовете (падащи менюта, съобщения). */

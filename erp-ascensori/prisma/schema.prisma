@@ -592,6 +592,7 @@ model Impianto {
   scadenze       ScadenzaImpianto[]
   assegnazioni   AssegnazioneTecnico[]
   chiamate       Chiamata[]
+  analisiRischi  AnalisiRischi[]
   preventivi     Preventivo[]
   ordiniLavoro   OrdineLavoro[]
   contratti      ContrattoImpianto[]
@@ -650,6 +651,29 @@ model VerificaImpianto {
   @@index([tenantId])
   @@index([impiantoId])
   @@map("verifiche_impianti")
+}
+
+/// Анализ на рисковете по метода UNI EN 81-80 (docs/spec/analisi-rischi.md).
+/// Изходите са JSON `{ код: { esito, nota } }`, валидиран спрямо каталога в
+/// кода (`src/lib/analisi-rischi.ts`): каталогът е код с тест, не данни.
+/// С офертата анализът замръзва — тя е родена от ТОВА състояние.
+model AnalisiRischi {
+  id           String      @id @default(uuid()) @db.Uuid
+  impiantoId   String      @db.Uuid
+  data         DateTime
+  voci         Json        @default("{}")
+  note         String?
+  preventivoId String?     @unique @db.Uuid
+  utenteId     String?     @db.Uuid
+  tenantId     String?     @db.Uuid
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  impianto     Impianto    @relation(fields: [impiantoId], references: [id], onDelete: Cascade)
+  preventivo   Preventivo? @relation(fields: [preventivoId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([impiantoId])
+  @@map("analisi_rischi")
 }
 
 /// Прикачен файл — сертификат, протокол, снимка от обекта.
@@ -984,6 +1008,7 @@ model Preventivo {
   voci           VocePreventivo[]
   ordiniLavoro   OrdineLavoro[]
   fatture        Fattura[]
+  analisiRischi  AnalisiRischi?
 
   @@unique([tenantId, numero])
   @@index([tenantId])

@@ -56,6 +56,7 @@ export const TABELLE_CON_TENANT = [
   "notifiche",
   "chiamate",
   "turni_reperibilita",
+  "analisi_rischi",
 ] as const;
 
 /** Обхватът на MASTER: вижда всички фирми на инсталацията. */

@@ -137,6 +137,12 @@ export default function Pagina() {
                   )}
                 </div>
                 <p className="mt-2 text-sm text-text-1">{r.spiegazione}</p>
+                <Link
+                  href={`/impianti/${r.impianto.id}#analisi-rischi`}
+                  className="mt-1 inline-block text-xs text-accent-text hover:underline"
+                >
+                  Valuta l&apos;ammodernamento: analisi dei rischi
+                </Link>
               </div>
               <ol
                 className="w-full space-y-1 text-xs sm:w-80"
