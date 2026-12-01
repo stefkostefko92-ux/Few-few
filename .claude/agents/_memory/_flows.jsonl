@@ -1159,6 +1159,10 @@
 {"t":"handoff","ts":"2026-11-29T21:18:04.515Z","id":"r85c24b34","from":"prevodach","to":"оркестратор","status":"има бележки","run":"d03bc3d9"}
 {"t":"start","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-29T21:24:42.215Z","id":"r1ce5ece8","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"72d68b39"}
+{"t":"start","ts":"2026-11-30T15:19:25.591Z","id":"rd6ae231b","flow":"авто","lead":"kachestveniyat","auto":true}
+{"t":"handoff","ts":"2026-11-30T15:19:25.591Z","id":"rd6ae231b","from":"kachestveniyat","to":"човек","status":"наред","run":"6925e372"}
+{"t":"start","ts":"2026-11-30T18:42:01.309Z","id":"r176c07bd","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-11-30T18:42:01.309Z","id":"r176c07bd","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"3a3cde06"}
 {"t":"start","ts":"2026-11-29T22:45:54.302Z","id":"rbb34afc7","flow":"авто","lead":"igrodelets","auto":true}
 {"t":"handoff","ts":"2026-11-29T22:45:54.303Z","id":"rbb34afc7","from":"igrodelets","to":"kodadjiyata","status":"има бележки","run":"75376a91"}
 {"t":"handoff","ts":"2026-11-29T22:50:07.504Z","id":"rbb34afc7","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"c2318d0d"}
@@ -1170,3 +1174,7 @@
 {"t":"handoff","ts":"2026-11-30T07:54:25.806Z","id":"ra786e9fe","from":"vps-adjiyata","to":"оркестратор","status":"има бележки","run":"14940512"}
 {"t":"start","ts":"2026-11-30T08:02:23.029Z","id":"r0d7a31d5","flow":"авто","lead":"vps-adjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-30T08:02:23.029Z","id":"r0d7a31d5","from":"vps-adjiyata","to":"оркестратор","status":"има бележки","run":"14940512"}
+{"t":"start","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"1218b645"}
+{"t":"start","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"43169f56"}
