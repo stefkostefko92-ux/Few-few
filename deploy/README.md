@@ -220,6 +220,12 @@ ZIP отпреди месец.
   репото щом има сертификат. Ако новият код не отговори — `deploy.sh` на `CHATCHAT_LAST_GOOD` с
   `CHATCHAT_SKIP_BACKUP=1`; без откат при провалена миграция (`P3018`/`P3009`) и към release отпреди
   pgvector, щом базата вече е минала — вика човек → `chatchat/DEPLOY.md`.
+- **erp-ascensori** (ERP Ascensori Enterprise — гестионал за асансьорни фирми) — **само изрично**, не е в
+  `PROJECTS` по подразбиране: `sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh`.
+  Docker Compose (app на `127.0.0.1:3050`, postgres без публикуван порт). Тайните — `$SHARED_DIR/erp-ascensori/.env`
+  (600; първият пуск ги ражда със `scripts/setup-env.sh` и пада по замисъл, докато не се зададе `APP_URL`).
+  Дъмп преди миграциите от работещия `backup` контейнер; сонда `/api/readyz` + гейт на изданието с `HEALTH_TOKEN`
+  (`"rilascio":true`: том записваем, RLS активна). Поща — Brevo SMTP (`erp-ascensori/DEPLOY.md`, т. 4в).
 - **chatchat-staging** (staging на ChatChat, §17.1) — **само изрично**, не е в `PROJECTS` по подразбиране:
   `sudo REF=main PROJECTS="chatchat-staging" bash /opt/few-few/current/deploy/fetch-deploy.sh`. Стъпките са в
   `chatchat/deploy/staging.sh`: същият `docker-compose.yml` като compose проект `chatchat-staging` (свои

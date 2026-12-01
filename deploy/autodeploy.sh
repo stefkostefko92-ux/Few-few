@@ -216,6 +216,14 @@ SEMKI_LAST_GOOD="${SEMKI_LAST_GOOD:-$SEMKI_SHARED/last-good}"
 FAKTURIST_SHARED="${FAKTURIST_SHARED:-/opt/few-few/shared/fakturist}"
 FAKTURIST_LAST_GOOD="${FAKTURIST_LAST_GOOD:-$FAKTURIST_SHARED/last-good}"
 
+# erp-ascensori (ERP Ascensori Enterprise — Docker Compose) — app на 127.0.0.1:3050 + postgres във вътрешната
+# мрежа на стека (базата БЕЗ публикуван порт), зад Nginx с TLS. Тайните — $SHARED_DIR/erp-ascensori/.env (600).
+# НЕ е в PROJECTS по подразбиране: първият деплой пада по замисъл (APP_URL е още примерният), а провал в
+# пълния пробег спира `current` за всички. Само изрично, от main:
+#   sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh
+# Празно → http://127.0.0.1:<APP_PORT от .env, иначе 3050>/api/readyz (в deploy_erp_ascensori).
+ERP_HEALTH_URL="${ERP_HEALTH_URL:-}"
+
 # chatchat (ChatChat — Docker Compose: db (pgvector) + clamav + app на 127.0.0.1:4330 зад nginx на хоста).
 # Моделът на korpora: стъпките са в chatchat/deploy/deploy.sh (и за ръчния деплой) — тайните от
 # /opt/few-few/shared/chatchat/.env, бекъп преди миграция, сонда на /readyz, vhost-ът от репото, дневният
@@ -375,7 +383,7 @@ skip_project() {
 # том + нова парола = паднал сайт), а zabobovdol искаше интерактивен setup.
 # Ред: споделеният път → `current` → най-новият стар release, който го има.
 carry_env() {
-  local proj="$1" d="$2" shared="/opt/few-few/shared/$1/.env" src="" r
+  local proj="$1" d="$2" shared="$SHARED_DIR/$1/.env" src="" r
   if [ ! -f "$d/.env" ]; then
     if [ -f "$shared" ]; then
       src="$shared"
@@ -1823,6 +1831,244 @@ semki_rollback() {
   fi
 }
 
+# ── 3н) erp-ascensori — Docker Compose ────────────────────────────────────────
+deploy_erp_ascensori() {
+  local d="$SRC/erp-ascensori"
+  [ -d "$d" ] || { warn "Няма erp-ascensori/ в архива — пропускам."; return; }
+  log "Разгръщам erp-ascensori (Docker Compose)…"
+
+  # Тайните живеят на сървъра, не в архива — и на СТАБИЛЕН път.
+  #
+  # Преди .env се четеше САМО от `current`. Но първото разгръщане пада по
+  # конструкция (APP_URL е още примерният), а при провал `current` не се мести —
+  # тоест .env-ът, който човек редактира, остава в издание, което никой не чете.
+  # Следващият пуск генерираше НОВИ тайни, падаше пак на APP_URL, и така в
+  # кръг. Каноничният файл е `$SHARED_DIR/erp-ascensori/.env`: там се
+  # редактира, оттам се пренася.
+  local env_shared="$SHARED_DIR/erp-ascensori/.env"
+  carry_env erp-ascensori "$d"
+
+  # Пръв деплой: генерирай тайните с продуктовия скрипт (идемпотентен, mode 600).
+  # НЕ пускаме демо seed-а — той има публично известна парола. Първият MASTER се
+  # създава изрично, с показана веднъж случайна парола.
+  local primo=0
+  if [ ! -f "$d/.env" ]; then
+    # НОВИ ТАЙНИ ВЪРХУ СТАРА БАЗА СА ПО-ЛОШИ ОТ НИКАКВИ. Томът на базата помни
+    # паролата от първото вдигане; нов AUDIT_HMAC_KEY прави всеки подпис в
+    # одита невалиден, нов SESSION_SECRET — всички сесии. Ако томът е тук, а
+    # .env-ът не е, липсва ФАЙЛ, не инсталация: отказваме и казваме къде да го
+    # върне.
+    if docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+      warn "erp-ascensori: томът erp-ascensori_db-data съществува, но .env липсва."
+      warn "  НЕ генерирам нови тайни (стара база + нова парола = паднал гестионал,"
+      warn "  нов AUDIT_HMAC_KEY = невалидни подписи в одита). Върни .env в $env_shared."
+      deploy_failed=1
+      return
+    fi
+    primo=1
+    warn "Няма erp-ascensori/.env — генерирам тайните."
+    # ПРОВАЛЪТ ТУК Е ПРОВАЛ НА ЕДИН ПРОЕКТ, НЕ НА ДЕПЛОЯ.
+    #
+    # `setup-env.sh` излиза с 1 по КОНСТРУКЦИЯ при първо пускане (APP_URL е още
+    # примерният — от него се печатат стикерите по уредбите). Под
+    # `set -euo pipefail` необработеният ненулев изход прекратява ЦЕЛИЯ скрипт
+    # ПРЕДИ стъпка 4: `current` не се пренасочва към новото издание. А всеки
+    # пренос на тайни чете `$CURRENT_LINK/<проект>/.env` — тоест следващият
+    # деплой генерира НОВИ тайни за всички проекти и сваля сесиите навсякъде.
+    # И всичко това без нито един ред грешка от самия autodeploy.
+    #
+    # Генерираното се записва на стабилния път ДОРИ при провал: тайните вече са
+    # попълнени, остава само APP_URL — и човекът трябва да го зададе във
+    # файла, който следващият пуск ще прочете.
+    local setup_ok=1
+    ( cd "$d" && bash scripts/setup-env.sh ) || setup_ok=0
+    [ -f "$d/.env" ] && install -D -m 600 "$d/.env" "$env_shared"
+    if [ "$setup_ok" = "0" ]; then
+      warn "erp-ascensori: настройката на средата не мина — задай APP_URL в $env_shared и пусни пак."
+      deploy_failed=1
+      return
+    fi
+    warn "Задай TRUSTED_PROXY_HOPS и BACKUP_AGE_RECIPIENT в $env_shared."
+  fi
+  chmod 600 "$d/.env" 2>/dev/null || true
+
+  # БЕКЪПИТЕ ИЗЛИЗАТ ОТ ПАПКАТА НА ИЗДАНИЕТО.
+  #
+  # `docker-compose.yml` монтира `./backup`, тоест при този поток бекъпите се
+  # пишат ВЪТРЕ в `/opt/few-few/releases/<час>/erp-ascensori/`. Прочистването
+  # по-долу пази последните $KEEP_RELEASES издания — на шестото разгръщане
+  # цялата история от дъмпове и архиви на файловете изчезва. Същият symlink
+  # решава същия проблем при zabobovdol.
+  local backups="$SHARED_DIR/erp-ascensori/backups"
+  mkdir -p "$backups"
+  chmod 700 "$backups"
+  if [ -d "$d/backup" ] && [ ! -L "$d/backup" ]; then
+    # Ако разгръщането е минало веднъж без symlink, пренасяме намереното.
+    cp -an "$d/backup/." "$backups/" 2>/dev/null || true
+    rm -rf "$d/backup"
+  fi
+  ln -sfnT "$backups" "$d/backup"
+  ok "erp-ascensori/backup -> $backups"
+
+  # ТОЧКА ЗА ВРЪЩАНЕ ПРЕДИ МИГРАЦИИТЕ. Те се прилагат при старта на новия
+  # контейнер, а нощният дъмп може да е на 23 часа — миграция, която се провали
+  # по средата или изтрие колона, без свеж дъмп значи загубен работен ден по
+  # фискален регистър. Дъмпът се прави от ВЕЧЕ работещия `backup` контейнер:
+  # той има `age`, паролата и същите добавки за RLS като нощния. Провален дъмп
+  # спира ТОЗИ продукт — миграция без точка за връщане не се пуска.
+  if ( cd "$d" && docker compose ps --status running --services 2>/dev/null | grep -qx backup ); then
+    local pg_user pg_db
+    pg_user="$(sed -n 's/^POSTGRES_USER=//p' "$d/.env" | head -1 | tr -d "\"'")"
+    pg_db="$(sed -n 's/^POSTGRES_DB=//p' "$d/.env" | head -1 | tr -d "\"'")"
+    # shellcheck disable=SC2016  # $F и $BACKUP_AGE_RECIPIENT са на контейнера
+    if ( cd "$d" && docker compose exec -T -e U="$pg_user" -e D="${pg_db:-erp_ascensori}" backup sh -c '
+          F=/backup/pre-deploy-$(date +%Y%m%d-%H%M%S).dump
+          PGOPTIONS="-c app.tenant_id=*" pg_dump --enable-row-security -h db -U "$U" -d "$D" -Fc -f "$F" || { rm -f "$F"; exit 1; }
+          if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
+            age -r "$BACKUP_AGE_RECIPIENT" -o "$F.age" "$F"; e=$?; rm -f "$F"; [ $e -eq 0 ] || exit 1
+          fi
+          find /backup -name "pre-deploy-*" -mtime +31 -delete
+          exit 0' ); then
+      ok "erp-ascensori: дъмп преди миграциите в $backups"
+    else
+      warn "erp-ascensori: дъмпът преди миграциите НЕ мина — не пускам новото издание."
+      deploy_failed=1; return
+    fi
+  elif docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+    # Базата СЪЩЕСТВУВА, а backup не върви (спрян стек, `apk add` в цикъл): миграции без точка за
+    # връщане не се пускат — човек вдига backup, после деплой (прегледът на VPS-аджията, #558).
+    warn "erp-ascensori: базата съществува, но backup контейнерът не върви — без дъмп не пускам миграции."
+    warn "  cd $d && docker compose up -d backup && docker compose logs --tail=50 backup — после пусни пак."
+    deploy_failed=1; return
+  else
+    warn "erp-ascensori: пръв деплой (няма база) — няма какво да се дъмпне преди миграциите."
+  fi
+
+  # Миграциите се прилагат от docker-entrypoint.sh при старта на контейнера.
+  # `|| { …; return; }` НЕ е украса — същото правило като при zabobovdol: под
+  # `set -euo pipefail` неуспешен билд без него убива ЦЕЛИЯ autodeploy и
+  # следващите проекти в $PROJECTS остават неразгърнати. Провал на един
+  # продукт е провал на ЕДИН продукт.
+  ( cd "$d" && docker compose up -d --build ) || {
+    warn "erp-ascensori: docker compose up не мина — виж 'docker compose logs' в $d."
+    deploy_failed=1; return
+  }
+
+  if [ "$primo" = "1" ]; then
+    warn "Първо разгръщане: създай MASTER акаунта с"
+    warn "  cd $d && docker compose run --rm -e MASTER_EMAIL=<адрес> app node scripts/crea-master.mjs"
+  fi
+
+  # Портът е от APP_PORT в .env (както в compose), маркерът — тялото на /api/readyz.
+  local port url
+  port="$(sed -n 's/^APP_PORT=//p' "$d/.env" 2>/dev/null | head -1 | tr -dc '0-9' || true)"
+  url="${ERP_HEALTH_URL:-http://127.0.0.1:${port:-3050}/api/readyz}"
+  # health() вижда ~30 s, а entrypoint-ът пуска миграциите ПРЕДИ сървъра (start_period 40 s). Падне ли
+  # сондата, първо се чака healthcheck-ът на контейнера да излезе от `starting` — иначе откатът би спрял
+  # app по средата на `migrate deploy` (третият преглед на #558).
+  if ! health "$url" "erp-ascensori" '"pronto":true'; then
+    erp_wait_settled "$d"
+    health "$url" "erp-ascensori" '"pronto":true' || { deploy_failed=1; erp_rollback "$d" || true; return; }
+  fi
+
+  # ГЕЙТ НА ИЗДАНИЕТО, НЕ НА ТРАФИКА. `pronto` казва само „пускай ли трафик"
+  # (база + схема + ключове) — нарочно, за да не свали пълен диск целия
+  # гестионал в цикъл от рестарти. Но ново издание НЯМА право да тръгне с
+  # непримонтиран том (качените сертификати изчезват при следващото
+  # пресъздаване на контейнера) или с неактивна RLS (втората линия на
+  # изолацията между фирмите става украса). Това чете `rilascio`.
+  #
+  # Токенът минава през --config на стандартния вход, НЕ като аргумент:
+  # аргументите се виждат в `ps` от всеки локален потребител.
+  local token corpo
+  token="$(sed -n 's/^HEALTH_TOKEN=//p' "$d/.env" 2>/dev/null | head -1 || true)"
+  # `setup-env.sh` пише стойностите В КАВИЧКИ; Compose ги маха, sed — не.
+  # С кавичките токенът никога не съвпадаше и изданието „не минаваше" винаги.
+  token="${token%\"}"; token="${token#\"}"; token="${token%\'}"; token="${token#\'}"
+  if [ -z "$token" ]; then
+    # Fail-closed: непроверено издание (архив, RLS) не остава да обслужва (прегледът на #558).
+    warn "erp-ascensori: няма HEALTH_TOKEN в $SHARED_DIR/erp-ascensori/.env — изданието не може да се провери (архив/RLS)."
+    deploy_failed=1; erp_rollback "$d" || true; return
+  fi
+  # Here-string вместо printf | curl: стойността пак минава по stdin (не в `ps`), а deploy-check
+  # (ред по ред) не го чете като печат на тайна в лога.
+  # До 3 опита: временен таймаут не бива да води до откат (третият преглед на #558).
+  local opit
+  for opit in 1 2 3; do
+    corpo="$(curl -fsS --max-time 5 --config - "$url" <<<"header = \"x-health-token: $token\"" || true)"
+    case "$corpo" in *'"rilascio":true'*) break ;; esac
+    [ "$opit" = 3 ] || sleep 5
+  done
+  case "$corpo" in
+    *'"rilascio":true'*)
+      ok "erp-ascensori: изданието минава (архив записваем, RLS активна, номерацията уникална)."
+      # Целта на отката (prune_releases пази всеки $SHARED_DIR/*/last-good). Истинският път, без symlink.
+      install -d -m 700 "$SHARED_DIR/erp-ascensori"
+      printf '%s\n' "$(readlink -f "$d")" >"$SHARED_DIR/erp-ascensori/last-good.tmp" &&
+        mv -f "$SHARED_DIR/erp-ascensori/last-good.tmp" "$SHARED_DIR/erp-ascensori/last-good"
+      ;;
+    *)
+      warn "erp-ascensori: изданието НЕ минава."
+      warn "  архив: том за прикачените файлове монтиран и записваем?"
+      warn "  RLS:   ролята на приложението не бива да е суперпотребител."
+      warn "  уникалност: приложени ли са миграциите (не \`db push\`)? Виж unicitaMotivo в /api/readyz."
+      deploy_failed=1
+      erp_rollback "$d" || true
+      ;;
+  esac
+}
+
+# Откат на ERP след провалена сонда или гейт на изданието (прегледът на #558). Целта е last-good —
+# последното издание, минало гейта; никога провалилото се. Ако новото издание е приложило миграции,
+# които last-good не познава, стар код върху нова схема НЕ се вдига: app и automatismi спират и се вика
+# човек с пътя на дъмпа отпреди миграциите.
+erp_rollback() {
+  local d="$1" good nuove="" m
+  good="$(head -n 1 "$SHARED_DIR/erp-ascensori/last-good" 2>/dev/null || true)"
+  if [ -z "$good" ] || [ ! -f "$good/docker-compose.yml" ] || [ "$(readlink -f "$good")" = "$(readlink -f "$d")" ]; then
+    warn "erp-ascensori: няма предишно издание, минало гейта — новото остава; нужен е човек (cd $d && docker compose logs app)."
+    return 1
+  fi
+  for m in "$d"/prisma/migrations/*/; do
+    [ -d "$m" ] || continue
+    m="$(basename "$m")"
+    [ -d "$good/prisma/migrations/$m" ] || nuove="$nuove $m"
+  done
+  if [ -n "$nuove" ]; then
+    ( cd "$d" && docker compose stop app automatismi ) >/dev/null 2>&1 || true
+    warn "erp-ascensori: новото издание е приложило миграции ($nuove ) — стар код върху нова схема не се вдига."
+    warn "  app и automatismi са спрени; дъмпът отпреди миграциите: $SHARED_DIR/erp-ascensori/backups/pre-deploy-*. Нужен е човек (DEPLOY.md)."
+    return 1
+  fi
+  warn "erp-ascensori: връщам предишното издание ($good)…"
+  # Каноничната конфигурация е в $SHARED_DIR — копието в стария release може да е отпреди промяна
+  # (BACKUP_AGE_RECIPIENT празен = некриптирани дъмпове).
+  if [ -f "$SHARED_DIR/erp-ascensori/.env" ]; then
+    install -m 600 "$SHARED_DIR/erp-ascensori/.env" "$good/.env"
+  fi
+  if ( cd "$good" && docker compose up -d --build ); then
+    ok "erp-ascensori: предишното издание е вдигнато."
+  else
+    warn "erp-ascensori: откатът не тръгна — нужен е човек (cd $good && docker compose logs app)."
+    return 1
+  fi
+}
+
+# Чака healthcheck-ът на контейнера app да излезе от `starting` (миграциите в entrypoint-а), с таван
+# ERP_SETTLE_WAIT секунди (по подразбиране 240 = start_period 40 s + 5 опита по 30 s и запас).
+erp_wait_settled() {
+  local d="$1" cid st waited=0 cap="${ERP_SETTLE_WAIT:-240}"
+  cid="$( cd "$d" && docker compose ps -q app 2>/dev/null | head -n 1 )" || cid=""
+  [ -n "$cid" ] || return 0
+  while [ "$waited" -lt "$cap" ]; do
+    st="$(docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || true)"
+    [ "$st" = starting ] || return 0
+    log "erp-ascensori: app още стартира (миграции?) — чакам…"
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
 # ── 3к) chatchat — Docker Compose (db + clamav + app); стъпките са в chatchat/deploy/deploy.sh ──
 # Същите кодове като korpora: 0 — жив; 3 — няма .env (пропуск, не провал); 4 — контейнерите са сменени,
 # но ChatChat не отговаря → откат; друго — спрян преди смяната на контейнерите (работещите не са пипани).
@@ -2812,6 +3058,7 @@ for p in $PROJECTS; do
     fivem|FiveM)          deploy_fivem ;;
     linketto)   deploy_linketto ;;
     liftcon)    deploy_liftcon ;;
+    erp-ascensori) deploy_erp_ascensori ;;
     *)          warn "Непознат проект: $p" ;;
   esac
 done
