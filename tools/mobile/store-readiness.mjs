@@ -23,11 +23,12 @@ const add = (sev, id, msg) => findings.push({ sev, id, msg });
 
 function readJSON(p) { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } }
 function walk(dir, acc = [], depth = 0) {
-  if (depth > 4) return acc;
+  // 10 нива (01.12.2026): при 4 детекторът не виждаше Kotlin/Java кода в android/app/src/main/java/<пакет>/.
+  if (depth > 10) return acc;
   let entries = [];
   try { entries = readdirSync(dir); } catch { return acc; }
   for (const e of entries) {
-    if (e === "node_modules" || e === ".git" || e === "Pods" || e === "build") continue;
+    if (e === "node_modules" || e === ".git" || e === "Pods" || e === "build" || e === ".gradle" || e === "DerivedData") continue;
     const p = join(dir, e);
     let st; try { st = statSync(p); } catch { continue; }
     if (st.isDirectory()) walk(p, acc, depth + 1);
@@ -77,14 +78,46 @@ if (hasIOS && !hasPrivacyManifest) {
 }
 
 // ─── 4. Info.plist usage descriptions за чувствителни API ─────────────────────
-const plists = files.filter((f) => /Info\.plist$/.test(f));
-for (const p of plists) {
-  const txt = readFileSync(p, "utf8");
-  const refs = files.map((f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } }).join("\n");
-  if (/NFCNDEFReaderSession|NFCTagReaderSession|nfc/i.test(refs) && !/NFCReaderUsageDescription/.test(txt))
-    add("MED", "missing-nfc-usage", `Ползва NFC, но липсва NFCReaderUsageDescription в Info.plist. (${p})`);
-  if (/Face ?ID|LAPolicy|evaluatePolicy/.test(refs) && !/NSFaceIDUsageDescription/.test(txt))
-    add("MED", "missing-faceid-usage", `Ползва Face ID, но липсва NSFaceIDUsageDescription в Info.plist. (${p})`);
+// По реален символ в кода или по зависимост-плъгин, не по дума в произволен файл (01.12.2026, Тайният агент):
+// „nfc“ в README даваше находка. Ключовете — developer.apple.com/documentation/bundleresources/information-property-list.
+const read = (f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } };
+const code = files.filter((f) => /\.(swift|m|mm|kt|java|js|jsx|ts|tsx)$/.test(f)).map(read).join("\n");
+const rootPkg = readJSON(join(root, "package.json")) || {};
+const depNames = Object.keys({ ...(rootPkg.dependencies || {}), ...(rootPkg.devDependencies || {}) }).join(" ");
+const IOS_USAGE = [
+  ["missing-nfc-usage", /\b(?:NFCNDEFReaderSession|NFCTagReaderSession|NFCVASReaderSession|NFCReaderSession)\b/, /nfc/i, "NFCReaderUsageDescription", "NFC"],
+  ["missing-faceid-usage", /\bLAContext\b|\bLAPolicy\w*|\bevaluatePolicy\b/, /biometric|face-?id/i, "NSFaceIDUsageDescription", "Face ID"],
+  ["missing-bluetooth-usage", /\bCB(?:Central|Peripheral)Manager\b/, /bluetooth|\bble\b/i, "NSBluetoothAlwaysUsageDescription", "Bluetooth"],
+  ["missing-camera-usage", /\bAVCapture(?:Device|Session)\b/, /camera|barcode|scanner/i, "NSCameraUsageDescription", "камерата"],
+];
+for (const p of files.filter((f) => /Info\.plist$/.test(f))) {
+  const txt = read(p);
+  for (const [id, sym, dep, key, what] of IOS_USAGE)
+    if ((sym.test(code) || dep.test(depNames)) && !new RegExp(`<key>${key}</key>`).test(txt))
+      add("MED", id, `Ползва ${what}, но липсва ${key} в Info.plist — отказ при ревю или срив при първото извикване. (${p})`);
+}
+
+// ─── 4б. Android: разрешения ──────────────────────────────────────────────────
+// developer.android.com/develop/connectivity/bluetooth/bt-permissions: BLUETOOTH_SCAN/CONNECT/ADVERTISE са runtime
+// разрешения; при minSdk < 31 се декларират и BLUETOOTH, BLUETOOTH_ADMIN с maxSdkVersion 30 (по-стари устройства).
+const DANGEROUS = new Set(["CAMERA", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "BLUETOOTH_SCAN",
+  "BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_CONTACTS", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "NEARBY_WIFI_DEVICES"]);
+const sdkMins = files.filter((f) => /build\.gradle(?:\.kts)?$/.test(f))
+  .map((g) => Number((read(g).match(/minSdk(?:Version)?\s*=?\s*(\d+)/) || [])[1])).filter(Number.isFinite);
+const minSdk = sdkMins.length ? Math.min(...sdkMins) : null;
+const runtimeAsk = /requestPermissions?\s*\(|RequestPermission|RequestMultiplePermissions|checkSelfPermission|rememberPermissionState|rememberMultiplePermissionsState|PermissionsAndroid\.request/;
+for (const m of files.filter((f) => /AndroidManifest\.xml$/.test(f))) {
+  const perms = [...read(m).matchAll(/<uses-permission\b([^>]*)>/g)].map(([, a]) => ({
+    name: (a.match(/android:name="android\.permission\.([A-Z_]+)"/) || [])[1], max: (a.match(/android:maxSdkVersion="(\d+)"/) || [])[1] }))
+    .filter((p) => p.name);
+  const has = (n, max) => perms.some((p) => p.name === n && (!max || p.max === max));
+  if (perms.some((p) => /^BLUETOOTH_(?:SCAN|CONNECT|ADVERTISE)$/.test(p.name)) && minSdk !== null && minSdk < 31 &&
+    !(has("BLUETOOTH", "30") && has("BLUETOOTH_ADMIN", "30")))
+    add("MED", "android-bt-legacy", `minSdk ${minSdk} < 31 и BLUETOOTH_SCAN/CONNECT/ADVERTISE без BLUETOOTH и BLUETOOTH_ADMIN с android:maxSdkVersion="30" — Bluetooth не работи на Android ≤ 11. (${m})`);
+  const dangerous = perms.filter((p) => DANGEROUS.has(p.name) && !(p.max && minSdk !== null && Number(p.max) < minSdk)).map((p) => p.name);
+  if (dangerous.length && !runtimeAsk.test(code))
+    add(capCfg ? "INFO" : "MED", "android-runtime-permission",
+      `Опасни разрешения (${[...new Set(dangerous)].join(", ")}) без заявка по време на работа в кода — от Android 6 се искат изрично, иначе функцията мълчи${capCfg ? " (Capacitor плъгинът може да пита сам — провери)" : ""}. (${m})`);
 }
 
 // ─── 5. TWA Digital Asset Links ───────────────────────────────────────────────
