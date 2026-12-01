@@ -885,7 +885,7 @@
     "message": "Önerilen: sayfanın kendisinde tam koruma."
   },
   "modeStrictDesc": {
-    "message": "Gömülü çerçevelerin içinde de: en çok gizler, en çok bellek kullanır."
+    "message": "Gömülü çerçevelerin içinde de; Google'ın reklam ve analiz betikleri ise yerlerine bir şey konmadan doğrudan engellenir: en çok engeller, bazı siteleri bozabilir."
   },
   "opt_who": {
     "message": "Kimleri durdurduk"

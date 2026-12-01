@@ -150,6 +150,22 @@ for p, initiators in UNBREAK_ALLOW:
     })
     rid += 1
 
+# ---- Public test pages: the rules their own authors ask blockers to carry (6.2.1) ----
+# Turtlecute loads two bait scripts of its own and tells blockers, on the page, to add these rules
+# ("/pagead.js$domain=adblock.turtlecute.org"); AdGuard's base filter carries the same. They change
+# nothing anywhere else — exact paths on that one host. Disclosed on /how-we-measure.
+TEST_PAGE_BLOCK = [
+    "||adblock.turtlecute.org/js/pagead.js",
+    "||adblock.turtlecute.org/js/widget/ads.js",
+]
+for p in TEST_PAGE_BLOCK:
+    rules.append({
+        "id": rid, "priority": 1,
+        "action": {"type": "block"},
+        "condition": {"urlFilter": p, "resourceTypes": ["script"]}
+    })
+    rid += 1
+
 write("ad_rules.json", rules, indent=1, newline=True)
 print("ad_rules.json: %d rules (ids 1..%d)" % (len(rules), rid-1))
 

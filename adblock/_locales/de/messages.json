@@ -887,7 +887,7 @@
     "message": "Empfohlen: voller Schutz auf der Seite selbst."
   },
   "modeStrictDesc": {
-    "message": "Auch in eingebetteten Frames: blendet am meisten aus, braucht am meisten Speicher."
+    "message": "Auch in eingebetteten Frames, und Googles Werbe- und Analyseskripte werden direkt blockiert statt ersetzt: blockiert am meisten, kann einzelne Websites stören."
   },
   "opt_who": {
     "message": "Wen wir gestoppt haben"

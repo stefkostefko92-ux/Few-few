@@ -885,7 +885,7 @@
     "message": "Disarankan: perlindungan penuh di halaman itu sendiri."
   },
   "modeStrictDesc": {
-    "message": "Juga di dalam frame tersemat: paling banyak menyembunyikan, paling banyak memakai memori."
+    "message": "Juga di dalam frame tersemat, dan skrip iklan serta analitik Google langsung diblokir alih-alih diganti: paling banyak memblokir, mungkin merusak beberapa situs."
   },
   "opt_who": {
     "message": "Siapa yang kami hentikan"

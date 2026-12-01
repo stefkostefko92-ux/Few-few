@@ -885,7 +885,7 @@
     "message": "Inirerekomenda: buong proteksyon sa mismong page."
   },
   "modeStrictDesc": {
-    "message": "Pati sa loob ng mga naka-embed na frame: pinakamaraming itinatago, pinakamaraming memory ang ginagamit."
+    "message": "Pati sa loob ng mga naka-embed na frame, at direktang bina-block ang mga ad at analytics script ng Google sa halip na palitan: pinakamaraming bina-block, maaaring masira ang ilang site."
   },
   "opt_who": {
     "message": "Sino ang aming pinigilan"

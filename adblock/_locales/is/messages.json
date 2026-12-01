@@ -885,7 +885,7 @@
     "message": "Mælt með: full vörn á síðunni sjálfri."
   },
   "modeStrictDesc": {
-    "message": "Líka inni í ívöfðum römmum: felur mest, notar mest minni."
+    "message": "Líka inni í ívöfðum römmum, og auglýsinga- og greiningarskriftur Google eru stöðvaðar beint í stað þess að vera skipt út: stöðvar mest, getur brotið einstaka vefi."
   },
   "opt_who": {
     "message": "Hverja við stöðvuðum"
