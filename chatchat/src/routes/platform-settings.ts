@@ -41,14 +41,17 @@ function emailGuard(next: EffectiveSettings): PlatformRejection | null {
   return new PlatformRejection('email_incomplete', missing.length > 0 ? missing : ['fromEmail']);
 }
 
+/**
+ * Платформеният одит (tenantId null) — пише само системната роля (политиката на AuditEvent иска
+ * tenantId на контекста). При промяна `target` е транзакцията на самата промяна.
+ */
 export function platformAudit(
-  platform: PlatformDeps,
+  target: Parameters<typeof appendAudit>[0],
   actorId: string,
   action: string,
   detail: Record<string, unknown>,
 ): Promise<void> {
-  // Без клиент → само системната роля пише (политиката на AuditEvent иска tenantId на контекста).
-  return appendAudit(platform.system, { tenantId: null, actorId, action, detail });
+  return appendAudit(target, { tenantId: null, actorId, action, detail });
 }
 
 export function platformSettingsRouter(deps: WiredDeps): Router {
@@ -102,6 +105,8 @@ export function platformSettingsRouter(deps: WiredDeps): Router {
           checked.patch,
           actorId,
           section === 'email' ? emailGuard : undefined,
+          (tx, changed) =>
+            platformAudit(tx, actorId, 'platform.settings.update', { section, ...changed }),
         );
       } catch (err) {
         if (err instanceof PlatformRejection) {
@@ -112,7 +117,6 @@ export function platformSettingsRouter(deps: WiredDeps): Router {
         }
         throw err;
       }
-      await platformAudit(platform, actorId, 'platform.settings.update', { section, ...summary });
       res.json({ settings: viewOf(platform.provider.get(), true), changed: summary });
     } catch (err) {
       next(err);
@@ -148,7 +152,7 @@ export function platformSettingsRouter(deps: WiredDeps): Router {
         tag: 'TEST',
       });
       const code = emailTestCode(result);
-      await platformAudit(platform, p.user.id, 'platform.settings.test', {
+      await platformAudit(platform.system, p.user.id, 'platform.settings.test', {
         section: 'email',
         ok: code === 'ok',
         code,
@@ -166,7 +170,7 @@ export function platformSettingsRouter(deps: WiredDeps): Router {
       const cfg = aiConfigOf(platform.provider.get());
       if (!cfg) return apiError(res, 422, 'ai_incomplete');
       const code = await platform.probeAi(cfg);
-      await platformAudit(platform, principalOf(req).user.id, 'platform.settings.test', {
+      await platformAudit(platform.system, principalOf(req).user.id, 'platform.settings.test', {
         section: 'ai',
         ok: code === 'ok',
         code,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { randomBytes } from 'node:crypto';
-import { processOutbox } from '../../src/services/email/outbox.js';
+import { processOutbox, scheduleDigests } from '../../src/services/email/outbox.js';
 import { SecretKeyring } from '../../src/services/integrations/secrets.js';
 import { PlatformConfigProvider } from '../../src/services/platform/provider.js';
 import { MailRuntime } from '../../src/services/platform/mail-runtime.js';
@@ -182,7 +182,8 @@ describe('AC-PS-04 · изгубен или сменен SETTINGS_KEK', () => {
     await lost.refresh();
     assert.equal(lost.get().email.apiKey.source, 'default', 'нечетимото не се ползва');
     assert.equal(lost.get().email.enabled, false);
-    await lost.update('brand', { productName: 'Dopo il ripristino' }, 'cli');
+    const changed = await lost.update('brand', { productName: 'Dopo il ripristino' }, 'cli');
+    assert.equal(changed.secretsUnreadable, true, 'одитът казва, че тайните са изчистени');
     const row = await systemDb.platformSettings.findUniqueOrThrow({ where: { id: 'platform' } });
     assert.equal(row.secrets, null, 'нечетимите тайни отпадат при записа');
     assert.equal(lost.get().brand.productName.value, 'Dopo il ripristino');
@@ -254,6 +255,46 @@ describe('AC-PS-05/06 · имейл (Brevo)', () => {
       digestHour: 7,
     });
     assert.equal(report.claimed, 0, 'изключен имейл — outbox-ът не се обработва');
+  });
+
+  test('изключен имейл: дайджести не се трупат; дайджест от друг ден се пропуска (stale)', async () => {
+    const quiet = { info: () => undefined, warn: () => undefined };
+    const deps = (on: boolean) => ({
+      db,
+      system: systemDb,
+      mailer: rig.mailers.factory({ apiKey: BREVO_KEY, fromEmail: 'a@example.com', fromName: 'A' }),
+      enabled: () => on,
+      logger: quiet,
+      baseUrl: 'https://chatchat.test',
+      maxAttempts: 3,
+      digestHour: 7,
+    });
+    const prefs = await w.support.patch('/api/v1/notifications/preferences', {
+      digest: 'DAILY',
+      timeZone: 'UTC',
+    });
+    assert.equal(prefs.status, 200, JSON.stringify(prefs.body));
+    const morning = new Date('2026-10-10T08:00:00Z');
+    assert.equal(await scheduleDigests(deps(false), morning), 0, 'изключен — нищо не се планира');
+    assert.equal(await scheduleDigests(deps(true), morning), 1);
+    await processOutbox(deps(true), new Date('2026-10-11T08:00:00Z'));
+    const row = await db.emailOutbox.findFirstOrThrow({ where: { kind: 'DIGEST' } });
+    assert.deepEqual([row.status, row.lastError], ['SKIPPED', 'stale']);
+    assert.equal(rig.mailers.sent.length, 0);
+  });
+});
+
+describe('Одитът е в транзакцията на промяната', () => {
+  test('падне ли одитът, промяната се отменя (няма промяна без следа)', async () => {
+    await assert.rejects(
+      rig.provider.update('brand', { productName: 'Senza audit' }, 'cli', undefined, async () => {
+        throw new Error('audit down');
+      }),
+      /audit down/,
+    );
+    assert.equal(rig.provider.get().brand.productName.value, 'ChatChat');
+    const row = await systemDb.platformSettings.findUnique({ where: { id: 'platform' } });
+    assert.equal(JSON.stringify(row?.values ?? {}).includes('Senza audit'), false);
   });
 });
 

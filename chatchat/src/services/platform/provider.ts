@@ -33,7 +33,12 @@ export interface ChangeSummary {
   fields: string[];
   secretsChanged: string[];
   secretsCleared: string[];
+  /** Тайните не се отвориха (изгубен/сменен SETTINGS_KEK) и този запис ги изчисти. */
+  secretsUnreadable: boolean;
 }
+
+/** Одитът се пише в СЪЩАТА транзакция като промяната — няма промяна без следа. */
+export type AuditInTx = (tx: Tx, summary: ChangeSummary) => Promise<void>;
 
 /** Отказ след сливането с текущото (напр. включване без ключ) — 422 с код и полета. */
 export class PlatformRejection extends Error {
@@ -70,6 +75,7 @@ interface Row {
 }
 
 type Values = Record<string, Record<string, unknown>>;
+type Tx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 
 export class PlatformConfigProvider {
   private current: EffectiveSettings;
@@ -141,7 +147,12 @@ export class PlatformConfigProvider {
     this.timer = null;
   }
 
-  private apply(row: Row | null): void {
+  /**
+   * `monotonic` — след собствен запис: два паралелни записа в един процес може да завършат в
+   * обратен ред; по-старата версия не връща паметта назад (четенето от базата е авторитетно).
+   */
+  private apply(row: Row | null, monotonic = false): void {
+    if (monotonic && row && row.version < this.current.version) return;
     let secrets: Record<string, string> = {};
     if (row?.secrets && this.opts.keyring) {
       try {
@@ -170,14 +181,22 @@ export class PlatformConfigProvider {
     patch: Record<string, unknown>,
     actorId: string,
     guard?: (next: EffectiveSettings) => PlatformRejection | null,
+    audit?: AuditInTx,
   ): Promise<ChangeSummary> {
     const keyring = this.opts.keyring;
     if (!keyring) throw new SettingsUnavailableError();
-    const summary: ChangeSummary = { fields: [], secretsChanged: [], secretsCleared: [] };
+    const summary: ChangeSummary = {
+      fields: [],
+      secretsChanged: [],
+      secretsCleared: [],
+      secretsUnreadable: false,
+    };
     const row = await this.opts.system.$transaction(async (tx) => {
       const locked = await lockRow(tx);
       const values = parseStoredValues(locked.values) as Values;
-      const secrets = this.openOrDrop(keyring, locked.secrets);
+      const opened = this.openOrDrop(keyring, locked.secrets);
+      const secrets = opened ?? {};
+      summary.secretsUnreadable = opened === null;
       const part: Record<string, unknown> = { ...(values[section] ?? {}) };
       for (const [field, value] of Object.entries(patch)) {
         if (value === undefined) continue;
@@ -201,7 +220,7 @@ export class PlatformConfigProvider {
       const next = resolveEffective(this.opts.env, { values, secrets, version: locked.version });
       const rejection = guard?.(next) ?? null;
       if (rejection) throw rejection;
-      return tx.platformSettings.update({
+      const written = await tx.platformSettings.update({
         where: { id: ROW_ID },
         data: {
           values: values as object,
@@ -210,8 +229,10 @@ export class PlatformConfigProvider {
           updatedById: actorId,
         },
       });
+      await audit?.(tx, summary);
+      return written;
     });
-    this.apply(row);
+    this.apply(row, true);
     return summary;
   }
 
@@ -219,7 +240,7 @@ export class PlatformConfigProvider {
    * При запис: нечетимите тайни (изгубен/сменен SETTINGS_KEK) отпадат — иначе панелът не би могъл да
    * се оправи. Ключът на Brevo и service account-ът се въвеждат наново (DEPLOY.md).
    */
-  private openOrDrop(keyring: SecretKeyring, sealed: string | null): Record<string, string> {
+  private openOrDrop(keyring: SecretKeyring, sealed: string | null): Record<string, string> | null {
     if (!sealed) return {};
     try {
       return openPlatformSecrets(keyring, sealed);
@@ -228,12 +249,12 @@ export class PlatformConfigProvider {
         { reason: err instanceof SecretError ? err.reason : 'unknown' },
         'тайните на мастър панела не се отварят — записът продължава без тях',
       );
-      return {};
+      return null;
     }
   }
 
   /** Логото: записва (или маха при null) и вдига версията — адресът `?v=` се сменя. */
-  async setLogo(asset: LogoAsset | null, actorId: string): Promise<void> {
+  async setLogo(asset: LogoAsset | null, actorId: string, audit?: AuditInTx): Promise<void> {
     if (!this.opts.keyring) throw new SettingsUnavailableError();
     const row = await this.opts.system.$transaction(async (tx) => {
       const locked = await lockRow(tx);
@@ -253,12 +274,19 @@ export class PlatformConfigProvider {
         delete brand.logoVersion;
       }
       values.brand = brand;
-      return tx.platformSettings.update({
+      const written = await tx.platformSettings.update({
         where: { id: ROW_ID },
         data: { values: values as object, version: { increment: 1 }, updatedById: actorId },
       });
+      await audit?.(tx, {
+        fields: ['logo'],
+        secretsChanged: [],
+        secretsCleared: [],
+        secretsUnreadable: false,
+      });
+      return written;
     });
-    this.apply(row);
+    this.apply(row, true);
   }
 
   /** Логото за публичния адрес — от паметта, докато версията не се смени. */
@@ -280,8 +308,6 @@ export class PlatformConfigProvider {
     return asset;
   }
 }
-
-type Tx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 
 /** Редът винаги съществува след това; `FOR UPDATE` сериализира записите. */
 async function lockRow(tx: Tx): Promise<Row> {

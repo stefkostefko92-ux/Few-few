@@ -112,6 +112,8 @@ export interface EffectiveSettings {
     uploadMb: Record<UploadField, Field<number>>;
     digestHour: Field<number>;
     emailDelayMinutes: Field<number>;
+    /** Точното забавяне: от панела — минутите; от `.env` — секундите без закръгляне. */
+    emailDelayMs: number;
   };
 }
 
@@ -249,6 +251,10 @@ export function resolveEffective(
       uploadMb,
       digestHour: pick(limits.digestHour, env.email.digestHour, true, env.email.digestHour),
       emailDelayMinutes: pick(limits.emailDelayMinutes, delayMinutes, true, delayMinutes),
+      emailDelayMs:
+        limits.emailDelayMinutes !== undefined
+          ? limits.emailDelayMinutes * 60_000
+          : env.email.delaySeconds * 1000,
     },
   };
 }

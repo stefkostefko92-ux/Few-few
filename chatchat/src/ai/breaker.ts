@@ -68,6 +68,12 @@ export class CircuitBreaker {
     return this.state;
   }
 
+  /** Нова настройка (мастър панелът сглоби нов клиент) — старите откази не важат за нея. */
+  reset(): void {
+    if (this.state !== 'closed') this.transition('closed');
+    this.failures = 0;
+  }
+
   async run<T>(fn: () => Promise<T>, classify: (err: unknown) => CallVerdict): Promise<T> {
     const ticket = this.admit();
     let out: T;

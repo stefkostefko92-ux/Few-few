@@ -49,6 +49,7 @@ export function platformLogoRouter(deps: AppDeps): Router {
       if (verdict.status === 'FAILED') return apiError(res, 503, 'av_unavailable');
       if (verdict.status === 'INFECTED') return apiError(res, 422, 'infected');
       const actorId = principalOf(req).user.id;
+      const bytes = req.body.length;
       await platform.provider.setLogo(
         {
           mime: checked.mime,
@@ -58,12 +59,13 @@ export function platformLogoRouter(deps: AppDeps): Router {
           height: checked.height,
         },
         actorId,
+        (tx) =>
+          platformAudit(tx, actorId, 'platform.brand.logo', {
+            action: 'set',
+            bytes,
+            mime: checked.mime,
+          }),
       );
-      await platformAudit(platform, actorId, 'platform.brand.logo', {
-        action: 'set',
-        bytes: req.body.length,
-        mime: checked.mime,
-      });
       res.json({ logo: { width: checked.width, height: checked.height, mime: checked.mime } });
     } catch (err) {
       if (err instanceof SettingsUnavailableError)
@@ -77,8 +79,9 @@ export function platformLogoRouter(deps: AppDeps): Router {
       const platform = deps.platform;
       if (!platform) return apiError(res, 503, 'settings_unavailable');
       const actorId = principalOf(req).user.id;
-      await platform.provider.setLogo(null, actorId);
-      await platformAudit(platform, actorId, 'platform.brand.logo', { action: 'clear' });
+      await platform.provider.setLogo(null, actorId, (tx) =>
+        platformAudit(tx, actorId, 'platform.brand.logo', { action: 'clear' }),
+      );
       res.json({ logo: null });
     } catch (err) {
       next(err);

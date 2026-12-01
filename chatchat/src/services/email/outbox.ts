@@ -41,6 +41,8 @@ export interface EmailDeps {
 }
 
 const LEASE_MS = 2 * 60 * 1000;
+/** Кодът на изпращача, когато имейлът е изключен в мастър панела (mail-runtime.ts). */
+export const EMAIL_DISABLED = 'email_disabled';
 const utc = (d: Date) => Prisma.sql`(${d}::timestamptz AT TIME ZONE 'UTC')`;
 
 interface Claimed {
@@ -50,6 +52,7 @@ interface Claimed {
   kind: EmailKind;
   notificationId: string | null;
   attempts: number;
+  dedupeKey: string | null;
 }
 
 async function claim(db: PrismaClient, now: Date, limit: number): Promise<Claimed[]> {
@@ -63,7 +66,7 @@ async function claim(db: PrismaClient, now: Date, limit: number): Promise<Claime
         ORDER BY "notBefore" ASC
         LIMIT ${limit}
         FOR UPDATE SKIP LOCKED)
-    RETURNING "id", "tenantId", "userId", "kind", "notificationId", "attempts"`;
+    RETURNING "id", "tenantId", "userId", "kind", "notificationId", "attempts", "dedupeKey"`;
 }
 
 type Outcome =
@@ -159,6 +162,11 @@ async function deliver(deps: EmailDeps, row: Claimed, now: Date): Promise<Outcom
   }
   const prefs = user.notificationSettings ?? DEFAULT_PREFERENCES;
   if (!prefs.emailEnabled) return { status: 'SKIPPED', code: 'disabled' };
+  // Дайджест от друг местен ден (имейлът е бил изключен) — остарял; днешният го замества.
+  if (row.kind === 'DIGEST' && row.dedupeKey) {
+    const today = localTime(now, prefs.timeZone).date;
+    if (!row.dedupeKey.endsWith(`:${today}`)) return { status: 'SKIPPED', code: 'stale' };
+  }
   const until = quietUntil(now, prefs.timeZone, { start: prefs.quietStart, end: prefs.quietEnd });
   if (until) return { status: 'DEFER', until };
 
@@ -180,6 +188,10 @@ async function deliver(deps: EmailDeps, row: Claimed, now: Date): Promise<Outcom
     tag: row.kind,
   });
   if (result.ok) return { status: 'SENT' };
+  // Изключен в мастър панела между взимането и изпращането — отлага се, броячът се връща.
+  if (result.code === EMAIL_DISABLED) {
+    return { status: 'DEFER', until: new Date(now.getTime() + 5 * 60 * 1000) };
+  }
   return { status: result.retry ? 'RETRY' : 'FAILED', code: result.code };
 }
 
@@ -258,6 +270,8 @@ async function unreadCounts(db: PrismaClient, viewer: Viewer) {
  * Ключът `digest:<човек>:<дата>` прави повторното извикване (и втори процес) безвредно.
  */
 export async function scheduleDigests(deps: EmailDeps, now = new Date()): Promise<number> {
+  // Изключен имейл → дайджести не се трупат (иначе при включване тръгват по един за всеки ден).
+  if (deps.enabled && !deps.enabled()) return 0;
   // През всички клиенти — системната роля (редовете носят своя клиент).
   const subscribers = await deps.system.notificationSettings.findMany({
     where: { digest: 'DAILY', emailEnabled: true },
