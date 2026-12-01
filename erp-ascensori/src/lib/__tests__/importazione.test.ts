@@ -3,7 +3,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { crc32, deflateRawSync } from "node:zlib";
-import { leggiCsv } from "../import/csv";
+import { leggiCsv, leggiCsvNumerato } from "../import/csv";
 import { leggiXlsx, LIMITI_XLSX } from "../import/xlsx";
 import {
   MODELLI_IMPORT,
@@ -108,7 +108,11 @@ describe("XLSX", () => {
     ["", "KONE", ""],
   ];
   test("първият лист: споделени низове (и на части), числа, вграден низ, празни клетки, ред без първа колона", () => {
-    assert.deepEqual(leggiXlsx(zipDeflate(voci)), { ok: true, righe: atteso });
+    assert.deepEqual(leggiXlsx(zipDeflate(voci)), {
+      ok: true,
+      righe: atteso,
+      numeri: [1, 2, 4],
+    });
   });
   test("и без компресия („stored“)", () => {
     const zip = creaZip(
@@ -118,7 +122,11 @@ describe("XLSX", () => {
       })),
       new Date("2026-12-01T10:00:00Z"),
     );
-    assert.deepEqual(leggiXlsx(zip), { ok: true, righe: atteso });
+    assert.deepEqual(leggiXlsx(zip), {
+      ok: true,
+      righe: atteso,
+      numeri: [1, 2, 4],
+    });
   });
   test("не е ZIP, без лист, с DTD — отказ с причина", () => {
     assert.equal(leggiXlsx(new TextEncoder().encode("a;b")).ok, false);
@@ -353,5 +361,62 @@ describe("водещите нули, изгубени от Excel", () => {
     );
     assert.equal(rc.dati.cap, "00184");
     assert.equal(rc.dati.codiceFiscale, "BNCMRA80A01H501X");
+  });
+});
+
+describe("прегледът на C6 — регресии", () => {
+  test("XLSX с повече редове от лимита — отказ ПО ВРЕМЕ на разбора (памет)", () => {
+    const редове = Array.from(
+      { length: MASSIMO_RIGHE_IMPORT + 5 },
+      (_, i) => `<row r="${i + 1}"><c r="A${i + 1}"><v>${i}</v></c></row>`,
+    ).join("");
+    const t0 = performance.now();
+    const r = leggiXlsx(
+      zipDeflate([
+        { nome: "xl/workbook.xml", testo: WORKBOOK },
+        { nome: "xl/_rels/workbook.xml.rels", testo: RELS },
+        {
+          nome: "xl/worksheets/sheet1.xml",
+          testo: `<worksheet><sheetData>${редове}</sheetData></worksheet>`,
+        },
+      ]),
+    );
+    assert.deepEqual(r, {
+      ok: false,
+      motivo: `Troppe righe: massimo ${MASSIMO_RIGHE_IMPORT} per importazione`,
+    });
+    assert.ok(performance.now() - t0 < 500);
+  });
+  test("цяло число: „12.5“ е грешка, не 125; „1.200“ и „1.200.000“ — хиляди", () => {
+    for (const v of ["12.5", "1.5", "12,5", "1.20"])
+      assert.deepEqual(
+        convertiValore({ tipo: "intero" }, v),
+        { errore: "numero intero non valido" },
+        v,
+      );
+    assert.deepEqual(convertiValore({ tipo: "intero" }, "1.200"), {
+      valore: 1200,
+    });
+    assert.deepEqual(convertiValore({ tipo: "intero" }, "1.200.000"), {
+      valore: 1_200_000,
+    });
+  });
+  test("само година в колона за дата е грешка, не 1905", () => {
+    for (const v of ["1998", "2027"])
+      assert.deepEqual(
+        convertiValore({ tipo: "data" }, v),
+        { errore: "data non valida" },
+        v,
+      );
+  });
+  test("номерът на реда — от файла: празните редове и клетки на няколко реда се броят", () => {
+    assert.deepEqual(leggiCsvNumerato('a;b\n\n1;"x\ny"\n\n2;z\n'), {
+      righe: [
+        ["a", "b"],
+        ["1", "x\ny"],
+        ["2", "z"],
+      ],
+      numeri: [1, 3, 6],
+    });
   });
 });

@@ -29,7 +29,7 @@ import {
   type ModelloImport,
   type Riferimento,
 } from "@/lib/importazione";
-import { leggiCsv } from "@/lib/import/csv";
+import { leggiCsvNumerato } from "@/lib/import/csv";
 import { leggiXlsx } from "@/lib/import/xlsx";
 
 export const CONFIG_IMPORT: Record<EntitaImport, CrudConfig> = {
@@ -137,12 +137,18 @@ async function risolvi(
   return esito;
 }
 
-/** Байтовете на файла → редове: `.xlsx` по съдържание, иначе CSV (UTF-8 или Windows-1252). */
-function righeDaFile(nome: string, b: Buffer): string[][] {
+/**
+ * Байтовете на файла → редове и номерата им във файла: `.xlsx` по
+ * съдържание, иначе CSV (UTF-8 или Windows-1252).
+ */
+function righeDaFile(
+  nome: string,
+  b: Buffer,
+): { righe: string[][]; numeri: number[] } {
   if (b[0] === 0x50 && b[1] === 0x4b) {
     const x = leggiXlsx(new Uint8Array(b));
     if (!x.ok) throw new ErroreHttp(422, x.motivo);
-    return x.righe;
+    return x;
   }
   if (/\.(xls|ods|numbers)$/i.test(nome))
     throw new ErroreHttp(
@@ -156,7 +162,7 @@ function righeDaFile(nome: string, b: Buffer): string[][] {
     // „CSV (delimitato dal separatore di elenco)“ от италианския Excel.
     testo = new TextDecoder("windows-1252").decode(b);
   }
-  return leggiCsv(testo);
+  return leggiCsvNumerato(testo);
 }
 
 function etichettaCampo(modello: ModelloImport, campo: string): string {
@@ -185,7 +191,7 @@ export async function anteprimaImport(
   const b = Buffer.from(file.contenuto, "base64");
   if (b.length > DIMENSIONE_MASSIMA_IMPORT)
     throw new ErroreHttp(413, "File troppo grande (massimo 2 MB)");
-  const tabella = righeDaFile(file.nome, b);
+  const { righe: tabella, numeri } = righeDaFile(file.nome, b);
   if (tabella.length < 2)
     throw new ErroreHttp(422, "Il file non contiene righe di dati");
   if (tabella.length - 1 > MASSIMO_RIGHE_IMPORT)
@@ -207,7 +213,8 @@ export async function anteprimaImport(
   const cache = new Map<string, string | { errore: string }>();
   const righe: RigaAnteprima[] = [];
   for (let i = 1; i < tabella.length; i++) {
-    const n = i + 1;
+    // Редът, който човекът вижда във файла, не поредният индекс.
+    const n = numeri[i];
     const r = rigaDaCelle(modello, mappa, tabella[i]);
     for (const [tipo, v] of Object.entries(r.riferimenti) as [
       Riferimento,
@@ -306,7 +313,9 @@ export async function importa(
       // Външните ключове на реда — по фирма, както при единичния запис: FK в
       // базата проверява само съществуване.
       await verificaRiferimenti(s, parsed.data);
-    } catch {
+    } catch (e) {
+      // Само отказът е „неправилна връзка“; паднала база не се маскира.
+      if (!(e instanceof ErroreHttp)) throw e;
       errori.push({ riga, errore: "riferimento non valido" });
       continue;
     }
@@ -323,7 +332,15 @@ export async function importa(
       continue;
     }
     try {
-      await prisma.$transaction(async (tx) => {
+      const creato = await prisma.$transaction(async (tx) => {
+        // Два едновременни вноса на един файл: ключовете, прочетени преди
+        // цикъла, не виждат другия. Под ключалката по фирма и вид — проверка
+        // наново в базата, после записът.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`import:${s.tenantId ?? "-"}:${entita}`}, 0))`;
+        if (
+          await giaInBase(tx, s, entita, parsed.data as Record<string, unknown>)
+        )
+          return false;
         // Без tenantDiCreazione редовете се раждат с tenantId = null и
         // изчезват от списъците на фирмата, която току-що ги е внесла.
         const creato = await (tx as unknown as Record<string, Creatore>)[
@@ -335,9 +352,11 @@ export async function importa(
           },
         });
         if (giacenza > 0) await caricoIniziale(tx, s, creato.id, giacenza);
+        return true;
       });
       for (const k of chiavi) viste.add(k);
-      importate++;
+      if (creato) importate++;
+      else saltate.push({ riga, motivo: "già presente" });
     } catch (e) {
       const codice = (e as { code?: string }).code;
       errori.push({
@@ -358,6 +377,73 @@ export async function importa(
     tenantId: s.tenantId,
   });
   return { importate, errori, saltate };
+}
+
+const uguale = (v: unknown) =>
+  typeof v === "string" && v.trim()
+    ? { equals: v.trim(), mode: "insensitive" as const }
+    : undefined;
+
+/**
+ * Има ли вече запис със същия естествен ключ — заявка само по полетата на
+ * ключа (`chiaviNaturali`), в транзакцията под ключалката на вноса.
+ */
+async function giaInBase(
+  tx: Prisma.TransactionClient,
+  s: Sessione,
+  entita: EntitaImport,
+  d: Record<string, unknown>,
+): Promise<boolean> {
+  const o: Record<string, unknown>[] = [];
+  const per = (campo: string) => {
+    const u = uguale(d[campo]);
+    if (u) o.push({ [campo]: u });
+  };
+  const tutti = (...campi: string[]) => {
+    if (campi.every((c) => uguale(d[c])))
+      o.push({ AND: campi.map((c) => ({ [c]: uguale(d[c]) })) });
+  };
+  switch (entita) {
+    case "amministratori":
+      per("partitaIva");
+      per("codiceFiscale");
+      per("email");
+      break;
+    case "condomini":
+      per("codiceFiscale");
+      tutti("nome", "indirizzo");
+      break;
+    case "impianti":
+      per("matricola");
+      break;
+    case "articoli_magazzino":
+      per("codice");
+      break;
+    case "dipendenti":
+      per("codiceFiscale");
+      // Като `chiaviNaturali`: име + фамилия + имейл (липсващ — без имейл).
+      if (uguale(d.email)) tutti("nome", "cognome", "email");
+      else if (uguale(d.nome) && uguale(d.cognome))
+        o.push({
+          AND: [
+            { nome: uguale(d.nome) },
+            { cognome: uguale(d.cognome) },
+            { email: null },
+          ],
+        });
+      break;
+    case "fornitori":
+      per("partitaIva");
+      per("ragioneSociale");
+      break;
+  }
+  if (!o.length) return false;
+  const n = await (
+    tx as unknown as Record<string, { count(a: object): Promise<number> }>
+  )[CONFIG_IMPORT[entita].model].count({
+    where: { ...filtroTenant(s), OR: o },
+  });
+  return n > 0;
 }
 
 /** Наличността и при миграция — само през движение. */

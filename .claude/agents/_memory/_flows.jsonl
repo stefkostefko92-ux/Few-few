@@ -1197,3 +1197,5 @@
 {"t":"handoff","ts":"2026-12-01T20:18:34.353Z","id":"reef6a146","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"012eb323"}
 {"t":"handoff","ts":"2026-12-01T20:30:06.733Z","id":"reef6a146","from":"kodadjiyata","to":"човек","status":"блокер","run":"1b72ba73"}
 {"t":"handoff","ts":"2026-12-01T21:32:01.544Z","id":"reef6a146","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"a704845b"}
+{"t":"start","ts":"2026-12-01T21:53:49.733Z","id":"r6760a1ce","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-01T21:53:49.733Z","id":"r6760a1ce","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"e89a0911"}

@@ -612,7 +612,10 @@ export function convertiValore(t: TipoCampo, grezzo: string): Valore {
     case "testo":
       return { valore: v };
     case "intero": {
-      const s = v.replace(/[\s.]/g, "");
+      // Точката е разделител на хилядите САМО по шаблона „1.200(.000)“: в
+      // .xlsx числото е с десетична точка и „12.5“ иначе ставаше 125.
+      const s0 = v.replace(/\s/g, "");
+      const s = /^-?\d{1,3}(\.\d{3})+$/.test(s0) ? s0.replace(/\./g, "") : s0;
       return /^-?\d{1,9}$/.test(s)
         ? { valore: Number(s) }
         : { errore: "numero intero non valido" };
@@ -630,7 +633,9 @@ export function convertiValore(t: TipoCampo, grezzo: string): Valore {
       if (m) iso = dataIso(+m[1], +m[2], +m[3]);
       else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v)))
         iso = dataIso(+m[3], +m[2], +m[1]);
-      else if (/^\d{4,5}(\.\d+)?$/.test(v)) {
+      // Серийно число — само с 5 цифри (от 1927 г.): „1998“ е година, не
+      // дата, и иначе ставаше 1905-06-20.
+      else if (/^\d{5}(\.\d+)?$/.test(v)) {
         // Серийното число на Excel (системата 1900): 25569 = 1970-01-01.
         const ms = (Math.floor(Number(v)) - 25569) * 86_400_000;
         const d = new Date(ms);

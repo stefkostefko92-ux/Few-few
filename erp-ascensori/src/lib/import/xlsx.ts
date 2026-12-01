@@ -10,6 +10,7 @@
 // недоверен XML е квадратичен).
 
 import { inflateRawSync } from "node:zlib";
+import { MASSIMO_RIGHE_IMPORT } from "@/lib/importazione";
 
 export const LIMITI_XLSX = {
   /** Записи в архива: книга с няколко листа има десетина. */
@@ -21,7 +22,7 @@ export const LIMITI_XLSX = {
 } as const;
 
 export type EsitoXlsx =
-  | { ok: true; righe: string[][] }
+  | { ok: true; righe: string[][]; numeri: number[] }
   | { ok: false; motivo: string };
 
 interface Voce {
@@ -217,8 +218,14 @@ export function leggiXlsx(b: Uint8Array): EsitoXlsx {
       });
 
     const righe: string[][] = [];
+    const numeri: number[] = [];
     let larghezza = 0;
-    perOgni(leggi(foglio), "row", (_tag, dentro) => {
+    let visti = 0;
+    const troppe = `Troppe righe: massimo ${MASSIMO_RIGHE_IMPORT} per importazione`;
+    perOgni(leggi(foglio), "row", (tag, dentro) => {
+      // Лимитът — ПО ВРЕМЕ на обхождането: 20 MB повтарящ се XML иначе дава
+      // стотици хиляди редове по 100 колони (≈ 1 GB памет) преди проверката.
+      if (++visti > 10 * MASSIMO_RIGHE_IMPORT) throw new Rifiuto(troppe);
       const riga: string[] = [];
       perOgni(dentro, "c", (tag, cella) => {
         const col = colonna(attributo(tag, "r"));
@@ -240,12 +247,15 @@ export function leggiXlsx(b: Uint8Array): EsitoXlsx {
         riga[idx] = v.trim();
       });
       if (riga.some((x) => x !== "")) {
+        // +1: заглавният ред.
+        if (righe.length >= MASSIMO_RIGHE_IMPORT + 1) throw new Rifiuto(troppe);
         righe.push(riga);
+        numeri.push(Number(attributo(tag, "r")) || visti);
         larghezza = Math.max(larghezza, riga.length);
       }
     });
     for (const r of righe) while (r.length < larghezza) r.push("");
-    return { ok: true, righe };
+    return { ok: true, righe, numeri };
   } catch (e) {
     if (e instanceof Rifiuto) return { ok: false, motivo: e.message };
     return { ok: false, motivo: NON_VALIDO };

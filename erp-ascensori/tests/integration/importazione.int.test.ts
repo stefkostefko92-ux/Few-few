@@ -228,6 +228,59 @@ describe("прегледът и внасянето", () => {
   });
 });
 
+describe("прегледът на C6", () => {
+  test("номерът на реда е от файла (празните редове се броят)", async () => {
+    const f = unico("Riga");
+    const r = await anteprima(
+      "fornitori",
+      `Ragione sociale\r\n\r\n${f} A\r\n\r\n\r\n${f} B\r\n`,
+    );
+    assert.deepEqual(
+      r.dati.righe.map((x) => x.n),
+      [3, 6],
+    );
+  });
+
+  test("две едновременни внасяния на едни и същи редове → без дубли", async () => {
+    const f = unico("Doppio");
+    const righe: Riga[] = [
+      {
+        n: 2,
+        stato: "pronta",
+        dati: { ragioneSociale: `${f} A` },
+        extra: {},
+        errori: [],
+      },
+      {
+        n: 3,
+        stato: "pronta",
+        dati: { ragioneSociale: `${f} B` },
+        extra: {},
+        errori: [],
+      },
+    ];
+    const due = await Promise.all([
+      importa("fornitori", righe),
+      importa("fornitori", righe),
+    ]);
+    assert.deepEqual(
+      due.map((x) => x.status),
+      [200, 200],
+    );
+    assert.equal(
+      due[0].dati.importate + due[1].dati.importate,
+      2,
+      JSON.stringify(due.map((x) => x.dati)),
+    );
+    assert.equal(
+      await prisma.fornitore.count({
+        where: { tenantId, ragioneSociale: { startsWith: f } },
+      }),
+      2,
+    );
+  });
+});
+
 describe("входът и достъпът", () => {
   test("липсваща задължителна колона → 422; празен файл → 422; непознат вид → 400", async () => {
     const m = await anteprima("fornitori", "Note\nx\n");
