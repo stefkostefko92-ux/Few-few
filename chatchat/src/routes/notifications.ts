@@ -12,6 +12,7 @@ import {
   updatePreferences,
 } from '../services/collab/notification-prefs.js';
 import { Id, perUserLimit, viewerOf } from './collab-common.js';
+import { mailActive } from '../services/email/enqueue.js';
 
 /**
  * Известията на човека (FR-18, §14.1 GET /notifications — „notifiche e preferenze per utente“):
@@ -33,7 +34,7 @@ export function notificationsRouter(deps: WiredDeps): Router {
   router.use(requireUser, requireCsrf(deps.publicOrigin));
   const use = requireCapability('conversation:use');
   const prefsLimit = perUserLimit(60 * 1000, 30, 'notification-prefs');
-  const emailAvailable = () => Boolean(deps.mail);
+  const emailAvailable = () => mailActive(deps.mail);
 
   router.get('/notifications', use, async (req, res, next) => {
     try {

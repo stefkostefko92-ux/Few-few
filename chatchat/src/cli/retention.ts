@@ -2,13 +2,16 @@ import { appendAudit } from '../audit.js';
 import { loadRetentionConfig } from '../config-retention.js';
 import { loadFilesConfig } from '../config.js';
 import { runRetention } from '../services/retention.js';
+import { retentionEnvDefaults, retentionFromPlatform } from '../services/platform/limits.js';
+import { platformEnvDefaults, platformProviderFrom } from '../services/platform/setup.js';
 import { attachmentStoreFrom } from '../storage/factory.js';
 import { systemClientFromEnv } from '../db/clients.js';
 
 /**
  * Ретенция по класове (GDPR чл. 5(1)(e), NFR-08, NFR-13) — пуска се дневно (systemd timer):
  *   npm run retention
- * Сроковете са в средата (src/config-retention.ts → RETENTION_*), всеки клас отделно:
+ * Сроковете са в мастър панела (Срокове и тавани) или в средата (src/config-retention.ts →
+ * RETENTION_*; панелът печели), всеки клас отделно:
  * - сесии (RETENTION_SESSION_DAYS, 30); затворени случаи (RETENTION_CASE_DAYS — САМО ако е зададен);
  * - съобщения в директни/групи/канали (RETENTION_DIRECT/GROUP/CHANNEL_DAYS — само ако са зададени;
  *   дискусиите по случай следват случая); файловете им — ПРЕДИ реда;
@@ -28,17 +31,16 @@ async function main(): Promise<void> {
   const db = systemClientFromEnv();
   try {
     const store = files.ATTACHMENTS_DIR ? attachmentStoreFrom(files) : null;
+    // Сроковете от мастър панела (AC-PS-12) — неуказаното там идва от `.env`.
+    const envDays = retentionEnvDefaults(env);
+    const { provider } = await platformProviderFrom(
+      db,
+      platformEnvDefaults({}, envDays),
+      { warn: (o, m) => process.stderr.write(`${m}\n`) },
+      { watch: false },
+    );
     const days = {
-      sessionDays: env.RETENTION_SESSION_DAYS,
-      caseDays: env.RETENTION_CASE_DAYS,
-      directDays: env.RETENTION_DIRECT_DAYS,
-      groupDays: env.RETENTION_GROUP_DAYS,
-      channelDays: env.RETENTION_CHANNEL_DAYS,
-      notificationDays: env.RETENTION_NOTIFICATION_DAYS,
-      presenceDays: env.RETENTION_PRESENCE_DAYS,
-      metadataDays: env.RETENTION_METADATA_DAYS,
-      proposalDays: env.RETENTION_PROPOSAL_DAYS,
-      auditDays: env.RETENTION_AUDIT_DAYS,
+      ...retentionFromPlatform(provider.get(), envDays),
       orphanHours: env.RETENTION_ORPHAN_HOURS,
       quarantineDays: env.RETENTION_QUARANTINE_DAYS,
     };

@@ -100,7 +100,12 @@ export function attachmentUploadRouter(deps: AppDeps): Router {
     const locals = res.locals as UploadLocals;
     const outcome = await acceptUpload(
       deps.db,
-      { store: att.store, scanner: att.scanner, logger: deps.logger },
+      {
+        store: att.store,
+        scanner: att.scanner,
+        logger: deps.logger,
+        ...(att.maxBytes ? { maxBytes: att.maxBytes } : {}),
+      },
       {
         tenantId: p.user.tenantId,
         userId: p.user.id,

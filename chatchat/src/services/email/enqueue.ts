@@ -11,6 +11,13 @@ import type { NotificationEvent } from '../collab/notify.js';
 export interface MailPolicy {
   /** Забавянето за съобщения/споменавания (спешното тръгва веднага). */
   delayMs: number;
+  /** Мастър панелът (имейлът е изключен → нищо не влиза в outbox-а); липсва → винаги включено. */
+  enabled?: () => boolean;
+}
+
+/** Включени ли са имейл известията в момента. */
+export function mailActive(policy: MailPolicy | null | undefined): policy is MailPolicy {
+  return policy != null && (policy.enabled?.() ?? true);
 }
 
 /** Кои известия стават писмо (§12.3: споменаване, ново съобщение, възложен/спешен случай). */

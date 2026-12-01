@@ -24,6 +24,8 @@ export interface AttachmentDeps {
   scanner: Scanner | null;
   /** HMAC ключ за подписаните адреси (ATTACHMENT_URL_KEY). */
   urlKey: string;
+  /** Таванът по вид от мастър панела (само по-нисък от твърдия MAX_BYTES); липсва → твърдият. */
+  maxBytes?: (kind: AttachmentKind) => number;
 }
 
 export function attachmentView(a: Attachment) {
@@ -57,12 +59,18 @@ export type UploadOutcome =
 
 export async function acceptUpload(
   db: PrismaClient,
-  deps: { store: AttachmentStore; scanner: Scanner; logger: Logger },
+  deps: {
+    store: AttachmentStore;
+    scanner: Scanner;
+    logger: Logger;
+    maxBytes?: (kind: AttachmentKind) => number;
+  },
   input: UploadInput,
 ): Promise<UploadOutcome> {
   const { bytes, kind } = input;
   if (bytes.length === 0) return { ok: false, status: 400, code: 'invalid_input' };
-  if (bytes.length > MAX_BYTES[kind]) return { ok: false, status: 413, code: 'payload_too_large' };
+  const cap = Math.min(MAX_BYTES[kind], deps.maxBytes?.(kind) ?? MAX_BYTES[kind]);
+  if (bytes.length > cap) return { ok: false, status: 413, code: 'payload_too_large' };
   const mime =
     input.knowledge && kind === 'DOCUMENT' ? detectKnowledgeMime(bytes) : detectMime(kind, bytes);
   if (!mime) return { ok: false, status: 415, code: 'unsupported_type' };
