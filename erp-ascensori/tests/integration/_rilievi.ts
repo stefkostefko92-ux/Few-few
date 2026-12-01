@@ -14,11 +14,13 @@ export interface SchedaFinta {
   campi: Record<string, unknown>;
 }
 
-export type Modalita = "ok" | "401" | "500" | "malformata";
+export type Modalita = "ok" | "401" | "429" | "500" | "malformata";
 
 export class RilieviFinto {
   schede: SchedaFinta[] = [];
   modalita: Modalita = "ok";
+  /** Редове на страница в търсенето (истинското API — 100). */
+  perPagina = 100;
   richieste = 0;
   private server: Server | null = null;
 
@@ -34,6 +36,8 @@ export class RilieviFinto {
         this.modalita === "401"
       )
         return json(401, { errore: "non_autorizzato" });
+      if (this.modalita === "429")
+        return json(429, { errore: "troppe_richieste" });
       if (this.modalita === "500") return json(500, { errore: "interno" });
       if (this.modalita === "malformata")
         return json(200, { qualcosa: "altro" });
@@ -46,11 +50,20 @@ export class RilieviFinto {
             .replace(/\s/g, "")
             .includes(q.replace(/\s/g, "")),
         );
+        const pagine = Math.max(1, Math.ceil(righe.length / this.perPagina));
+        const p = Math.min(
+          pagine,
+          Math.max(1, Number(u.searchParams.get("p")) || 1),
+        );
+        const pagina = righe.slice(
+          (p - 1) * this.perPagina,
+          p * this.perPagina,
+        );
         return json(200, {
           totale: righe.length,
-          pagina: 1,
-          pagine: 1,
-          schede: righe.map((s) => ({
+          pagina: p,
+          pagine,
+          schede: pagina.map((s) => ({
             id: s.id,
             matricola: s.matricola,
             indirizzo: (s.campi.indirizzo as string) ?? null,

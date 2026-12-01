@@ -7,8 +7,9 @@
 // натискане, не счупена страница.
 
 import type { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import { ErroreHttp, type Sessione } from "@/lib/auth";
+import { conRls } from "@/lib/rls";
+import { consenti, LIMITI } from "@/lib/rate-limit";
 import { filtroTenant, tenantDiCreazione } from "@/lib/tenant";
 import { scriviAudit } from "@/lib/audit";
 import { impianti } from "@/lib/entities";
@@ -30,6 +31,8 @@ import {
 
 const TIMEOUT_MS = 8_000;
 const MASSIMO_BYTE = 2_000_000;
+/** Страници на търсенето по матрикула (по 100 карти в Rilievi). */
+const MASSIMO_PAGINE = 5;
 
 const NON_DISPONIBILE =
   "Collegamento a Rilievi non disponibile su questo server (manca CHIAVE_CIFRATURA o RILIEVI_URL non è valido)";
@@ -38,11 +41,26 @@ const NON_CONFIGURATO =
 
 const disponibile = () => cifraturaDisponibile() && urlRilievi() !== null;
 
+/**
+ * Таван по акаунт на действията, които викат Rilievi (сравнение, прилагане,
+ * проба). Ключът на Rilievi е на фирмата и има свой таван (600/ч) — един
+ * акаунт в цикъл иначе го изгаря за всички колеги.
+ */
+function limitaRilievi(s: Sessione) {
+  if (!consenti(`rilievi:${s.sub}`, LIMITI.rilievi, 60 * 60_000))
+    throw new ErroreHttp(
+      429,
+      "Troppe richieste a Rilievi: riprovare fra qualche minuto",
+    );
+}
+
 export async function statoRilievi(s: Sessione, conPrefisso: boolean) {
-  const r = await prisma.integrazioneRilievi.findFirst({
-    where: filtroTenant(s),
-    select: { prefisso: true, verificataAt: true },
-  });
+  const r = await conRls(s, (tx) =>
+    tx.integrazioneRilievi.findFirst({
+      where: filtroTenant(s),
+      select: { prefisso: true, verificataAt: true },
+    }),
+  );
   return {
     disponibile: disponibile(),
     url: urlRilievi(),
@@ -61,7 +79,7 @@ export async function salvaChiaveRilievi(s: Sessione, chiave: string) {
     );
   const prefisso = prefissoChiave(chiave);
   const chiaveCifrata = cifra(chiave, SCOPO_CHIAVE_RILIEVI);
-  return prisma.$transaction(async (tx) => {
+  return conRls(s, async (tx) => {
     const prima = await tx.integrazioneRilievi.findFirst({
       where: filtroTenant(s),
       select: { id: true, prefisso: true },
@@ -93,7 +111,7 @@ export async function salvaChiaveRilievi(s: Sessione, chiave: string) {
 }
 
 export async function rimuoviChiaveRilievi(s: Sessione) {
-  await prisma.$transaction(async (tx) => {
+  await conRls(s, async (tx) => {
     const r = await tx.integrazioneRilievi.findFirst({
       where: filtroTenant(s),
       select: { id: true, prefisso: true },
@@ -117,10 +135,12 @@ export async function rimuoviChiaveRilievi(s: Sessione) {
 
 async function chiaveDi(s: Sessione): Promise<string> {
   if (!disponibile()) throw new ErroreHttp(409, NON_DISPONIBILE);
-  const r = await prisma.integrazioneRilievi.findFirst({
-    where: filtroTenant(s),
-    select: { chiaveCifrata: true },
-  });
+  const r = await conRls(s, (tx) =>
+    tx.integrazioneRilievi.findFirst({
+      where: filtroTenant(s),
+      select: { chiaveCifrata: true },
+    }),
+  );
   if (!r) throw new ErroreHttp(409, NON_CONFIGURATO);
   try {
     return decifra(r.chiaveCifrata, SCOPO_CHIAVE_RILIEVI);
@@ -173,17 +193,26 @@ async function chiedi<S extends z.ZodTypeAny>(
   } catch {
     throw new ErroreHttp(502, "Rilievi non risponde: riprovare più tardi");
   }
-  if (res.status === 401 || res.status === 403)
-    throw new ErroreHttp(
-      502,
-      "Rilievi ha rifiutato la chiave: verificarla o crearne una nuova in Rilievi",
-    );
-  if (res.status === 404) return null;
-  if (!res.ok)
+  if (!res.ok) {
+    // Тялото на отказа не се чете — но се освобождава, иначе връзката виси
+    // до таймаута на сокета.
+    await res.body?.cancel().catch(() => {});
+    if (res.status === 401 || res.status === 403)
+      throw new ErroreHttp(
+        502,
+        "Rilievi ha rifiutato la chiave: verificarla o crearne una nuova in Rilievi",
+      );
+    if (res.status === 404) return null;
+    if (res.status === 429)
+      throw new ErroreHttp(
+        502,
+        "Rilievi: troppe richieste con la chiave dell'azienda, riprovare fra qualche minuto",
+      );
     throw new ErroreHttp(
       502,
       `Rilievi non risponde correttamente (errore ${res.status}): riprovare più tardi`,
     );
+  }
   let json: unknown;
   try {
     json = JSON.parse(await testoLimitato(res));
@@ -197,12 +226,15 @@ async function chiedi<S extends z.ZodTypeAny>(
 }
 
 export async function verificaCollegamentoRilievi(s: Sessione) {
+  limitaRilievi(s);
   const r = await chiedi(s, "/api/v1/schede?p=1", elencoSchedeSchema);
   if (!r) throw new ErroreHttp(502, "Rilievi non risponde correttamente");
-  await prisma.integrazioneRilievi.updateMany({
-    where: filtroTenant(s),
-    data: { verificataAt: new Date() },
-  });
+  await conRls(s, (tx) =>
+    tx.integrazioneRilievi.updateMany({
+      where: filtroTenant(s),
+      data: { verificataAt: new Date() },
+    }),
+  );
   return { ok: true, schede: r.totale };
 }
 
@@ -219,24 +251,45 @@ const SELEZIONE_IMPIANTO = {
 } as const;
 
 async function impiantoDi(s: Sessione, id: string) {
-  const i = await prisma.impianto.findFirst({
-    where: { id, ...filtroTenant(s) },
-    select: SELEZIONE_IMPIANTO,
-  });
+  const i = await conRls(s, (tx) =>
+    tx.impianto.findFirst({
+      where: { id, ...filtroTenant(s) },
+      select: SELEZIONE_IMPIANTO,
+    }),
+  );
   if (!i) throw new ErroreHttp(404, "Impianto non trovato");
   return i;
 }
 
+/**
+ * Картите, които търсенето на Rilievi връща за матрикулата — страница по
+ * страница (до `MASSIMO_PAGINE`): търсенето е по подниз, точното съвпадение
+ * може да е след сто сходни.
+ */
+async function schedePerMatricola(s: Sessione, matricola: string) {
+  const righe: z.infer<typeof elencoSchedeSchema>["schede"] = [];
+  for (let p = 1; p <= MASSIMO_PAGINE; p++) {
+    const elenco = await chiedi(
+      s,
+      `/api/v1/schede?q=${encodeURIComponent(matricola)}&p=${p}`,
+      elencoSchedeSchema,
+    );
+    if (!elenco) break;
+    righe.push(...elenco.schede);
+    if (p >= (elenco.pagine ?? 1)) break;
+  }
+  return righe;
+}
+
 /** Сравнението — нищо не се записва. */
 export async function confrontaRilievo(s: Sessione, impiantoId: string) {
+  limitaRilievi(s);
   const i = await impiantoDi(s, impiantoId);
   const base = urlRilievi() as string;
-  const elenco = await chiedi(
-    s,
-    `/api/v1/schede?q=${encodeURIComponent(i.matricola)}`,
-    elencoSchedeSchema,
+  const scelta = scegliScheda(
+    await schedePerMatricola(s, i.matricola),
+    i.matricola,
   );
-  const scelta = elenco ? scegliScheda(elenco.schede, i.matricola) : null;
   const comune = {
     versione: i.updatedAt,
     ricerca: linkRicerca(base, i.matricola),
@@ -259,14 +312,22 @@ export async function confrontaRilievo(s: Sessione, impiantoId: string) {
 
 /**
  * Прилагането: картата се тегли НАНОВО от Rilievi (стойностите от браузъра
- * не се ползват), матрикулата се сверява, записът е условен по версията на
- * видяното, одитът — в транзакцията.
+ * не се ползват), матрикулата се сверява, записът е условен по ДВЕТЕ версии
+ * на видяното — импианта (`versione`) и картата (`versioneScheda`, нейното
+ * `aggiornataIl`): поправен междувременно оглед би записал стойност, която
+ * човекът не е видял. Одитът — в транзакцията.
  */
 export async function applicaRilievo(
   s: Sessione,
   impiantoId: string,
-  d: { schedaId: string; campi: string[]; versione: string },
+  d: {
+    schedaId: string;
+    campi: string[];
+    versione: string;
+    versioneScheda: string | null;
+  },
 ) {
+  limitaRilievi(s);
   const i = await impiantoDi(s, impiantoId);
   const det = await chiedi(s, `/api/v1/schede/${d.schedaId}`, schedaSchema);
   if (!det) throw new ErroreHttp(404, "Scheda non trovata in Rilievi");
@@ -278,6 +339,11 @@ export async function applicaRilievo(
       422,
       "La scheda di Rilievi è di un'altra matricola: nulla è stato modificato",
     );
+  if ((det.aggiornataIl ?? null) !== d.versioneScheda)
+    throw new ErroreHttp(
+      409,
+      "La scheda di Rilievi è cambiata dopo il confronto: ripetere il confronto",
+    );
   const valori = valoriDaApplicare(det.campi, d.campi);
   if (!Object.keys(valori).length)
     throw new ErroreHttp(422, "Nessun campo da applicare");
@@ -285,7 +351,7 @@ export async function applicaRilievo(
   if (!p.success)
     throw new ErroreHttp(422, "Valori di Rilievi non validi per l'impianto");
 
-  return prisma.$transaction(async (tx) => {
+  return conRls(s, async (tx) => {
     const upd = await tx.impianto.updateMany({
       where: { id: i.id, updatedAt: new Date(d.versione) },
       data: p.data as object,

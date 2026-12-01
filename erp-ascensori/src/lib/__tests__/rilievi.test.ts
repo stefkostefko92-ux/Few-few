@@ -53,6 +53,20 @@ describe("шифроването", () => {
     );
     assert.throws(() => decifra("v0:x", "rilievi-api-v1", SEGRETO));
   });
+  test("съкратен tag или IV с друга дължина → грешка", () => {
+    // GCM проверява и префикс на tag-а: 4 байта от истинския минават, ако
+    // дължината не е заключена — фалшификация с шанс 2^-32 вместо 2^-128.
+    const a = cifra(CHIAVE, "rilievi-api-v1", SEGRETO);
+    const [v, iv, tag, ct] = a.split(":");
+    const corto = Buffer.from(tag, "base64").subarray(0, 4).toString("base64");
+    assert.throws(() =>
+      decifra([v, iv, corto, ct].join(":"), "rilievi-api-v1", SEGRETO),
+    );
+    const ivLungo = Buffer.alloc(16).toString("base64");
+    assert.throws(() =>
+      decifra([v, ivLungo, tag, ct].join(":"), "rilievi-api-v1", SEGRETO),
+    );
+  });
   test("без достатъчно дълъг таен ключ в средата — изключено", () => {
     assert.equal(LUNGHEZZA_MINIMA_SEGRETO, 32);
     assert.equal(cifraturaDisponibile(SEGRETO), true);

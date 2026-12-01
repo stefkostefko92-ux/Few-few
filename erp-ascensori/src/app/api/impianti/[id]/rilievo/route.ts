@@ -14,6 +14,8 @@ const schema = z.object({
   schedaId: z.string().regex(/^[a-z0-9]{8,40}$/, "Scheda non valida"),
   campi: z.array(z.enum(CAMPI)).min(1).max(CAMPI.length),
   versione: z.string().datetime(),
+  // `aggiornataIl` на картата, каквато е била при сравнението.
+  versioneScheda: z.string().max(40).nullable(),
 });
 
 export const GET = gestito(async (_req, ctx) => {

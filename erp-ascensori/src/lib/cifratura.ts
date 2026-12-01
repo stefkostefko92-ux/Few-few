@@ -32,13 +32,16 @@ function chiave(scopo: string, segreto: string | undefined): Buffer {
   );
 }
 
+const LUNGHEZZA_IV = 12;
+const LUNGHEZZA_TAG = 16;
+
 /** `v1:<iv>:<tag>:<testo cifrato>` (base64). */
 export function cifra(
   testo: string,
   scopo: string,
   segreto: string | undefined = process.env.CHIAVE_CIFRATURA,
 ): string {
-  const iv = randomBytes(12);
+  const iv = randomBytes(LUNGHEZZA_IV);
   const c = createCipheriv("aes-256-gcm", chiave(scopo, segreto), iv);
   const ct = Buffer.concat([c.update(testo, "utf8"), c.final()]);
   return [
@@ -57,12 +60,16 @@ export function decifra(
   const [v, iv, tag, ct] = blob.split(":");
   if (v !== "v1" || !iv || !tag || ct === undefined)
     throw new Error("Formato cifrato non riconosciuto");
-  const d = createDecipheriv(
-    "aes-256-gcm",
-    chiave(scopo, segreto),
-    Buffer.from(iv, "base64"),
-  );
-  d.setAuthTag(Buffer.from(tag, "base64"));
+  const bIv = Buffer.from(iv, "base64");
+  const bTag = Buffer.from(tag, "base64");
+  // Дължината на tag-а е ЗАКЛЮЧЕНА: без това GCM приема и префикс от 4 байта
+  // на истинския — фалшификация с шанс 2^-32 вместо 2^-128.
+  if (bIv.length !== LUNGHEZZA_IV || bTag.length !== LUNGHEZZA_TAG)
+    throw new Error("Formato cifrato non riconosciuto");
+  const d = createDecipheriv("aes-256-gcm", chiave(scopo, segreto), bIv, {
+    authTagLength: LUNGHEZZA_TAG,
+  });
+  d.setAuthTag(bTag);
   return Buffer.concat([
     d.update(Buffer.from(ct, "base64")),
     d.final(),

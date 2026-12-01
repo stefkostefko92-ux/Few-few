@@ -41,11 +41,13 @@ const env = {
   // Хранилището на прикачените файлове — в папката на пакета, не в системната:
   // тестът пише реални файлове и ги трие след себе си.
   STORAGE_DIR: process.env.TEST_STORAGE_DIR ?? ".test-allegati",
-  // тестовете правят десетки входа — вдигаме тавана, за да не удрят rate limit-а
   // Връзката с Rilievi (docs/spec/rilievi.md): фалшивият сървър на тестовете
   // (`tests/integration/_rilievi.ts`) и ключ за шифроване на ключа му.
   RILIEVI_URL: "http://127.0.0.1:47811",
   CHIAVE_CIFRATURA: "test_chiave_cifratura_almeno_32_caratteri",
+  // Таванът на Rilievi остава НИСЪК: тестът го удря с отделен акаунт (429).
+  RATE_LIMIT_RILIEVI: "40",
+  // тестовете правят десетки входа — вдигаме тавана, за да не удрят rate limit-а
   RATE_LIMIT_LOGIN: "10000",
   RATE_LIMIT_REFRESH: "10000",
   RATE_LIMIT_SDI: "10000",

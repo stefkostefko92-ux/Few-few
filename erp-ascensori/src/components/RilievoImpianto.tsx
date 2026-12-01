@@ -11,7 +11,12 @@ import { dataIt } from "@/lib/format";
 import { linkRicerca } from "@/lib/rilievi";
 
 interface Confronto {
-  scheda: { id: string; data: string | null; link: string } | null;
+  scheda: {
+    id: string;
+    data: string | null;
+    aggiornataIl: string | null;
+    link: string;
+  } | null;
   altre: number;
   differenze: {
     campo: string;
@@ -85,6 +90,7 @@ export default function RilievoImpianto({
             schedaId: confronto.scheda.id,
             campi: [...scelti],
             versione: confronto.versione,
+            versioneScheda: confronto.scheda.aggiornataIl,
           }),
         },
       );

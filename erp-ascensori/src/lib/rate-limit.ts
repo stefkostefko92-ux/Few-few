@@ -23,6 +23,8 @@ export const LIMITI = {
   login: numero(process.env.RATE_LIMIT_LOGIN, 20),
   refresh: numero(process.env.RATE_LIMIT_REFRESH, 60),
   finestraMs: numero(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60_000),
+  /** Заявки към Rilievi на час, по акаунт (docs/spec/rilievi.md). */
+  rilievi: numero(process.env.RATE_LIMIT_RILIEVI, 300),
 };
 
 /** Само за тестове: нулира всички прозорци (иначе редът на тестовете влияе). */

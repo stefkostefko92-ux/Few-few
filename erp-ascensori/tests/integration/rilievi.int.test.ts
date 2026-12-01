@@ -13,6 +13,7 @@ let admin: Sessione;
 let operatore: Sessione;
 let estranea: Sessione;
 let tenantId: string;
+let azienda: Awaited<ReturnType<typeof creaAzienda>>;
 
 async function creaAzienda(etichetta: string) {
   const slug = unico(etichetta)
@@ -45,10 +46,10 @@ async function creaAzienda(etichetta: string) {
 before(async () => {
   await finto.avvia(47811);
   master = await comeRuolo("MASTER");
-  const a = await creaAzienda("rilievi");
-  tenantId = a.id;
-  admin = await a.utente("ADMIN");
-  operatore = await a.utente("OPERATORE");
+  azienda = await creaAzienda("rilievi");
+  tenantId = azienda.id;
+  admin = await azienda.utente("ADMIN");
+  operatore = await azienda.utente("OPERATORE");
   estranea = await (await creaAzienda("rilievi-altra")).utente("ADMIN");
 });
 
@@ -96,8 +97,12 @@ function scheda(matricola: string, extra: Record<string, unknown> = {}) {
   return id;
 }
 
+/** Версията на картата, каквато Rilievi я връща (`aggiornataIl`). */
+const versioneDi = (id: string) =>
+  finto.schede.find((s) => s.id === id)!.aggiornataIl;
+
 interface Confronto {
-  scheda: { id: string; link: string };
+  scheda: { id: string; link: string; aggiornataIl: string };
   altre: number;
   differenze: { campo: string; attuale: string; rilievo: string }[];
   error?: string;
@@ -201,6 +206,7 @@ describe("сравнението и прилагането", () => {
       schedaId: id,
       campi: ["portata", "fermate"],
       versione: i.updatedAt,
+      versioneScheda: versioneDi(id),
     };
     const r = await operatore.post(`/api/impianti/${i.id}/rilievo`, corpo);
     assert.equal(r.status, 200, JSON.stringify(r.dati));
@@ -229,10 +235,60 @@ describe("сравнението и прилагането", () => {
     const altra = scheda(unico("ALTRA").toUpperCase());
     const r = await operatore.post<{ error: string }>(
       `/api/impianti/${i.id}/rilievo`,
-      { schedaId: altra, campi: ["portata"], versione: i.updatedAt },
+      {
+        schedaId: altra,
+        campi: ["portata"],
+        versione: i.updatedAt,
+        versioneScheda: versioneDi(altra),
+      },
     );
     assert.equal(r.status, 422);
     assert.match(r.dati.error, /matricola/);
+  });
+
+  test("картата в Rilievi се сменя между сравнението и прилагането → 409, нищо не се записва", async () => {
+    const m = unico("RIL-V").toUpperCase();
+    const i = await impianto(m);
+    const id = scheda(m);
+    const c = await operatore.get<Confronto>(`/api/impianti/${i.id}/rilievo`);
+    assert.equal(c.status, 200, JSON.stringify(c.dati));
+    assert.equal(c.dati.scheda.aggiornataIl, versioneDi(id));
+    // Огледът се поправя в Rilievi: човекът е видял 630, сега там е 1000.
+    const s = finto.schede.find((x) => x.id === id)!;
+    s.campi.portataKg = "1000";
+    s.aggiornataIl = new Date(
+      Date.parse(s.aggiornataIl) + 60_000,
+    ).toISOString();
+    const r = await operatore.post<{ error: string }>(
+      `/api/impianti/${i.id}/rilievo`,
+      {
+        schedaId: id,
+        campi: ["portata"],
+        versione: i.updatedAt,
+        versioneScheda: c.dati.scheda.aggiornataIl,
+      },
+    );
+    assert.equal(r.status, 409, JSON.stringify(r.dati));
+    assert.match(r.dati.error, /Rilievi/);
+    const dopo = await prisma.impianto.findUniqueOrThrow({
+      where: { id: i.id },
+    });
+    assert.equal(dopo.portata, 480, "невидяното не се записва");
+  });
+
+  test("точното съвпадение е на втора страница от търсенето — пак се намира", async () => {
+    const m = unico("RIL-P").toUpperCase();
+    const i = await impianto(m);
+    scheda(`${m}9`); // съдържа матрикулата, но не е тя — излиза първа
+    const id = scheda(m);
+    finto.perPagina = 1;
+    try {
+      const r = await operatore.get<Confronto>(`/api/impianti/${i.id}/rilievo`);
+      assert.equal(r.status, 200, JSON.stringify(r.dati));
+      assert.equal(r.dati.scheda?.id, id);
+    } finally {
+      finto.perPagina = 100;
+    }
   });
 
   test("без карта → празно; Rilievi пада или отговаря с чужда форма → 502 с причина", async () => {
@@ -244,6 +300,7 @@ describe("сравнението и прилагането", () => {
     assert.equal(nessuna.dati.scheda, null);
     for (const [modo, motivo] of [
       ["500", /non risponde|errore/i],
+      ["429", /troppe richieste/i],
       ["malformata", /non valida/],
     ] as const) {
       finto.modalita = modo;
@@ -266,5 +323,30 @@ describe("сравнението и прилагането", () => {
       limite: 2000,
     });
     assert.equal(v.dati.integro, true, JSON.stringify(v.dati));
+  });
+});
+
+describe("таванът по акаунт", () => {
+  test("над RATE_LIMIT_RILIEVI на час → 429, и за сравнението, и за прилагането", async () => {
+    // Отделен акаунт: броячът е по акаунт, другите тестове не го пипат.
+    const s = await azienda.utente("RESPONSABILE");
+    const limite = Number(process.env.RATE_LIMIT_RILIEVI ?? 40);
+    const nessuno = "00000000-0000-4000-8000-000000000000";
+    for (let n = 0; n < limite; n++) {
+      const r = await s.get(`/api/impianti/${nessuno}/rilievo`);
+      assert.equal(r.status, 404, `заявка ${n + 1}`);
+    }
+    const r = await s.get<{ error: string }>(
+      `/api/impianti/${nessuno}/rilievo`,
+    );
+    assert.equal(r.status, 429);
+    assert.match(r.dati.error, /Troppe richieste/);
+    const p = await s.post(`/api/impianti/${nessuno}/rilievo`, {
+      schedaId: "abcdefgh",
+      campi: ["portata"],
+      versione: new Date().toISOString(),
+      versioneScheda: new Date().toISOString(),
+    });
+    assert.equal(p.status, 429);
   });
 });

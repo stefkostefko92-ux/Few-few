@@ -24,6 +24,8 @@ riempi() {
   # Стар .env (от преди появата на ключа) няма реда — добавя се, иначе нова
   # тайна никога не би стигнала до съществуваща инсталация.
   if ! grep -qE "^${chiave}=" "$FILE"; then
+    # Файл без нов ред накрая би слепил ключа с последния ред.
+    if [ -s "$FILE" ] && [ -n "$(tail -c1 "$FILE")" ]; then echo >> "$FILE"; fi
     printf '%s="%s"\n' "$chiave" "$valore" >> "$FILE"
     echo "  ✔ ${chiave} — добавена"
   elif grep -qE "^${chiave}=(\"\")?$" "$FILE"; then
