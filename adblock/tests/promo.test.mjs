@@ -23,16 +23,19 @@ ok("youtube cut: no superlatives on screen (best / #1 / fastest / ultimate)", !/
 // the tests we lose are shown (AdGuard first on Turtlecute, Ghostery first on adblock-tester), and the one claim
 // on screen — „top two in both, no other blocker is“ — is checked here from the very arrays the film draws
 ok("youtube cut: the comparison carries both sources, the date, settings and every version",
-  /Turtlecute and adblock-tester · 1 Dec 2026 · default settings · clean profile/.test(html) && /Supreme AdBlock 6\.2\.0/.test(html) &&
+  /Turtlecute and adblock-tester · 1 Dec 2026 · default settings · clean profile/.test(html) && /Supreme AdBlock 6\.2\.1/.test(html) &&
   /AdGuard 5\.6\.2\.9/.test(html) && /Ghostery 10\.6\.15/.test(html) && /uBlock Origin Lite 2026\.1124\.1811/.test(html) && /Adblock Plus 4\.53\.0/.test(html));
 const arr = (name) => JSON.parse(new RegExp(`const ${name} = (\\[.*?\\]\\]);`).exec(js)[1]);
 const T = arr("TURTLE"), A = arr("TESTER");
 const rankOf = (rows, who) => 1 + rows.filter((r) => r[1] > rows.find((x) => x[0] === who)[1]).length;
 const blockers = T.map((r) => r[0]).filter((n) => n !== "No blocker");
-const topTwo = blockers.filter((n) => rankOf(T, n) <= 2 && rankOf(A, n) <= 2);
-ok(`youtube cut: „top two in both“ holds for the data on screen (${topTwo.join(", ")})`, topTwo.length === 1 && topTwo[0].startsWith("Supreme AdBlock") && /Top two/.test(html) && /No other blocker is/.test(html));
+const first = blockers.filter((n) => rankOf(T, n) === 1 && rankOf(A, n) === 1);
+const sharedT = blockers.filter((n) => rankOf(T, n) === 1 && !n.startsWith("Supreme")), sharedA = blockers.filter((n) => rankOf(A, n) === 1 && !n.startsWith("Supreme"));
+ok(`youtube cut: „first in both, shared“ holds for the data on screen (first in both: ${first.join(", ")}; shared with ${sharedT} / ${sharedA})`,
+  first.length === 1 && first[0].startsWith("Supreme AdBlock") && /First <span class="c">in both/.test(html) && /No other blocker is first in both/.test(html) &&
+  JSON.stringify(sharedT) === '["AdGuard"]' && JSON.stringify(sharedA) === '["Ghostery"]' && /with AdGuard on one, with Ghostery on the other/.test(html));
 ok("youtube cut: sorted, measured values, ranges as ranges, and the leaders we lose to", T.every((r, i) => i === 0 || r[1] <= T[i - 1][1]) && A.every((r, i) => i === 0 || r[1] <= A[i - 1][1]) &&
-  T[0][0] === "AdGuard" && A[0][0] === "Ghostery" && JSON.stringify(T.find((r) => r[0] === "uBlock Origin Lite")) === '["uBlock Origin Lite",81,82]' &&
+  T[1][0] === "AdGuard" && T[1][1] === T[0][1] && A[1][0] === "Ghostery" && A[1][1] === A[0][1] && JSON.stringify(T.find((r) => r[0] === "uBlock Origin Lite")) === '["uBlock Origin Lite",81,82]' &&
   JSON.stringify(A.find((r) => r[0] === "No blocker")) === '["No blocker",35,41]' && T.every((r) => r[2] <= 130) && A.every((r) => r[2] <= 100));
 // the flashes: only lightning lights the frame; strikes ≥ 2 s apart, impacts darken (never a white overlay)
 const ts = cut.strikes.map((s) => s.t).sort((a, b) => a - b);

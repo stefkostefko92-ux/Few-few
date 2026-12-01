@@ -133,10 +133,10 @@
     tiles.push({ el, t: 12.9 + 0.25 * c, h: all(".half", el), ok: el.querySelector(".ok"), lab: el.querySelector(".lab"), dir: rnd(0.7, 1.3) });
   }
 
-  // ---- measured (1 Dec 2026, tools/compare_blockers.mjs, 2 rounds): both tests, equal scale from 0, sorted,
-  // ranges as ranges — we are second in each; the test guards „top two in both“ from these very arrays
-  const TURTLE = [["AdGuard", 130, 130], ["Supreme AdBlock 6.2.0", 128, 128, 1], ["Ghostery", 96, 96], ["uBlock Origin Lite", 81, 82], ["Adblock Plus", 29, 29], ["No blocker", 8, 9]];
-  const TESTER = [["Ghostery", 96, 96], ["Supreme AdBlock 6.2.0", 95, 95, 1], ["uBlock Origin Lite", 91, 91], ["AdGuard", 75, 75], ["Adblock Plus", 75, 75], ["No blocker", 35, 41]];
+  // ---- measured (1 Dec 2026, tools/compare_blockers.mjs, 2 rounds, default settings): both tests, equal scale from 0,
+  // sorted, ranges as ranges — first in each, shared (AdGuard / Ghostery); the test guards „first in both“ from these arrays
+  const TURTLE = [["Supreme AdBlock 6.2.1", 130, 130, 1], ["AdGuard", 130, 130], ["Ghostery", 96, 96], ["uBlock Origin Lite", 81, 82], ["Adblock Plus", 29, 29], ["No blocker", 8, 9]];
+  const TESTER = [["Supreme AdBlock 6.2.1", 96, 96, 1], ["Ghostery", 96, 96], ["uBlock Origin Lite", 91, 91], ["AdGuard", 75, 75], ["Adblock Plus", 75, 75], ["No blocker", 35, 41]];
   const group = (id, data, max, t0) => data.map((d, i) => {
     const row = document.createElement("div");
     row.className = "bar" + (d[3] ? " us" : "");

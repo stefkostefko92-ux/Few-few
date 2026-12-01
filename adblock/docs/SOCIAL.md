@@ -76,12 +76,12 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
 **YouTube (дълъг формат).** От 2026-12-01 — клипът `-youtube.mp4` (42 s, ъпдейтите 6.0 → 6.2.0); старият
 хоризонтален (43 s) остава за сайта, X и LinkedIn. Текстовете (Социалджията, 2026-12-01):
 
-- **Заглавие:** `Supreme AdBlock 6.2.0: YouTube ads, trackers, 21 hosts fixed`
-  (алтернатива: `New in Supreme AdBlock 6.0 to 6.2.0, in 42 seconds`)
+- **Заглавие:** `Supreme AdBlock 6.2: joint first in both public ad-block tests`
+  (алтернативи: `Supreme AdBlock 6.2.1: YouTube ads, trackers, 21 hosts fixed`, `New in Supreme AdBlock 6.0 to 6.2.1, in 42 seconds`)
 - **Описание:**
 
   ```
-  Supreme AdBlock 6.2.0: tracker counts in your search results, plus filter fixes for 21 hosts.
+  Supreme AdBlock 6.2.1: first on both public ad-block tests, tracker counts in your search results, filter fixes for 21 hosts.
   Free, no account, no telemetry, open source (MIT). Chrome · Edge · Brave.
   Get it: https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video
 
@@ -93,10 +93,10 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
   - 6.0: Basic / Standard / Strict protection (global and per site), "Who we stopped" (on your device), lighter pages.
   - 5.7: Twitch stitched-in ads, YouTube stitched-in ads skipped.
 
-  Measured comparison, 1 Dec 2026, default settings, clean profile, two rounds each, versions the Chrome Web Store served that day (Supreme AdBlock 6.2.0, AdGuard 5.6.2.9, Ghostery 10.6.15, uBlock Origin Lite 2026.1124.1811, Adblock Plus 4.53.0):
-  - Turtlecute, hosts blocked of 130: AdGuard 130, Supreme AdBlock 128, Ghostery 96, uBlock Origin Lite 81-82, Adblock Plus 29, no blocker 8-9.
-  - adblock-tester, score of 100: Ghostery 96, Supreme AdBlock 95, uBlock Origin Lite 91, AdGuard 75, Adblock Plus 75, no blocker 35-41.
-  We are second on each test and the only blocker in the top two on both. Test pages change; numbers from another day will differ. Method: https://adblock.carbonstealth.eu/how-we-measure?utm_source=youtube&utm_medium=video
+  Measured comparison, 1 Dec 2026, default settings, clean profile, two rounds each, versions the Chrome Web Store served that day (Supreme AdBlock 6.2.1, AdGuard 5.6.2.9, Ghostery 10.6.15, uBlock Origin Lite 2026.1124.1811, Adblock Plus 4.53.0):
+  - Turtlecute, hosts blocked of 130: Supreme AdBlock 130, AdGuard 130, Ghostery 96, uBlock Origin Lite 81-82, Adblock Plus 29, no blocker 8-9.
+  - adblock-tester, score of 100: Supreme AdBlock 96, Ghostery 96, uBlock Origin Lite 91, AdGuard 75, Adblock Plus 75, no blocker 35-41.
+  First on both tests, shared with AdGuard on one and Ghostery on the other; no other blocker is first on both. On its Strict level Supreme AdBlock scored 130 of 130 and 100 of 100. Test pages change; numbers from another day will differ. Method: https://adblock.carbonstealth.eu/how-we-measure?utm_source=youtube&utm_medium=video
 
   Created and Designed by Carbon Stealth VCC.
   ```
@@ -105,9 +105,10 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
   tracker blocker, privacy, open source, Carbon Stealth, Twitch ads.
 - **Закачен коментар:** `What should we fix next? Which site still shows ads or trackers for you? Tell us the page, we read every one. Free, open source (MIT): https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video`
 - **Миниатюра:** `-youtube-cover.jpg` („Ads. Shattered.“ върху счупената реклама).
-- **Внимание:** сравнението е от 1.12.2026 (6.2.0 срещу версиите от магазина същия ден, по 2 кръга —
-  `tools/compare_blockers.mjs`); на Turtlecute първи е AdGuard, на adblock-tester — Ghostery, и двете са на
-  екрана. Твърдението „Top two in both“ се проверява от данните в `tests/promo.test.mjs`. Firefox и Opera не се
+- **Внимание:** сравнението е от 1.12.2026 и е на **6.2.1** (по 2 кръга на Standard и на Strict —
+  `tools/compare_blockers.mjs [--mode=strict]`) → **публикувай клипа едва когато 6.2.1 е живо в Chrome Web
+  Store** (иначе зрителят инсталира 6.2.0, която има 128/130 и 95). Първото място е споделено (AdGuard / Ghostery)
+  и това е на екрана; „First in both“ се проверява от данните в `tests/promo.test.mjs`. Firefox и Opera не се
   споменават, докато листингите не са живи. Флаш тест: прегледай на 0.25× преди публикуване.
 
 ## Сезонен календар (текстови постове, без нови клипове)
