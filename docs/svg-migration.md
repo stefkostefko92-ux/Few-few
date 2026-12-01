@@ -37,7 +37,7 @@
 | 2 | vpsdash · eternaltouch · evanitasport · rilievi | 1 · 1 · 1 · 1 | 0 · 2 · 3 · 13 | лого, икони, печат |
 | 3 | adblock | 0 | 20 | икони в popup и страниците на сървъра |
 | 3 | korpora · Gaming · fakturist · mastilko · linketto | 0 | 14 · 12 · 8 · 6 · 6 | инлайн икони |
-| 3 | SupremeDiscordBot · Minyor · CSPos · Ivan · liftcon | 0 | 5 · 2 · 1 · 1 · 0 | инлайн икони |
+| 3 | SupremeDiscordBot · Minyor · CSPos · Ivan · liftcon | 0 | 5 · 2 · 1 · 1 · 0 | инлайн икони; CSPos — и `@phosphor-icons/react` (19 файла след #62, 01.12) |
 | 4 | zabobovdol | 45 | 23 | марки в howto макетите, брошура, компоненти |
 | 4 | mascot | 22 | 3 | самият маскот — става 3D |
 | 4 | cs-revolution | 1 | 5 (+ ~420 генерирани) | генераторите на страниците; **логото не се пипа** |
