@@ -221,7 +221,8 @@ FAKTURIST_LAST_GOOD="${FAKTURIST_LAST_GOOD:-$FAKTURIST_SHARED/last-good}"
 # НЕ е в PROJECTS по подразбиране: първият деплой пада по замисъл (APP_URL е още примерният), а провал в
 # пълния пробег спира `current` за всички. Само изрично, от main:
 #   sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh
-ERP_HEALTH_URL="${ERP_HEALTH_URL:-http://127.0.0.1:3050/api/readyz}"
+# Празно → http://127.0.0.1:<APP_PORT от .env, иначе 3050>/api/readyz (в deploy_erp_ascensori).
+ERP_HEALTH_URL="${ERP_HEALTH_URL:-}"
 
 # chatchat (ChatChat — Docker Compose: db (pgvector) + clamav + app на 127.0.0.1:4330 зад nginx на хоста).
 # Моделът на korpora: стъпките са в chatchat/deploy/deploy.sh (и за ръчния деплой) — тайните от
@@ -1933,8 +1934,14 @@ deploy_erp_ascensori() {
       warn "erp-ascensori: дъмпът преди миграциите НЕ мина — не пускам новото издание."
       deploy_failed=1; return
     fi
+  elif docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+    # Базата СЪЩЕСТВУВА, а backup не върви (спрян стек, `apk add` в цикъл): миграции без точка за
+    # връщане не се пускат — човек вдига backup, после деплой (прегледът на VPS-аджията, #558).
+    warn "erp-ascensori: базата съществува, но backup контейнерът не върви — без дъмп не пускам миграции."
+    warn "  cd $d && docker compose up -d backup && docker compose logs --tail=50 backup — после пусни пак."
+    deploy_failed=1; return
   else
-    warn "erp-ascensori: няма работещ backup контейнер (пръв деплой или спрян стек) — без дъмп преди миграциите."
+    warn "erp-ascensori: пръв деплой (няма база) — няма какво да се дъмпне преди миграциите."
   fi
 
   # Миграциите се прилагат от docker-entrypoint.sh при старта на контейнера.
@@ -1952,7 +1959,11 @@ deploy_erp_ascensori() {
     warn "  cd $d && docker compose run --rm -e MASTER_EMAIL=<адрес> app node scripts/crea-master.mjs"
   fi
 
-  health "$ERP_HEALTH_URL" "erp-ascensori" || { deploy_failed=1; return; }
+  # Портът е от APP_PORT в .env (както в compose), маркерът — тялото на /api/readyz.
+  local port url
+  port="$(sed -n 's/^APP_PORT=//p' "$d/.env" 2>/dev/null | head -1 | tr -dc '0-9' || true)"
+  url="${ERP_HEALTH_URL:-http://127.0.0.1:${port:-3050}/api/readyz}"
+  health "$url" "erp-ascensori" '"pronto":true' || { deploy_failed=1; erp_rollback "$d" || true; return; }
 
   # ГЕЙТ НА ИЗДАНИЕТО, НЕ НА ТРАФИКА. `pronto` казва само „пускай ли трафик"
   # (база + схема + ключове) — нарочно, за да не свали пълен диск целия
@@ -1969,23 +1980,61 @@ deploy_erp_ascensori() {
   # С кавичките токенът никога не съвпадаше и изданието „не минаваше" винаги.
   token="${token%\"}"; token="${token#\"}"; token="${token%\'}"; token="${token#\'}"
   if [ -z "$token" ]; then
-    warn "erp-ascensori: няма HEALTH_TOKEN в .env — пропускам проверката на изданието (архив/RLS)."
-    return
+    # Fail-closed: непроверено издание (архив, RLS) не остава да обслужва (прегледът на #558).
+    warn "erp-ascensori: няма HEALTH_TOKEN в $SHARED_DIR/erp-ascensori/.env — изданието не може да се провери (архив/RLS)."
+    deploy_failed=1; erp_rollback "$d" || true; return
   fi
   # Here-string вместо printf | curl: стойността пак минава по stdin (не в `ps`), а deploy-check
   # (ред по ред) не го чете като печат на тайна в лога.
-  corpo="$(curl -fsS --max-time 5 --config - "$ERP_HEALTH_URL" <<<"header = \"x-health-token: $token\"" || true)"
+  corpo="$(curl -fsS --max-time 5 --config - "$url" <<<"header = \"x-health-token: $token\"" || true)"
   case "$corpo" in
     *'"rilascio":true'*)
-      ok "erp-ascensori: изданието минава (архив записваем, RLS активна, номерацията уникална)." ;;
+      ok "erp-ascensori: изданието минава (архив записваем, RLS активна, номерацията уникална)."
+      # Целта на отката (prune_releases пази всеки $SHARED_DIR/*/last-good). Истинският път, без symlink.
+      install -d -m 700 "$SHARED_DIR/erp-ascensori"
+      printf '%s\n' "$(readlink -f "$d")" >"$SHARED_DIR/erp-ascensori/last-good.tmp" &&
+        mv -f "$SHARED_DIR/erp-ascensori/last-good.tmp" "$SHARED_DIR/erp-ascensori/last-good"
+      ;;
     *)
       warn "erp-ascensori: изданието НЕ минава."
       warn "  архив: том за прикачените файлове монтиран и записваем?"
       warn "  RLS:   ролята на приложението не бива да е суперпотребител."
       warn "  уникалност: приложени ли са миграциите (не \`db push\`)? Виж unicitaMotivo в /api/readyz."
       deploy_failed=1
+      erp_rollback "$d" || true
       ;;
   esac
+}
+
+# Откат на ERP след провалена сонда или гейт на изданието (прегледът на #558). Целта е last-good —
+# последното издание, минало гейта; никога провалилото се. Ако новото издание е приложило миграции,
+# които last-good не познава, стар код върху нова схема НЕ се вдига: app и automatismi спират и се вика
+# човек с пътя на дъмпа отпреди миграциите.
+erp_rollback() {
+  local d="$1" good nuove="" m
+  good="$(head -n 1 "$SHARED_DIR/erp-ascensori/last-good" 2>/dev/null || true)"
+  if [ -z "$good" ] || [ ! -f "$good/docker-compose.yml" ] || [ "$(readlink -f "$good")" = "$(readlink -f "$d")" ]; then
+    warn "erp-ascensori: няма предишно издание, минало гейта — новото остава; нужен е човек (cd $d && docker compose logs app)."
+    return 1
+  fi
+  for m in "$d"/prisma/migrations/*/; do
+    [ -d "$m" ] || continue
+    m="$(basename "$m")"
+    [ -d "$good/prisma/migrations/$m" ] || nuove="$nuove $m"
+  done
+  if [ -n "$nuove" ]; then
+    ( cd "$d" && docker compose stop app automatismi ) >/dev/null 2>&1 || true
+    warn "erp-ascensori: новото издание е приложило миграции ($nuove ) — стар код върху нова схема не се вдига."
+    warn "  app и automatismi са спрени; дъмпът отпреди миграциите: $SHARED_DIR/erp-ascensori/backups/pre-deploy-*. Нужен е човек (DEPLOY.md)."
+    return 1
+  fi
+  warn "erp-ascensori: връщам предишното издание ($good)…"
+  if ( cd "$good" && docker compose up -d --build ); then
+    ok "erp-ascensori: предишното издание е вдигнато."
+  else
+    warn "erp-ascensori: откатът не тръгна — нужен е човек (cd $good && docker compose logs app)."
+    return 1
+  fi
 }
 
 # ── 3к) chatchat — Docker Compose (db + clamav + app); стъпките са в chatchat/deploy/deploy.sh ──

@@ -7,18 +7,7 @@ import { filtroTenant } from "@/lib/tenant";
 import { scriviAudit } from "@/lib/audit";
 import { dettagliModifica, dettagliCancellazione } from "@/lib/audit-dettagli";
 import { ordineSchema } from "@/lib/entities";
-
-const include = {
-  impianto: true,
-  tecnico: true,
-  cottimista: true,
-  squadra: true,
-  preventivo: { select: { numero: true, totaleLordo: true } },
-  contratto: { select: { numero: true } },
-  storico: { orderBy: { createdAt: "desc" as const } },
-  fatture: { select: { id: true, numero: true, stato: true } },
-  ddt: { select: { id: true, numero: true, data: true } },
-};
+import { includeDettaglioOrdine as include } from "@/lib/ordini/dettaglio";
 
 export const GET = gestito(async (_req, ctx) => {
   const s = await richiedeRuolo("TECNICO");
