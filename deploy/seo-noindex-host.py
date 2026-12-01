@@ -96,7 +96,7 @@ def include_has_headers(directives):
             try:
                 if re.search(r"^\s*add_header\b", open(f, encoding="utf-8").read(), re.M):
                     return True
-            except OSError:
+            except (OSError, UnicodeDecodeError):  # нечетим include → като без заглавия (копие)
                 continue
     return False
 

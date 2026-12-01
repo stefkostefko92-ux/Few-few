@@ -172,3 +172,30 @@ test("install_cert_watch: провален enable на таймера не за�
   const line = m[0].split("\n").find((l) => l.includes("enable --now cert-watch.timer"));
   assert.match(line, /return 1/, `enable на таймера не връща грешката: ${line.trim()}`);
 });
+
+// Прегледът на #555 (Кодаджията + VPS-аджията, средна): `nginx -T | grep -q` под pipefail — grep
+// излиза при първото съвпадение, nginx получава SIGPIPE и тръбата е „неуспешна“ → ползван
+// сертификат изглеждаше неползван: без подновяване и без тревога.
+test("in_use: голям изход на nginx -T (над буфера на тръбата) не скрива ползвания сертификат", { skip }, () => {
+  const filler = "# " + "x".repeat(120);
+  const dump = ["ssl_certificate $LIVE/site.example/fullchain.pem;", ...Array(3000).fill(filler)].join("\n");
+  const s = sandbox({ certs: { "site.example": 3 }, nginxDump: dump });
+  try {
+    const r = s.run();
+    assert.doesNotMatch(r.stdout, /не се ползва/, r.stdout);
+    assert.match(s.log(), /certbot renew --cert-name site\.example/);
+    assert.equal(r.status, 1, "тревогата за изтичащия сертификат липсва");
+  } finally { s.cleanup(); }
+});
+
+test("in_use без nginx -T: сертификат през include (snippets/) се брои за ползван", { skip }, () => {
+  const s = sandbox({ certs: { "site.example": 3 } });
+  try {
+    const conf = join(s.dir, "nginx");
+    mkdirSync(join(conf, "snippets"), { recursive: true });
+    writeFileSync(join(conf, "snippets", "ssl-site.conf"), `ssl_certificate ${join(s.dir, "live")}/site.example/fullchain.pem;\n`);
+    writeFileSync(join(conf, "sites-enabled", "site.conf"), "include snippets/ssl-site.conf;\n");
+    const r = s.run();
+    assert.doesNotMatch(r.stdout, /не се ползва/, r.stdout);
+  } finally { s.cleanup(); }
+});

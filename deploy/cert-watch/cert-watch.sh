@@ -40,20 +40,24 @@ log() { echo "cert-watch: $*"; }
 # променя нищо (прегледът на #550). Без nginx не можем да кажем → всеки се брои за ползван.
 #
 # Истината е заредената конфигурация (`nginx -T`), не всичко под /etc/nginx: сертификат, споменат
-# само в sites-available или в .bak копие, не се ползва (прегледът на #550). Без `nginx -T` —
-# каквото nginx зарежда по подразбиране: nginx.conf, conf.d/*.conf, sites-enabled/*.
+# само в sites-available или в .bak копие, не се ползва (прегледът на #550). Дъмпът се взема ВЕДНЪЖ
+# в главната обвивка и се търси без тръба: `nginx -T | grep -q` под pipefail връща грешка при
+# голям изход (grep спира рано → SIGPIPE) и ползван сертификат изглеждаше неползван — без
+# подновяване и без тревога (прегледът на #555).
+# Без `nginx -T` (счупена конфигурация) — търсене в /etc/nginx (вкл. snippets/ за include), без
+# sites-available и .bak копията; при съмнение сертификатът се брои за ползван.
 NGINX_DUMP=""
-nginx_dump() {
-  if [ -z "$NGINX_DUMP" ]; then
-    NGINX_DUMP="$(nginx -T 2>/dev/null || true)"
-    [ -n "$NGINX_DUMP" ] || NGINX_DUMP="$(cat "$NGINX_CONF_DIR/nginx.conf" "$NGINX_CONF_DIR"/conf.d/*.conf "$NGINX_CONF_DIR"/sites-enabled/* 2>/dev/null || true)"
-    [ -n "$NGINX_DUMP" ] || NGINX_DUMP=" "
-  fi
-  printf '%s\n' "$NGINX_DUMP"
+load_nginx_dump() {
+  command -v nginx >/dev/null || return 0
+  NGINX_DUMP="$(nginx -T 2>/dev/null || true)"
 }
 in_use() {
   command -v nginx >/dev/null && [ -d "$NGINX_CONF_DIR" ] || return 0
-  nginx_dump | grep -qF "/live/$1/"
+  if [ -n "$NGINX_DUMP" ]; then
+    [[ "$NGINX_DUMP" == *"/live/$1/"* ]]
+    return
+  fi
+  grep -rqsF --exclude-dir=sites-available --exclude='*.bak*' "/live/$1/" "$NGINX_CONF_DIR"
 }
 
 # „<секунди до края> <живот в секунди>“ на сертификата.
@@ -84,6 +88,7 @@ reload_nginx() {
 [ -d "$LIVE_DIR" ] || { log "няма $LIVE_DIR — нищо за правене"; exit 0; }
 command -v certbot >/dev/null || { log "certbot липсва"; exit 1; }
 
+load_nginx_dump
 renewed=0
 alarm=0
 shopt -s nullglob
