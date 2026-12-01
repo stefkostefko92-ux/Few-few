@@ -23,11 +23,10 @@ import { inviaPdfLimitatore, renderLimitatore } from './calcolo-limitatore-vista
 import { notFound, scope, writableAziende } from './schede-shared.js';
 
 /**
- * Изчислението за ограничителя без карта — като „calcolo libero“ за аргано: уредба без карта, с адреса,
- * матрикулата и номера на ръка. Новото (`/calcolo-limitatore/nuovo`, POST `/calcolo-limitatore`) — във
- * фирма, в която човекът пише карти; записаното — същата страница като на картата, плюс уредбата горе.
- * Чете, който вижда картите на фирмата; пише, който ги пише; трие окончателно, който трие карти
- * (`schede:delete`). Чуждото — 404.
+ * Изчислението за ограничителя без карта (по RT-E 1.36) — като „calcolo libero“ за аргано: уредба без карта, с
+ * адреса, матрикулата и номера на ръка. Новото (`/calcolo-limitatore/nuovo`, POST `/calcolo-limitatore`) — във
+ * фирма, в която човекът пише карти; записаното — същата страница като на картата, плюс уредбата горе. Чете, който
+ * вижда картите на фирмата; пише, който ги пише; трие окончателно, който трие карти (`schede:delete`). Чуждото — 404.
  */
 export const limitatoreLiberoRouter: Router = Router();
 

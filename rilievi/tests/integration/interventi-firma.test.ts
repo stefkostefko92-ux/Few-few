@@ -1,4 +1,4 @@
-// Signing an intervention sheet (the owner, 30 October 2026 — "the signature bound to the content"): a draft
+// Signing an intervention report (the owner, 30 October 2026 — "the signature bound to the content"): a draft
 // never holds a signature; the two signatures are given on the final, read-only sheet and sent back with the
 // version and the fingerprint shown; one write confirms and seals. A sheet changed afterwards in the
 // database fails its seal: no PDF, no email.
@@ -26,7 +26,7 @@ import {
 before(startApp);
 after(stopApp);
 
-describe('signing an intervention sheet', () => {
+describe('signing an intervention report', () => {
   it('never keeps a signature on a draft — not from the form, not in the database', async () => {
     const { browser } = await signedIn('TECNICO');
     const id = await create(browser, { ...FORM, ...FIRME });
@@ -51,6 +51,28 @@ describe('signing an intervention sheet', () => {
     await assert.rejects(
       prisma.intervento.update({ where: { id }, data: { firmaClienteNome: 'Anna Bianchi' } }),
     );
+  });
+
+  it('is not signed before it says how the lift is left', async () => {
+    const { browser } = await signedIn('TECNICO');
+    const id = await create(browser, { ...FORM, esito: '' });
+    const page = await browser.get(`/interventi/${id}/firma`);
+    assert.equal(page.status, 303);
+    assert.equal(page.location, `/interventi/${id}/modifica`);
+    assert.match(
+      (await browser.get(`/interventi/${id}/modifica`)).body,
+      /Prima di firmare indica com&#39;è l&#39;impianto alla partenza/,
+    );
+    // Sent anyway (the page opened before the outcome was removed): nothing is confirmed.
+    const csrf = await browser.csrf(`/interventi/${id}/modifica`);
+    const forged = await browser.post(`/interventi/${id}/conferma`, {
+      _csrf: csrf,
+      base: (await prisma.intervento.findUniqueOrThrow({ where: { id } })).updatedAt.toISOString(),
+      impronta: improntaContenuto(await prisma.intervento.findUniqueOrThrow({ where: { id } })),
+      ...firmeNuove(),
+    });
+    assert.equal(forged.status, 303);
+    assert.equal((await prisma.intervento.findUniqueOrThrow({ where: { id } })).confermatoAt, null);
   });
 
   it('signs exactly the content shown: a change after opening the page asks for new signatures', async () => {
@@ -97,7 +119,7 @@ describe('signing an intervention sheet', () => {
       ...FIRME,
     });
     assert.equal(stale.status, 409);
-    assert.match(stale.body, /Il foglio è stato modificato dopo l&#39;apertura di questa pagina/);
+    assert.match(stale.body, /Il rapporto è stato modificato dopo l&#39;apertura di questa pagina/);
     assert.match(stale.body, /Monza/, 'the new content is shown');
     assert.match(stale.body, /name="firmaTecnico" value=""/, 'the old signatures are not carried');
     assert.match(stale.body, /name="firmaCliente" value=""/);
@@ -145,7 +167,8 @@ describe('signing an intervention sheet', () => {
     for (const tamper of [
       Prisma.sql`"citta" = 'Altrove'`,
       Prisma.sql`"firmaClienteNome" = 'Altra Persona'`,
-      Prisma.sql`"voci" = '{}'::jsonb`,
+      Prisma.sql`"lavori" = '[]'::jsonb`,
+      Prisma.sql`"esito" = 'sicurezza'`,
       Prisma.sql`"confermatoAt" = "confermatoAt" + interval '1 day'`,
       Prisma.sql`"confermatoById" = NULL`,
     ]) {

@@ -1,59 +1,76 @@
+import { PARTI } from '../interventi/lavori.js';
+
 /**
- * „Buono di lavoro“ (собственикът, 12 ноември 2026 — „una voce nuovo buono di lavoro che ha queste
- * caratteristiche e questi campi“, по снимката на хартиения лист): частите на листа, без база.
+ * „Buono di lavoro“, направен наново (собственикът, 30 ноември 2026 — „Искам да преработиш напълно изгледа и
+ * текстовете на … buono di lavoro за да нямат нищо общо с това което са сега за да нямаме проблеми с copyright“;
+ * изборът му: „Lavori, materiali, verifiche nostre“). Частите на листа, без база; всички думи са наши.
  *
- * - Общите данни горе (дата на потвърждение, геометър, поръчка, оферта, предвидените дни, матрикула,
- *   място, P.O.S. SÌ/NO, бележки) — колоните на `BuonoLavoro`.
- * - Последователностите на работа — редове с описание, изход OK / NON OK, ден, подпис на изпълнителя и
- *   доставчик; колкото трябват (до `MAX_SEQUENZE`), всеки със свой постоянен id (подписът е вързан за него).
- * - Проверките — ЕДИН И СЪЩ списък на всеки лист (`CONTROLLI`): трите общи и трите „при смяна на таблото“.
- * - Отчетът (начало и край с часа, спиранията) и подписите долу (`FIRME_FINALI`) с фамилиите на техниците.
- * Всеки подпис е по избор (собственикът: „alcune firme possono essere lasciate vuote per poi farle a mano
- * sul foglio“) — празният е празно място на PDF-а.
+ * - „Cantiere“: номерът, комитентът, уредбата (адрес, матрикула), препратката (поръчка или оферта), отговорникът
+ *   на работите и предвидените дни — колоните на `BuonoLavoro`.
+ * - „Lavori“: редове — частта на уредбата (същите части като в „Rapporto di intervento“), какво се прави,
+ *   докъде е стигнало (`STATI`), денят и подпис по избор, вързан за реда.
+ * - „Materiali“: каквото е монтирано — описание, количество, доставчик (без подпис).
+ * - „Verifiche alla riconsegna“: НАШИЯТ списък (`VERIFICHE`) — с какво уредбата се предава след работите;
+ *   изход положителен / отрицателен / неприложимо, ден и подпис по избор.
+ * - „Sicurezza e interruzioni“: дали е предаден планът за безопасност (POS), мерките, спиранията на уредбата
+ *   и на работите; „Tempi e squadra“: начало и край с часа, техниците; бележки.
+ * - Подписите долу (`FIRME_FINALI`) — отговорникът на работите и комитентът, всеки по избор.
  */
 
-export const ESITI = ['ok', 'nonOk'] as const;
+export { PARTI };
+export type { Parte } from '../interventi/lavori.js';
+
+/** Докъде е стигнала работата на реда. */
+export const STATI = ['daFare', 'inCorso', 'fatto', 'nonEseguito'] as const;
+export type Stato = (typeof STATI)[number];
+export const isStato = (value: unknown): value is Stato =>
+  typeof value === 'string' && (STATI as readonly string[]).includes(value);
+
+/** Изходът на проверка при предаването. */
+export const ESITI = ['positivo', 'negativo', 'nonApplicabile'] as const;
 export type Esito = (typeof ESITI)[number];
 export const isEsito = (value: unknown): value is Esito =>
   typeof value === 'string' && (ESITI as readonly string[]).includes(value);
 
-/** Проверките на листа — в реда им; `quadro` — „In caso di sostituzione quadro di manovra“. */
-export const CONTROLLI = [
-  { key: 'extraCorsa', gruppo: 'generale' },
-  { key: 'limitatore', gruppo: 'generale' },
-  { key: 'organiSicurezza', gruppo: 'generale' },
-  { key: 'serrature', gruppo: 'quadro' },
-  { key: 'porteEsterne', gruppo: 'quadro' },
-  { key: 'circuitoCabina', gruppo: 'quadro' },
+/** Проверките при предаването на уредбата — в реда им (текстовете: `buoni.verifica.<ключ>`). */
+export const VERIFICHE = [
+  'sicurezze',
+  'paracadute',
+  'porte',
+  'livellamento',
+  'comandi',
+  'allarme',
+  'illuminazione',
 ] as const;
-export type ControlloKey = (typeof CONTROLLI)[number]['key'];
-export const CONTROLLO_KEYS: readonly ControlloKey[] = CONTROLLI.map((c) => c.key);
-/** Подписите долу на листа — в реда им; фамилиите на техниците са текст (`tecnici`), не подпис. */
-export const FIRME_FINALI = ['custode', 'capoTecnico', 'geometra', 'capoOfficina'] as const;
+export type VerificaKey = (typeof VERIFICHE)[number];
+
+/** Подписите долу на листа — в реда им. */
+export const FIRME_FINALI = ['responsabile', 'committente'] as const;
 export type FirmaFinale = (typeof FIRME_FINALI)[number];
 
-/** Най-много редове с работа на един лист; формата показва записаните и още `RIGHE_VUOTE` празни. */
-export const MAX_SEQUENZE = 30;
+/** Най-много редове с работа и материали на лист; формата показва записаните и още `RIGHE_VUOTE` празни. */
+export const MAX_LAVORI = 30;
+export const MAX_MATERIALI = 30;
 export const RIGHE_VUOTE = 3;
 /** Индексите на редовете във формата, които сървърът чете (празните между тях не броят). */
 export const MAX_INDICE = 60;
-/** На PDF-а — поне толкова редове (празните — за писане на ръка). */
-export const RIGHE_STAMPA = 8;
 
 export const MAX = {
   numero: 40,
-  geometra: 80,
-  ordine: 40,
-  offerta: 40,
+  committente: 120,
+  indirizzo: 200,
   matricola: 40,
-  ubicazione: 200,
-  note: 4000,
+  riferimento: 60,
+  responsabile: 80,
   descrizione: 300,
+  materiale: 200,
+  quantita: 20,
   fornitore: 80,
-  noteControlli: 4000,
-  sospensioni: 4000,
+  sicurezza: 2000,
+  interruzioni: 4000,
   tecnici: 200,
+  note: 4000,
 } as const;
 
-/** Постоянният id на ред: 8 малки шестнадесетични знака (сървърът го дава на новия ред). */
+/** Постоянният id на ред с работа: 8 малки шестнадесетични знака (сървърът го дава на новия ред). */
 export const ID_RIGA = /^[0-9a-f]{8}$/;

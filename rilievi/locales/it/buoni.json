@@ -1,10 +1,9 @@
 {
   "buoni": {
     "list": "Buoni di lavoro",
-    "listSub": "Dati generali del cantiere, sequenze di lavoro, controlli, resoconto e firme.",
+    "listSub": "Il cantiere di ogni impianto: lavori per parte, materiali, verifiche alla riconsegna e firme.",
     "new": "Nuovo buono di lavoro",
     "titolo": "Buono di lavoro",
-    "intestazione": "BUONO DI LAVORO",
     "indietro": "Torna ai buoni di lavoro",
     "torna": "Torna al buono",
     "modifica": "Modifica",
@@ -12,7 +11,7 @@
     "empty": "Nessun buono di lavoro.",
     "emptyHint": "Crealo dalla scheda dell'impianto oppure da «Nuovo».",
     "emptyCerca": "Nessun buono corrisponde alla ricerca.",
-    "cerca": "Cerca per N° buono, matricola, ubicazione, ordine, geometra…",
+    "cerca": "Cerca per numero, committente, indirizzo, matricola, responsabile…",
     "cercaLabel": "Cerca nei buoni di lavoro",
     "cercaBtn": "Cerca",
     "risultati": {
@@ -20,9 +19,10 @@
       "other": "{n} buoni"
     },
     "colonna": {
-      "numero": "N° buono",
+      "numero": "Numero",
+      "committente": "Committente",
       "impianto": "Impianto",
-      "conferma": "Conferma",
+      "periodo": "Periodo previsto",
       "firme": "Firme",
       "azienda": "Azienda"
     },
@@ -35,73 +35,91 @@
     "creato": "Creato da {nome} il {data}",
     "modificato": "Ultima modifica di {nome} il {data}",
     "sezione": {
-      "dati": "Dati generali",
-      "sequenze": "Sequenze di lavoro",
-      "controlli": "Controlli",
-      "resoconto": "Resoconto attività",
+      "cantiere": "Cantiere",
+      "lavori": "Lavori",
+      "materiali": "Materiali installati",
+      "verifiche": "Verifiche alla riconsegna",
+      "sicurezza": "Sicurezza e interruzioni",
+      "tempi": "Tempi e squadra",
+      "note": "Note",
       "firme": "Firme"
     },
     "campo": {
-      "numero": "N° buono",
-      "dataConferma": "Data conferma",
-      "geometra": "Geometra",
-      "ordine": "Ordine n°",
-      "offerta": "Offerta n°",
-      "inizioPrevisto": "Data prevista inizio lavori",
-      "finePrevista": "Data prevista fine lavori",
-      "matricola": "Matricola impianto",
-      "ubicazione": "Ubicazione impianto",
-      "pos": "P.O.S.",
-      "note": "Note e/o commenti",
-      "noteControlli": "Note e osservazioni per lavori non eseguiti - eseguiti parzialmente",
-      "inizioLavori": "Data inizio lavori",
-      "inizioOra": "Ora inizio",
-      "fineLavori": "Data fine lavori",
-      "fineOra": "Ora fine",
-      "ora": "Ora",
-      "sospensioni": "Eventuali sospensioni (luoghi, date, giustificazioni)",
-      "tecnici": "Cognome dei Tecnici",
-      "sequenze": "Sequenze di lavoro"
+      "numero": "Numero del buono",
+      "committente": "Committente",
+      "indirizzo": "Indirizzo dell'impianto",
+      "matricola": "Matricola",
+      "riferimento": "Ordine o offerta",
+      "responsabile": "Responsabile dei lavori",
+      "inizioPrevisto": "Inizio previsto",
+      "finePrevista": "Fine prevista",
+      "periodo": "Periodo previsto",
+      "pos": "Piano operativo di sicurezza (POS) consegnato",
+      "sicurezza": "Misure di sicurezza adottate",
+      "interruzioni": "Fermi dell'impianto e interruzioni dei lavori",
+      "inizioLavori": "Inizio dei lavori",
+      "inizioOra": "Ora di inizio",
+      "fineLavori": "Fine dei lavori",
+      "fineOra": "Ora di fine",
+      "tecnici": "Tecnici in cantiere",
+      "note": "Note",
+      "lavori": "Lavori",
+      "materiali": "Materiali installati"
     },
-    "posNota": "Nota bene: Far firmare e tenere copia del P.O.S. in cantiere.",
+    "aiuto": {
+      "sicurezza": "Per esempio: area delimitata, segnaletica al piano, chiavi consegnate al custode.",
+      "interruzioni": "Quando l'impianto è rimasto fermo o i lavori si sono fermati, e perché."
+    },
     "si": "Sì",
     "no": "No",
+    "stato": {
+      "daFare": "Da fare",
+      "inCorso": "In corso",
+      "fatto": "Eseguito",
+      "nonEseguito": "Non eseguito"
+    },
     "esito": {
-      "ok": "OK",
-      "nonOk": "NON OK",
-      "nessuno": "Nessuno"
+      "positivo": "Positivo",
+      "negativo": "Negativo",
+      "nonApplicabile": "Non applicabile"
     },
-    "riga": {
-      "titolo": "Sequenza {n}",
-      "numero": "N°",
-      "descrizione": "Descrizione",
-      "esito": "Esito controlli",
+    "lavoro": {
+      "titolo": "Lavoro {n}",
+      "numero": "N.",
+      "parte": "Parte dell'impianto",
+      "descrizione": "Cosa si fa",
+      "stato": "Stato",
       "data": "Data",
-      "firma": "Firma Oper. o Resp.",
-      "dataFirma": "Data e Firma Oper. o Resp.",
-      "fornitore": "Fornitore di riferimento",
-      "aggiungi": "Aggiungi una sequenza",
-      "nuova": "Nuova sequenza",
-      "hint": "Le sequenze lasciate vuote non si salvano. Ne servono altre? Salva e ne compaiono di nuove."
+      "firma": "Firma",
+      "aggiungi": "Aggiungi un lavoro",
+      "hint": "I lavori lasciati vuoti non si salvano. Ne servono altri? Salva e ne compaiono di nuovi."
     },
-    "controllo": {
-      "colonna": "Controllo",
+    "materiale": {
+      "titolo": "Materiale {n}",
+      "descrizione": "Materiale",
+      "quantita": "Quantità",
+      "fornitore": "Fornitore",
+      "aggiungi": "Aggiungi un materiale",
+      "hint": "Le righe vuote non si salvano. Ne servono altre? Salva e ne compaiono di nuove.",
+      "nessuno": "Nessun materiale indicato."
+    },
+    "verifica": {
+      "colonna": "Verifica",
       "esito": "Esito",
       "data": "Data",
       "firma": "Firma",
-      "gruppoQuadro": "In caso di sostituzione quadro di manovra",
-      "extraCorsa": "Prova degli extra-corsa",
-      "limitatore": "Prova del limitatore di velocità",
-      "organiSicurezza": "Verifica degli organi di sicurezza (cunei)",
-      "serrature": "Controllo serrature",
-      "porteEsterne": "Controllo sicurezza porte esterne",
-      "circuitoCabina": "Controllo circuito di cabina"
+      "intro": "Le prove fatte prima di rimettere l'impianto in servizio. Per firmare una verifica scegli prima l'esito.",
+      "sicurezze": "Circuito delle sicurezze e contatti",
+      "paracadute": "Paracadute e limitatore di velocità",
+      "porte": "Porte di piano e di cabina, serrature",
+      "livellamento": "Precisione di fermata ai piani",
+      "comandi": "Pulsantiere, comandi e segnalazioni",
+      "allarme": "Allarme e comunicazione con l'esterno",
+      "illuminazione": "Illuminazione di cabina e di emergenza"
     },
     "finale": {
-      "custode": "Firma del Custode e del Responsabile in loco",
-      "capoTecnico": "Firma del Capo Tecnico che ha svolto il lavoro",
-      "geometra": "Firma del Geometra",
-      "capoOfficina": "Firma del Capo Officina"
+      "responsabile": "Il responsabile dei lavori",
+      "committente": "Il committente o chi lo rappresenta"
     },
     "firma": {
       "apri": "Firma sullo schermo",
@@ -111,25 +129,27 @@
       "acquisita": "Firmata il {quando}, sul dispositivo di {chi}",
       "nonValida": "Firma non valida: il contenuto firmato è cambiato o la firma è stata alterata.",
       "vuota": "Non firmata: si può firmare a mano sul foglio stampato.",
-      "facoltative": "Tutte le firme sono facoltative: quelle lasciate vuote restano uno spazio bianco nel PDF, da firmare a mano.",
-      "bloccata": "Sequenza firmata: per modificarla togli prima la firma.",
-      "bloccatoControllo": "Controllo firmato: per modificarlo togli prima la firma.",
-      "finaliHint": "Le firme in fondo valgono per tutto il buono: dopo la prima, i dati non si modificano finché non vengono tolte.",
+      "facoltative": "Ogni firma è facoltativa: quelle lasciate vuote restano uno spazio bianco nel PDF, da firmare a mano.",
+      "bloccata": "Lavoro firmato: per modificarlo togli prima la firma.",
+      "bloccataVerifica": "Verifica firmata: per modificarla togli prima la firma.",
+      "finaliHint": "Le due firme in fondo valgono per tutto il buono: dopo la prima, i dati non si modificano finché non vengono tolte.",
       "salva": "Salva le firme",
-      "chiuso": "Il buono ha firme in fondo: per modificare i dati togli prima quelle firme qui sotto."
+      "chiuso": "Il buono è firmato in fondo: per modificare i dati togli prima quelle firme qui sotto."
     },
     "errore": {
       "modificata": "La riga è firmata: per modificarla togli prima la firma.",
-      "tolta": "Una sequenza firmata non si può togliere: togli prima la firma.",
+      "tolta": "Un lavoro firmato non si può togliere: togli prima la firma.",
       "uguale": "La stessa firma compare due volte: ogni firma va fatta a mano.",
       "ripetuta": "Questa firma è già su un altro documento del portale: va rifatta a mano.",
       "invalid": "Firma non leggibile: cancellala e rifalla.",
-      "sequenze": "Al massimo {n} sequenze di lavoro.",
+      "lavori": "Al massimo {n} lavori.",
+      "materiali": "Al massimo {n} materiali.",
       "range": "La fine non può essere prima dell'inizio.",
-      "esitoFirma": "Per firmare il controllo scegli prima l'esito."
+      "statoFirma": "Per firmare il lavoro scegli prima lo stato.",
+      "esitoFirma": "Per firmare la verifica scegli prima l'esito."
     },
     "daScheda": {
-      "testo": "Cerca la scheda: N° buono, matricola, ubicazione e i lavori previsti si compilano da soli. Impianto senza scheda? Compila i campi qui sotto.",
+      "testo": "Cerca la scheda: numero del buono, matricola, indirizzo e i lavori previsti si compilano da soli. Impianto senza scheda? Compila i campi qui sotto.",
       "nessuna": "Nessuna scheda trovata: compila il buono a mano qui sotto.",
       "crea": "Buono di lavoro",
       "dellaScheda": "Buoni di lavoro"
@@ -138,9 +158,7 @@
       "oggetto": "Buono di lavoro {n} — {azienda}",
       "corpo": "Buongiorno,\n\nin allegato il buono di lavoro {n}.\n\n{azienda}"
     },
-    "pdf": "PDF",
     "scaricaPdf": "Scarica PDF",
-    "apriPdf": "Apri PDF",
     "elimina": {
       "titolo": "Elimina il buono",
       "testo": "Eliminare questo buono di lavoro? L'operazione non si può annullare.",
@@ -160,7 +178,7 @@
       "firmaTolta": "Firma tolta: ora puoi modificare la riga.",
       "conflitto": "Il buono è stato modificato da qualcun altro mentre lo guardavi: ecco i tuoi dati, controlla e salva di nuovo.",
       "conflittoFirme": "Il buono è cambiato mentre lo guardavi: rileggilo e firma di nuovo.",
-      "chiuso": "Il buono ha firme in fondo: per modificare i dati togli prima quelle firme.",
+      "chiuso": "Il buono è firmato in fondo: per modificare i dati togli prima quelle firme.",
       "eliminato": "Buono di lavoro eliminato.",
       "firmato": "Un buono con firme non si elimina: togli prima le firme.",
       "inviato": "Buono inviato a {email}.",
@@ -180,9 +198,9 @@
     "impostazioni": {
       "intro": "Il buono di lavoro esce con il logo e il nome dell'azienda. Qui scrivi, se ti servono, il codice del modulo (in alto a destra) e la clausola in fondo al foglio.",
       "codice": "Codice del modulo",
-      "codiceHint": "Esempio: «Mod. PO-05-3 Ed. 02 Emesso: Qualità». Fino a {max} caratteri; vuoto, non compare.",
+      "codiceHint": "Esempio: «Mod. 05 rev. 2». Fino a {max} caratteri; vuoto, non compare.",
       "clausola": "Clausola in fondo al foglio",
-      "clausolaHint": "Per esempio la clausola per i subappaltatori. Fino a {max} caratteri; vuota, non compare.",
+      "clausolaHint": "Per esempio una clausola per le ditte in subappalto. Fino a {max} caratteri; vuota, non compare.",
       "errore": "Testo troppo lungo (al massimo {max} caratteri).",
       "salva": "Salva"
     }

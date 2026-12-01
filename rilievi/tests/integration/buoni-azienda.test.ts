@@ -27,12 +27,12 @@ describe('buono di lavoro and its company', () => {
     assert.equal((await admin.get(page)).status, 200);
     const saved = await admin.submit(page, '/impostazioni/buono', {
       azienda: azienda.id,
-      codice: 'Mod. PO-05-3 Ed. 02',
+      codice: 'Mod. 05 rev. 2',
       clausola: 'Clausola per i subappaltatori.',
     });
     assert.equal(saved.status, 303);
     const az = await prisma.azienda.findUniqueOrThrow({ where: { id: azienda.id } });
-    assert.equal(az.buonoCodice, 'Mod. PO-05-3 Ed. 02');
+    assert.equal(az.buonoCodice, 'Mod. 05 rev. 2');
     assert.equal(az.buonoClausola, 'Clausola per i subappaltatori.');
     const lungo = await admin.submit(page, '/impostazioni/buono', {
       azienda: azienda.id,
@@ -43,8 +43,9 @@ describe('buono di lavoro and its company', () => {
 
     const id = await crea(admin, {
       azienda: azienda.id,
-      'seq-0-descrizione': 'Y',
-      'seq-0-firma': FIRMA_C.replace('50', '51'),
+      'lav-0-descrizione': 'Y',
+      'lav-0-stato': 'fatto',
+      'lav-0-firma': FIRMA_C.replace('50', '51'),
     });
     const esportazione = await esportaAzienda(azienda.id, { id: user.id, master: false });
     assert.ok(esportazione);
@@ -57,7 +58,7 @@ describe('buono di lavoro and its company', () => {
       azienda: { buonoCodice: string };
       buoni: Array<{ id: string; firme: Array<{ posto: string; sigillo: string }> }>;
     };
-    assert.equal(dati.azienda.buonoCodice, 'Mod. PO-05-3 Ed. 02');
+    assert.equal(dati.azienda.buonoCodice, 'Mod. 05 rev. 2');
     assert.equal(dati.buoni[0]!.id, id);
     assert.equal(dati.buoni[0]!.firme.length, 1);
     assert.ok(

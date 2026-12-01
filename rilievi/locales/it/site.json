@@ -27,8 +27,8 @@
     },
     "meta": {
       "title": "Software per ascensoristi | Rilievi Impianti",
-      "description": "Software per ascensoristi: scheda di rilievo dal telefono, foglio di intervento firmato, moduli d'ordine e cartelli di fermo impianto. Primo mese gratuito.",
-      "keywords": "Carbon Stealth, scheda rilievo ascensore, rilievo impianti ascensori, sopralluogo ascensore, manutenzione ascensori, software per ascensoristi, matricola impianto, foglio di intervento ascensore, cartello fermo impianto, calcolo argano, verbale chiusura cantiere",
+      "description": "Software per ascensoristi: scheda di rilievo dal telefono, rapporto di intervento firmato, moduli d'ordine e cartelli di fermo impianto. Primo mese gratuito.",
+      "keywords": "Carbon Stealth, scheda rilievo ascensore, rilievo impianti ascensori, sopralluogo ascensore, manutenzione ascensori, software per ascensoristi, matricola impianto, rapporto di intervento ascensore, cartello fermo impianto, calcolo argano, verbale chiusura cantiere",
       "imageAlt": "Rendering 3D di un vano ascensore visto dalla fossa verso l'alto, con il nome Rilievi Impianti e Carbon Stealth VCC",
       "browser": "Un browser recente: Chrome, Edge, Firefox o Safari"
     },
@@ -84,8 +84,8 @@
       "title": "Dopo il rilievo: assistenza e cantiere",
       "lead": "Lo stesso portale segue l'impianto anche dopo il sopralluogo e usa i dati che la scheda già contiene.",
       "intervento": {
-        "title": "Il foglio di intervento, firmato sul telefono",
-        "text": "Come il blocchetto di pronto intervento: numerato per azienda, con le voci da spuntare, le prove e gli orari. Tecnico e cliente firmano con il dito; dopo la conferma il foglio non si modifica più ed esce in PDF A4, anche via email."
+        "title": "Il rapporto di intervento, firmato sul telefono",
+        "text": "Scrivi come hai trovato l'impianto, cosa hai fatto su ogni parte e come lo lasci. È numerato per azienda, con orari e ore di lavoro. Tecnico e cliente firmano con il dito; dopo la conferma il rapporto non si modifica più ed esce in PDF A4, anche via email."
       },
       "cartelli": {
         "title": "Cartelli di fermo impianto con il tuo logo",
@@ -105,7 +105,7 @@
       },
       "documenti": {
         "title": "Buono di lavoro e verbale di chiusura cantiere",
-        "text": "Il buono di lavoro raccoglie le lavorazioni, i controlli e le firme; quelle che non fai sul telefono le metti a mano sul foglio stampato. Il verbale di chiusura cantiere lo firmano tecnico e supervisore ed esce in due copie PDF, per l'azienda e per l'installatore."
+        "text": "Il buono di lavoro segue il cantiere parte per parte: lavori, materiali e verifiche alla riconsegna; le firme che non fai sul telefono le metti a mano sul foglio stampato. Il verbale di chiusura cantiere lo firmano l'impresa e il committente ed esce in due copie PDF, per l'azienda e per l'installatore."
       },
       "calcoli": {
         "title": "Calcolo dell'argano e del limitatore",
@@ -156,7 +156,7 @@
       "title": "Domande frequenti",
       "cosa": {
         "q": "Che cos'è Rilievi Impianti?",
-        "a": "Un software web per le aziende di ascensori: compili la scheda di rilievo dal telefono, la ritrovi per matricola o indirizzo e la stampi in A4 o in PDF. Comprende foglio di intervento, buono di lavoro, verbale di chiusura cantiere, cartelli di fermo impianto e i calcoli di argano e limitatore."
+        "a": "Un software web per le aziende di ascensori: compili la scheda di rilievo dal telefono, la ritrovi per matricola o indirizzo e la stampi in A4 o in PDF. Comprende rapporto di intervento, buono di lavoro, verbale di chiusura cantiere, cartelli di fermo impianto e i calcoli di argano e limitatore."
       },
       "marche": {
         "q": "Per quali quadri compila il modulo d'ordine?",
@@ -183,8 +183,8 @@
         "a": "Sì: in A4 dal browser o come PDF, con il logo dell'azienda in alto e il nome di chi ha compilato la scheda."
       },
       "firma": {
-        "q": "Il cliente può firmare il foglio di intervento sul telefono?",
-        "a": "Sì: tecnico e cliente firmano con il dito sullo schermo. Dopo la conferma il foglio non si modifica più ed esce come PDF A4, anche via email."
+        "q": "Il cliente può firmare il rapporto di intervento sul telefono?",
+        "a": "Sì: tecnico e cliente firmano con il dito sullo schermo. Dopo la conferma il rapporto non si modifica più ed esce come PDF A4, anche via email."
       },
       "cartelli": {
         "q": "Si possono preparare i cartelli di fermo impianto?",
@@ -204,7 +204,7 @@
       },
       "offline": {
         "q": "Si può lavorare dove non c'è rete?",
-        "a": "Sì. Se invii una scheda o un foglio di intervento senza rete, il documento resta salvato sul telefono fino a 7 giorni e lo invii quando torna il segnale."
+        "a": "Sì. Se invii una scheda o un rapporto di intervento senza rete, il documento resta salvato sul telefono fino a 7 giorni e lo invii quando torna il segnale."
       },
       "esporta": {
         "q": "Posso portare via i miei dati?",
@@ -316,10 +316,10 @@
         "kept": "Accettato, finché esiste l'account; non accettato, {inviteDays} giorni dopo la scadenza, poi cancellato automaticamente"
       },
       "lavoro": {
-        "data": "Schede, moduli dei fornitori, schizzi, calcoli dell'argano e del limitatore, cartelli di fermo impianto, fogli di intervento, verbali di chiusura cantiere e buoni di lavoro: dati tecnici e indirizzi degli impianti e il nome di chi li compila; nei fogli di intervento, nei verbali e nei buoni di lavoro anche i nomi di chi firma (tecnici, cliente, supervisore, custode, geometra, capo officina) e le firme tracciate sullo schermo (solo il tracciato, senza tempi né pressione), con l'impronta del contenuto firmato; nei preventivi, se l'azienda li usa, i dati dei suoi clienti: nome o ragione sociale, indirizzo, partita IVA o codice fiscale ed email; nell'anagrafica clienti anche telefono, referente e note; la versione di ogni salvataggio della scheda; la rubrica dei fornitori (nome ed email) e gli ordini inviati ai fornitori, con il destinatario. L'indirizzo a cui si invia un documento in PDF, anche in copia a chi firma, non viene conservato",
+        "data": "Schede, moduli dei fornitori, schizzi, calcoli dell'argano e del limitatore, cartelli di fermo impianto, rapporti di intervento, verbali di chiusura cantiere e buoni di lavoro: dati tecnici e indirizzi degli impianti e il nome di chi li compila; nei rapporti di intervento, nei verbali e nei buoni di lavoro anche i nomi di chi firma (tecnici, cliente, committente, responsabile dei lavori) e le firme tracciate sullo schermo (solo il tracciato, senza tempi né pressione), con l'impronta del contenuto firmato; nei preventivi, se l'azienda li usa, i dati dei suoi clienti: nome o ragione sociale, indirizzo, partita IVA o codice fiscale ed email; nell'anagrafica clienti anche telefono, referente e note; la versione di ogni salvataggio della scheda; la rubrica dei fornitori (nome ed email) e gli ordini inviati ai fornitori, con il destinatario. L'indirizzo a cui si invia un documento in PDF, anche in copia a chi firma, non viene conservato",
         "why": "Il lavoro dell'azienda sugli impianti: rilievi, ordini ai fornitori, preventivi e anagrafica dei clienti, assistenza e cantiere",
         "basis": "Scelta dall'azienda titolare (di norma art. 6, par. 1, lett. b) o f) GDPR); Carbon Stealth tratta i dati per suo conto (art. 28 GDPR)",
-        "kept": "Finché l'azienda li conserva: le schede fino all'eliminazione dal cestino, cartelli e calcoli fino alla loro eliminazione, i clienti dell'anagrafica e i preventivi non accettati fino alla loro eliminazione, i preventivi accettati finché esiste l'azienda; i fogli di intervento confermati non si modificano. Anche se le funzioni dei preventivi vengono disattivate, i dati restano finché l'azienda li elimina. Tutto viene cancellato {endDays} giorni dopo la disattivazione dell'azienda"
+        "kept": "Finché l'azienda li conserva: le schede fino all'eliminazione dal cestino, cartelli e calcoli fino alla loro eliminazione, i clienti dell'anagrafica e i preventivi non accettati fino alla loro eliminazione, i preventivi accettati finché esiste l'azienda; i rapporti di intervento confermati non si modificano. Anche se le funzioni dei preventivi vengono disattivate, i dati restano finché l'azienda li elimina. Tutto viene cancellato {endDays} giorni dopo la disattivazione dell'azienda"
       },
       "media": {
         "data": "Foto e video caricati nelle schede: compressi sul server e senza i metadati del file (posizione GPS, modello del telefono, data dello scatto); il file originale non viene conservato; le annotazioni disegnate sulle foto",
@@ -394,7 +394,7 @@
     "recipients": {
       "title": "Chi altro vede i dati",
       "hosting": "netcup GmbH, Karlsruhe, Germania — il server su cui funziona il portale, in un data center in Germania, e un secondo server separato con una copia di sicurezza, nell'Unione europea. Con netcup è in vigore un accordo sul trattamento dei dati (art. 28 GDPR).",
-      "mail": "Sendinblue SAS (Brevo), Francia — l'invio delle email, quando è attivo: inviti, link per una nuova password, avvisi di sicurezza dell'account (verifica in due passaggi, cambio di email), avvisi di nuove richieste agli amministratori del portale, il codice per firmare le condizioni di servizio e la copia delle condizioni accettate, le offerte accettate, gli avvisi di scadenza della prova e dei piani, gli avvisi sul cambio di fornitore e sulla cancellazione dei dati, i fogli di intervento, i verbali, i buoni di lavoro, le schede e i preventivi in PDF, con i nomi e le firme, che gli utenti inviano a un indirizzo scelto da loro o in copia a chi firma, e i moduli d'ordine che gli utenti inviano ai fornitori.",
+      "mail": "Sendinblue SAS (Brevo), Francia — l'invio delle email, quando è attivo: inviti, link per una nuova password, avvisi di sicurezza dell'account (verifica in due passaggi, cambio di email), avvisi di nuove richieste agli amministratori del portale, il codice per firmare le condizioni di servizio e la copia delle condizioni accettate, le offerte accettate, gli avvisi di scadenza della prova e dei piani, gli avvisi sul cambio di fornitore e sulla cancellazione dei dati, i rapporti di intervento, i verbali, i buoni di lavoro, le schede e i preventivi in PDF, con i nomi e le firme, che gli utenti inviano a un indirizzo scelto da loro o in copia a chi firma, e i moduli d'ordine che gli utenti inviano ai fornitori.",
       "pagamenti": "Revolut Bank UAB, Lituania — la pagina di pagamento con carta dei piani Premium. Revolut riceve i dati della carta e del pagamento e li tratta secondo i propri termini e la propria informativa (revolut.com/legal); a noi comunica solo esito, importo e riferimento del pagamento.",
       "identita": "Microsoft o Google — solo se la tua azienda attiva l'accesso con il loro account: il fornitore conferma la tua identità e ci comunica l'identificativo e l'email del tuo account. Per quei dati vale anche l'informativa del fornitore e il rapporto tra la tua azienda e il fornitore.",
       "text": "Non vendiamo dati e non li cediamo per pubblicità. Il portale e i suoi dati restano nell'Unione europea; Brevo può affidare parte dell'invio delle email a sub-responsabili fuori dall'UE, e in quel caso il trasferimento è tutelato da una decisione di adeguatezza (art. 45 GDPR) o da clausole contrattuali tipo (art. 46 GDPR): potete chiederci copia delle garanzie all'indirizzo indicato in alto. Per i pagamenti con carta vale anche l'informativa di Revolut.",
