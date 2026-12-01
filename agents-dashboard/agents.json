@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 877
+        "lessons": 878
       },
       "evolution": [
         {
@@ -2168,9 +2168,20 @@
           "date": "2026-12-01",
           "event": "v83.1 — учене",
           "detail": "Научи: В erp-ascensori consenti() (src/lib/rate-limit.ts) увеличава брояча при всяко успешно и… (+1 още)"
+        },
+        {
+          "version": "83.2.0",
+          "date": "2026-12-01",
+          "event": "v83.2 — учене",
+          "detail": "Научи: В erp-ascensori docker-compose.yml задава TRUSTED_PROXY_HOPS по подразбиране 1 (ip-clie…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В erp-ascensori docker-compose.yml задава TRUSTED_PROXY_HOPS по подразбиране 1 (ip-clie…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
