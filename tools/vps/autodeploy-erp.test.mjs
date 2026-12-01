@@ -35,10 +35,12 @@ function layout() {
   return { base, releases, current: join(base, "current"), shared: join(base, "shared") };
 }
 
-/** Ново издание с фалшив `setup-env.sh`, който пише .env и излиза с `codice`. */
-function release(L, nome, codice = 0) {
+/** Ново издание с фалшив `setup-env.sh`, който пише .env и излиза с `codice`; `migrazioni` — папките в prisma/migrations. */
+function release(L, nome, codice = 0, migrazioni = ["0001_init"]) {
   const d = join(L.releases, nome, "erp-ascensori");
   mkdirSync(join(d, "scripts"), { recursive: true });
+  writeFileSync(join(d, "docker-compose.yml"), "services: {}\n");
+  for (const m of migrazioni) mkdirSync(join(d, "prisma", "migrations", m), { recursive: true });
   writeFileSync(
     join(d, "scripts", "setup-env.sh"),
     [
@@ -50,22 +52,25 @@ function release(L, nome, codice = 0) {
   return join(L.releases, nome);
 }
 
-function run(L, src, { volume = false } = {}) {
+function run(L, src, { volume = false, backup = false, sano = true, rilascio = true, url = "http://127.0.0.1:3050/api/readyz" } = {}) {
+  const calls = join(L.base, "docker-calls");
   const cfg = [
     "set -euo pipefail",
     `SRC="${src}"`,
     `RELEASES_DIR="${L.releases}"`,
     `CURRENT_LINK="${L.current}"`,
     `SHARED_DIR="${L.shared}"`,
-    'ERP_HEALTH_URL="http://127.0.0.1:3050/api/readyz"',
+    `ERP_HEALTH_URL="${url}"`,
     "deploy_failed=0",
     "log() { :; }; ok() { :; }; warn() { echo \"WARN $*\"; }",
-    "health() { return 0; }",
-    // docker: том по избор; compose ps — нищо не върви (пръв деплой); up — ок.
-    `docker() { if [ "$1 $2" = "volume inspect" ]; then return ${volume ? 0 : 1}; fi; return 0; }`,
+    `health() { echo "health $*" >> "${calls}"; return ${sano ? 0 : 1}; }`,
+    // docker: том и работещ backup по избор; всяко извикване се записва с папката (кое издание).
+    `docker() { echo "$PWD :: $*" >> "${calls}"; if [ "$1 $2" = "volume inspect" ]; then return ${volume ? 0 : 1}; fi;` +
+      ` if [ "$*" = "compose ps --status running --services" ]; then ${backup ? "echo backup" : ":"}; fi; return 0; }`,
     // curl: записва конфигурацията от stdin — там стои токенът.
-    `curl() { cat > "${L.base}/curl-config"; echo '{"pronto":true,"rilascio":true}'; }`,
+    `curl() { cat > "${L.base}/curl-config"; echo '{"pronto":true,"rilascio":${rilascio}}'; }`,
     fn("carry_env"),
+    fn("erp_rollback"),
     fn("deploy_erp_ascensori"),
     "deploy_erp_ascensori",
     'echo "FAILED=$deploy_failed"',
@@ -131,3 +136,68 @@ test("HEALTH_TOKEN в кавички стига до гейта БЕЗ кави�
     rmSync(L.base, { recursive: true, force: true });
   }
 });
+
+// ── Прегледът на #558 (Кодаджията, VPS-аджията): fail-closed гейт, задължителен дъмп, откат ─────────
+const calls = (L) => (existsSync(join(L.base, "docker-calls")) ? readFileSync(join(L.base, "docker-calls"), "utf8") : "");
+const env = (L, extra = "") => {
+  mkdirSync(join(L.shared, "erp-ascensori"), { recursive: true });
+  writeFileSync(join(L.shared, "erp-ascensori", ".env"), `HEALTH_TOKEN="tok123"\nAPP_URL=https://erp.cliente.it\n${extra}`);
+};
+const lastGood = (L) => join(L.shared, "erp-ascensori", "last-good");
+const withL = (body) => { const L = layout(); try { body(L); } finally { rmSync(L.base, { recursive: true, force: true }); } };
+
+test("успешно издание става last-good (целта на отката; prune_releases я пази)", () => withL((L) => {
+  env(L);
+  const r = release(L, "r1");
+  assert.match(run(L, r), /FAILED=0/);
+  assert.equal(readFileSync(lastGood(L), "utf8").trim(), join(r, "erp-ascensori"));
+}));
+
+test("без HEALTH_TOKEN гейтът на изданието НЕ се пропуска тихо — провал (fail-closed)", () => withL((L) => {
+  mkdirSync(join(L.shared, "erp-ascensori"), { recursive: true });
+  writeFileSync(join(L.shared, "erp-ascensori", ".env"), "APP_URL=https://erp.cliente.it\n");
+  const out = run(L, release(L, "r1"));
+  assert.match(out, /FAILED=1/);
+  assert.match(out, /HEALTH_TOKEN/);
+  assert.ok(!existsSync(lastGood(L)));
+}));
+
+test("съществуваща база без работещ backup: без миграции (без up), провал", () => withL((L) => {
+  env(L);
+  const out = run(L, release(L, "r1"), { volume: true, backup: false });
+  assert.match(out, /FAILED=1/);
+  assert.match(out, /дъмп/);
+  assert.doesNotMatch(calls(L), /compose up -d --build/);
+}));
+
+test("rilascio пада, няма нови миграции: откат към last-good", () => withL((L) => {
+  env(L);
+  const r1 = release(L, "r1");
+  assert.match(run(L, r1), /FAILED=0/);
+  const r2 = release(L, "r2");
+  const out = run(L, r2, { rilascio: false });
+  assert.match(out, /FAILED=1/);
+  const c = calls(L).split("\n").filter((l) => l.includes("compose up -d --build"));
+  assert.ok(c.at(-1).startsWith(join(r1, "erp-ascensori")), `последният up е на r1:\n${c.join("\n")}`);
+  assert.equal(readFileSync(lastGood(L), "utf8").trim(), join(r1, "erp-ascensori"), "last-good не се мести");
+}));
+
+test("health пада и новото издание е приложило миграции: app/automatismi спират, без стар код, вика човек", () => withL((L) => {
+  env(L);
+  const r1 = release(L, "r1", 0, ["0001_init"]);
+  assert.match(run(L, r1), /FAILED=0/);
+  const r2 = release(L, "r2", 0, ["0001_init", "0002_nuova"]);
+  const out = run(L, r2, { sano: false });
+  assert.match(out, /FAILED=1/);
+  assert.match(out, /0002_nuova/);
+  assert.match(out, /нужен е човек/i);
+  const c = calls(L);
+  assert.match(c, new RegExp(`${join(r2, "erp-ascensori").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")} :: compose stop app automatismi`));
+  assert.equal(c.split("\n").filter((l) => l.startsWith(join(r1, "erp-ascensori")) && l.includes("compose up")).length, 1, "r1 не се вдига втори път");
+}));
+
+test("сондата: портът от APP_PORT в .env и маркер \"pronto\":true", () => withL((L) => {
+  env(L, "APP_PORT=3055\n");
+  assert.match(run(L, release(L, "r1"), { url: "" }), /FAILED=0/);
+  assert.match(calls(L), /health http:\/\/127\.0\.0\.1:3055\/api\/readyz erp-ascensori "pronto":true/);
+}));
