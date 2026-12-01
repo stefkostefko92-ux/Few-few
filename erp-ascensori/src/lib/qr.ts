@@ -10,9 +10,12 @@
 //     сканиране върху лепенка с драскотини;
 //   • стикерът преживява миграция на базата, а UUID-ите — не непременно.
 //
-// Изходът е SVG, не PNG: лепенката се печата, а растер на 300 dpi или е огромен,
-// или е размазан. SVG е няколко килобайта и е остър на всякаква големина.
+// Изходът е PNG, не SVG — правилото на собственика „никога SVG“ (04.11.2026; и
+// наличният — 27.11). Цели пиксели на модул: при печат CSS `image-rendering:
+// pixelated` пази ръбовете остри на всякаква големина. Кодерът е тук (zlib на
+// Node, без зависимост): сиво 8 бита, филтър 0 на ред.
 
+import { deflateSync } from "node:zlib";
 import qrcode from "qrcode-generator";
 
 /**
@@ -27,21 +30,44 @@ const CORREZIONE = "M" as const;
 const TIPO_AUTO = 0;
 
 export interface OpzioniQr {
-  /** Размер на модула в потребителски единици. */
+  /** Размер на модула в пиксели. */
   modulo?: number;
   /** Тиха зона в МОДУЛИ. Под 4 много четци не хващат кода. */
   margine?: number;
 }
 
+const CRC_TABELLA = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC_TABELLA[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function blocco(tipo: string, dati: Buffer): Buffer {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(dati.length);
+  const corpo = Buffer.concat([Buffer.from(tipo, "latin1"), dati]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(corpo));
+  return Buffer.concat([len, corpo, crc]);
+}
+
 /**
- * QR като SVG път.
- *
- * Един `<path>` вместо хиляда `<rect>`: файлът пада няколко пъти по големина, а
- * принтерите се справят по-добре с една фигура.
+ * QR като PNG (сиво, 8 бита). `modulo` е в пиксели — по подразбиране 8, което
+ * за типичния код от ~33 модула дава ~330 px: остър стикер от 3 см при 300 dpi.
  */
-export function qrSvg(dati: string, opzioni: OpzioniQr = {}): string {
+export function qrPng(dati: string, opzioni: OpzioniQr = {}): Buffer {
   if (!dati) throw new Error("QR: dati vuoti");
-  const modulo = opzioni.modulo ?? 4;
+  const modulo = opzioni.modulo ?? 8;
   const margine = opzioni.margine ?? 4;
 
   const qr = qrcode(TIPO_AUTO, CORREZIONE);
@@ -50,20 +76,35 @@ export function qrSvg(dati: string, opzioni: OpzioniQr = {}): string {
 
   const conteggio = qr.getModuleCount();
   const lato = (conteggio + margine * 2) * modulo;
-
-  const parti: string[] = [];
-  for (let riga = 0; riga < conteggio; riga++) {
-    for (let colonna = 0; colonna < conteggio; colonna++) {
-      if (!qr.isDark(riga, colonna)) continue;
-      const x = (colonna + margine) * modulo;
-      const y = (riga + margine) * modulo;
-      parti.push(`M${x} ${y}h${modulo}v${modulo}h-${modulo}z`);
+  const riga = lato + 1; // байт за филтъра в началото на всеки ред
+  const grezzo = Buffer.alloc(riga * lato, 0xff);
+  for (let y = 0; y < lato; y++) {
+    grezzo[y * riga] = 0;
+    const r = Math.floor(y / modulo) - margine;
+    if (r < 0 || r >= conteggio) continue;
+    for (let c = 0; c < conteggio; c++) {
+      if (!qr.isDark(r, c)) continue;
+      const x0 = y * riga + 1 + (c + margine) * modulo;
+      grezzo.fill(0, x0, x0 + modulo);
     }
   }
 
-  // `shape-rendering="crispEdges"` пази ръбовете при мащабиране — без него
-  // изглаждането размива модулите и четецът се затруднява на дребен печат.
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lato} ${lato}" width="${lato}" height="${lato}" shape-rendering="crispEdges" role="img" aria-label="Codice QR"><rect width="${lato}" height="${lato}" fill="#fff"/><path d="${parti.join("")}" fill="#000"/></svg>`;
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(lato, 0);
+  ihdr.writeUInt32BE(lato, 4);
+  ihdr[8] = 8; // бита на канал
+  ihdr[9] = 0; // сиво
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    blocco("IHDR", ihdr),
+    blocco("IDAT", deflateSync(grezzo)),
+    blocco("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** QR като data URL за `<img>` — без вграден HTML. */
+export function qrPngDataUrl(dati: string, opzioni: OpzioniQr = {}): string {
+  return `data:image/png;base64,${qrPng(dati, opzioni).toString("base64")}`;
 }
 
 /**

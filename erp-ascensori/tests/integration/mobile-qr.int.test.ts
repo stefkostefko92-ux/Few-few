@@ -30,12 +30,12 @@ async function grezza(percorso: string, s?: Sessione) {
 }
 
 describe("QR етикет", () => {
-  test("кодът излиза като SVG и сочи МАТРИКОЛАТА", async () => {
+  test("кодът излиза като PNG (никога SVG) и сочи МАТРИКОЛАТА", async () => {
     const r = await grezza(`/api/impianti/${impiantoId}/qr`, tecnico);
     assert.equal(r.status, 200);
-    assert.match(r.headers.get("content-type") ?? "", /image\/svg\+xml/);
-    assert.match(r.testo, /^<svg /);
-    assert.match(r.headers.get("content-disposition") ?? "", /qr-.*\.svg/);
+    assert.match(r.headers.get("content-type") ?? "", /^image\/png$/);
+    assert.equal(r.testo.slice(1, 4), "PNG");
+    assert.match(r.headers.get("content-disposition") ?? "", /qr-.*\.png/);
     // Кешът е ЧАСТЕН: адресът издава наличието на импианта.
     assert.match(r.headers.get("cache-control") ?? "", /private/);
   });
@@ -145,10 +145,14 @@ describe("PWA обвивка", () => {
   });
 
   test("иконите се сервират", async () => {
-    for (const p of ["/icon.svg", "/icon-maskable.svg"]) {
+    for (const p of ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"]) {
       const r = await grezza(p);
       assert.equal(r.status, 200, p);
-      assert.match(r.testo, /^<svg /, p);
+      assert.match(r.headers.get("content-type") ?? "", /^image\/png/, p);
+    }
+    // Растерни икони — „никога SVG“ (правило на собственика).
+    for (const p of ["/icon.svg", "/icon-maskable.svg"]) {
+      assert.notEqual((await grezza(p)).status, 200, p);
     }
   });
 });

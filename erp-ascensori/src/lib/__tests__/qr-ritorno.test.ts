@@ -1,33 +1,60 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { qrSvg, urlImpianto, basePubblica } from "../qr";
+import { inflateSync } from "node:zlib";
+import { qrPng, qrPngDataUrl, urlImpianto, basePubblica } from "../qr";
 import { ritornoSicuro, RITORNO_PREDEFINITO } from "../ritorno";
 
-test("QR-ът е валиден SVG с квадратно платно", () => {
-  const svg = qrSvg("https://erp.azienda.it/i/ASC-001");
-  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-  assert.match(svg, /<\/svg>$/);
-  const m = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
-  assert.ok(m);
-  assert.equal(m[1], m[2], "кодът трябва да е квадратен");
+// PNG, не SVG — правилото на собственика „никога SVG“ (04.11.2026; и наличният — 27.11). Растерът е с
+// цели пиксели на модул, а при печат CSS `image-rendering: pixelated` пази ръбовете остри.
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const ihdr = (png: Buffer) => ({ w: png.readUInt32BE(16), h: png.readUInt32BE(20) });
+/** Сурови редове (сиво, 8 бита, филтър 0) от всички IDAT парчета. */
+function pixel(png: Buffer, x: number, y: number): number {
+  const parti: Buffer[] = [];
+  for (let o = 8; o < png.length; ) {
+    const len = png.readUInt32BE(o);
+    const tipo = png.toString("latin1", o + 4, o + 8);
+    if (tipo === "IDAT") parti.push(png.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(parti));
+  const { w } = ihdr(png);
+  return raw[y * (w + 1) + 1 + x];
+}
+
+test("QR-ът е валиден PNG с квадратно платно", () => {
+  const png = qrPng("https://erp.azienda.it/i/ASC-001");
+  assert.ok(png.subarray(0, 8).equals(PNG_SIG), "подпис на PNG");
+  const { w, h } = ihdr(png);
+  assert.equal(w, h, "кодът трябва да е квадратен");
+  assert.equal(png.toString("latin1", png.length - 8, png.length - 4), "IEND");
+});
+
+test("модулите са черни, тихата зона — бяла", () => {
+  const png = qrPng("test", { modulo: 4, margine: 4 });
+  assert.equal(pixel(png, 0, 0), 255, "тихата зона");
+  // горният ляв ъгъл на търсещия шаблон е тъмен модул
+  assert.equal(pixel(png, 16, 16), 0);
+  assert.equal(pixel(png, 19, 19), 0, "целият модул е 4×4 пиксела");
 });
 
 test("по-дълги данни дават по-голям код", () => {
-  const lato = (s: string) => Number(s.match(/viewBox="0 0 (\d+)/)![1]);
-  assert.ok(lato(qrSvg("x".repeat(200))) > lato(qrSvg("x")));
+  assert.ok(ihdr(qrPng("x".repeat(200))).w > ihdr(qrPng("x")).w);
 });
 
 test("тихата зона е част от платното", () => {
   // Под 4 модула много четци не хващат кода — затова е стойност по подразбиране.
-  const conMargine = Number(qrSvg("test").match(/viewBox="0 0 (\d+)/)![1]);
-  const senza = Number(
-    qrSvg("test", { margine: 0 }).match(/viewBox="0 0 (\d+)/)![1],
-  );
+  const conMargine = ihdr(qrPng("test", { modulo: 4 })).w;
+  const senza = ihdr(qrPng("test", { modulo: 4, margine: 0 })).w;
   assert.equal(conMargine - senza, 8 * 4, "по 4 модула от двете страни");
 });
 
 test("празни данни се отказват, вместо да дадат празен код", () => {
-  assert.throws(() => qrSvg(""));
+  assert.throws(() => qrPng(""));
+});
+
+test("data URL за <img> — само PNG", () => {
+  assert.match(qrPngDataUrl("test"), /^data:image\/png;base64,iVBORw0KGgo/);
 });
 
 test("адресът сочи матриколата и е екраниран", () => {

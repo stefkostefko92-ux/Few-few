@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { richiedeRuolo } from "@/lib/auth";
 import { filtroTenant } from "@/lib/tenant";
-import { qrSvg, urlImpianto, basePubblica } from "@/lib/qr";
+import { qrPng, urlImpianto, basePubblica } from "@/lib/qr";
 
 export const GET = gestito(async (_req, ctx) => {
   const s = await richiedeRuolo("TECNICO");
@@ -23,11 +23,11 @@ export const GET = gestito(async (_req, ctx) => {
     );
 
   return new NextResponse(
-    qrSvg(urlImpianto(base, i.matricola), { modulo: 4 }),
+    new Uint8Array(qrPng(urlImpianto(base, i.matricola), { modulo: 10 })),
     {
       headers: {
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Content-Disposition": `inline; filename="qr-${i.matricola}.svg"`,
+        "Content-Type": "image/png",
+        "Content-Disposition": `inline; filename="qr-${i.matricola}.png"`,
         // Кодът зависи само от матриколата — може да се кешира от браузъра, но
         // не от общо прокси: адресът издава наличието на импианта.
         "Cache-Control": "private, max-age=3600",

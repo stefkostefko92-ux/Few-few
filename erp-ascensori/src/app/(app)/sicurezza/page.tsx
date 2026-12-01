@@ -342,13 +342,13 @@ export default function PaginaSicurezza() {
               <li>Scrivere il codice di 6 cifre che l&apos;app mostra.</li>
             </ol>
             {prep.qr && (
-              <div
+              // PNG data URL от сървъра (`qrPngDataUrl`) — без вграден HTML, никога SVG.
+              // eslint-disable-next-line @next/next/no-img-element -- data URL, не файл за оптимизиране
+              <img
+                src={prep.qr}
+                alt="Codice QR per l'app di autenticazione"
                 className="w-48 rounded-md bg-white p-2"
-                role="img"
-                aria-label="Codice QR per l'app di autenticazione"
-                // SVG generato sul server da `qrSvg`: solo percorsi geometrici,
-                // nessun testo e nessuno script.
-                dangerouslySetInnerHTML={{ __html: prep.qr }}
+                style={{ imageRendering: "pixelated" }}
               />
             )}
             <p className="text-sm text-text-2">

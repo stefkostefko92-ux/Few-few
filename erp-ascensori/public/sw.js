@@ -11,8 +11,8 @@
 //     името и не се променят;
 //   • всичко останало → направо в мрежата.
 
-const VERSIONE = "erp-v1";
-const PRECACHE = ["/offline.html", "/icon.svg"];
+const VERSIONE = "erp-v2";
+const PRECACHE = ["/offline.html", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

@@ -19,7 +19,7 @@ import {
 import { hashCodiciRecupero } from "@/lib/mfa";
 import { mfaObbligatorio } from "@/lib/password-policy";
 import { revocaTutte } from "@/lib/sessioni";
-import { qrSvg } from "@/lib/qr";
+import { qrPngDataUrl } from "@/lib/qr";
 import { consenti, LIMITI } from "@/lib/rate-limit";
 import { vietaSeAccountDemo } from "@/lib/demo-guardia";
 
@@ -47,7 +47,7 @@ export const GET = gestito(async () => {
   const uri = uriOtpauth(segreto, u.email);
   // QR-ът се прави НА СЪРВЪРА: тайната не бива да минава през външна услуга
   // за QR кодове, а клиентът няма нужда от библиотека само за това.
-  return ok({ attivo: false, segreto, uri, qr: qrSvg(uri, { modulo: 5 }) });
+  return ok({ attivo: false, segreto, uri, qr: qrPngDataUrl(uri, { modulo: 6 }) });
 });
 
 const schemaAttiva = z.object({ codice: z.string().trim().min(6).max(10) });

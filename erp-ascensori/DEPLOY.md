@@ -183,12 +183,12 @@ dell'interessato" го прави), но ключът, таванът и оди�
 го казва. Никакъв ефект върху останалата работа.
 
 ```bash
-# в /opt/erp-ascensori/.env (mode 600)
-SMTP_HOST=smtps.aruba.it
-SMTP_PORTA=465            # 465 = неявен TLS · 587 = STARTTLS
-SMTP_UTENTE=gestionale@azienda.it
-SMTP_PASSWORD=…           # ПАРОЛА НА ПРИЛОЖЕНИЕТО, не личната
-SMTP_MITTENTE=gestionale@azienda.it
+# в /opt/erp-ascensori/.env (mode 600) — релето е Brevo (правило на собственика: Brevo навсякъде)
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORTA=587            # 587 = STARTTLS (задължителен) · 465 = неявен TLS
+SMTP_UTENTE=…             # SMTP login от Brevo (SMTP & API → SMTP)
+SMTP_PASSWORD=…           # SMTP ключ от Brevo, не паролата на акаунта
+SMTP_MITTENTE=gestionale@azienda.it   # потвърден подател/домейн в Brevo
 SMTP_NOME=Ascensori Rossi S.r.l.
 ```
 

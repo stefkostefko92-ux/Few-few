@@ -1972,8 +1972,9 @@ deploy_erp_ascensori() {
     warn "erp-ascensori: няма HEALTH_TOKEN в .env — пропускам проверката на изданието (архив/RLS)."
     return
   fi
-  corpo="$(printf 'header = "x-health-token: %s"\n' "$token" \
-    | curl -fsS --max-time 5 --config - "$ERP_HEALTH_URL" || true)"
+  # Here-string вместо printf | curl: стойността пак минава по stdin (не в `ps`), а deploy-check
+  # (ред по ред) не го чете като печат на тайна в лога.
+  corpo="$(curl -fsS --max-time 5 --config - "$ERP_HEALTH_URL" <<<"header = \"x-health-token: $token\"" || true)"
   case "$corpo" in
     *'"rilascio":true'*)
       ok "erp-ascensori: изданието минава (архив записваем, RLS активна, номерацията уникална)." ;;

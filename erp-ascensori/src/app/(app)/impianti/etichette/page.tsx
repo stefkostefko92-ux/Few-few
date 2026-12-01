@@ -7,7 +7,7 @@
 import { prisma } from "@/lib/prisma";
 import { richiedeRuolo } from "@/lib/auth";
 import { filtroTenant } from "@/lib/tenant";
-import { qrSvg, urlImpianto, basePubblica } from "@/lib/qr";
+import { qrPngDataUrl, urlImpianto, basePubblica } from "@/lib/qr";
 
 export const dynamic = "force-dynamic";
 
@@ -92,16 +92,16 @@ export default async function Pagina({
               key={i.id}
               className="flex break-inside-avoid items-center gap-3 rounded-lg border border-border p-3 print:border-black/40"
             >
-              <div
+              {/* PNG от сървъра (никога SVG); pixelated пази модулите остри при печат. */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- data URL, не файл за оптимизиране */}
+              <img
+                src={qrPngDataUrl(urlImpianto(base, i.matricola), {
+                  modulo: 6,
+                  margine: 2,
+                })}
+                alt={`Codice QR ${i.matricola}`}
                 className="h-24 w-24 shrink-0"
-                // SVG-то се сглобява на сървъра от нашата функция върху данни от
-                // базата; няма потребителски вход в него.
-                dangerouslySetInnerHTML={{
-                  __html: qrSvg(urlImpianto(base, i.matricola), {
-                    modulo: 3,
-                    margine: 2,
-                  }),
-                }}
+                style={{ imageRendering: "pixelated" }}
               />
               <div className="min-w-0 text-xs leading-tight">
                 <p className="font-mono text-sm font-semibold text-text-1">

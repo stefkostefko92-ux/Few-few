@@ -28,7 +28,7 @@ test("QR стикерът отваря точно този импиант сле
   const id = page.url().split("/impianti/")[1];
   const qr = await page.goto(`/api/impianti/${id}/qr`);
   expect(qr?.status()).toBe(200);
-  expect(qr?.headers()["content-type"]).toMatch(/image\/svg\+xml/);
+  expect(qr?.headers()["content-type"]).toMatch(/^image\/png/);
 });
 
 // Страниците, по които техник и офис минават от телефон. Детайлите са

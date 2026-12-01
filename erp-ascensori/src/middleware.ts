@@ -25,8 +25,9 @@ const RISORSE_PUBBLICHE = new Set([
   "/manifest.webmanifest",
   "/sw.js",
   "/offline.html",
-  "/icon.svg",
-  "/icon-maskable.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
   "/favicon.ico",
   "/robots.txt",
 ]);
