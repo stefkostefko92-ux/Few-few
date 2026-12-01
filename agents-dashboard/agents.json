@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 865
+        "lessons": 866
       },
       "evolution": [
         {
@@ -2156,9 +2156,20 @@
           "date": "2026-12-01",
           "event": "v81.9 — учене",
           "detail": "Научи: .pr-review/556.diff (chatchat, нов продукт) е отрязан на 35 от 685 файла (последен chat… (+1 още)"
+        },
+        {
+          "version": "82.0.0",
+          "date": "2026-12-01",
+          "event": "v82.0 — учене",
+          "detail": "Научи: В adblock изключенията от списъците и потребителските @@ правила минават през abp2dnr с…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В adblock изключенията от списъците и потребителските @@ правила минават през abp2dnr с…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
