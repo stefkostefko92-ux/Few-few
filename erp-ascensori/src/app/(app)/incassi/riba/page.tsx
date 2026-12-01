@@ -9,6 +9,7 @@ import { Vuoto } from "@/components/ui";
 import { apiFetch } from "@/lib/fetch-client";
 import { dataIt, euro } from "@/lib/format";
 import { fromCents, toCents } from "@/lib/totals";
+import { MASSIMO_EFFETTI_DISTINTA, propostaDistinta } from "@/lib/riba";
 
 interface Candidato {
   id: string;
@@ -37,6 +38,8 @@ export default function Pagina() {
   const [fino, setFino] = useState(fraGiorni(60));
   const [candidati, setCandidati] = useState<Candidato[]>([]);
   const [erroriCreditore, setErroriCreditore] = useState<string[]>([]);
+  const [troncato, setTroncato] = useState(false);
+  const [oltre, setOltre] = useState(0);
   const [scelte, setScelte] = useState<Set<string>>(new Set());
   const [distinte, setDistinte] = useState<Distinta[]>([]);
   const [errore, setErrore] = useState<string | null>(null);
@@ -45,9 +48,12 @@ export default function Pagina() {
 
   const carica = useCallback(async () => {
     const [c, d] = await Promise.all([
-      apiFetch<{ creditore: string[]; righe: Candidato[]; error?: string }>(
-        `/api/riba/candidati?scadenzaFino=${fino}`,
-      ),
+      apiFetch<{
+        creditore: string[];
+        troncato: boolean;
+        righe: Candidato[];
+        error?: string;
+      }>(`/api/riba/candidati?scadenzaFino=${fino}`),
       apiFetch<{ righe: Distinta[] }>("/api/riba/distinte?size=50"),
     ]);
     if (!c.ok) {
@@ -56,10 +62,12 @@ export default function Pagina() {
     }
     setErroriCreditore(c.dati.creditore);
     setCandidati(c.dati.righe);
-    // Предложение: всички годни.
-    setScelte(
-      new Set(c.dati.righe.filter((r) => !r.problemi.length).map((r) => r.id)),
-    );
+    setTroncato(c.dati.troncato);
+    // Предложение: годните, до лимита на една дистинта — изборът и
+    // действието имат ЕДНО число (`MASSIMO_EFFETTI_DISTINTA`).
+    const p = propostaDistinta(c.dati.righe);
+    setScelte(new Set(p.ids));
+    setOltre(p.oltre);
     if (d.ok) setDistinte(d.dati.righe);
   }, [fino]);
 
@@ -84,6 +92,7 @@ export default function Pagina() {
         numero: string;
         numeroEffetti: number;
         scartate: { numero: string; motivi: string[] }[];
+        saltate: number;
         error?: string;
       }>("/api/riba/distinte", {
         method: "POST",
@@ -97,6 +106,9 @@ export default function Pagina() {
         `Distinta ${r.dati.numero} creata con ${r.dati.numeroEffetti} ${r.dati.numeroEffetti === 1 ? "effetto" : "effetti"}` +
           (r.dati.scartate.length
             ? ` · escluse ${r.dati.scartate.map((x) => x.numero).join(", ")}`
+            : "") +
+          (r.dati.saltate > 0
+            ? ` · ${r.dati.saltate} non più da presentare (già in distinta o pagate nel frattempo)`
             : ""),
       );
       void carica();
@@ -235,11 +247,27 @@ export default function Pagina() {
                 ))}
               </tbody>
             </table>
+            {(troncato ||
+              oltre > 0 ||
+              scelte.size > MASSIMO_EFFETTI_DISTINTA) && (
+              <p className="mt-3 text-xs text-text-3">
+                Una distinta contiene al massimo {MASSIMO_EFFETTI_DISTINTA}{" "}
+                effetti
+                {oltre > 0 &&
+                  `: selezionate le prime ${MASSIMO_EFFETTI_DISTINTA} pronte, le altre ${oltre} nella distinta successiva`}
+                .
+                {troncato &&
+                  " Sono mostrate solo le prime fatture: anticipare la scadenza per vedere le altre."}
+              </p>
+            )}
             <button
               type="button"
               className="btn-primary mt-4 h-9 px-4 text-sm"
               disabled={
-                invio || scelte.size === 0 || erroriCreditore.length > 0
+                invio ||
+                scelte.size === 0 ||
+                scelte.size > MASSIMO_EFFETTI_DISTINTA ||
+                erroriCreditore.length > 0
               }
               onClick={() => void crea()}
             >

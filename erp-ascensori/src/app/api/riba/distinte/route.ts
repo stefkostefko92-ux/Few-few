@@ -7,9 +7,10 @@ import { richiedeRuolo } from "@/lib/auth";
 import { paginazione } from "@/lib/query";
 import { filtroTenant } from "@/lib/tenant";
 import { creaDistinta } from "@/lib/riba-db";
+import { MASSIMO_EFFETTI_DISTINTA } from "@/lib/riba";
 
 const schema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(500),
+  ids: z.array(z.string().uuid()).min(1).max(MASSIMO_EFFETTI_DISTINTA),
 });
 
 export const GET = gestito(async (req) => {

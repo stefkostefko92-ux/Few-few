@@ -118,6 +118,11 @@ interface Candidati {
   righe: { id: string; numero: string; importo: string; problemi: string[] }[];
 }
 
+interface Esiti {
+  registrati: number;
+  saltati: { id: string; motivo: string }[];
+}
+
 const candidati = async (s = admin) =>
   (await s.get<Candidati>(`/api/riba/candidati?scadenzaFino=${fraGiorni(90)}`))
     .dati;
@@ -201,6 +206,19 @@ describe("дистинтата и файлът", () => {
     assert.ok(!(await candidati()).righe.some((r) => r.id === a.id));
   });
 
+  test("„saltate“ брои уникалните; повторен id не е пропусната фактура", async () => {
+    const c = await condominio();
+    const a = await fattura(c);
+    const bonifico = await fattura(c, { modalita: "MP05" });
+    const d = await admin.post<{ saltate: number; numeroEffetti: number }>(
+      "/api/riba/distinte",
+      { ids: [a.id, a.id, bonifico.id] },
+    );
+    assert.equal(d.status, 201, JSON.stringify(d.dati));
+    assert.equal(d.dati.numeroEffetti, 1);
+    assert.equal(d.dati.saltate, 1, "само банковият превод");
+  });
+
   test("една фактура в две едновременни дистинти → една жива", async () => {
     const f = await fattura(await condominio());
     const esiti = await Promise.all([
@@ -232,10 +250,11 @@ describe("изходите", () => {
     const f = await fattura(await condominio());
     await distinta([f.id]);
     const e = await effettoDi(f.id);
-    const r = await admin.post<{ registrati: number; saltati: string[] }>(
-      "/api/riba/esiti",
-      { ids: [e.id], esito: "PAGATO" },
-    );
+    const r = await admin.post<Esiti>("/api/riba/esiti", {
+      ids: [e.id],
+      esito: "PAGATO",
+      nota: "Accredito del 31",
+    });
     assert.equal(r.status, 200, JSON.stringify(r.dati));
     assert.equal(r.dati.registrati, 1);
     const fat = await prisma.fattura.findUniqueOrThrow({
@@ -246,11 +265,14 @@ describe("изходите", () => {
     assert.equal(fat.pagamenti.length, 1);
     assert.equal(fat.pagamenti[0].modalita, "MP12");
     assert.equal(String(fat.pagamenti[0].importo), String(e.importo));
-    const ancora = await admin.post<{ registrati: number; saltati: string[] }>(
-      "/api/riba/esiti",
-      { ids: [e.id], esito: "INSOLUTO" },
-    );
-    assert.deepEqual(ancora.dati, { registrati: 0, saltati: [e.id] });
+    const ancora = await admin.post<Esiti>("/api/riba/esiti", {
+      ids: [e.id],
+      esito: "INSOLUTO",
+    });
+    assert.deepEqual(ancora.dati, {
+      registrati: 0,
+      saltati: [{ id: e.id, motivo: "Esito già registrato" }],
+    });
 
     // Изтритото плащане отменя изхода: ефектът е пак „представен“.
     const del = await admin.del(
@@ -262,6 +284,100 @@ describe("изходите", () => {
     });
     assert.equal(dopo.stato, "PRESENTATO");
     assert.equal(dopo.pagamentoId, null);
+    assert.equal(dopo.nota, null, "бележката от изхода пада с него");
+    const traccia = await prisma.auditLog.findFirst({
+      where: { entita: "effetti_riba", entitaId: e.id, azione: "STATE_CHANGE" },
+      orderBy: { seq: "desc" },
+    });
+    assert.deepEqual(
+      (traccia?.dettagli as { valori?: unknown } | null)?.valori,
+      { stato: { da: "PAGATO", a: "PRESENTATO" } },
+    );
+  });
+
+  test("PAGATO върху вече платена на ръка или сторнирана → пропуснато, без второ плащане", async () => {
+    const pagata = await fattura(await condominio());
+    const stornata = await fattura(await condominio());
+    await distinta([pagata.id, stornata.id]);
+    const ep = await effettoDi(pagata.id);
+    const es = await effettoDi(stornata.id);
+    // Длъжникът плати с превод; офисът го вписа преди изхода на банката.
+    const man = await admin.post(`/api/fatture/${pagata.id}/pagamenti`, {
+      importo: String(ep.importo),
+      modalita: "MP05",
+    });
+    assert.equal(man.status, 201, JSON.stringify(man.dati));
+    const st = await admin.patch(`/api/fatture/${stornata.id}/stato`, {
+      stato: "STORNATA",
+    });
+    assert.equal(st.status, 200, JSON.stringify(st.dati));
+
+    const r = await admin.post<Esiti>("/api/riba/esiti", {
+      ids: [ep.id, es.id],
+      esito: "PAGATO",
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.dati));
+    assert.equal(r.dati.registrati, 0);
+    assert.deepEqual(
+      r.dati.saltati.map((x) => [x.id, x.motivo]),
+      [
+        [
+          ep.id,
+          "Residuo della fattura inferiore all'effetto: verificare con la banca",
+        ],
+        [es.id, "Fattura stornata"],
+      ],
+    );
+    assert.equal(
+      await prisma.pagamento.count({ where: { fatturaId: pagata.id } }),
+      1,
+    );
+    assert.equal(
+      await prisma.pagamento.count({ where: { fatturaId: stornata.id } }),
+      0,
+    );
+    for (const id of [ep.id, es.id])
+      assert.equal(
+        (await prisma.effettoRiba.findUniqueOrThrow({ where: { id } })).stato,
+        "PRESENTATO",
+      );
+  });
+
+  test("без дата: плащането е към падежа, не към деня на натискането", async () => {
+    const f = await fattura(await condominio());
+    await distinta([f.id]);
+    const e = await effettoDi(f.id);
+    // Падежът минава: банката кредитира на падежа, офисът отбелязва по-късно.
+    const scadenza = new Date("2026-01-31T00:00:00Z");
+    await prisma.effettoRiba.update({
+      where: { id: e.id },
+      data: { scadenza },
+    });
+    const r = await admin.post<Esiti>("/api/riba/esiti", {
+      ids: [e.id],
+      esito: "PAGATO",
+    });
+    assert.equal(r.dati.registrati, 1, JSON.stringify(r.dati));
+    const p = await prisma.pagamento.findFirstOrThrow({
+      where: { fatturaId: f.id },
+    });
+    assert.equal(p.data.toISOString(), scadenza.toISOString());
+  });
+
+  test("пакет с непознат ефект: другите се записват, непознатият — с причина", async () => {
+    const f = await fattura(await condominio());
+    await distinta([f.id]);
+    const e = await effettoDi(f.id);
+    const ignoto = "00000000-0000-4000-8000-000000000000";
+    const r = await admin.post<Esiti>("/api/riba/esiti", {
+      ids: [e.id, ignoto],
+      esito: "INSOLUTO",
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.dati));
+    assert.deepEqual(r.dati, {
+      registrati: 1,
+      saltati: [{ id: ignoto, motivo: "Effetto non trovato" }],
+    });
   });
 
   test("INSOLUTO → фактурата е отново кандидат, бележката се пази", async () => {
@@ -300,14 +416,19 @@ describe("достъп и одит", () => {
     const e = await prisma.effettoRiba.findFirstOrThrow({
       where: { distintaId: d.id },
     });
+    // Чужд и несъществуващ — еднакво: пропуснат „non trovato“, нищо записано.
+    const fuori = await estranea.post<Esiti>("/api/riba/esiti", {
+      ids: [e.id],
+      esito: "PAGATO",
+    });
+    assert.deepEqual(fuori.dati, {
+      registrati: 0,
+      saltati: [{ id: e.id, motivo: "Effetto non trovato" }],
+    });
     assert.equal(
-      (
-        await estranea.post("/api/riba/esiti", {
-          ids: [e.id],
-          esito: "PAGATO",
-        })
-      ).status,
-      404,
+      (await prisma.effettoRiba.findUniqueOrThrow({ where: { id: e.id } }))
+        .stato,
+      "PRESENTATO",
     );
     for (const p of ["/api/riba/candidati", "/api/riba/distinte"])
       assert.equal((await responsabile.get(p)).status, 403, p);

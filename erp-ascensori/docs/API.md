@@ -270,16 +270,18 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 
 ### Ri.Ba. ([спецификация](spec/riba.md))
 
-| Маршрут                       | Метод          | Достъп    | Описание                                                                       |
-| ----------------------------- | -------------- | --------- | ------------------------------------------------------------------------------ |
-| `/api/riba/candidati`         | `GET`          | DIREZIONE | `?scadenzaFino=ГГГГ-ММ-ДД` → `{ creditore: [грешки], righe: [… problemi] }`    |
-| `/api/riba/distinte`          | `GET` · `POST` | DIREZIONE | `POST { ids }` (до 500) → дистинта `DR-ГГГГ-NNNN`; 422 без годни               |
-| `/api/riba/distinte/:id`      | `GET`          | DIREZIONE | дистинтата с ефектите (снимка на длъжника, изход)                              |
-| `/api/riba/distinte/:id/file` | `GET`          | DIREZIONE | файлът CBI (120 знака + CRLF), както е генериран; в одита като `EXPORT`        |
-| `/api/riba/esiti`             | `POST`         | DIREZIONE | `{ ids, esito: PAGATO \| INSOLUTO, data?, nota? }` → `{ registrati, saltati }` |
+| Маршрут                       | Метод          | Достъп    | Описание                                                                                         |
+| ----------------------------- | -------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `/api/riba/candidati`         | `GET`          | DIREZIONE | `?scadenzaFino=ГГГГ-ММ-ДД` → `{ creditore: [грешки], troncato, righe: [… problemi] }`            |
+| `/api/riba/distinte`          | `GET` · `POST` | DIREZIONE | `POST { ids }` (до 500) → дистинта `DR-ГГГГ-NNNN` + `scartate`, `saltate`; 422 без годни         |
+| `/api/riba/distinte/:id`      | `GET`          | DIREZIONE | дистинтата с ефектите (снимка на длъжника, изход)                                                |
+| `/api/riba/distinte/:id/file` | `GET`          | DIREZIONE | файлът CBI (120 знака + CRLF), както е генериран; в одита като `EXPORT`                          |
+| `/api/riba/esiti`             | `POST`         | DIREZIONE | `{ ids, esito: PAGATO \| INSOLUTO, data?, nota? }` → `{ registrati, saltati: [{ id, motivo }] }` |
 
-`PAGATO` записва плащане `MP12` по фактурата в същата транзакция; изтритото
-плащане връща ефекта в `PRESENTATO`. Жив ефект на фактура — най-много един.
+`PAGATO` записва плащане `MP12` по фактурата в същата транзакция — без дата
+към падежа на ефекта, и само ако фактурата не е сторнирана и още дължи сумата
+му (иначе в `saltati` с причината). Изтритото плащане връща ефекта в
+`PRESENTATO` с одит на ефекта. Жив ефект на фактура — най-много един.
 
 ### Фактура електронна: пакет и квитанции ([спецификация](spec/sdi-ricevute.md))
 

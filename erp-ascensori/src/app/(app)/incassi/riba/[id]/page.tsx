@@ -10,6 +10,7 @@ import { ScheletroDettaglio } from "@/components/ui";
 import { IcoIndietro, IcoEsporta } from "@/components/icone";
 import { apiFetch } from "@/lib/fetch-client";
 import { dataIt, euro } from "@/lib/format";
+import { fromCents, toCents } from "@/lib/totals";
 
 interface Effetto {
   id: string;
@@ -70,8 +71,13 @@ export default function Pagina() {
     void carica();
   }, [carica]);
 
-  async function esito(ids: string[], e: "PAGATO" | "INSOLUTO") {
+  async function esito(
+    ids: string[],
+    e: "PAGATO" | "INSOLUTO",
+    conferma?: string,
+  ) {
     if (invio || !ids.length) return;
+    if (conferma && !window.confirm(conferma)) return;
     let nota: string | null = null;
     if (e === "INSOLUTO") {
       const n = window.prompt(
@@ -85,7 +91,7 @@ export default function Pagina() {
     try {
       const r = await apiFetch<{
         registrati: number;
-        saltati: string[];
+        saltati: { id: string; motivo: string }[];
         error?: string;
       }>("/api/riba/esiti", {
         method: "POST",
@@ -96,7 +102,12 @@ export default function Pagina() {
         setMessaggio(
           `${e === "PAGATO" ? "Pagati" : "Insoluti"}: ${r.dati.registrati}` +
             (r.dati.saltati.length
-              ? ` · già registrati: ${r.dati.saltati.length}`
+              ? ` · non registrati: ${r.dati.saltati
+                  .map((x) => {
+                    const n = d?.effetti.find((y) => y.id === x.id);
+                    return `${n ? `n. ${n.progressivo}` : x.id} (${x.motivo})`;
+                  })
+                  .join("; ")}`
               : ""),
         );
       void carica();
@@ -181,6 +192,11 @@ export default function Pagina() {
                 void esito(
                   scaduti.map((e) => e.id),
                   "PAGATO",
+                  `Segnare come pagati ${scaduti.length} effetti scaduti per ${euro(
+                    fromCents(
+                      scaduti.reduce((n, e) => n + toCents(e.importo), 0),
+                    ),
+                  )}? Il pagamento viene registrato alla data di scadenza di ciascun effetto. Gli effetti di fatture già pagate o stornate vengono saltati.`,
                 )
               }
             >

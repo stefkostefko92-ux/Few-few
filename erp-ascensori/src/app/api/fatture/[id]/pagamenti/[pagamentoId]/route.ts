@@ -11,6 +11,7 @@ import { filtroTenant } from "@/lib/tenant";
 import { scriviAudit } from "@/lib/audit";
 import { dettagliCancellazione } from "@/lib/audit-dettagli";
 import { ricalcolaPagamenti } from "@/lib/totali-db";
+import { annullaEsitoDaPagamento } from "@/lib/riba-db";
 
 export const DELETE = gestito(async (_req, ctx) => {
   const s = await richiedeRuolo("DIREZIONE");
@@ -31,10 +32,7 @@ export const DELETE = gestito(async (_req, ctx) => {
     if (!p) throw new ErroreHttp(404, "Pagamento non trovato");
     // Плащане от изход на Ri.Ba.: изтриването отменя изхода — ефектът се
     // връща в PRESENTATO, иначе би останал „платен“ без плащане.
-    await tx.effettoRiba.updateMany({
-      where: { pagamentoId },
-      data: { stato: "PRESENTATO", esitoAt: null, pagamentoId: null },
-    });
+    await annullaEsitoDaPagamento(tx, s, pagamentoId);
     await tx.pagamento.delete({ where: { id: pagamentoId } });
     await ricalcolaPagamenti(id, tx);
     return p;

@@ -14,6 +14,8 @@ import {
   erroriCreditore,
   numeroRicevuta,
   LUNGHEZZA_RECORD,
+  MASSIMO_EFFETTI_DISTINTA,
+  propostaDistinta,
   type CreditoreRiba,
   type EffettoRibaInput,
 } from "../riba";
@@ -162,6 +164,43 @@ describe("файлът (т. 2–4)", () => {
     assert.equal(pos(r70, 11, 120).trim(), "");
   });
 
+  test("преливането във второто поле — по нормализирания текст (ß, NFD)", () => {
+    // „ß“ става „SS“, а NFD губи комбиниращия знак: срязване на суровия низ
+    // губи или повтаря знак на границата (преглед на C2).
+    const nome = "Condominio Via Nizza ß Residenza Gli Ulivi";
+    const coop = "Società Cooperativa Edilizia Ulivi Sud".normalize("NFD");
+    const rif =
+      "Fattura FT-2026-0001 del 01/12/2026 - Straße manutenzione ordinaria annuale";
+    const [, , , r30a, , r50a] = generaFileRiba({
+      creditore: CREDITORE,
+      nomeSupporto: "X",
+      dataCreazione: data,
+      effetti: [
+        {
+          ...effetto(1, 100),
+          riferimento: rif,
+          debitore: { ...effetto(1, 100).debitore, denominazione: nome },
+        },
+      ],
+    }).split("\r\n");
+    assert.equal(pos(r30a, 11, 70), campoAn(nome, 60));
+    assert.match(pos(r30a, 11, 70), /NIZZA SS RESIDENZA GLI ULIVI/);
+    assert.equal(pos(r50a, 11, 90), campoAn(rif, 80));
+    assert.match(pos(r50a, 11, 90), /STRASSE MANUTENZIONE/);
+    const [, , , r30b] = generaFileRiba({
+      creditore: CREDITORE,
+      nomeSupporto: "X",
+      dataCreazione: data,
+      effetti: [
+        {
+          ...effetto(1, 100),
+          debitore: { ...effetto(1, 100).debitore, denominazione: coop },
+        },
+      ],
+    }).split("\r\n");
+    assert.match(pos(r30b, 11, 70), /SOCIETA COOPERATIVA EDILIZIA ULIVI SUD/);
+  });
+
   test("EF: повтаря IB; брой ефекти, сума, брой записи", () => {
     const ef = righe[righe.length - 1];
     const ib = righe[0];
@@ -254,5 +293,26 @@ describe("готовността (т. 6)", () => {
     assert.equal(numeroRicevuta("FT-2026-0123"), 20260123);
     assert.equal(numeroRicevuta("FT-2026-12345"), 202612345);
     assert.equal(numeroRicevuta("SENZA"), null);
+  });
+});
+
+describe("автоматичният избор (преглед на C2)", () => {
+  const riga = (i: number, problemi: string[] = []) => ({
+    id: `f${i}`,
+    problemi,
+  });
+  test("годните, по реда на списъка; непълните — не", () => {
+    assert.deepEqual(
+      propostaDistinta([riga(1), riga(2, ["ABI mancante"]), riga(3)]),
+      { ids: ["f1", "f3"], oltre: 0 },
+    );
+  });
+  test("не повече, отколкото действието приема; остатъкът се казва", () => {
+    assert.equal(MASSIMO_EFFETTI_DISTINTA, 500);
+    const righe = Array.from({ length: 503 }, (_, i) => riga(i));
+    const p = propostaDistinta(righe);
+    assert.equal(p.ids.length, 500);
+    assert.equal(p.ids[499], "f499");
+    assert.equal(p.oltre, 3);
   });
 });

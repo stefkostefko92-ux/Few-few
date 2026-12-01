@@ -7,6 +7,24 @@
 
 export const LUNGHEZZA_RECORD = 120;
 
+/**
+ * Ефекти в една дистинта — лимитът на действието. Автоматичният избор на
+ * екрана е съобразен с него (`propostaDistinta`), иначе основният сценарий
+ * — всички годни — пада с 400 точно при голям портфейл.
+ */
+export const MASSIMO_EFFETTI_DISTINTA = 500;
+
+/** Предложението на екрана: годните по реда на списъка, до лимита. */
+export function propostaDistinta(
+  righe: readonly { id: string; problemi: readonly string[] }[],
+): { ids: string[]; oltre: number } {
+  const pronte = righe.filter((r) => !r.problemi.length).map((r) => r.id);
+  return {
+    ids: pronte.slice(0, MASSIMO_EFFETTI_DISTINTA),
+    oltre: Math.max(0, pronte.length - MASSIMO_EFFETTI_DISTINTA),
+  };
+}
+
 /** Т. 1: главни, без диакритика, само знаците на стандарта; останалото → интервал. */
 export function testoCbi(v: string): string {
   return v
@@ -238,11 +256,9 @@ export function generaFileRiba(p: {
         " ",
         "30",
         n,
-        campoAn(d.denominazione, 30),
-        campoAn(
-          d.denominazione.length > 30 ? d.denominazione.slice(30) : "",
-          30,
-        ),
+        // Двете полета по 30 са съседни: режат се по НОРМАЛИЗИРАНИЯ текст
+        // („ß“ → „SS“, NFD губи знак), иначе границата губи или повтаря буква.
+        campoAn(d.denominazione, 60),
         campoAn(d.codiceFiscale, 16),
         SP(34),
       ]),
@@ -259,8 +275,7 @@ export function generaFileRiba(p: {
         " ",
         "50",
         n,
-        campoAn(e.riferimento.slice(0, 40), 40),
-        campoAn(e.riferimento.slice(40, 80), 40),
+        campoAn(e.riferimento, 80), // 40 + 40, както записа 30
         SP(10),
         campoAn(c.codiceFiscale, 16),
         SP(4),
