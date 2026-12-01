@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 860
+        "lessons": 861
       },
       "evolution": [
         {
@@ -2150,9 +2150,20 @@
           "date": "2026-12-01",
           "event": "v81.4 — учене",
           "detail": "Научи: .pr-review/553.diff е отрязан на 61 от 146 файла (последен CSPos/src/app/api/sales/rout… (+25 още)"
+        },
+        {
+          "version": "81.5.0",
+          "date": "2026-12-01",
+          "event": "v81.5 — учене",
+          "detail": "Научи: В този live-run worktree Bash изисква одобрение за git diff с път, за awk по .pr-review…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В този live-run worktree Bash изисква одобрение за git diff с път, за awk по .pr-review…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
