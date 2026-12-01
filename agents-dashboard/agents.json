@@ -16474,7 +16474,7 @@
           "Kubernetes probes docs (liveness/readiness/startup), graceful shutdown/SIGTERM",
           "Това репо: CLAUDE.md (продуктов стек), границата VPS-аджията (машина/деплой) и Конвейерът (CI)"
         ],
-        "lessons": 218
+        "lessons": 220
       },
       "evolution": [
         {
@@ -16536,9 +16536,20 @@
           "date": "2026-11-04",
           "event": "v21.1 — учене",
           "detail": "Научи: Параметърът `resolve` на `server` в nginx upstream (следи смяната на IP без рестарт, из… (+7 още)"
+        },
+        {
+          "version": "21.3.0",
+          "date": "2026-12-01",
+          "event": "v21.3 — учене",
+          "detail": "Научи: Postgres to_regclass(text) връща NULL (не грешка), ако релацията липсва — евтина провер… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Postgres to_regclass(text) връща NULL (не грешка), ако релацията липсва — евтина провер…\" (+1 още) · 7 в карантина"
+        },
         {
           "date": "2026-11-04",
           "type": "learning",
