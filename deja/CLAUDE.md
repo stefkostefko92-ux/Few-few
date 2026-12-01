@@ -166,9 +166,8 @@ npm run zip           # release/deja-<версия>.zip за Chrome Web Store
 ## v1.4 „liquid glass“ + „Мрежата на спомените“ (визия)
 
 - **Материал** `src/glass.css` — зарежда се ПОСЛЕДЕН на всяка страница (build.mjs го
-  копира): оцветено тяло + `backdrop-filter: blur() saturate()` + SVG пречупване
-  `url(#lg-refract)` (feTurbulence→feDisplacementMap; **само Chromium** — гейт през
-  `navigator.userAgentData`, иначе остава blur), ръб/каустика с inset сенки, блик по
+  копира): оцветено тяло + `backdrop-filter: blur() saturate()` (SVG пречупването е махнато
+  01.12.2026 — правилото „никога SVG“), ръб/каустика с inset сенки, блик по
   курсора (`--mx/--my` от `ambient.js`), „гел“ бутони (spring easing). Класът `.lg`
   прави стъкло от всичко; списъкът селектори в glass.css е **източникът** — `.card`
   е в него (затова в промо страницата не ползвай `.card` за нестъклени неща).

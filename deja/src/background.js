@@ -110,13 +110,16 @@ async function indexPage({ url, title, text, lang, urlKey: explicitKey, tok }) {
   const urlKey = explicitKey || urlKeyOf(url);
   const epoch = memoryEpoch;
   const keyEpoch = keyEpochOf(urlKey);
-  // Изтрито ли е междувременно? Поколенията хващат clear/forget след този момент, а записът в
-  // опашката (същият tok) — и онези, дошли преди поколението да е прочетено.
+  // Изтрито ли е междувременно? Поколенията хващат clear/forget след този момент, а липсващ запис
+  // в опашката — и онези, дошли преди поколението да е прочетено ('gone'). По-нова версия на
+  // страницата в опашката ('newer') само спира този запис — страницата НЕ се трие (знакът
+  // „отметка“ живее в нея и новата версия го пренася).
   const stale = async () => {
-    if (epoch !== memoryEpoch || keyEpoch !== keyEpochOf(urlKey)) return true;
-    if (!tok) return false;
+    if (epoch !== memoryEpoch || keyEpoch !== keyEpochOf(urlKey)) return 'gone';
+    if (!tok) return null;
     const { pending = {} } = await chrome.storage.local.get('pending');
-    return pending[urlKey]?.tok !== tok;
+    if (!pending[urlKey]) return 'gone';
+    return pending[urlKey].tok === tok ? null : 'newer';
   };
 
   const settings = await getSettings();
@@ -138,10 +141,9 @@ async function indexPage({ url, title, text, lang, urlKey: explicitKey, tok }) {
   if (await stale()) return; // изчистено или забравено, докато смятахме векторите
   const now = Date.now();
   await db.replacePage(urlKey, now, chunks, vectors);
-  if (await stale()) {
-    await db.deletePage(urlKey);
-    return;
-  }
+  const why = await stale();
+  if (why === 'gone') await db.deletePage(urlKey);
+  if (why) return;
   await db.putPage({
     urlKey,
     title,
