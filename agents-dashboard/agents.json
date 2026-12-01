@@ -7172,7 +7172,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 326
+        "lessons": 327
       },
       "evolution": [
         {
@@ -7600,9 +7600,20 @@
           "date": "2026-12-01",
           "event": "v30.0 — учене",
           "detail": "Научи: deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с… (+4 още)"
+        },
+        {
+          "version": "30.1.0",
+          "date": "2026-12-01",
+          "event": "v30.1 — учене",
+          "detail": "Научи: Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f …"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f …\" · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
