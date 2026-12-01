@@ -133,19 +133,19 @@
     tiles.push({ el, t: 12.9 + 0.25 * c, h: all(".half", el), ok: el.querySelector(".ok"), lab: el.querySelector(".lab"), dir: rnd(0.7, 1.3) });
   }
 
-  // ---- measured: equal scale from 0, ranges shown as ranges
-  const DATA = [["Supreme AdBlock 5.7.0", 130, 130, 1], ["Ghostery", 98, 100], ["uBlock Origin Lite", 83, 83], ["Adblock Plus", 31, 32], ["AdGuard", 30, 31], ["No blocker", 10, 10]];
-  const bars = $("bars");
-  const rows = DATA.map((d) => {
+  // ---- measured (1 Dec 2026, tools/compare_blockers.mjs, 2 rounds): both tests, equal scale from 0, sorted,
+  // ranges as ranges — we are second in each; the test guards „top two in both“ from these very arrays
+  const TURTLE = [["AdGuard", 130, 130], ["Supreme AdBlock 6.2.0", 128, 128, 1], ["Ghostery", 96, 96], ["uBlock Origin Lite", 81, 82], ["Adblock Plus", 29, 29], ["No blocker", 8, 9]];
+  const TESTER = [["Ghostery", 96, 96], ["Supreme AdBlock 6.2.0", 95, 95, 1], ["uBlock Origin Lite", 91, 91], ["AdGuard", 75, 75], ["Adblock Plus", 75, 75], ["No blocker", 35, 41]];
+  const group = (id, data, max, t0) => data.map((d, i) => {
     const row = document.createElement("div");
     row.className = "bar" + (d[3] ? " us" : "");
     row.innerHTML = '<span class="n"></span><span class="track"><span class="fill"></span><span class="rng"></span></span><span class="v"></span>';
     row.querySelector(".n").textContent = d[0];
-    bars.appendChild(row);
-    return { d, fill: row.querySelector(".fill"), rng: row.querySelector(".rng"), v: row.querySelector(".v") };
+    $(id).appendChild(row);
+    return { d, max, t: t0 + 0.16 * i, fill: row.querySelector(".fill"), rng: row.querySelector(".rng"), v: row.querySelector(".v") };
   });
-  const axis = document.createElement("p"); axis.className = "axis"; axis.textContent = "hosts blocked, of 132 · higher is better"; bars.appendChild(axis);
-  const also = document.createElement("p"); also.className = "also"; also.textContent = "Another test, same day:\nadblock-tester — Ghostery 96, us 95."; bars.appendChild(also);
+  const rows = [...group("barsT", TURTLE, 130, 28.0), ...group("barsA", TESTER, 100, 29.5)];
 
   // ---- glitch bands (shifted, tinted stripes — not a flash)
   const gl = $("gl"), bands = [];
@@ -329,15 +329,14 @@
     st.style.width = ls >= 0 ? "18%" : "0"; st.style.opacity = ls >= 0 ? (1 - smooth(ls / 0.35)).toFixed(3) : 0;
 
     // 7 — measured
-    rows.forEach((r, i) => {
-      const [, lo, hi] = r.d, p = ease((t - (28.2 + 0.35 * i)) / 1.0), q = ease((t - (29.2 + 0.35 * i)) / 0.3);
-      r.fill.style.width = ((lo / 132) * 100 * p).toFixed(2) + "%";
-      r.rng.style.left = ((lo / 132) * 100).toFixed(2) + "%";
-      r.rng.style.width = (((hi - lo) / 132) * 100 * q).toFixed(2) + "%";
+    rows.forEach((r) => {
+      const [, lo, hi] = r.d, p = ease((t - r.t) / 0.9), q = ease((t - r.t - 0.9) / 0.3);
+      r.fill.style.width = ((lo / r.max) * 100 * p).toFixed(2) + "%";
+      r.rng.style.left = ((lo / r.max) * 100).toFixed(2) + "%";
+      r.rng.style.width = (((hi - lo) / r.max) * 100 * q).toFixed(2) + "%";
       r.v.textContent = p <= 0 ? "" : hi > lo && q >= 1 ? lo + "–" + hi : String(Math.round(lo * p));
     });
-    axis.style.opacity = ease((t - 28.0) / 0.4).toFixed(3);
-    also.style.opacity = ease((t - 32.6) / 0.35).toFixed(3);
+    all(".bh").forEach((h, i) => { h.style.opacity = ease((t - (27.8 + 1.5 * i)) / 0.3).toFixed(3); });
     $("source").style.opacity = ease((t - 27.6) / 0.4).toFixed(3);
 
     // 9 — end card

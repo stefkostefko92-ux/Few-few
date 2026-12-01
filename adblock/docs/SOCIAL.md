@@ -93,7 +93,10 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
   - 6.0: Basic / Standard / Strict protection (global and per site), "Who we stopped" (on your device), lighter pages.
   - 5.7: Twitch stitched-in ads, YouTube stitched-in ads skipped.
 
-  Measured comparison: Turtlecute, hosts blocked of 132, 27 Oct 2026, default settings, clean profile. Supreme AdBlock 5.7.0: 130; Ghostery: 98-100; uBlock Origin Lite: 83; AdGuard: 30-31; Adblock Plus: 31-32; no blocker: 10. On adblock-tester the same day Ghostery scored 96 and we scored 95. Different tests give different results. Versions and method: https://adblock.carbonstealth.eu/compare?utm_source=youtube&utm_medium=video
+  Measured comparison, 1 Dec 2026, default settings, clean profile, two rounds each, versions the Chrome Web Store served that day (Supreme AdBlock 6.2.0, AdGuard 5.6.2.9, Ghostery 10.6.15, uBlock Origin Lite 2026.1124.1811, Adblock Plus 4.53.0):
+  - Turtlecute, hosts blocked of 130: AdGuard 130, Supreme AdBlock 128, Ghostery 96, uBlock Origin Lite 81-82, Adblock Plus 29, no blocker 8-9.
+  - adblock-tester, score of 100: Ghostery 96, Supreme AdBlock 95, uBlock Origin Lite 91, AdGuard 75, Adblock Plus 75, no blocker 35-41.
+  We are second on each test and the only blocker in the top two on both. Test pages change; numbers from another day will differ. Method: https://adblock.carbonstealth.eu/how-we-measure?utm_source=youtube&utm_medium=video
 
   Created and Designed by Carbon Stealth VCC.
   ```
@@ -102,8 +105,10 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
   tracker blocker, privacy, open source, Carbon Stealth, Twitch ads.
 - **Закачен коментар:** `What should we fix next? Which site still shows ads or trackers for you? Tell us the page, we read every one. Free, open source (MIT): https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video`
 - **Миниатюра:** `-youtube-cover.jpg` („Ads. Shattered.“ върху счупената реклама).
-- **Внимание:** числото 130 е на 5.7.0 (версията е на екрана) — при съмнение пусни теста наново; Firefox и
-  Opera не се споменават, докато листингите не са живи. Флаш тест: прегледай на 0.25× преди публикуване.
+- **Внимание:** сравнението е от 1.12.2026 (6.2.0 срещу версиите от магазина същия ден, по 2 кръга —
+  `tools/compare_blockers.mjs`); на Turtlecute първи е AdGuard, на adblock-tester — Ghostery, и двете са на
+  екрана. Твърдението „Top two in both“ се проверява от данните в `tests/promo.test.mjs`. Firefox и Opera не се
+  споменават, докато листингите не са живи. Флаш тест: прегледай на 0.25× преди публикуване.
 
 ## Сезонен календар (текстови постове, без нови клипове)
 

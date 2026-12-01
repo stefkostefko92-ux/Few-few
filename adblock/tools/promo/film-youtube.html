@@ -159,17 +159,16 @@
   .seg .streak { position: absolute; top: 2px; bottom: 2px; left: 40%; width: 0; background: linear-gradient(90deg, rgba(0, 229, 255, 0), rgba(0, 229, 255, 0.9)); opacity: 0; }
 
   /* measured */
-  .bars { width: 760px; }
-  .bar { display: grid; grid-template-columns: 250px 1fr 120px; align-items: center; gap: 22px; margin: 0 0 24px; }
-  .bar .n { font: 500 24px/1.05 var(--body); letter-spacing: 0.06em; color: var(--dim); text-align: right; }
+  .bars { width: 840px; }
+  .bars .bh { margin: 0 0 12px 292px; font: 400 16px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); opacity: 0; }
+  .bar { display: grid; grid-template-columns: 270px 1fr 110px; align-items: center; gap: 22px; margin: 0 0 12px; }
+  .bar .n { font: 500 22px/1.05 var(--body); letter-spacing: 0.04em; color: var(--dim); text-align: right; white-space: nowrap; }
   .bar .v { font: 400 24px/1 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .bar .track { position: relative; height: 28px; background: rgba(242, 239, 230, 0.06); border: 1px solid var(--hair); }
+  .bar .track { position: relative; height: 22px; background: rgba(242, 239, 230, 0.06); border: 1px solid var(--hair); }
   .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(242, 239, 230, 0.35), rgba(242, 239, 230, 0.55)); }
   .bar .rng { position: absolute; top: 0; bottom: 0; width: 0; background: rgba(242, 239, 230, 0.22); }
   .bar.us .n, .bar.us .v { color: var(--cream); font-weight: 700; }
   .bar.us .fill { background: linear-gradient(90deg, var(--cyan2), var(--cyan)); box-shadow: 0 0 26px rgba(0, 229, 255, 0.55); }
-  .bars .axis { margin: 6px 0 0 272px; font: 400 15px/1.4 var(--mono); letter-spacing: 0.08em; color: var(--dim); }
-  .bars .also { margin: 26px 0 0 272px; font: 400 19px/1.45 var(--mono); color: var(--cream); opacity: 0; white-space: pre-line; }
   .source { position: absolute; left: 150px; right: 150px; bottom: 74px; font: 400 16px/1.6 var(--mono); letter-spacing: 0.05em; color: var(--dim); opacity: 0; }
 
   /* end card */
@@ -310,12 +309,17 @@
   <!-- 7 — measured, not claimed -->
   <section class="scene" id="s6">
     <div class="col" style="width:760px">
-      <p class="eyebrow fx" data-t="27.0">Public test · same conditions for all</p>
+      <p class="eyebrow fx" data-t="27.0">Two public tests · same conditions for all</p>
       <h2 class="sl" data-t="27.15" style="font-size:104px"><span class="ln">Measured.</span><span class="ln c">Not claimed.</span></h2>
-      <p class="fine fx" data-t="27.9" style="font-size:24px;color:var(--cream)">Hosts blocked, of 132 tested.</p>
+      <h3 class="sl mid" data-t="31.4"><span class="ln">Top two <span class="c">in both.</span></span></h3>
+      <p class="fine fx" data-t="31.7" style="font-size:22px;color:var(--cream)">No other blocker is. Higher is better.</p>
     </div>
-    <div class="right" style="left:1040px;width:800px"><div class="bars" id="bars"></div></div>
-    <p class="source" id="source">Turtlecute test page · 27 Oct 2026 · default settings · clean profile · Supreme AdBlock 5.7.0 · versions and method: adblock.carbonstealth.eu/compare</p>
+    <div class="right" style="left:1000px;width:840px">
+      <div class="bars" id="barsT"><p class="bh">Turtlecute · hosts blocked, of 130</p></div>
+      <div class="bars" id="barsA" style="margin-top:30px"><p class="bh">adblock-tester · score, of 100</p></div>
+    </div>
+    <p class="source" id="source">Turtlecute and adblock-tester · 1 Dec 2026 · default settings · clean profile · two rounds each · Supreme AdBlock 6.2.0 · AdGuard 5.6.2.9 ·
+      Ghostery 10.6.15 · uBlock Origin Lite 2026.1124.1811 · Adblock Plus 4.53.0 · method: adblock.carbonstealth.eu/how-we-measure</p>
   </section>
 
   <!-- 8 — trust -->
