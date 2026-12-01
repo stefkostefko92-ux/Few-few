@@ -1188,3 +1188,5 @@
 {"t":"start","ts":"2026-12-01T09:52:57.383Z","id":"rb56b53d4","flow":"авто","lead":"prevodach","auto":true}
 {"t":"handoff","ts":"2026-12-01T09:52:57.383Z","id":"rb56b53d4","from":"prevodach","to":"оркестратор","status":"има бележки","run":"0cdbe8af"}
 {"t":"handoff","ts":"2026-12-01T10:03:13.688Z","id":"rb56b53d4","from":"kodadjiyata","to":"друг","status":"има бележки","run":"e366f008","toRaw":"главната сесия (после Изпитателя за тестове на М2/М3)"}
+{"t":"start","ts":"2026-12-01T17:21:22.900Z","id":"rd20fe42f","flow":"авто","lead":"asansyorchika","auto":true}
+{"t":"handoff","ts":"2026-12-01T17:21:22.901Z","id":"rd20fe42f","from":"asansyorchika","to":"оркестратор","status":"има бележки","run":"fb845352"}
