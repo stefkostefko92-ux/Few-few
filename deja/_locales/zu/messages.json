@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Lesi siphequluli asinayo i-AI eyakhelwe ngaphakathi — konke okunye ku-Déjà kusebenza njengenjwayelo."
+  },
+  "galaxyTitle": {
+    "message": "Umthala wezinkumbulo zakho"
+  },
+  "galaxyHint": {
+    "message": "Izinkanyezi eziseduze ziseduze nangencazelo. Hudula ukuze uphendukise · skrola ukuze usondeze · khomba inkanyezi ukuze ubone ukuthi iyini, chofoza ukuze uyivule."
+  },
+  "galaxyAria": {
+    "message": "Imephu yezinkumbulo ezingu-$COUNT$ ezihlelwe ngencazelo zaba ngamaqoqo ezinkanyezi angu-$CLUSTERS$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Umthala wakho uzalwa ngemva kokufunda amakhasi ambalwa."
+  },
+  "galaxyFocus": {
+    "message": "Izinkanyezi zokuthi “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Bonisa konke"
+  },
+  "galaxySeeResults": {
+    "message": "Zibone emthaleni wakho"
   }
 }

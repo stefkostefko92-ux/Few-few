@@ -4,7 +4,7 @@
 import { applyI18n, t } from '../lib/i18n.js';
 import { send } from '../lib/msg.js';
 import { el, countLabel } from '../lib/dom.js';
-import { initAmbient } from '../lib/ambient.js';
+import { initAmbient, cardRects } from '../lib/ambient.js';
 import { icon } from '../lib/icons.js';
 import { mountBookmarkCard } from '../lib/bookmarks-ui.js';
 import { recordWin, mountRateNudge } from '../lib/rate.js';
@@ -210,7 +210,11 @@ async function doSearch(query) {
       status.textContent =
         results.length === 1 ? t('statusResultsOne') : t('statusResults', [String(results.length)]);
       render(results, query);
-      ambient.surface(results.length); // спомените изплуват
+      // „Виж ги в галактиката“ — същите резултати като звезди на картата на паметта
+      const toGalaxy = el('a', 'galaxy-link', t('galaxySeeResults'));
+      toGalaxy.href = chrome.runtime.getURL('memory.html') + '?q=' + encodeURIComponent(query);
+      status.append(document.createTextNode(' · '), toGalaxy);
+      ambient.surface(results.length, cardRects(resultsEl.children)); // спомените изплуват
       answer.run(query, results);
     }
   } catch (err) {

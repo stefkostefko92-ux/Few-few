@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Aquest navegador no té IA integrada — la resta de Déjà funciona com sempre."
+  },
+  "galaxyTitle": {
+    "message": "La galàxia de la teva memòria"
+  },
+  "galaxyHint": {
+    "message": "Les estrelles properes també són properes en significat. Arrossega per girar · desplaça per fer zoom · assenyala una estrella per veure què és, fes-hi clic per obrir-la."
+  },
+  "galaxyAria": {
+    "message": "Mapa de $COUNT$ records ordenats per significat en $CLUSTERS$ constel·lacions",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "La teva galàxia neix després d'unes quantes pàgines llegides."
+  },
+  "galaxyFocus": {
+    "message": "Estrelles per a «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Mostra-ho tot"
+  },
+  "galaxySeeResults": {
+    "message": "Mira-les a la teva galàxia"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Този браузър няма вграден AI — останалото в Déjà работи както винаги."
+  },
+  "galaxyTitle": {
+    "message": "Галактиката на паметта ти"
+  },
+  "galaxyHint": {
+    "message": "Близките звезди са близки по смисъл. Влачи, за да въртиш · колелцето приближава · посочи звезда, за да видиш какво е, кликни, за да я отвориш."
+  },
+  "galaxyAria": {
+    "message": "Карта на $COUNT$ спомена, подредени по смисъл в $CLUSTERS$ съзвездия",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Галактиката се ражда след няколко прочетени страници."
+  },
+  "galaxyFocus": {
+    "message": "Звездите на „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Покажи всички"
+  },
+  "galaxySeeResults": {
+    "message": "Виж ги в галактиката"
   }
 }

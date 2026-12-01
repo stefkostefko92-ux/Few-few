@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "આ બ્રાઉઝરમાં બિલ્ટ-ઇન AI નથી — Déjà માં બાકીનું બધું હંમેશાંની જેમ કામ કરે છે."
+  },
+  "galaxyTitle": {
+    "message": "તમારી યાદોની આકાશગંગા"
+  },
+  "galaxyHint": {
+    "message": "નજીકના તારા અર્થમાં પણ નજીક છે. ફેરવવા માટે ખેંચો · ઝૂમ કરવા સ્ક્રોલ કરો · તારો શું છે તે જોવા તેના પર પોઇન્ટર લઈ જાઓ, ખોલવા ક્લિક કરો."
+  },
+  "galaxyAria": {
+    "message": "અર્થ મુજબ $CLUSTERS$ નક્ષત્રમંડળોમાં ગોઠવાયેલી $COUNT$ યાદોનો નકશો",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "થોડાં પેજ વાંચ્યાં પછી તમારી આકાશગંગાનો જન્મ થાય છે."
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” માટેના તારા",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "બધું બતાવો"
+  },
+  "galaxySeeResults": {
+    "message": "તેમને તમારી આકાશગંગામાં જુઓ"
   }
 }

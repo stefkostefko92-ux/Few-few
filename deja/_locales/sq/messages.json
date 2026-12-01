@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Ky shfletues nuk ka AI të integruar — gjithçka tjetër në Déjà funksionon si gjithmonë."
+  },
+  "galaxyTitle": {
+    "message": "Galaktika e kujtimeve të tua"
+  },
+  "galaxyHint": {
+    "message": "Yjet e afërt janë të afërt edhe në kuptim. Tërhiq për ta rrotulluar · lëviz rrotëzën për zmadhim · drejtoje kursorin te një yll për të parë çfarë është, kliko për ta hapur."
+  },
+  "galaxyAria": {
+    "message": "Hartë e $COUNT$ kujtimeve, të renditura sipas kuptimit në $CLUSTERS$ yjësi",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaktika jote lind pas disa faqeve të lexuara."
+  },
+  "galaxyFocus": {
+    "message": "Yjet për „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Shfaqi të gjitha"
+  },
+  "galaxySeeResults": {
+    "message": "Shihi në galaktikën tënde"
   }
 }

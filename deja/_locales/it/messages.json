@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Questo browser non ha un'AI integrata — tutto il resto di Déjà funziona come sempre."
+  },
+  "galaxyTitle": {
+    "message": "La galassia della tua memoria"
+  },
+  "galaxyHint": {
+    "message": "Le stelle vicine sono vicine per significato. Trascina per ruotare · la rotellina ingrandisce · punta una stella per vedere cos'è, clicca per aprirla."
+  },
+  "galaxyAria": {
+    "message": "Mappa di $COUNT$ ricordi disposti per significato in $CLUSTERS$ costellazioni",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "La galassia nasce dopo qualche pagina letta."
+  },
+  "galaxyFocus": {
+    "message": "Le stelle di «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Mostra tutte"
+  },
+  "galaxySeeResults": {
+    "message": "Guardale nella galassia"
   }
 }

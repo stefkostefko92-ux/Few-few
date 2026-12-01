@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Šajā pārlūkā nav iebūvēta mākslīgā intelekta — viss pārējais Déjà darbojas kā vienmēr."
+  },
+  "galaxyTitle": {
+    "message": "Tavu atmiņu galaktika"
+  },
+  "galaxyHint": {
+    "message": "Tuvas zvaigznes ir tuvas arī pēc nozīmes. Velc, lai pagrieztu · ritini, lai tuvinātu · norādi uz zvaigzni, lai redzētu, kas tā ir, noklikšķini, lai to atvērtu."
+  },
+  "galaxyAria": {
+    "message": "Karte ar atmiņām, kas pēc nozīmes sakārtotas zvaigznājos (atmiņu skaits: $COUNT$, zvaigznāju skaits: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Tava galaktika dzims pēc dažām izlasītām lapām."
+  },
+  "galaxyFocus": {
+    "message": "Zvaigznes vaicājumam „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Rādīt visu"
+  },
+  "galaxySeeResults": {
+    "message": "Apskati tās savā galaktikā"
   }
 }

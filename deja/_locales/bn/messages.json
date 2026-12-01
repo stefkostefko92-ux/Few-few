@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "এই ব্রাউজারে বিল্ট-ইন AI নেই — Déjà-র বাকি সবকিছু আগের মতোই কাজ করে।"
+  },
+  "galaxyTitle": {
+    "message": "তোমার স্মৃতির ছায়াপথ"
+  },
+  "galaxyHint": {
+    "message": "কাছাকাছি তারাগুলো অর্থেও কাছাকাছি। ঘোরাতে ড্র্যাগ করো · জুম করতে স্ক্রল করো · কোনো তারা কী তা দেখতে তার উপর পয়েন্টার রাখো, খুলতে ক্লিক করো।"
+  },
+  "galaxyAria": {
+    "message": "অর্থ অনুযায়ী $CLUSTERS$টি নক্ষত্রমণ্ডলে সাজানো $COUNT$টি স্মৃতির মানচিত্র",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "কয়েকটি পেজ পড়ার পরই তোমার ছায়াপথের জন্ম হয়।"
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$”-এর তারা",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "সব দেখাও"
+  },
+  "galaxySeeResults": {
+    "message": "তোমার ছায়াপথে এগুলো দেখো"
   }
 }

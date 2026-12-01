@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Hierdie blaaier het nie ingeboude KI nie – alles anders in Déjà werk soos altyd."
+  },
+  "galaxyTitle": {
+    "message": "Jou geheuegalaksie"
+  },
+  "galaxyHint": {
+    "message": "Sterre wat naby mekaar is, is naby in betekenis. Sleep om te draai · rol om in te zoem · wys na ’n ster om te sien wat dit is, klik om dit oop te maak."
+  },
+  "galaxyAria": {
+    "message": "Kaart van $COUNT$ herinneringe, volgens betekenis in $CLUSTERS$ sterrebeelde gerangskik",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Jou galaksie word gebore nadat jy ’n paar bladsye gelees het."
+  },
+  "galaxyFocus": {
+    "message": "Sterre vir “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Wys alles"
+  },
+  "galaxySeeResults": {
+    "message": "Sien hulle in jou galaksie"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Trình duyệt này không có AI tích hợp — mọi tính năng khác của Déjà vẫn hoạt động như thường."
+  },
+  "galaxyTitle": {
+    "message": "Thiên hà ký ức của bạn"
+  },
+  "galaxyHint": {
+    "message": "Những ngôi sao ở gần nhau thì cũng gần nhau về ý nghĩa. Kéo để xoay · cuộn để thu phóng · trỏ vào một ngôi sao để xem đó là gì, nhấp để mở."
+  },
+  "galaxyAria": {
+    "message": "Bản đồ $COUNT$ ký ức được sắp xếp theo ý nghĩa thành $CLUSTERS$ chòm sao",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Thiên hà của bạn sẽ ra đời sau khi bạn đọc vài trang."
+  },
+  "galaxyFocus": {
+    "message": "Các ngôi sao cho “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Hiện tất cả"
+  },
+  "galaxySeeResults": {
+    "message": "Xem trong thiên hà của bạn"
   }
 }

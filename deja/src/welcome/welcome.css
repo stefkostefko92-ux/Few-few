@@ -82,3 +82,139 @@
     color: #3d3c52;
   }
 }
+
+/* --- кинематографичен вход (еднократен, ~1.4 сек; под reduced-motion — нищо) ---
+   Мрежата отзад избухва от логото (nebula.bang), а текстът изплува на вълни. */
+.welcome .head {
+  position: relative;
+}
+
+/* ореол зад логото: мека дъга от светлина — статичен, влиза с мащаб */
+.welcome .head::before {
+  background:
+    radial-gradient(closest-side, rgba(139, 124, 246, 0.42), transparent 72%),
+    radial-gradient(closest-side at 70% 60%, rgba(94, 234, 212, 0.22), transparent 70%),
+    radial-gradient(closest-side at 30% 55%, rgba(244, 140, 200, 0.2), transparent 70%);
+  content: '';
+  height: 240px;
+  inset-block-start: -70px;
+  inset-inline: 0;
+  margin-inline: auto;
+  max-width: 100%;
+  pointer-events: none;
+  position: absolute;
+  width: 560px;
+  z-index: -1;
+}
+
+/* заглавието: аврорен градиент в текста (светъл на тъмно, наситен на светло) */
+.welcome .hello {
+  background: linear-gradient(90deg, #ffffff, #cfc6ff 30%, #8ff5e3 55%, #ffb9e2 80%, #ffffff);
+  background-position: 0 0;
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-color-scheme: light) {
+  .welcome .hello {
+    background-image: linear-gradient(
+      90deg,
+      #1b1a2b,
+      #3a2f8f 30%,
+      #0a6f66 55%,
+      #a01a68 80%,
+      #1b1a2b
+    );
+  }
+}
+
+@keyframes heroIn {
+  from {
+    filter: blur(14px);
+    letter-spacing: 0.22em;
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes haloIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes helloSweep {
+  from {
+    background-position: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome .logo {
+    animation:
+      heroIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+      logoSheen 1.5s ease-in-out 0.9s 1;
+  }
+
+  .welcome .head::before {
+    animation: haloIn 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .welcome .tagline {
+    animation: riseIn 0.7s ease-out 0.25s backwards;
+  }
+
+  .welcome .hello {
+    animation:
+      riseIn 0.7s ease-out 0.35s backwards,
+      helloSweep 2.2s ease-out 0.35s backwards;
+  }
+
+  .welcome .intro,
+  .welcome .updated {
+    animation: riseIn 0.7s ease-out 0.45s backwards;
+  }
+
+  .welcome #bm {
+    animation: riseIn 0.7s ease-out 0.85s backwards;
+  }
+
+  .welcome .cta {
+    animation: riseIn 0.7s ease-out 0.95s backwards;
+  }
+
+  /* карточките на обещанията изплуват от дълбочината, на стъпки */
+  .welcome .points li {
+    animation: emerge 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .welcome .points li:nth-child(1) {
+    animation-delay: 0.5s;
+  }
+
+  .welcome .points li:nth-child(2) {
+    animation-delay: 0.57s;
+  }
+
+  .welcome .points li:nth-child(3) {
+    animation-delay: 0.64s;
+  }
+
+  .welcome .points li:nth-child(4) {
+    animation-delay: 0.71s;
+  }
+
+  .welcome .points li:nth-child(5) {
+    animation-delay: 0.78s;
+  }
+}

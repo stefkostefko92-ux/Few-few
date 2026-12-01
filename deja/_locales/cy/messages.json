@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Does dim AI adeiledig yn y porwr hwn – mae popeth arall yn Déjà yn gweithio fel arfer."
+  },
+  "galaxyTitle": {
+    "message": "Galaeth dy gof"
+  },
+  "galaxyHint": {
+    "message": "Mae sêr sy’n agos at ei gilydd yn agos o ran ystyr hefyd. Llusga i gylchdroi · sgrolia i chwyddo · pwyntia at seren i weld beth yw hi, clicia i’w hagor."
+  },
+  "galaxyAria": {
+    "message": "Map o $COUNT$ o atgofion wedi’u trefnu yn ôl ystyr yn $CLUSTERS$ o gytserau",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Mae dy alaeth yn cael ei geni ar ôl i ti ddarllen ychydig o dudalennau."
+  },
+  "galaxyFocus": {
+    "message": "Sêr ar gyfer “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Dangos y cyfan"
+  },
+  "galaxySeeResults": {
+    "message": "Gwela nhw yn dy alaeth"
   }
 }

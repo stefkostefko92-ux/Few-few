@@ -6,6 +6,8 @@ import { send } from '../lib/msg.js';
 import { el, countLabel } from '../lib/dom.js';
 import { initAmbient } from '../lib/ambient.js';
 import { icon } from '../lib/icons.js';
+import { mountGalaxy } from '../lib/galaxy.js';
+import { getSettings } from '../lib/settings.js';
 
 applyI18n();
 const ambient = initAmbient();
@@ -17,6 +19,64 @@ const importBtn = document.getElementById('import');
 const importFile = document.getElementById('importFile');
 const filterEl = document.getElementById('filter');
 const kindsEl = document.getElementById('kinds');
+const focusEl = document.getElementById('galaxyFocus');
+
+// Галактиката на паметта: 3D карта на всичко запомнено, подредено по смисъл
+const galaxy = mountGalaxy(document.getElementById('galaxy'), {
+  el,
+  t,
+  onOpen: (urlKey) => window.open(urlKey, '_blank', 'noopener'),
+});
+document.querySelector('#galaxy .galaxy-title').id = 'galaxy-title';
+getSettings().then((s) => galaxy.setAnimate(s.ambientMotion !== false));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.settings) {
+    galaxy.setAnimate(changes.settings.newValue?.ambientMotion !== false);
+  }
+});
+let semanticFocus = null; // urlKey-ове от ?q= (търсене по смисъл) — имат предимство пред филтъра
+
+async function loadGalaxy() {
+  try {
+    galaxy.setData(await send('deja:galaxy'));
+    syncGalaxy();
+  } catch (err) {
+    console.warn('[Déjà] галактиката не се зареди:', err);
+    /* паметта спи — галактиката ще се появи при следващото отваряне */
+  }
+}
+
+// филтрите отгоре светят и в галактиката: заглавие/адрес/папка + прочетени/отметки
+function syncGalaxy() {
+  if (semanticFocus) return galaxy.highlight(semanticFocus);
+  const needle = filterEl.value.trim().toLowerCase();
+  if (!needle && activeKind === 0) return galaxy.highlight(null);
+  galaxy.highlight(visiblePages().map((p) => p.urlKey));
+}
+
+// „Виж ги в галактиката“ от търсачката: memory.html?q=… → камерата лети до резултатите
+async function focusFromQuery() {
+  const q = new URLSearchParams(location.search).get('q');
+  if (!q) return;
+  try {
+    const results = await send('deja:search', { query: q });
+    semanticFocus = results.map((r) => r.url);
+    galaxy.highlight(semanticFocus, { fly: true });
+    const label = el('span', 'galaxy-focus-label', t('galaxyFocus', [q]));
+    const all = el('button', 'chip', t('galaxyShowAll'));
+    all.type = 'button';
+    all.addEventListener('click', () => {
+      semanticFocus = null;
+      focusEl.hidden = true;
+      history.replaceState(null, '', location.pathname);
+      syncGalaxy();
+    });
+    focusEl.replaceChildren(label, all);
+    focusEl.hidden = false;
+  } catch {
+    /* без фокус — галактиката остава цяла */
+  }
+}
 
 let allPages = [];
 // какво се показва: всички / само прочетени / само отметки
@@ -45,6 +105,7 @@ function renderKinds() {
       activeKind = i;
       renderKinds();
       renderList();
+      syncGalaxy();
     });
     kindsEl.append(chip);
   });
@@ -86,9 +147,9 @@ function renderStats() {
   }
 }
 
-function renderList() {
+function visiblePages() {
   const needle = filterEl.value.trim().toLowerCase();
-  const pages = allPages
+  return allPages
     .filter(KINDS[activeKind].test)
     .filter(
       (p) =>
@@ -97,6 +158,10 @@ function renderList() {
         p.urlKey.toLowerCase().includes(needle) ||
         (p.folder || '').toLowerCase().includes(needle),
     );
+}
+
+function renderList() {
+  const pages = visiblePages();
   countEl.textContent = countLabel(pages.length, 'pagesInMemoryOne', 'pagesInMemory');
   listEl.replaceChildren();
   if (pages.length === 0) {
@@ -127,7 +192,8 @@ function renderList() {
     const forget = el('button', 'forget', t('memoryForget'));
     forget.addEventListener('click', async () => {
       await send('deja:memory:delete', { urlKey: page.urlKey });
-      refresh();
+      await refresh();
+      loadGalaxy();
     });
     row.append(info, forget);
     listEl.append(row);
@@ -145,7 +211,10 @@ exportBtn.addEventListener('click', async () => {
   URL.revokeObjectURL(url);
 });
 
-filterEl.addEventListener('input', renderList);
+filterEl.addEventListener('input', () => {
+  renderList();
+  syncGalaxy();
+});
 
 importBtn.addEventListener('click', () => importFile.click());
 
@@ -156,7 +225,8 @@ importFile.addEventListener('change', async () => {
   try {
     const dump = JSON.parse(await file.text());
     await send('deja:memory:import', { dump });
-    refresh();
+    await refresh();
+    loadGalaxy();
   } catch (err) {
     alert(t('statusError', [String(err?.message || err)]));
   } finally {
@@ -165,3 +235,4 @@ importFile.addEventListener('change', async () => {
 });
 
 refresh();
+loadGalaxy().then(focusFromQuery);

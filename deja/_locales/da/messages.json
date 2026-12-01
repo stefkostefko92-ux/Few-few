@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Denne browser har ingen indbygget AI – alt andet i Déjà virker som altid."
+  },
+  "galaxyTitle": {
+    "message": "Din hukommelsesgalakse"
+  },
+  "galaxyHint": {
+    "message": "Stjerner, der er tæt på hinanden, ligger også tæt i betydning. Træk for at dreje · rul for at zoome · peg på en stjerne for at se, hvad den er, klik for at åbne den."
+  },
+  "galaxyAria": {
+    "message": "Kort over $COUNT$ minder ordnet efter betydning i $CLUSTERS$ stjernebilleder",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Din galakse bliver født, når du har læst et par sider."
+  },
+  "galaxyFocus": {
+    "message": "Stjerner for »$QUERY$«",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Vis alle"
+  },
+  "galaxySeeResults": {
+    "message": "Se dem i din galakse"
   }
 }

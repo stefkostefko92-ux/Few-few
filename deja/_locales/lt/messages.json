@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Šioje naršyklėje nėra integruoto dirbtinio intelekto — visa kita Déjà veikia kaip visada."
+  },
+  "galaxyTitle": {
+    "message": "Tavo atminties galaktika"
+  },
+  "galaxyHint": {
+    "message": "Arti esančios žvaigždės artimos ir prasme. Vilk, kad pasuktum · slink, kad priartintum · užvesk ant žvaigždės, kad pamatytum, kas tai, spustelėk, kad atidarytum."
+  },
+  "galaxyAria": {
+    "message": "Prisiminimų, pagal prasmę sugrupuotų į žvaigždynus, žemėlapis (prisiminimų: $COUNT$, žvaigždynų: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Tavo galaktika gims, kai perskaitysi kelis puslapius."
+  },
+  "galaxyFocus": {
+    "message": "Žvaigždės pagal „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Rodyti viską"
+  },
+  "galaxySeeResults": {
+    "message": "Pažiūrėk juos savo galaktikoje"
   }
 }

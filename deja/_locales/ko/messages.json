@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "이 브라우저에는 내장 AI가 없어요 — Déjà의 나머지 기능은 평소처럼 작동해요."
+  },
+  "galaxyTitle": {
+    "message": "내 기억의 은하"
+  },
+  "galaxyHint": {
+    "message": "가까이 있는 별일수록 의미도 가까워요. 드래그해서 회전 · 스크롤해서 확대/축소 · 별을 가리키면 무엇인지 보이고, 클릭하면 열려요."
+  },
+  "galaxyAria": {
+    "message": "의미에 따라 $CLUSTERS$개의 별자리로 정리된 기억 $COUNT$개의 지도",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "페이지를 몇 개 읽고 나면 은하가 생겨나요."
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” 관련 별들",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "모두 보기"
+  },
+  "galaxySeeResults": {
+    "message": "내 은하에서 보기"
   }
 }

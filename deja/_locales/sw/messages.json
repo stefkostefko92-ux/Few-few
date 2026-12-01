@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Kivinjari hiki hakina AI iliyojengewa ndani — kila kitu kingine kwenye Déjà kinafanya kazi kama kawaida."
+  },
+  "galaxyTitle": {
+    "message": "Galaksi ya kumbukumbu zako"
+  },
+  "galaxyHint": {
+    "message": "Nyota zilizo karibu pia zina maana zinazokaribiana. Buruta ili kuzungusha · sogeza gurudumu ili kukuza · elekeza kwenye nyota uone ni nini, bofya ili kuifungua."
+  },
+  "galaxyAria": {
+    "message": "Ramani ya kumbukumbu $COUNT$ zilizopangwa kwa maana katika makundinyota $CLUSTERS$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksi yako huzaliwa baada ya kusoma kurasa chache."
+  },
+  "galaxyFocus": {
+    "message": "Nyota za “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Onyesha zote"
+  },
+  "galaxySeeResults": {
+    "message": "Zione kwenye galaksi yako"
   }
 }

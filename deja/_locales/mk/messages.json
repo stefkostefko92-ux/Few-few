@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Овој прелистувач нема вграден AI — сè друго во Déjà работи како и секогаш."
+  },
+  "galaxyTitle": {
+    "message": "Галаксијата на твоите спомени"
+  },
+  "galaxyHint": {
+    "message": "Блиските ѕвезди се блиски по значење. Влечи за да вртиш · тркалцето зумира · посочи ѕвезда за да видиш што е, кликни за да ја отвориш."
+  },
+  "galaxyAria": {
+    "message": "Мапа на $COUNT$ спомени, подредени по значење во $CLUSTERS$ соѕвездија",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Галаксијата се раѓа по неколку прочитани страници."
+  },
+  "galaxyFocus": {
+    "message": "Ѕвездите за „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Прикажи сè"
+  },
+  "galaxySeeResults": {
+    "message": "Види ги во галаксијата"
   }
 }

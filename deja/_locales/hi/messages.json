@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "इस ब्राउज़र में बिल्ट-इन AI नहीं है — Déjà में बाकी सब हमेशा की तरह काम करता है।"
+  },
+  "galaxyTitle": {
+    "message": "तुम्हारी यादों की आकाशगंगा"
+  },
+  "galaxyHint": {
+    "message": "पास-पास के तारे अर्थ में भी पास होते हैं। घुमाने के लिए खींचो · ज़ूम के लिए स्क्रॉल करो · कोई तारा क्या है यह देखने के लिए उस पर पॉइंटर ले जाओ, खोलने के लिए क्लिक करो।"
+  },
+  "galaxyAria": {
+    "message": "अर्थ के अनुसार $CLUSTERS$ तारामंडलों में सजी $COUNT$ यादों का नक्शा",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "कुछ पेज पढ़ने के बाद तुम्हारी आकाशगंगा जन्म लेती है।"
+  },
+  "galaxyFocus": {
+    "message": "“$QUERY$” के तारे",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "सब दिखाओ"
+  },
+  "galaxySeeResults": {
+    "message": "इन्हें अपनी आकाशगंगा में देखो"
   }
 }

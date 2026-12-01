@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Penyemak imbas ini tiada AI terbina dalam — semua yang lain dalam Déjà berfungsi seperti biasa."
+  },
+  "galaxyTitle": {
+    "message": "Galaksi ingatan anda"
+  },
+  "galaxyHint": {
+    "message": "Bintang yang berdekatan juga dekat dari segi makna. Seret untuk memutar · tatal untuk zum · tuding pada bintang untuk melihat apa itu, klik untuk membukanya."
+  },
+  "galaxyAria": {
+    "message": "Peta $COUNT$ ingatan yang disusun mengikut makna kepada $CLUSTERS$ buruj",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Galaksi anda lahir selepas anda membaca beberapa halaman."
+  },
+  "galaxyFocus": {
+    "message": "Bintang untuk “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Tunjukkan semua"
+  },
+  "galaxySeeResults": {
+    "message": "Lihat dalam galaksi anda"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Walang built-in na AI ang browser na ito — gumagana pa rin gaya ng dati ang lahat ng iba pa sa Déjà."
+  },
+  "galaxyTitle": {
+    "message": "Ang galaxy ng iyong alaala"
+  },
+  "galaxyHint": {
+    "message": "Ang mga bituing magkakalapit ay magkakalapit din sa kahulugan. I-drag para iikot · mag-scroll para mag-zoom · ituro ang isang bituin para makita kung ano ito, i-click para buksan ito."
+  },
+  "galaxyAria": {
+    "message": "Mapa ng $COUNT$ alaala na nakaayos ayon sa kahulugan sa $CLUSTERS$ na konstelasyon",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Isisilang ang iyong galaxy pagkatapos mong magbasa ng ilang page."
+  },
+  "galaxyFocus": {
+    "message": "Mga bituin para sa “$QUERY$”",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Ipakita lahat"
+  },
+  "galaxySeeResults": {
+    "message": "Tingnan ang mga ito sa iyong galaxy"
   }
 }

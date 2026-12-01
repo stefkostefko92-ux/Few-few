@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "У цьому браузері немає вбудованого ШІ — усе інше в Déjà працює як завжди."
+  },
+  "galaxyTitle": {
+    "message": "Галактика твоєї пам’яті"
+  },
+  "galaxyHint": {
+    "message": "Близькі зірки близькі за змістом. Тягни, щоб обертати · коліщатко наближає · наведи на зірку, щоб побачити, що це, натисни, щоб відкрити."
+  },
+  "galaxyAria": {
+    "message": "Карта спогадів, розкладених за змістом на сузір’я (спогадів: $COUNT$, сузір’їв: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Галактика народжується після кількох прочитаних сторінок."
+  },
+  "galaxyFocus": {
+    "message": "Зірки за запитом «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Показати все"
+  },
+  "galaxySeeResults": {
+    "message": "Подивись їх у галактиці"
   }
 }

@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "این مرورگر هوش مصنوعی داخلی ندارد — بقیهٔ امکانات Déjà مثل همیشه کار می‌کند."
+  },
+  "galaxyTitle": {
+    "message": "کهکشان حافظه‌ات"
+  },
+  "galaxyHint": {
+    "message": "ستاره‌های نزدیک به هم، از نظر معنا هم نزدیک‌اند. برای چرخاندن بکش · برای بزرگ‌نمایی اسکرول کن · روی ستاره‌ای اشاره کن تا ببینی چیست، برای باز کردنش کلیک کن."
+  },
+  "galaxyAria": {
+    "message": "نقشهٔ $COUNT$ خاطره که بر پایهٔ معنا در $CLUSTERS$ صورت فلکی چیده شده‌اند",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "کهکشانت پس از خواندن چند صفحه متولد می‌شود."
+  },
+  "galaxyFocus": {
+    "message": "ستاره‌های «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "نمایش همه"
+  },
+  "galaxySeeResults": {
+    "message": "آن‌ها را در کهکشانت ببین"
   }
 }

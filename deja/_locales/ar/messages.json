@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "هذا المتصفح لا يحتوي على ذكاء اصطناعي مدمج — كل شيء آخر في Déjà يعمل كالمعتاد."
+  },
+  "galaxyTitle": {
+    "message": "مجرّة ذاكرتك"
+  },
+  "galaxyHint": {
+    "message": "النجوم المتقاربة متقاربة في المعنى أيضًا. اسحب للتدوير · مرّر العجلة للتكبير · أشِر إلى نجم لترى ما هو، وانقر لفتحه."
+  },
+  "galaxyAria": {
+    "message": "خريطة ذكرياتك مرتّبة حسب المعنى في كوكبات (الذكريات: $COUNT$، الكوكبات: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "تولد مجرّتك بعد قراءة بضع صفحات."
+  },
+  "galaxyFocus": {
+    "message": "نجوم «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "عرض الكل"
+  },
+  "galaxySeeResults": {
+    "message": "شاهدها في مجرّتك"
   }
 }

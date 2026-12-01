@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "Овај прегледач нема уграђену вештачку интелигенцију — све остало у Déjà ради као и увек."
+  },
+  "galaxyTitle": {
+    "message": "Галаксија твојих сећања"
+  },
+  "galaxyHint": {
+    "message": "Блиске звезде су блиске и по значењу. Превуци да окрећеш · точкић зумира · покажи на звезду да видиш шта је, кликни да је отвориш."
+  },
+  "galaxyAria": {
+    "message": "Мапа сећања распоређених по значењу у сазвежђа (сећања: $COUNT$, сазвежђа: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Твоја галаксија се рађа после неколико прочитаних страница."
+  },
+  "galaxyFocus": {
+    "message": "Звезде за „$QUERY$“",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Прикажи све"
+  },
+  "galaxySeeResults": {
+    "message": "Погледај их у галаксији"
   }
 }

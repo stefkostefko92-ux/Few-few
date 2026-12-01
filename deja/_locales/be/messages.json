@@ -450,5 +450,39 @@
   },
   "optAnswersUnsupported": {
     "message": "У гэтым браўзеры няма ўбудаванага ШІ — усё астатняе ў Déjà працуе як заўсёды."
+  },
+  "galaxyTitle": {
+    "message": "Галактыка тваёй памяці"
+  },
+  "galaxyHint": {
+    "message": "Блізкія зоркі блізкія і па сэнсе. Цягні, каб круціць · пракручвай, каб наблізіць · навядзі на зорку, каб убачыць, што гэта, націсні, каб адкрыць."
+  },
+  "galaxyAria": {
+    "message": "Карта ўспамінаў, размеркаваных па сэнсе ў сузор’і (успамінаў: $COUNT$, сузор’яў: $CLUSTERS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "clusters": {
+        "content": "$2"
+      }
+    }
+  },
+  "galaxyEmpty": {
+    "message": "Галактыка нараджаецца пасля некалькіх прачытаных старонак."
+  },
+  "galaxyFocus": {
+    "message": "Зоркі для «$QUERY$»",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "galaxyShowAll": {
+    "message": "Паказаць усе"
+  },
+  "galaxySeeResults": {
+    "message": "Паглядзі іх у галактыцы"
   }
 }
