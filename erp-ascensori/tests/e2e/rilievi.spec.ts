@@ -74,4 +74,14 @@ test("ключ в Integrazioni → сравнение в импианта → п
   await expect(rilievo.getByRole("status")).toContainText(
     "Dati del rilievo applicati: 1 campo",
   );
+
+  // Обратната връзка от Rilievi: защитеният адрес по матрикула води до
+  // картата (без оглед на регистъра); без вход — към входа, после обратно.
+  await page.goto(
+    `/impianti/matricola/${encodeURIComponent(matricola.toLowerCase())}`,
+  );
+  await page.waitForURL(new RegExp(`/impianti/${id}$`));
+  await page.context().clearCookies();
+  await page.goto(`/impianti/matricola/${encodeURIComponent(matricola)}`);
+  await page.waitForURL(/\/login\?da=/);
 });
