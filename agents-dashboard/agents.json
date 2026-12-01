@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 872
+        "lessons": 875
       },
       "evolution": [
         {
@@ -2150,9 +2150,31 @@
           "date": "2026-12-01",
           "event": "v82.6 — учене",
           "detail": "Научи: .pr-review/559.diff (deja в main) е отрязан на 25 от 258 файла (последен deja/_locales/… (+37 още)"
+        },
+        {
+          "version": "82.8.0",
+          "date": "2026-12-01",
+          "event": "v82.8 — учене",
+          "detail": "Научи: String.prototype.replaceAll(string, string) тълкува $&, $', $` и $$ в низа-заместител, … (+1 още)"
+        },
+        {
+          "version": "82.9.0",
+          "date": "2026-12-01",
+          "event": "v82.9 — учене",
+          "detail": "Научи: В Tailwind 3 `@layer base/components/utilities` не е нативен cascade layer, а пренарежд…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В Tailwind 3 `@layer base/components/utilities` не е нативен cascade layer, а пренарежд…\""
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „String.prototype.replaceAll(string, string) тълкува $&, $', $` и $$ в низа-заместител, …\" (+1 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -14790,7 +14812,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 417
+        "lessons": 421
       },
       "evolution": [
         {
@@ -14966,9 +14988,20 @@
           "date": "2026-12-01",
           "event": "v41.1 — учене",
           "detail": "Научи: Claude Opus 5 струва $5/$25 за MTok, а Opus 5.5 — $4/$20 и е препоръчаният default; от … (+7 още)"
+        },
+        {
+          "version": "41.5.0",
+          "date": "2026-12-01",
+          "event": "v41.5 — учене",
+          "detail": "Научи: @anthropic-ai/vertex-sdk 0.19.11 обвива всяка грешка при взимане на Google OAuth токена… (+3 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „@anthropic-ai/vertex-sdk 0.19.11 обвива всяка грешка при взимане на Google OAuth токена…\" (+3 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
