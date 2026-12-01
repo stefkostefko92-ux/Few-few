@@ -11893,7 +11893,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 294
+        "lessons": 295
       },
       "evolution": [
         {
@@ -12369,9 +12369,20 @@
           "date": "2026-12-01",
           "event": "v28.6 — учене",
           "detail": "Научи: CSS animation с fill-mode both/forwards държи крайния transform и блокира :hover transf… (+3 още)"
+        },
+        {
+          "version": "28.7.0",
+          "date": "2026-12-01",
+          "event": "v28.7 — учене",
+          "detail": "Научи: Контраст върху сияние под backdrop-filter се мери в viewport с височината на реалния po…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Контраст върху сияние под backdrop-filter се мери в viewport с височината на реалния po…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
