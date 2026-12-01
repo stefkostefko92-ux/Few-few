@@ -48,6 +48,7 @@ file holds only what is true across all products. Keep it that way.
 | `rilievi/` | Rilievi Impianti — схеми за оглед на асансьори | Node 22 · TS · Express 5 · Prisma · Docker | IT · rilievi.carbonstealth.eu (на живо 4340) · **само покана** · многофирмен, 7 роли · 2FA по избор |
 | `lovets/` | Ловец — вътрешно B2B търсене на клиенти + „може ли да пишем/звъним“ (КЗП, RPO) | Node 22 · TS · Express 5 · Prisma | BG/IT · само собственикът · порт 4360 |
 | `cs-revolution/` | Carbon Stealth — фирменият сайт (уеб агенция и софтуер) | Vite · React 18 + статични страници (Python) · PHP API → `cs-revolution/CLAUDE.md` | IT/EN/BG · carbonstealth.eu · деплой от клон `deploy-live` с `deploy-all.sh` (**не** през autodeploy) · **логото не се променя** |
+| `portfolio/` | Portfolio — 15 демо лендинга на Carbon Stealth → `portfolio/CLAUDE.md` | static · Node API (Brevo) | деплой: `portfolio/deploy.sh` |
 | `semki/` | Semki Bot — Discord бот за изтичането на семките във FiveM + дашборд с вход през Discord | Node 22 · TS · Express 5 · discord.js v14 · Prisma | BG · vps2.carbonstealth.eu (порт от 4340, `HTTP_PORT`) |
 | `liftcon/` | LiftCon — консултации за асансьори → `liftcon/CLAUDE.md` | статичен генератор + Node 22 · TS · Express 5 · Prisma · Brevo | IT · liftcon.it (порт 4370) · **никога** verifica ufficiale/certificazione |
 | `chatchat/` | ChatChat — AI поддръжка за асансьорни табла → `chatchat/CLAUDE.md` | Vertex ЕС · pgvector | IT/EN · `HTTP_PORT` (4330/4331 са на Minecraft) |
