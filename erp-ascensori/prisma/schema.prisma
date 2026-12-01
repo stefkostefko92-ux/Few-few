@@ -1235,6 +1235,11 @@ model Rapportino {
   impiantoId     String?         @db.Uuid
   tecnicoId      String?         @db.Uuid
   dataOra        DateTime        @default(now())
+  /// Ключът от телефона (docs/spec/rapportino-offline.md): опашката праща
+  /// повторно, когато отговорът се е загубил — вторият POST със същия ключ
+  /// връща записания рапорт, не нов. UUID v4, уникален глобално (NULL — колкото
+  /// щеш: рапортите от компютъра нямат ключ).
+  chiaveClient   String?         @unique @db.Uuid
   tipoIntervento TipoIntervento  @default(MANUTENZIONE_ORDINARIA)
   /// Отработени часове, с четвъртинки (1.25 = час и петнайсет).
   oreLavoro      Decimal         @default(0) @db.Decimal(6, 2)

@@ -146,8 +146,14 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 | `/api/ordini/:id/fattura`    | `POST`               | DIREZIONE; не от `BOZZA`/`ANNULLATO` — редове от офертата, иначе материалите (`senzaPrezzo`) |
 | `/api/ordini/:id/ddt`        | `POST`               | OPERATORE; DDT на вложените материали (409 без материали), без ново изписване                |
 | `/api/rapportini/:id`        | `GET`/`PUT`          | TECNICO                                                                                      |
-| `/api/rapportini/:id/firma`  | `POST`               | TECNICO                                                                                      |
-| `/api/rapportini/:id/pdf`    | `GET`                | TECNICO                                                                                      |
+
+Създаването на рапорт (`POST /api/ordini/:id/rapportini`) приема `chiaveClient`
+(UUID от телефона, docs/spec/rapportino-offline.md): повторно подаване със същия
+ключ връща ВЕЧЕ записания рапорт с `200` и `replay: true`; ключ, ползван в друга
+фирма — `409`.
+
+| `/api/rapportini/:id/firma` | `POST` | TECNICO |
+| `/api/rapportini/:id/pdf` | `GET` | TECNICO |
 
 Рапортичката се създава от ТЕХНИКА на място — това е неговият документ и неговите
 часове. След подпис на клиента е НЕПРОМЕНИМА (`409`): иначе подписът не доказва

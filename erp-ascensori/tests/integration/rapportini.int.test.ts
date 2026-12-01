@@ -140,3 +140,68 @@ describe("rapportino di intervento", () => {
     assert.equal(r.status, 404);
   });
 });
+
+// docs/spec/rapportino-offline.md, критерий 2: опашката на телефона праща
+// повторно, когато отговорът се е загубил — сървърът не бива да записва два.
+describe("рапорт от опашката на телефона (без двойни записи)", () => {
+  test("един chiaveClient → един рапорт; повторът връща същия", async () => {
+    const chiave = (await import("node:crypto")).randomUUID();
+    const dataOra = "2026-11-30T09:15:00.000Z";
+    const a = await creaRapportino(tecnico, { chiaveClient: chiave, dataOra });
+    assert.equal(a.status, 201, JSON.stringify(a.dati));
+    const b = await creaRapportino(tecnico, { chiaveClient: chiave, dataOra });
+    assert.equal(b.status, 200, "повторът не е нов запис");
+    assert.equal(b.dati.id, a.dati.id);
+    assert.equal(b.dati.numero, a.dati.numero);
+    // Часът е на работата, не на синхронизацията.
+    const lista = await tecnico.get<{
+      righe: { id: string; dataOra: string }[];
+    }>(`/api/ordini/${ordineId}/rapportini`);
+    const r = lista.dati.righe.filter((x) => x.id === a.dati.id);
+    assert.equal(r.length, 1);
+    assert.equal(r[0].dataOra, dataOra);
+  });
+
+  test("ключ, ползван в друга фирма → 409; невалиден ключ → 400", async () => {
+    const chiave = (await import("node:crypto")).randomUUID();
+    assert.equal(
+      (await creaRapportino(tecnico, { chiaveClient: chiave })).status,
+      201,
+    );
+    const t = await master.post<{ id: string }>("/api/tenants", {
+      slug: unico("off").toLowerCase(),
+      ragioneSociale: "Altra Ascensori S.r.l.",
+      email: "info@altra-off.test",
+    });
+    assert.equal(t.status, 201, JSON.stringify(t.dati));
+    const email = `${unico("tec").toLowerCase()}@test.local`;
+    assert.equal(
+      (
+        await master.post("/api/utenti", {
+          email,
+          password: "Ascensori!2026",
+          nome: "Tecnico",
+          cognome: "Altrove",
+          ruolo: "TECNICO",
+          tenantId: t.dati.id,
+        })
+      ).status,
+      201,
+    );
+    const altro = new Sessione();
+    assert.equal(await altro.entra(email), 200);
+    const o = await altro.post<{ id: string }>("/api/ordini", {
+      oggetto: unico("OrdAltro"),
+    });
+    assert.equal(o.status, 201, JSON.stringify(o.dati));
+    const r = await altro.post(`/api/ordini/${o.dati.id}/rapportini`, {
+      descrizione: "Prova",
+      chiaveClient: chiave,
+    });
+    assert.equal(r.status, 409);
+    assert.equal(
+      (await creaRapportino(tecnico, { chiaveClient: "non-un-uuid" })).status,
+      400,
+    );
+  });
+});
