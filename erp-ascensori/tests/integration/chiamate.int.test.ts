@@ -1,0 +1,373 @@
+// Повиквания, дежурства и сигнал от QR през реална база — критериите 2 и 3 от
+// docs/spec/chiamate.md.
+
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { comeRuolo, Sessione, BASE, unico } from "./_client";
+import { prisma } from "../../src/lib/prisma";
+
+let operatore: Sessione;
+let responsabile: Sessione;
+let tecnico: Sessione;
+let direzione: Sessione;
+let impiantoId: string;
+let matricola: string;
+let assegnatoId: string;
+let reperibileId: string;
+
+after(() => prisma.$disconnect());
+
+/** Публична заявка — без бисквитки, както от телефона на живущия. */
+async function pubblica<T = Record<string, unknown>>(
+  metodo: string,
+  percorso: string,
+  corpo?: unknown,
+): Promise<{ status: number; dati: T }> {
+  const r = await fetch(BASE + percorso, {
+    method: metodo,
+    headers: { "Content-Type": "application/json" },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  const t = await r.text();
+  return { status: r.status, dati: (t ? JSON.parse(t) : {}) as T };
+}
+
+before(async () => {
+  operatore = await comeRuolo("OPERATORE");
+  responsabile = await comeRuolo("RESPONSABILE");
+  tecnico = await comeRuolo("TECNICO");
+  direzione = await comeRuolo("DIREZIONE");
+
+  matricola = unico("CH").toUpperCase();
+  const imp = await direzione.post<{ id: string }>("/api/impianti", {
+    matricola,
+    marca: "Kone",
+    modello: "MonoSpace",
+  });
+  assert.equal(imp.status, 201, JSON.stringify(imp.dati));
+  impiantoId = imp.dati.id;
+
+  const dip = await direzione.get<{ righe: { id: string; tipo: string }[] }>(
+    "/api/dipendenti?size=50",
+  );
+  const tecnici = dip.dati.righe.filter((d) => d.tipo === "TECNICO");
+  assert.ok(tecnici.length >= 1, "сийдът има техници");
+  assegnatoId = tecnici[0].id;
+  const a = await responsabile.post("/api/assegnazioni", {
+    impiantoId,
+    dipendenteId: assegnatoId,
+  });
+  assert.equal(a.status, 201, JSON.stringify(a.dati));
+
+  // Дежурен СЕГА: който е, ако има; иначе смяна от един час около момента.
+  const rep = await operatore.get<{ ora: { dipendenteId: string } | null }>(
+    "/api/reperibilita",
+  );
+  assert.equal(rep.status, 200, JSON.stringify(rep.dati));
+  if (rep.dati.ora) reperibileId = rep.dati.ora.dipendenteId;
+  else {
+    reperibileId = (tecnici[1] ?? tecnici[0]).id;
+    const t = await responsabile.post("/api/reperibilita", {
+      dipendenteId: reperibileId,
+      inizio: new Date(Date.now() - 30 * 60_000).toISOString(),
+      fine: new Date(Date.now() + 30 * 60_000).toISOString(),
+    });
+    assert.equal(t.status, 201, JSON.stringify(t.dati));
+  }
+});
+
+async function nuova(corpo: Record<string, unknown> = {}) {
+  const r = await operatore.post<{ id: string; numero: string }>(
+    "/api/chiamate",
+    { canale: "TELEFONO", tipo: "GUASTO_FERMO", impiantoId, ...corpo },
+  );
+  assert.equal(r.status, 201, JSON.stringify(r.dati));
+  return r.dati;
+}
+
+describe("повикване → ордин", () => {
+  test("номер по фирма, предложение с причина, ордин EMESSO от сигнала", async () => {
+    const ricevutaAt = new Date(Date.now() - 12 * 60_000);
+    const c = await nuova({
+      tipo: "PERSONA_BLOCCATA",
+      ricevutaAt: ricevutaAt.toISOString(),
+      nomeChiamante: "Portiere",
+      telefonoChiamante: "+39 02 1234567",
+    });
+    assert.match(c.numero, /^CH-\d{4}-\d{4}$/);
+
+    const det = await operatore.get<{
+      suggerimento: {
+        dipendenteId: string;
+        motivo: string;
+        nome: string;
+      } | null;
+    }>(`/api/chiamate/${c.id}`);
+    assert.equal(det.status, 200);
+    // Блокиран човек → дежурният, посред бял ден или нощем.
+    assert.equal(det.dati.suggerimento?.dipendenteId, reperibileId);
+    assert.equal(det.dati.suggerimento?.motivo, "reperibile");
+    assert.ok(det.dati.suggerimento?.nome, "името — за бутона, не UUID");
+
+    const o = await operatore.post<{ id: string; numero: string }>(
+      `/api/chiamate/${c.id}/ordine`,
+      { tecnicoId: reperibileId },
+    );
+    assert.equal(o.status, 201, JSON.stringify(o.dati));
+    const ordine = await prisma.ordineLavoro.findUnique({
+      where: { id: o.dati.id },
+      include: { storico: { orderBy: { createdAt: "asc" } } },
+    });
+    assert.equal(ordine?.stato, "EMESSO");
+    assert.equal(ordine?.priorita, "EMERGENZA");
+    assert.equal(ordine?.tecnicoId, reperibileId);
+    assert.equal(ordine?.impiantoId, impiantoId);
+    assert.equal(
+      ordine?.segnalatoAt?.getTime(),
+      ricevutaAt.getTime(),
+      "часовникът тръгва от сигнала",
+    );
+    assert.deepEqual(
+      ordine?.storico.map((s) => s.statoNuovo),
+      ["BOZZA", "EMESSO"],
+    );
+    const ch = await prisma.chiamata.findUnique({ where: { id: c.id } });
+    assert.equal(ch?.stato, "IN_GESTIONE");
+    assert.equal(ch?.ordineLavoroId, o.dati.id);
+
+    // Втори ордин за същото повикване — не.
+    assert.equal(
+      (await operatore.post(`/api/chiamate/${c.id}/ordine`, {})).status,
+      409,
+    );
+    // Повикване с ордин не се анулира.
+    assert.equal(
+      (
+        await operatore.patch(`/api/chiamate/${c.id}/stato`, {
+          stato: "ANNULLATA",
+          esito: "prova",
+        })
+      ).status,
+      409,
+    );
+
+    // Ординът стига COMPLETATO → повикването се затваря само.
+    for (const stato of ["CONFERMATO", "IN_LAVORO", "COMPLETATO"])
+      assert.equal(
+        (await direzione.patch(`/api/ordini/${o.dati.id}/stato`, { stato }))
+          .status,
+        200,
+        stato,
+      );
+    const chiusa = await prisma.chiamata.findUnique({ where: { id: c.id } });
+    assert.equal(chiusa?.stato, "CHIUSA");
+    assert.ok(chiusa?.chiusaAt);
+  });
+
+  test("затваряне без ордин иска причина; чуждо повикване → 404", async () => {
+    const c = await nuova({ tipo: "ALTRO" });
+    assert.equal(
+      (
+        await operatore.patch(`/api/chiamate/${c.id}/stato`, {
+          stato: "CHIUSA",
+        })
+      ).status,
+      400,
+    );
+    const r = await operatore.patch<{ stato: string }>(
+      `/api/chiamate/${c.id}/stato`,
+      { stato: "CHIUSA", esito: "Informazione data al telefono" },
+    );
+    assert.equal(r.status, 200, JSON.stringify(r.dati));
+    assert.equal(r.dati.stato, "CHIUSA");
+    // IN_GESTIONE не се влиза с PATCH — само през ордин.
+    const c2 = await nuova();
+    assert.equal(
+      (
+        await operatore.patch(`/api/chiamate/${c2.id}/stato`, {
+          stato: "IN_GESTIONE",
+          esito: "x".repeat(5),
+        })
+      ).status,
+      400,
+    );
+    assert.equal(
+      (await operatore.get(`/api/chiamate/${randomUUID()}`)).status,
+      404,
+    );
+  });
+
+  test("списъкът показва отворените, филтър по състояние", async () => {
+    const c = await nuova({ descrizione: unico("Rumore") });
+    const r = await operatore.get<{ righe: { id: string; stato: string }[] }>(
+      "/api/chiamate?stato=NUOVA&size=100",
+    );
+    assert.equal(r.status, 200);
+    assert.ok(r.dati.righe.some((x) => x.id === c.id));
+    assert.ok(r.dati.righe.every((x) => x.stato === "NUOVA"));
+    // CLIENTE не вижда вътрешния модул.
+    const cliente = new Sessione();
+    assert.equal(await cliente.entra("cliente@erp-ascensori.local"), 200);
+    assert.equal((await cliente.get("/api/chiamate")).status, 403);
+  });
+});
+
+describe("дежурства", () => {
+  const giorno = (h: number) =>
+    new Date(Date.UTC(2031, 0, 15, h)).toISOString();
+
+  test("застъпване → 422; ръб до ръб — позволено; TECNICO не пише", async () => {
+    const a = await responsabile.post<{ id: string }>("/api/reperibilita", {
+      dipendenteId: assegnatoId,
+      inizio: giorno(0),
+      fine: giorno(8),
+    });
+    assert.equal(a.status, 201, JSON.stringify(a.dati));
+    const sovrapposto = await responsabile.post<{ error: string }>(
+      "/api/reperibilita",
+      { dipendenteId: assegnatoId, inizio: giorno(7), fine: giorno(9) },
+    );
+    assert.equal(sovrapposto.status, 422);
+    assert.match(sovrapposto.dati.error, /sovrappone/);
+    const contiguo = await responsabile.post<{ id: string }>(
+      "/api/reperibilita",
+      {
+        dipendenteId: assegnatoId,
+        inizio: giorno(8),
+        fine: giorno(18),
+      },
+    );
+    assert.equal(contiguo.status, 201);
+    assert.equal(
+      (
+        await tecnico.post("/api/reperibilita", {
+          dipendenteId: assegnatoId,
+          inizio: giorno(20),
+          fine: giorno(22),
+        })
+      ).status,
+      403,
+    );
+    // Край преди начало.
+    assert.equal(
+      (
+        await responsabile.post("/api/reperibilita", {
+          dipendenteId: assegnatoId,
+          inizio: giorno(23),
+          fine: giorno(22),
+        })
+      ).status,
+      422,
+    );
+    for (const id of [a.dati.id, contiguo.dati.id])
+      assert.equal(
+        (await responsabile.del(`/api/reperibilita/${id}`)).status,
+        200,
+      );
+  });
+});
+
+describe("сигнал от QR (публичен)", () => {
+  test("без сесия → 201 и статус без личните данни", async () => {
+    const r = await pubblica<{ codice: string; numero: string }>(
+      "POST",
+      "/api/segnalazioni",
+      {
+        matricola,
+        tipo: "GUASTO_FERMO",
+        descrizione: "La cabina non arriva al piano terra",
+        telefono: "+39 333 1234567",
+        consensoRichiamata: true,
+      },
+    );
+    assert.equal(r.status, 201, JSON.stringify(r.dati));
+    assert.match(r.dati.codice, /^[A-Za-z0-9_-]{22}$/);
+    const ch = await prisma.chiamata.findFirst({
+      where: { codicePubblico: r.dati.codice },
+    });
+    assert.equal(ch?.canale, "QR");
+    assert.equal(ch?.impiantoId, impiantoId);
+    assert.equal(ch?.telefonoChiamante, "+39 333 1234567");
+
+    const s = await pubblica<Record<string, unknown>>(
+      "GET",
+      `/api/segnalazioni/${r.dati.codice}`,
+    );
+    assert.equal(s.status, 200);
+    assert.equal(s.dati.stato, "RICEVUTA");
+    const testo = JSON.stringify(s.dati);
+    assert.ok(!testo.includes("333"), "телефонът не излиза");
+    assert.ok(!testo.includes(impiantoId), "вътрешният ключ не излиза");
+    assert.equal(
+      (await pubblica("GET", `/api/segnalazioni/${"x".repeat(22)}`)).status,
+      404,
+    );
+  });
+
+  test("капанът и непознатата матрикола не записват нищо", async () => {
+    const prima = await prisma.chiamata.count({ where: { impiantoId } });
+    const bot = await pubblica<{ codice: string }>(
+      "POST",
+      "/api/segnalazioni",
+      {
+        matricola,
+        tipo: "ALTRO",
+        descrizione: "Compra ora!!!",
+        sito: "https://spam.example",
+      },
+    );
+    assert.equal(bot.status, 201, "ботът не научава, че е хванат");
+    assert.equal(await prisma.chiamata.count({ where: { impiantoId } }), prima);
+    assert.equal(
+      (await pubblica("GET", `/api/segnalazioni/${bot.dati.codice}`)).status,
+      404,
+    );
+    const ignota = await pubblica<{ error: string }>(
+      "POST",
+      "/api/segnalazioni",
+      {
+        matricola: unico("NONESISTE"),
+        tipo: "GUASTO_FERMO",
+        descrizione: "Non funziona",
+      },
+    );
+    assert.equal(ignota.status, 404);
+  });
+
+  test("11-ият сигнал за един импиант в час → 429", async () => {
+    const m = unico("RL").toUpperCase();
+    const imp = await direzione.post<{ id: string }>("/api/impianti", {
+      matricola: m,
+      marca: "Otis",
+      modello: "Gen2",
+    });
+    assert.equal(imp.status, 201);
+    const stati: number[] = [];
+    for (let i = 0; i < 11; i++)
+      stati.push(
+        (
+          await pubblica("POST", "/api/segnalazioni", {
+            matricola: m,
+            tipo: "GUASTO_IN_SERVIZIO",
+            descrizione: `Rumore in cabina ${i}`,
+          })
+        ).status,
+      );
+    assert.deepEqual(stati.slice(0, 10), Array(10).fill(201));
+    assert.equal(stati[10], 429);
+  });
+
+  test("описанието е задължително освен при блокиран човек", async () => {
+    const senza = await pubblica("POST", "/api/segnalazioni", {
+      matricola,
+      tipo: "GUASTO_FERMO",
+    });
+    assert.equal(senza.status, 400);
+    const bloccato = await pubblica("POST", "/api/segnalazioni", {
+      matricola,
+      tipo: "PERSONA_BLOCCATA",
+    });
+    assert.equal(bloccato.status, 201);
+  });
+});

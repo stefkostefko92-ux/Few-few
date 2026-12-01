@@ -22,7 +22,9 @@ export type TipoNotifica =
   | "SCADENZA_IMPIANTO"
   | "SCADENZA_AUTOMEZZO"
   | "FATTURA_SCADUTA"
-  | "PREVENTIVO_SCADUTO";
+  | "PREVENTIVO_SCADUTO"
+  | "CHIAMATA_NUOVA"
+  | "CHIAMATA_ASSEGNATA";
 
 export interface Modello {
   tipo: TipoNotifica;
@@ -147,6 +149,53 @@ export function modelloPreventivoScaduto(v: {
       "Il termine di validità è trascorso senza accettazione.\n\n" +
       "Se la trattativa è ancora aperta, emettere un nuovo preventivo." +
       piede(v.appUrl, `/preventivi/${v.preventivoId}`),
+  };
+}
+
+/**
+ * Нов сигнал от QR в кабината — до офиса.
+ *
+ * БЕЗ телефона и името на подаващия (чл. 5(1)(в) ОРЗД): писмото се препраща,
+ * стои в споделени кутии, а за действие стига връзката към записа.
+ */
+export function modelloChiamataNuova(v: {
+  chiamataId: string;
+  numero: string;
+  matricola: string;
+  tipo: string;
+  appUrl: string;
+}): Modello {
+  return {
+    tipo: "CHIAMATA_NUOVA",
+    chiave: `chiamata-nuova:${v.chiamataId}`,
+    oggetto: `Nuova segnalazione ${v.numero} — impianto ${v.matricola}`,
+    corpo:
+      `Segnalazione ${v.numero} dal QR in cabina\n` +
+      `Impianto ${v.matricola}\n` +
+      `Tipo: ${v.tipo}\n\n` +
+      "Valutare la segnalazione e, se serve, creare l'ordine di lavoro." +
+      piede(v.appUrl, "/chiamate"),
+  };
+}
+
+/** Ордин от повикване — до техника, на когото е възложен. */
+export function modelloChiamataAssegnata(v: {
+  ordineId: string;
+  numeroOrdine: string;
+  matricola: string | null;
+  tipo: string;
+  appUrl: string;
+}): Modello {
+  return {
+    tipo: "CHIAMATA_ASSEGNATA",
+    chiave: `chiamata-assegnata:${v.ordineId}`,
+    oggetto: `Intervento ${v.numeroOrdine}${v.matricola ? ` — impianto ${v.matricola}` : ""}`,
+    corpo:
+      `Ordine di lavoro ${v.numeroOrdine}\n` +
+      (v.matricola ? `Impianto ${v.matricola}\n` : "") +
+      `Chiamata: ${v.tipo}\n\n` +
+      "Aprire l'ordine per i dettagli e registrare l'arrivo sul posto." +
+      piede(v.appUrl, `/ordini/${v.ordineId}`),
   };
 }
 

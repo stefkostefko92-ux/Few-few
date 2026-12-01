@@ -99,6 +99,8 @@ export const ENTITA_AUDIT: Record<string, string> = {
   solleciti: "Sollecito",
   ddt: "DDT",
   righe_ddt: "Riga di DDT",
+  chiamate: "Chiamata",
+  turni_reperibilita: "Turno di reperibilità",
 };
 
 /** Статусите, показани извън баджовете (падащи менюта, съобщения). */
@@ -149,6 +151,27 @@ export const STATO_LABEL: Record<string, string> = {
   ORDINARIA: "Ordinaria",
   URGENTE: "Urgente",
   EMERGENZA: "Emergenza",
+  // StatoChiamata
+  NUOVA: "Nuova",
+  IN_GESTIONE: "In gestione",
+  CHIUSA: "Chiusa",
+  ANNULLATA: "Annullata",
+};
+
+/** Вид на повикването — думите, с които го казва човекът по телефона. */
+export const TIPO_CHIAMATA_LABEL: Record<string, string> = {
+  PERSONA_BLOCCATA: "Persona bloccata in cabina",
+  GUASTO_FERMO: "Impianto fermo",
+  GUASTO_IN_SERVIZIO: "Guasto, impianto in funzione",
+  ALTRO: "Altro",
+};
+
+export const CANALE_CHIAMATA_LABEL: Record<string, string> = {
+  TELEFONO: "Telefono",
+  QR: "QR in cabina",
+  EMAIL: "E-mail",
+  PORTALE: "Area cliente",
+  TELEALLARME: "Teleallarme",
 };
 
 export const STATO_AUTOMEZZO: Record<string, string> = {

@@ -54,6 +54,8 @@ export const TABELLE_CON_TENANT = [
   "webhooks",
   "webhook_consegne",
   "notifiche",
+  "chiamate",
+  "turni_reperibilita",
 ] as const;
 
 /** Обхватът на MASTER: вижда всички фирми на инсталацията. */
@@ -179,6 +181,7 @@ async function misuraRls(): Promise<EsitoRls> {
 export const INDICI_UNICI_PER_AZIENDA = [
   "articoli_magazzino_tenantId_codice_key",
   "automezzi_tenantId_targa_key",
+  "chiamate_tenantId_numero_key",
   "contatori_sdi_tenantId_key",
   "contratti_tenantId_numero_key",
   "dati_azienda_tenantId_key",

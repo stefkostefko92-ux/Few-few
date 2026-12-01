@@ -363,6 +363,8 @@ enum TipoNotifica {
   SCADENZA_AUTOMEZZO
   FATTURA_SCADUTA
   PREVENTIVO_SCADUTO
+  CHIAMATA_NUOVA
+  CHIAMATA_ASSEGNATA
 }
 
 enum StatoNotifica {
@@ -579,6 +581,7 @@ model Impianto {
   rapportini     Rapportino[]
   scadenze       ScadenzaImpianto[]
   assegnazioni   AssegnazioneTecnico[]
+  chiamate       Chiamata[]
   preventivi     Preventivo[]
   ordiniLavoro   OrdineLavoro[]
   contratti      ContrattoImpianto[]
@@ -803,10 +806,11 @@ model Dipendente {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  automezzo    Automezzo?
-  assegnazioni AssegnazioneTecnico[]
-  ordiniLavoro OrdineLavoro[]
-  rapportini   Rapportino[]
+  automezzo         Automezzo?
+  assegnazioni      AssegnazioneTecnico[]
+  ordiniLavoro      OrdineLavoro[]
+  rapportini        Rapportino[]
+  turniReperibilita TurnoReperibilita[]
 
   @@index([tenantId])
   @@map("dipendenti")
@@ -1120,10 +1124,93 @@ model OrdineLavoro {
   fatture    Fattura[]
   ddt        Ddt[]
   rapportini Rapportino[]
+  chiamata   Chiamata?
 
   @@unique([tenantId, numero])
   @@index([tenantId])
   @@map("ordini_lavoro")
+}
+
+// ── Повиквания и дежурства (docs/spec/chiamate.md) ──────────────────────────
+
+enum CanaleChiamata {
+  TELEFONO
+  /// Сигнал от QR стикера в кабината — публичен, без вход.
+  QR
+  EMAIL
+  /// От „Area cliente".
+  PORTALE
+  /// От алармата в кабината (UNI EN 81-28), предадена от централа.
+  TELEALLARME
+}
+
+enum TipoChiamata {
+  PERSONA_BLOCCATA
+  GUASTO_FERMO
+  GUASTO_IN_SERVIZIO
+  ALTRO
+}
+
+enum StatoChiamata {
+  NUOVA
+  IN_GESTIONE
+  CHIUSA
+  ANNULLATA
+}
+
+/// Повикване: обаждане, сигнал от QR, имейл, аларма. Предхожда ордина — и
+/// часовникът за отзив тръгва ОТТУК (`ricevutaAt` → `OrdineLavoro.segnalatoAt`).
+model Chiamata {
+  id                String         @id @default(uuid()) @db.Uuid
+  numero            String
+  canale            CanaleChiamata @default(TELEFONO)
+  tipo              TipoChiamata
+  stato             StatoChiamata  @default(NUOVA)
+  /// Моментът на СИГНАЛА, не на записа: обаждането се записва и минути по-късно.
+  ricevutaAt        DateTime       @default(now())
+  descrizione       String?
+  /// Лични данни на подаващия — по избор, анонимизират се 12 месеца след
+  /// затварянето (`retention-runner`).
+  nomeChiamante     String?
+  telefonoChiamante String?
+  /// Причина при затваряне без ордин или при анулиране.
+  esito             String?
+  chiusaAt          DateTime?
+  /// Ключът на публичната страница за статус (само при канал QR). 128 бита.
+  codicePubblico    String?        @unique
+  impiantoId        String?        @db.Uuid
+  ordineLavoroId    String?        @unique @db.Uuid
+  /// Кой е записал повикването (име от сесията; при QR — празно).
+  registrataDa      String?
+  tenantId          String?        @db.Uuid
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  impianto     Impianto?     @relation(fields: [impiantoId], references: [id])
+  ordineLavoro OrdineLavoro? @relation(fields: [ordineLavoroId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, numero])
+  @@index([tenantId, stato])
+  @@index([impiantoId])
+  @@map("chiamate")
+}
+
+/// Смяна на дежурство — полуотворен интервал `[inizio, fine)`. Застъпване в
+/// една фирма се отказва (422) — „кой е дежурен сега" трябва да има един отговор.
+model TurnoReperibilita {
+  id           String   @id @default(uuid()) @db.Uuid
+  dipendenteId String   @db.Uuid
+  inizio       DateTime
+  fine         DateTime
+  note         String?
+  tenantId     String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  dipendente Dipendente @relation(fields: [dipendenteId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, inizio])
+  @@map("turni_reperibilita")
 }
 
 /// Отчет за намесата (rapportino di intervento), подписан на място.
