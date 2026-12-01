@@ -58,6 +58,10 @@ const midiPy = readFileSync(join(P, "midi.py"), "utf8");
 ok("youtube cut: the score is composed in code and played by the MuseScore General soundfont (MIT/CC0/PD) — no other audio",
   !/open\(|wave\.|np\.load|\.wav|\.mp3|\.ogg|\.flac/.test(music) && /MuseScore_General/.test(midiPy) && /MIT/.test(midiPy) && /CC0/.test(midiPy) &&
   !/https?:\/\//.test(midiPy) && /fluidsynth/.test(midiPy));
+// the name: big at the top of the very first shot, and in the corner for the whole film (owner, 2026-12-01)
+const top = /<div class="topname sl" id="topname" data-t="([\d.]+)">[^]*?Supreme <span class="c">AdBlock<\/span>/.exec(html);
+ok(`youtube cut: „Supreme AdBlock“ is on screen from the first second (${top && top[1]} s) and in the corner throughout`,
+  !!top && +top[1] <= 0.5 && /<div class="brand">[^]*?Supreme <span class="c">AdBlock<\/span>/.test(html) && /\.brand \{ position: fixed/.test(html));
 // the end card
 ok("youtube cut: end card — name, browsers, address, credit", /Supreme <span class="c">AdBlock<\/span>/.test(html) && /Chrome · Edge · Brave/.test(html) &&
   /adblock\.carbonstealth\.eu/.test(html) && /Created and Designed by Carbon Stealth VCC/.test(html));

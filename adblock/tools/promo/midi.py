@@ -37,7 +37,10 @@ class Stem:
     def _t(self, s):
         return max(0, int(round(s * 960)))
 
-    def program(self, ch, prog, t=0.0):
+    def program(self, ch, prog, t=0.0, bank=0):
+        if bank and ch != 9:  # bank select (MSB) before the program; channel 10 is the kit (bank 128 by itself)
+            self.ev.append((self._t(t), 0, bytes([0xB0 | ch, 0, bank])))
+            self.ev.append((self._t(t), 0, bytes([0xB0 | ch, 32, 0])))
         self.ev.append((self._t(t), 0, bytes([0xC0 | ch, prog])))
 
     def cc(self, ch, t, ctrl, val):

@@ -184,8 +184,15 @@
   .slate { position: fixed; top: 40px; right: 48px; display: grid; justify-items: end; gap: 8px; font: 300 13px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; z-index: 70; }
   .slate .rec { color: var(--cream); }
   .slate .rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red); vertical-align: 1px; }
-  .brand { position: fixed; top: 36px; left: 48px; display: flex; align-items: center; gap: 14px; font: 300 13px/1.2 var(--mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim); z-index: 70; }
-  .brand img { width: 34px; height: 34px; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.4)); }
+  /* the name, the whole film long (owner: nobody should have to wait for the end card to read it) */
+  .brand { position: fixed; top: 30px; left: 44px; display: flex; align-items: center; gap: 14px; font: 800 26px/1 var(--display); letter-spacing: -0.005em; color: var(--cream); text-shadow: var(--halo); z-index: 70; }
+  .brand .c { color: var(--cyan); }
+  .brand small { display: block; margin-top: 6px; font: 300 12px/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
+  .brand img { width: 48px; height: 48px; filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.5)); }
+  /* …and big, at the top of the first shot, from 0.12 s */
+  .topname.sl { position: absolute; left: 0; right: 0; top: 64px; display: flex; justify-content: center; align-items: center; gap: 24px;
+    font: 900 84px/1 var(--display); letter-spacing: -0.015em; text-transform: none; transform-origin: 50% 50%; z-index: 5; }  /* above the flying glass */
+  .topname img { width: 104px; height: 104px; filter: drop-shadow(0 0 26px rgba(0, 229, 255, 0.6)); }
   #storm { position: fixed; inset: 0; width: 1920px; height: 1080px; z-index: 61; mix-blend-mode: screen; pointer-events: none; }
   #dim { position: fixed; inset: 0; z-index: 62; background: #000; opacity: 0; pointer-events: none; }
   #gl { position: fixed; inset: 0; z-index: 63; pointer-events: none; }
@@ -201,6 +208,7 @@
 
   <!-- 1 — hook: the ad is shattered -->
   <section class="scene" id="s0">
+    <div class="topname sl" id="topname" data-t="0.12"><img src="../../server/shield-96.webp" alt="" /><span>Supreme <span class="c">AdBlock</span></span></div>
     <div class="pw" id="pw0" style="left:580px;top:326px"><div class="player" id="p0" data-ad="1" data-shatter="0.9"></div></div>
     <div class="center"><div>
       <h2 class="sl" id="hook" data-t="1.0"><span class="ln">Shatter</span><span class="ln c">every ad.</span></h2>
@@ -344,7 +352,7 @@
 
   </div>
 
-  <div class="brand"><img src="../../server/shield-96.webp" alt="" />Carbon Stealth</div>
+  <div class="brand"><img src="../../server/shield-96.webp" alt="" /><div>Supreme <span class="c">AdBlock</span><small>by Carbon Stealth</small></div></div>
   <div class="slate"><span>Supreme AdBlock · <b id="ver" style="font-weight:300">5.1</b></span><span class="rec" id="tc">00:00:00:00</span></div>
   <div id="dim"></div>
   <div id="gl"></div>
