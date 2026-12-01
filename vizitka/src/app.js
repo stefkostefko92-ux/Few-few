@@ -208,6 +208,7 @@ for (const guide of GUIDES) {
       related: (guide.related || []).map(guideBySlug).filter(Boolean),
       jsonLd: guideJsonLd(guide, baseUrl(req)),
       pageMeta: {
+        type: 'article',
         description: guide.description,
         keywords: guide.keywords.join(', '),
         url: `${baseUrl(req)}/${guide.slug}`,
