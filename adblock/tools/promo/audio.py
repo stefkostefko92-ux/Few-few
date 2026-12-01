@@ -45,6 +45,13 @@ swell = 0.55 + 0.45 * np.sin(2 * np.pi * t / 24 - 1.2)
 for f, a in ((55, 0.10), (82.41, 0.05), (110, 0.05), (130.81, 0.025), (164.81, 0.02)):
     for ch, d in ((0, 0.997), (1, 1.003)):
         out[:, ch] += a * np.sin(2 * np.pi * f * d * t + ch) * swell * fade_in * fade_out * TL.get("drone", 1.0)
+# the score (only cuts that ask for it): tools/promo/music.py, composed in code
+if TL.get("music"):
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location("promo_music", os.path.join(HERE, "music.py"))
+    _music = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_music)
+    out += _music.render(TL, N) * TL["music"].get("g", 1.0)
+
 # the end card: the chord opens up (in a loop it closes again before the seam)
 end = np.clip((t - TL["scenes"][-2]) / 2.0, 0, 1) * (np.clip((DUR - t) / 0.45, 0, 1) if TL.get("loop") else fade_out)
 for f in (220, 261.63, 329.63):
