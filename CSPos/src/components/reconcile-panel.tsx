@@ -15,6 +15,8 @@ interface Pending {
   unp: string;
   state: "PAYING" | "RECONCILE";
   stale: boolean;
+  /** ФУ е започнало бона („печата се“) — дали е излязъл, се вижда само по контролната лента. */
+  printing: boolean;
   openedAt: string;
   payingAt: string | null;
   operator: { name: string; operatorCode: number };
@@ -28,6 +30,7 @@ export function ReconcilePanel({ onChanged }: { onChanged?: () => void }) {
   const [items, setItems] = useState<Pending[] | null>(null);
   const [target, setTarget] = useState<Pending | null>(null);
   const [receiptNo, setReceiptNo] = useState("");
+  const [confirmNotPrinted, setConfirmNotPrinted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -57,7 +60,7 @@ export function ReconcilePanel({ onChanged }: { onChanged?: () => void }) {
           body: JSON.stringify(
             resolution === "record"
               ? { draftId: target.id, resolution, ...(receiptNo.trim() ? { receiptNumber: receiptNo.trim() } : {}) }
-              : { draftId: target.id, resolution }
+              : { draftId: target.id, resolution, ...(target.printing ? { confirmNotPrinted } : {}) }
           ),
         })
       );
@@ -100,16 +103,21 @@ export function ReconcilePanel({ onChanged }: { onChanged?: () => void }) {
               <div className="text-ink-400">
                 {d.operator.name}, {d.lines} арт.
                 {d.payment ? `, ${formatEur(d.payment.totalCents)} ${PAYMENT_TYPES[d.payment.type].toLowerCase()}` : ""}
-                {d.fiscalReceiptNo ? `, бон № ${d.fiscalReceiptNo}` : ", бон не е потвърден"}
+                {d.printing
+                  ? ", бонът е започнал да се печата"
+                  : d.fiscalReceiptNo
+                    ? `, бон № ${d.fiscalReceiptNo}`
+                    : ", бон не е потвърден"}
               </div>
             </div>
             <button
               className="btn-ghost text-sm"
               disabled={!d.stale}
-              title={d.stale ? "Сверка" : "Плащането още тече — изчакайте две минути"}
+              title={d.stale ? "Сверка" : "Плащането още тече — изчакайте пет минути"}
               onClick={() => {
                 setTarget(d);
                 setReceiptNo("");
+                setConfirmNotPrinted(false);
                 setError(null);
                 setInfo(null);
               }}
@@ -127,7 +135,7 @@ export function ReconcilePanel({ onChanged }: { onChanged?: () => void }) {
               Операторът е {target.operator.name}. {target.payment ? `Сума ${formatEur(target.payment.totalCents)}.` : ""}{" "}
               {target.terminalRef ? "Картата е таксувана." : ""}
             </p>
-            {!target.fiscalReceiptNo || target.fiscalReceiptNo === "(без номер)" ? (
+            {!target.fiscalReceiptNo || target.fiscalReceiptNo === "(без номер)" || target.printing ? (
               <Field label="Номер на издадения бон (от контролната лента)">
                 <input value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} className="input w-full font-mono" inputMode="numeric" />
               </Field>
@@ -136,6 +144,19 @@ export function ReconcilePanel({ onChanged }: { onChanged?: () => void }) {
                 ФУ е издало бон № <b className="text-ink-100">{target.fiscalReceiptNo}</b>.
               </p>
             )}
+            {target.printing && (
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={confirmNotPrinted}
+                  onChange={(e) => setConfirmNotPrinted(e.target.checked)}
+                />
+                <span>
+                  Бонът е започнал да се печата. Проверих контролната лента на ФУ — <b>бон за тази продажба няма</b>.
+                </span>
+              </label>
+            )}
             {error && <p className="text-coral-600 font-medium">{error}</p>}
             <div className="grid sm:grid-cols-2 gap-2">
               <button className="btn-success h-12" disabled={busy} onClick={() => void resolve("record")}>
@@ -143,9 +164,19 @@ export function ReconcilePanel({ onChanged }: { onChanged?: () => void }) {
               </button>
               <button
                 className="btn-ghost h-12"
-                disabled={busy || Boolean(target.fiscalReceiptNo)}
+                disabled={
+                  busy ||
+                  target.state === "RECONCILE" ||
+                  (target.printing ? !confirmNotPrinted : Boolean(target.fiscalReceiptNo))
+                }
                 onClick={() => void resolve("release")}
-                title={target.fiscalReceiptNo ? "Има издаден бон — продажбата се записва" : undefined}
+                title={
+                  target.printing
+                    ? "Първо проверете контролната лента на ФУ"
+                    : target.state === "RECONCILE" || target.fiscalReceiptNo
+                      ? "Има издаден бон — продажбата се записва"
+                      : undefined
+                }
               >
                 <ArrowCounterClockwise size={18} /> Няма бон — върни за плащане
               </button>

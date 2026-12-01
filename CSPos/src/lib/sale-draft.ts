@@ -326,28 +326,111 @@ export async function lockDraftForPayment(draftId: string, userId: string, inten
   return r.count === 1;
 }
 
+// ── Преходите по време на плащане ────────────────────────────────────────────
+// Всяка стъпка е условен UPDATE по състоянието И по маркера на опита (`payingAt`, който
+// lockDraftForPayment поставя). Така заявка, чието плащане управителят вече е освободил при
+// сверка, не може нито да печата, нито да освободи НОВО плащане на същата продажба
+// (прегледът на Касаджията, #553). Без маркер — старото поведение (за съвместимост).
+const attempt = (token?: Date | null) => (token ? { payingAt: token } : {});
+
+/** Бонът се печата в момента: маркер в `fiscalReceiptNo`, докато ФУ върне номера. */
+export const PRINTING_MARK = "(печата се)";
+/** Бонът е издаден, но ФУ не върна номер — управителят го въвежда от контролната лента. */
+export const NO_NUMBER_MARK = "(без номер)";
+
+/** Снимка на остойностените редове в момента на плащането — сверката записва точно нея. */
+export interface LineSnapshot {
+  product: { id: string; plu: number; name: string; categoryId: string; unit: string; vatGroup: string; priceCents: number };
+  qtyMilli: number;
+  lockedCents: number | null;
+  unitCents: number;
+  catalogCents: number;
+  discountPermille: number;
+  discountCents: number;
+  totalCents: number;
+  vatRatePermille: number;
+  vatCents: number;
+  promotionId: string | null;
+}
+
+export function snapshotOf(lines: PricedLine[]): LineSnapshot[] {
+  return lines.map((l) => ({
+    product: {
+      id: l.product.id,
+      plu: l.product.plu,
+      name: l.product.name,
+      categoryId: l.product.categoryId,
+      unit: l.product.unit,
+      vatGroup: l.product.vatGroup,
+      priceCents: l.product.priceCents,
+    },
+    qtyMilli: l.qtyMilli,
+    lockedCents: l.lockedCents,
+    unitCents: l.unitCents,
+    catalogCents: l.catalogCents,
+    discountPermille: l.discountPermille,
+    discountCents: l.discountCents,
+    totalCents: l.totalCents,
+    vatRatePermille: l.vatRatePermille,
+    vatCents: l.vatCents,
+    promotionId: l.promotionId,
+  }));
+}
+
+/** Редовете, които ще се печатат, се пазят в paymentJson — сверката не пресмята цените наново. */
+export async function snapshotLines(draftId: string, token: Date | null | undefined, lines: PricedLine[]): Promise<boolean> {
+  const row = await prisma.saleDraft.findUnique({ where: { id: draftId }, select: { paymentJson: true } });
+  if (!row?.paymentJson) return false;
+  const payment = JSON.parse(row.paymentJson) as PaymentIntent & { lines?: LineSnapshot[] };
+  const r = await prisma.saleDraft.updateMany({
+    where: { id: draftId, state: "PAYING", ...attempt(token) },
+    data: { paymentJson: JSON.stringify({ ...payment, lines: snapshotOf(lines) }) },
+  });
+  return r.count === 1;
+}
+
 /** Терминалът одобри картата — референцията се пази веднага (за връщане при сверка). */
-export async function markCardCharged(draftId: string, terminalRef: string | null): Promise<void> {
-  await prisma.saleDraft.updateMany({ where: { id: draftId, state: "PAYING" }, data: { terminalRef } });
+export async function markCardCharged(draftId: string, terminalRef: string | null, token?: Date | null): Promise<void> {
+  await prisma.saleDraft.updateMany({ where: { id: draftId, state: "PAYING", ...attempt(token) }, data: { terminalRef } });
+}
+
+/**
+ * Непосредствено преди печата: PAYING → „печата се“ атомарно. false = плащането е освободено
+ * (или вече се печата) — бонът НЕ се печата, картата се връща.
+ */
+export async function beginPrinting(draftId: string, token?: Date | null): Promise<boolean> {
+  const r = await prisma.saleDraft.updateMany({
+    where: { id: draftId, state: "PAYING", fiscalReceiptNo: null, ...attempt(token) },
+    data: { fiscalReceiptNo: PRINTING_MARK },
+  });
+  return r.count === 1;
+}
+
+/** ФУ отказа бона: маркерът „печата се“ пада, за да може продажбата да се върне за ново плащане. */
+export async function abortPrinting(draftId: string, token?: Date | null): Promise<void> {
+  await prisma.saleDraft.updateMany({
+    where: { id: draftId, state: "PAYING", fiscalReceiptNo: PRINTING_MARK, ...attempt(token) },
+    data: { fiscalReceiptNo: null },
+  });
 }
 
 /** ФУ издаде бона — номерът се пази веднага, преди записа на продажбата. */
-export async function markPrinted(draftId: string, receiptNo: string | null, deviceSn: string | null): Promise<void> {
+export async function markPrinted(draftId: string, receiptNo: string | null, deviceSn: string | null, token?: Date | null): Promise<void> {
   await prisma.saleDraft.updateMany({
-    where: { id: draftId, state: "PAYING" },
-    data: { fiscalReceiptNo: receiptNo ?? "(без номер)", fiscalDeviceSn: deviceSn },
+    where: { id: draftId, state: "PAYING", ...attempt(token) },
+    data: { fiscalReceiptNo: receiptNo ?? NO_NUMBER_MARK, fiscalDeviceSn: deviceSn },
   });
 }
 
 /** Бонът е издаден, записът не успя: продажбата чака сверка от управител. */
-export async function markReconcile(draftId: string): Promise<void> {
-  await prisma.saleDraft.updateMany({ where: { id: draftId, state: "PAYING" }, data: { state: "RECONCILE" } });
+export async function markReconcile(draftId: string, token?: Date | null): Promise<void> {
+  await prisma.saleDraft.updateMany({ where: { id: draftId, state: "PAYING", ...attempt(token) }, data: { state: "RECONCILE" } });
 }
 
 /** Връщане в OPEN след отказ на ФУ/терминала (продажбата не е приключила, бон няма). */
-export async function releaseDraft(draftId: string): Promise<void> {
+export async function releaseDraft(draftId: string, token?: Date | null): Promise<void> {
   await prisma.saleDraft.updateMany({
-    where: { id: draftId, state: "PAYING", fiscalReceiptNo: null },
+    where: { id: draftId, state: "PAYING", fiscalReceiptNo: null, ...attempt(token) },
     data: { state: "OPEN", payingAt: null, paymentJson: null, terminalRef: null },
   });
 }

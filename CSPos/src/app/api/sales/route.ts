@@ -21,6 +21,8 @@ import { UNITS } from "@/lib/constants";
 import { manualDiscountAllowed, toFiscalItem, type PricedLine } from "@/lib/pricing";
 import { recordSale } from "@/lib/sale-record";
 import {
+  abortPrinting,
+  beginPrinting,
   lockDraftForPayment,
   markCardCharged,
   markPrinted,
@@ -28,6 +30,7 @@ import {
   priceLines,
   pricingContext,
   releaseDraft,
+  snapshotLines,
   type PaymentIntent,
 } from "@/lib/sale-draft";
 
@@ -143,6 +146,7 @@ export async function POST(req: Request) {
     }
 
     let terminalRef: string | null = null;
+    let token: Date | null = null;
     let printed = false;
     let lines: PricedLine[] = [];
     let customerId: string | null = null;
@@ -156,6 +160,10 @@ export async function POST(req: Request) {
       }
       lines = locked.lines;
       customerId = locked.customer?.id ?? null;
+      // маркерът на този опит: всяка следваща стъпка е условна по него (сверката може да го освободи)
+      token = locked.draft.payingAt;
+      // снимка на редовете, които ще се печатат — сверката записва нея, не днешните цени
+      await snapshotLines(draftId, token, lines);
 
       // 1) картата минава първа през терминала
       if (intent.paidCard > 0) {
@@ -164,11 +172,15 @@ export async function POST(req: Request) {
           const t = await terminal.purchase(intent.paidCard);
           if (!t.ok) throw jsonError(402, t.error ?? "Терминалът отказа плащането.");
           terminalRef = t.reference ?? null;
-          await markCardCharged(draftId, terminalRef);
+          await markCardCharged(draftId, terminalRef, token);
         }
       }
 
-      // 2) фискален бон с УНП на откритата продажба
+      // 2) фискален бон с УНП на откритата продажба — само ако плащането още е наше (условно):
+      //    освободено при сверка плащане НЕ печата, а картата се връща (няма втори бон)
+      if (!(await beginPrinting(draftId, token))) {
+        throw jsonError(409, "Плащането беше прекъснато от управител — бонът не се печата, картата се връща.");
+      }
       const fiscalCfg = await getSetting("fiscal");
       const fiscal = await getFiscalDriver();
       const r = await fiscal.printReceipt({
@@ -186,12 +198,13 @@ export async function POST(req: Request) {
         dualDisplay: await isDualDisplayActive(),
       });
       if (!r.ok) {
+        await abortPrinting(draftId, token);
         await audit(s.userId, "FISCAL_FAILED", "SaleDraft", draftId, { error: r.error }, { unp: locked.draft.unp });
         throw jsonError(502, r.error ?? "Фискалното устройство не отговори.");
       }
       printed = true;
       receipt = { receiptNumber: r.receiptNumber ?? null, deviceSerial: r.deviceSerial ?? liveSerial, receiptText: r.receiptText ?? null };
-      await markPrinted(draftId, receipt.receiptNumber, receipt.deviceSerial);
+      await markPrinted(draftId, receipt.receiptNumber, receipt.deviceSerial, token);
 
       // 3) запис + склад + приключване на откритата продажба — една транзакция
       sale = await recordSale({
@@ -207,7 +220,7 @@ export async function POST(req: Request) {
     } catch (e) {
       if (printed) {
         // бонът е издаден, записът не успя: сверка от управител; картата НЕ се връща
-        await markReconcile(draftId).catch(() => undefined);
+        await markReconcile(draftId, token).catch(() => undefined);
         await audit(s.userId, "SALE_RECORD_FAILED", "SaleDraft", draftId, {
           error: e instanceof Error ? e.message : String(e),
           fiscalReceiptNo: receipt?.receiptNumber,
@@ -226,7 +239,7 @@ export async function POST(req: Request) {
           }, { unp: pre.draft.unp }).catch(() => undefined);
         }
       }
-      await releaseDraft(draftId);
+      await releaseDraft(draftId, token);
       throw e;
     }
 
