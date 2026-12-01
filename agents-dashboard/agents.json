@@ -15727,7 +15727,7 @@
           "Playwright CI docs; setup-node caching в монорепо; dorny/paths-filter; nektos/act",
           "Това репо: CLAUDE.md (path-filtered CI, security.yml hard-gate, deploy границата), deploy/README.md"
         ],
-        "lessons": 228
+        "lessons": 229
       },
       "evolution": [
         {
@@ -15813,9 +15813,20 @@
           "date": "2026-12-01",
           "event": "v22.4 — учене",
           "detail": "Научи: Тайна, вързана само с условие на github.ref за таг (без environment с reviewers и без t…"
+        },
+        {
+          "version": "22.5.0",
+          "date": "2026-12-01",
+          "event": "v22.5 — учене",
+          "detail": "Научи: PR 558 (erp-ascensori.yml) е нов продуктов workflow със SHA пинове на checkout/setup-no…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „PR 558 (erp-ascensori.yml) е нов продуктов workflow със SHA пинове на checkout/setup-no…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
