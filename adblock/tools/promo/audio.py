@@ -38,13 +38,13 @@ for ch in range(2):
     r = band(rng.standard_normal(N), 400, 9000) * 0.05 + band(rng.standard_normal(N), 90, 600) * 0.03
     drops = np.zeros(N); idx = rng.integers(0, N, int(DUR * 90)); drops[idx] = rng.uniform(0.2, 1, len(idx))
     drops = band(drops, 1500, 7000) * 0.35
-    out[:, ch] += (r + drops) * fade_in * fade_out
+    out[:, ch] += (r + drops) * fade_in * fade_out * TL.get("rain", 1.0)
 
 # drone: A minor, slow swell, a little detune per channel
 swell = 0.55 + 0.45 * np.sin(2 * np.pi * t / 24 - 1.2)
 for f, a in ((55, 0.10), (82.41, 0.05), (110, 0.05), (130.81, 0.025), (164.81, 0.02)):
     for ch, d in ((0, 0.997), (1, 1.003)):
-        out[:, ch] += a * np.sin(2 * np.pi * f * d * t + ch) * swell * fade_in * fade_out
+        out[:, ch] += a * np.sin(2 * np.pi * f * d * t + ch) * swell * fade_in * fade_out * TL.get("drone", 1.0)
 # the end card: the chord opens up (in a loop it closes again before the seam)
 end = np.clip((t - TL["scenes"][-2]) / 2.0, 0, 1) * (np.clip((DUR - t) / 0.45, 0, 1) if TL.get("loop") else fade_out)
 for f in (220, 261.63, 329.63):
@@ -91,6 +91,76 @@ for fx in TL.get("sfx", []):
         snd = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.16) * 0.8
         snd += band(rng.standard_normal(L), 80, 400) * np.exp(-tt / 0.03) * 0.25
         out[i0:i0 + L, 0] += snd; out[i0:i0 + L, 1] += snd
+    elif fx["type"] == "slam":
+        # the brutal hit: a sub drop (90 → 32 Hz), a saturated body and a hard transient on top
+        g = fx.get("g", 1.0)
+        L = min(int(SR * 1.6), N - i0); tt = np.arange(L) / SR
+        f = 32 + 58 * np.exp(-tt / 0.12)
+        sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.55)
+        body = np.tanh(band(rng.standard_normal(L), 60, 900) * 6) * np.exp(-tt / 0.07) * 0.55
+        click = band(rng.standard_normal(L), 2000, 12000) * np.exp(-tt / 0.008) * 0.6
+        snd = np.tanh((sub * 1.1 + body + click) * 1.6) * 0.85 * g
+        out[i0:i0 + L, 0] += snd; out[i0:i0 + L, 1] += snd
+    elif fx["type"] == "hit":
+        # a short punch for each word that lands (kick + snap)
+        g = fx.get("g", 1.0)
+        L = min(int(SR * 0.45), N - i0); tt = np.arange(L) / SR
+        f = 48 + 110 * np.exp(-tt / 0.03)
+        kick = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.14)
+        snap = band(rng.standard_normal(L), 1200, 9000) * np.exp(-tt / 0.025) * 0.35
+        snd = np.tanh((kick + snap) * 1.8) * 0.6 * g
+        out[i0:i0 + L, 0] += snd; out[i0:i0 + L, 1] += snd
+    elif fx["type"] == "riser":
+        # tension into the hit at t: rising filtered noise + a rising tone, cut dead at t
+        dur = fx.get("len", 1.6); g = fx.get("g", 1.0)
+        a0 = max(0, int((fx["t"] - dur) * SR)); L = i0 - a0
+        if L > 0:
+            tt = np.arange(L) / SR; x = tt / dur
+            nz = band(rng.standard_normal(L), 300, 9000) * x ** 2.2 * 0.22
+            tone = np.sin(2 * np.pi * np.cumsum(180 + 900 * x ** 2) / SR) * x ** 3 * 0.12
+            snd = (nz + tone) * g
+            out[a0:i0, 0] += snd; out[a0:i0, 1] += snd
+    elif fx["type"] == "glitch":
+        # a few bit-crushed stutters (digital, not a flash: the picture glitch is a shift, not a strobe)
+        g = fx.get("g", 1.0)
+        L = min(int(SR * 0.32), N - i0)
+        src = band(rng.standard_normal(L), 400, 7000)
+        crushed = np.round(src * 3) / 3
+        gate = ((np.arange(L) // int(SR * 0.04)) % 2 == 0).astype(float)
+        snd = crushed * gate * np.exp(-np.arange(L) / SR / 0.2) * 0.35 * g
+        out[i0:i0 + L, 0] += snd * 1.1; out[i0:i0 + L, 1] += snd * 0.9
+
+# a driving beat (only cuts that ask for it): four-on-the-floor kick + a distorted bass on A, off-beat hats
+bt = TL.get("beat")
+if bt:
+    spb = 60 / bt["bpm"]; g = bt.get("g", 1.0)
+    for (b0, b1) in bt["spans"]:
+        k = 0
+        while b0 + k * spb < b1 - 0.05:
+            tb = b0 + k * spb; i0 = int(tb * SR); L = min(int(SR * min(spb, 0.5)), N - i0)
+            if L <= 0: break
+            tt = np.arange(L) / SR
+            f = 46 + 120 * np.exp(-tt / 0.025)
+            kick = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.16)
+            bass_f = 55 * (1.5 if (k // 4) % 4 == 3 else 1.0)                    # A, and E every 4th bar
+            ph = np.cumsum(np.full(L, bass_f)) / SR
+            bass = np.tanh(((ph % 1) * 2 - 1) * 3) * np.clip(tt / 0.02, 0, 1) * np.exp(-tt / 0.3) * 0.32
+            out[i0:i0 + L, 0] += (np.tanh(kick * 1.6) * 0.55 + bass) * g
+            out[i0:i0 + L, 1] += (np.tanh(kick * 1.6) * 0.55 + bass) * g
+            ih = int((tb + spb / 2) * SR); Lh = min(int(SR * 0.06), N - ih)
+            if Lh > 0:
+                hh = band(rng.standard_normal(Lh), 6000, 16000) * np.exp(-np.arange(Lh) / SR / 0.015) * 0.12 * g
+                out[ih:ih + Lh, 0] += hh * 0.8; out[ih:ih + Lh, 1] += hh * 1.2
+            k += 1
+
+# the silence before a hit (everything ducks, then the slam lands on nothing)
+for dk in TL.get("ducks", []):
+    a0, a1 = int(dk["from"] * SR), int(dk["to"] * SR)
+    if a0 >= N: continue
+    a1 = min(a1, N); ramp = int(SR * 0.03)
+    env = np.ones(N); env[a0:a1] = dk.get("level", 0.08)
+    env[max(0, a0 - ramp):a0] = np.linspace(1, dk.get("level", 0.08), a0 - max(0, a0 - ramp))
+    out *= env[:, None]
 
 out = np.tanh(out * 1.2)                       # soft limiter
 out *= 10 ** (-1 / 20) / np.abs(out).max()     # peak −1 dBFS
