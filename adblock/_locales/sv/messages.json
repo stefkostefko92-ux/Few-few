@@ -885,7 +885,7 @@
     "message": "Rekommenderas: fullt skydd på själva sidan."
   },
   "modeStrictDesc": {
-    "message": "Även inuti inbäddade ramar: döljer mest, använder mest minne."
+    "message": "Även inuti inbäddade ramar, och Googles annons- och analysskript blockeras direkt i stället för att ersättas: blockerar mest, kan förstöra enstaka webbplatser."
   },
   "opt_who": {
     "message": "Vilka vi stoppade"

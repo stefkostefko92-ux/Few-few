@@ -885,7 +885,7 @@
     "message": "Soovitatav: täielik kaitse lehel endal."
   },
   "modeStrictDesc": {
-    "message": "Ka manustatud raamide sees: peidab kõige rohkem, kasutab kõige rohkem mälu."
+    "message": "Ka manustatud raamide sees ning Google’i reklaami- ja analüüsiskriptid blokeeritakse otse, mitte ei asendata: blokeerib kõige rohkem, võib mõne saidi katki teha."
   },
   "opt_who": {
     "message": "Keda me peatasime"

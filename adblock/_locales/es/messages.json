@@ -885,7 +885,7 @@
     "message": "Recomendada: protección completa en la propia página."
   },
   "modeStrictDesc": {
-    "message": "También dentro de marcos incrustados: oculta lo máximo y usa más memoria."
+    "message": "También dentro de marcos incrustados, y los scripts de publicidad y analítica de Google se bloquean directamente en lugar de sustituirse: bloquea lo máximo y puede romper algún sitio."
   },
   "opt_who": {
     "message": "A quién hemos detenido"

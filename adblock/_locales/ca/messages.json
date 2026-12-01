@@ -885,7 +885,7 @@
     "message": "Recomanada: protecció completa a la mateixa pàgina."
   },
   "modeStrictDesc": {
-    "message": "També dins dels marcs incrustats: amaga més coses i fa servir més memòria."
+    "message": "També dins dels marcs incrustats, i els scripts de publicitat i analítica de Google es bloquegen directament en lloc de substituir-se: bloqueja més coses i pot fer fallar algun lloc web."
   },
   "opt_who": {
     "message": "A qui hem aturat"

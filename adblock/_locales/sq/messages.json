@@ -885,7 +885,7 @@
     "message": "E rekomanduar: mbrojtje e plotë në vetë faqen."
   },
   "modeStrictDesc": {
-    "message": "Edhe brenda kornizave të ngulitura: fsheh më shumë, përdor më shumë memorie."
+    "message": "Edhe brenda kornizave të ngulitura, dhe skriptet e Google për reklama dhe analitikë bllokohen drejtpërdrejt në vend që të zëvendësohen: bllokon më shumë, mund të prishë disa sajte."
   },
   "opt_who": {
     "message": "Kë ndaluam"

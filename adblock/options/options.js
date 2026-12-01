@@ -451,7 +451,7 @@ function saveFeatures() {
 // 6.0: protection level for every site (a site can have its own in the popup)
 const MODE_DESC = { basic: ["modeBasicDesc", "Network blocking only: the lightest, almost nothing breaks. YouTube keeps its own protection."],
   standard: ["modeStandardDesc", "Recommended: full protection on the page itself."],
-  strict: ["modeStrictDesc", "Also inside embedded frames: hides the most, uses the most memory."] };
+  strict: ["modeStrictDesc", "Also inside embedded frames, and Google's ad and analytics scripts are blocked outright instead of replaced: blocks the most, may break a few sites."] };
 function renderMode(mode) {
   $("modeSelect").value = MODE_DESC[mode] ? mode : "standard";
   const [key, en] = MODE_DESC[$("modeSelect").value];

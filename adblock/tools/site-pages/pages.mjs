@@ -250,27 +250,27 @@ export const PAGES = [
 
   // ---------------------------------------------------------------- compare hub
   {
-    slug: "compare", medium: "compare", crumb: "Compare ad blockers", published: "2026-11-30", modified: "2026-11-30",
+    slug: "compare", medium: "compare", crumb: "Compare ad blockers", published: "2026-11-30", modified: "2026-12-01",
     title: "Ad Blockers Compared: Tests, Memory and Features (2026)",
     desc: "Supreme AdBlock next to uBlock Origin Lite, Ghostery, AdGuard and Adblock Plus: public lab tests, memory, features and where we lose. With dates and sources.",
     keywords: ["ad blocker comparison", "best ad blocker for Chrome 2026", "uBlock Origin Lite vs AdGuard vs Ghostery", "ad blocker test results", "ad blocker memory use", "Supreme AdBlock", "Carbon Stealth"],
     h1: "Ad blockers compared, with dates and sources",
     lead: "Numbers from two public ad-blocking tests and a memory test, all on default settings, next to what each blocker offers. <b>Where we lose, we say so.</b>",
-    where: `Lab numbers: 27 October and 6 November 2026, method on <a href="${LAB}">how we measure</a>. Store numbers: Chrome Web Store, ${STORE_DATE}.`,
+    where: `Lab numbers: 1 December 2026 (blocking) and 6 November 2026 (memory), method on <a href="${LAB}">how we measure</a>. Store numbers: Chrome Web Store, ${STORE_DATE}.`,
     sections: [
       { id: "lab", h2: "Blocking, in two public tests", html: `
 <div class="tbl"><table>
-<caption>Default settings, headless Chromium, 27 October 2026. Higher is better.</caption>
+<caption>Default settings, headless Chromium, 1 December 2026. Higher is better.</caption>
 <thead><tr><th scope="col">Blocker</th><th scope="col">Turtlecute (hosts blocked)</th><th scope="col">adblock-tester (score)</th></tr></thead>
 <tbody>
-<tr><th scope="row">Supreme AdBlock 5.7.0</th><td class="us">130 / 132</td><td class="us">95</td></tr>
-<tr><th scope="row">Ghostery 10.6.9</th><td>98–100 / 132</td><td><b>96</b></td></tr>
-<tr><th scope="row">uBlock Origin Lite 2026.1026.1812</th><td>83 / 132</td><td>91</td></tr>
-<tr><th scope="row">AdGuard 5.5.3.28</th><td>30–31 / 132</td><td>75</td></tr>
-<tr><th scope="row">Adblock Plus 4.48.0</th><td>31–32 / 132</td><td>75</td></tr>
-<tr><th scope="row">No blocker</th><td>10 / 132</td><td>41</td></tr>
+<tr><th scope="row">Supreme AdBlock 6.2.1</th><td class="us"><b>130 / 130</b></td><td class="us"><b>96</b></td></tr>
+<tr><th scope="row">AdGuard 5.6.2.9</th><td><b>130 / 130</b></td><td>75</td></tr>
+<tr><th scope="row">Ghostery 10.6.15</th><td>96 / 130</td><td><b>96</b></td></tr>
+<tr><th scope="row">uBlock Origin Lite 2026.1124.1811</th><td>81–82 / 130</td><td>91</td></tr>
+<tr><th scope="row">Adblock Plus 4.53.0</th><td>29 / 130</td><td>75</td></tr>
+<tr><th scope="row">No blocker</th><td>8–9 / 130</td><td>35–41</td></tr>
 </tbody></table></div>
-<p class="src">Where we lose: Ghostery scored one point more on adblock-tester. The reason, as far as we can see, is in <a href="${LAB}">how we measure</a>. Lab tests are a narrow view; they do not show broken sites or YouTube.</p>` },
+<p class="src">We share first place: with AdGuard on Turtlecute, with Ghostery on adblock-tester. On its Strict level Supreme AdBlock scored 130 / 130 and 100; Strict blocks Google's ad and analytics scripts outright instead of loading stand-ins, which can break a few sites. Turtlecute asks blockers to add a rule for its own two bait scripts; AdGuard and Supreme AdBlock carry it. Method in <a href="${LAB}">how we measure</a>. Lab tests are a narrow view; they do not show broken sites or YouTube.</p>` },
       { id: "memory", h2: "Memory", html: `
 <div class="tbl"><table>
 <caption>Default settings, five heavy pages open, 6 November 2026. Lower is better.</caption>
@@ -309,7 +309,7 @@ export const PAGES = [
 </ul>` },
     ],
     faq: [
-      ["Which ad blocker blocks the most?", "In the two public tests of 27 October 2026, Supreme AdBlock blocked the most hosts on Turtlecute (130 of 132) and Ghostery had the best adblock-tester score (96, ours 95). Results change with test pages and versions."],
+      ["Which ad blocker blocks the most?", "In the two public tests of 1 December 2026, on default settings, Supreme AdBlock shared first place on both: 130 of 130 on Turtlecute (with AdGuard) and 96 on adblock-tester (with Ghostery). On its Strict level it scored 130 and 100. Results change with test pages and versions."],
       ["Which ad blocker uses the least memory?", "On default settings, uBlock Origin Lite (6 November 2026). Supreme AdBlock on its Basic level used less, with network blocking only."],
     ],
     final: { h2: "Try it on the sites you use", p: "Numbers are a start; your own sites decide. Supreme AdBlock is free, and Settings imports your rules from another blocker." },
@@ -317,21 +317,21 @@ export const PAGES = [
 
   // ---------------------------------------------------------------- vs Ghostery
   {
-    slug: "vs-ghostery", medium: "vs_ghostery", crumb: "vs Ghostery", published: "2026-11-30", modified: "2026-11-30",
+    slug: "vs-ghostery", medium: "vs_ghostery", crumb: "vs Ghostery", published: "2026-11-30", modified: "2026-12-01",
     parent: ["/compare", "Compare ad blockers"], navCurrent: "/compare",
     title: "Supreme AdBlock vs Ghostery: an Honest Comparison",
     desc: "Supreme AdBlock and Ghostery side by side: lab tests, memory, tracker features, cookie banners and where each one is better. With dates and sources.",
     keywords: ["Ghostery alternative", "Supreme AdBlock vs Ghostery", "Ghostery comparison", "tracker blocker comparison", "Ghostery memory use", "Supreme AdBlock", "Carbon Stealth"],
     h1: "Supreme AdBlock and Ghostery",
     lead: "Both block ads and trackers, answer cookie banners and show who tracks you. <b>Ghostery</b> is older, much larger and rated higher. <b>Supreme AdBlock</b> blocked more hosts in the lab and uses less memory.",
-    where: `Lab: 27 October and 6 November 2026 (<a href="${LAB}">method</a>). Store: ${STORE_DATE}.`,
+    where: `Lab: 1 December 2026 (blocking) and 6 November 2026 (memory) (<a href="${LAB}">method</a>). Store: ${STORE_DATE}.`,
     sections: [
       { id: "numbers", h2: "The numbers", html: `
 <div class="tbl"><table>
 <thead><tr><th scope="col"></th><th scope="col">Supreme AdBlock</th><th scope="col">Ghostery</th></tr></thead>
 <tbody>
-<tr><th scope="row">Turtlecute, hosts blocked</th><td class="us"><b>130 / 132</b></td><td>98–100 / 132</td></tr>
-<tr><th scope="row">adblock-tester score</th><td class="us">95</td><td><b>96</b></td></tr>
+<tr><th scope="row">Turtlecute, hosts blocked</th><td class="us"><b>130 / 130</b></td><td>96 / 130</td></tr>
+<tr><th scope="row">adblock-tester score</th><td class="us"><b>96</b></td><td><b>96</b></td></tr>
 <tr><th scope="row">Extension's own memory</th><td class="us"><b>52–53 MB</b></td><td>132–149 MB</td></tr>
 <tr><th scope="row">Chrome Web Store</th><td class="us">83 users, 4.2 (5 ratings)</td><td><b>2 million users, 4.8 (19.6 thousand ratings)</b></td></tr>
 </tbody></table></div>` },
@@ -347,21 +347,21 @@ export const PAGES = [
 
   // ---------------------------------------------------------------- vs AdGuard
   {
-    slug: "vs-adguard", medium: "vs_adguard", crumb: "vs AdGuard", published: "2026-11-30", modified: "2026-11-30",
+    slug: "vs-adguard", medium: "vs_adguard", crumb: "vs AdGuard", published: "2026-11-30", modified: "2026-12-01",
     parent: ["/compare", "Compare ad blockers"], navCurrent: "/compare",
     title: "Supreme AdBlock vs AdGuard Extension: Tests and Memory",
     desc: "Supreme AdBlock and the AdGuard browser extension compared on default settings: public lab tests, memory, filter updates and features. Dated, with sources.",
     keywords: ["AdGuard alternative", "Supreme AdBlock vs AdGuard", "AdGuard extension comparison", "AdGuard Manifest V3", "AdGuard memory use", "Supreme AdBlock", "Carbon Stealth"],
     h1: "Supreme AdBlock and the AdGuard extension",
     lead: "AdGuard is a big, long-standing name with apps for every system. This page compares only the <b>free browser extensions</b>, on their default settings. AdGuard may do better with more filters switched on.",
-    where: `Lab: 27 October and 6 November 2026 (<a href="${LAB}">method</a>). Store: ${STORE_DATE}.`,
+    where: `Lab: 1 December 2026 (blocking) and 6 November 2026 (memory) (<a href="${LAB}">method</a>). Store: ${STORE_DATE}.`,
     sections: [
       { id: "numbers", h2: "The numbers", html: `
 <div class="tbl"><table>
 <thead><tr><th scope="col"></th><th scope="col">Supreme AdBlock</th><th scope="col">AdGuard</th></tr></thead>
 <tbody>
-<tr><th scope="row">Turtlecute, hosts blocked</th><td class="us"><b>130 / 132</b></td><td>30–31 / 132</td></tr>
-<tr><th scope="row">adblock-tester score</th><td class="us"><b>95</b></td><td>75</td></tr>
+<tr><th scope="row">Turtlecute, hosts blocked</th><td class="us"><b>130 / 130</b></td><td><b>130 / 130</b></td></tr>
+<tr><th scope="row">adblock-tester score</th><td class="us"><b>96</b></td><td>75</td></tr>
 <tr><th scope="row">Extension's own memory</th><td class="us"><b>52–53 MB</b></td><td>275–286 MB</td></tr>
 <tr><th scope="row">Chrome Web Store</th><td class="us">83 users, 4.2 (5 ratings)</td><td><b>17 million users, 4.5 (69.2 thousand ratings)</b></td></tr>
 </tbody></table></div>` },
@@ -377,21 +377,21 @@ export const PAGES = [
 
   // ---------------------------------------------------------------- vs Adblock Plus
   {
-    slug: "vs-adblock-plus", medium: "vs_abp", crumb: "vs Adblock Plus", published: "2026-11-30", modified: "2026-11-30",
+    slug: "vs-adblock-plus", medium: "vs_abp", crumb: "vs Adblock Plus", published: "2026-11-30", modified: "2026-12-01",
     parent: ["/compare", "Compare ad blockers"], navCurrent: "/compare",
     title: "Supreme AdBlock vs Adblock Plus: No Acceptable Ads",
     desc: "Supreme AdBlock and Adblock Plus compared: Acceptable Ads, Premium features, public lab tests and memory on default settings. Dated, with sources.",
     keywords: ["Adblock Plus alternative", "Supreme AdBlock vs Adblock Plus", "Acceptable Ads off", "Adblock Plus Premium free alternative", "ad blocker without acceptable ads", "Supreme AdBlock", "Carbon Stealth"],
     h1: "Supreme AdBlock and Adblock Plus",
     lead: "Adblock Plus shows <b>“Acceptable Ads”</b> by default and sells some features as <b>Premium</b>. Supreme AdBlock shows no ads by default and has no paid tier.",
-    where: `Lab: 27 October and 6 November 2026 (<a href="${LAB}">method</a>). Store and prices: ${STORE_DATE}.`,
+    where: `Lab: 1 December 2026 (blocking) and 6 November 2026 (memory) (<a href="${LAB}">method</a>). Store and prices: ${STORE_DATE}.`,
     sections: [
       { id: "numbers", h2: "The numbers", html: `
 <div class="tbl"><table>
 <thead><tr><th scope="col"></th><th scope="col">Supreme AdBlock</th><th scope="col">Adblock Plus</th></tr></thead>
 <tbody>
-<tr><th scope="row">Turtlecute, hosts blocked</th><td class="us"><b>130 / 132</b></td><td>31–32 / 132</td></tr>
-<tr><th scope="row">adblock-tester score</th><td class="us"><b>95</b></td><td>75</td></tr>
+<tr><th scope="row">Turtlecute, hosts blocked</th><td class="us"><b>130 / 130</b></td><td>29 / 130</td></tr>
+<tr><th scope="row">adblock-tester score</th><td class="us"><b>96</b></td><td>75</td></tr>
 <tr><th scope="row">Extension's own memory</th><td class="us"><b>52–53 MB</b></td><td>283–284 MB</td></tr>
 <tr><th scope="row">Chrome Web Store</th><td class="us">83 users, 4.2 (5 ratings)</td><td><b>39 million users</b>, 3.9 (188.2 thousand ratings)</td></tr>
 </tbody></table></div>` },

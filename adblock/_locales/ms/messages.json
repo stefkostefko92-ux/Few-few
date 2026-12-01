@@ -885,7 +885,7 @@
     "message": "Disyorkan: perlindungan penuh pada halaman itu sendiri."
   },
   "modeStrictDesc": {
-    "message": "Juga di dalam bingkai terbenam: menyembunyikan paling banyak, menggunakan memori paling banyak."
+    "message": "Juga di dalam bingkai terbenam, dan skrip iklan serta analitik Google disekat terus dan bukannya diganti: menyekat paling banyak, mungkin merosakkan beberapa laman."
   },
   "opt_who": {
     "message": "Siapa yang kami hentikan"

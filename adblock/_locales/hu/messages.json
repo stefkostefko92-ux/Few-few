@@ -885,7 +885,7 @@
     "message": "Ajánlott: teljes védelem magán az oldalon."
   },
   "modeStrictDesc": {
-    "message": "A beágyazott keretekben is: a legtöbbet rejti el, a legtöbb memóriát használja."
+    "message": "A beágyazott keretekben is, a Google hirdetési és analitikai szkriptjeit pedig csere helyett közvetlenül blokkolja: a legtöbbet blokkolja, néhány webhely hibásan működhet."
   },
   "opt_who": {
     "message": "Kiket állítottunk meg"
