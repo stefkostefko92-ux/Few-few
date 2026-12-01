@@ -23,6 +23,8 @@ test('мастър панел: имейл (Brevo) — запис, „Impostata�
   await expect(nav.getByRole('link', { name: 'Pannello master' })).toBeVisible();
   const email = page.getByRole('region', { name: 'Email (Brevo)' });
   await expect(email.getByText('Non impostata')).toBeVisible();
+  // Нищо служебно като текст в страницата (напр. „null“ от празен възел).
+  await expect(page.locator('#view')).not.toContainText(/\bnull\b/);
 
   await email.getByLabel('Chiave API Brevo').fill(BREVO_KEY);
   await email.getByLabel('Email del mittente').fill('assistenza@example.test');

@@ -220,10 +220,12 @@ export async function mount(view) {
       };
       return draw(settings);
     };
+    // replaceChildren не прескача null (би вмъкнал текста „null“) — само истински възли.
+    const notice = settings.available
+      ? []
+      : [h('p', { class: 'note note-warn' }, t('admin.platform.unavailable'))];
     cards.replaceChildren(
-      settings.available
-        ? null
-        : h('p', { class: 'note note-warn' }, t('admin.platform.unavailable')),
+      ...notice,
       place('email', emailCard),
       place('ai', aiCard),
       place('brand', brandCard),
