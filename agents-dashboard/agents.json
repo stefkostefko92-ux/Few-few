@@ -11926,7 +11926,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 295
+        "lessons": 296
       },
       "evolution": [
         {
@@ -12408,9 +12408,20 @@
           "date": "2026-12-01",
           "event": "v28.7 — учене",
           "detail": "Научи: Контраст върху сияние под backdrop-filter се мери в viewport с височината на реалния po…"
+        },
+        {
+          "version": "28.8.0",
+          "date": "2026-12-01",
+          "event": "v28.8 — учене",
+          "detail": "Научи: Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
