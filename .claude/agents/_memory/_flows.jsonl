@@ -1190,3 +1190,6 @@
 {"t":"handoff","ts":"2026-12-01T10:03:13.688Z","id":"rb56b53d4","from":"kodadjiyata","to":"друг","status":"има бележки","run":"e366f008","toRaw":"главната сесия (после Изпитателя за тестове на М2/М3)"}
 {"t":"start","ts":"2026-12-01T13:16:31.756Z","id":"r325c5918","flow":"авто","lead":"hromadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-01T13:16:31.756Z","id":"r325c5918","from":"hromadjiyata","to":"човек","status":"има бележки","run":"de501e11"}
+{"t":"start","ts":"2026-12-01T13:36:09.198Z","id":"r0385827c","flow":"авто","lead":"prevodach","auto":true}
+{"t":"handoff","ts":"2026-12-01T13:36:09.198Z","id":"r0385827c","from":"prevodach","to":"човек","status":"има бележки","run":"9bc13408"}
+{"t":"handoff","ts":"2026-12-01T13:36:51.721Z","id":"r0385827c","from":"prevodach","to":"човек","status":"има бележки","run":"7a749b0a"}
