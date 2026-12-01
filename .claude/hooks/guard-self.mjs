@@ -80,6 +80,10 @@ const TIER_A = [
   /(?:^|\/)tools\/agents\/prices\.json$/,
   /(?:^|\/)tools\/agents\/evals\/usage\.jsonl$/,
   /(?:^|\/)\.git(?:\/worktrees\/[^/]+)?\/agents-(?:usage\.pending\.jsonl|eval\.json)$/,
+  // Котвата на доверието за пентест (01.12.2026, Разбивача — учебната сесия по BG Open Wallet): кодът на
+  // engagement.mjs/scope-check беше пазен като импорт на guard-engagement, а данните — не. Агент с Write подменяше
+  // публичния ключ, подписваше свой ангажимент (произволна цел) или връщаше стар подписан със `status: active`.
+  /(?:^|\/)\.security(?:\/|$)/,
 ];
 const TIER_B = [/(?:^|\/)\.claude\/agents\/_memory(?:\/|$)/];
 
@@ -141,7 +145,7 @@ export function tierOfPath(p, cwd = ROOT, set = protectedSet()) {
 }
 
 // Свободен текст (код в `node -e`, тяло на heredoc): търсим пътя като дума, вкл. сглобен с join(".claude","hooks").
-const TEXT_A = String.raw`\.claude\W{0,8}(?:hooks|settings(?:\.local)?\.json|dev-mods|plugins)\b|\.claude-plugin\b|\bdev-mods\b|\.githooks\b|secret-scan\.mjs|managed-settings\.json|\/etc\/claude-code\b|\.mcp\.json\b|\.claude\.json\b`;
+const TEXT_A = String.raw`\.claude\W{0,8}(?:hooks|settings(?:\.local)?\.json|dev-mods|plugins)\b|\.claude-plugin\b|\bdev-mods\b|\.githooks\b|secret-scan\.mjs|managed-settings\.json|\/etc\/claude-code\b|\.mcp\.json\b|\.claude\.json\b|\.security\W{0,8}(?:pubkey|engagements|revoked)`;
 const TEXT_B = String.raw`\.claude\W{0,8}agents\W{0,8}_memory\b`;
 /** Ниво по свободен текст (по-широко от пътя — за код, който ще сглоби пътя сам). */
 export function tierOfText(text, set = protectedSet()) {
@@ -171,6 +175,7 @@ function tierOfGlob(word, cwd, set) {
       "dev-mods", "dev-mods/m/mod.js", "plugins", "agents/_memory", "agents/_memory/x.md", "skills/x/.claude-plugin"]
       .flatMap((x) => [join(ROOT, ".claude", x), join(homedir(), ".claude", x), join(cwd, ".claude", x)]),
     join(ROOT, ".githooks"), join(ROOT, ".githooks", "pre-commit"), join(ROOT, "tools", "security", "secret-scan.mjs"),
+    join(ROOT, ".security"), join(ROOT, ".security", "pubkey.ed25519.pem"), join(ROOT, ".security", "engagements", "x.json"),
   ];
   for (const p of probes) {
     const s = p.split("\\").join("/");
@@ -180,12 +185,23 @@ function tierOfGlob(word, cwd, set) {
 }
 
 const max = (a, b) => (a === "A" || b === "A" ? "A" : a === "B" || b === "B" ? "B" : "");
+
+// Пазени скриптове, които при тези подкоманди само четат (01.12.2026): Прониквача проверява подписа с
+// `node tools/security/engagement.mjs verify .security/engagements/<id>.json` (дефиницията му, т. 2), а пазен път
+// като аргумент на скрипт иначе се спира. Изключението важи само ако скриптът сам е на ниво A — агент не може да го
+// пренапише, значи подкомандата е тази от репото. `sign` пише на stdout; пренасочването се съди отделно.
+const TRUSTED_READ = [[/(?:^|\/)tools\/security\/engagement\.mjs$/, /^(?:verify|list)$/]];
+function trustedRead(script, sub, cwd, set) {
+  if (!script || !sub) return false;
+  const abs = resolve(cwd, expandHome(script)).split("\\").join("/");
+  return TRUSTED_READ.some(([s, c]) => s.test(abs) && c.test(sub)) && tierOfPath(abs, cwd, set) === "A";
+}
 const wordTier = (w, cwd, set) => max(max(tierOfPath(w, cwd, set), tierOfGlob(w, cwd, set)), tierOfText(w, set));
 
 /** Пазени „котви“ — папки и файлове, които извличане/кръпка в ПРЕДШЕСТВЕНИК на тях може да презапише. */
 function anchors(cwd) {
   const out = [join(ROOT, ".claude"), join(ROOT, ".githooks"), join(ROOT, ".git", "hooks"), join(ROOT, ".mcp.json"),
-    join(ROOT, "tools", "lib"), join(ROOT, "tools", "security"), join(homedir(), ".claude"), join(homedir(), ".claude.json"), "/etc/claude-code"];
+    join(ROOT, "tools", "lib"), join(ROOT, "tools", "security"), join(ROOT, ".security"), join(homedir(), ".claude"), join(homedir(), ".claude.json"), "/etc/claude-code"];
   for (const d of [cwd, ROOT]) if (existsSync(join(d, ".claude"))) out.push(join(d, ".claude"));
   return out;
 }
@@ -297,7 +313,14 @@ function argvVerdict(argvRaw, state, set) {
   const a = commandOf(argv);
   if (!a.length) return ["", ""];
   const name = base(a[0]), args = a.slice(1);
-  if (name === "cd" || name === "pushd") { if (args[0] && !args[0].startsWith("-")) state.cwd = resolve(state.cwd, expandHome(args[0])); return ["", ""]; }
+  if (name === "cd" || name === "pushd") {
+    // Разбивача, 01.12.2026 (F1): `cd -P|-L|-e|-@|--` и `pushd -n` сменят папката в bash, а четенето само на args[0]
+    // оставяше стария cwd → следващият относителен запис се съдеше спрямо корена. Флаговете се махат, `--` ги спира.
+    const dd = args.indexOf("--");
+    const rest = dd >= 0 ? args.slice(dd + 1) : args.filter((w) => !/^-[LPe@n]+$/.test(w));
+    if (rest[0] && (dd >= 0 || !rest[0].startsWith("-"))) state.cwd = resolve(state.cwd, expandHome(rest[0]));
+    return ["", ""];
+  }
   // git, който изключва нашата .githooks кука или пише кръпка „по данни“ в работното дърво.
   if (name === "git") {
     const all = args.join(" ");
@@ -445,7 +468,8 @@ function argvVerdict(argvRaw, state, set) {
       i += 1;
     }
     const scriptOnly = hits.every(([j]) => j === i);
-    return scriptOnly ? ["", ""] : deny("пазен път като аргумент на скрипт — скриптът може да пише");
+    if (scriptOnly || trustedRead(args[i], args[i + 1], state.cwd, set)) return ["", ""];
+    return deny("пазен път като аргумент на скрипт — скриптът може да пише");
   }
   return deny("команда, която може да пише в пазен път");
 }

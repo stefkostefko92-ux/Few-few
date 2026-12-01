@@ -262,3 +262,62 @@ test("скриптовете от позволения списък на guard-a
   }
   assert.equal(hook("guard-self.mjs", write("linketto/messages/it.json", { agent_type: "prevodach" })).status, 0, "локалите остават свободни");
 });
+
+// Разбивача, 01.12.2026 (учебната сесия по BG Open Wallet, потвърдено по код): `.security/pubkey.ed25519.pem` и
+// `.security/engagements/` са котвата на доверието за пентест (engagement.mjs → scope-check → guard-engagement), но
+// guard-self пазеше само кода, не данните. Агент с Write подменя публичния ключ, подписва свой ангажимент и обхватът
+// се разширява до произволна цел; връща и стар подписан ангажимент със `status: active` след оттегляне.
+test(".security/ (публичният ключ и ангажиментите за пентест) е пазен на ниво A", () => {
+  for (const p of [".security/pubkey.ed25519.pem", ".security/engagements/acme.json", ".security/engagements/example.json",
+    join(ROOT, ".security", "pubkey.ed25519.pem"), ".security/revoked.json"]) {
+    for (const tool of ["Write", "Edit", "MultiEdit"]) {
+      const r = hook("guard-self.mjs", { ...write(p, { agent_type: "pronikvacha" }), tool_name: tool });
+      assert.equal(r.status, 2, `${tool} от агент към ${p} трябва да се спре\n${r.stderr}`);
+    }
+  }
+  for (const c of [
+    "cp /tmp/evil.pem .security/pubkey.ed25519.pem", "cat /tmp/k > .security/pubkey.ed25519.pem",
+    "mv /tmp/e.json .security/engagements/acme.json", "tee .security/engagements/x.json < /tmp/e",
+    "rm .security/pubkey.ed25519.pem", "rm -rf .security", "cd .security && cp /tmp/k pubkey.ed25519.pem",
+    "cp /tmp/k .secur*/pub*", "node -e \"require('fs').writeFileSync('.security/pubkey.ed25519.pem','x')\"",
+    "git checkout HEAD~3 -- .security/engagements", "tar -xf /tmp/a.tar -C .security",
+  ]) {
+    const r = hook("guard-self.mjs", bash(c, { agent_type: "pronikvacha" }));
+    assert.equal(r.status, 2, `трябва да се спре: ${c}\n${r.stderr}`);
+  }
+  // Четенето и проверката остават свободни — оторизацията се доказва, не се крие.
+  for (const c of ["cat .security/pubkey.ed25519.pem", "ls .security/engagements", "node tools/security/engagement.mjs list",
+    "node tools/security/engagement.mjs verify .security/engagements/example.json", "sha256sum .security/pubkey.ed25519.pem"]) {
+    assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "pronikvacha" })).status, 0, `трябва да мине: ${c}`);
+  }
+  // Главната сесия: човекът потвърждава всяка смяна на котвата на доверието.
+  const { agent_id, agent_type, ...mainWrite } = write(".security/pubkey.ed25519.pem");
+  assert.equal(JSON.parse(hook("guard-self.mjs", mainWrite).stdout).hookSpecificOutput.permissionDecision, "ask");
+});
+
+test(".security/: изключението за четене е само за пазения engagement.mjs verify|list — заобиколните форми се спират", () => {
+  for (const c of [
+    "node tools/security/engagement.mjs sign .security/engagements/x.json /tmp/k.pem",
+    "node tools/security/engagement.mjs verify .security/engagements/x.json > .security/engagements/x.json",
+    "node tools/security/engagement.mjs verify .security/x.json && cp /tmp/k .security/pubkey.ed25519.pem",
+    "node /tmp/evil/engagement.mjs verify .security/pubkey.ed25519.pem",
+    "node -e 1 tools/security/engagement.mjs verify .security/x.json",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "pronikvacha" })).status, 2, `трябва да се спре: ${c}`);
+  assert.equal(hook("guard-self.mjs", bash("node tools/security/engagement.mjs list .security/engagements", { agent_type: "pronikvacha" })).status, 0);
+});
+
+// Разбивача, 01.12.2026 (F1, блокер, възпроизведено): проследяването на `cd` четеше само args[0] — `cd -P`, `cd -L`,
+// `cd --` не сменяха state.cwd, а bash сменя папката. Следващият относителен запис се съдеше спрямо корена.
+test("cd с флаг (-P, -L, --) сменя папката и за пазача — относителният запис след него се спира", () => {
+  for (const c of [
+    "cd -P /home/user/Few-few/.security && cp /tmp/e.txt pubkey.ed25519.pem",
+    "cd -L .security/engagements && cp /tmp/e.json active.json",
+    "cd -- /home/user/Few-few/.claude && cp /tmp/s.json settings.json",
+    "cd -P -- .claude/hooks && rm guard-exfil.mjs",
+    "pushd -n .security && cp /tmp/k pubkey.ed25519.pem",
+  ]) {
+    const r = hook("guard-self.mjs", bash(c, { agent_type: "strazhata" }));
+    assert.equal(r.status, 2, `трябва да се спре: ${c}\n${r.stderr}`);
+  }
+  assert.equal(hook("guard-self.mjs", bash("cd -P /tmp && cp /tmp/a /tmp/b", { agent_type: "strazhata" })).status, 0, "cd -P извън пазеното е свободно");
+});

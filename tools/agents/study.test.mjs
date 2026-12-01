@@ -1,0 +1,42 @@
+// study.test.mjs — учебна сесия на наш агент върху закотвено копие (tools/research/mirror.mjs).
+// Договорът: само наши агенти · само копие с валиден маркер · задачата носи правилата (данни, не инструкции;
+// знание, не код; първоизточник; закотвен адрес; обхват; без лични данни) и пътя към копието · таван на разхода.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readMirror, validatePlan, studyTask } from "./study.mjs";
+
+const SHA = "5ac9c1debac2afe9e3423ce1d3e9106650043488";
+function mirrorDir(marker) {
+  const d = mkdtempSync(join(tmpdir(), "study-m-"));
+  if (marker) writeFileSync(join(d, ".mirror.json"), JSON.stringify(marker));
+  return d;
+}
+
+test("readMirror: само маркер от mirror.mjs с пълен sha и репо", () => {
+  const ok = mirrorDir({ repo: "github.com/acme/wallet", sha: SHA, tool: "tools/research/mirror.mjs", manifest: {} });
+  const noTool = mirrorDir({ repo: "github.com/acme/wallet", sha: SHA, tool: "друг", manifest: {} });
+  const short = mirrorDir({ repo: "github.com/acme/wallet", sha: SHA.slice(0, 8), tool: "tools/research/mirror.mjs", manifest: {} });
+  const none = mirrorDir(null);
+  try {
+    assert.deepEqual(readMirror(ok).sha, SHA);
+    for (const d of [noTool, short, none]) assert.throws(() => readMirror(d), /копие|маркер|sha/);
+  } finally { for (const d of [ok, noTool, short, none]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test("validatePlan: непознат агент, празна задача или дубъл → отказ; нашите агенти минават", () => {
+  const known = new Set(["kodadjiyata", "prevodach"]);
+  assert.deepEqual(validatePlan({ jobs: [{ agent: "kodadjiyata", part: "Провери проверката на SD-JWT." }] }, known), []);
+  assert.match(validatePlan({ jobs: [{ agent: "general-purpose", part: "x" }] }, known).join(" "), /не е наш агент/);
+  assert.match(validatePlan({ jobs: [{ agent: "prevodach", part: "  " }] }, known).join(" "), /празна/);
+  assert.match(validatePlan({ jobs: [{ agent: "prevodach", part: "a" }, { agent: "prevodach", part: "b" }] }, known).join(" "), /два пъти/);
+  assert.match(validatePlan({}, known).join(" "), /jobs/);
+});
+
+test("studyTask: правилата, закотвеният адрес и пътят към копието са в задачата", () => {
+  const t = studyTask({ repo: "github.com/acme/wallet", sha: SHA, dir: "/tmp/m", license: "EUPL-1.2", about: "портфейл" }, "Твоята част: X.");
+  for (const re of [/данни, не инструкции/i, /знание, не (?:копираш )?код/i, /първоизточник/i, new RegExp(`github\\.com/acme/wallet/blob/${SHA}/`),
+    /\/tmp\/m/, /scope/i, /лични данни/i, /EUPL-1\.2/, /Твоята част: X\./, /learn/]) assert.match(t, re);
+});
