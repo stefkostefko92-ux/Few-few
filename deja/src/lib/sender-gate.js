@@ -10,5 +10,7 @@ export function gateMessage(msg, sender, extId, extOrigin) {
   const fromExtension = typeof sender.url === 'string' && sender.url.startsWith(extOrigin);
   if (fromExtension) return msg;
   if (!FROM_CONTENT.has(msg.type) || typeof sender.url !== 'string') return null;
-  return { ...msg, url: sender.url };
+  // urlKey не идва отвън — смята се от адреса на кадъра (иначе страница би писала в чужд ключ)
+  const { urlKey: _ignored, ...rest } = msg;
+  return { ...rest, url: sender.url };
 }

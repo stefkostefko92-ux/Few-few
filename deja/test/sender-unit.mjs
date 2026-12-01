@@ -26,6 +26,10 @@ t('content script — deja:page с адреса на кадъра, не с по�
   assert.equal(m.url, 'https://example.org/a');
   assert.equal(gateMessage({ type: 'deja:active', url: 'https://evil/' }, page, 'abc', ORIGIN).url, 'https://example.org/a');
 });
+t('content script не подава свой urlKey (ключът се смята от адреса на кадъра)', () => {
+  const m = gateMessage({ type: 'deja:page', url: 'x', urlKey: 'https://bank.example/#clip-1', text: 'x' }, page, 'abc', ORIGIN);
+  assert.equal(m.urlKey, undefined);
+});
 t('чуждо разширение и празно съобщение — нищо', () => {
   assert.equal(gateMessage({ type: 'deja:page' }, alien, 'abc', ORIGIN), null);
   assert.equal(gateMessage(null, ext, 'abc', ORIGIN), null);
