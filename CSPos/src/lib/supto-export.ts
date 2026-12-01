@@ -165,6 +165,19 @@ export function bgTime(d: Date | null | undefined): string {
 }
 
 /** § 74 ПЗР: период, пресичащ 01.01.2026 (лев → евро), се прави на две справки. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Периодът на справка: задължителен (от ≤ до) за 18.1–18.8; за номенклатурите (18.9) не е, но
+ * подаден — трябва да е дата (иначе влиза в Content-Disposition; третият преглед на #553).
+ */
+export function exportPeriodError(tableId: string, from: string, to: string): string | null {
+  if (tableId === "18.9") {
+    return (from && !DAY.test(from)) || (to && !DAY.test(to)) ? "Невалидна дата (ГГГГ-ММ-ДД)." : null;
+  }
+  return !DAY.test(from) || !DAY.test(to) || from > to ? "Задайте период „от“ и „до“ (ГГГГ-ММ-ДД)." : null;
+}
+
 export function periodCurrencyError(from: string | null, to: string | null): string | null {
   if (!from || !to) return null;
   const EURO_DAY = "2026-01-01";

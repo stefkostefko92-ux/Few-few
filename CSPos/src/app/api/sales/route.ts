@@ -155,6 +155,7 @@ export async function POST(req: Request) {
     let token: Date | null = null;
     let printed = false;
     let printUncertain = false;
+    let printedAfterRelease = false;
     let lines: PricedLine[] = [];
     let customerId: string | null = null;
     let receipt: { receiptNumber: string | null; deviceSerial: string | null; receiptText: string | null } | null = null;
@@ -170,7 +171,9 @@ export async function POST(req: Request) {
       // маркерът на този опит: всяка следваща стъпка е условна по него (сверката може да го освободи)
       token = locked.draft.payingAt;
       // снимка на редовете, които ще се печатат — сверката записва нея, не днешните цени
-      await snapshotLines(draftId, token, lines);
+      if (!(await snapshotLines(draftId, token, lines))) {
+        throw jsonError(409, "Плащането беше прекъснато от управител — опитайте отново.");
+      }
 
       // 1) картата минава първа през терминала
       if (intent.paidCard > 0) {
@@ -218,7 +221,15 @@ export async function POST(req: Request) {
       }
       printed = true;
       receipt = { receiptNumber: r.receiptNumber ?? null, deviceSerial: r.deviceSerial ?? liveSerial, receiptText: r.receiptText ?? null };
-      await markPrinted(draftId, receipt.receiptNumber, receipt.deviceSerial, token);
+      if (!(await markPrinted(draftId, receipt.receiptNumber, receipt.deviceSerial, token))) {
+        // управителят освободи плащането, докато ФУ печаташе: бонът Е издаден, продажбата — не
+        printedAfterRelease = true;
+        await audit(s.userId, "SALE_PRINTED_AFTER_RELEASE", "SaleDraft", draftId, {
+          fiscalReceiptNo: receipt.receiptNumber,
+          totalCents: intent.totalCents,
+        }, { unp: locked.draft.unp }).catch(() => undefined);
+        throw jsonError(409, `Бон № ${receipt.receiptNumber ?? "(без номер)"} е издаден, но плащането беше освободено от управител по време на печата. НЕ плащайте отново — уведомете управителя (сторно на бона или ръчен запис).`);
+      }
 
       // 3) запис + склад + приключване на откритата продажба — една транзакция
       sale = await recordSale({
@@ -234,8 +245,8 @@ export async function POST(req: Request) {
         shiftId: shift.id,
       });
     } catch (e) {
-      // неизвестен изход от ФУ: нищо не се връща и нищо не се отваря — решава сверката
-      if (printUncertain) throw e;
+      // неизвестен изход от ФУ или бон след освобождаване: нищо не се връща автоматично — решава управителят
+      if (printUncertain || printedAfterRelease) throw e;
       if (printed) {
         // бонът е издаден, записът не успя: сверка от управител; картата НЕ се връща
         await markReconcile(draftId, token).catch(() => undefined);

@@ -7,9 +7,8 @@ import { audit } from "@/lib/audit";
 import { toCsv } from "@/lib/csv";
 import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
 import { buildReport, type ReportFilters } from "@/lib/supto-reports";
-import { periodCurrencyError, suptoTable } from "@/lib/supto-export";
+import { exportPeriodError, periodCurrencyError, suptoTable } from "@/lib/supto-export";
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(req: Request) {
   return guard(async () => {
@@ -21,9 +20,8 @@ export async function GET(req: Request) {
 
     const from = url.searchParams.get("from") ?? "";
     const to = url.searchParams.get("to") ?? "";
-    if (table.id !== "18.9" && (!DAY.test(from) || !DAY.test(to) || from > to)) {
-      throw jsonError(400, "Задайте период „от“ и „до“ (ГГГГ-ММ-ДД).");
-    }
+    const periodError = exportPeriodError(table.id, from, to);
+    if (periodError) throw jsonError(400, periodError);
     const currencyError = table.id === "18.9" ? null : periodCurrencyError(from, to);
     if (currencyError) throw jsonError(400, currencyError);
 

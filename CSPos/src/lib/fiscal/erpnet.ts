@@ -52,17 +52,19 @@ export class ErpNetFiscalDriver implements FiscalDriver {
         signal: AbortSignal.timeout(45_000),
       });
       const json = (await res.json()) as {
-        ok?: boolean;
+        ok?: boolean | string;
         receiptNumber?: string;
         deviceSerialNumber?: string;
         deviceDateTime?: string;
         messages?: Array<{ type: string; text: string }>;
       };
-      // успех е само изричното ok: true — иначе „без бон няма продажба“ зависи от формата на отговора
-      if (res.ok && typeof json.ok !== "boolean") {
+      // успех е само изричното ok — true или "true" (PROTOCOL.md на ErpNet.FP: „The "ok" field contains
+      // "true" or "false"“); отговор без него е неизвестен изход, не успех (прегледите на #553)
+      const ok = json.ok === true || json.ok === "true" ? true : json.ok === false || json.ok === "false" ? false : undefined;
+      if (res.ok && ok === undefined) {
         return { ok: false, uncertain: body !== undefined, error: "ErpNet.FP: отговор без потвърждение (ok)." };
       }
-      if (!res.ok || json.ok === false) {
+      if (!res.ok || ok === false) {
         const err =
           json.messages?.filter((m) => m.type === "error").map((m) => m.text).join("; ") ??
           `HTTP ${res.status}`;

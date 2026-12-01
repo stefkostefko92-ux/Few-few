@@ -98,3 +98,15 @@ test("ErpNet: отговор 200 без поле ok не е успех — пр�
   assert.equal(r.ok, false, "без потвърждение от моста продажба не се записва");
   assert.equal(r.uncertain, true);
 });
+
+test("ErpNet: ok като низ (PROTOCOL.md: \"true\"/\"false\") — успех и окончателен отказ", async () => {
+  const drv = new ErpNetFiscalDriver({ host: "127.0.0.1", port: 8001, printerId: "fp" });
+  globalThis.fetch = (async () => new Response(JSON.stringify({ ok: "true", receiptNumber: "0000042", deviceSerialNumber: "DT000009" }), { status: 200 })) as typeof fetch;
+  const good = await drv.printReceipt(receipt);
+  assert.equal(good.ok, true);
+  assert.equal(good.receiptNumber, "0000042");
+  globalThis.fetch = (async () => new Response(JSON.stringify({ ok: "false", messages: [{ type: "error", text: "Няма хартия" }] }), { status: 200 })) as typeof fetch;
+  const bad = await drv.printReceipt(receipt);
+  assert.equal(bad.ok, false);
+  assert.ok(!bad.uncertain, "изричен отказ не е неизвестен изход");
+});

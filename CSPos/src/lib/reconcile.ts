@@ -42,7 +42,7 @@ export function isStale(d: { state: string; payingAt: Date | null }, now = Date.
   return d.state === "RECONCILE" || (d.state === "PAYING" && (!d.payingAt || now - d.payingAt.getTime() > STALE_MS));
 }
 
-type StoredPayment = PaymentIntent & { lines?: LineSnapshot[] };
+type StoredPayment = PaymentIntent & { lines?: LineSnapshot[]; v?: number };
 
 /** „release“ — бон няма. С маркер „печата се“ само след потвърждение по контролната лента на ФУ. */
 export async function releaseInterrupted(
@@ -97,9 +97,14 @@ export async function recordInterrupted(draftId: string, actorUserId: string, op
   if (!isStale(draft)) throw jsonError(409, "Плащането още тече — изчакайте пет минути.");
   if (!draft.paymentJson) throw jsonError(409, "Липсва записано плащане — продажбата не може да се приключи автоматично.");
   const payment = JSON.parse(draft.paymentJson) as StoredPayment;
-  // F1: по новия поток (със снимка) PAYING без маркер значи, че печатът не е започвал — бон няма
-  if (draft.state === "PAYING" && draft.fiscalReceiptNo === null && payment.lines?.length) {
+  // F1: по новия поток (v2) PAYING без маркер значи, че печатът не е започвал — бон няма. Гледа се
+  // версията, не снимката: процес, спрял между заключването и снимката, също няма бон (R3, #553)
+  const v2 = payment.v === 2 || Boolean(payment.lines?.length);
+  if (draft.state === "PAYING" && draft.fiscalReceiptNo === null && v2) {
     throw jsonError(409, "Печатът на бона не е започвал — бон за тази продажба няма. Върнете я за ново плащане.");
+  }
+  if (v2 && !payment.lines?.length) {
+    throw jsonError(409, "Липсва снимката на отпечатаните редове — продажбата се записва след ръчна проверка.");
   }
   const stored = draft.fiscalReceiptNo;
   const receiptNumber = stored && stored !== NO_NUMBER_MARK && stored !== PRINTING_MARK ? stored : opts.receiptNumber;
@@ -118,8 +123,16 @@ export async function recordInterrupted(draftId: string, actorUserId: string, op
   if (total !== payment.totalCents) {
     throw jsonError(409, "Сумата по редовете не съвпада със запазеното плащане — нужна е ръчна проверка.");
   }
-  const { lines: _snapshot, ...intent } = payment;
+  const { lines: _snapshot, v: _v, ...intent } = payment;
   void _snapshot;
+  void _v;
+  // R3-F1 (#553): в отворената смяна на касиера — смяната от откриването може да е затворена
+  // (празна продажба, преживяла смяната); затворена смяна не приема продажби
+  const shift = await prisma.shift.findFirst({ where: { userId: draft.userId, closedAt: null }, select: { id: true } });
+  if (!shift) {
+    const who = await prisma.user.findUnique({ where: { id: draft.userId }, select: { name: true } });
+    throw jsonError(409, `${who?.name ?? "Касиерът"} няма отворена смяна — нека отвори смяна, после запишете продажбата.`);
+  }
   const sale = await recordSale({
     draft,
     lines,
@@ -129,6 +142,9 @@ export async function recordInterrupted(draftId: string, actorUserId: string, op
     terminalRef: draft.terminalRef,
     closedAt: await fiscalNow(),
     fromStates: ["PAYING", "RECONCILE"],
+    shiftId: shift.id,
+  }).catch((e: unknown) => {
+    throw jsonError(409, e instanceof Error ? e.message : "Продажбата не можа да се запише.");
   });
   await audit(
     actorUserId,

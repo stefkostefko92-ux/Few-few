@@ -317,7 +317,8 @@ export async function lockDraftForPayment(draftId: string, userId: string, inten
     data: {
       state: "PAYING",
       payingAt: new Date(),
-      paymentJson: intent ? JSON.stringify(intent) : null,
+      // v: 2 — потокът със снимка на редовете и маркер „печата се“ (сверката различава стари записи)
+      paymentJson: intent ? JSON.stringify({ ...intent, v: 2 }) : null,
       fiscalReceiptNo: null,
       fiscalDeviceSn: null,
       terminalRef: null,
@@ -431,11 +432,14 @@ export async function settlePrintFailure(
 }
 
 /** ФУ издаде бона — номерът се пази веднага, преди записа на продажбата. */
-export async function markPrinted(draftId: string, receiptNo: string | null, deviceSn: string | null, token?: Date | null): Promise<void> {
-  await prisma.saleDraft.updateMany({
+export async function markPrinted(draftId: string, receiptNo: string | null, deviceSn: string | null, token?: Date | null): Promise<boolean> {
+  // false = плащането е освободено от управител по време на печата: бонът е издаден, а продажбата
+  // вече не е „в плащане“ (третият преглед на #553, F3) — маршрутът го казва изрично
+  const r = await prisma.saleDraft.updateMany({
     where: { id: draftId, state: "PAYING", ...attempt(token) },
     data: { fiscalReceiptNo: receiptNo ?? NO_NUMBER_MARK, fiscalDeviceSn: deviceSn },
   });
+  return r.count === 1;
 }
 
 /** Бонът е издаден, записът не успя: продажбата чака сверка от управител. */

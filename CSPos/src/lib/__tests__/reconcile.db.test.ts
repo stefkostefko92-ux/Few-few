@@ -221,3 +221,53 @@ test("продажба не се записва в затворена смяна
   const sale = await recordSale({ ...base, shiftId });
   assert.equal(sale.shiftId, shiftId, "записва се в отворената смяна на касиера");
 });
+
+// ── Третият преглед (#553) ───────────────────────────────────────────────────
+
+test("R3-F1: сверката записва в отворената смяна на касиера, не в затворената смяна на откриването", async () => {
+  const p = await paying();
+  const old = await db.prisma.shift.create({ data: { userId, openingCashCents: 0, closedAt: new Date() } });
+  await db.prisma.saleDraft.update({ where: { id: p.id }, data: { shiftId: old.id } });
+  const locked = await db.prisma.saleDraft.findUniqueOrThrow({ where: { id: p.id }, include: { lines: true } });
+  const { ctx } = await draft.pricingContext(null);
+  await draft.snapshotLines(p.id, p.token, await draft.priceLines(locked.lines, ctx));
+  await draft.markPrinted(p.id, "0000301", "DT000009", p.token);
+  await draft.markReconcile(p.id, p.token);
+  await age(p.id);
+  const sale = await rec.recordInterrupted(p.id, userId, {});
+  assert.equal(sale.shiftId, shiftId);
+});
+
+test("R3-F1: касиер без отворена смяна → 409 с ясен текст, не 500", async () => {
+  const u2 = await db.prisma.user.create({ data: { name: "Петя", operatorCode: 19, pinHash: "x", role: "CASHIER" } });
+  const sh = await db.prisma.shift.create({ data: { userId: u2.id, openingCashCents: 0 } });
+  const op2 = { userId: u2.id, operatorCode: 19, role: "CASHIER" as const, shiftId: sh.id };
+  const d = await draft.openDraft(op2, "DT000009");
+  await draft.syncDraft(d.id, op2, [{ uid: "x", productId, qtyMilli: 1000, discountPermille: 0 }]);
+  assert.equal(await draft.lockDraftForPayment(d.id, u2.id, intent(199)), true);
+  const row = await db.prisma.saleDraft.findUniqueOrThrow({ where: { id: d.id }, include: { lines: true } });
+  const { ctx } = await draft.pricingContext(null);
+  await draft.snapshotLines(d.id, row.payingAt, await draft.priceLines(row.lines, ctx));
+  await draft.markPrinted(d.id, "0000302", "DT000009", row.payingAt);
+  await draft.markReconcile(d.id, row.payingAt);
+  await db.prisma.shift.update({ where: { id: sh.id }, data: { closedAt: new Date() } });
+  await age(d.id);
+  await assert.rejects(rec.recordInterrupted(d.id, userId, {}), status(409));
+});
+
+test("R3: процес, спрял между заключването и снимката, не се записва с произволен номер", async () => {
+  const p = await paying(); // заключено (v2), без снимка, без маркер
+  await age(p.id);
+  await assert.rejects(rec.recordInterrupted(p.id, userId, { receiptNumber: "0000303" }), status(409));
+  assert.equal(await db.prisma.sale.count({ where: { draftId: p.id } }), 0);
+});
+
+test("R3-F3: markPrinted казва, ако плащането вече е освободено", async () => {
+  const p = await paying();
+  assert.equal(await draft.beginPrinting(p.id, p.token), true);
+  assert.equal(await draft.markPrinted(p.id, "0000304", "DT000009", p.token), true);
+  const q = await paying();
+  await age(q.id);
+  await rec.releaseInterrupted(q.id, userId, {});
+  assert.equal(await draft.markPrinted(q.id, "0000305", "DT000009", q.token), false);
+});

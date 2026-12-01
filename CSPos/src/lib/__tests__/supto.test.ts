@@ -140,3 +140,15 @@ test("CSV: текст, започващ с формула, се неутрали
   assert.equal(csvCell("-12"), "-12");
   assert.equal(csvCell("Хляб"), "Хляб");
 });
+
+// Третият преглед (#553, Low): за 18.9 периодът не е задължителен, но подаден — трябва да е дата;
+// иначе влиза в Content-Disposition (кавичка чупи параметъра, CR/LF дава 500).
+import { exportPeriodError } from "../supto-export";
+test("exportPeriodError: 18.9 приема празен период, но не и произволен текст", () => {
+  assert.equal(exportPeriodError("18.9", "", ""), null);
+  assert.equal(exportPeriodError("18.9", "2026-01-01", "2026-12-31"), null);
+  assert.ok(exportPeriodError("18.9", 'x"\r\n', ""));
+  assert.ok(exportPeriodError("18.1", "", ""));
+  assert.ok(exportPeriodError("18.1", "2026-02-01", "2026-01-01"));
+  assert.equal(exportPeriodError("18.1", "2026-01-01", "2026-01-31"), null);
+});
