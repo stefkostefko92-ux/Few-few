@@ -17,7 +17,9 @@ export type AzioneAudit =
   | "LOGIN"
   | "LOGOUT"
   | "STATE_CHANGE"
-  | "IMPORT";
+  | "IMPORT"
+  /** Изнесен файл с лични данни или пари (напр. дистинта Ri.Ba.). */
+  | "EXPORT";
 
 export function chiaveAudit(): string {
   const k = process.env.AUDIT_HMAC_KEY;

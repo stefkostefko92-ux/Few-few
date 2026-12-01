@@ -61,6 +61,7 @@ import {
   TrendUp,
   Factory,
   ShoppingCart,
+  Bank,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -250,6 +251,12 @@ const GRUPPI: Gruppo[] = [
         href: "/fatture/emissione",
         label: "Emissione fatture",
         icona: <Stack size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
+        href: "/incassi/riba",
+        label: "Ricevute bancarie",
+        icona: <Bank size={DIM.navigazione} />,
         minimo: "DIREZIONE",
       },
       {

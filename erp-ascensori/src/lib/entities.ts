@@ -95,6 +95,14 @@ const uuidOpt = uuid.nullish();
 
 // ── Анагрифики ──────────────────────────────────────────────────────────────
 
+const abiCab = (nome: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, `${nome}: 5 cifre`)
+    .nullish()
+    .or(z.literal("").transform(() => null));
+
 const condominioBase = z.object({
   nome: str,
   indirizzo: str,
@@ -124,6 +132,9 @@ const condominioBase = z.object({
   /// чл. 25-ter се дължи по закон и отметката не е избор на фирмата.
   sostitutoImposta: z.boolean().optional(),
   unitaImmobiliari: z.number().int().min(0).nullish(),
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB (docs/spec/riba.md).
+  abiAppoggio: abiCab("ABI"),
+  cabAppoggio: abiCab("CAB"),
   amministratoreId: uuidOpt,
   note: strOpt,
   attivo: z.boolean().optional(),
@@ -171,6 +182,9 @@ const amministratoreBase = z.object({
     .max(200)
     .nullish()
     .or(z.literal("").transform(() => null)),
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB (docs/spec/riba.md).
+  abiAppoggio: abiCab("ABI"),
+  cabAppoggio: abiCab("CAB"),
   telefono: strOpt,
   indirizzo: strOpt,
   citta: strOpt,

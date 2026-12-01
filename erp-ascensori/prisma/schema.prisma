@@ -289,6 +289,9 @@ model DatiAzienda {
   /// Задължителен реквизит на `CedentePrestatore` — без него XML-ът се отхвърля.
   regimeFiscale    String   @default("RF01")
   iban             String?
+  /// Кодът SIA на кредитора за Ri.Ba. (5 знака, дава го банката). ABI, CAB и
+  /// сметката се извеждат от IBAN-а (docs/spec/riba.md).
+  codiceSia        String?
   /// Регистрация в търговския регистър (REA) — влиза в подписа на документите.
   rea              String?
   capitaleSociale  String?
@@ -774,6 +777,9 @@ model Condominio {
   /// има само при кондоминиум без данъчен номер — рядко и се маркира ръчно.
   sostitutoImposta Boolean  @default(true)
   unitaImmobiliari Int?
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB, без сметката.
+  abiAppoggio      String?
+  cabAppoggio      String?
   amministratoreId String?  @db.Uuid
   note             String?
   attivo           Boolean  @default(true)
@@ -785,6 +791,7 @@ model Condominio {
   impianti       Impianto[]
   fatture        Fattura[]
   contratti      Contratto[]
+  effettiRiba    EffettoRiba[]
 
   @@index([tenantId])
   @@map("condomini")
@@ -811,6 +818,9 @@ model Amministratore {
   cap            String?
   /// Част от фискалния адрес: иска се и на DDT, и в XML-а за SDI.
   provincia      String?
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB, без сметката.
+  abiAppoggio    String?
+  cabAppoggio    String?
   note           String?
   attivo         Boolean            @default(true)
   tenantId       String?            @db.Uuid // изолация по фирма (мулти-инсталация)
@@ -824,6 +834,7 @@ model Amministratore {
   contratti     Contratto[]
   /// Акаунтите CLIENTE, свързани с този администратор.
   utentiCliente User[]
+  effettiRiba   EffettoRiba[]
 
   @@index([tenantId])
   @@map("amministratori")
@@ -1591,6 +1602,7 @@ model Fattura {
   pagamenti      Pagamento[]
   notificheSdi   NotificaSdi[]
   solleciti      Sollecito[]
+  effettiRiba    EffettoRiba[]
   /// Съпровождащите доставки при отложено фактуриране (TD24).
   ddt            Ddt[]
 
@@ -1610,6 +1622,78 @@ model Fattura {
 /// Получено плащане по фактура. Отделна таблица, а не поле „платена да/не":
 /// частичните плащания са правило при кондоминиумите, а датата на всяко от тях
 /// е нужна и за лихвата при забава, и за касовия отчет.
+/// Ri.Ba. (docs/spec/riba.md): дистинтата е файлът за банката; ефектът — една
+/// фактура в него, със СНИМКА на длъжника към момента на създаване, за да е
+/// файлът възпроизводим. Жив ефект (PRESENTATO/PAGATO) на фактура — най-много
+/// един: частичен уникален индекс в миграцията (Prisma не го изразява).
+enum StatoEffettoRiba {
+  PRESENTATO
+  PAGATO
+  INSOLUTO
+}
+
+model DistintaRiba {
+  id            String   @id @default(uuid()) @db.Uuid
+  numero        String
+  nomeSupporto  String
+  dataCreazione DateTime @default(now())
+  numeroEffetti Int
+  totale        Decimal  @db.Decimal(12, 2)
+  /// Файлът, както е генериран: всяко сваляне дава същите байтове, дори
+  /// данните на фирмата или на длъжника да са се сменили.
+  contenuto     String
+  utenteId      String?  @db.Uuid
+  tenantId      String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  effetti EffettoRiba[]
+
+  @@unique([tenantId, numero])
+  @@index([tenantId])
+  @@map("distinte_riba")
+}
+
+model EffettoRiba {
+  id               String           @id @default(uuid()) @db.Uuid
+  distintaId       String           @db.Uuid
+  fatturaId        String           @db.Uuid
+  progressivo      Int
+  numeroRicevuta   Int
+  scadenza         DateTime
+  importo          Decimal          @db.Decimal(12, 2)
+  riferimento      String
+  // Снимка на длъжника.
+  condominioId     String?          @db.Uuid
+  amministratoreId String?          @db.Uuid
+  debitore         String
+  codiceFiscale    String
+  indirizzo        String
+  cap              String
+  citta            String
+  provincia        String?
+  abi              String
+  cab              String
+  stato            StatoEffettoRiba @default(PRESENTATO)
+  esitoAt          DateTime?
+  nota             String?
+  /// Плащането, записано при PAGATO — следата към фактурата.
+  pagamentoId      String?          @unique @db.Uuid
+  tenantId         String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  distinta       DistintaRiba    @relation(fields: [distintaId], references: [id], onDelete: Cascade)
+  fattura        Fattura         @relation(fields: [fatturaId], references: [id])
+  condominio     Condominio?     @relation(fields: [condominioId], references: [id])
+  amministratore Amministratore? @relation(fields: [amministratoreId], references: [id])
+  pagamento      Pagamento?      @relation(fields: [pagamentoId], references: [id], onDelete: SetNull)
+
+  @@unique([distintaId, progressivo])
+  @@index([tenantId])
+  @@index([fatturaId])
+  @@map("effetti_riba")
+}
+
 model Pagamento {
   id          String   @id @default(uuid()) @db.Uuid
   fatturaId   String   @db.Uuid
@@ -1625,7 +1709,9 @@ model Pagamento {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  fattura Fattura @relation(fields: [fatturaId], references: [id], onDelete: Cascade)
+  fattura     Fattura      @relation(fields: [fatturaId], references: [id], onDelete: Cascade)
+  /// Ефектът Ri.Ba., чийто изход е това плащане.
+  effettoRiba EffettoRiba?
 
   @@index([tenantId])
   @@index([fatturaId])

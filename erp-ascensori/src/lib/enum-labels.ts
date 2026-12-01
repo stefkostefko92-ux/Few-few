@@ -56,6 +56,7 @@ export const AZIONE_AUDIT: Record<string, string> = {
   LOGOUT: "Uscita",
   STATE_CHANGE: "Cambio di stato",
   IMPORT: "Importazione",
+  EXPORT: "Esportazione",
 };
 
 /** Какво е засегнато, в регистъра на операциите. Там се пише името на
@@ -104,6 +105,8 @@ export const ENTITA_AUDIT: Record<string, string> = {
   analisi_rischi: "Analisi dei rischi",
   fornitori: "Fornitore",
   ordini_fornitore: "Ordine a fornitore",
+  distinte_riba: "Distinta Ri.Ba.",
+  effetti_riba: "Effetto Ri.Ba.",
 };
 
 /** Статусите, показани извън баджовете (падащи менюта, съобщения). */

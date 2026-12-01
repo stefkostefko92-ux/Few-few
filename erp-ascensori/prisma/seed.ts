@@ -81,6 +81,8 @@ async function main() {
       email: "amministrazione@ascensoridemo.it",
       pec: "ascensoridemo@pec.it",
       iban: "IT60X0542811101000000123456",
+      // Кодът SIA за Ri.Ba. — измислен за демото, дава го банката.
+      codiceSia: "DEM01",
       rea: "MI-1234567",
       capitaleSociale: "50.000,00 €",
       notePiePagina:
@@ -177,6 +179,9 @@ async function main() {
       codiceFiscale: "97123456789",
       pec: "torreaurora@pec.it",
       unitaImmobiliari: 42,
+      // Банката на длъжника за Ri.Ba. (само ABI/CAB — сметката не трябва).
+      abiAppoggio: "03069",
+      cabAppoggio: "09400",
       amministratoreId: amministratori[0].id,
     },
     {

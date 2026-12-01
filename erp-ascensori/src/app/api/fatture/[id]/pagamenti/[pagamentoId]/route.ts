@@ -29,6 +29,12 @@ export const DELETE = gestito(async (_req, ctx) => {
       where: { id: pagamentoId, fatturaId: id },
     });
     if (!p) throw new ErroreHttp(404, "Pagamento non trovato");
+    // Плащане от изход на Ri.Ba.: изтриването отменя изхода — ефектът се
+    // връща в PRESENTATO, иначе би останал „платен“ без плащане.
+    await tx.effettoRiba.updateMany({
+      where: { pagamentoId },
+      data: { stato: "PRESENTATO", esitoAt: null, pagamentoId: null },
+    });
     await tx.pagamento.delete({ where: { id: pagamentoId } });
     await ricalcolaPagamenti(id, tx);
     return p;
