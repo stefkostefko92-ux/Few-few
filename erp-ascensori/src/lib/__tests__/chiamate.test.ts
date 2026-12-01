@@ -256,13 +256,15 @@ describe("публичният статус", () => {
     assert.equal(LIMITI_SEGNALAZIONE.finestraMs, 3600_000);
   });
   test("без надеждно IP — общ таван, не 5 на час за цялата инсталация", () => {
+    // Източникът е ПЪРВИ: отказан източник не бива да харчи квотата на
+    // асансьора (преглед на Кодаджията, PR #570).
     assert.deepEqual(chiaviLimiteSegnalazione("diretto", "i1"), [
-      ["segn:imp:i1", 10],
       ["segn:globale", 100],
+      ["segn:imp:i1", 10],
     ]);
     assert.deepEqual(chiaviLimiteSegnalazione("203.0.113.7", "i1"), [
-      ["segn:imp:i1", 10],
       ["segn:ip:203.0.113.7", 5],
+      ["segn:imp:i1", 10],
     ]);
     // Непозната матрикола: само броячът на източника.
     assert.deepEqual(chiaviLimiteSegnalazione("diretto", null), [

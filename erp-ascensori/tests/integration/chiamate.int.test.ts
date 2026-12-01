@@ -336,7 +336,7 @@ describe("сигнал от QR (публичен)", () => {
     assert.equal(ignota.status, 404);
   });
 
-  test("11-ият сигнал за един импиант в час → 429", async () => {
+  test("над квотата на асансьора: статусът на отворения сигнал, без нов запис", async () => {
     const m = unico("RL").toUpperCase();
     const imp = await direzione.post<{ id: string }>("/api/impianti", {
       matricola: m,
@@ -344,19 +344,31 @@ describe("сигнал от QR (публичен)", () => {
       modello: "Gen2",
     });
     assert.equal(imp.status, 201);
-    const stati: number[] = [];
+    const risposte: {
+      status: number;
+      dati: { codice: string; giaSegnalato?: boolean };
+    }[] = [];
     for (let i = 0; i < 11; i++)
-      stati.push(
-        (
-          await pubblica("POST", "/api/segnalazioni", {
-            matricola: m,
-            tipo: "GUASTO_IN_SERVIZIO",
-            descrizione: `Rumore in cabina ${i}`,
-          })
-        ).status,
+      risposte.push(
+        await pubblica("POST", "/api/segnalazioni", {
+          matricola: m,
+          tipo: "GUASTO_IN_SERVIZIO",
+          descrizione: `Rumore in cabina ${i}`,
+        }),
       );
-    assert.deepEqual(stati.slice(0, 10), Array(10).fill(201));
-    assert.equal(stati[10], 429);
+    assert.deepEqual(
+      risposte.slice(0, 10).map((r) => r.status),
+      Array(10).fill(201),
+    );
+    // Живущият не е отказан — вижда последния отворен сигнал за асансьора.
+    assert.equal(risposte[10].status, 200);
+    assert.equal(risposte[10].dati.giaSegnalato, true);
+    assert.equal(risposte[10].dati.codice, risposte[9].dati.codice);
+    assert.equal(
+      await prisma.chiamata.count({ where: { impiantoId: imp.dati.id } }),
+      10,
+      "нищо ново не е записано",
+    );
   });
 
   test("описанието е задължително освен при блокиран човек", async () => {

@@ -650,6 +650,9 @@
     ],
     "96bc61bb2c8bcd7da4ecb2afb8a556a1b6008f3c": [
       "kodadjiyata"
+    ],
+    "61863428dc759174923ac5f027c30875c6ccf728": [
+      "kodadjiyata"
     ]
   },
   "runs": [
@@ -3251,6 +3254,14 @@
       "agent": "kodadjiyata",
       "verdict": "поправки",
       "costUsd": 1.21,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "61863428dc759174923ac5f027c30875c6ccf728",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.48,
       "date": "2026-12-01"
     }
   ]

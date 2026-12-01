@@ -24,10 +24,13 @@ interface Passo {
 
 export default async function Pagina({
   params,
+  searchParams,
 }: {
   params: Promise<{ codice: string }>;
+  searchParams: Promise<{ gia?: string }>;
 }) {
   const { codice } = await params;
+  const gia = (await searchParams).gia === "1";
   if (!/^[A-Za-z0-9_-]{22}$/.test(codice)) notFound();
   const c = await prisma.chiamata.findUnique({
     where: { codicePubblico: codice },
@@ -83,6 +86,15 @@ export default async function Pagina({
         <p className="mt-1 text-sm text-text-2">
           {etichetta(TIPO_CHIAMATA_LABEL, c.tipo)}
         </p>
+        {gia && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border border-accent/30 bg-accent-subtle px-4 py-3 text-sm text-accent-text"
+          >
+            Il guasto di questo ascensore è già stato segnalato: qui segui la
+            segnalazione aperta.
+          </p>
+        )}
 
         <ol className="mt-6 space-y-4" aria-label="Avanzamento">
           {passi.map((p) => (

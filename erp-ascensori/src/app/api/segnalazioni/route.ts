@@ -71,12 +71,37 @@ export const POST = gestito(async (req) => {
   for (const [chiave, limite] of chiaviLimiteSegnalazione(
     ipClient(req.headers),
     impianto?.id ?? null,
-  ))
-    if (!consenti(chiave, limite, LIMITI_SEGNALAZIONE.finestraMs))
-      throw new ErroreHttp(
-        429,
-        "Troppe segnalazioni in poco tempo: riprovare più tardi o chiamare l'azienda di manutenzione",
-      );
+  )) {
+    if (consenti(chiave, limite, LIMITI_SEGNALAZIONE.finestraMs)) continue;
+    // Квотата на АСАНСЬОРА е пълна: живущият не се отказва — вижда отворения
+    // сигнал за същия асансьор, а нищо ново не се записва. Иначе спам от
+    // няколко места спираше сигналите за асансьора точно когато е спрял.
+    if (impianto && chiave.startsWith("segn:imp:")) {
+      const aperta = await prisma.chiamata.findFirst({
+        where: {
+          impiantoId: impianto.id,
+          canale: "QR",
+          stato: { in: ["NUOVA", "IN_GESTIONE"] },
+          codicePubblico: { not: null },
+        },
+        orderBy: { ricevutaAt: "desc" },
+        select: { codicePubblico: true, numero: true },
+      });
+      if (aperta?.codicePubblico)
+        return ok(
+          {
+            codice: aperta.codicePubblico,
+            numero: aperta.numero,
+            giaSegnalato: true,
+          },
+          200,
+        );
+    }
+    throw new ErroreHttp(
+      429,
+      "Troppe segnalazioni in poco tempo: riprovare più tardi o chiamare l'azienda di manutenzione",
+    );
+  }
 
   if (!impianto)
     throw new ErroreHttp(

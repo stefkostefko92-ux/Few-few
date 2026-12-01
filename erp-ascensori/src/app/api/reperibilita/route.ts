@@ -52,32 +52,43 @@ export const POST = gestito(async (req) => {
   const errore = validaTurno(d);
   if (errore) throw new ErroreHttp(422, errore);
 
-  const creato = await prisma.$transaction(
-    async (tx) => {
-      // Само смените, които могат да се застъпят — проверката е в чистата
-      // функция, заявката я храни.
-      const vicini = await tx.turnoReperibilita.findMany({
-        where: {
-          ...filtroTenant(s),
-          inizio: { lt: d.fine },
-          fine: { gt: d.inizio },
-        },
-        include: { dipendente: { select: { nome: true, cognome: true } } },
-      });
-      const conflitto = turnoSovrapposto(d, vicini);
-      if (conflitto)
+  const creato = await prisma
+    .$transaction(
+      async (tx) => {
+        // Само смените, които могат да се застъпят — проверката е в чистата
+        // функция, заявката я храни.
+        const vicini = await tx.turnoReperibilita.findMany({
+          where: {
+            ...filtroTenant(s),
+            inizio: { lt: d.fine },
+            fine: { gt: d.inizio },
+          },
+          include: { dipendente: { select: { nome: true, cognome: true } } },
+        });
+        const conflitto = turnoSovrapposto(d, vicini);
+        if (conflitto)
+          throw new ErroreHttp(
+            422,
+            `Il turno si sovrappone a quello di ${conflitto.dipendente.nome} ${conflitto.dipendente.cognome}`,
+          );
+        return tx.turnoReperibilita.create({
+          data: { ...d, note: d.note ?? undefined, ...tenantDiCreazione(s) },
+        });
+      },
+      // Две едновременни смени в един прозорец: сериализуемата транзакция
+      // отказва втората, вместо да запише застъпване.
+      { isolationLevel: "Serializable" },
+    )
+    .catch((e: unknown) => {
+      // Отказът на сериализацията (P2034) е 409 „опитай пак", не 500 —
+      // преглед на Кодаджията, PR #570.
+      if ((e as { code?: string }).code === "P2034")
         throw new ErroreHttp(
-          422,
-          `Il turno si sovrappone a quello di ${conflitto.dipendente.nome} ${conflitto.dipendente.cognome}`,
+          409,
+          "Turni modificati contemporaneamente da un'altra operazione: riprovare",
         );
-      return tx.turnoReperibilita.create({
-        data: { ...d, note: d.note ?? undefined, ...tenantDiCreazione(s) },
-      });
-    },
-    // Две едновременни смени в един прозорец: сериализуемата транзакция
-    // отказва втората, вместо да запише застъпване.
-    { isolationLevel: "Serializable" },
-  );
+      throw e;
+    });
   await scriviAudit({
     azione: "CREATE",
     entita: "turni_reperibilita",

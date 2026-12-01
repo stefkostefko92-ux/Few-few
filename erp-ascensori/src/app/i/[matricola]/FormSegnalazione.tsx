@@ -55,13 +55,14 @@ export default function FormSegnalazione({ matricola }: { matricola: string }) {
       });
       const dati = (await r.json().catch(() => ({}))) as {
         codice?: string;
+        giaSegnalato?: boolean;
         error?: string;
       };
       if (!r.ok || !dati.codice) {
         setErrore(dati.error ?? "Invio non riuscito: riprovare.");
         return;
       }
-      router.push(`/s/${dati.codice}`);
+      router.push(`/s/${dati.codice}${dati.giaSegnalato ? "?gia=1" : ""}`);
     } catch {
       setErrore(
         "Connessione assente: riprovare o chiamare l'azienda indicata in cabina.",

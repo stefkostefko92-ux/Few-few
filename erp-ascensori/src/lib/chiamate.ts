@@ -187,14 +187,16 @@ export function chiaviLimiteSegnalazione(
   ip: string,
   impiantoId: string | null,
 ): [chiave: string, limite: number][] {
-  const k: [string, number][] = [];
-  if (impiantoId)
-    k.push([`segn:imp:${impiantoId}`, LIMITI_SEGNALAZIONE.perImpianto]);
-  k.push(
+  // Източникът е ПЪРВИ: броячите се харчат при проверката, и отказан
+  // източник иначе изяждаше квотата на асансьора — десет заявки от едно място
+  // спираха сигналите за него за час (преглед на Кодаджията, PR #570).
+  const k: [string, number][] = [
     ip === "diretto"
       ? ["segn:globale", LIMITI_SEGNALAZIONE.globale]
       : [`segn:ip:${ip}`, LIMITI_SEGNALAZIONE.perIp],
-  );
+  ];
+  if (impiantoId)
+    k.push([`segn:imp:${impiantoId}`, LIMITI_SEGNALAZIONE.perImpianto]);
   return k;
 }
 
