@@ -2167,6 +2167,11 @@
       "activity": [
         {
           "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „В live-run worktree Bash команди с няколко операции (; | &amp;&amp;) и извикването на n…\""
+        },
+        {
+          "date": "2026-12-01",
           "type": "learning",
           "summary": "Научи: „В live-run worktree Bash команди с няколко операции (; | &&) и извикването на node tool…\""
         },
