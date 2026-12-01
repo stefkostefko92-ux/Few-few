@@ -52,7 +52,16 @@ const beatAt = (b) => cut.music.t0 + (b * 60) / cut.music.bpm;
 const grooves = [...music.matchAll(/^\s*groove\(([\d.]+), ([\d.]+)/gm)].map((m) => [beatAt(+m[1]), beatAt(+m[2])]);
 ok(`youtube cut: the score has no drums in the measured scene (${grooves.length} groove spans)`,
   !!cut.music && grooves.length >= 4 && grooves.every(([a, b]) => b <= cut.scenes[6] + 1e-6 || a >= cut.scenes[7] - 1e-6));
-ok("youtube cut: the score is made in code — no samples, no files read", !/open\(|wave\.|np\.load|\.wav|\.mp3/.test(music));
+// the instruments are recorded samples from ONE known soundfont (MuseScore General: MIT, its strings VSCO 2 CE — CC0,
+// the piano public domain), played by FluidSynth; the score itself reads no audio file
+const midiPy = readFileSync(join(P, "midi.py"), "utf8");
+ok("youtube cut: the score is composed in code and played by the MuseScore General soundfont (MIT/CC0/PD) — no other audio",
+  !/open\(|wave\.|np\.load|\.wav|\.mp3|\.ogg|\.flac/.test(music) && /MuseScore_General/.test(midiPy) && /MIT/.test(midiPy) && /CC0/.test(midiPy) &&
+  !/https?:\/\//.test(midiPy) && /fluidsynth/.test(midiPy));
+// the name: big at the top of the very first shot, and in the corner for the whole film (owner, 2026-12-01)
+const top = /<div class="topname sl" id="topname" data-t="([\d.]+)">[^]*?Supreme <span class="c">AdBlock<\/span>/.exec(html);
+ok(`youtube cut: „Supreme AdBlock“ is on screen from the first second (${top && top[1]} s) and in the corner throughout`,
+  !!top && +top[1] <= 0.5 && /<div class="brand">[^]*?Supreme <span class="c">AdBlock<\/span>/.test(html) && /\.brand \{ position: fixed/.test(html));
 // the end card
 ok("youtube cut: end card — name, browsers, address, credit", /Supreme <span class="c">AdBlock<\/span>/.test(html) && /Chrome · Edge · Brave/.test(html) &&
   /adblock\.carbonstealth\.eu/.test(html) && /Created and Designed by Carbon Stealth VCC/.test(html));

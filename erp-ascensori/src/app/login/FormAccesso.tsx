@@ -91,19 +91,19 @@ export default function FormAccesso({ demo }: { demo: DemoAccesso | null }) {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-bg p-4 lg:flex-row">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 lg:flex-row">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-accent text-text-inverse">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent bg-[image:var(--lustro)] text-text-inverse shadow-[inset_0_1px_0_oklch(100%_0_0/0.25),0_10px_28px_-10px_var(--bagliore-accento)]">
             <Elevator size={26} weight="light" aria-hidden />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-text-1">
+          <h1 className="text-3xl font-semibold text-text-1">
             ERP Ascensori Enterprise
           </h1>
           <p className="mt-1 text-sm text-text-3">Accedi al gestionale</p>
         </div>
 
-        <form onSubmit={accedi} className="card p-6">
+        <form onSubmit={accedi} className="card p-7">
           <label className="label" htmlFor="email">
             Email
           </label>
@@ -204,7 +204,7 @@ export default function FormAccesso({ demo }: { demo: DemoAccesso | null }) {
               <li key={a.email}>
                 <button
                   type="button"
-                  className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-left hover:border-accent disabled:opacity-60"
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-left transition-colors duration-150 hover:border-accent disabled:opacity-60"
                   disabled={caricamento}
                   onClick={() => entraDemo(a)}
                 >

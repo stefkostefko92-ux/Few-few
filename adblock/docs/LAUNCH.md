@@ -23,7 +23,7 @@ Show HN: MV3 ad blocker with Ed25519-signed filter updates and no telemetry
 
 ```
 Hi HN, I'm the developer. Supreme AdBlock is a Manifest V3 ad blocker for Chrome, Edge and Brave,
-made by a small company in Bulgaria. No account, no telemetry, MIT licensed.
+made by a small company in Bulgaria. No account, no telemetry, free.
 
 The design goal: get a filter fix (a new ad network, YouTube renaming a field) to every user within
 hours, without a store review, and without anything that could count as remote code.
@@ -56,7 +56,7 @@ rewriting ($replace), no CNAME uncloaking, no per-request webRequest decisions. 
 allow them. If you want an extension that makes no network requests at all, uBlock Origin Lite is
 the more conservative choice; this one trades that for the signed data channel.
 
-Licensing: the extension's code is MIT. The bundled filter lists keep their own licences: mostly
+Licensing: the extension is proprietary and free (not open source); its code ships unminified. The bundled filter lists keep their own licences: mostly
 GPLv3 and/or CC BY-SA (the EasyList family, the uBlock filters, AdGuard's regional lists), plus CC0,
 CC BY 4.0, CC BY-SA 4.0, AGPL-3.0, MPL-2.0, Apache-2.0, MIT and Unlicense for some regional lists.
 They ship as separate data files; THIRD_PARTY_NOTICES.txt gives the source, retrieval date and
@@ -95,7 +95,7 @@ I'd especially like to hear where it breaks a site.
 - **Description:**
 
   ```
-  Supreme AdBlock is a free, open-source (MIT) ad blocker for Chrome, Edge and Brave. It blocks
+  Supreme AdBlock is a free ad blocker for Chrome, Edge and Brave. It blocks
   video ads on YouTube at the source, banners, pop-ups and trackers with EasyList, EasyPrivacy and
   31 regional lists built in. Cookie banners are answered with Reject where the banner offers it
   (Accept only when there is no other way to close one).
@@ -105,7 +105,7 @@ I'd especially like to hear where it breaks a site.
   ```
 
 - **Platforms:** Chrome, Microsoft Edge, Brave (не Firefox, докато AMO не е публичен)
-- **License:** Free, Open Source (MIT)
+- **License:** Free, proprietary (not open source)
 - **Tags:** ad-blocker, privacy, youtube-ad-blocker, tracker-blocker, cookie-banner-blocker, no-tracking
 - **Alternative to:** uBlock Origin, uBlock Origin Lite, AdGuard AdBlocker, AdBlock, Adblock Plus
 - **Website:** `https://adblock.carbonstealth.eu/`

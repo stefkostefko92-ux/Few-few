@@ -1,6 +1,9 @@
 <%
   const byKey = Object.fromEntries(sections.flatMap((s) => s.fields).map((f) => [f.key, f]));
-%><%- include('../partials/top', { title: ident.length > 40 ? ident.slice(0, 39) + '…' : ident, scripts: ['allegati', 'carica', 'schizzo-intero'] }) %>
+  // „Annota“ и тук (собственикът, 1 декември 2026 — „Su iPhone dopo aver scattato una foto non vedo il pulsante
+  // annota“): „Scatta foto“ е на страницата, затова и редакторът на скицника за който пише — скриптовете му в реда
+  // от формата (без списъка на листовете, schizzi.js; тестът tests/annotazioni.test.ts пази реда).
+%><%- include('../partials/top', { title: ident.length > 40 ? ident.slice(0, 39) + '…' : ident, scripts: ['allegati', 'carica', 'schizzo-intero', ...(modifica ? ['schizzo-forme', 'schizzo-tratti', 'schizzo-regole', 'schizzo-aggancio', 'schizzo-vista', 'schizzo-editor', 'schizzo-puntatori', 'schizzo-tracciati', 'schizzo-strumenti', 'schizzo-penna', 'schizzo-testi', 'schizzo-quota', 'schizzo-polilinea', 'schizzo-maniglie', 'schizzo-selezione', 'schizzo-azioni', 'schizzo-valore', 'schizzo-menu', 'schizzo-comandi', 'annotazioni'] : [])] }) %>
 <div class="page-head">
   <div>
     <a href="/schede"><%= t('schede.back') %></a>
@@ -131,6 +134,8 @@
     <% if (scheda._count.versioni > 0) { %><span><a href="/schede/<%= scheda.id %>/versioni"><%= t('flusso.versioni.link', { n: scheda._count.versioni }) %></a></span><% } %>
   </p>
 </div>
-<% if (modifica) { %><%- include('_allegati-forms', { ritorno: 'scheda' }) %><% } %>
+<% if (modifica) { %><%- include('_allegati-forms', { ritorno: 'scheda' }) %>
+<%# Редакторът на скицника за „Annota“ на снимките (public/js/annotazioni.js) — както във формата. %>
+<%- include('_schizzo-editor') %><%- include('_annotazioni-testi') %><% } %>
 </div>
 <%- include('../partials/bottom') %>

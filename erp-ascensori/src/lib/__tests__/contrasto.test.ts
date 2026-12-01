@@ -126,6 +126,91 @@ for (const [tema, selettore] of [
   });
 }
 
+// ── СТЪКЛОТО И СВЕТЛИНАТА ЗАД НЕГО ─────────────────────────────────────────
+//
+// Полупрозрачна повърхност няма собствен цвят: текстът стои върху СМЕСТА от
+// стъклото и това, което е зад него. Затова плътната мрежа горе не стига —
+// тук се смята ефективният цвят: фонът, фонът с всяка от светлините (и двете
+// заедно — в средата на екрана се застъпват), а върху всяко от тях стъклото на
+// картите, стъклото на рамката и рамката над затъмнения фон на диалог.
+//
+// Смесването е в sRGB (гама), както го прави браузърът по подразбиране.
+// Размазването (`backdrop-filter`) не се моделира — и затова не се приема, че
+// зад рамката има само гладък фон: под горната лента и под диалога минават
+// бутони и значки. Най-лошият случай е НЕПРОЗРАЧЕН акцент точно под текста
+// (размазването не го разрежда, ако площта е голяма) — той е в матрицата
+// отделно (преглед на Кодаджията по PR #565).
+
+type Rgb = [number, number, number];
+
+function tokenAlfa(blocco: string, nome: string): [Rgb, number] {
+  const m = new RegExp(
+    `--${nome}:\\s*oklch\\(([\\d.]+)%\\s+([\\d.]+)\\s+([\\d.]+)\\s*/\\s*([\\d.]+)\\)`,
+  ).exec(blocco);
+  assert.ok(m, `токенът --${nome} (с алфа) липсва (преименуван?)`);
+  return [
+    oklchSuRgb(Number(m[1]) / 100, Number(m[2]), Number(m[3])),
+    Number(m[4]),
+  ];
+}
+
+function sopra(sotto: Rgb, [colore, alfa]: [Rgb, number]): Rgb {
+  return sotto.map((v, i) => alfa * colore[i] + (1 - alfa) * v) as Rgb;
+}
+
+for (const [tema, selettore] of [
+  ["светла", ":root"],
+  ["тъмна", ".dark"],
+] as const) {
+  describe(`${tema} тема: стъкло и светлина`, () => {
+    const b = blocco(selettore);
+    const fondo = token(b, "bg");
+    const fredda = tokenAlfa(b, "luce-fredda");
+    const calda = tokenAlfa(b, "luce-calda");
+    const sfondi: [string, Rgb][] = [
+      ["фона", fondo],
+      ["студената светлина", sopra(fondo, fredda)],
+      ["топлата светлина", sopra(fondo, calda)],
+      ["двете светлини", sopra(sopra(fondo, fredda), calda)],
+    ];
+    const vetro = tokenAlfa(b, "vetro");
+    const cornice = tokenAlfa(b, "vetro-cornice");
+    const velo = tokenAlfa(b, "velo");
+    const casi: [string, Rgb][] = [];
+    for (const [nome, s] of sfondi) {
+      casi.push([nome, s]);
+      casi.push([`стъкло върху ${nome}`, sopra(s, vetro)]);
+      casi.push([`рамка върху ${nome}`, sopra(s, cornice)]);
+      casi.push([`диалог върху ${nome}`, sopra(sopra(s, velo), cornice)]);
+    }
+    // Съдържание ПОД рамката: най-тъмният (на светло) или най-светлият (на
+    // тъмно) непрозрачен цвят, който стои в страницата на голяма площ.
+    for (const nome of ["accent", "text-1"]) {
+      const sotto = token(b, nome);
+      casi.push([`рамка върху --${nome}`, sopra(sotto, cornice)]);
+      casi.push([`диалог върху --${nome}`, sopra(sopra(sotto, velo), cornice)]);
+    }
+
+    test("стъклото е РЕАЛНО полупрозрачно (иначе няма ефект)", () => {
+      for (const [nome, [, a]] of [
+        ["vetro", vetro],
+        ["vetro-cornice", cornice],
+      ] as const)
+        assert.ok(a > 0.4 && a < 1, `--${nome}: алфа ${a}`);
+    });
+
+    for (const t of TESTI)
+      for (const [nome, s] of casi)
+        test(`${t} върху ${nome} ≥ ${SOGLIA}:1`, () => {
+          const r = contrasto(token(b, t), s);
+          assert.ok(
+            r >= SOGLIA,
+            `--${t} върху ${nome} дава ${r.toFixed(2)}:1 (иска се ${SOGLIA}:1)`,
+          );
+        });
+  });
+}
+
 describe("сметката е вярна", () => {
   test("възпроизвежда числа, известни отвън", () => {
     // Черно върху бяло е 21:1 по определение — ако това не излезе, грешката е
