@@ -15805,6 +15805,11 @@
       ],
       "activity": [
         {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Подписващ ключ в env на build стъпка, която изпълнява код на клона (prepare/after-pack/…\""
+        },
+        {
           "date": "2026-11-29",
           "type": "learning",
           "summary": "Научи: „PR 515 (studiopult.yml) вече покрива агентския слой в paths (.claude/agents/**, .claude…\" (+4 още)"
