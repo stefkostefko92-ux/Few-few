@@ -28,11 +28,16 @@ export function urlGestionaleDa(raw: unknown): { ok: true; url: string | null } 
   return url.length <= MASSIMO_URL_GESTIONALE ? { ok: true, url } : { ok: false };
 }
 
-/** Импиантът в гестионала по матрикулата — адрес в запазената му зона; без адрес или матрикула — нищо. */
+/**
+ * Импиантът в гестионала по матрикулата — адрес в запазената му зона; без адрес или матрикула — нищо. `.` и `..`
+ * също нищо: `encodeURIComponent` не ги кодира и браузърът би нормализирал пътя до друга страница.
+ */
 export function linkGestionale(
   base: string | null | undefined,
   matricola: string | null | undefined,
 ): string | null {
   const m = matricola?.trim();
-  return base && m ? `${base}/impianti/matricola/${encodeURIComponent(m)}` : null;
+  return base && m && m !== '.' && m !== '..'
+    ? `${base}/impianti/matricola/${encodeURIComponent(m)}`
+    : null;
 }

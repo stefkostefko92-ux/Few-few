@@ -59,5 +59,8 @@ describe('the address of the gestionale', () => {
     assert.equal(linkGestionale(null, '0071234'), null);
     assert.equal(linkGestionale('https://erp.cliente.it', null), null);
     assert.equal(linkGestionale('https://erp.cliente.it', '   '), null);
+    // `.` and `..` are not encoded and the browser would normalise the path to another page.
+    assert.equal(linkGestionale('https://erp.cliente.it', '..'), null);
+    assert.equal(linkGestionale('https://erp.cliente.it', ' . '), null);
   });
 });
