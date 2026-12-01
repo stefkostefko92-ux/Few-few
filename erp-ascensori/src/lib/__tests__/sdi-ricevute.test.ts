@@ -5,7 +5,13 @@ import assert from "node:assert/strict";
 import {
   leggiRicevutaSdi,
   progressivoDaNomeFile,
+  ordinaPerImport,
+  riguardaInvioPrecedente,
   DIMENSIONE_MASSIMA_RICEVUTA,
+  MASSIMO_ERRORI_RICEVUTA,
+  RICEVUTE_PER_RICHIESTA,
+  FATTURE_PER_PACCHETTO,
+  type RicevutaSdi,
 } from "../sdi/ricevute";
 
 const rc = `<?xml version="1.0" encoding="UTF-8"?>
@@ -39,6 +45,7 @@ describe("видът и полетата", () => {
         identificativoSdi: "111222333",
         nomeFile: "IT01234567890_0000A.xml",
         dataOra: new Date("2026-12-01T09:05:00.000Z"),
+        ricezione: new Date("2026-12-01T09:00:00.000Z"),
         descrizione: null,
         errori: [],
         esito: null,
@@ -125,10 +132,145 @@ describe("недоверен вход", () => {
   });
   test("над 1 MB — отказ, без да се чете", () => {
     assert.equal(DIMENSIONE_MASSIMA_RICEVUTA, 1_000_000);
+    assert.equal(RICEVUTE_PER_RICHIESTA, 50);
+    assert.equal(FATTURE_PER_PACCHETTO, 200);
     assert.deepEqual(leggiRicevutaSdi("x".repeat(1_000_001)), {
       ok: false,
       motivo: "File troppo grande",
     });
+  });
+});
+
+describe("враждебен вход — линейно време (преглед на C5)", () => {
+  // Незатворени тагове правеха lazy regex-а квадратичен: 800 KB → 24,7 s.
+  const враждебни: [string, string][] = [
+    ["незатворен NomeFile", "<RicevutaConsegna>" + "<NomeFile ".repeat(80_000)],
+    ["незатворен Errore", "<NotificaScarto>" + "<Errore>".repeat(80_000)],
+    ["незатворена инструкция", "<?x".repeat(80_000)],
+    ["незатворен коментар", "<!--".repeat(80_000)],
+    [
+      "дълбоко влагане",
+      "<NotificaScarto>" +
+        "<a>".repeat(60_000) +
+        "<Codice>1</Codice>".repeat(10_000),
+    ],
+    [
+      "ListaErrori без край",
+      "<NotificaScarto>" + "<ListaErrori>".repeat(60_000),
+    ],
+  ];
+  for (const [nome, xml] of враждебни)
+    test(nome, () => {
+      assert.ok(xml.length <= DIMENSIONE_MASSIMA_RICEVUTA, String(xml.length));
+      const t0 = performance.now();
+      const r = leggiRicevutaSdi(xml);
+      const ms = performance.now() - t0;
+      assert.equal(r.ok, false);
+      assert.ok(ms < 250, `${nome}: ${ms.toFixed(0)} ms`);
+    });
+  test("грешките в една квитанция — до тавана", () => {
+    const xml = `<NotificaScarto><IdentificativoSdI>1</IdentificativoSdI><NomeFile>IT01234567890_0000A.xml</NomeFile><ListaErrori>${"<Errore><Codice>1</Codice><Descrizione>x</Descrizione></Errore>".repeat(5000)}</ListaErrori></NotificaScarto>`;
+    const r = leggiRicevutaSdi(xml);
+    assert.ok(r.ok);
+    assert.equal(r.ricevuta.errori.length, MASSIMO_ERRORI_RICEVUTA);
+  });
+  test("CDATA и коментари преди корена не го крият", () => {
+    const r = leggiRicevutaSdi(
+      `<?xml version="1.0"?><!-- da PEC --><RicevutaConsegna><IdentificativoSdI><![CDATA[5]]></IdentificativoSdI><NomeFile>IT01234567890_0000A.xml</NomeFile></RicevutaConsegna>`,
+    );
+    // CDATA не се ползва от SDI: полето е празно → непълна, не грешно поле.
+    assert.deepEqual(r, {
+      ok: false,
+      motivo: "Ricevuta incompleta (IdentificativoSdI o NomeFile)",
+    });
+  });
+});
+
+describe("редът при импорт и предишното подаване", () => {
+  const r = (
+    tipo: RicevutaSdi["tipo"],
+    ricezione: string | null,
+  ): RicevutaSdi => ({
+    tipo,
+    identificativoSdi: "1",
+    nomeFile: "x",
+    dataOra: null,
+    ricezione: ricezione ? new Date(ricezione) : null,
+    descrizione: null,
+    errori: [],
+    esito: null,
+  });
+  test("първо квитанциите за подаването, после изходите от получателя; по дата", () => {
+    const ne = r("NE", "2026-12-01T08:00:00Z");
+    const rc = r("RC", "2026-12-01T10:00:00Z");
+    const ns = r("NS", "2026-11-30T10:00:00Z");
+    const at = r("AT", null);
+    const dt = r("DT", null);
+    assert.deepEqual(
+      ordinaPerImport([
+        { i: 0, r: ne },
+        { i: 1, r: dt },
+        { i: 2, r: rc },
+        { i: 3, r: at },
+        { i: 4, r: ns },
+      ]).map((x) => x.i),
+      [4, 2, 3, 0, 1],
+    );
+  });
+  test("квитанция за подаване, отхвърлено преди последното преиздаване → само факт", () => {
+    const scarto = new Date("2026-12-01T10:00:00Z");
+    // Същото (или по-старо) подаване като отхвърленото, фактурата вече е преиздадена.
+    assert.equal(
+      riguardaInvioPrecedente(
+        r("NS", "2026-12-01T10:00:00Z"),
+        scarto,
+        "INVIATA",
+      ),
+      true,
+    );
+    assert.equal(
+      riguardaInvioPrecedente(
+        r("RC", "2026-11-30T10:00:00Z"),
+        scarto,
+        "GENERATA",
+      ),
+      true,
+    );
+    // Новото подаване — след отказа.
+    assert.equal(
+      riguardaInvioPrecedente(
+        r("RC", "2026-12-02T10:00:00Z"),
+        scarto,
+        "INVIATA",
+      ),
+      false,
+    );
+    // Още е отхвърлена: квитанцията не може да е за по-ново подаване, но не е „стара“ спрямо цикъл.
+    assert.equal(
+      riguardaInvioPrecedente(
+        r("NS", "2026-12-01T10:00:00Z"),
+        scarto,
+        "SCARTATA",
+      ),
+      false,
+    );
+    // Без отказ досега, без дата или изход от получателя — не се преценява.
+    assert.equal(
+      riguardaInvioPrecedente(r("NS", "2026-12-01T10:00:00Z"), null, "INVIATA"),
+      false,
+    );
+    assert.equal(
+      riguardaInvioPrecedente(r("RC", null), scarto, "INVIATA"),
+      false,
+    );
+    assert.equal(
+      riguardaInvioPrecedente(
+        r("NE", "2026-11-01T10:00:00Z"),
+        scarto,
+        "CONSEGNATA",
+      ),
+      false,
+    );
   });
 });
 

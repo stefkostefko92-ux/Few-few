@@ -12,6 +12,10 @@ import { IcoEsporta } from "@/components/icone";
 import { apiFetch, apiFile } from "@/lib/fetch-client";
 import { dataIt, euro } from "@/lib/format";
 import { STATO_LABEL, etichetta } from "@/lib/enum-labels";
+import {
+  FATTURE_PER_PACCHETTO,
+  RICEVUTE_PER_RICHIESTA,
+} from "@/lib/sdi/ricevute";
 
 interface Fattura {
   id: string;
@@ -39,18 +43,26 @@ const cliente = (f: Fattura) =>
   f.amministratore?.ragioneSociale ??
   `${f.amministratore?.nome ?? ""} ${f.amministratore?.cognome ?? ""}`.trim();
 
-async function perStato(statoSdi: string): Promise<Fattura[]> {
-  const r = await apiFetch<{ righe: Fattura[] }>(
+/** До 200 по статус; `nascoste` — колко не се виждат (казва се, не се реже тихо). */
+async function perStato(
+  statoSdi: string,
+): Promise<{ righe: Fattura[]; nascoste: number }> {
+  const r = await apiFetch<{ righe: Fattura[]; totale: number }>(
     `/api/fatture?tipo=EMESSA&statoSdi=${statoSdi}&size=200`,
   );
-  return r.ok
-    ? r.dati.righe.filter((f) => f.stato !== "BOZZA" && f.stato !== "STORNATA")
-    : [];
+  if (!r.ok) return { righe: [], nascoste: 0 };
+  return {
+    righe: r.dati.righe.filter(
+      (f) => f.stato !== "BOZZA" && f.stato !== "STORNATA",
+    ),
+    nascoste: Math.max(0, r.dati.totale - r.dati.righe.length),
+  };
 }
 
 export default function Pagina() {
   const [daTrasmettere, setDaTrasmettere] = useState<Fattura[]>([]);
   const [scartate, setScartate] = useState<Fattura[]>([]);
+  const [nascoste, setNascoste] = useState(0);
   const [scelte, setScelte] = useState<Set<string>>(new Set());
   const [esiti, setEsiti] = useState<EsitoImport[] | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -63,9 +75,13 @@ export default function Pagina() {
       perStato("GENERATA"),
       perStato("SCARTATA"),
     ]);
-    setDaTrasmettere([...n, ...g]);
-    setScartate(s);
-    setScelte(new Set());
+    setDaTrasmettere([...n.righe, ...g.righe]);
+    setNascoste(n.nascoste + g.nascoste + s.nascoste);
+    setScartate(s.righe);
+    // Изборът оцелява презареждането (пакет → „Segna come trasmesse“ за
+    // същите), но само за фактурите, които още са в списъка.
+    const vivi = new Set([...n.righe, ...g.righe].map((f) => f.id));
+    setScelte((prima) => new Set([...prima].filter((id) => vivi.has(id))));
   }, []);
 
   useEffect(() => {
@@ -160,12 +176,30 @@ export default function Pagina() {
       const files = await Promise.all(
         lista.map(async (f) => ({ nome: f.name, contenuto: await f.text() })),
       );
-      const r = await apiFetch<{ esiti: EsitoImport[]; error?: string }>(
-        "/api/sdi/ricevute",
-        { method: "POST", body: JSON.stringify({ files }) },
-      );
-      if (!r.ok) setErrore(r.dati.error ?? "Importazione non riuscita");
-      else setEsiti(r.dati.esiti);
+      // На порции, колкото приема действието: папка от PEC лесно надхвърля
+      // една заявка. Подредбата RC → NE важи в порцията; NE, дошло преди RC
+      // си, се казва и се внася при следващия импорт.
+      const tutti: EsitoImport[] = [];
+      for (let i = 0; i < files.length; i += RICEVUTE_PER_RICHIESTA) {
+        const r = await apiFetch<{ esiti: EsitoImport[]; error?: string }>(
+          "/api/sdi/ricevute",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              files: files.slice(i, i + RICEVUTE_PER_RICHIESTA),
+            }),
+          },
+        );
+        if (!r.ok) {
+          setErrore(
+            `${r.dati.error ?? "Importazione non riuscita"}` +
+              (tutti.length ? ` (file già elaborati: ${tutti.length})` : ""),
+          );
+          break;
+        }
+        tutti.push(...r.dati.esiti);
+      }
+      setEsiti(tutti);
       void carica();
     } finally {
       setInvio(false);
@@ -274,7 +308,11 @@ export default function Pagina() {
               <button
                 type="button"
                 className="btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-sm"
-                disabled={invio || scelte.size === 0}
+                disabled={
+                  invio ||
+                  scelte.size === 0 ||
+                  scelte.size > FATTURE_PER_PACCHETTO
+                }
                 onClick={() => void pacchetto()}
               >
                 <IcoEsporta />
@@ -291,7 +329,10 @@ export default function Pagina() {
             </div>
             <p className="mt-2 text-xs text-text-3">
               «Segna come trasmesse» vale solo per i file già generati: dopo
-              averli caricati presso l&apos;intermediario.
+              averli caricati presso l&apos;intermediario. Un pacchetto contiene
+              al massimo {FATTURE_PER_PACCHETTO} fatture.
+              {nascoste > 0 &&
+                " Sono mostrate solo le prime 200 fatture per stato SdI: le altre compariranno dopo aver trasmesso queste."}
             </p>
           </>
         )}

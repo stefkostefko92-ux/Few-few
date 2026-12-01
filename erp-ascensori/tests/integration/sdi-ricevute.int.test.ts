@@ -74,8 +74,12 @@ const ricevuta = (
   nomeFile: string,
   idSdi: string,
   extra = "",
+  ricezione = "2026-12-01T10:00:00+01:00",
 ) =>
-  `<?xml version="1.0" encoding="UTF-8"?><ns2:${radice} xmlns:ns2="http://www.fatturapa.gov.it/sdi/messaggi/v1.0"><IdentificativoSdI>${idSdi}</IdentificativoSdI><NomeFile>${nomeFile}</NomeFile><DataOraRicezione>2026-12-01T10:00:00+01:00</DataOraRicezione>${extra}</ns2:${radice}>`;
+  `<?xml version="1.0" encoding="UTF-8"?><ns2:${radice} xmlns:ns2="http://www.fatturapa.gov.it/sdi/messaggi/v1.0"><IdentificativoSdI>${idSdi}</IdentificativoSdI><NomeFile>${nomeFile}</NomeFile><DataOraRicezione>${ricezione}</DataOraRicezione>${extra}</ns2:${radice}>`;
+
+const importa = (files: { nome: string; contenuto: string }[]) =>
+  direzione.post<Esiti>("/api/sdi/ricevute", { files });
 
 interface Esiti {
   esiti: { file: string; esito: string; motivo?: string; statoSdi?: string }[];
@@ -179,6 +183,119 @@ describe("импортът на квитанциите", () => {
     assert.deepEqual(dopo.notificheSdi[0].errori, [
       { codice: "00404", descrizione: "Fattura duplicata" },
     ]);
+  });
+
+  test("RC върху GENERATA: квитанцията доказва подаването → INVIATA с датата на SDI, после CONSEGNATA", async () => {
+    const f = await emessa();
+    await pacchetto([f.id]);
+    assert.equal(await stato(f.id), "GENERATA");
+    const nomeFile = `IT${PIVA}_${await prog(f.id)}.xml`;
+    const r = await importa([
+      {
+        nome: nomeFile.replace(".xml", "_RC_001.xml"),
+        contenuto: ricevuta("RicevutaConsegna", nomeFile, "9101"),
+      },
+    ]);
+    assert.equal(r.dati.esiti[0].esito, "importata", JSON.stringify(r.dati));
+    const dopo = await prisma.fattura.findUniqueOrThrow({
+      where: { id: f.id },
+    });
+    assert.equal(dopo.statoSdi, "CONSEGNATA");
+    assert.equal(
+      dopo.dataInvioSdi?.toISOString(),
+      "2026-12-01T09:00:00.000Z",
+      "датата, на която SDI е получила файла",
+    );
+  });
+
+  test("NE преди RC в един пакет → и двете; NE сам → чака, без запис", async () => {
+    const a = await trasmessa();
+    const ne = (f: { nomeFile: string }, id: string) => ({
+      nome: f.nomeFile.replace(".xml", "_NE_001.xml"),
+      contenuto: ricevuta(
+        "NotificaEsito",
+        f.nomeFile,
+        id,
+        "<EsitoCommittente><Esito>EC01</Esito></EsitoCommittente>",
+        "2026-12-01T09:00:00+01:00",
+      ),
+    });
+    const rc = (f: { nomeFile: string }, id: string) => ({
+      nome: f.nomeFile.replace(".xml", "_RC_001.xml"),
+      contenuto: ricevuta("RicevutaConsegna", f.nomeFile, id),
+    });
+    const insieme = await importa([ne(a, "9201"), rc(a, "9201")]);
+    assert.deepEqual(
+      insieme.dati.esiti.map((e) => [e.esito, e.statoSdi]),
+      [
+        ["importata", "ACCETTATA"],
+        ["importata", "CONSEGNATA"],
+      ],
+    );
+    assert.equal(await stato(a.id), "ACCETTATA");
+
+    const b = await trasmessa();
+    const presto = await importa([ne(b, "9202")]);
+    assert.equal(presto.dati.esiti[0].esito, "scartata");
+    assert.match(presto.dati.esiti[0].motivo ?? "", /importare prima/);
+    assert.equal(
+      await prisma.notificaSdi.count({ where: { fatturaId: b.id } }),
+      0,
+    );
+    await importa([rc(b, "9202")]);
+    const poi = await importa([ne(b, "9202")]);
+    assert.equal(poi.dati.esiti[0].esito, "importata", "не е „изразходвана“");
+    assert.equal(await stato(b.id), "ACCETTATA");
+  });
+
+  test("същата квитанция с друго име на файла → „già importata“", async () => {
+    const f = await trasmessa();
+    const contenuto = ricevuta("RicevutaConsegna", f.nomeFile, "9301");
+    await importa([{ nome: "rc.xml", contenuto }]);
+    const di_nuovo = await importa([{ nome: "rc (1).xml", contenuto }]);
+    assert.equal(di_nuovo.dati.esiti[0].esito, "gia_importata");
+  });
+
+  test("NS за подаване отпреди преиздаването → само факт, статусът не се връща", async () => {
+    const f = await trasmessa();
+    const ns = (id: string, ricezione: string) => ({
+      nome: `${id}.xml`,
+      contenuto: ricevuta(
+        "NotificaScarto",
+        f.nomeFile,
+        id,
+        "<ListaErrori><Errore><Codice>00200</Codice><Descrizione>x</Descrizione></Errore></ListaErrori>",
+        ricezione,
+      ),
+    });
+    await importa([ns("9401", "2026-11-20T10:00:00+01:00")]);
+    assert.equal(await stato(f.id), "SCARTATA");
+    // Преиздаване и ново подаване.
+    for (const statoSdi of ["GENERATA", "INVIATA"]) {
+      const p = await direzione.patch(`/api/fatture/${f.id}/sdi`, {
+        stato: statoSdi,
+      });
+      assert.equal(p.status, 200, JSON.stringify(p.dati));
+    }
+    // По-старо отхвърлено подаване, неимпортирано досега.
+    const vecchia = await importa([ns("9400", "2026-11-19T10:00:00+01:00")]);
+    assert.equal(vecchia.dati.esiti[0].esito, "importata");
+    assert.equal(vecchia.dati.esiti[0].statoSdi, "INVIATA");
+    assert.equal(await stato(f.id), "INVIATA");
+    // Квитанцията за новото подаване мести статуса.
+    const nuova = await importa([
+      {
+        nome: "rc.xml",
+        contenuto: ricevuta(
+          "RicevutaConsegna",
+          f.nomeFile,
+          "9402",
+          "",
+          "2026-11-22T10:00:00+01:00",
+        ),
+      },
+    ]);
+    assert.equal(nuova.dati.esiti[0].statoSdi, "CONSEGNATA");
   });
 
   test("непозната, чужда и неквитанция — по файл, без запис", async () => {

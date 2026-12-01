@@ -12,6 +12,7 @@ import {
   statoDaNotifica,
   scadenzaRinvio,
   transizioneSdiAmmessa,
+  notificaInAnticipo,
   type StatoSdi,
 } from "@/lib/fiscale/sdi-stato";
 
@@ -25,13 +26,23 @@ export interface DatiNotificaSdi {
   nomeFile?: string | null;
 }
 
+export interface OpzioniNotifica {
+  /** Записва се в одита (напр. „importazione ricevute“). */
+  origine?: string;
+  /** Импорт: известие „в аванс“ → 409, нищо не се записва (чака реда си). */
+  rifiutaInAnticipo?: boolean;
+  /** Квитанция за предишно, вече отхвърлено подаване: само факт. */
+  soloFatto?: boolean;
+}
+
 export async function registraNotificaSdi(
   tx: Prisma.TransactionClient,
   s: Sessione,
   id: string,
   data: DatiNotificaSdi,
-  origine?: string,
+  opz: OpzioniNotifica = {},
 ) {
+  const { origine } = opz;
   const nuovo = statoDaNotifica(data.tipo, data.esito ?? undefined);
   const f = await tx.fattura.findFirst({
     where: { id, ...filtroTenant(s) },
@@ -53,6 +64,12 @@ export async function registraNotificaSdi(
       "La fattura non risulta trasmessa: registrare prima la trasmissione allo SdI",
     );
 
+  if (opz.rifiutaInAnticipo && !opz.soloFatto && notificaInAnticipo(da, nuovo))
+    throw new ErroreHttp(
+      409,
+      `Ricevuta ${data.tipo} non ancora applicabile alla fattura ${f.numero} (stato SdI: ${da}): importare prima le ricevute precedenti`,
+    );
+
   const dataOra = data.dataOra ?? new Date();
   const notifica = await tx.notificaSdi.create({
     data: {
@@ -69,7 +86,8 @@ export async function registraNotificaSdi(
 
   // Известие, което не мени съдбата на документа (напр. второ RC), не бива
   // да го връща назад по машината на състоянията.
-  const cambia = nuovo !== da && transizioneSdiAmmessa(da, nuovo);
+  const cambia =
+    !opz.soloFatto && nuovo !== da && transizioneSdiAmmessa(da, nuovo);
   if (cambia)
     await tx.fattura.update({
       where: { id },
@@ -111,6 +129,7 @@ export async function registraNotificaSdi(
         esito: data.esito ?? null,
         statoSdi,
         ...(origine ? { origine } : {}),
+        ...(opz.soloFatto ? { invioPrecedente: true } : {}),
       },
       utenteId: s.sub,
       tenantId: s.tenantId,

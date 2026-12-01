@@ -9,12 +9,13 @@ import { corpoValidato, gestito } from "@/lib/api";
 import { richiedeRuolo, ErroreHttp } from "@/lib/auth";
 import { creaZip, nomeVoceSicuro, type VoceZip } from "@/lib/zip";
 import { generaFileSdi, verificaFileSdi } from "@/lib/sdi/esporta";
+import { FATTURE_PER_PACCHETTO } from "@/lib/sdi/ricevute";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const schema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(200),
+  ids: z.array(z.string().uuid()).min(1).max(FATTURE_PER_PACCHETTO),
 });
 
 export const POST = gestito(async (req) => {
