@@ -13710,7 +13710,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 228
+        "lessons": 229
       },
       "evolution": [
         {
@@ -14054,9 +14054,20 @@
           "date": "2026-11-29",
           "event": "v22.5 — учене",
           "detail": "Научи: Edit Webhook Message не приема username/avatar_url/thread_name (само content, embeds, f… (+5 още)"
+        },
+        {
+          "version": "22.6.0",
+          "date": "2026-12-01",
+          "event": "v22.6 — учене",
+          "detail": "Научи: Dependabot PR „вълна“ със смесен обхват може да върне назад вече влети bot/package.json…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Dependabot PR „вълна“ със смесен обхват може да върне назад вече влети bot/package.json…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
