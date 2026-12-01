@@ -54,7 +54,8 @@ function release(L, nome, codice = 0, migrazioni = ["0001_init"]) {
 
 // `sano` — сондата минава ли; `sanoDopo` — пада толкова пъти, после минава; `stati` — поредни
 // Health.Status на контейнера app; `rilasci` — поредни отговори на гейта (последният се повтаря).
-function run(L, src, { volume = false, backup = false, sano = true, sanoDopo = 0, rilascio = true, rilasci = null, stati = [], url = "http://127.0.0.1:3050/api/readyz" } = {}) {
+// `izrichni` — пуск с изричен PROJECTS (ръчен); false = пълният пробег по подразбиране.
+function run(L, src, { volume = false, backup = false, sano = true, sanoDopo = 0, rilascio = true, rilasci = null, stati = [], url = "http://127.0.0.1:3050/api/readyz", izrichni = true } = {}) {
   const calls = join(L.base, "docker-calls");
   const seq = (name, arr) => { writeFileSync(join(L.base, name), arr.join("\n") + (arr.length ? "\n" : "")); };
   seq("stati", stati);
@@ -67,6 +68,8 @@ function run(L, src, { volume = false, backup = false, sano = true, sanoDopo = 0
     `CURRENT_LINK="${L.current}"`,
     `SHARED_DIR="${L.shared}"`,
     `ERP_HEALTH_URL="${url}"`,
+    `PROJECTS_IZRICHNI="${izrichni ? 1 : ""}"`,
+    `SKIPPED_FILE="${L.base}/skipped"`,
     "deploy_failed=0",
     "log() { :; }; ok() { :; }; warn() { echo \"WARN $*\"; }",
     "sleep() { :; }",
@@ -81,6 +84,7 @@ function run(L, src, { volume = false, backup = false, sano = true, sanoDopo = 0
       ` if [ "$1" = inspect ]; then next_of stati; echo; fi; return 0; }`,
     // curl: записва конфигурацията от stdin — там стои токенът.
     `curl() { cat > "${L.base}/curl-config"; printf '{"pronto":true,"rilascio":%s}\\n' "$(next_of rilasci)"; }`,
+    fn("skip_project"),
     fn("carry_env"),
     fn("erp_rollback"),
     fn("erp_wait_settled"),
@@ -119,6 +123,34 @@ test("пръв деплой пада на APP_URL, но .env остава на �
     rmSync(L.base, { recursive: true, force: true });
   }
 });
+
+test("пълен пробег на сървър без ERP: пропуск, без провал, без тайни, без запис на ref", () => withL((L) => {
+  const r = release(L, "r1", 1);
+  const out = run(L, r, { izrichni: false });
+  assert.match(out, /FAILED=0/, "пропускът не спира `current` за останалите");
+  assert.match(out, /erp-ascensori НЕ е обновен: не е инсталиран/);
+  assert.equal(chiamate(L), 0, "setup-env.sh не се вика");
+  assert.ok(!existsSync(join(L.shared, "erp-ascensori", ".env")), "без нови тайни");
+  assert.equal(readFileSync(join(L.base, "skipped"), "utf8").trim(), "erp-ascensori");
+}));
+
+test("пълен пробег с инсталирано ERP (.env на стабилния път): обновява нормално", () => withL((L) => {
+  mkdirSync(join(L.shared, "erp-ascensori"), { recursive: true });
+  writeFileSync(join(L.shared, "erp-ascensori", ".env"), 'SESSION_SECRET="s"\nHEALTH_TOKEN="tok123"\nAPP_URL=https://erp.cliente.it\n');
+  const r = release(L, "r1", 0);
+  const out = run(L, r, { izrichni: false });
+  assert.match(out, /FAILED=0/);
+  assert.doesNotMatch(out, /НЕ е обновен/);
+  assert.match(readFileSync(join(r, "erp-ascensori", ".env"), "utf8"), /erp\.cliente\.it/);
+  assert.ok(!existsSync(join(L.base, "skipped")));
+}));
+
+test("пълен пробег: том без .env е счупена инсталация — пада гласно, не се пропуска", () => withL((L) => {
+  const r = release(L, "r1", 0);
+  const out = run(L, r, { izrichni: false, volume: true });
+  assert.match(out, /FAILED=1/);
+  assert.match(out, /НЕ генерирам нови тайни/);
+}));
 
 test("том на базата без .env → отказ, БЕЗ нови тайни", () => {
   const L = layout();

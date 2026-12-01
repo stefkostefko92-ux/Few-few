@@ -366,7 +366,7 @@ export default function Sidebar() {
     <>
       {/* Горна лента — само под `lg`. Фиксирана, защото главното съдържание е
           това, което се скролва (`main`), не документът. */}
-      <header className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-surface px-2 lg:hidden">
+      <header className="vetro fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b px-2 lg:hidden">
         <button
           ref={bottoneMenu}
           type="button"
@@ -385,7 +385,7 @@ export default function Sidebar() {
           е без значение (`aria-hidden`) — там затварянето е с бутона или Esc. */}
       {aperto && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-[var(--velo)] lg:hidden"
           aria-hidden
           onClick={() => setAperto(false)}
         />
@@ -397,7 +397,7 @@ export default function Sidebar() {
       <aside
         id="navigazione-principale"
         aria-label="Navigazione principale"
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface transition-transform duration-200 motion-reduce:transition-none lg:static lg:z-auto lg:h-screen lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:visible ${
+        className={`vetro fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r transition-transform duration-200 motion-reduce:transition-none lg:static lg:z-auto lg:m-3 lg:h-[calc(100vh-1.5rem)] lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:rounded-2xl lg:border lg:visible ${
           aperto ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >
@@ -429,7 +429,7 @@ export default function Sidebar() {
             return (
               <div key={i}>
                 {g.label && (
-                  <div className="mb-1 mt-4 px-3 text-[11px] uppercase tracking-wide text-text-3">
+                  <div className="mb-1 mt-5 px-3 text-[11px] font-medium uppercase tracking-wider text-text-3">
                     {g.label}
                   </div>
                 )}
@@ -441,10 +441,10 @@ export default function Sidebar() {
                       href={v.href}
                       onClick={() => setAperto(false)}
                       aria-current={attiva ? "page" : undefined}
-                      className={`mb-0.5 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors duration-150 ${
+                      className={`relative mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${
                         attiva
-                          ? "bg-accent-subtle font-medium text-accent-text"
-                          : "text-text-2 hover:bg-surface-2 hover:text-text-1"
+                          ? "bg-surface font-medium text-accent-text shadow-sm before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent"
+                          : "text-text-2 hover:bg-[var(--vetro-hover)] hover:text-text-1"
                       }`}
                     >
                       {v.icona}
@@ -457,7 +457,7 @@ export default function Sidebar() {
           })}
         </nav>
 
-        <div className="border-t border-border p-3">
+        <div className="border-t border-[var(--vetro-bordo)] p-3">
           <div className="mb-2 flex items-center justify-between px-1">
             <div className="min-w-0">
               <div className="truncate text-sm font-medium text-text-1">
@@ -503,7 +503,7 @@ function Marchio() {
   return (
     <div className="flex items-center gap-2.5">
       {/* Същият знак като иконата в раздела на браузъра — една марка, не две. */}
-      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent text-text-inverse">
+      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent bg-[image:var(--lustro)] text-text-inverse shadow-[inset_0_1px_0_oklch(100%_0_0/0.25),0_6px_14px_-6px_var(--bagliore-accento)]">
         <Elevator size={DIM.navigazione} weight="light" aria-hidden />
       </div>
       <div>

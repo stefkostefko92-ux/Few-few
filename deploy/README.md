@@ -220,8 +220,11 @@ ZIP отпреди месец.
   репото щом има сертификат. Ако новият код не отговори — `deploy.sh` на `CHATCHAT_LAST_GOOD` с
   `CHATCHAT_SKIP_BACKUP=1`; без откат при провалена миграция (`P3018`/`P3009`) и към release отпреди
   pgvector, щом базата вече е минала — вика човек → `chatchat/DEPLOY.md`.
-- **erp-ascensori** (ERP Ascensori Enterprise — гестионал за асансьорни фирми) — **само изрично**, не е в
-  `PROJECTS` по подразбиране: `sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh`.
+- **erp-ascensori** (ERP Ascensori Enterprise — гестионал за асансьорни фирми) — в `PROJECTS` по подразбиране:
+  всеки пълен пробег **обновява** инсталираното ERP. **Първата инсталация е изрична**:
+  `sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh`. Сървър без следа от
+  ERP (без `.env` и без том на базата) пълният пробег пропуска (`skip_project`) — иначе първият деплой, който
+  пада по замисъл на `APP_URL`, би спрял `current` за всички. Том без `.env` пада гласно (без нови тайни).
   Docker Compose (app на `127.0.0.1:3050`, postgres без публикуван порт). Тайните — `$SHARED_DIR/erp-ascensori/.env`
   (600; първият пуск ги ражда със `scripts/setup-env.sh` и пада по замисъл, докато не се зададе `APP_URL`).
   Дъмп преди миграциите от работещия `backup` контейнер; сонда `/api/readyz` + гейт на изданието с `HEALTH_TOKEN`

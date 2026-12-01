@@ -21,7 +21,10 @@ set -euo pipefail
 
 # ╔═ КОНФИГУРАЦИЯ ═══════════════════════════════════════════════════════════════
 # Кои проекти да се разгръщат на ТОЗИ сървър (махни който не върви тук).
-PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat}"
+# Изричен списък (`PROJECTS="…"` при пускането) различава ръчния пуск от пълния пробег —
+# erp-ascensori го ползва, за да не прави ПЪРВАТА си инсталация в пълния пробег.
+PROJECTS_IZRICHNI="${PROJECTS:+1}"
+PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat erp-ascensori}"
 
 # fivem (Thraex PVP — Docker Compose модел) — web слуша само на
 # 127.0.0.1:3010, зад Nginx с TLS. Отделен `cron` контейнер върти пингването,
@@ -218,8 +221,10 @@ FAKTURIST_LAST_GOOD="${FAKTURIST_LAST_GOOD:-$FAKTURIST_SHARED/last-good}"
 
 # erp-ascensori (ERP Ascensori Enterprise — Docker Compose) — app на 127.0.0.1:3050 + postgres във вътрешната
 # мрежа на стека (базата БЕЗ публикуван порт), зад Nginx с TLS. Тайните — $SHARED_DIR/erp-ascensori/.env (600).
-# НЕ е в PROJECTS по подразбиране: първият деплой пада по замисъл (APP_URL е още примерният), а провал в
-# пълния пробег спира `current` за всички. Само изрично, от main:
+# В PROJECTS по подразбиране, но ПЪРВАТА инсталация е само изрична: първият деплой пада по замисъл
+# (APP_URL е още примерният), а провал в пълния пробег спира `current` за всички. Затова в пълния
+# пробег сървър без следа от ERP (без .env и без том на базата) се ПРОПУСКА с предупреждение.
+# Първа инсталация:
 #   sudo REF=main PROJECTS="erp-ascensori" bash /opt/few-few/current/deploy/fetch-deploy.sh
 # Празно → http://127.0.0.1:<APP_PORT от .env, иначе 3050>/api/readyz (в deploy_erp_ascensori).
 ERP_HEALTH_URL="${ERP_HEALTH_URL:-}"
@@ -1846,6 +1851,20 @@ deploy_erp_ascensori() {
   # кръг. Каноничният файл е `$SHARED_DIR/erp-ascensori/.env`: там се
   # редактира, оттам се пренася.
   local env_shared="$SHARED_DIR/erp-ascensori/.env"
+
+  # Пълният пробег (без изричен PROJECTS) само ОБНОВЯВА инсталирано ERP. Сървър без .env и без
+  # том на базата няма ERP — първата инсталация тук би паднала на APP_URL и би спряла `current`
+  # за всички проекти. Том БЕЗ .env не е „няма ERP", а счупена инсталация — тя продължава надолу
+  # и пада гласно (отказът за нови тайни върху стара база).
+  if [ -z "${PROJECTS_IZRICHNI:-}" ] && [ ! -f "$env_shared" ] \
+    && [ ! -f "$CURRENT_LINK/erp-ascensori/.env" ] && [ ! -f "$d/.env" ] \
+    && ! docker volume inspect erp-ascensori_db-data >/dev/null 2>&1; then
+    # skip_project: не проваля пробега и казва на fetch-deploy.sh да НЕ записва ref за ERP-то.
+    skip_project erp-ascensori "не е инсталиран на този сървър; първа инсталация (изрично):" \
+      "sudo REF=main PROJECTS=\"erp-ascensori\" bash /opt/few-few/current/deploy/fetch-deploy.sh"
+    return
+  fi
+
   carry_env erp-ascensori "$d"
 
   # Пръв деплой: генерирай тайните с продуктовия скрипт (идемпотентен, mode 600).

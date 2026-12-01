@@ -83,7 +83,10 @@ test("оферта → ордин → фактура → плащане, вси�
     page.getByRole("cell", { name: "Quadro di manovra" }),
   ).toBeVisible();
   // 1200 + 360 = 1560 + 22 % = 1903,20
-  await expect(page.getByText("1.903,20").first()).toBeVisible();
+  // Точката за хилядите е по избор: по-новите данни на CLDR не групират
+  // четирицифрени суми на it-IT („1903,20"), по-старите — да („1.903,20").
+  // Проверява се СУМАТА, не версията на браузъра.
+  await expect(page.getByText(/1\.?903,20/).first()).toBeVisible();
   await cambiaStato(page, "Emessa");
   await expect(page.getByTestId("voci-bloccate")).toBeVisible();
 

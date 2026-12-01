@@ -77,7 +77,7 @@ export function Badge({ valore }: { valore: string }) {
   const stile = STILE_BADGE[valore] ?? "bg-surface-3 text-text-2";
   return (
     <span
-      className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium ${stile}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${stile}`}
     >
       {etichetta(STATO_LABEL, valore)}
     </span>
@@ -131,7 +131,7 @@ export function Modale({
   if (!aperto) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-16 dark:bg-black/60"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--velo)] p-4 pt-16"
       onMouseDown={(e) => e.target === e.currentTarget && onChiudi()}
       role="dialog"
       aria-modal="true"
@@ -142,7 +142,7 @@ export function Modale({
         // `-1`, не `0`: панелът се фокусира програмно, но НЕ влиза в реда на
         // табулация като самостоятелна спирка.
         tabIndex={-1}
-        className={`w-full ${largo ? "max-w-3xl" : "max-w-xl"} rounded-xl border border-border bg-surface p-6 shadow-lg outline-none`}
+        className={`vetro w-full ${largo ? "max-w-3xl" : "max-w-xl"} rounded-2xl border p-6 outline-none`}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-text-1">{titolo}</h2>

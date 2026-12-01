@@ -155,3 +155,43 @@ test("„Area cliente“ е достъпна", async ({ page }) => {
   const v = await analizza(page);
   expect(v, descrivi(v)).toEqual([]);
 });
+
+// ── Стъклото не бива да отнема нищо от достъпността ────────────────────────
+//
+// axe не вижда нито едното от двете: пръстенът на фокуса е `box-shadow`, който
+// сянка на компонент може да презапише (Tailwind 3 подрежда utilities СЛЕД
+// base), а прозрачността в режим „висок контраст“ е въпрос на рисуване, не на
+// DOM. И двете бяха реални бъгове в първата версия на стъклото (PR #565).
+
+test("активната връзка в менюто показва фокуса при Tab (WCAG 2.4.7)", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop", "менюто е чекмедже");
+  await entra(page, UTENTI.MASTER);
+  await page.goto("/impianti");
+  const attiva = page.locator('nav a[aria-current="page"]');
+  await expect(attiva).toBeVisible();
+  // До връзката С КЛАВИАТУРА — програмният фокус не задейства :focus-visible.
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press("Tab");
+    if (await attiva.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(attiva).toBeFocused();
+  const ombra = await attiva.evaluate((el) => getComputedStyle(el).boxShadow);
+  // `--focus-ring` е 2px процеп + 4px пръстен.
+  expect(ombra).toContain("0px 0px 0px 4px");
+});
+
+test("в режим „висок контраст“ диалогът е плътен", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await entra(page, UTENTI.MASTER);
+  await page.goto("/impianti");
+  await page.getByRole("button", { name: /Nuovo impianto/ }).click();
+  const pannello = page.getByRole("dialog").locator("> div");
+  await expect(pannello).toBeVisible();
+  const sfondo = await pannello.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  // rgba(…, <1) значи, че страницата отзад се чете през формата.
+  expect(sfondo).not.toMatch(/rgba\(.*,\s*0?\.\d+\)$/);
+});
