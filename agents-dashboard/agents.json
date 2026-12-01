@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 868
+        "lessons": 870
       },
       "evolution": [
         {
@@ -2174,9 +2174,20 @@
           "date": "2026-12-01",
           "event": "v82.2 — учене",
           "detail": "Научи: .pr-review/558.diff (erp-ascensori в main) е отрязан на 27 от 498 файла (последен erp-a…"
+        },
+        {
+          "version": "82.4.0",
+          "date": "2026-12-01",
+          "event": "v82.4 — учене",
+          "detail": "Научи: В deploy/autodeploy.sh откатът на Docker Compose продукт с „cd $good && docker compose … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В deploy/autodeploy.sh откатът на Docker Compose продукт с „cd $good && docker compose …\" (+1 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
