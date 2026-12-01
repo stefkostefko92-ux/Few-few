@@ -13373,6 +13373,11 @@
       ],
       "activity": [
         {
+          "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Content script с matches http(s)://*/* и без host_permissions пак дава предупреждение з…\""
+        },
+        {
           "date": "2026-11-29",
           "type": "learning",
           "summary": "Научи: „PR #461 (adblock 6.1.1) не променя права/CSP/host_permissions (само версията в manifest…\""
