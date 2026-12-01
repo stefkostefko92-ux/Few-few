@@ -17,6 +17,8 @@
   таван по акаунт (`RATE_LIMIT_RILIEVI`, 300 на час).
 - Нов ключ на сървъра `CHIAVE_CIFRATURA` — `scripts/setup-env.sh` го добавя и
   в съществуващ `.env`.
+- Обратно: от Rilievi 6.2 картата с матрикула има „Apri nel gestionale“ —
+  отваря импианта тук (`/impianti/matricola/<матрикула>`, през входа).
 
 ### Importa dati
 
