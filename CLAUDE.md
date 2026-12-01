@@ -16,39 +16,41 @@ file holds only what is true across all products. Keep it that way.
 |-----|---------|-------|-------|
 | `zabobovdol/` | За Бобов дол — граждански портал | Next.js 15 · React 19 · TS · Prisma · PostgreSQL · Tailwind | BG · zabobovdol.carbonstealth.eu |
 | `medqr/` | MedQR — спешен мед. профил (QR/NFC) | Express · EJS · SQLite · plain JS ESM | BG/EN · medqr.carbonstealth.eu |
-| `SupremeDiscordBot/` | Supreme Bot — Discord SaaS | Express · discord.js v14 · React 18+Vite · Prisma · PostgreSQL · Redis · Docker · plain JS ESM | supremebot.carbonstealth.eu · плащания **само** през Discord Premium Apps (Stripe = легаси) |
+| `SupremeDiscordBot/` | Supreme Bot — Discord SaaS | Express · discord.js v14 · React+Vite · Prisma · Redis · plain JS ESM | supremebot.carbonstealth.eu · плащания **само** през Discord Premium Apps (Stripe = легаси) |
 | `treydar/` | Трейдъра — spot трейдинг бот (Binance) | Node · CCXT · plain JS ESM | self-hosted · риск-първо, **НЕ** инвест. съвет |
 | `Gaming/` | АСО — premium browser gaming portal | TS monorepo (`apps/api·marketing·web`) | multi-lang |
 | `Minyor/` | ФК „Миньор“ Бобов дол — клубен сайт | Next.js · React · TS · Prisma | BG |
 | `Nexus/` | Nexus Dominion — браузър игра (клиент) | React · Vite · Three.js · TS | — |
 | `scuolabulgara/` | Qui Bulgaria — бълг. училище Милано (CMS) | Next.js · React · TS · Prisma | IT/BG/EN · www.scuolabulgaramilano.it |
 | `panev/` | Panev Ascensori — сайт + e-commerce | Express · SQLite · Stripe | IT |
+| `erp-ascensori/` | ERP Ascensori — гестионал за асансьорни фирми → `erp-ascensori/CLAUDE.md` | Next.js 15 · Prisma · PostgreSQL | IT · 3050 · деплой само изрично (`PROJECTS`) |
 | `kebab/` | Uylas Kebap Center — сайт | static | IT |
 | `Ivan/` | sklad — складов backend | Express · Prisma | — |
-| `CSPos/` | Carbon Stealth POS — касова система за хранителни магазини | Next.js 15 · React 19 · TS · Prisma · SQLite · Tailwind · Electron (.exe) | BG · Н-18/СУПТО/евро · фискални у-ва + ПОС терминали · тъч |
+| `CSPos/` | Carbon Stealth POS — касова система за хранителни магазини | Next.js 15 · TS · Prisma · SQLite · Electron (.exe) | BG · Н-18/СУПТО/евро · фискални у-ва + ПОС терминали · тъч |
 | `vizitka/` | Vizitka — винаги актуална дигитална визитка (QR профил) | Express · EJS · SQLite · plain JS ESM | BG · vizitka-bg.com |
 | `mastilko/` | Мастилко — безплатни етикети, визитки и CV за печат | Next.js 16 · React 19 · TS · Tailwind · Gemini Flash | BG · без база (localStorage) · mastilko-bg.com |
-| `linketto/` | Linketto — многоезичен „link in bio“ (конкурент на Linktree) | Next.js 15 · React 19 · TS · Prisma · PostgreSQL · Tailwind · next-intl · Revolut Business · Brevo · Docker | 27 локала · без комисиони · piuma.carbonstealth.eu (порт 4350, `HTTP_PORT`) |
+| `linketto/` | Linketto — многоезичен „link in bio“ (конкурент на Linktree) | Next.js 15 · TS · Prisma · next-intl · Revolut · Brevo · Docker | 27 локала · без комисиони · piuma.carbonstealth.eu (порт 4350, `HTTP_PORT`) |
 | `eternaltouch/` | Eternal Touch — атѐлие за ръчни гипсови декорации (витрина/каталог) | Express · EJS · Prisma · PostgreSQL · Docker · plain JS ESM | IT/BG/EN · eternaltouch.it · витрина, **не** e-commerce |
 | `evanitasport/` | Evanita Sport — дамско студио за Kangoo Jumps и силови тренировки (Дупница) | static HTML/CSS/JS · Nginx | BG · evanita-bg.com |
 | `adblock/` | Supreme AdBlock — блокира реклами, тракери и anti-adblock стени | Chrome MV3 · vanilla JS (без билд) · `declarativeNetRequest` | EN UI · Chrome Web Store |
-| `SupremeBot/` | Tanoth Master Bot — автоматизира дневната рутина в браузърната игра Tanoth | Chrome MV3 · vanilla JS · XML-RPC към играта · лиценз-сървър (Node · Docker · Caddy) | EN/многоезичен · **автоматизацията може да наруши ToS на Gameforge → бан на акаунта**; не се качва в Web Store |
-| `FiveM/` | Thraex PVP — директория на българските FiveM RP сървъри | Next.js 15 · React 19 · TS · Prisma · PostgreSQL · Tailwind | BG · жив статус от `info.json`/`dynamic.json` · **от `players.json` само имената, идентификаторите никога** (лични данни) · thraex.carbonstealth.eu |
-| `ospedalitrasparenti/` | Ospedali Trasparenti — ETL + статичен сайт + разследване на финансите на публичните болници в Италия (BDAP/MEF + dati.salute) | Node ≥20 · plain JS ESM · нула зависимости | IT · отчет за всяка SSN структура · сигнали и аномалии · официални open data |
+| `SupremeBot/` | Tanoth Master Bot — автоматизира дневната рутина в браузърната игра Tanoth | Chrome MV3 · vanilla JS · лиценз-сървър (Node) | EN/многоезичен · **автоматизацията може да наруши ToS на Gameforge → бан на акаунта**; не се качва в Web Store |
+| `FiveM/` | Thraex PVP — директория на българските FiveM RP сървъри | Next.js 15 · TS · Prisma · PostgreSQL | BG · жив статус от `info.json`/`dynamic.json` · **от `players.json` само имената, идентификаторите никога** (лични данни) · thraex.carbonstealth.eu |
+| `ospedalitrasparenti/` | Ospedali Trasparenti — финансите на публичните болници в Италия (open data) → `ospedalitrasparenti/CLAUDE.md` | Node ≥20 · ESM · нула зависимости | IT · сигнали и аномалии |
 | `mascot/` | Маскотът → `mascot/CLAUDE.md` | SVG · React · ESM | бранд асет, без деплой |
 | `kniga-bobov-dol/` | Книга „Бобов дол“ → `kniga-bobov-dol/CLAUDE.md` | Python · reportlab | PDF, без деплой |
 | `vpsdash/` | VPS Dashboard → `vpsdash/CLAUDE.md` | Node ≥20 · нула зависимости | 127.0.0.1 зад Nginx · owner: VPS-аджията |
 | `minecraft/` | Minecraft (Paper + Pelican) → `minecraft/CLAUDE.md` | Docker · bash | ръчен `install.sh`, панел 4330 |
-| `piuma/` | Piuma — Instagram контент-двигател (чернова → човешко одобрение → публикуване) + управлявани страници | Node 22 · TS · Express 5 · Prisma · PostgreSQL · BullMQ + Redis · Anthropic SDK | BG/EN/IT · официален Instagram Platform API · агентът — само чернови · акаунти се създават **ръчно** (ToS на Meta) |
-| `agentgw/` | Агентски шлюз — нашите агенти за сайтовете от ЕС сървър чрез агентски ключове | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Vertex SDK · уиджет | BG/EN/IT · Claude **само през Vertex AI в ЕС** · публичните агенти — нула инструменти · разговорите не се пазят |
-| `korpora/` | Korpora — корпусни мебели в браузъра (3D, разкрой, чертежи за пробиване, DXF/G-code) | Node 22 · TS · Express 5 · Prisma · PostgreSQL · three.js · Docker | BG/EN/IT · korpora.carbonstealth.eu · плановете се активират **ръчно** · каталогът е в репото **само шифрован** |
+| `piuma/` | Piuma — Instagram контент-двигател (чернова → човешко одобрение → публикуване) + управлявани страници | Node 22 · TS · Express 5 · Prisma · BullMQ · Anthropic SDK | BG/EN/IT · официален Instagram Platform API · агентът — само чернови · акаунти се създават **ръчно** (ToS на Meta) |
+| `agentgw/` | Агентски шлюз — нашите агенти за сайтовете от ЕС сървър чрез агентски ключове | Node 22 · TS · Express 5 · Prisma · Vertex SDK · уиджет | BG/EN/IT · Claude **само през Vertex AI в ЕС** · публичните агенти — нула инструменти · разговорите не се пазят |
+| `korpora/` | Korpora — корпусни мебели в браузъра (3D, разкрой, чертежи за пробиване, DXF/G-code) | Node 22 · TS · Express 5 · Prisma · three.js | BG/EN/IT · korpora.carbonstealth.eu · плановете се активират **ръчно** · каталогът е в репото **само шифрован** |
 | `fakturist/` | Фактурист — фактуриране върху EN 16931 (UBL + CII) за фирми и кантори | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Docker | BG/EN · fakturist.carbonstealth.eu |
-| `rilievi/` | Rilievi Impianti — портал за схемите за оглед на асансьори (карти, листове за интервенция, табели) | Node 22 · TS · Express 5 · Prisma · PostgreSQL · Docker | IT · rilievi.carbonstealth.eu (порт 4330) · **само покана** · многофирмен, 7 роли · 2FA по избор |
+| `rilievi/` | Rilievi Impianti — портал за схемите за оглед на асансьори (карти, листове за интервенция, табели) | Node 22 · TS · Express 5 · Prisma · Docker | IT · rilievi.carbonstealth.eu (на живо 4340) · **само покана** · многофирмен, 7 роли · 2FA по избор |
 | `lovets/` | Ловец — вътрешно B2B търсене на клиенти + „може ли да пишем/звъним“ (КЗП, RPO) | Node 22 · TS · Express 5 · Prisma · PostgreSQL | BG/IT · само собственикът · порт 4360 |
-| `cs-revolution/` | Carbon Stealth — фирменият сайт (уеб агенция и софтуер) | Vite · React 18 SPA (началната) + ~400 статични страници от Python генератори · PHP API · живи сцени от Blender (`public/js/cs-live.js`) | IT/EN/BG · carbonstealth.eu · деплой от клон `deploy-live` с `deploy-all.sh` (**не** през autodeploy) · **логото не се променя** |
-| `semki/` | Semki Bot — Discord бот за изтичането на семките във FiveM + дашборд с вход през Discord | Node 22 · TS · Express 5 · discord.js v14 · Prisma · PostgreSQL · Docker | BG · vps2.carbonstealth.eu (порт от 4340, `HTTP_PORT`) |
+| `cs-revolution/` | Carbon Stealth — фирменият сайт (уеб агенция и софтуер) | Vite · React 18 + статични страници (Python) · PHP API → `cs-revolution/CLAUDE.md` | IT/EN/BG · carbonstealth.eu · деплой от клон `deploy-live` с `deploy-all.sh` (**не** през autodeploy) · **логото не се променя** |
+| `portfolio/` | Portfolio — 15 демо лендинга на Carbon Stealth → `portfolio/CLAUDE.md` | static · Node API (Brevo) | деплой: `portfolio/deploy.sh` |
+| `semki/` | Semki Bot — Discord бот за изтичането на семките във FiveM + дашборд с вход през Discord | Node 22 · TS · Express 5 · discord.js v14 · Prisma | BG · vps2.carbonstealth.eu (порт от 4340, `HTTP_PORT`) |
 | `liftcon/` | LiftCon — консултации за асансьори → `liftcon/CLAUDE.md` | статичен генератор + Node 22 · TS · Express 5 · Prisma · Brevo | IT · liftcon.it (порт 4370) · **никога** verifica ufficiale/certificazione |
-| `portfolio/` | Carbon Stealth Portfolio — 15 демо лендинг страници (сервиз · фитнес · мебели · адвокати · салон · хотел · счетоводство · автокъща · дрехи · бързо хранене · онлайн магазин · клиника · ресторант · имоти · строителство) + реални проекти + цени/пакети + SEO вертикали/блог/градове + контактен API (`node:http` → Brevo) | Node ≥20 генератор · нула runtime зависимости · статичен `dist/` зад Nginx · self-hosted шрифтове · снимки CC BY 2.0 (`portfolio/tools/photos.mjs`) | BG/EN/IT · portfolio.carbonstealth.eu · дизайн езикът на carbonstealth.eu · цени ≥15% под пазара · reverse charge за ЕС фирми |
+| `chatchat/` | ChatChat — AI поддръжка за асансьорни табла → `chatchat/CLAUDE.md` | Vertex ЕС · pgvector | IT/EN · `HTTP_PORT` (4330/4331 са на Minecraft) |
 | `otgovorko/` | Отговорко — поддръжка → `otgovorko/CLAUDE.md` | Vertex ЕС | 4380 |
 | `studiopult/` | Студио пулт → `studiopult/CLAUDE.md` | Agent SDK | само 127.0.0.1 |
 
