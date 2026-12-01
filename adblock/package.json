@@ -4,7 +4,7 @@
   "description": "Block ads everywhere, YouTube video ads, banners, pop-ups, trackers, cookie prompts and anti-adblock walls.",
   "private": true,
   "homepage": "https://carbonstealth.eu",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Carbon Stealth",
   "scripts": {
     "test": "node tests/run.mjs",

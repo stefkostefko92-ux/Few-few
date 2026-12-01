@@ -1190,3 +1190,7 @@
 {"t":"handoff","ts":"2026-12-01T10:03:13.688Z","id":"rb56b53d4","from":"kodadjiyata","to":"друг","status":"има бележки","run":"e366f008","toRaw":"главната сесия (после Изпитателя за тестове на М2/М3)"}
 {"t":"start","ts":"2026-12-01T21:27:35.554Z","id":"rb9091bfe","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-01T21:27:35.554Z","id":"rb9091bfe","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"e09530d7"}
+{"t":"start","ts":"2026-12-01T13:29:41.842Z","id":"r7736da05","flow":"авто","lead":"ai-studio","auto":true}
+{"t":"handoff","ts":"2026-12-01T13:29:41.842Z","id":"r7736da05","from":"ai-studio","to":"човек","status":"има бележки","run":"114fdc1c"}
+{"t":"start","ts":"2026-12-01T13:42:02.653Z","id":"r6d012513","flow":"авто","lead":"dizayner","auto":true}
+{"t":"handoff","ts":"2026-12-01T13:42:02.653Z","id":"r6d012513","from":"dizayner","to":"човек","status":"наред","run":"629e05ee"}

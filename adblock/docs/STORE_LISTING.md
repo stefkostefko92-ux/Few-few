@@ -50,7 +50,7 @@ PRIVACY
 Your browsing data never leaves your device: no account, no analytics, no telemetry. The browser's own ad-targeting features (Topics, interest groups, attribution reporting) are switched off on every page, and Global Privacy Control asks every site not to sell or share your data. We take no money from advertisers and let no ad through for a fee.
 
 HOW IT WORKS
-Built on Manifest V3, Chrome's current extension platform. Requests are blocked with declarativeNetRequest, so the browser does the filtering without the extension seeing your traffic. All code ships inside the package and none of it is minified; what arrives over the network is data only (hostnames and CSS selectors), never code. The code is MIT licensed; the bundled filter lists keep their own licences.
+Built on Manifest V3, Chrome's current extension platform. Requests are blocked with declarativeNetRequest, so the browser does the filtering without the extension seeing your traffic. All code ships inside the package and none of it is minified; what arrives over the network is data only (hostnames and CSS selectors), never code. The bundled filter lists keep their own licences.
 
 ## Detailed description, localised (Edge requires one per packaged locale, ≥250 chars)
 
@@ -94,7 +94,7 @@ Supreme AdBlock е блокер на реклами за Chrome: маха рек
 Данните ви от сърфирането не напускат устройството ви: без акаунт, без аналитика, без телеметрия. Рекламните функции на самия браузър (Topics, interest groups, attribution reporting) се изключват на всяка страница, а Global Privacy Control моли всеки сайт да не продава и да не споделя данните ви. Не вземаме пари от рекламодатели и не пропускаме реклами срещу заплащане.
 
 КАК РАБОТИ
-Създаден върху Manifest V3, текущата платформа за разширения на Chrome. Заявките се блокират с declarativeNetRequest, така че филтрира самият браузър, без разширението да вижда трафика ви. Целият код е в пакета и нищо не е минифицирано; от мрежата идват само данни (хостове и CSS селектори), никога код. Кодът е с лиценз MIT; вградените филтър-листи запазват своите лицензи.
+Създаден върху Manifest V3, текущата платформа за разширения на Chrome. Заявките се блокират с declarativeNetRequest, така че филтрира самият браузър, без разширението да вижда трафика ви. Целият код е в пакета и нищо не е минифицирано; от мрежата идват само данни (хостове и CSS селектори), никога код. Вградените филтър-листи запазват своите лицензи.
 
 **it**
 
@@ -133,7 +133,7 @@ PRIVACY
 I tuoi dati di navigazione non lasciano mai il dispositivo: nessun account, nessuna analitica, nessuna telemetria. Le funzioni pubblicitarie del browser stesso (Topics, interest groups, attribution reporting) vengono disattivate su ogni pagina, e Global Privacy Control chiede a ogni sito di non vendere né condividere i tuoi dati. Non prendiamo denaro dagli inserzionisti e nessun annuncio passa a pagamento.
 
 COME FUNZIONA
-Costruito su Manifest V3, l'attuale piattaforma delle estensioni di Chrome. Le richieste sono bloccate con declarativeNetRequest: filtra il browser stesso, senza che l'estensione veda il tuo traffico. Tutto il codice è nel pacchetto e nulla è minificato; dalla rete arrivano solo dati (nomi host e selettori CSS), mai codice. Il codice ha licenza MIT; le liste di filtri incluse mantengono le proprie licenze.
+Costruito su Manifest V3, l'attuale piattaforma delle estensioni di Chrome. Le richieste sono bloccate con declarativeNetRequest: filtra il browser stesso, senza che l'estensione veda il tuo traffico. Tutto il codice è nel pacchetto e nulla è minificato; dalla rete arrivano solo dati (nomi host e selettori CSS), mai codice. Le liste di filtri incluse mantengono le proprie licenze.
 
 **de**
 
@@ -172,7 +172,7 @@ DATENSCHUTZ
 Ihre Browsing-Daten verlassen nie Ihr Gerät: kein Konto, keine Analyse, keine Telemetrie. Die Werbefunktionen des Browsers selbst (Topics, Interest Groups, Attribution Reporting) werden auf jeder Seite abgeschaltet, und Global Privacy Control bittet jede Website, Ihre Daten nicht zu verkaufen oder weiterzugeben. Wir nehmen kein Geld von Werbetreibenden und lassen keine Werbung gegen Bezahlung durch.
 
 SO FUNKTIONIERT ES
-Gebaut auf Manifest V3, der aktuellen Erweiterungsplattform von Chrome. Anfragen werden mit declarativeNetRequest blockiert: Der Browser filtert selbst, ohne dass die Erweiterung Ihren Datenverkehr sieht. Der gesamte Code steckt im Paket, nichts ist minifiziert; aus dem Netz kommen nur Daten (Hostnamen und CSS-Selektoren), nie Code. Der Code steht unter MIT-Lizenz; die enthaltenen Filterlisten behalten ihre eigenen Lizenzen.
+Gebaut auf Manifest V3, der aktuellen Erweiterungsplattform von Chrome. Anfragen werden mit declarativeNetRequest blockiert: Der Browser filtert selbst, ohne dass die Erweiterung Ihren Datenverkehr sieht. Der gesamte Code steckt im Paket, nichts ist minifiziert; aus dem Netz kommen nur Daten (Hostnamen und CSS-Selektoren), nie Code. Die enthaltenen Filterlisten behalten ihre eigenen Lizenzen.
 
 ## Privacy
 Single purpose: content blocker — blocks ads, trackers and page annoyances (pop-ups,
