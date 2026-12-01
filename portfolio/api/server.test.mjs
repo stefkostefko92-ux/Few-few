@@ -127,3 +127,13 @@ test("HTTP: тяло над 16 KB → 413", async () => {
     if (r) assert.equal(r.status, 413); // при затворена връзка fetch може да хвърли — и двете са отказ
   });
 });
+
+// Прегледът на Кодаджията (#560): name/company минават валидацията с CR/LF (позволени заради
+// съобщението) — в темата и в името на replyTo те са едноредови.
+test("buildEmail: CR/LF/TAB в името и фирмата не стигат до темата и replyTo", () => {
+  const m = buildEmail({ name: "Иван\r\nBcc: x@evil.example", email: "a@b.bg", company: "Фирма\tООД\n", demo: "avtoservis", lang: "bg", message: "ред 1\nред 2" });
+  assert.doesNotMatch(m.subject, /[\r\n\t]/);
+  assert.doesNotMatch(m.replyTo.name, /[\r\n\t]/);
+  assert.match(m.subject, /Иван Bcc: x@evil\.example · Фирма ООД/);
+  assert.match(m.textContent, /ред 1\nред 2/, "съобщението пази редовете си");
+});
