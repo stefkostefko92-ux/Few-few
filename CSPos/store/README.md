@@ -33,6 +33,7 @@ npm start                       # порт 8790
 
 В Stripe Dashboard: включи **Tax**, добави webhook endpoint
 `https://<домейн>/api/webhook` със събития: `checkout.session.completed`,
+`checkout.session.async_payment_succeeded` (SEPA и др. — без него платилият остава без ключ),
 `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`,
 `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`.
 

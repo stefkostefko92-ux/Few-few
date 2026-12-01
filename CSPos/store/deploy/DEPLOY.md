@@ -143,7 +143,7 @@ ufw allow 80,443/tcp
 В Stripe Dashboard → Developers → Webhooks → **Add endpoint**:
 
 - URL: `https://pos.carbonstealth.eu/api/webhook`
-- Събития: `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`,
+- Събития: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`,
   `customer.subscription.updated`, `customer.subscription.deleted`,
   `charge.refunded`, `charge.dispute.created`.
 - Копирай „Signing secret“ (`whsec_...`) в `STRIPE_WEBHOOK_SECRET` и рестартирай:

@@ -74,3 +74,32 @@ test("при грешка маркерът се маха — ретраят на
   assert.equal(await runOnce(s, "evt_2", async () => { done = true; }), true);
   assert.equal(done, true);
 });
+
+// Вторият преглед на Кодаджията (#553).
+import { fulfillsLicense, revokeRefs } from "../lib/stripe-logic.js";
+
+test("лиценз дава и плащането с отложено потвърждение (SEPA и др.)", () => {
+  assert.equal(fulfillsLicense("checkout.session.completed"), true);
+  assert.equal(fulfillsLicense("checkout.session.async_payment_succeeded"), true);
+  assert.equal(fulfillsLicense("checkout.session.async_payment_failed"), false);
+  assert.equal(fulfillsLicense("invoice.paid"), false);
+});
+
+test("пълно връщане: отнемане по PaymentIntent и по фактурата (абонамент)", () => {
+  const ev = { type: "charge.refunded", data: { object: { refunded: true, payment_intent: "pi_1", invoice: "in_1" } } };
+  assert.deepEqual(revokeRefs(ev), { paymentIntent: "pi_1", invoice: "in_1" });
+});
+
+test("частично връщане не отнема лиценза", () => {
+  const ev = { type: "charge.refunded", data: { object: { refunded: false, payment_intent: "pi_1" } } };
+  assert.equal(revokeRefs(ev), null);
+});
+
+test("чарджбек (Dispute): отнемане по PaymentIntent, фактурата се търси през него", () => {
+  const ev = { type: "charge.dispute.created", data: { object: { payment_intent: { id: "pi_2" }, charge: "ch_2" } } };
+  assert.deepEqual(revokeRefs(ev), { paymentIntent: "pi_2", invoice: null });
+});
+
+test("без PaymentIntent и фактура → нищо за отнемане", () => {
+  assert.equal(revokeRefs({ type: "charge.dispute.created", data: { object: {} } }), null);
+});

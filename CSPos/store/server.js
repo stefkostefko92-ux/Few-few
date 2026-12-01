@@ -18,7 +18,7 @@ import { db, claimEvent, releaseEvent } from "./lib/db.js";
 import { generateKey, normalizeKey, hashKey, signLicenseBlob } from "./lib/license.js";
 import { PLANS, MAX_SEATS, GRACE_DAYS, isValidPlan } from "./lib/plans.js";
 import { sendLicenseEmail } from "./lib/mail.js";
-import { seatsFromStripe, webhookMode, runOnce } from "./lib/stripe-logic.js";
+import { seatsFromStripe, webhookMode, runOnce, fulfillsLicense, revokeRefs } from "./lib/stripe-logic.js";
 
 const {
   STRIPE_SECRET_KEY,
@@ -223,13 +223,14 @@ async function handleEvent(event) {
 
 async function applyEvent(event) {
   const obj = event.data.object;
+  if (fulfillsLicense(event.type)) {
+    // при отложено потвърждение (SEPA и др.) completed идва „unpaid“, а парите — с async_payment_succeeded
+    if (obj.payment_status !== "paid") return;
+    const lic = upsertLicenseFromSession(obj, await paidSession(obj));
+    if (lic) void sendLicenseEmail(lic, BASE_URL);
+    return;
+  }
   switch (event.type) {
-    case "checkout.session.completed": {
-      if (obj.payment_status !== "paid") return; // async методи → изчакай paid събитието
-      const lic = upsertLicenseFromSession(obj, await paidSession(obj));
-      if (lic) void sendLicenseEmail(lic, BASE_URL);
-      break;
-    }
     case "invoice.paid": {
       const subId = obj.subscription ?? obj.parent?.subscription_details?.subscription;
       if (!subId) return;
@@ -276,18 +277,37 @@ async function applyEvent(event) {
     }
     case "charge.refunded":
     case "charge.dispute.created": {
-      // пълен refund/чарджбек → незабавно отнемане
-      const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent?.id;
-      if (!pi) return;
-      if (event.type === "charge.refunded" && !obj.refunded) return; // частичен — не отнемаме
-      db.prepare(
-        "UPDATE licenses SET status='revoked', revokedAt=? WHERE stripePaymentIntentId=?"
-      ).run(Date.now(), pi);
+      // пълен refund/чарджбек → незабавно отнемане (частичен refund — не)
+      const refs = revokeRefs(event);
+      if (!refs) return;
+      const now = Date.now();
+      const byPi = refs.paymentIntent
+        ? db.prepare("UPDATE licenses SET status='revoked', revokedAt=? WHERE stripePaymentIntentId=?").run(now, refs.paymentIntent).changes
+        : 0;
+      if (byPi > 0) break;
+      // абонамент: лицензът няма PaymentIntent — стигаме до абонамента през фактурата
+      const subId = await subscriptionOf(refs);
+      if (subId) {
+        db.prepare("UPDATE licenses SET status='revoked', revokedAt=? WHERE stripeSubscriptionId=?").run(now, subId);
+      }
       break;
     }
     default:
       break;
   }
+}
+
+/** Абонаментът зад връщане/чарджбек: фактурата (от събитието или от PaymentIntent-а) → subscription. */
+async function subscriptionOf({ paymentIntent, invoice }) {
+  let inv = invoice;
+  if (!inv && paymentIntent) {
+    const pi = await stripe.paymentIntents.retrieve(paymentIntent);
+    inv = typeof pi.invoice === "string" ? pi.invoice : pi.invoice?.id ?? null;
+  }
+  if (!inv) return null;
+  const invoiceObj = await stripe.invoices.retrieve(inv);
+  const sub = invoiceObj.subscription ?? invoiceObj.parent?.subscription_details?.subscription;
+  return typeof sub === "string" ? sub : sub?.id ?? null;
 }
 
 // ── Success: poll-ва се от страницата, докато webhook-ът достави ─────────────

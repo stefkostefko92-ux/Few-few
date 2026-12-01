@@ -46,3 +46,28 @@ export async function runOnce({ claim, release }, eventId, effect) {
   }
   return true;
 }
+
+/**
+ * Събития, които дават лиценз. При метод с отложено потвърждение (SEPA, банков превод)
+ * `checkout.session.completed` идва с payment_status "unpaid", а платеното състояние — като
+ * отделно `checkout.session.async_payment_succeeded` (docs.stripe.com/checkout/fulfillment).
+ */
+export function fulfillsLicense(type) {
+  return type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded";
+}
+
+const idOf = (x) => (typeof x === "string" ? x : x?.id ?? null);
+
+/**
+ * Към какво се отнася пълно връщане или чарджбек. При абонамент лицензът няма PaymentIntent
+ * (сесията е в режим subscription) — затова се връща и фактурата, а сървърът стига до
+ * абонамента през нея. Частично връщане → null (не отнемаме).
+ */
+export function revokeRefs(event) {
+  const obj = event?.data?.object ?? {};
+  if (event?.type === "charge.refunded" && !obj.refunded) return null;
+  const paymentIntent = idOf(obj.payment_intent);
+  const invoice = idOf(obj.invoice);
+  if (!paymentIntent && !invoice) return null;
+  return { paymentIntent, invoice };
+}
