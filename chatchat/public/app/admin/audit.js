@@ -43,8 +43,9 @@ const GROUPS = [
   'document.',
   'retention.',
   'audit.',
+  'platform.',
 ];
-const PLATFORM_ONLY = new Set(['auth.', 'document.']);
+const PLATFORM_ONLY = new Set(['auth.', 'document.', 'platform.']);
 const OBJECT_TYPES = [
   'case',
   'ticket',

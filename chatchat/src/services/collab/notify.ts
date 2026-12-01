@@ -1,5 +1,5 @@
 import type { NotificationPref, Prisma, PrismaClient } from '@prisma/client';
-import { enqueueNotificationEmail } from '../email/enqueue.js';
+import { enqueueNotificationEmail, mailActive } from '../email/enqueue.js';
 import { publishToUser, type CollabDeps } from './publish.js';
 import { isUrgentCase } from './urgency.js';
 
@@ -206,7 +206,7 @@ async function writeNotifications(
               payload: { ...item.payload, count: 1 } as Prisma.InputJsonValue,
             },
           });
-      if (!existing && deps.mail) await enqueueNotificationEmail(tx, deps.mail, row);
+      if (!existing && mailActive(deps.mail)) await enqueueNotificationEmail(tx, deps.mail, row);
       out.push({ row, deduplicated: existing !== null });
     }
     return out;

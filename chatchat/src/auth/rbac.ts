@@ -35,6 +35,8 @@ export type Capability =
   | 'integrations:manage'
   // Единният вход (OIDC / Entra ID, §12.4 „MFA federata e policy“): доставчик, домейни, режим.
   | 'sso:manage'
+  /** Мастър панелът — платформените настройки (имейл, AI, марка, срокове); само PLATFORM_ADMIN. */
+  | 'platform:settings'
   // Обратната връзка към знанието (FR-10, §11.3): персоналът предлага решен случай за знание;
   // опашката с предложенията е на отговорника за знанието (`kb:manage`), порталът не я вижда.
   | 'proposal:create';
@@ -114,7 +116,7 @@ const CAPABILITIES: Record<Role, readonly Capability[]> = {
   ],
   // Платформеният администратор управлява потребители САМО в своя клиент (по tenantId като всички):
   // клиентите на платформата се създават и спасяват от сървъра (cli/tenant.ts), не през уеб.
-  PLATFORM_ADMIN: ['users:manage', 'audit:read', 'sso:manage'],
+  PLATFORM_ADMIN: ['users:manage', 'audit:read', 'sso:manage', 'platform:settings'],
 };
 
 const AUDIENCES: Record<Role, readonly Audience[]> = {

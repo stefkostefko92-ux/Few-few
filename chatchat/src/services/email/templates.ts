@@ -112,8 +112,20 @@ const escapeHtml = (s: string) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
   );
 
-export function renderEmail(locale: string, data: EmailData): EmailContent {
-  const d = DICT[asLocale(locale)];
+/** Името в писмата идва от мастър панела (марката); речникът носи „ChatChat“ като подразбиране. */
+export function renderEmail(
+  locale: string,
+  data: EmailData,
+  opts: { productName?: string } = {},
+): EmailContent {
+  const name = opts.productName ?? 'ChatChat';
+  // Функция, не низ: `$&`, `$'`, `$$` в името не са шаблони за заместване.
+  const brand = (s: string) => s.replaceAll('ChatChat', () => name);
+  // Името се слага в шаблона ПРЕДИ стойността (име на канал може да съдържа „ChatChat“).
+  const fill = (tpl: (v: string) => string, v: string) =>
+    brand(tpl('\u0000')).replace('\u0000', () => v);
+  const base = DICT[asLocale(locale)];
+  const d: Dict = { ...base, open: brand(base.open), footer: brand(base.footer) };
   let subject: string;
   let line: string;
   switch (data.kind) {
@@ -121,19 +133,19 @@ export function renderEmail(locale: string, data: EmailData): EmailContent {
     case 'MENTION': {
       const [s, l] = data.kind === 'MESSAGE' ? d.message : d.mention;
       const x = placeText(d, data.place);
-      subject = s(x);
+      subject = fill(s, x);
       line = l(x);
       break;
     }
     case 'CASE_ASSIGNED':
     case 'CASE_URGENT': {
       const [s, l] = data.kind === 'CASE_URGENT' ? d.urgent : d.assigned;
-      subject = s(data.caseNumber);
+      subject = fill(s, data.caseNumber);
       line = l(data.caseNumber);
       break;
     }
     case 'DIGEST':
-      subject = d.digest[0];
+      subject = brand(d.digest[0]);
       line = d.digest[1](data.messages, data.conversations, data.notifications);
       break;
   }

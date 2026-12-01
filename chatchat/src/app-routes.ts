@@ -44,6 +44,7 @@ import { quickResponsesRouter } from './routes/quick-responses.js';
 import { savedFiltersRouter } from './routes/saved-filters.js';
 import { ticketsRouter } from './routes/tickets.js';
 import { ssoRuntime } from './services/sso/provider.js';
+import { platformSettingsRouter } from './routes/platform-settings.js';
 
 /**
  * Монтирането на API рутерите (след JSON парсерите и `loadPrincipal`, преди 404 на `/api`) —
@@ -77,6 +78,8 @@ export function mountApiRouters(
   app.use('/api/v1/admin', stepPolicyRouter(deps));
   // Интеграцията с helpdesk (integrations:manage) — също преди рутерите на знанието.
   app.use('/api/v1/admin', adminIntegrationsRouter(deps));
+  // Мастър панелът (platform:settings) — собствен префикс, не под /admin.
+  app.use('/api/v1', platformSettingsRouter(deps));
   app.use('/api/v1/admin', adminCatalogRouter(deps));
   app.use('/api/v1/admin', adminDocumentsRouter(deps));
   app.use('/api/v1/admin', adminDocumentsIngestRouter(deps));

@@ -176,13 +176,17 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('административна конзола: директория, документи, KPI', async ({ browser }) => {
+    test('административна конзола: директория, документи, KPI, мастър панел', async ({
+      browser,
+    }) => {
       const admin = await newStaff('TENANT_ADMIN', 'Ada Admin');
       const owner = await newStaff('KNOWLEDGE_OWNER', 'Olga Autrice');
+      const master = await newStaff('PLATFORM_ADMIN', 'Max Master');
       for (const [user, hash] of [
         [admin, 'users'],
         [owner, 'documents'],
         [admin, 'kpi'],
+        [master, 'platform'],
       ] as const) {
         const { context, page } = await open(browser, scheme, user);
         try {

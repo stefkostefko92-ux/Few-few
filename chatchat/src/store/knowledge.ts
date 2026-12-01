@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { EmbeddingModel } from '../ai/embeddings.js';
+import { embedderActive, type EmbeddingModel } from '../ai/embeddings.js';
 import type { ActionClass } from '../domain/response.js';
 import type { ErrorCheck, KnowledgeStore, RawEvidence, SearchScope } from '../retrieval/types.js';
 import { semanticSearch } from './embeddings.js';
@@ -56,7 +56,7 @@ export class PrismaKnowledgeStore implements KnowledgeStore {
 
   async searchSemantic(scope: SearchScope, productModel: string, text: string, limit: number) {
     const embedder = this.semantic.embedder;
-    if (!embedder) return [];
+    if (!embedderActive(embedder)) return [];
     try {
       const signal = AbortSignal.timeout(this.semantic.queryTimeoutMs ?? 4000);
       return await semanticSearch(this.db, embedder, scope, productModel, text, limit, signal);

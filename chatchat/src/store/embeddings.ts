@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { toVectorLiteral, type EmbeddingModel } from '../ai/embeddings.js';
+import { embedderActive, toVectorLiteral, type EmbeddingModel } from '../ai/embeddings.js';
 import { SEMANTIC_MIN_SIMILARITY } from '../retrieval/retrieve.js';
 import type { RawEvidence, SearchScope } from '../retrieval/types.js';
 import { applicableSql, chunkEvidence, documentInclude } from './scope.js';
@@ -176,6 +176,7 @@ export class EmbeddingIndexer {
   }
 
   private async run(): Promise<void> {
+    if (!embedderActive(this.embedder)) return;
     try {
       const result = await embedPending(this.db, this.embedder, { maxBatches: 50 });
       if (result.embedded > 0 || result.remaining) {
