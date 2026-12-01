@@ -2173,6 +2173,11 @@
       "activity": [
         {
           "date": "2026-12-01",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „В bash с set -o pipefail изразът `producer | grep -q X` може да върне 141 (SIGPIPE на п…\""
+        },
+        {
+          "date": "2026-12-01",
           "type": "learning",
           "summary": "Научи: „В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff …\""
         },
