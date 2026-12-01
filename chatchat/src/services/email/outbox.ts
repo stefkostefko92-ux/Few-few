@@ -34,6 +34,10 @@ export interface EmailDeps {
   baseUrl: string;
   maxAttempts: number;
   digestHour: number;
+  /** Мастър панелът: изключен имейл → редовете не се взимат (остават за после). */
+  enabled?: () => boolean;
+  /** Името на продукта в писмата (марката от мастър панела); липсва → „ChatChat“. */
+  productName?: () => string;
 }
 
 const LEASE_MS = 2 * 60 * 1000;
@@ -96,7 +100,7 @@ export async function processOutbox(
   now = new Date(),
   limit = 20,
 ): Promise<OutboxReport> {
-  const rows = await claim(deps.system, now, limit);
+  const rows = deps.enabled && !deps.enabled() ? [] : await claim(deps.system, now, limit);
   const report: OutboxReport = {
     claimed: rows.length,
     sent: 0,
@@ -167,7 +171,8 @@ async function deliver(deps: EmailDeps, row: Claimed, now: Date): Promise<Outcom
   };
   const data = await contentFor(deps, row, viewer, user.locale);
   if ('skip' in data) return { status: 'SKIPPED', code: data.skip };
-  const content = renderEmail(user.locale, data);
+  const productName = deps.productName?.();
+  const content = renderEmail(user.locale, data, productName ? { productName } : {});
   const result = await deps.mailer.send({
     to: user.email,
     ...content,

@@ -12,6 +12,7 @@ import { FakeHelpdesk } from '../integration/helpdesk-fake.js';
 import { localDeps } from '../integration/helpdesk-world.js';
 import { FlakyStore, ingestRig } from '../integration/ingest-world.js';
 import { seedWorld } from '../integration/world.js';
+import { platformRig, resetPlatform } from '../integration/platform-world.js';
 import { twoSteps } from '../integration/flow-world.js';
 import { startSsoApp } from '../integration/sso-world.js';
 import { FakeIdp } from '../sso-fake-idp.js';
@@ -34,6 +35,10 @@ const integrations = localDeps(helpdesk);
 // Приемането на документи през опашката в процеса (фалшив OCR — истинският е в Docker smoke теста).
 const store = new FlakyStore();
 const rig = ingestRig(store);
+// Мастър панелът: настройките върху тестовата база, фалшив Brevo (записва, отговаря „ok“).
+await resetPlatform();
+const platform = platformRig();
+await platform.provider.refresh();
 const h = await startApp({
   diagnose: 'real',
   attachments: { store, scanner: new FakeScanner(), urlKey: URL_KEY },
@@ -41,6 +46,7 @@ const h = await startApp({
   port: E2E_PORT,
   origin: E2E_ORIGIN,
   integrations,
+  platform: platform.deps,
 });
 const quiet = { info: () => undefined, warn: () => undefined };
 const helpdeskWorker = new IntegrationWorker(

@@ -1,6 +1,6 @@
 import type { CaseMessage, Prisma } from '@prisma/client';
 import type { Response } from 'express';
-import type { WiredDeps } from '../app.js';
+import { aiReady, type WiredDeps } from '../app.js';
 import { appendAudit } from '../audit.js';
 import { apiError } from '../auth/guards.js';
 import { coversAudiences } from '../auth/rbac.js';
@@ -54,7 +54,7 @@ export async function answerMessage(deps: WiredDeps, a: AnswerArgs) {
   // Заключване, останало от сринал се процес, не е статус за връщане.
   const restoreStatus = () => (c.status === 'AI_IN_PROGRESS' ? 'OPEN' : c.status);
   const diagnose = deps.diagnose;
-  if (!diagnose) {
+  if (!diagnose || !aiReady(deps)) {
     await deps.db.case.update({ where: { id: c.id }, data: { status: restoreStatus() } });
     return apiError(res, 503, 'ai_unavailable');
   }

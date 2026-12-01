@@ -30,6 +30,9 @@ import type { BreakerState } from '../../src/ai/breaker.js';
 import { instrumentDiagnoser } from '../../src/observability/ai.js';
 import type { Metrics } from '../../src/observability/catalog.js';
 import { PrismaKnowledgeStore } from '../../src/store/knowledge.js';
+import type { PlatformDeps } from '../../src/services/platform/deps.js';
+import { AiRuntime } from '../../src/services/platform/ai-runtime.js';
+import type { AiRuntimeConfig } from '../../src/services/platform/runtime-types.js';
 import { knowledgeSnapshotId } from '../../src/store/snapshot.js';
 
 /**
@@ -277,6 +280,10 @@ export async function startApp(
     /** Няколко инстанции: общ пазач срещу повторен TOTP код и общи лимити (Redis). */
     totpReplay?: TotpReplayStore;
     rateLimitStore?: RateLimitStoreFactory | null;
+    /** Мастър панелът (платформените настройки); без него — 503 `settings_unavailable`. */
+    platform?: PlatformDeps | null;
+    /** AI по настройките на панела: всяко сглобяване на клиент се записва в `builds`. */
+    platformAi?: { builds: AiRuntimeConfig[] };
   } = {},
 ): Promise<Harness> {
   const hub = opts.hub ?? new RealtimeHub();
@@ -304,7 +311,25 @@ export async function startApp(
       input,
       signal,
     );
-  const real = opts.metrics ? instrumentDiagnoser(scripted, opts.metrics) : scripted;
+  // AI от мастър панела: фалшивият модел, но сглобен наново при всяка смяна на настройката.
+  const platformAi = opts.platformAi;
+  const runtime =
+    platformAi && opts.platform
+      ? new AiRuntime(opts.platform.provider, (cfg) => {
+          platformAi.builds.push(cfg);
+          return { model: aiModel };
+        })
+      : null;
+  const viaPlatform: Diagnoser | null = runtime
+    ? (input, signal) => {
+        const current = runtime.current();
+        if (!current) throw new Error('AI е изключен в мастър панела');
+        return scripted(input, signal);
+      }
+    : null;
+  const real = opts.metrics
+    ? instrumentDiagnoser(viaPlatform ?? scripted, opts.metrics)
+    : (viaPlatform ?? scripted);
   const choice = opts.diagnose ?? 'real';
   const app = createApp({
     db: appDb,
@@ -326,6 +351,8 @@ export async function startApp(
     ingest: opts.ingest ?? null,
     ...(opts.totpReplay ? { totpReplay: opts.totpReplay } : {}),
     rateLimitStore: opts.rateLimitStore ?? null,
+    platform: opts.platform ?? null,
+    ...(runtime ? { aiAvailable: () => runtime.available() } : {}),
   });
   const server: Server = await new Promise((resolve) => {
     const s = app.listen(opts.port ?? 0, '127.0.0.1', () => resolve(s));

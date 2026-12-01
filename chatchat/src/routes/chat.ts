@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { sharedStore } from '../auth/rate-limit.js';
 import { z } from 'zod';
-import type { WiredDeps } from '../app.js';
+import { aiReady, type WiredDeps } from '../app.js';
 import {
   apiError,
   principalOf,
@@ -119,7 +119,7 @@ export function chatRouter(deps: WiredDeps): Router {
           found.latest &&
           found.prior.kind === 'HUMAN' &&
           found.prior.authorId === p.user.id &&
-          deps.diagnose !== null;
+          aiReady(deps);
 
         if (clientMessageId) {
           const found = await findPrior(deps.db, p.user.tenantId, c.id, clientMessageId);
@@ -180,7 +180,7 @@ export function chatRouter(deps: WiredDeps): Router {
             .status(201)
             .json({ message: messageView(message, files), answer: null, aiPaused: paused });
         }
-        if (!deps.diagnose) return apiError(res, 503, 'ai_unavailable');
+        if (!aiReady(deps)) return apiError(res, 503, 'ai_unavailable');
         if (!(await claimAi(deps.db, c.id))) return apiError(res, 409, 'ai_in_progress');
         await answerWith(message, text, files, 201);
       } catch (err) {

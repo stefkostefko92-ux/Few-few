@@ -245,6 +245,11 @@ services:
       # ражда). Празно → единният вход е изключен. Ротация: старият в SSO_KEK_PREVIOUS.
       SSO_KEK: ${SSO_KEK:-}
       SSO_KEK_PREVIOUS: ${SSO_KEK_PREVIOUS:-}
+      # Мастър панелът (docs/specs/platform-settings.md): ключът на тайните на панела (ключът на Brevo,
+      # service account за Vertex) — deploy.sh го ражда. Празно → панелът е само за четене, важи .env.
+      SETTINGS_KEK: ${SETTINGS_KEK:-}
+      SETTINGS_KEK_PREVIOUS: ${SETTINGS_KEK_PREVIOUS:-}
+      SETTINGS_REFRESH_SECONDS: ${SETTINGS_REFRESH_SECONDS:-}
       # Семантично търсене (pgvector) — по избор; празно → само точното и пълнотекстовото търсене.
       # Имената се сверяват със src/config.ts (празен низ трябва да значи „не е зададено“).
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
@@ -331,6 +336,9 @@ services:
       ATTACHMENTS_DIR: /data/attachments
       FILES_KEK: ${FILES_KEK:?липсва FILES_KEK}
       FILES_KEK_PREVIOUS: ${FILES_KEK_PREVIOUS:-}
+      # Embeddings по мастър панела (проект/регион/ключ от панела, промяната — по версията ≤ 15 s).
+      SETTINGS_KEK: ${SETTINGS_KEK:-}
+      SETTINGS_KEK_PREVIOUS: ${SETTINGS_KEK_PREVIOUS:-}
       FILES_PLAINTEXT: ${FILES_PLAINTEXT:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       EMBEDDING_SWEEP_SECONDS: ${EMBEDDING_SWEEP_SECONDS:-}

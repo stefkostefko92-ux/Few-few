@@ -41,6 +41,13 @@ const SECTIONS = [
   },
   // Единният вход (OIDC / Entra ID) — доставчик, домейни, режим, MFA на доставчика.
   { id: 'sso', cap: 'sso:manage', label: 'admin.sso.nav', load: () => import('./sso.js') },
+  // Мастър панелът — платформените настройки (имейл, AI, марка, срокове); само PLATFORM_ADMIN.
+  {
+    id: 'platform',
+    cap: 'platform:settings',
+    label: 'admin.platform.nav',
+    load: () => import('./platform.js'),
+  },
 ];
 
 const labelOf = (s) => t(s.label ?? `admin.nav.${s.id}`);

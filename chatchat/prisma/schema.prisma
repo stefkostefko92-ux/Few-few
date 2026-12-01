@@ -1673,3 +1673,29 @@ model IngestItem {
   @@index([attachmentId])
   @@index([documentId])
 }
+
+/// Мастър панелът (docs/specs/platform-settings.md): настройките на платформата — един ред
+/// (`id = 'platform'`). Под RLS без политика: чете и пише само системната роля (services/platform/*).
+model PlatformSettings {
+  id          String   @id
+  /// Несекретните полета по раздели (email/ai/brand/limits) — само зададеното от панела.
+  values      Json     @default("{}")
+  /// Тайните (ключът на Brevo, ключът на service account) — AES-256-GCM със SETTINGS_KEK.
+  secrets     String?
+  /// Расте при всяка промяна — другите процеси презареждат по нея.
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+  /// Без връзка към User: платформено, а потребителят може да бъде анонимизиран.
+  updatedById String?
+}
+
+/// Растерните ресурси на марката (логото): тип по магическите байтове, проверени от антивируса.
+model PlatformAsset {
+  key       String   @id
+  mime      String
+  bytes     Bytes
+  sha256    String
+  width     Int
+  height    Int
+  updatedAt DateTime @updatedAt
+}

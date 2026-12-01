@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
-import type { EmbeddingModel } from '../ai/embeddings.js';
+import { embedderActive, type EmbeddingModel } from '../ai/embeddings.js';
 import { withTenantIfKnown } from '../db/tenant-context.js';
 import type { QueueEnv } from '../config-queue.js';
 import { ThreadParser } from '../ingest/isolate.js';
@@ -78,7 +78,7 @@ export function embedHandler(
   logger: Pick<Logger, 'info'>,
 ): JobHandlers['embed'] {
   return async (data, ctx) => {
-    if (!embedder) return;
+    if (!embedderActive(embedder)) return;
     const result = await embedPending(db, embedder, {
       ...(data.documentId ? { documentId: data.documentId } : {}),
       maxBatches: 50,

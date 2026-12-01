@@ -112,8 +112,16 @@ const escapeHtml = (s: string) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
   );
 
-export function renderEmail(locale: string, data: EmailData): EmailContent {
-  const d = DICT[asLocale(locale)];
+/** Името в писмата идва от мастър панела (марката); речникът носи „ChatChat“ като подразбиране. */
+export function renderEmail(
+  locale: string,
+  data: EmailData,
+  opts: { productName?: string } = {},
+): EmailContent {
+  const name = opts.productName ?? 'ChatChat';
+  const brand = (s: string) => s.replaceAll('ChatChat', name);
+  const base = DICT[asLocale(locale)];
+  const d: Dict = { ...base, open: brand(base.open), footer: brand(base.footer) };
   let subject: string;
   let line: string;
   switch (data.kind) {
@@ -137,6 +145,7 @@ export function renderEmail(locale: string, data: EmailData): EmailContent {
       line = d.digest[1](data.messages, data.conversations, data.notifications);
       break;
   }
+  subject = brand(subject);
   const text = `${line}\n\n${d.open} ${data.link}\n\n—\n${d.footer}\n`;
   const html =
     `<p>${escapeHtml(line)}</p>` +
