@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 861
+        "lessons": 862
       },
       "evolution": [
         {
@@ -2156,9 +2156,20 @@
           "date": "2026-12-01",
           "event": "v81.5 — учене",
           "detail": "Научи: В този live-run worktree Bash изисква одобрение за git diff с път, за awk по .pr-review…"
+        },
+        {
+          "version": "81.6.0",
+          "date": "2026-12-01",
+          "event": "v81.6 — учене",
+          "detail": "Научи: В live-run worktree пазачът guard-self блокира `node -e` и `curl` (дори към api.osv.dev…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree пазачът guard-self блокира `node -e` и `curl` (дори към api.osv.dev…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
