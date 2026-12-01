@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { applyBrand } from './brand.js';
 import { $, show } from './dom.js';
 
 // Какво показва рамката на приложението около работата: връзката към поверителността (от
@@ -8,6 +9,7 @@ import { $, show } from './dom.js';
 export async function loadMeta() {
   try {
     const meta = await api('GET', '/meta');
+    applyBrand(meta);
     const url = typeof meta?.privacyUrl === 'string' ? meta.privacyUrl : '';
     if (/^https:\/\//.test(url)) {
       const link = $('#privacy-link');

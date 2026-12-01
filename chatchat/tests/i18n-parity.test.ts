@@ -117,6 +117,25 @@ describe('i18n паритет', () => {
         'ai.answer',
         'feedback',
       ].map((e) => `tl.${e}`),
+      // Мастър панелът (docs/specs/platform-settings.md): кодовете на проверките и на тестовете.
+      ...[
+        'settings_unavailable',
+        'email_incomplete',
+        'brevo_smtp_key',
+        'invalid_secret',
+        'region_not_eu',
+        'invalid_service_account',
+        'ai_incomplete',
+        'accent_low_contrast',
+        'limit_out_of_range',
+        'invalid_input',
+        'logo_too_large',
+        'infected',
+        'unsupported_type',
+      ].map((c) => `admin.platform.err.${c}`),
+      ...['ok', 'auth_failed', 'rejected', 'unavailable', 'model_not_found', 'region_not_eu'].map(
+        (c) => `admin.platform.test.${c}`,
+      ),
     ];
     const missing = [...codes.map((c) => `err.${c}`), ...extra].filter((k) => !(k in dict.it));
     assert.deepEqual(missing, []);

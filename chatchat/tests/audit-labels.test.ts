@@ -52,6 +52,10 @@ function auditActions(): { actions: Set<string>; unknown: string[] } {
     }
     // Помощници, които подават името като литерал: `audit(req, 'quick_response.create', …)`.
     for (const m of src.matchAll(/\baudit\(req, '([a-z_]+\.[a-z_.]+)'/g)) actions.add(m[1] ?? '');
+    // Платформеният одит (мастър панелът): `platformAudit(platform, actorId, '<действие>', …)`.
+    for (const m of src.matchAll(/\bplatformAudit\(\s*[^,]+,\s*[^,]+,\s*'([a-z_.]+)'/g)) {
+      actions.add(m[1] ?? '');
+    }
   }
   return { actions, unknown };
 }
