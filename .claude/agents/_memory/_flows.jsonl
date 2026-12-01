@@ -1174,3 +1174,7 @@
 {"t":"handoff","ts":"2026-11-30T07:54:25.806Z","id":"ra786e9fe","from":"vps-adjiyata","to":"оркестратор","status":"има бележки","run":"14940512"}
 {"t":"start","ts":"2026-11-30T08:02:23.029Z","id":"r0d7a31d5","flow":"авто","lead":"vps-adjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-30T08:02:23.029Z","id":"r0d7a31d5","from":"vps-adjiyata","to":"оркестратор","status":"има бележки","run":"14940512"}
+{"t":"start","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"1218b645"}
+{"t":"start","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"43169f56"}

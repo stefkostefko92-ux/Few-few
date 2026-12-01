@@ -34,13 +34,13 @@ export const COMPANY = {
 } as const;
 
 /** Последната промяна на публичната страница — сменя се ръчно с текста ѝ; отива в sitemap и JSON-LD. */
-export const CONTENT_UPDATED = '2026-11-28';
+export const CONTENT_UPDATED = '2026-11-30';
 
 /** Последната промяна на политиката за поверителност — показва се на страницата и отива в sitemap. */
-export const PRIVACY_UPDATED = '2026-11-28';
+export const PRIVACY_UPDATED = '2026-11-30';
 
 /** Последната промяна на страницата `/esportazione` (видима дата, sitemap, JSON-LD). */
-export const ESPORTAZIONE_UPDATED = '2026-11-21';
+export const ESPORTAZIONE_UPDATED = '2026-11-30';
 
 /** Последната промяна на текста на `/prezzi` (самите цени идват от плановете в конзолата). */
 export const PREZZI_UPDATED = '2026-11-13';

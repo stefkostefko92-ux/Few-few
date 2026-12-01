@@ -948,59 +948,60 @@ enum Saracinesca {
   ASS_3
 }
 
-/// Частта от деня на интервенцията от хартиения лист: „Matt.“ / „Pom.“.
-enum TurnoIntervento {
-  MATTINA
-  POMERIGGIO
-}
-
 /// Лист за интервенция — „Servizio assistenza elevatori · Modulo di pronto intervento“ (собственикът, 30
 /// октомври 2026, по хартиения блок): номер за фирмата от 1, отметките 01–97 с бройките си, „Altro“,
 /// часовете, подписите на техника и на клиента. Докато е чернова, се пише; след „Conferma“
 /// (`confermatoAt`) не се пипа — остават PDF-ът и имейлът. Не се трие (номерата са без дупки).
 model Intervento {
-  id               String           @id @default(cuid())
+  id               String    @id @default(cuid())
   aziendaId        String
-  azienda          Azienda          @relation(fields: [aziendaId], references: [id], onDelete: Restrict)
+  azienda          Azienda   @relation(fields: [aziendaId], references: [id], onDelete: Restrict)
   numero           Int
-  data             DateTime         @db.Date
-  turno            TurnoIntervento?
-  indirizzo        String?          @db.VarChar(200)
-  citta            String?          @db.VarChar(120)
-  tecnici          String?          @db.VarChar(300)
-  matricola        String?          @db.VarChar(40)
-  /// Отметките по номер („01“…„97“): {x: отметнато, q: бройката или текстът на реда, c: „C“/„P“ на 84}.
-  /// Проверени при запис (src/interventi/voci.ts); непознатите номера не влизат.
-  voci             Json             @default("{}")
-  altro            String?          @db.VarChar(1000)
-  prove            Boolean          @default(false)
-  oreTecnico       Decimal?         @db.Decimal(6, 2)
-  oreTotali        Decimal?         @db.Decimal(6, 2)
+  data             DateTime  @db.Date
+  /// „Rapporto di intervento“ (30 ноември 2026, src/interventi/lavori.ts): часовете `HH:MM`, уредбата, поводът,
+  /// заварената уредба, редовете с работата, изходът — стойностите на изборите се проверяват при запис и с CHECK.
+  oraArrivo        String?   @db.VarChar(5)
+  oraFine          String?   @db.VarChar(5)
+  indirizzo        String?   @db.VarChar(200)
+  citta            String?   @db.VarChar(120)
+  tecnici          String?   @db.VarChar(300)
+  matricola        String?   @db.VarChar(40)
+  numeroImpianto   String?   @db.VarChar(20)
+  motivo           String?   @db.VarChar(20)
+  segnalazione     String?   @db.VarChar(500)
+  trovato          String?   @db.VarChar(20)
+  /// [{parte, azione, descrizione, quantita}] — до 20 реда, четени с недоверие (`lavoriSalvati`).
+  lavori           Json      @default("[]")
+  esito            String?   @db.VarChar(20)
+  note             String?   @db.VarChar(1000)
+  prove            Boolean   @default(false)
+  oreTecnico       Decimal?  @db.Decimal(6, 2)
+  oreTotali        Decimal?  @db.Decimal(6, 2)
   /// Подписите — щрихи с пръст в поле 600 × 200 ({s: [[x, y, x, y, …], …]}) — и имената. Слагат се
   /// само с потвърждението, върху окончателното съдържание (src/interventi/conferma.ts); черновата никога
   /// не ги носи (CHECK `Intervento_firme_check` в базата).
   firmaTecnico     Json?
-  firmaTecnicoNome String?          @db.VarChar(120)
+  firmaTecnicoNome String?   @db.VarChar(120)
   firmaCliente     Json?
-  firmaClienteNome String?          @db.VarChar(120)
+  firmaClienteNome String?   @db.VarChar(120)
   confermatoAt     DateTime?
   /// SHA-256 на съдържанието, което е подписано (src/interventi/sigillo.ts) — показан при подписа, в PDF-а.
-  impronta         String?          @db.Char(64)
+  impronta         String?   @db.Char(64)
   /// HMAC-SHA256 (INTERVENTI_SEAL_KEY) над отпечатъка, подписите, имената и часа: проверява се при всяко
   /// показване, PDF и имейл — несъвпадение спира PDF-а и имейла.
-  sigillo          String?          @db.Char(64)
+  sigillo          String?   @db.Char(64)
   /// SHA-256 на щрихите на всеки подпис (sigillo.ts, `improntaFirma`): подпис, който вече стои на друг
   /// лист (копиран от страницата, PDF-а или прихванат), се отказва при потвърждението.
-  firmaTecnicoHash String?          @db.Char(64)
-  firmaClienteHash String?          @db.Char(64)
+  firmaTecnicoHash String?   @db.Char(64)
+  firmaClienteHash String?   @db.Char(64)
   confermatoById   String?
-  confermatoBy     User?            @relation("InterventiChiusi", fields: [confermatoById], references: [id], onDelete: SetNull)
+  confermatoBy     User?     @relation("InterventiChiusi", fields: [confermatoById], references: [id], onDelete: SetNull)
   createdById      String?
-  createdBy        User?            @relation("InterventiCreati", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy        User?     @relation("InterventiCreati", fields: [createdById], references: [id], onDelete: SetNull)
   updatedById      String?
-  updatedBy        User?            @relation("InterventiModificati", fields: [updatedById], references: [id], onDelete: SetNull)
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  updatedBy        User?     @relation("InterventiModificati", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@unique([aziendaId, numero])
   @@index([aziendaId, createdAt])
@@ -1064,12 +1065,15 @@ model Verbale {
   data                 DateTime  @db.Date
   indirizzo            String?   @db.VarChar(200)
   buono                String?   @db.VarChar(60)
-  /// Редовете по ключ ({t: текстът, c: „si“/„no“ — само при редовете с „Certificato“). Проверени при
-  /// запис (src/verbali/voci.ts); непознатите ключове не влизат.
-  voci                 Json      @default("{}")
-  positivo             Boolean?
+  /// Частите на уредбата ({<част>: {s: докъде е предадена, n: бележка}}) и предадените документи
+  /// ({<документ>: "si"|"no"|"na"}) — 30 ноември 2026, src/verbali/voci.ts; проверени при запис, четени с недоверие.
+  parti                Json      @default("{}")
+  documenti            Json      @default("{}")
+  /// Изходът на предаването ("consegnato"|"conRiserve"|"nonConsegnato") — без него протоколът не се подписва.
+  esito                String?   @db.VarChar(20)
+  riserve              String?   @db.VarChar(1000)
   /// Подписите (щрихи 600 × 200, src/interventi/firma.ts) и имената — само с потвърждението
-  /// (CHECK `Verbale_firme_check`).
+  /// (CHECK `Verbale_firme_check`): `firmaTecnico` — за изпълняващата фирма, `firmaSupervisore` — за комитента.
   firmaTecnico         Json?
   firmaTecnicoNome     String?   @db.VarChar(120)
   firmaSupervisore     Json?
@@ -1146,6 +1150,7 @@ model CalcoloLimitatore {
   numeroImpianto String?
   /// Нормализираният адрес, матрикула и номер (като `Scheda.searchText`) — само без карта.
   searchText     String   @default("")
+  /// Входът по листа „Limitatore“ на RT-E 1.36 (`limitatore/dati.ts`, `datiSchema` — чете се с недоверие).
   dati           Json
   updatedById    String?
   updatedBy      User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
@@ -1514,29 +1519,32 @@ model BuonoLavoro {
   /// Картата, от която е попълнен (същата фирма — проверява се при записа); окончателно изтритата я нулира.
   schedaId       String?
   scheda         Scheda?      @relation(fields: [schedaId], references: [id], onDelete: SetNull)
+  /// „Buono di lavoro“ (30 ноември 2026, src/buoni/voci.ts): обектът, работата по части, материалите,
+  /// проверките при предаването, безопасността и спиранията, времената и екипът.
   numero         String?      @db.VarChar(40)
-  dataConferma   DateTime?    @db.Date
-  geometra       String?      @db.VarChar(80)
-  ordine         String?      @db.VarChar(40)
-  offerta        String?      @db.VarChar(40)
+  committente    String?      @db.VarChar(120)
+  indirizzo      String?      @db.VarChar(200)
+  matricola      String?      @db.VarChar(40)
+  riferimento    String?      @db.VarChar(60)
+  responsabile   String?      @db.VarChar(80)
   inizioPrevisto DateTime?    @db.Date
   finePrevista   DateTime?    @db.Date
-  matricola      String?      @db.VarChar(40)
-  ubicazione     String?      @db.VarChar(200)
+  /// [{id, parte, descrizione, stato: "daFare"|"inCorso"|"fatto"|"nonEseguito"|null, data: "YYYY-MM-DD"|null}] — до 30.
+  lavori         Json         @default("[]")
+  /// [{descrizione, quantita, fornitore}] — до 30.
+  materiali      Json         @default("[]")
+  /// {<ключ на проверката>: {esito: "positivo"|"negativo"|"nonApplicabile"|null, data}} — ключовете от voci.ts.
+  verifiche      Json         @default("{}")
   pos            Boolean?
-  note           String?      @db.VarChar(4000)
-  /// [{id, descrizione, esito: "ok"|"nonOk"|null, data: "YYYY-MM-DD"|null, fornitore}] — до 30.
-  sequenze       Json         @default("[]")
-  /// {<ключ на проверката>: {esito, data}} — ключовете от src/buoni/voci.ts.
-  controlli      Json         @default("{}")
-  noteControlli  String?      @db.VarChar(4000)
+  sicurezza      String?      @db.VarChar(2000)
+  interruzioni   String?      @db.VarChar(4000)
   inizioLavori   DateTime?    @db.Date
   inizioOra      String?      @db.VarChar(5)
   fineLavori     DateTime?    @db.Date
   fineOra        String?      @db.VarChar(5)
-  sospensioni    String?      @db.VarChar(4000)
   tecnici        String?      @db.VarChar(200)
-  /// Нормализираният текст за търсене (номер, матрикула, място, поръчка, оферта, геометър).
+  note           String?      @db.VarChar(4000)
+  /// Нормализираният текст за търсене (номер, комитент, адрес, матрикула, препратка, отговорник, техници).
   searchText     String       @default("")
   createdById    String?
   createdBy      User?        @relation("BuoniCreati", fields: [createdById], references: [id], onDelete: SetNull)
@@ -1978,22 +1986,22 @@ enum StatoContestazione {
 /// нищо не решава сам (чл. 12.9) — и кредитното известие при изгубен спор е избор на MASTER (`decisione`).
 model Contestazione {
   /// id-то на спора в Revolut.
-  id            String             @id @db.VarChar(100)
+  id            String                  @id @db.VarChar(100)
   pagamentoId   String?
-  pagamento     Pagamento?         @relation(fields: [pagamentoId], references: [id], onDelete: SetNull)
+  pagamento     Pagamento?              @relation(fields: [pagamentoId], references: [id], onDelete: SetNull)
   stato         StatoContestazione
-  sottostato    String?            @db.VarChar(30)
+  sottostato    String?                 @db.VarChar(30)
   /// Кодът и описанието на причината от картовата схема.
-  motivo        String?            @db.VarChar(300)
+  motivo        String?                 @db.VarChar(300)
   importoCent   Int
-  valuta        String             @db.Char(3)
+  valuta        String                  @db.Char(3)
   rispostaEntro DateTime?
   apertaAt      DateTime?
   /// Изгубен спор (PERSA) с плащане и без избор е „da valutare“; изборът — веднъж, с одит `CONTESTAZIONE_DECISA`.
   decisione     DecisioneContestazione?
   decisaAt      DateTime?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
   notaCredito   NotaCredito?
 
   @@index([pagamentoId])

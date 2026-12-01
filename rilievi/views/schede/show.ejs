@@ -117,7 +117,7 @@
   <section class="cartelli-scheda" aria-labelledby="h-verbali-scheda">
     <h2 class="section__title" id="h-verbali-scheda"><%= t('verbali.daScheda.dellaScheda') %></h2>
     <ul role="list">
-      <% for (const v of verbali) { %><li><a href="/verbali/<%= v.id %>"><%= fmt.day(v.data) %></a><% if (v.buono) { %> · <%= t('verbali.campo.buono') %> <%= v.buono %><% } %> · <%= t(v.confermatoAt ? 'verbali.stato.chiuso' : 'verbali.stato.bozza') %></li>
+      <% for (const v of verbali) { %><li><a href="/verbali/<%= v.id %>"><%= fmt.day(v.data) %></a><% if (v.buono) { %> · <%= t('verbali.campo.buono') %> <%= v.buono %><% } %> · <%= t(v.confermatoAt ? 'verbali.statoVerbale.chiuso' : 'verbali.statoVerbale.bozza') %></li>
       <% } %>
     </ul>
   </section>

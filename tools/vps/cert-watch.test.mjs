@@ -1,0 +1,110 @@
+// cert-watch.test.mjs — истинският deploy/cert-watch/cert-watch.sh срещу стъбове (30.11.2026).
+//
+// Прегледът на #550 (Кодаджията + VPS-аджията, Medium):
+//   1) при провален reload скриптът пак докосваше pid файла на nginx → на следващия ден „стар
+//      сертификат в паметта“ вече не се виждаше и тревогата изчезваше, докато nginx сервира стария
+//      сертификат до изтичането му (инцидентът от 10.10, този път без сигнал);
+//   2) изоставен сертификат (домейн, който nginx вече не ползва) падаше при подновяване всеки ден и
+//      държеше услугата постоянно failed — истинска нова тревога не променяше нищо.
+//
+// certbot, nginx и systemctl са стъбове в PATH; сертификатите са истински (openssl, кратък срок).
+// Без bash или openssl тестът се пропуска.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, utimesSync, existsSync, chmodSync, rmSync } from "node:fs";
+import { spawnSync, execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const script = join(root, "deploy", "cert-watch", "cert-watch.sh");
+const has = (cmd) => { try { execFileSync("sh", ["-c", `command -v ${cmd}`], { stdio: "ignore" }); return true; } catch { return false; } };
+const skip = !(has("bash") && has("openssl")) && "нужни са bash и openssl";
+
+/** Пясъчник: LIVE_DIR с по един сертификат на име, nginx конфигурация, стъбове и лог на извикванията. */
+function sandbox({ certs, nginxRefs = [], nginxTestFails = false }) {
+  const dir = mkdtempSync(join(tmpdir(), "cert-watch-"));
+  const live = join(dir, "live");
+  const conf = join(dir, "nginx");
+  const bin = join(dir, "bin");
+  const calls = join(dir, "calls.log");
+  for (const d of [live, join(conf, "sites-enabled"), bin]) mkdirSync(d, { recursive: true });
+  for (const [name, days] of Object.entries(certs)) {
+    mkdirSync(join(live, name));
+    execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", `/CN=${name}`, "-days", String(days),
+      "-keyout", join(live, name, "privkey.pem"), "-out", join(live, name, "fullchain.pem")], { stdio: "ignore" });
+  }
+  writeFileSync(join(conf, "sites-enabled", "site.conf"),
+    nginxRefs.map((n) => `ssl_certificate ${live}/${n}/fullchain.pem;\n`).join(""));
+  const stub = (name, body) => { writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${calls}"\n${body}\n`); chmodSync(join(bin, name), 0o755); };
+  stub("certbot", 'case "$1" in renew) exit 1;; *) exit 0;; esac');
+  stub("nginx", nginxTestFails ? "exit 1" : "exit 0");
+  stub("systemctl", "exit 0");
+  const pid = join(dir, "nginx.pid");
+  writeFileSync(pid, "1\n");
+  const old = new Date(Date.now() - 3 * 86400_000);
+  utimesSync(pid, old, old); // nginx е зареждал преди сертификатите → „стар в паметта“
+  const run = () => spawnSync("bash", [script], {
+    encoding: "utf8",
+    env: { PATH: `${bin}:${process.env.PATH}`, LIVE_DIR: live, NGINX_PID: pid, NGINX_CONF_DIR: conf, ALARM_DAYS: "7", RENEW_DAYS: "30" },
+  });
+  const log = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
+  return { dir, pid, run, log, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test("провален reload НЕ докосва pid файла — тревогата остава и на следващия ден", { skip }, () => {
+  const s = sandbox({ certs: { "site.example": 60 }, nginxRefs: ["site.example"], nginxTestFails: true });
+  try {
+    const before = statSync(s.pid).mtimeMs;
+    const first = s.run();
+    assert.equal(first.status, 1, `първото пускане вдига тревога\n${first.stdout}${first.stderr}`);
+    assert.equal(statSync(s.pid).mtimeMs, before, "pid файлът е докоснат след провален reload");
+    const second = s.run();
+    assert.equal(second.status, 1, `и второто — nginx още държи стария сертификат\n${second.stdout}`);
+  } finally { s.cleanup(); }
+});
+
+test("успешен reload докосва pid файла — следващото пускане е зелено", { skip }, () => {
+  const s = sandbox({ certs: { "site.example": 60 }, nginxRefs: ["site.example"] });
+  try {
+    const before = statSync(s.pid).mtimeMs;
+    assert.equal(s.run().status, 0);
+    assert.ok(statSync(s.pid).mtimeMs > before, "pid файлът не е отбелязан като зареден");
+    assert.match(s.log(), /systemctl reload nginx/);
+    assert.equal(s.run().status, 0);
+  } finally { s.cleanup(); }
+});
+
+test("изоставен сертификат (nginx не го ползва) не държи услугата failed и не се подновява", { skip }, () => {
+  const s = sandbox({ certs: { "site.example": 60, "old.example": 3 }, nginxRefs: ["site.example"] });
+  try {
+    const r = s.run();
+    assert.equal(r.status, 0, `изоставеният сертификат вдигна тревога\n${r.stdout}`);
+    assert.match(r.stdout, /old\.example.*не се ползва от nginx/);
+    assert.doesNotMatch(s.log(), /certbot renew --cert-name old\.example/);
+  } finally { s.cleanup(); }
+});
+
+test("ползван сертификат под ALARM_DAYS, който не се подновява → тревога (изход 1)", { skip }, () => {
+  const s = sandbox({ certs: { "site.example": 3 }, nginxRefs: ["site.example"] });
+  try {
+    const r = s.run();
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /ТРЕВОГА: site\.example/);
+    assert.match(s.log(), /certbot renew --cert-name site\.example/);
+  } finally { s.cleanup(); }
+});
+
+// VPS-аджията (#550, Low): install_cert_watch се вика като `install_cert_watch || warn …`, а под
+// `||` bash изключва set -e в цялото тяло — провален `install` (пълен диск) не спира функцията и
+// логът казва „активно“. Всяка стъпка трябва сама да връща грешката.
+test("install_cert_watch: всяка стъпка на инсталацията връща грешката (set -e не важи под ||)", () => {
+  const src = readFileSync(join(root, "deploy", "autodeploy.sh"), "utf8");
+  const m = src.match(/^install_cert_watch\(\) \{\n[\s\S]*?^\}/m);
+  assert.ok(m, "функцията install_cert_watch съществува");
+  assert.match(src, /^install_cert_watch \|\| warn/m, "викането е под ||");
+  const steps = m[0].split("\n").filter((l) => /^\s*(install |systemctl daemon-reload)/.test(l));
+  assert.ok(steps.length >= 5, `намерени ${steps.length} стъпки`);
+  for (const l of steps) assert.match(l, /\|\| return 1\s*$/, `стъпката не връща грешката: ${l.trim()}`);
+});
