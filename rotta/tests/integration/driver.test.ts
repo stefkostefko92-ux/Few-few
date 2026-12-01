@@ -93,13 +93,19 @@ describe('шофьор: устройство, синхронизация, GPS, �
     });
     assert.equal(r1.status, 200);
     assert.notEqual(r1.json.refreshToken, d.refreshToken);
+    // Наследникът е ползван — значи старият токен е у някой друг (прозорецът от инв. 36 не важи).
+    const r2 = await call(h, 'POST', '/api/driver/v1/token/refresh', {
+      body: { refreshToken: r1.json.refreshToken },
+      origin: null,
+    });
+    assert.equal(r2.status, 200);
     const reuse = await call(h, 'POST', '/api/driver/v1/token/refresh', {
       body: { refreshToken: d.refreshToken },
       origin: null,
     });
     assert.equal(reuse.status, 401);
     const after = await call(h, 'GET', '/api/driver/v1/trips', {
-      bearer: String(r1.json.accessToken),
+      bearer: String(r2.json.accessToken),
     });
     assert.equal(after.status, 401, 'устройството е отписано — и новият токен пада');
   });
@@ -199,7 +205,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
     assert.equal(start.json.error, 'TRACKING_NOT_AUTHORIZED');
     const pos = await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
+      body: { sessionId: randomUUID(), samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
     });
     assert.equal(pos.status, 409);
     assert.equal(pos.json.error, 'TRACKING_NOT_AUTHORIZED');
@@ -312,7 +318,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
     assert.equal(startForeign.status, 404, 'чужд курс в същата фирма');
     const noSession = await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
+      body: { sessionId: randomUUID(), samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
     });
     assert.equal(noSession.status, 409, 'офисът не отваря сесия');
     assert.equal(noSession.json.error, 'NO_SESSION');
@@ -322,9 +328,11 @@ describe('шофьор: устройство, синхронизация, GPS, �
       body: { tripId: t.tripId },
     });
     assert.equal(s.status, 200);
+    const sessionId = String(s.json.sessionId);
     const p1 = await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
       body: {
+        sessionId,
         samples: [
           { recordedAt: iso(0), lat: 44.4948871, lng: 11.3426163, accuracyM: 14, speedKmh: 90 },
           { recordedAt: iso(-1000), lat: 44.495, lng: 11.343 },
@@ -342,26 +350,35 @@ describe('шофьор: устройство, синхронизация, GPS, �
     assert.equal(row.lat, 44.4949);
     assert.equal(row.accuracyM, 10);
 
-    await call(h, 'POST', '/api/driver/v1/tracking/break', { bearer: d.accessToken });
+    await call(h, 'POST', '/api/driver/v1/tracking/break', {
+      bearer: d.accessToken,
+      body: { sessionId },
+    });
     const onBreak = await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(-90_000), lat: 44.6, lng: 11.4 }] },
+      body: { sessionId, samples: [{ recordedAt: iso(-90_000), lat: 44.6, lng: 11.4 }] },
     });
     assert.deepEqual(
       (onBreak.json.rejected as { reason: string }[]).map((r) => r.reason),
       ['ON_BREAK'],
     );
-    await call(h, 'POST', '/api/driver/v1/tracking/resume', { bearer: d.accessToken });
-    await call(h, 'POST', '/api/driver/v1/tracking/stop', { bearer: d.accessToken });
+    await call(h, 'POST', '/api/driver/v1/tracking/resume', {
+      bearer: d.accessToken,
+      body: { sessionId },
+    });
+    await call(h, 'POST', '/api/driver/v1/tracking/stop', {
+      bearer: d.accessToken,
+      body: { sessionId },
+    });
     const afterStop = await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(0), lat: 44.7, lng: 11.5 }] },
+      body: { sessionId, samples: [{ recordedAt: iso(0), lat: 44.7, lng: 11.5 }] },
     });
     assert.equal(afterStop.status, 409);
 
     const invalid = await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(0), lat: 912.345678, lng: 11.5 }] },
+      body: { sessionId, samples: [{ recordedAt: iso(0), lat: 912.345678, lng: 11.5 }] },
     });
     assert.equal(invalid.status, 400);
     const logs = h.logs.join('');
@@ -377,13 +394,16 @@ describe('шофьор: устройство, синхронизация, GPS, �
     });
     const d = await activateDevice(h, dispA, drv.id);
     const t = await createTrip(h, dispA, drv.id);
-    await call(h, 'POST', '/api/driver/v1/tracking/start', {
+    const live0 = await call(h, 'POST', '/api/driver/v1/tracking/start', {
       bearer: d.accessToken,
       body: { tripId: t.tripId },
     });
     await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
+      body: {
+        sessionId: String(live0.json.sessionId),
+        samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }],
+      },
     });
     const viewer = await login(h, A.users.VIEWER);
     assert.equal((await call(h, 'GET', '/api/v1/live', { cookie: viewer })).status, 403);
@@ -418,7 +438,10 @@ describe('шофьор: устройство, синхронизация, GPS, �
     });
     await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }] },
+      body: {
+        sessionId: String(s.json.sessionId),
+        samples: [{ recordedAt: iso(0), lat: 44.5, lng: 11.3 }],
+      },
     });
     const sample = await h.db.positionSample.findFirstOrThrow({ where: { tripId: t.tripId } });
     await enableTracking(h, A.id, { samplingSeconds: 120, retentionDays: 90 });

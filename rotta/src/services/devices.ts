@@ -8,6 +8,12 @@ import { audit } from './audit.js';
 
 export const MAX_ACTIVATION_ATTEMPTS = 5;
 export const REFRESH_DAYS = 30;
+/**
+ * Повтор със същия refresh токен до 60 с след смяната му не е кражба, а изгубен отговор: телефонът е загубил
+ * покритие или процесът е умрял, преди да запише новия токен (SPEC инв. 36). Важи само ако наследникът още не е
+ * ползван; тогава той умира и се издава нов.
+ */
+export const REFRESH_RETRY_MS = 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface TokenPair {
@@ -70,19 +76,29 @@ async function issuePair(
   secret: string,
   now: Date,
 ): Promise<TokenPair> {
+  return (await issueRefresh(tx, device, secret, now)).pair;
+}
+
+async function issueRefresh(
+  tx: Tx,
+  device: { id: string; companyId: string; driverId: string },
+  secret: string,
+  now: Date,
+): Promise<{ pair: TokenPair; id: string }> {
   const refresh = randomToken(32);
-  await tx.refreshToken.create({
+  const row = await tx.refreshToken.create({
     data: {
       deviceId: device.id,
       tokenHash: sha256Hex(refresh),
       expiresAt: new Date(now.getTime() + REFRESH_DAYS * 86_400_000),
     },
+    select: { id: true },
   });
   const accessToken = await signDevice(
     { deviceId: device.id, companyId: device.companyId, driverId: device.driverId },
     secret,
   );
-  return { accessToken, refreshToken: refresh, deviceId: device.id };
+  return { pair: { accessToken, refreshToken: refresh, deviceId: device.id }, id: row.id };
 }
 
 export type ActivateResult =
@@ -146,7 +162,8 @@ export async function activate(
 
 /**
  * Смяна на refresh токена. Повторна употреба значи, че токенът е откраднат: устройството се отписва (H2).
- * Транзакцията се изпълнява дори при отказ — отписването трябва да остане.
+ * Изключение: повтор в REFRESH_RETRY_MS, докато наследникът не е ползван (инв. 36). Транзакцията се изпълнява
+ * дори при отказ — отписването трябва да остане.
  */
 export async function refresh(
   db: PrismaClient,
@@ -154,35 +171,66 @@ export async function refresh(
   deviceSecret: string,
   now: Date,
 ): Promise<TokenPair | null> {
-  const outcome = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
+    const hash = sha256Hex(token);
     const row = await tx.refreshToken.findUnique({
-      where: { tokenHash: sha256Hex(token) },
+      where: { tokenHash: hash },
       include: { device: { include: { driver: { select: { active: true } } } } },
     });
     if (!row) return null;
     const d = row.device;
-    if (row.usedAt) {
-      await revokeDevice(tx, d.id, now, 'TOKEN_REUSE');
-      await audit(tx, {
-        companyId: d.companyId,
-        action: 'device.token_reuse',
-        entity: 'Device',
-        entityId: d.id,
-        subjectDriverId: d.driverId,
-      });
-      return null;
-    }
     if (row.expiresAt <= now || d.revokedAt || !d.driver.active) return null;
-    const taken = await tx.refreshToken.updateMany({
-      where: { id: row.id, usedAt: null },
-      data: { usedAt: now },
-    });
-    if (taken.count !== 1) {
-      await revokeDevice(tx, d.id, now, 'TOKEN_REUSE');
-      return null;
+    if (!row.usedAt) {
+      const taken = await tx.refreshToken.updateMany({
+        where: { id: row.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      if (taken.count === 1) {
+        await tx.device.update({ where: { id: d.id }, data: { lastSeenAt: now } });
+        const next = await issueRefresh(tx, d, deviceSecret, now);
+        await tx.refreshToken.update({ where: { id: row.id }, data: { replacedById: next.id } });
+        return next.pair;
+      }
     }
-    await tx.device.update({ where: { id: d.id }, data: { lastSeenAt: now } });
-    return issuePair(tx, d, deviceSecret, now);
+    // Токенът вече е сменен (преди или паралелно с тази заявка): повтор или кражба.
+    const used = await tx.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hash },
+      select: { id: true, usedAt: true, replacedById: true },
+    });
+    const successor = used.replacedById
+      ? await tx.refreshToken.findUnique({ where: { id: used.replacedById } })
+      : null;
+    const retry =
+      used.usedAt !== null &&
+      now.getTime() - used.usedAt.getTime() <= REFRESH_RETRY_MS &&
+      successor !== null &&
+      successor.usedAt === null;
+    if (retry) {
+      const dropped = await tx.refreshToken.updateMany({
+        where: { id: successor.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      if (dropped.count === 1) {
+        const next = await issueRefresh(tx, d, deviceSecret, now);
+        await tx.refreshToken.update({ where: { id: used.id }, data: { replacedById: next.id } });
+        await audit(tx, {
+          companyId: d.companyId,
+          action: 'device.token_retry',
+          entity: 'Device',
+          entityId: d.id,
+          subjectDriverId: d.driverId,
+        });
+        return next.pair;
+      }
+    }
+    await revokeDevice(tx, d.id, now, 'TOKEN_REUSE');
+    await audit(tx, {
+      companyId: d.companyId,
+      action: 'device.token_reuse',
+      entity: 'Device',
+      entityId: d.id,
+      subjectDriverId: d.driverId,
+    });
+    return null;
   });
-  return outcome;
 }

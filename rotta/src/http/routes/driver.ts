@@ -1,7 +1,8 @@
 import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { activate, refresh } from '../../services/devices.js';
+import { activate, refresh, revokeDevice } from '../../services/devices.js';
+import { audit } from '../../services/audit.js';
 import { SyncBody, runSync } from '../../services/sync.js';
 import {
   ingestPositions,
@@ -31,7 +32,12 @@ const Sample = z.object({
   lng: z.number().min(-180).max(180),
   accuracyM: z.number().min(0).max(100_000).optional(),
 });
-const PositionsBody = z.strictObject({ samples: z.array(Sample).min(1).max(500) });
+/** sessionId е задължителен: закъсняла проба или команда от стар курс не пипа новата сесия (инв. 17). */
+const SessionRef = z.strictObject({ sessionId: z.uuid() });
+const PositionsBody = z.strictObject({
+  sessionId: z.uuid(),
+  samples: z.array(Sample).min(1).max(500),
+});
 const PushTokenBody = z.strictObject({ token: z.string().min(16).max(4096) });
 const AttachmentQuery = z.object({
   stopId: z.uuid(),
@@ -100,7 +106,11 @@ export function driverRoutes(deps: AppDeps): Router {
         trailer: { select: { plate: true } },
         stops: {
           orderBy: { seq: 'asc' },
-          include: { parcels: { select: { barcode: true, scannedAt: true } } },
+          include: {
+            parcels: { select: { barcode: true, scannedAt: true } },
+            // Само името и телефона — за бутона „Chiama“ (инв. 38); имейл и ДДС номер не отиват на телефона.
+            customer: { select: { name: true, phone: true } },
+          },
         },
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
@@ -118,22 +128,45 @@ export function driverRoutes(deps: AppDeps): Router {
     const body = parse(StartBody, req.body);
     res.json(await startSession(deps.db, deviceOf(res), body.tripId, nowOf(deps)));
   });
-  r.post('/tracking/break', auth, async (_req, res) => {
-    await setBreak(deps.db, deviceOf(res), true, nowOf(deps));
+  r.post('/tracking/break', auth, json, async (req, res) => {
+    const { sessionId } = parse(SessionRef, req.body);
+    await setBreak(deps.db, deviceOf(res), sessionId, true, nowOf(deps));
     res.json({ ok: true });
   });
-  r.post('/tracking/resume', auth, async (_req, res) => {
-    await setBreak(deps.db, deviceOf(res), false, nowOf(deps));
+  r.post('/tracking/resume', auth, json, async (req, res) => {
+    const { sessionId } = parse(SessionRef, req.body);
+    await setBreak(deps.db, deviceOf(res), sessionId, false, nowOf(deps));
     res.json({ ok: true });
   });
-  r.post('/tracking/stop', auth, async (_req, res) => {
-    await stopSession(deps.db, deviceOf(res), nowOf(deps));
+  r.post('/tracking/stop', auth, json, async (req, res) => {
+    const { sessionId } = parse(SessionRef, req.body);
+    await stopSession(deps.db, deviceOf(res), sessionId, nowOf(deps));
     res.json({ ok: true });
   });
 
   r.post('/positions', auth, json, async (req, res) => {
     const body = parse(PositionsBody, req.body);
-    res.json(await ingestPositions(deps.db, deviceOf(res), body.samples, nowOf(deps)));
+    res.json(
+      await ingestPositions(deps.db, deviceOf(res), body.sessionId, body.samples, nowOf(deps)),
+    );
+  });
+
+  /** „Отвържи телефона“: отписва само това устройство и затваря сесията му (SPEC инв. 37). */
+  r.post('/logout', auth, async (_req, res) => {
+    const dev = deviceOf(res);
+    const now = nowOf(deps);
+    await deps.db.$transaction(async (tx) => {
+      await revokeDevice(tx, dev.deviceId, now, 'LOGOUT');
+      await audit(tx, {
+        companyId: dev.companyId,
+        action: 'device.logout',
+        entity: 'Device',
+        entityId: dev.deviceId,
+        actorDeviceId: dev.deviceId,
+        subjectDriverId: dev.driverId,
+      });
+    });
+    res.json({ ok: true });
   });
 
   /** Прозрачност за шофьора (инв. 20): какво се следи, по какво право и докога се пази. */

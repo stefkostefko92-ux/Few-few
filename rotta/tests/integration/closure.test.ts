@@ -50,15 +50,22 @@ describe('край на договора, история на шофьора, pu
       [d2, A.drivers[1]!.id],
     ] as const) {
       const t = await createTrip(h, disp, drv);
-      await call(h, 'POST', '/api/driver/v1/tracking/start', {
+      const s = await call(h, 'POST', '/api/driver/v1/tracking/start', {
         bearer: dev.accessToken,
         body: { tripId: t.tripId },
       });
+      const sessionId = String(s.json.sessionId);
       await call(h, 'POST', '/api/driver/v1/positions', {
         bearer: dev.accessToken,
-        body: { samples: [{ recordedAt: new Date().toISOString(), lat: 44.5, lng: 11.3 }] },
+        body: {
+          sessionId,
+          samples: [{ recordedAt: new Date().toISOString(), lat: 44.5, lng: 11.3 }],
+        },
       });
-      await call(h, 'POST', '/api/driver/v1/tracking/stop', { bearer: dev.accessToken });
+      await call(h, 'POST', '/api/driver/v1/tracking/stop', {
+        bearer: dev.accessToken,
+        body: { sessionId },
+      });
     }
     const mine = await call(h, 'GET', '/api/driver/v1/tracking/history', {
       bearer: d1.accessToken,
@@ -97,7 +104,7 @@ describe('край на договора, история на шофьора, pu
     }
   });
 
-  test('9: четири грешни кода и после верният активира; паралелен refresh — само един', async () => {
+  test('9: четири грешни кода и после верният активира; паралелен refresh — един жив токен', async () => {
     const disp = await login(h, A.users.DISPATCHER);
     const c = await call(h, 'POST', `/api/v1/drivers/${A.drivers[1]!.id}/activation-code`, {
       cookie: disp,
@@ -123,7 +130,13 @@ describe('край на договора, история на шофьора, pu
         }),
       ),
     );
-    assert.equal(both.filter((r) => r.status === 200).length, 1, 'точно един успява');
+    // Вторият е повтор в прозореца от инв. 36: и двата отговарят, но жив остава само един refresh токен.
+    assert.ok(
+      both.every((r) => r.status === 200),
+      'устройството не се отписва само',
+    );
+    const deviceId = String(ok.json.deviceId);
+    assert.equal(await h.db.refreshToken.count({ where: { deviceId, usedAt: null } }), 1);
   });
 
   test('27: ADMIN не сваля износа и не изгаря токена', async () => {

@@ -103,9 +103,10 @@ export async function startSession(
   });
 }
 
-async function openSession(db: PrismaClient, dev: DeviceContext) {
+/** Отворената сесия на устройството — и то точно тази, за която пита телефонът (инв. 17). */
+async function openSession(db: PrismaClient, dev: DeviceContext, sessionId: string) {
   const s = await db.trackingSession.findFirst({
-    where: { deviceId: dev.deviceId, companyId: dev.companyId, endedAt: null },
+    where: { id: sessionId, deviceId: dev.deviceId, companyId: dev.companyId, endedAt: null },
   });
   if (!s) throw conflict('NO_SESSION');
   return s;
@@ -114,10 +115,11 @@ async function openSession(db: PrismaClient, dev: DeviceContext) {
 export async function setBreak(
   db: PrismaClient,
   dev: DeviceContext,
+  sessionId: string,
   on: boolean,
   now: Date,
 ): Promise<void> {
-  const s = await openSession(db, dev);
+  const s = await openSession(db, dev, sessionId);
   const openBreak = await db.trackingBreak.findFirst({ where: { sessionId: s.id, endedAt: null } });
   if (on && !openBreak)
     await db.trackingBreak.create({ data: { sessionId: s.id, startedAt: now } });
@@ -134,8 +136,13 @@ export async function setBreak(
   });
 }
 
-export async function stopSession(db: PrismaClient, dev: DeviceContext, now: Date): Promise<void> {
-  const s = await openSession(db, dev);
+export async function stopSession(
+  db: PrismaClient,
+  dev: DeviceContext,
+  sessionId: string,
+  now: Date,
+): Promise<void> {
+  const s = await openSession(db, dev, sessionId);
   await closeSessions(db, { id: { in: [s.id] } }, now, 'DRIVER');
   await audit(db, {
     companyId: dev.companyId,
@@ -155,12 +162,13 @@ export interface IngestResult {
 export async function ingestPositions(
   db: PrismaClient,
   dev: DeviceContext,
+  sessionId: string,
   samples: SampleInput[],
   now: Date,
 ): Promise<IngestResult> {
   const profile = await loadProfile(db, dev.companyId);
   if (!profile.active) throw notAuthorized();
-  const session = await openSession(db, dev);
+  const session = await openSession(db, dev, sessionId);
   const breaks = await db.trackingBreak.findMany({ where: { sessionId: session.id } });
   const order = samples
     .map((s, index) => ({ s, index }))

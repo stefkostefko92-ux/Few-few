@@ -45,13 +45,16 @@ describe('данни: одит, износ, линк за клиента (кри
     const d = await activateDevice(h, dispA, A.drivers[0]!.id);
     const t = await createTrip(h, dispA, A.drivers[0]!.id);
     await createTrip(h, dispB, B.drivers[0]!.id);
-    await call(h, 'POST', '/api/driver/v1/tracking/start', {
+    const s = await call(h, 'POST', '/api/driver/v1/tracking/start', {
       bearer: d.accessToken,
       body: { tripId: t.tripId },
     });
     await call(h, 'POST', '/api/driver/v1/positions', {
       bearer: d.accessToken,
-      body: { samples: [{ recordedAt: new Date().toISOString(), lat: 44.5, lng: 11.3 }] },
+      body: {
+        sessionId: String(s.json.sessionId),
+        samples: [{ recordedAt: new Date().toISOString(), lat: 44.5, lng: 11.3 }],
+      },
     });
     const photo = await sharp({
       create: { width: 16, height: 16, channels: 3, background: '#0a0' },

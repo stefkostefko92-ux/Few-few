@@ -347,12 +347,14 @@ model ActivationCode {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  deviceId  String    @db.Uuid
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+  id           String    @id @default(uuid()) @db.Uuid
+  deviceId     String    @db.Uuid
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  /// Наследникът при смяна — за повтора в 60 с (SPEC инв. 36).
+  replacedById String?   @db.Uuid
+  createdAt    DateTime  @default(now())
 
   device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
