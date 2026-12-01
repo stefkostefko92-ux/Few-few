@@ -2,9 +2,7 @@
 
 /* ---- accesso, 2FA, reset ---- */
 .login {
-  background:
-    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 2.5rem,
-    var(--bg);
+  background: var(--bg);
 }
 .login-card {
   width: min(25rem, 100%);
