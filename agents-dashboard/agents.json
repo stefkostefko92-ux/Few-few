@@ -14812,7 +14812,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 421
+        "lessons": 422
       },
       "evolution": [
         {
@@ -14994,9 +14994,20 @@
           "date": "2026-12-01",
           "event": "v41.5 — учене",
           "detail": "Научи: @anthropic-ai/vertex-sdk 0.19.11 обвива всяка грешка при взимане на Google OAuth токена… (+3 още)"
+        },
+        {
+          "version": "41.6.0",
+          "date": "2026-12-01",
+          "event": "v41.6 — учене",
+          "detail": "Научи: Продуктов PR без нито едно извикване към LLM доставчик (grep по gemini|openai|anthropic…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Продуктов PR без нито едно извикване към LLM доставчик (grep по gemini|openai|anthropic…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
