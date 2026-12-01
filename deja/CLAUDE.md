@@ -63,9 +63,13 @@ npm run zip           # release/deja-<версия>.zip за Chrome Web Store
   (build.mjs) и `env.backends.onnx.wasm.wasmPaths` сочи там. Теглата на модела
   се теглят еднократно от Hugging Face — това са **данни**, не код (позволено),
   кешират се в Cache API.
-- **Минимални права:** storage, offscreen, unlimitedStorage, alarms (дневен
-  retention). Content script на `http(s)://*/*` е самата същност на продукта —
+- **Минимални права** (точно както в `manifest.json`): storage, offscreen, unlimitedStorage,
+  alarms (дневен retention), contextMenus („Запомни избраното“/„Забрави“), sidePanel, activeTab;
+  по избор — bookmarks. Content script на `http(s)://*/*` е самата същност на продукта —
   обосновката за review-а е готова в `store/LISTING.md`.
+- **Съобщенията:** content script-ът праща само `deja:page`/`deja:active` и адресът е този на
+  кадъра му (`src/lib/sender-gate.js`); останалото — само от страниците на разширението.
+- **Без SVG:** иконите са PNG маски в `icons/ui/` (`src/lib/icons.js`), стъклото е без SVG филтър.
 - CSP на extension страниците изисква `'wasm-unsafe-eval'` (вече в манифеста).
 - Manifest bump: версията в manifest.json и package.json се движат заедно.
 

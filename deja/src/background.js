@@ -8,6 +8,7 @@ import * as db from './lib/db.js';
 import { getSettings, isDenied } from './lib/settings.js';
 import { createBookmarkSync } from './bookmark-sync.js';
 import { recordWin } from './lib/rate.js';
+import { gateMessage } from './lib/sender-gate.js';
 
 const EMBED_BATCH = 8; // парчета на една заявка към offscreen — пази паметта
 const TOP_PAGES = 10; // колко резултата връщаме
@@ -98,12 +99,29 @@ function fnv1a(str) {
   return (h >>> 0).toString(16);
 }
 
-async function indexPage({ url, title, text, lang, urlKey: explicitKey }) {
+// Поколения на паметта: „Изчисти“ вдига общото, „Забрави“ — това на ключа. Започнато индексиране
+// проверява преди всеки запис и не връща изтритото (прегледът на Кодаджията, #559).
+let memoryEpoch = 0;
+const forgetEpoch = new Map();
+const keyEpochOf = (urlKey) => forgetEpoch.get(urlKey) || 0;
+
+async function indexPage({ url, title, text, lang, urlKey: explicitKey, tok }) {
+  // поколенията — синхронно, преди първия await
+  const urlKey = explicitKey || urlKeyOf(url);
+  const epoch = memoryEpoch;
+  const keyEpoch = keyEpochOf(urlKey);
+  // Изтрито ли е междувременно? Поколенията хващат clear/forget след този момент, а записът в
+  // опашката (същият tok) — и онези, дошли преди поколението да е прочетено.
+  const stale = async () => {
+    if (epoch !== memoryEpoch || keyEpoch !== keyEpochOf(urlKey)) return true;
+    if (!tok) return false;
+    const { pending = {} } = await chrome.storage.local.get('pending');
+    return pending[urlKey]?.tok !== tok;
+  };
+
   const settings = await getSettings();
   if (settings.paused) return;
   if (isDenied(url, settings.userDenylist)) return;
-
-  const urlKey = explicitKey || urlKeyOf(url);
   const hash = fnv1a(text);
   const existing = await db.getPage(urlKey);
   if (existing && existing.hash === hash) return; // нищо ново за учене
@@ -117,8 +135,13 @@ async function indexPage({ url, title, text, lang, urlKey: explicitKey }) {
     vectors.push(...(await embed(batch)));
   }
 
+  if (await stale()) return; // изчистено или забравено, докато смятахме векторите
   const now = Date.now();
   await db.replacePage(urlKey, now, chunks, vectors);
+  if (await stale()) {
+    await db.deletePage(urlKey);
+    return;
+  }
   await db.putPage({
     urlKey,
     title,
@@ -315,6 +338,10 @@ const handlers = {
   // „Изчисти паметта“ трие всичко — вкл. отметките, и спира синхрона им
   // (иначе той би ги върнал при следващата промяна)
   'deja:clear': async () => {
+    memoryEpoch++; // започнатото индексиране не записва
+    await mutatePending((pending) => {
+      for (const k of Object.keys(pending)) delete pending[k];
+    });
     const { bookmarks } = await getSettings();
     if (bookmarks) await bookmarkSync.disable();
     await db.clearAll();
@@ -393,6 +420,10 @@ const handlers = {
 };
 
 async function forget(urlKey) {
+  forgetEpoch.set(urlKey, keyEpochOf(urlKey) + 1); // започнатото индексиране на ключа не записва
+  await mutatePending((pending) => {
+    delete pending[urlKey];
+  });
   const page = await db.getPage(urlKey);
   await bookmarkSync.noteForgotten(page); // забравена отметка не се връща със синхрона
   await db.deletePage(urlKey);
@@ -438,7 +469,9 @@ async function clipSelection(url, title, text) {
   return { clipped: true };
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
+  // подателят решава какво може (src/lib/sender-gate.js)
+  const msg = gateMessage(raw, sender, chrome.runtime.id, chrome.runtime.getURL(''));
   if (!msg) return;
 
   if (msg.type === 'deja:page') {
