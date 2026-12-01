@@ -1,5 +1,7 @@
 // SQLite база на лицензионния сървър (better-sqlite3, WAL).
-// Ключът НЕ се пази в явен вид — само SHA-256 хеш + префикс за показване.
+// Търсенето е само по SHA-256 хеша на ключа. Пълният ключ (keyPlain) също се пази — за
+// повторно показване на success страницата и за поддръжка; затова базата е в data/ с права 600
+// (UMask=0077 в systemd unit-а) и никога не влиза в бекъп извън сървъра без шифроване.
 
 import Database from "better-sqlite3";
 import fs from "node:fs";
@@ -61,6 +63,11 @@ export function claimEvent(eventId, type) {
   } catch {
     return false; // вече обработено
   }
+}
+
+/** Маха маркера при неуспешна обработка — ретраят на Stripe трябва да стигне до ефекта. */
+export function releaseEvent(eventId) {
+  db.prepare("DELETE FROM stripe_events WHERE id = ?").run(eventId);
 }
 
 // съществуващи бази отпреди колоната emailSentAt

@@ -15,6 +15,8 @@ RestartSec=3
 
 # Конфигурация и тайни (права 600): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, BASE_URL…
 EnvironmentFile=/opt/cspos-store/.env
+# production: webhook без STRIPE_WEBHOOK_SECRET се отказва винаги (ALLOW_UNSIGNED_WEBHOOKS не важи)
+Environment=NODE_ENV=production
 
 # --- Sandboxing / hardening (цел: systemd-analyze security < 5) ---
 NoNewPrivileges=true

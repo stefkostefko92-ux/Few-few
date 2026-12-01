@@ -41,6 +41,12 @@ npm start                       # порт 8790
 
 ## Тестове
 
-`npm test` — лицензионната библиотека (ключове, нормализация, подпис/фалшификация).
+`npm test` — лицензионната библиотека (ключове, нормализация, подпис/фалшификация) и правилата
+около Stripe (`lib/stripe-logic.js`: платената бройка каси, режим на webhook-а, маркер за събитие).
 Преди прод: Stripe test mode + `stripe listen --forward-to localhost:8790/api/webhook`,
 тестови карти, симулация на двойна webhook доставка и refund.
+
+Webhook без `STRIPE_WEBHOOK_SECRET` се отказва винаги. Само за локална разработка без
+`stripe listen` — `ALLOW_UNSIGNED_WEBHOOKS=1` (никога при `NODE_ENV=production`, който systemd
+unit-ът задава). Бройката каси в лиценза е платената в Stripe (абонаментът или реда на сесията),
+не поисканата при checkout — купувачът може да я смени на страницата на Stripe.

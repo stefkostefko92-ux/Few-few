@@ -14,10 +14,11 @@ import express from "express";
 import Stripe from "stripe";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { db, claimEvent } from "./lib/db.js";
+import { db, claimEvent, releaseEvent } from "./lib/db.js";
 import { generateKey, normalizeKey, hashKey, signLicenseBlob } from "./lib/license.js";
 import { PLANS, MAX_SEATS, GRACE_DAYS, isValidPlan } from "./lib/plans.js";
 import { sendLicenseEmail } from "./lib/mail.js";
+import { seatsFromStripe, webhookMode, runOnce } from "./lib/stripe-logic.js";
 
 const {
   STRIPE_SECRET_KEY,
@@ -29,6 +30,7 @@ const {
   PORT = 8790,
   HOST = "127.0.0.1", // зад nginx; смени само ако проксито е на друга машина
   NODE_ENV,
+  ALLOW_UNSIGNED_WEBHOOKS, // само за локална разработка: "1" приема неподписани събития (никога в production)
 } = process.env;
 
 if (!STRIPE_SECRET_KEY) {
@@ -41,6 +43,9 @@ const GRACE_MS = GRACE_DAYS * 24 * 3600 * 1000;
 
 const app = express();
 app.disable("x-powered-by");
+// nginx на същата машина: req.ip е адресът на клиента (X-Forwarded-For), не 127.0.0.1 —
+// иначе rate limit-ът е общ за всички купувачи и един спира всички
+app.set("trust proxy", "loopback");
 
 // ── Прост rate limit (в паметта; касата е един процес) ──────────────────────
 function limiter(max, windowMs) {
@@ -57,18 +62,18 @@ function limiter(max, windowMs) {
 
 // ── Stripe webhook — RAW body, ПРЕДИ express.json() ─────────────────────────
 app.post("/api/webhook", express.raw({ type: "application/json" }), (req, res) => {
-  if (!STRIPE_WEBHOOK_SECRET) {
-    if (NODE_ENV === "production") {
-      console.error("[webhook] STRIPE_WEBHOOK_SECRET липсва — отказ (fail closed)");
-      return res.status(500).end();
-    }
-    console.warn("[webhook] без проверка на подписа (dev)");
+  const mode = webhookMode({ secret: STRIPE_WEBHOOK_SECRET, allowUnsigned: ALLOW_UNSIGNED_WEBHOOKS, nodeEnv: NODE_ENV });
+  if (mode === "refuse") {
+    console.error("[webhook] STRIPE_WEBHOOK_SECRET липсва — отказ (fail closed)");
+    return res.status(500).end();
   }
+  if (mode === "unsigned") console.warn("[webhook] без проверка на подписа (ALLOW_UNSIGNED_WEBHOOKS=1, само локално)");
   let event;
   try {
-    event = STRIPE_WEBHOOK_SECRET
-      ? stripe.webhooks.constructEvent(req.body, req.headers["stripe-signature"], STRIPE_WEBHOOK_SECRET)
-      : JSON.parse(req.body);
+    event =
+      mode === "verify"
+        ? stripe.webhooks.constructEvent(req.body, req.headers["stripe-signature"], STRIPE_WEBHOOK_SECRET)
+        : JSON.parse(req.body);
   } catch (err) {
     console.error("[webhook] невалиден подпис:", err.message);
     return res.status(400).end();
@@ -160,18 +165,25 @@ app.post("/api/checkout", limiter(10, 15 * 60_000), async (req, res) => {
   }
 });
 
+// ── Платената сесия: абонаментът и бройката каси — от Stripe, не от metadata ────
+async function paidSession(session) {
+  const sub = session.subscription
+    ? await stripe.subscriptions.retrieve(
+        typeof session.subscription === "string" ? session.subscription : session.subscription.id
+      )
+    : null;
+  // при adjustable_quantity купувачът сменя бройката на страницата на Stripe — важи платеното
+  const lineItems = session.mode === "payment" ? await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 }) : null;
+  return { sub, seats: seatsFromStripe({ mode: session.mode, sub, lineItems }) };
+}
+
 // ── Създаване на лиценз (идемпотентно по session id) ────────────────────────
-function upsertLicenseFromSession(session, sub) {
+function upsertLicenseFromSession(session, { sub, seats }) {
   const existing = db.prepare("SELECT * FROM licenses WHERE stripeSessionId = ?").get(session.id);
   if (existing) return existing;
 
   const plan = session.metadata?.plan ?? sub?.metadata?.plan;
   if (!isValidPlan(plan)) throw new Error(`неизвестен план за сесия ${session.id}`);
-  // истинският брой места — от Stripe обекта, не от клиента
-  const seats =
-    sub?.items?.data?.[0]?.quantity ??
-    parseInt(session.metadata?.seats, 10) ??
-    1;
   const periodEndSec = sub?.items?.data?.[0]?.current_period_end ?? sub?.current_period_end ?? null;
 
   const key = generateKey();
@@ -201,19 +213,20 @@ function upsertLicenseFromSession(session, sub) {
 }
 
 async function handleEvent(event) {
-  // идемпотентният маркер и ефектът вървят заедно (marker-first)
-  if (!claimEvent(event.id, event.type)) return;
+  // маркерът е първи, а при грешка се маха — ретраят на Stripe стига до ефекта
+  await runOnce(
+    { claim: (id) => claimEvent(id, event.type), release: releaseEvent },
+    event.id,
+    () => applyEvent(event)
+  );
+}
 
+async function applyEvent(event) {
   const obj = event.data.object;
   switch (event.type) {
     case "checkout.session.completed": {
       if (obj.payment_status !== "paid") return; // async методи → изчакай paid събитието
-      const sub = obj.subscription
-        ? await stripe.subscriptions.retrieve(
-            typeof obj.subscription === "string" ? obj.subscription : obj.subscription.id
-          )
-        : null;
-      const lic = upsertLicenseFromSession(obj, sub);
+      const lic = upsertLicenseFromSession(obj, await paidSession(obj));
       if (lic) void sendLicenseEmail(lic, BASE_URL);
       break;
     }
@@ -288,12 +301,7 @@ app.get("/api/session-status", limiter(60, 60_000), async (req, res) => {
     let lic = db.prepare("SELECT * FROM licenses WHERE stripeSessionId = ?").get(id);
     if (!lic) {
       // fallback при закъснял webhook — същата идемпотентна функция, никога 2 ключа
-      const sub = session.subscription
-        ? await stripe.subscriptions.retrieve(
-            typeof session.subscription === "string" ? session.subscription : session.subscription.id
-          )
-        : null;
-      lic = upsertLicenseFromSession(session, sub);
+      lic = upsertLicenseFromSession(session, await paidSession(session));
     }
     if (lic) void sendLicenseEmail(lic, BASE_URL);
     res.json({
@@ -416,11 +424,17 @@ app.post("/api/validate", limiter(60, 60_000), (req, res) => {
 app.post("/api/portal", limiter(10, 60_000), async (req, res) => {
   const lic = findLicenseByKey(req.body?.key);
   if (!lic?.stripeCustomerId) return res.status(404).json({ error: "Няма абонамент за този ключ." });
-  const portal = await stripe.billingPortal.sessions.create({
-    customer: lic.stripeCustomerId,
-    return_url: `${BASE_URL}/`,
-  });
-  res.json({ url: portal.url });
+  try {
+    const portal = await stripe.billingPortal.sessions.create({
+      customer: lic.stripeCustomerId,
+      return_url: `${BASE_URL}/`,
+    });
+    res.json({ url: portal.url });
+  } catch (err) {
+    // Express 4 не хваща отхвърлен async handler — без това заявката виси, а процесът пише unhandled rejection
+    console.error("[portal]", err.message);
+    res.status(502).json({ error: "Порталът за абонамента не отговори. Опитайте пак." });
+  }
 });
 
 app.listen(PORT, HOST, () => console.log(`Carbon Stealth POS store на ${HOST}:${PORT}`));
