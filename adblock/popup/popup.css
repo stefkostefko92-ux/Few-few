@@ -128,43 +128,50 @@ main:focus { outline: none; } /* фокусът се връща тук, кога
 .title h1 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px; color: var(--text); }
 .title span { font-size: 10.5px; color: var(--muted); }
 
-/* ---- switch: вдлъбната писта, метален бутон ---- */
-.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+/* ---- switch: капсула от стъкло, палецът е леща ---- */
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .track {
   position: relative;
-  width: 42px;
-  height: 24px;
+  width: 48px;
+  height: 28px;
   flex: none;
-  border-radius: 24px;
-  background: linear-gradient(180deg, #2a3138, #3b434c);
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(70, 92, 108, 0.55));
   border: 1px solid var(--line-hi);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 var(--sheen);
-  transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 1px 0 var(--sheen);
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
-html[data-theme="light"] .track { background: linear-gradient(180deg, #a7b2bc, #bcc6cf); box-shadow: inset 0 2px 3px rgba(20, 30, 40, 0.3), 0 1px 0 #fff; }
+html[data-theme="light"] .track { background: linear-gradient(180deg, rgba(110, 128, 142, 0.5), rgba(170, 186, 198, 0.55)); box-shadow: inset 0 2px 4px rgba(20, 30, 40, 0.35), 0 1px 0 #fff; }
 .thumb {
   position: absolute;
-  top: 2px;
+  top: 3px;
   inset-inline-start: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #d4dbe0 48%, #8e9aa4 100%);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 -1px 1px rgba(0, 0, 0, 0.25);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s;
+  width: 26px;
+  height: 20px;
+  border-radius: 20px;
+  /* леща: светла отгоре, цианова пречупена светлина в долния ръб, увеличава (насища) това, което е под нея */
+  background: radial-gradient(120% 150% at 28% 8%, rgba(255, 255, 255, 0.98), rgba(226, 244, 250, 0.7) 52%, rgba(150, 224, 240, 0.5));
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.9) brightness(1.2);
+  backdrop-filter: blur(1.5px) saturate(1.9) brightness(1.2);
+  box-shadow: inset 0 1px 1px #fff, inset 0 -4px 6px -3px rgba(0, 200, 230, 0.7), 0 0 0 0.5px rgba(255, 255, 255, 0.6), 0 3px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.2s;
 }
 .switch input:checked + .track {
-  background: linear-gradient(180deg, #0097ad, #00d4ee);
+  background: linear-gradient(180deg, rgba(0, 140, 165, 0.96), rgba(0, 214, 240, 0.92));
   border-color: var(--accent);
-  box-shadow: inset 0 2px 4px rgba(0, 40, 50, 0.5), 0 0 12px rgba(0, 229, 255, 0.35);
+  box-shadow: inset 0 2px 4px rgba(0, 40, 50, 0.5), 0 0 14px rgba(0, 229, 255, 0.45);
 }
-html[data-theme="light"] .switch input:checked + .track { box-shadow: inset 0 2px 4px rgba(0, 40, 50, 0.45), 0 0 10px rgba(0, 163, 187, 0.35); }
-.switch input:checked + .track .thumb { transform: translateX(18px); }
+html[data-theme="light"] .switch input:checked + .track { box-shadow: inset 0 2px 4px rgba(0, 40, 50, 0.45), 0 0 10px rgba(0, 163, 187, 0.4); }
+.switch input:checked + .track .thumb { transform: translateX(16px); }
+.switch:active .thumb { width: 31px; }
+.switch:active input:checked + .track .thumb { transform: translateX(11px); }
 .switch.sm .lbl { font-size: 11px; color: var(--muted); }
-.switch.sm .track { width: 38px; height: 22px; }
-.switch.sm .thumb { width: 16px; height: 16px; }
-.switch.sm input:checked + .track .thumb { transform: translateX(16px); }
+.switch.sm .track { width: 42px; height: 24px; }
+.switch.sm .thumb { top: 2px; width: 22px; height: 18px; border-radius: 18px; }
+.switch.sm input:checked + .track .thumb { transform: translateX(14px); }
+.switch.sm:active .thumb { width: 27px; }
+.switch.sm:active input:checked + .track .thumb { transform: translateX(9px); }
 
 /* ---- hero: сцената на щита ---- */
 .hero {
@@ -181,24 +188,6 @@ html[data-theme="light"] .switch input:checked + .track { box-shadow: inset 0 2p
   align-items: center;
   column-gap: 8px;
   text-align: start;
-  border-radius: 18px;
-  border: 1px solid var(--line-hi);
-  background:
-    radial-gradient(48% 70% at var(--wash-x, 22%) 42%, var(--st-wash), transparent 72%),
-    repeating-linear-gradient(45deg, var(--weave) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, var(--panel-hi), var(--panel) 62%, var(--panel-2));
-  box-shadow: inset 0 1px 0 var(--sheen), inset 0 -18px 28px -22px var(--st-soft), 0 18px 28px -18px var(--shadow);
-  overflow: hidden;
-  transition: border-color 0.3s;
-}
-.hero::before { /* ръбовата светлина по горния ръб — в цвета на състоянието */
-  content: "";
-  position: absolute;
-  inset-inline: 14%;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--st), transparent);
-  opacity: 0.85;
 }
 .hero[data-state="paused"] {
   --st: #ffb02e;
@@ -231,38 +220,63 @@ html[dir="rtl"] .hero { --wash-x: 78%; }
 .hero[data-state="off"] .sh-fg, .hero[data-state="allowed"] .sh-fg { background-image: url(img/shield-off-fg.webp); }
 .stage.gl .sh-bg, .stage.gl .sh-fg { visibility: hidden; }
 
-/* „Пода“ под щита — елипса в цвета на състоянието (#pulse) */
+
+/* Стъклената леща около щита (#pulse): сфера със студен ръб в цвета на състоянието, отблясък, който следва курсора,
+   и каустика — светлото петно, което лещата фокусира върху „пода“ под нея. Щитът стои пред нея. */
 .pulse {
   position: absolute;
   inset-inline: 0;
   margin-inline: auto;
-  bottom: 10px;
-  width: 94px;
-  height: 23px;
+  top: 2px;
+  width: 106px;
+  height: 106px;
   border-radius: 50%;
-  border: 1.5px solid var(--st);
-  background: radial-gradient(closest-side, var(--st-wash), transparent 74%);
-  box-shadow: 0 0 20px var(--st-soft), inset 0 0 14px var(--st-soft);
-  opacity: 0.85;
+  background:
+    radial-gradient(circle at calc(30% + var(--mx, 28%) * 0.3) calc(22% + var(--my, 0%) * 0.25), rgba(255, 255, 255, 0.55), transparent 24%),
+    radial-gradient(60% 38% at 50% 94%, var(--st-lens), transparent 78%),
+    radial-gradient(closest-side, transparent 52%, var(--st-wash) 84%, var(--st-soft));
+  -webkit-backdrop-filter: blur(5px) saturate(1.9) brightness(1.18);
+  backdrop-filter: blur(5px) saturate(1.9) brightness(1.18);
+  box-shadow:
+    inset 0 2px 2px var(--glass-top),
+    inset 0 -14px 20px -8px var(--st),
+    inset 0 0 26px var(--st-soft),
+    0 12px 22px -12px var(--shadow),
+    0 0 30px -8px var(--st);
 }
-.pulse::after {
+.pulse::before { /* дебелият ръб: конусен пръстен — светъл по горния ляв край, в цвета на състоянието долу вдясно */
   content: "";
   position: absolute;
-  inset: -7px -12px;
+  inset: 0;
   border-radius: 50%;
-  border: 1px solid var(--st);
-  opacity: 0.25;
+  padding: 3px;
+  background: conic-gradient(from 210deg, var(--glass-rim), var(--glass-rim-dim) 22%, var(--st) 48%, var(--glass-rim-dim) 66%, var(--glass-rim) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-html[data-theme="light"] .pulse { opacity: 0.6; }
+.pulse::after { /* каустиката върху пода */
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  bottom: -9px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--st) 0%, var(--st-soft) 55%, transparent 100%);
+  filter: blur(2px);
+  opacity: 0.85;
+  z-index: -1;
+}
+html[data-theme="light"] .pulse { --st-lens: rgba(255, 255, 255, 0.7); }
 
-/* Едно оркестрирано движение при отваряне: подът „кацва“ */
+/* Едно оркестрирано движение при отваряне: лещата „кацва“ */
 @media (prefers-reduced-motion: no-preference) {
   .pulse { animation: land 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 @keyframes land {
   from { transform: scale(0.35); opacity: 0; }
   55% { opacity: 1; }
-  to { transform: scale(1); opacity: 0.85; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 .hero-text { position: relative; min-width: 0; }
@@ -295,33 +309,31 @@ html[data-theme="light"] .pulse { opacity: 0.6; }
 .pause:active { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--sheen), 0 0 0 var(--slab-edge); }
 .pause.paused { color: var(--warn-text); border-color: var(--warn-text); }
 
-/* ---- метрики: плочки в перспектива ---- */
+/* ---- метрики: една стъклена лента с три клетки, не три карти ---- */
 .metrics {
   display: flex;
-  gap: 8px;
   margin: 0 12px;
-  perspective: 560px;
-  perspective-origin: 50% -30%;
+  border-radius: 24px;
 }
 .metric {
+  position: relative;
   flex: 1;
   min-width: 0;
   text-align: center;
-  padding: 11px 4px 10px;
-  border-radius: 11px;
-  border: 1px solid var(--line-hi);
-  background: linear-gradient(180deg, var(--slab-top), var(--slab-bot));
-  transform: rotateX(11deg);
-  transform-origin: 50% 100%;
-  /* дебелината на плочката: стек от тъмни ръбове */
-  box-shadow:
-    inset 0 1px 0 var(--sheen),
-    0 1px 0 var(--slab-edge), 0 2px 0 var(--slab-edge), 0 3px 0 var(--slab-edge), 0 4px 0 var(--slab-edge),
-    0 12px 14px -6px var(--shadow);
-  transition: transform 0.18s, box-shadow 0.18s;
+  padding: 12px 4px 10px;
+  border-radius: 24px;
+  transition: background 0.25s;
 }
-.metric:nth-child(2) { transform: rotateX(11deg) translateZ(8px); }
-.metric:hover { transform: rotateX(4deg) translateZ(10px); }
+.metric + .metric::before { /* гравирана разделителна линия */
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 16%;
+  bottom: 16%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--line-hi), transparent);
+}
+.metric:hover { background: radial-gradient(70% 90% at 50% 20%, var(--st-wash), transparent 80%); }
 .metric .ico {
   width: 18px; height: 18px;
   background-color: var(--accent-2);
@@ -330,7 +342,7 @@ html[data-theme="light"] .metric .ico { background-color: var(--accent); }
 .metric b {
   display: block;
   margin-top: 5px;
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.15;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -696,57 +708,65 @@ html.tight .foot { margin-top: 4px; padding-block: 8px; }
 /* An element with [hidden] stays hidden even when a class gives it display:flex. */
 [hidden] { display: none !important; }
 /* Right-to-left (ar, he, fa, ur): switches slide the other way, the chevron flips. */
-[dir="rtl"] .switch input:checked + .track .thumb { transform: translateX(-18px); }
-[dir="rtl"] .switch.sm input:checked + .track .thumb { transform: translateX(-16px); }
+[dir="rtl"] .switch input:checked + .track .thumb { transform: translateX(-16px); }
+[dir="rtl"] .switch:active input:checked + .track .thumb { transform: translateX(-11px); }
+[dir="rtl"] .switch.sm input:checked + .track .thumb { transform: translateX(-14px); }
+[dir="rtl"] .switch.sm:active input:checked + .track .thumb { transform: translateX(-9px); }
 
-/* ==== Liquid Glass ============================================================================
-   Стъклото е полупрозрачен слой с размазан и наситен фон (backdrop-filter), светъл ръб, по-ярък
-   отгоре вляво (::after, маскиран само до ръба), и отблясък, който следва курсора (--mx/--my от
-   popup.js). Отзад — неподвижно сияние в цветовете ни (циан; кехлибар на пауза), иначе стъклото
-   няма какво да пречупи. Дълбочина без нов филтър: горен гланц (слой във фона), двоен ръб (светъл
-   горе-вляво, студена „пречупена“ светлина долу-вдясно), контактна сянка и ореол в цвета на състоянието
-   — всичко е box-shadow/градиент върху съществуващия backdrop-filter, нищо не добавя височина.
-   prefers-reduced-transparency → плътните панели отгоре. */
+/* ==== Liquid Glass 2 =========================================================================
+   Нов език: фонът е ЖИВ (popup/aurora.js рисува метабол петна на canvas 2D; докато не е зареден — CSS сиянието
+   body::before), а стъклото има ДЕБЕЛИНА. Всяка повърхност е три слоя:
+     ::before — тялото: размазване + насищане на фона, тинт, вътрешни сенки, отблясък по курсора (--mx/--my);
+     ::after  — дебелият ръб: 4 px пръстен, който ЗАСИЛВА и увеличава това, което минава под ръба (собствен
+                backdrop-filter, маскиран до пръстена), със светла фаска горе-вляво и студена (синя) долу-вдясно;
+     самият елемент — само контактната и падащата сянка.
+   Тялото и ръбът са братя (не вложени): родител с backdrop-filter е „корен“ и детето му не би виждало фона.
+   Героят няма карта — лещата (#pulse) плува направо върху фона. prefers-reduced-transparency → плътни панели. */
 :root,
 html[data-theme="carbon"] {
-  --glass-a: rgba(30, 48, 60, 0.30);
-  --glass-b: rgba(8, 16, 22, 0.44);
-  --glass-rim: rgba(215, 248, 255, 0.62);
-  --glass-rim-dim: rgba(215, 248, 255, 0.05);
-  --glass-rim-far: rgba(120, 238, 255, 0.5);
-  --glass-spec: rgba(255, 255, 255, 0.16);
-  --glass-gloss: rgba(255, 255, 255, 0.075);
+  --glass-a: rgba(26, 44, 56, 0.26);
+  --glass-b: rgba(6, 14, 20, 0.40);
+  --glass-rim: rgba(215, 248, 255, 0.5);
+  --glass-rim-dim: rgba(215, 248, 255, 0.06);
+  --glass-rim-far: rgba(80, 160, 255, 0.45);
+  --glass-spec: rgba(255, 255, 255, 0.2);
+  --glass-gloss: rgba(255, 255, 255, 0.08);
   --glass-in: rgba(255, 255, 255, 0.05);
-  --glass-top: rgba(255, 255, 255, 0.24);
-  --glass-edge: rgba(0, 0, 0, 0.3);
-  --aura-1: rgba(0, 229, 255, 0.6);
-  --aura-2: rgba(0, 184, 212, 0.46);
-  --aura-3: rgba(0, 110, 170, 0.55);
-  --glass-blur: blur(18px) saturate(190%) brightness(1.06);
+  --glass-top: rgba(255, 255, 255, 0.34);
+  --glass-edge: rgba(0, 0, 0, 0.34);
+  --edge-fx: blur(0.5px) saturate(2.3) brightness(1.28);
+  --glass-blur: blur(16px) saturate(190%) brightness(1.08);
+  --lq-1: 0 170 200; --lq-2: 0 110 160; --lq-3: 20 60 150; --lq-gain: 0.78;
+  --plate: rgba(3, 8, 12, 0.5);
+  --st-lens: rgba(0, 229, 255, 0.55);
 }
 html[data-theme="light"] {
-  --glass-a: rgba(255, 255, 255, 0.42);
-  --glass-b: rgba(236, 243, 247, 0.56);
+  --glass-a: rgba(255, 255, 255, 0.40);
+  --glass-b: rgba(236, 243, 247, 0.54);
   --glass-rim: rgba(255, 255, 255, 1);
-  --glass-rim-dim: rgba(255, 255, 255, 0.28);
-  --glass-rim-far: rgba(0, 163, 187, 0.55);
-  --glass-spec: rgba(255, 255, 255, 0.8);
+  --glass-rim-dim: rgba(255, 255, 255, 0.3);
+  --glass-rim-far: rgba(0, 120, 200, 0.6);
+  --glass-spec: rgba(255, 255, 255, 0.85);
   --glass-gloss: rgba(255, 255, 255, 0.55);
   --glass-in: rgba(255, 255, 255, 0.35);
-  --glass-top: rgba(255, 255, 255, 0.98);
-  --glass-edge: rgba(20, 60, 80, 0.1);
-  --aura-1: rgba(0, 200, 230, 0.5);
-  --aura-2: rgba(0, 163, 187, 0.36);
-  --aura-3: rgba(80, 160, 215, 0.42);
-  --glass-blur: blur(16px) saturate(170%);
+  --glass-top: rgba(255, 255, 255, 1);
+  --glass-edge: rgba(20, 60, 80, 0.14);
+  --edge-fx: blur(0.5px) saturate(2.1) brightness(1.08);
+  --glass-blur: blur(14px) saturate(175%);
+  --lq-1: 80 215 240; --lq-2: 130 190 240; --lq-3: 170 175 245; --lq-gain: 0.75;
+  --plate: rgba(255, 255, 255, 0.4);
+  --st-lens: rgba(0, 190, 225, 0.4);
 }
-body:has(.hero[data-state="paused"]) { --aura-1: rgba(255, 176, 46, 0.46); }
+/* състоянието боядва фона и лещата: кехлибар на пауза, сиво при изключено/разрешено */
+body:has(.hero[data-state="paused"]) { --lq-1: 255 176 46; --lq-2: 230 130 30; --lq-3: 150 90 40; --lq-gain: 0.62; }
 body:has(.hero[data-state="off"]),
-body:has(.hero[data-state="allowed"]) { --aura-1: rgba(142, 152, 163, 0.32); }
+body:has(.hero[data-state="allowed"]) { --lq-1: 142 152 163; --lq-2: 110 124 140; --lq-3: 80 94 112; --lq-gain: 0.7; }
+html[data-theme="light"] body:has(.hero[data-state="paused"]) { --lq-1: 255 170 40; --lq-2: 240 150 70; --lq-3: 200 150 90; }
+.hero[data-state="paused"] { --st-lens: rgba(255, 176, 46, 0.5); }
+.hero[data-state="off"], .hero[data-state="allowed"] { --st-lens: rgba(142, 152, 163, 0.4); }
 
-/* сиянието зад стъклото: големи меки петна + малки по-ярки „лещи“ точно зад метриките и клавишите —
-   размазването и наситеността на стъклото ги превръщат в течни отблясъци, а границите им се пречупват в ръба */
 body { position: relative; isolation: isolate; }
+/* първият кадър (само CSS): същото сияние, неподвижно; щом aurora.js рисува — изчезва */
 body::before {
   content: "";
   position: fixed;
@@ -754,117 +774,154 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(70px 56px at 50% 44%, var(--aura-1), transparent 72%),
-    radial-gradient(60px 46px at 22% 95%, var(--aura-1), transparent 72%),
-    radial-gradient(170px 150px at 24% 20%, var(--aura-1), transparent 70%),
-    radial-gradient(190px 140px at 92% 46%, var(--aura-2), transparent 72%),
-    radial-gradient(210px 170px at 4% 72%, var(--aura-3), transparent 72%),
-    radial-gradient(180px 130px at 84% 94%, var(--aura-2), transparent 72%);
-  transition: background 0.4s;
+    radial-gradient(90px 80px at 24% 16%, rgb(var(--lq-1) / 0.55), transparent 72%),
+    radial-gradient(70px 80px at 88% 24%, rgb(var(--lq-2) / 0.45), transparent 72%),
+    radial-gradient(90px 60px at 50% 44%, rgb(var(--lq-1) / 0.4), transparent 72%),
+    radial-gradient(80px 90px at 8% 60%, rgb(var(--lq-3) / 0.5), transparent 72%),
+    radial-gradient(90px 90px at 94% 66%, rgb(var(--lq-2) / 0.45), transparent 72%),
+    radial-gradient(100px 70px at 30% 90%, rgb(var(--lq-1) / 0.4), transparent 72%),
+    radial-gradient(110px 80px at 80% 96%, rgb(var(--lq-3) / 0.5), transparent 72%);
+  transition: opacity 0.6s;
 }
 html[dir="rtl"] body::before { transform: scaleX(-1); }
+html.aurora-on body::before { opacity: 0; }
+#aurora {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  animation: aurora-in 0.7s ease-out 0.05s forwards;
+}
+@keyframes aurora-in { to { opacity: 1; } }
+
+/* ръбът на спектъра: светлина, пречупена в ъгъла на дебелото стъкло */
+@property --sw { syntax: "<percentage>"; inherits: false; initial-value: -50%; }
 
 /* повърхностите */
-.hero,
-.metric,
+.metrics,
 .site-group,
 .log,
 .pause,
 .actions button {
   position: relative;
-  background:
-    radial-gradient(130% 90% at var(--mx, 28%) var(--my, -18%), var(--glass-spec), transparent 58%),
-    linear-gradient(180deg, var(--glass-gloss), transparent 46%),
-    linear-gradient(180deg, var(--glass-a), var(--glass-b));
+  isolation: isolate;
+  border-color: transparent;
+  box-shadow: 0 2px 4px -2px var(--shadow), 0 16px 26px -14px var(--shadow);
+}
+.metrics::before,
+.site-group::before,
+.log::before,
+.pause::before,
+.actions button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  border-color: transparent;
-  /* дебело стъкло: ярък горен ръб, светла фаска горе-вляво, тъмна долу-вдясно, вътрешно сияние,
-     светлина, пречупена в долния ръб, контактна + падаща сянка */
-  box-shadow:
-    inset 0 1px 0 var(--glass-top),
-    inset 2px 2px 3px -2px var(--glass-top),
-    inset -2px -2px 4px -2px var(--glass-edge),
-    inset 0 0 16px var(--glass-in),
-    inset 0 -12px 18px -14px var(--aura-1),
-    0 2px 4px -2px var(--shadow),
-    0 14px 24px -12px var(--shadow);
-}
-.metric:hover { box-shadow: inset 0 1px 0 var(--glass-top), inset 2px 2px 3px -2px var(--glass-top), inset -2px -2px 4px -2px var(--glass-edge), inset 0 0 20px var(--glass-in), inset 0 -16px 22px -12px var(--aura-1), 0 2px 4px -2px var(--shadow), 0 18px 26px -12px var(--shadow); }
-.pause:active,
-.actions button:active { transform: translateY(1px); box-shadow: inset 0 1px 0 var(--glass-top), inset 0 0 22px var(--glass-in); }
-.hero {
-  box-shadow:
-    inset 0 1px 0 var(--glass-top),
-    inset 2px 2px 4px -2px var(--glass-top),
-    inset -2px -2px 5px -2px var(--glass-edge),
-    inset 0 0 20px var(--glass-in),
-    inset 0 -18px 26px -16px var(--st),
-    0 2px 5px -2px var(--shadow),
-    0 16px 26px -14px var(--shadow),
-    0 0 30px -14px var(--st);
   background:
-    radial-gradient(52% 78% at var(--wash-x, 22%) 40%, var(--st-wash), transparent 74%),
+    linear-gradient(105deg, transparent calc(var(--sw) - 14%), rgba(255, 255, 255, 0.34) var(--sw), transparent calc(var(--sw) + 14%)),
     radial-gradient(130% 90% at var(--mx, 28%) var(--my, -18%), var(--glass-spec), transparent 58%),
     linear-gradient(180deg, var(--glass-gloss), transparent 46%),
-    linear-gradient(180deg, var(--glass-a), var(--glass-b));
+    linear-gradient(180deg, var(--glass-a), var(--glass-b)),
+    linear-gradient(var(--plate), var(--plate));
+  box-shadow:
+    inset 2px 2px 4px -2px var(--glass-top),
+    inset -2px -2px 5px -2px var(--glass-edge),
+    inset 0 0 18px var(--glass-in),
+    inset 0 -14px 20px -16px var(--lq-edge, var(--st));
+  transition: --sw 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+.metrics::after,
+.site-group::after,
+.log::after,
+.pause::after,
+.actions button::after,
+.review::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--glass-rim), var(--glass-rim-dim) 26%, transparent 50%, var(--glass-rim-dim) 72%, var(--glass-rim-far));
+  -webkit-backdrop-filter: var(--edge-fx);
+  backdrop-filter: var(--edge-fx);
+  box-shadow: inset 1px 1px 0 var(--glass-top), inset -1px -1px 0 var(--glass-rim-far);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.review::after { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(135deg, var(--accent-2), var(--glass-rim-dim) 38%, var(--glass-rim-dim) 64%, var(--glass-rim)); box-shadow: none; padding: 1px; }
+/* бутоните са капсули; светлинна вълна минава по тях при hover/фокус */
+.pause,
+.actions button { border-radius: 999px; }
+.pause:hover::before, .pause:focus-visible::before,
+.actions button:not(:disabled):hover::before, .actions button:focus-visible::before { --sw: 150%; }
+.pause::after, .pause:hover::after, .pause.paused::after { background: linear-gradient(135deg, var(--st), var(--glass-rim-dim) 40%, var(--glass-rim-dim) 62%, var(--st)); }
+.actions button:hover::after { background: linear-gradient(135deg, var(--accent-2), var(--glass-rim-dim) 45%, var(--accent-2)); }
+.pause:active, .actions button:active { transform: translateY(1px); }
+.pause { --lq-edge: var(--st); }
+.actions button { --lq-edge: var(--accent-2); }
+.metrics { --lq-edge: var(--accent-2); }
+.site-group, .log { --lq-edge: var(--accent-2); }
+
+/* героят: без карта — лещата плува върху фона */
+.hero { margin-block: 4px 10px; }
+/* тихата плочка под текста на героя: няма карта, но текстът не бива да лежи върху най-яркото петно */
+.hero-text { isolation: isolate; }
+.hero-text::before {
+  content: "";
+  position: absolute;
+  inset: -7px -8px;
+  z-index: -1;
+  border-radius: 18px;
+  pointer-events: none;
+  background: var(--plate);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
+}
+.hero-text strong { text-shadow: 0 0 22px var(--st-soft); }
+html[data-theme="light"] .hero-text strong { text-shadow: none; }
+
 .bar,
 .foot {
   background:
     linear-gradient(180deg, var(--glass-gloss), transparent 60%),
-    linear-gradient(180deg, var(--glass-a), var(--glass-b));
+    linear-gradient(180deg, var(--glass-a), var(--glass-b)),
+    linear-gradient(var(--plate), var(--plate));
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 .bar { box-shadow: inset 0 1px 0 var(--glass-top), 0 10px 18px -14px var(--shadow); }
 .foot { box-shadow: inset 0 1px 0 var(--glass-top); }
-.site.sub { background: rgba(0, 0, 0, 0.1); }
-html[data-theme="light"] .site.sub { background: rgba(255, 255, 255, 0.28); }
-
-/* ръбът: 1 px пръстен, по-ярък отгоре вляво, със студена „дисперсия“ долу вдясно — като дебело стъкло */
-.metric::after,
-.site-group::after,
-.log::after,
-.pause::after,
-.actions button::after,
-.review::after,
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: linear-gradient(135deg, var(--glass-rim), var(--glass-rim-dim) 36%, var(--glass-rim-dim) 62%, var(--glass-rim-far));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+.site.sub { background: rgba(0, 0, 0, 0.12); }
+html[data-theme="light"] .site.sub { background: rgba(255, 255, 255, 0.3); }
+.review {
+  background:
+    radial-gradient(130% 90% at var(--mx, 28%) var(--my, -18%), var(--glass-spec), transparent 58%),
+    linear-gradient(180deg, var(--review-a), var(--review-b));
 }
-/* състоянието оцветява ръба на hero-то; бутоните светват в цвета си при hover */
-.hero::after { background: linear-gradient(135deg, var(--st), var(--glass-rim-dim) 34%, var(--glass-rim-dim) 64%, var(--glass-rim)); opacity: 0.95; }
-.pause:hover::after,
-.pause.paused::after { background: linear-gradient(135deg, var(--st), var(--glass-rim-dim) 45%, var(--st)); }
-.actions button:hover::after { background: linear-gradient(135deg, var(--accent-2), var(--glass-rim-dim) 45%, var(--accent-2)); }
-.review::after { background: linear-gradient(135deg, var(--accent-2), var(--glass-rim-dim) 38%, var(--glass-rim-dim) 64%, var(--glass-rim)); }
 
-/* без прозрачност по желание на потребителя (или без backdrop-filter): обратно към плътното */
+/* без прозрачност по желание на потребителя: обратно към плътното */
 @media (prefers-reduced-transparency: reduce) {
-  body::before { display: none; }
-  .hero, .metric, .site-group, .log, .pause, .actions button, .bar, .foot {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .metric, .pause, .actions button { background: linear-gradient(180deg, var(--slab-top), var(--slab-bot)); }
-  .site-group, .log { background: linear-gradient(180deg, var(--panel-2), var(--panel)); }
+  body::before, #aurora { display: none; }
+  .pulse, .thumb, .bar, .foot, .review { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .metrics::before, .site-group::before, .log::before, .pause::before, .actions button::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .metrics::after, .site-group::after, .log::after, .pause::after, .actions button::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .metrics::before { background: linear-gradient(180deg, var(--slab-top), var(--slab-bot)); }
+  .pause::before, .actions button::before { background: linear-gradient(180deg, var(--slab-top), var(--slab-bot)); }
+  .site-group::before, .log::before { background: linear-gradient(180deg, var(--panel-2), var(--panel)); }
+  .pulse { background: radial-gradient(closest-side, transparent 52%, var(--st-wash) 84%, var(--st-soft)); }
+  .hero-text::before { display: none; }
   .bar { background: linear-gradient(180deg, var(--panel-hi), var(--panel)); }
   .foot { background: var(--panel); }
-  .review { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, var(--panel-hi), var(--panel)); }
-  .hero {
-    background:
-      radial-gradient(48% 70% at var(--wash-x, 22%) 42%, var(--st-wash), transparent 72%),
-      linear-gradient(180deg, var(--panel-hi), var(--panel) 62%, var(--panel-2));
-  }
+  .review { background: linear-gradient(180deg, var(--panel-hi), var(--panel)); }
 }
 
 /* ==== Accessibility: high contrast ==========================================================
@@ -873,16 +930,19 @@ html[data-theme="light"] .site.sub { background: rgba(255, 255, 255, 0.28); }
    glass and the aura are decoration and go. "More contrast" asked by the system: secondary
    text becomes main text, hairlines become real borders. */
 @media (forced-colors: active) {
-  body::before, .metric::after, .site-group::after, .log::after, .pause::after, .actions button::after, .review::after, .hero::after { display: none; }
+  body::before, #aurora, .hero-text::before, .metrics::before, .site-group::before, .log::before, .pause::before, .actions button::before,
+  .metrics::after, .site-group::after, .log::after, .pause::after, .actions button::after, .review::after, .pulse::before, .pulse::after { display: none; }
+  .pulse { border: 1px solid CanvasText; backdrop-filter: none; }
   .track { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
-  .thumb { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  .thumb { forced-color-adjust: none; background: CanvasText; box-shadow: none; backdrop-filter: none; }
   .switch input:checked + .track { background: Highlight; border-color: Highlight; box-shadow: none; }
   .switch input:checked + .track .thumb { background: HighlightText; }
   .switch input:disabled + .track { border-color: GrayText; }
   .switch input:disabled + .track .thumb { background: GrayText; }
   .switch input:focus-visible + .track { outline: 2px solid Highlight; }
-  .metric, .site-group, .log, .pause, .actions button, .review { border: 1px solid CanvasText; }
+  .metrics, .site-group, .log, .pause, .actions button, .review { border: 1px solid CanvasText; }
 }
+
 @media (prefers-contrast: more) {
   html[data-theme] { --muted: var(--text); }
   html[data-theme="carbon"] { --line: rgba(190, 225, 240, 0.45); --line-hi: rgba(190, 235, 255, 0.6); }
