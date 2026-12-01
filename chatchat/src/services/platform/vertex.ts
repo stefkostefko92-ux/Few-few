@@ -1,3 +1,4 @@
+import { GoogleAuth } from 'google-auth-library';
 import {
   BreakerDiagnosisModel,
   BreakerEmbeddingModel,
@@ -11,16 +12,18 @@ import type { AiRuntimeConfig, AiTestCode } from './runtime-types.js';
 
 /**
  * Истинският Vertex AI (само ЕС) по настройките на панела: моделът и embeddings с ключа от панела
- * (или ADC). Breaker-ите се подават отвън — един за процеса, оцеляват при смяна на настройките.
+ * (или ADC). Един GoogleAuth на сглобяване — един кеш на токена за модела и embeddings.
+ * Breaker-ите се подават отвън — един за процеса (index.ts ги нулира при нова настройка).
  */
+
+const CLOUD_SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 
 export interface VertexBundle {
   model: DiagnosisModel;
   embedder: EmbeddingModel | null;
 }
 
-function tokenSource(cfg: AiRuntimeConfig): (() => Promise<string>) | undefined {
-  const auth = googleAuthFor(cfg);
+function tokenSource(auth: GoogleAuth | undefined): (() => Promise<string>) | undefined {
   if (!auth) return undefined;
   return async () => {
     const token = await auth.getAccessToken();
@@ -34,9 +37,10 @@ export function vertexEmbedder(
   cfg: AiRuntimeConfig,
   timeoutMs: number,
   breaker?: CircuitBreaker,
+  auth: GoogleAuth | undefined = googleAuthFor(cfg),
 ): EmbeddingModel | null {
   if (cfg.embeddingModel === 'off') return null;
-  const token = tokenSource(cfg);
+  const token = tokenSource(auth);
   const inner = new VertexEmbeddingModel({
     projectId: cfg.projectId,
     region: cfg.region,
@@ -54,49 +58,73 @@ export function vertexBundle(
     embeddingTimeoutMs: number;
     modelBreaker?: CircuitBreaker;
     embedBreaker?: CircuitBreaker;
+    auth?: GoogleAuth;
   },
 ): VertexBundle {
+  const auth = opts.auth ?? googleAuthFor(cfg);
   const raw = new VertexDiagnosisModel(
     { VERTEX_PROJECT_ID: cfg.projectId, VERTEX_REGION: cfg.region, AI_TIMEOUT_MS: opts.timeoutMs },
-    googleAuthFor(cfg),
+    auth,
   );
   const model = opts.modelBreaker ? new BreakerDiagnosisModel(raw, opts.modelBreaker) : raw;
-  const embedder = vertexEmbedder(cfg, opts.embeddingTimeoutMs, opts.embedBreaker);
+  const embedder = vertexEmbedder(cfg, opts.embeddingTimeoutMs, opts.embedBreaker, auth);
   return { model, embedder };
 }
 
-/** Кодът на грешката — само статусът/видът, никога тялото (може да цитира заявката). */
-function probeCode(err: unknown): AiTestCode {
-  const e = err as {
-    status?: unknown;
-    name?: unknown;
-    code?: unknown;
-    response?: { status?: unknown };
-  };
-  const status = typeof e.status === 'number' ? e.status : e.response?.status;
-  if (status === 401 || status === 403) return 'auth_failed';
-  if (status === 404) return 'model_not_found';
-  // Токенът от ключа не се издава (невалиден ключ, отнет service account) / ключът не се чете.
-  if (e.name === 'GaxiosError' || (typeof e.code === 'string' && e.code.startsWith('ERR_OSSL'))) {
-    return 'auth_failed';
+/** HTTP статусът на грешката — и от `cause` (vertex-sdk обвива грешките в APIConnectionError). */
+function statusOf(err: unknown): number | null {
+  for (let e: unknown = err, depth = 0; e && depth < 3; depth += 1) {
+    const o = e as { status?: unknown; response?: { status?: unknown }; cause?: unknown };
+    if (typeof o.status === 'number') return o.status;
+    if (typeof o.response?.status === 'number') return o.response.status;
+    e = o.cause;
   }
+  return null;
+}
+
+/**
+ * Кодът на грешката — само статусът, никога тялото (може да цитира заявката). Заявката на пробата е
+ * фиксирана и валидна, затова 400 на стъпката с модела значи „моделът не е разрешен в проекта“
+ * (Vertex връща 400 FAILED_PRECONDITION или 404 за неприети условия в Model Garden).
+ */
+export function probeCode(err: unknown, step: 'model' | 'embedding'): AiTestCode {
+  const status = statusOf(err);
+  if (status === 401 || status === 403) return 'auth_failed';
+  if (status === 404 || (status === 400 && step === 'model')) return 'model_not_found';
   return 'unavailable';
 }
 
-/** „Провери връзката“: едно минимално извикване на модела (+ embeddings, ако са включени). */
+/**
+ * „Провери връзката“: първо токенът (грешен или отнет ключ → `auth_failed`, без повторни опити),
+ * после едно минимално извикване на модела и на embeddings, ако са включени — с общ краен срок.
+ */
 export async function probeVertex(cfg: AiRuntimeConfig, timeoutMs: number): Promise<AiTestCode> {
   if (!EU_REGION.test(cfg.region)) return 'region_not_eu';
+  const deadline = AbortSignal.timeout(timeoutMs);
+  const auth = googleAuthFor(cfg) ?? new GoogleAuth({ scopes: CLOUD_SCOPE });
   try {
-    const { model, embedder } = vertexBundle(cfg, { timeoutMs, embeddingTimeoutMs: timeoutMs });
+    if (!(await auth.getAccessToken())) return 'auth_failed';
+  } catch {
+    return 'auth_failed';
+  }
+  const { model, embedder } = vertexBundle(cfg, {
+    timeoutMs,
+    embeddingTimeoutMs: timeoutMs,
+    auth,
+  });
+  try {
     await model.create(
       { model: cfg.model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] },
-      AbortSignal.timeout(timeoutMs),
+      deadline,
     );
-    if (embedder) {
-      await embedder.embed([{ text: 'ping' }], 'RETRIEVAL_QUERY', AbortSignal.timeout(timeoutMs));
-    }
+  } catch (err) {
+    return probeCode(err, 'model');
+  }
+  if (!embedder) return 'ok';
+  try {
+    await embedder.embed([{ text: 'ping' }], 'RETRIEVAL_QUERY', deadline);
     return 'ok';
   } catch (err) {
-    return probeCode(err);
+    return probeCode(err, 'embedding');
   }
 }

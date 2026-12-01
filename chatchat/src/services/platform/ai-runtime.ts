@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { GoogleAuth } from 'google-auth-library';
 import { EU_REGION } from '../../config.js';
 import type { EmbeddingInput, EmbeddingModel, EmbeddingTask } from '../../ai/embeddings.js';
@@ -57,7 +58,8 @@ function fingerprint(cfg: AiRuntimeConfig): string {
     cfg.model,
     cfg.embeddingModel,
     cfg.credentials?.clientEmail ?? null,
-    cfg.credentials?.privateKey ?? null,
+    // Само отпечатък на частния ключ — самият ключ не стои в още едно поле в паметта.
+    cfg.credentials ? createHash('sha256').update(cfg.credentials.privateKey).digest('hex') : null,
   ]);
 }
 

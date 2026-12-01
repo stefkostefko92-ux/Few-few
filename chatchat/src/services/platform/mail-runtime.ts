@@ -1,4 +1,5 @@
 import type { MailPolicy } from '../email/enqueue.js';
+import { EMAIL_DISABLED } from '../email/outbox.js';
 import type { Mailer, OutgoingMail, SendResult } from '../email/mailer.js';
 import type { EffectiveSettings } from './effective.js';
 import type { PlatformConfigProvider } from './provider.js';
@@ -42,7 +43,7 @@ export class MailRuntime implements Mailer {
     const p = provider;
     this.policy = {
       get delayMs() {
-        return p.get().limits.emailDelayMinutes.value * 60_000;
+        return p.get().limits.emailDelayMs;
       },
       enabled: () => p.get().email.enabled,
     };
@@ -51,7 +52,7 @@ export class MailRuntime implements Mailer {
   async send(mail: OutgoingMail): Promise<SendResult> {
     const cfg = emailRuntimeConfig(this.provider.get());
     // Изключено между взимането на реда и изпращането — опит по-късно, не загубено писмо.
-    if (!cfg) return { ok: false, retry: true, code: 'email_disabled' };
+    if (!cfg) return { ok: false, retry: true, code: EMAIL_DISABLED };
     const key = JSON.stringify([cfg.apiKey, cfg.fromEmail, cfg.fromName]);
     if (this.cache?.key !== key) this.cache = { key, mailer: this.factory(cfg) };
     return this.cache.mailer.send(mail);

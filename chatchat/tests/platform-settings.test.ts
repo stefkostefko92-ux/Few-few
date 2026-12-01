@@ -257,3 +257,54 @@ describe('SETTINGS_KEK в средата', () => {
     assert.throws(() => loadPlatformConfig({ SETTINGS_KEK: k, SETTINGS_KEK_PREVIOUS: 'x' }));
   });
 });
+
+describe('Прегледът на PR #566 (Кодаджията, AI-джията)', () => {
+  test('забавянето на писмата: от .env — секундите без закръгляне; от панела — минутите', () => {
+    const env20 = { ...ENV, email: { ...ENV.email, delaySeconds: 20 } };
+    assert.equal(resolveEffective(env20, null).limits.emailDelayMs, 20_000);
+    const panel = resolveEffective(env20, {
+      values: { limits: { emailDelayMinutes: 3 } },
+      secrets: {},
+    });
+    assert.equal(panel.limits.emailDelayMs, 180_000);
+  });
+
+  test('името в писмата: `$` не е шаблон; „ChatChat“ в името на канал не се заменя', async () => {
+    const { renderEmail } = await import('../src/services/email/templates.js');
+    const urgent = renderEmail(
+      'it',
+      { kind: 'CASE_URGENT', caseNumber: 'CASE-2026-000001', link: 'https://x' },
+      { productName: "Acme $' $$" },
+    );
+    assert.match(urgent.subject, /^Acme \$' \$\$: caso urgente CASE-2026-000001$/);
+    const channel = renderEmail(
+      'en',
+      { kind: 'MESSAGE', place: { type: 'CHANNEL', name: 'ChatChat team' }, link: 'https://x' },
+      { productName: 'Assistenza Quadri' },
+    );
+    assert.match(channel.subject, /^Assistenza Quadri: new message in “ChatChat team”$/);
+  });
+
+  test('„Провери връзката“: лош ключ → auth_failed без мрежа; 400 на модела → model_not_found', async () => {
+    const { probeCode, probeVertex } = await import('../src/services/platform/vertex.js');
+    const credentials = parseServiceAccount(SA);
+    assert.ok(credentials);
+    const cfg = {
+      projectId: 'chatchat-eu-test',
+      region: 'eu',
+      model: 'claude-opus-5',
+      embeddingModel: 'off' as const,
+      credentials,
+    };
+    // Ключът на фикстурата не е истински: подписът на JWT пада локално, преди мрежата.
+    assert.equal(await probeVertex(cfg, 2000), 'auth_failed');
+    assert.equal(await probeVertex({ ...cfg, region: 'europe-west2' }, 2000), 'region_not_eu');
+    // vertex-sdk обвива грешките (APIConnectionError без status) — статусът е в `cause`.
+    assert.equal(probeCode({ cause: { status: 403 } }, 'model'), 'auth_failed');
+    assert.equal(probeCode({ status: 400 }, 'model'), 'model_not_found');
+    assert.equal(probeCode({ status: 404 }, 'embedding'), 'model_not_found');
+    assert.equal(probeCode({ status: 400 }, 'embedding'), 'unavailable');
+    assert.equal(probeCode({ status: 429 }, 'model'), 'unavailable');
+    assert.equal(probeCode(new Error('network'), 'model'), 'unavailable');
+  });
+});

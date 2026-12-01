@@ -119,7 +119,11 @@ export function renderEmail(
   opts: { productName?: string } = {},
 ): EmailContent {
   const name = opts.productName ?? 'ChatChat';
-  const brand = (s: string) => s.replaceAll('ChatChat', name);
+  // Функция, не низ: `$&`, `$'`, `$$` в името не са шаблони за заместване.
+  const brand = (s: string) => s.replaceAll('ChatChat', () => name);
+  // Името се слага в шаблона ПРЕДИ стойността (име на канал може да съдържа „ChatChat“).
+  const fill = (tpl: (v: string) => string, v: string) =>
+    brand(tpl('\u0000')).replace('\u0000', () => v);
   const base = DICT[asLocale(locale)];
   const d: Dict = { ...base, open: brand(base.open), footer: brand(base.footer) };
   let subject: string;
@@ -129,23 +133,22 @@ export function renderEmail(
     case 'MENTION': {
       const [s, l] = data.kind === 'MESSAGE' ? d.message : d.mention;
       const x = placeText(d, data.place);
-      subject = s(x);
+      subject = fill(s, x);
       line = l(x);
       break;
     }
     case 'CASE_ASSIGNED':
     case 'CASE_URGENT': {
       const [s, l] = data.kind === 'CASE_URGENT' ? d.urgent : d.assigned;
-      subject = s(data.caseNumber);
+      subject = fill(s, data.caseNumber);
       line = l(data.caseNumber);
       break;
     }
     case 'DIGEST':
-      subject = d.digest[0];
+      subject = brand(d.digest[0]);
       line = d.digest[1](data.messages, data.conversations, data.notifications);
       break;
   }
-  subject = brand(subject);
   const text = `${line}\n\n${d.open} ${data.link}\n\n—\n${d.footer}\n`;
   const html =
     `<p>${escapeHtml(line)}</p>` +

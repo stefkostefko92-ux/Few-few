@@ -78,14 +78,17 @@ const { provider: platform, keyring: settingsKeyring } = await platformProviderF
 // Изключен/непълен → /chat/messages 503 (fail-closed); embeddings — fail-open (лексикално).
 const modelBreaker = breakerFor('vertex_messages');
 const embedBreaker = breakerFor('vertex_embeddings');
-const ai = new AiRuntime(platform, (cfg) =>
-  vertexBundle(cfg, {
+const ai = new AiRuntime(platform, (cfg) => {
+  // Нова настройка (напр. поправен ключ) — отказите на старата не държат чата затворен.
+  modelBreaker.reset();
+  embedBreaker.reset();
+  return vertexBundle(cfg, {
     timeoutMs: config.AI_TIMEOUT_MS,
     embeddingTimeoutMs: config.EMBEDDING_TIMEOUT_MS,
     modelBreaker,
     embedBreaker,
-  }),
-);
+  });
+});
 const embedder = new PlatformEmbeddingModel(ai);
 const store = new PrismaKnowledgeStore(db, {
   embedder,
