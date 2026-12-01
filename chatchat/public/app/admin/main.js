@@ -3,6 +3,7 @@
 // които ролята има способност (от /auth/me); сървърът проверява всяко действие наново.
 
 import { api } from '../api.js';
+import { applyBrand } from '../brand.js';
 import { $, clear, h } from '../dom.js';
 import { guessLang, setLang, t } from '../i18n.js';
 import { can, goToLogin, me, setSession } from './core.js';
@@ -104,6 +105,7 @@ async function route() {
 }
 
 async function init() {
+  void api('GET', '/meta').then(applyBrand, () => {});
   let session;
   try {
     session = await api('GET', '/auth/me');
