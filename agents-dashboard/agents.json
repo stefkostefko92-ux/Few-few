@@ -1289,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 888
+        "lessons": 890
       },
       "evolution": [
         {
@@ -2161,9 +2161,20 @@
           "date": "2026-12-01",
           "event": "v83.8 — учене",
           "detail": "Научи: .pr-review/570.diff при sha e819be276 е отрязан на 3161 реда (последен src/app/(app)/pr… (+49 още)"
+        },
+        {
+          "version": "84.0.0",
+          "date": "2026-12-01",
+          "event": "v84.0 — учене",
+          "detail": "Научи: Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр…\" (+1 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
@@ -5292,7 +5303,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 323
+        "lessons": 321
       },
       "evolution": [
         {
@@ -7139,7 +7150,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 339
+        "lessons": 332
       },
       "evolution": [
         {
@@ -9736,7 +9747,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 341
+        "lessons": 338
       },
       "evolution": [
         {
@@ -11936,7 +11947,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 304
+        "lessons": 299
       },
       "evolution": [
         {
@@ -14794,7 +14805,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 434
+        "lessons": 426
       },
       "evolution": [
         {
@@ -15736,7 +15747,7 @@
           "Playwright CI docs; setup-node caching в монорепо; dorny/paths-filter; nektos/act",
           "Това репо: CLAUDE.md (path-filtered CI, security.yml hard-gate, deploy границата), deploy/README.md"
         ],
-        "lessons": 237
+        "lessons": 231
       },
       "evolution": [
         {
@@ -15983,7 +15994,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 235
+        "lessons": 228
       },
       "evolution": [
         {
@@ -16280,7 +16291,7 @@
           "Docusaurus/MkDocs/VitePress (docs сайтове, версиониране, i18n); markdownlint/Vale",
           "Това репо: per-product CLAUDE.md/README, BG източник, runbook-и (deploy/DEPLOY.md), safety-critical низове"
         ],
-        "lessons": 246
+        "lessons": 238
       },
       "evolution": [
         {
@@ -16511,7 +16522,7 @@
           "Kubernetes probes docs (liveness/readiness/startup), graceful shutdown/SIGTERM",
           "Това репо: CLAUDE.md (продуктов стек), границата VPS-аджията (машина/деплой) и Конвейерът (CI)"
         ],
-        "lessons": 227
+        "lessons": 220
       },
       "evolution": [
         {
@@ -16914,7 +16925,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 285
+        "lessons": 282
       },
       "evolution": [
         {
@@ -17828,7 +17839,7 @@
           "Нашите пластове: tools/security/secret-scan.mjs, guard-куките, .github/workflows/security.yml",
           "Границата: Наблюдателя (SRE здраве), VPS-аджията (машина), Правния Разбирач (правен текст)"
         ],
-        "lessons": 248
+        "lessons": 244
       },
       "evolution": [
         {
