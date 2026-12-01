@@ -68,8 +68,12 @@ popup/ · options/       UI (popup + настройки; карти „Филт�
                         WebGL2 (без библиотека) САМО за преосветяване по курсора — след първото
                         рисуване, не при reduced-motion/-data/автоматизация/софтуерен GL. Състоянието
                         идва от `#hero[data-state]` (protected|paused|off|allowed), пише го popup.js.
-                        Liquid Glass: стъклото е само CSS (backdrop-filter + маскиран ръб ::after + --mx/--my
-                        от popup.js), сиянието е body::before; prefers-reduced-transparency → плътни панели.
+                        Liquid Glass 2: фонът е жив — popup/aurora.js (canvas 2D, метабол петна, зарежда го
+                        popup.js СЛЕД първото рисуване; първият кадър е CSS body::before; reduced-motion → статичен кадър;
+                        палитрата се чете от --lq-* ) + стъкло с дебелина (::before тяло + ::after ръб със свой backdrop-filter —
+                        НЕ влагай backdrop-filter в родител с backdrop-filter: би бил корен и детето не вижда фона) +
+                        --mx/--my от popup.js. Текстът върху петната се мери по пиксели (--plate), не само с axe.
+                        prefers-reduced-transparency → плътни панели.
                         НЕ ползвай localStorage в popup-а (първият достъп ~40 ms) и не връщай three.js в пакета.
                         **↶ N** (5.5.0, отмяна на picker-а) е бутон до „Скрий елемент“, не отделен ред: пълното
                         изречение е aria-label/title; ако редът прелее, `.actions.squeeze` оставя на Settings само
