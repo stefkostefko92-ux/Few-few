@@ -2,10 +2,9 @@
    страница: стъклото надписва плоските плочки от страничните стилове.
 
    Анатомия на стъклото: оцветено полупрозрачно тяло (tint) → размазване + наситеност
-   на фона (backdrop-filter) → пречупване на фона (SVG displacement, само Chromium,
-   включва се от JS с класа .lg-refract) → светъл горен ръб и каустика долу (inset
-   сенки) → блик, който следва курсора (::before с --mx/--my). Без JS стъклото
-   остава четимо (blur + tint), просто без пречупване и блик. */
+   на фона (backdrop-filter) → светъл горен ръб и каустика долу (inset сенки) → блик,
+   който следва курсора (::before с --mx/--my). Без SVG (правилото на собственика) —
+   затова и без SVG филтър за пречупване. Без JS стъклото остава четимо, без блик. */
 
 :root {
   --glass-tint: rgba(24, 20, 44, 0.46);
@@ -107,13 +106,6 @@ input[type='url'] {
     inset 1px 0 0 rgba(255, 255, 255, 0.05),
     inset 0 -14px 26px -22px var(--glass-caustic),
     var(--glass-shadow);
-}
-
-/* пречупване на фона (Chromium): мрежата зад стъклото се огъва като през течност */
-.lg-refract
-  :is(.lg, .result, .card, .page-row, .block, .welcome .points li, .pill, #query, .memfilter) {
-  -webkit-backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(185%);
-  backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(185%);
 }
 
 /* блик: статичен отблясък отгоре + петно светлина, което следва курсора */
@@ -359,15 +351,14 @@ input[type='url']:focus {
   display: none !important;
 }
 
-/* линейни икони от lib/icons.js — наследяват цвета на текста */
+/* линейни икони от lib/icons.js — PNG маска, оцветена с цвета на текста (без SVG) */
 .icon {
-  fill: none;
+  background-color: currentColor;
+  display: inline-block;
   flex: none;
   height: 1.05em;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
   vertical-align: -0.16em;
   width: 1.05em;
 }
