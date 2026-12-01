@@ -25,6 +25,7 @@ import time
 
 MARK = "# cs-seo-noindex"
 CONF_GLOBS = ["/etc/nginx/sites-enabled/*", "/etc/nginx/conf.d/*.conf"]
+INCLUDE_ROOT = "/etc/nginx"  # относителните `include` пътища в nginx са спрямо префикса на конфигурацията
 
 
 def die(msg):
@@ -84,6 +85,22 @@ def server_blocks(text, host):
     return res
 
 
+def include_has_headers(directives):
+    """Има ли `add_header` в някой от файловете, включени с `include` в тези директиви?
+
+    Неразрешим include → False: по-добре двойно заглавие, отколкото изчезнал HSTS в location-а
+    (прегледът на #551)."""
+    for pat in re.findall(r"\binclude\s+([^;]+);", directives):
+        pat = pat.strip().strip("\"'")
+        for f in glob.glob(pat if os.path.isabs(pat) else os.path.join(INCLUDE_ROOT, pat)):
+            try:
+                if re.search(r"^\s*add_header\b", open(f, encoding="utf-8").read(), re.M):
+                    return True
+            except (OSError, UnicodeDecodeError):  # нечетим include → като без заглавия (копие)
+                continue
+    return False
+
+
 def apply(text, host):
     srv = server_blocks(text, host)
     if not srv:
@@ -100,9 +117,12 @@ def apply(text, host):
             head = re.sub(r"#[^\n]*", "", text[h:lo]).strip()
             if not head.startswith("location"):
                 continue
-            own = [l for l in direct(text, lo, lc).splitlines() if l.strip().startswith("add_header")]
+            ld = direct(text, lo, lc)
+            own = [l for l in ld.splitlines() if l.strip().startswith("add_header")]
             lines = ['add_header X-Robots-Tag "noindex, follow" always;']
-            if not own:
+            # location със свои заглавия (направо или през include) не наследява тези на server
+            # блока — копират се само там, където иначе биха изчезнали (иначе двойни заглавия)
+            if not own and not include_has_headers(ld):
                 lines = server_hdrs + lines
             edits.append((lo + 1, "".join(f"\n{ind}{ind}{l} {MARK}" for l in lines)))
         has_robots = re.search(r"location\s+=\s*/robots\.txt\s*\{", text[o:c])
@@ -119,8 +139,13 @@ def apply(text, host):
     return text
 
 
-def undo(text):
-    return "\n".join(l for l in text.split("\n") if MARK not in l)
+def undo(text, host):
+    """Маха маркираните редове САМО в HTTPS server блоковете на този хост (прегледът на #551:
+    глобалното undo махаше noindex-а и на другите хостове)."""
+    for o, c in sorted(server_blocks(text, host), reverse=True):
+        part = "\n".join(l for l in text[o:c].split("\n") if MARK not in l)
+        text = text[:o] + part + text[c:]
+    return text
 
 
 def sh(*cmd):
@@ -142,7 +167,7 @@ def main():
     targets = {}
     for f in files:
         s = open(f, encoding="utf-8").read()
-        new = undo(s) if rollback_only else apply(s, host)
+        new = undo(s, host) if rollback_only else apply(s, host)
         if new is not None and new != s and (rollback_only and MARK in s or not rollback_only):
             targets[f] = (s, new)
     if not targets:
