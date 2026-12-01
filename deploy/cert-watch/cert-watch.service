@@ -6,3 +6,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/cert-watch
+# oneshot по подразбиране няма таймаут: увиснал certbot държи услугата активна и таймерът
+# не я пуска отново (прегледът на #550). ProtectSystem НЕ — nginx плъгинът пише в /etc/nginx.
+TimeoutStartSec=15min
+PrivateTmp=yes
+ProtectHome=yes
