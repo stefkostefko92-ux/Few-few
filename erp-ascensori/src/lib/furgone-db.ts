@@ -116,12 +116,13 @@ export async function trasferisci(
     await verificaAccesso(tx, s, m);
     const a = await articoloDellaFirma(tx, s, d.articoloId);
     await assicuraGiacenza(tx, s, m.id, a.id);
-    const g = await tx.giacenzaAutomezzo.findUniqueOrThrow({
-      where: {
-        automezzoId_articoloId: { automezzoId: m.id, articoloId: a.id },
-      },
-      select: { quantita: true },
-    });
+    // ЕДИН ред на заключване и в двете посоки: първо редът в буса, после
+    // централният. Обратният ред при CARICO срещу SCARICO даваше deadlock
+    // (40P01 → 500); INSERT … ON CONFLICT DO NOTHING не заключва нищо.
+    const [g] = await tx.$queryRaw<{ quantita: number }[]>`
+      SELECT "quantita" FROM "giacenze_automezzo"
+      WHERE "automezzoId" = ${m.id}::uuid AND "articoloId" = ${a.id}::uuid
+      FOR UPDATE`;
     const carico = d.verso === "CARICO";
     const err = erroreTrasferimento(
       d.quantita,
@@ -407,14 +408,20 @@ export async function articoloPerCodice(s: Sessione, valore: string) {
     barcode: true,
     quantita: true,
   } as const;
+  // Баркодът не е уникален в схемата: два артикула с един код → 409, не
+  // случаен избор (следващото „Carica“ би отишло към чужд артикул).
+  const perBarcode = await prisma.articoloMagazzino.findMany({
+    where: { barcode: { equals: v, mode: "insensitive" }, ...filtroTenant(s) },
+    select: sel,
+    take: 2,
+  });
+  if (perBarcode.length > 1)
+    throw new ErroreHttp(
+      409,
+      `Codice a barre ambiguo: ${perBarcode.map((x) => x.codice).join(", ")} — cercare per codice articolo`,
+    );
   const a =
-    (await prisma.articoloMagazzino.findFirst({
-      where: {
-        barcode: { equals: v, mode: "insensitive" },
-        ...filtroTenant(s),
-      },
-      select: sel,
-    })) ??
+    perBarcode[0] ??
     (await prisma.articoloMagazzino.findFirst({
       where: { codice: { equals: v, mode: "insensitive" }, ...filtroTenant(s) },
       select: sel,

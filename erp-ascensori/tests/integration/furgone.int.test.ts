@@ -168,6 +168,22 @@ describe("трансферите", () => {
     assert.equal(await nelFurgone(a.id), 6);
   });
 
+  test("едновременни carico и scarico на същия артикул — без 500, без минус (преглед на C4)", async () => {
+    const a = await articolo(40);
+    await trasferisci(responsabile, a.id, 20, "CARICO");
+    const r = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        trasferisci(responsabile, a.id, 1, i % 2 ? "CARICO" : "SCARICO"),
+      ),
+    );
+    assert.deepEqual(
+      r.filter((x) => x.status !== 201).map((x) => [x.status, x.dati]),
+      [],
+    );
+    assert.equal(await centrale(a.id), 20);
+    assert.equal(await nelFurgone(a.id), 20);
+  });
+
   test("scarico обратно; над наличното в буса → 409", async () => {
     const a = await articolo(5);
     await trasferisci(responsabile, a.id, 5, "CARICO");
@@ -274,6 +290,11 @@ describe("материалът в рапорта", () => {
       `/api/rapportini/${rap}/materiali/${dalFurgone.dati.id}`,
     );
     assert.equal(via.status, 200, JSON.stringify(via.dati));
+    const reso = await prisma.movimentoMagazzino.findFirstOrThrow({
+      where: { articoloId: a.id, nota: { startsWith: "Reso" } },
+    });
+    assert.equal(reso.automezzoId, furgoneId);
+    assert.match(reso.nota ?? "", /furgone/, "регистърът казва, че е в буса");
     assert.equal(await nelFurgone(a.id), 3, "върнато в буса, не в склада");
     assert.equal(await centrale(a.id), 5);
   });
@@ -306,6 +327,38 @@ describe("достъп", () => {
     assert.equal((await estranea.get(`/api/furgoni/${furgoneId}`)).status, 404);
   });
 
+  test("акаунт, преместен в друга фирма, губи връзката със служителя (преглед на C4)", async () => {
+    const dip = await dipendente(admin, "Trasferito");
+    const u = await master.post<{ id: string }>("/api/utenti", {
+      email: `${unico("trasf").toLowerCase()}@test.local`,
+      password: PASSWORD,
+      nome: "Trasf",
+      cognome: "Erito",
+      ruolo: "TECNICO",
+      tenantId: (
+        await prisma.dipendente.findUniqueOrThrow({ where: { id: dip } })
+      ).tenantId,
+      dipendenteId: dip,
+    });
+    assert.equal(u.status, 201, JSON.stringify(u.dati));
+    const altra = await prisma.tenant.create({
+      data: {
+        slug: unico("trasf").toLowerCase(),
+        ragioneSociale: "Altra",
+        email: "altra@test.local",
+      },
+    });
+    const sp = await master.put(`/api/utenti/${u.dati.id}`, {
+      tenantId: altra.id,
+    });
+    assert.equal(sp.status, 200, JSON.stringify(sp.dati));
+    assert.equal(
+      (await prisma.user.findUniqueOrThrow({ where: { id: u.dati.id } }))
+        .dipendenteId,
+      null,
+    );
+  });
+
   test("служител от друга фирма не се свързва с акаунт (422)", async () => {
     const chiave = await estranea.post<{ id: string }>("/api/dipendenti", {
       nome: "Altro",
@@ -320,6 +373,23 @@ describe("достъп", () => {
 });
 
 describe("баркодът и „Il mio furgone“", () => {
+  test("един баркод на два артикула → 409, не случаен избор (преглед на C4)", async () => {
+    const barcode = `801${Date.now()}`.slice(0, 13);
+    await articolo(0, { barcode });
+    await articolo(0, { barcode });
+    const r = await tecnico.get<{ error: string }>(
+      `/api/articoli/barcode/${barcode}`,
+    );
+    assert.equal(r.status, 409);
+    assert.match(r.dati.error, /ambiguo/);
+    assert.equal(
+      (await tecnico.get(`/api/articoli/barcode/${encodeURIComponent("50%")}`))
+        .status,
+      404,
+      "знак „%“ (Code 39) не дава 500",
+    );
+  });
+
   test("баркод → артикулът; по код без оглед на регистъра; чужда фирма → 404", async () => {
     const barcode = `800${Date.now()}`.slice(0, 13);
     const a = await articolo(1, { barcode });

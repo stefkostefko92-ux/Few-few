@@ -124,6 +124,7 @@ export const PUT = gestito(async (req, ctx) => {
     data.dipendenteId,
     data.ruolo ?? prima.ruolo,
     data.tenantId === undefined ? prima.tenantId : data.tenantId,
+    data.tenantId !== undefined && data.tenantId !== prima.tenantId,
   );
   const dopo = await prisma.user.update({
     where: { id },

@@ -8,5 +8,13 @@ import { articoloPerCodice } from "@/lib/furgone-db";
 export const GET = gestito(async (_req, ctx) => {
   const s = await richiedeRuolo("OPERATORE");
   const { codice } = await ctx.params;
-  return ok(await articoloPerCodice(s, decodeURIComponent(codice)));
+  // Code 39 допуска „%“: повторното декодиране на вече декодиран параметър
+  // хвърля URIError (500) — тогава остава суровата стойност.
+  let valore = codice;
+  try {
+    valore = decodeURIComponent(codice);
+  } catch {
+    /* вече декодиран */
+  }
+  return ok(await articoloPerCodice(s, valore));
 });

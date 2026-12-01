@@ -88,6 +88,24 @@ export function GestioneFurgone({
     setMotivo("");
   }, []);
 
+  /**
+   * По id — след действие и от таблицата. Повторно търсене по код можеше да
+   * върне ДРУГ артикул (код на един = баркод на друг) и следващото „Carica“
+   * да отиде към него (преглед на C4).
+   */
+  const scegli = useCallback(async (articoloId: string) => {
+    const r = await apiFetch<{
+      articolo: { id: string; codice: string; nome: string };
+      centrale: number;
+      error?: string;
+    }>(`/api/furgoni/giacenze?articoloId=${articoloId}`);
+    if (!r.ok) {
+      setErrore(r.dati.error ?? "Articolo non trovato");
+      return;
+    }
+    setScelto({ ...r.dati.articolo, quantita: r.dati.centrale });
+  }, []);
+
   if (!dati)
     return errore ? (
       <p
@@ -134,9 +152,8 @@ export function GestioneFurgone({
       }
       const testo = ok(r.dati);
       await carica();
-      // Опресняването на избрания артикул чисти съобщенията — затова
-      // потвърждението идва след него.
-      if (scelto) await cerca(scelto.codice);
+      // Потвърждението — след опресняването.
+      if (scelto) await scegli(scelto.id);
       setMessaggio(testo);
     } finally {
       setInvio(false);
@@ -403,7 +420,13 @@ export function GestioneFurgone({
                     <button
                       type="button"
                       className="text-sm text-accent-text hover:underline"
-                      onClick={() => void cerca(r.codice)}
+                      onClick={() => {
+                        setErrore(null);
+                        setMessaggio(null);
+                        setContato("");
+                        setMotivo("");
+                        void scegli(r.articoloId);
+                      }}
                     >
                       Seleziona<span className="sr-only"> {r.codice}</span>
                     </button>

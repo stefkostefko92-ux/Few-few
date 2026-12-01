@@ -31,6 +31,12 @@ export function ScannerBarcode({
   const [attiva, setAttiva] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
+  // Последният callback, без да рестартира камерата: родителят подава нова
+  // функция при всеки рендер.
+  const callback = useRef(onCodice);
+  useEffect(() => {
+    callback.current = onCodice;
+  }, [onCodice]);
 
   // Проверката е след монтиране: на сървъра `window` няма, а различен първи
   // рендер чупи хидратацията.
@@ -52,7 +58,12 @@ export function ScannerBarcode({
         flusso = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "environment" },
         });
-        if (fermo || !video.current) return;
+        // Затворено, докато браузърът е питал за разрешение: потокът е дошъл
+        // СЛЕД почистването — спира се тук, иначе камерата остава включена.
+        if (fermo || !video.current) {
+          flusso.getTracks().forEach((t) => t.stop());
+          return;
+        }
         video.current.srcObject = flusso;
         await video.current.play();
         const giro = async () => {
@@ -62,7 +73,7 @@ export function ScannerBarcode({
             .catch(() => []);
           if (trovati[0]?.rawValue) {
             setAttiva(false);
-            onCodice(trovati[0].rawValue);
+            callback.current(trovati[0].rawValue);
             return;
           }
           timer = setTimeout(() => void giro(), 250);
@@ -80,7 +91,7 @@ export function ScannerBarcode({
       if (timer) clearTimeout(timer);
       flusso?.getTracks().forEach((t) => t.stop());
     };
-  }, [attiva, onCodice]);
+  }, [attiva]);
 
   function invia(e: React.FormEvent) {
     e.preventDefault();

@@ -21,7 +21,9 @@ export const DELETE = gestito(async (_req, ctx) => {
     where: { id: rigaId, rapportinoId: id, ...filtroTenant(s) },
     include: {
       articolo: { select: { codice: true } },
-      movimento: { select: { automezzoId: true } },
+      movimento: {
+        select: { automezzoId: true, automezzo: { select: { targa: true } } },
+      },
     },
   });
   if (!riga) throw new ErroreHttp(404, "Riga non trovata");
@@ -58,7 +60,11 @@ export const DELETE = gestito(async (_req, ctx) => {
         tipo: "ENTRATA",
         quantita: riga.quantita,
         automezzoId,
-        nota: `Reso da rapportino ${rapportino.numero}`,
+        nota:
+          `Reso da rapportino ${rapportino.numero}` +
+          (riga.movimento.automezzo
+            ? ` — furgone ${riga.movimento.automezzo.targa}`
+            : ""),
         ordineLavoroId: rapportino.ordineLavoroId,
         ...tenantDiCreazione(s),
       },

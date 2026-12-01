@@ -67,8 +67,11 @@ export async function dipendenteCollegabile(
   richiesto: string | null | undefined,
   ruolo: string,
   tenantId: string | null,
+  /** Акаунтът сменя фирмата: старата връзка не важи (служителят е там). */
+  cambiaAzienda = false,
 ): Promise<string | null | undefined> {
   if (ruolo === "CLIENTE") return null;
+  if (richiesto === undefined && cambiaAzienda) return null;
   if (!richiesto) return richiesto;
   const d = await prisma.dipendente.findFirst({
     where: { id: richiesto, tenantId },
