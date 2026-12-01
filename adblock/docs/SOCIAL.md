@@ -12,13 +12,19 @@
 | `supreme-adblock-promo-<версия>-social-cover.png` | 1080×1920 | Корица: мигът на удара + „This ad just died.“ |
 | `supreme-adblock-promo-<версия>.mp4` | 1920×1080 (16:9), 43 s | YouTube, сайтът, X, LinkedIn |
 | `supreme-adblock-promo-<версия>-store.mp4` | 1920×1080, 35 s | **Само** за Chrome Web Store |
+| `supreme-adblock-promo-<версия>-youtube.mp4` | 1920×1080 (16:9), 42 s, −14 LUFS | YouTube (дълъг формат): ъпдейтите 6.0 → 6.2.0, по-грубият клип |
+| `supreme-adblock-promo-<версия>-youtube-cover.jpg` | 1280×720, < 2 MB | Миниатюра за YouTube: „Ads. Shattered.“ |
 
 > **Клиповете не се обновяват повече** (решение на собственика, 2026-10-15): нито за нова версия, нито
 > при промени. Публикуват се вече рендерираните; командите долу са само за изрично искане на собственика.
+> Такова искане: 2026-12-01 — „нов, по-брутален клип за YouTube, който рекламира последните ъпдейти“ →
+> cut `youtube` (`film-youtube.html` + `.js`; сценарий: Социалджията). Старите три клипа не са пипнати
+> (звукът им е байт по байт същият — проверено при добавянето на новите ефекти в `audio.py`).
 
 ```bash
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut social
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs              # 16:9
+PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut youtube # 16:9, YouTube
 # преглед, без видео: --only-frames --every 6 (всеки 6-и кадър в dist/promo/frames-social/)
 ```
 
@@ -67,7 +73,43 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
 
 Линкът е в първия коментар.
 
-**YouTube (дълъг формат).** Хоризонталният клип (43 s).
+**YouTube (дълъг формат).** От 2026-12-01 — клипът `-youtube.mp4` (42 s, ъпдейтите 6.0 → 6.2.0); старият
+хоризонтален (43 s) остава за сайта, X и LinkedIn. Текстовете (Социалджията, 2026-12-01):
+
+- **Заглавие:** `Supreme AdBlock 6.2: joint first in both public ad-block tests`
+  (алтернативи: `Supreme AdBlock 6.2.1: YouTube ads, trackers, 21 hosts fixed`, `New in Supreme AdBlock 6.0 to 6.2.1, in 42 seconds`)
+- **Описание:**
+
+  ```
+  Supreme AdBlock 6.2.1: first on both public ad-block tests, tracker counts in your search results, filter fixes for 21 hosts.
+  Free, no account, no telemetry, open source (MIT). Chrome · Edge · Brave.
+  Get it: https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video
+
+  What is new from 6.0 to 6.2.0
+  - 6.2.0: "Trackers: N" badge on Google, Bing and DuckDuckGo results (average trackers per page, WhoTracks.me data, CC BY 4.0, bundled, nothing sent out).
+  - 6.2.0: uBlock filter fixes now also run on www addresses, 21 hosts.
+  - 6.2.0: open source under the MIT licence.
+  - 6.1.1: YouTube, no ads after reload; a stalled start is retried in under 1.5 s instead of 10 s.
+  - 6.0: Basic / Standard / Strict protection (global and per site), "Who we stopped" (on your device), lighter pages.
+  - 5.7: Twitch stitched-in ads, YouTube stitched-in ads skipped.
+
+  Measured comparison, 1 Dec 2026, default settings, clean profile, two rounds each, versions the Chrome Web Store served that day (Supreme AdBlock 6.2.1, AdGuard 5.6.2.9, Ghostery 10.6.15, uBlock Origin Lite 2026.1124.1811, Adblock Plus 4.53.0):
+  - Turtlecute, hosts blocked of 130: Supreme AdBlock 130, AdGuard 130, Ghostery 96, uBlock Origin Lite 81-82, Adblock Plus 29, no blocker 8-9.
+  - adblock-tester, score of 100: Supreme AdBlock 96, Ghostery 96, uBlock Origin Lite 91, AdGuard 75, Adblock Plus 75, no blocker 35-41.
+  First on both tests, shared with AdGuard on one and Ghostery on the other; no other blocker is first on both. On its Strict level Supreme AdBlock scored 130 of 130 and 100 of 100. Test pages change; numbers from another day will differ. Method: https://adblock.carbonstealth.eu/how-we-measure?utm_source=youtube&utm_medium=video
+
+  Created and Designed by Carbon Stealth VCC.
+  ```
+- **Глави:** без — при 42 s главите на YouTube (първа на 00:00, ≥ 3, всяка ≥ 10 s) носят малко.
+- **Тагове:** Supreme AdBlock, adblock, ad blocker, YouTube ads, Chrome extension, Edge extension, Brave,
+  tracker blocker, privacy, open source, Carbon Stealth, Twitch ads.
+- **Закачен коментар:** `What should we fix next? Which site still shows ads or trackers for you? Tell us the page, we read every one. Free, open source (MIT): https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video`
+- **Миниатюра:** `-youtube-cover.jpg` („Ads. Shattered.“ върху счупената реклама).
+- **Внимание:** сравнението е от 1.12.2026 и е на **6.2.1** (по 2 кръга на Standard и на Strict —
+  `tools/compare_blockers.mjs [--mode=strict]`) → **публикувай клипа едва когато 6.2.1 е живо в Chrome Web
+  Store** (иначе зрителят инсталира 6.2.0, която има 128/130 и 95). Първото място е споделено (AdGuard / Ghostery)
+  и това е на екрана; „First in both“ се проверява от данните в `tests/promo.test.mjs`. Firefox и Opera не се
+  споменават, докато листингите не са живи. Флаш тест: прегледай на 0.25× преди публикуване.
 
 ## Сезонен календар (текстови постове, без нови клипове)
 

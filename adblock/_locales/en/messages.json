@@ -917,8 +917,8 @@
     "description": "Settings: what Standard does."
   },
   "modeStrictDesc": {
-    "message": "Also inside embedded frames: hides the most, uses the most memory.",
-    "description": "Settings: what Strict does."
+    "message": "Also inside embedded frames, and Google's ad and analytics scripts are blocked outright instead of replaced: blocks the most, may break a few sites.",
+    "description": "Settings: what Strict does (also blocks Google's ad and analytics scripts outright instead of replacing them, so a few sites may break)."
   },
   "opt_who": {
     "message": "Who we stopped",

@@ -885,7 +885,7 @@
     "message": "Ieteicama: pilna aizsardzība pašā lapā."
   },
   "modeStrictDesc": {
-    "message": "Arī iegulto rāmju iekšpusē: paslēpj visvairāk, izmanto visvairāk atmiņas."
+    "message": "Arī iegulto rāmju iekšpusē, un Google reklāmu un analītikas skripti tiek bloķēti uzreiz, nevis aizstāti: bloķē visvairāk, var sabojāt dažas vietnes."
   },
   "opt_who": {
     "message": "Ko mēs apturējām"

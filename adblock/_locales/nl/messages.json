@@ -885,7 +885,7 @@
     "message": "Aanbevolen: volledige bescherming op de pagina zelf."
   },
   "modeStrictDesc": {
-    "message": "Ook binnen ingesloten frames: verbergt het meest, gebruikt het meeste geheugen."
+    "message": "Ook binnen ingesloten frames, en de advertentie- en analysescripts van Google worden direct geblokkeerd in plaats van vervangen: blokkeert het meest, kan enkele sites verstoren."
   },
   "opt_who": {
     "message": "Wie we hebben tegengehouden"

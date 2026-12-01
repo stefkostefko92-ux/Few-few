@@ -885,7 +885,7 @@
     "message": "Tavsiya etiladi: sahifaning oʻzida toʻliq himoya."
   },
   "modeStrictDesc": {
-    "message": "Joylangan freymlar ichida ham: eng koʻp yashiradi, eng koʻp xotira ishlatadi."
+    "message": "Joylangan freymlar ichida ham, Google reklama va tahlil skriptlari esa almashtirilmasdan, toʻgʻridan-toʻgʻri bloklanadi: eng koʻp bloklaydi, ayrim saytlarni buzishi mumkin."
   },
   "opt_who": {
     "message": "Kimlarni toʻxtatdik"

@@ -885,7 +885,7 @@
     "message": "Suositeltu: täysi suojaus itse sivulla."
   },
   "modeStrictDesc": {
-    "message": "Myös upotettujen kehysten sisällä: piilottaa eniten, käyttää eniten muistia."
+    "message": "Myös upotettujen kehysten sisällä, ja Googlen mainos- ja analytiikkaskriptit estetään suoraan korvaamisen sijaan: estää eniten, voi rikkoa joitakin sivustoja."
   },
   "opt_who": {
     "message": "Keidät pysäytimme"

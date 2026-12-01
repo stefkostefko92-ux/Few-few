@@ -5276,7 +5276,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 317
+        "lessons": 320
       },
       "evolution": [
         {
@@ -5818,9 +5818,31 @@
           "date": "2026-12-01",
           "event": "v34.5 — учене",
           "detail": "Научи: Във fr/messages.json на adblock modeStrictDesc има непрекъсваем интервал преди двоеточи… (+4 още)"
+        },
+        {
+          "version": "34.6.0",
+          "date": "2026-12-01",
+          "event": "v34.6 — учене",
+          "detail": "Научи: В deja/_locales славянските и някои други локали (bs, hr, cs, be, ar) избягват съгласув…"
+        },
+        {
+          "version": "34.8.0",
+          "date": "2026-12-01",
+          "event": "v34.8 — учене",
+          "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число …\" (+1 още)"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В deja/_locales славянските и някои други локали (bs, hr, cs, be, ar) избягват съгласув…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -11893,7 +11915,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 290
+        "lessons": 294
       },
       "evolution": [
         {
@@ -12363,6 +12385,12 @@
           "date": "2026-12-01",
           "event": "v28.2 — учене",
           "detail": "Научи: PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри … (+3 още)"
+        },
+        {
+          "version": "28.6.0",
+          "date": "2026-12-01",
+          "event": "v28.6 — учене",
+          "detail": "Научи: CSS animation с fill-mode both/forwards държи крайния transform и блокира :hover transf… (+3 още)"
         }
       ],
       "activity": [
@@ -12370,6 +12398,11 @@
           "date": "2026-12-01",
           "type": "quarantine",
           "summary": "Хипотеза → карантина: „position:sticky с top:0 във вътрешен скролиращ контейнер не покрива padding-top на конт…\""
+        },
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „CSS animation с fill-mode both/forwards държи крайния transform и блокира :hover transf…\" (+3 още)"
         },
         {
           "date": "2026-12-01",
@@ -12872,7 +12905,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 230
+        "lessons": 232
       },
       "evolution": [
         {
@@ -13264,13 +13297,19 @@
           "date": "2026-11-29",
           "event": "v21.5 — учене",
           "detail": "Научи: PR #461 (adblock 6.1.1) не променя права/CSP/host_permissions (само версията в manifest…"
+        },
+        {
+          "version": "21.7.0",
+          "date": "2026-12-01",
+          "event": "v21.7 — учене",
+          "detail": "Научи: Предупреждения при инсталация (официален списък): history = „Read and change your brows… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Content script с matches http(s)://*/* и без host_permissions пак дава предупреждение з…\""
+          "type": "learning",
+          "summary": "Научи: „Предупреждения при инсталация (официален списък): history = „Read and change your brows…\" (+1 още) · 2 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -17754,7 +17793,7 @@
           "microsoft/winget-pkgs — id-тата за Node LTS, FFmpeg (Gyan), Blender, Audacity",
           "Нашите промо линии: cs-revolution/marketing/youtube-promo, fakturist/promo, scuolabulgara/promo"
         ],
-        "lessons": 219
+        "lessons": 221
       },
       "evolution": [
         {
@@ -17786,9 +17825,20 @@
           "date": "2026-11-29",
           "event": "v21.7 — учене",
           "detail": "Научи: craft.mjs mcp-config приема само агент и взима корените от студиото (STUDIOPULT_STUDIO,… (+2 още)"
+        },
+        {
+          "version": "21.9.0",
+          "date": "2026-12-01",
+          "event": "v21.9 — учене",
+          "detail": "Научи: Stability AI Community License изисква регистрация за търговска употреба, важи под 1 00… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Stability AI Community License изисква регистрация за търговска употреба, важи под 1 00…\" (+1 още) · 1 в карантина"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",

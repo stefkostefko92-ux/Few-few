@@ -128,4 +128,10 @@ const thumb = join(ROOT, "dist", `supreme-adblock-promo-${ver}${tag}-thumb.png`)
 // the cover: the timeline says which moment (default 2.3 s, the title); same orientation as the film
 const coverAt = TL.cover ?? 2.3, coverSize = TL.width >= TL.height ? "1280:720" : "1080:1920";
 execFileSync(ffmpeg, ["-y", "-loglevel", "error", "-i", join(FR, `${String(Math.round(coverAt * TL.fps)).padStart(5, "0")}.jpg`), "-vf", "scale=" + coverSize, thumb], { stdio: "inherit" });
+// a horizontal cut with its own cover line (YouTube): the cover as a 1280×720 JPEG — YouTube takes ≤ 2 MB
+if (TL.coverText && TL.width > TL.height) {
+  const jpg = join(ROOT, "dist", `supreme-adblock-promo-${ver}${tag}-cover.jpg`);
+  execFileSync(ffmpeg, ["-y", "-loglevel", "error", "-i", join(ROOT, "dist", `supreme-adblock-promo-${ver}${tag}-cover.png`), "-vf", "scale=1280:720", "-q:v", "3", jpg], { stdio: "inherit" });
+  console.log("→", jpg);
+}
 console.log("→", mp4, "\n→", thumb);
