@@ -172,6 +172,8 @@ export interface NotFoundCopy {
   home: string;
   register: string;
   login: string;
+  /** ≥5, винаги „Carbon Stealth“ (правило на репото — и за 404). */
+  keywords: string[];
 }
 
 /** 404 — заглавието/текстът са същите като `notFound.*` в клиентските локали. */
@@ -183,6 +185,7 @@ export const NOT_FOUND: Record<Locale, NotFoundCopy> = {
     home: 'Back to the home page',
     register: 'Play Free',
     login: 'Sign in',
+    keywords: ['Nexus Dominion', 'browser MMORPG', 'free online RPG', 'page not found', 'Carbon Stealth'],
   },
   it: {
     title: 'Pagina non trovata — Nexus Dominion',
@@ -191,6 +194,7 @@ export const NOT_FOUND: Record<Locale, NotFoundCopy> = {
     home: 'Torna alla pagina iniziale',
     register: 'Gioca gratis',
     login: 'Accedi',
+    keywords: ['Nexus Dominion', 'MMORPG da browser', 'gioco di ruolo gratis', 'pagina non trovata', 'Carbon Stealth'],
   },
   bg: {
     title: 'Страницата не е намерена — Nexus Dominion',
@@ -199,5 +203,6 @@ export const NOT_FOUND: Record<Locale, NotFoundCopy> = {
     home: 'Към началната страница',
     register: 'Играй безплатно',
     login: 'Вход',
+    keywords: ['Nexus Dominion', 'браузърна ММОРПГ', 'безплатна онлайн игра', 'страницата не е намерена', 'Carbon Stealth'],
   },
 };

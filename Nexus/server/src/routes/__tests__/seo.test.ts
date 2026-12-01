@@ -11,6 +11,7 @@ import {
   hasSeoMarkers,
   landingUrl,
   mountSpa,
+  renderNotFound,
 } from '../../seo/pages';
 import { DOC_PAGES, LANDING, LOCALES, NOT_FOUND, UTILITY_PAGES } from '../../seo/copy';
 
@@ -293,6 +294,16 @@ test('ключови думи: ≥5 на всяка страница, винаг
   for (const c of all) {
     assert.ok(c.keywords.length >= 5, c.title);
     assert.ok(c.keywords.includes('Carbon Stealth'), c.title);
+  }
+});
+
+// Прегледът на SEO агента (#551): и 404 страницата носи ≥5 ключови думи с „Carbon Stealth“ (правило на репото).
+test('404: ключови думи ≥5 с „Carbon Stealth“ на всеки език', () => {
+  for (const loc of LOCALES) {
+    const html = renderNotFound(loc);
+    const kw = (html.match(/<meta name="keywords" content="([^"]*)"/) || ['', ''])[1].split(',').map((s) => s.trim()).filter(Boolean);
+    assert.ok(kw.length >= 5, `${loc}: ${kw.length} ключови думи`);
+    assert.ok(kw.includes('Carbon Stealth'), `${loc}: без „Carbon Stealth“`);
   }
 });
 

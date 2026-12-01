@@ -335,6 +335,7 @@ export function renderNotFound(locale: Locale): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
+    <meta name="keywords" content="${esc(c.keywords.join(', '))}" />
     <meta name="color-scheme" content="dark" />
     <title>${esc(c.title)}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
