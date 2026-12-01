@@ -1,9 +1,10 @@
 // Договорите за поддръжка: жизнен цикъл + автоматизмът, който ражда
 // периодичните посещения и фактурите за canone.
 
-import { test, describe, before } from "node:test";
+import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { comeRuolo, Sessione, unico } from "./_client";
+import { prisma } from "../../src/lib/prisma";
 
 let master: Sessione;
 let operatore: Sessione;
@@ -12,6 +13,8 @@ let impiantoId: string;
 const oggi = new Date();
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const fraGiorni = (n: number) => iso(new Date(oggi.getTime() + n * 86_400_000));
+
+after(() => prisma.$disconnect());
 
 before(async () => {
   master = await comeRuolo("MASTER");
@@ -142,6 +145,28 @@ describe("договори за поддръжка", () => {
 
     // Тоталът на фактурата идва от canone + ДДС, сметнат сървърно.
     assert.equal(d.dati.fatture[0].totaleLordo, "305");
+  });
+
+  test("фактурата за canone е на КОНДОМИНИУМА на договора, не на студиото", async () => {
+    // Разбивача, преглед на плана за C1: черновите се раждаха само с
+    // администратора — и SDI ги издаваше на студиото (грешно лице: не може да
+    // приспадне разхода, удържането по чл. 25-ter не е на него).
+    const cond = await master.get<{ righe: { id: string }[] }>(
+      "/api/condomini?size=1",
+    );
+    const condominioId = cond.dati.righe[0]?.id;
+    assert.ok(condominioId, "сийдът има кондоминиум");
+    const c = await creaContratto({ condominioId });
+    await master.patch(`/api/contratti/${c.dati.id}/stato`, {
+      stato: "ATTIVO",
+    });
+    assert.equal((await master.post("/api/contratti/elabora")).status, 200);
+    const fatture = await prisma.fattura.findMany({
+      where: { contrattoId: c.dati.id },
+      select: { condominioId: true },
+    });
+    assert.ok(fatture.length > 0);
+    for (const f of fatture) assert.equal(f.condominioId, condominioId);
   });
 
   test("повторното пускане НЕ дублира документите", async () => {

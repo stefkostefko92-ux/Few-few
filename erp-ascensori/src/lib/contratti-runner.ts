@@ -202,6 +202,10 @@ async function creaFatturaCanone(c: ContrattoDb, data: Date): Promise<number> {
           data,
           oggetto: `Canone di manutenzione — ${periodo}`,
           amministratoreId: c.amministratoreId,
+          // Получателят е КОНДОМИНИУМЪТ (фискалният субект), не студиото на
+          // администратора — `destinatario()` в sdi/carica.ts го взима оттук.
+          // Без това всяка чернова за canone отиваше на грешно лице.
+          condominioId: c.condominioId,
           contrattoId: c.id,
           tenantId: c.tenantId,
         },
