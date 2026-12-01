@@ -30,7 +30,7 @@ describe('an expired company', () => {
     });
     const buono = await browser.submit('/buoni/nuovo', '/buoni', {
       azienda: azienda.id,
-      'seq-0-descrizione': 'Sostituzione quadro',
+      'lav-0-descrizione': 'Sostituzione quadro',
     });
     assert.equal(buono.status, 303);
     const buonoId = buono.location.split('/').pop()!;

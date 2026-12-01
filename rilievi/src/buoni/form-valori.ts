@@ -1,7 +1,14 @@
 import { lavoriDi, type ValoriScheda } from '../cartelli/da-scheda.js';
 import type { FormValues } from '../schede/field-parsers.js';
-import { DATE_KEYS, HEAD_KEYS, ORE_KEYS, type BuonoData } from './form.js';
-import { CONTROLLO_KEYS, MAX_INDICE } from './voci.js';
+import {
+  CAMPI_LAVORO,
+  CAMPI_MATERIALE,
+  DATE_KEYS,
+  HEAD_KEYS,
+  ORE_KEYS,
+  type BuonoData,
+} from './form.js';
+import { MAX_INDICE, VERIFICHE } from './voci.js';
 
 /**
  * Стойностите на формата на „Buono di lavoro“ — записаният лист, пратеното при грешка, новият от картата —
@@ -16,16 +23,21 @@ export function formValuesDaBuono(data: BuonoData): FormValues {
     out[key] = typeof value === 'boolean' ? (value ? 'si' : 'no') : (value ?? '');
   }
   for (const key of [...DATE_KEYS, ...ORE_KEYS]) out[key] = data[key] ?? '';
-  data.sequenze.forEach((riga, i) => {
-    out[`seq-${i}-id`] = riga.id;
-    out[`seq-${i}-descrizione`] = riga.descrizione ?? '';
-    out[`seq-${i}-esito`] = riga.esito ?? '';
-    out[`seq-${i}-data`] = riga.data ?? '';
-    out[`seq-${i}-fornitore`] = riga.fornitore ?? '';
+  data.lavori.forEach((l, i) => {
+    out[`lav-${i}-id`] = l.id;
+    out[`lav-${i}-parte`] = l.parte ?? '';
+    out[`lav-${i}-descrizione`] = l.descrizione;
+    out[`lav-${i}-stato`] = l.stato ?? '';
+    out[`lav-${i}-data`] = l.data ?? '';
   });
-  for (const key of CONTROLLO_KEYS) {
-    out[`ctl-${key}-esito`] = data.controlli[key].esito ?? '';
-    out[`ctl-${key}-data`] = data.controlli[key].data ?? '';
+  data.materiali.forEach((m, i) => {
+    out[`mat-${i}-descrizione`] = m.descrizione;
+    out[`mat-${i}-quantita`] = m.quantita ?? '';
+    out[`mat-${i}-fornitore`] = m.fornitore ?? '';
+  });
+  for (const key of VERIFICHE) {
+    out[`ver-${key}-esito`] = data.verifiche[key].esito ?? '';
+    out[`ver-${key}-data`] = data.verifiche[key].data ?? '';
   }
   return out;
 }
@@ -39,34 +51,36 @@ export function formValuesDalBody(body: unknown): FormValues {
   for (const key of [...HEAD_KEYS, ...DATE_KEYS, ...ORE_KEYS, 'azienda', 'scheda'])
     out[key] = text(raw[key]).slice(0, 4000);
   for (let i = 0; i < MAX_INDICE; i += 1) {
-    for (const k of ['id', 'descrizione', 'esito', 'data', 'fornitore', 'firma']) {
-      const value = text(raw[`seq-${i}-${k}`]);
-      if (value !== '') out[`seq-${i}-${k}`] = k === 'firma' ? value : value.slice(0, 2000);
+    for (const k of CAMPI_LAVORO) {
+      const value = text(raw[`lav-${i}-${k}`]);
+      if (value !== '') out[`lav-${i}-${k}`] = k === 'firma' ? value : value.slice(0, 2000);
+    }
+    for (const k of CAMPI_MATERIALE) {
+      const value = text(raw[`mat-${i}-${k}`]);
+      if (value !== '') out[`mat-${i}-${k}`] = value.slice(0, 2000);
     }
   }
-  for (const key of CONTROLLO_KEYS)
+  for (const key of VERIFICHE)
     for (const k of ['esito', 'data', 'firma'])
-      out[`ctl-${key}-${k}`] = text(raw[`ctl-${key}-${k}`]);
+      out[`ver-${key}-${k}`] = text(raw[`ver-${key}-${k}`]);
   return out;
 }
 
-/** Местата на редовете във формата (подредени), от стойностите ѝ. */
-export function indiciRighe(values: FormValues): number[] {
+/** Местата на редовете във формата (подредени), от стойностите ѝ: `lav` — работата, `mat` — материалите. */
+export function indiciRighe(values: FormValues, prefisso: 'lav' | 'mat'): number[] {
   const set = new Set<number>();
+  const re = new RegExp(`^${prefisso}-(\\d+)-`);
   for (const key of Object.keys(values)) {
-    const m = /^seq-(\d+)-/.exec(key);
+    const m = re.exec(key);
     if (m && Number(m[1]) < MAX_INDICE) set.add(Number(m[1]));
   }
   return [...set].sort((a, b) => a - b);
 }
 
-/** „Sostituzione“ + „del quadro di manovra“ → „Sostituzione del quadro di manovra“. */
-const lavoro = (verbo: string, cosa: string) => `${verbo} ${cosa}`;
-
 /**
  * Новият лист от картата (собственикът — „sì, da scheda o libero“): от картата идват номерът на бона,
- * матрикулата и адресът (мястото на уредбата), а редовете с работа — работите, които картата казва
- * (смяната на таблото, на аргано… — само видимите полета със „Sì“). Всичко друго пише човекът.
+ * матрикулата и адресът, а редовете с работа — работите, които картата казва (смяната на таблото, на
+ * аргано… — само видимите полета със „Sì“), за да се попълни докъде са стигнали. Всичко друго пише човекът.
  */
 export function valoriDaScheda(
   scheda: ValoriScheda & {
@@ -77,16 +91,17 @@ export function valoriDaScheda(
 ): FormValues {
   const { sostituzione, installazione } = lavoriDi(scheda);
   const righe = [
-    ...sostituzione.map((cosa) => lavoro('Sostituzione', cosa)),
-    ...installazione.map((cosa) => lavoro('Installazione', cosa)),
+    ...sostituzione.map((cosa) => `Sostituzione ${cosa}`),
+    ...installazione.map((cosa) => `Installazione ${cosa}`),
   ];
   const out: FormValues = {
     numero: scheda.buonoLavoro ?? '',
     matricola: scheda.matricola ?? '',
-    ubicazione: scheda.indirizzo ?? '',
+    indirizzo: scheda.indirizzo ?? '',
   };
-  righe.forEach((testoRiga, i) => {
-    out[`seq-${i}-descrizione`] = testoRiga;
+  righe.forEach((testo, i) => {
+    out[`lav-${i}-descrizione`] = testo;
+    out[`lav-${i}-stato`] = 'daFare';
   });
   return out;
 }

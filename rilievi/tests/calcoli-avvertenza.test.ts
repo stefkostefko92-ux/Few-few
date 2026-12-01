@@ -17,7 +17,7 @@ import type { DatiArgano } from '../src/argano/dati.js';
 import { renderCalcoloArgano } from '../src/argano/pdf.js';
 import { righeRisultato } from '../src/argano/righe.js';
 import { translatorFor } from '../src/i18n.js';
-import { calcolaLimitatore } from '../src/limitatore/calcolo.js';
+import { calcolaLimitatore, type DatiLimitatore } from '../src/limitatore/calcolo.js';
 import { renderCalcoloLimitatore } from '../src/limitatore/pdf.js';
 import { sintesiLimitatore } from '../src/limitatore/righe.js';
 import { fontDir, fontsHere } from './scheda-pdf.js';
@@ -105,7 +105,7 @@ describe('the build and the reference of a sheet', () => {
   it('names the running code; the same input and software give the same reference, any change another', () => {
     assert.match(buildCorrente(), /^[0-9a-f]{10}$/);
     assert.equal(buildCorrente(), buildCorrente());
-    const dati = { vn: 1.6, tipo: 'progressivo', norma: 'en81-20-2020', intervento: 'limitatore' };
+    const dati = { anno: 1990, vn: 1.6, tipo: 'progressivo', limitatore: null, fune: null };
     const rif = improntaCalcolo('limitatore', 'b1', dati);
     assert.match(rif, /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
     const rovescio = Object.fromEntries(Object.entries(dati).reverse());
@@ -160,23 +160,40 @@ describe(
       return count;
     };
 
-    it('the governor: one page, with the notice and the signature box', async () => {
-      const d = {
-        vn: 1.6,
-        tipo: 'progressivo',
-        norma: 'en81-20-2020',
-        intervento: 'limitatore',
-      } as const;
-      const pdf = await renderCalcoloLimitatore({
-        sintesi: sintesiLimitatore(d, calcolaLimitatore(d), t),
-        t,
-        impianto: IMPIANTO,
-        salvato: SALVATO,
-        generato: GENERATO,
-        testata: TESTATA,
-        fontDir,
-      });
-      assert.equal(await controlla(pdf, 'limitatore'), 1);
+    it('the governor: one page, with the notice and the signature box — also with the rope check and every warning', async () => {
+      const casi: DatiLimitatore[] = [
+        { anno: 1990, vn: 1.6, tipo: 'progressivo', limitatore: null, fune: null },
+        // D.P.R. 1497/1963 in the year of passage, instantaneous above 0,50 m/s, a governor and a rope by hand.
+        {
+          anno: 1987,
+          vn: 0.6,
+          tipo: 'cunei',
+          limitatore: { altro: { nome: 'Limitatore di prova LV-2000', forza: 290, puleggia: 170 } },
+          fune: {
+            altro: { diametro: 6, carico: 2300, trefoli: 8, formazione: '8 × 19 + FC' },
+          },
+        },
+        // The gear not allowed (D.M. 587/1987, wedges at 0,8 m/s).
+        {
+          anno: 1990,
+          vn: 0.8,
+          tipo: 'cunei',
+          limitatore: { id: 'pfb-r1' },
+          fune: { id: 'donati-7' },
+        },
+      ];
+      for (const d of casi) {
+        const pdf = await renderCalcoloLimitatore({
+          sintesi: sintesiLimitatore(d, calcolaLimitatore(d), t),
+          t,
+          impianto: IMPIANTO,
+          salvato: SALVATO,
+          generato: GENERATO,
+          testata: TESTATA,
+          fontDir,
+        });
+        assert.equal(await controlla(pdf, 'limitatore'), 1, JSON.stringify(d));
+      }
     });
 
     it('the machine: every case of the workbook, at most two pages, every page signed by its maker', async () => {

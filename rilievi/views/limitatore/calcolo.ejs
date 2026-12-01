@@ -1,18 +1,24 @@
 <%
-  // Изчислението за ограничителя — на карта или без карта (routes/calcolo-limitatore-vista.ts): четири полета
-  // (скоростта, видът на парашута, нормата при монтажа, какво се сменя; без карта — първо адресът и матрикулата) и резултатът — същите редове
-  // като в PDF-а (limitatore/righe.ts), без обяснения. Кой не пише — само чете.
+  // Изчислението за ограничителя — на карта или без карта (routes/calcolo-limitatore-vista.ts), по листа
+  // „Limitatore“ на RT-E 1.36: годината на колаудото, скоростта и парашутът; по избор ограничителят и въжето му (от
+  // таблиците или на ръка); без карта — първо адресът и матрикулата. Резултатът — същите редове като в PDF-а
+  // (limitatore/righe.ts). Кой не пише — само чете.
   const errorKeys = Object.keys(errori);
   const erroriImpianto = identita ? Object.keys(identita.errori) : [];
   const nErrori = errorKeys.length + erroriImpianto.length + (identita && identita.aziendaErrore ? 1 : 0);
   const msgImpianto = (k) => identita.errori[k] === 'required' ? t('argano.libero.erroreIndirizzo') : identita.errori[k] === 'digitsOnly' ? t('scheda.error.digitsOnly') : t('scheda.error.tooLong', { maxLength: k === 'indirizzo' ? 200 : k === 'matricola' ? 40 : 20 });
-  // Означението на нормата не се дели на два реда („UNI“ | „10411-11:2024“, „UNI 10411-“ | „11:2024“): твърд
-  // интервал след „UNI“/„EN“ и U+2060 (word joiner) след тирето между цифри — като `inRiga` в PDF-а.
-  const cifreUnite = (testo) => testo.replace(/\b(UNI|EN) (?=EN |\d)/g, '$1\u00a0').replace(/(\d)-(\d)/g, '$1-\u2060$2').replace(/\bpunto (?=\d)/g, 'punto\u00a0');
-  const errSummary = (k) => errori[k] === 'range'
-    ? t('limitatore.errore.range', { min: String(limitiVn[0]).replace('.', ','), max: String(limitiVn[1]).replace('.', ',') })
+  // Означението на нормата и числото с мярката не се делят на два реда — като `inRiga` в PDF-а.
+  const unite = (testo) => testo.replace(/\b(UNI|EN) (?=EN |\d)/g, '$1 ').replace(/(\d)-(\d)/g, '$1-⁠$2').replace(/\b(punto|n\.) (?=\d)/g, '$1 ').replace(/ m\/s/g, ' m/s');
+  const fmt2 = (n) => String(n).replace('.', ',');
+  const errSummary = (k) => errori[k] === 'range' ? t('limitatore.errore.range', { min: fmt2(limiti[k][0]), max: fmt2(limiti[k][1]) })
+    : errori[k] === 'tooLong' ? t('limitatore.errore.tooLong', { max: maxTesto })
     : t('limitatore.errore.' + errori[k]);
-%><%- include('../partials/top', { title }) %>
+  const val = (k) => typeof values[k] === 'string' ? values[k] : '';
+  // Полетата на ръка се виждат само при „altro“ (limitatore.js); без JavaScript — винаги.
+  const solo = (campo) => `data-solo="${campo}" data-solo-valore="altro"` + (val(campo) === 'altro' ? '' : ' data-off');
+  const campo = (key, extra = {}) => include('_campo', { key, values, errori, limiti, maxTesto, scelte: null, hint: null, solo: null, ...extra });
+  const righe = (lista) => include('_righe', { righe: lista, unite });
+%><%- include('../partials/top', { title, scripts: ['limitatore'] }) %>
 <div class="page-head">
   <div>
     <a href="<%= percorso.indietro.href %>"><%= percorso.indietro.testo %></a>
@@ -45,9 +51,21 @@
   <input type="hidden" name="base" value="<%= base %>">
   <% if (identita) { %><%- include('../argano/_impianto', { msgImpianto }) %><% } %>
   <fieldset class="section"<% if (!puoScrivere) { %> disabled<% } %>>
-    <legend class="section__title"><%= t('limitatore.sezione') %></legend>
+    <legend class="section__title"><%= t('limitatore.sezione.collaudo') %></legend>
     <div class="grid grid--righe">
-      <%- include('_campo', { key: 'vn' }) %><%- include('_campo', { key: 'tipo' }) %><%- include('_campo', { key: 'norma' }) %><%- include('_campo', { key: 'intervento' }) %>
+      <%- campo('anno', { hint: t('limitatore.hint.anno') }) %><%- campo('vn', { hint: t('limitatore.hint.vn') }) %><%- campo('tipo', { scelte: opzioni.tipo }) %>
+    </div>
+  </fieldset>
+  <fieldset class="section"<% if (!puoScrivere) { %> disabled<% } %>>
+    <legend class="section__title"><%= t('limitatore.sezione.fune') %></legend>
+    <p class="muted"><%= t('limitatore.sezioneFuneHint') %></p>
+    <div class="grid grid--righe">
+      <%- campo('limitatore', { scelte: opzioni.limitatore }) %>
+      <%- campo('limNome', { solo: solo('limitatore') }) %><%- campo('limForza', { solo: solo('limitatore'), hint: t('limitatore.hint.limForza') }) %><%- campo('limPuleggia', { solo: solo('limitatore') }) %>
+    </div>
+    <div class="grid grid--righe">
+      <%- campo('fune', { scelte: opzioni.fune }) %>
+      <%- campo('funeDiametro', { solo: solo('fune') }) %><%- campo('funeCarico', { solo: solo('fune') }) %><%- campo('funeTrefoli', { solo: solo('fune') }) %><%- campo('funeFormazione', { solo: solo('fune') }) %>
     </div>
   </fieldset>
   <% if (puoScrivere) { %><div class="toolbar">
@@ -59,19 +77,26 @@
   <h2 class="section__title" id="h-risultati"><%= t('limitatore.r.titolo') %></h2>
   <%# При грешки или конфликт записаният резултат не отговаря на формата — не се показва. %>
   <% if (!sintesi) { %><% if (!(salvato && salvato.dati)) { %><p class="muted"><%= t('limitatore.nessunCalcolo') %></p><% } %>
-  <% } else if (sintesi.v1) { %>
-  <p class="limitatore__v1"><span><%= t('limitatore.r.v1') %></span> <strong data-esito="v1"><%= sintesi.v1 %></strong></p>
-  <dl class="limitatore__dati">
-    <div><dt><%= t('limitatore.r.limite') %></dt><dd data-esito="limite"><%= sintesi.limite %></dd></div>
-    <% if (sintesi.contatto) { %><div><dt><%= t('limitatore.r.contatto') %></dt><dd data-esito="contatto"><%= sintesi.contatto %></dd></div><% } %>
-    <% if (sintesi.avviso) { %><div><dt><%= t('limitatore.r.avviso') %></dt><dd data-esito="avviso"><%= sintesi.avviso %></dd></div><% } %>
-    <div><dt><%= t('limitatore.r.applicata') %></dt><dd data-esito="applicata"><%= cifreUnite(sintesi.applicata) %></dd></div>
-  </dl>
   <% } else { %>
-  <p class="limitatore__no" data-esito="motivo"><%= sintesi.motivo %></p>
-  <dl class="limitatore__dati">
-    <div><dt><%= t('limitatore.r.applicata') %></dt><dd data-esito="applicata"><%= cifreUnite(sintesi.applicata) %></dd></div>
-  </dl>
+  <%- righe(sintesi.dati) %>
+  <% if (sintesi.esito.taratura) { %>
+  <p class="limitatore__v1"><span><%= t('limitatore.r.v1') %></span> <strong data-esito="v1"><%= unite(sintesi.esito.taratura) %></strong></p>
+  <% } else { %>
+  <p class="limitatore__no" data-esito="motivo"><%= unite(sintesi.esito.no) %></p>
+  <% } %>
+  <%- righe(sintesi.velocita) %>
+  <% if (sintesi.avvisi.length) { %><ul class="limitatore__avvisi">
+    <% for (const a of sintesi.avvisi) { %><li data-esito="avviso"><strong><%= t('limitatore.r.attenzione') %>:</strong> <%= unite(a) %></li>
+    <% } %></ul><% } %>
+  <% if (sintesi.fune) { %>
+  <h3 class="limitatore__sotto"><%= t('limitatore.f.titolo') %></h3>
+  <%- righe(sintesi.fune.righe) %>
+  <p class="muted"><%= sintesi.fune.nota %></p>
+  <% } %>
+  <h3 class="limitatore__sotto"><%= sintesi.requisiti.titolo %></h3>
+  <ul class="limitatore__requisiti">
+    <% for (const v of sintesi.requisiti.voci) { %><li><%= unite(v) %></li>
+    <% } %></ul>
   <% } %>
 </section>
 <%- include('../partials/avvertenza-calcolo') %>

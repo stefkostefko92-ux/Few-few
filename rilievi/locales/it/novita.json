@@ -25,6 +25,16 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-11-30-versione-6-0": {
+        "area": "Documenti di assistenza",
+        "titolo": "Versione 6.0: i documenti di assistenza rifatti da capo",
+        "testo": "I tre documenti di assistenza hanno una struttura e un aspetto nuovi, uguali sullo schermo e nel PDF. Il rapporto di intervento (prima «foglio di intervento») racconta la chiamata, com'era l'impianto all'arrivo, i lavori fatti parte per parte e come lo lasci. Il buono di lavoro segue il cantiere: lavori per parte con il loro stato, materiali installati, verifiche alla riconsegna, sicurezza e interruzioni, due firme in fondo (responsabile dei lavori e committente). Il verbale di chiusura cantiere elenca le parti consegnate, i documenti consegnati, l'esito e le riserve, ed è firmato per l'impresa e per il committente. I rapporti, i buoni e i verbali salvati prima di oggi sono stati cancellati; la numerazione dei rapporti riparte da 1."
+      },
+      "2026-11-30-versione-5-10": {
+        "area": "Calcolo limitatore",
+        "titolo": "Versione 5.10: calcolo limitatore rifatto secondo il collaudo",
+        "testo": "Il calcolo limitatore è rifatto da capo. Scrivi l'anno di collaudo, la velocità e il paracadute: la norma la sceglie il portale (fino al 1963 D.Lgt. 600/1945, fino al 1987 D.P.R. 1497/1963, fino al 1999 D.M. 587/1987) e il risultato dice se il paracadute è ammesso e tra quali valori tarare V1. Se scegli anche il limitatore e la sua fune, il foglio verifica diametro, coefficiente di sicurezza, forza di trazione e rapporto D/d. Per gli impianti collaudati dopo il 1999 il calcolo si fa con la UNI 10411-11. I calcoli limitatore salvati prima di oggi sono stati cancellati."
+      },
       "2026-11-28-versione-5-9": {
         "area": "Portale",
         "titolo": "Versione 5.9: cartelli nuovi, account cancellabili, nuove condizioni",
