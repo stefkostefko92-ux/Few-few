@@ -358,6 +358,14 @@ model Notifica {
   @@map("notifiche")
 }
 
+/// За какво е ордин, когато това има последици в продукта
+/// (docs/spec/verifica-periodica.md). NULL — обикновен ордин.
+enum ScopoOrdine {
+  /// Техникът на поддържащата фирма в деня на периодичната проверка
+  /// (чл. 13, ал. 3–4 D.P.R. 162/1999).
+  ASSISTENZA_VERIFICA
+}
+
 enum TipoNotifica {
   SCADENZA_IMPIANTO
   SCADENZA_AUTOMEZZO
@@ -1085,6 +1093,8 @@ model OrdineLavoro {
   numero          String
   stato           StatoOrdine    @default(BOZZA)
   priorita        PrioritaOrdine @default(ORDINARIA)
+  /// За какво е ординът, когато продуктът реагира на това (NULL = обикновен).
+  scopo           ScopoOrdine?
   oggetto         String
   descrizione     String?
   noteInterne     String? // никога не се печатат
@@ -1140,6 +1150,9 @@ model OrdineLavoro {
 
   @@unique([tenantId, numero])
   @@index([tenantId])
+  // „Има ли техник за проверката на този импиант" — при всяко отваряне на
+  // списъка, по импиант и цел.
+  @@index([impiantoId, scopo])
   @@map("ordini_lavoro")
 }
 

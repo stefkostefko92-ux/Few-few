@@ -56,6 +56,7 @@ import {
   Path,
   SealWarning,
   Pulse,
+  ListChecks,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -125,6 +126,11 @@ const GRUPPI: Gruppo[] = [
         href: "/scadenze",
         label: "Scadenze",
         icona: <CalendarCheck size={DIM.navigazione} />,
+      },
+      {
+        href: "/verifiche-periodiche",
+        label: "Verifiche periodiche",
+        icona: <ListChecks size={DIM.navigazione} />,
       },
       {
         href: "/prescrizioni",

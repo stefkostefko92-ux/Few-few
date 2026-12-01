@@ -82,6 +82,7 @@ const PAGINE = [
   ["38-giri", "/giri"],
   ["39-prescrizioni", "/prescrizioni"],
   ["40-guasti", "/guasti"],
+  ["41-verifiche-periodiche", "/verifiche-periodiche"],
 ];
 
 let server;
@@ -253,6 +254,7 @@ async function main() {
     ["m1-dashboard", "/dashboard"],
     ["m17-chiamate", "/chiamate"],
     ["m18-prescrizioni", "/prescrizioni"],
+    ["m19-verifiche-periodiche", "/verifiche-periodiche"],
     ["m2-ordini", "/ordini"],
     ["m3-impianti", "/impianti"],
     ["m4-impianto-dettaglio", null, { primo: "/impianti" }],
@@ -306,6 +308,7 @@ async function main() {
     ["d10-utenti", "/utenti"],
     ["d11-prescrizioni", "/prescrizioni"],
     ["d12-guasti", "/guasti"],
+    ["d13-verifiche-periodiche", "/verifiche-periodiche"],
   ])
     await scatta(buio, nome, percorso, opzioni);
   await scuro.close();

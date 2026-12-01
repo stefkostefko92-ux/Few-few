@@ -23,9 +23,18 @@ import { haPermesso } from "@/lib/roles";
 import Allegati from "@/components/Allegati";
 import {
   ETICHETTA_STATO_PRESCRIZIONI,
+  giorniAllaScadenza,
   statoPrescrizioni,
 } from "@/lib/prescrizioni";
 import { ETICHETTA_LIVELLO, type LivelloGuasti } from "@/lib/guasti";
+import {
+  GIORNI_ORIZZONTE,
+  type VocePreparazione,
+} from "@/lib/preparazione-verifica";
+import {
+  ChipProntezza,
+  ElencoPreparazione,
+} from "@/components/PreparazioneVerifica";
 import CompilaConAi from "@/components/CompilaConAi";
 import {
   problemiConformita,
@@ -183,6 +192,12 @@ export default function Pagina() {
   const [errore, setErrore] = useState<string | null>(null);
   const [modaleAssegna, setModaleAssegna] = useState(false);
   const [modaleVerifica, setModaleVerifica] = useState(false);
+  const [preparazione, setPreparazione] = useState<{
+    prossimaVerifica: string | null;
+    voci: VocePreparazione[];
+    prontezza: { ok: number; totale: number; pronto: boolean };
+  } | null>(null);
+  const [esitoAssistenza, setEsitoAssistenza] = useState<string | null>(null);
   const [guasti, setGuasti] = useState<{
     livello: LivelloGuasti;
     spiegazione: string;
@@ -196,7 +211,7 @@ export default function Pagina() {
     // Филтрирането е СЪРВЪРНО (?impiantoId=…). Дърпането на цялата таблица и
     // филтриране в браузъра тихо губеше записите след първата страница.
     type Lista = { righe?: unknown[] };
-    const [ri, rs, ra, rv, rg] = await Promise.all([
+    const [ri, rs, ra, rv, rg, rp] = await Promise.all([
       apiFetch<Impianto & { error?: string }>(`/api/impianti/${id}`),
       apiFetch<Lista>(`/api/scadenze?impiantoId=${id}`),
       apiFetch<Lista>(`/api/assegnazioni?impiantoId=${id}`),
@@ -204,7 +219,15 @@ export default function Pagina() {
       apiFetch<{
         righe?: { livello: LivelloGuasti; spiegazione: string }[];
       }>(`/api/guasti?impianto=${id}`),
+      apiFetch<{
+        righe?: {
+          prossimaVerifica: string | null;
+          voci: VocePreparazione[];
+          prontezza: { ok: number; totale: number; pronto: boolean };
+        }[];
+      }>(`/api/verifiche-periodiche?impianto=${id}`),
     ]);
+    setPreparazione(rp.ok ? (rp.dati.righe?.[0] ?? null) : null);
     // Чести повреди (docs/spec/guasti-ricorrenti.md): лентата е само при ниво.
     setGuasti(rg.ok ? (rg.dati.righe?.[0] ?? null) : null);
     if (!ri.ok) {
@@ -433,6 +456,63 @@ export default function Pagina() {
           </ul>
         )}
       </div>
+
+      {/* Списъкът е за проверката, която идва: две години напред е шум. */}
+      {preparazione &&
+        (!preparazione.prossimaVerifica ||
+          giorniAllaScadenza(
+            new Date(preparazione.prossimaVerifica),
+            new Date(),
+          ) <= GIORNI_ORIZZONTE) && (
+          <section
+            className="card mb-6 p-5"
+            aria-labelledby="titolo-preparazione"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="titolo-preparazione"
+                  className="text-sm font-semibold text-text-2"
+                >
+                  Preparazione alla prossima verifica
+                </h2>
+                <ChipProntezza {...preparazione.prontezza} />
+              </div>
+              {puoGestire &&
+                preparazione.voci.some(
+                  (v) => v.chiave === "assistenza" && v.esito === "MANCA",
+                ) && (
+                  <button
+                    type="button"
+                    className="btn-secondary h-8 px-3 text-xs"
+                    onClick={async () => {
+                      const r = await apiFetch<{
+                        numero?: string;
+                        error?: string;
+                      }>(`/api/impianti/${id}/assistenza-verifica`, {
+                        method: "POST",
+                        body: "{}",
+                      });
+                      setEsitoAssistenza(
+                        r.ok
+                          ? `Ordine ${r.dati.numero} creato per la verifica`
+                          : (r.dati.error ?? "Errore"),
+                      );
+                      void carica();
+                    }}
+                  >
+                    Pianifica il tecnico
+                  </button>
+                )}
+            </div>
+            {esitoAssistenza && (
+              <p role="status" className="mb-3 text-xs text-accent-text">
+                {esitoAssistenza}
+              </p>
+            )}
+            <ElencoPreparazione voci={preparazione.voci} />
+          </section>
+        )}
 
       <div className="mb-6">
         <Allegati
