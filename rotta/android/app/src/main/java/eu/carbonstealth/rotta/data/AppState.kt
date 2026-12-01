@@ -1,0 +1,121 @@
+package eu.carbonstealth.rotta.data
+
+import android.content.Context
+import androidx.core.content.edit
+import eu.carbonstealth.rotta.net.ProfileDto
+import eu.carbonstealth.rotta.net.RottaJson
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerializationException
+
+/** Who this phone belongs to and what the company allows; nothing secret (the token is in the vault). */
+data class Identity(
+    val driverId: String,
+    val driverName: String,
+    val companyName: String,
+    val deviceId: String,
+)
+
+/** Unsent work kept after the device was revoked (android/SPEC inv. 4). */
+data class Revocation(val driverId: String, val at: Long)
+
+class AppState(context: Context) {
+    private val prefs = context.getSharedPreferences("rotta_state", Context.MODE_PRIVATE)
+
+    private val _identity = MutableStateFlow(readIdentity())
+    val identity: StateFlow<Identity?> = _identity.asStateFlow()
+
+    private val _profile = MutableStateFlow(readProfile())
+    val profile: StateFlow<ProfileDto?> = _profile.asStateFlow()
+
+    private val _revocation = MutableStateFlow(readRevocation())
+    val revocation: StateFlow<Revocation?> = _revocation.asStateFlow()
+
+    private val _clockWrong = MutableStateFlow(false)
+    val clockWrong: StateFlow<Boolean> = _clockWrong.asStateFlow()
+
+    fun setIdentity(identity: Identity) {
+        prefs.edit(commit = true) {
+            putString(K_DRIVER, identity.driverId)
+            putString(K_NAME, identity.driverName)
+            putString(K_COMPANY, identity.companyName)
+            putString(K_DEVICE, identity.deviceId)
+            remove(K_REVOKED_DRIVER)
+            remove(K_REVOKED_AT)
+        }
+        _identity.value = identity
+        _revocation.value = null
+    }
+
+    fun markRevoked(at: Long) {
+        val current = _identity.value
+        prefs.edit(commit = true) {
+            remove(K_DRIVER); remove(K_NAME); remove(K_COMPANY); remove(K_DEVICE); remove(K_PROFILE)
+            if (current != null) {
+                putString(K_REVOKED_DRIVER, current.driverId)
+                putLong(K_REVOKED_AT, at)
+            }
+        }
+        _identity.value = null
+        _profile.value = null
+        _revocation.value = current?.let { Revocation(it.driverId, at) }
+    }
+
+    fun clearRevocation() {
+        prefs.edit(commit = true) { remove(K_REVOKED_DRIVER).remove(K_REVOKED_AT) }
+        _revocation.value = null
+    }
+
+    fun setProfile(profile: ProfileDto) {
+        prefs.edit { putString(K_PROFILE, RottaJson.encodeToString(ProfileDto.serializer(), profile)) }
+        _profile.value = profile
+    }
+
+    fun setClockWrong(wrong: Boolean) {
+        _clockWrong.value = wrong
+    }
+
+    fun clear() {
+        prefs.edit(commit = true) { clear() }
+        _identity.value = null
+        _profile.value = null
+        _revocation.value = null
+    }
+
+    private fun readIdentity(): Identity? {
+        val driver = prefs.getString(K_DRIVER, null) ?: return null
+        return Identity(
+            driverId = driver,
+            driverName = prefs.getString(K_NAME, null).orEmpty(),
+            companyName = prefs.getString(K_COMPANY, null).orEmpty(),
+            deviceId = prefs.getString(K_DEVICE, null).orEmpty(),
+        )
+    }
+
+    private fun readProfile(): ProfileDto? {
+        val raw = prefs.getString(K_PROFILE, null) ?: return null
+        return try {
+            RottaJson.decodeFromString(ProfileDto.serializer(), raw)
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private fun readRevocation(): Revocation? {
+        val driver = prefs.getString(K_REVOKED_DRIVER, null) ?: return null
+        return Revocation(driver, prefs.getLong(K_REVOKED_AT, 0L))
+    }
+
+    private companion object {
+        const val K_DRIVER = "driverId"
+        const val K_NAME = "driverName"
+        const val K_COMPANY = "companyName"
+        const val K_DEVICE = "deviceId"
+        const val K_PROFILE = "profile"
+        const val K_REVOKED_DRIVER = "revokedDriverId"
+        const val K_REVOKED_AT = "revokedAt"
+    }
+}

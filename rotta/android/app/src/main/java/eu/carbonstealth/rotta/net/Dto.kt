@@ -1,0 +1,182 @@
+package eu.carbonstealth.rotta.net
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** The JSON of /api/driver/v1 (server src/http/routes/driver.ts). Unknown fields are ignored on read. */
+
+@Serializable data class ActivateBody(val code: String, val label: String? = null)
+
+@Serializable data class RefreshBody(val refreshToken: String)
+
+@Serializable data class TokenPair(val accessToken: String, val refreshToken: String, val deviceId: String)
+
+@Serializable data class DriverDto(val id: String, val firstName: String, val lastName: String, val locale: String)
+
+@Serializable data class CompanyDto(val id: String, val name: String)
+
+@Serializable
+data class ActivateResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val deviceId: String,
+    val driver: DriverDto,
+    val company: CompanyDto,
+)
+
+@Serializable data class PlateDto(val plate: String)
+
+@Serializable data class ParcelDto(val barcode: String, val scannedAt: String? = null)
+
+@Serializable data class CustomerDto(val name: String, val phone: String? = null)
+
+@Serializable
+data class StopDto(
+    val id: String,
+    val tripId: String,
+    val seq: Int,
+    val kind: String,
+    val name: String,
+    val address: String,
+    val city: String? = null,
+    val postalCode: String? = null,
+    val province: String? = null,
+    val country: String = "IT",
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val windowFrom: String? = null,
+    val windowTo: String? = null,
+    val requiredAt: String? = null,
+    val notes: String? = null,
+    val consigneeName: String? = null,
+    val goodsDescription: String? = null,
+    val packageCount: Int? = null,
+    val grossWeightGrams: Int? = null,
+    val expectedCents: Long? = null,
+    val collectedCents: Long? = null,
+    val status: String,
+    val outcomeCode: String? = null,
+    val completedAt: String? = null,
+    val version: Int = 0,
+    val parcels: List<ParcelDto> = emptyList(),
+    val customer: CustomerDto? = null,
+)
+
+@Serializable
+data class TripDto(
+    val id: String,
+    val reference: String? = null,
+    val date: String,
+    val status: String,
+    val notes: String? = null,
+    val version: Int = 0,
+    val vehicle: PlateDto? = null,
+    val trailer: PlateDto? = null,
+    val stops: List<StopDto> = emptyList(),
+)
+
+@Serializable data class TripsResponse(val trips: List<TripDto>)
+
+/** Sync operations: `type` is the discriminator; absent optional fields are omitted (server uses strictObject). */
+@Serializable
+sealed interface SyncOpDto {
+    val opId: String
+
+    @Serializable
+    @SerialName("STOP_COMPLETE")
+    data class StopComplete(
+        override val opId: String,
+        val stopId: String,
+        val completedAt: String,
+        val outcomeCode: String? = null,
+        val note: String? = null,
+        val collectedCents: Long? = null,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("STOP_FAIL")
+    data class StopFail(
+        override val opId: String,
+        val stopId: String,
+        val completedAt: String,
+        val outcomeCode: String,
+        val note: String? = null,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("PARCEL_SCAN")
+    data class ParcelScan(
+        override val opId: String,
+        val stopId: String,
+        val barcode: String,
+        val scannedAt: String,
+    ) : SyncOpDto
+}
+
+@Serializable data class SyncBody(val ops: List<SyncOpDto>)
+
+@Serializable
+data class StopStateDto(
+    val id: String,
+    val status: String,
+    val version: Int,
+    val completedAt: String? = null,
+    val outcomeCode: String? = null,
+)
+
+@Serializable data class OpResultDto(val opId: String, val status: String, val stop: StopStateDto? = null)
+
+@Serializable data class SyncResponse(val results: List<OpResultDto>)
+
+@Serializable data class StartBody(val tripId: String)
+
+@Serializable data class StartResponse(val sessionId: String, val startedAt: String)
+
+@Serializable data class SessionRef(val sessionId: String)
+
+@Serializable data class SampleDto(val recordedAt: String, val lat: Double, val lng: Double, val accuracyM: Int? = null)
+
+@Serializable data class PositionsBody(val sessionId: String, val samples: List<SampleDto>)
+
+@Serializable data class RejectedDto(val index: Int, val reason: String)
+
+@Serializable data class PositionsResponse(val accepted: Int, val rejected: List<RejectedDto> = emptyList())
+
+@Serializable
+data class ProfileDto(
+    val active: Boolean,
+    val legalBasis: String? = null,
+    val legalReference: String? = null,
+    val legalDate: String? = null,
+    val samplingSeconds: Int = 300,
+    val samplingJustification: String? = null,
+    val retentionDays: Int = 30,
+    val maxSessionHours: Int = 14,
+    val liveViewRoles: List<String> = emptyList(),
+)
+
+@Serializable
+data class SessionStateDto(
+    val open: Boolean,
+    val tripId: String? = null,
+    val startedAt: String? = null,
+    val onBreak: Boolean = false,
+)
+
+@Serializable data class TrackingMeResponse(val profile: ProfileDto, val session: SessionStateDto)
+
+@Serializable
+data class HistoryPositionDto(
+    val recordedAt: String,
+    val lat: Double,
+    val lng: Double,
+    val accuracyM: Int? = null,
+    val tripId: String,
+    val purgeAt: String,
+)
+
+@Serializable data class HistoryResponse(val positions: List<HistoryPositionDto>)
+
+@Serializable data class AttachmentResponse(val id: String)
+
+@Serializable data class ErrorBody(val error: String? = null)

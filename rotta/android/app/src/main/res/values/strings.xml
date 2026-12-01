@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian is the default language of the app (android/SPEC inv. 25). Keys and %-arguments must match in
+     values-bg, values-en, values-ro and values-b+es+419: StringsParityTest checks it. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
+    <string name="app_name" translatable="false">Rotta</string>
+
+    <string name="notif_channel">Viaggio in corso</string>
+    <string name="notif_channel_desc">Avviso fisso mentre la posizione è condivisa con l\'azienda</string>
+    <string name="notif_running_title">In viaggio: posizione condivisa</string>
+    <plurals name="notif_running_text">
+        <item quantity="one">Una posizione ogni %d minuto, solo durante il viaggio</item>
+        <item quantity="many">Una posizione ogni %d minuti, solo durante il viaggio</item>
+        <item quantity="other">Una posizione ogni %d minuti, solo durante il viaggio</item>
+    </plurals>
+    <string name="notif_paused_title">In pausa</string>
+    <string name="notif_paused_text">La posizione non viene registrata</string>
+    <string name="notif_stale_text">Posizione non aggiornata: controlla che il risparmio batteria non blocchi Rotta</string>
+    <string name="action_pause">Pausa</string>
+    <string name="action_resume">Riprendi</string>
+    <string name="action_end_trip">Fine viaggio</string>
+
+    <string name="act_title">Collega il telefono</string>
+    <string name="act_lead">Inquadra il codice QR che ti ha dato l\'ufficio.</string>
+    <string name="act_language">Lingua</string>
+    <string name="act_note">Il codice vale 15 minuti e una sola volta.</string>
+    <string name="act_scan">Scansiona il codice</string>
+    <string name="act_type">Inserisci il codice a mano</string>
+    <string name="act_code_label">Codice di attivazione</string>
+    <string name="act_confirm">Collega</string>
+    <string name="act_working">Collegamento…</string>
+    <string name="act_err_invalid">Codice non valido o scaduto. Chiedi all\'ufficio un codice nuovo.</string>
+    <string name="act_err_offline">Nessuna connessione. Riprova quando c\'è segnale.</string>
+    <string name="act_err_failed">Non è stato possibile collegare il telefono. Riprova tra poco.</string>
+    <string name="act_err_scanner">Lo scanner non è disponibile su questo telefono: inserisci il codice a mano.</string>
+    <string name="cancel">Annulla</string>
+
+    <string name="rev_title">Telefono scollegato</string>
+    <string name="rev_text_none">Il telefono non è più collegato all\'azienda.</string>
+    <plurals name="rev_text">
+        <item quantity="one">Il telefono non è più collegato all\'azienda. %d operazione non inviata è ancora qui.</item>
+        <item quantity="many">Il telefono non è più collegato all\'azienda. %d operazioni non inviate sono ancora qui.</item>
+        <item quantity="other">Il telefono non è più collegato all\'azienda. %d operazioni non inviate sono ancora qui.</item>
+    </plurals>
+    <string name="rev_keep_note">Se ti ricolleghi con lo stesso nome, partono da sole. Altrimenti si cancellano tra 7 giorni.</string>
+    <string name="rev_reactivate">Collega di nuovo</string>
+    <string name="rev_delete">Elimina i dati</string>
+
+    <string name="tab_today">Oggi</string>
+    <string name="tab_stops">Fermate</string>
+    <string name="tab_documents">Documenti</string>
+    <string name="tab_privacy">Privacy</string>
+    <string name="tabs_label">Sezioni</string>
+
+    <string name="today_trip">Viaggio %s</string>
+    <string name="today_no_trip_title">Nessun viaggio per oggi</string>
+    <string name="today_no_trip_text">Quando l\'ufficio ti assegna un viaggio, compare qui.</string>
+    <string name="sync_ok">Aggiornato</string>
+    <string name="sync_offline">Senza rete</string>
+    <plurals name="sync_pending">
+        <item quantity="one">%d da inviare</item>
+        <item quantity="many">%d da inviare</item>
+        <item quantity="other">%d da inviare</item>
+    </plurals>
+    <string name="duration_hm">%1$d h %2$d min</string>
+    <string name="duration_m">%d min</string>
+    <string name="track_running">In viaggio da %s</string>
+    <string name="track_running_sub">La tua posizione è condivisa con l\'ufficio</string>
+    <string name="track_paused">In pausa</string>
+    <string name="track_paused_sub">La posizione non viene registrata</string>
+    <string name="track_stopped_title">Il viaggio si è interrotto</string>
+    <string name="track_stopped_text">Il telefono ha chiuso Rotta. Tocca Riprendi per condividere di nuovo la posizione.</string>
+    <string name="start_trip">Inizia viaggio</string>
+    <string name="stop_of">Fermata %1$d di %2$d</string>
+    <string name="kind_delivery">Scarico</string>
+    <string name="kind_pickup">Carico</string>
+    <string name="window_by">entro le %s</string>
+    <string name="window_from">dalle %s</string>
+    <string name="window_between">%1$s–%2$s</string>
+    <string name="window_any">in giornata</string>
+    <string name="window_caption">richiesto dal cliente</string>
+    <plurals name="parcels_count">
+        <item quantity="one">%d collo</item>
+        <item quantity="many">%d colli</item>
+        <item quantity="other">%d colli</item>
+    </plurals>
+    <string name="cod_to_collect">contrassegno da incassare</string>
+    <string name="navigate">Naviga</string>
+    <string name="open_stop">Apri fermata</string>
+    <plurals name="then_more">
+        <item quantity="one">Poi %2$s, %1$d fermata</item>
+        <item quantity="many">Poi %2$s, %1$d fermate</item>
+        <item quantity="other">Poi %2$s, %1$d fermate</item>
+    </plurals>
+    <string name="all_done_title">Tutte le fermate sono chiuse</string>
+    <string name="all_done_text">Quando hai finito, tocca Fine viaggio.</string>
+    <string name="clock_wrong">L\'ora del telefono è sbagliata e le posizioni potrebbero essere scartate. Attiva l\'ora automatica.</string>
+    <string name="tracking_not_authorized">L\'azienda non ha attivato la posizione: il viaggio parte senza condividerla.</string>
+    <string name="permission_denied">Senza il permesso della posizione il viaggio parte senza condividerla.</string>
+
+    <string name="status_pending">Da fare</string>
+    <string name="status_done">Fatta</string>
+    <string name="status_failed">Non riuscita</string>
+    <string name="status_sending">In invio</string>
+    <string name="conflict_note">L\'ufficio aveva già chiuso questa fermata.</string>
+
+    <string name="back">Indietro</string>
+    <string name="call">Chiama</string>
+    <string name="goods">Merce</string>
+    <string name="parcels">Colli</string>
+    <plurals name="parcels_progress">
+        <item quantity="one">%1$d di %2$d scansionato</item>
+        <item quantity="many">%1$d di %2$d scansionati</item>
+        <item quantity="other">%1$d di %2$d scansionati</item>
+    </plurals>
+    <string name="parcel_scanned">scansionato</string>
+    <string name="parcel_waiting">da scansionare</string>
+    <string name="scan_parcels">Scansiona i colli</string>
+    <string name="cod_label">Contrassegno da incassare</string>
+    <string name="office_note">Nota dall\'ufficio</string>
+    <string name="problem">Problema</string>
+    <string name="complete_delivery">Completa consegna</string>
+    <string name="complete_pickup">Completa ritiro</string>
+
+    <string name="how_did_it_go">Com\'è andata?</string>
+    <string name="outcome_done_delivery">Consegnato</string>
+    <string name="outcome_done_pickup">Ritirato</string>
+    <string name="outcome_partial">Parziale</string>
+    <string name="outcome_refused">Rifiutato</string>
+    <string name="outcome_absent">Assente</string>
+    <string name="proofs">Prove</string>
+    <string name="take_photo">Scatta</string>
+    <string name="scan_document">Scansiona il DDT</string>
+    <plurals name="photo_count">
+        <item quantity="one">%d foto</item>
+        <item quantity="many">%d foto</item>
+        <item quantity="other">%d foto</item>
+    </plurals>
+    <plurals name="scan_count">
+        <item quantity="one">%d documento scansionato</item>
+        <item quantity="many">%d documenti scansionati</item>
+        <item quantity="other">%d documenti scansionati</item>
+    </plurals>
+    <string name="signature">Firma del destinatario</string>
+    <string name="signature_hint">Firma qui con il dito</string>
+    <string name="clear">Cancella</string>
+    <string name="cod_collected">Contrassegno incassato</string>
+    <string name="cod_expected">previsto € %s</string>
+    <string name="cod_invalid">Importo non valido</string>
+    <string name="note_label">Nota (facoltativa)</string>
+    <string name="offline_ok">Senza rete va bene: si invia appena torna il segnale.</string>
+    <string name="confirm_done_delivery">Conferma consegna</string>
+    <string name="confirm_done_pickup">Conferma ritiro</string>
+    <string name="confirm_partial">Conferma consegna parziale</string>
+    <string name="confirm_refused">Registra il rifiuto</string>
+    <string name="confirm_absent">Registra mancata consegna</string>
+    <string name="proof_failed">Immagine non leggibile, riprova.</string>
+    <string name="already_closed">Questa fermata è già chiusa.</string>
+
+    <string name="docs_title">Documenti di oggi</string>
+    <string name="docs_empty">Le foto, i documenti e le firme di oggi compaiono qui.</string>
+    <string name="proof_photo">Foto</string>
+    <string name="proof_scan">Documento</string>
+    <string name="proof_signature">Firma</string>
+    <string name="proof_pending">Da inviare</string>
+    <string name="proof_sent">Inviato</string>
+    <string name="proof_rejected">Scartato dal server</string>
+
+    <string name="privacy_title">Posizione e privacy</string>
+    <string name="trip_state_running">In viaggio</string>
+    <string name="trip_state_paused">In pausa</string>
+    <string name="trip_state_off">Non in viaggio</string>
+    <string name="trip_state_running_since">Posizione condivisa dalle %s</string>
+    <string name="trip_state_off_text">La posizione non viene registrata</string>
+    <string name="what_company_sees">Cosa vede l\'azienda</string>
+    <string name="rule_only_trip">Solo durante il viaggio</string>
+    <string name="rule_only_trip_text">Da quando premi Inizia viaggio fino a Fine viaggio</string>
+    <string name="rule_never_pause">Mai durante le pause</string>
+    <string name="rule_never_pause_text">In pausa non viene registrato nulla</string>
+    <plurals name="rule_interval">
+        <item quantity="one">Una posizione ogni %d minuto</item>
+        <item quantity="many">Una posizione ogni %d minuti</item>
+        <item quantity="other">Una posizione ogni %d minuti</item>
+    </plurals>
+    <string name="rule_interval_text">Precisione di circa 10 metri, senza velocità</string>
+    <plurals name="rule_retention">
+        <item quantity="one">Cancellata dopo %d giorno</item>
+        <item quantity="many">Cancellata dopo %d giorni</item>
+        <item quantity="other">Cancellata dopo %d giorni</item>
+    </plurals>
+    <string name="rule_retention_text">Automaticamente, posizione per posizione</string>
+    <string name="rule_viewers">La vedono: %s</string>
+    <string name="rule_viewers_text">Ogni consultazione resta registrata</string>
+    <string name="role_OWNER">titolare</string>
+    <string name="role_ADMIN">amministratori</string>
+    <string name="role_MANAGER">responsabili</string>
+    <string name="role_DISPATCHER">dispatcher</string>
+    <string name="basis_INL_AUTHORIZATION">Autorizzazione INL %s</string>
+    <string name="basis_UNION_AGREEMENT">Accordo sindacale %s</string>
+    <string name="basis_date">Del %s, art. 4 L. 300/1970</string>
+    <string name="rule_no_basis">Nessuna base giuridica registrata</string>
+    <string name="rule_no_basis_text">La posizione non viene raccolta</string>
+    <string name="my_positions">Le mie posizioni</string>
+    <string name="my_positions_text">Solo le tue, con la data di cancellazione</string>
+    <string name="controller">Titolare del trattamento: %s</string>
+    <string name="disconnect">Scollega il telefono</string>
+    <string name="disconnect_confirm_title">Scollegare il telefono?</string>
+    <string name="disconnect_confirm_text">Il telefono dimentica viaggi, foto e firme. Per usarlo di nuovo serve un codice dall\'ufficio.</string>
+    <plurals name="disconnect_unsent">
+        <item quantity="one">Attenzione: %d operazione non è ancora stata inviata e andrà persa.</item>
+        <item quantity="many">Attenzione: %d operazioni non sono ancora state inviate e andranno perse.</item>
+        <item quantity="other">Attenzione: %d operazioni non sono ancora state inviate e andranno perse.</item>
+    </plurals>
+    <string name="disconnect_ok">Scollega</string>
+    <string name="disconnect_offline">Serve la connessione per scollegare il telefono.</string>
+
+    <string name="history_title">Le mie posizioni</string>
+    <string name="history_empty">Nessuna posizione registrata.</string>
+    <string name="history_offline">Serve la connessione per vedere le posizioni.</string>
+    <plurals name="history_day">
+        <item quantity="one">%d posizione</item>
+        <item quantity="many">%d posizioni</item>
+        <item quantity="other">%d posizioni</item>
+    </plurals>
+    <string name="history_purge">si cancellano dal %s</string>
+
+    <string name="disc_title">Prima di iniziare il viaggio</string>
+    <string name="disc_lead">%s registra la tua posizione solo mentre il viaggio è in corso.</string>
+    <string name="disc_when">Da Inizia viaggio a Fine viaggio, mai durante le pause.</string>
+    <plurals name="disc_interval">
+        <item quantity="one">Una posizione ogni %d minuto, con una precisione di circa 10 metri.</item>
+        <item quantity="many">Una posizione ogni %d minuti, con una precisione di circa 10 metri.</item>
+        <item quantity="other">Una posizione ogni %d minuti, con una precisione di circa 10 metri.</item>
+    </plurals>
+    <plurals name="disc_retention">
+        <item quantity="one">Ogni posizione si cancella dopo %d giorno.</item>
+        <item quantity="many">Ogni posizione si cancella dopo %d giorni.</item>
+        <item quantity="other">Ogni posizione si cancella dopo %d giorni.</item>
+    </plurals>
+    <string name="disc_who">La vedono: %s. Ogni consultazione resta registrata.</string>
+    <string name="disc_permission">Il telefono ti chiederà il permesso di usare la posizione mentre usi l\'app. Rotta non la usa mai in background.</string>
+    <string name="disc_accept">Ho capito, continua</string>
+    <string name="disc_not_now">Non ora</string>
+    <string name="approx_title">Posizione approssimativa</string>
+    <string name="approx_text">Hai dato solo la posizione approssimativa. Per le consegne serve quella precisa: cambiala nelle impostazioni.</string>
+    <string name="open_settings">Apri impostazioni</string>
+</resources>

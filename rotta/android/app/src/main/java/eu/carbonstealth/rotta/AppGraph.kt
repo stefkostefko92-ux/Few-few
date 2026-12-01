@@ -1,0 +1,44 @@
+package eu.carbonstealth.rotta
+
+import android.content.Context
+import eu.carbonstealth.rotta.core.ServerClock
+import eu.carbonstealth.rotta.data.ActionRepository
+import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.DeviceSession
+import eu.carbonstealth.rotta.data.ProofRepository
+import eu.carbonstealth.rotta.data.RottaDatabase
+import eu.carbonstealth.rotta.data.TripRepository
+import eu.carbonstealth.rotta.net.AuthSession
+import eu.carbonstealth.rotta.net.DriverApi
+import eu.carbonstealth.rotta.net.HttpCore
+import eu.carbonstealth.rotta.security.KeystoreCipher
+import eu.carbonstealth.rotta.security.KeystoreVault
+import eu.carbonstealth.rotta.sync.SyncEngine
+import eu.carbonstealth.rotta.sync.SyncScheduler
+import eu.carbonstealth.rotta.tracking.TrackingRepository
+import eu.carbonstealth.rotta.tracking.TrackingService
+import okhttp3.HttpUrl.Companion.toHttpUrl
+
+/** Manual dependency graph: one instance per process, shared by UI, WorkManager and the trip service. */
+class AppGraph(private val context: Context) {
+    val clock = ServerClock()
+    val state = AppState(context)
+    val db: RottaDatabase = RottaDatabase.open(context)
+    val api = DriverApi(HttpCore(BuildConfig.API_BASE_URL.toHttpUrl(), HttpCore.client(), clock))
+    val auth = AuthSession(
+        vault = KeystoreVault(context, KeystoreCipher()),
+        onRevoked = { device.onRevoked(clock.now()) },
+        refresher = { api.refreshTokens(it) },
+    ).also { api.auth = it }
+    val trips = TripRepository(db, api)
+    val actions = ActionRepository(db, clock)
+    val proofs = ProofRepository(context, db, clock)
+    val tracking = TrackingRepository(db, api, state, clock)
+    val device: DeviceSession = DeviceSession(db, api, auth, state, proofs, tracking) { TrackingService.stop(context) }
+    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock)
+
+    fun kickSync() = SyncScheduler.kick(context)
+
+    /** The company switched tracking off: the service stops and the driver is told (inv. 18). */
+    fun onTrackingRevoked() = TrackingService.stop(context)
+}

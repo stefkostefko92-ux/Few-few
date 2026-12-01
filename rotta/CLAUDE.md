@@ -30,6 +30,15 @@ npm run sbom              # CycloneDX SBOM (CRA)
 
 Преди интеграционните тестове: `DATABASE_URL=…/rotta_test npx prisma migrate deploy`.
 
+Android (`android/`, собствен Gradle toolchain, JDK 17+, SDK платформа 37.1):
+
+```bash
+cd android
+./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease   # гейтът на приложението
+./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
+./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
+```
+
 ## Подредба
 
 ```
@@ -50,6 +59,17 @@ src/
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts
 deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf
+android/               приложението за шофьора (Kotlin · Compose · AGP 9.5 · compileSdk 37.1 · target 36)
+  app/src/main/java/eu/carbonstealth/rotta/
+    core/              чиста логика: ActivationCode · Money (центове) · ServerClock · Times
+    net/               OkHttp клиент · AuthSession (един refresh) · DTO-та на /api/driver/v1
+    security/          Keystore шифър за refresh токена
+    data/              Room · TripRepository · ActionRepository (outbox) · ProofRepository · DeviceSession
+    sync/              BatchSender (дели при 400) · SyncEngine · SyncWorker (WorkManager)
+    tracking/          UplinkPlanner/Policy (редът) · TrackingRepository · TrackingService (FGS location)
+    ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните
+  app/src/test/        JVM + Robolectric + MockWebServer + Roborazzi (снимките на екраните)
+  tools/               subset_symbols.py · make_launcher_icon.py — растерни активи, никога SVG
 ```
 
 ## Важни конвенции
@@ -65,6 +85,10 @@ deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu
   шофьорът — `collectedCents`.
 - **Файлове** — само изображения; на диска шифровани (ключ по фирма, AAD = id). PDF генерираме ние.
 - **Логове** — без координати, имейли, токени и стойности от невалиден вход (`safeIssues`).
-- **Без SVG** (правило на собственика за всички продукти): в етап 3 иконите са растерни, графиките на canvas.
+- **Без SVG** (правило на собственика за всички продукти): в Android иконите са шрифт (Material Symbols, отрязан),
+  картата е Canvas, иконата на приложението е PNG; в етап 3 иконите са растерни, графиките на canvas.
+- **Android:** стъклото е `Modifier.glass` (Haze blur на API 31+, плътна плочка под 31); екраните са без състояние
+  (`*Content`) и се снимат с Roborazzi; всеки низ е в 5 езика с еднакви ключове (`StringsParityTest`); групите
+  бутони са `ResponsiveGroup` — на тесен екран и голям текст се подреждат един под друг.
 - Деплой: `deploy/deploy.sh` (бекъп преди миграция, `migrate deploy`, сонда `/health` с `"app":"rotta"`).
   Вписването в `deploy/autodeploy.sh` — само по команда на собственика и след merge в `main`.

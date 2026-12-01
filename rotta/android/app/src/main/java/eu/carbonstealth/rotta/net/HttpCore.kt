@@ -1,0 +1,92 @@
+package eu.carbonstealth.rotta.net
+
+import eu.carbonstealth.rotta.core.ServerClock
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+val RottaJson: Json = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+}
+
+/** Unauthenticated HTTP: execution, the server clock and error decoding. Logs nothing (android/SPEC inv. 28). */
+class HttpCore(
+    val baseUrl: HttpUrl,
+    private val client: OkHttpClient,
+    private val clock: ServerClock,
+) {
+    fun url(path: String, query: Map<String, String> = emptyMap()): HttpUrl {
+        val b = baseUrl.newBuilder().addPathSegments("api/driver/v1").addPathSegments(path)
+        query.forEach { (k, v) -> b.addQueryParameter(k, v) }
+        return b.build()
+    }
+
+    suspend fun <T> execute(request: Request, decode: (String) -> T): ApiResult<T> {
+        val sentAt = System.currentTimeMillis()
+        val response = try {
+            client.newCall(request).await()
+        } catch (_: IOException) {
+            return ApiResult.Offline
+        }
+        return response.use { r ->
+            r.headers.getDate("Date")?.let { clock.observe(it.time, sentAt, System.currentTimeMillis()) }
+            val body = try {
+                r.body.string()
+            } catch (_: IOException) {
+                return@use ApiResult.Offline
+            }
+            if (!r.isSuccessful) return@use ApiResult.Failure(r.code, errorCode(body))
+            try {
+                ApiResult.Ok(decode(body))
+            } catch (_: SerializationException) {
+                ApiResult.Failure(r.code, "BAD_RESPONSE")
+            } catch (_: IllegalArgumentException) {
+                ApiResult.Failure(r.code, "BAD_RESPONSE")
+            }
+        }
+    }
+
+    private fun errorCode(body: String): String? = try {
+        RottaJson.decodeFromString(ErrorBody.serializer(), body).error
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    companion object {
+        fun client(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(90, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+}
+
+private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
+    enqueue(
+        object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (cont.isActive) cont.resumeWithException(e)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                cont.resume(response) { _, value, _ -> value.close() }
+            }
+        },
+    )
+    cont.invokeOnCancellation { cancel() }
+}

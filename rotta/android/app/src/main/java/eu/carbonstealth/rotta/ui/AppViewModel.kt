@@ -1,0 +1,129 @@
+package eu.carbonstealth.rotta.ui
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import eu.carbonstealth.rotta.AppGraph
+import eu.carbonstealth.rotta.data.StopView
+import eu.carbonstealth.rotta.data.TrackSessionEntity
+import eu.carbonstealth.rotta.data.TripEntity
+import eu.carbonstealth.rotta.tracking.TrackingRepository
+import eu.carbonstealth.rotta.tracking.TrackingService
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** App-wide state for the home tabs; screens below it get plain values (stateless and screenshot-tested). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() {
+    private val scope = viewModelScope
+    private val eager = SharingStarted.WhileSubscribed(5_000)
+
+    val identity = graph.state.identity
+    val revocation = graph.state.revocation
+    val profile = graph.state.profile
+    val clockWrong = graph.state.clockWrong
+
+    val trip: StateFlow<TripEntity?> = graph.trips.trips().map(::pickTrip).stateIn(scope, eager, null)
+
+    val stops: StateFlow<List<StopView>> = trip
+        .flatMapLatest { t -> if (t == null) flowOf(emptyList()) else graph.trips.stops(t.id) }
+        .stateIn(scope, eager, emptyList())
+
+    val session: StateFlow<TrackSessionEntity?> = graph.tracking.openSession().stateIn(scope, eager, null)
+
+    val pending: StateFlow<Int> = graph.db.outbox().observePendingCount().stateIn(scope, eager, 0)
+
+    val proofsToday = graph.proofs.since(startOfToday()).stateIn(scope, eager, emptyList())
+
+    val online: StateFlow<Boolean> = callbackFlow {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                trySend(true)
+            }
+
+            override fun onLost(network: Network) {
+                trySend(false)
+            }
+        }
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        trySend(caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
+        cm.registerDefaultNetworkCallback(cb)
+        awaitClose { cm.unregisterNetworkCallback(cb) }
+    }.stateIn(scope, eager, true)
+
+    private val _message = MutableStateFlow<Int?>(null)
+    val message: StateFlow<Int?> = _message.asStateFlow()
+
+    fun say(res: Int?) {
+        _message.value = res
+    }
+
+    fun refresh() {
+        scope.launch {
+            graph.sync.run()
+            graph.device.purgeExpiredKept(graph.clock.now())
+        }
+    }
+
+    /** After the disclosure and the permission: queue START and start the service from this visible screen. */
+    fun beginTrip(context: Context, tripId: String, onNotAuthorized: () -> Unit) {
+        scope.launch {
+            when (val r = graph.tracking.begin(tripId)) {
+                is TrackingRepository.Begin.Started -> {
+                    TrackingService.start(context, r.localId)
+                    graph.kickSync()
+                }
+                TrackingRepository.Begin.NotAuthorized -> onNotAuthorized()
+            }
+        }
+    }
+
+    /** A run the system killed: only the driver's tap brings it back (android/SPEC inv. 12). */
+    fun resumeService(context: Context, localId: String) = TrackingService.start(context, localId)
+
+    fun pause(localId: String) = scope.launch { graph.tracking.pause(localId) }
+
+    fun resume(localId: String) = scope.launch { graph.tracking.resume(localId) }
+
+    fun end(localId: String) = scope.launch {
+        graph.tracking.end(localId)
+        graph.kickSync()
+    }
+
+    suspend fun unsentCount(): Int = graph.device.unsentCount()
+
+    fun logout(onDone: (Boolean) -> Unit) = scope.launch { onDone(graph.device.logout()) }
+
+    fun discardKept() = scope.launch { graph.device.discardKept() }
+
+    fun dismissConflict(stopId: String) = scope.launch { graph.db.trips().clearConflict(stopId) }
+
+    companion object {
+        /** The trip under way, else today's, else the next planned one. */
+        fun pickTrip(trips: List<TripEntity>): TripEntity? {
+            val today = LocalDate.now().toString()
+            return trips.firstOrNull { it.status == "IN_PROGRESS" }
+                ?: trips.firstOrNull { it.date == today && it.status == "PLANNED" }
+                ?: trips.filter { it.status == "PLANNED" && it.date >= today }.minByOrNull { it.date }
+                ?: trips.lastOrNull { it.date == today }
+        }
+
+        fun startOfToday(): Long = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+}

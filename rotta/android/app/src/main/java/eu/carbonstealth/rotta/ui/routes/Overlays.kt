@@ -1,0 +1,105 @@
+package eu.carbonstealth.rotta.ui.routes
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.ui.AppViewModel
+import eu.carbonstealth.rotta.ui.components.GlassButton
+import eu.carbonstealth.rotta.ui.components.PrimaryButton
+import eu.carbonstealth.rotta.ui.theme.GlassPanel
+import eu.carbonstealth.rotta.ui.theme.Glyph
+import eu.carbonstealth.rotta.ui.theme.Icons
+import eu.carbonstealth.rotta.ui.theme.Palette
+import eu.carbonstealth.rotta.ui.theme.RottaType
+import kotlinx.coroutines.delay
+
+/** A short notice at the top, read out by TalkBack, gone after a few seconds. */
+@Composable
+fun BoxScope.MessageOverlay(app: AppViewModel) {
+    val message by app.message.collectAsStateWithLifecycle()
+    val res = message ?: return
+    LaunchedEffect(res) {
+        delay(4_500)
+        app.say(null)
+    }
+    GlassPanel(
+        Modifier.align(Alignment.TopCenter).padding(12.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        corner = 22.dp,
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph(Icons.Info, size = 22.dp, tint = Palette.AmberSoft)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(res), style = RottaType.Body.copy(color = Palette.Text))
+        }
+    }
+}
+
+/** In-tree dialog: a scrim over the map and a glass card; Back closes it. */
+@Composable
+fun GlassDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Palette.NightDeep.copy(alpha = 0.72f))
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassPanel(
+            Modifier.padding(20.dp).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null) { }
+                .semantics { paneTitle = title },
+            corner = 32.dp,
+            sheen = true,
+        ) {
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = RottaType.Title, modifier = Modifier.semantics { heading() })
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+fun DisconnectDialog(unsent: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    GlassDialog(stringResource(R.string.disconnect_confirm_title), onDismiss) {
+        Text(stringResource(R.string.disconnect_confirm_text), style = RottaType.Body)
+        if (unsent > 0) Text(pluralStringResource(R.plurals.disconnect_unsent, unsent, unsent), style = RottaType.Body.copy(color = Palette.Danger))
+        PrimaryButton(stringResource(R.string.disconnect_ok), Icons.LinkOff, onConfirm, Modifier.fillMaxWidth(), height = 56.dp)
+        GlassButton(stringResource(R.string.cancel), null, onDismiss, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+fun ApproximateDialog(openSettings: () -> Unit, onDismiss: () -> Unit) {
+    GlassDialog(stringResource(R.string.approx_title), onDismiss) {
+        Text(stringResource(R.string.approx_text), style = RottaType.Body)
+        PrimaryButton(stringResource(R.string.open_settings), Icons.Info, openSettings, Modifier.fillMaxWidth(), height = 56.dp)
+        GlassButton(stringResource(R.string.cancel), null, onDismiss, Modifier.fillMaxWidth())
+    }
+}

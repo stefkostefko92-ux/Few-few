@@ -1,0 +1,93 @@
+package eu.carbonstealth.rotta.net
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+
+/** The driver API (server src/http/routes/driver.ts). Bearer token from [AuthSession]; one retry after 401. */
+class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) {
+    lateinit var auth: AuthSession
+
+    private val jsonType = "application/json".toMediaType()
+    private val userAgent = "Rotta-Android"
+
+    private fun <T> body(serializer: KSerializer<T>, value: T): RequestBody =
+        json.encodeToString(serializer, value).toRequestBody(jsonType)
+
+    private fun <T> decoder(serializer: KSerializer<T>): (String) -> T = { json.decodeFromString(serializer, it) }
+
+    private fun post(path: String, body: RequestBody, query: Map<String, String> = emptyMap()) =
+        Request.Builder().url(http.url(path, query)).header("User-Agent", userAgent).post(body)
+
+    private fun get(path: String) = Request.Builder().url(http.url(path)).header("User-Agent", userAgent).get()
+
+    private val empty: RequestBody get() = "{}".toRequestBody(jsonType)
+
+    suspend fun activate(code: String, label: String?): ApiResult<ActivateResponse> =
+        http.execute(
+            post("activate", body(ActivateBody.serializer(), ActivateBody(code, label))).build(),
+            decoder(ActivateResponse.serializer()),
+        )
+
+    /** For [AuthSession]: 401 means revoked; anything else that is not a pair means "try again later". */
+    suspend fun refreshTokens(refreshToken: String): RefreshResult {
+        val request = post("token/refresh", body(RefreshBody.serializer(), RefreshBody(refreshToken))).build()
+        return when (val r = http.execute(request, decoder(TokenPair.serializer()))) {
+            is ApiResult.Ok -> RefreshResult.Ok(r.value.accessToken, r.value.refreshToken)
+            is ApiResult.Failure ->
+                if (r.status == 401) RefreshResult.Invalid else throw IOException("refresh failed: ${r.status}")
+            ApiResult.Offline, ApiResult.Unauthorized -> throw IOException("refresh offline")
+        }
+    }
+
+    suspend fun trips(): ApiResult<TripsResponse> = authed(get("trips"), decoder(TripsResponse.serializer()))
+
+    suspend fun sync(ops: List<SyncOpDto>): ApiResult<SyncResponse> =
+        authed(post("sync", body(SyncBody.serializer(), SyncBody(ops))), decoder(SyncResponse.serializer()))
+
+    suspend fun startTracking(tripId: String): ApiResult<StartResponse> =
+        authed(post("tracking/start", body(StartBody.serializer(), StartBody(tripId))), decoder(StartResponse.serializer()))
+
+    suspend fun trackingCommand(command: String, sessionId: String): ApiResult<Unit> =
+        authed(post("tracking/$command", body(SessionRef.serializer(), SessionRef(sessionId)))) { }
+
+    suspend fun positions(sessionId: String, samples: List<SampleDto>): ApiResult<PositionsResponse> =
+        authed(
+            post("positions", body(PositionsBody.serializer(), PositionsBody(sessionId, samples))),
+            decoder(PositionsResponse.serializer()),
+        )
+
+    suspend fun trackingMe(): ApiResult<TrackingMeResponse> =
+        authed(get("tracking/me"), decoder(TrackingMeResponse.serializer()))
+
+    suspend fun history(): ApiResult<HistoryResponse> = authed(get("tracking/history"), decoder(HistoryResponse.serializer()))
+
+    suspend fun uploadImage(stopId: String, kind: String, bytes: ByteArray, mime: String): ApiResult<AttachmentResponse> =
+        authed(
+            post("attachments", bytes.toRequestBody(mime.toMediaType()), mapOf("stopId" to stopId, "kind" to kind)),
+            decoder(AttachmentResponse.serializer()),
+        )
+
+    suspend fun logout(): ApiResult<Unit> = authed(post("logout", empty)) { }
+
+    private suspend fun <T> authed(request: Request.Builder, decode: (String) -> T): ApiResult<T> {
+        val token = try {
+            auth.accessToken()
+        } catch (_: IOException) {
+            return ApiResult.Offline
+        } ?: return ApiResult.Unauthorized
+        val first = http.execute(request.header("Authorization", "Bearer $token").build(), decode)
+        if (first !is ApiResult.Failure || first.status != 401) return first
+        val fresh = try {
+            auth.refreshAfter(token)
+        } catch (_: IOException) {
+            return ApiResult.Offline
+        } ?: return ApiResult.Unauthorized
+        val second = http.execute(request.header("Authorization", "Bearer $fresh").build(), decode)
+        return if (second is ApiResult.Failure && second.status == 401) ApiResult.Unauthorized else second
+    }
+}

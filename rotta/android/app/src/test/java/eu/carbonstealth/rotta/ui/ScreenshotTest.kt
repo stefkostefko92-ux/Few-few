@@ -1,0 +1,145 @@
+package eu.carbonstealth.rotta.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.captureRoboImage
+import eu.carbonstealth.rotta.data.Outcome
+import eu.carbonstealth.rotta.ui.complete.CompleteActions
+import eu.carbonstealth.rotta.ui.complete.CompleteContent
+import eu.carbonstealth.rotta.ui.complete.CompleteForm
+import eu.carbonstealth.rotta.ui.complete.SignatureState
+import eu.carbonstealth.rotta.ui.components.LocalReduceMotion
+import eu.carbonstealth.rotta.ui.components.MapScreen
+import eu.carbonstealth.rotta.ui.home.DocumentsContent
+import eu.carbonstealth.rotta.ui.home.PrivacyActions
+import eu.carbonstealth.rotta.ui.home.PrivacyContent
+import eu.carbonstealth.rotta.ui.home.PrivacyUi
+import eu.carbonstealth.rotta.ui.home.StopsContent
+import eu.carbonstealth.rotta.ui.home.Tab
+import eu.carbonstealth.rotta.ui.home.TabBar
+import eu.carbonstealth.rotta.ui.home.TodayActions
+import eu.carbonstealth.rotta.ui.home.TodayContent
+import eu.carbonstealth.rotta.ui.home.TodayUi
+import eu.carbonstealth.rotta.ui.onboarding.ActivationActions
+import eu.carbonstealth.rotta.ui.onboarding.ActivationContent
+import eu.carbonstealth.rotta.ui.onboarding.ActivationUi
+import eu.carbonstealth.rotta.ui.onboarding.DisclosureContent
+import eu.carbonstealth.rotta.ui.routes.mapStops
+import eu.carbonstealth.rotta.ui.stop.StopActions
+import eu.carbonstealth.rotta.ui.stop.StopContent
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The real screens rendered on the JVM (Robolectric native graphics + Roborazzi), for review and for the owner.
+ * `./gradlew recordRoborazziDebug` writes them to app/build/outputs/roborazzi/.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = android.app.Application::class, sdk = [36], qualifiers = "w393dp-h852dp-xxhdpi")
+abstract class ScreensBase(private val tag: String) {
+    @get:Rule val compose = createComposeRule()
+
+    private val noop: () -> Unit = {}
+    private val map = mapStops(Samples.stops)
+
+    private fun shot(name: String, dim: Float = 0f, content: @Composable () -> Unit) {
+        compose.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                MapScreen(map, seed = 42, dim = dim) { content() }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${tag}_$name.png")
+    }
+
+    private val today = TodayActions({}, {}, {}, {}, {}, {}, {}, noop, noop)
+
+    @Test fun today() = shot("1_oggi") {
+        Box(Modifier.fillMaxSize()) {
+            TodayContent(
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false),
+                today,
+                Modifier.padding(bottom = 86.dp),
+            )
+            TabBar(Tab.TODAY, {}, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+    }
+
+    @Test fun stop() = shot("2_fermata", dim = 0.42f) {
+        StopContent(Samples.stops[1], 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop))
+    }
+
+    @Test fun complete() = shot("3_completa", dim = 0.55f) {
+        CompleteContent(
+            Samples.stops[1],
+            CompleteForm(Outcome.DONE),
+            Samples.proofs.filter { it.stopId == "S2" },
+            SignatureState(),
+            TextFieldState("1.250,00"),
+            TextFieldState(),
+            CompleteActions(noop, {}, noop, noop, noop, noop),
+        )
+    }
+
+    @Test fun privacy() = shot("4_privacy", dim = 0.5f) {
+        Box(Modifier.fillMaxSize()) {
+            PrivacyContent(PrivacyUi(Samples.profile, Samples.session, "Trasporti Esempio Srl"), PrivacyActions({}, {}, {}, noop, noop), Modifier.padding(bottom = 86.dp))
+            TabBar(Tab.PRIVACY, {}, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+    }
+
+    @Test fun stops() = shot("5_fermate", dim = 0.5f) {
+        Box(Modifier.fillMaxSize()) {
+            StopsContent(Samples.stops, {}, Modifier.padding(bottom = 86.dp))
+            TabBar(Tab.STOPS, {}, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+    }
+
+    @Test fun documents() = shot("6_documenti", dim = 0.5f) {
+        Box(Modifier.fillMaxSize()) {
+            DocumentsContent(Samples.proofs, Samples.stops.associate { it.id to it.name }, Modifier.padding(bottom = 86.dp))
+            TabBar(Tab.DOCUMENTS, {}, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+    }
+
+    @Test fun activation() = shot("0_attivazione", dim = 0.62f) {
+        ActivationContent(ActivationUi(language = tag, typing = false, busy = false, error = null), TextFieldState(), ActivationActions({}, noop, noop, noop, noop))
+    }
+
+    @Test fun disclosure() = shot("7_informativa", dim = 0.5f) {
+        DisclosureContent(Samples.profile, "Trasporti Esempio Srl", noop, noop)
+    }
+}
+
+// "+" adds the language to the base screen size instead of replacing it.
+@Config(qualifiers = "+it")
+class ScreensItalian : ScreensBase("it")
+
+@Config(qualifiers = "+bg")
+class ScreensBulgarian : ScreensBase("bg")
+
+@Config(qualifiers = "+ro")
+class ScreensRomanian : ScreensBase("ro")
+
+@Config(qualifiers = "+b+es+419")
+class ScreensSpanish : ScreensBase("es-419")
+
+@Config(qualifiers = "+en")
+class ScreensEnglish : ScreensBase("en")
+
+/** A small phone with the driver's text at 150 % (android/SPEC inv. 26): nothing may break mid-word or clip. */
+@Config(qualifiers = "bg-w360dp-h740dp-xhdpi", fontScale = 1.5f)
+class ScreensLargeText : ScreensBase("bg-large")

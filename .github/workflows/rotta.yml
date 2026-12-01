@@ -84,3 +84,31 @@ jobs:
       - run: npm ci
       - run: npx prisma generate && npx prisma migrate deploy
       - run: npm run test:integration
+
+  # Етап 2: приложението за шофьорите (Kotlin + Compose). Собствен Gradle toolchain в rotta/android.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rotta/android
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      # Compose 1.13 се компилира срещу API 37.1; приложението е с target 36.
+      - run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+      # Тестове (JVM + Robolectric), lint с warnings като грешки, debug и release (R8).
+      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+      # Екраните на петте езика — за преглед в PR.
+      - run: ./gradlew --no-daemon recordRoborazziDebug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rotta-android-screens
+          path: rotta/android/app/build/outputs/roborazzi
+          retention-days: 14
