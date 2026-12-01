@@ -23,6 +23,11 @@
   трансфер.
 - `ArticoloMagazzino.quantita` остава **централният** склад. Общото
   (централен + бусове) се показва, не се пази — две истини се разминават.
+- `User.dipendenteId` — служителят, който е този акаунт (уникален, само от
+  същата фирма → 422). Досега акаунтът и служителят не бяха свързани и
+  „моят бус“ нямаше как да се намери. Задава се в „Utenti“.
+- Бус с наличност или с движения не се изтрива (`RESTRICT`, 409) — спира се;
+  каскада би изтрила стоката безследно. Наличността има `CHECK ≥ 0`.
 
 ## Правила (чисти, в `src/lib/furgone.ts`)
 
@@ -44,11 +49,15 @@
 
 ## Поведение
 
-- „Furgoni“ (RESPONSABILE+) — бусовете с наличностите; „Carico dal
-  magazzino“, „Scarico al magazzino“, „Inventario del furgone“.
+- „Furgoni“ (четене OPERATORE+, действия RESPONSABILE+) — бусовете с
+  наличностите; „Carica dal magazzino“, „Scarica in magazzino“, „Registra
+  conteggio“, „Minimo nel furgone“; „Dove si trova un articolo“.
 - „Il mio furgone“ (TECNICO+) — бусът на влезлия техник: наличността, търсене
   с баркод, под минимума за буса.
-- Артикулът показва централния склад и по бусове.
+- Артикулът показва централния склад и по бусове („Dove si trova un
+  articolo“, `GET /api/furgoni/giacenze?articoloId=`).
+- Материалът в рапорта казва откъде е („dal furgone GA123BC“ / „dal
+  magazzino“); изтрит, той се връща ТАМ, откъдето е излязъл.
 - Всичко минава през движенията: наличност не се пише на ръка.
 
 ## Достъп

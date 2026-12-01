@@ -1,6 +1,8 @@
 // Складът в буса (docs/spec/magazzino-furgone.md) — ЧИСТО. Наличността се
 // движи само през движения; тук са правилата, транзакциите са в `furgone-db.ts`.
 
+import { LIVELLO, type Ruolo } from "@/lib/roles";
+
 /** Т. 1: количество ≥ 1, цяло; източникът не слиза под нула. */
 export function erroreTrasferimento(
   quantita: number,
@@ -39,4 +41,29 @@ export function fonteMateriale(
 export function normalizzaBarcode(v: string): string | null {
   const s = v.replace(/[\s\p{Cc}]/gu, "").toUpperCase();
   return s && s.length <= 64 ? s : null;
+}
+
+/**
+ * Трансфер и инвентаризация: RESPONSABILE и нагоре — всеки бус; TECNICO —
+ * само буса, чийто шофьор е служителят на акаунта му (той товари своя).
+ */
+export function puoMovimentareFurgone(
+  ruolo: Ruolo,
+  dipendenteId: string | null,
+  automezzo: { conducenteId: string | null },
+): boolean {
+  if (LIVELLO[ruolo] <= LIVELLO.RESPONSABILE) return true;
+  return (
+    ruolo === "TECNICO" &&
+    dipendenteId !== null &&
+    automezzo.conducenteId === dipendenteId
+  );
+}
+
+/** Под минимума за буса — само ако е зададен. */
+export function sottoSogliaFurgone(
+  quantita: number,
+  sogliaMinima: number | null,
+): boolean {
+  return sogliaMinima !== null && quantita < sogliaMinima;
 }

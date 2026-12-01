@@ -17,6 +17,8 @@ interface Riga {
   id: string;
   quantita: number;
   articolo: { codice: string; nome: string; quantita?: number };
+  /** Откъде е излязъл: бусът (targa) или централният склад. */
+  movimento?: { automezzo: { targa: string } | null } | null;
 }
 
 interface Articolo {
@@ -116,7 +118,7 @@ export default function MaterialiRapportino({
   return (
     <div className="mt-3 rounded-md bg-surface-2 p-3">
       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-2">
-        Materiali da magazzino
+        Materiali
       </h4>
 
       {righe.length === 0 ? (
@@ -133,6 +135,11 @@ export default function MaterialiRapportino({
               <span className="min-w-0 truncate text-text-2">
                 <span className="font-mono">{r.articolo.codice}</span>{" "}
                 {r.articolo.nome}
+                <span className="block text-text-3">
+                  {r.movimento?.automezzo
+                    ? `dal furgone ${r.movimento.automezzo.targa}`
+                    : "dal magazzino"}
+                </span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className="font-mono font-medium text-text-1">
@@ -148,7 +155,7 @@ export default function MaterialiRapportino({
                     onClick={() => void rimuovi(r.id)}
                     disabled={inCorso}
                     // Иконата сама не носи смисъл: действието е и в текста.
-                    aria-label={`Rimuovi ${r.articolo.codice} e riportalo in magazzino`}
+                    aria-label={`Rimuovi ${r.articolo.codice} e riportalo ${r.movimento?.automezzo ? `nel furgone ${r.movimento.automezzo.targa}` : "in magazzino"}`}
                   >
                     <IcoElimina />
                   </button>

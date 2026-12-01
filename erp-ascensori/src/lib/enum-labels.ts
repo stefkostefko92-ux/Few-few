@@ -107,6 +107,7 @@ export const ENTITA_AUDIT: Record<string, string> = {
   ordini_fornitore: "Ordine a fornitore",
   distinte_riba: "Distinta Ri.Ba.",
   effetti_riba: "Effetto Ri.Ba.",
+  giacenze_automezzo: "Giacenza nel furgone",
 };
 
 /** Статусите, показани извън баджовете (падащи менюта, съобщения). */

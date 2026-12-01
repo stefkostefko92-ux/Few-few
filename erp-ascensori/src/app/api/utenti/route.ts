@@ -9,7 +9,10 @@ import { richiedeRuolo, ErroreHttp } from "@/lib/auth";
 import { scriviAudit } from "@/lib/audit";
 import { RUOLI } from "@/lib/roles";
 import { filtroUtenti } from "@/lib/tenant";
-import { amministratoreCliente } from "@/lib/gestione-utenti";
+import {
+  dipendenteCollegabile,
+  amministratoreCliente,
+} from "@/lib/gestione-utenti";
 import { validaPassword, mfaObbligatorio } from "@/lib/password-policy";
 
 const SELEZIONE_SICURA = {
@@ -26,6 +29,7 @@ const SELEZIONE_SICURA = {
   ultimoAccesso: true,
   tenantId: true,
   amministratoreId: true,
+  dipendenteId: true,
   createdAt: true,
 } as const;
 
@@ -40,6 +44,8 @@ const schemaCreate = z.object({
   tenantId: z.string().uuid().nullish(),
   /** Само за CLIENTE: чии данни вижда в „Area cliente". */
   amministratoreId: z.string().uuid().nullish(),
+  /** Вътрешните нива: кой служител е този акаунт (бусът, „Il mio furgone“). */
+  dipendenteId: z.string().uuid().nullish(),
 });
 
 export const GET = gestito(async (req) => {
@@ -111,9 +117,16 @@ export const POST = gestito(async (req) => {
     tenantId ?? null,
   );
 
+  const dipendenteId = await dipendenteCollegabile(
+    data.dipendenteId,
+    data.ruolo ?? "OPERATORE",
+    tenantId ?? null,
+  );
+
   const creato = await prisma.user.create({
     data: {
       amministratoreId: amministratoreId ?? undefined,
+      dipendenteId: dipendenteId ?? undefined,
       email: data.email,
       password: await bcrypt.hash(data.password, 10),
       nome: data.nome,

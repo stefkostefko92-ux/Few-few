@@ -90,6 +90,7 @@ const PAGINE = [
   ["46-ordine-fornitore-dettaglio", null, { primo: "/ordini-fornitore" }],
   ["47-riba", "/incassi/riba"],
   ["48-fattura-elettronica", "/fatture/sdi"],
+  ["49-furgoni", "/furgoni", { clicca: "GA123BC" }],
 ];
 
 let server;

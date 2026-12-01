@@ -7,6 +7,8 @@ import {
   rettificaInventario,
   fonteMateriale,
   normalizzaBarcode,
+  puoMovimentareFurgone,
+  sottoSogliaFurgone,
   MIN_MOTIVO_INVENTARIO,
 } from "../furgone";
 
@@ -58,5 +60,32 @@ describe("баркодът (т. 4)", () => {
     assert.equal(normalizzaBarcode("fun-d10"), "FUN-D10");
     assert.equal(normalizzaBarcode("   "), null);
     assert.equal(normalizzaBarcode("x".repeat(65)), null);
+  });
+});
+
+describe("кой товари буса (достъп)", () => {
+  test("RESPONSABILE и нагоре — всеки бус; TECNICO — само своя; OPERATORE — не", () => {
+    const bus = { conducenteId: "d1" };
+    for (const r of ["MASTER", "ADMIN", "DIREZIONE", "RESPONSABILE"] as const)
+      assert.equal(puoMovimentareFurgone(r, null, bus), true, r);
+    assert.equal(puoMovimentareFurgone("TECNICO", "d1", bus), true);
+    assert.equal(puoMovimentareFurgone("TECNICO", "d2", bus), false);
+    assert.equal(puoMovimentareFurgone("TECNICO", null, bus), false);
+    assert.equal(
+      puoMovimentareFurgone("TECNICO", null, { conducenteId: null }),
+      false,
+      "бус без шофьор и техник без служител не се „срещат“",
+    );
+    assert.equal(puoMovimentareFurgone("OPERATORE", "d1", bus), false);
+    assert.equal(puoMovimentareFurgone("CLIENTE", "d1", bus), false);
+  });
+});
+
+describe("под минимума за буса", () => {
+  test("само ако минимумът е зададен; на минимума — не", () => {
+    assert.equal(sottoSogliaFurgone(1, 2), true);
+    assert.equal(sottoSogliaFurgone(2, 2), false);
+    assert.equal(sottoSogliaFurgone(0, null), false);
+    assert.equal(sottoSogliaFurgone(0, 0), false);
   });
 });

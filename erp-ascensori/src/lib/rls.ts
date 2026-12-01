@@ -62,6 +62,7 @@ export const TABELLE_CON_TENANT = [
   "righe_ordine_fornitore",
   "distinte_riba",
   "effetti_riba",
+  "giacenze_automezzo",
 ] as const;
 
 /** Обхватът на MASTER: вижда всички фирми на инсталацията. */

@@ -422,12 +422,17 @@ model User {
   /// Само за ниво CLIENTE: администраторът, чиито кондоминиуми, импианти и
   /// фактури вижда в „Area cliente". Без него клиентът не вижда нищо.
   amministratoreId   String?   @db.Uuid
+  /// Вътрешните нива: служителят, който е този акаунт (docs/spec/
+  /// magazzino-furgone.md). По него „Il mio furgone“ намира буса, а техникът
+  /// товари САМО своя. Една връзка на служител; само от СЪЩАТА фирма (422).
+  dipendenteId       String?   @unique @db.Uuid
   note               String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
   tenant         Tenant?          @relation(fields: [tenantId], references: [id])
   amministratore Amministratore?  @relation(fields: [amministratoreId], references: [id], onDelete: SetNull)
+  dipendente     Dipendente?      @relation(fields: [dipendenteId], references: [id], onDelete: SetNull)
   sessioni       SessioneAttiva[]
   auditLogs      AuditLog[]
   preventivi     Preventivo[]
@@ -862,6 +867,7 @@ model Dipendente {
   updatedAt        DateTime       @updatedAt
 
   automezzo         Automezzo?
+  utente            User?
   assegnazioni      AssegnazioneTecnico[]
   ordiniLavoro      OrdineLavoro[]
   rapportini        Rapportino[]
@@ -889,7 +895,9 @@ model Automezzo {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  conducente Dipendente? @relation(fields: [conducenteId], references: [id])
+  conducente Dipendente?          @relation(fields: [conducenteId], references: [id])
+  giacenze   GiacenzaAutomezzo[]
+  movimenti  MovimentoMagazzino[]
 
   @@unique([tenantId, targa])
   @@index([tenantId])
@@ -966,6 +974,7 @@ model ArticoloMagazzino {
   vociPreventivo       VocePreventivo[]
   materialiRapportino  MaterialeRapportino[]
   righeOrdineFornitore RigaOrdineFornitore[]
+  giacenzeAutomezzo    GiacenzaAutomezzo[]
 
   @@unique([tenantId, codice])
   @@index([tenantId])
@@ -974,20 +983,26 @@ model ArticoloMagazzino {
 
 // Хронологичен регистър — quantita никога не се пипа директно.
 model MovimentoMagazzino {
-  id             String        @id @default(uuid()) @db.Uuid
-  articoloId     String        @db.Uuid
-  tipo           TipoMovimento
-  quantita       Int
-  nota           String?
-  ddtId          String?       @db.Uuid
+  id              String        @id @default(uuid()) @db.Uuid
+  articoloId      String        @db.Uuid
+  tipo            TipoMovimento
+  quantita        Int
+  nota            String?
+  ddtId           String?       @db.Uuid
   /// Ордина, за който е излязъл материалът. Без тази връзка вложеното не може
   /// да се отнесе към договор или импиант и отчетът брои само труда.
-  ordineLavoroId String?       @db.Uuid
-  tenantId       String?       @db.Uuid // изолация по фирма
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  ordineLavoroId  String?       @db.Uuid
+  /// Къде е станало: `null` = централният склад, иначе бусът
+  /// (docs/spec/magazzino-furgone.md).
+  automezzoId     String?       @db.Uuid
+  /// Общ ключ на двете страни на един трансфер (централен ↔ бус).
+  trasferimentoId String?       @db.Uuid
+  tenantId        String?       @db.Uuid // изолация по фирма
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   articolo            ArticoloMagazzino    @relation(fields: [articoloId], references: [id])
+  automezzo           Automezzo?           @relation(fields: [automezzoId], references: [id], onDelete: Restrict)
   ddt                 Ddt?                 @relation(fields: [ddtId], references: [id])
   ordineLavoro        OrdineLavoro?        @relation(fields: [ordineLavoroId], references: [id])
   materialeRapportino MaterialeRapportino?
@@ -996,7 +1011,32 @@ model MovimentoMagazzino {
   /// Отчетът за рентабилност чете движенията ПО ОРДИН — без индекса това е
   /// пълно сканиране на най-голямата таблица във фирмата.
   @@index([ordineLavoroId])
+  @@index([automezzoId])
+  @@index([trasferimentoId])
   @@map("movimenti_magazzino")
+}
+
+/// Наличност на артикул В БУСА (docs/spec/magazzino-furgone.md). Движи се
+/// САМО през движенията (трансфер, рапорт, инвентаризация), като централната
+/// `ArticoloMagazzino.quantita`. Стоката е в буса: смяна на шофьора не я мести.
+model GiacenzaAutomezzo {
+  id           String   @id @default(uuid()) @db.Uuid
+  automezzoId  String   @db.Uuid
+  articoloId   String   @db.Uuid
+  quantita     Int      @default(0)
+  /// Минимумът ЗА БУСА (по избор) — различен от този на склада.
+  sogliaMinima Int?
+  tenantId     String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  automezzo Automezzo         @relation(fields: [automezzoId], references: [id], onDelete: Restrict)
+  articolo  ArticoloMagazzino @relation(fields: [articoloId], references: [id])
+
+  @@unique([automezzoId, articoloId])
+  @@index([tenantId])
+  @@index([articoloId])
+  @@map("giacenze_automezzo")
 }
 
 /// Поръчки към доставчици (docs/spec/ordini-fornitore.md). Получаването е

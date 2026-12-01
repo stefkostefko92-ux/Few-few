@@ -297,6 +297,24 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 доказателство за подаването (→ `INVIATA`); известие „в аванс“ (NE преди RC)
 се връща като „scartata“, без запис; DTD → отказ.
 
+### Складът в буса ([спецификация](spec/magazzino-furgone.md))
+
+| Маршрут                             | Метод   | Достъп                   | Описание                                                                                 |
+| ----------------------------------- | ------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `/api/furgoni`                      | `GET`   | OPERATORE                | бусовете: шофьор, артикули, бройки, под минимума                                         |
+| `/api/furgoni/:id`                  | `GET`   | OPERATORE                | `{ automezzo, righe: [{ articoloId, codice, quantita, sogliaMinima, sottoSoglia }] }`    |
+| `/api/furgoni/mio`                  | `GET`   | TECNICO                  | същото за буса на влезлия (`users.dipendenteId` = шофьорът); без бус — `automezzo: null` |
+| `/api/furgoni/giacenze?articoloId=` | `GET`   | OPERATORE                | `{ centrale, furgoni: [{ automezzoId, targa, quantita }] }`                              |
+| `/api/furgoni/:id/trasferimenti`    | `POST`  | RESPONSABILE · TECNICO\* | `{ articoloId, quantita, verso: CARICO \| SCARICO, nota? }` → `{ trasferimentoId }`      |
+| `/api/furgoni/:id/inventario`       | `POST`  | RESPONSABILE · TECNICO\* | `{ articoloId, contato, motivo }` → `{ rettifica }` (0 → нищо не се пише)                |
+| `/api/furgoni/:id/soglia`           | `PATCH` | RESPONSABILE · TECNICO\* | `{ articoloId, sogliaMinima \| null }`                                                   |
+| `/api/articoli/barcode/:codice`     | `GET`   | OPERATORE                | артикулът по баркод, после по код, без оглед на регистъра; 404 извън фирмата             |
+
+\* TECNICO — само бусът, чийто шофьор е неговият служител (403 иначе). Над
+наличното → 409, без движение. Материалите на рапорта (`/api/rapportini/:id/materiali`)
+излизат от буса на техника, ако стига, иначе от централния; редът казва
+откъде (`movimento.automezzo.targa`).
+
 ### Поръчки към доставчици ([спецификация](spec/ordini-fornitore.md))
 
 | Маршрут                            | Метод          | Достъп                   | Описание                                                                    |

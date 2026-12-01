@@ -21,6 +21,7 @@ import {
   UserGear,
   Users,
   Truck,
+  Van,
   HardHat,
   UsersThree,
   Package,
@@ -187,6 +188,18 @@ const GRUPPI: Gruppo[] = [
         href: "/movimenti",
         label: "Movimenti",
         icona: <ArrowsLeftRight size={DIM.navigazione} />,
+      },
+      {
+        href: "/furgoni",
+        label: "Furgoni",
+        icona: <Truck size={DIM.navigazione} />,
+        minimo: "OPERATORE",
+      },
+      {
+        href: "/il-mio-furgone",
+        label: "Il mio furgone",
+        icona: <Van size={DIM.navigazione} />,
+        minimo: "TECNICO",
       },
       {
         href: "/ordini-fornitore",

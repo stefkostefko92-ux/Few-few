@@ -4,6 +4,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
 
 /**
  * Идемпотентно създаване по НЕуникален критерий.
@@ -403,6 +404,8 @@ async function main() {
       sogliaMinima: 20,
       prezzoAcquisto: "12.50",
       prezzoVendita: "24.00",
+      // Баркодът на кутията — за търсенето от телефона в буса.
+      barcode: "8001234567890",
     },
     {
       codice: "OLIO-H68",
@@ -424,6 +427,70 @@ async function main() {
         descrizione: a.nome,
       },
     );
+  }
+
+  // ── Il furgone del tecnico (docs/spec/magazzino-furgone.md) ───────────────
+  // Демо техникът Е служителят-шофьор на GA123BC (иначе „Il mio furgone“ е
+  // празно), а в буса има малко стока — заредена с трансфер: двете движения с
+  // общ ключ са следата, наличността не е написана на ръка.
+  await prisma.user.updateMany({
+    where: { email: "tecnico@erp-ascensori.local", dipendenteId: null },
+    data: { dipendenteId: dipendenti[0].id },
+  });
+  const furgoneDemo = await prisma.automezzo.findFirst({
+    where: { targa: "GA123BC", tenantId: null },
+  });
+  if (
+    furgoneDemo &&
+    (await prisma.giacenzaAutomezzo.count({
+      where: { automezzoId: furgoneDemo.id },
+    })) === 0
+  ) {
+    const carichi: [string, number, number | null][] = [
+      ["PULS-LED", 3, 2],
+      ["OLIO-H68", 5, null],
+    ];
+    for (const [codice, q, minimo] of carichi) {
+      const a = await prisma.articoloMagazzino.findFirst({
+        where: { codice, tenantId: null },
+      });
+      if (!a || a.quantita < q) continue;
+      const trasferimentoId = randomUUID();
+      const nota = `Carico furgone ${furgoneDemo.targa}`;
+      await prisma.$transaction([
+        prisma.articoloMagazzino.update({
+          where: { id: a.id },
+          data: { quantita: { decrement: q } },
+        }),
+        prisma.giacenzaAutomezzo.create({
+          data: {
+            automezzoId: furgoneDemo.id,
+            articoloId: a.id,
+            quantita: q,
+            sogliaMinima: minimo,
+          },
+        }),
+        prisma.movimentoMagazzino.createMany({
+          data: [
+            {
+              articoloId: a.id,
+              tipo: "USCITA",
+              quantita: q,
+              trasferimentoId,
+              nota,
+            },
+            {
+              articoloId: a.id,
+              tipo: "ENTRATA",
+              quantita: q,
+              trasferimentoId,
+              nota,
+              automezzoId: furgoneDemo.id,
+            },
+          ],
+        }),
+      ]);
+    }
   }
 
   // ── Доставчици и поръчка (docs/spec/ordini-fornitore.md) ──────────────────
