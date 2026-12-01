@@ -96,28 +96,37 @@
   padding: 8px 4px 4px;
 }
 .wheel-stage { display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.wheel-svg {
-  width: min(380px, 100%);
-  height: auto;
-  overflow: visible;
+/* Колелото е <canvas> (WheelDisc.tsx): три слоя един върху друг, центърът е DOM бутон.
+   Логическият квадрат е 248 единици (колело R=100 + ръб 10 + стрелка до 122) — 1cqw = 2,48 ед. */
+.wheel-disc {
+  position: relative;
+  /* мащабът на старото колело: 380px за 236 единици ширина → 399px за 248; отдолу квадратът има
+     6 празни единици (стрелката е само отгоре) — прибират се с отрицателно поле */
+  width: min(399px, 100%);
+  margin-bottom: calc(min(399px, 100%) * -0.0242);
+  aspect-ratio: 1;
+  container-type: inline-size;
   filter: drop-shadow(0 18px 40px rgba(0,0,0,.55)) drop-shadow(0 0 32px rgba(103, 230, 239,.18));
 }
-.wheel-rotor { transform-box: view-box; transform-origin: 0 0; /* въртене около центъра (0,0) на viewBox-а */ transition-property: transform; transition-timing-function: cubic-bezier(.12,.82,.16,1); }
-.wheel-seg-label {
-  fill: #fff7df;
-  font: 600 7px/1 var(--font-body);
-  text-transform: uppercase;
-  letter-spacing: .02em;
-  paint-order: stroke;
-  stroke: rgba(0,0,0,.55);
-  stroke-width: 1.6px;
+.wheel-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wheel-rotor { transform-origin: 50% 50%; transition-property: transform; transition-timing-function: cubic-bezier(.12,.82,.16,1); }
+.wheel-hub {
+  position: absolute; left: 50%; top: 50%;
+  width: 17.74cqw; height: 17.74cqw; /* r 22 от 124 */
+  transform: translate(-50%, -50%);
+  border-radius: 50%; padding: 0;
+  border: .81cqw solid #3a2708;
+  background: radial-gradient(circle at 50% 35%, #fbe7a6, #a8761f 70%);
+  display: grid; place-items: center;
+  cursor: default;
 }
-.wheel-pointer { fill: #f6dc93; stroke: #5a3d0c; stroke-width: 1.4; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
-.wheel-hub { cursor: default; }
-.wheel-hub.ready { cursor: pointer; }
-.wheel-hub.ready circle:first-child { animation: wheel-hub-glow 2.4s ease-in-out infinite; }
-.wheel-hub-text { fill: #241807; font: 700 6.6px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
-@keyframes wheel-hub-glow { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 5px rgba(255,220,140,.9)); } }
+.wheel-hub::after { /* вътрешният пръстен, r 17 */
+  content: ""; position: absolute; inset: 1.2cqw; border-radius: 50%;
+  border: .32cqw solid rgba(255,255,255,.35); pointer-events: none;
+}
+.wheel-hub span { color: #241807; font: 700 2.66cqw/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.wheel-hub.ready { cursor: pointer; animation: wheel-hub-glow 2.4s ease-in-out infinite; }
+@keyframes wheel-hub-glow { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 2cqw rgba(255,220,140,.9); } }
 .wheel-spin { min-width: 220px; }
 .wheel-result {
   display: grid; gap: 4px; justify-items: center; text-align: center;
@@ -156,4 +165,4 @@
   .wheel-layout { grid-template-columns: minmax(0, 1fr); }
   .wheel-odds li { grid-template-columns: 14px minmax(0, 1fr) auto 46px; gap: 8px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .wheel-hub.ready circle:first-child { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wheel-hub.ready { animation: none; } }

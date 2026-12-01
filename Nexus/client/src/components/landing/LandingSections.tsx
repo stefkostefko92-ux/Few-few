@@ -85,13 +85,11 @@ export function ClassSection(): React.ReactElement {
   );
 }
 
-const ICONS: Record<string, React.ReactElement> = {
-  combat: <path d="m14.5 6.5 3-3 3 3-3 3zM4 20l9.7-9.7M8.5 5.5l10 10M5 8l3-3 11 11-3 3z" />,
-  dungeon: <><path d="M12 3 20 7.5 12 12 4 7.5 12 3Z" /><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" /></>,
-  arena: <path d="M12 3 14.8 8.7 21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" />,
-  guild: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
-  auction: <path d="M3 7h18v13H3zM3 7l2-4h14l2 4M8 11h8M8 15h5" />,
-  tower: <><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-3Z" /><path d="M8 12h8M12 8v8" /></>,
+// Иконите на системите са PNG маски (правилото „никога SVG“, 04.11): цветът идва от темата
+// (currentColor), а формата — от public/assets/icons/systems/<икона>.png (@2x).
+const iconMask = (name: string): React.CSSProperties => {
+  const url = `url(/assets/icons/systems/${name}.png)`;
+  return { maskImage: url, WebkitMaskImage: url };
 };
 
 const SYSTEMS = [
@@ -112,7 +110,7 @@ export function SystemsSection(): React.ReactElement {
         <div className="nd-feature-grid">
           {SYSTEMS.map((s, i) => (
             <article className="nd-feature-card reveal" key={s.icon}>
-              <div className="nd-feature-icon"><svg viewBox="0 0 24 24" aria-hidden>{ICONS[s.icon]}</svg></div>
+              <div className="nd-feature-icon"><span className="nd-feature-glyph" style={iconMask(s.icon)} aria-hidden /></div>
               <span className="nd-feature-count">{t('nd.systems.label', { n: `0${i + 1}` })}</span>
               <h3>{t(s.title)}</h3>
               <p>{t(s.body)}</p>
