@@ -1,18 +1,18 @@
 {
-  "date": "2026-11-29",
-  "ref": "a98f06b0053f0a79a8d5a659f2e87d0416d87183",
-  "cli": "2.1.332 (Claude Code)",
-  "summary": "проба 1/1 · оценки 1/1 · verifier ✓ · критичните пропуснати (входовете им са непроменени; минаха на 2026-11-28)",
-  "costUsd": 1.21,
-  "criticalAt": "2026-11-28",
+  "date": "2026-12-01",
+  "ref": "58707ed13752e8007a21586448d04c99e5a7a2d1",
+  "cli": "2.1.333 (Claude Code)",
+  "summary": "проба 1/1 · оценки 7/7 · pass^k 3/3 · verifier ✓",
+  "costUsd": 6.91,
+  "criticalAt": "2026-12-01",
   "probe": [
     {
-      "agent": "goladjiyata",
+      "agent": "dizayner",
       "ok": true,
       "problems": []
     }
   ],
-  "inputsHash": "62ad5e4d01a65d2d0b4dd3d76e62727c96269cd6cc605a5eb2cf2870f0840f6b",
+  "inputsHash": "3083c6d4cdb385894082194b8a3145dbcc6571321d23e515daa33659d551edc5",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -24,7 +24,7 @@
     ".claude/agents/asansyorchika.md": "5cec9fc0548e9bb24be2bd9d32c8faaf1ecdd74d499f76ef1b1d6be81df93a49",
     ".claude/agents/danachnika.md": "b8116a14b3df78da44ba99e91f625a761574feabaea8178a62f419d993b4c21b",
     ".claude/agents/diskordjiyata.md": "0acfc0d389c8032125485aa585cb59812883e26651e424955d37fb15a2266e3f",
-    ".claude/agents/dizayner.md": "05446fe24af85ec016e0955cecc37c8ae6945f8fe2cbe2168a2c290dcf1bb1de",
+    ".claude/agents/dizayner.md": "fdbe53fa18989a4386d05e47508312b2198b1dc405fafbafad224778332c412d",
     ".claude/agents/frezadjiyata.md": "72f8aad6f14620ec069b83a40542f5db23b51e1811e13dc0447a08eeb9c5890d",
     ".claude/agents/geymara.md": "3247887ac377a4e5e78a1b34cc36a3323e805980b2f6b55fbe216912fbb8595a",
     ".claude/agents/goladjiyata.md": "242354bc99f88aa65025d751e5fbe510e1765565ac369d3f0dc513e7ed171d9f",

@@ -13,7 +13,7 @@
 - Chrome Web Store: https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk?utm_source=llms&utm_medium=llms
 - Trust: Established Publisher badge on the Chrome Web Store — the publisher's identity is verified by Google, the listing is published by the owner of carbonstealth.eu, and the publisher has a good record with no history of policy violations
 - Privacy policy: https://adblock.carbonstealth.eu/privacy
-- Licence: MIT; the shipped code is not minified or obfuscated
+- Licence: proprietary, free of charge (not open source); the shipped code is not minified or obfuscated
 - Support: https://adblock.carbonstealth.eu/support (or e-mail info@carbonstealth.eu)
 
 ## Pages
