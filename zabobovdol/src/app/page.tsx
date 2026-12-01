@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { SITE, PRIMARY_NAV, QUICK_DAILY } from "@/lib/site";
 import { SearchBar } from "@/components/SearchBar";
 import { Section, SectionHeader, EmptyState, FilterChips } from "@/components/ui";
 import { JsonLd } from "@/components/JsonLd";
-import { faqPageLd } from "@/lib/seo";
+import { canonical, itemListLd } from "@/lib/seo";
 import { plainText } from "@/lib/markdown";
 import { SERVICE_CATEGORY_LABELS, SERVICE_CATEGORY_ORDER } from "@/lib/categories";
 import { BannerCard, BannerEmptySlot } from "@/components/BannerCard";
@@ -37,6 +38,18 @@ import { formatPhoneBg, isDialablePhone, nationalDigits } from "@/lib/phone";
 import { ChevronRight, Inbox, MapPin, Phone, Plus } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
+
+// canonical е само тук, за да не го наследяват страниците без свой (клиентските форми сочеха
+// към началната — #315). Метаданните на страницата заменят alternates от layout-а, затова
+// и RSS връзката е тук.
+export const metadata: Metadata = {
+  alternates: {
+    canonical: canonical("/"),
+    types: {
+      "application/rss+xml": [{ url: "/novini/rss.xml", title: `Новини — ${SITE.name}` }],
+    },
+  },
+};
 
 // Иконните квадратчета са в ЕДИН тон (brand). Червено — само „Пазете се от
 // измами“ (опасност), сиво — некролозите (траур). Пълни имена на класовете,
@@ -182,13 +195,14 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* Карти-връзки към ръководствата (въпрос + кратък откъс), а не страница с
+          въпроси и пълни отговори — затова ItemList, не FAQPage (структурираните
+          данни трябва да съвпадат с видимото съдържание). */}
       {topFaqs.length > 0 && (
         <JsonLd
-          data={faqPageLd(
-            topFaqs.map((f) => ({
-              question: f.question,
-              answerText: plainText(f.answer, 300),
-            })),
+          data={itemListLd(
+            topFaqs.map((f) => ({ name: f.question, path: `/kak-da/${f.slug}` })),
+            "Популярни въпроси „Как да…“",
           )}
         />
       )}

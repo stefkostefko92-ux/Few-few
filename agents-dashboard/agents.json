@@ -1278,7 +1278,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 856
+        "lessons": 863
       },
       "evolution": [
         {
@@ -2146,17 +2146,17 @@
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
         },
         {
-          "version": "81.0.0",
+          "version": "81.7.0",
           "date": "2026-12-01",
-          "event": "v81.0 — учене",
-          "detail": "Научи: В live-run worktree tools/agents/rubric.mjs и git -C … diff искат одобрение от пазача —… (+21 още)"
+          "event": "v81.7 — учене",
+          "detail": "Научи: В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff … (+28 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree tools/agents/rubric.mjs и git -C … diff искат одобрение от пазача —…\" (+21 още) · 2 в карантина"
+          "summary": "Научи: „В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff …\" (+28 още) · 5 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -4047,7 +4047,7 @@
           "wshobson/agents — структура и trigger-rich описания",
           "Наследява SEO/GEO/AEO проучването на Правния Разбирач"
         ],
-        "lessons": 269
+        "lessons": 271
       },
       "evolution": [
         {
@@ -4513,17 +4513,17 @@
           "detail": "Научи: Click-to-load фасада без плейър в HTML-а е описаната от Google причина „Cannot determin… (+9 още)"
         },
         {
-          "version": "26.3.0",
+          "version": "26.5.0",
           "date": "2026-12-01",
-          "event": "v26.3 — учене",
-          "detail": "Научи: Във vizitka PR с нови помощни изгледи (/app, message, email-confirm, login-2fa) е безоп… (+2 още)"
+          "event": "v26.5 — учене",
+          "detail": "Научи: Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `… (+4 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „Във vizitka PR с нови помощни изгледи (/app, message, email-confirm, login-2fa) е безоп…\" (+2 още) · 2 в карантина"
+          "summary": "Научи: „Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `…\" (+4 още) · 2 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -7134,7 +7134,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 326
+        "lessons": 327
       },
       "evolution": [
         {
@@ -7558,17 +7558,17 @@
           "detail": "Научи: agents-dashboard не се разгръща от deploy/autodeploy (deploy/ не го споменава), затова … (+21 още)"
         },
         {
-          "version": "30.0.0",
+          "version": "30.1.0",
           "date": "2026-12-01",
-          "event": "v30.0 — учене",
-          "detail": "Научи: deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с… (+4 още)"
+          "event": "v30.1 — учене",
+          "detail": "Научи: Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f … (+5 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с…\" (+4 още) · 2 в карантина"
+          "summary": "Научи: „Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f …\" (+5 още) · 3 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -9299,13 +9299,8 @@
       "activity": [
         {
           "date": "2026-12-01",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „YouTube глави изискват първа на 00:00, поне 3, всяка поне 10 s; при 42 s клип с много к…\""
-        },
-        {
-          "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „В Piuma `res.locals.csrfToken` се задава глобално за всяка сесия, затова изглед, който …\" · 2 в карантина"
+          "summary": "Научи: „В Piuma `res.locals.csrfToken` се задава глобално за всяка сесия, затова изглед, който …\" · 3 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -11909,7 +11904,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 288
+        "lessons": 290
       },
       "evolution": [
         {
@@ -12375,17 +12370,17 @@
           "detail": "Научи: VectorCraft - фигура без paint.setFill има непрозрачно бяла вътрешност и тънък тъмен ко… (+4 още)"
         },
         {
-          "version": "28.0.0",
+          "version": "28.2.0",
           "date": "2026-12-01",
-          "event": "v28.0 — учене",
-          "detail": "Научи: При PR без .css/.tsx и без ключови думи за движение в диффа, визуалният преглед е чист … (+1 още)"
+          "event": "v28.2 — учене",
+          "detail": "Научи: PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри … (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „При PR без .css/.tsx и без ключови думи за движение в диффа, визуалният преглед е чист …\" (+1 още) · 1 в карантина"
+          "summary": "Научи: „PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри …\" (+3 още) · 1 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -15103,7 +15098,7 @@
           "ЗДДС (ставки 20%/9%, чл. 114), ЗЗП (обозначаване на цени), GDPR (чл. 6), ЗСч (чл. 12), КТ (чл. 207)",
           "Код: CSPos/src/lib/{money,unp,auth,settings,promotions}.ts + src/lib/fiscal/* + src/lib/terminal/*"
         ],
-        "lessons": 193
+        "lessons": 195
       },
       "evolution": [
         {
@@ -15177,9 +15172,20 @@
           "date": "2026-11-23",
           "event": "v24.6 — учене",
           "detail": "Научи: Декларацията на производителя на СУПТО е по образец Прил. № 30 (чл. 52в, ал. 1 Н-18), и… (+4 още)"
+        },
+        {
+          "version": "24.8.0",
+          "date": "2026-12-01",
+          "event": "v24.8 — учене",
+          "detail": "Научи: В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар…\" (+1 още)"
+        },
         {
           "date": "2026-11-23",
           "type": "learning",
@@ -15644,7 +15650,7 @@
           "Playwright CI docs; setup-node caching в монорепо; dorny/paths-filter; nektos/act",
           "Това репо: CLAUDE.md (path-filtered CI, security.yml hard-gate, deploy границата), deploy/README.md"
         ],
-        "lessons": 227
+        "lessons": 228
       },
       "evolution": [
         {
@@ -15724,9 +15730,20 @@
           "date": "2026-11-29",
           "event": "v22.3 — учене",
           "detail": "Научи: PR 515 (studiopult.yml) вече покрива агентския слой в paths (.claude/agents/**, .claude… (+4 още)"
+        },
+        {
+          "version": "22.4.0",
+          "date": "2026-12-01",
+          "event": "v22.4 — учене",
+          "detail": "Научи: Тайна, вързана само с условие на github.ref за таг (без environment с reviewers и без t…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Тайна, вързана само с условие на github.ref за таг (без environment с reviewers и без t…\" · 2 в карантина"
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
