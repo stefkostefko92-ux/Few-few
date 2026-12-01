@@ -145,7 +145,7 @@
     return { d, fill: row.querySelector(".fill"), rng: row.querySelector(".rng"), v: row.querySelector(".v") };
   });
   const axis = document.createElement("p"); axis.className = "axis"; axis.textContent = "hosts blocked, of 132 · higher is better"; bars.appendChild(axis);
-  const also = document.createElement("p"); also.className = "also"; also.textContent = "Another test, same day — adblock-tester: Ghostery 96, us 95."; bars.appendChild(also);
+  const also = document.createElement("p"); also.className = "also"; also.textContent = "Another test, same day (adblock-tester):\nGhostery 96, us 95."; bars.appendChild(also);
 
   // ---- glitch bands (shifted, tinted stripes — not a flash)
   const gl = $("gl"), bands = [];
@@ -319,7 +319,10 @@
     let pos = 20 + 20 * smooth((t - 23.15) / 1.0);
     if (t >= 24.15) pos = 40 + 1.2 * clamp((t - 24.15) / 0.25);
     if (t >= 24.4) pos = 58 + 1.6 * (t - 24.4);
-    $("played").style.width = pos.toFixed(2) + "%"; $("head").style.left = pos.toFixed(2) + "%";
+    // what was watched: up to the ad, then from its end on — the ad itself stays unplayed
+    $("played").style.width = Math.min(pos, 40).toFixed(2) + "%"; $("head").style.left = pos.toFixed(2) + "%";
+    const p2b = $("played2"); p2b.style.left = "58%"; p2b.style.borderRadius = "0"; p2b.style.width = Math.max(0, pos - 58).toFixed(2) + "%";
+    $("adseg").style.opacity = t >= 24.4 ? "0.5" : "1";
     p2.ad.style.visibility = t >= 24.05 && t < 24.4 ? "visible" : "hidden";
     adClock(p2, Math.max(0, t - 24.05));
     const st = $("streak"), ls = t - 24.4;

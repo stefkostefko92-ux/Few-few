@@ -13,7 +13,7 @@
 | `supreme-adblock-promo-<версия>.mp4` | 1920×1080 (16:9), 43 s | YouTube, сайтът, X, LinkedIn |
 | `supreme-adblock-promo-<версия>-store.mp4` | 1920×1080, 35 s | **Само** за Chrome Web Store |
 | `supreme-adblock-promo-<версия>-youtube.mp4` | 1920×1080 (16:9), 42 s, −14 LUFS | YouTube (дълъг формат): ъпдейтите 6.0 → 6.2.0, по-грубият клип |
-| `supreme-adblock-promo-<версия>-youtube-thumb.jpg` | 1280×720, < 2 MB | Миниатюра за YouTube: „Ads. Shattered.“ |
+| `supreme-adblock-promo-<версия>-youtube-cover.jpg` | 1280×720, < 2 MB | Миниатюра за YouTube: „Ads. Shattered.“ |
 
 > **Клиповете не се обновяват повече** (решение на собственика, 2026-10-15): нито за нова версия, нито
 > при промени. Публикуват се вече рендерираните; командите долу са само за изрично искане на собственика.
@@ -101,7 +101,7 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
 - **Тагове:** Supreme AdBlock, adblock, ad blocker, YouTube ads, Chrome extension, Edge extension, Brave,
   tracker blocker, privacy, open source, Carbon Stealth, Twitch ads.
 - **Закачен коментар:** `What should we fix next? Which site still shows ads or trackers for you? Tell us the page, we read every one. Free, open source (MIT): https://adblock.carbonstealth.eu/?utm_source=youtube&utm_medium=video`
-- **Миниатюра:** `-youtube-thumb.jpg` („Ads. Shattered.“ върху счупената реклама).
+- **Миниатюра:** `-youtube-cover.jpg` („Ads. Shattered.“ върху счупената реклама).
 - **Внимание:** числото 130 е на 5.7.0 (версията е на екрана) — при съмнение пусни теста наново; Firefox и
   Opera не се споменават, докато листингите не са живи. Флаш тест: прегледай на 0.25× преди публикуване.
 

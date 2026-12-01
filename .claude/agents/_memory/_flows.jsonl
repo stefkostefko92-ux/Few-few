@@ -1178,3 +1178,5 @@
 {"t":"handoff","ts":"2026-11-14T09:01:21.675Z","id":"rab931466","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"1218b645"}
 {"t":"start","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-11-14T09:16:13.457Z","id":"r4ba9c50c","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"43169f56"}
+{"t":"start","ts":"2026-12-01T08:04:54.733Z","id":"r634dda5d","flow":"авто","lead":"socialdjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-01T08:04:54.733Z","id":"r634dda5d","from":"socialdjiyata","to":"човек","status":"има бележки","run":"cc63252f"}

@@ -169,7 +169,7 @@
   .bar.us .n, .bar.us .v { color: var(--cream); font-weight: 700; }
   .bar.us .fill { background: linear-gradient(90deg, var(--cyan2), var(--cyan)); box-shadow: 0 0 26px rgba(0, 229, 255, 0.55); }
   .bars .axis { margin: 6px 0 0 272px; font: 400 15px/1.4 var(--mono); letter-spacing: 0.08em; color: var(--dim); }
-  .bars .also { margin: 26px 0 0 272px; font: 400 19px/1.45 var(--mono); color: var(--cream); opacity: 0; }
+  .bars .also { margin: 26px 0 0 272px; font: 400 19px/1.45 var(--mono); color: var(--cream); opacity: 0; white-space: pre-line; }
   .source { position: absolute; left: 150px; right: 150px; bottom: 74px; font: 400 16px/1.6 var(--mono); letter-spacing: 0.05em; color: var(--dim); opacity: 0; }
 
   /* end card */
@@ -303,14 +303,14 @@
     </div>
     <div class="right">
       <div class="player" id="p2" data-live="1"></div>
-      <div class="seg" id="seg"><span class="adseg"></span><span class="played" id="played"></span><span class="streak" id="streak"></span><span class="head" id="head"></span></div>
+      <div class="seg" id="seg"><span class="played" id="played"></span><span class="played" id="played2"></span><span class="adseg" id="adseg"></span><span class="streak" id="streak"></span><span class="head" id="head"></span></div>
     </div>
   </section>
 
   <!-- 7 — measured, not claimed -->
   <section class="scene" id="s6">
     <div class="col" style="width:760px">
-      <p class="eyebrow fx" data-t="27.0">Public test page · same conditions for every blocker</p>
+      <p class="eyebrow fx" data-t="27.0">Public test · same conditions for all</p>
       <h2 class="sl" data-t="27.15" style="font-size:104px"><span class="ln">Measured.</span><span class="ln c">Not claimed.</span></h2>
       <p class="fine fx" data-t="27.9" style="font-size:24px;color:var(--cream)">Hosts blocked, of 132 tested.</p>
     </div>
