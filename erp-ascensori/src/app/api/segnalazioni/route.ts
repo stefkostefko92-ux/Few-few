@@ -17,6 +17,7 @@ import {
   LIMITI_SEGNALAZIONE,
   chiaviLimiteSegnalazione,
   generaCodicePubblico,
+  segnalazioneDaUnire,
 } from "@/lib/chiamate";
 import { creaChiamata, avvisaUfficio } from "@/lib/chiamate-db";
 import { log, descriviErrore } from "@/lib/log";
@@ -68,39 +69,47 @@ export const POST = gestito(async (req) => {
   // Две фирми на една инсталация с една матрикола: не гадаем чий е сигналът.
   const impianto = trovati.length === 1 ? trovati[0] : null;
 
+  // Над квотата на асансьора сигналът не се отказва и не изчезва: или отива
+  // при отворен със същата или по-висока спешност, или — ако е по-спешен от
+  // всички отворени — се записва въпреки квотата (`segnalazioneDaUnire`).
+  let quotaPiena = false;
   for (const [chiave, limite] of chiaviLimiteSegnalazione(
     ipClient(req.headers),
     impianto?.id ?? null,
   )) {
     if (consenti(chiave, limite, LIMITI_SEGNALAZIONE.finestraMs)) continue;
-    // Квотата на АСАНСЬОРА е пълна: живущият не се отказва — вижда отворения
-    // сигнал за същия асансьор, а нищо ново не се записва. Иначе спам от
-    // няколко места спираше сигналите за асансьора точно когато е спрял.
     if (impianto && chiave.startsWith("segn:imp:")) {
-      const aperta = await prisma.chiamata.findFirst({
-        where: {
-          impiantoId: impianto.id,
-          canale: "QR",
-          stato: { in: ["NUOVA", "IN_GESTIONE"] },
-          codicePubblico: { not: null },
-        },
-        orderBy: { ricevutaAt: "desc" },
-        select: { codicePubblico: true, numero: true },
-      });
-      if (aperta?.codicePubblico)
-        return ok(
-          {
-            codice: aperta.codicePubblico,
-            numero: aperta.numero,
-            giaSegnalato: true,
-          },
-          200,
-        );
+      quotaPiena = true;
+      continue;
     }
     throw new ErroreHttp(
       429,
       "Troppe segnalazioni in poco tempo: riprovare più tardi o chiamare l'azienda di manutenzione",
     );
+  }
+
+  if (impianto && quotaPiena) {
+    const aperte = await prisma.chiamata.findMany({
+      where: {
+        impiantoId: impianto.id,
+        canale: "QR",
+        stato: { in: ["NUOVA", "IN_GESTIONE"] },
+        codicePubblico: { not: null },
+      },
+      orderBy: { ricevutaAt: "desc" },
+      select: { tipo: true, codicePubblico: true, numero: true },
+      take: 50,
+    });
+    const unita = segnalazioneDaUnire(d.tipo, aperte);
+    if (unita?.codicePubblico)
+      return ok(
+        {
+          codice: unita.codicePubblico,
+          numero: unita.numero,
+          giaSegnalato: true,
+        },
+        200,
+      );
   }
 
   if (!impianto)

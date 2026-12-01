@@ -15,6 +15,7 @@ import {
   inOrarioLavoro,
   suggerisciTecnico,
   statoPubblico,
+  segnalazioneDaUnire,
   ETICHETTA_STATO_PUBBLICO,
   generaCodicePubblico,
   chiaviLimiteSegnalazione,
@@ -237,12 +238,29 @@ describe("предложение за техник (т. 4)", () => {
 describe("публичният статус", () => {
   test("етапите, които живущият вижда", () => {
     assert.equal(statoPubblico("NUOVA"), "RICEVUTA");
-    assert.equal(statoPubblico("IN_GESTIONE"), "ORGANIZZATO");
-    assert.equal(statoPubblico("CHIUSA", true), "RISOLTA");
-    assert.equal(statoPubblico("CHIUSA", false), "CHIUSA_SENZA_INTERVENTO");
+    assert.equal(statoPubblico("IN_GESTIONE", "EMESSO"), "ORGANIZZATO");
+    assert.equal(statoPubblico("CHIUSA", "COMPLETATO"), "RISOLTA");
+    assert.equal(statoPubblico("CHIUSA", "CHIUSO"), "RISOLTA");
+    assert.equal(statoPubblico("CHIUSA", null), "CHIUSA_SENZA_INTERVENTO");
     assert.equal(statoPubblico("ANNULLATA"), "CHIUSA_SENZA_INTERVENTO");
     for (const v of Object.values(ETICHETTA_STATO_PUBBLICO))
       assert.ok(v.length > 3);
+  });
+  test("„Risolta“ само след свършена работа, никога по ръчно затваряне", () => {
+    // Преглед на Кодаджията, PR #570: затворено повикване с анулиран или
+    // незавършен ордин се показваше на живущия като „Risolta“.
+    assert.equal(
+      statoPubblico("CHIUSA", "ANNULLATO"),
+      "CHIUSA_SENZA_INTERVENTO",
+    );
+    assert.equal(
+      statoPubblico("IN_GESTIONE", "ANNULLATO"),
+      "CHIUSA_SENZA_INTERVENTO",
+    );
+    // Затворено на телефона, а техникът още работи — работата е организирана.
+    for (const o of ["EMESSO", "CONFERMATO", "IN_LAVORO", "SOSPESO"])
+      assert.equal(statoPubblico("CHIUSA", o), "ORGANIZZATO", o);
+    assert.equal(statoPubblico("IN_GESTIONE", null), "ORGANIZZATO");
   });
   test("кодът е 128 бита, за адрес — без знаци за екраниране", () => {
     const a = generaCodicePubblico();
@@ -254,6 +272,27 @@ describe("публичният статус", () => {
     assert.equal(LIMITI_SEGNALAZIONE.perIp, 5);
     assert.equal(LIMITI_SEGNALAZIONE.perImpianto, 10);
     assert.equal(LIMITI_SEGNALAZIONE.finestraMs, 3600_000);
+  });
+  test("над квотата: към отворен сигнал със същата или по-висока спешност, никога надолу", () => {
+    // Преглед на Кодаджията, PR #570: десет „rumore in cabina“ поглъщаха
+    // следващия сигнал за затворен човек — без запис и без известие.
+    const aperte = [
+      { id: "a", tipo: "ALTRO" },
+      { id: "b", tipo: "GUASTO_FERMO" },
+    ] as const;
+    assert.equal(segnalazioneDaUnire("ALTRO", aperte)?.id, "a");
+    assert.equal(segnalazioneDaUnire("GUASTO_IN_SERVIZIO", aperte)?.id, "a");
+    assert.equal(segnalazioneDaUnire("GUASTO_FERMO", aperte)?.id, "b");
+    // По-спешен от всички отворени → null: записва се въпреки квотата.
+    assert.equal(segnalazioneDaUnire("PERSONA_BLOCCATA", aperte), null);
+    assert.equal(segnalazioneDaUnire("ALTRO", []), null);
+    // Вторият сигнал за затворен човек отива при първия, не прави нов.
+    const conPersona = [
+      { id: "c", tipo: "PERSONA_BLOCCATA" as const },
+      ...aperte,
+    ];
+    assert.equal(segnalazioneDaUnire("PERSONA_BLOCCATA", conPersona)?.id, "c");
+    assert.equal(segnalazioneDaUnire("GUASTO_FERMO", conPersona)?.id, "c");
   });
   test("без надеждно IP — общ таван, не 5 на час за цялата инсталация", () => {
     // Източникът е ПЪРВИ: отказан източник не бива да харчи квотата на
@@ -274,10 +313,13 @@ describe("публичният статус", () => {
 });
 
 describe("затваряне от ордина (т. 6) и срок за данните на подаващия", () => {
-  test("само завършен или затворен ордин затваря повикването", () => {
+  test("завършен, затворен или анулиран ордин затваря повикването", () => {
     assert.equal(chiamataDaChiudere("COMPLETATO"), true);
     assert.equal(chiamataDaChiudere("CHIUSO"), true);
-    for (const s of ["BOZZA", "EMESSO", "IN_LAVORO", "SOSPESO", "ANNULLATO"])
+    // Анулиран ордин: повикването иначе висеше „организирано“ завинаги — от
+    // IN_GESTIONE няма друг път освен ръчното затваряне (преглед на #570).
+    assert.equal(chiamataDaChiudere("ANNULLATO"), true);
+    for (const s of ["BOZZA", "EMESSO", "CONFERMATO", "IN_LAVORO", "SOSPESO"])
       assert.equal(chiamataDaChiudere(s), false, s);
   });
   test("име и телефон падат 12 месеца след затварянето", () => {

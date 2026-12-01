@@ -40,14 +40,18 @@ export default async function Pagina({
       stato: true,
       ricevutaAt: true,
       chiusaAt: true,
-      ordineLavoroId: true,
       ordineLavoro: {
-        select: { createdAt: true, arrivoAt: true, ripristinoAt: true },
+        select: {
+          stato: true,
+          createdAt: true,
+          arrivoAt: true,
+          ripristinoAt: true,
+        },
       },
     },
   });
   if (!c) notFound();
-  const stato = statoPubblico(c.stato, Boolean(c.ordineLavoroId));
+  const stato = statoPubblico(c.stato, c.ordineLavoro?.stato ?? null);
   const o = c.ordineLavoro;
   const passi: Passo[] =
     stato === "CHIUSA_SENZA_INTERVENTO"

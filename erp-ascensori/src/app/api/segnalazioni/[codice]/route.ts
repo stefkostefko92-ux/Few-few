@@ -18,13 +18,14 @@ export const GET = gestito(async (_req, ctx) => {
           stato: true,
           ricevutaAt: true,
           chiusaAt: true,
-          ordineLavoroId: true,
-          ordineLavoro: { select: { arrivoAt: true, ripristinoAt: true } },
+          ordineLavoro: {
+            select: { stato: true, arrivoAt: true, ripristinoAt: true },
+          },
         },
       })
     : null;
   if (!c) throw new ErroreHttp(404, "Segnalazione non trovata");
-  const stato = statoPubblico(c.stato, Boolean(c.ordineLavoroId));
+  const stato = statoPubblico(c.stato, c.ordineLavoro?.stato ?? null);
   return ok({
     numero: c.numero,
     tipo: c.tipo,

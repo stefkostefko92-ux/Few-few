@@ -371,6 +371,129 @@ describe("сигнал от QR (публичен)", () => {
     );
   });
 
+  test("над квотата блокиран човек минава и не потъва в по-лек сигнал", async () => {
+    // Преглед на Кодаджията, PR #570: при пълна квота „persona bloccata“ се
+    // сливаше с отворен „ALTRO“ — без запис, без известие, с ORDINARIA.
+    const m = unico("RLP").toUpperCase();
+    const imp = await direzione.post<{ id: string }>("/api/impianti", {
+      matricola: m,
+      marca: "Otis",
+      modello: "Gen2",
+    });
+    assert.equal(imp.status, 201);
+    for (let i = 0; i < 10; i++)
+      assert.equal(
+        (
+          await pubblica("POST", "/api/segnalazioni", {
+            matricola: m,
+            tipo: "ALTRO",
+            descrizione: `Luce spenta ${i}`,
+          })
+        ).status,
+        201,
+      );
+    const persona = await pubblica<{ codice: string; giaSegnalato?: boolean }>(
+      "POST",
+      "/api/segnalazioni",
+      { matricola: m, tipo: "PERSONA_BLOCCATA" },
+    );
+    assert.equal(persona.status, 201, JSON.stringify(persona.dati));
+    assert.equal(persona.dati.giaSegnalato, undefined);
+    const ch = await prisma.chiamata.findFirst({
+      where: { codicePubblico: persona.dati.codice },
+    });
+    assert.equal(ch?.tipo, "PERSONA_BLOCCATA");
+    assert.equal(ch?.stato, "NUOVA");
+
+    // Вторият сигнал за затворения човек отива при първия — без нов запис.
+    const ancora = await pubblica<{ codice: string; giaSegnalato?: boolean }>(
+      "POST",
+      "/api/segnalazioni",
+      { matricola: m, tipo: "PERSONA_BLOCCATA" },
+    );
+    assert.equal(ancora.status, 200);
+    assert.equal(ancora.dati.giaSegnalato, true);
+    assert.equal(ancora.dati.codice, persona.dati.codice);
+    assert.equal(
+      await prisma.chiamata.count({ where: { impiantoId: imp.dati.id } }),
+      11,
+    );
+  });
+
+  test("„Risolta“ само след свършена работа; анулиран ордин затваря сигнала", async () => {
+    const m = unico("ST").toUpperCase();
+    const imp = await direzione.post<{ id: string }>("/api/impianti", {
+      matricola: m,
+      marca: "Schindler",
+      modello: "5500",
+    });
+    assert.equal(imp.status, 201);
+    const segnala = async () => {
+      const r = await pubblica<{ codice: string }>(
+        "POST",
+        "/api/segnalazioni",
+        {
+          matricola: m,
+          tipo: "GUASTO_IN_SERVIZIO",
+          descrizione: "Porte lente al piano",
+        },
+      );
+      assert.equal(r.status, 201, JSON.stringify(r.dati));
+      const ch = await prisma.chiamata.findFirstOrThrow({
+        where: { codicePubblico: r.dati.codice },
+      });
+      const o = await operatore.post<{ id: string }>(
+        `/api/chiamate/${ch.id}/ordine`,
+        {},
+      );
+      assert.equal(o.status, 201, JSON.stringify(o.dati));
+      return { codice: r.dati.codice, chiamataId: ch.id, ordineId: o.dati.id };
+    };
+    const statoDi = async (codice: string) =>
+      (await pubblica<{ stato: string }>("GET", `/api/segnalazioni/${codice}`))
+        .dati.stato;
+
+    // 1. Ординът е анулиран → повикването се затваря, без „Risolta“.
+    const a = await segnala();
+    assert.equal(
+      (
+        await direzione.patch(`/api/ordini/${a.ordineId}/stato`, {
+          stato: "ANNULLATO",
+          nota: "Doppione",
+        })
+      ).status,
+      200,
+    );
+    const chA = await prisma.chiamata.findUnique({
+      where: { id: a.chiamataId },
+    });
+    assert.equal(chA?.stato, "CHIUSA");
+    assert.ok(chA?.chiusaAt);
+    assert.equal(await statoDi(a.codice), "CHIUSA_SENZA_INTERVENTO");
+
+    // 2. Затворено на ръка, докато техникът още работи → „организирано“,
+    //    „Risolta“ — едва когато ординът е завършен.
+    const b = await segnala();
+    assert.equal(
+      (
+        await operatore.patch(`/api/chiamate/${b.chiamataId}/stato`, {
+          stato: "CHIUSA",
+          esito: "Gestita al telefono",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(await statoDi(b.codice), "ORGANIZZATO");
+    for (const stato of ["CONFERMATO", "IN_LAVORO", "COMPLETATO"])
+      assert.equal(
+        (await direzione.patch(`/api/ordini/${b.ordineId}/stato`, { stato }))
+          .status,
+        200,
+        stato,
+      );
+    assert.equal(await statoDi(b.codice), "RISOLTA");
+  });
+
   test("описанието е задължително освен при блокиран човек", async () => {
     const senza = await pubblica("POST", "/api/segnalazioni", {
       matricola,

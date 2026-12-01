@@ -45,6 +45,12 @@ export function prioritaPerTipo(tipo: TipoChiamata): Priorita {
   }
 }
 
+const RANGO: Record<Priorita, number> = {
+  ORDINARIA: 0,
+  URGENTE: 1,
+  EMERGENZA: 2,
+};
+
 /**
  * Т. 2. `IN_GESTIONE` се влиза САМО през създаване на ордин — маршрутът за
  * състояние го отказва; тук е позволено, защото таблицата описва графа.
@@ -213,18 +219,44 @@ export const ETICHETTA_STATO_PUBBLICO: Record<StatoPubblico, string> = {
   CHIUSA_SENZA_INTERVENTO: "Chiusa senza intervento",
 };
 
+/** Ордин в тези състояния = работата е свършена. */
+const ORDINE_CONCLUSO: ReadonlySet<string> = new Set(["COMPLETATO", "CHIUSO"]);
+
 /**
  * Какво вижда живущият. Вътрешното състояние не излиза: „ANNULLATA" може да
  * значи „дубликат" или „шега", а и двете за него са „затворено".
+ *
+ * Етапът се чете от ОРДИНА, не само от повикването: „Risolta" значи свършена
+ * работа, а затворено на ръка повикване не е доказателство за нея (преглед
+ * на Кодаджията, PR #570).
  */
 export function statoPubblico(
   stato: StatoChiamata,
-  conOrdine = false,
+  statoOrdine: string | null = null,
 ): StatoPubblico {
   if (stato === "NUOVA") return "RICEVUTA";
-  if (stato === "IN_GESTIONE") return "ORGANIZZATO";
-  if (stato === "CHIUSA" && conOrdine) return "RISOLTA";
+  if (stato === "ANNULLATA" || statoOrdine === "ANNULLATO")
+    return "CHIUSA_SENZA_INTERVENTO";
+  if (statoOrdine && ORDINE_CONCLUSO.has(statoOrdine)) return "RISOLTA";
+  // Ордин в работа — дори повикването да е затворено на телефона.
+  if (statoOrdine || stato === "IN_GESTIONE") return "ORGANIZZATO";
   return "CHIUSA_SENZA_INTERVENTO";
+}
+
+/**
+ * Над квотата на асансьора: към кой отворен сигнал (подредени от най-новия)
+ * се присъединява новият. Само към такъв със СЪЩАТА ИЛИ ПО-ВИСОКА спешност —
+ * иначе „persona bloccata" потъваше в отворен „rumore in cabina", без запис и
+ * без известие (преглед на Кодаджията, PR #570). `null` = новият е по-спешен
+ * от всички отворени: записва се въпреки квотата. Таванът остава: след него
+ * има отворен сигнал от това ниво и следващите отиват при него.
+ */
+export function segnalazioneDaUnire<T extends { tipo: TipoChiamata }>(
+  tipo: TipoChiamata,
+  aperte: readonly T[],
+): T | null {
+  const r = RANGO[prioritaPerTipo(tipo)];
+  return aperte.find((a) => RANGO[prioritaPerTipo(a.tipo)] >= r) ?? null;
 }
 
 /**
@@ -237,9 +269,13 @@ export function generaCodicePubblico(): string {
 
 // ── Затваряне и срок (т. 6, лични данни) ───────────────────────────────────
 
-/** Ордин в тези състояния затваря повикването, от което е роден. */
+/**
+ * Ордин в тези състояния затваря повикването, от което е роден. Анулираният —
+ * също: от IN_GESTIONE иначе няма друг път и сигналът виси „организиран"
+ * завинаги. Какво вижда живущият решава `statoPubblico` по ордина.
+ */
 export function chiamataDaChiudere(statoOrdine: string): boolean {
-  return statoOrdine === "COMPLETATO" || statoOrdine === "CHIUSO";
+  return ORDINE_CONCLUSO.has(statoOrdine) || statoOrdine === "ANNULLATO";
 }
 
 export const MESI_CONSERVAZIONE_CHIAMANTE = 12;
