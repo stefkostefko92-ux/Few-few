@@ -14789,7 +14789,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 424
+        "lessons": 426
       },
       "evolution": [
         {
@@ -14965,9 +14965,20 @@
           "date": "2026-12-01",
           "event": "v41.8 — учене",
           "detail": "Научи: Файлът .pr-review/<n>.diff може да е отрязан (по-малко блокове diff --git от броя файло… (+14 още)"
+        },
+        {
+          "version": "42.0.0",
+          "date": "2026-12-01",
+          "event": "v42.0 — учене",
+          "detail": "Научи: Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения …\" (+1 още) · 8 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
