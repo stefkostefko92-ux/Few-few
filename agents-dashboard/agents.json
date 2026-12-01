@@ -2146,55 +2146,17 @@
           "detail": "Научи: .pr-review/523.diff е пълен (8 от 8 файла по .stat); кодът на PR-а под tools/artcraft е… (+101 още)"
         },
         {
-          "version": "81.4.0",
-          "date": "2026-12-01",
-          "event": "v81.4 — учене",
-          "detail": "Научи: .pr-review/553.diff е отрязан на 61 от 146 файла (последен CSPos/src/app/api/sales/rout… (+25 още)"
-        },
-        {
-          "version": "81.5.0",
-          "date": "2026-12-01",
-          "event": "v81.5 — учене",
-          "detail": "Научи: В този live-run worktree Bash изисква одобрение за git diff с път, за awk по .pr-review…"
-        },
-        {
-          "version": "81.6.0",
-          "date": "2026-12-01",
-          "event": "v81.6 — учене",
-          "detail": "Научи: В live-run worktree пазачът guard-self блокира `node -e` и `curl` (дори към api.osv.dev…"
-        },
-        {
           "version": "81.7.0",
           "date": "2026-12-01",
           "event": "v81.7 — учене",
-          "detail": "Научи: В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff …"
+          "detail": "Научи: В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff … (+28 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „В bash с set -o pipefail изразът `producer | grep -q X` може да върне 141 (SIGPIPE на п…\""
-        },
-        {
-          "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff …\""
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „В live-run worktree пазачът guard-self блокира `node -e` и `curl` (дори към api.osv.dev…\" · 1 в карантина"
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „В този live-run worktree Bash изисква одобрение за git diff с път, за awk по .pr-review…\" · 1 в карантина"
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „.pr-review/553.diff е отрязан на 61 от 146 файла (последен CSPos/src/app/api/sales/rout…\" (+25 още) · 2 в карантина"
+          "summary": "Научи: „В live-run worktree .pr-review/<N>.stat е двоточков diff срещу върха на main; git diff …\" (+28 още) · 5 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -4551,28 +4513,17 @@
           "detail": "Научи: Click-to-load фасада без плейър в HTML-а е описаната от Google причина „Cannot determin… (+9 още)"
         },
         {
-          "version": "26.4.0",
-          "date": "2026-12-01",
-          "event": "v26.4 — учене",
-          "detail": "Научи: Когато SPA сървърът се замени с истински 404 (Express/nginx), самостоятелната 404 стран… (+3 още)"
-        },
-        {
           "version": "26.5.0",
           "date": "2026-12-01",
           "event": "v26.5 — учене",
-          "detail": "Научи: Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `…"
+          "detail": "Научи: Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `… (+4 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `…\""
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „Когато SPA сървърът се замени с истински 404 (Express/nginx), самостоятелната 404 стран…\" (+3 още) · 2 в карантина"
+          "summary": "Научи: „Във vizitka `og:type` идва от `pageMeta.type` (head.ejs), иначе `website`; страница с `…\" (+4 още) · 2 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -7596,28 +7547,17 @@
           "detail": "Научи: agents-dashboard не се разгръща от deploy/autodeploy (deploy/ не го споменава), затова … (+21 още)"
         },
         {
-          "version": "30.0.0",
-          "date": "2026-12-01",
-          "event": "v30.0 — учене",
-          "detail": "Научи: deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с… (+4 още)"
-        },
-        {
           "version": "30.1.0",
           "date": "2026-12-01",
           "event": "v30.1 — учене",
-          "detail": "Научи: Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f …"
+          "detail": "Научи: Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f … (+5 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f …\" · 1 в карантина"
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „deploy/autodeploy.sh install_cert_watch и panev/scripts/bootstrap-vps.sh пишат един и с…\" (+4 още) · 2 в карантина"
+          "summary": "Научи: „Присвояване на глобална променлива във функция, извикана като ляв член на pipeline (`f …\" (+5 още) · 3 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -12419,28 +12359,17 @@
           "detail": "Научи: VectorCraft - фигура без paint.setFill има непрозрачно бяла вътрешност и тънък тъмен ко… (+4 още)"
         },
         {
-          "version": "28.1.0",
-          "date": "2026-12-01",
-          "event": "v28.1 — учене",
-          "detail": "Научи: PR само за SEO/сървърно рендиране — скритият краулър блок #seo-bootstrap е position:abs… (+2 още)"
-        },
-        {
           "version": "28.2.0",
           "date": "2026-12-01",
           "event": "v28.2 — учене",
-          "detail": "Научи: PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри …"
+          "detail": "Научи: PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри … (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри …\""
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „PR само за SEO/сървърно рендиране — скритият краулър блок #seo-bootstrap е position:abs…\" (+2 още) · 1 в карантина"
+          "summary": "Научи: „PR с \"дизайн/SDF\" в заглавието може да е само офлайн изпичане (bake скриптове, шейдъри …\" (+3 още) · 1 в карантина"
         },
         {
           "date": "2026-11-29",
@@ -15234,28 +15163,17 @@
           "detail": "Научи: Декларацията на производителя на СУПТО е по образец Прил. № 30 (чл. 52в, ал. 1 Н-18), и… (+4 още)"
         },
         {
-          "version": "24.7.0",
-          "date": "2026-12-01",
-          "event": "v24.7 — учене",
-          "detail": "Научи: В CSPos прагът за \"прекъснато плащане\" (reconcile STALE_MS=120 s) е под сумата на тайма…"
-        },
-        {
           "version": "24.8.0",
           "date": "2026-12-01",
           "event": "v24.8 — учене",
-          "detail": "Научи: В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар…"
+          "detail": "Научи: В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар…\""
-        },
-        {
-          "date": "2026-12-01",
-          "type": "learning",
-          "summary": "Научи: „В CSPos прагът за \"прекъснато плащане\" (reconcile STALE_MS=120 s) е под сумата на тайма…\""
+          "summary": "Научи: „В CSPos SaleDraft.shiftId се фиксира при откриване и syncDraft не го обновява, а затвар…\" (+1 още)"
         },
         {
           "date": "2026-11-23",
@@ -15813,17 +15731,7 @@
         {
           "date": "2026-12-01",
           "type": "learning",
-          "summary": "Научи: „Тайна, вързана само с условие на github.ref за таг (без environment с reviewers и без t…\""
-        },
-        {
-          "date": "2026-12-01",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Тайна, закачена към условие \"ref е таг\", е достъпна за всеки, който може да бутне таг в…\""
-        },
-        {
-          "date": "2026-12-01",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Подписващ ключ в env на build стъпка, която изпълнява код на клона (prepare/after-pack/…\""
+          "summary": "Научи: „Тайна, вързана само с условие на github.ref за таг (без environment с reviewers и без t…\" · 2 в карантина"
         },
         {
           "date": "2026-11-29",
