@@ -1289,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 897
+        "lessons": 898
       },
       "evolution": [
         {
@@ -2179,9 +2179,20 @@
           "date": "2026-12-01",
           "event": "v84.7 — учене",
           "detail": "Научи: Таван на разархивирания обем (maxOutputLength) при .xlsx не е таван на паметта на разбо… (+1 още)"
+        },
+        {
+          "version": "84.8.0",
+          "date": "2026-12-01",
+          "event": "v84.8 — учене",
+          "detail": "Научи: Rilievi API ограничава и по мрежа (apiReteLimiter 1200/ч), не само по ключ (600/ч) — вс…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-01",
+          "type": "learning",
+          "summary": "Научи: „Rilievi API ограничава и по мрежа (apiReteLimiter 1200/ч), не само по ключ (600/ч) — вс…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
