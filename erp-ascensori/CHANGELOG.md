@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+### Collegamento a Rilievi Impianti
+
+- „Integrazioni“ → „Rilievi Impianti“: ключът за API на Rilievi (само четене)
+  се пази шифрован, вижда се само префиксът; „Verifica collegamento“.
+- В картата на импианта — „Rilievo sul posto“: „Apri in Rilievi“ (търсене по
+  матрикула) и „Confronta con Rilievi“ — разликите в марка, товароносимост,
+  хора, спирки, година и адрес спрямо огледа; прилагат се само избраните
+  полета, с версията на видяното и одит.
+- Нов ключ на сървъра `CHIAVE_CIFRATURA` — `scripts/setup-env.sh` го добавя и
+  в съществуващ `.env`.
+
 ### Importa dati
 
 - „Importa dati“: кондоминиуми, администратори, импианти, артикули,

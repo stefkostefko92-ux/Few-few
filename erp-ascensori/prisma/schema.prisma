@@ -2028,3 +2028,19 @@ model Sollecito {
   @@index([fatturaId])
   @@map("solleciti")
 }
+
+/// Връзката с Rilievi Impianti (docs/spec/rilievi.md): ключът за API-то на
+/// Rilievi — ШИФРОВАН (`cifratura.ts`, AES-256-GCM); показва се само
+/// префиксът. Един ред на фирма.
+model IntegrazioneRilievi {
+  id            String    @id @default(uuid()) @db.Uuid
+  chiaveCifrata String
+  prefisso      String
+  verificataAt  DateTime?
+  tenantId      String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([tenantId])
+  @@map("integrazioni_rilievi")
+}

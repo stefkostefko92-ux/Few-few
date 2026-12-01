@@ -36,6 +36,7 @@ import {
   ElencoPreparazione,
 } from "@/components/PreparazioneVerifica";
 import CompilaConAi from "@/components/CompilaConAi";
+import RilievoImpianto from "@/components/RilievoImpianto";
 import {
   problemiConformita,
   ESITI_VERIFICA,
@@ -609,6 +610,13 @@ export default function Pagina() {
           titolo="Documentazione dell'impianto"
         />
       </div>
+
+      <RilievoImpianto
+        impiantoId={imp.id}
+        matricola={imp.matricola}
+        puoModificare={ruolo !== null && haPermesso(ruolo, "OPERATORE")}
+        onAggiornato={() => void carica()}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="card p-5">

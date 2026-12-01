@@ -63,6 +63,7 @@ export const TABELLE_CON_TENANT = [
   "distinte_riba",
   "effetti_riba",
   "giacenze_automezzo",
+  "integrazioni_rilievi",
 ] as const;
 
 /** Обхватът на MASTER: вижда всички фирми на инсталацията. */
@@ -195,6 +196,7 @@ export const INDICI_UNICI_PER_AZIENDA = [
   "ddt_tenantId_numero_key",
   "distinte_riba_tenantId_numero_key",
   "fatture_tenantId_numero_key",
+  "integrazioni_rilievi_tenantId_key",
   "impianti_tenantId_matricola_key",
   "notifiche_tenantId_chiave_destinatario_key",
   "ordini_fornitore_tenantId_numero_key",

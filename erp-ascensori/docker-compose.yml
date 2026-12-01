@@ -59,6 +59,10 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET липсва в .env}
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?AUDIT_HMAC_KEY липсва в .env}
       AUDIT_HMAC_KEY_PRECEDENTE: ${AUDIT_HMAC_KEY_PRECEDENTE:-}
+      # Шифроването на тайните на фирмата в базата (ключът за API на Rilievi,
+      # docs/spec/rilievi.md). Празно = връзката с Rilievi е изключена.
+      CHIAVE_CIFRATURA: ${CHIAVE_CIFRATURA:-}
+      RILIEVI_URL: ${RILIEVI_URL:-}
       HEALTH_TOKEN: ${HEALTH_TOKEN:-}
       # Без него QR етикетите отказват да се генерират (по-добре, отколкото да
       # излязат с грешен адрес и да бъдат залепени).

@@ -21,7 +21,12 @@ chmod 600 "$FILE"
 # Попълва променлива САМО ако е празна (KEY="" или KEY=).
 riempi() {
   local chiave="$1" valore="$2"
-  if grep -qE "^${chiave}=(\"\")?$" "$FILE"; then
+  # Стар .env (от преди появата на ключа) няма реда — добавя се, иначе нова
+  # тайна никога не би стигнала до съществуваща инсталация.
+  if ! grep -qE "^${chiave}=" "$FILE"; then
+    printf '%s="%s"\n' "$chiave" "$valore" >> "$FILE"
+    echo "  ✔ ${chiave} — добавена"
+  elif grep -qE "^${chiave}=(\"\")?$" "$FILE"; then
     # `|` като разделител: hex и base64 не го съдържат.
     sed -i "s|^${chiave}=.*|${chiave}=\"${valore}\"|" "$FILE"
     echo "  ✔ ${chiave} — генерирана"
@@ -34,6 +39,7 @@ echo "→ Тайни"
 riempi SESSION_SECRET  "$(openssl rand -hex 32)"
 riempi AUDIT_HMAC_KEY  "$(openssl rand -hex 32)"
 riempi HEALTH_TOKEN    "$(openssl rand -hex 16)"
+riempi CHIAVE_CIFRATURA "$(openssl rand -hex 32)"
 # Bootstrap потребителят на Postgres. Приложението не го ползва — с него се
 # създава само приложната роля при първото вдигане (виж deploy/postgres-init/).
 riempi POSTGRES_BOOTSTRAP_PASSWORD "$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"

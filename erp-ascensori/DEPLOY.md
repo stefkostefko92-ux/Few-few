@@ -52,8 +52,12 @@ bash scripts/setup-env.sh          # генерира ключовете, mode 6
 ```
 
 Скриптът създава `.env` от `.env.example` и попълва `SESSION_SECRET`,
-`AUDIT_HMAC_KEY` (различни, по 64 hex знака), `POSTGRES_PASSWORD` и
-`HEALTH_TOKEN`. Ако `.env` вече съществува, попълва само празните.
+`AUDIT_HMAC_KEY` (различни, по 64 hex знака), `POSTGRES_PASSWORD`,
+`HEALTH_TOKEN` и `CHIAVE_CIFRATURA` (шифроването на ключа за Rilievi в базата —
+`docs/spec/rilievi.md`). Ако `.env` вече съществува, попълва само празните и
+добавя липсващите редове (стара инсталация получава `CHIAVE_CIFRATURA` при
+следващото пускане). `CHIAVE_CIFRATURA` се бекъпва с базата: сменена, тя
+прави записаните ключове нечетими и администраторът ги въвежда наново.
 
 Задай ръчно `TRUSTED_PROXY_HOPS` (**винаги 1** с нашия Nginx — виж §5) и
 `BACKUP_AGE_RECIPIENT`.

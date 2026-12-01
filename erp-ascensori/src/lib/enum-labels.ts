@@ -108,6 +108,7 @@ export const ENTITA_AUDIT: Record<string, string> = {
   distinte_riba: "Distinta Ri.Ba.",
   effetti_riba: "Effetto Ri.Ba.",
   giacenze_automezzo: "Giacenza nel furgone",
+  integrazioni_rilievi: "Collegamento a Rilievi",
 };
 
 /** Статусите, показани извън баджовете (падащи менюта, съобщения). */
