@@ -159,6 +159,21 @@ await test('deviceOf/isSamsungInternet/openInChrome', () => {
   );
 });
 
+// Дребните бележки от прегледа на #550 (SEO, Кодаджията).
+await test('помощните изгледи message и email-confirm носят собствен noindex (не разчитат на префикса)', () => {
+  for (const v of ['message', 'email-confirm']) {
+    const src = fs.readFileSync(new URL(`../src/views/${v}.ejs`, import.meta.url), 'utf8');
+    assert.match(src, /include\('partials\/head',\s*\{[^}]*noindex:\s*true/, `${v}.ejs без noindex`);
+  }
+});
+
+await test('og:type: /app и наръчниците не са „profile“', async () => {
+  const ogType = async (path) =>
+    (await (await fetch(`${base}${path}`)).text()).match(/<meta property="og:type" content="(\w+)">/)?.[1];
+  assert.equal(await ogType('/app'), 'website');
+  assert.equal(await ogType('/digitalna-vizitka'), 'article');
+});
+
 server.close();
 if (failures) {
   console.error(`\n${failures} провалени теста`);

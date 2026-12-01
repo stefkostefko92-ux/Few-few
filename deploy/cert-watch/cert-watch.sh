@@ -11,11 +11,11 @@
 #      остава незабелязан, докато nginx държи стария в паметта.
 #
 # Какво прави за всеки сертификат в /etc/letsencrypt/live:
-#   • изтича до RENEW_DAYS дни → `certbot renew` за него; падне ли (както при
+#   • остава ≤ ⅓ от живота му (90 дни → 30; 6-дневен → 2) → `certbot renew` за него; падне ли (както при
 #     webroot зад пренасочване) → повторен опит с nginx плъгина, който сам вкарва
 #     ACME пътя и работи независимо от пренасочванията (и запомня новия метод);
 #   • файлът на диска е по-нов от работещия nginx → `systemctl reload nginx`;
-#   • остане ли сертификат под ALARM_DAYS дни → изход 1: systemd маркира услугата
+#   • остане ли сертификат под 1/10 от живота си → изход 1: systemd маркира услугата
 #     като failed — вижда се в `systemctl --failed`, journalctl и VPS таблото.
 #
 # Идемпотентно и безопасно за пускане по всяко време: certbot сам отказва да подновява
@@ -24,8 +24,12 @@
 set -uo pipefail
 
 LIVE_DIR="${LIVE_DIR:-/etc/letsencrypt/live}"
-RENEW_DAYS="${RENEW_DAYS:-30}"
-ALARM_DAYS="${ALARM_DAYS:-7}"
+# Праговете следват живота на сертификата (прегледът на #550): фиксирани дни (30/7) даваха
+# постоянна тревога за краткотраен сертификат (6 дни — и току-що подновеният е „под 7“).
+# RENEW_DAYS / ALARM_DAYS остават като изрично задаване в дни.
+RENEW_DAYS="${RENEW_DAYS:-}"
+ALARM_DAYS="${ALARM_DAYS:-}"
+NOW="${CERT_WATCH_NOW:-$(date +%s)}"
 NGINX_PID="${NGINX_PID:-/run/nginx.pid}"
 NGINX_CONF_DIR="${NGINX_CONF_DIR:-/etc/nginx}"
 
@@ -34,16 +38,37 @@ log() { echo "cert-watch: $*"; }
 # Ползва ли nginx този сертификат? Изоставен сертификат (домейн, който вече не сочи тук) пада при
 # подновяване всеки ден и би държал услугата постоянно failed — тогава нова, истинска тревога не
 # променя нищо (прегледът на #550). Без nginx не можем да кажем → всеки се брои за ползван.
+#
+# Истината е заредената конфигурация (`nginx -T`), не всичко под /etc/nginx: сертификат, споменат
+# само в sites-available или в .bak копие, не се ползва (прегледът на #550). Без `nginx -T` —
+# каквото nginx зарежда по подразбиране: nginx.conf, conf.d/*.conf, sites-enabled/*.
+NGINX_DUMP=""
+nginx_dump() {
+  if [ -z "$NGINX_DUMP" ]; then
+    NGINX_DUMP="$(nginx -T 2>/dev/null || true)"
+    [ -n "$NGINX_DUMP" ] || NGINX_DUMP="$(cat "$NGINX_CONF_DIR/nginx.conf" "$NGINX_CONF_DIR"/conf.d/*.conf "$NGINX_CONF_DIR"/sites-enabled/* 2>/dev/null || true)"
+    [ -n "$NGINX_DUMP" ] || NGINX_DUMP=" "
+  fi
+  printf '%s\n' "$NGINX_DUMP"
+}
 in_use() {
   command -v nginx >/dev/null && [ -d "$NGINX_CONF_DIR" ] || return 0
-  grep -rqsF "/live/$1/" "$NGINX_CONF_DIR"
+  nginx_dump | grep -qF "/live/$1/"
 }
 
-days_left() {
-  local end
+# „<секунди до края> <живот в секунди>“ на сертификата.
+cert_times() {
+  local start end s e
+  start="$(openssl x509 -noout -startdate -in "$1" 2>/dev/null | cut -d= -f2)" || return 1
   end="$(openssl x509 -noout -enddate -in "$1" 2>/dev/null | cut -d= -f2)" || return 1
-  [ -n "$end" ] || return 1
-  echo $(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+  [ -n "$start" ] && [ -n "$end" ] || return 1
+  s="$(date -d "$start" +%s)" && e="$(date -d "$end" +%s)" || return 1
+  echo "$(( e - NOW )) $(( e - s ))"
+}
+
+# Под прага ли е: изрично в дни (RENEW_DAYS/ALARM_DAYS) или като част от живота (⅓ и 1/10).
+below() { # <left_s> <life_s> <дни или празно> <делител>
+  if [ -n "$3" ]; then [ "$1" -le $(( $3 * 86400 )) ]; else [ $(( $1 * $4 )) -le "$2" ]; fi
 }
 
 reload_nginx() {
@@ -70,9 +95,11 @@ for dir in "$LIVE_DIR"/*/; do
     log "предупреждение: $name не се ползва от nginx — пропускам (махни го с: certbot delete --cert-name $name)"
     continue
   fi
-  left="$(days_left "$cert")" || { log "$name: не мога да прочета сертификата"; alarm=1; continue; }
+  t="$(cert_times "$cert")" || { log "$name: не мога да прочета сертификата"; alarm=1; continue; }
+  read -r left_s life_s <<< "$t"
+  left=$(( left_s / 86400 ))
 
-  if [ "$left" -le "$RENEW_DAYS" ]; then
+  if below "$left_s" "$life_s" "$RENEW_DAYS" 3; then
     log "$name: остават $left дни — подновявам"
     if certbot renew --cert-name "$name" --non-interactive --quiet; then
       renewed=1
@@ -88,10 +115,12 @@ for dir in "$LIVE_DIR"/*/; do
     else
       log "$name: подновяването падна, а nginx плъгин няма (apt-get install python3-certbot-nginx)"
     fi
-    left="$(days_left "$cert")" || left=0
+    t="$(cert_times "$cert")" || t="0 $life_s"
+    read -r left_s life_s <<< "$t"
+    left=$(( left_s / 86400 ))
   fi
 
-  if [ "$left" -le "$ALARM_DAYS" ]; then
+  if below "$left_s" "$life_s" "$ALARM_DAYS" 10; then
     log "ТРЕВОГА: $name изтича след $left дни"
     alarm=1
   fi

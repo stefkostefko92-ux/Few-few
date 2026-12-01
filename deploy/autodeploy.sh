@@ -2669,7 +2669,7 @@ install_cert_watch() {
   install -m 644 "$cw/cert-watch.service" /etc/systemd/system/cert-watch.service || return 1
   install -m 644 "$cw/cert-watch.timer" /etc/systemd/system/cert-watch.timer || return 1
   systemctl daemon-reload || return 1
-  systemctl enable --now cert-watch.timer >/dev/null 2>&1 || warn "cert-watch.timer не тръгна"
+  systemctl enable --now cert-watch.timer >/dev/null 2>&1 || { warn "cert-watch.timer не тръгна"; return 1; }
   # Таймерът на самия certbot (от пакета) — ако по някаква причина е изключен.
   systemctl enable --now certbot.timer >/dev/null 2>&1 || true
   ok "cert-watch: ежедневно самолечение на сертификатите е активно"
