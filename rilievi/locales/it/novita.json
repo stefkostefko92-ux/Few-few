@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-01-versione-6-2": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.2: «Apri nel gestionale» dalla scheda",
+        "testo": "Se l'azienda usa ERP Ascensori, l'amministratore scrive l'indirizzo del gestionale in «Impostazioni» → «Chiavi API». Da quel momento la pagina di ogni scheda con la matricola ha «Apri nel gestionale»: apre lo stesso impianto nel gestionale, senza cercarlo a mano. Il portale non invia nulla al gestionale: è solo un collegamento. Nell'altra direzione il gestionale legge i dati del rilievo con una chiave API, in sola lettura."
+      },
       "2026-12-01-versione-6-1": {
         "area": "Foto",
         "titolo": "Versione 6.1: «Annota» anche nella pagina della scheda",

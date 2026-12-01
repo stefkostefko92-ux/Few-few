@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { principalOf, requireCapability, requireCsrf, requireUser } from '../auth/guards.js';
 import { aziendeDaAdmin, inSolaLettura } from '../auth/scope.js';
 import { chiaviDi, creaChiave, revocaChiave } from '../api/chiavi.js';
+import { urlGestionaleDa } from '../aziende/gestionale.js';
 import { aziendeImpostabili } from '../aziende/sezioni.js';
+import { writeAudit } from '../audit.js';
 import { prisma } from '../db.js';
 import { setFlash } from '../http/flash.js';
 import { notFound, pathSezione, renderImpostazioni } from './impostazioni-vista.js';
@@ -48,6 +50,53 @@ impostazioniApiRouter.post('/impostazioni/api', settings, requireCsrf, async (re
     return esito.esito === 'missing' ? notFound(req, res) : vista(422, { erroreChiave: 'piene' });
   return vista(200, { chiaveNuova: esito.chiave });
 });
+
+/**
+ * Адресът на гестионала на фирмата (ERP Ascensori, етап 0 — src/aziende/gestionale.ts): картата сочи импианта там
+ * по матрикулата. Грешен адрес — формата с грешката, нищо не се записва; празно — маха го. Одит само с хоста.
+ */
+impostazioniApiRouter.post(
+  '/impostazioni/api/gestionale',
+  settings,
+  requireCsrf,
+  async (req, res) => {
+    const body = req.body as Record<string, unknown>;
+    const user = principalOf(req).user;
+    const aziende = await aziendeImpostabili(user);
+    const azienda = aziende.find((a) => a.id === body.azienda);
+    if (!azienda) return notFound(req, res);
+    const esito = urlGestionaleDa(body.url);
+    if (!esito.ok) {
+      res.set('Cache-Control', 'no-store');
+      return renderImpostazioni(res, 422, {
+        sezione: 'api',
+        aziende,
+        azienda,
+        chiaviApi: await chiaviDi(azienda.id),
+        gestionale: {
+          valore: typeof body.url === 'string' ? body.url.slice(0, 300) : '',
+          errore: true,
+        },
+      });
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.azienda.update({ where: { id: azienda.id }, data: { urlGestionale: esito.url } });
+      await writeAudit(
+        {
+          actorId: user.id,
+          action: 'AZIENDA_GESTIONALE',
+          aziendaId: azienda.id,
+          targetType: 'azienda',
+          targetId: azienda.id,
+          meta: { host: esito.url ? new URL(esito.url).host : null },
+        },
+        tx,
+      );
+    });
+    setFlash(res, 'ok', esito.url ? 'api.gestionale.salvato' : 'api.gestionale.rimosso');
+    res.redirect(303, pathSezione('api', azienda.id));
+  },
+);
 
 /**
  * Отмяната е отнемане на достъп, не настройка: по роля ADMIN във фирмата (и MASTER), не по `aziende:settings` —

@@ -42,6 +42,19 @@
   </table>
   </div>
   <% } %>
+  <h3 id="h-gestionale"><%= t('api.gestionale.titolo') %></h3>
+  <p><%= t('api.gestionale.intro') %></p>
+  <form class="form" method="post" action="/impostazioni/api/gestionale" novalidate aria-labelledby="h-gestionale">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="azienda" value="<%= azienda.id %>">
+    <div class="field">
+      <label class="field__label" for="api-gestionale"><%= t('api.gestionale.label') %></label>
+      <input class="input" id="api-gestionale" name="url" type="url" inputmode="url" maxlength="200" autocomplete="off" spellcheck="false" placeholder="https://" value="<%= gestionale.valore %>" aria-describedby="api-gestionale-hint<%= gestionale.errore ? ' api-gestionale-err' : '' %>"<% if (gestionale.errore) { %> aria-invalid="true"<% } %>>
+      <p class="field__hint" id="api-gestionale-hint"><%= t('api.gestionale.hint') %></p>
+      <% if (gestionale.errore) { %><p class="field__error" id="api-gestionale-err"><%= t('api.gestionale.errore') %></p><% } %>
+    </div>
+    <div class="toolbar"><button class="btn" type="submit"><%- include('../partials/icon', { name: 'check' }) %><%= t('api.gestionale.salva') %></button></div>
+  </form>
   <h3><%= t('api.uso.titolo') %></h3>
   <p><%= t('api.uso.testo') %></p>
   <pre class="api-esempio"><code>curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/schede?q=via%20roma

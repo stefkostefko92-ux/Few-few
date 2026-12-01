@@ -122,6 +122,8 @@ export interface VistaSezione {
   chiaviApi?: unknown;
   chiaveNuova?: string | null;
   erroreChiave?: string | null;
+  /** Адресът на гестионала (routes/impostazioni-api.ts) — върнатата форма с грешката. */
+  gestionale?: { valore: string; errore: boolean };
   /** Раздел „Condizioni“ — приемането и правилата на хората (routes/impostazioni.ts). */
   condizioni?: unknown;
   /** Раздел „Firme“ — информацията по чл. 13 на страницата на подписа (routes/impostazioni-firme.ts). */
@@ -179,6 +181,7 @@ export function renderImpostazioni(res: Response, status: number, view: VistaSez
     chiaviApi: [],
     chiaveNuova: null,
     erroreChiave: null,
+    gestionale: { valore: azienda.urlGestionale ?? '', errore: false },
     publicBase: config().PUBLIC_BASE_URL,
     maxCondizioniPreventivo: MAX_CONDIZIONI,
     maxCodice: 80,

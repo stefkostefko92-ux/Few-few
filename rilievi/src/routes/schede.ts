@@ -9,6 +9,7 @@ import { cartelliDellaScheda } from '../cartelli/scheda.js';
 import { verbaliDellaScheda } from '../verbali/service.js';
 import { buoniDellaScheda } from '../buoni/elenco.js';
 import { preventiviDellaScheda } from '../preventivi/elenco.js';
+import { linkGestionale } from '../aziende/gestionale.js';
 import { ordineSezioniDi } from '../aziende/sezioni.js';
 import { setFlash } from '../http/flash.js';
 import { businessDay } from '../time.js';
@@ -167,6 +168,8 @@ schedeRouter.get('/schede/:id', read, async (req, res) => {
       !scheda.deletedAt &&
       canInPerTogliere(principalOf(req).user, 'schede:write', scheda.aziendaId),
     showAzienda: spansAziende(scope(req, 'schede:read')),
+    // Импиантът в гестионала на фирмата (ERP Ascensori, етап 0) — само връзка, отваряна от човека.
+    gestionale: linkGestionale(scheda.azienda.urlGestionale, scheda.matricola),
     ident: schedaTitle(scheda, res.locals.t),
     sections: displaySections(scheda, res.locals.t, res.locals.fmt, scheda.azienda.ordineSezioni),
     // Кое важи по годината и CE (D.M. 23/07/2009) и напомнянето за извънредната проверка (D.P.R. 162/1999).
