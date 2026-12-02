@@ -56,7 +56,7 @@ interface TripDao {
     suspend fun versions(): List<TripVersion>
 
     @Query(
-        "SELECT t.id AS id, t.date AS date, t.version AS version, COALESCE(t.vehiclePlate, t.reference) AS label, " +
+        "SELECT t.id AS id, t.date AS date, t.version AS version, t.status AS status, COALESCE(t.vehiclePlate, t.reference) AS label, " +
             "(SELECT COUNT(*) FROM stop s WHERE s.tripId = t.id) AS stops FROM trip t",
     )
     suspend fun snapshots(): List<TripRow>
@@ -303,5 +303,5 @@ interface ChatDao {
 
 data class TripVersion(val id: String, val version: Int)
 
-data class TripRow(val id: String, val date: String, val version: Int, val label: String?, val stops: Int)
+data class TripRow(val id: String, val date: String, val version: Int, val status: String, val label: String?, val stops: Int)
 

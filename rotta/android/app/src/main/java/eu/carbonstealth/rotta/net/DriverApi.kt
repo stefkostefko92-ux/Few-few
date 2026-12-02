@@ -64,6 +64,10 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     suspend fun chat(after: String?): ApiResult<ChatResponse> =
         authed(get("chat", after?.let { mapOf("after" to it) } ?: emptyMap()), decoder(ChatResponse.serializer()))
 
+    /** Where the server sends the content-free "sync" signal (server inv. 54). */
+    suspend fun pushToken(token: String): ApiResult<Unit> =
+        authed(post("push-token", body(PushTokenBody.serializer(), PushTokenBody(token)))) { }
+
     suspend fun sync(ops: List<SyncOpDto>): ApiResult<SyncResponse> =
         authed(post("sync", body(SyncBody.serializer(), SyncBody(ops))), decoder(SyncResponse.serializer()))
 

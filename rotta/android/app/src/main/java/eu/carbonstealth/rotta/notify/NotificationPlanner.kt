@@ -5,7 +5,7 @@ package eu.carbonstealth.rotta.notify
  * the notices out. Each office message and each trip version is told once; the first snapshot after sign-in
  * is not news.
  */
-data class TripSnapshot(val id: String, val date: String, val version: Int, val stops: Int, val label: String?)
+data class TripSnapshot(val id: String, val date: String, val version: Int, val stops: Int, val label: String?, val status: String)
 
 sealed interface Notice {
     data class Messages(val count: Int, val latest: String) : Notice
@@ -29,7 +29,8 @@ object NotificationPlanner {
             val old = before[t.id]
             when {
                 old == null -> add(Notice.TripNew(t.id, t.date == today, t.stops, t.label))
-                t.version > old -> add(Notice.TripChanged(t.id, t.date == today, t.label))
+                // A finished trip was finished by this driver: the server closes it after the last stop.
+                t.version > old && t.status != "COMPLETED" -> add(Notice.TripChanged(t.id, t.date == today, t.label))
             }
         }
     }

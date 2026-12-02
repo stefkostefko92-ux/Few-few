@@ -11,6 +11,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class PasswordBody(val currentPassword: String, val newPassword: String)
 
+@Serializable data class PushTokenBody(val token: String)
+
 @Serializable data class RefreshBody(val refreshToken: String)
 
 @Serializable data class TokenPair(val accessToken: String, val refreshToken: String, val deviceId: String)

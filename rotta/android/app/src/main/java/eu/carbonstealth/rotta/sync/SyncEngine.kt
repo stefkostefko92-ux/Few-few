@@ -17,6 +17,7 @@ import eu.carbonstealth.rotta.notify.AppVisibility
 import eu.carbonstealth.rotta.notify.NotificationPlanner
 import eu.carbonstealth.rotta.notify.Notifier
 import eu.carbonstealth.rotta.notify.TripSnapshot
+import eu.carbonstealth.rotta.push.PushChannel
 import eu.carbonstealth.rotta.sync.BatchSender.Answer
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 import kotlinx.coroutines.sync.Mutex
@@ -36,6 +37,7 @@ class SyncEngine(
     private val state: AppState,
     private val clock: ServerClock,
     private val chat: ChatRepository = ChatRepository(db, api, clock),
+    private val push: PushChannel? = null,
     private val notifier: Notifier = Notifier { },
 ) {
     enum class Result { Done, RetryLater, TrackingRevoked }
@@ -58,6 +60,7 @@ class SyncEngine(
         chat.purge(clock.now())
         tell(before, pulled, fresh.orEmpty())
         refreshProfile()
+        registerPush()
         state.setClockWrong(clock.isWrong)
         return when {
             uplink == TrackingRepository.Uplink.NotAuthorized -> Result.TrackingRevoked
@@ -73,7 +76,7 @@ class SyncEngine(
         if (pulled) state.markTripsSnapshot()
         if (AppVisibility.foreground) return
         val after = if (pulled) {
-            db.trips().snapshots().map { TripSnapshot(it.id, it.date, it.version, it.stops, it.label) }
+            db.trips().snapshots().map { TripSnapshot(it.id, it.date, it.version, it.stops, it.label, it.status) }
         } else {
             emptyList()
         }
@@ -81,6 +84,25 @@ class SyncEngine(
         notifier.post(
             NotificationPlanner.plan(before, after, fresh.map { it.body }, today.toString(), today.plusDays(1).toString(), first),
         )
+    }
+
+    /**
+     * The push id reaches the server once per device and id (android/SPEC inv. 35). The registration is asked only
+     * here — for a signed-in driver — and renewed once a day, as Firebase advises when auto-init is off. Best
+     * effort: without push the periodic sync still works, so a failure only means "try on the next round".
+     */
+    private suspend fun registerPush() {
+        val channel = push ?: return
+        if (state.demo.value) return
+        val device = state.identity.value?.deviceId?.takeIf { it.isNotEmpty() } ?: return
+        val now = clock.now()
+        if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS) {
+            state.markPushAsked(now)
+            channel.register()
+        }
+        val id = state.pushId ?: return
+        if (state.pushSentFor(device, id)) return
+        if (api.pushToken(id) is ApiResult.Ok) state.markPushSent(device, id)
     }
 
     suspend fun refreshProfile() {
@@ -133,5 +155,6 @@ class SyncEngine(
 
     private companion object {
         const val MAX_OPS = 200
+        const val PUSH_RENEW_MS = 86_400_000L
     }
 }

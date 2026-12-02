@@ -6,7 +6,8 @@
 
 export interface PushBody {
   message: {
-    token: string;
+    /** Firebase Installation ID на телефона (FCM HTTP v1 `message.fid`; `token` е остаряло). */
+    fid: string;
     data: { t: 'sync' };
     android: { priority: 'HIGH'; ttl: string; collapse_key: 'sync' };
   };
@@ -19,11 +20,11 @@ export interface PushProvider {
   send(token: string, body: PushBody): Promise<PushResult>;
 }
 
-export function syncMessage(token: string): PushBody {
+export function syncMessage(fid: string): PushBody {
   // collapse_key: много сигнали до телефон без връзка стават един (SPEC инв. 54).
   return {
     message: {
-      token,
+      fid,
       data: { t: 'sync' },
       android: { priority: 'HIGH', ttl: '300s', collapse_key: 'sync' },
     },

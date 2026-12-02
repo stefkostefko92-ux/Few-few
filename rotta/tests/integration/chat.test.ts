@@ -8,6 +8,7 @@ import {
   login,
   call,
   activateDevice,
+  createTrip,
   type DeviceTokens,
   type Harness,
   type SeedCompany,
@@ -198,5 +199,31 @@ describe('чат с диспечера (М5)', { skip }, () => {
     const out = await purgeExpired(h.db, new Date());
     assert.ok((out.messages ?? 0) > 0);
     assert.equal(await h.db.message.count({ where: { companyId: A.id } }), 0);
+  });
+
+  test('54: спирка, променена от офиса, вдига версията на курса и праща сигнал на шофьора', async () => {
+    const t = await createTrip(h, disp, driverId);
+    const version = async () =>
+      (await h.db.trip.findUniqueOrThrow({ where: { id: t.tripId } })).version;
+    const pushes = () =>
+      h.db.job.count({ where: { kind: 'PUSH_SYNC', payload: { equals: { driverId } } } });
+    const v0 = await version();
+    const p0 = await pushes();
+
+    const patched = await call(h, 'PATCH', `/api/v1/stops/${t.stopIds[0]}`, {
+      cookie: disp,
+      body: { name: 'Cliente spostato' },
+    });
+    assert.equal(patched.status, 200, JSON.stringify(patched.json));
+    assert.equal(await version(), v0 + 1, 'промяната на спирка е промяна на курса за телефона');
+    assert.equal(await pushes(), p0 + 1);
+
+    const added = await call(h, 'POST', `/api/v1/trips/${t.tripId}/stops`, {
+      cookie: disp,
+      body: { kind: 'DELIVERY', name: 'Cliente nuovo', address: 'Via Emilia 1' },
+    });
+    assert.equal(added.status, 201, JSON.stringify(added.json));
+    assert.equal(await version(), v0 + 2);
+    assert.equal(await pushes(), p0 + 2);
   });
 });

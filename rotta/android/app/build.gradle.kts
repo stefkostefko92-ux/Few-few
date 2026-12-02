@@ -13,6 +13,12 @@ val apiBaseUrl: String =
 val debugApiBaseUrl: String =
     providers.gradleProperty("rotta.debugApiBaseUrl").getOrElse("http://10.0.2.2:4390/")
 
+// FCM only when the build is given the owner's Firebase project (android/SPEC inv. 35). These are the public
+// client identifiers of the Android app, not secrets; google-services.json never enters the repo.
+val firebase: Map<String, String> = listOf("appId", "apiKey", "projectId", "senderId")
+    .associateWith { providers.gradleProperty("rotta.firebase.$it").getOrElse("").trim() }
+val fcmEnabled: Boolean = firebase.values.all { it.isNotEmpty() }
+
 android {
     namespace = "eu.carbonstealth.rotta"
     // Compose 1.13 needs API 37.1 to compile against; the app still targets 36 (Play requirement).
@@ -30,6 +36,9 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         // The built-in demo (demo/DemoBackend.kt) exists only in debug and demo builds, never for customers.
         buildConfigField("boolean", "DEMO_AVAILABLE", "false")
+        for ((key, value) in firebase) {
+            buildConfigField("String", "FIREBASE_${key.uppercase()}", "\"$value\"")
+        }
         manifestPlaceholders["appLabel"] = "Rotta"
     }
 
@@ -134,7 +143,17 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// One of two small source sets gives push.PushChannels: Firebase Messaging, or nothing at all (no Google
+// library in the app). The FCM manifest adds only the messaging service.
+androidComponents {
+    onVariants { variant ->
+        variant.sources.java?.addStaticSourceDirectory(if (fcmEnabled) "src/fcm/java" else "src/nofcm/java")
+        if (fcmEnabled) variant.sources.manifests.addStaticManifestFile("src/fcm/AndroidManifest.xml")
+    }
+}
+
 dependencies {
+    if (fcmEnabled) implementation(libs.firebase.messaging)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.exifinterface)

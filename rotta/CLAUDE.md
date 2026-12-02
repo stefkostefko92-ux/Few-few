@@ -47,6 +47,8 @@ cd android
 ./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
 ./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
 ./gradlew assembleDemo             # APK за показване: „Prova la demo“ без сървър (android/SPEC.md §5a)
+./gradlew assembleRelease -Protta.firebase.appId=… -Protta.firebase.apiKey=… -Protta.firebase.projectId=… \
+  -Protta.firebase.senderId=…      # с push (FCM) — само с Firebase проекта на собственика (android/SPEC инв. 35)
 ./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:… \
   -Protta.liveEmail=mario.rossi+…@rotta.invalid -Protta.livePassword=xxxx-xxxx-xxxx-xxxx   # входът с имейл
 ```
@@ -88,6 +90,7 @@ android/               приложението за шофьора (Kotlin · C
     data/              Room · TripRepository · ActionRepository (outbox) · ProofRepository · ChatRepository · DeviceSession
     sync/              BatchSender (дели при 400) · SyncEngine · SyncWorker (WorkManager)
     notify/            NotificationPlanner (какво е ново спрямо снимката преди синхронизацията) · AndroidNotifier
+    push/              PushChannel; изпълнението е в src/fcm (Firebase) или src/nofcm (нищо) според билда
     tracking/          UplinkPlanner/Policy (редът) · TrackingRepository · TrackingService (FGS location)
     ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните
   app/src/test/        JVM + Robolectric + MockWebServer + Roborazzi (снимките на екраните)

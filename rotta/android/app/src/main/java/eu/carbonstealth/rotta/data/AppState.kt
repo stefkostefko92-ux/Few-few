@@ -121,6 +121,33 @@ class AppState(context: Context) {
         if (!tripsSnapshotTaken) prefs.edit { putBoolean(K_SNAPSHOT, true) }
     }
 
+    /** The phone's push id (Firebase Installation ID), as the messaging service last received it (inv. 35). */
+    val pushId: String? get() = prefs.getString(K_PUSH_ID, null)
+
+    fun setPushId(id: String?) {
+        prefs.edit(commit = true) { if (id == null) remove(K_PUSH_ID) else putString(K_PUSH_ID, id) }
+    }
+
+    /** When the registration was last asked for; it is renewed once a day at most. */
+    val pushAskedAt: Long get() = prefs.getLong(K_PUSH_ASKED, 0L)
+
+    fun markPushAsked(at: Long) {
+        prefs.edit { putLong(K_PUSH_ASKED, at) }
+    }
+
+    /**
+     * Whether this device already gave the server this push id. Only a hash of the pair is kept: the question is
+     * "same as before?".
+     */
+    fun pushSentFor(deviceId: String, id: String): Boolean = prefs.getString(K_PUSH_SENT, null) == pushMark(deviceId, id)
+
+    fun markPushSent(deviceId: String, id: String) {
+        prefs.edit { putString(K_PUSH_SENT, pushMark(deviceId, id)) }
+    }
+
+    private fun pushMark(deviceId: String, id: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest("$deviceId\n$id".toByteArray()).joinToString("") { "%02x".format(it) }
+
     fun setClockWrong(wrong: Boolean) {
         _clockWrong.value = wrong
     }
@@ -166,6 +193,9 @@ class AppState(context: Context) {
     }
 
     private companion object {
+        const val K_PUSH_SENT = "pushSent"
+        const val K_PUSH_ID = "pushId"
+        const val K_PUSH_ASKED = "pushAskedAt"
         const val K_DRIVER = "driverId"
         const val K_NAME = "driverName"
         const val K_COMPANY = "companyName"

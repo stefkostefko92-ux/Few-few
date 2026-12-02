@@ -65,7 +65,7 @@ export class FcmPush implements PushProvider {
         body: JSON.stringify(body),
       },
     );
-    // 404 UNREGISTERED / 400 INVALID_ARGUMENT — токенът е мъртъв: махаме го.
+    // 404 UNREGISTERED / 400 INVALID_ARGUMENT — идентификаторът е мъртъв: махаме го.
     if (res.status === 404 || res.status === 400) return 'INVALID_TOKEN';
     if (!res.ok) throw new Error(`FCM ${res.status}`);
     return undefined;

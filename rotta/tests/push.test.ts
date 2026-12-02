@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { syncMessage, NoopPush } from '../src/push/provider.js';
 
 test('push съобщението няма съдържание — само сигнал за синхронизация (SPEC инв. 34, 54)', () => {
-  const m = syncMessage('device-token-123');
+  // FCM вече адресира телефона по Firebase Installation ID (поле `fid`); `token` е остаряло.
+  const m = syncMessage('cX9f2kQ1TeyW8bVd0aB3zA');
   assert.deepEqual(m, {
     message: {
-      token: 'device-token-123',
+      fid: 'cX9f2kQ1TeyW8bVd0aB3zA',
       data: { t: 'sync' },
       android: { priority: 'HIGH', ttl: '300s', collapse_key: 'sync' },
     },

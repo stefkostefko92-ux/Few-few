@@ -3,7 +3,7 @@ import { audit, diff } from '../../services/audit.js';
 import { enqueue } from '../../jobs/queue.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, type AppDeps } from '../deps.js';
+import { eventsOf, type AppDeps, type Tx } from '../deps.js';
 import {
   RangeQuery,
   StopBody,
@@ -127,6 +127,19 @@ export function tripRoutes(deps: AppDeps): Router {
     res.json({ trip });
   });
 
+  /**
+   * A stop changed by the office is a change of the trip for the phone: the version moves (so the driver is
+   * told "trip changed") and the driver gets the sync signal (SPEC inv. 54).
+   */
+  async function tripTouched(tx: Tx, tripId: string): Promise<void> {
+    const t = await tx.trip.update({
+      where: { id: tripId },
+      data: { version: { increment: 1 } },
+      select: { driverId: true },
+    });
+    if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
+  }
+
   r.post('/trips/:id/stops', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const tripId = uuidParam(req);
@@ -146,6 +159,7 @@ export function tripRoutes(deps: AppDeps): Router {
         entityId: s.id,
         actorUserId: officeOf(res).userId,
       });
+      await tripTouched(tx, tripId);
       return s;
     });
     tripChanged(companyId, tripId);
@@ -173,6 +187,7 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: diff(before, body) ?? {},
       });
+      await tripTouched(tx, s.tripId);
       return s;
     });
     tripChanged(companyId, stop.tripId);

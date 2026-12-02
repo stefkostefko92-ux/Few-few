@@ -207,7 +207,10 @@ export function driverRoutes(deps: AppDeps): Router {
     res.json({ positions });
   });
 
-  /** Токенът за push — само за сигнала „синхронизирай“ (инв. 34). */
+  /**
+   * Идентификаторът за push (Firebase Installation ID; полето се казва `token` за съвместимост) — само за
+   * сигнала „синхронизирай“ (инв. 34, 54).
+   */
   r.post('/push-token', auth, json, async (req, res) => {
     const body = parse(PushTokenBody, req.body);
     const dev = deviceOf(res);

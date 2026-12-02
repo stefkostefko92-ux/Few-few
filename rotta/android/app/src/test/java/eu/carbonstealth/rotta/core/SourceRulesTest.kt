@@ -12,13 +12,30 @@ class SourceRulesTest {
     private val manifest = File(main, "AndroidManifest.xml").readText()
 
     @Test fun `no logging that could carry personal data`() {
-        val offenders = File(main, "java").walkTopDown().filter { it.extension == "kt" }.flatMap { f ->
+        val dirs = listOf(File(main, "java"), File("src/fcm/java"), File("src/nofcm/java"))
+        val offenders = dirs.flatMap { it.walkTopDown().toList() }.filter { it.extension == "kt" }.flatMap { f ->
             f.readLines().mapIndexedNotNull { i, line ->
                 val code = line.substringBefore("//")
                 if (Regex("""\bLog\.[vdiwe]\(|android\.util\.Log\b|\bprintln\(|printStackTrace\(""").containsMatchIn(code)) "${f.name}:${i + 1}" else null
             }
-        }.toList()
+        }
         assertEquals(emptyList<String>(), offenders)
+    }
+
+    @Test fun `Firebase lives only in the fcm source set`() {
+        val inMain = File(main, "java").walkTopDown().filter { it.extension == "kt" }
+            .filter { f -> f.readText().contains("com.google.firebase") }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), inMain)
+        assertFalse(manifest.contains("firebase", ignoreCase = true))
+    }
+
+    @Test fun `the FCM manifest keeps the service private and the token manual`() {
+        val fcm = File("src/fcm/AndroidManifest.xml").readText()
+        assertTrue(Regex("""android:name="firebase_messaging_auto_init_enabled"\s+android:value="false"""").containsMatchIn(fcm))
+        assertTrue(Regex("""android:name="firebase_messaging_installation_id_enabled"\s+android:value="true"""").containsMatchIn(fcm))
+        assertTrue(Regex("""android:name="delivery_metrics_exported_to_big_query_enabled"\s+android:value="false"""").containsMatchIn(fcm))
+        assertFalse(fcm.contains("""android:exported="true""""))
+        assertFalse(fcm.contains("permission"))
     }
 
     @Test fun `no SVG or vector drawables anywhere (repo rule)`() {
