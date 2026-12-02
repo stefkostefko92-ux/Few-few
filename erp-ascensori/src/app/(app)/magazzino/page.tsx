@@ -80,6 +80,15 @@ const config: EntityConfig = {
     { name: "categoria", label: "Categoria", tipo: "text" },
     { name: "ubicazione", label: "Ubicazione a scaffale", tipo: "text" },
     { name: "sogliaMinima", label: "Soglia minima (riordino)", tipo: "number" },
+    {
+      name: "fornitoreId",
+      label: "Fornitore abituale",
+      tipo: "select",
+      opzioniApi: {
+        url: "/api/fornitori",
+        etichetta: (r) => String(r.ragioneSociale),
+      },
+    },
     { name: "prezzoAcquisto", label: "Prezzo acquisto (€)", tipo: "decimal" },
     { name: "prezzoVendita", label: "Prezzo vendita (€)", tipo: "decimal" },
     {

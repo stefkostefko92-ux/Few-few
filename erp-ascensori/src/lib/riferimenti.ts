@@ -30,6 +30,7 @@ export const MODELLI_RIFERIMENTO = {
   ddtIds: "ddt",
   dipendenteId: "dipendente",
   documentoId: "documento",
+  fornitoreId: "fornitore",
   impiantiIds: "impianto",
   impiantoId: "impianto",
   ordineLavoroId: "ordineLavoro",

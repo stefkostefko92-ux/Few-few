@@ -41,6 +41,7 @@ import {
   documentoEmesso,
   giaTrasmessa,
   transizioneSdiAmmessa,
+  notificaInAnticipo,
   azioneRichiesta,
   STATI_SDI,
   TIPI_NOTIFICA,
@@ -265,6 +266,19 @@ describe("път през SDI", () => {
     assert.equal(transizioneSdiAmmessa("SCARTATA", "GENERATA"), true);
     assert.equal(transizioneSdiAmmessa("ACCETTATA", "GENERATA"), false);
     assert.equal(transizioneSdiAmmessa("CONSEGNATA", "INVIATA"), false);
+  });
+
+  test("известие „в аванс“: следващ етап, още недостижим — при импорт се чака", () => {
+    // NE преди RC: приемането идва след доставката.
+    assert.equal(notificaInAnticipo("INVIATA", "ACCETTATA"), true);
+    // Квитанция без вписано подаване.
+    assert.equal(notificaInAnticipo("GENERATA", "CONSEGNATA"), true);
+    // Позволеното не е „в аванс“.
+    assert.equal(notificaInAnticipo("INVIATA", "CONSEGNATA"), false);
+    // Закъсняло (вече отминат етап) или същото — само факт.
+    assert.equal(notificaInAnticipo("ACCETTATA", "CONSEGNATA"), false);
+    assert.equal(notificaInAnticipo("CONSEGNATA", "CONSEGNATA"), false);
+    assert.equal(notificaInAnticipo("SCARTATA", "CONSEGNATA"), false);
   });
 
   test("статусът казва какво да се направи ДНЕС", () => {

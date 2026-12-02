@@ -14,6 +14,10 @@ import type {
   RigaDocumento,
 } from "@/lib/pdf/documento";
 import { leggiModello, type ModelloDocumenti } from "@/lib/pdf/modello";
+import {
+  AVVERTENZA_ORDINE_FORNITORE,
+  totaleRigaCents,
+} from "@/lib/ordini-fornitore";
 
 /**
  * Данните на издаващата фирма и нейният шаблон за документите.
@@ -362,5 +366,58 @@ export async function pdfRapportino(
     avvertenza: r.firmatoAt
       ? null
       : "Rapportino non ancora firmato dal cliente: non costituisce accettazione dell'intervento.",
+  };
+}
+
+/** Поръчка към доставчик — това, което се изпраща (без ДДС, не е фискален). */
+export async function pdfOrdineFornitore(
+  id: string,
+  tenantId: string | null,
+): Promise<DocumentoPdf | null> {
+  const o = await prisma.ordineFornitore.findFirst({
+    where: { id, tenantId },
+    include: {
+      fornitore: true,
+      righe: { orderBy: [{ posizione: "asc" }, { id: "asc" }] },
+    },
+  });
+  if (!o) return null;
+  const f = o.fornitore;
+  return {
+    chiave: "ordineFornitore",
+    tipo: "Ordine a fornitore",
+    numero: o.numero,
+    data: o.inviatoAt ?? o.dataOrdine,
+    oggetto: null,
+    ...(await datiStampa(tenantId)),
+    destinatario: {
+      denominazione: f.ragioneSociale,
+      indirizzo: f.indirizzo,
+      partitaIva: f.partitaIva,
+    },
+    righe: o.righe.map((r) => ({
+      descrizione: r.descrizione,
+      quantita: String(r.quantita),
+      prezzoUnitario: r.prezzoUnitario.toString(),
+      totale: fromCents(
+        totaleRigaCents(r.quantita, r.prezzoUnitario.toString()),
+      ),
+    })),
+    conPrezzi: true,
+    totaleNetto: o.totale.toString(),
+    totaleIva: null,
+    totaleLordo: o.totale.toString(),
+    dettagli: o.dataPrevista
+      ? [
+          {
+            label: "Consegna prevista",
+            valore: o.dataPrevista.toLocaleDateString("it-IT", {
+              timeZone: "Europe/Rome",
+            }),
+          },
+        ]
+      : [],
+    note: o.note,
+    avvertenza: AVVERTENZA_ORDINE_FORNITORE,
   };
 }

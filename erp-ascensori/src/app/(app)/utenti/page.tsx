@@ -34,6 +34,7 @@ interface Utente {
   ultimoAccesso: string | null;
   tenantId: string | null;
   amministratoreId?: string | null;
+  dipendenteId?: string | null;
 }
 
 interface Io {
@@ -658,6 +659,7 @@ function FormUtente({
     ruolo: utente?.ruolo ?? "OPERATORE",
     tenantId: (utente ? utente.tenantId : contesto) ?? "",
     amministratoreId: utente?.amministratoreId ?? "",
+    dipendenteId: utente?.dipendenteId ?? "",
   });
   const [errore, setErrore] = useState<string | null>(null);
   /** Администраторите — за връзката на акаунт CLIENTE (чии данни вижда). */
@@ -665,6 +667,21 @@ function FormUtente({
     { id: string; etichetta: string }[]
   >([]);
   const cliente = form.ruolo === "CLIENTE";
+  /** Служителите — за вътрешните нива: кой е този акаунт (бусът му). */
+  const [dipendenti, setDipendenti] = useState<
+    { id: string; etichetta: string }[]
+  >([]);
+  useEffect(() => {
+    if (cliente || dipendenti.length) return;
+    void tutteLeRighe<{ id: string; nome: string; cognome: string }>(
+      "/api/dipendenti",
+    ).then(({ ok, righe }) => {
+      if (ok)
+        setDipendenti(
+          righe.map((d) => ({ id: d.id, etichetta: `${d.cognome} ${d.nome}` })),
+        );
+    });
+  }, [cliente, dipendenti.length]);
   useEffect(() => {
     if (!cliente || amministratori.length) return;
     void tutteLeRighe<{
@@ -695,6 +712,7 @@ function FormUtente({
       ruolo: form.ruolo,
       // Връзката има смисъл само за клиента; за другите нива сървърът я нулира.
       amministratoreId: cliente ? form.amministratoreId || null : null,
+      dipendenteId: cliente ? null : form.dipendenteId || null,
       // Фирмата се праща само от MASTER — на ADMIN сървърът я налага сам.
       ...(master ? { tenantId: form.tenantId || null } : {}),
     };
@@ -816,6 +834,36 @@ function FormUtente({
             >
               Nell&apos;Area cliente vedrà solo condomìni, impianti, scadenze,
               interventi e fatture di questo amministratore.
+            </p>
+          </>
+        )}
+        {!cliente && (
+          <>
+            <label className="label" htmlFor="utente-dipendente">
+              Dipendente collegato
+            </label>
+            <select
+              id="utente-dipendente"
+              className="input mb-1"
+              value={form.dipendenteId}
+              aria-describedby="utente-dipendente-aiuto"
+              onChange={(e) =>
+                setForm({ ...form, dipendenteId: e.target.value })
+              }
+            >
+              <option value="">Nessuno</option>
+              {dipendenti.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.etichetta}
+                </option>
+              ))}
+            </select>
+            <p
+              id="utente-dipendente-aiuto"
+              className="mb-4 text-xs text-text-3"
+            >
+              Per i tecnici: «Il mio furgone» mostra il furgone di cui questo
+              dipendente è conducente, e il tecnico carica solo quello.
             </p>
           </>
         )}

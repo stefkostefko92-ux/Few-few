@@ -162,6 +162,9 @@ model Azienda {
   /// null — изключено. Сменени или махнати, свързаните акаунти спират при следващия вход (src/auth/oidc*.ts).
   accessoMicrosoft         String?      @db.VarChar(36)
   accessoGoogle            String?      @db.VarChar(253)
+  /// Адресът на гестионала на фирмата (ERP Ascensori, етап 0 — src/aziende/gestionale.ts): картата сочи
+  /// импианта там по матрикулата. Пише го ADMIN в „Chiavi API“; само https (CHECK); null — няма връзка.
+  urlGestionale            String?      @db.VarChar(200)
   /// Абонаментът (#31, #33 — src/abbonamenti/): нивото по брой хора (1 — до 10, 2 — до 25, 3 — над 25),
   /// краят (полунощ по Рим; null — без срок: фирмите отпреди абонаментите, докато MASTER реши) и дали тече
   /// безплатният пробен месец на нова фирма. Изтекъл — цялата фирма само чете (auth/scope.ts).
@@ -1712,6 +1715,9 @@ model ChiaveApi {
   scadeAt     DateTime
   usataAt     DateTime?
   revocataAt  DateTime?
+  /// Какво чете ключът (ERP Ascensori, етап 2 — src/api/chiavi.ts `AMBITI`): картите и/или офертите; поне едно
+  /// (CHECK). Ключовете отпреди правата — само картите.
+  ambiti      String[]  @default(["schede"])
   createdById String?
   createdBy   User?     @relation("ChiaviApi", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())

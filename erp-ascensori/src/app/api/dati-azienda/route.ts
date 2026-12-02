@@ -36,6 +36,14 @@ const schema = z.object({
     // полето е нужно за файла за SDI, не за печата — без него „Salva" падаше.
     .nullish(),
   iban: str(40),
+  /// Кодът SIA за Ri.Ba. (5 знака, дава го банката).
+  codiceSia: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{5}$/, "Codice SIA non valido (5 caratteri)")
+    .nullish()
+    .or(z.literal("").transform(() => null)),
   rea: str(50),
   capitaleSociale: str(50),
   notePiePagina: str(500),

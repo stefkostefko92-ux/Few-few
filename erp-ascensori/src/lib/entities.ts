@@ -15,6 +15,7 @@ import {
 } from "@/lib/normativa/verifiche";
 import { TIPI_INTERVENTO } from "@/lib/normativa/interventi";
 import { TIPI_IMPIANTO, REGIMI_IMPIANTO } from "@/lib/normativa/impianti";
+import { erroriPrescrizioni } from "@/lib/prescrizioni";
 
 // Приема точка ИЛИ запетая като десетичен разделител; нормализира към точка.
 // Таванът е 8 цифри (< 100 милиона): произведението количество × цена трябва да
@@ -94,6 +95,14 @@ const uuidOpt = uuid.nullish();
 
 // ── Анагрифики ──────────────────────────────────────────────────────────────
 
+const abiCab = (nome: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, `${nome}: 5 cifre`)
+    .nullish()
+    .or(z.literal("").transform(() => null));
+
 const condominioBase = z.object({
   nome: str,
   indirizzo: str,
@@ -123,6 +132,9 @@ const condominioBase = z.object({
   /// чл. 25-ter се дължи по закон и отметката не е избор на фирмата.
   sostitutoImposta: z.boolean().optional(),
   unitaImmobiliari: z.number().int().min(0).nullish(),
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB (docs/spec/riba.md).
+  abiAppoggio: abiCab("ABI"),
+  cabAppoggio: abiCab("CAB"),
   amministratoreId: uuidOpt,
   note: strOpt,
   attivo: z.boolean().optional(),
@@ -170,6 +182,9 @@ const amministratoreBase = z.object({
     .max(200)
     .nullish()
     .or(z.literal("").transform(() => null)),
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB (docs/spec/riba.md).
+  abiAppoggio: abiCab("ABI"),
+  cabAppoggio: abiCab("CAB"),
   telefono: strOpt,
   indirizzo: strOpt,
   citta: strOpt,
@@ -314,6 +329,40 @@ const squadraBase = z.object({
   note: strOpt,
 });
 
+const fornitoreBase = z.object({
+  ragioneSociale: str,
+  partitaIva: z.string().trim().max(20).nullish(),
+  email: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .nullish()
+    .or(z.literal("").transform(() => null)),
+  pec: z
+    .string()
+    .trim()
+    .email()
+    .max(200)
+    .nullish()
+    .or(z.literal("").transform(() => null)),
+  telefono: strOpt,
+  indirizzo: strOpt,
+  note: strOpt,
+  attivo: z.boolean().optional(),
+});
+
+/** Доставчиците (docs/spec/ordini-fornitore.md): четене OPERATORE+, запис RESPONSABILE+. */
+export const fornitori: CrudConfig = {
+  entita: "fornitori",
+  model: "fornitore",
+  schemaCreate: fornitoreBase,
+  schemaUpdate: fornitoreBase.partial(),
+  ruoloScrittura: "RESPONSABILE",
+  searchFields: ["ragioneSociale", "partitaIva"],
+  orderBy: { ragioneSociale: "asc" },
+};
+
 export const squadre: CrudConfig = {
   entita: "squadre",
   model: "squadra",
@@ -373,7 +422,7 @@ const impiantoBase = z.object({
 });
 
 /** Законова проверка от трета страна (чл. 13/14). */
-export const verificaImpiantoSchema = z.object({
+const verificaImpiantoBase = z.object({
   tipo: z.enum(TIPI_VERIFICA).nullish().transform(assente),
   data: dataObbl,
   esito: z.enum(ESITI_VERIFICA),
@@ -386,6 +435,14 @@ export const verificaImpiantoSchema = z.object({
   documentoId: uuidOpt,
   note: strOpt,
 });
+
+/** Предписанията: какво и до кога (docs/spec/prescrizioni.md, т. 1). */
+export const verificaImpiantoSchema = verificaImpiantoBase.superRefine(
+  (v, ctx) => {
+    for (const e of erroriPrescrizioni(v))
+      ctx.addIssue({ code: "custom", path: [e.path], message: e.message });
+  },
+);
 
 export const impianti: CrudConfig = {
   entita: "impianti",
@@ -500,6 +557,8 @@ const articoloBase = z.object({
   aliquotaIva: aliquota.nullish().transform(assente),
   note: strOpt,
   attivo: z.boolean().optional(),
+  /** Предпочитаният доставчик — групира предложението за поръчка. */
+  fornitoreId: uuidOpt,
   // quantita НЕ е тук: движи се само чрез движения
 });
 
@@ -913,7 +972,7 @@ export const impiantoSchemaAi = impiantoBase
   })
   .partial();
 
-export const verificaSchemaAi = verificaImpiantoSchema
+export const verificaSchemaAi = verificaImpiantoBase
   .pick({
     data: true,
     esito: true,

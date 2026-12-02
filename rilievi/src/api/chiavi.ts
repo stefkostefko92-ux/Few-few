@@ -12,6 +12,26 @@ import { DAY, MINUTE } from '../time.js';
  */
 
 export const MAX_CHIAVI = 10;
+
+/**
+ * Какво чете ключът (ERP Ascensori, етап 2; собственикът, 2 декември 2026 — „Отделно право“): картите и/или офертите
+ * (цени и данни на клиента). Подредени, без повторения; празно е отказ, не „всичко“.
+ */
+export const AMBITI = ['schede', 'preventivi'] as const;
+export type Ambito = (typeof AMBITI)[number];
+
+/**
+ * Правата от формата. `scelti` — страницата е дала избор (скритото `ambitiScelti`); без него (стара страница) —
+ * картите, както всеки ключ отпреди. Непознато право, нищо отметнато или подправена форма — null.
+ */
+export function ambitiDa(raw: unknown, scelti: boolean): Ambito[] | null {
+  if (!scelti && raw === undefined) return ['schede'];
+  const lista = typeof raw === 'string' ? [raw] : raw;
+  if (!Array.isArray(lista) || lista.length === 0) return null;
+  if (!lista.every((v) => typeof v === 'string' && (AMBITI as readonly string[]).includes(v)))
+    return null;
+  return AMBITI.filter((a) => lista.includes(a));
+}
 export const DURATA_GIORNI = 365;
 const FORMATO = /^rk_([a-z0-9]{12})_([A-Za-z0-9_-]{43})$/;
 const ALFABETO = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -41,7 +61,7 @@ const uguali = (a: string, b: string): boolean => {
 export async function aziendaDellaChiave(
   header: string | undefined,
   now: Date = new Date(),
-): Promise<{ chiaveId: string; aziendaId: string; prefisso: string } | null> {
+): Promise<{ chiaveId: string; aziendaId: string; prefisso: string; ambiti: string[] } | null> {
   const parsed = chiaveDa(header);
   if (!parsed) return null;
   const row = await prisma.chiaveApi.findUnique({
@@ -53,6 +73,7 @@ export async function aziendaDellaChiave(
       scadeAt: true,
       revocataAt: true,
       usataAt: true,
+      ambiti: true,
       azienda: { select: { deactivatedAt: true } },
     },
   });
@@ -63,7 +84,12 @@ export async function aziendaDellaChiave(
   // Последното ползване — най-много веднъж в минута (не на всяка заявка).
   if (!row.usataAt || now.getTime() - row.usataAt.getTime() > MINUTE)
     await prisma.chiaveApi.update({ where: { id: row.id }, data: { usataAt: now } });
-  return { chiaveId: row.id, aziendaId: row.aziendaId, prefisso: parsed.prefisso };
+  return {
+    chiaveId: row.id,
+    aziendaId: row.aziendaId,
+    prefisso: parsed.prefisso,
+    ambiti: row.ambiti,
+  };
 }
 
 export function chiaviDi(aziendaId: string) {
@@ -78,6 +104,7 @@ export function chiaviDi(aziendaId: string) {
       usataAt: true,
       scadeAt: true,
       revocataAt: true,
+      ambiti: true,
       createdBy: { select: { name: true } },
     },
   });
@@ -90,6 +117,7 @@ export async function creaChiave(
   actorId: string,
   aziendaId: string,
   nome: string,
+  ambiti: readonly Ambito[] = ['schede'],
 ): Promise<EsitoChiave> {
   const nuova = nuovaChiave();
   const now = new Date();
@@ -107,6 +135,7 @@ export async function creaChiave(
         nome,
         prefisso: nuova.prefisso,
         hash: nuova.hash,
+        ambiti: [...ambiti],
         scadeAt: new Date(now.getTime() + DURATA_GIORNI * DAY),
         createdById: actorId,
       },
@@ -119,7 +148,7 @@ export async function creaChiave(
         aziendaId,
         targetType: 'azienda',
         targetId: aziendaId,
-        meta: { chiave: row.id },
+        meta: { chiave: row.id, ambiti: [...ambiti] },
       },
       tx,
     );

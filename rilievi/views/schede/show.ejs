@@ -14,6 +14,7 @@
     <% if (!scheda.deletedAt && canIn('schede:write', scheda.aziendaId)) { %><a class="btn btn--primary" href="/schede/<%= scheda.id %>/modifica"><%- include('../partials/icon', { name: 'edit' }) %><%= t('scheda.actions.edit') %></a><% } %>
     <a class="btn" href="/schede/<%= scheda.id %>/stampa?auto=1"><%- include('../partials/icon', { name: 'print' }) %><%= t('scheda.actions.print') %></a>
     <a class="btn" data-pdf href="/schede/<%= scheda.id %>/pdf"><%- include('../partials/icon', { name: 'download' }) %><%= t('scheda.actions.pdf') %></a>
+    <% if (gestionale) { %><a class="btn" href="<%= gestionale %>" target="_blank" rel="noopener noreferrer"><%- include('../partials/icon', { name: 'grid' }) %><%= t('api.gestionale.apri') %><span class="visually-hidden"> <%= t('api.gestionale.nuovaScheda') %></span></a><% } %>
     <% if (modifica) { %><a class="btn" href="#invia"><%- include('../partials/icon', { name: 'mail' }) %><%= t('scheda.actions.email') %></a><% } %>
     <a class="btn" href="/schede/<%= scheda.id %>/etichetta"><%- include('../partials/icon', { name: 'print' }) %><%= t('etichetta.apri') %></a>
     <%# Изчисленията за аргано и за ограничителя — не при хидравлична уредба (там аргано и раздел „Limitatore“ няма). %>

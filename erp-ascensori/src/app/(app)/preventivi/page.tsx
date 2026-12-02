@@ -5,6 +5,7 @@ import EntityPage, {
   type Riga,
 } from "@/components/EntityPage";
 import { Badge } from "@/components/ui";
+import LinkImportaRilievi from "@/components/LinkImportaRilievi";
 import { euro, dataIt } from "@/lib/format";
 
 const config: EntityConfig = {
@@ -18,6 +19,7 @@ const config: EntityConfig = {
   moduloAi: "preventivi",
   cerca: "Cerca per numero, oggetto…",
   linkDettaglio: (r) => `/preventivi/${r.id}`,
+  extraAzioni: <LinkImportaRilievi />,
   colonne: [
     {
       chiave: "numero",

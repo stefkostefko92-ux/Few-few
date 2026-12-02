@@ -1,5 +1,6 @@
 import Sidebar from "@/components/Sidebar";
 import BannerContesto from "@/components/BannerContesto";
+import SincronizzaCoda from "@/components/SincronizzaCoda";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -13,6 +14,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <BannerContesto />
         {children}
       </main>
+      <SincronizzaCoda />
     </div>
   );
 }
