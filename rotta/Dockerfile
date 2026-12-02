@@ -16,7 +16,8 @@ RUN npm ci
 
 FROM deps AS build
 COPY . .
-RUN npm run build
+# Сървърът (tsc → dist/), после уебът за офиса (Vite → dist/web, SPEC инв. 49).
+RUN npm run build && npm --prefix web ci && npm --prefix web run build
 
 FROM deps AS prod-deps
 RUN npm prune --omit=dev && test -x node_modules/.bin/prisma

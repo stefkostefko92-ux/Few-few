@@ -53,50 +53,59 @@ export function sameOrigin(appOrigin: string) {
   };
 }
 
+/**
+ * Сесията на офиса от бисквитката: ролята е прочетена от базата сега (C2). null — невалидна. Ползват я
+ * middleware-ът и потокът на събитията, който я проверява наново по време на връзката (инв. 47).
+ */
+export async function resolveOffice(deps: AppDeps, token: string): Promise<OfficeContext | null> {
+  const claims = await verifyOffice(token, deps.config.officeJwtSecret);
+  if (!claims) return null;
+  const user = await deps.db.user.findUnique({ where: { id: claims.userId } });
+  if (!user || !user.active || user.sessionVersion !== claims.sessionVersion) return null;
+
+  const ctx: OfficeContext = {
+    userId: user.id,
+    platformAdmin: user.platformAdmin,
+    companyId: null,
+    role: null,
+    support: null,
+  };
+  if (claims.companyId) {
+    const m = await deps.db.membership.findUnique({
+      where: { userId_companyId: { userId: user.id, companyId: claims.companyId } },
+    });
+    if (m && isRole(m.role) && canUseOffice(m.role)) {
+      ctx.companyId = m.companyId;
+      ctx.role = m.role;
+    } else if (user.platformAdmin) {
+      const grant = await deps.db.supportGrant.findFirst({
+        where: {
+          companyId: claims.companyId,
+          granteeId: user.id,
+          revokedAt: null,
+          expiresAt: { gt: nowOf(deps) },
+        },
+        orderBy: { expiresAt: 'desc' },
+      });
+      if (grant) {
+        ctx.companyId = claims.companyId;
+        ctx.role = 'VIEWER';
+        ctx.support = {
+          includePositions: grant.includePositions,
+          includeFiles: grant.includeFiles,
+        };
+      }
+    }
+  }
+  return ctx;
+}
+
 export function officeSession(deps: AppDeps) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token !== 'string') throw unauthorized();
-    const claims = await verifyOffice(token, deps.config.officeJwtSecret);
-    if (!claims) throw unauthorized();
-    const user = await deps.db.user.findUnique({ where: { id: claims.userId } });
-    if (!user || !user.active || user.sessionVersion !== claims.sessionVersion)
-      throw unauthorized();
-
-    const ctx: OfficeContext = {
-      userId: user.id,
-      platformAdmin: user.platformAdmin,
-      companyId: null,
-      role: null,
-      support: null,
-    };
-    if (claims.companyId) {
-      const m = await deps.db.membership.findUnique({
-        where: { userId_companyId: { userId: user.id, companyId: claims.companyId } },
-      });
-      if (m && isRole(m.role) && canUseOffice(m.role)) {
-        ctx.companyId = m.companyId;
-        ctx.role = m.role;
-      } else if (user.platformAdmin) {
-        const grant = await deps.db.supportGrant.findFirst({
-          where: {
-            companyId: claims.companyId,
-            granteeId: user.id,
-            revokedAt: null,
-            expiresAt: { gt: nowOf(deps) },
-          },
-          orderBy: { expiresAt: 'desc' },
-        });
-        if (grant) {
-          ctx.companyId = claims.companyId;
-          ctx.role = 'VIEWER';
-          ctx.support = {
-            includePositions: grant.includePositions,
-            includeFiles: grant.includeFiles,
-          };
-        }
-      }
-    }
+    const ctx = await resolveOffice(deps, token);
+    if (!ctx) throw unauthorized();
     res.locals.office = ctx;
     next();
   };

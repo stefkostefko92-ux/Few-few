@@ -12,7 +12,7 @@ import { storeImage } from '../../services/attachments.js';
 import { HttpError, notFound, parse } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { imageError } from './files.js';
-import { nowOf, type AppDeps } from '../deps.js';
+import { eventsOf, nowOf, type AppDeps } from '../deps.js';
 
 /** API на шофьорското приложение: Bearer токен на устройството, без бисквитки (CSRF не важи). */
 
@@ -41,6 +41,27 @@ export function driverRoutes(deps: AppDeps): Router {
   const json = express.json({ limit: '1mb' });
 
   const auth = deviceSession(deps);
+  const events = eventsOf(deps);
+
+  /** Сигнал към офиса след успешната транзакция (SPEC инв. 47): кои спирки и курсове да опресни. */
+  const stopsChanged = async (companyId: string, stopIds: string[]): Promise<void> => {
+    if (!stopIds.length) return;
+    const rows = await deps.db.stop.findMany({
+      where: { companyId, id: { in: [...new Set(stopIds)] } },
+      select: { id: true, tripId: true },
+    });
+    for (const s of rows) events.emit(companyId, { type: 'stop', tripId: s.tripId, stopId: s.id });
+    for (const tripId of new Set(rows.map((s) => s.tripId))) {
+      events.emit(companyId, { type: 'trip', tripId });
+    }
+  };
+  const sessionChanged = async (companyId: string, sessionId: string): Promise<void> => {
+    const s = await deps.db.trackingSession.findFirst({
+      where: { id: sessionId, companyId },
+      select: { tripId: true },
+    });
+    if (s) events.emit(companyId, { type: 'session', tripId: s.tripId });
+  };
 
   r.get('/trips', auth, async (_req, res) => {
     const dev = deviceOf(res);
@@ -70,35 +91,55 @@ export function driverRoutes(deps: AppDeps): Router {
 
   r.post('/sync', auth, json, async (req, res) => {
     const body = parse(SyncBody, req.body);
-    const results = await runSync(deps.db, deviceOf(res), body.ops, nowOf(deps));
+    const dev = deviceOf(res);
+    const results = await runSync(deps.db, dev, body.ops, nowOf(deps));
+    const applied = new Set(results.filter((x) => x.status === 'APPLIED').map((x) => x.opId));
+    await stopsChanged(
+      dev.companyId,
+      body.ops.filter((op) => applied.has(op.opId)).map((op) => op.stopId),
+    );
     res.json({ results });
   });
 
   r.post('/tracking/start', auth, json, async (req, res) => {
     const body = parse(StartBody, req.body);
-    res.json(await startSession(deps.db, deviceOf(res), body.tripId, nowOf(deps)));
+    const dev = deviceOf(res);
+    const out = await startSession(deps.db, dev, body.tripId, nowOf(deps));
+    events.emit(dev.companyId, { type: 'session', tripId: body.tripId });
+    res.json(out);
   });
   r.post('/tracking/break', auth, json, async (req, res) => {
     const { sessionId } = parse(SessionRef, req.body);
     const at = await setBreak(deps.db, deviceOf(res), sessionId, true, nowOf(deps));
+    await sessionChanged(deviceOf(res).companyId, sessionId);
     res.json({ ok: true, at });
   });
   r.post('/tracking/resume', auth, json, async (req, res) => {
     const { sessionId } = parse(SessionRef, req.body);
     const at = await setBreak(deps.db, deviceOf(res), sessionId, false, nowOf(deps));
+    await sessionChanged(deviceOf(res).companyId, sessionId);
     res.json({ ok: true, at });
   });
   r.post('/tracking/stop', auth, json, async (req, res) => {
     const { sessionId } = parse(SessionRef, req.body);
     await stopSession(deps.db, deviceOf(res), sessionId, nowOf(deps));
+    await sessionChanged(deviceOf(res).companyId, sessionId);
     res.json({ ok: true });
   });
 
   r.post('/positions', auth, json, async (req, res) => {
     const body = parse(PositionsBody, req.body);
-    res.json(
-      await ingestPositions(deps.db, deviceOf(res), body.sessionId, body.samples, nowOf(deps)),
-    );
+    const dev = deviceOf(res);
+    const out = await ingestPositions(deps.db, dev, body.sessionId, body.samples, nowOf(deps));
+    if (out.accepted > 0) {
+      const s = await deps.db.trackingSession.findFirst({
+        where: { id: body.sessionId, companyId: dev.companyId },
+        select: { tripId: true },
+      });
+      // Само сигнал „има нова позиция“; самата позиция се чете през /live с проверка на ролята (инв. 18).
+      if (s) events.emit(dev.companyId, { type: 'position', tripId: s.tripId });
+    }
+    res.json(out);
   });
 
   /** Прозрачност за шофьора (инв. 20): какво се следи, по какво право и докога се пази. */
@@ -170,6 +211,7 @@ export function driverRoutes(deps: AppDeps): Router {
         raw: req.body,
         createdByDeviceId: dev.deviceId,
       }).catch(imageError);
+      await stopsChanged(dev.companyId, [stop.id]);
       res.status(201).json(stored);
     },
   );

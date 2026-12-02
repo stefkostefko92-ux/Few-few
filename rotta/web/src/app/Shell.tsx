@@ -1,0 +1,96 @@
+import { NavLink, Outlet } from 'react-router';
+import { useLogout, useSwitchCompany } from '@/api/queries';
+import { useI18n } from '@/i18n/I18n';
+import type { MessageKey } from '@/i18n/it';
+import { Icon } from '@/ui/Icon';
+import type { IconName } from '@/ui/icons';
+import { useSession } from './session';
+
+const NAV: { to: string; icon: IconName; label: MessageKey }[] = [
+  { to: '/', icon: 'Today', label: 'nav.today' },
+  { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
+  { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
+  { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
+  { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
+  { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
+  { to: '/impostazioni', icon: 'Settings', label: 'nav.settings' },
+];
+
+/** Рамката: тясна лента вляво (иконка над името), горе — фирмата, връзката на живо, изходът. */
+export function Shell({ live }: { live: boolean }) {
+  const { t } = useI18n();
+  const me = useSession();
+  const logout = useLogout();
+  const switchCompany = useSwitchCompany();
+  return (
+    <div className="flex min-h-dvh">
+      <nav
+        aria-label="Rotta"
+        className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-stretch gap-1 border-r border-line bg-panel px-2 py-4"
+      >
+        <div className="mb-4 flex items-center justify-center gap-1.5" title="Rotta">
+          <span className="h-2.5 w-2.5 rounded-full bg-amber" />
+          <span className="text-[17px] font-extrabold tracking-tight">Rotta</span>
+        </div>
+        {NAV.map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.to === '/'}
+            className={({ isActive }) =>
+              `flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold ${
+                isActive ? 'bg-road text-ink' : 'text-ink-3 hover:bg-road hover:text-ink'
+              }`
+            }
+          >
+            <Icon name={n.icon} size={22} />
+            <span>{t(n.label)}</span>
+          </NavLink>
+        ))}
+        <button
+          type="button"
+          onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign('/') })}
+          className="mt-auto flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11.5px] font-semibold text-ink-3 hover:bg-road hover:text-ink"
+        >
+          <Icon name="Logout" size={22} />
+          <span>{t('nav.logout')}</span>
+        </button>
+      </nav>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between gap-4 border-b border-line bg-panel/80 px-6 backdrop-blur">
+          <div className="flex min-w-0 items-center gap-3">
+            {me.companies.length > 1 ? (
+              <label className="flex items-center gap-2 text-[14px] font-semibold">
+                <span className="sr-only">{t('company.switch')}</span>
+                <select
+                  className="h-8 rounded-full border border-line-strong bg-panel px-3"
+                  value={me.company?.id ?? ''}
+                  onChange={(e) => switchCompany.mutate(e.target.value)}
+                >
+                  {me.companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="truncate text-[14px] font-semibold">{me.company?.name}</span>
+            )}
+            {me.role && <span className="text-[13px] text-ink-3">{t(`role.${me.role}`)}</span>}
+          </div>
+          <div className="flex items-center gap-4 text-[13px]">
+            <span className="flex items-center gap-2 text-ink-2" role="status">
+              <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
+              {live ? t('live.on') : t('live.off')}
+            </span>
+            <span className="hidden text-ink-2 sm:inline">{me.user.name}</span>
+          </div>
+        </header>
+        <main className="min-w-0 flex-1 px-6 py-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

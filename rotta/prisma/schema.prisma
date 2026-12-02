@@ -106,6 +106,10 @@ model User {
   active             Boolean   @default(true)
   /// Временна парола от офиса: телефонът не вижда нищо, докато шофьорът не я смени (SPEC инв. 39, 42).
   mustChangePassword Boolean   @default(false)
+  /// Езикът на уеба за офиса: it, en, bg (SPEC инв. 50).
+  locale             String    @default("it")
+  /// Темата на уеба: light (по подразбиране), dark, system (SPEC инв. 50).
+  theme              String    @default("light")
   createdAt          DateTime  @default(now())
 
   memberships Membership[]

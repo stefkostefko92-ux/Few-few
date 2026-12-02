@@ -5,7 +5,7 @@ import { audit, diff } from '../../services/audit.js';
 import { enqueue } from '../../jobs/queue.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import type { AppDeps, Tx } from '../deps.js';
+import { eventsOf, type AppDeps, type Tx } from '../deps.js';
 
 const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
@@ -53,6 +53,11 @@ const TripPatch = z
     status: z.enum(['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']),
   })
   .partial();
+
+/** Период за планирането: до 31 дни (SPEC инв. 48). */
+const RangeQuery = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine((q) => q.from <= q.to && Date.parse(q.to) - Date.parse(q.from) <= 30 * 86_400_000);
 
 /** Всяко id от входа трябва да е на същата фирма — иначе 404 (инв. 1). */
 async function assertOwned(
@@ -103,14 +108,26 @@ const tripInclude = {
 export function tripRoutes(deps: AppDeps): Router {
   const r = Router();
 
+  const tripChanged = (companyId: string, tripId: string): void =>
+    eventsOf(deps).emit(companyId, { type: 'trip', tripId });
+
   r.get('/trips', requireRole('VIEWER'), async (req, res) => {
     const companyId = companyOf(res);
     const date =
       typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
         ? new Date(`${req.query.date}T00:00:00Z`)
         : undefined;
+    let range: { gte: Date; lte: Date } | undefined;
+    if (req.query.from !== undefined || req.query.to !== undefined) {
+      const q = RangeQuery.safeParse(req.query);
+      if (!q.success) throw badRequest('BAD_RANGE');
+      range = {
+        gte: new Date(`${q.data.from}T00:00:00Z`),
+        lte: new Date(`${q.data.to}T00:00:00Z`),
+      };
+    }
     const trips = await deps.db.trip.findMany({
-      where: { companyId, ...(date ? { date } : {}) },
+      where: { companyId, ...(range ? { date: range } : date ? { date } : {}) },
       include: {
         driver: { select: { id: true, firstName: true, lastName: true } },
         vehicle: { select: { id: true, plate: true } },
@@ -154,6 +171,7 @@ export function tripRoutes(deps: AppDeps): Router {
       if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
       return t;
     });
+    tripChanged(companyId, trip.id);
     res.status(201).json({ trip });
   });
 
@@ -193,6 +211,7 @@ export function tripRoutes(deps: AppDeps): Router {
       }
       return t;
     });
+    tripChanged(companyId, id);
     res.json({ trip });
   });
 
@@ -217,6 +236,7 @@ export function tripRoutes(deps: AppDeps): Router {
       });
       return s;
     });
+    tripChanged(companyId, tripId);
     res.status(201).json({ stop });
   });
 
@@ -243,6 +263,7 @@ export function tripRoutes(deps: AppDeps): Router {
       });
       return s;
     });
+    tripChanged(companyId, stop.tripId);
     res.json({ stop });
   });
 

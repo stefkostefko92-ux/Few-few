@@ -226,13 +226,21 @@ export function authRoutes(deps: AppDeps): Router {
   return r;
 }
 
+const PrefsBody = z
+  .strictObject({
+    locale: z.enum(['it', 'en', 'bg']),
+    theme: z.enum(['light', 'dark', 'system']),
+  })
+  .partial();
+
+/** Кой е влязъл, къде и с какви предпочитания (SPEC инв. 50): езикът и темата са в базата. */
 export function meRoute(deps: AppDeps): Router {
   const r = Router();
   r.get('/me', async (_req, res) => {
     const o = officeOf(res);
     const user = await deps.db.user.findUniqueOrThrow({
       where: { id: o.userId },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, locale: true, theme: true },
     });
     const company = o.companyId
       ? await deps.db.company.findUnique({
@@ -240,7 +248,28 @@ export function meRoute(deps: AppDeps): Router {
           select: { id: true, name: true },
         })
       : null;
-    res.json({ user, company, role: o.role, platformAdmin: o.platformAdmin, support: o.support });
+    const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);
+    const { locale, theme, ...who } = user;
+    res.json({
+      user: who,
+      company,
+      companies,
+      role: o.role,
+      platformAdmin: o.platformAdmin,
+      support: o.support,
+      prefs: { locale, theme },
+    });
+  });
+
+  r.patch('/me', async (req, res) => {
+    const body = parse(PrefsBody, req.body);
+    const o = officeOf(res);
+    const prefs = await deps.db.user.update({
+      where: { id: o.userId },
+      data: body,
+      select: { locale: true, theme: true },
+    });
+    res.json({ prefs });
   });
   return r;
 }

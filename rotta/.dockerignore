@@ -6,3 +6,4 @@ tests
 android
 *.md
 .git
+web/node_modules

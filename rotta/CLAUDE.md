@@ -3,10 +3,10 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (46 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (50 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
-Етапи: **1 — сървърът (готов)**, **2 — Android (в работа)** (Kotlin + Jetpack Compose, `android/`), 3 — уеб за офиса (React 18
-+ Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
+Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
+(в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
 
 ## Стек
 
@@ -30,6 +30,14 @@ ROTTA_DEMO=yes npm run demo:seed   # демо фирма, шофьор, курс
 ```
 
 Преди интеграционните тестове: `DATABASE_URL=…/rotta_test npx prisma migrate deploy`.
+
+Уебът за офиса (`web/`, собствени зависимости; билдът отива в `dist/web` и се сервира от сървъра на същия адрес):
+
+```bash
+npm --prefix web ci
+npm run web:gate           # prettier, типове, Vitest + Testing Library, билд в dist/web
+npm --prefix web run dev   # :5173, /api → локалния сървър на :4390
+```
 
 Android (`android/`, собствен Gradle toolchain, JDK 17+, SDK платформа 37.1):
 
@@ -65,6 +73,13 @@ src/
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts
 deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf
+web/                   уебът за офиса: React 18 · react-router 7 · TanStack Query · zod на всеки отговор · Tailwind 4
+  src/api/             client (fetch, бисквитката е httpOnly) · schemas (zod) · queries (кеш + промени)
+  src/i18n/            it (ключовете) · en · bg — компилаторът пази еднаквите ключове
+  src/board/           таблото „Oggi“: курсът е лента, спирките — възли по линията на маршрута
+  src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
+                       Customers · Settings
+  public/fonts/        Golos Text и Material Symbols като woff2 (tools/build_fonts.py) — никога SVG
 android/               приложението за шофьора (Kotlin · Compose · AGP 9.5 · compileSdk 37.1 · target 36)
   app/src/main/java/eu/carbonstealth/rotta/
     core/              чиста логика: ActivationCode · Money (центове) · ServerClock · Times
@@ -92,7 +107,12 @@ android/               приложението за шофьора (Kotlin · C
 - **Файлове** — само изображения; на диска шифровани (ключ по фирма, AAD = id). PDF генерираме ние.
 - **Логове** — без координати, имейли, токени и стойности от невалиден вход (`safeIssues`).
 - **Без SVG** (правило на собственика за всички продукти): в Android иконите са шрифт (Material Symbols, отрязан),
-  картата е Canvas, иконата на приложението е PNG; в етап 3 иконите са растерни, графиките на canvas.
+  картата е Canvas, иконата на приложението е PNG; в уеба иконите са същият шрифт (woff2), QR кодовете — canvas.
+- **Уеб:** предпочитанията (език, тема) са в базата (`PATCH /me`), никога в `localStorage` (SPEC инв. 50). Събитията
+  на живо (SSE) са само сигнал „опресни“ — данните се четат през API-то с проверката на ролята (инв. 47).
+- **Android — тема:** светла по подразбиране, тъмна и „както телефона“ в Privacy → „Aspetto“ (`android/SPEC.md`
+  инв. 32). Цветовете идват само от `Palette` (`LightColors`/`DarkColors`, еднакви ключове); твърди `Color(0x…)` в
+  екраните няма. `ThemeContrastTest` пази WCAG AA и в двете теми.
 - **Android:** стъклото е `Modifier.glass` (Haze blur на API 31+, плътна плочка под 31); екраните са без състояние
   (`*Content`) и се снимат с Roborazzi; всеки низ е в 5 езика с еднакви ключове (`StringsParityTest`); групите
   бутони са `ResponsiveGroup` — на тесен екран и голям текст се подреждат един под друг.

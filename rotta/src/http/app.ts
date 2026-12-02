@@ -16,6 +16,10 @@ import { closureRoutes } from './routes/closure.js';
 import { driverRoutes } from './routes/driver.js';
 import { driverAuthRoutes } from './routes/driver-auth.js';
 import { publicRoutes } from './routes/public.js';
+import { boardRoutes } from './routes/board.js';
+import { eventRoutes } from './routes/events.js';
+import { webRoutes } from './routes/web.js';
+import { OfficeEvents } from '../services/events.js';
 import type { AppDeps } from './deps.js';
 
 export type { AppDeps } from './deps.js';
@@ -24,7 +28,9 @@ export type { AppDeps } from './deps.js';
  * Редът на middleware-ите е част от сигурността: заглавки → health/публично → шофьорското API (Bearer, без
  * бисквитки) → офисът (бисквитка + Origin + сесия, ролята от базата при всяка заявка) → грешки.
  */
-export function createApp(deps: AppDeps): express.Express {
+export function createApp(input: AppDeps): express.Express {
+  // Една шина за сигналите към офиса за цялото приложение (SPEC инв. 47).
+  const deps: AppDeps = { ...input, events: input.events ?? new OfficeEvents() };
   const { config } = deps;
   const app = express();
   app.disable('x-powered-by');
@@ -79,6 +85,8 @@ export function createApp(deps: AppDeps): express.Express {
   office.use('/auth', authRoutes(deps));
   office.use(officeSession(deps));
   office.use(meRoute(deps));
+  office.use(eventRoutes(deps));
+  office.use(boardRoutes(deps));
   office.use(memberRoutes(deps));
   office.use(driverOfficeRoutes(deps));
   office.use(registryRoutes(deps));
@@ -89,6 +97,7 @@ export function createApp(deps: AppDeps): express.Express {
   office.use(exportRoutes(deps));
   office.use(closureRoutes(deps));
   app.use('/api/v1', office);
+  if (config.webDir) app.use(webRoutes(config.webDir));
 
   app.use((_req: Request, res: Response, _next: NextFunction) => {
     res.status(404).json({ error: 'NOT_FOUND' });

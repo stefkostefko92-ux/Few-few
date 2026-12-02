@@ -34,6 +34,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
     "gate": "prisma generate && npm run lint && npm run typecheck && npm test && npm run build",
+    "web:gate": "npm --prefix web run gate",
+    "web:build": "npm --prefix web run build",
     "prisma:migrate": "prisma migrate deploy",
     "sbom": "npm sbom --sbom-format cyclonedx --omit dev",
     "owner:create": "node dist/cli/create-owner.js",

@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 const base64Key = z
@@ -24,6 +27,8 @@ const EnvSchema = z
     /** Push е изключен по подразбиране (SPEC инв. 34); fcm — след решение на собственика. */
     PUSH_PROVIDER: blank(z.enum(['none', 'fcm']).default('none')),
     FCM_SERVICE_ACCOUNT_FILE: blank(z.string().min(1).optional()),
+    /** Уебът за офиса; по подразбиране `web/` до компилирания сървър (`dist/web`). */
+    WEB_DIR: blank(z.string().min(1).optional()),
   })
   .refine((e) => e.PUSH_PROVIDER !== 'fcm' || Boolean(e.FCM_SERVICE_ACCOUNT_FILE), {
     message: 'PUSH_PROVIDER=fcm иска FCM_SERVICE_ACCOUNT_FILE',
@@ -52,10 +57,18 @@ export interface AppConfig {
   maxImagePixels: number;
   /** Заявки към входа и активирането от един IP за 15 мин. */
   authRateLimit: number;
+  /** Готовият уеб за офиса (`dist/web`); null — само API (разработка без билд). */
+  webDir: string | null;
   /** Refresh на токените от един IP за 15 мин — отделно от входа, за шофьори зад общ IP (SPEC инв. 46). */
   refreshRateLimit: number;
   pushProvider: 'none' | 'fcm';
   fcmServiceAccountFile: string | null;
+}
+
+/** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
+function webDirOf(explicit: string | undefined): string | null {
+  const dir = explicit ? resolve(explicit) : join(dirname(fileURLToPath(import.meta.url)), 'web');
+  return existsSync(join(dir, 'index.html')) ? dir : null;
 }
 
 /** Конфигурацията от средата; тайните идват само от сървъра (mode 600), никога от репото. */
@@ -76,6 +89,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     maxImagePixels: 50_000_000,
     authRateLimit: 30,
     refreshRateLimit: 600,
+    webDir: webDirOf(e.WEB_DIR),
     pushProvider: e.PUSH_PROVIDER,
     fcmServiceAccountFile: e.FCM_SERVICE_ACCOUNT_FILE ?? null,
   };
