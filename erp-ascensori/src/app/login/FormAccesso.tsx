@@ -2,6 +2,7 @@
 
 // Вход — италиански, с брояч на оставащите опити и съобщение при блокада.
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Elevator } from "@phosphor-icons/react";
@@ -176,6 +177,11 @@ export default function FormAccesso({ demo }: { demo: DemoAccesso | null }) {
           </button>
         </form>
 
+        <p className="mt-4 text-center text-sm">
+          <Link href="/installa" className="text-accent-text underline">
+            Installa l&apos;app sul telefono o sul computer
+          </Link>
+        </p>
         <p className="mt-6 text-center text-xs text-text-3">
           Carbon Stealth VCC · Accesso riservato · Schema versione 3.0
         </p>

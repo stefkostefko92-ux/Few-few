@@ -4,8 +4,13 @@
 // а коренният layout е сървърен.
 
 import { useEffect } from "react";
+import { catturaInstallazione } from "@/lib/pwa-browser";
 
 export default function RegistraSw() {
+  // Предложението за инсталиране идва ВЕДНЪЖ, при зареждането — хваща се тук, в корена, за да го има и
+  // страницата „Installa l'app“, отворена по-късно (docs: src/lib/pwa.ts).
+  useEffect(() => catturaInstallazione(), []);
+
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     // В разработка се пречка: кешираната обвивка надживява всяка промяна и

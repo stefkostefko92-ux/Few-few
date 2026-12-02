@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+### Installa l'app
+
+- Нова страница „Installa l'app“ (`/installa`, и без вход): стъпките за iPhone/iPad
+  (Safari → Condividi → Aggiungi alla schermata Home), Android и компютър — първо
+  за устройството в ръката; бутон „Installa l'app“, когато браузърът предлага
+  инсталиране (Chrome, Edge).
+- Връзки към нея от входа и от менюто (докато приложението не е инсталирано).
+
 ### Rapporto di intervento come in Rilievi — firma e conferma con sigillo
 
 - Рапортът има полетата на Rilievi: „Cosa è stato segnalato“, състоянието при
