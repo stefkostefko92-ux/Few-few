@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (76 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (77 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -93,7 +93,8 @@ src/
                        master-companies · master-billing (мастър панел) · invite (поканата на собственика, без сесия) ·
                        billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло) ·
                        master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
-                       portal (линкът на клиента, /c/:token) · trip-import (CSV) · landing (/, robots, sitemap)
+                       portal (линкът на клиента, /c/:token) · trip-import (CSV) · landing (/, robots, sitemap) ·
+                       assignments (камионите по шофьори, с история)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)

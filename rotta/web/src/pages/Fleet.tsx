@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
-import { useFleet, useSaveFleet, type FleetKind } from '@/api/queries';
+import { useActiveAssignments } from '@/api/assignments';
+import { useDrivers, useFleet, useSaveFleet, type FleetKind } from '@/api/queries';
+import { Assignments } from '@/fleet/Assignments';
+import { todayIso } from '@/lib/format';
 import type { Vehicle } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
@@ -21,6 +24,13 @@ export function Fleet() {
   const [plate, setPlate] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [drivingOf, setDrivingOf] = useState<{ id: string; plate: string } | null>(null);
+  const active = useActiveAssignments(todayIso());
+  const drivers = useDrivers();
+  const nameOf = (id: string) => {
+    const d = (drivers.data ?? []).find((x) => x.id === id);
+    return d ? `${d.firstName} ${d.lastName}` : '';
+  };
 
   const open = (v: Partial<Vehicle>) => {
     setEditing(v);
@@ -75,7 +85,32 @@ export function Fleet() {
             {items.data.map((v) => (
               <li key={v.id} className="flex items-center gap-4 px-5 py-3">
                 <span className="num w-32 font-bold tracking-wide">{v.plate}</span>
-                <span className="flex-1 text-ink-2">{v.description ?? ''}</span>
+                <span className="flex-1 text-ink-2">
+                  {v.description ?? ''}
+                  {kind === 'vehicles' && (
+                    <span className="block text-[13px] text-ink-3">
+                      {(() => {
+                        const names = (active.data ?? [])
+                          .filter((a) => a.vehicleId === v.id)
+                          .map((a) => nameOf(a.driverId))
+                          .filter(Boolean);
+                        return names.length
+                          ? t('assign.current', { names: names.join(', ') })
+                          : t('assign.none');
+                      })()}
+                    </span>
+                  )}
+                </span>
+                {kind === 'vehicles' && (
+                  <Button
+                    small
+                    variant="ghost"
+                    icon="IdCard"
+                    onClick={() => setDrivingOf({ id: v.id, plate: v.plate })}
+                  >
+                    {t('assign.action')}
+                  </Button>
+                )}
                 {editable && (
                   <Button small variant="ghost" icon="Edit" onClick={() => open(v)}>
                     {t('common.edit')}
@@ -86,6 +121,7 @@ export function Fleet() {
           </ul>
         </Panel>
       )}
+      {drivingOf && <Assignments vehicle={drivingOf} onClose={() => setDrivingOf(null)} />}
       <Dialog
         open={editing !== null}
         title={editing?.id ? t('common.edit') : t('fleet.new')}

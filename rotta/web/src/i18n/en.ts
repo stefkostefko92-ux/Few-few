@@ -8,6 +8,7 @@ import { invoicesEn } from './invoices.en';
 import { marginEn } from './margin.en';
 import { portalEn } from './portal.en';
 import { mapEn } from './map.en';
+import { assignEn } from './assign.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -502,4 +503,5 @@ export const en: Messages = {
   ...marginEn,
   ...portalEn,
   ...mapEn,
+  ...assignEn,
 };

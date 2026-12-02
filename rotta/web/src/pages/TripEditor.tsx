@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/client';
+import { useActiveAssignments } from '@/api/assignments';
 import { useCustomers, useDrivers, useFleet, useSaveTrip, useTrip } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import { centsToInput, isIsoDate, parseEuroToCents, todayIso } from '@/lib/format';
@@ -35,10 +36,12 @@ export function TripEditor() {
   const [reference, setReference] = useState('');
   const [driverId, setDriverId] = useState(params.get('driver') ?? '');
   const [vehicleId, setVehicleId] = useState('');
+  const [autoVehicle, setAutoVehicle] = useState(false);
   const [trailerId, setTrailerId] = useState('');
   const [notes, setNotes] = useState('');
   const [billTo, setBillTo] = useState('');
   const [price, setPrice] = useState('');
+  const assigned = useActiveAssignments(isIsoDate(date) ? date : todayIso());
   const [stops, setStops] = useState<StopDraft[]>(() =>
     id ? [] : [emptyStop('PICKUP'), emptyStop('DELIVERY')],
   );
@@ -145,7 +148,16 @@ export function TripEditor() {
           <SelectField
             label={t('editor.driver')}
             value={driverId}
-            onChange={(e) => setDriverId(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDriverId(next);
+              // Камионът на шофьора за деня се попълва сам, ако още не е избран (SPEC инв. 77).
+              const own = (assigned.data ?? []).find((a) => a.driverId === next);
+              if (own && !vehicleId) {
+                setVehicleId(own.vehicleId);
+                setAutoVehicle(true);
+              }
+            }}
           >
             <option value="">{t('board.noDriver')}</option>
             {(drivers.data ?? [])
@@ -159,7 +171,8 @@ export function TripEditor() {
           <SelectField
             label={t('editor.vehicle')}
             value={vehicleId}
-            onChange={(e) => setVehicleId(e.target.value)}
+            hint={autoVehicle ? t('editor.vehicleAuto') : undefined}
+            onChange={(e) => (setVehicleId(e.target.value), setAutoVehicle(false))}
           >
             <option value="">{t('common.none')}</option>
             {(vehicles.data ?? []).map((v) => (

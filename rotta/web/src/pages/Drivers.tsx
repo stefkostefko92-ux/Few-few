@@ -15,6 +15,8 @@ import {
   accountError,
 } from '@/drivers/dialogs';
 import { useI18n } from '@/i18n/I18n';
+import { useActiveAssignments } from '@/api/assignments';
+import { todayIso } from '@/lib/format';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
@@ -40,6 +42,7 @@ function AccountState({ d }: { d: Driver }) {
 /** Шофьорите: профил от офиса, вход с имейл и временна парола, QR за бързо свързване (SPEC инв. 39–40). */
 export function Drivers() {
   const { t } = useI18n();
+  const active = useActiveAssignments(todayIso());
   const me = useSession();
   const manage = can(me, 'MANAGER');
   const dispatch = can(me, 'DISPATCHER');
@@ -108,6 +111,16 @@ export function Drivers() {
                     <span>{d.phone ?? '—'}</span>
                     <span>{d.locale}</span>
                   </div>
+                  {(() => {
+                    const plates = (active.data ?? [])
+                      .filter((a) => a.driverId === d.id)
+                      .map((a) => a.plate);
+                    return plates.length ? (
+                      <div className="num text-[13px] font-semibold text-ink-2">
+                        {t('assign.vehicles', { plates: plates.join(', ') })}
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
                 <div className="min-w-[240px] flex-1">
                   <AccountState d={d} />

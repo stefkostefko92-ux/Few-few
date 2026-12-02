@@ -8,6 +8,7 @@ import { invoicesBg } from './invoices.bg';
 import { marginBg } from './margin.bg';
 import { portalBg } from './portal.bg';
 import { mapBg } from './map.bg';
+import { assignBg } from './assign.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -500,4 +501,5 @@ export const bg: Messages = {
   ...marginBg,
   ...portalBg,
   ...mapBg,
+  ...assignBg,
 };

@@ -36,6 +36,7 @@ import { tachoRoutes } from './routes/tacho.js';
 import { documentRoutes } from './routes/documents.js';
 import { invoiceRoutes } from './routes/invoices.js';
 import { costRoutes } from './routes/costs.js';
+import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
 import { portalOfficeRoutes, portalPublicRoutes } from './routes/portal.js';
 import { landingRoutes } from './routes/landing.js';
@@ -145,6 +146,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(documentRoutes(deps));
   office.use(invoiceRoutes(deps));
   office.use(costRoutes(deps));
+  office.use(assignmentRoutes(deps));
   office.use(portalOfficeRoutes(deps));
   office.use(tripImportRoutes(deps));
   office.use(tripRoutes(deps));

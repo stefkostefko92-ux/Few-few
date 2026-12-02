@@ -99,35 +99,36 @@ model Company {
   reaNumber            String?
   sdiSeq               Int       @default(0)
 
-  logo            CompanyLogo?
-  invites         OwnerInvite[]
-  payments        Payment[]
-  deadlines       Deadline[]
-  tachoFiles      TachoFile[]
-  invoices        Invoice[]
-  invoiceCounters InvoiceCounter[]
-  tripCosts       TripCost[]
-  portalLinks     CustomerPortalLink[]
-  memberships     Membership[]
-  supportGrants   SupportGrant[]
-  drivers         Driver[]
-  vehicles        Vehicle[]
-  trailers        Trailer[]
-  customers       Customer[]
-  trips           Trip[]
-  stops           Stop[]
-  parcels         Parcel[]
-  devices         Device[]
-  activations     ActivationCode[]
-  compliance      ComplianceProfile?
-  sessions        TrackingSession[]
-  positions       PositionSample[]
-  attachments     Attachment[]
-  exports         ExportJob[]
-  trackingLinks   TrackingLink[]
-  messages        Message[]
-  checklists      ChecklistTemplate[]
-  checklistRuns   ChecklistRun[]
+  logo               CompanyLogo?
+  invites            OwnerInvite[]
+  payments           Payment[]
+  deadlines          Deadline[]
+  tachoFiles         TachoFile[]
+  invoices           Invoice[]
+  invoiceCounters    InvoiceCounter[]
+  tripCosts          TripCost[]
+  portalLinks        CustomerPortalLink[]
+  vehicleAssignments VehicleAssignment[]
+  memberships        Membership[]
+  supportGrants      SupportGrant[]
+  drivers            Driver[]
+  vehicles           Vehicle[]
+  trailers           Trailer[]
+  customers          Customer[]
+  trips              Trip[]
+  stops              Stop[]
+  parcels            Parcel[]
+  devices            Device[]
+  activations        ActivationCode[]
+  compliance         ComplianceProfile?
+  sessions           TrackingSession[]
+  positions          PositionSample[]
+  attachments        Attachment[]
+  exports            ExportJob[]
+  trackingLinks      TrackingLink[]
+  messages           Message[]
+  checklists         ChecklistTemplate[]
+  checklistRuns      ChecklistRun[]
 }
 
 /// Настройките на платформата от мастър панела (SPEC инв. 63). Тайната е шифрована със SETTINGS_KEY и AAD = ключа.
@@ -391,16 +392,17 @@ model Driver {
   userId          String?   @unique @db.Uuid
   createdAt       DateTime  @default(now())
 
-  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  trips           Trip[]
-  deadlines       Deadline[]
-  tachoFiles      TachoFile[]
-  tachoActivities TachoActivity[]
-  devices         Device[]
-  activations     ActivationCode[]
-  sessions        TrackingSession[]
-  positions       PositionSample[]
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  trips              Trip[]
+  deadlines          Deadline[]
+  tachoFiles         TachoFile[]
+  tachoActivities    TachoActivity[]
+  vehicleAssignments VehicleAssignment[]
+  devices            Device[]
+  activations        ActivationCode[]
+  sessions           TrackingSession[]
+  positions          PositionSample[]
 
   messages      Message[]
   checklistRuns ChecklistRun[]
@@ -419,11 +421,35 @@ model Vehicle {
   odometerKm  Int?
   odometerAt  DateTime?
 
-  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trips     Trip[]
-  deadlines Deadline[]
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips       Trip[]
+  deadlines   Deadline[]
+  assignments VehicleAssignment[]
 
   @@unique([companyId, plate])
+}
+
+/// Кой шофьор кара кой камион и от кога до кога (SPEC инв. 77). Историята остава — започнатото само се приключва.
+/// Една и съща двойка камион–шофьор не се застъпва (ограничение в базата).
+model VehicleAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  vehicleId   String    @db.Uuid
+  driverId    String    @db.Uuid
+  fromDate    DateTime  @db.Date
+  /// Последният ден включително; null — без край.
+  toDate      DateTime? @db.Date
+  note        String?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, fromDate])
+  @@index([vehicleId, fromDate])
+  @@index([driverId, fromDate])
 }
 
 /// Файл от картата на шофьора (SPEC инв. 69): на диска шифрован (ключ по фирма); пази се 12 месеца + 30 дни
