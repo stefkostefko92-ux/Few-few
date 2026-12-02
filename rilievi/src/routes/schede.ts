@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { allegatiDi } from '../allegati/service.js';
 import { ordiniDellaScheda } from '../ordini/invio.js';
 import { moduliDellaScheda } from '../ordini/modulo-scheda.js';
@@ -9,6 +9,7 @@ import { cartelliDellaScheda } from '../cartelli/scheda.js';
 import { verbaliDellaScheda } from '../verbali/service.js';
 import { buoniDellaScheda } from '../buoni/elenco.js';
 import { preventiviDellaScheda } from '../preventivi/elenco.js';
+import { linkGestionale } from '../aziende/gestionale.js';
 import { ordineSezioniDi } from '../aziende/sezioni.js';
 import { setFlash } from '../http/flash.js';
 import { businessDay } from '../time.js';
@@ -66,6 +67,27 @@ schedeRouter.get('/schede', read, async (req, res) => {
   res.render('schede/list', { ...view, daApprovareN });
 });
 
+/**
+ * „Nuovo rilievo in Rilievi“ от гестионала (ERP Ascensori, етап 2): матрикулата и адресът на импианта попълват
+ * празната форма — нищо не се записва до „Salva“. Чисти се като всяко поле (без управляващи знаци, до мярката му).
+ */
+function daGestionale(query: Request['query']): Partial<Record<'matricola' | 'indirizzo', string>> {
+  const pulito = (v: unknown, max: number) =>
+    typeof v === 'string'
+      ? v
+          .replace(/\p{Cc}/gu, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, max)
+      : '';
+  const out: Partial<Record<'matricola' | 'indirizzo', string>> = {};
+  const matricola = pulito(query.matricola, 40);
+  const indirizzo = pulito(query.indirizzo, 200);
+  if (matricola) out.matricola = matricola;
+  if (indirizzo) out.indirizzo = indirizzo;
+  return out;
+}
+
 schedeRouter.get('/schede/nuova', write, async (req, res) => {
   const { choices, only } = await aziendeForNew(req);
   const preset = typeof req.query.azienda === 'string' ? req.query.azienda : '';
@@ -87,7 +109,7 @@ schedeRouter.get('/schede/nuova', write, async (req, res) => {
         numeroImpianto: '',
         buonoLavoro: '',
       }
-    : emptyFormValues(businessDay());
+    : { ...emptyFormValues(businessDay()), ...daGestionale(req.query) };
   const scelta = origine?.aziendaId ?? azienda;
   await renderForm(req, res, 200, {
     scheda: null,
@@ -167,6 +189,8 @@ schedeRouter.get('/schede/:id', read, async (req, res) => {
       !scheda.deletedAt &&
       canInPerTogliere(principalOf(req).user, 'schede:write', scheda.aziendaId),
     showAzienda: spansAziende(scope(req, 'schede:read')),
+    // Импиантът в гестионала на фирмата (ERP Ascensori, етап 0) — само връзка, отваряна от човека.
+    gestionale: linkGestionale(scheda.azienda.urlGestionale, scheda.matricola),
     ident: schedaTitle(scheda, res.locals.t),
     sections: displaySections(scheda, res.locals.t, res.locals.fmt, scheda.azienda.ordineSezioni),
     // Кое важи по годината и CE (D.M. 23/07/2009) и напомнянето за извънредната проверка (D.P.R. 162/1999).

@@ -48,6 +48,7 @@ export function aziendeImpostabili(user: SessionUser) {
       preventivoCondizioni: true,
       accessoMicrosoft: true,
       accessoGoogle: true,
+      urlGestionale: true,
       abbonamentoFino: true,
       abbonamentoProva: true,
       abbonamentoLivello: true,

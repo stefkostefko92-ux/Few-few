@@ -16,6 +16,7 @@ import {
   AZIONI_ACCESSO,
   ENTITA_CONTABILI,
 } from "@/lib/retention-logic";
+import { limiteDatiChiamante } from "@/lib/chiamate";
 
 /** Максимален брой редове, изтривани в една партида (пази дългите заключвания). */
 const PARTIDA = 5_000;
@@ -26,6 +27,7 @@ export interface EsitoRetention {
   auditOrdinario: number;
   telemetria: number;
   notifiche: number;
+  chiamanti: number;
 }
 
 /** Пуска прочистването и записва следа от пускането (както при scadenze). */
@@ -119,6 +121,28 @@ async function riallineaAncore(
   }
 }
 
+/**
+ * Име и телефон на подаващия повикване падат 12 месеца след затварянето
+ * (docs/spec/chiamate.md). Пада ЛИЦЕТО, повикването и часовете остават: те са
+ * доказателството за времето за отзив по договора. Отделна функция, за да се
+ * тества сама — целият пуск пипа веригата на одита.
+ */
+export async function cancellaDatiChiamanti(
+  oggi = new Date(),
+): Promise<number> {
+  const { count } = await prisma.chiamata.updateMany({
+    where: {
+      chiusaAt: { lt: limiteDatiChiamante(oggi) },
+      OR: [
+        { nomeChiamante: { not: null } },
+        { telefonoChiamante: { not: null } },
+      ],
+    },
+    data: { nomeChiamante: null, telefonoChiamante: null },
+  });
+  return count;
+}
+
 export async function applicaRetention(
   oggi = new Date(),
 ): Promise<EsitoRetention> {
@@ -169,11 +193,15 @@ export async function applicaRetention(
     where: { stato: "INVIATA", inviataAt: { lt: s.notifiche } },
   });
 
+  // 6) Име и телефон на подаващия повикване — 12 месеца след затварянето.
+  const chiamanti = await cancellaDatiChiamanti(oggi);
+
   return {
     auditAccesso,
     auditContabile,
     auditOrdinario,
     telemetria,
     notifiche,
+    chiamanti,
   };
 }

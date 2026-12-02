@@ -110,6 +110,7 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 | `scadenze`       | —                             | срокове по закон                          |
 | `assegnazioni`   | —                             | писане от `RESPONSABILE`                  |
 | `articoli`       | codice, descrizione           | **`giacenza` не се пише тук**             |
+| `fornitori`      | ragioneSociale, partitaIva    | запис `RESPONSABILE`; деактивиране        |
 | `documenti`      | titolo                        | документи по обект                        |
 | `tenants`        | slug, ragioneSociale          | четене/писане `ADMIN`, изтриване `MASTER` |
 
@@ -139,15 +140,21 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 
 | Маршрут                      | Метод                | Достъп                                                                                       |
 | ---------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
-| `/api/ordini`                | `GET`/`POST`         | OPERATORE                                                                                    |
-| `/api/ordini/:id`            | `GET`/`PUT`/`DELETE` | OPERATORE / RESPONSABILE                                                                     |
+| `/api/ordini`                | `GET`/`POST`         | `GET` — TECNICO; `POST` — OPERATORE (създава, но не отваря)                                  |
+| `/api/ordini/:id`            | `GET`/`PUT`/`DELETE` | TECNICO / RESPONSABILE                                                                       |
 | `/api/ordini/:id/stato`      | `PATCH`              | `TECNICO`; за `ANNULLATO` и `CHIUSO` — `RESPONSABILE`                                        |
 | `/api/ordini/:id/rapportini` | `GET`/`POST`         | TECNICO                                                                                      |
 | `/api/ordini/:id/fattura`    | `POST`               | DIREZIONE; не от `BOZZA`/`ANNULLATO` — редове от офертата, иначе материалите (`senzaPrezzo`) |
 | `/api/ordini/:id/ddt`        | `POST`               | OPERATORE; DDT на вложените материали (409 без материали), без ново изписване                |
 | `/api/rapportini/:id`        | `GET`/`PUT`          | TECNICO                                                                                      |
-| `/api/rapportini/:id/firma`  | `POST`               | TECNICO                                                                                      |
-| `/api/rapportini/:id/pdf`    | `GET`                | TECNICO                                                                                      |
+
+Създаването на рапорт (`POST /api/ordini/:id/rapportini`) приема `chiaveClient`
+(UUID от телефона, docs/spec/rapportino-offline.md): повторно подаване със същия
+ключ връща ВЕЧЕ записания рапорт с `200` и `replay: true`; ключ, ползван в друга
+фирма — `409`.
+
+| `/api/rapportini/:id/firma` | `POST` | TECNICO |
+| `/api/rapportini/:id/pdf` | `GET` | TECNICO |
 
 Рапортичката се създава от ТЕХНИКА на място — това е неговият документ и неговите
 часове. След подпис на клиента е НЕПРОМЕНИМА (`409`): иначе подписът не доказва
@@ -178,6 +185,33 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 `STATE_CHANGE` в същата транзакция. Записът е условен (`updateMany` по текущия
 статус), така че две паралелни заявки от едно състояние не могат да успеят и двете —
 точно една минава, другата получава `409`.
+
+### Повиквания и дежурства (docs/spec/chiamate.md)
+
+| Маршрут                            | Метод          | Достъп                                                                                                             |
+| ---------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/api/chiamate`                    | `GET`/`POST`   | OPERATORE; `?stato=` (`NUOVA`…), `?q=`; канал `QR` не се въвежда на ръка                                           |
+| `/api/chiamate/:id`                | `GET`          | OPERATORE; при `NUOVA` носи `suggerimento` (дежурен / назначен, с причината)                                       |
+| `/api/chiamate/:id/ordine`         | `POST`         | OPERATORE; ордин направо `EMESSO`, приоритет по вида, `segnalatoAt = ricevutaAt`; втори → 409                      |
+| `/api/chiamate/:id/stato`          | `PATCH`        | OPERATORE; само `CHIUSA`/`ANNULLATA` с `esito` (≥ 3 знака); с ордин не се анулира (409)                            |
+| `/api/reperibilita`                | `GET`/`POST`   | `GET` — OPERATORE (смените + `ora`); `POST` — RESPONSABILE, застъпване → 422                                       |
+| `/api/reperibilita/:id`            | `DELETE`       | RESPONSABILE                                                                                                       |
+| `/api/segnalazioni`                | `POST`         | **публичен** — сигнал от QR; капан `sito`; 10/ч на импиант, 5/ч на IP (100/ч общо без прокси)                      |
+| `/api/segnalazioni/:codice`        | `GET`          | **публичен** — само етап, номер, вид и часове                                                                      |
+| `/api/preventivi/:id/approvazione` | `POST`         | RESPONSABILE; само при `INVIATO` — връзката (показва се веднъж); нова обезсилва старата                            |
+| `/api/approvazioni/:chiave`        | `GET` · `POST` | **публичен** — офертата по ключа; решение `{ decisione, nome, impronta, … }`, еднократно; разминат отпечатък → 409 |
+| `/api/guasti`                      | `GET`          | OPERATORE; `?impianto=<uuid>` — импиантите с чести повреди (90 дни), ниво и последните събития                     |
+
+Ординът, роден от повикване, го затваря сам, щом стигне `COMPLETATO`, `CHIUSO`
+или `ANNULLATO` (в транзакцията на `/api/ordini/:id/stato`). Публичният етап
+се чете от ордина: „Risolta“ само при свършена работа.
+
+### Обиколки по зони (docs/spec/giri.md)
+
+| Маршрут             | Метод  | Достъп                                                                                      |
+| ------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `/api/giri`         | `GET`  | TECNICO; `?mese=AAAA-MM` — отворените ордини с импиант, по зона, с връзки за маршрут в Maps |
+| `/api/giri/assegna` | `POST` | RESPONSABILE; `{ ordineIds, tecnicoId, ancheAssegnati? }` → `{ aggiornati }`                |
 
 ### Fatture и DDT
 
@@ -234,20 +268,135 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 `RETTIFICA` е подписана корекция, не безследна презапис. Записът е условен, така че
 две едновременни изписвания не могат да вкарат количеството в минус.
 
+### Ri.Ba. ([спецификация](spec/riba.md))
+
+| Маршрут                       | Метод          | Достъп    | Описание                                                                                         |
+| ----------------------------- | -------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `/api/riba/candidati`         | `GET`          | DIREZIONE | `?scadenzaFino=ГГГГ-ММ-ДД` → `{ creditore: [грешки], troncato, righe: [… problemi] }`            |
+| `/api/riba/distinte`          | `GET` · `POST` | DIREZIONE | `POST { ids }` (до 500) → дистинта `DR-ГГГГ-NNNN` + `scartate`, `saltate`; 422 без годни         |
+| `/api/riba/distinte/:id`      | `GET`          | DIREZIONE | дистинтата с ефектите (снимка на длъжника, изход)                                                |
+| `/api/riba/distinte/:id/file` | `GET`          | DIREZIONE | файлът CBI (120 знака + CRLF), както е генериран; в одита като `EXPORT`                          |
+| `/api/riba/esiti`             | `POST`         | DIREZIONE | `{ ids, esito: PAGATO \| INSOLUTO, data?, nota? }` → `{ registrati, saltati: [{ id, motivo }] }` |
+
+`PAGATO` записва плащане `MP12` по фактурата в същата транзакция — без дата
+към падежа на ефекта, и само ако фактурата не е сторнирана и още дължи сумата
+му (иначе в `saltati` с причината). Изтритото плащане връща ефекта в
+`PRESENTATO` с одит на ефекта. Жив ефект на фактура — най-много един.
+
+### Фактура електронна: пакет и квитанции ([спецификация](spec/sdi-ricevute.md))
+
+| Маршрут              | Метод  | Достъп    | Описание                                                                                                                 |
+| -------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `/api/sdi/pacchetto` | `POST` | DIREZIONE | `{ ids }` (до 200) → ZIP с XML-ите + `ESCLUSE.txt`; хедъри `X-Fatture-Incluse` / `-Escluse`; 422 без годни               |
+| `/api/sdi/ricevute`  | `POST` | DIREZIONE | `{ files: [{ nome, contenuto }] }` (до 50, по 1 MB; 413 над тавана) → `{ esiti: [{ file, esito, motivo?, statoSdi? }] }` |
+
+Всеки файл в пакета е байт по байт единичното сваляне (`/xml`, същият
+прогресивен код, същият преход `NON_INVIATA → GENERATA`). Квитанцията се
+вписва през същата функция като ръчното известие (`/notifiche`) и е
+идемпотентна по фактура + вид + `IdentificativoSdI`; върху `GENERATA` е
+доказателство за подаването (→ `INVIATA`); известие „в аванс“ (NE преди RC)
+се връща като „scartata“, без запис; DTD → отказ.
+
+### Връзка с Rilievi Impianti ([спецификация](spec/rilievi.md))
+
+| Маршрут                              | Метод                    | Достъп            | Описание                                                                                                                             |
+| ------------------------------------ | ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/integrazioni/rilievi`          | `GET` · `PUT` · `DELETE` | OPERATORE · ADMIN | статус (префиксът — само ADMIN+); `PUT { chiave }` → шифрован; `DELETE` махa ключа                                                   |
+| `/api/integrazioni/rilievi/verifica` | `POST`                   | ADMIN             | една заявка към Rilievi с ключа → `{ ok, schede }`; отказан ключ/недостъпен → 502 с причина                                          |
+| `/api/impianti/:id/rilievo`          | `GET` · `POST`           | OPERATORE         | `GET` — картата по матрикула и разликите (нищо не се записва); `POST { schedaId, campi, versione, versioneScheda }` — само избраните |
+
+Картата се тегли наново при `POST`; друга матрикула → 422, сменен импиант или
+сменена карта в Rilievi (`versioneScheda` ≠ нейното `aggiornataIl`) → 409. Без
+настроен ключ → 409; без `CHIAVE_CIFRATURA` на сървъра функцията е изключена.
+Всяка заявка към Rilievi (едно сравнение е до 6) е с таван по акаунт
+(`RATE_LIMIT_RILIEVI`, 120 на час) и по фирма (`RATE_LIMIT_RILIEVI_AZIENDA`,
+500 — под 600-те на ключа в Rilievi) → 429.
+
+**Етап 2 — офертите от Rilievi.**
+
+| Маршрут                                | Метод  | Достъп                   | Описание                                                                                                                            |
+| -------------------------------------- | ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/integrazioni/rilievi/preventivi` | `GET`  | OPERATORE                | `?q=&p=&scheda=` — офертите в Rilievi (без черновите) с `importabile` и `importato` (вече внесената тук)                            |
+| `/api/preventivi/da-rilievi`           | `POST` | OPERATORE                | `{ rilieviId }` → 201 `{ id, numero }`: тегли наново, само `INVIATO`/`ACCETTATO`, редовете и сборовете до цент, статус `INVIATO`    |
+| `/api/preventivi/:id/rilievi`          | `GET`  | OPERATORE                | статусът в Rilievi и `modificatoInRilievi` / `modificatoQui` (двата отпечатъка)                                                     |
+| `/api/preventivi/:id/rilievi/conferma` | `POST` | RESPONSABILE · OPERATORE | `{ esito: APPROVATO \| RIFIUTATO }` — само ако Rilievi казва същото и нищо не е сменено → `APPROVATO` (RESPONSABILE+) / `RIFIUTATO` |
+
+Второ внасяне на жива оферта → 409 с номера; несверими сборове или ред над
+тавана на гестионала → 422 без запис; ключ без правото „Preventivi“ → 409;
+изтрита в Rilievi → 409. Внесената оферта не става `APPROVATO` по друг път:
+`PATCH /api/preventivi/:id/stato` към `APPROVATO` и връзката за одобрение
+онлайн → 409. `PUT /api/preventivi/:id` е условен по статуса (409 извън
+`BOZZA`/`INVIATO`).
+
+### Складът в буса ([спецификация](spec/magazzino-furgone.md))
+
+| Маршрут                             | Метод   | Достъп                   | Описание                                                                                 |
+| ----------------------------------- | ------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `/api/furgoni`                      | `GET`   | OPERATORE                | бусовете: шофьор, артикули, бройки, под минимума                                         |
+| `/api/furgoni/:id`                  | `GET`   | OPERATORE                | `{ automezzo, righe: [{ articoloId, codice, quantita, sogliaMinima, sottoSoglia }] }`    |
+| `/api/furgoni/mio`                  | `GET`   | TECNICO                  | същото за буса на влезлия (`users.dipendenteId` = шофьорът); без бус — `automezzo: null` |
+| `/api/furgoni/giacenze?articoloId=` | `GET`   | OPERATORE                | `{ centrale, furgoni: [{ automezzoId, targa, quantita }] }`                              |
+| `/api/furgoni/:id/trasferimenti`    | `POST`  | RESPONSABILE · TECNICO\* | `{ articoloId, quantita, verso: CARICO \| SCARICO, nota? }` → `{ trasferimentoId }`      |
+| `/api/furgoni/:id/inventario`       | `POST`  | RESPONSABILE · TECNICO\* | `{ articoloId, contato, motivo }` → `{ rettifica }` (0 → нищо не се пише)                |
+| `/api/furgoni/:id/soglia`           | `PATCH` | RESPONSABILE · TECNICO\* | `{ articoloId, sogliaMinima \| null }`                                                   |
+| `/api/articoli/barcode/:codice`     | `GET`   | OPERATORE                | артикулът по баркод, после по код, без оглед на регистъра; 404 извън фирмата             |
+
+\* TECNICO — само бусът, чийто шофьор е неговият служител (403 иначе). Над
+наличното → 409, без движение. Материалите на рапорта (`/api/rapportini/:id/materiali`)
+излизат от буса на техника, ако стига, иначе от централния; редът казва
+откъде (`movimento.automezzo.targa`).
+
+### Поръчки към доставчици ([спецификация](spec/ordini-fornitore.md))
+
+| Маршрут                            | Метод          | Достъп                   | Описание                                                                    |
+| ---------------------------------- | -------------- | ------------------------ | --------------------------------------------------------------------------- |
+| `/api/ordini-fornitore`            | `GET`          | OPERATORE                | `?stato=&fornitoreId=&q=` — списък                                          |
+| `/api/ordini-fornitore`            | `POST`         | RESPONSABILE             | `{ fornitoreId, dataPrevista?, note?, righe[] }` → чернова `OF-ГГГГ-NNNN`   |
+| `/api/ordini-fornitore/:id`        | `GET` · `PUT`  | OPERATORE · RESPONSABILE | `PUT` — заглавие и редове, само в `BOZZA` (иначе 409)                       |
+| `/api/ordini-fornitore/:id/stato`  | `PATCH`        | RESPONSABILE             | `{ stato: INVIATO \| ANNULLATO }` — единствените ръчни преходи              |
+| `/api/ordini-fornitore/:id/ricevi` | `POST`         | TECNICO                  | `{ righe: [{ rigaId, quantita }] }` → `ENTRATA` в склада, в една транзакция |
+| `/api/ordini-fornitore/:id/pdf`    | `GET`          | OPERATORE                | поръчката за доставчика (цени без ДДС, не е фискален документ)              |
+| `/api/ordini-fornitore/proposta`   | `GET` · `POST` | RESPONSABILE             | под минимума, по доставчик / по една чернова на доставчик                   |
+
+Редът носи цена до 4 десетични; до цент се закръглява РЕДЪТ. Получаването е
+единственият път към `PARZIALE`/`RICEVUTO`: над поръчаното → 422 по ред, без
+движение; две едновременни получавания се сериализират (`FOR UPDATE`).
+
 ## 6. Срокове и автоматизми
 
-| Маршрут                               | Метод          | Достъп                   | Описание                        |
-| ------------------------------------- | -------------- | ------------------------ | ------------------------------- |
-| `/api/scadenze` · `/api/scadenze/:id` | CRUD           | OPERATORE / RESPONSABILE |                                 |
-| `/api/scadenze/check`                 | `POST`         | RESPONSABILE             | ръчно пускане на автоматизма    |
-| `/api/impianti/:id/verifiche`         | `GET` · `POST` | OPERATORE · RESPONSABILE | законовите проверки (чл. 13/14) |
-| `/api/impianti/:id/libretto`          | `GET`          | OPERATORE                | досието на уредбата в PDF       |
+| Маршрут                                 | Метод          | Достъп                   | Описание                                                                             |
+| --------------------------------------- | -------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `/api/scadenze` · `/api/scadenze/:id`   | CRUD           | OPERATORE / RESPONSABILE |                                                                                      |
+| `/api/scadenze/check`                   | `POST`         | RESPONSABILE             | ръчно пускане на автоматизма                                                         |
+| `/api/impianti/:id/verifiche`           | `GET` · `POST` | OPERATORE · RESPONSABILE | законовите проверки (чл. 13/14)                                                      |
+| `/api/impianti/:id/libretto`            | `GET`          | OPERATORE                | досието на уредбата в PDF                                                            |
+| `/api/fatture/da-emettere`              | `GET`          | DIREZIONE                | `?soloCanoni=1` — черновите с проблемите за SDI                                      |
+| `/api/fatture/emetti`                   | `POST`         | DIREZIONE                | `{ ids }` (до 200) → `{ lotto, emesse, scartate, saltate }`; всяка в своя транзакция |
+| `/api/contratti/:id/istat`              | `PATCH`        | DIREZIONE                | `{ quota (1–100) \| null, soloAumento }` — клаузата ISTAT                            |
+| `/api/contratti/istat/anteprima`        | `POST`         | DIREZIONE                | `{ anno, variazione, riferimento }` → прегледът, без запис                           |
+| `/api/contratti/istat/applica`          | `POST`         | DIREZIONE                | същото + `ids` → `{ aggiornati, invariati, saltati }`; една година — веднъж          |
+| `/api/impianti/:id/analisi-rischi`      | `GET` · `POST` | TECNICO                  | анализите на рисковете (UNI EN 81-80) с обобщение                                    |
+| `/api/analisi-rischi/:id`               | `GET` · `PUT`  | TECNICO                  | `PUT` → 409, ако от анализа вече има оферта                                          |
+| `/api/analisi-rischi/:id/preventivo`    | `POST`         | RESPONSABILE             | оферта BOZZA от несъответствията (цена 0); 409 без тях или втори път                 |
+| `/api/verifiche-periodiche`             | `GET`          | OPERATORE                | `?impianto=<uuid>` — проверките до 90 дни и шестте точки                             |
+| `/api/impianti/:id/assistenza-verifica` | `POST`         | RESPONSABILE             | `{ data?, tecnicoId? }` — техник за деня на проверката; 409 при жив                  |
+| `/api/prescrizioni`                     | `GET`          | OPERATORE                | `?stato=aperte\|tutte` — предписанията на органа като работа                         |
+| `/api/prescrizioni/:id/ordine`          | `POST`         | RESPONSABILE             | нов ордин; 409 при жив ордин или изпълнени                                           |
+| `/api/prescrizioni/:id`                 | `PATCH`        | RESPONSABILE             | `{ esito }` (≥ 5 знака) — ръчно приключване                                          |
 
 **Законовата проверка мени правния статус на уредбата.** Вписването на
 отрицателен изход я слага във `FERMO_AMMINISTRATIVO` (чл. 14, ал. 2
 D.P.R. 162/1999) — състояние, което НЕ се вдига през `PUT /api/impianti/:id`
 (отговор `409`), а само с нова положителна проверка. Положителната проверка мести
 законовия срок с две години и вдига праговете 90/60/30 наново.
+
+**Предписанията стават работа** (docs/spec/prescrizioni.md). „Con prescrizioni“
+иска текст и срок (иначе 400). Проверка с предписания (`CON_PRESCRIZIONI` или
+`NEGATIVO`) ражда в същата транзакция ордин `EMESSO` със срока като `dataFine` и
+назначения техник; ординът в `COMPLETATO`/`CHIUSO` ги отбелязва изпълнени,
+анулираният — не. Новата проверка за импианта покрива предписанията на по-старите.
+Автоматизмът праща по едно писмо в последните 15 дни и при изтичане; таблото
+брои просрочените (`kpi.prescrizioniScadute`).
 
 Проверката по чл. 13 е на ТРЕТА страна и я поръчва собственикът; шестмесечните по
 чл. 15, ал. 4 са на поддържащата фирма и се вписват в рапортичка като отделни
@@ -440,10 +589,19 @@ ADMIN управлява своята фирма, MASTER — всички; MASTE
 
 ## 9. Табло и внос
 
-| Маршрут                | Метод  | Достъп    | Описание                                                 |
-| ---------------------- | ------ | --------- | -------------------------------------------------------- |
-| `/api/dashboard/stats` | `GET`  | OPERATORE | икономическите редове се връщат **само** за `DIREZIONE`+ |
-| `/api/import`          | `POST` | ADMIN     | внос на анагрифики                                       |
+| Маршрут                 | Метод  | Достъп    | Описание                                                                                       |
+| ----------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------- |
+| `/api/dashboard/stats`  | `GET`  | OPERATORE | икономическите редове се връщат **само** за `DIREZIONE`+                                       |
+| `/api/import`           | `POST` | ADMIN     | внос на анагрифики (готовите редове от прегледа) → `{ importate, errori, saltate }`            |
+| `/api/import/anteprima` | `POST` | ADMIN     | `{ entita, nome, contenuto }` (base64 CSV/.xlsx, до 2 MB) → преглед по ред, нищо не се записва |
+| `/api/import/modello`   | `GET`  | ADMIN     | `?entita=` → CSV шаблон (BOM, `;`, заглавие + пример)                                          |
+
+Вносът ([спецификация](spec/importazione.md)): колоните и правилата са в
+`src/lib/importazione.ts` — шаблонът, прегледът и записът не се разминават.
+Връзките са по име или номер (импиант → кондоминиум, кондоминиум →
+администратор, артикул → доставчик), само във фирмата; двусмислено име е
+грешка на реда. Дубликат по естествения ключ (в базата или в пакета) е в
+`saltate`, не нов запис. `giacenzaIniziale` на артикул → движение `ENTRATA`.
 
 ## 10. Здраве
 
@@ -544,7 +702,9 @@ rapportini}/[id]/pdf` дават сървърно генериран докум�
    документа (`statoSdi`, известия RC/NS/MC/NE/DT, петдневният срок за
    преиздаване), но НЕ подава сам: каналът (PEC, посредник или порталът на
    Agenzia delle Entrate) е избор на клиента и на неговия счетоводител.
-   Подаването се вписва през `PATCH /api/fatture/[id]/sdi`.
+   Подаването се вписва през `PATCH /api/fatture/[id]/sdi`; XML-ите се
+   свалят на пакет, а квитанциите от посредника се внасят като файлове
+   (`/api/sdi/*`) — пак без канал към SDI.
 8. **Пакет за conservazione sostitutiva.** Задължителното десетгодишно
    съхранение по чл. 39 D.P.R. 633/1972 минава през акредитиран доставчик;
    продуктът пази документите и одита, но не произвежда пакета за него.

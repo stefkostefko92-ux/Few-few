@@ -7,6 +7,7 @@
 import type { DocumentoPdf, Azienda } from "@/lib/pdf/documento";
 import type { DatiLibretto } from "@/lib/pdf/libretto";
 import type { ModelloDocumenti, TipoDocumento } from "@/lib/pdf/modello";
+import { AVVERTENZA_ORDINE_FORNITORE } from "@/lib/ordini-fornitore";
 
 const DATA = new Date(Date.UTC(2026, 8, 15));
 
@@ -128,6 +129,39 @@ export function documentoEsempio(
         ],
         avvertenza:
           "Rapportino non ancora firmato dal cliente: non costituisce accettazione dell'intervento.",
+      };
+    case "ordineFornitore":
+      return {
+        ...base,
+        tipo: "Ordine a fornitore",
+        destinatario: {
+          denominazione: "Ricambi Ascensori S.r.l. (esempio)",
+          indirizzo: "Via dell'Industria 4",
+          cap: "20090",
+          citta: "Segrate",
+          provincia: "MI",
+          partitaIva: "01234567890",
+        },
+        righe: [
+          {
+            descrizione: "FUN-10 — Fune di trazione 10 mm (m)",
+            quantita: "40",
+            prezzoUnitario: "6.9000",
+            totale: "276.00",
+          },
+          {
+            descrizione: "VIT-M6 — Vite M6 inox",
+            quantita: "1000",
+            prezzoUnitario: "0.0450",
+            totale: "45.00",
+          },
+        ],
+        conPrezzi: true,
+        totaleNetto: "321.00",
+        totaleIva: null,
+        totaleLordo: "321.00",
+        dettagli: [{ label: "Consegna prevista", valore: "30/09/2026" }],
+        avvertenza: AVVERTENZA_ORDINE_FORNITORE,
       };
   }
 }

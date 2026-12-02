@@ -62,6 +62,13 @@ const config: EntityConfig = {
         "7 caratteri, per la fattura elettronica allo studio. Se manca, si usa 0000000: la fattura resta nel cassetto fiscale.",
     },
     {
+      name: "abiAppoggio",
+      label: "ABI banca d'appoggio",
+      tipo: "text",
+      aiuto: "5 cifre: la banca su cui presentare le Ri.Ba. Il conto non serve.",
+    },
+    { name: "cabAppoggio", label: "CAB banca d'appoggio", tipo: "text" },
+    {
       name: "attivo",
       label: "Attivo",
       tipo: "checkbox",

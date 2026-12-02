@@ -289,6 +289,9 @@ model DatiAzienda {
   /// Задължителен реквизит на `CedentePrestatore` — без него XML-ът се отхвърля.
   regimeFiscale    String   @default("RF01")
   iban             String?
+  /// Кодът SIA на кредитора за Ri.Ba. (5 знака, дава го банката). ABI, CAB и
+  /// сметката се извеждат от IBAN-а (docs/spec/riba.md).
+  codiceSia        String?
   /// Регистрация в търговския регистър (REA) — влиза в подписа на документите.
   rea              String?
   capitaleSociale  String?
@@ -358,11 +361,25 @@ model Notifica {
   @@map("notifiche")
 }
 
+/// За какво е ордин, когато това има последици в продукта
+/// (docs/spec/verifica-periodica.md). NULL — обикновен ордин.
+enum ScopoOrdine {
+  /// Техникът на поддържащата фирма в деня на периодичната проверка
+  /// (чл. 13, ал. 3–4 D.P.R. 162/1999).
+  ASSISTENZA_VERIFICA
+}
+
 enum TipoNotifica {
   SCADENZA_IMPIANTO
   SCADENZA_AUTOMEZZO
   FATTURA_SCADUTA
   PREVENTIVO_SCADUTO
+  CHIAMATA_NUOVA
+  CHIAMATA_ASSEGNATA
+  /// Предписанията на органа: последните 15 дни или изтекъл срок.
+  PRESCRIZIONI
+  /// Офертата е приета или отказана онлайн от възложителя.
+  PREVENTIVO_DECISO
 }
 
 enum StatoNotifica {
@@ -405,12 +422,17 @@ model User {
   /// Само за ниво CLIENTE: администраторът, чиито кондоминиуми, импианти и
   /// фактури вижда в „Area cliente". Без него клиентът не вижда нищо.
   amministratoreId   String?   @db.Uuid
+  /// Вътрешните нива: служителят, който е този акаунт (docs/spec/
+  /// magazzino-furgone.md). По него „Il mio furgone“ намира буса, а техникът
+  /// товари САМО своя. Една връзка на служител; само от СЪЩАТА фирма (422).
+  dipendenteId       String?   @unique @db.Uuid
   note               String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
   tenant         Tenant?          @relation(fields: [tenantId], references: [id])
   amministratore Amministratore?  @relation(fields: [amministratoreId], references: [id], onDelete: SetNull)
+  dipendente     Dipendente?      @relation(fields: [dipendenteId], references: [id], onDelete: SetNull)
   sessioni       SessioneAttiva[]
   auditLogs      AuditLog[]
   preventivi     Preventivo[]
@@ -579,6 +601,8 @@ model Impianto {
   rapportini     Rapportino[]
   scadenze       ScadenzaImpianto[]
   assegnazioni   AssegnazioneTecnico[]
+  chiamate       Chiamata[]
+  analisiRischi  AnalisiRischi[]
   preventivi     Preventivo[]
   ordiniLavoro   OrdineLavoro[]
   contratti      ContrattoImpianto[]
@@ -599,36 +623,67 @@ model Impianto {
 /// Дотук продуктът пазеше само дата „prossimaRevisione" — число без протокол,
 /// без орган, без предписания и без начин да се докаже, че проверката е минала.
 model VerificaImpianto {
-  id                   String        @id @default(uuid()) @db.Uuid
-  impiantoId           String        @db.Uuid
-  tipo                 TipoVerifica  @default(PERIODICA)
-  data                 DateTime
-  esito                EsitoVerifica
+  id                    String        @id @default(uuid()) @db.Uuid
+  impiantoId            String        @db.Uuid
+  tipo                  TipoVerifica  @default(PERIODICA)
+  data                  DateTime
+  esito                 EsitoVerifica
   /// Кой я е извършил.
-  organismo            String?
+  organismo             String?
   /// Номерът на протокола — по него се доказва пред контролния орган.
-  numeroVerbale        String?
+  numeroVerbale         String?
   /// Предписанията при `CON_PRESCRIZIONI` и срокът за изпълнението им.
-  prescrizioni         String?
-  scadenzaPrescrizioni DateTime?
+  prescrizioni          String?
+  scadenzaPrescrizioni  DateTime?
+  /// Ординът, който ги изпълнява (docs/spec/prescrizioni.md). Уникален: ордин
+  /// служи на най-много една проверка. При анулиран се заменя с нов.
+  ordinePrescrizioniId  String?       @unique @db.Uuid
+  ordinePrescrizioni    OrdineLavoro? @relation("PrescrizioniVerifica", fields: [ordinePrescrizioniId], references: [id], onDelete: SetNull)
+  /// Кога са изпълнени; NULL = отворени. Причината — ордин, ръчно или
+  /// „покрити" от следващата проверка — е в `prescrizioniEsito`.
+  prescrizioniRisolteAt DateTime?
+  prescrizioniEsito     String?
   /// Кога е следващата. Извежда се от датата, но се пази явно: органът може да
   /// определи по-кратък срок.
-  prossimaVerifica     DateTime?
+  prossimaVerifica      DateTime?
   /// Сканираният протокол. `SetNull`: изтрит документ не бива да отнася със
   /// себе си доказателството, че проверката е минала.
-  documentoId          String?       @db.Uuid
-  documento            Documento?    @relation(fields: [documentoId], references: [id], onDelete: SetNull)
-  note                 String?
-  utenteId             String?       @db.Uuid
-  tenantId             String?       @db.Uuid
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  documentoId           String?       @db.Uuid
+  documento             Documento?    @relation(fields: [documentoId], references: [id], onDelete: SetNull)
+  note                  String?
+  utenteId              String?       @db.Uuid
+  tenantId              String?       @db.Uuid
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
   impianto Impianto @relation(fields: [impiantoId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@index([impiantoId])
   @@map("verifiche_impianti")
+}
+
+/// Анализ на рисковете по метода UNI EN 81-80 (docs/spec/analisi-rischi.md).
+/// Изходите са JSON `{ код: { esito, nota } }`, валидиран спрямо каталога в
+/// кода (`src/lib/analisi-rischi.ts`): каталогът е код с тест, не данни.
+/// С офертата анализът замръзва — тя е родена от ТОВА състояние.
+model AnalisiRischi {
+  id           String      @id @default(uuid()) @db.Uuid
+  impiantoId   String      @db.Uuid
+  data         DateTime
+  voci         Json        @default("{}")
+  note         String?
+  preventivoId String?     @unique @db.Uuid
+  utenteId     String?     @db.Uuid
+  tenantId     String?     @db.Uuid
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  impianto     Impianto    @relation(fields: [impiantoId], references: [id], onDelete: Cascade)
+  preventivo   Preventivo? @relation(fields: [preventivoId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([impiantoId])
+  @@map("analisi_rischi")
 }
 
 /// Прикачен файл — сертификат, протокол, снимка от обекта.
@@ -727,6 +782,9 @@ model Condominio {
   /// има само при кондоминиум без данъчен номер — рядко и се маркира ръчно.
   sostitutoImposta Boolean  @default(true)
   unitaImmobiliari Int?
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB, без сметката.
+  abiAppoggio      String?
+  cabAppoggio      String?
   amministratoreId String?  @db.Uuid
   note             String?
   attivo           Boolean  @default(true)
@@ -738,6 +796,7 @@ model Condominio {
   impianti       Impianto[]
   fatture        Fattura[]
   contratti      Contratto[]
+  effettiRiba    EffettoRiba[]
 
   @@index([tenantId])
   @@map("condomini")
@@ -764,6 +823,9 @@ model Amministratore {
   cap            String?
   /// Част от фискалния адрес: иска се и на DDT, и в XML-а за SDI.
   provincia      String?
+  /// Банката на длъжника за Ri.Ba. — само ABI и CAB, без сметката.
+  abiAppoggio    String?
+  cabAppoggio    String?
   note           String?
   attivo         Boolean            @default(true)
   tenantId       String?            @db.Uuid // изолация по фирма (мулти-инсталация)
@@ -777,6 +839,7 @@ model Amministratore {
   contratti     Contratto[]
   /// Акаунтите CLIENTE, свързани с този администратор.
   utentiCliente User[]
+  effettiRiba   EffettoRiba[]
 
   @@index([tenantId])
   @@map("amministratori")
@@ -803,10 +866,12 @@ model Dipendente {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  automezzo    Automezzo?
-  assegnazioni AssegnazioneTecnico[]
-  ordiniLavoro OrdineLavoro[]
-  rapportini   Rapportino[]
+  automezzo         Automezzo?
+  utente            User?
+  assegnazioni      AssegnazioneTecnico[]
+  ordiniLavoro      OrdineLavoro[]
+  rapportini        Rapportino[]
+  turniReperibilita TurnoReperibilita[]
 
   @@index([tenantId])
   @@map("dipendenti")
@@ -830,7 +895,9 @@ model Automezzo {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  conducente Dipendente? @relation(fields: [conducenteId], references: [id])
+  conducente Dipendente?          @relation(fields: [conducenteId], references: [id])
+  giacenze   GiacenzaAutomezzo[]
+  movimenti  MovimentoMagazzino[]
 
   @@unique([tenantId, targa])
   @@index([tenantId])
@@ -896,13 +963,18 @@ model ArticoloMagazzino {
   aliquotaIva    Decimal       @default(22) @db.Decimal(5, 2)
   note           String?
   attivo         Boolean       @default(true)
+  /// Предпочитаният доставчик — групира предложението за поръчка.
+  fornitoreId    String?       @db.Uuid
   tenantId       String?       @db.Uuid // изолация по фирма (мулти-инсталация)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  movimenti           MovimentoMagazzino[]
-  vociPreventivo      VocePreventivo[]
-  materialiRapportino MaterialeRapportino[]
+  fornitore            Fornitore?            @relation(fields: [fornitoreId], references: [id])
+  movimenti            MovimentoMagazzino[]
+  vociPreventivo       VocePreventivo[]
+  materialiRapportino  MaterialeRapportino[]
+  righeOrdineFornitore RigaOrdineFornitore[]
+  giacenzeAutomezzo    GiacenzaAutomezzo[]
 
   @@unique([tenantId, codice])
   @@index([tenantId])
@@ -911,20 +983,26 @@ model ArticoloMagazzino {
 
 // Хронологичен регистър — quantita никога не се пипа директно.
 model MovimentoMagazzino {
-  id             String        @id @default(uuid()) @db.Uuid
-  articoloId     String        @db.Uuid
-  tipo           TipoMovimento
-  quantita       Int
-  nota           String?
-  ddtId          String?       @db.Uuid
+  id              String        @id @default(uuid()) @db.Uuid
+  articoloId      String        @db.Uuid
+  tipo            TipoMovimento
+  quantita        Int
+  nota            String?
+  ddtId           String?       @db.Uuid
   /// Ордина, за който е излязъл материалът. Без тази връзка вложеното не може
   /// да се отнесе към договор или импиант и отчетът брои само труда.
-  ordineLavoroId String?       @db.Uuid
-  tenantId       String?       @db.Uuid // изолация по фирма
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  ordineLavoroId  String?       @db.Uuid
+  /// Къде е станало: `null` = централният склад, иначе бусът
+  /// (docs/spec/magazzino-furgone.md).
+  automezzoId     String?       @db.Uuid
+  /// Общ ключ на двете страни на един трансфер (централен ↔ бус).
+  trasferimentoId String?       @db.Uuid
+  tenantId        String?       @db.Uuid // изолация по фирма
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   articolo            ArticoloMagazzino    @relation(fields: [articoloId], references: [id])
+  automezzo           Automezzo?           @relation(fields: [automezzoId], references: [id], onDelete: Restrict)
   ddt                 Ddt?                 @relation(fields: [ddtId], references: [id])
   ordineLavoro        OrdineLavoro?        @relation(fields: [ordineLavoroId], references: [id])
   materialeRapportino MaterialeRapportino?
@@ -933,28 +1011,157 @@ model MovimentoMagazzino {
   /// Отчетът за рентабилност чете движенията ПО ОРДИН — без индекса това е
   /// пълно сканиране на най-голямата таблица във фирмата.
   @@index([ordineLavoroId])
+  @@index([automezzoId])
+  @@index([trasferimentoId])
   @@map("movimenti_magazzino")
+}
+
+/// Наличност на артикул В БУСА (docs/spec/magazzino-furgone.md). Движи се
+/// САМО през движенията (трансфер, рапорт, инвентаризация), като централната
+/// `ArticoloMagazzino.quantita`. Стоката е в буса: смяна на шофьора не я мести.
+model GiacenzaAutomezzo {
+  id           String   @id @default(uuid()) @db.Uuid
+  automezzoId  String   @db.Uuid
+  articoloId   String   @db.Uuid
+  quantita     Int      @default(0)
+  /// Минимумът ЗА БУСА (по избор) — различен от този на склада.
+  sogliaMinima Int?
+  tenantId     String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  automezzo Automezzo         @relation(fields: [automezzoId], references: [id], onDelete: Restrict)
+  articolo  ArticoloMagazzino @relation(fields: [articoloId], references: [id])
+
+  @@unique([automezzoId, articoloId])
+  @@index([tenantId])
+  @@index([articoloId])
+  @@map("giacenze_automezzo")
+}
+
+/// Поръчки към доставчици (docs/spec/ordini-fornitore.md). Получаването е
+/// ЕДИНСТВЕНИЯТ път към PARZIALE/RICEVUTO и движи склада в същата транзакция.
+enum StatoOrdineFornitore {
+  BOZZA
+  INVIATO
+  PARZIALE
+  RICEVUTO
+  ANNULLATO
+  /// Частично получена, остатъкът — отписан с причина (без движение).
+  CHIUSO
+}
+
+model Fornitore {
+  id             String   @id @default(uuid()) @db.Uuid
+  ragioneSociale String
+  partitaIva     String?
+  email          String?
+  pec            String?
+  telefono       String?
+  indirizzo      String?
+  note           String?
+  attivo         Boolean  @default(true)
+  tenantId       String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  articoli ArticoloMagazzino[]
+  ordini   OrdineFornitore[]
+
+  @@index([tenantId])
+  @@map("fornitori")
+}
+
+model OrdineFornitore {
+  id             String               @id @default(uuid()) @db.Uuid
+  numero         String
+  fornitoreId    String               @db.Uuid
+  stato          StatoOrdineFornitore @default(BOZZA)
+  dataOrdine     DateTime             @default(now())
+  dataPrevista   DateTime?
+  note           String?
+  /// От редовете, никога на ръка (`totaleOrdineCents`).
+  totale         Decimal              @default(0) @db.Decimal(12, 2)
+  inviatoAt      DateTime?
+  /// „Chiudi a saldo“: причината и кога — остатъкът не се чака повече.
+  motivoChiusura String?
+  chiusoAt       DateTime?
+  utenteId       String?              @db.Uuid
+  tenantId       String?              @db.Uuid
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  fornitore Fornitore             @relation(fields: [fornitoreId], references: [id])
+  righe     RigaOrdineFornitore[]
+
+  @@unique([tenantId, numero])
+  @@index([tenantId])
+  @@index([fornitoreId])
+  @@map("ordini_fornitore")
+}
+
+model RigaOrdineFornitore {
+  id               String   @id @default(uuid()) @db.Uuid
+  ordineId         String   @db.Uuid
+  /// Без артикул (транспорт, услуга) редът не движи склада.
+  articoloId       String?  @db.Uuid
+  descrizione      String
+  quantita         Int
+  quantitaRicevuta Int      @default(0)
+  /// До 4 десетични: до цент се закръглява РЕДЪТ, не цената.
+  prezzoUnitario   Decimal  @default(0) @db.Decimal(14, 4)
+  /// Редът в документа — по позиция, не по `createdAt` (една транзакция,
+  /// едно и също време).
+  posizione        Int      @default(0)
+  tenantId         String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  ordine   OrdineFornitore    @relation(fields: [ordineId], references: [id], onDelete: Cascade)
+  articolo ArticoloMagazzino? @relation(fields: [articoloId], references: [id])
+
+  @@index([tenantId])
+  @@index([ordineId])
+  @@index([articoloId])
+  @@map("righe_ordine_fornitore")
 }
 
 // ─── Активен цикъл ──────────────────────────────────────────────────────────
 
 model Preventivo {
-  id               String          @id @default(uuid()) @db.Uuid
-  numero           String
-  stato            StatoPreventivo @default(BOZZA)
-  oggetto          String
-  descrizione      String?
-  totaleNetto      Decimal         @default(0) @db.Decimal(12, 2) // преизчислява се от редовете
-  totaleIva        Decimal         @default(0) @db.Decimal(12, 2)
-  totaleLordo      Decimal         @default(0) @db.Decimal(12, 2)
-  validitaGiorni   Int             @default(30)
-  impiantoId       String?         @db.Uuid
-  amministratoreId String?         @db.Uuid
-  utenteId         String?         @db.Uuid
-  note             String?
-  tenantId         String?         @db.Uuid // изолация по фирма (мулти-инсталация)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  id                    String          @id @default(uuid()) @db.Uuid
+  numero                String
+  stato                 StatoPreventivo @default(BOZZA)
+  oggetto               String
+  descrizione           String?
+  totaleNetto           Decimal         @default(0) @db.Decimal(12, 2) // преизчислява се от редовете
+  totaleIva             Decimal         @default(0) @db.Decimal(12, 2)
+  totaleLordo           Decimal         @default(0) @db.Decimal(12, 2)
+  validitaGiorni        Int             @default(30)
+  /// Одобрение онлайн (docs/spec/approvazione-preventivo.md). Пази се САМО
+  /// SHA-256 на ключа от връзката: изтекла база не дава работещи връзки.
+  approvazioneTokenHash String?         @unique
+  approvazioneScadeAt   DateTime?
+  /// Кой и кога е решил онлайн, бележката и отпечатъкът на съдържанието, по
+  /// което е решено — доказателството какво точно е прието.
+  decisoAt              DateTime?
+  decisoDa              String?
+  decisioneNota         String?
+  decisioneImpronta     String?
+  /// Внесена от Rilievi Impianti (docs/spec/rilievi.md, етап 2): офертата там,
+  /// номерът ѝ и двата отпечатъка при внасянето — съдържанието в Rilievi и
+  /// заглавието с редовете тук. Потвърждението сверява и двата. Една оферта от
+  /// Rilievi — една жива тук (частичен уникален индекс, без RIFIUTATO).
+  rilieviId             String?
+  rilieviNumero         Int?
+  rilieviImpronta       String?
+  rilieviImprontaErp    String?
+  impiantoId            String?         @db.Uuid
+  amministratoreId      String?         @db.Uuid
+  utenteId              String?         @db.Uuid
+  note                  String?
+  tenantId              String?         @db.Uuid // изолация по фирма (мулти-инсталация)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 
   impianto       Impianto?        @relation(fields: [impiantoId], references: [id])
   amministratore Amministratore?  @relation(fields: [amministratoreId], references: [id])
@@ -962,6 +1169,7 @@ model Preventivo {
   voci           VocePreventivo[]
   ordiniLavoro   OrdineLavoro[]
   fatture        Fattura[]
+  analisiRischi  AnalisiRischi?
 
   @@unique([tenantId, numero])
   @@index([tenantId])
@@ -1015,6 +1223,17 @@ model Contratto {
   rinnovoAutomatico       Boolean        @default(true)
   /// Срок за предизвестие при отказ (месеци) — за напомнянето преди подновяване.
   preavvisoMesi           Int            @default(3)
+
+  // ── Клауза ISTAT (docs/spec/canoni-istat.md, част 2) ─────────────────────
+  // Задава се САМО от DIREZIONE+ с отделен маршрут — не е в общата схема.
+  /// Процентът от изменението на индекса (1–100); NULL = няма клауза.
+  istatQuota             Int?
+  /// При спад абонаментът остава (решава се по резултата).
+  istatSoloAumento       Boolean   @default(true)
+  /// Ключът за идемпотентност: една година — една актуализация.
+  istatUltimoAnno        Int?
+  istatUltimoRiferimento String?
+  istatUltimoAt          DateTime?
 
   // ── Договорените времена за отзив ─────────────────────────────────────────
   //
@@ -1071,6 +1290,8 @@ model OrdineLavoro {
   numero          String
   stato           StatoOrdine    @default(BOZZA)
   priorita        PrioritaOrdine @default(ORDINARIA)
+  /// За какво е ординът, когато продуктът реагира на това (NULL = обикновен).
+  scopo           ScopoOrdine?
   oggetto         String
   descrizione     String?
   noteInterne     String? // никога не се печатат
@@ -1109,21 +1330,109 @@ model OrdineLavoro {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  impianto   Impianto?            @relation(fields: [impiantoId], references: [id])
-  preventivo Preventivo?          @relation(fields: [preventivoId], references: [id])
-  contratto  Contratto?           @relation(fields: [contrattoId], references: [id])
-  tecnico    Dipendente?          @relation(fields: [tecnicoId], references: [id])
-  cottimista Cottimista?          @relation(fields: [cottimistiId], references: [id])
-  squadra    Squadra?             @relation(fields: [squadraId], references: [id])
-  storico    StoricoStato[]
-  movimenti  MovimentoMagazzino[]
-  fatture    Fattura[]
-  ddt        Ddt[]
-  rapportini Rapportino[]
+  impianto             Impianto?            @relation(fields: [impiantoId], references: [id])
+  preventivo           Preventivo?          @relation(fields: [preventivoId], references: [id])
+  contratto            Contratto?           @relation(fields: [contrattoId], references: [id])
+  tecnico              Dipendente?          @relation(fields: [tecnicoId], references: [id])
+  cottimista           Cottimista?          @relation(fields: [cottimistiId], references: [id])
+  squadra              Squadra?             @relation(fields: [squadraId], references: [id])
+  storico              StoricoStato[]
+  movimenti            MovimentoMagazzino[]
+  fatture              Fattura[]
+  ddt                  Ddt[]
+  rapportini           Rapportino[]
+  chiamata             Chiamata?
+  /// Проверката, чиито предписания изпълнява този ордин.
+  verificaPrescrizioni VerificaImpianto?    @relation("PrescrizioniVerifica")
 
   @@unique([tenantId, numero])
   @@index([tenantId])
+  // „Има ли техник за проверката на този импиант" — при всяко отваряне на
+  // списъка, по импиант и цел.
+  @@index([impiantoId, scopo])
   @@map("ordini_lavoro")
+}
+
+// ── Повиквания и дежурства (docs/spec/chiamate.md) ──────────────────────────
+
+enum CanaleChiamata {
+  TELEFONO
+  /// Сигнал от QR стикера в кабината — публичен, без вход.
+  QR
+  EMAIL
+  /// От „Area cliente".
+  PORTALE
+  /// От алармата в кабината (UNI EN 81-28), предадена от централа.
+  TELEALLARME
+}
+
+enum TipoChiamata {
+  PERSONA_BLOCCATA
+  GUASTO_FERMO
+  GUASTO_IN_SERVIZIO
+  ALTRO
+}
+
+enum StatoChiamata {
+  NUOVA
+  IN_GESTIONE
+  CHIUSA
+  ANNULLATA
+}
+
+/// Повикване: обаждане, сигнал от QR, имейл, аларма. Предхожда ордина — и
+/// часовникът за отзив тръгва ОТТУК (`ricevutaAt` → `OrdineLavoro.segnalatoAt`).
+model Chiamata {
+  id                String         @id @default(uuid()) @db.Uuid
+  numero            String
+  canale            CanaleChiamata @default(TELEFONO)
+  tipo              TipoChiamata
+  stato             StatoChiamata  @default(NUOVA)
+  /// Моментът на СИГНАЛА, не на записа: обаждането се записва и минути по-късно.
+  ricevutaAt        DateTime       @default(now())
+  descrizione       String?
+  /// Лични данни на подаващия — по избор, анонимизират се 12 месеца след
+  /// затварянето (`retention-runner`).
+  nomeChiamante     String?
+  telefonoChiamante String?
+  /// Причина при затваряне без ордин или при анулиране.
+  esito             String?
+  chiusaAt          DateTime?
+  /// Ключът на публичната страница за статус (само при канал QR). 128 бита.
+  codicePubblico    String?        @unique
+  impiantoId        String?        @db.Uuid
+  ordineLavoroId    String?        @unique @db.Uuid
+  /// Кой е записал повикването (име от сесията; при QR — празно).
+  registrataDa      String?
+  tenantId          String?        @db.Uuid
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  impianto     Impianto?     @relation(fields: [impiantoId], references: [id])
+  ordineLavoro OrdineLavoro? @relation(fields: [ordineLavoroId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, numero])
+  @@index([tenantId, stato])
+  @@index([impiantoId])
+  @@map("chiamate")
+}
+
+/// Смяна на дежурство — полуотворен интервал `[inizio, fine)`. Застъпване в
+/// една фирма се отказва (422) — „кой е дежурен сега" трябва да има един отговор.
+model TurnoReperibilita {
+  id           String   @id @default(uuid()) @db.Uuid
+  dipendenteId String   @db.Uuid
+  inizio       DateTime
+  fine         DateTime
+  note         String?
+  tenantId     String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  dipendente Dipendente @relation(fields: [dipendenteId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, inizio])
+  @@map("turni_reperibilita")
 }
 
 /// Отчет за намесата (rapportino di intervento), подписан на място.
@@ -1148,6 +1457,11 @@ model Rapportino {
   impiantoId     String?         @db.Uuid
   tecnicoId      String?         @db.Uuid
   dataOra        DateTime        @default(now())
+  /// Ключът от телефона (docs/spec/rapportino-offline.md): опашката праща
+  /// повторно, когато отговорът се е загубил — вторият POST със същия ключ
+  /// връща записания рапорт, не нов. UUID v4, уникален глобално (NULL — колкото
+  /// щеш: рапортите от компютъра нямат ключ).
+  chiaveClient   String?         @unique @db.Uuid
   tipoIntervento TipoIntervento  @default(MANUTENZIONE_ORDINARIA)
   /// Отработени часове, с четвъртинки (1.25 = час и петнайсет).
   oreLavoro      Decimal         @default(0) @db.Decimal(6, 2)
@@ -1336,6 +1650,7 @@ model Fattura {
   pagamenti      Pagamento[]
   notificheSdi   NotificaSdi[]
   solleciti      Sollecito[]
+  effettiRiba    EffettoRiba[]
   /// Съпровождащите доставки при отложено фактуриране (TD24).
   ddt            Ddt[]
 
@@ -1355,6 +1670,78 @@ model Fattura {
 /// Получено плащане по фактура. Отделна таблица, а не поле „платена да/не":
 /// частичните плащания са правило при кондоминиумите, а датата на всяко от тях
 /// е нужна и за лихвата при забава, и за касовия отчет.
+/// Ri.Ba. (docs/spec/riba.md): дистинтата е файлът за банката; ефектът — една
+/// фактура в него, със СНИМКА на длъжника към момента на създаване, за да е
+/// файлът възпроизводим. Жив ефект (PRESENTATO/PAGATO) на фактура — най-много
+/// един: частичен уникален индекс в миграцията (Prisma не го изразява).
+enum StatoEffettoRiba {
+  PRESENTATO
+  PAGATO
+  INSOLUTO
+}
+
+model DistintaRiba {
+  id            String   @id @default(uuid()) @db.Uuid
+  numero        String
+  nomeSupporto  String
+  dataCreazione DateTime @default(now())
+  numeroEffetti Int
+  totale        Decimal  @db.Decimal(12, 2)
+  /// Файлът, както е генериран: всяко сваляне дава същите байтове, дори
+  /// данните на фирмата или на длъжника да са се сменили.
+  contenuto     String
+  utenteId      String?  @db.Uuid
+  tenantId      String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  effetti EffettoRiba[]
+
+  @@unique([tenantId, numero])
+  @@index([tenantId])
+  @@map("distinte_riba")
+}
+
+model EffettoRiba {
+  id               String           @id @default(uuid()) @db.Uuid
+  distintaId       String           @db.Uuid
+  fatturaId        String           @db.Uuid
+  progressivo      Int
+  numeroRicevuta   Int
+  scadenza         DateTime
+  importo          Decimal          @db.Decimal(12, 2)
+  riferimento      String
+  // Снимка на длъжника.
+  condominioId     String?          @db.Uuid
+  amministratoreId String?          @db.Uuid
+  debitore         String
+  codiceFiscale    String
+  indirizzo        String
+  cap              String
+  citta            String
+  provincia        String?
+  abi              String
+  cab              String
+  stato            StatoEffettoRiba @default(PRESENTATO)
+  esitoAt          DateTime?
+  nota             String?
+  /// Плащането, записано при PAGATO — следата към фактурата.
+  pagamentoId      String?          @unique @db.Uuid
+  tenantId         String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  distinta       DistintaRiba    @relation(fields: [distintaId], references: [id], onDelete: Cascade)
+  fattura        Fattura         @relation(fields: [fatturaId], references: [id])
+  condominio     Condominio?     @relation(fields: [condominioId], references: [id])
+  amministratore Amministratore? @relation(fields: [amministratoreId], references: [id])
+  pagamento      Pagamento?      @relation(fields: [pagamentoId], references: [id], onDelete: SetNull)
+
+  @@unique([distintaId, progressivo])
+  @@index([tenantId])
+  @@index([fatturaId])
+  @@map("effetti_riba")
+}
+
 model Pagamento {
   id          String   @id @default(uuid()) @db.Uuid
   fatturaId   String   @db.Uuid
@@ -1370,7 +1757,9 @@ model Pagamento {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  fattura Fattura @relation(fields: [fatturaId], references: [id], onDelete: Cascade)
+  fattura     Fattura      @relation(fields: [fatturaId], references: [id], onDelete: Cascade)
+  /// Ефектът Ri.Ba., чийто изход е това плащане.
+  effettoRiba EffettoRiba?
 
   @@index([tenantId])
   @@index([fatturaId])
@@ -1646,4 +2035,20 @@ model Sollecito {
   @@index([tenantId])
   @@index([fatturaId])
   @@map("solleciti")
+}
+
+/// Връзката с Rilievi Impianti (docs/spec/rilievi.md): ключът за API-то на
+/// Rilievi — ШИФРОВАН (`cifratura.ts`, AES-256-GCM); показва се само
+/// префиксът. Един ред на фирма.
+model IntegrazioneRilievi {
+  id            String    @id @default(uuid()) @db.Uuid
+  chiaveCifrata String
+  prefisso      String
+  verificataAt  DateTime?
+  tenantId      String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([tenantId])
+  @@map("integrazioni_rilievi")
 }

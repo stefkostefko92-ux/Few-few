@@ -173,7 +173,9 @@ const numeroIt = (v?: string | null) =>
 const euro = (v?: string | null) =>
   v === null || v === undefined
     ? "—"
-    : `${Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    : // До 4 десетични: цена от доставчик (0,0045 €) не бива да се печата
+      // като 0,00 €. Сумите в базата са с 2 — за тях нищо не се мени.
+      `${Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
 
 /** Количество/тегло по италиански; празното (свободен ред) остава празно. */
 const quantitaIt = (v?: string | null) => {

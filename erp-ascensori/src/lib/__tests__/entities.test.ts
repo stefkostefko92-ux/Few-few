@@ -40,6 +40,7 @@ import {
   dipendenti,
   automezzi,
   cottimisti,
+  fornitori,
   squadre,
   impianti,
   scadenzeImpianti,
@@ -285,6 +286,18 @@ describe("празният низ при поле с проверка на фо�
       cottimisti.schemaCreate,
       { ragioneSociale: "D" },
       "email",
+    ],
+    [
+      "fornitori.email",
+      fornitori.schemaCreate,
+      { ragioneSociale: "F" },
+      "email",
+    ],
+    [
+      "fornitori.pec",
+      fornitori.schemaCreate,
+      { ragioneSociale: "F" },
+      "pec",
     ],
     [
       "impianti.velocita",
@@ -587,7 +600,20 @@ describe("законовата проверка", () => {
       esito: "POSITIVO",
     };
     ok(verificaImpiantoSchema, base);
-    ok(verificaImpiantoSchema, { ...base, esito: "CON_PRESCRIZIONI" });
+    // „Con prescrizioni" без какво и до кога — няма какво да се изпълни
+    // (docs/spec/prescrizioni.md, т. 1).
+    ko(verificaImpiantoSchema, { ...base, esito: "CON_PRESCRIZIONI" });
+    ok(verificaImpiantoSchema, {
+      ...base,
+      esito: "CON_PRESCRIZIONI",
+      prescrizioni: "Ripristinare la luce di emergenza",
+      scadenzaPrescrizioni: "2026-04-01",
+    });
+    ko(verificaImpiantoSchema, {
+      ...base,
+      esito: "NEGATIVO",
+      scadenzaPrescrizioni: "2026-02-01",
+    });
     ok(verificaImpiantoSchema, { ...base, esito: "NEGATIVO" });
     ko(verificaImpiantoSchema, { ...base, esito: "FORSE" });
     ko(verificaImpiantoSchema, { ...base, tipo: "ANNUALE" });

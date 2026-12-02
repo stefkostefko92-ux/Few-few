@@ -22,7 +22,11 @@ export type TipoNotifica =
   | "SCADENZA_IMPIANTO"
   | "SCADENZA_AUTOMEZZO"
   | "FATTURA_SCADUTA"
-  | "PREVENTIVO_SCADUTO";
+  | "PREVENTIVO_SCADUTO"
+  | "CHIAMATA_NUOVA"
+  | "CHIAMATA_ASSEGNATA"
+  | "PRESCRIZIONI"
+  | "PREVENTIVO_DECISO";
 
 export interface Modello {
   tipo: TipoNotifica;
@@ -72,6 +76,36 @@ export function modelloScadenzaImpianto(v: {
       "Se l'adempimento è già stato eseguito, registrarlo nel gestionale: " +
       "l'avviso si ripete alle soglie successive finché la scadenza risulta aperta." +
       piede(v.appUrl, `/impianti/${v.impiantoId}`),
+  };
+}
+
+/**
+ * Предписанията на органа: последните 15 дни или изтекъл срок
+ * (docs/spec/prescrizioni.md, т. 8). Без текста на предписанията и без адреса —
+ * препратено по грешка, писмото не казва какво не е наред в чия сграда.
+ * Ключът носи СРОКА: нов срок е ново събитие.
+ */
+export function modelloPrescrizioni(v: {
+  verificaId: string;
+  matricola: string;
+  scadenza: Date;
+  soglia: "15" | "scadute";
+  impiantoId: string;
+  appUrl: string;
+}): Modello {
+  const scadute = v.soglia === "scadute";
+  return {
+    tipo: "PRESCRIZIONI",
+    chiave: `prescrizioni:${v.verificaId}:${v.scadenza.toISOString().slice(0, 10)}:${v.soglia}`,
+    oggetto: `Prescrizioni ${scadute ? "scadute" : "in scadenza"} — impianto ${v.matricola}`,
+    corpo:
+      `Impianto ${v.matricola}\n` +
+      `Termine per le prescrizioni dell'organismo: ${dataIt(v.scadenza)}\n\n` +
+      (scadute
+        ? "Il termine è superato e le prescrizioni risultano ancora aperte. "
+        : "Mancano 15 giorni o meno al termine e le prescrizioni risultano ancora aperte. ") +
+      "Se sono già state eseguite, registrarlo nel gestionale." +
+      piede(v.appUrl, "/prescrizioni"),
   };
 }
 
@@ -133,6 +167,29 @@ export function modelloFatturaScaduta(v: {
 }
 
 /** Изтекла оферта — търговско, не нормативно, но се губи по същия начин. */
+/**
+ * Решение онлайн по оферта (docs/spec/approvazione-preventivo.md): номер и
+ * решение. Без името на решилия и без суми — те са в продукта, зад вход.
+ */
+export function modelloPreventivoDeciso(v: {
+  preventivoId: string;
+  numero: string;
+  decisione: "APPROVATO" | "RIFIUTATO";
+  appUrl: string;
+}): Modello {
+  const esito = v.decisione === "APPROVATO" ? "approvato" : "rifiutato";
+  return {
+    tipo: "PREVENTIVO_DECISO",
+    chiave: `preventivo-deciso:${v.preventivoId}`,
+    oggetto: `Preventivo ${v.numero} ${esito} online`,
+    corpo:
+      `Preventivo ${v.numero}\n` +
+      `Il committente lo ha ${esito} tramite il link di approvazione.\n\n` +
+      "Chi ha deciso, quando e l'impronta del documento sono nella scheda del preventivo." +
+      piede(v.appUrl, `/preventivi/${v.preventivoId}`),
+  };
+}
+
 export function modelloPreventivoScaduto(v: {
   preventivoId: string;
   numero: string;
@@ -147,6 +204,53 @@ export function modelloPreventivoScaduto(v: {
       "Il termine di validità è trascorso senza accettazione.\n\n" +
       "Se la trattativa è ancora aperta, emettere un nuovo preventivo." +
       piede(v.appUrl, `/preventivi/${v.preventivoId}`),
+  };
+}
+
+/**
+ * Нов сигнал от QR в кабината — до офиса.
+ *
+ * БЕЗ телефона и името на подаващия (чл. 5(1)(в) ОРЗД): писмото се препраща,
+ * стои в споделени кутии, а за действие стига връзката към записа.
+ */
+export function modelloChiamataNuova(v: {
+  chiamataId: string;
+  numero: string;
+  matricola: string;
+  tipo: string;
+  appUrl: string;
+}): Modello {
+  return {
+    tipo: "CHIAMATA_NUOVA",
+    chiave: `chiamata-nuova:${v.chiamataId}`,
+    oggetto: `Nuova segnalazione ${v.numero} — impianto ${v.matricola}`,
+    corpo:
+      `Segnalazione ${v.numero} dal QR in cabina\n` +
+      `Impianto ${v.matricola}\n` +
+      `Tipo: ${v.tipo}\n\n` +
+      "Valutare la segnalazione e, se serve, creare l'ordine di lavoro." +
+      piede(v.appUrl, "/chiamate"),
+  };
+}
+
+/** Ордин от повикване — до техника, на когото е възложен. */
+export function modelloChiamataAssegnata(v: {
+  ordineId: string;
+  numeroOrdine: string;
+  matricola: string | null;
+  tipo: string;
+  appUrl: string;
+}): Modello {
+  return {
+    tipo: "CHIAMATA_ASSEGNATA",
+    chiave: `chiamata-assegnata:${v.ordineId}`,
+    oggetto: `Intervento ${v.numeroOrdine}${v.matricola ? ` — impianto ${v.matricola}` : ""}`,
+    corpo:
+      `Ordine di lavoro ${v.numeroOrdine}\n` +
+      (v.matricola ? `Impianto ${v.matricola}\n` : "") +
+      `Chiamata: ${v.tipo}\n\n` +
+      "Aprire l'ordine per i dettagli e registrare l'arrivo sul posto." +
+      piede(v.appUrl, `/ordini/${v.ordineId}`),
   };
 }
 

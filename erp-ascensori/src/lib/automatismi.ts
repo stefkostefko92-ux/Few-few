@@ -37,6 +37,49 @@ export async function eseguiTracciato<T extends object>(
   fn: () => Promise<T>,
   opz: OpzioniTracciato = {},
 ): Promise<T> {
+  // ЕДИН ПУСК НАВЕДНЪЖ ЗА ЕДНО ИМЕ. Договорите (и не само те) проверяват
+  // „има ли вече документ за периода" и после го създават; два застъпени пуска
+  // (cron в полунощ + ръчно „Esegui") виждаха „няма" и раждаха по един —
+  // двойни посещения и двойни фактури.
+  //
+  // Ключалката е на ТРАНЗАКЦИЯ (пада сама при край или срив — няма висяща
+  // след рестарт) и се държи от ЕДНА връзка, докато работата тече по другите.
+  // Чакащият НЕ чака вътре в транзакция: първата версия правеше точно това,
+  // и пет чакащи пуска държаха пет връзки от пула — работещият оставаше без
+  // връзки за собствените си заявки и спираше по средата. Затова: опит без
+  // чакане (`pg_try_`), при „заето" връзката се връща веднага и се опитва пак.
+  const chiave = `automatismo:${nome}`;
+  const limite = Date.now() + ATTESA_MAX_TURNO_MS;
+  for (;;) {
+    const esito = await prisma.$transaction(
+      async (tx) => {
+        const [r] = await tx.$queryRaw<{ preso: boolean }[]>`
+          SELECT pg_try_advisory_xact_lock(hashtextextended(${chiave}, 0)) AS preso`;
+        if (!r?.preso) return { preso: false as const };
+        return {
+          preso: true as const,
+          valore: await eseguiTracciatoSerializzato(nome, fn, opz),
+        };
+      },
+      // Прочистването и импортът могат да траят минути; 5-те секунди по
+      // подразбиране на Prisma биха прекъснали законен пуск.
+      { timeout: 30 * 60_000, maxWait: 30_000 },
+    );
+    if (esito.preso) return esito.valore;
+    if (Date.now() > limite)
+      throw new Error(`Automatismo ${nome} già in esecuzione`);
+    await new Promise((r) => setTimeout(r, 200 + Math.random() * 300));
+  }
+}
+
+/** Колко чака втори пуск, докато първият работи — после се отказва с грешка. */
+const ATTESA_MAX_TURNO_MS = 15 * 60_000;
+
+async function eseguiTracciatoSerializzato<T extends object>(
+  nome: string,
+  fn: () => Promise<T>,
+  opz: OpzioniTracciato,
+): Promise<T> {
   const run = await prisma.automatismoRun.create({ data: { nome } });
   const inizio = Date.now();
   try {

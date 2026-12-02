@@ -19,6 +19,8 @@ import { richiedeRuolo, ErroreHttp } from "@/lib/auth";
 import { filtroTenant, tenantDiCreazione } from "@/lib/tenant";
 import { rapportinoModificabile } from "@/lib/rapportini-guardie";
 import { scriviAudit } from "@/lib/audit";
+import { fonteMateriale } from "@/lib/furgone";
+import { dipendenteDellaSessione, preleva } from "@/lib/furgone-db";
 
 const schema = z.object({
   articoloId: z.string().uuid(),
@@ -41,6 +43,8 @@ export const GET = gestito(async (_req, ctx) => {
         articolo: {
           select: { codice: true, nome: true, quantita: true },
         },
+        // Откъде е излязъл: бусът или (null) централният склад.
+        movimento: { select: { automezzo: { select: { targa: true } } } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -64,24 +68,59 @@ export const POST = gestito(async (req, ctx) => {
     });
     if (!articolo) throw new ErroreHttp(404, "Articolo non trovato");
 
-    // СЪЩИЯТ условен UPDATE като в `/api/movimenti`: две едновременни вземания
-    // от двама техници не могат да свалят наличността под нула.
-    const upd = await tx.articoloMagazzino.updateMany({
-      where: { id: dati.articoloId, quantita: { gte: dati.quantita } },
-      data: { quantita: { decrement: dati.quantita } },
-    });
-    if (upd.count === 0)
-      throw new ErroreHttp(
-        409,
-        `Giacenza insufficiente per ${articolo.codice}: disponibili ${articolo.quantita}`,
-      );
+    // Т. 3: от буса на техника на рапорта (или на влезлия), ако в него
+    // стига; иначе от централния склад. Изписването от буса е условно —
+    // изпреварен от друг, материалът минава към централния, не в минус.
+    const tecnicoId =
+      rapportino.tecnicoId ?? (await dipendenteDellaSessione(s, tx));
+    const furgone = tecnicoId
+      ? await tx.automezzo.findFirst({
+          where: { conducenteId: tecnicoId, attivo: true, ...filtroTenant(s) },
+          select: {
+            id: true,
+            targa: true,
+            giacenze: {
+              where: { articoloId: dati.articoloId },
+              select: { quantita: true },
+            },
+          },
+        })
+      : null;
+    const scelta = fonteMateriale(
+      furgone
+        ? { id: furgone.id, disponibile: furgone.giacenze[0]?.quantita ?? 0 }
+        : null,
+      dati.quantita,
+    );
+    const dalFurgone =
+      furgone !== null &&
+      scelta.automezzoId !== null &&
+      (await preleva(tx, furgone.id, dati.articoloId, dati.quantita));
+
+    if (!dalFurgone) {
+      // СЪЩИЯТ условен UPDATE като в `/api/movimenti`: две едновременни
+      // вземания от двама техници не могат да свалят наличността под нула.
+      const upd = await tx.articoloMagazzino.updateMany({
+        where: { id: dati.articoloId, quantita: { gte: dati.quantita } },
+        data: { quantita: { decrement: dati.quantita } },
+      });
+      if (upd.count === 0)
+        throw new ErroreHttp(
+          409,
+          `Giacenza insufficiente per ${articolo.codice}: disponibili ${articolo.quantita}` +
+            (furgone ? ` (e nel furgone ${furgone.targa} non basta)` : ""),
+        );
+    }
 
     const movimento = await tx.movimentoMagazzino.create({
       data: {
         articoloId: dati.articoloId,
         tipo: "USCITA",
         quantita: dati.quantita,
-        nota: `Rapportino ${rapportino.numero}`,
+        nota:
+          `Rapportino ${rapportino.numero}` +
+          (dalFurgone ? ` — furgone ${furgone.targa}` : ""),
+        automezzoId: dalFurgone ? furgone.id : null,
         // БЕЗ тази връзка вложеното не стига до отчета за рентабилност и
         // договорът изглежда печеливш само защото материалът липсва в сметката.
         ordineLavoroId: rapportino.ordineLavoroId,
@@ -89,7 +128,7 @@ export const POST = gestito(async (req, ctx) => {
       },
     });
 
-    return tx.materialeRapportino.create({
+    const creata = await tx.materialeRapportino.create({
       data: {
         rapportinoId: id,
         articoloId: dati.articoloId,
@@ -99,6 +138,7 @@ export const POST = gestito(async (req, ctx) => {
       },
       include: { articolo: { select: { codice: true, nome: true } } },
     });
+    return { ...creata, fonte: dalFurgone ? `Furgone ${furgone.targa}` : null };
   });
 
   await scriviAudit({
@@ -110,6 +150,7 @@ export const POST = gestito(async (req, ctx) => {
         articolo: { a: riga.articolo.codice },
         quantita: { a: String(dati.quantita) },
       },
+      ...(riga.fonte ? { fonte: riga.fonte } : {}),
     },
     utenteId: s.sub,
     tenantId: s.tenantId,

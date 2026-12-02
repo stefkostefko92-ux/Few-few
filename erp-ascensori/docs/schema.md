@@ -69,7 +69,15 @@ erDiagram
     OrdineLavoro ||--o{ MovimentoMagazzino : "изписване по ордин"
     ArticoloMagazzino ||--o{ VocePreventivo : "артикул в оферта"
     ArticoloMagazzino ||--o{ VoceFattura : "артикул във фактура"
+    Automezzo ||--o{ GiacenzaAutomezzo : "наличност в буса"
+    ArticoloMagazzino ||--o{ GiacenzaAutomezzo : "по бусове"
+    Automezzo ||--o{ MovimentoMagazzino : "движение в буса"
+    Dipendente ||--o| User : "акаунтът на служителя"
 ```
+
+Наличността в буса (`GiacenzaAutomezzo`) се движи по същото правило: трансфер
+централен ↔ бус е ДВЕ движения с общ `trasferimentoId`, `automezzoId = null`
+значи централният склад.
 
 `ArticoloMagazzino.giacenza` е **производна**: не се пише директно от нито един
 маршрут, а се движи само през `MovimentoMagazzino`, в транзакция и с условен
@@ -117,17 +125,17 @@ erDiagram
 
 ## Енумерации
 
-| Енумерация | Стойности |
-|---|---|
-| `UserRole` | MASTER · ADMIN · DIREZIONE · RESPONSABILE · TECNICO · OPERATORE · CLIENTE |
-| `StatoImpianto` | ATTIVO · FERMO · MANUTENZIONE · FUORI_SERVIZIO · DISMESSO |
-| `StatoOrdine` | BOZZA · EMESSO · CONFERMATO · IN_LAVORO · SOSPESO · COMPLETATO · CHIUSO · CONTESTATO · ANNULLATO |
-| `PrioritaOrdine` | ORDINARIA · URGENTE · EMERGENZA |
-| `StatoPreventivo` | BOZZA · INVIATO · APPROVATO · RIFIUTATO · SCADUTO |
-| `TipoFattura` | EMESSA · RICEVUTA |
-| `StatoFattura` | BOZZA · EMESSA · INVIATA · PAGATA · SCADUTA · STORNATA |
-| `TipoAmministratore` | PERSONA_FISICA · SOCIETA |
-| `TipoDipendente`, `TipoCottimista` | по документацията |
-| `TipoMagazzino` | по документацията |
-| `TipoMovimento` | ENTRATA · USCITA · RETTIFICA |
-| `TipoDocumento` | по документацията |
+| Енумерация                         | Стойности                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `UserRole`                         | MASTER · ADMIN · DIREZIONE · RESPONSABILE · TECNICO · OPERATORE · CLIENTE                        |
+| `StatoImpianto`                    | ATTIVO · FERMO · MANUTENZIONE · FUORI_SERVIZIO · DISMESSO                                        |
+| `StatoOrdine`                      | BOZZA · EMESSO · CONFERMATO · IN_LAVORO · SOSPESO · COMPLETATO · CHIUSO · CONTESTATO · ANNULLATO |
+| `PrioritaOrdine`                   | ORDINARIA · URGENTE · EMERGENZA                                                                  |
+| `StatoPreventivo`                  | BOZZA · INVIATO · APPROVATO · RIFIUTATO · SCADUTO                                                |
+| `TipoFattura`                      | EMESSA · RICEVUTA                                                                                |
+| `StatoFattura`                     | BOZZA · EMESSA · INVIATA · PAGATA · SCADUTA · STORNATA                                           |
+| `TipoAmministratore`               | PERSONA_FISICA · SOCIETA                                                                         |
+| `TipoDipendente`, `TipoCottimista` | по документацията                                                                                |
+| `TipoMagazzino`                    | по документацията                                                                                |
+| `TipoMovimento`                    | ENTRATA · USCITA · RETTIFICA                                                                     |
+| `TipoDocumento`                    | по документацията                                                                                |

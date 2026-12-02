@@ -54,6 +54,16 @@ export const TABELLE_CON_TENANT = [
   "webhooks",
   "webhook_consegne",
   "notifiche",
+  "chiamate",
+  "turni_reperibilita",
+  "analisi_rischi",
+  "fornitori",
+  "ordini_fornitore",
+  "righe_ordine_fornitore",
+  "distinte_riba",
+  "effetti_riba",
+  "giacenze_automezzo",
+  "integrazioni_rilievi",
 ] as const;
 
 /** Обхватът на MASTER: вижда всички фирми на инсталацията. */
@@ -179,15 +189,20 @@ async function misuraRls(): Promise<EsitoRls> {
 export const INDICI_UNICI_PER_AZIENDA = [
   "articoli_magazzino_tenantId_codice_key",
   "automezzi_tenantId_targa_key",
+  "chiamate_tenantId_numero_key",
   "contatori_sdi_tenantId_key",
   "contratti_tenantId_numero_key",
   "dati_azienda_tenantId_key",
   "ddt_tenantId_numero_key",
+  "distinte_riba_tenantId_numero_key",
   "fatture_tenantId_numero_key",
+  "integrazioni_rilievi_tenantId_key",
   "impianti_tenantId_matricola_key",
   "notifiche_tenantId_chiave_destinatario_key",
+  "ordini_fornitore_tenantId_numero_key",
   "ordini_lavoro_tenantId_numero_key",
   "preventivi_tenantId_numero_key",
+  "preventivi_tenantId_rilieviId_key",
   "rapportini_tenantId_numero_key",
 ] as const;
 

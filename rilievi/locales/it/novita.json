@@ -25,6 +25,16 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-02-versione-6-3": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.3: i preventivi passano al gestionale",
+        "testo": "Una chiave API può ora leggere anche i preventivi, ma solo se la crei con il permesso «Preventivi»: le chiavi che hai già continuano a leggere soltanto le schede. Il gestionale ERP Ascensori importa così i preventivi inviati e accettati, con le righe e i totali al centesimo; le bozze non escono mai. Dal gestionale puoi anche aprire un nuovo rilievo con la matricola e l'indirizzo già scritti."
+      },
+      "2026-12-01-versione-6-2": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.2: «Apri nel gestionale» dalla scheda",
+        "testo": "Se l'azienda usa ERP Ascensori, l'amministratore scrive l'indirizzo del gestionale in «Impostazioni» → «Chiavi API». Da quel momento la pagina di ogni scheda con la matricola ha «Apri nel gestionale»: apre lo stesso impianto nel gestionale, senza cercarlo a mano. Il portale non invia nulla al gestionale: è solo un collegamento. Nell'altra direzione il gestionale legge i dati del rilievo con una chiave API, in sola lettura."
+      },
       "2026-12-01-versione-6-1": {
         "area": "Foto",
         "titolo": "Versione 6.1: «Annota» anche nella pagina della scheda",
