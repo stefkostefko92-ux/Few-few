@@ -51,8 +51,15 @@ test("просроченото е най-отгоре; нов ордин с ед
   const testo = unico("Ripristinare la luce del vano");
   await page.evaluate(async (testo) => {
     const h = { "Content-Type": "application/json" };
+    // Календарът на Рим, както броят продуктът: в UTC след 23:00 (CET)
+    // датата още е вчерашна и „scadute da …“ излизаше с един ден повече.
+    const oggi = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Rome",
+    }).format(new Date());
     const giorno = (n: number) =>
-      new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+      new Date(Date.parse(`${oggi}T00:00:00Z`) + n * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
     const imp = (await (
       await fetch("/api/impianti", {
         method: "POST",
