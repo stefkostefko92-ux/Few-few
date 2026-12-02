@@ -68,8 +68,14 @@ model Company {
   closureRequestedById String?   @db.Uuid
   /// Цветът на марката (SPEC инв. 62): #RRGGBB с главни букви (CHECK) — само за украса, никога за текст.
   brandColor           String?
+  /// Абонаментът (SPEC инв. 65): без двете дати фирмата е без срок; иначе е активна до по-късната.
+  trialUntil           DateTime?
+  paidUntil            DateTime?
+  /// Най-много активни шофьори по плана; null — без лимит.
+  maxDrivers           Int?
 
   logo          CompanyLogo?
+  invites       OwnerInvite[]
   memberships   Membership[]
   supportGrants SupportGrant[]
   drivers       Driver[]
@@ -117,6 +123,22 @@ model AppRelease {
   createdAt    DateTime  @default(now())
   createdById  String?   @db.Uuid
   publishedAt  DateTime?
+}
+
+/// Поканата за собственика на нова фирма (SPEC инв. 65): еднократна, 7 дни, пази се само SHA-256 на токена.
+model OwnerInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String    @db.Uuid
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  createdById String?   @db.Uuid
+
+  @@index([companyId])
+  @@index([userId])
 }
 
 /// Логото на фирмата (SPEC инв. 62): WebP без метаданни, до 512 × 512 px. Отделно, за да не се чете с фирмата.

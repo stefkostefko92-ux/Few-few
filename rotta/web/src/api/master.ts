@@ -111,3 +111,86 @@ export function usePublishRelease() {
     onSuccess: () => qc.invalidateQueries({ queryKey: RELEASES }),
   });
 }
+
+/** Фирмите (SPEC инв. 65). */
+export const SubscriptionKind = z.enum(['unlimited', 'trial', 'active', 'expired']);
+const Subscription = z.object({ kind: SubscriptionKind, until: z.string().nullable() });
+const CompanyRow = z.object({
+  id: z.string(),
+  name: z.string(),
+  vatNumber: z.string().nullable(),
+  createdAt: z.string(),
+  owner: z.object({ name: z.string(), email: z.string() }).nullable(),
+  pendingInvite: z.object({ expiresAt: z.string() }).nullable(),
+  drivers: z.number(),
+  maxDrivers: z.number().nullable(),
+  subscription: Subscription,
+  closureScheduledFor: z.string().nullable(),
+});
+export type CompanyRow = z.infer<typeof CompanyRow>;
+const Invite = z.object({ sent: z.boolean(), url: z.string().nullable() });
+export type Invite = z.infer<typeof Invite>;
+
+const COMPANIES = ['master', 'companies'] as const;
+
+export const useCompanies = () =>
+  useQuery({
+    queryKey: COMPANIES,
+    queryFn: () =>
+      api('GET', '/master/companies', z.object({ companies: z.array(CompanyRow) })).then(
+        (r) => r.companies,
+      ),
+  });
+
+export function useCreateCompany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      vatNumber?: string;
+      ownerName: string;
+      ownerEmail: string;
+      trialDays: number;
+    }) =>
+      api(
+        'POST',
+        '/master/companies',
+        z.object({ company: z.object({ id: z.string() }), invite: Invite.nullable() }),
+        body,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: COMPANIES }),
+  });
+}
+
+export function useResendInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api('POST', `/master/companies/${id}/invite`, z.object({ invite: Invite })).then(
+        (r) => r.invite,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: COMPANIES }),
+  });
+}
+
+export function useExtendCompany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      v: {
+        id: string;
+        days: number | null;
+        maxDrivers: number | null;
+        reason: string;
+      } & Reauth,
+    ) =>
+      api('POST', `/master/companies/${v.id}/extend`, z.object({ subscription: Subscription }), {
+        days: v.days,
+        maxDrivers: v.maxDrivers,
+        reason: v.reason,
+        password: v.password,
+        totpCode: v.totpCode,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: COMPANIES }),
+  });
+}

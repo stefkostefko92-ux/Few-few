@@ -69,6 +69,18 @@ export function driverOfficeRoutes(deps: AppDeps): Router {
     const temp = login ? await newTempPassword() : null;
     const out = await deps.db
       .$transaction(async (tx) => {
+        // Лимитът на плана (SPEC инв. 65); редът на фирмата се заключва — два паралелни шофьора не го минават.
+        await tx.$executeRaw`SELECT 1 FROM "Company" WHERE "id" = ${companyId}::uuid FOR UPDATE`;
+        const { maxDrivers } = await tx.company.findUniqueOrThrow({
+          where: { id: companyId },
+          select: { maxDrivers: true },
+        });
+        if (
+          maxDrivers !== null &&
+          (await tx.driver.count({ where: { companyId, active: true } })) >= maxDrivers
+        ) {
+          throw conflict('DRIVER_LIMIT');
+        }
         const d = await tx.driver.create({ data: { ...body, companyId } });
         await audit(tx, {
           companyId,

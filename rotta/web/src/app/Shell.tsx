@@ -7,6 +7,7 @@ import { BrandMark } from '@/ui/BrandMark';
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
 import { can, useSession } from './session';
+import { SubscriptionBanner } from './SubscriptionBanner';
 import type { Role } from '@/api/schemas';
 
 /** `company` — само във фирма; `master` — само за платформения админ, не в поддръжка (SPEC инв. 63). */
@@ -120,6 +121,7 @@ export function Shell({ live }: { live: boolean }) {
             <span className="hidden text-ink-2 sm:inline">{me.user.name}</span>
           </div>
         </header>
+        <SubscriptionBanner />
         <main className="min-w-0 flex-1 px-6 py-6">
           <Outlet />
         </main>

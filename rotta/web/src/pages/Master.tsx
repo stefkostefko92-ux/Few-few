@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
+import { Companies } from '@/master/Companies';
 import { Integrations } from '@/master/Integrations';
 import { Releases } from '@/master/Releases';
 import { PageHeader } from '@/ui/Page';
 
 /** Мастър панелът на платформата (SPEC инв. 63–64) — само за платформения админ. */
 
-const TABS: { id: 'integrations' | 'releases'; label: MessageKey }[] = [
+const TABS: { id: 'companies' | 'integrations' | 'releases'; label: MessageKey }[] = [
+  { id: 'companies', label: 'master.tab.companies' },
   { id: 'integrations', label: 'master.tab.integrations' },
   { id: 'releases', label: 'master.tab.releases' },
 ];
 
 export function Master() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('integrations');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('companies');
   return (
     <>
       <PageHeader title={t('master.title')} />
@@ -36,7 +38,15 @@ export function Master() {
           </button>
         ))}
       </div>
-      <div role="tabpanel">{tab === 'integrations' ? <Integrations /> : <Releases />}</div>
+      <div role="tabpanel">
+        {tab === 'companies' ? (
+          <Companies />
+        ) : tab === 'integrations' ? (
+          <Integrations />
+        ) : (
+          <Releases />
+        )}
+      </div>
     </>
   );
 }

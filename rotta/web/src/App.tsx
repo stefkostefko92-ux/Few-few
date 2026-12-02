@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { isUnauthorized } from '@/api/client';
@@ -19,11 +20,32 @@ import { Customers } from '@/pages/Customers';
 import { Km } from '@/pages/Km';
 import { Settings } from '@/pages/Settings';
 import { Messages } from '@/pages/Messages';
-import { Master } from '@/pages/Master';
 import { Notice } from '@/ui/Page';
 
-/** Без сесия → вход; със сесия → офисът на езика и с темата на потребителя (SPEC инв. 50). */
+// Само за платформения админ и за поканата: обикновеният офис не тегли този код.
+const Master = lazy(() => import('@/pages/Master').then((m) => ({ default: m.Master })));
+const InvitePage = lazy(() => import('@/pages/Invite').then((m) => ({ default: m.InvitePage })));
+const Loading = () => <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
+
+/** Поканата за собственика (SPEC инв. 65) е без сесия — преди всичко друго. */
+const INVITE = /^\/invito\/([A-Za-z0-9_-]{20,100})$/;
+
 export function App() {
+  const invite = INVITE.exec(window.location.pathname);
+  if (invite) {
+    return (
+      <I18nProvider locale={browserLocale()}>
+        <Suspense fallback={<Loading />}>
+          <InvitePage token={invite[1]!} />
+        </Suspense>
+      </I18nProvider>
+    );
+  }
+  return <Office />;
+}
+
+/** Без сесия → вход; със сесия → офисът на езика и с темата на потребителя (SPEC инв. 50). */
+function Office() {
   const me = useMe();
   const qc = useQueryClient();
   // Събитията на живо са на фирмата: платформеният админ без фирма няма поток (SPEC инв. 47, 63).
@@ -57,7 +79,14 @@ export function App() {
                 index
                 element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
               />
-              <Route path="master" element={<Master />} />
+              <Route
+                path="master"
+                element={
+                  <Suspense fallback={null}>
+                    <Master />
+                  </Suspense>
+                }
+              />
               <Route path="piano" element={<Planning />} />
               <Route path="viaggi" element={<Trips />} />
               <Route path="viaggi/nuovo" element={<TripEditor />} />

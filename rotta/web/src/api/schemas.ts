@@ -14,7 +14,19 @@ export type Theme = z.infer<typeof Theme>;
 const id = z.string();
 const when = z.string().nullable();
 
-export const Company = z.object({ id, name: z.string() });
+export const Company = z.object({
+  id,
+  name: z.string(),
+  /** Абонаментът (SPEC инв. 65) — само за активната фирма в /me. */
+  subscription: z
+    .object({
+      kind: z.enum(['unlimited', 'trial', 'active', 'expired']),
+      until: z.string().nullable(),
+      maxDrivers: z.number().nullable(),
+      drivers: z.number(),
+    })
+    .optional(),
+});
 export const Me = z.object({
   user: z.object({ id, name: z.string(), email: z.string() }),
   company: Company.nullable(),

@@ -17,6 +17,10 @@ export default defineConfig({
     sourcemap: false,
     // CSP без inline скриптове: без polyfill-а, който Vite вмъква в index.html.
     modulePreload: { polyfill: false },
+    // Библиотеките в отделен файл: сменят се рядко и остават в кеша на браузъра между нашите версии.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } },
+    },
   },
   server: {
     port: 5173,

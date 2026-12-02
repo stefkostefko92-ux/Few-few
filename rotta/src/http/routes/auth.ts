@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
+import { subscriptionOf } from '../../domain/subscription.js';
 import { z } from 'zod';
 import type { User } from '@prisma/client';
 import { dummyVerify, hashPassword, passwordSchema, verifyPassword } from '../../auth/password.js';
@@ -242,11 +243,30 @@ export function meRoute(deps: AppDeps): Router {
       where: { id: o.userId },
       select: { id: true, name: true, email: true, locale: true, theme: true },
     });
-    const company = o.companyId
+    const row = o.companyId
       ? await deps.db.company.findUnique({
           where: { id: o.companyId },
-          select: { id: true, name: true },
+          select: {
+            id: true,
+            name: true,
+            trialUntil: true,
+            paidUntil: true,
+            maxDrivers: true,
+            _count: { select: { drivers: { where: { active: true } } } },
+          },
         })
+      : null;
+    // Абонаментът за лентата в уеба (SPEC инв. 65).
+    const company = row
+      ? {
+          id: row.id,
+          name: row.name,
+          subscription: {
+            ...subscriptionOf(row, nowOf(deps)),
+            maxDrivers: row.maxDrivers,
+            drivers: row._count.drivers,
+          },
+        }
       : null;
     const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);
     const { locale, theme, ...who } = user;

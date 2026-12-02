@@ -26,6 +26,9 @@ import { driverHistoryRoutes, reportRoutes } from './routes/history.js';
 import { brandRoutes, driverBrandRoutes } from './routes/brand.js';
 import { masterSettingsRoutes } from './routes/master-settings.js';
 import { masterReleaseRoutes } from './routes/master-releases.js';
+import { masterCompanyRoutes } from './routes/master-companies.js';
+import { inviteRoutes } from './routes/invite.js';
+import { subscriptionGuard } from './subscription.js';
 import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
@@ -104,7 +107,9 @@ export function createApp(input: AppDeps): express.Express {
   office.use(cookieParser());
   office.use(sameOrigin(config.appOrigin));
   office.use('/auth', authRoutes(deps));
+  office.use(inviteRoutes(deps));
   office.use(officeSession(deps));
+  office.use(subscriptionGuard(deps));
   office.use(meRoute(deps));
   office.use(eventRoutes(deps));
   office.use(boardRoutes(deps));
@@ -121,6 +126,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(fileRoutes(deps));
   office.use(masterSettingsRoutes(deps));
   office.use(masterReleaseRoutes(deps));
+  office.use(masterCompanyRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));
