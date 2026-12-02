@@ -77,6 +77,14 @@
         "interessati": "Utenti",
         "sub": "netcup GmbH",
         "conservazione": "{auditGiorni} giorni"
+      },
+      {
+        "id": "T10",
+        "nome": "Consultazione del gestionale del Cliente per precompilare una nuova scheda (su richiesta dell'Utente, con l'indirizzo e la chiave inseriti dal Cliente)",
+        "dati": "Matricola cercata; dei dati ricevuti (matricola, indirizzo, marca, modello, anno, portata, persone, fermate, nome e città del condominio) si conservano solo quelli che l'Utente salva nella scheda (come T1); gli altri sono mostrati per la scelta, non sono conservati né scritti nei log",
+        "interessati": "Quelli dell'art. A.4 dell'Allegato A (in particolare i clienti del Cliente, se l'indirizzo o il nome del condominio li rendono identificabili)",
+        "sub": "netcup GmbH",
+        "conservazione": "Nessuna oltre la scheda salvata; la chiave del Cliente resta cifrata finché il Cliente non la toglie o cambia l'indirizzo del gestionale"
       }
     ],
     "trasferimenti": [
