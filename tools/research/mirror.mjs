@@ -88,10 +88,13 @@ export function mirror(src, sha, { out, repo } = {}) {
     execFileSync("tar", ["-x", "--no-same-owner", "-C", stage], { input: tar, maxBuffer: 1 << 30 });
 
     mkdirSync(out, { recursive: true });
-    const manifest = {}, skipped = [], findings = [];
+    const manifest = {}, skipped = [], findings = [], used = new Set();
     for (const f of walk(stage)) {
       if (f.link || !f.file) { skipped.push({ path: f.rel, why: f.link ? "символна връзка" : "не е обикновен файл" }); continue; }
       const local = localPath(f.rel);
+      // Прегледът на #574: `CLAUDE.md` и `CLAUDE.md.as-data.txt` дават едно локално име — вторият не презаписва първия.
+      if (used.has(local)) { skipped.push({ path: f.rel, why: `сблъсък на локално име с ${local}` }); continue; }
+      used.add(local);
       const body = readFileSync(join(stage, f.rel));
       mkdirSync(dirname(join(out, local)), { recursive: true });
       renameSync(join(stage, f.rel), join(out, local));

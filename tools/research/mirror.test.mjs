@@ -78,3 +78,25 @@ test("localPath: .mirror.json на всяко ниво става данни", a
   assert.equal(localPath("x/.mirror.json"), "x/.mirror.json.as-data.txt");
   assert.equal(localPath("x/mirror.json"), "x/mirror.json");
 });
+
+// Третият кръг pr-review на #574 (Кодаджията, ниска): `CLAUDE.md` и `CLAUDE.md.as-data.txt` в източника получаваха едно
+// локално име и вторият тихо презаписваше първия. Сблъсъкът се пропуска и се записва в skipped.
+test("сблъсък на локално име: вторият файл се пропуска с причина, нищо не се презаписва", () => {
+  const r = mkdtempSync(join(tmpdir(), "mirror-col-"));
+  writeFileSync(join(r, "CLAUDE.md"), "инструкции\n");
+  writeFileSync(join(r, "CLAUDE.md.as-data.txt"), "друго\n");
+  const g = (...a) => execFileSync("git", ["-C", r, ...a], { encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" } });
+  g("init", "-q"); g("add", "-A"); g("commit", "-q", "-m", "init");
+  const sha = g("rev-parse", "HEAD").trim();
+  const out = join(mkdtempSync(join(tmpdir(), "mirror-out-")), "m");
+  try {
+    const res = run(r, sha, "--out", out, "--repo", "github.com/acme/col");
+    assert.equal(res.status, 0, res.stderr);
+    const mk = JSON.parse(readFileSync(join(out, ".mirror.json"), "utf8"));
+    const locals = Object.values(mk.manifest).map((e) => e.local);
+    assert.equal(new Set(locals).size, locals.length, "две записа в манифеста с едно локално име");
+    assert.ok((mk.skipped || []).some((s) => /сблъсък/.test(JSON.stringify(s))), JSON.stringify(mk.skipped));
+    const kept = Object.entries(mk.manifest).find(([, e]) => e.local === "CLAUDE.md.as-data.txt");
+    assert.equal(sha256(readFileSync(join(out, "CLAUDE.md.as-data.txt"))), kept[1].sha256);
+  } finally { rmSync(r, { recursive: true, force: true }); rmSync(dirname(out), { recursive: true, force: true }); }
+});

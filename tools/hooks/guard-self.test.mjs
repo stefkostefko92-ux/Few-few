@@ -481,3 +481,21 @@ test("cd към цел, която пазачът не може да извед�
     "cd lin* && npm test",
   ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
 });
+
+// Третият кръг pr-review на #574 (AI-джията + Кодаджията, средни): `..` от неизвестна папка я правеше известна
+// (path.resolve маха сентинела), а архив, кръпка, `dd of=` и `find -delete` след неизвестен cd минаваха —
+// пишат по данни, без относителна дума. Неизвестната папка се съди и като корена на репото (той съдържа пазачите).
+test("неизвестна папка: `..` остава неизвестна; извличане, кръпка, dd и find -delete след нея се спират", () => {
+  for (const c of [
+    "cd \"$(cat /tmp/d)\" && cd .. && cp /tmp/x settings.json",
+    "cd \"$(cat /tmp/d)\" && cd ../hooks && cp /tmp/e evil.mjs",
+    "cd /var/tmp && cd \"$(cat /tmp/d)\" && tar -xf /tmp/a.tgz",
+    "cd /var/tmp && cd \"$(cat /tmp/p)\" && unzip -o /tmp/a.zip",
+    "cd /var/tmp && cd \"$(cat /tmp/p)\" && patch -p1 -i /tmp/x.diff",
+    "cd /var/tmp && cd \"$(cat /tmp/p)\" && dd if=/tmp/x of=settings.json",
+    "cd /var/tmp && cd \"$(cat /tmp/p)\" && find . -name '*.mjs' -delete",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
+  for (const c of ["cd \"$(cat /tmp/d)\" && cd /tmp && tar -xf /tmp/a.tgz", "cd $(cat /tmp/d) && cd .. && ls"]) {
+    assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
+  }
+});
