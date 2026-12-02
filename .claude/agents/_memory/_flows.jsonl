@@ -1213,3 +1213,6 @@
 {"t":"handoff","ts":"2026-12-01T22:29:04.844Z","id":"re456dab0","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"57af0304"}
 {"t":"start","ts":"2026-12-01T22:55:46.837Z","id":"r93a82422","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-01T22:55:46.837Z","id":"r93a82422","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"fa26608b"}
+{"t":"start","ts":"2026-12-02T05:58:42.023Z","id":"rbf230c7b","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-12-02T05:58:42.024Z","id":"rbf230c7b","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"4226d23b"}
+{"t":"handoff","ts":"2026-12-02T06:37:05.026Z","id":"rbf230c7b","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"7218458c"}
