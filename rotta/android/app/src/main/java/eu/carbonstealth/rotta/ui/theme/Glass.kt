@@ -35,28 +35,33 @@ import dev.chrisbanes.haze.blur.hazeBlur
 /** The backdrop that glass blurs; provided by the screen scaffold over the route map. */
 val LocalBackdrop = compositionLocalOf<HazeState?> { null }
 
-/** Real backdrop blur where the platform has RenderEffect (API 31+); a denser tint below. */
-private val GlassBlur = HazeBlurStyle {
-    blurRadius(24.dp)
-    noiseFactor(0f)
-    backgroundColor(Palette.Night)
+/** The glass of one theme: blur tint, gradient fills and rim, built once per palette. */
+private class GlassSet(c: RottaColors) {
+    /** Real backdrop blur where the platform has RenderEffect (API 31+); a denser tint below. */
+    val blur = HazeBlurStyle {
+        blurRadius(24.dp)
+        noiseFactor(0f)
+        backgroundColor(c.night)
+    }
+    val fill = gradient(c.glassFill)
+    val opaque = gradient(c.glassOpaque)
+    val rim = c.glassRim
+    val shadow = c.shadow.toArgb()
+    /** On light glass the specular edge would vanish in white; a softer, wider sheen keeps the material. */
+    val sheen = Color.White.copy(alpha = if (c.isLight) 0.55f else 0.22f)
+
+    private fun gradient(stops: List<Color>) = Brush.linearGradient(
+        0f to stops[0],
+        0.46f to stops[1],
+        1f to stops[2],
+        start = Offset.Zero,
+        end = Offset(260f, 620f),
+    )
 }
 
-private val GlassFill = Brush.linearGradient(
-    0f to Color.White.copy(alpha = 0.20f),
-    0.46f to Color.White.copy(alpha = 0.07f),
-    1f to Color.White.copy(alpha = 0.11f),
-    start = Offset.Zero,
-    end = Offset(260f, 620f),
-)
-
-private val GlassFillOpaque = Brush.linearGradient(
-    0f to Color(0xFF2A4054).copy(alpha = 0.94f),
-    0.46f to Color(0xFF16293A).copy(alpha = 0.94f),
-    1f to Color(0xFF1C3144).copy(alpha = 0.94f),
-    start = Offset.Zero,
-    end = Offset(260f, 620f),
-)
+private val LightGlass by lazy { GlassSet(LightColors) }
+private val DarkGlass by lazy { GlassSet(DarkColors) }
+private val currentGlass: GlassSet get() = if (Palette.colors.isLight) LightGlass else DarkGlass
 
 /**
  * Liquid glass: soft drop shadow outside the shape, blurred backdrop, a white gradient fill, a hairline rim,
@@ -64,18 +69,19 @@ private val GlassFillOpaque = Brush.linearGradient(
  */
 fun Modifier.glass(shape: Shape, backdrop: HazeState?, sheen: Boolean = false, shadow: Dp = 22.dp): Modifier {
     val haze = backdrop?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+    val g = currentGlass
     return this
-        .glassShadow(shape, shadow)
+        .glassShadow(shape, shadow, g.shadow)
         .clip(shape)
-        .then(if (haze != null) Modifier.hazeBlur(HazeInput.Sources(haze), GlassBlur) else Modifier)
-        .background(if (haze != null) GlassFill else GlassFillOpaque)
-        .border(1.dp, Color.White.copy(alpha = 0.26f), shape)
+        .then(if (haze != null) Modifier.hazeBlur(HazeInput.Sources(haze), g.blur) else Modifier)
+        .background(if (haze != null) g.fill else g.opaque)
+        .border(1.dp, g.rim, shape)
         .drawWithContent {
             drawContent()
             if (sheen) {
                 drawRect(
                     Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                        listOf(g.sheen, Color.Transparent),
                         center = Offset(size.width * 0.12f, 0f),
                         radius = size.width * 0.75f,
                     ),
@@ -93,7 +99,7 @@ fun Modifier.glass(shape: Shape, backdrop: HazeState?, sheen: Boolean = false, s
 }
 
 /** The shadow is drawn only outside the shape, so it never darkens the glass itself. */
-private fun Modifier.glassShadow(shape: Shape, radius: Dp): Modifier = drawBehind {
+private fun Modifier.glassShadow(shape: Shape, radius: Dp, shadowArgb: Int): Modifier = drawBehind {
     if (radius.value <= 0f) return@drawBehind
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = Path().apply {
@@ -108,7 +114,7 @@ private fun Modifier.glassShadow(shape: Shape, radius: Dp): Modifier = drawBehin
         drawIntoCanvas { canvas ->
             val paint = android.graphics.Paint().apply {
                 isAntiAlias = true
-                color = Color(0xFF020810).copy(alpha = 0.55f).toArgb()
+                color = shadowArgb
                 maskFilter = BlurMaskFilter(r, BlurMaskFilter.Blur.NORMAL)
             }
             val dy = r * 0.45f

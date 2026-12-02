@@ -34,23 +34,41 @@ val Golos = FontFamily(golos(400), golos(500), golos(600), golos(700), golos(800
 
 private val Symbols = FontFamily(Font(R.font.material_symbols))
 
-object RottaType {
+/** The text styles of one theme; built once per palette, so reading a style allocates nothing. */
+class TypeSet(c: RottaColors) {
     // Hyphens where the platform can (API 33+): long Bulgarian and Romanian words wrap cleanly.
-    private fun style(size: TextUnit, weight: Int, line: TextUnit, color: Color = Palette.Text, tracking: TextUnit = 0.em) =
+    private fun style(size: TextUnit, weight: Int, line: TextUnit, color: Color, tracking: TextUnit = 0.em) =
         TextStyle(
             fontFamily = Golos, fontSize = size, fontWeight = FontWeight(weight), lineHeight = line, color = color,
             letterSpacing = tracking, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph,
         )
 
-    val Display = style(30.sp, 800, 34.sp, tracking = (-0.01).em)
-    val Title = style(24.sp, 800, 28.sp)
-    val Headline = style(18.sp, 700, 24.sp)
-    val Figure = style(22.sp, 800, 26.sp)
-    val Body = style(16.sp, 400, 22.sp, Palette.TextMid)
-    val BodyStrong = style(16.sp, 600, 22.sp)
-    val Label = style(15.sp, 700, 20.sp)
-    val Caption = style(13.sp, 400, 18.sp, Palette.TextDim)
-    val Button = style(17.sp, 800, 22.sp)
+    val display = style(30.sp, 800, 34.sp, c.text, tracking = (-0.01).em)
+    val title = style(24.sp, 800, 28.sp, c.text)
+    val headline = style(18.sp, 700, 24.sp, c.text)
+    val figure = style(22.sp, 800, 26.sp, c.text)
+    val body = style(16.sp, 400, 22.sp, c.textMid)
+    val bodyStrong = style(16.sp, 600, 22.sp, c.text)
+    val label = style(15.sp, 700, 20.sp, c.text)
+    val caption = style(13.sp, 400, 18.sp, c.textDim)
+    val button = style(17.sp, 800, 22.sp, c.text)
+}
+
+/** The styles of the current theme ([Palette.colors]); screens read `RottaType.Body` as before. */
+object RottaType {
+    private val light by lazy { TypeSet(LightColors) }
+    private val dark by lazy { TypeSet(DarkColors) }
+    private val set: TypeSet get() = if (Palette.colors.isLight) light else dark
+
+    val Display get() = set.display
+    val Title get() = set.title
+    val Headline get() = set.headline
+    val Figure get() = set.figure
+    val Body get() = set.body
+    val BodyStrong get() = set.bodyStrong
+    val Label get() = set.label
+    val Caption get() = set.caption
+    val Button get() = set.button
 }
 
 /** An icon from the Material Symbols font (never SVG — repo rule). Decorative unless [description] is set. */
