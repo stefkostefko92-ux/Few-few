@@ -109,6 +109,24 @@ describe("известия за срокове", () => {
       prisma.notifica.count({
         where: { chiave: { startsWith: `scadenza-impianto:${scadenza.id}:` } },
       });
+    // Предписания с изтекъл срок (docs/spec/prescrizioni.md, т. 8): едно
+    // писмо — „изтекъл", не и „остават 15 дни", което вече би било лъжа.
+    const verifica = await prisma.verificaImpianto.create({
+      data: {
+        impiantoId: impianto.id,
+        data: new Date(Date.now() - 90 * 86_400_000),
+        esito: "CON_PRESCRIZIONI",
+        prescrizioni: "Ripristinare la luce di emergenza",
+        scadenzaPrescrizioni: new Date(Date.now() - 30 * 86_400_000),
+        tenantId: null,
+      },
+    });
+    const perPrescrizioni = () =>
+      prisma.notifica.findMany({
+        where: { chiave: { startsWith: `prescrizioni:${verifica.id}:` } },
+        select: { chiave: true },
+        distinct: ["chiave"],
+      });
 
     const admin = await comeRuolo("ADMIN");
     const { dati: prima } =
@@ -128,11 +146,16 @@ describe("известия за срокове", () => {
         where: { id: scadenza.id },
       });
       assert.ok(dopo.notificato90 && dopo.notificato60 && dopo.notificato30);
+      assert.deepEqual(
+        (await perPrescrizioni()).map((n) => n.chiave.split(":").at(-1)),
+        ["scadute"],
+      );
 
       // Вторият пуск: cron в полунощ плюс ръчно натискане не бива да пращат
       // едно и също писмо два пъти.
       assert.equal((await resp.post("/api/scadenze/check", {})).status, 200);
       assert.equal(await perChiave(), 3);
+      assert.equal((await perPrescrizioni()).length, 1);
     } finally {
       await admin.put("/api/dati-azienda", {
         ...prima,
@@ -143,6 +166,10 @@ describe("известия за срокове", () => {
         where: { chiave: { startsWith: `scadenza-impianto:${scadenza.id}:` } },
       });
       await prisma.scadenzaImpianto.delete({ where: { id: scadenza.id } });
+      await prisma.notifica.deleteMany({
+        where: { chiave: { startsWith: `prescrizioni:${verifica.id}:` } },
+      });
+      await prisma.verificaImpianto.delete({ where: { id: verifica.id } });
     }
   });
 });

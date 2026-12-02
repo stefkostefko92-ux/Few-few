@@ -82,6 +82,30 @@ export function transizioneSdiAmmessa(da: StatoSdi, a: StatoSdi): boolean {
   return TRANSIZIONI_SDI[da].includes(a);
 }
 
+/** Етапът по пътя — за да се различи закъсняло известие от изпреварило. */
+const ETAPA: Record<StatoSdi, number> = {
+  NON_INVIATA: 0,
+  GENERATA: 1,
+  INVIATA: 2,
+  CONSEGNATA: 3,
+  MANCATA_CONSEGNA: 3,
+  SCARTATA: 3,
+  ACCETTATA: 4,
+  RIFIUTATA: 4,
+  DECORSI_TERMINI: 4,
+};
+
+/**
+ * Известие, което води към ПО-КЪСЕН етап, но преходът още не е позволен
+ * (NE преди RC, RC без вписано подаване). При импорт то не се записва:
+ * записано без смяна, то „изразходва“ ключа за дубликат и повторният импорт
+ * след правилната квитанция не помага (преглед на C5). Закъснялото или
+ * същото известие НЕ е в аванс — то се вписва като факт.
+ */
+export function notificaInAnticipo(da: StatoSdi, nuovo: StatoSdi): boolean {
+  return ETAPA[nuovo] > ETAPA[da] && !transizioneSdiAmmessa(da, nuovo);
+}
+
 /** Статусът, който известието налага. `esito` важи само за NE. */
 export function statoDaNotifica(
   tipo: TipoNotifica,

@@ -284,7 +284,13 @@ describe("генераторът с шаблон", () => {
       ),
     });
     const conLogo = { ...AZIENDA, logo: png(40, 20) };
-    for (const tipo of ["preventivo", "fattura", "ddt", "rapportino"] as const)
+    for (const tipo of [
+      "preventivo",
+      "fattura",
+      "ddt",
+      "rapportino",
+      "ordineFornitore",
+    ] as const)
       for (const [m, a] of [
         [MODELLO_PREDEFINITO, AZIENDA],
         [pieno, conLogo],

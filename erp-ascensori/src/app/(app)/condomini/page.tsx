@@ -83,6 +83,13 @@ const config: EntityConfig = {
     },
     { name: "unitaImmobiliari", label: "Unità immobiliari", tipo: "number" },
     {
+      name: "abiAppoggio",
+      label: "ABI banca d'appoggio",
+      tipo: "text",
+      aiuto: "5 cifre: la banca su cui presentare le Ri.Ba. Il conto non serve.",
+    },
+    { name: "cabAppoggio", label: "CAB banca d'appoggio", tipo: "text" },
+    {
       name: "amministratoreId",
       label: "Amministratore",
       tipo: "select",

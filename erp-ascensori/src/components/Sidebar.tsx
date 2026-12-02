@@ -21,6 +21,7 @@ import {
   UserGear,
   Users,
   Truck,
+  Van,
   HardHat,
   UsersThree,
   Package,
@@ -30,6 +31,7 @@ import {
   Wrench,
   Receipt,
   FileArrowDown,
+  FileArrowUp,
   Files,
   ShieldCheck,
   ChartLineUp,
@@ -51,6 +53,18 @@ import {
   X,
   SlidersHorizontal,
   House,
+  PhoneCall,
+  Siren,
+  Path,
+  SealWarning,
+  Pulse,
+  ListChecks,
+  Stack,
+  TrendUp,
+  Factory,
+  ShoppingCart,
+  Bank,
+  PaperPlaneRight,
 } from "@phosphor-icons/react";
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
@@ -88,6 +102,27 @@ const GRUPPI: Gruppo[] = [
     ],
   },
   {
+    // Първата група след таблото: повикването е това, което не чака.
+    label: "Pronto intervento",
+    voci: [
+      {
+        href: "/chiamate",
+        label: "Chiamate",
+        icona: <PhoneCall size={DIM.navigazione} />,
+      },
+      {
+        href: "/reperibilita",
+        label: "Reperibilità",
+        icona: <Siren size={DIM.navigazione} />,
+      },
+      {
+        href: "/guasti",
+        label: "Guasti ricorrenti",
+        icona: <Pulse size={DIM.navigazione} />,
+      },
+    ],
+  },
+  {
     label: "Anagrafiche",
     voci: [
       {
@@ -99,6 +134,16 @@ const GRUPPI: Gruppo[] = [
         href: "/scadenze",
         label: "Scadenze",
         icona: <CalendarCheck size={DIM.navigazione} />,
+      },
+      {
+        href: "/verifiche-periodiche",
+        label: "Verifiche periodiche",
+        icona: <ListChecks size={DIM.navigazione} />,
+      },
+      {
+        href: "/prescrizioni",
+        label: "Prescrizioni",
+        icona: <SealWarning size={DIM.navigazione} />,
       },
       {
         href: "/condomini",
@@ -145,6 +190,28 @@ const GRUPPI: Gruppo[] = [
         label: "Movimenti",
         icona: <ArrowsLeftRight size={DIM.navigazione} />,
       },
+      {
+        href: "/furgoni",
+        label: "Furgoni",
+        icona: <Truck size={DIM.navigazione} />,
+        minimo: "OPERATORE",
+      },
+      {
+        href: "/il-mio-furgone",
+        label: "Il mio furgone",
+        icona: <Van size={DIM.navigazione} />,
+        minimo: "TECNICO",
+      },
+      {
+        href: "/ordini-fornitore",
+        label: "Ordini a fornitore",
+        icona: <ShoppingCart size={DIM.navigazione} />,
+      },
+      {
+        href: "/fornitori",
+        label: "Fornitori",
+        icona: <Factory size={DIM.navigazione} />,
+      },
     ],
   },
   {
@@ -156,6 +223,12 @@ const GRUPPI: Gruppo[] = [
         icona: <Handshake size={DIM.navigazione} />,
       },
       {
+        href: "/contratti/istat",
+        label: "Adeguamento ISTAT",
+        icona: <TrendUp size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
         href: "/preventivi",
         label: "Preventivi",
         icona: <FileText size={DIM.navigazione} />,
@@ -164,6 +237,12 @@ const GRUPPI: Gruppo[] = [
         href: "/ordini",
         label: "Ordini di lavoro",
         icona: <Wrench size={DIM.navigazione} />,
+        minimo: "TECNICO",
+      },
+      {
+        href: "/giri",
+        label: "Giri di manutenzione",
+        icona: <Path size={DIM.navigazione} />,
         minimo: "TECNICO",
       },
       {
@@ -181,6 +260,24 @@ const GRUPPI: Gruppo[] = [
         href: "/fatture",
         label: "Fatture",
         icona: <Receipt size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
+        href: "/fatture/emissione",
+        label: "Emissione fatture",
+        icona: <Stack size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
+        href: "/fatture/sdi",
+        label: "Fattura elettronica",
+        icona: <PaperPlaneRight size={DIM.navigazione} />,
+        minimo: "DIREZIONE",
+      },
+      {
+        href: "/incassi/riba",
+        label: "Ricevute bancarie",
+        icona: <Bank size={DIM.navigazione} />,
         minimo: "DIREZIONE",
       },
       {
@@ -232,6 +329,12 @@ const GRUPPI: Gruppo[] = [
         href: "/utenti",
         label: "Utenti",
         icona: <UserCircle size={DIM.navigazione} />,
+        minimo: "ADMIN",
+      },
+      {
+        href: "/importa",
+        label: "Importa dati",
+        icona: <FileArrowUp size={DIM.navigazione} />,
         minimo: "ADMIN",
       },
       {

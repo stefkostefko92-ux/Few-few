@@ -29,6 +29,9 @@ function valorePer(nome: string, tipo: string, n: string): string {
   if (/provincia/i.test(nome)) return "MI";
   if (/telefono|cellulare/i.test(nome)) return "+39 02 1234567";
   if (/iban/i.test(nome)) return "IT60X0542811101000000123456";
+  // Банката на длъжника за Ri.Ba.: 5 цифри.
+  if (/^abiAppoggio$/i.test(nome)) return "03069";
+  if (/^cabAppoggio$/i.test(nome)) return "09400";
   if (/codiceDestinatario|codiceSdi/i.test(nome)) return "ABC1234";
   if (/targa/i.test(nome))
     return `AB${Math.floor(Math.random() * 900 + 100)}CD`;

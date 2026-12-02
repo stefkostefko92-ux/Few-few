@@ -58,7 +58,18 @@ export const PUT = gestito(async (req, ctx) => {
   // контрагента под изпълняващия се ордин, а тоталите остават старите.
   if (!["BOZZA", "INVIATO"].includes(prima.stato))
     throw new ErroreHttp(409, "Preventivo non modificabile in questo stato");
-  const dopo = await prisma.preventivo.update({ where: { id }, data, include });
+  // Условно по статуса: проверката горе и записът не са атомарни — одобрение
+  // между тях оставяше одобрена оферта с ново заглавие (прегледът на етап 2).
+  const upd = await prisma.preventivo.updateMany({
+    where: { id, ...filtroTenant(s), stato: { in: ["BOZZA", "INVIATO"] } },
+    data,
+  });
+  if (upd.count === 0)
+    throw new ErroreHttp(409, "Preventivo non modificabile in questo stato");
+  const dopo = await prisma.preventivo.findUniqueOrThrow({
+    where: { id },
+    include,
+  });
   await scriviAudit({
     azione: "UPDATE",
     entita: "preventivi",

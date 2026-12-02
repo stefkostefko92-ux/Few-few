@@ -23,6 +23,10 @@ const env = {
   AUDIT_HMAC_KEY: "e2e_test_audit_hmac_key_32_chars_minimum",
   HEALTH_TOKEN: "e2e_test_health_token",
   APP_URL: BASE,
+  // Връзката с Rilievi (docs/spec/rilievi.md): фалшивият сървър на тестовете
+  // (`tests/integration/_rilievi.ts`) и ключ за шифроване на ключа му.
+  RILIEVI_URL: "http://127.0.0.1:47812",
+  CHIAVE_CIFRATURA: "test_chiave_cifratura_almeno_32_caratteri",
   RATE_LIMIT_LOGIN: "10000",
   RATE_LIMIT_REFRESH: "10000",
   NODE_ENV: "production",

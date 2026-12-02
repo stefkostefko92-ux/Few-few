@@ -18,8 +18,11 @@ import {
   modelloScadenzaAutomezzo,
   modelloFatturaScaduta,
   modelloPreventivoScaduto,
+  modelloPrescrizioni,
   type Modello,
 } from "@/lib/notifiche/modelli";
+import { GIORNI_PREAVVISO, sogliaAvvisoPrescrizioni } from "@/lib/prescrizioni";
+import { ESITI_CON_PRESCRIZIONI } from "@/lib/prescrizioni-db";
 
 export interface EsitoControllo {
   notificheScadenze: number;
@@ -28,6 +31,8 @@ export interface EsitoControllo {
   fattureScadute: number;
   /** Колко реда са влезли в опашката за поща. Самото пращане е друг процес. */
   avvisiAccodati: number;
+  /** Предписания на органа в последните 15 дни или с изтекъл срок. */
+  prescrizioniInScadenza: number;
 }
 
 /**
@@ -233,12 +238,58 @@ export async function controllaScadenze(
     fattureScadute += cambiata;
   }
 
+  // 5) Предписанията на органа (docs/spec/prescrizioni.md, т. 8). Без флагове:
+  // ключът в опашката (`prescrizioni:<id>:<срок>:<праг>`) е уникален, тоест
+  // вторият пуск в същия ден не праща нищо, а при вече изтекъл срок се
+  // праща само „изтекъл". Състоянието на проверката не се пипа.
+  const orizzonte = new Date(
+    oggi.getTime() + (GIORNI_PREAVVISO + 2) * 86_400_000,
+  );
+  const prescrizioni = await prisma.verificaImpianto.findMany({
+    where: {
+      esito: { in: [...ESITI_CON_PRESCRIZIONI] },
+      prescrizioni: { not: null },
+      prescrizioniRisolteAt: null,
+      scadenzaPrescrizioni: { lte: orizzonte },
+    },
+    select: {
+      id: true,
+      impiantoId: true,
+      scadenzaPrescrizioni: true,
+      tenantId: true,
+      impianto: { select: { matricola: true } },
+    },
+  });
+  let prescrizioniInScadenza = 0;
+  for (const p of prescrizioni) {
+    if (!p.scadenzaPrescrizioni) continue;
+    const soglia = sogliaAvvisoPrescrizioni(p.scadenzaPrescrizioni, oggi);
+    if (!soglia) continue;
+    prescrizioniInScadenza++;
+    const imp = await impostazioniAvvisi(p.tenantId, cache);
+    avvisiAccodati += await accoda(
+      [
+        modelloPrescrizioni({
+          verificaId: p.id,
+          matricola: p.impianto.matricola,
+          scadenza: p.scadenzaPrescrizioni,
+          soglia,
+          impiantoId: p.impiantoId,
+          appUrl: app,
+        }),
+      ],
+      p.tenantId,
+      imp,
+    );
+  }
+
   return {
     notificheScadenze,
     automezziAggiornati,
     preventiviScaduti,
     fattureScadute,
     avvisiAccodati,
+    prescrizioniInScadenza,
   };
 }
 
