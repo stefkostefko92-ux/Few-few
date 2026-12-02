@@ -42,12 +42,18 @@ const NON_CONFIGURATO =
 const disponibile = () => cifraturaDisponibile() && urlRilievi() !== null;
 
 /**
- * Таван по акаунт на действията, които викат Rilievi (сравнение, прилагане,
- * проба). Ключът на Rilievi е на фирмата и има свой таван (600/ч) — един
- * акаунт в цикъл иначе го изгаря за всички колеги.
+ * Таванът на заявките към Rilievi — за ВСЯКА изходяща заявка, не за
+ * действието: едно сравнение е до 6 заявки (страниците + картата). Ключът на
+ * Rilievi е на фирмата и има свой таван (600/ч), затова два брояча: по
+ * акаунт (един човек в цикъл) и по фирма (сборът на всички). Първо личният —
+ * отказ там не харчи фирмения.
  */
 function limitaRilievi(s: Sessione) {
-  if (!consenti(`rilievi:${s.sub}`, LIMITI.rilievi, 60 * 60_000))
+  const ora = 60 * 60_000;
+  if (
+    !consenti(`rilievi:${s.sub}`, LIMITI.rilievi, ora) ||
+    !consenti(`rilievi-t:${s.tenantId ?? "-"}`, LIMITI.rilieviAzienda, ora)
+  )
     throw new ErroreHttp(
       429,
       "Troppe richieste a Rilievi: riprovare fra qualche minuto",
@@ -177,6 +183,7 @@ async function chiedi<S extends z.ZodTypeAny>(
   schema: S,
 ): Promise<z.infer<S> | null> {
   const chiave = await chiaveDi(s);
+  limitaRilievi(s);
   const base = urlRilievi() as string;
   let res: Response;
   try {
@@ -226,7 +233,6 @@ async function chiedi<S extends z.ZodTypeAny>(
 }
 
 export async function verificaCollegamentoRilievi(s: Sessione) {
-  limitaRilievi(s);
   const r = await chiedi(s, "/api/v1/schede?p=1", elencoSchedeSchema);
   if (!r) throw new ErroreHttp(502, "Rilievi non risponde correttamente");
   await conRls(s, (tx) =>
@@ -283,7 +289,6 @@ async function schedePerMatricola(s: Sessione, matricola: string) {
 
 /** Сравнението — нищо не се записва. */
 export async function confrontaRilievo(s: Sessione, impiantoId: string) {
-  limitaRilievi(s);
   const i = await impiantoDi(s, impiantoId);
   const base = urlRilievi() as string;
   const scelta = scegliScheda(
@@ -327,7 +332,6 @@ export async function applicaRilievo(
     versioneScheda: string | null;
   },
 ) {
-  limitaRilievi(s);
   const i = await impiantoDi(s, impiantoId);
   const det = await chiedi(s, `/api/v1/schede/${d.schedaId}`, schedaSchema);
   if (!det) throw new ErroreHttp(404, "Scheda non trovata in Rilievi");

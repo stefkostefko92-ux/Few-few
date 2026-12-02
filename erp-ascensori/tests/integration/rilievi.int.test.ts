@@ -326,27 +326,83 @@ describe("сравнението и прилагането", () => {
   });
 });
 
-describe("таванът по акаунт", () => {
-  test("над RATE_LIMIT_RILIEVI на час → 429, и за сравнението, и за прилагането", async () => {
-    // Отделен акаунт: броячът е по акаунт, другите тестове не го пипат.
-    const s = await azienda.utente("RESPONSABILE");
-    const limite = Number(process.env.RATE_LIMIT_RILIEVI ?? 40);
-    const nessuno = "00000000-0000-4000-8000-000000000000";
-    for (let n = 0; n < limite; n++) {
-      const r = await s.get(`/api/impianti/${nessuno}/rilievo`);
-      assert.equal(r.status, 404, `заявка ${n + 1}`);
-    }
-    const r = await s.get<{ error: string }>(
-      `/api/impianti/${nessuno}/rilievo`,
+/**
+ * Чиста фирма с ключ, импиант и карта в Rilievi: броячите на тавана не се
+ * бият с другите тестове. Едно сравнение = 2 заявки (страницата + картата).
+ */
+async function aziendaConRilievi(etichetta: string) {
+  const a = await creaAzienda(etichetta);
+  const amm = await a.utente("ADMIN");
+  assert.equal(
+    (await amm.put("/api/integrazioni/rilievi", { chiave: CHIAVE_OK })).status,
+    200,
+  );
+  const m = unico(`Q-${etichetta}`).toUpperCase();
+  const i = await amm.post<Impianto>("/api/impianti", {
+    matricola: m,
+    marca: "Otis",
+    modello: "Gen2",
+  });
+  assert.equal(i.status, 201, JSON.stringify(i.dati));
+  scheda(m);
+  return { utente: a.utente, amm, impiantoId: i.dati.id };
+}
+
+/** Сравнения до първото 429 (най-много `massimo`): колко са минали. */
+async function finoAl429(s: Sessione, impiantoId: string, massimo: number) {
+  for (let n = 0; n < massimo; n++) {
+    const r = await s.get<{ error?: string }>(
+      `/api/impianti/${impiantoId}/rilievo`,
     );
-    assert.equal(r.status, 429);
-    assert.match(r.dati.error, /Troppe richieste/);
-    const p = await s.post(`/api/impianti/${nessuno}/rilievo`, {
+    if (r.status === 429) {
+      assert.match(r.dati.error ?? "", /Troppe richieste/);
+      return n;
+    }
+    assert.equal(r.status, 200, JSON.stringify(r.dati));
+  }
+  return massimo;
+}
+
+describe("таваните", () => {
+  test("по акаунт: брои всяка заявка към Rilievi, не действието; после и прилагането → 429", async () => {
+    const limite = Number(process.env.RATE_LIMIT_RILIEVI);
+    const az = await aziendaConRilievi("quota-utente");
+    const s = await az.utente("OPERATORE");
+    const richieste = finto.richieste;
+    assert.equal(await finoAl429(s, az.impiantoId, limite), limite / 2);
+    assert.equal(
+      finto.richieste - richieste,
+      limite,
+      "отказът не стига до Rilievi",
+    );
+    const p = await s.post(`/api/impianti/${az.impiantoId}/rilievo`, {
       schedaId: "abcdefgh",
       campi: ["portata"],
       versione: new Date().toISOString(),
-      versioneScheda: new Date().toISOString(),
+      versioneScheda: null,
     });
     assert.equal(p.status, 429);
+    // Друг акаунт на фирмата не е засегнат.
+    assert.equal(
+      (await az.amm.get(`/api/impianti/${az.impiantoId}/rilievo`)).status,
+      200,
+    );
+  });
+
+  test("по фирма: общият ключ не се изгаря от сбор акаунти; изчерпаният личен не харчи фирмения", async () => {
+    const personale = Number(process.env.RATE_LIMIT_RILIEVI);
+    const azienda = Number(process.env.RATE_LIMIT_RILIEVI_AZIENDA);
+    const az = await aziendaConRilievi("quota-azienda");
+    const a = await az.utente("OPERATORE");
+    const b = await az.utente("RESPONSABILE");
+    assert.equal(await finoAl429(a, az.impiantoId, personale), personale / 2);
+    // Отказаният личен опит НЕ се брои за фирмата.
+    assert.equal(
+      (await a.get(`/api/impianti/${az.impiantoId}/rilievo`)).status,
+      429,
+    );
+    const restoAzienda = (azienda - personale) / 2;
+    assert.ok(restoAzienda < personale / 2, "фирменият таван е по-тесен");
+    assert.equal(await finoAl429(b, az.impiantoId, personale), restoAzienda);
   });
 });

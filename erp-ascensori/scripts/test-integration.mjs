@@ -45,8 +45,10 @@ const env = {
   // (`tests/integration/_rilievi.ts`) и ключ за шифроване на ключа му.
   RILIEVI_URL: "http://127.0.0.1:47811",
   CHIAVE_CIFRATURA: "test_chiave_cifratura_almeno_32_caratteri",
-  // Таванът на Rilievi остава НИСЪК: тестът го удря с отделен акаунт (429).
+  // Таваните на Rilievi остават НИСКИ: тестът ги удря в чисти фирми (429).
+  // Фирменият е между личния и двойния личен — за да се види всеки поотделно.
   RATE_LIMIT_RILIEVI: "40",
+  RATE_LIMIT_RILIEVI_AZIENDA: "70",
   // тестовете правят десетки входа — вдигаме тавана, за да не удрят rate limit-а
   RATE_LIMIT_LOGIN: "10000",
   RATE_LIMIT_REFRESH: "10000",
