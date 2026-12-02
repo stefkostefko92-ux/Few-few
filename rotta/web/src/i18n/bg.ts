@@ -1,4 +1,5 @@
 import type { Messages } from './it';
+import { billingBg } from './billing.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -482,4 +483,5 @@ export const bg: Messages = {
   'chat.unread': '{n} непрочетени',
   'chat.open': 'Пиши на шофьора',
   'chat.sendFailed': 'Съобщението не е изпратено. Опитай пак.',
+  ...billingBg,
 };

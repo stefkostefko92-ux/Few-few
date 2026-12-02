@@ -1,3 +1,5 @@
+import { billingIt } from './billing.it';
+
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
   appName: 'Rotta',
@@ -489,6 +491,7 @@ export const it = {
   'chat.unread': '{n} da leggere',
   'chat.open': "Scrivi all'autista",
   'chat.sendFailed': 'Messaggio non inviato. Riprova.',
+  ...billingIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

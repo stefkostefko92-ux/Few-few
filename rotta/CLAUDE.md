@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (65 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (66 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -24,7 +24,7 @@ npm test                  # unit (node:test през tsx) — без база
 TEST_DATABASE_URL=postgresql://rotta:rotta@127.0.0.1:5432/rotta_test \
   npm run test:integration  # реален PostgreSQL; името завършва на _test (таблиците се трият)
 npm run dev               # локално на :4390, чете .env (.env.example)
-npm run worker            # износ, самозатваряне на сесии, срокове
+npm run worker            # износ, самозатваряне на сесии, срокове, сверка с Revolut
 npm run sbom              # CycloneDX SBOM (CRA)
 ROTTA_DEMO=yes npm run demo:seed   # демо фирма, шофьор, курс за днес, код за активиране и имейл + временна парола (JSON)
 ```
@@ -67,13 +67,16 @@ src/
   jobs/                queue (SKIP LOCKED) · runner
   mail/smtp.ts         SMTP на Brevo (nodemailer, само шифровано: STARTTLS или TLS)
   settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
+  billing/             Revolut (SPEC инв. 66): revolut (клиент, версия 2026-09-22) · signature · vies · quote (ДДС режим,
+                       цели центове) · config (шифрован ключ) · checkout · reconcile (правата само след GET на поръчката)
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
                        trips · positions · files · compliance · exports · driver-auth (вход на телефона) ·
                        driver (API на телефона) · public (/t/:token, security.txt) · chat · pod-email ·
                        checklist · brand (лого и цвят) · events (SSE) · board · master-settings · master-releases ·
-                       master-companies (мастър панел) · invite (поканата на собственика, без сесия)
+                       master-companies · master-billing (мастър панел) · invite (поканата на собственика, без сесия) ·
+                       billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -81,10 +84,12 @@ tests/                 unit · integration/{harness,office,driver,data}.test.ts
 deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf
 web/                   уебът за офиса: React 18 · react-router 7 · TanStack Query · zod на всеки отговор · Tailwind 4
   src/api/             client (fetch, бисквитката е httpOnly) · schemas (zod) · queries (кеш + промени)
-  src/i18n/            it (ключовете) · en · bg — компилаторът пази еднаквите ключове
+  src/i18n/            it (ключовете) · en · bg — компилаторът пази еднаквите ключове; billing.{it,en,bg} — плащанията
   src/board/           таблото „Oggi“: курсът е лента, спирките — възли по линията на маршрута
+  src/billing/         избор на план и форма за плащане (сумата е от сървъра, изходът — само към Revolut)
+  src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
-                       Customers · Settings
+                       Customers · Settings · Subscription („Abbonamento“) · Master · Invite
   public/fonts/        Golos Text и Material Symbols като woff2 (tools/build_fonts.py) — никога SVG
 android/               приложението за шофьора (Kotlin · Compose · AGP 9.5 · compileSdk 37.1 · target 36)
   app/src/main/java/eu/carbonstealth/rotta/

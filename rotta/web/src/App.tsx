@@ -24,6 +24,9 @@ import { Notice } from '@/ui/Page';
 
 // Само за платформения админ и за поканата: обикновеният офис не тегли този код.
 const Master = lazy(() => import('@/pages/Master').then((m) => ({ default: m.Master })));
+const Subscription = lazy(() =>
+  import('@/pages/Subscription').then((m) => ({ default: m.Subscription })),
+);
 const InvitePage = lazy(() => import('@/pages/Invite').then((m) => ({ default: m.InvitePage })));
 const Loading = () => <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
 
@@ -99,6 +102,14 @@ function Office() {
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />
               <Route path="impostazioni" element={<Settings />} />
+              <Route
+                path="abbonamento"
+                element={
+                  <Suspense fallback={null}>
+                    <Subscription />
+                  </Suspense>
+                }
+              />
               <Route
                 path="*"
                 element={me.data.company ? <Board /> : <Navigate to="/master" replace />}

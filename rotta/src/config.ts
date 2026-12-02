@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { SmtpConfig } from './mail/smtp.js';
+import { VIES_URL } from './billing/vies.js';
 import type { GeocoderConfig } from './routing/geocode.js';
 
 const base64Key = z
@@ -103,6 +104,11 @@ export interface AppConfig {
   /** Google OAuth и FCM HTTP v1 — константи; тестовете ги сменят с фалшиви. */
   fcmTokenUrl: string;
   fcmApiUrl: string;
+  /** Revolut Merchant API по среда и VIES (SPEC инв. 66) — константи; тестовете ги сменят с фалшиви. */
+  revolutBase: { SANDBOX: string; PRODUCTION: string };
+  viesUrl: string;
+  /** Колко чака заявка към Revolut; поръчката няма Idempotency-Key, затова след таймаут се търси по reference. */
+  revolutTimeoutMs: number;
   /** Папката с release.json и APK-то; null — няма обновяване от приложението. */
   appReleaseDir: string | null;
   /** Таванът на APK, качен от мастър панела (SPEC инв. 64). */
@@ -156,5 +162,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     opencageUrl: e.OPENCAGE_URL,
     fcmTokenUrl: 'https://oauth2.googleapis.com/token',
     fcmApiUrl: 'https://fcm.googleapis.com/v1',
+    revolutBase: {
+      SANDBOX: 'https://sandbox-merchant.revolut.com',
+      PRODUCTION: 'https://merchant.revolut.com',
+    },
+    viesUrl: VIES_URL,
+    revolutTimeoutMs: 15_000,
   };
 }

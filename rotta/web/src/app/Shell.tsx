@@ -26,6 +26,7 @@ const NAV: {
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
   { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
+  { to: '/abbonamento', icon: 'Payments', label: 'nav.billing', min: 'ADMIN' },
   { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
   { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
 ];

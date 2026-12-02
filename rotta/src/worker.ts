@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { loadConfig } from './config.js';
 import { createLogger } from './logger.js';
 import { runPendingJobs } from './jobs/runner.js';
+import { reconcilePending } from './billing/reconcile.js';
 import { closeStaleSessions, purgeExpired } from './services/maintenance.js';
 import { Settings } from './settings/service.js';
 
@@ -13,6 +14,8 @@ const logger = createLogger();
 const TICK_MS = 15_000;
 const SESSIONS_EVERY_MS = 5 * 60_000;
 const PURGE_EVERY_MS = 60 * 60_000;
+/** Сверката с Revolut — изгубен webhook или човек, който не се е върнал от плащането (SPEC инв. 66). */
+const BILLING_EVERY_MS = 5 * 60_000;
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -22,6 +25,7 @@ async function main(): Promise<void> {
   const settings = new Settings(db, config);
   let lastSessions = 0;
   let lastPurge = 0;
+  let lastBilling = 0;
   let running = true;
   const stop = (): void => {
     running = false;
@@ -41,6 +45,11 @@ async function main(): Promise<void> {
       if (now - lastPurge >= PURGE_EVERY_MS) {
         logger.info(await purgeExpired(db, new Date()), 'изтрити по срок');
         lastPurge = now;
+      }
+      if (now - lastBilling >= BILLING_EVERY_MS) {
+        const read = await reconcilePending({ db, config, logger }, new Date());
+        if (read) logger.info({ read }, 'revolut: сверка на висящите плащания');
+        lastBilling = now;
       }
     } catch (e) {
       logger.error({ kind: e instanceof Error ? e.name : typeof e }, 'цикълът на worker-а падна');

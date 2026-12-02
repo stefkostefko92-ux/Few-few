@@ -68,6 +68,9 @@ export async function startHarness(
     opencageUrl: 'http://127.0.0.1:9/geocode/v1/json',
     fcmTokenUrl: 'http://127.0.0.1:9/token',
     fcmApiUrl: 'http://127.0.0.1:9/v1',
+    revolutBase: { SANDBOX: 'http://127.0.0.1:9', PRODUCTION: 'http://127.0.0.1:9' },
+    viesUrl: 'http://127.0.0.1:9',
+    revolutTimeoutMs: 15_000,
     ...over,
   };
   const logs: string[] = [];

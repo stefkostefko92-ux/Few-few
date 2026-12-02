@@ -1,4 +1,5 @@
 import type { Messages } from './it';
+import { billingEn } from './billing.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -484,4 +485,5 @@ export const en: Messages = {
   'chat.unread': '{n} unread',
   'chat.open': 'Write to the driver',
   'chat.sendFailed': 'Message not sent. Try again.',
+  ...billingEn,
 };

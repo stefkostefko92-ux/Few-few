@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
+import { BillingConfig } from '@/master/BillingConfig';
 import { Companies } from '@/master/Companies';
 import { Integrations } from '@/master/Integrations';
+import { Payments } from '@/master/Payments';
+import { Plans } from '@/master/Plans';
 import { Releases } from '@/master/Releases';
 import { PageHeader } from '@/ui/Page';
 
-/** Мастър панелът на платформата (SPEC инв. 63–64) — само за платформения админ. */
+/** Мастър панелът на платформата (SPEC инв. 63–66) — само за платформения админ. */
 
-const TABS: { id: 'companies' | 'integrations' | 'releases'; label: MessageKey }[] = [
+const TABS: { id: 'companies' | 'payments' | 'integrations' | 'releases'; label: MessageKey }[] = [
   { id: 'companies', label: 'master.tab.companies' },
+  { id: 'payments', label: 'master.tab.payments' },
   { id: 'integrations', label: 'master.tab.integrations' },
   { id: 'releases', label: 'master.tab.releases' },
 ];
@@ -41,6 +45,12 @@ export function Master() {
       <div role="tabpanel">
         {tab === 'companies' ? (
           <Companies />
+        ) : tab === 'payments' ? (
+          <div className="flex flex-col gap-6">
+            <Payments />
+            <Plans />
+            <BillingConfig />
+          </div>
         ) : tab === 'integrations' ? (
           <Integrations />
         ) : (

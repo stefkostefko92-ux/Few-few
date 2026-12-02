@@ -76,6 +76,7 @@ model Company {
 
   logo          CompanyLogo?
   invites       OwnerInvite[]
+  payments      Payment[]
   memberships   Membership[]
   supportGrants SupportGrant[]
   drivers       Driver[]
@@ -139,6 +140,119 @@ model OwnerInvite {
 
   @@index([companyId])
   @@index([userId])
+}
+
+enum RevolutEnv {
+  SANDBOX
+  PRODUCTION
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+  EXPIRED
+  /// Revolut казва платено, но не точно нашата поръчка (сума, валута, reference) или фирмата я няма — решава мастърът.
+  TO_REVIEW
+  REFUNDED
+}
+
+enum VatRegime {
+  /// Номер от друга държава на ЕС, валиден във VIES — обратно начисляване.
+  REVERSE_CHARGE
+  /// Български номер — 20 % ДДС.
+  BG_VAT
+}
+
+/// Плащанията през Revolut (SPEC инв. 66): ключът и тайната на webhook-а — шифровани със SETTINGS_KEY.
+model PaymentConfig {
+  id               String     @id @default("revolut")
+  environment      RevolutEnv @default(SANDBOX)
+  active           Boolean    @default(false)
+  keyEnc           String?
+  webhookId        String?
+  webhookSecretEnc String?
+  updatedAt        DateTime   @updatedAt
+  updatedById      String?    @db.Uuid
+}
+
+/// Плановете на абонамента (SPEC инв. 66): цена без ДДС в центове; не се трият — плащанията ги помнят.
+model SubscriptionPlan {
+  id         String    @id @default(uuid()) @db.Uuid
+  maxDrivers Int?
+  months     Int
+  priceCents Int
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  payments   Payment[]
+}
+
+/// Плащане на план (SPEC инв. 66). Сумите са смятани на сървъра; правата — само след прочетената поръчка.
+model Payment {
+  id             String            @id @default(uuid()) @db.Uuid
+  companyId      String?           @db.Uuid
+  company        Company?          @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  /// Данните за фактурата остават и след изтриването на фирмата (счетоводство, 10 години).
+  companyName    String
+  planId         String?           @db.Uuid
+  plan           SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  maxDrivers     Int?
+  months         Int
+  netCents       Int
+  vatCents       Int
+  totalCents     Int
+  vatRegime      VatRegime
+  vatNumber      String
+  billingName    String
+  billingAddress String
+  viesName       String?
+  viesAddress    String?
+  viesRequestId  String?
+  viesCheckedAt  DateTime?
+  environment    RevolutEnv
+  revolutOrderId String?           @unique
+  status         PaymentStatus     @default(PENDING)
+  reviewReason   String?
+  periodFrom     DateTime?
+  periodTo       DateTime?
+  createdAt      DateTime          @default(now())
+  createdById    String?           @db.Uuid
+  completedAt    DateTime?
+  invoiceNumber  String?
+  invoiceDate    DateTime?
+  invoicedAt     DateTime?
+  refundedAt     DateTime?
+  disputes       Dispute[]
+
+  @@index([companyId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Обработените известия на Revolut — дедупликация по събитие и поръчка (няма id на събитие).
+model PaymentEvent {
+  id         BigInt   @id @default(autoincrement())
+  event      String
+  orderId    String
+  receivedAt DateTime @default(now())
+
+  @@unique([event, orderId])
+}
+
+/// Споровете (chargeback) от Revolut — записват се; решава човек (SPEC инв. 66).
+model Dispute {
+  id               String    @id @default(uuid()) @db.Uuid
+  revolutDisputeId String    @unique
+  paymentId        String?   @db.Uuid
+  payment          Payment?  @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  state            String
+  reason           String?
+  amountCents      Int?
+  dueAt            DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([paymentId])
 }
 
 /// Логото на фирмата (SPEC инв. 62): WebP без метаданни, до 512 × 512 px. Отделно, за да не се чете с фирмата.

@@ -28,6 +28,9 @@ import { masterSettingsRoutes } from './routes/master-settings.js';
 import { masterReleaseRoutes } from './routes/master-releases.js';
 import { masterCompanyRoutes } from './routes/master-companies.js';
 import { inviteRoutes } from './routes/invite.js';
+import { billingRoutes } from './routes/billing.js';
+import { masterBillingRoutes } from './routes/master-billing.js';
+import { revolutWebhookRoutes } from './routes/revolut-webhook.js';
 import { subscriptionGuard } from './subscription.js';
 import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
@@ -93,6 +96,8 @@ export function createApp(input: AppDeps): express.Express {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
+  // Revolut: без сесия и без бисквитки, суровото тяло за подписа (SPEC инв. 66).
+  app.use('/api', revolutWebhookRoutes(deps));
   app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
   app.use('/api/driver/v1', driverChatRoutes(deps));
@@ -127,6 +132,8 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterSettingsRoutes(deps));
   office.use(masterReleaseRoutes(deps));
   office.use(masterCompanyRoutes(deps));
+  office.use(masterBillingRoutes(deps));
+  office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));

@@ -1,5 +1,6 @@
+import { Link } from 'react-router';
 import { useI18n } from '@/i18n/I18n';
-import { useSession } from './session';
+import { can, useSession } from './session';
 
 /** Лентата за абонамента (SPEC инв. 65): проба, по-малко от 7 дни, изтекъл — само четене. */
 const WEEK = 7 * 86_400_000;
@@ -28,9 +29,14 @@ export function SubscriptionBanner() {
   return (
     <div
       role={s.kind === 'expired' ? 'alert' : 'status'}
-      className={`border-b px-6 py-2 text-[14px] ${tone}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-6 py-2 text-[14px] ${tone}`}
     >
-      {text}
+      <span>{text}</span>
+      {can(me, 'ADMIN') && (
+        <Link to="/abbonamento" className="font-semibold underline underline-offset-2">
+          {t('sub.open')}
+        </Link>
+      )}
     </div>
   );
 }

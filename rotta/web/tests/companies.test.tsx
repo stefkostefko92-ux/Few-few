@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { SessionProvider } from '@/app/session';
 import { SubscriptionBanner } from '@/app/SubscriptionBanner';
 import { I18nProvider } from '@/i18n/I18n';
@@ -16,7 +17,9 @@ afterEach(() => vi.unstubAllGlobals());
 const MASTER = { ...ME, company: null, companies: [], role: null, platformAdmin: true } as Me;
 const wrap = (me: Me, ui: React.ReactNode) => (
   <I18nProvider locale="it">
-    <SessionProvider me={me}>{ui}</SessionProvider>
+    <SessionProvider me={me}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </SessionProvider>
   </I18nProvider>
 );
 const row = {
