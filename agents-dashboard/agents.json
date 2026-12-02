@@ -2202,6 +2202,11 @@
         {
           "date": "2026-12-02",
           "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Опцията timeout на node:http request е таймаут за неактивност на сокета, не краен срок …\""
+        },
+        {
+          "date": "2026-12-02",
+          "type": "quarantine",
           "summary": "Хипотеза → карантина: „Опцията timeout на node:http request е таймаут за неактивност на сокета (setTimeout), н…\""
         },
         {
