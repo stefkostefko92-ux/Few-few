@@ -2169,28 +2169,17 @@
           "detail": "Научи: Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр… (+1 още)"
         },
         {
-          "version": "85.3.0",
-          "date": "2026-12-02",
-          "event": "v85.3 — учене",
-          "detail": "Научи: В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s… (+12 още)"
-        },
-        {
           "version": "85.5.0",
           "date": "2026-12-02",
           "event": "v85.5 — учене",
-          "detail": "Научи: .pr-review/577.diff (vpsdash) е пълен (5 от 5 файла по .stat); при малки vpsdash PR-и d… (+1 още)"
+          "detail": "Научи: В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s… (+14 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „.pr-review/577.diff (vpsdash) е пълен (5 от 5 файла по .stat); при малки vpsdash PR-и d…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s…\" (+12 още) · 3 в карантина"
+          "summary": "Научи: „В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s…\" (+14 още) · 3 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -15033,28 +15022,17 @@
           "detail": "Научи: Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения … (+1 още)"
         },
         {
-          "version": "42.3.0",
-          "date": "2026-12-02",
-          "event": "v42.3 — учене",
-          "detail": "Научи: execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов… (+2 още)"
-        },
-        {
           "version": "42.4.0",
           "date": "2026-12-02",
           "event": "v42.4 — учене",
-          "detail": "Научи: Във воркдървото за pr-review git merge-tree срещу origin/main иска одобрение от система…"
+          "detail": "Научи: execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов… (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „Във воркдървото за pr-review git merge-tree срещу origin/main иска одобрение от система…\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов…\" (+2 още) · 1 в карантина"
+          "summary": "Научи: „execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов…\" (+3 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
