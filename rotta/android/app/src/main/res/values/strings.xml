@@ -327,4 +327,22 @@
     <string name="privacy_notif_on">Attivi: messaggi dall\'ufficio e viaggi cambiati.</string>
     <string name="privacy_notif_off">Disattivati: dei messaggi saprai solo aprendo l\'app.</string>
     <string name="privacy_notif_settings">Impostazioni del telefono</string>
+    <!-- Delay signal (android/SPEC inv. 37) -->
+    <string name="delay_title">Segnala un ritardo</string>
+    <string name="delay_lead">L\'ufficio e il cliente vedono subito il nuovo orario.</string>
+    <string name="delay_why">Perché?</string>
+    <string name="delay_how_much">Quanto in ritardo?</string>
+    <string name="delay_minutes">+%1$d min</string>
+    <string name="delay_note_hint">Nota per l\'ufficio (facoltativa)</string>
+    <string name="delay_send">Avvisa l\'ufficio</string>
+    <string name="delay_sent">Ritardo segnalato all\'ufficio</string>
+    <string name="delay_reported">In ritardo · arrivo ~%1$s</string>
+    <string name="delay_change">Tocca per cambiarlo</string>
+    <string name="delay_card_text">L\'ufficio e il cliente vedono il nuovo orario</string>
+    <string name="delay_figure_caption">arrivo previsto · richiesto %1$s</string>
+    <string name="delay_reason_traffic">Traffico</string>
+    <string name="delay_reason_loading">Attesa al carico o scarico</string>
+    <string name="delay_reason_vehicle">Problema al mezzo</string>
+    <string name="delay_reason_customer">Cliente non pronto</string>
+    <string name="delay_reason_other">Altro</string>
 </resources>

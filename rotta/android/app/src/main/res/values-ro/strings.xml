@@ -313,4 +313,22 @@
     <string name="privacy_notif_on">Activate: mesaje de la birou și curse modificate.</string>
     <string name="privacy_notif_off">Dezactivate: vei vedea mesajele doar când deschizi aplicația.</string>
     <string name="privacy_notif_settings">Setările telefonului</string>
+    <!-- Delay signal (android/SPEC inv. 37) -->
+    <string name="delay_title">Anunță o întârziere</string>
+    <string name="delay_lead">Biroul și clientul văd imediat noua oră.</string>
+    <string name="delay_why">De ce?</string>
+    <string name="delay_how_much">Cu cât întârzii?</string>
+    <string name="delay_minutes">+%1$d min</string>
+    <string name="delay_note_hint">Notă pentru birou (opțional)</string>
+    <string name="delay_send">Anunță biroul</string>
+    <string name="delay_sent">Întârziere anunțată biroului</string>
+    <string name="delay_reported">Întârziere · sosire ~%1$s</string>
+    <string name="delay_change">Atinge pentru a o schimba</string>
+    <string name="delay_card_text">Biroul și clientul văd noua oră</string>
+    <string name="delay_figure_caption">sosire estimată · cerut %1$s</string>
+    <string name="delay_reason_traffic">Trafic</string>
+    <string name="delay_reason_loading">Așteptare la încărcare sau descărcare</string>
+    <string name="delay_reason_vehicle">Problemă la camion</string>
+    <string name="delay_reason_customer">Clientul nu e pregătit</string>
+    <string name="delay_reason_other">Altceva</string>
 </resources>

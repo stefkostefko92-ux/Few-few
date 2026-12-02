@@ -313,4 +313,22 @@
     <string name="privacy_notif_on">Activados: mensajes de la oficina y viajes modificados.</string>
     <string name="privacy_notif_off">Desactivados: verás los mensajes solo al abrir la app.</string>
     <string name="privacy_notif_settings">Ajustes del teléfono</string>
+    <!-- Delay signal (android/SPEC inv. 37) -->
+    <string name="delay_title">Avisar un retraso</string>
+    <string name="delay_lead">La oficina y el cliente ven al instante la nueva hora.</string>
+    <string name="delay_why">¿Por qué?</string>
+    <string name="delay_how_much">¿Cuánto retraso?</string>
+    <string name="delay_minutes">+%1$d min</string>
+    <string name="delay_note_hint">Nota para la oficina (opcional)</string>
+    <string name="delay_send">Avisar a la oficina</string>
+    <string name="delay_sent">Retraso avisado a la oficina</string>
+    <string name="delay_reported">Con retraso · llegada ~%1$s</string>
+    <string name="delay_change">Toca para cambiarlo</string>
+    <string name="delay_card_text">La oficina y el cliente ven la nueva hora</string>
+    <string name="delay_figure_caption">llegada prevista · pedido %1$s</string>
+    <string name="delay_reason_traffic">Tráfico</string>
+    <string name="delay_reason_loading">Espera en carga o descarga</string>
+    <string name="delay_reason_vehicle">Problema con el camión</string>
+    <string name="delay_reason_customer">Cliente no listo</string>
+    <string name="delay_reason_other">Otro</string>
 </resources>

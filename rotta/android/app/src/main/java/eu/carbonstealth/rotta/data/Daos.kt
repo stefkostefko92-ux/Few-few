@@ -39,7 +39,15 @@ data class StopView(
     val pendingOutcome: String?,
     val parcelsTotal: Int,
     val parcelsScanned: Int,
+    /** The server's announced arrival after a delay (inv. 37). */
+    val delayEtaAt: Long? = null,
+    /** The arrival of a delay still waiting in the queue: it wins over the server's older one. */
+    val pendingDelayEtaAt: Long? = null,
 ) {
+    /** When the driver said it will get there, or null without a delay. */
+    val expectedArrival: Long?
+        get() = pendingDelayEtaAt ?: delayEtaAt
+
     /** PENDING, DONE or FAILED, counting the local action. */
     val effectiveStatus: String
         get() = when (pendingClose) {
@@ -74,7 +82,10 @@ interface TripDao {
                (SELECT o.outcomeCode FROM outbox o WHERE o.stopId = s.id AND o.state = 'PENDING'
                   AND o.type IN ('STOP_COMPLETE', 'STOP_FAIL') ORDER BY o.seq LIMIT 1) AS pendingOutcome,
                (SELECT COUNT(*) FROM parcel p WHERE p.stopId = s.id) AS parcelsTotal,
-               (SELECT COUNT(*) FROM parcel p WHERE p.stopId = s.id AND p.scannedAt IS NOT NULL) AS parcelsScanned
+               (SELECT COUNT(*) FROM parcel p WHERE p.stopId = s.id AND p.scannedAt IS NOT NULL) AS parcelsScanned,
+               s.delayEtaAt,
+               (SELECT o.at + o.minutes * 60000 FROM outbox o WHERE o.stopId = s.id AND o.state = 'PENDING'
+                  AND o.type = 'STOP_DELAY' ORDER BY o.seq DESC LIMIT 1) AS pendingDelayEtaAt
         FROM stop s WHERE s.tripId = :tripId ORDER BY s.seq
         """,
     )

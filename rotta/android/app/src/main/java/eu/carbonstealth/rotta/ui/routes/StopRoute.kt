@@ -1,5 +1,13 @@
 package eu.carbonstealth.rotta.ui.routes
 
+import eu.carbonstealth.rotta.ui.stop.DelayDialog
+import eu.carbonstealth.rotta.ui.stop.DelayChoice
+import eu.carbonstealth.rotta.data.ActionRepository
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.clearText
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +34,9 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
     val stops by app.stops.collectAsStateWithLifecycle()
     val parcels by remember(stopId) { graph.trips.parcels(stopId) }.collectAsStateWithLifecycle(emptyList())
     val stop = stops.firstOrNull { it.id == stopId }
+    var delayOpen by rememberSaveable { mutableStateOf(false) }
+    var delayChoice by remember { mutableStateOf(DelayChoice()) }
+    val delayNote = rememberTextFieldState()
     MapScreen(mapStops(stops), seed = stop?.tripId?.hashCode() ?: 7, dim = 0.42f) {
         if (stop == null) return@MapScreen
         StopContent(
@@ -44,8 +55,33 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
                 },
                 problem = { complete(true) },
                 complete = { complete(false) },
+                delay = { delayOpen = true },
             ),
         )
+        if (delayOpen) {
+            DelayDialog(
+                choice = delayChoice,
+                note = delayNote,
+                pick = { delayChoice = it },
+                send = {
+                    val reason = delayChoice.reason
+                    val minutes = delayChoice.minutes
+                    if (reason != null && minutes != null) {
+                        scope.launch {
+                            val r = graph.actions.reportDelay(stopId, reason, minutes, delayNote.text.toString())
+                            if (r == ActionRepository.Result.Queued) {
+                                graph.kickSync()
+                                app.say(R.string.delay_sent)
+                            }
+                            delayOpen = false
+                            delayChoice = DelayChoice()
+                            delayNote.clearText()
+                        }
+                    }
+                },
+                dismiss = { delayOpen = false },
+            )
+        }
         MessageOverlay(app)
     }
 }

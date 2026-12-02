@@ -3,6 +3,7 @@ package eu.carbonstealth.rotta.data
 import eu.carbonstealth.rotta.data.Fixtures.Companion.PAIR
 import eu.carbonstealth.rotta.data.Fixtures.Companion.stopJson
 import eu.carbonstealth.rotta.data.Fixtures.Companion.tripsJson
+import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.net.TestServer.Companion.json
 import eu.carbonstealth.rotta.sync.SyncEngine
 import kotlinx.coroutines.flow.first
@@ -106,6 +107,36 @@ class DataLayerTest {
         val ops = Json.parseToJsonElement(f.server.sent("POST /sync").first().body!!.utf8()).jsonObject.getValue("ops").jsonArray
         assertEquals("2", ops[0].jsonObject.getValue("proofCount").jsonPrimitive.content)
         assertNull("only a delivery carries it (server inv. 56)", ops[1].jsonObject["proofCount"])
+    }
+
+    @Test fun `a delay waits in the queue, shows at once, and goes out as STOP_DELAY`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1), stopJson("S2", 2))
+        assertEquals(ActionRepository.Result.Invalid, f.actions.reportDelay("S1", DelayReason.TRAFFIC, 3, null))
+        assertEquals(ActionRepository.Result.Invalid, f.actions.reportDelay("S1", DelayReason.TRAFFIC, 30, "x".repeat(501)))
+        assertEquals(ActionRepository.Result.Queued, f.actions.reportDelay("S1", DelayReason.TRAFFIC, 40, "  Coda in A14  "))
+        val at = f.db.outbox().pending().single().at
+        assertEquals(at + 40 * 60_000L, f.trips.stops("T1").first().first { it.id == "S1" }.expectedArrival)
+
+        f.actions.closeStop("S2", Outcome.DONE, null, null)
+        assertEquals("no delay for a closed stop", ActionRepository.Result.AlreadyClosed, f.actions.reportDelay("S2", DelayReason.OTHER, 15, null))
+
+        f.server.on("POST /sync", json(200, """{"results":[]}"""))
+        f.server.always("GET /trips", json(200, tripsJson(stopJson("S1", 1), stopJson("S2", 2))))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.sync.run()
+        val op = Json.parseToJsonElement(f.server.sent("POST /sync").first().body!!.utf8()).jsonObject.getValue("ops").jsonArray
+            .map { it.jsonObject }.single { it.getValue("type").jsonPrimitive.content == "STOP_DELAY" }
+        assertEquals("TRAFFIC", op.getValue("reason").jsonPrimitive.content)
+        assertEquals("40", op.getValue("minutes").jsonPrimitive.content)
+        assertEquals("Coda in A14", op.getValue("note").jsonPrimitive.content)
+        assertTrue(op.containsKey("reportedAt"))
+    }
+
+    @Test fun `the server's delay shows when nothing waits in the queue`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1).replace("\"status\":\"PENDING\"", "\"status\":\"PENDING\",\"delayEtaAt\":\"2026-12-02T08:40:00.000Z\""))
+        assertEquals(Times.parse("2026-12-02T08:40:00.000Z"), f.trips.stops("T1").first().single().expectedArrival)
     }
 
     @Test fun `a 400 isolates the bad operation and the others still go`() = runTest {

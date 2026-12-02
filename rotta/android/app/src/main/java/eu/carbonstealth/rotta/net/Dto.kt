@@ -75,6 +75,8 @@ data class StopDto(
     val outcomeCode: String? = null,
     val completedAt: String? = null,
     val version: Int = 0,
+    /** The arrival announced with the last delay signal (server inv. 57). */
+    val delayEtaAt: String? = null,
     val parcels: List<ParcelDto> = emptyList(),
     val customer: CustomerDto? = null,
 )
@@ -110,6 +112,17 @@ sealed interface SyncOpDto {
         val collectedCents: Long? = null,
         /** How many proofs the stop has on the phone (server inv. 56). */
         val proofCount: Int? = null,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("STOP_DELAY")
+    data class StopDelay(
+        override val opId: String,
+        val stopId: String,
+        val reason: String,
+        val minutes: Int,
+        val note: String? = null,
+        val reportedAt: String,
     ) : SyncOpDto
 
     @Serializable

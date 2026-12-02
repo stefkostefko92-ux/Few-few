@@ -47,6 +47,8 @@ data class StopEntity(
     val customerPhone: String?,
     /** Set when the server answered CONFLICT to our closing: the office or another phone closed it first. */
     val conflict: Boolean = false,
+    /** The arrival the driver announced with a delay, as the server keeps it (server inv. 57). */
+    val delayEtaAt: Long? = null,
 )
 
 @Entity(tableName = "parcel", primaryKeys = ["stopId", "barcode"], indices = [Index("stopId")])
@@ -61,9 +63,10 @@ data class ParcelEntity(
 data class OutboxOp(
     @PrimaryKey(autoGenerate = true) val seq: Long = 0,
     val opId: String,
-    /** STOP_COMPLETE, STOP_FAIL or PARCEL_SCAN. */
+    /** STOP_COMPLETE, STOP_FAIL, PARCEL_SCAN or STOP_DELAY. */
     val type: String,
     val stopId: String,
+    /** The outcome of a closing, or the reason of a STOP_DELAY. */
     val outcomeCode: String?,
     val note: String?,
     val collectedCents: Long?,
@@ -72,6 +75,8 @@ data class OutboxOp(
     val at: Long,
     /** PENDING or REJECTED (a 400 that bisection isolated). */
     val state: String = PENDING,
+    /** STOP_DELAY: how many minutes late (server inv. 57). */
+    val minutes: Int? = null,
 ) {
     companion object {
         const val PENDING = "PENDING"

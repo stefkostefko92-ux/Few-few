@@ -1,5 +1,8 @@
 package eu.carbonstealth.rotta.ui
 
+import eu.carbonstealth.rotta.data.DelayReason
+import eu.carbonstealth.rotta.ui.stop.DelayDialog
+import eu.carbonstealth.rotta.ui.stop.DelayChoice
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -111,6 +114,17 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
 
     @Test fun stop() = shot("2_fermata", dim = 0.42f) {
         StopContent(Samples.stops[1], 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop))
+    }
+
+    @Test fun stopDelayed() = shot("2_fermata_ritardo", dim = 0.42f) {
+        StopContent(Samples.stops[1].copy(delayEtaAt = Samples.now + 40 * 60_000L), 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop))
+    }
+
+    @Test fun delay() = shot("2_ritardo", dim = 0.42f) {
+        Box(Modifier.fillMaxSize()) {
+            StopContent(Samples.stops[1], 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop))
+            DelayDialog(DelayChoice(DelayReason.TRAFFIC, 45), TextFieldState("Coda in A14 dopo Imola"), {}, noop, noop)
+        }
     }
 
     @Test fun complete() = shot("3_completa", dim = 0.55f) {

@@ -24,4 +24,6 @@ data class DemoState(
     val chatGreeted: Boolean = false,
     /** CHAT_SEND opId → message id, so a retried send gets the same id. */
     val chatIds: Map<String, String> = emptyMap(),
+    /** stopId → the arrival announced with a delay (ISO). */
+    val delays: Map<String, String> = emptyMap(),
 )

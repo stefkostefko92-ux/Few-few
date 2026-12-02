@@ -36,6 +36,30 @@ class ActionRepository(private val db: RottaDatabase, private val clock: ServerC
         }
     }
 
+    /** "Segnala ritardo": the office and the customer's link learn the new arrival (android/SPEC inv. 37). */
+    suspend fun reportDelay(stopId: String, reason: DelayReason, minutes: Int, note: String?): Result {
+        val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }
+        if (minutes !in DelayReason.MINUTES_RANGE) return Result.Invalid
+        if (cleanNote != null && cleanNote.length > DelayReason.NOTE_MAX) return Result.Invalid
+        return db.withTransaction {
+            if (db.outbox().pendingCloseCount(stopId) > 0) return@withTransaction Result.AlreadyClosed
+            db.outbox().insert(
+                OutboxOp(
+                    opId = UUID.randomUUID().toString(),
+                    type = "STOP_DELAY",
+                    stopId = stopId,
+                    outcomeCode = reason.name,
+                    note = cleanNote,
+                    collectedCents = null,
+                    barcode = null,
+                    at = clock.now(),
+                    minutes = minutes,
+                ),
+            )
+            Result.Queued
+        }
+    }
+
     suspend fun scanParcel(stopId: String, raw: String): Result {
         val barcode = raw.trim()
         if (barcode.isEmpty() || barcode.length > Limits.BARCODE) return Result.Invalid

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { DelayNote } from './DelayNote';
 import type { BoardStop } from '@/api/schemas';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -45,6 +46,7 @@ export function StopDialog({
             {late && <Chip tone="danger">{t('stop.late')}</Chip>}
             {outcome && <span className="text-[14px] font-semibold">{t(outcome)}</span>}
           </div>
+          {s.delay && <DelayNote delay={s.delay} />}
           {(s.city || s.province) && (
             <p className="text-ink-2">
               {s.city}

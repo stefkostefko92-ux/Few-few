@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { Chip, Notice, PageHeader, Panel } from '@/ui/Page';
+import { DelayNote } from '@/board/DelayNote';
 
 const OUTCOMES = ['DONE', 'PARTIAL', 'REFUSED', 'ABSENT'];
 const POD_ERRORS: Record<string, MessageKey> = {
@@ -109,6 +110,18 @@ function StopRow({ stop, tripId, editable }: { stop: Stop; tripId: string; edita
             <strong>{t('stop.collected', { amount: money(stop.collectedCents, tag) })}</strong>
           )}
         </p>
+        {stop.status === 'PENDING' && stop.delayReason && stop.delayAt && stop.delayEtaAt && (
+          <div className="mt-2">
+            <DelayNote
+              delay={{
+                reason: stop.delayReason,
+                note: stop.delayNote,
+                at: stop.delayAt,
+                etaAt: stop.delayEtaAt,
+              }}
+            />
+          </div>
+        )}
         {stop.outcomeNote && (
           <p className="mt-1 text-[14px] italic text-ink-2">„{stop.outcomeNote}“</p>
         )}

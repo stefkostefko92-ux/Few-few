@@ -36,6 +36,10 @@ const stop = (podEmailedAt: string | null) => ({
   outcomeNote: null,
   completedAt: '2026-12-02T07:52:00.000Z',
   podEmailedAt,
+  delayReason: null,
+  delayNote: null,
+  delayAt: null,
+  delayEtaAt: null,
   parcels: [],
   attachments: [],
 });

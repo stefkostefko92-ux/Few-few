@@ -14,6 +14,8 @@ export interface PublicStopInput {
   requiredAt: Date | null;
   windowFrom: Date | null;
   completedAt: Date | null;
+  /** Сигналът „закъснение“ от шофьора (инв. 57); причината не влиза тук. */
+  delayEtaAt?: Date | null;
 }
 
 export interface PublicTripInput {
@@ -29,6 +31,8 @@ export interface PublicTripView {
     city: string | null;
     status: PublicStopInput['status'];
     eta: string | null;
+    /** Шофьорът е сигнализирал закъснение след планирания час (инв. 57). */
+    delayed: boolean;
     completedAt: string | null;
   }[];
 }
@@ -47,9 +51,13 @@ export function publicTripView(trip: PublicTripInput, now: Date): PublicTripView
     status: trip.status,
     stops: trip.stops.map((s) => {
       const planned = s.requiredAt ?? s.windowFrom;
+      const pending = open && s.status === 'PENDING';
+      const late = s.delayEtaAt ?? null;
+      const delayed = pending && late !== null && (!planned || late > planned);
+      const base = delayed ? late : planned;
       const eta =
-        open && s.status === 'PENDING' && planned
-          ? roundEta(new Date(Math.max(planned.getTime(), now.getTime()))).toISOString()
+        pending && base
+          ? roundEta(new Date(Math.max(base.getTime(), now.getTime()))).toISOString()
           : null;
       return {
         seq: s.seq,
@@ -57,6 +65,7 @@ export function publicTripView(trip: PublicTripInput, now: Date): PublicTripView
         city: s.city,
         status: s.status,
         eta,
+        delayed,
         completedAt: s.completedAt ? roundEta(s.completedAt).toISOString() : null,
       };
     }),

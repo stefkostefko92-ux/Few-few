@@ -212,6 +212,13 @@ export const bg: Messages = {
   'pod.mailOff': 'Изпращането по имейл не е включено на този сървър.',
   'pod.noEmail': 'Клиентът няма имейл адрес.',
   'pod.pending': 'Вече има насрочено изпращане.',
+  'delay.title': 'Закъснение, съобщено в {time}',
+  'delay.eta': 'Очаквано пристигане ~{time}',
+  'delay.reason.TRAFFIC': 'Трафик',
+  'delay.reason.LOADING': 'Чакане при товарене или разтоварване',
+  'delay.reason.VEHICLE': 'Проблем с превозното средство',
+  'delay.reason.CUSTOMER': 'Клиентът не е готов',
+  'delay.reason.OTHER': 'Друго',
   'customers.search': 'Търси клиент',
 
   'settings.title': 'Настройки',

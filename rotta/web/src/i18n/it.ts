@@ -214,6 +214,13 @@ export const it = {
   'pod.mailOff': "L'invio via email non è attivo su questo server.",
   'pod.noEmail': 'Il cliente non ha un indirizzo email.',
   'pod.pending': 'Un invio è già in programma.',
+  'delay.title': 'Ritardo segnalato alle {time}',
+  'delay.eta': 'Arrivo previsto ~{time}',
+  'delay.reason.TRAFFIC': 'Traffico',
+  'delay.reason.LOADING': 'Attesa al carico o scarico',
+  'delay.reason.VEHICLE': 'Problema al mezzo',
+  'delay.reason.CUSTOMER': 'Cliente non pronto',
+  'delay.reason.OTHER': 'Altro',
   'customers.search': 'Cerca un cliente',
 
   'settings.title': 'Impostazioni',

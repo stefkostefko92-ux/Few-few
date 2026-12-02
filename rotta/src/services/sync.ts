@@ -6,6 +6,7 @@ import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
 import { audit } from './audit.js';
+import { applyDelay, StopDelayOp } from './delay.js';
 import { postFromDriver } from './chat.js';
 
 /**
@@ -49,6 +50,7 @@ export const SyncOp = z.discriminatedUnion('type', [
     barcode: z.string().trim().min(1).max(64),
     scannedAt: instant,
   }),
+  StopDelayOp,
 ]);
 export type SyncOp = z.infer<typeof SyncOp>;
 export const SyncBody = z.strictObject({ ops: z.array(SyncOp).max(200) });
@@ -129,6 +131,12 @@ async function applyOp(
       now,
     );
     return { opId: op.opId, status: 'APPLIED', messageId };
+  }
+  if (op.type === 'STOP_DELAY') {
+    const status = await applyDelay(tx, dev, op, now);
+    if (status === 'NOT_FOUND') return { opId: op.opId, status };
+    const s = await tx.stop.findUniqueOrThrow({ where: { id: op.stopId }, select: stopSelect });
+    return { opId: op.opId, status, stop: stateOf(s) };
   }
   const stop = await ownStop(tx, dev, op.stopId);
   if (!stop) return { opId: op.opId, status: 'NOT_FOUND' };

@@ -9,7 +9,10 @@ export const deadlineOf = (s: BoardStop): string | null => s.requiredAt ?? s.win
 
 export function isLate(s: BoardStop, now: number): boolean {
   const d = deadlineOf(s);
-  return s.status === 'PENDING' && d !== null && Date.parse(d) < now;
+  if (s.status !== 'PENDING' || d === null) return false;
+  // The driver already said it will be after the deadline: late now, not when the deadline passes (inv. 57).
+  if (s.delay && Date.parse(s.delay.etaAt) > Date.parse(d)) return true;
+  return Date.parse(d) < now;
 }
 
 /** Първата незатворена спирка на курс в ход. */

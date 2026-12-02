@@ -59,3 +59,34 @@ test('линкът изтича 24 ч след последната достав
   const done = new Date('2026-12-02T09:00:00Z');
   assert.equal(linkExpiry(done).toISOString(), '2026-12-03T09:00:00.000Z');
 });
+
+test('закъснение: ETA е по-късното от планираното и сигнала, с delayed — без причината (инв. 57)', () => {
+  const late = {
+    ...trip,
+    stops: trip.stops.map((s) =>
+      s.seq === 2
+        ? {
+            ...s,
+            delayEtaAt: new Date('2026-12-02T09:20:00Z'),
+            delayReason: 'TRAFFIC',
+            delayNote: 'Coda in A14',
+          }
+        : s,
+    ),
+  };
+  const view = publicTripView(late, now);
+  assert.equal(view.stops[1]!.eta, '2026-12-02T09:30:00.000Z');
+  assert.equal(view.stops[1]!.delayed, true);
+  assert.equal(view.stops[0]!.delayed, false);
+  const json = JSON.stringify(view);
+  assert.ok(!json.includes('TRAFFIC') && !json.includes('Coda'));
+  // A signal earlier than the plan does not move the ETA forward, and it is not "late".
+  const early = {
+    ...trip,
+    stops: trip.stops.map((s) =>
+      s.seq === 2 ? { ...s, delayEtaAt: new Date('2026-12-02T07:30:00Z') } : s,
+    ),
+  };
+  assert.equal(publicTripView(early, now).stops[1]!.eta, '2026-12-02T08:15:00.000Z');
+  assert.equal(publicTripView(early, now).stops[1]!.delayed, false);
+});

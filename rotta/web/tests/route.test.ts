@@ -20,6 +20,7 @@ const stop = (seq: number, over: Partial<BoardStop> = {}): BoardStop => ({
   collectedCents: null,
   parcels: { total: 0, scanned: 0 },
   proofs: 0,
+  delay: null,
   ...over,
 });
 const trip = (stops: BoardStop[], over: Partial<BoardTrip> = {}): BoardTrip => ({
@@ -70,4 +71,26 @@ test('trips on the road first, then planned, completed, cancelled', () => {
     trip([], { id: 'r', status: 'IN_PROGRESS' }),
   ]).map((t) => t.id);
   expect(order).toEqual(['r', 'p', 'c', 'x']);
+});
+
+test('a delay signalled by the driver past the deadline makes the stop late before the deadline (SPEC inv. 57)', () => {
+  const delay = (etaAt: string) => ({
+    reason: 'TRAFFIC',
+    note: null,
+    at: '2026-12-02T09:50:00Z',
+    etaAt,
+  });
+  expect(
+    isLate(
+      stop(1, { requiredAt: '2026-12-02T11:00:00Z', delay: delay('2026-12-02T11:30:00Z') }),
+      NOW,
+    ),
+  ).toBe(true);
+  expect(
+    isLate(
+      stop(1, { requiredAt: '2026-12-02T11:00:00Z', delay: delay('2026-12-02T10:40:00Z') }),
+      NOW,
+    ),
+  ).toBe(false);
+  expect(isLate(stop(1, { delay: delay('2026-12-02T10:40:00Z') }), NOW)).toBe(false);
 });

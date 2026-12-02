@@ -296,4 +296,22 @@
     <string name="privacy_notif_on">Включени: съобщения от офиса и променени курсове.</string>
     <string name="privacy_notif_off">Изключени: за съобщенията ще разбереш само когато отвориш приложението.</string>
     <string name="privacy_notif_settings">Настройки на телефона</string>
+    <!-- Delay signal (android/SPEC inv. 37) -->
+    <string name="delay_title">Съобщи за закъснение</string>
+    <string name="delay_lead">Офисът и клиентът веднага виждат новия час.</string>
+    <string name="delay_why">Защо?</string>
+    <string name="delay_how_much">С колко закъсняваш?</string>
+    <string name="delay_minutes">+%1$d мин</string>
+    <string name="delay_note_hint">Бележка за офиса (по желание)</string>
+    <string name="delay_send">Съобщи на офиса</string>
+    <string name="delay_sent">Закъснението е съобщено на офиса</string>
+    <string name="delay_reported">Закъснение · пристигане ~%1$s</string>
+    <string name="delay_change">Докосни, за да го промениш</string>
+    <string name="delay_card_text">Офисът и клиентът виждат новия час</string>
+    <string name="delay_figure_caption">очаквано пристигане · искано %1$s</string>
+    <string name="delay_reason_traffic">Трафик</string>
+    <string name="delay_reason_loading">Чакане при товарене или разтоварване</string>
+    <string name="delay_reason_vehicle">Проблем с камиона</string>
+    <string name="delay_reason_customer">Клиентът не е готов</string>
+    <string name="delay_reason_other">Друго</string>
 </resources>

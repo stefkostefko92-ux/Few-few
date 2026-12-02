@@ -60,6 +60,10 @@ export const BoardStop = z.object({
   collectedCents: z.number().nullable(),
   parcels: z.object({ total: z.number(), scanned: z.number() }),
   proofs: z.number(),
+  /** Сигналът „закъснение“ от шофьора (SPEC инв. 57), само на чакаща спирка. */
+  delay: z
+    .object({ reason: z.string(), note: z.string().nullable(), at: z.string(), etaAt: z.string() })
+    .nullable(),
 });
 export type BoardStop = z.infer<typeof BoardStop>;
 export const BoardTrip = z.object({
@@ -124,6 +128,10 @@ export const Stop = z.object({
   outcomeNote: z.string().nullable(),
   completedAt: when,
   podEmailedAt: when,
+  delayReason: z.string().nullable(),
+  delayNote: z.string().nullable(),
+  delayAt: when,
+  delayEtaAt: when,
   parcels: z.array(z.object({ barcode: z.string(), scannedAt: when })),
   attachments: z.array(Attachment),
 });

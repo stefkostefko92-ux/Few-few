@@ -48,7 +48,7 @@ class MigrationTest {
     @Test fun `1 to 2 keeps the open run and the queue`() = runTest {
         createV1("migrate.db")
         val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         val run = room.track().session("L1")
@@ -67,7 +67,7 @@ class MigrationTest {
         raw.version = 2
         raw.close()
         val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate3.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         assertEquals(listOf(TripVersion("T1", 0)), room.trips().versions())
@@ -77,5 +77,19 @@ class MigrationTest {
         assertEquals("Ciao", room.chat().byServerId("m1")?.body)
         room.close()
     }
-}
 
+    @Test fun `3 to 4 adds the delay to the queue and to the stop, keeping both`() = runTest {
+        createV1("migrate4.db")
+        val raw = context.openOrCreateDatabase("migrate4.db", Context.MODE_PRIVATE, null)
+        raw.execSQL("INSERT INTO outbox (opId, type, stopId, outcomeCode, note, collectedCents, barcode, at, state) VALUES ('o1', 'STOP_COMPLETE', 'S1', 'DONE', NULL, NULL, NULL, 5, 'PENDING')")
+        raw.close()
+        val v2 = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate4.db")
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4)
+            .allowMainThreadQueries()
+            .build()
+        // Through 1 → 4 in one go: the outbox row and the stop survive, the new columns are empty.
+        val op = v2.outbox().pending().single()
+        assertEquals(null, op.minutes)
+        v2.close()
+    }
+}

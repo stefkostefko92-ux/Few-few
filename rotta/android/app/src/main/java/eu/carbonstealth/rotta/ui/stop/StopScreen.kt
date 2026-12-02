@@ -1,6 +1,7 @@
 package eu.carbonstealth.rotta.ui.stop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +60,7 @@ class StopActions(
     val scanParcels: () -> Unit,
     val problem: () -> Unit,
     val complete: () -> Unit,
+    val delay: () -> Unit = {},
 )
 
 @Composable
@@ -90,6 +93,7 @@ fun StopContent(stop: StopView, position: Int, total: Int, parcels: List<ParcelE
                     }
                 }
             }
+            if (stop.effectiveStatus == "PENDING") DelayCard(stop.expectedArrival, actions.delay)
             ParcelsCard(stop, parcels)
             if (stop.expectedCents != null) {
                 InfoCard(Icons.Payments, Palette.AmberSoft, stringResource(R.string.cod_label), UiFormat.euro(stop.expectedCents, locale), big = true)
@@ -114,6 +118,27 @@ fun StopContent(stop: StopView, position: Int, total: Int, parcels: List<ParcelE
                     }
                 }
             }
+        }
+    }
+}
+
+/** The way to "Segnala ritardo", and the announced arrival once there is one (android/SPEC inv. 37). */
+@Composable
+private fun DelayCard(expectedArrival: Long?, open: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open), corner = 28.dp) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph(Icons.Schedule, size = 24.dp, tint = if (expectedArrival != null) Palette.Danger else Palette.AmberSoft)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (expectedArrival != null) {
+                    Text(stringResource(R.string.delay_reported, UiFormat.time(expectedArrival)), style = RottaType.BodyStrong)
+                    Text(stringResource(R.string.delay_change), style = RottaType.Caption)
+                } else {
+                    Text(stringResource(R.string.delay_title), style = RottaType.BodyStrong)
+                    Text(stringResource(R.string.delay_card_text), style = RottaType.Caption)
+                }
+            }
+            Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
         }
     }
 }

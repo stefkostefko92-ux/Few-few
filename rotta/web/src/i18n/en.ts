@@ -212,6 +212,13 @@ export const en: Messages = {
   'pod.mailOff': 'Email sending is not active on this server.',
   'pod.noEmail': 'The customer has no email address.',
   'pod.pending': 'A sending is already scheduled.',
+  'delay.title': 'Delay reported at {time}',
+  'delay.eta': 'Expected arrival ~{time}',
+  'delay.reason.TRAFFIC': 'Traffic',
+  'delay.reason.LOADING': 'Waiting at loading or unloading',
+  'delay.reason.VEHICLE': 'Vehicle problem',
+  'delay.reason.CUSTOMER': 'Customer not ready',
+  'delay.reason.OTHER': 'Other',
   'customers.search': 'Search a customer',
 
   'settings.title': 'Settings',

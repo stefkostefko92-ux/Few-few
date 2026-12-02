@@ -28,6 +28,7 @@ export function publicRoutes(deps: AppDeps): Router {
                 requiredAt: true,
                 windowFrom: true,
                 completedAt: true,
+                delayEtaAt: true,
               },
             },
           },

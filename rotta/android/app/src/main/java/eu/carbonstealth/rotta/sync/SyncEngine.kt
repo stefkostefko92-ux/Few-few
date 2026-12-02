@@ -4,6 +4,7 @@ import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.data.AppState
 import eu.carbonstealth.rotta.data.ChatRepository
+import eu.carbonstealth.rotta.data.DelayReason
 import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.ProofRepository
@@ -160,6 +161,10 @@ class SyncEngine(
         "STOP_COMPLETE" -> SyncOpDto.StopComplete(
             op.opId, op.stopId, Times.format(op.at), op.outcomeCode, op.note, op.collectedCents,
             proofCount = db.proofs().countForStop(op.stopId),
+        )
+        "STOP_DELAY" -> SyncOpDto.StopDelay(
+            op.opId, op.stopId, op.outcomeCode ?: DelayReason.OTHER.name, op.minutes ?: DelayReason.MINUTES_RANGE.first, op.note,
+            Times.format(op.at),
         )
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))

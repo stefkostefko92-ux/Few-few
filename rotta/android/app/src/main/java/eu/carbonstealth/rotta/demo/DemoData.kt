@@ -102,6 +102,7 @@ object DemoData {
                 collectedCents = state.collected[sid],
                 status = state.status[sid] ?: "PENDING",
                 outcomeCode = state.outcome[sid],
+                delayEtaAt = state.delays[sid],
                 parcels = barcodes(seq).map { b -> ParcelDto(b, state.scanned[sid]?.get(b)) },
                 customer = CustomerDto(s.name, s.phone),
             )

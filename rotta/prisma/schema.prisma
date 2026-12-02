@@ -292,6 +292,11 @@ model Stop {
   /// Колко доказателства е записал телефонът; имейлът с POD ги чака (SPEC инв. 56).
   proofsExpected Int?
   podEmailedAt   DateTime?
+  /// Последният сигнал „закъснение“ от шофьора (SPEC инв. 57); историята е в одита.
+  delayReason String?
+  delayNote   String?
+  delayAt     DateTime?
+  delayEtaAt  DateTime?
 
   status              StopStatus @default(PENDING)
   outcomeCode         String?

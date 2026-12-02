@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TripEntity::class, StopEntity::class, ParcelEntity::class, OutboxOp::class, ProofEntity::class,
         TrackEntity::class, TrackSessionEntity::class, MessageEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class RottaDatabase : RoomDatabase() {
@@ -46,7 +46,17 @@ abstract class RottaDatabase : RoomDatabase() {
             }
         }
 
+        /** 3 → 4: the driver's delay signal, in the queue and as the server keeps it (inv. 37). */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE outbox ADD COLUMN minutes INTEGER")
+                db.execSQL("ALTER TABLE stop ADD COLUMN delayEtaAt INTEGER")
+            }
+        }
+
         fun open(context: Context): RottaDatabase =
-            Room.databaseBuilder(context, RottaDatabase::class.java, "rotta.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            Room.databaseBuilder(context, RottaDatabase::class.java, "rotta.db")
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .build()
     }
 }

@@ -54,7 +54,13 @@ fun NextStopSlab(stop: StopView, position: Int, total: Int, locale: Locale, acti
             val parcels = stop.parcelsTotal.takeIf { it > 0 } ?: stop.packageCount
             val second = stop.expectedCents != null || parcels != null
             ResponsiveGroup(items = if (second) 2 else 1, minItemWidth = 140.dp, spacing = 10.dp) { item, _ ->
-                Figure(UiFormat.window(res, stop), stringResource(R.string.window_caption), item)
+                val late = stop.expectedArrival
+                if (late != null) {
+                    // The arrival the driver announced: the customer's time stays in the caption (inv. 37).
+                    Figure("~" + UiFormat.time(late), stringResource(R.string.delay_figure_caption, UiFormat.window(res, stop)), item)
+                } else {
+                    Figure(UiFormat.window(res, stop), stringResource(R.string.window_caption), item)
+                }
                 when {
                     stop.expectedCents != null -> Figure(UiFormat.euro(stop.expectedCents, locale), stringResource(R.string.cod_to_collect), item)
                     parcels != null -> Figure(pluralStringResource(R.plurals.parcels_count, parcels, parcels), stringResource(R.string.parcels), item)

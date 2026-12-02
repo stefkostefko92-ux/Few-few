@@ -52,6 +52,10 @@ export function boardRoutes(deps: AppDeps): Router {
             outcomeCode: true,
             expectedCents: true,
             collectedCents: true,
+            delayReason: true,
+            delayNote: true,
+            delayAt: true,
+            delayEtaAt: true,
             parcels: { select: { scannedAt: true } },
             _count: { select: { attachments: true } },
           },
@@ -76,11 +80,21 @@ export function boardRoutes(deps: AppDeps): Router {
         const session = byTrip.get(t.id);
         return {
           ...t,
-          stops: stops.map(({ parcels, _count, ...s }) => ({
-            ...s,
-            parcels: { total: parcels.length, scanned: parcels.filter((p) => p.scannedAt).length },
-            proofs: _count.attachments,
-          })),
+          stops: stops.map(
+            ({ parcels, _count, delayReason, delayNote, delayAt, delayEtaAt, ...s }) => ({
+              ...s,
+              parcels: {
+                total: parcels.length,
+                scanned: parcels.filter((p) => p.scannedAt).length,
+              },
+              proofs: _count.attachments,
+              // Сигналът „закъснение“ (инв. 57) — само докато спирката чака.
+              delay:
+                s.status === 'PENDING' && delayReason && delayAt && delayEtaAt
+                  ? { reason: delayReason, note: delayNote, at: delayAt, etaAt: delayEtaAt }
+                  : null,
+            }),
+          ),
           session: live
             ? session
               ? { startedAt: session.startedAt, onBreak: session.breaks.length > 0 }

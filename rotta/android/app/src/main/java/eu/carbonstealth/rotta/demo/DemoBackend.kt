@@ -117,6 +117,12 @@ class DemoBackend(
                 "APPLIED"
             }
             state.status[stopOf(op)] != null -> "CONFLICT"
+            op is SyncOpDto.StopDelay -> {
+                val at = Times.parse(op.reportedAt) ?: 0L
+                val eta = Times.format(at + op.minutes * 60_000L)
+                save(state.copy(delays = state.delays + (op.stopId to eta)))
+                "APPLIED"
+            }
             op is SyncOpDto.StopComplete -> {
                 save(
                     state.copy(
@@ -147,6 +153,7 @@ class DemoBackend(
         is SyncOpDto.StopComplete -> op.stopId
         is SyncOpDto.StopFail -> op.stopId
         is SyncOpDto.ParcelScan -> op.stopId
+        is SyncOpDto.StopDelay -> op.stopId
         is SyncOpDto.ChatSend -> ""
     }
 

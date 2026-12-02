@@ -296,4 +296,22 @@
     <string name="privacy_notif_on">On: messages from the office and changed trips.</string>
     <string name="privacy_notif_off">Off: you will only see messages when you open the app.</string>
     <string name="privacy_notif_settings">Phone settings</string>
+    <!-- Delay signal (android/SPEC inv. 37) -->
+    <string name="delay_title">Report a delay</string>
+    <string name="delay_lead">The office and the customer see the new time at once.</string>
+    <string name="delay_why">Why?</string>
+    <string name="delay_how_much">How late?</string>
+    <string name="delay_minutes">+%1$d min</string>
+    <string name="delay_note_hint">Note for the office (optional)</string>
+    <string name="delay_send">Tell the office</string>
+    <string name="delay_sent">Delay reported to the office</string>
+    <string name="delay_reported">Late · arriving ~%1$s</string>
+    <string name="delay_change">Tap to change it</string>
+    <string name="delay_card_text">The office and the customer see the new time</string>
+    <string name="delay_figure_caption">expected arrival · asked %1$s</string>
+    <string name="delay_reason_traffic">Traffic</string>
+    <string name="delay_reason_loading">Waiting at loading or unloading</string>
+    <string name="delay_reason_vehicle">Vehicle problem</string>
+    <string name="delay_reason_customer">Customer not ready</string>
+    <string name="delay_reason_other">Other</string>
 </resources>
