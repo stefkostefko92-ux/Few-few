@@ -1909,6 +1909,19 @@ deploy_erp_ascensori() {
     fi
     warn "Задай TRUSTED_PROXY_HOPS и BACKUP_AGE_RECIPIENT в $env_shared."
   fi
+
+  # ОБНОВЕНАТА ИНСТАЛАЦИЯ ПОЛУЧАВА И НОВИТЕ КЛЮЧОВЕ. `setup-env.sh` само ДОБАВЯ липсващ ключ
+  # (`riempi`) — зададена стойност не се пипа никога. Дотук се викаше само при първа инсталация
+  # и CHIAVE_CIFRATURA (връзката с Rilievi) не стигна до работещото ERP (2.12.2026), макар
+  # DEPLOY.md да го обещава. Провалът тук НЕ спира обновяването: функцията без ключа е
+  # изключена, не счупена, а споделеният .env остава непокътнат.
+  if [ "$primo" = "0" ]; then
+    if ( cd "$d" && bash scripts/setup-env.sh ); then
+      install -D -m 600 "$d/.env" "$env_shared"
+    else
+      warn "erp-ascensori: scripts/setup-env.sh не мина върху съществуващия .env — новите ключове не са добавени."
+    fi
+  fi
   chmod 600 "$d/.env" 2>/dev/null || true
 
   # БЕКЪПИТЕ ИЗЛИЗАТ ОТ ПАПКАТА НА ИЗДАНИЕТО.

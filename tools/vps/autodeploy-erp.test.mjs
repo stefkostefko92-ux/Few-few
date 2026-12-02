@@ -46,6 +46,8 @@ function release(L, nome, codice = 0, migrazioni = ["0001_init"]) {
     [
       "echo chiamato >> ../../setup-chiamato",
       `[ -f .env ] || printf 'SESSION_SECRET="s"\\nHEALTH_TOKEN="tok123"\\nAPP_URL=https://erp.azienda.it\\n' > .env`,
+      // Като `riempi` в истинския скрипт: нов ключ се ДОБАВЯ, зададеният не се пипа.
+      `grep -q '^CHIAVE_CIFRATURA=' .env || printf 'CHIAVE_CIFRATURA="nuova"\\n' >> .env`,
       `exit ${codice}`,
     ].join("\n"),
   );
@@ -117,8 +119,11 @@ test("пръв деплой пада на APP_URL, но .env остава на �
     const r2 = release(L, "r2", 0);
     const out2 = run(L, r2);
     assert.match(out2, /FAILED=0/);
-    assert.equal(chiamate(L), 1, "setup-env.sh не се вика втори път");
-    assert.match(readFileSync(join(r2, "erp-ascensori", ".env"), "utf8"), /erp\.cliente\.it/);
+    // Вторият пуск вика setup-env.sh пак — само за НОВИ ключове; зададеното остава.
+    assert.equal(chiamate(L), 2, "setup-env.sh допълва и обновената инсталация");
+    const env2 = readFileSync(join(r2, "erp-ascensori", ".env"), "utf8");
+    assert.match(env2, /erp\.cliente\.it/);
+    assert.match(env2, /^SESSION_SECRET="s"$/m, "зададената тайна не се сменя");
   } finally {
     rmSync(L.base, { recursive: true, force: true });
   }
@@ -143,6 +148,36 @@ test("пълен пробег с инсталирано ERP (.env на стаб�
   assert.doesNotMatch(out, /НЕ е обновен/);
   assert.match(readFileSync(join(r, "erp-ascensori", ".env"), "utf8"), /erp\.cliente\.it/);
   assert.ok(!existsSync(join(L.base, "skipped")));
+}));
+
+test("обновяване: новият ключ (CHIAVE_CIFRATURA) стига до инсталацията и до споделения .env, старите не се пипат", () => withL((L) => {
+  // 2.12.2026: ERP-то на сървъра остана без CHIAVE_CIFRATURA — setup-env.sh се викаше само при
+  // първа инсталация, а DEPLOY.md обещаваше, че старата инсталация получава ключа при следващия пуск.
+  const shared = join(L.shared, "erp-ascensori", ".env");
+  mkdirSync(dirname(shared), { recursive: true });
+  writeFileSync(shared, 'SESSION_SECRET="s"\nHEALTH_TOKEN="tok123"\nAPP_URL=https://erp.cliente.it\n', { mode: 0o600 });
+  const r = release(L, "r1", 0);
+  const out = run(L, r, { volume: true, backup: true });
+  assert.match(out, /FAILED=0/);
+  assert.equal(chiamate(L), 1, "setup-env.sh допълва обновената инсталация");
+  for (const f of [join(r, "erp-ascensori", ".env"), shared]) {
+    const e = readFileSync(f, "utf8");
+    assert.match(e, /^CHIAVE_CIFRATURA="nuova"$/m, `новият ключ е в ${f}`);
+    assert.match(e, /^SESSION_SECRET="s"$/m);
+    assert.match(e, /erp\.cliente\.it/);
+  }
+  assert.equal(mode(shared), "600");
+}));
+
+test("обновяване: setup-env.sh пада → предупреждение, ERP се обновява, споделеният .env не се пипа", () => withL((L) => {
+  const shared = join(L.shared, "erp-ascensori", ".env");
+  mkdirSync(dirname(shared), { recursive: true });
+  const prima = 'SESSION_SECRET="s"\nHEALTH_TOKEN="tok123"\nAPP_URL=https://erp.cliente.it\n';
+  writeFileSync(shared, prima, { mode: 0o600 });
+  const out = run(L, release(L, "r1", 1), { volume: true, backup: true });
+  assert.match(out, /FAILED=0/, "липсващ незадължителен ключ не спира работеща инсталация");
+  assert.match(out, /WARN erp-ascensori: scripts\/setup-env\.sh не мина/);
+  assert.equal(readFileSync(shared, "utf8"), prima);
 }));
 
 test("пълен пробег: том без .env е счупена инсталация — пада гласно, не се пропуска", () => withL((L) => {
