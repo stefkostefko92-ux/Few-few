@@ -202,6 +202,7 @@ export const INDICI_UNICI_PER_AZIENDA = [
   "ordini_fornitore_tenantId_numero_key",
   "ordini_lavoro_tenantId_numero_key",
   "preventivi_tenantId_numero_key",
+  "preventivi_tenantId_rilieviId_key",
   "rapportini_tenantId_numero_key",
 ] as const;
 

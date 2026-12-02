@@ -21,9 +21,15 @@ export const POST = gestito(async (_req, ctx) => {
   const scadeAt = await prisma.$transaction(async (tx) => {
     const p = await tx.preventivo.findFirst({
       where: { id, ...filtroTenant(s) },
-      select: { id: true, stato: true, validitaGiorni: true },
+      select: { id: true, stato: true, validitaGiorni: true, rilieviId: true },
     });
     if (!p) throw new ErroreHttp(404, "Preventivo non trovato");
+    // Внесената от Rilievi се приема ТАМ; тук само се потвърждава (етап 2).
+    if (p.rilieviId)
+      throw new ErroreHttp(
+        409,
+        "Preventivo importato da Rilievi: l'accettazione del cliente si raccoglie in Rilievi, poi qui «Conferma approvazione»",
+      );
     if (p.stato !== "INVIATO")
       throw new ErroreHttp(
         409,

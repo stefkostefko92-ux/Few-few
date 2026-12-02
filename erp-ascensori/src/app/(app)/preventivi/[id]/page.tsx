@@ -14,6 +14,7 @@ import { useRuolo } from "@/components/useRuolo";
 import { haPermesso } from "@/lib/roles";
 import { apiFetch } from "@/lib/fetch-client";
 import { TRANSIZIONI_PREVENTIVO } from "@/lib/regole-fiscali";
+import PreventivoDaRilievi from "@/components/PreventivoDaRilievi";
 
 interface Preventivo {
   id: string;
@@ -39,6 +40,9 @@ interface Preventivo {
   decisoDa: string | null;
   decisioneNota: string | null;
   decisioneImpronta: string | null;
+  /** Внесена от Rilievi (docs/spec/rilievi.md, етап 2). */
+  rilieviId: string | null;
+  rilieviNumero: number | null;
   /** Само от DIREZIONE нагоре (икономически данни). */
   fatture?: {
     id: string;
@@ -186,11 +190,14 @@ export default function Pagina() {
               </option>
               {TRANSIZIONI_PREVENTIVO[
                 p.stato as keyof typeof TRANSIZIONI_PREVENTIVO
-              ].map((s) => (
-                <option key={s} value={s}>
-                  {STATO_LABEL[s] ?? s}
-                </option>
-              ))}
+              ]
+                // Внесената от Rilievi се одобрява само с потвърждението.
+                .filter((s) => !(p.rilieviId && s === "APPROVATO"))
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {STATO_LABEL[s] ?? s}
+                  </option>
+                ))}
             </select>
           )}
         </div>
@@ -204,16 +211,28 @@ export default function Pagina() {
         </p>
       )}
 
-      {/* Одобрение онлайн (docs/spec/approvazione-preventivo.md). */}
-      {(p.decisoAt || (p.stato === "INVIATO" && creaLink)) && (
+      {p.rilieviId && p.rilieviNumero !== null && (
+        <PreventivoDaRilievi
+          id={p.id}
+          rilieviNumero={p.rilieviNumero}
+          stato={p.stato}
+          puoApprovare={creaLink}
+          onAggiornato={() => void carica()}
+        />
+      )}
+
+      {/* Одобрение онлайн (docs/spec/approvazione-preventivo.md); внесената от
+          Rilievi се приема там, затова връзка за нея няма. */}
+      {(p.decisoAt || (p.stato === "INVIATO" && creaLink && !p.rilieviId)) && (
         <section className="card mb-6 p-5" aria-labelledby="t-online">
           <h2 id="t-online" className="text-lg font-semibold text-text-1">
-            Approvazione online
+            {p.rilieviId ? "Decisione" : "Approvazione online"}
           </h2>
           {p.decisoAt ? (
             <div className="mt-2 text-sm text-text-1">
               <p>
-                {p.stato === "APPROVATO" ? "Approvato" : "Rifiutato"} online da{" "}
+                {p.stato === "APPROVATO" ? "Approvato" : "Rifiutato"}{" "}
+                {p.rilieviId ? "tramite" : "online da"}{" "}
                 <span className="font-medium">{p.decisoDa}</span> il{" "}
                 {dataOraIt(p.decisoAt)}.
               </p>

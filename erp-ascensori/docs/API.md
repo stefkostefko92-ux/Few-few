@@ -312,6 +312,22 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 (`RATE_LIMIT_RILIEVI`, 120 на час) и по фирма (`RATE_LIMIT_RILIEVI_AZIENDA`,
 500 — под 600-те на ключа в Rilievi) → 429.
 
+**Етап 2 — офертите от Rilievi.**
+
+| Маршрут                                | Метод  | Достъп                   | Описание                                                                                                                            |
+| -------------------------------------- | ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/integrazioni/rilievi/preventivi` | `GET`  | OPERATORE                | `?q=&p=&scheda=` — офертите в Rilievi (без черновите) с `importabile` и `importato` (вече внесената тук)                            |
+| `/api/preventivi/da-rilievi`           | `POST` | OPERATORE                | `{ rilieviId }` → 201 `{ id, numero }`: тегли наново, само `INVIATO`/`ACCETTATO`, редовете и сборовете до цент, статус `INVIATO`    |
+| `/api/preventivi/:id/rilievi`          | `GET`  | OPERATORE                | статусът в Rilievi и `modificatoInRilievi` / `modificatoQui` (двата отпечатъка)                                                     |
+| `/api/preventivi/:id/rilievi/conferma` | `POST` | RESPONSABILE · OPERATORE | `{ esito: APPROVATO \| RIFIUTATO }` — само ако Rilievi казва същото и нищо не е сменено → `APPROVATO` (RESPONSABILE+) / `RIFIUTATO` |
+
+Второ внасяне на жива оферта → 409 с номера; несверими сборове или ред над
+тавана на гестионала → 422 без запис; ключ без правото „Preventivi“ → 409;
+изтрита в Rilievi → 409. Внесената оферта не става `APPROVATO` по друг път:
+`PATCH /api/preventivi/:id/stato` към `APPROVATO` и връзката за одобрение
+онлайн → 409. `PUT /api/preventivi/:id` е условен по статуса (409 извън
+`BOZZA`/`INVIATO`).
+
 ### Складът в буса ([спецификация](spec/magazzino-furgone.md))
 
 | Маршрут                             | Метод   | Достъп                   | Описание                                                                                 |

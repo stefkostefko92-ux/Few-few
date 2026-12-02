@@ -614,6 +614,7 @@ export default function Pagina() {
       <RilievoImpianto
         impiantoId={imp.id}
         matricola={imp.matricola}
+        indirizzo={imp.indirizzo ?? null}
         puoModificare={ruolo !== null && haPermesso(ruolo, "OPERATORE")}
         onAggiornato={() => void carica()}
       />

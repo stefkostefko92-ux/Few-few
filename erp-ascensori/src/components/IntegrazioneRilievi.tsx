@@ -1,7 +1,7 @@
 "use client";
 
-// Rilievi Impianti in «Integrazioni» (docs/spec/rilievi.md): la chiave API di
-// Rilievi, salvata cifrata — si vede solo il prefisso. ADMIN+.
+// Rilievi Impianti в „Integrazioni“ (docs/spec/rilievi.md): ключът за API на
+// Rilievi, пазен шифрован — вижда се само префиксът. ADMIN+.
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/fetch-client";

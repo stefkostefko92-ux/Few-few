@@ -49,6 +49,17 @@ export const linkRicerca = (url: string, matricola: string) =>
 export const linkScheda = (url: string, id: string) =>
   `${url}/schede/${encodeURIComponent(id)}`;
 
+/** Етап 2: нов оглед в Rilievi с попълнени матрикула и адрес (нищо не се записва там до „Salva“). */
+export function linkNuovoRilievo(
+  url: string,
+  matricola: string,
+  indirizzo: string | null,
+): string {
+  const q = new URLSearchParams({ matricola });
+  if (indirizzo) q.set("indirizzo", indirizzo);
+  return `${url}/schede/nuova?${q}`;
+}
+
 /** Отговорът на `GET /api/v1/schede` — недоверен вход. */
 export const elencoSchedeSchema = z.object({
   totale: z.number().int().min(0),

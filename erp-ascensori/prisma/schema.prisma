@@ -1147,6 +1147,14 @@ model Preventivo {
   decisoDa              String?
   decisioneNota         String?
   decisioneImpronta     String?
+  /// Внесена от Rilievi Impianti (docs/spec/rilievi.md, етап 2): офертата там,
+  /// номерът ѝ и двата отпечатъка при внасянето — съдържанието в Rilievi и
+  /// заглавието с редовете тук. Потвърждението сверява и двата. Една оферта от
+  /// Rilievi — една жива тук (частичен уникален индекс, без RIFIUTATO).
+  rilieviId             String?
+  rilieviNumero         Int?
+  rilieviImpronta       String?
+  rilieviImprontaErp    String?
   impiantoId            String?         @db.Uuid
   amministratoreId      String?         @db.Uuid
   utenteId              String?         @db.Uuid

@@ -16,11 +16,53 @@ export interface SchedaFinta {
 
 export type Modalita = "ok" | "401" | "429" | "500" | "malformata";
 
+/** Офертата, както API-то на Rilievi я дава (етап 2); `BOZZA` не излиза никога. */
+export interface PreventivoFinto {
+  id: string;
+  numero: number;
+  data: string;
+  validitaGiorni: number;
+  stato: "BOZZA" | "INVIATO" | "ACCETTATO" | "RIFIUTATO";
+  statoIl: string | null;
+  aggiornatoIl: string;
+  cliente: {
+    nome: string;
+    indirizzo: string | null;
+    piva: string | null;
+    email: string | null;
+  };
+  oggetto: string;
+  impianto: string | null;
+  scheda: { id: string; matricola: string | null } | null;
+  righe: {
+    codice: string | null;
+    descrizione: string;
+    unita: string | null;
+    quantita: number;
+    prezzo: number;
+    sconto: number;
+    iva: number;
+  }[];
+  note: string | null;
+  condizioni: string | null;
+  imponibile: number;
+  imposta: number;
+  totale: number;
+}
+
 export class RilieviFinto {
   schede: SchedaFinta[] = [];
   modalita: Modalita = "ok";
   /** Редове на страница в търсенето (истинското API — 100). */
   perPagina = 100;
+  preventivi: PreventivoFinto[] = [];
+  /** Ключът има ли правото „Preventivi“ / „Schede“ (етап 2). */
+  ambitoPreventivi = true;
+  ambitoSchede = true;
+  /** Подменен отговор: поискана оферта → друга (недоверен Rilievi). */
+  sostituisci: Record<string, string> = {};
+  /** Заявките към офертите — за да се мери, колко пъти гестионалът пита. */
+  richiestePreventivi = 0;
   richieste = 0;
   private server: Server | null = null;
 
@@ -42,6 +84,47 @@ export class RilieviFinto {
       if (this.modalita === "malformata")
         return json(200, { qualcosa: "altro" });
       const u = new URL(req.url ?? "/", "http://x");
+      if (u.pathname.startsWith("/api/v1/preventivi")) {
+        this.richiestePreventivi++;
+        if (!this.ambitoPreventivi)
+          return json(403, { errore: "ambito_mancante" });
+        const visibili = this.preventivi.filter((p) => p.stato !== "BOZZA");
+        if (u.pathname === "/api/v1/preventivi") {
+          const q = (u.searchParams.get("q") ?? "").toLowerCase();
+          const sch = u.searchParams.get("scheda");
+          const righe = visibili.filter(
+            (p) =>
+              (!sch || p.scheda?.id === sch) &&
+              `${p.numero} ${p.cliente.nome} ${p.oggetto}`
+                .toLowerCase()
+                .includes(q),
+          );
+          return json(200, {
+            totale: righe.length,
+            pagina: 1,
+            pagine: 1,
+            preventivi: righe.map((p) => ({
+              id: p.id,
+              numero: p.numero,
+              data: p.data,
+              cliente: p.cliente.nome,
+              oggetto: p.oggetto,
+              totale: p.totale,
+              stato: p.stato,
+              statoIl: p.statoIl,
+              scheda: p.scheda?.id ?? null,
+              aggiornatoIl: p.aggiornatoIl,
+            })),
+          });
+        }
+        const mp = /^\/api\/v1\/preventivi\/([a-z0-9]+)$/.exec(u.pathname);
+        const chiesto = mp ? (this.sostituisci[mp[1]] ?? mp[1]) : null;
+        const p = chiesto ? visibili.find((x) => x.id === chiesto) : undefined;
+        if (!p) return json(404, { errore: "non_trovata" });
+        return json(200, p);
+      }
+      if (u.pathname.startsWith("/api/v1/schede") && !this.ambitoSchede)
+        return json(403, { errore: "ambito_mancante" });
       if (u.pathname === "/api/v1/schede") {
         const q = (u.searchParams.get("q") ?? "").toLowerCase();
         const righe = this.schede.filter((s) =>

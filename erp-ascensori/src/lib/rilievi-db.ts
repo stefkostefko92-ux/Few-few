@@ -177,7 +177,12 @@ async function testoLimitato(res: Response): Promise<string> {
   return new TextDecoder().decode(Buffer.concat(parti));
 }
 
-async function chiedi<S extends z.ZodTypeAny>(
+/**
+ * Една заявка към API-то на Rilievi с ключа на фирмата (и за етап 2 —
+ * `rilievi-preventivi-db.ts`). 404 → null; всичко друго, освен 2xx — ясна
+ * грешка; ключ без нужното право (`ambito_mancante`) — 409 с какво да се направи.
+ */
+export async function chiedi<S extends z.ZodTypeAny>(
   s: Sessione,
   percorso: string,
   schema: S,
@@ -199,6 +204,26 @@ async function chiedi<S extends z.ZodTypeAny>(
     });
   } catch {
     throw new ErroreHttp(502, "Rilievi non risponde: riprovare più tardi");
+  }
+  if (res.status === 403) {
+    // Ключът е верен, но няма правото (етап 2: „Preventivi“ е отделно право).
+    let motivo: unknown = null;
+    try {
+      motivo = (JSON.parse(await testoLimitato(res)) as { errore?: unknown })
+        .errore;
+    } catch {
+      motivo = null;
+    }
+    // Правото, което липсва, е на ресурса, който се иска — картите или офертите.
+    if (motivo === "ambito_mancante") {
+      const [cosa, diritto] = percorso.startsWith("/api/v1/schede")
+        ? ["alle schede", "«Schede»"]
+        : ["ai preventivi", "«Preventivi»"];
+      throw new ErroreHttp(
+        409,
+        `La chiave di Rilievi non dà accesso ${cosa}: crearne una con ${diritto} in Rilievi (Impostazioni → Chiavi API) e inserirla in «Integrazioni»`,
+      );
+    }
   }
   if (!res.ok) {
     // Тялото на отказа не се чете — но се освобождава, иначе връзката виси

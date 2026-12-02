@@ -1,14 +1,16 @@
 "use client";
 
-// I dati del rilievo nella scheda dell'impianto (docs/spec/rilievi.md):
-// «Apri in Rilievi» (ricerca per matricola) e «Confronta con Rilievi» — le
-// differenze campo per campo; si applicano solo i campi scelti, e il server
-// rilegge la scheda da Rilievi (non usa i valori mostrati).
+// Данните от огледа в картата на импианта (docs/spec/rilievi.md): „Apri in
+// Rilievi“ (търсене по матрикула) и „Confronta con Rilievi“ — разликите поле
+// по поле; прилагат се само избраните, а сървърът тегли картата наново от
+// Rilievi (не ползва показаното). Етап 2: офертите на картата и „Nuovo
+// rilievo in Rilievi“, когато карта няма.
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/fetch-client";
 import { dataIt } from "@/lib/format";
-import { linkRicerca } from "@/lib/rilievi";
+import { linkNuovoRilievo, linkRicerca } from "@/lib/rilievi";
+import PreventiviRilievi from "@/components/PreventiviRilievi";
 
 interface Confronto {
   scheda: {
@@ -31,11 +33,13 @@ interface Confronto {
 export default function RilievoImpianto({
   impiantoId,
   matricola,
+  indirizzo,
   puoModificare,
   onAggiornato,
 }: {
   impiantoId: string;
   matricola: string;
+  indirizzo: string | null;
   puoModificare: boolean;
   onAggiornato: () => void;
 }) {
@@ -151,7 +155,16 @@ export default function RilievoImpianto({
       )}
       {confronto && !confronto.scheda && (
         <p className="mt-3 text-sm text-text-2" role="status">
-          Nessuna scheda di Rilievi con la matricola {matricola}.
+          Nessuna scheda di Rilievi con la matricola {matricola}.{" "}
+          <a
+            className="text-accent-text underline"
+            href={linkNuovoRilievo(url, matricola, indirizzo)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Nuovo rilievo in Rilievi
+          </a>{" "}
+          (matricola e indirizzo già scritti).
         </p>
       )}
       {confronto?.scheda && (
@@ -235,6 +248,10 @@ export default function RilievoImpianto({
               )}
             </>
           )}
+          <h3 className="mt-5 mb-2 text-sm font-semibold text-text-1">
+            Preventivi di questa scheda in Rilievi
+          </h3>
+          <PreventiviRilievi scheda={confronto.scheda.id} />
         </div>
       )}
     </section>

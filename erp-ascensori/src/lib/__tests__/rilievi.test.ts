@@ -23,6 +23,7 @@ import {
   CAMPI_RILIEVO,
   linkRicerca,
   linkScheda,
+  linkNuovoRilievo,
 } from "../rilievi";
 
 const SEGRETO = "s".repeat(32);
@@ -109,6 +110,15 @@ describe("адресът и ключът", () => {
     assert.equal(
       linkScheda("https://r.it", "c123"),
       "https://r.it/schede/c123",
+    );
+    // Етап 2: нов оглед с попълнени матрикула и адрес; без адрес — само матрикулата.
+    assert.equal(
+      linkNuovoRilievo("https://r.it", "MI 2019/42", "Via Roma 1, Milano"),
+      "https://r.it/schede/nuova?matricola=MI+2019%2F42&indirizzo=Via+Roma+1%2C+Milano",
+    );
+    assert.equal(
+      linkNuovoRilievo("https://r.it", "MI-1", null),
+      "https://r.it/schede/nuova?matricola=MI-1",
     );
   });
 });

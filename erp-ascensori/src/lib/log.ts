@@ -136,6 +136,8 @@ export const SEGMENTI_NOTI = new Set([
   "integrazioni",
   "rilievi",
   "rilievo",
+  "da-rilievi",
+  "conferma",
   "i",
   "ai",
   "amministrazione",
