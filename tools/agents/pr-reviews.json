@@ -703,6 +703,9 @@
       "ai-djiyata",
       "kodadjiyata",
       "vps-adjiyata"
+    ],
+    "913444fcfde4bc13d00fd93f51afa560009b9daa": [
+      "kodadjiyata"
     ]
   },
   "runs": [
@@ -3520,6 +3523,14 @@
       "agent": "ai-djiyata",
       "verdict": "поправки",
       "costUsd": 0.92,
+      "date": "2026-12-02"
+    },
+    {
+      "pr": 583,
+      "sha": "913444fcfde4bc13d00fd93f51afa560009b9daa",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.72,
       "date": "2026-12-02"
     }
   ]
