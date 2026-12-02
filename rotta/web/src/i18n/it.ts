@@ -1,6 +1,7 @@
 import { billingIt } from './billing.it';
 import { contractIt } from './contract.it';
 import { deadlinesIt } from './deadlines.it';
+import { tachoIt } from './tacho.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -496,6 +497,7 @@ export const it = {
   ...billingIt,
   ...contractIt,
   ...deadlinesIt,
+  ...tachoIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

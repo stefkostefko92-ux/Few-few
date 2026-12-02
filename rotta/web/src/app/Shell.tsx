@@ -28,6 +28,7 @@ const NAV: {
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
   { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
   { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
+  { to: '/tachigrafo', icon: 'History', label: 'nav.tacho', min: 'MANAGER' },
   { to: '/abbonamento', icon: 'Payments', label: 'nav.billing', min: 'ADMIN' },
   { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
   { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
@@ -48,7 +49,7 @@ export function Shell({ live }: { live: boolean }) {
     <div className="flex min-h-dvh">
       <nav
         aria-label="Rotta"
-        className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-stretch gap-1 border-r border-line bg-panel px-2 py-4"
+        className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-stretch gap-1 overflow-y-auto border-r border-line bg-panel px-2 py-4"
       >
         <div className="mb-4 flex items-center justify-center gap-1.5" title="Rotta">
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />

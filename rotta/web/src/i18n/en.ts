@@ -2,6 +2,7 @@ import type { Messages } from './it';
 import { billingEn } from './billing.en';
 import { contractEn } from './contract.en';
 import { deadlinesEn } from './deadlines.en';
+import { tachoEn } from './tacho.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -490,4 +491,5 @@ export const en: Messages = {
   ...billingEn,
   ...contractEn,
   ...deadlinesEn,
+  ...tachoEn,
 };

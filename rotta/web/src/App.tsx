@@ -21,6 +21,7 @@ import { Km } from '@/pages/Km';
 import { Settings } from '@/pages/Settings';
 import { Messages } from '@/pages/Messages';
 import { Deadlines } from '@/pages/Deadlines';
+import { Tacho } from '@/pages/Tacho';
 import { Notice } from '@/ui/Page';
 
 // Само за платформения админ и за поканата: обикновеният офис не тегли този код.
@@ -101,6 +102,7 @@ function Office() {
               <Route path="clienti" element={<Customers />} />
               <Route path="km" element={<Km />} />
               <Route path="scadenze" element={<Deadlines />} />
+              <Route path="tachigrafo" element={<Tacho />} />
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />
               <Route path="impostazioni" element={<Settings />} />

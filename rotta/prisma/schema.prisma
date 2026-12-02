@@ -84,6 +84,7 @@ model Company {
   invites       OwnerInvite[]
   payments      Payment[]
   deadlines     Deadline[]
+  tachoFiles    TachoFile[]
   memberships   Membership[]
   supportGrants SupportGrant[]
   drivers       Driver[]
@@ -352,27 +353,31 @@ model SupportGrant {
 }
 
 model Driver {
-  id            String    @id @default(uuid()) @db.Uuid
-  companyId     String    @db.Uuid
-  firstName     String
-  lastName      String
-  phone         String?
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @db.Uuid
+  firstName       String
+  lastName        String
+  phone           String?
   /// Език на приложението: it, bg, en, ro, es-419.
-  locale        String    @default("it")
-  active        Boolean   @default(true)
-  deactivatedAt DateTime?
+  locale          String    @default("it")
+  active          Boolean   @default(true)
+  deactivatedAt   DateTime?
+  /// Номерът на картата за тахограф — от първия внос на файл (SPEC инв. 69).
+  tachoCardNumber String?
   /// Акаунтът за входа с имейл и парола (SPEC инв. 39); без него — само QR.
-  userId        String?   @unique @db.Uuid
-  createdAt     DateTime  @default(now())
+  userId          String?   @unique @db.Uuid
+  createdAt       DateTime  @default(now())
 
-  company     Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  trips       Trip[]
-  deadlines   Deadline[]
-  devices     Device[]
-  activations ActivationCode[]
-  sessions    TrackingSession[]
-  positions   PositionSample[]
+  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  trips           Trip[]
+  deadlines       Deadline[]
+  tachoFiles      TachoFile[]
+  tachoActivities TachoActivity[]
+  devices         Device[]
+  activations     ActivationCode[]
+  sessions        TrackingSession[]
+  positions       PositionSample[]
 
   messages      Message[]
   checklistRuns ChecklistRun[]
@@ -396,6 +401,58 @@ model Vehicle {
   deadlines Deadline[]
 
   @@unique([companyId, plate])
+}
+
+/// Файл от картата на шофьора (SPEC инв. 69): на диска шифрован (ключ по фирма); пази се 12 месеца + 30 дни
+/// (Рег. (ЕС) 165/2014, чл. 33, ал. 2 — поне 12 месеца).
+model TachoFile {
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String    @db.Uuid
+  driverId     String    @db.Uuid
+  fileName     String
+  sha256       String
+  sizeBytes    Int
+  cardNumber   String?
+  generation   Int
+  downloadedAt DateTime
+  periodFrom   DateTime?
+  periodTo     DateTime?
+  createdAt    DateTime  @default(now())
+  createdById  String?   @db.Uuid
+  purgeAt      DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, sha256])
+  @@index([driverId, createdAt])
+  @@index([purgeAt])
+}
+
+/// Дейностите от картата (SPEC инв. 69) — за анализа на времето за шофиране; трият се с файла.
+model TachoActivity {
+  id        BigInt    @id @default(autoincrement())
+  companyId String    @db.Uuid
+  driverId  String    @db.Uuid
+  start     DateTime
+  end       DateTime
+  kind      TachoKind
+  crew      Boolean   @default(false)
+  purgeAt   DateTime
+
+  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([driverId, start])
+  @@index([companyId, driverId, start])
+  @@index([purgeAt])
+}
+
+enum TachoKind {
+  DRIVING
+  WORK
+  AVAILABLE
+  REST
+  UNKNOWN
 }
 
 /// Срок на превоз, ремарке или шофьор (SPEC инв. 68): точно един субект (CHECK); напомня се при 30, 7 и 0 дни.

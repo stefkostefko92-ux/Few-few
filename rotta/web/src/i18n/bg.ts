@@ -2,6 +2,7 @@ import type { Messages } from './it';
 import { billingBg } from './billing.bg';
 import { contractBg } from './contract.bg';
 import { deadlinesBg } from './deadlines.bg';
+import { tachoBg } from './tacho.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -488,4 +489,5 @@ export const bg: Messages = {
   ...billingBg,
   ...contractBg,
   ...deadlinesBg,
+  ...tachoBg,
 };
