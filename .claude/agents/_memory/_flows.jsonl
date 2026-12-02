@@ -1198,3 +1198,6 @@
 {"t":"handoff","ts":"2026-12-01T22:16:54.180Z","id":"r3249bee6","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"ebdb4c88"}
 {"t":"start","ts":"2026-12-02T06:12:22.613Z","id":"r017a81bd","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-02T06:12:22.613Z","id":"r017a81bd","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"fb95d04c"}
+{"t":"start","ts":"2026-12-02T06:52:19.748Z","id":"re65be4ba","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-12-02T06:52:19.749Z","id":"re65be4ba","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"968d3478"}
+{"t":"handoff","ts":"2026-12-02T07:06:27.963Z","id":"re65be4ba","from":"razbivacha","to":"човек","status":"блокер","run":"c618cd55"}

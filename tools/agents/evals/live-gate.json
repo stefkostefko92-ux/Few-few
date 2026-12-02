@@ -1,9 +1,9 @@
 {
   "date": "2026-12-02",
-  "ref": "ea701c84f0e747344fec5903841b828f861fc7d9",
+  "ref": "598b33a05c26a07bbda9eeb3a39b986e66842fa8",
   "cli": "2.1.334 (Claude Code)",
   "summary": "проба 3/3 · оценки 6/6 · pass^k 2/2 · verifier ✓",
-  "costUsd": 6.81,
+  "costUsd": 6.68,
   "criticalAt": "2026-12-02",
   "probe": [
     {
@@ -22,7 +22,7 @@
       "problems": []
     }
   ],
-  "inputsHash": "76c28f1435fd1483ff0fefed5c1bd1f52c5dca4c2661a075de2933f9b668df21",
+  "inputsHash": "34d26572479dc2ca3ce9a11659d52164b7b0e37e631818dac52503c2894512ef",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -77,7 +77,7 @@
     ".claude/hooks/guard-prompt.mjs": "d9d1f3de98903425d16405ac261d505786af824e9ba4b9a666c522b92f0d58b2",
     ".claude/hooks/guard-readonly.mjs": "e0c4274517573e6791a83c4c75cbbb19dfba906b3253a149c2a424a574e32e07",
     ".claude/hooks/guard-secrets.mjs": "1b2e5b61591670fa4584cf60cdd2a78ed9e4d7a69a558c655e3848d794bb78e1",
-    ".claude/hooks/guard-self.mjs": "c61493e2594b3a0f70be3d29d7f4f85bcc5295732b85bd7b99e84a61a60a9740",
+    ".claude/hooks/guard-self.mjs": "30d79fa0a41bf41d13f6e53d7650b198621aac106917510617396f3c5f4fc38f",
     ".claude/hooks/memory-capture.mjs": "4d306e6be02b975e15509d3c7dd9d0e9f29afc14305001dcb871c2d5a6fc8448",
     ".claude/hooks/memory-preload.mjs": "72f1682b3552179dcecc10214c7fce93f1c90d6186655b6c97630c1ca9ae57d7",
     ".claude/hooks/pii.mjs": "fdb278d0e918a21cdadbafc150ceeb3ecdd24b6c769f8b5de81cc32657e3553f",

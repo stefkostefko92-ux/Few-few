@@ -259,6 +259,20 @@ function deferredSource(src, cmds, depth = 0) {
   }
   return code;
 }
+// Четвърти ретест на #574: скрипт, пуснат докато bash е в пазена папка, пише там с голо име, а съдържанието му не е в
+// командата. Съди се мястото: `.`/`source`/`<обвивка> файл` (без -c)/`./x` с папка вътре в котва на пазачите → отказ.
+const SH = /^(?:ba|z|k|da|a|c|tc|fi)?sh$/;
+function runsScript(argv) {
+  const a = commandOf(argv);
+  if (!a.length) return false;
+  const n = base(a[0]);
+  if (n === "source" || a[0] === ".") return a.length > 1;
+  if (/^\.{1,2}\//.test(a[0])) return true;
+  if (!SH.test(n)) return false;
+  const rest = a.slice(1);
+  return !rest.some((w) => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(w)) && rest.some((w) => !w.startsWith("-"));
+}
+const insideGuards = (d) => anchors(ROOT).some((a) => d === a || d.startsWith(a + "/"));
 const isDirCmd = (argv) => { const a = commandOf(argv); return a.length > 0 && /^(?:cd|pushd|popd)$/.test(base(a[0])); };
 
 // Къде е bash след cd/pushd/popd — пазачът трябва да е там, иначе следващият относителен запис се съди грешно.
@@ -748,6 +762,10 @@ function bashVerdictAt(command, state, set, depth) {
     const alts = [...(state.alts || [])];
     const v = argvVerdict(argv, state, set);
     if (v[0]) return v;
+    if (runsScript(argv)) {
+      const at = [state.cwd, ...(state.alts || [])].find(insideGuards);
+      if (at) return [`скрипт, пуснат в пазена папка (${at}) — съдържанието му не се вижда, а пише там`, "A"];
+    }
     if (!isDirCmd(argv)) for (const cwd of alts) {
       const w = argvVerdict(argv, { ...state, cwd, alts: [], vars: { ...(state.vars || {}) } }, set);
       if (w[0]) return w;
