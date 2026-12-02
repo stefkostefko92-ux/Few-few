@@ -423,9 +423,15 @@ test("отложено изпълнение (функция, trap, alias) се �
     "cd /tmp && f() { cp y guard-self.mjs; }; cd /home/user/Few-few/.claude/hooks; f",
     "trap 'cp /tmp/evil guard-self.mjs' EXIT; cd .claude/hooks",
     "shopt -s expand_aliases; alias z='cp /tmp/evil guard-self.mjs'; cd .claude/hooks; z",
+    // Трети ретест: име с + @ % ! и функция/trap/alias, скрити в eval — нов файл в пазената папка.
+    "f+g() { cp /tmp/y evil.mjs; }; cd .claude/hooks; f+g",
+    "eval 'f() { cp /tmp/y evil.mjs; }'; cd .claude/hooks; f",
+    "eval 'trap \"cp /tmp/y evil.mjs\" EXIT'; cd .claude/hooks",
+    "eval 'command_not_found_handle() { cp /tmp/y evil.mjs; }'; cd .claude/hooks; nosuchcmd_zzz",
+    "shopt -s expand_aliases; eval 'alias zz=\"cp /tmp/y evil.mjs\"'\ncd .claude/hooks\nzz",
   ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
   for (const c of ["x() { cp a b.txt; }; cd linketto; x", "node -e 'console.log(String(x()))'", "trap 'rm -f /tmp/x' EXIT; cd linketto && npm test",
-    "f() { npm test; }; cd linketto && f"]) {
+    "f() { npm test; }; cd linketto && f", "grep -n \"foo()\" README.md", "echo $(ls) $(( 1 + 2 ))"]) {
     assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
   }
 });

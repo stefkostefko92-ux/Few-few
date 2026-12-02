@@ -244,7 +244,21 @@ const forkState = (st) => ({ ...st, alts: [...(st.alts || [])], pending: [], pen
 /** Край на `&&` веригата: папките отпреди `cd x &&` пак са възможни (`;`, `||`, нов ред, `&`). */
 const releasePending = (state) => { if (state.pending?.length) { addAlts(state, state.pending); state.pending = []; } state.pendingDepth = undefined; };
 // Дефиниция на функция (`f() {`, `function f`), trap или alias — код, който тече по-късно, на друго място.
-const DEFERRED = /(?:^|[\s;&|({])(?:function\s+[\w.:-]+|[\w.:-]+\s*\(\s*\))|(?:^|[\s;&|({])(?:trap|alias)\s/;
+// Трети ретест на #574: bash приема имена с + @ % ! (`f+g() {`) — името е всичко без разделители; `$(`/`$((` не е.
+const DEFERRED = /(?:^|[\s;&|({])(?:function\s+\S+|[^\s;&|(){}$]+\s*\(\s*\))|(?:^|[\s;&|({])(?:trap|alias)\s/;
+/** Кодът на обвивката, който може да дефинира отложено изпълнение: без heredoc тела и кавички, плюс телата на
+ * eval/trap/alias/sh -c (трети ретест: `eval 'f() { … }'` дефинира функцията в РОДИТЕЛСКАТА обвивка). */
+function deferredSource(src, cmds, depth = 0) {
+  let code = src;
+  for (const h of heredocs(src)) code = code.split(h.body).join(" ");
+  code = code.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
+  if (depth > 3) return code;
+  for (const argv of cmds) for (const inner of execStrings(argv)) {
+    let p; try { p = shellWords(inner); } catch { code += "\n" + inner; continue; }
+    code += "\n" + deferredSource(inner, p.cmds, depth + 1);
+  }
+  return code;
+}
 const isDirCmd = (argv) => { const a = commandOf(argv); return a.length > 0 && /^(?:cd|pushd|popd)$/.test(base(a[0])); };
 
 // Къде е bash след cd/pushd/popd — пазачът трябва да е там, иначе следващият относителен запис се съди грешно.
@@ -755,10 +769,7 @@ function bashVerdictAt(command, state, set, depth) {
   // всяка команда се съди и спрямо всяка папка, до която командата стига (след обхождането alts ги съдържа всички).
   // Само кодът на обвивката: heredoc тела и низове в кавички не дефинират функции тук (`s.read()` в Python heredoc).
   // Вложеното `bash -c '…'` се съди в своята рекурсия.
-  let shellCode = src;
-  for (const h of heredocs(src)) shellCode = shellCode.split(h.body).join(" ");
-  shellCode = shellCode.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
-  if (DEFERRED.test(shellCode)) {
+  if (DEFERRED.test(deferredSource(src, parsed.cmds))) {
     const reach = [...new Set([state.cwd, ...(state.alts || []), start])];
     if (reach.length > 1) for (const cwd of reach) {
       const st = { ...state, cwd, alts: [], pending: [], vars: { ...(state.vars || {}) } };
