@@ -115,8 +115,14 @@ export function driverRoutes(deps: AppDeps): Router {
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     });
-    // „checklist“: попълнен ли е чеклистът на курса и колко проблема има (инв. 58).
-    res.json({ trips: trips.map(({ checklistRun, ...t }) => ({ ...t, checklist: checklistRun })) });
+    // „checklist“: попълнен ли е чеклистът на курса и колко проблема има (инв. 58). Цената и възложителят
+    // (инв. 71) не отиват на телефона.
+    res.json({
+      trips: trips.map(({ checklistRun, priceCents: _price, customerId: _billTo, ...t }) => ({
+        ...t,
+        checklist: checklistRun,
+      })),
+    });
   });
 
   r.post('/sync', auth, json, async (req, res) => {

@@ -4,6 +4,7 @@ import { contractEn } from './contract.en';
 import { deadlinesEn } from './deadlines.en';
 import { tachoEn } from './tacho.en';
 import { documentsEn } from './documents.en';
+import { invoicesEn } from './invoices.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -494,4 +495,5 @@ export const en: Messages = {
   ...deadlinesEn,
   ...tachoEn,
   ...documentsEn,
+  ...invoicesEn,
 };

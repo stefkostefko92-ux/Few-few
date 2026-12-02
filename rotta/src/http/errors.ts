@@ -8,6 +8,8 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** Машинни подробности към отговора (напр. списък с липсващи полета) — никога лични данни. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(code);
   }
@@ -39,7 +41,7 @@ export function errorHandler(logger: Logger) {
       return;
     }
     if (err instanceof HttpError) {
-      res.status(err.status).json({ error: err.code });
+      res.status(err.status).json({ ...err.details, error: err.code });
       return;
     }
     const status =

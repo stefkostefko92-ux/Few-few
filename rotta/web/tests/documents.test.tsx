@@ -26,6 +26,9 @@ const profile = {
   email: null,
   pec: null,
   alboNumber: null,
+  iban: null,
+  reaOffice: null,
+  reaNumber: null,
 };
 const page = (me: Me) =>
   renderWithQuery(
@@ -61,6 +64,9 @@ test('admins save the carrier details; empty fields are sent as null', async () 
     email: null,
     pec: null,
     alboNumber: null,
+    iban: null,
+    reaOffice: null,
+    reaNumber: null,
   });
   expect(screen.getByText('IT01234567890')).toBeInTheDocument();
 });

@@ -26,6 +26,9 @@ const FIELDS: { key: Field; label: MessageKey; span: string; max: number }[] = [
   { key: 'phone', label: 'company.phone', span: 'sm:col-span-2', max: 32 },
   { key: 'email', label: 'company.email', span: 'sm:col-span-2', max: 254 },
   { key: 'pec', label: 'company.pec', span: 'sm:col-span-2', max: 254 },
+  { key: 'iban', label: 'company.iban', span: 'sm:col-span-4', max: 34 },
+  { key: 'reaOffice', label: 'company.reaOffice', span: 'sm:col-span-1', max: 2 },
+  { key: 'reaNumber', label: 'company.reaNumber', span: 'sm:col-span-1', max: 20 },
 ];
 
 type Draft = Record<Field, string>;
@@ -41,6 +44,9 @@ const draftOf = (p: CompanyProfile): Draft => ({
   email: p.email ?? '',
   pec: p.pec ?? '',
   alboNumber: p.alboNumber ?? '',
+  iban: p.iban ?? '',
+  reaOffice: p.reaOffice ?? '',
+  reaNumber: p.reaNumber ?? '',
 });
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
 
@@ -76,6 +82,9 @@ export function CompanySettings() {
         email: orNull(draft.email),
         pec: orNull(draft.pec),
         alboNumber: orNull(draft.alboNumber),
+        iban: orNull(draft.iban)?.replace(/\s/g, '').toUpperCase() ?? null,
+        reaOffice: orNull(draft.reaOffice)?.toUpperCase() ?? null,
+        reaNumber: orNull(draft.reaNumber),
       });
     } catch {
       setError(true);

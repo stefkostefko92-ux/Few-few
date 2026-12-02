@@ -66,6 +66,8 @@ export function tripRoutes(deps: AppDeps): Router {
           vehicleId: body.vehicleId ?? null,
           trailerId: body.trailerId ?? null,
           notes: body.notes ?? null,
+          customerId: body.customerId ?? null,
+          priceCents: body.priceCents ?? null,
           stops: {
             create: (body.stops ?? []).map((s, i) => ({
               ...s,

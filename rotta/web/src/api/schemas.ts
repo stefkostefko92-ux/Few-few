@@ -105,6 +105,9 @@ export const TripRow = z.object({
   trailerId: z.string().nullable(),
   notes: z.string().nullable(),
   version: z.number(),
+  /** Възложителят и цената без ДДС (SPEC инв. 71). */
+  customerId: z.string().nullable().optional(),
+  priceCents: z.number().nullable().optional(),
   driver: Person.nullable(),
   vehicle: Plate.nullable(),
   _count: z.object({ stops: z.number() }),
@@ -212,6 +215,14 @@ export const Customer = z.object({
   phone: z.string().nullable(),
   address: z.string().nullable(),
   podEmail: z.boolean(),
+  /** За фактурите (SPEC инв. 71). */
+  taxCode: z.string().nullable().optional(),
+  sdiCode: z.string().nullable().optional(),
+  pec: z.string().nullable().optional(),
+  postalCode: z.string().nullable().optional(),
+  city: z.string().nullable().optional(),
+  province: z.string().nullable().optional(),
+  country: z.string().optional(),
 });
 export type Customer = z.infer<typeof Customer>;
 export const CustomerList = z.object({ customers: z.array(Customer) });

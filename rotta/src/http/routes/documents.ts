@@ -41,6 +41,22 @@ const ProfileBody = z.strictObject({
   email: z.email().max(254).nullable().optional(),
   pec: z.email().max(254).nullable().optional(),
   alboNumber: optText(32),
+  // За фактурите (SPEC инв. 71).
+  iban: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/)
+    .nullable()
+    .optional(),
+  reaOffice: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional(),
+  reaNumber: optText(20),
 });
 
 const PROFILE = {
@@ -57,6 +73,9 @@ const PROFILE = {
   email: true,
   pec: true,
   alboNumber: true,
+  iban: true,
+  reaOffice: true,
+  reaNumber: true,
 } as const;
 
 export const EFTI_NOTICE =

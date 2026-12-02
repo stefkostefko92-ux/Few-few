@@ -47,6 +47,9 @@ export const TripFields = {
   vehicleId: z.uuid().nullable().optional(),
   trailerId: z.uuid().nullable().optional(),
   notes: optText(1000),
+  /** Възложителят и цената без ДДС (SPEC инв. 71). */
+  customerId: z.uuid().nullable().optional(),
+  priceCents: centsSchema.nullable().optional(),
 };
 export const TripBody = z.strictObject({
   ...TripFields,
@@ -68,8 +71,14 @@ export const RangeQuery = z
 export async function assertOwned(
   tx: Tx,
   companyId: string,
-  refs: { driverId?: string | null; vehicleId?: string | null; trailerId?: string | null },
+  refs: {
+    driverId?: string | null;
+    vehicleId?: string | null;
+    trailerId?: string | null;
+    customerId?: string | null;
+  },
 ): Promise<void> {
+  await assertCustomer(tx, companyId, refs.customerId);
   if (refs.driverId && !(await tx.driver.findFirst({ where: { id: refs.driverId, companyId } }))) {
     throw notFound();
   }
@@ -108,6 +117,7 @@ export const tripInclude = {
   driver: { select: { id: true, firstName: true, lastName: true } },
   vehicle: { select: { id: true, plate: true } },
   trailer: { select: { id: true, plate: true } },
+  customer: { select: { id: true, name: true } },
 };
 
 /** Курс, който вече не е PLANNED, не сменя деня и шофьора (инв. 55): сесията и доказателствата са на стария. */

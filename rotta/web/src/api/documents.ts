@@ -18,6 +18,9 @@ export const CompanyProfile = z.object({
   email: text,
   pec: text,
   alboNumber: text,
+  iban: text,
+  reaOffice: text,
+  reaNumber: text,
 });
 export type CompanyProfile = z.infer<typeof CompanyProfile>;
 export type ProfileInput = Omit<CompanyProfile, 'name' | 'vatNumber'>;

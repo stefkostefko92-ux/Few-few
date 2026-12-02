@@ -165,6 +165,8 @@ export interface TripInput {
   vehicleId: string | null;
   trailerId: string | null;
   notes: string | null;
+  customerId: string | null;
+  priceCents: number | null;
 }
 
 /**
@@ -288,6 +290,13 @@ export function useSaveCustomer() {
       phone: string | null;
       address: string | null;
       podEmail: boolean;
+      taxCode: string | null;
+      sdiCode: string | null;
+      pec: string | null;
+      postalCode: string | null;
+      city: string | null;
+      province: string | null;
+      country: string;
     }) => {
       const { id, ...body } = v;
       return id

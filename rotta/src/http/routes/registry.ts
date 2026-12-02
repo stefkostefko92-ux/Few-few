@@ -22,6 +22,31 @@ const CustomerBody = z.strictObject({
   phone: optText(32),
   address: optText(300),
   podEmail: z.boolean().optional(),
+  // За фактурите (SPEC инв. 71).
+  taxCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{11,16}$/)
+    .nullable()
+    .optional(),
+  sdiCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{6,7}$/)
+    .nullable()
+    .optional(),
+  pec: z.email().max(254).nullable().optional(),
+  postalCode: optText(16),
+  city: optText(120),
+  province: z.string().trim().toUpperCase().max(8).nullable().optional(),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
 });
 
 const isUnique = (e: unknown): boolean =>

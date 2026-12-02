@@ -3,6 +3,7 @@ import { useCustomers, useSaveCustomer } from '@/api/queries';
 import type { Customer } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
+import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/Field';
@@ -15,8 +16,39 @@ type Form = {
   phone: string;
   address: string;
   podEmail: boolean;
+  taxCode: string;
+  sdiCode: string;
+  pec: string;
+  postalCode: string;
+  city: string;
+  province: string;
+  country: string;
 };
-const blank: Form = { name: '', vatNumber: '', email: '', phone: '', address: '', podEmail: true };
+const blank: Form = {
+  name: '',
+  vatNumber: '',
+  email: '',
+  phone: '',
+  address: '',
+  podEmail: true,
+  taxCode: '',
+  sdiCode: '',
+  pec: '',
+  postalCode: '',
+  city: '',
+  province: '',
+  country: 'IT',
+};
+type TextKey = Exclude<keyof Form, 'podEmail'>;
+const INVOICING: { key: TextKey; label: MessageKey; span?: string; max: number }[] = [
+  { key: 'postalCode', label: 'customers.postalCode', max: 16 },
+  { key: 'city', label: 'customers.city', max: 120 },
+  { key: 'province', label: 'customers.province', max: 2 },
+  { key: 'country', label: 'customers.country', max: 2 },
+  { key: 'taxCode', label: 'customers.taxCode', max: 16 },
+  { key: 'sdiCode', label: 'customers.sdiCode', max: 7 },
+  { key: 'pec', label: 'customers.pec', span: 'sm:col-span-2', max: 254 },
+];
 const orNull = (v: string) => (v.trim() ? v.trim() : null);
 
 /** Клиентите: адрес и телефон за спирките; имейлът не отива на телефона на шофьора (SPEC инв. 38). */
@@ -49,6 +81,13 @@ export function Customers() {
             phone: c.phone ?? '',
             address: c.address ?? '',
             podEmail: c.podEmail,
+            taxCode: c.taxCode ?? '',
+            sdiCode: c.sdiCode ?? '',
+            pec: c.pec ?? '',
+            postalCode: c.postalCode ?? '',
+            city: c.city ?? '',
+            province: c.province ?? '',
+            country: c.country ?? 'IT',
           }
         : blank,
     );
@@ -65,13 +104,20 @@ export function Customers() {
         phone: orNull(f.phone),
         address: orNull(f.address),
         podEmail: f.podEmail,
+        taxCode: orNull(f.taxCode)?.toUpperCase() ?? null,
+        sdiCode: orNull(f.sdiCode)?.toUpperCase() ?? null,
+        pec: orNull(f.pec),
+        postalCode: orNull(f.postalCode),
+        city: orNull(f.city),
+        province: orNull(f.province)?.toUpperCase() ?? null,
+        country: f.country.trim().toUpperCase() || 'IT',
       });
       setEditing(null);
     } catch {
       setError(true);
     }
   }
-  const set = (k: keyof Form, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: TextKey, v: string) => setF((x) => ({ ...x, [k]: v }));
 
   return (
     <>
@@ -154,6 +200,21 @@ export function Customers() {
             value={f.address}
             onChange={(e) => set('address', e.target.value)}
           />
+          <fieldset className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+            <legend className="mb-1 text-[14px] font-bold">{t('customers.invoicing')}</legend>
+            {INVOICING.map((x) => (
+              <TextField
+                key={x.key}
+                label={t(x.label)}
+                className={x.span ?? ''}
+                maxLength={x.max}
+                type={x.key === 'pec' ? 'email' : 'text'}
+                value={f[x.key]}
+                onChange={(e) => set(x.key, e.target.value)}
+              />
+            ))}
+            <p className="text-[13px] text-ink-3 sm:col-span-2">{t('customers.sdiHint')}</p>
+          </fieldset>
           <label className="flex items-start gap-3 sm:col-span-2">
             <input
               type="checkbox"

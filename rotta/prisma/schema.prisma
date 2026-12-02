@@ -92,32 +92,40 @@ model Company {
   pec                  String?
   /// Номерът в Albo nazionale degli autotrasportatori.
   alboNumber           String?
+  /// За фактурите (SPEC инв. 71): данъчният режим, IBAN за плащане, REA; последният ProgressivoInvio.
+  regimeFiscale        String    @default("RF01")
+  iban                 String?
+  reaOffice            String?
+  reaNumber            String?
+  sdiSeq               Int       @default(0)
 
-  logo          CompanyLogo?
-  invites       OwnerInvite[]
-  payments      Payment[]
-  deadlines     Deadline[]
-  tachoFiles    TachoFile[]
-  memberships   Membership[]
-  supportGrants SupportGrant[]
-  drivers       Driver[]
-  vehicles      Vehicle[]
-  trailers      Trailer[]
-  customers     Customer[]
-  trips         Trip[]
-  stops         Stop[]
-  parcels       Parcel[]
-  devices       Device[]
-  activations   ActivationCode[]
-  compliance    ComplianceProfile?
-  sessions      TrackingSession[]
-  positions     PositionSample[]
-  attachments   Attachment[]
-  exports       ExportJob[]
-  trackingLinks TrackingLink[]
-  messages      Message[]
-  checklists    ChecklistTemplate[]
-  checklistRuns ChecklistRun[]
+  logo            CompanyLogo?
+  invites         OwnerInvite[]
+  payments        Payment[]
+  deadlines       Deadline[]
+  tachoFiles      TachoFile[]
+  invoices        Invoice[]
+  invoiceCounters InvoiceCounter[]
+  memberships     Membership[]
+  supportGrants   SupportGrant[]
+  drivers         Driver[]
+  vehicles        Vehicle[]
+  trailers        Trailer[]
+  customers       Customer[]
+  trips           Trip[]
+  stops           Stop[]
+  parcels         Parcel[]
+  devices         Device[]
+  activations     ActivationCode[]
+  compliance      ComplianceProfile?
+  sessions        TrackingSession[]
+  positions       PositionSample[]
+  attachments     Attachment[]
+  exports         ExportJob[]
+  trackingLinks   TrackingLink[]
+  messages        Message[]
+  checklists      ChecklistTemplate[]
+  checklistRuns   ChecklistRun[]
 }
 
 /// Настройките на платформата от мастър панела (SPEC инв. 63). Тайната е шифрована със SETTINGS_KEY и AAD = ключа.
@@ -529,19 +537,29 @@ model Trailer {
 }
 
 model Customer {
-  id        String   @id @default(uuid()) @db.Uuid
-  companyId String   @db.Uuid
-  name      String
-  vatNumber String?
-  email     String?
-  phone     String?
-  address   String?
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @db.Uuid
+  name       String
+  vatNumber  String?
+  email      String?
+  phone      String?
+  address    String?
   /// POD по имейл след всяка доставка (SPEC инв. 56) — само ако има адрес.
-  podEmail  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  podEmail   Boolean  @default(true)
+  /// За фактурите (SPEC инв. 71): codice fiscale, codice destinatario или PEC, адресът по части.
+  taxCode    String?
+  sdiCode    String?
+  pec        String?
+  postalCode String?
+  city       String?
+  province   String?
+  country    String   @default("IT")
+  createdAt  DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  stops   Stop[]
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stops    Stop[]
+  trips    Trip[]
+  invoices Invoice[]
 
   @@index([companyId, name])
 }
@@ -560,6 +578,9 @@ model Trip {
   /// Показанието на таблото при старт и край (SPEC инв. 60); скорост не се пази.
   odometerStartKm Int?
   odometerEndKm   Int?
+  /// Възложителят, който плаща, и уговорената цена без ДДС в евроцентове (SPEC инв. 71).
+  customerId      String?    @db.Uuid
+  priceCents      Int?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -567,7 +588,9 @@ model Trip {
   driver       Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
   vehicle      Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   trailer      Trailer?          @relation(fields: [trailerId], references: [id], onDelete: SetNull)
+  customer     Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
   stops        Stop[]
+  invoiceLine  InvoiceLine?
   sessions     TrackingSession[]
   links        TrackingLink[]
   checklistRun ChecklistRun?
@@ -576,6 +599,7 @@ model Trip {
   @@index([driverId, date])
   @@index([vehicleId])
   @@index([trailerId])
+  @@index([customerId])
 }
 
 model Stop {
@@ -999,4 +1023,85 @@ model ChecklistAnswer {
 
   @@id([runId, itemId])
   @@index([itemId])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+}
+
+/// Фактура (SPEC инв. 71). Издадената не се променя (тригер): XML-ът и данните на страните са записани при
+/// издаването; сменят се само „изпратена“ и „платена“.
+model Invoice {
+  id            String        @id @default(uuid()) @db.Uuid
+  companyId     String        @db.Uuid
+  customerId    String?       @db.Uuid
+  status        InvoiceStatus @default(DRAFT)
+  year          Int?
+  number        Int?
+  issueDate     DateTime      @db.Date
+  dueDate       DateTime?     @db.Date
+  paymentMethod String?       @default("MP05")
+  bollo         Boolean       @default(false)
+  /// Scissione dei pagamenti (чл. 17-ter): ДДС-ът се плаща от възложителя на държавата — EsigibilitaIVA „S“.
+  splitPayment  Boolean       @default(false)
+  causale       String?
+  taxableCents  Int           @default(0)
+  vatCents      Int           @default(0)
+  totalCents    Int           @default(0)
+  progressivo   String?
+  fileName      String?
+  xml           String?
+  xmlSha256     String?
+  /// Страните към момента на издаването (cedente, cessionario).
+  snapshot      Json?
+  issuedAt      DateTime?
+  issuedById    String?       @db.Uuid
+  sentAt        DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  company  Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  lines    InvoiceLine[]
+
+  @@unique([companyId, year, number])
+  @@index([companyId, issueDate])
+  @@index([customerId])
+}
+
+model InvoiceLine {
+  id             String  @id @default(uuid()) @db.Uuid
+  invoiceId      String  @db.Uuid
+  companyId      String  @db.Uuid
+  seq            Int
+  /// Курсът се фактурира веднъж.
+  tripId         String? @unique @db.Uuid
+  description    String
+  quantity       Int     @default(1)
+  unitPriceCents Int
+  /// ДДС режимът (ключ от src/invoicing/vat.ts); ставката, Natura и основанието се смятат от него и датата.
+  regime         String
+  /// Базисни точки: 2200 = 22 %; при 0 — Natura и основанието.
+  vatRate        Int
+  natura         String?
+  legalRef       String?
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  trip    Trip?   @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId, seq])
+  @@index([companyId])
+}
+
+/// Последният номер на фактура по година (заключва се при издаване).
+model InvoiceCounter {
+  companyId String @db.Uuid
+  year      Int
+  last      Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, year])
 }

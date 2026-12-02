@@ -1,0 +1,120 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { SessionProvider } from '@/app/session';
+import { I18nProvider } from '@/i18n/I18n';
+import { InvoiceDetail } from '@/pages/InvoiceDetail';
+import type { Me } from '@/api/schemas';
+import { ME, mockServer, renderWithQuery } from './helpers';
+
+/** FatturaPA invoices in the office web (SPEC inv. 71). */
+afterEach(() => vi.unstubAllGlobals());
+
+const draft = {
+  id: 'i1',
+  status: 'DRAFT',
+  number: null,
+  issueDate: '2026-12-02',
+  dueDate: null,
+  paymentMethod: 'MP05',
+  bollo: false,
+  splitPayment: false,
+  bolloSuggested: false,
+  causale: null,
+  taxableCents: 45_000,
+  vatCents: 9_900,
+  totalCents: 54_900,
+  customer: { id: 'c1', name: 'Ceramiche Sassuolo S.p.A.' },
+  fileName: null,
+  issuedAt: null,
+  sentAt: null,
+  paidAt: null,
+  lines: [
+    {
+      id: 'l1',
+      seq: 1,
+      tripId: 't1',
+      description: 'Trasporto del 01/12/2026: Sassuolo → Modena',
+      quantity: 1,
+      unitPriceCents: 45_000,
+      vatRate: 2200,
+      natura: null,
+      legalRef: null,
+      regime: 'IVA22',
+    },
+  ],
+  problems: [] as string[],
+};
+const page = () =>
+  renderWithQuery(
+    <I18nProvider locale="it">
+      <SessionProvider me={ME as Me}>
+        <MemoryRouter initialEntries={['/fatture/i1']}>
+          <Routes>
+            <Route path="/fatture/:id" element={<InvoiceDetail />} />
+          </Routes>
+        </MemoryRouter>
+      </SessionProvider>
+    </I18nProvider>,
+  );
+
+test('missing details block issuing and are listed', async () => {
+  mockServer({
+    'GET /invoices/i1': () => ({
+      status: 200,
+      json: { invoice: { ...draft, problems: ['cedente.address', 'cessionario.postalCode'] } },
+    }),
+  });
+  page();
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Indirizzo della tua azienda');
+  expect(alert).toHaveTextContent('CAP del cliente');
+  expect(screen.getByRole('button', { name: 'Emetti la fattura' })).toBeDisabled();
+});
+
+test('a draft is saved with whole cents and issued after confirmation', async () => {
+  const issued = {
+    ...draft,
+    status: 'ISSUED',
+    number: '1/2026',
+    fileName: 'IT01234567890_00001.xml',
+    issuedAt: '2026-12-02T10:00:00Z',
+  };
+  const server = mockServer({
+    'GET /invoices/i1': [
+      () => ({ status: 200, json: { invoice: draft } }),
+      () => ({ status: 200, json: { invoice: issued } }),
+    ],
+    'PUT /invoices/i1': () => ({ status: 200, json: { invoice: draft } }),
+    'POST /invoices/i1/issue': () => ({ status: 200, json: { invoice: issued } }),
+  });
+  page();
+  const price = await screen.findByLabelText('Prezzo (IVA esclusa)');
+  await userEvent.clear(price);
+  await userEvent.type(price, '450,50');
+  await userEvent.click(screen.getByLabelText(/Scissione dei pagamenti/));
+  await userEvent.click(screen.getByRole('button', { name: 'Emetti la fattura' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveTextContent('nota di credito');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Emetti la fattura' }));
+  expect(await screen.findByRole('heading', { name: 'Fattura 1/2026' })).toBeInTheDocument();
+  const put = server.calls.find((c) => c.key === 'PUT /invoices/i1')?.body as {
+    splitPayment: boolean;
+    lines: { unitPriceCents: number; regime: string; tripId: string }[];
+  };
+  expect(put.splitPayment).toBe(true);
+  expect(put.lines).toEqual([
+    {
+      tripId: 't1',
+      description: 'Trasporto del 01/12/2026: Sassuolo → Modena',
+      quantity: 1,
+      unitPriceCents: 45_050,
+      regime: 'IVA22',
+    },
+  ]);
+  expect(screen.getByRole('link', { name: 'Scarica il file XML (FatturaPA)' })).toHaveAttribute(
+    'href',
+    '/api/v1/invoices/i1/fatturapa.xml',
+  );
+});

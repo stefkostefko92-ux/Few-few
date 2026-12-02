@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/client';
 import { useCustomers, useDrivers, useFleet, useSaveTrip, useTrip } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
-import { isIsoDate, todayIso } from '@/lib/format';
+import { centsToInput, isIsoDate, parseEuroToCents, todayIso } from '@/lib/format';
 import {
   draftOf,
   emptyStop,
@@ -37,6 +37,8 @@ export function TripEditor() {
   const [vehicleId, setVehicleId] = useState('');
   const [trailerId, setTrailerId] = useState('');
   const [notes, setNotes] = useState('');
+  const [billTo, setBillTo] = useState('');
+  const [price, setPrice] = useState('');
   const [stops, setStops] = useState<StopDraft[]>(() =>
     id ? [] : [emptyStop('PICKUP'), emptyStop('DELIVERY')],
   );
@@ -53,6 +55,8 @@ export function TripEditor() {
     setVehicleId(trip.vehicleId ?? '');
     setTrailerId(trip.trailerId ?? '');
     setNotes(trip.notes ?? '');
+    setBillTo(trip.customerId ?? '');
+    setPrice(centsToInput(trip.priceCents ?? null));
     setStops(trip.stops.map(draftOf));
     setLoaded(true);
   }, [id, existing.data, loaded]);
@@ -74,7 +78,11 @@ export function TripEditor() {
     const errs: Record<string, DraftErrors> = {};
     for (const s of stops) if (!s.locked) errs[s.key] = validate(s);
     setErrors(errs);
-    if (Object.values(errs).some((x) => Object.keys(x).length)) {
+    const priceCents = price.trim() ? parseEuroToCents(price) : null;
+    if (
+      Object.values(errs).some((x) => Object.keys(x).length) ||
+      (price.trim() && priceCents === null)
+    ) {
       setFailure(t('error.validation'));
       return;
     }
@@ -88,6 +96,8 @@ export function TripEditor() {
           vehicleId: vehicleId || null,
           trailerId: trailerId || null,
           notes: notes.trim() || null,
+          customerId: billTo || null,
+          priceCents,
         },
         // Редът е позицията в целия списък, заедно с приключените спирки (инв. 55).
         stops: stops.flatMap((s, i) => (s.locked ? [] : [toInput(s, date, i + 1)])),
@@ -170,6 +180,26 @@ export function TripEditor() {
               </option>
             ))}
           </SelectField>
+          <SelectField
+            label={t('editor.billTo')}
+            className="md:col-span-2"
+            value={billTo}
+            onChange={(e) => setBillTo(e.target.value)}
+          >
+            <option value="">{t('common.none')}</option>
+            {(customers.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label={t('editor.price')}
+            inputMode="decimal"
+            className="num"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
           <TextArea
             label={t('editor.notes')}
             className="md:col-span-5"

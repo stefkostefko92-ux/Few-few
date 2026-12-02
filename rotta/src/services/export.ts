@@ -55,6 +55,7 @@ export async function buildExport(
       deadlines,
       tachoFiles,
       tachoActivities,
+      invoices,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -99,6 +100,11 @@ export async function buildExport(
       db.deadline.findMany({ where, orderBy: { dueOn: 'asc' } }),
       db.tachoFile.findMany({ where, orderBy: { createdAt: 'asc' } }),
       db.tachoActivity.findMany({ where, orderBy: { start: 'asc' } }),
+      db.invoice.findMany({
+        where,
+        include: { lines: { orderBy: { seq: 'asc' } } },
+        orderBy: [{ year: 'asc' }, { number: 'asc' }],
+      }),
     ]);
     const data = {
       format: 'rotta-export',
@@ -126,12 +132,19 @@ export async function buildExport(
       deadlines,
       tachoFiles,
       tachoActivities,
+      invoices,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });
     if (logo) files.push({ name: 'brand/logo.webp', data: Buffer.from(logo.data) });
     for (const a of attachments) {
       files.push({ name: `files/${a.id}.webp`, data: await loadImage(config, a) });
+    }
+    // Издадените фактури и като файлове за SdI/съхранението (SPEC инв. 71).
+    for (const inv of invoices) {
+      if (inv.xml && inv.fileName) {
+        files.push({ name: `fatture/${inv.fileName}`, data: Buffer.from(inv.xml, 'utf8') });
+      }
     }
     // Оригиналните файлове от тахографа — дешифрирани, байт по байт (SPEC инв. 69).
     for (const f of tachoFiles) {
