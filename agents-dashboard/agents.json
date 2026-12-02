@@ -1289,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 904
+        "lessons": 905
       },
       "evolution": [
         {
@@ -2179,9 +2179,20 @@
           "date": "2026-12-02",
           "event": "v85.4 — учене",
           "detail": "Научи: tools/mobile/store-readiness.mjs и tools/ci/workflow-audit.mjs не се викат от нито един…"
+        },
+        {
+          "version": "85.5.0",
+          "date": "2026-12-02",
+          "event": "v85.5 — учене",
+          "detail": "Научи: В linketto normalizeSlug се вика само при създаване/избор на slug (auth, profile, regis…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „В linketto normalizeSlug се вика само при създаване/избор на slug (auth, profile, regis…\""
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
