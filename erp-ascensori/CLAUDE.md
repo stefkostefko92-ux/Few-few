@@ -31,6 +31,7 @@ npm run test:e2e                                # E2E през браузър (P
 npm run webhook                                 # доставя известията (cron 5 мин)
 npm run notifiche                               # праща пощата от опашката (cron 15 мин)
 npm run verifica:backup -- <файл>               # РЕАЛНО възстановяване на бекъпа
+npm run pdf:galleria                            # всеки вид PDF с примерни данни → ../.tmp/galleria-pdf/erp (PDF + PNG)
 ```
 
 Демо вход след seed: `master@erp-ascensori.local` / `Ascensori!2026` (по един
