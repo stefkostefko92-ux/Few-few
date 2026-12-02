@@ -36,6 +36,8 @@ x-app-env: &app-env
   BREVO_API_KEY: ${BREVO_API_KEY:-}
   MAIL_FROM: ${MAIL_FROM:-}
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+  OSRM_URL: ${OSRM_URL:-}
+  OPENCAGE_API_KEY: ${OPENCAGE_API_KEY:-}
 
 services:
   db:

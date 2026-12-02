@@ -3,7 +3,8 @@ import type { Tx } from '../http/deps.js';
 
 /** Опашка в PostgreSQL: SELECT … FOR UPDATE SKIP LOCKED — няколко worker-а не взимат една задача. */
 
-export type JobKind = 'EXPORT' | 'ERASE_COMPANY' | 'PUSH_SYNC' | 'POD_EMAIL';
+export type JobKind =
+  'EXPORT' | 'ERASE_COMPANY' | 'PUSH_SYNC' | 'POD_EMAIL' | 'GEOCODE_STOP' | 'ROUTE_TRIP';
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 10;
 

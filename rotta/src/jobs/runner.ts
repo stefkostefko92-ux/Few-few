@@ -6,6 +6,7 @@ import { eraseCompany } from '../services/erasure.js';
 import { NoopPush, syncMessage, type PushProvider } from '../push/provider.js';
 import { brevoMailer, type Mailer } from '../mail/brevo.js';
 import { sendPodEmail } from '../services/pod-email.js';
+import { geocodeStop, routeTrip } from '../routing/jobs.js';
 import { claimNext, finish } from './queue.js';
 
 export interface RunnerDeps {
@@ -50,6 +51,10 @@ export async function runPendingJobs(deps: RunnerDeps, max = 50): Promise<number
         await eraseCompany(deps.db, deps.config, String(payload.companyId), new Date());
       } else if (job.kind === 'PUSH_SYNC' && str(payload.driverId)) {
         await pushSync(deps, String(payload.driverId));
+      } else if (job.kind === 'GEOCODE_STOP' && str(payload.stopId)) {
+        await geocodeStop(deps.db, deps.config, String(payload.stopId), deps.logger);
+      } else if (job.kind === 'ROUTE_TRIP' && str(payload.tripId)) {
+        await routeTrip(deps.db, deps.config, String(payload.tripId));
       } else if (job.kind === 'POD_EMAIL' && str(payload.stopId) && str(payload.companyId)) {
         const mailer = deps.mailer ?? (deps.config.mail ? brevoMailer(deps.config.mail) : null);
         if (mailer) {

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { enqueue } from '../../jobs/queue.js';
+import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
@@ -50,11 +51,11 @@ export function tripSaveRoutes(deps: AppDeps): Router {
           if (existing.status !== 'PENDING') throw conflict('STOP_CLOSED');
           await tx.stop.update({
             where: { id: stopId },
-            data: { ...stop, version: { increment: 1 } },
+            data: { ...stop, ...placeData(stop, existing), version: { increment: 1 } },
           });
           updated++;
         } else {
-          await tx.stop.create({ data: { ...stop, tripId: id, companyId } });
+          await tx.stop.create({ data: { ...stop, ...placeData(stop), tripId: id, companyId } });
           created++;
         }
       }
@@ -70,6 +71,7 @@ export function tripSaveRoutes(deps: AppDeps): Router {
       for (const driverId of new Set([before.driverId, t.driverId])) {
         if (driverId) await enqueue(tx, 'PUSH_SYNC', { driverId });
       }
+      await scheduleRouting(tx, deps.config, id);
       return t;
     });
     eventsOf(deps).emit(companyId, { type: 'trip', tripId: id });

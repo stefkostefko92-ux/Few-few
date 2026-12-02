@@ -21,6 +21,7 @@ import { chatRoutes } from './routes/chat.js';
 import { tripSaveRoutes } from './routes/trip-save.js';
 import { podEmailRoutes } from './routes/pod-email.js';
 import { checklistRoutes, driverChecklistRoutes } from './routes/checklist.js';
+import { driverRouteRoutes } from './routes/driver-route.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
 import { webRoutes } from './routes/web.js';
@@ -84,6 +85,7 @@ export function createApp(input: AppDeps): express.Express {
   app.use('/api/driver/v1', driverRoutes(deps));
   app.use('/api/driver/v1', driverChatRoutes(deps));
   app.use('/api/driver/v1', driverChecklistRoutes(deps));
+  app.use('/api/driver/v1', driverRouteRoutes(deps));
 
   const office = express.Router();
   office.use(express.json({ limit: '1mb' }));

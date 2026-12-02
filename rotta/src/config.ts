@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { MailConfig } from './mail/brevo.js';
+import type { GeocoderConfig } from './routing/geocode.js';
 
 const base64Key = z
   .string()
@@ -34,6 +35,10 @@ const EnvSchema = z
     BREVO_API_KEY: blank(z.string().min(16).optional()),
     MAIL_FROM: blank(z.email().optional()),
     MAIL_FROM_NAME: blank(z.string().trim().min(1).max(80).default('Rotta')),
+    /** Км и време (SPEC инв. 59): собственият OSRM и геокодирането; без тях — изключено. */
+    OSRM_URL: blank(z.url().optional()),
+    OPENCAGE_API_KEY: blank(z.string().min(16).optional()),
+    OPENCAGE_URL: blank(z.url().default('https://api.opencagedata.com/geocode/v1/json')),
   })
   .refine((e) => Boolean(e.BREVO_API_KEY) === Boolean(e.MAIL_FROM), {
     message: 'BREVO_API_KEY и MAIL_FROM вървят заедно',
@@ -74,6 +79,8 @@ export interface AppConfig {
   fcmServiceAccountFile: string | null;
   /** Brevo за POD по имейл; null — изключено. */
   mail: MailConfig | null;
+  /** OSRM и OpenCage (SPEC инв. 59); null — изключено. */
+  routing: { osrmUrl: string | null; geocoder: GeocoderConfig | null };
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -107,5 +114,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       e.BREVO_API_KEY && e.MAIL_FROM
         ? { apiKey: e.BREVO_API_KEY, from: { email: e.MAIL_FROM, name: e.MAIL_FROM_NAME } }
         : null,
+    routing: {
+      osrmUrl: e.OSRM_URL ?? null,
+      geocoder: e.OPENCAGE_API_KEY ? { url: e.OPENCAGE_URL, apiKey: e.OPENCAGE_API_KEY } : null,
+    },
   };
 }

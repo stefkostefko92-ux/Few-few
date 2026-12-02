@@ -301,6 +301,11 @@ model Stop {
   delayNote      String?
   delayAt        DateTime?
   delayEtaAt     DateTime?
+  /// Откъде са координатите: PIN (офисът) или GEOCODER; отсечката от предишната спирка (SPEC инв. 59).
+  geoSource      String?
+  geocodedAt     DateTime?
+  legDistanceM   Int?
+  legDurationS   Int?
 
   status              StopStatus @default(PENDING)
   outcomeCode         String?

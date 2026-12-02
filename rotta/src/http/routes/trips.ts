@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { audit, diff } from '../../services/audit.js';
 import { enqueue } from '../../jobs/queue.js';
+import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { eventsOf, type AppDeps, type Tx } from '../deps.js';
@@ -66,7 +67,12 @@ export function tripRoutes(deps: AppDeps): Router {
           trailerId: body.trailerId ?? null,
           notes: body.notes ?? null,
           stops: {
-            create: (body.stops ?? []).map((s, i) => ({ ...s, seq: s.seq ?? i + 1, companyId })),
+            create: (body.stops ?? []).map((s, i) => ({
+              ...s,
+              ...placeData(s),
+              seq: s.seq ?? i + 1,
+              companyId,
+            })),
           },
         },
         include: tripInclude,
@@ -80,6 +86,7 @@ export function tripRoutes(deps: AppDeps): Router {
         meta: { stops: t.stops.length },
       });
       if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
+      await scheduleRouting(tx, deps.config, t.id);
       return t;
     });
     tripChanged(companyId, trip.id);
@@ -150,7 +157,13 @@ export function tripRoutes(deps: AppDeps): Router {
       await assertCustomer(tx, companyId, body.customerId);
       const max = await tx.stop.aggregate({ where: { tripId }, _max: { seq: true } });
       const s = await tx.stop.create({
-        data: { ...body, seq: body.seq ?? (max._max.seq ?? 0) + 1, tripId, companyId },
+        data: {
+          ...body,
+          ...placeData(body),
+          seq: body.seq ?? (max._max.seq ?? 0) + 1,
+          tripId,
+          companyId,
+        },
       });
       await audit(tx, {
         companyId,
@@ -160,6 +173,7 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
       });
       await tripTouched(tx, tripId);
+      await scheduleRouting(tx, deps.config, tripId);
       return s;
     });
     tripChanged(companyId, tripId);
@@ -177,7 +191,7 @@ export function tripRoutes(deps: AppDeps): Router {
       await assertCustomer(tx, companyId, body.customerId);
       const s = await tx.stop.update({
         where: { id },
-        data: { ...body, version: { increment: 1 } },
+        data: { ...body, ...placeData(body, before), version: { increment: 1 } },
       });
       await audit(tx, {
         companyId,
@@ -188,6 +202,7 @@ export function tripRoutes(deps: AppDeps): Router {
         meta: diff(before, body) ?? {},
       });
       await tripTouched(tx, s.tripId);
+      await scheduleRouting(tx, deps.config, s.tripId);
       return s;
     });
     tripChanged(companyId, stop.tripId);
