@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 541
+        "lessons": 542
       },
       "evolution": [
         {
@@ -675,9 +675,20 @@
           "date": "2026-12-02",
           "event": "v49.4 — учене",
           "detail": "Научи: Рег. за изпълнение (ЕС) 2025/847 чл. 4(1) забранява при спиране единиците на портфейла … (+1 още)"
+        },
+        {
+          "version": "49.5.0",
+          "date": "2026-12-02",
+          "event": "v49.5 — учене",
+          "detail": "Научи: WebFetch на lawplayer.com/eu/act/32016R0679 с подкана „Quote verbatim …“ върна само рез…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „WebFetch на lawplayer.com/eu/act/32016R0679 с подкана „Quote verbatim …“ върна само рез…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
