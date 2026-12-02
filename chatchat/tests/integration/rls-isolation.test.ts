@@ -13,7 +13,8 @@ import { seedEveryTable, seedGlobal, type SeededTenant } from './rls-world.js';
  */
 
 /** Глобални таблици: RLS е включен, но политика няма (= нищо за приложението, само системната роля). */
-const GLOBAL_NO_POLICY = new Set(['AuditCheckpoint']);
+// Мастър панелът (docs/specs/platform-settings.md, AC-PS-13): настройките и логото на платформата.
+const GLOBAL_NO_POLICY = new Set(['AuditCheckpoint', 'PlatformAsset', 'PlatformSettings']);
 
 interface CatalogRow {
   name: string;

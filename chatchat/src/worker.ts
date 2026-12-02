@@ -3,9 +3,13 @@ import { writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BreakerEmbeddingModel, CircuitBreaker } from './ai/breaker.js';
-import { embeddingModelFrom } from './ai/embeddings.js';
+import { CircuitBreaker } from './ai/breaker.js';
 import { loadWorkerConfig } from './config.js';
+import { loadRetentionConfig } from './config-retention.js';
+import { AiRuntime, PlatformEmbeddingModel } from './services/platform/ai-runtime.js';
+import { retentionEnvDefaults } from './services/platform/limits.js';
+import { platformEnvDefaults, platformProviderFrom } from './services/platform/setup.js';
+import { vertexEmbedder } from './services/platform/vertex.js';
 import { createDbClients, ensureDbRoles } from './db/clients.js';
 import { createLogger } from './logger.js';
 import { BREAKER_STATE_VALUE, createMetrics } from './observability/catalog.js';
@@ -46,8 +50,17 @@ const breaker = new CircuitBreaker({
   },
   onReject: () => metrics.breakerRejections.inc({ breaker: 'vertex_embeddings' }),
 });
-const rawEmbedder = embeddingModelFrom(config);
-const embedder = rawEmbedder ? new BreakerEmbeddingModel(rawEmbedder, breaker) : null;
+// Embeddings по мастър панела (панел > .env): нов клиент при смяна, промяната — по версията (≤ 15 s).
+const { provider: platform } = await platformProviderFrom(
+  system,
+  platformEnvDefaults(config, retentionEnvDefaults(loadRetentionConfig())),
+  logger,
+);
+const embedder = new PlatformEmbeddingModel(
+  new AiRuntime(platform, (cfg) => ({
+    embedder: vertexEmbedder(cfg, config.EMBEDDING_TIMEOUT_MS, breaker),
+  })),
+);
 
 const redis = createRedis(config.REDIS_URL, 'worker', logger, { blocking: true });
 const bus = new BullJobBus(redis, policies);
@@ -71,7 +84,8 @@ host.start();
 
 // Периодичният преглед за непокрити вектори (BullMQ Job Scheduler — един за всички worker-и).
 bus
-  .scheduleEmbedSweep(embedder ? config.EMBEDDING_SWEEP_SECONDS : 0)
+  // Винаги: при изключени embeddings задачата не прави нищо, а включването от панела не иска рестарт.
+  .scheduleEmbedSweep(config.EMBEDDING_SWEEP_SECONDS)
   .catch((err: unknown) => logger.warn({ errName: (err as Error).name }, 'embed-sweep'));
 
 // Дълбочината на опашките за метриките (на 15 s; грешка → старите стойности).
@@ -131,7 +145,7 @@ logger.info(
   {
     queues: Object.fromEntries(Object.entries(policies).map(([q, p]) => [q, p.concurrency])),
     ocr: config.OCR_ENGINE,
-    embeddings: embedder !== null,
+    embeddings: embedder.enabled(),
   },
   'chatchat worker тръгна',
 );
@@ -143,6 +157,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'спиране на worker-а');
   clearInterval(depthTimer);
   clearInterval(beatTimer);
+  platform.stop();
   setTimeout(() => process.exit(1), 110_000).unref();
   await host.close(90_000);
   metricsServer?.close();

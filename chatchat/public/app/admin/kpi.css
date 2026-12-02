@@ -119,19 +119,6 @@
   width: 100%;
   height: 0.85rem;
 }
-.kpi-track {
-  fill: var(--surface-2);
-}
-.kpi-fill {
-  fill: var(--accent);
-}
-.kpi-fill-sup {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 1;
-  stroke-dasharray: 2 1.5;
-  vector-effect: non-scaling-stroke;
-}
 
 .kpi-series-wrap {
   position: relative;
@@ -150,25 +137,6 @@
   display: block;
   width: 100%;
   height: 11rem;
-}
-.kpi-axis {
-  stroke: var(--line-strong);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.kpi-col {
-  fill: var(--accent);
-  opacity: 0.45;
-}
-.kpi-col-2 {
-  fill: var(--accent);
-}
-.kpi-col-sup {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 1;
-  stroke-dasharray: 3 2;
-  vector-effect: non-scaling-stroke;
 }
 .kpi-xaxis {
   display: flex;
@@ -262,11 +230,6 @@
 }
 
 @media (forced-colors: active) {
-  .kpi-fill,
-  .kpi-col,
-  .kpi-col-2 {
-    fill: CanvasText;
-  }
   .kpi-key-1,
   .kpi-key-2 {
     background: CanvasText;

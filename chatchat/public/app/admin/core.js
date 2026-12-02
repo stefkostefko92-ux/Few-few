@@ -62,14 +62,14 @@ export function query(params) {
   return s ? `?${s}` : '';
 }
 
-/** Сурово тяло (PDF) — с бисквитката и CSRF, без JSON. Връща JSON отговора или хвърля ApiError. */
-export async function uploadRaw(path, file) {
+/** Сурово тяло (PDF, логото) — с бисквитката и CSRF, без JSON. Връща JSON или хвърля ApiError. */
+export async function uploadRaw(path, file, contentType = 'application/pdf') {
   let res;
   try {
     res = await fetch(`/api/v1${path}`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'x-csrf-token': state.csrf ?? '', 'Content-Type': 'application/pdf' },
+      headers: { 'x-csrf-token': state.csrf ?? '', 'Content-Type': contentType },
       body: file,
     });
   } catch {
