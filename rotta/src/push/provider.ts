@@ -8,7 +8,7 @@ export interface PushBody {
   message: {
     token: string;
     data: { t: 'sync' };
-    android: { priority: 'HIGH'; ttl: string };
+    android: { priority: 'HIGH'; ttl: string; collapse_key: 'sync' };
   };
 }
 
@@ -20,7 +20,14 @@ export interface PushProvider {
 }
 
 export function syncMessage(token: string): PushBody {
-  return { message: { token, data: { t: 'sync' }, android: { priority: 'HIGH', ttl: '300s' } } };
+  // collapse_key: много сигнали до телефон без връзка стават един (SPEC инв. 54).
+  return {
+    message: {
+      token,
+      data: { t: 'sync' },
+      android: { priority: 'HIGH', ttl: '300s', collapse_key: 'sync' },
+    },
+  };
 }
 
 export class NoopPush implements PushProvider {

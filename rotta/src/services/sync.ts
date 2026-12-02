@@ -5,6 +5,7 @@ import { linkExpiry } from '../domain/public-view.js';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { audit } from './audit.js';
+import { postFromDriver } from './chat.js';
 
 /**
  * Синхронизацията (SPEC инв. 10–11). Ключът за идемпотентност е (deviceId, opId); всяка операция е скоупната
@@ -31,6 +32,12 @@ export const SyncOp = z.discriminatedUnion('type', [
     completedAt: instant,
     outcomeCode: z.string().trim().min(1).max(40),
     note,
+  }),
+  z.strictObject({
+    opId: z.uuid(),
+    type: z.literal('CHAT_SEND'),
+    body: z.string().trim().min(1).max(2000),
+    sentAt: instant,
   }),
   z.strictObject({
     opId: z.uuid(),
@@ -94,6 +101,15 @@ async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void>
 }
 
 async function applyOp(tx: Tx, dev: DeviceContext, op: SyncOp, now: Date): Promise<OpResult> {
+  // Съобщение до офиса: часът е на сървъра — подредбата в разговора не зависи от часовника на телефона.
+  if (op.type === 'CHAT_SEND') {
+    await postFromDriver(
+      tx,
+      { companyId: dev.companyId, driverId: dev.driverId, deviceId: dev.deviceId, body: op.body },
+      now,
+    );
+    return { opId: op.opId, status: 'APPLIED' };
+  }
   const stop = await ownStop(tx, dev, op.stopId);
   if (!stop) return { opId: op.opId, status: 'NOT_FOUND' };
 

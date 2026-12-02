@@ -56,6 +56,7 @@ export function NewDriverDialog({
         ...(f.email.trim() ? { email: f.email.trim() } : {}),
       });
       setF({ firstName: '', lastName: '', phone: '', locale: 'it', email: '' });
+      create.reset();
       onClose();
       if (r.account) onAccount(r.account);
     } catch (err) {
@@ -141,6 +142,7 @@ export function AccountDialog({
     try {
       const r = await add.mutateAsync({ id: driver.id, email: email.trim() });
       setEmail('');
+      add.reset();
       onClose();
       onAccount(r.account);
     } catch (err) {

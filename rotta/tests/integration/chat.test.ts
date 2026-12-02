@@ -1,0 +1,198 @@
+import { test, before, after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import {
+  enabled,
+  startHarness,
+  seedCompany,
+  login,
+  call,
+  activateDevice,
+  type DeviceTokens,
+  type Harness,
+  type SeedCompany,
+} from './harness.js';
+import { purgeExpired } from '../../src/services/maintenance.js';
+
+/** Чатът с диспечера (SPEC инв. 51–53). */
+
+const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
+
+interface Msg {
+  id: string;
+  body: string;
+  fromDriver: boolean;
+  createdAt: string;
+  readByDriverAt: string | null;
+  readByOfficeAt: string | null;
+}
+
+describe('чат с диспечера (М5)', { skip }, () => {
+  let h: Harness;
+  let A: SeedCompany;
+  let B: SeedCompany;
+  let disp: string;
+  let viewer: string;
+  let dispB: string;
+  let dev: DeviceTokens;
+  let driverId: string;
+
+  before(async () => {
+    h = await startHarness();
+    A = await seedCompany(h, 'alfa');
+    B = await seedCompany(h, 'beta');
+    disp = await login(h, A.users.DISPATCHER);
+    viewer = await login(h, A.users.VIEWER);
+    dispB = await login(h, B.users.DISPATCHER);
+    driverId = A.drivers[0]!.id;
+    dev = await activateDevice(h, disp, driverId);
+  });
+  after(async () => {
+    await h?.close();
+  });
+
+  const send = (body: string, opId = randomUUID()) =>
+    call(h, 'POST', '/api/driver/v1/sync', {
+      bearer: dev.accessToken,
+      origin: null,
+      body: { ops: [{ opId, type: 'CHAT_SEND', body, sentAt: new Date().toISOString() }] },
+    });
+
+  test('52: офисът пише на шофьора — push сигнал, без текста в одита и логовете', async () => {
+    const secret = 'Al cancello 3, chiedi di Franco';
+    const r = await call(h, 'POST', `/api/v1/chats/${driverId}`, {
+      cookie: disp,
+      body: { body: secret },
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    const job = await h.db.job.findFirst({ where: { kind: 'PUSH_SYNC' }, orderBy: { id: 'desc' } });
+    assert.deepEqual(job?.payload, { driverId });
+    const a = await h.db.auditLog.findFirst({ where: { companyId: A.id, action: 'chat.send' } });
+    assert.ok(a, 'одит');
+    assert.ok(!JSON.stringify(a.meta ?? null).includes('cancello'), 'без текста в одита');
+    assert.ok(!h.logs.join('\n').includes('cancello'), 'без текста в логовете');
+
+    const phone = await call(h, 'GET', '/api/driver/v1/chat', { bearer: dev.accessToken });
+    assert.equal(phone.status, 200);
+    const got = phone.json.messages as Msg[];
+    assert.equal(got.at(-1)?.body, secret);
+    assert.equal(got.at(-1)?.fromDriver, false);
+    const stored = await h.db.message.findFirstOrThrow({ where: { body: secret } });
+    assert.ok(stored.readByDriverAt, 'телефонът го прочете');
+    assert.ok(
+      Math.abs(stored.purgeAt.getTime() - stored.createdAt.getTime() - 90 * 86_400_000) < 1000,
+      'изтрива се след 90 дни',
+    );
+  });
+
+  test('53: шофьорът пише без мрежа — идемпотентно по opId; офисът вижда непрочетено', async () => {
+    const opId = randomUUID();
+    const first = await send('Arrivo tra 10 minuti', opId);
+    assert.equal(first.status, 200);
+    assert.equal((first.json.results as { status: string }[])[0]?.status, 'APPLIED');
+    const again = await send('Arrivo tra 10 minuti', opId);
+    assert.equal((again.json.results as { status: string }[])[0]?.status, 'APPLIED');
+    assert.equal(
+      await h.db.message.count({ where: { body: 'Arrivo tra 10 minuti' } }),
+      1,
+      'повторът не дублира',
+    );
+
+    const list = await call(h, 'GET', '/api/v1/chats', { cookie: disp });
+    const row = (list.json.chats as { driverId: string; unread: number }[]).find(
+      (c) => c.driverId === driverId,
+    );
+    assert.equal(row?.unread, 1);
+
+    const asViewer = await call(h, 'GET', `/api/v1/chats/${driverId}`, { cookie: viewer });
+    assert.equal(asViewer.status, 200, 'VIEWER чете');
+    const thread = await call(h, 'GET', `/api/v1/chats/${driverId}`, { cookie: disp });
+    const msgs = thread.json.messages as Msg[];
+    assert.deepEqual(
+      msgs.map((m) => m.body),
+      ['Al cancello 3, chiedi di Franco', 'Arrivo tra 10 minuti'],
+    );
+    const after = await call(h, 'GET', '/api/v1/chats', { cookie: disp });
+    assert.equal(
+      (after.json.chats as { driverId: string; unread: number }[]).find(
+        (c) => c.driverId === driverId,
+      )?.unread,
+      0,
+      'прочетено от офиса',
+    );
+  });
+
+  test('51–52: празно, твърде дълго, чужда фирма, неактивен шофьор, VIEWER не пише', async () => {
+    const empty = await call(h, 'POST', `/api/v1/chats/${driverId}`, {
+      cookie: disp,
+      body: { body: '   ' },
+    });
+    assert.equal(empty.status, 400);
+    const long = await call(h, 'POST', `/api/v1/chats/${driverId}`, {
+      cookie: disp,
+      body: { body: 'x'.repeat(2001) },
+    });
+    assert.equal(long.status, 400);
+    const foreign = await call(h, 'POST', `/api/v1/chats/${driverId}`, {
+      cookie: dispB,
+      body: { body: 'ciao' },
+    });
+    assert.equal(foreign.status, 404);
+    const foreignRead = await call(h, 'GET', `/api/v1/chats/${driverId}`, { cookie: dispB });
+    assert.equal(foreignRead.status, 404);
+    const asViewer = await call(h, 'POST', `/api/v1/chats/${driverId}`, {
+      cookie: viewer,
+      body: { body: 'ciao' },
+    });
+    assert.equal(asViewer.status, 403);
+    const inactive = await h.db.driver.create({
+      data: { companyId: A.id, firstName: 'Ex', lastName: 'Autista', active: false },
+    });
+    const toInactive = await call(h, 'POST', `/api/v1/chats/${inactive.id}`, {
+      cookie: disp,
+      body: { body: 'ciao' },
+    });
+    assert.equal(toInactive.status, 404);
+    const tooLong = await send('y'.repeat(2001));
+    assert.equal(tooLong.status, 400);
+  });
+
+  test('53: телефонът вижда само своите съобщения; „after“ дава само новите', async () => {
+    const other = await activateDevice(h, disp, A.drivers[1]!.id);
+    await call(h, 'POST', `/api/v1/chats/${A.drivers[1]!.id}`, {
+      cookie: disp,
+      body: { body: 'Solo per Autista2' },
+    });
+    const mine = await call(h, 'GET', '/api/driver/v1/chat', { bearer: dev.accessToken });
+    assert.ok(!(mine.json.messages as Msg[]).some((m) => m.body === 'Solo per Autista2'));
+    const theirs = await call(h, 'GET', '/api/driver/v1/chat', { bearer: other.accessToken });
+    assert.deepEqual(
+      (theirs.json.messages as Msg[]).map((m) => m.body),
+      ['Solo per Autista2'],
+    );
+    const last = (mine.json.messages as Msg[]).at(-1)!;
+    await call(h, 'POST', `/api/v1/chats/${driverId}`, { cookie: disp, body: { body: 'Nuovo' } });
+    const newer = await call(
+      h,
+      'GET',
+      `/api/driver/v1/chat?after=${encodeURIComponent(last.createdAt)}`,
+      {
+        bearer: dev.accessToken,
+      },
+    );
+    assert.deepEqual(
+      (newer.json.messages as Msg[]).map((m) => m.body),
+      ['Nuovo'],
+    );
+  });
+
+  test('51: след 90 дни съобщенията изчезват', async () => {
+    await h.db.message.updateMany({
+      where: { companyId: A.id },
+      data: { purgeAt: new Date(Date.now() - 1000) },
+    });
+    const out = await purgeExpired(h.db, new Date());
+    assert.ok((out.messages ?? 0) > 0);
+    assert.equal(await h.db.message.count({ where: { companyId: A.id } }), 0);
+  });
+});

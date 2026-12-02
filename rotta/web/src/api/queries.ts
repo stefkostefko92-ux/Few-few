@@ -5,6 +5,8 @@ import {
   AccountAnswer,
   ActivationCode,
   AuditList,
+  ChatList,
+  ChatThread,
   Board,
   CustomerList,
   CustomerSaved,
@@ -122,12 +124,17 @@ export function useSwitchCompany() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (companyId: string) => api('POST', '/auth/company', OkAnswer, { companyId }),
-    onSuccess: () => qc.invalidateQueries(),
+    // Друга фирма: кешът и потокът на живо са на старата — презареждаме от нулата.
+    onSuccess: () => {
+      qc.clear();
+      window.location.assign('/');
+    },
   });
 }
 
 export interface StopInput {
   id?: string;
+  seq: number;
   kind: 'PICKUP' | 'DELIVERY';
   customerId: string | null;
   name: string;
@@ -153,7 +160,10 @@ export interface TripInput {
   notes: string | null;
 }
 
-/** Нов курс със спирките в една заявка; промяна — курсът, после новите и променените спирки. */
+/**
+ * Курсът със спирките — винаги с една заявка и в една транзакция на сървъра (SPEC инв. 55): нов — POST, промяна
+ * — PUT. Редът `seq` е позицията в целия списък, заедно с приключените спирки.
+ */
 export function useSaveTrip() {
   const qc = useQueryClient();
   return useMutation({
@@ -165,20 +175,11 @@ export function useSaveTrip() {
       if (!v.id) {
         const created = await api('POST', '/trips', TripAnswer, {
           ...v.trip,
-          stops: v.stops.map(({ id: _drop, ...s }, i) => ({ ...s, seq: i + 1 })),
+          stops: v.stops.map(({ id: _drop, ...s }) => s),
         });
         return created.trip.id;
       }
-      await api('PATCH', `/trips/${v.id}`, TripAnswer, v.trip);
-      for (const [i, { id, ...s }] of v.stops.entries()) {
-        if (id)
-          await api('PATCH', `/stops/${id}`, z.object({}).passthrough(), { ...s, seq: i + 1 });
-        else
-          await api('POST', `/trips/${v.id}/stops`, z.object({}).passthrough(), {
-            ...s,
-            seq: i + 1,
-          });
-      }
+      await api('PUT', `/trips/${v.id}`, TripAnswer, { ...v.trip, stops: v.stops });
       return v.id;
     },
     onSuccess: (id) => {
@@ -208,6 +209,8 @@ export function useMoveTrip() {
 export function useCreateDriver() {
   const qc = useQueryClient();
   return useMutation({
+    // Тайната (временна парола, парола, TOTP) не остава в кеша на заявките.
+    gcTime: 0,
     mutationFn: (v: {
       firstName: string;
       lastName: string;
@@ -222,6 +225,8 @@ export function useCreateDriver() {
 export function useDriverAccount() {
   const qc = useQueryClient();
   return useMutation({
+    // Тайната (временна парола, парола, TOTP) не остава в кеша на заявките.
+    gcTime: 0,
     mutationFn: (v: { id: string; email: string }) =>
       api('POST', `/drivers/${v.id}/account`, AccountAnswer, { email: v.email }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.drivers }),
@@ -231,6 +236,8 @@ export function useDriverAccount() {
 export function useResetDriverPassword() {
   const qc = useQueryClient();
   return useMutation({
+    // Тайната (временна парола, парола, TOTP) не остава в кеша на заявките.
+    gcTime: 0,
     mutationFn: (id: string) => api('POST', `/drivers/${id}/password-reset`, AccountAnswer),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.drivers }),
   });
@@ -290,6 +297,8 @@ export const useTrackingLink = () =>
 
 export const useChangePassword = () =>
   useMutation({
+    // Тайната (временна парола, парола, TOTP) не остава в кеша на заявките.
+    gcTime: 0,
     mutationFn: (v: { currentPassword: string; newPassword: string }) =>
       api('POST', '/auth/password', OkAnswer, v),
   });
@@ -326,6 +335,8 @@ export const useUploadLegalDoc = () =>
 export function useSaveProfile() {
   const qc = useQueryClient();
   return useMutation({
+    // Тайната (временна парола, парола, TOTP) не остава в кеша на заявките.
+    gcTime: 0,
     mutationFn: (body: Record<string, unknown>) =>
       api('PUT', '/compliance-profile', ProfileAnswer, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.profile }),
@@ -344,4 +355,35 @@ export const useExportStatus = (id: string | null) =>
     refetchInterval: (q) =>
       q.state.data && ['QUEUED', 'RUNNING'].includes(q.state.data.status) ? 3000 : false,
     staleTime: Infinity,
+    gcTime: 0,
   });
+
+// ── Чатът (SPEC инв. 52) ──
+
+export const useChats = (enabled = true) =>
+  useQuery({
+    queryKey: ['chats'],
+    queryFn: () => api('GET', '/chats', ChatList).then((r) => r.chats),
+    enabled,
+  });
+
+export const useChat = (driverId: string | null) =>
+  useQuery({
+    queryKey: ['chat', driverId],
+    queryFn: () => api('GET', `/chats/${driverId}`, ChatThread).then((r) => r.messages),
+    enabled: driverId !== null,
+  });
+
+export function useSendChat() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { driverId: string; body: string }) =>
+      api('POST', `/chats/${v.driverId}`, z.object({ message: z.object({ id: z.string() }) }), {
+        body: v.body,
+      }),
+    onSuccess: (_r, v) => {
+      void qc.invalidateQueries({ queryKey: ['chat', v.driverId] });
+      void qc.invalidateQueries({ queryKey: ['chats'] });
+    },
+  });
+}

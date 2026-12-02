@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { download } from '@/api/client';
 import { useExportStatus, useStartExport } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
@@ -13,6 +14,7 @@ export function Export() {
   const status = useExportStatus(id);
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
+  const qc = useQueryClient();
 
   async function save() {
     const s = status.data;
@@ -26,6 +28,8 @@ export function Export() {
       a.download = s.fileName ?? 'rotta-export.tar.gz';
       a.click();
       URL.revokeObjectURL(url);
+      // Токенът за сваляне е еднократен — не остава в кеша.
+      qc.removeQueries({ queryKey: ['export', s.id] });
       setDone(true);
     } catch {
       setFailed(true);

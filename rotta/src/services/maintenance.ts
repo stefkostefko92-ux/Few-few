@@ -21,18 +21,20 @@ export async function closeStaleSessions(db: PrismaClient, now: Date): Promise<n
 
 /** Трие по срока, записан във всеки ред — удължен срок не важи назад. */
 export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<string, number>> {
-  const [positions, syncOps, codes, tokens] = await db.$transaction([
+  const [positions, syncOps, codes, tokens, messages] = await db.$transaction([
     db.positionSample.deleteMany({ where: { purgeAt: { lt: now } } }),
     db.syncOp.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
     db.activationCode.deleteMany({
       where: { expiresAt: { lt: new Date(now.getTime() - 7 * DAY_MS) } },
     }),
     db.refreshToken.deleteMany({ where: { expiresAt: { lt: now } } }),
+    db.message.deleteMany({ where: { purgeAt: { lt: now } } }),
   ]);
   return {
     positions: positions.count,
     syncOps: syncOps.count,
     activationCodes: codes.count,
     refreshTokens: tokens.count,
+    messages: messages.count,
   };
 }

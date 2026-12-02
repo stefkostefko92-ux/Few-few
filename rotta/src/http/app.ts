@@ -17,6 +17,9 @@ import { driverRoutes } from './routes/driver.js';
 import { driverAuthRoutes } from './routes/driver-auth.js';
 import { publicRoutes } from './routes/public.js';
 import { boardRoutes } from './routes/board.js';
+import { chatRoutes } from './routes/chat.js';
+import { tripSaveRoutes } from './routes/trip-save.js';
+import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
 import { webRoutes } from './routes/web.js';
 import { OfficeEvents } from '../services/events.js';
@@ -77,6 +80,7 @@ export function createApp(input: AppDeps): express.Express {
   });
   app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
+  app.use('/api/driver/v1', driverChatRoutes(deps));
 
   const office = express.Router();
   office.use(express.json({ limit: '1mb' }));
@@ -87,10 +91,12 @@ export function createApp(input: AppDeps): express.Express {
   office.use(meRoute(deps));
   office.use(eventRoutes(deps));
   office.use(boardRoutes(deps));
+  office.use(chatRoutes(deps));
   office.use(memberRoutes(deps));
   office.use(driverOfficeRoutes(deps));
   office.use(registryRoutes(deps));
   office.use(tripRoutes(deps));
+  office.use(tripSaveRoutes(deps));
   office.use(positionRoutes(deps));
   office.use(fileRoutes(deps));
   office.use(complianceRoutes(deps));

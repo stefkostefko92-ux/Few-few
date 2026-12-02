@@ -89,7 +89,8 @@ export function TripEditor() {
           trailerId: trailerId || null,
           notes: notes.trim() || null,
         },
-        stops: stops.filter((s) => !s.locked).map((s) => toInput(s, date)),
+        // Редът е позицията в целия списък, заедно с приключените спирки (инв. 55).
+        stops: stops.flatMap((s, i) => (s.locked ? [] : [toInput(s, date, i + 1)])),
       });
       void nav(`/viaggi/${saved}`);
     } catch (err) {

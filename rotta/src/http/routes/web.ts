@@ -5,7 +5,7 @@ import { join } from 'node:path';
  * Уебът за офиса от `dist/web` на същия адрес (SPEC инв. 49): файловете с хеш — immutable за година,
  * `index.html` — no-cache, SPA fallback за всичко друго освен API-то, линковете за клиенти и служебните пътища.
  */
-const RESERVED = /^\/(api|t)\/|^\/health$|^\/\.well-known\//;
+const RESERVED = /^\/(api|t)(\/|$)|^\/health$|^\/\.well-known(\/|$)/i;
 /** Път с разширение е файл: ако го няма, е 404, не index.html. */
 const FILE = /\/[^/]+\.[a-z0-9]{1,8}$/i;
 

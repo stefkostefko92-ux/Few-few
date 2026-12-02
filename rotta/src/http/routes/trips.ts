@@ -1,109 +1,20 @@
 import { Router } from 'express';
-import { z } from 'zod';
-import { centsSchema } from '../../domain/money.js';
 import { audit, diff } from '../../services/audit.js';
 import { enqueue } from '../../jobs/queue.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, type AppDeps, type Tx } from '../deps.js';
-
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
-const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
-const instant = z.iso.datetime({ offset: true }).transform((d) => new Date(d));
-
-/** Полетата за планиране — пише ги само офисът (SPEC инв. 11). „collectedCents“ не е тук. */
-const StopFields = {
-  seq: z.number().int().min(1).max(500).optional(),
-  kind: z.enum(['PICKUP', 'DELIVERY']),
-  customerId: z.uuid().nullable().optional(),
-  name: z.string().trim().min(1).max(200),
-  address: z.string().trim().min(1).max(300),
-  city: optText(120),
-  postalCode: optText(16),
-  province: optText(8),
-  country: z.string().trim().length(2).toUpperCase().optional(),
-  lat: z.number().min(-90).max(90).nullable().optional(),
-  lng: z.number().min(-180).max(180).nullable().optional(),
-  windowFrom: instant.nullable().optional(),
-  windowTo: instant.nullable().optional(),
-  requiredAt: instant.nullable().optional(),
-  notes: optText(1000),
-  consignorName: optText(200),
-  consigneeName: optText(200),
-  goodsDescription: optText(500),
-  packageCount: z.number().int().min(0).max(100_000).nullable().optional(),
-  grossWeightGrams: z.number().int().min(0).max(100_000_000).nullable().optional(),
-  expectedCents: centsSchema.nullable().optional(),
-};
-const StopBody = z.strictObject(StopFields);
-const StopPatch = z.strictObject(StopFields).partial();
-
-const TripFields = {
-  date: dateOnly,
-  reference: optText(64),
-  driverId: z.uuid().nullable().optional(),
-  vehicleId: z.uuid().nullable().optional(),
-  trailerId: z.uuid().nullable().optional(),
-  notes: optText(1000),
-};
-const TripBody = z.strictObject({ ...TripFields, stops: z.array(StopBody).max(200).optional() });
-const TripPatch = z
-  .strictObject({
-    ...TripFields,
-    status: z.enum(['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']),
-  })
-  .partial();
-
-/** Период за планирането: до 31 дни (SPEC инв. 48). */
-const RangeQuery = z
-  .object({ from: z.iso.date(), to: z.iso.date() })
-  .refine((q) => q.from <= q.to && Date.parse(q.to) - Date.parse(q.from) <= 30 * 86_400_000);
-
-/** Всяко id от входа трябва да е на същата фирма — иначе 404 (инв. 1). */
-async function assertOwned(
-  tx: Tx,
-  companyId: string,
-  refs: { driverId?: string | null; vehicleId?: string | null; trailerId?: string | null },
-): Promise<void> {
-  if (refs.driverId && !(await tx.driver.findFirst({ where: { id: refs.driverId, companyId } }))) {
-    throw notFound();
-  }
-  if (
-    refs.vehicleId &&
-    !(await tx.vehicle.findFirst({ where: { id: refs.vehicleId, companyId } }))
-  ) {
-    throw notFound();
-  }
-  if (
-    refs.trailerId &&
-    !(await tx.trailer.findFirst({ where: { id: refs.trailerId, companyId } }))
-  ) {
-    throw notFound();
-  }
-}
-
-async function assertCustomer(
-  tx: Tx,
-  companyId: string,
-  customerId?: string | null,
-): Promise<void> {
-  if (customerId && !(await tx.customer.findFirst({ where: { id: customerId, companyId } }))) {
-    throw notFound();
-  }
-}
-
-const tripInclude = {
-  stops: {
-    orderBy: { seq: 'asc' as const },
-    include: {
-      parcels: true,
-      attachments: { select: { id: true, kind: true, createdAt: true, sizeBytes: true } },
-    },
-  },
-  driver: { select: { id: true, firstName: true, lastName: true } },
-  vehicle: { select: { id: true, plate: true } },
-  trailer: { select: { id: true, plate: true } },
-};
+import { eventsOf, type AppDeps } from '../deps.js';
+import {
+  RangeQuery,
+  StopBody,
+  StopPatch,
+  TripBody,
+  TripPatch,
+  assertCustomer,
+  assertOwned,
+  assertPlanned,
+  tripInclude,
+} from './trip-schema.js';
 
 export function tripRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -191,6 +102,7 @@ export function tripRoutes(deps: AppDeps): Router {
     const trip = await deps.db.$transaction(async (tx) => {
       const before = await tx.trip.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
+      assertPlanned(before, body);
       await assertOwned(tx, companyId, body);
       // Статусът на курса НЕ отваря сесия за проследяване — само устройството я отваря (H4).
       const t = await tx.trip.update({

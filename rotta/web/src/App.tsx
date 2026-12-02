@@ -17,6 +17,7 @@ import { Drivers } from '@/pages/Drivers';
 import { Fleet } from '@/pages/Fleet';
 import { Customers } from '@/pages/Customers';
 import { Settings } from '@/pages/Settings';
+import { Messages } from '@/pages/Messages';
 import { Notice } from '@/ui/Page';
 
 /** Без сесия → вход; със сесия → офисът на езика и с темата на потребителя (SPEC инв. 50). */
@@ -57,6 +58,8 @@ export function App() {
               <Route path="autisti" element={<Drivers />} />
               <Route path="mezzi" element={<Fleet />} />
               <Route path="clienti" element={<Customers />} />
+              <Route path="messaggi" element={<Messages />} />
+              <Route path="messaggi/:driverId" element={<Messages />} />
               <Route path="impostazioni" element={<Settings />} />
               <Route path="*" element={<Board />} />
             </Route>

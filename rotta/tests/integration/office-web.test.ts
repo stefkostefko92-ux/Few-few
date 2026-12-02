@@ -315,3 +315,134 @@ describe('предпочитанията на офиса (М3, инв. 50)', { s
     assert.equal(extra.status, 400, 'имейлът не се сменя оттук');
   });
 });
+
+/** След прегледа на Кодаджията (SPEC инв. 55). */
+describe('уебът за офиса — поправки (инв. 55)', { skip }, () => {
+  let h: Harness;
+  let A: SeedCompany;
+  let disp: string;
+
+  before(async () => {
+    const web = await mkdtemp(join(tmpdir(), 'rotta-web-'));
+    await writeFile(join(web, 'index.html'), '<!doctype html><div id="root"></div>');
+    h = await startHarness({ webDir: web });
+    A = await seedCompany(h, 'alfa');
+    disp = await login(h, A.users.DISPATCHER);
+  });
+  after(async () => {
+    await h?.close();
+  });
+
+  test('55: прекъснат поток по време на проверката не изяжда лимита', async () => {
+    for (let i = 0; i < 8; i++) {
+      const ac = new AbortController();
+      const p = fetch(`${h.base}/api/v1/events`, {
+        headers: { origin: ORIGIN, cookie: disp },
+        signal: ac.signal,
+      }).catch(() => undefined);
+      setTimeout(() => ac.abort(), 1);
+      await p;
+    }
+    await new Promise((r) => setTimeout(r, 400));
+    const s = await openStream(h, disp);
+    assert.equal(s.status, 200, 'лимитът от 5 не е изгубен в прекъснати връзки');
+    s.close();
+  });
+
+  test('55: курсът със спирките — една транзакция; грешка в спирка не записва нищо', async () => {
+    const t = await createTrip(h, disp, A.drivers[0]!.id, 2);
+    const trip = (await call(h, 'GET', `/api/v1/trips/${t.tripId}`, { cookie: disp })).json
+      .trip as {
+      stops: { id: string; seq: number }[];
+    };
+    const [s1, s2] = trip.stops;
+    const base = { date: '2026-12-02', driverId: A.drivers[0]!.id, notes: 'Nuove note' };
+    const bad = await call(h, 'PUT', `/api/v1/trips/${t.tripId}`, {
+      cookie: disp,
+      body: {
+        ...base,
+        stops: [
+          { id: s1!.id, seq: 1, kind: 'PICKUP', name: 'Cliente 1', address: 'Via Roma 1' },
+          {
+            seq: 3,
+            kind: 'DELIVERY',
+            name: 'Nuova',
+            address: 'Via Po 1',
+            customerId: randomUUID(),
+          },
+        ],
+      },
+    });
+    assert.equal(bad.status, 404, 'чужд клиент');
+    const after = (await call(h, 'GET', `/api/v1/trips/${t.tripId}`, { cookie: disp })).json
+      .trip as {
+      notes: string | null;
+      stops: unknown[];
+    };
+    assert.equal(after.notes, null, 'бележките не са записани');
+    assert.equal(after.stops.length, 2, 'нова спирка няма');
+
+    await h.db.stop.update({ where: { id: s1!.id }, data: { status: 'DONE' } });
+    const closed = await call(h, 'PUT', `/api/v1/trips/${t.tripId}`, {
+      cookie: disp,
+      body: { ...base, stops: [{ id: s1!.id, seq: 1, kind: 'PICKUP', name: 'X', address: 'Y' }] },
+    });
+    assert.equal(closed.status, 409);
+    assert.equal(closed.json.error, 'STOP_CLOSED');
+
+    const ok = await call(h, 'PUT', `/api/v1/trips/${t.tripId}`, {
+      cookie: disp,
+      body: {
+        ...base,
+        stops: [
+          { id: s2!.id, seq: 2, kind: 'DELIVERY', name: 'Cliente 2b', address: 'Via Roma 2' },
+          { seq: 3, kind: 'DELIVERY', name: 'Nuova', address: 'Via Po 1' },
+        ],
+      },
+    });
+    assert.equal(ok.status, 200, JSON.stringify(ok.json));
+    const final = (await call(h, 'GET', `/api/v1/trips/${t.tripId}`, { cookie: disp })).json
+      .trip as {
+      notes: string;
+      stops: { seq: number; name: string }[];
+    };
+    assert.equal(final.notes, 'Nuove note');
+    assert.deepEqual(
+      final.stops.map((s) => [s.seq, s.name]),
+      [
+        [1, 'Cliente 1'],
+        [2, 'Cliente 2b'],
+        [3, 'Nuova'],
+      ],
+      'приключената остава първа, новата е трета — без дублиран ред',
+    );
+  });
+
+  test('55: курс в ход не сменя деня и шофьора', async () => {
+    const t = await createTrip(h, disp, A.drivers[0]!.id);
+    await h.db.trip.update({ where: { id: t.tripId }, data: { status: 'IN_PROGRESS' } });
+    const move = await call(h, 'PATCH', `/api/v1/trips/${t.tripId}`, {
+      cookie: disp,
+      body: { date: '2026-12-03' },
+    });
+    assert.equal(move.status, 409);
+    assert.equal(move.json.error, 'TRIP_STARTED');
+    const reassign = await call(h, 'PATCH', `/api/v1/trips/${t.tripId}`, {
+      cookie: disp,
+      body: { driverId: A.drivers[1]!.id },
+    });
+    assert.equal(reassign.status, 409);
+    const notes = await call(h, 'PATCH', `/api/v1/trips/${t.tripId}`, {
+      cookie: disp,
+      body: { notes: 'Chiamare prima' },
+    });
+    assert.equal(notes.status, 200, 'бележките и статусът се сменят');
+  });
+
+  test('55: запазените пътища са запазени и с главни букви', async () => {
+    const r = await fetch(`${h.base}/API/v1/nope`, { headers: { origin: ORIGIN } });
+    assert.notEqual(await r.text(), '<!doctype html><div id="root"></div>');
+    const bare = await fetch(`${h.base}/api`);
+    assert.notEqual(await bare.text(), '<!doctype html><div id="root"></div>');
+  });
+});

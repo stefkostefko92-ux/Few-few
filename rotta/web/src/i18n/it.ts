@@ -278,6 +278,21 @@ export const it = {
   'export.FAILED': 'Non riuscito. Riprova.',
   'export.download': 'Scarica',
   'export.downloaded': 'Scaricato.',
+  'nav.messages': 'Messaggi',
+  'chat.title': 'Messaggi',
+  'chat.pick': 'Scegli un autista per leggere i messaggi.',
+  'chat.empty': 'Nessun messaggio. Scrivi il primo.',
+  'chat.none': 'Ancora nessun autista.',
+  'chat.placeholder': 'Scrivi a {name}…',
+  'chat.send': 'Invia',
+  'chat.readOnly': 'Il tuo ruolo può solo leggere i messaggi.',
+  'chat.read': 'Letto',
+  'chat.delivered': 'Inviato',
+  'chat.inactive': 'Autista disattivato: non riceve più messaggi.',
+  'chat.retention': 'I messaggi si cancellano da soli dopo 90 giorni.',
+  'chat.unread': '{n} da leggere',
+  'chat.open': "Scrivi all'autista",
+  'chat.sendFailed': 'Messaggio non inviato. Riprova.',
 } as const;
 
 export type MessageKey = keyof typeof it;

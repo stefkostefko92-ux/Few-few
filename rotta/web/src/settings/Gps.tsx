@@ -92,6 +92,7 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
         totpCode: f.totpCode.trim(),
       });
       setF((x) => ({ ...x, password: '', totpCode: '' }));
+      save.reset();
       setFile(null);
       setSaved(true);
       onDone();

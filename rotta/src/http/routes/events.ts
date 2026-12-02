@@ -22,6 +22,7 @@ const MAX_STREAMS = 5;
 const HEARTBEAT_MS = 25_000;
 const RECHECK_MS = 60_000;
 const RECHECK_ON_EVENT_MS = 5_000;
+const MAX_BUFFER = 64 * 1024;
 
 async function seesLive(deps: AppDeps, o: OfficeContext, companyId: string): Promise<boolean> {
   if (o.support) return o.support.includePositions;
@@ -39,10 +40,41 @@ export function eventRoutes(deps: AppDeps): Router {
     const token = String(req.cookies?.[SESSION_COOKIE] ?? '');
     if (!events.open(office.userId, MAX_STREAMS)) throw new HttpError(429, 'TOO_MANY_STREAMS');
 
-    let live = await seesLive(deps, office, companyId);
-    let checkedAt = Date.now();
     let closed = false;
+    let live = false;
+    let checkedAt = Date.now();
     let checking: Promise<boolean> | null = null;
+    let unsubscribe: () => void = () => undefined;
+    let heartbeat: NodeJS.Timeout | undefined;
+    let timer: NodeJS.Timeout | undefined;
+
+    /** Единственият изход: идемпотентен, чисти абонамента, таймерите и брояча при всеки път (инв. 55). */
+    const stop = (): void => {
+      if (closed) return;
+      closed = true;
+      clearInterval(heartbeat);
+      clearInterval(timer);
+      unsubscribe();
+      events.close(office.userId);
+      if (!res.writableEnded) res.end();
+    };
+    // Закача се ПРЕДИ първия await: затваряне по време на проверката иначе се изпуска и потокът остава.
+    res.on('close', stop);
+
+    const write = (chunk: string): void => {
+      if (closed) return;
+      // Клиент, който не чете: буферът расте без край — затваряме (инв. 55).
+      if (res.writableLength > MAX_BUFFER) return stop();
+      res.write(chunk);
+    };
+
+    try {
+      live = await seesLive(deps, office, companyId);
+    } catch (e) {
+      stop();
+      throw e;
+    }
+    if (closed || req.destroyed) return stop();
 
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -51,17 +83,7 @@ export function eventRoutes(deps: AppDeps): Router {
       // nginx не буферира потока.
       'X-Accel-Buffering': 'no',
     });
-    res.write('retry: 5000\n\n');
-
-    const stop = (): void => {
-      if (closed) return;
-      closed = true;
-      clearInterval(heartbeat);
-      clearInterval(timer);
-      unsubscribe();
-      events.close(office.userId);
-      res.end();
-    };
+    write('retry: 5000\n\n');
 
     /** Същата проверка като при всяка заявка; невалидна сесия или друга фирма затваря потока. */
     const recheck = (): Promise<boolean> => {
@@ -87,19 +109,18 @@ export function eventRoutes(deps: AppDeps): Router {
       const due = e.type !== 'position' || Date.now() - checkedAt >= RECHECK_ON_EVENT_MS;
       if (due && !(await recheck())) return stop();
       if (closed || (e.type === 'position' && !live)) return;
-      res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
+      write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
     };
 
-    const unsubscribe = events.subscribe(companyId, (e) => {
+    unsubscribe = events.subscribe(companyId, (e) => {
       void deliver(e);
     });
-    const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
-    const timer = setInterval(() => {
+    heartbeat = setInterval(() => write(': ping\n\n'), HEARTBEAT_MS);
+    timer = setInterval(() => {
       void recheck().then((ok) => {
         if (!ok) stop();
       });
     }, RECHECK_MS);
-    req.on('close', stop);
   });
 
   return r;

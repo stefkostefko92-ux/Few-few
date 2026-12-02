@@ -48,7 +48,8 @@ export function Planning() {
     setOver(null);
     const id = e.dataTransfer.getData('text/rotta-trip');
     const trip = trips.data?.find((x) => x.id === id);
-    if (!trip) return;
+    // Курс в ход, приключен или отменен не сменя деня и шофьора (инв. 55; сървърът също отказва).
+    if (!trip || trip.status !== 'PLANNED') return;
     const newDriver = driverId === NONE ? null : driverId;
     if (trip.driverId === newDriver && trip.date.slice(0, 10) === day) return;
     move.mutate({ id, date: day, driverId: newDriver });
@@ -119,7 +120,7 @@ export function Planning() {
                           <Link
                             key={trip.id}
                             to={`/viaggi/${trip.id}`}
-                            draggable={editable && trip.status !== 'COMPLETED'}
+                            draggable={editable && trip.status === 'PLANNED'}
                             onDragStart={(e) => e.dataTransfer.setData('text/rotta-trip', trip.id)}
                             className="group flex overflow-hidden rounded-xl border border-line bg-panel-2 hover:border-ink-3"
                           >

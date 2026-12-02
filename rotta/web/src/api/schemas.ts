@@ -243,3 +243,23 @@ export const Live = z.object({
   ),
 });
 export const TrackingLink = z.object({ id, token: z.string(), url: z.string() });
+
+export const ChatRow = z.object({
+  driverId: z.string(),
+  name: z.string(),
+  active: z.boolean(),
+  lastAt: z.string().nullable(),
+  unread: z.number(),
+});
+export type ChatRow = z.infer<typeof ChatRow>;
+export const ChatList = z.object({ chats: z.array(ChatRow) });
+export const ChatMessage = z.object({
+  id: z.string(),
+  body: z.string(),
+  fromDriver: z.boolean(),
+  createdAt: z.string(),
+  readByDriverAt: z.string().nullable(),
+  readByOfficeAt: z.string().nullable(),
+});
+export type ChatMessage = z.infer<typeof ChatMessage>;
+export const ChatThread = z.object({ messages: z.array(ChatMessage) });

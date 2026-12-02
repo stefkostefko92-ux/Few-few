@@ -5,6 +5,7 @@ import {
   hhmmOf,
   localInstant,
   parseEuroToCents,
+  todayIso,
   weekStart,
 } from '@/lib/format';
 
@@ -20,6 +21,10 @@ test('euro amounts become integer cents, whatever the separators', () => {
   expect(parseEuroToCents('-5')).toBeNull();
   expect(parseEuroToCents('50000,01'), 'над 50 000 € (SPEC инв. 25)').toBeNull();
   expect(parseEuroToCents('50.000,00')).toBe(5_000_000);
+  expect(parseEuroToCents('1,2,3'), 'групите за хиляди са по 3 цифри').toBeNull();
+  expect(parseEuroToCents('12.5')).toBe(1250);
+  expect(parseEuroToCents('1.250'), '„1.250“ в Италия е хиляда двеста и петдесет').toBe(125000);
+  expect(parseEuroToCents('1.2345')).toBeNull();
   expect(centsToInput(125050)).toBe('1250,50');
   expect(parseEuroToCents(centsToInput(7)!)).toBe(7);
 });
@@ -30,6 +35,14 @@ test('dates step in calendar days and weeks start on Monday', () => {
   expect(weekStart('2026-12-02')).toBe('2026-11-30');
   expect(weekStart('2026-12-06')).toBe('2026-11-30');
   expect(weekStart('2026-11-30')).toBe('2026-11-30');
+});
+
+test('times are in the company zone (Rome), whatever the browser zone', () => {
+  expect(localInstant('2026-12-02', '08:30')).toBe('2026-12-02T07:30:00.000Z');
+  expect(localInstant('2026-07-01', '08:30')).toBe('2026-07-01T06:30:00.000Z');
+  expect(hhmmOf('2026-12-02T07:30:00.000Z')).toBe('08:30');
+  expect(hhmmOf('2026-07-01T06:30:00.000Z')).toBe('08:30');
+  expect(todayIso(new Date('2026-12-02T23:30:00Z')), 'в Рим вече е 3 декември').toBe('2026-12-03');
 });
 
 test('a local time on a day round-trips through an instant', () => {

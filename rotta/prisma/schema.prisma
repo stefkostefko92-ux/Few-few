@@ -84,6 +84,7 @@ model Company {
   attachments   Attachment[]
   exports       ExportJob[]
   trackingLinks TrackingLink[]
+  messages      Message[]
 }
 
 model User {
@@ -176,6 +177,8 @@ model Driver {
   activations ActivationCode[]
   sessions    TrackingSession[]
   positions   PositionSample[]
+
+  messages Message[]
 
   @@index([companyId, lastName])
 }
@@ -566,4 +569,28 @@ model ErasureRecord {
   stats       Json
 
   @@index([companyRef])
+}
+
+/// Чатът офис ↔ шофьор (SPEC инв. 51–53): само текст, 90 дни; текстът никога в логовете и одита.
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  driverId       String    @db.Uuid
+  /// true — от шофьора към офиса; false — от офиса.
+  fromDriver     Boolean
+  authorUserId   String?   @db.Uuid
+  authorDeviceId String?   @db.Uuid
+  body           String
+  createdAt      DateTime  @default(now())
+  readByDriverAt DateTime?
+  readByOfficeAt DateTime?
+  /// createdAt + 90 дни; worker-ът трие по него.
+  purgeAt        DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, createdAt])
+  @@index([driverId, createdAt])
+  @@index([purgeAt])
 }

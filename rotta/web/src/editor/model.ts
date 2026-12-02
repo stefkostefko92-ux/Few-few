@@ -84,9 +84,10 @@ export function validate(d: StopDraft): DraftErrors {
   return e;
 }
 
-export function toInput(d: StopDraft, date: string): StopInput {
+export function toInput(d: StopDraft, date: string, seq: number): StopInput {
   return {
     ...(d.id ? { id: d.id } : {}),
+    seq,
     kind: d.kind,
     customerId: d.customerId || null,
     name: d.name.trim(),

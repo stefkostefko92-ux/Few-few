@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
-import { useLogout, useSwitchCompany } from '@/api/queries';
+import { useChats, useLogout, useSwitchCompany } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Icon } from '@/ui/Icon';
@@ -10,6 +10,7 @@ const NAV: { to: string; icon: IconName; label: MessageKey }[] = [
   { to: '/', icon: 'Today', label: 'nav.today' },
   { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
   { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
+  { to: '/messaggi', icon: 'Forum', label: 'nav.messages' },
   { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
@@ -22,6 +23,8 @@ export function Shell({ live }: { live: boolean }) {
   const me = useSession();
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
+  const chats = useChats();
+  const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
   return (
     <div className="flex min-h-dvh">
       <nav
@@ -43,7 +46,17 @@ export function Shell({ live }: { live: boolean }) {
               }`
             }
           >
-            <Icon name={n.icon} size={22} />
+            <span className="relative">
+              <Icon name={n.icon} size={22} />
+              {n.to === '/messaggi' && unread > 0 && (
+                <span
+                  className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber px-1 text-[10px] font-bold text-panel"
+                  aria-label={t('chat.unread', { n: unread })}
+                >
+                  {unread}
+                </span>
+              )}
+            </span>
             <span>{t(n.label)}</span>
           </NavLink>
         ))}

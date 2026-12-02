@@ -43,8 +43,25 @@ export function driverRoutes(deps: AppDeps): Router {
   const auth = deviceSession(deps);
   const events = eventsOf(deps);
 
+  /**
+   * Сигналите към офиса са най-добро усилие (инв. 55): промяната вече е записана — грешка тук не бива да връща
+   * 500 на телефона, иначе той повтаря запис, който е станал.
+   */
+  const bestEffort =
+    <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
+    async (...args: A): Promise<void> => {
+      try {
+        await fn(...args);
+      } catch (e) {
+        deps.logger.warn(
+          { kind: e instanceof Error ? e.name : 'Error' },
+          'сигналът към офиса не мина',
+        );
+      }
+    };
+
   /** Сигнал към офиса след успешната транзакция (SPEC инв. 47): кои спирки и курсове да опресни. */
-  const stopsChanged = async (companyId: string, stopIds: string[]): Promise<void> => {
+  const stopsChanged = bestEffort(async (companyId: string, stopIds: string[]): Promise<void> => {
     if (!stopIds.length) return;
     const rows = await deps.db.stop.findMany({
       where: { companyId, id: { in: [...new Set(stopIds)] } },
@@ -54,14 +71,24 @@ export function driverRoutes(deps: AppDeps): Router {
     for (const tripId of new Set(rows.map((s) => s.tripId))) {
       events.emit(companyId, { type: 'trip', tripId });
     }
-  };
-  const sessionChanged = async (companyId: string, sessionId: string): Promise<void> => {
+  });
+  const sessionChanged = bestEffort(async (companyId: string, sessionId: string): Promise<void> => {
     const s = await deps.db.trackingSession.findFirst({
       where: { id: sessionId, companyId },
       select: { tripId: true },
     });
     if (s) events.emit(companyId, { type: 'session', tripId: s.tripId });
-  };
+  });
+  const positionsArrived = bestEffort(
+    async (companyId: string, sessionId: string): Promise<void> => {
+      const s = await deps.db.trackingSession.findFirst({
+        where: { id: sessionId, companyId },
+        select: { tripId: true },
+      });
+      // Само сигнал „има нова позиция“; самата позиция се чете през /live с проверка на ролята (инв. 18).
+      if (s) events.emit(companyId, { type: 'position', tripId: s.tripId });
+    },
+  );
 
   r.get('/trips', auth, async (_req, res) => {
     const dev = deviceOf(res);
@@ -94,10 +121,14 @@ export function driverRoutes(deps: AppDeps): Router {
     const dev = deviceOf(res);
     const results = await runSync(deps.db, dev, body.ops, nowOf(deps));
     const applied = new Set(results.filter((x) => x.status === 'APPLIED').map((x) => x.opId));
+    const done = body.ops.filter((op) => applied.has(op.opId));
     await stopsChanged(
       dev.companyId,
-      body.ops.filter((op) => applied.has(op.opId)).map((op) => op.stopId),
+      done.flatMap((op) => (op.type === 'CHAT_SEND' ? [] : [op.stopId])),
     );
+    if (done.some((op) => op.type === 'CHAT_SEND')) {
+      events.emit(dev.companyId, { type: 'chat', driverId: dev.driverId });
+    }
     res.json({ results });
   });
 
@@ -131,14 +162,7 @@ export function driverRoutes(deps: AppDeps): Router {
     const body = parse(PositionsBody, req.body);
     const dev = deviceOf(res);
     const out = await ingestPositions(deps.db, dev, body.sessionId, body.samples, nowOf(deps));
-    if (out.accepted > 0) {
-      const s = await deps.db.trackingSession.findFirst({
-        where: { id: body.sessionId, companyId: dev.companyId },
-        select: { tripId: true },
-      });
-      // Само сигнал „има нова позиция“; самата позиция се чете през /live с проверка на ролята (инв. 18).
-      if (s) events.emit(dev.companyId, { type: 'position', tripId: s.tripId });
-    }
+    if (out.accepted > 0) await positionsArrived(dev.companyId, body.sessionId);
     res.json(out);
   });
 

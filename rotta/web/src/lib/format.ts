@@ -1,10 +1,38 @@
-/** Дати, часове и пари за офиса. Парите са цели евроцентове навсякъде; делението е само за показване. */
+/**
+ * Дати, часове и пари за офиса. Парите са цели евроцентове навсякъде; делението е само за показване. Часовете са в
+ * часовата зона на фирмата, не на браузъра — диспечер в София пише часа на клиента в Болоня (SPEC инв. 55).
+ */
+
+export const COMPANY_TZ = 'Europe/Rome';
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** Днешната дата в часовата зона на браузъра, `YYYY-MM-DD`. */
+function partsIn(utcMs: number, tz: string): Record<string, number> {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(utcMs));
+  const out: Record<string, number> = {};
+  for (const p of parts) if (p.type !== 'literal') out[p.type] = Number(p.value);
+  return out;
+}
+
+/** С колко зоната е напред от UTC в този момент (мс). */
+function zoneOffsetMs(utcMs: number, tz: string): number {
+  const p = partsIn(utcMs, tz);
+  return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!) - utcMs;
+}
+
+/** Днешната дата в зоната на фирмата, `YYYY-MM-DD`. */
 export function todayIso(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const p = partsIn(now.getTime(), COMPANY_TZ);
+  return `${p.year}-${pad(p.month!)}-${pad(p.day!)}`;
 }
 
 export function addDays(iso: string, days: number): string {
@@ -36,7 +64,11 @@ export function dayLabel(iso: string, tag: string, opts: Intl.DateTimeFormatOpti
 
 export function timeOf(iso: string | null, tag: string): string {
   if (!iso) return '';
-  return new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(tag, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: COMPANY_TZ,
+  }).format(new Date(iso));
 }
 
 export function money(cents: number, tag: string): string {
@@ -45,17 +77,20 @@ export function money(cents: number, tag: string): string {
 
 /**
  * „1.250,00“, „1250,5“, „1 250.00 €“ → 125000 центове. Последният разделител с 1–2 цифри след него е
- * десетичният; другите са хиляди. Невалидно или над 50 000 € (SPEC инв. 25) → null.
+ * десетичният; хилядите са групи от точно 3 цифри („1,2,3“ не е сума). Невалидно или над 50 000 €
+ * (SPEC инв. 25) → null.
  */
 export function parseEuroToCents(input: string): number | null {
-  const s = input.replace(/[\s€ ]/g, '');
+  const s = input
+    .replace(/[€\u00a0]/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
   if (!s) return null;
-  if (!/^\d[\d.,]*$/.test(s)) return null;
   const m = /^(.*?)[.,](\d{1,2})$/.exec(s);
-  const whole = (m ? m[1]! : s).replace(/[.,]/g, '');
+  const whole = m ? m[1]! : s;
+  if (!/^(\d{1,3}([., ]\d{3})*|\d+)$/.test(whole)) return null;
   const frac = m ? m[2]!.padEnd(2, '0') : '00';
-  if (!/^\d+$/.test(whole)) return null;
-  const cents = Number(whole) * 100 + Number(frac);
+  const cents = Number(whole.replace(/[., ]/g, '')) * 100 + Number(frac);
   return Number.isSafeInteger(cents) && cents <= 5_000_000 ? cents : null;
 }
 
@@ -64,16 +99,21 @@ export function centsToInput(cents: number | null): string {
   return `${Math.floor(cents / 100)},${pad(cents % 100)}`;
 }
 
-/** Локален час `HH:mm` за деня `iso` → ISO момент (часовата зона на браузъра). */
+/** Час `HH:mm` на деня `iso` в зоната на фирмата → ISO момент. При смяната на часа — най-близкият валиден. */
 export function localInstant(iso: string, hhmm: string): string | null {
   if (!/^\d{2}:\d{2}$/.test(hhmm)) return null;
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
   const [h, min] = hhmm.split(':').map(Number) as [number, number];
-  return new Date(y, m - 1, d, h, min).toISOString();
+  const guess = Date.UTC(y, m - 1, d, h, min);
+  const first = zoneOffsetMs(guess, COMPANY_TZ);
+  let t = guess - first;
+  const second = zoneOffsetMs(t, COMPANY_TZ);
+  if (second !== first) t = guess - second;
+  return new Date(t).toISOString();
 }
 
 export function hhmmOf(instant: string | null): string {
   if (!instant) return '';
-  const dt = new Date(instant);
-  return `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  const p = partsIn(Date.parse(instant), COMPANY_TZ);
+  return `${pad(p.hour!)}:${pad(p.minute!)}`;
 }

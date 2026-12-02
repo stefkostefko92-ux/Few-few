@@ -35,6 +35,7 @@ function PasswordForm() {
       await change.mutateAsync({ currentPassword: current, newPassword: next });
       setCurrent('');
       setNext('');
+      change.reset();
       setDone(true);
     } catch (err) {
       setError(

@@ -61,9 +61,21 @@ export function Lane({
       className={`flex flex-col gap-4 px-5 py-4 md:flex-row md:items-center ${trip.status === 'CANCELLED' ? 'opacity-60' : ''}`}
     >
       <div className="w-full shrink-0 md:w-60">
-        <Link to={`/viaggi/${trip.id}`} className="font-bold hover:underline">
-          {driver}
-        </Link>
+        <span className="flex items-center gap-2">
+          <Link to={`/viaggi/${trip.id}`} className="font-bold hover:underline">
+            {driver}
+          </Link>
+          {trip.driver && (
+            <Link
+              to={`/messaggi/${trip.driver.id}`}
+              aria-label={t('chat.open')}
+              title={t('chat.open')}
+              className="grid h-7 w-7 place-items-center rounded-full text-ink-3 hover:bg-road hover:text-ink"
+            >
+              <Icon name="Forum" size={16} />
+            </Link>
+          )}
+        </span>
         <div className="num mt-0.5 text-[13px] text-ink-2">
           {trip.vehicle?.plate ?? t('board.noVehicle')}
           {trip.reference ? ` — ${trip.reference}` : ''}

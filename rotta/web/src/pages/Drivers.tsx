@@ -60,7 +60,10 @@ export function Drivers() {
     setError(null);
     if (kind === 'reset') {
       reset.mutate(d.id, {
-        onSuccess: (r) => setTemp(r.account),
+        onSuccess: (r) => {
+          setTemp(r.account);
+          reset.reset();
+        },
         onError: (e) => setError(accountError(e)),
         onSettled: () => setConfirm(null),
       });
