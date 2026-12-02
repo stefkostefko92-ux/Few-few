@@ -20,19 +20,28 @@
       <label class="field__label" for="api-nome"><%= t('api.nome') %></label>
       <input class="input" id="api-nome" name="nome" type="text" maxlength="80" autocomplete="off" aria-describedby="api-nome-hint<%= erroreChiave ? ' api-nome-err' : '' %>"<% if (erroreChiave) { %> aria-invalid="true"<% } %>>
       <p class="field__hint" id="api-nome-hint"><%= t('api.nomeHint') %></p>
-      <% if (erroreChiave) { %><p class="field__error" id="api-nome-err"><%= t('api.errore.' + erroreChiave) %></p><% } %>
+      <% if (erroreChiave && erroreChiave !== 'ambiti') { %><p class="field__error" id="api-nome-err"><%= t('api.errore.' + erroreChiave) %></p><% } %>
     </div>
+    <fieldset class="field"<% if (erroreChiave === 'ambiti') { %> aria-describedby="api-ambiti-err"<% } %>>
+      <legend class="field__label"><%= t('api.ambiti.titolo') %></legend>
+      <input type="hidden" name="ambitiScelti" value="1">
+      <label class="tick"><input type="checkbox" name="ambiti" value="schede" checked><span class="tick__box" aria-hidden="true"></span><span><%= t('api.ambiti.schede') %></span></label>
+      <label class="tick"><input type="checkbox" name="ambiti" value="preventivi"><span class="tick__box" aria-hidden="true"></span><span><%= t('api.ambiti.preventivi') %></span></label>
+      <p class="field__hint"><%= t('api.ambiti.hint') %></p>
+      <% if (erroreChiave === 'ambiti') { %><p class="field__error" id="api-ambiti-err"><%= t('api.errore.ambiti') %></p><% } %>
+    </fieldset>
     <div class="toolbar"><button class="btn btn--primary" type="submit"<% if (vive.length >= 10) { %> disabled<% } %>><%- include('../partials/icon', { name: 'key' }) %><%= t('api.crea') %></button></div>
   </form>
   <% if (chiaviApi.length) { %>
   <div class="table-scorre">
   <table class="table table--stack">
     <caption class="visually-hidden"><%= t('impostazioni.pagine.api.titolo') %></caption>
-    <thead><tr><th scope="col"><%= t('api.colonna.nome') %></th><th scope="col"><%= t('api.colonna.prefisso') %></th><th scope="col"><%= t('api.colonna.usata') %></th><th scope="col"><%= t('api.colonna.stato') %></th><th scope="col"><span class="visually-hidden"><%= t('api.revoca') %></span></th></tr></thead>
+    <thead><tr><th scope="col"><%= t('api.colonna.nome') %></th><th scope="col"><%= t('api.colonna.prefisso') %></th><th scope="col"><%= t('api.colonna.ambiti') %></th><th scope="col"><%= t('api.colonna.usata') %></th><th scope="col"><%= t('api.colonna.stato') %></th><th scope="col"><span class="visually-hidden"><%= t('api.revoca') %></span></th></tr></thead>
     <tbody>
       <% for (const c of chiaviApi) { %><tr>
         <th scope="row" data-label="<%= t('api.colonna.nome') %>"><%= c.nome %></th>
         <td data-label="<%= t('api.colonna.prefisso') %>"><code>rk_<%= c.prefisso %>_…</code></td>
+        <td data-label="<%= t('api.colonna.ambiti') %>"><%= (c.ambiti || ['schede']).map((a) => t('api.ambiti.' + a)).join(', ') %></td>
         <td data-label="<%= t('api.colonna.usata') %>"><%= c.usataAt ? fmt.dateTime(c.usataAt) : t('api.mai') %></td>
         <td data-label="<%= t('api.colonna.stato') %>"><%= statoDi(c) %></td>
         <td><% if (!c.revocataAt && c.scadeAt.getTime() > Date.now()) { %><form method="post" action="/impostazioni/api/<%= c.id %>/revoca"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="azienda" value="<%= azienda.id %>"><button class="btn btn--sm btn--danger" type="submit"><%= t('api.revoca') %><span class="visually-hidden">: <%= c.nome %></span></button></form><% } %></td>
@@ -58,6 +67,8 @@
   <h3><%= t('api.uso.titolo') %></h3>
   <p><%= t('api.uso.testo') %></p>
   <pre class="api-esempio"><code>curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/schede?q=via%20roma
-curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/schede/&lt;id&gt;</code></pre>
+curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/schede/&lt;id&gt;
+curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/preventivi?q=aurora
+curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/preventivi/&lt;id&gt;</code></pre>
   <p class="field__hint"><%= t('api.uso.limiti') %></p>
 </section>

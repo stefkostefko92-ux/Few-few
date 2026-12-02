@@ -1,6 +1,6 @@
 {
   "api": {
-    "intro": "Una chiave API permette a un altro programma (il gestionale della tua azienda, Excel) di leggere le schede dell'azienda. Solo lettura: con una chiave non si può modificare né cancellare nulla. Ogni chiave scade dopo un anno e si può revocare in qualsiasi momento.",
+    "intro": "Una chiave API permette a un altro programma (il gestionale della tua azienda, Excel) di leggere le schede dell'azienda e, se lo scegli, i preventivi. Solo lettura: con una chiave non si può modificare né cancellare nulla. Ogni chiave scade dopo un anno e si può revocare in qualsiasi momento.",
     "nome": "Nome della chiave",
     "nomeHint": "Per riconoscerla, ad esempio «Gestionale ufficio». Al massimo 80 caratteri.",
     "crea": "Crea la chiave",
@@ -19,13 +19,15 @@
     },
     "errore": {
       "nome": "Scrivi un nome (al massimo 80 caratteri).",
-      "piene": "L'azienda ha già 10 chiavi attive: revocane una prima di crearne un'altra."
+      "piene": "L'azienda ha già 10 chiavi attive: revocane una prima di crearne un'altra.",
+      "ambiti": "Scegli cosa può leggere la chiave: le schede, i preventivi o entrambi."
     },
     "colonna": {
       "nome": "Nome",
       "prefisso": "Inizio della chiave",
       "usata": "Ultimo uso",
-      "stato": "Stato"
+      "stato": "Stato",
+      "ambiti": "Cosa legge"
     },
     "stato": {
       "attiva": "Attiva fino al {data}",
@@ -34,7 +36,7 @@
     },
     "uso": {
       "titolo": "Come si usa",
-      "testo": "Il programma invia la chiave nell'intestazione Authorization. Il portale risponde in JSON: l'elenco delle schede (con la stessa ricerca del portale, 100 per pagina, parametro p per la pagina) e una scheda con i suoi campi.",
+      "testo": "Il programma invia la chiave nell'intestazione Authorization. Il portale risponde in JSON: l'elenco delle schede (con la stessa ricerca del portale, 100 per pagina, parametro p per la pagina) e una scheda con i suoi campi; con il permesso «Preventivi», anche l'elenco dei preventivi inviati, accettati o rifiutati (parametro scheda per quelli di una scheda) e un preventivo con le righe.",
       "limiti": "Al massimo 600 richieste all'ora per chiave. Le schede nel cestino non compaiono."
     },
     "gestionale": {
@@ -48,6 +50,12 @@
       "rimosso": "Collegamento al gestionale tolto.",
       "apri": "Apri nel gestionale",
       "nuovaScheda": "(si apre in una nuova scheda del browser)"
+    },
+    "ambiti": {
+      "titolo": "Cosa può leggere la chiave",
+      "schede": "Schede",
+      "preventivi": "Preventivi",
+      "hint": "«Preventivi» dà accesso anche ai prezzi e ai dati dei clienti: sceglilo solo per il gestionale. Le bozze non escono mai."
     }
   }
 }

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { principalOf, requireCapability, requireCsrf, requireUser } from '../auth/guards.js';
 import { aziendeDaAdmin, inSolaLettura } from '../auth/scope.js';
-import { chiaviDi, creaChiave, revocaChiave } from '../api/chiavi.js';
+import { ambitiDa, chiaviDi, creaChiave, revocaChiave } from '../api/chiavi.js';
 import { urlGestionaleDa } from '../aziende/gestionale.js';
 import { aziendeImpostabili } from '../aziende/sezioni.js';
 import { writeAudit } from '../audit.js';
@@ -45,7 +45,10 @@ impostazioniApiRouter.post('/impostazioni/api', settings, requireCsrf, async (re
     });
   };
   if (!nome) return vista(422, { erroreChiave: 'nome' });
-  const esito = await creaChiave(user.id, azienda.id, nome);
+  // Правата (ERP Ascensori, етап 2): картите и/или офертите; страница без избора — картите.
+  const ambiti = ambitiDa(body.ambiti, body.ambitiScelti === '1');
+  if (!ambiti) return vista(422, { erroreChiave: 'ambiti' });
+  const esito = await creaChiave(user.id, azienda.id, nome, ambiti);
   if (esito.esito !== 'ok')
     return esito.esito === 'missing' ? notFound(req, res) : vista(422, { erroreChiave: 'piene' });
   return vista(200, { chiaveNuova: esito.chiave });
