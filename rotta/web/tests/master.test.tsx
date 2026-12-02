@@ -6,6 +6,7 @@ import { Shell } from '@/app/Shell';
 import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { Integrations } from '@/master/Integrations';
+import { Releases } from '@/master/Releases';
 import type { Me } from '@/api/schemas';
 import { ME, mockServer, renderWithQuery } from './helpers';
 
@@ -118,4 +119,52 @@ test('“Prova” says what does not work, in words', async () => {
   ) as HTMLElement;
   await userEvent.click(within(card).getByRole('button', { name: /Prova/ }));
   expect(await within(card).findByText(/prova 2525/)).toBeInTheDocument();
+});
+
+test('a new APK is uploaded, then published with password and code', async () => {
+  const release = {
+    id: 'r14',
+    versionCode: 14,
+    versionName: '1.4.0',
+    minSupported: 9,
+    sha256: 'ab'.repeat(32),
+    sizeBytes: 3_100_000,
+    active: false,
+    createdAt: '2026-12-02T10:00:00.000Z',
+    publishedAt: null,
+  };
+  const server = mockServer({
+    'GET /master/releases': [
+      () => ({ status: 200, json: { releases: [], enabled: true } }),
+      () => ({ status: 200, json: { releases: [release], enabled: true } }),
+      () => ({ status: 200, json: { releases: [{ ...release, active: true }], enabled: true } }),
+    ],
+    'POST /master/releases': () => ({ status: 201, json: { release } }),
+    'POST /master/releases/r14/publish': () => ({
+      status: 200,
+      json: { release: { ...release, active: true } },
+    }),
+  });
+  renderWithQuery(wrap(MASTER, <Releases />));
+  await userEvent.upload(
+    await screen.findByLabelText('File APK'),
+    new File(['PK'], 'rotta.apk', { type: 'application/vnd.android.package-archive' }),
+  );
+  await userEvent.type(screen.getByLabelText('Codice versione'), '14');
+  await userEvent.type(screen.getByLabelText('Versione'), '1.4.0');
+  await userEvent.type(screen.getByLabelText(/Minima supportata/), '9');
+  await userEvent.click(screen.getByRole('button', { name: /Carica/ }));
+  expect(await screen.findByText(/Caricata\./)).toBeInTheDocument();
+  expect(server.calls.some((c) => c.key === 'POST /master/releases')).toBe(true);
+
+  await userEvent.click(await screen.findByRole('button', { name: /Pubblica/ }));
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.type(within(dialog).getByLabelText('Password attuale'), 'pw');
+  await userEvent.type(within(dialog).getByLabelText('Codice'), '123456');
+  await userEvent.click(within(dialog).getByRole('button', { name: /Conferma/ }));
+  expect(await screen.findByText('Pubblicata')).toBeInTheDocument();
+  expect(server.calls.find((c) => c.key === 'POST /master/releases/r14/publish')?.body).toEqual({
+    password: 'pw',
+    totpCode: '123456',
+  });
 });

@@ -64,6 +64,7 @@ export async function startHarness(
     mail: null,
     routing: { osrmUrl: null, geocoder: null },
     appReleaseDir: null,
+    maxApkBytes: 150 * 1024 * 1024,
     opencageUrl: 'http://127.0.0.1:9/geocode/v1/json',
     fcmTokenUrl: 'http://127.0.0.1:9/token',
     fcmApiUrl: 'http://127.0.0.1:9/v1',

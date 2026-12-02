@@ -25,6 +25,7 @@ import { driverRouteRoutes } from './routes/driver-route.js';
 import { driverHistoryRoutes, reportRoutes } from './routes/history.js';
 import { brandRoutes, driverBrandRoutes } from './routes/brand.js';
 import { masterSettingsRoutes } from './routes/master-settings.js';
+import { masterReleaseRoutes } from './routes/master-releases.js';
 import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
@@ -119,6 +120,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(positionRoutes(deps));
   office.use(fileRoutes(deps));
   office.use(masterSettingsRoutes(deps));
+  office.use(masterReleaseRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));

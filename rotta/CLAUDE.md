@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (62 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (64 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -47,8 +47,6 @@ cd android
 ./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
 ./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
 ./gradlew assembleDemo             # APK за показване: „Prova la demo“ без сървър (android/SPEC.md §5a)
-./gradlew assembleRelease -Protta.firebase.appId=… -Protta.firebase.apiKey=… -Protta.firebase.projectId=… \
-  -Protta.firebase.senderId=…      # с push (FCM) — само с Firebase проекта на собственика (android/SPEC инв. 35)
 ./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:… \
   -Protta.liveEmail=mario.rossi+…@rotta.invalid -Protta.livePassword=xxxx-xxxx-xxxx-xxxx   # входът с имейл
 ```
@@ -95,7 +93,7 @@ android/               приложението за шофьора (Kotlin · C
                        BrandRepository (логото по SHA-256) · DeviceSession
     sync/              BatchSender (дели при 400) · SyncEngine · SyncWorker (WorkManager)
     notify/            NotificationPlanner (какво е ново спрямо снимката преди синхронизацията) · AndroidNotifier
-    push/              PushChannel; изпълнението е в src/fcm (Firebase) или src/nofcm (нищо) според билда
+    push/              PushChannel · FcmChannel: Firebase тръгва само с данните от сървъра (мастър панела), без нов APK
     tracking/          UplinkPlanner/Policy (редът) · TrackingRepository · TrackingService (FGS location)
     ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните
   app/src/test/        JVM + Robolectric + MockWebServer + Roborazzi (снимките на екраните)

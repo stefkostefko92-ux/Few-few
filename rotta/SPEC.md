@@ -399,9 +399,27 @@ Rotta е TMS в облака за италиански превозвачи (con
       `projectId` е същият като `project_id`.
     - Настройката от панела има предимство пред env; без нея важи env. API-то и worker-ът я ползват до 15 s след
       записа, без рестарт.
+    - `GET /api/driver/v1/tracking/me` носи `push: { appId, apiKey, projectId, senderId }` (публичните данни на
+      приложението, без service account-а) или null. Телефонът инициализира Firebase само с тях (android/SPEC
+      инв. 35) — без нов APK.
     - `POST /api/v1/master/settings/:key/test` проверява връзката: SMTP — пробно писмо до мастъра; OpenCage —
       „Bologna“; OSRM — маршрут Bologna → Imola; Firebase — access token от Google. Отговор `{ ok, error }` с код
       на грешката, без тайни; одит `master.settings.test`.
+
+### Издания на приложението от мастър панела (П3)
+
+64. **Мастърът качва и публикува APK от панела; телефонът проверява подписа както досега** (инв. 61, android
+    инв. 41).
+    - `POST /api/v1/master/releases?versionCode=&versionName=&minSupported=` — суров APK до 150 MB, само мастър.
+      Потокът се пише във временен файл в `APP_RELEASE_DIR`, SHA-256 се смята в движение. Над тавана → 413.
+    - Приема се само ZIP (`PK\x03\x04`) с `AndroidManifest.xml`, иначе 415 `NOT_APK`. `versionCode` е уникален
+      (иначе 409 `VERSION_EXISTS`) и `minSupported` ≤ `versionCode` (иначе 400). Каченото още не е публикувано. Одит
+      `master.release.upload`.
+    - `GET /api/v1/master/releases` — всички издания: SHA-256, размер, кой и кога, кое е публикувано.
+    - `POST /api/v1/master/releases/:id/publish` иска парола и TOTP. Записва `release.json` атомарно (временен файл
+      + rename) и от следващата заявка телефоните виждат това издание. Връщане назад: по-старо издание се публикува
+      по същия начин. Одит `master.release.publish`.
+    - Без `APP_RELEASE_DIR` → 409 `RELEASES_OFF`.
 
 Към инв. 13–14: `tracking/break` и `resume` връщат `{ ok, at }`, където `at` е сървърното време на паузата или
 продължаването. Телефонът не праща точки преди него (`android/SPEC.md` инв. 17).

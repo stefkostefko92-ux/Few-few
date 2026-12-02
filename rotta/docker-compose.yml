@@ -84,8 +84,8 @@ services:
     environment: *app-env
     volumes:
       - media:/app/media
-      # Изданието на приложението (SPEC инв. 61): APK + release.json, само за четене.
-      - ${APP_RELEASE_HOST_DIR:-./releases}:/app/releases:ro
+      # Изданията на приложението (SPEC инв. 61, 64): APK + release.json; мастър панелът ги качва и публикува.
+      - ${APP_RELEASE_HOST_DIR:-./releases}:/app/releases
     ports:
       - '127.0.0.1:${HTTP_PORT:-4390}:4390'
     depends_on:

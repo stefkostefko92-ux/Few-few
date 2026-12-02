@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { api } from './client';
+import { api, upload } from './client';
 
 /** Мастър панелът — интеграциите (SPEC инв. 63). Тайните не идват никога: само дали ги има. */
 
@@ -55,3 +55,59 @@ export function useRemoveSetting(key: SettingKey) {
 
 export const useTestSetting = (key: SettingKey) =>
   useMutation({ mutationFn: () => api('POST', `/master/settings/${key}/test`, Probe) });
+
+/** Изданията на приложението (SPEC инв. 64). */
+const Release = z.object({
+  id: z.string(),
+  versionCode: z.number(),
+  versionName: z.string(),
+  minSupported: z.number(),
+  sha256: z.string(),
+  sizeBytes: z.number(),
+  active: z.boolean(),
+  createdAt: z.string(),
+  publishedAt: z.string().nullable(),
+});
+export type Release = z.infer<typeof Release>;
+const Releases = z.object({ releases: z.array(Release), enabled: z.boolean() });
+
+const RELEASES = ['master', 'releases'] as const;
+
+export const useReleases = () =>
+  useQuery({ queryKey: RELEASES, queryFn: () => api('GET', '/master/releases', Releases) });
+
+export function useUploadRelease() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: {
+      file: Blob;
+      versionCode: number;
+      versionName: string;
+      minSupported: number;
+    }) =>
+      upload(
+        `/master/releases?${new URLSearchParams({
+          versionCode: String(v.versionCode),
+          versionName: v.versionName,
+          minSupported: String(v.minSupported),
+        }).toString()}`,
+        v.file.type
+          ? v.file
+          : new Blob([v.file], { type: 'application/vnd.android.package-archive' }),
+        z.object({ release: Release }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: RELEASES }),
+  });
+}
+
+export function usePublishRelease() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string } & Reauth) =>
+      api('POST', `/master/releases/${v.id}/publish`, z.object({ release: Release }), {
+        password: v.password,
+        totpCode: v.totpCode,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: RELEASES }),
+  });
+}

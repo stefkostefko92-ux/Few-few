@@ -103,6 +103,22 @@ model PlatformSetting {
   updatedById String?  @db.Uuid
 }
 
+/// Изданията на приложението, качени от мастър панела (SPEC инв. 64). Публикуваното е в release.json.
+model AppRelease {
+  id           String    @id @default(uuid()) @db.Uuid
+  versionCode  Int       @unique
+  versionName  String
+  minSupported Int
+  /// Името на файла в APP_RELEASE_DIR (`rotta-<versionCode>.apk`).
+  file         String
+  sha256       String
+  sizeBytes    Int
+  active       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  createdById  String?   @db.Uuid
+  publishedAt  DateTime?
+}
+
 /// Логото на фирмата (SPEC инв. 62): WebP без метаданни, до 512 × 512 px. Отделно, за да не се чете с фирмата.
 model CompanyLogo {
   companyId String   @id @db.Uuid

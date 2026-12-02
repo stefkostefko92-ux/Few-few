@@ -43,6 +43,10 @@ cd "$APP_DIR"
 # 1. Тайните живеят в $SHARED/.env (mode 600) и оттам влизат във всеки release.
 [ -f "$SHARED/.env" ] || fail 3 "няма $SHARED/.env — веднъж: sudo bash $APP_DIR/deploy/setup-env.sh"
 install -m 600 "$SHARED/.env" "$APP_DIR/.env"
+# Изданията на приложението от мастър панела (SPEC инв. 64) живеят извън release-а: не се губят при деплой.
+# Собственик е потребителят node (uid 1000) в контейнера — само той пише там.
+install -d -m 750 -o 1000 -g 1000 "$SHARED/releases"
+grep -q '^APP_RELEASE_HOST_DIR=' "$APP_DIR/.env" || echo "APP_RELEASE_HOST_DIR=$SHARED/releases" >>"$APP_DIR/.env"
 
 # 2. Проверка, преди да пипнем нещо.
 case "$(env_value POSTGRES_PASSWORD)" in
