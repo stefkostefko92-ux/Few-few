@@ -202,6 +202,16 @@ export const bg: Messages = {
   'customers.email': 'Имейл',
   'customers.phone': 'Телефон',
   'customers.address': 'Адрес',
+  'customers.podEmail': 'Изпращай доказателството за доставка по имейл',
+  'customers.podEmailLead':
+    'След всяка доставка клиентът получава PDF с подписа и снимките на адреса по-горе.',
+  'pod.send': 'Изпрати на клиента',
+  'pod.sendAgain': 'Изпрати отново',
+  'pod.sentAt': 'Изпратено на клиента в {time}',
+  'pod.queued': 'Изпращането е насрочено: тръгва до минута.',
+  'pod.mailOff': 'Изпращането по имейл не е включено на този сървър.',
+  'pod.noEmail': 'Клиентът няма имейл адрес.',
+  'pod.pending': 'Вече има насрочено изпращане.',
   'customers.search': 'Търси клиент',
 
   'settings.title': 'Настройки',

@@ -38,17 +38,19 @@ export async function renderPod(
   if (!existsSync(REGULAR)) throw new Error('липсва шрифтът DejaVu Sans (PDF_FONT_DIR)');
 
   // Файл, който не минава проверката на целостта, не сваля целия POD — отбелязва се изрично в него.
-  const images: { kind: string; png: Buffer | null }[] = [];
+  // JPEG, не PNG: PDF-ът тръгва и по имейл (инв. 56) — снимка 900 px е ~100 KB вместо ~1 MB.
+  const images: { kind: string; jpeg: Buffer | null }[] = [];
   for (const a of stop.attachments.filter((x) => x.kind !== 'LEGAL_BASIS').slice(0, 6)) {
     try {
       const webp = await loadImage(config, a);
-      const png = await sharp(webp)
+      const jpeg = await sharp(webp)
         .resize({ width: 900, withoutEnlargement: true })
-        .png()
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 80 })
         .toBuffer();
-      images.push({ kind: a.kind, png });
+      images.push({ kind: a.kind, jpeg });
     } catch {
-      images.push({ kind: a.kind, png: null });
+      images.push({ kind: a.kind, jpeg: null });
     }
   }
 
@@ -91,8 +93,8 @@ export async function renderPod(
       .font('bold')
       .fontSize(12)
       .text(img.kind === 'SIGNATURE' ? 'Firma' : img.kind === 'SCAN' ? 'Documento' : 'Foto');
-    if (img.png) {
-      doc.image(img.png, { fit: [500, 640], align: 'center' });
+    if (img.jpeg) {
+      doc.image(img.jpeg, { fit: [500, 640], align: 'center' });
     } else {
       doc
         .font('regular')

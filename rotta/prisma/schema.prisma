@@ -219,6 +219,8 @@ model Customer {
   email     String?
   phone     String?
   address   String?
+  /// POD по имейл след всяка доставка (SPEC инв. 56) — само ако има адрес.
+  podEmail  Boolean  @default(true)
   createdAt DateTime @default(now())
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -287,6 +289,9 @@ model Stop {
   /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
   expectedCents  Int?
   collectedCents Int?
+  /// Колко доказателства е записал телефонът; имейлът с POD ги чака (SPEC инв. 56).
+  proofsExpected Int?
+  podEmailedAt   DateTime?
 
   status              StopStatus @default(PENDING)
   outcomeCode         String?

@@ -4,6 +4,7 @@ import { centsSchema } from '../domain/money.js';
 import { linkExpiry } from '../domain/public-view.js';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
+import { enqueue } from '../jobs/queue.js';
 import { audit } from './audit.js';
 import { postFromDriver } from './chat.js';
 
@@ -24,6 +25,8 @@ export const SyncOp = z.discriminatedUnion('type', [
     outcomeCode: z.string().trim().max(40).optional(),
     note,
     collectedCents: centsSchema.optional(),
+    /** Колко доказателства (снимки, сканове, подпис) е записал телефонът — POD имейлът ги чака (инв. 56). */
+    proofCount: z.number().int().min(0).max(50).optional(),
   }),
   z.strictObject({
     opId: z.uuid(),
@@ -84,7 +87,7 @@ const stateOf = (s: {
 async function ownStop(tx: Tx, dev: DeviceContext, stopId: string) {
   return tx.stop.findFirst({
     where: { id: stopId, companyId: dev.companyId, trip: { driverId: dev.driverId } },
-    select: { ...stopSelect, tripId: true },
+    select: { ...stopSelect, tripId: true, customerId: true },
   });
 }
 
@@ -102,7 +105,21 @@ async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void>
   });
 }
 
-async function applyOp(tx: Tx, dev: DeviceContext, op: SyncOp, now: Date): Promise<OpResult> {
+export interface SyncOptions {
+  /** Brevo е настроен: след доставка се създава задача POD_EMAIL (инв. 56). */
+  podEmail: boolean;
+}
+
+/** Ще получи ли клиентът POD по имейл, решава задачата; тук само се насрочва (10 мин за снимките). */
+const POD_DELAY_MS = 10 * 60_000;
+
+async function applyOp(
+  tx: Tx,
+  dev: DeviceContext,
+  op: SyncOp,
+  now: Date,
+  opts: SyncOptions,
+): Promise<OpResult> {
   // Съобщение до офиса: часът е на сървъра — подредбата в разговора не зависи от часовника на телефона.
   if (op.type === 'CHAT_SEND') {
     const messageId = await postFromDriver(
@@ -149,6 +166,9 @@ async function applyOp(tx: Tx, dev: DeviceContext, op: SyncOp, now: Date): Promi
       ...(op.type === 'STOP_COMPLETE' && op.collectedCents !== undefined
         ? { collectedCents: op.collectedCents }
         : {}),
+      ...(op.type === 'STOP_COMPLETE' && op.proofCount !== undefined
+        ? { proofsExpected: op.proofCount }
+        : {}),
     },
   });
   const fresh = await tx.stop.findUniqueOrThrow({ where: { id: stop.id }, select: stopSelect });
@@ -168,6 +188,14 @@ async function applyOp(tx: Tx, dev: DeviceContext, op: SyncOp, now: Date): Promi
     },
   });
   await afterStopClosed(tx, stop.tripId, now);
+  if (op.type === 'STOP_COMPLETE' && opts.podEmail && stop.customerId) {
+    await enqueue(
+      tx,
+      'POD_EMAIL',
+      { stopId: stop.id, companyId: dev.companyId },
+      new Date(now.getTime() + POD_DELAY_MS),
+    );
+  }
   return { opId: op.opId, status: 'APPLIED', stop: stateOf(fresh) };
 }
 
@@ -176,6 +204,7 @@ export async function runSync(
   dev: DeviceContext,
   ops: SyncOp[],
   now: Date,
+  opts: SyncOptions = { podEmail: false },
 ): Promise<OpResult[]> {
   return db.$transaction(async (tx) => {
     const results: OpResult[] = [];
@@ -187,7 +216,7 @@ export async function runSync(
         results.push(seen.result as unknown as OpResult);
         continue;
       }
-      const result = await applyOp(tx, dev, op, now);
+      const result = await applyOp(tx, dev, op, now, opts);
       await tx.syncOp.create({
         data: {
           deviceId: dev.deviceId,

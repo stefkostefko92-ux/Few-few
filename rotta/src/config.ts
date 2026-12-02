@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import type { MailConfig } from './mail/brevo.js';
 
 const base64Key = z
   .string()
@@ -29,6 +30,14 @@ const EnvSchema = z
     FCM_SERVICE_ACCOUNT_FILE: blank(z.string().min(1).optional()),
     /** Уебът за офиса; по подразбиране `web/` до компилирания сървър (`dist/web`). */
     WEB_DIR: blank(z.string().min(1).optional()),
+    /** POD по имейл (SPEC инв. 56): без ключ и подател имейли не тръгват. */
+    BREVO_API_KEY: blank(z.string().min(16).optional()),
+    MAIL_FROM: blank(z.email().optional()),
+    MAIL_FROM_NAME: blank(z.string().trim().min(1).max(80).default('Rotta')),
+  })
+  .refine((e) => Boolean(e.BREVO_API_KEY) === Boolean(e.MAIL_FROM), {
+    message: 'BREVO_API_KEY и MAIL_FROM вървят заедно',
+    path: ['MAIL_FROM'],
   })
   .refine((e) => e.PUSH_PROVIDER !== 'fcm' || Boolean(e.FCM_SERVICE_ACCOUNT_FILE), {
     message: 'PUSH_PROVIDER=fcm иска FCM_SERVICE_ACCOUNT_FILE',
@@ -63,6 +72,8 @@ export interface AppConfig {
   refreshRateLimit: number;
   pushProvider: 'none' | 'fcm';
   fcmServiceAccountFile: string | null;
+  /** Brevo за POD по имейл; null — изключено. */
+  mail: MailConfig | null;
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -92,5 +103,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webDir: webDirOf(e.WEB_DIR),
     pushProvider: e.PUSH_PROVIDER,
     fcmServiceAccountFile: e.FCM_SERVICE_ACCOUNT_FILE ?? null,
+    mail:
+      e.BREVO_API_KEY && e.MAIL_FROM
+        ? { apiKey: e.BREVO_API_KEY, from: { email: e.MAIL_FROM, name: e.MAIL_FROM_NAME } }
+        : null,
   };
 }

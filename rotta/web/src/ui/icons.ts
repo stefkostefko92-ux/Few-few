@@ -42,6 +42,7 @@ export const Icons = {
   Logout: '\u{e9ba}',
   Mail: '\u{e159}',
   Map: '\u{e55b}',
+  MarkEmailRead: '\u{f18c}',
   MoreHoriz: '\u{e5d3}',
   OpenInNew: '\u{e89e}',
   Password: '\u{f042}',

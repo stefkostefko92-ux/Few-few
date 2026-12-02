@@ -19,6 +19,7 @@ import { publicRoutes } from './routes/public.js';
 import { boardRoutes } from './routes/board.js';
 import { chatRoutes } from './routes/chat.js';
 import { tripSaveRoutes } from './routes/trip-save.js';
+import { podEmailRoutes } from './routes/pod-email.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
 import { webRoutes } from './routes/web.js';
@@ -97,6 +98,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(registryRoutes(deps));
   office.use(tripRoutes(deps));
   office.use(tripSaveRoutes(deps));
+  office.use(podEmailRoutes(deps));
   office.use(positionRoutes(deps));
   office.use(fileRoutes(deps));
   office.use(complianceRoutes(deps));

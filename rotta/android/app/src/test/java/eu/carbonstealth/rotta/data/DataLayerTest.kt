@@ -91,6 +91,23 @@ class DataLayerTest {
         assertEquals("125000", first.getValue("collectedCents").jsonPrimitive.content)
     }
 
+    @Test fun `a delivery tells the server how many proofs the stop has, so the POD email waits for them`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1), stopJson("S2", 2))
+        f.db.proofs().insert(ProofEntity("P1", "S1", "PHOTO", "p1.webp", "image/webp", 1L))
+        f.db.proofs().insert(ProofEntity("P2", "S1", "SIGNATURE", "p2.webp", "image/webp", 2L, ProofEntity.SENT))
+        f.actions.closeStop("S1", Outcome.DONE, null, null)
+        f.actions.closeStop("S2", Outcome.REFUSED, null, null)
+        f.server.on("POST /sync", json(200, """{"results":[]}"""))
+        f.server.always("GET /trips", json(200, tripsJson(stopJson("S1", 1), stopJson("S2", 2))))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.server.always("POST /attachments", json(201, """{"id":"a1"}"""))
+        f.sync.run()
+        val ops = Json.parseToJsonElement(f.server.sent("POST /sync").first().body!!.utf8()).jsonObject.getValue("ops").jsonArray
+        assertEquals("2", ops[0].jsonObject.getValue("proofCount").jsonPrimitive.content)
+        assertNull("only a delivery carries it (server inv. 56)", ops[1].jsonObject["proofCount"])
+    }
+
     @Test fun `a 400 isolates the bad operation and the others still go`() = runTest {
         f.identify()
         pull(stopJson("S1", 1), stopJson("S2", 2))

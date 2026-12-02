@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { useMoveTrip, useTrackingLink, useTrip } from '@/api/queries';
+import { ApiError } from '@/api/client';
+import { useMoveTrip, useSendPod, useTrackingLink, useTrip } from '@/api/queries';
 import type { Stop } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
@@ -12,8 +13,41 @@ import { Icon } from '@/ui/Icon';
 import { Chip, Notice, PageHeader, Panel } from '@/ui/Page';
 
 const OUTCOMES = ['DONE', 'PARTIAL', 'REFUSED', 'ABSENT'];
+const POD_ERRORS: Record<string, MessageKey> = {
+  MAIL_OFF: 'pod.mailOff',
+  NO_EMAIL: 'pod.noEmail',
+  POD_PENDING: 'pod.pending',
+};
 
-function StopRow({ stop }: { stop: Stop }) {
+/** POD по имейл до клиента: кога е тръгнал и „изпрати отново“ (SPEC инв. 56). */
+function PodEmail({ stop, tripId, editable }: { stop: Stop; tripId: string; editable: boolean }) {
+  const { t, tag } = useI18n();
+  const send = useSendPod(tripId);
+  const code = send.error instanceof ApiError ? send.error.code : null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-2">
+      {stop.podEmailedAt && (
+        <span className="inline-flex items-center gap-1">
+          <Icon name="MarkEmailRead" size={16} />
+          {t('pod.sentAt', { time: timeOf(stop.podEmailedAt, tag) })}
+        </span>
+      )}
+      {editable && stop.customerId && (
+        <Button small icon="Send" disabled={send.isPending} onClick={() => send.mutate(stop.id)}>
+          {stop.podEmailedAt ? t('pod.sendAgain') : t('pod.send')}
+        </Button>
+      )}
+      {send.isSuccess && <span role="status">{t('pod.queued')}</span>}
+      {send.isError && (
+        <span role="alert" className="text-danger">
+          {t(code && POD_ERRORS[code] ? POD_ERRORS[code] : 'error.generic')}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function StopRow({ stop, tripId, editable }: { stop: Stop; tripId: string; editable: boolean }) {
   const { t, tag } = useI18n();
   const outcome =
     stop.outcomeCode && OUTCOMES.includes(stop.outcomeCode)
@@ -111,6 +145,7 @@ function StopRow({ stop }: { stop: Stop }) {
             {t('stop.pod')}
           </a>
         )}
+        {stop.status === 'DONE' && <PodEmail stop={stop} tripId={tripId} editable={editable} />}
       </div>
     </li>
   );
@@ -155,7 +190,7 @@ export function TripDetailPage() {
         <Panel className="p-6">
           <ol>
             {x.stops.map((s) => (
-              <StopRow key={s.id} stop={s} />
+              <StopRow key={s.id} stop={s} tripId={x.id} editable={editable} />
             ))}
           </ol>
         </Panel>

@@ -21,6 +21,7 @@ const CustomerBody = z.strictObject({
   email: z.email().max(254).nullable().optional(),
   phone: optText(32),
   address: optText(300),
+  podEmail: z.boolean().optional(),
 });
 
 const isUnique = (e: unknown): boolean =>

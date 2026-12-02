@@ -65,7 +65,8 @@ OWNER иска изтриване с повторна парола + TOTP; сл�
 
 Само на сървъра в `/opt/few-few/shared/rotta/.env` (mode 600), създадени от `deploy/setup-env.sh`: `POSTGRES_PASSWORD`,
 `OFFICE_JWT_SECRET`, `DEVICE_JWT_SECRET` (различни), `TOTP_KEY`, `MEDIA_KEY`; отделно `backup.pass` и по избор
-ключът на FCM (`FCM_SERVICE_ACCOUNT_FILE`, само ако `PUSH_PROVIDER=fcm`). Никога в репото и в архива.
+ключът на FCM (`FCM_SERVICE_ACCOUNT_FILE`, само ако `PUSH_PROVIDER=fcm`) и ключът на Brevo (`BREVO_API_KEY` с
+`MAIL_FROM`, само за POD по имейл — SPEC инв. 56). Никога в репото и в архива.
 **`MEDIA_KEY` отваря файловете** — копие в сейфа; без него снимките и POD не се възстановяват.
 
 ## Контейнери

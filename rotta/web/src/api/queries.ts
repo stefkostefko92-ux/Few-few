@@ -280,6 +280,7 @@ export function useSaveCustomer() {
       email: string | null;
       phone: string | null;
       address: string | null;
+      podEmail: boolean;
     }) => {
       const { id, ...body } = v;
       return id
@@ -287,6 +288,15 @@ export function useSaveCustomer() {
         : api('POST', '/customers', CustomerSaved, body);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.customers }),
+  });
+}
+
+/** POD по имейл до клиента — отново, от офиса (SPEC инв. 56); самото писмо го праща сървърът. */
+export function useSendPod(tripId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (stopId: string) => api('POST', `/stops/${stopId}/pod-email`, OkAnswer),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trip(tripId) }),
   });
 }
 

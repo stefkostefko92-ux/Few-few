@@ -119,7 +119,9 @@ export function driverRoutes(deps: AppDeps): Router {
   r.post('/sync', auth, json, async (req, res) => {
     const body = parse(SyncBody, req.body);
     const dev = deviceOf(res);
-    const results = await runSync(deps.db, dev, body.ops, nowOf(deps));
+    const results = await runSync(deps.db, dev, body.ops, nowOf(deps), {
+      podEmail: deps.config.mail !== null,
+    });
     const applied = new Set(results.filter((x) => x.status === 'APPLIED').map((x) => x.opId));
     const done = body.ops.filter((op) => applied.has(op.opId));
     await stopsChanged(

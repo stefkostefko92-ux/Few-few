@@ -8,8 +8,15 @@ import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/Field';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 
-type Form = { name: string; vatNumber: string; email: string; phone: string; address: string };
-const blank: Form = { name: '', vatNumber: '', email: '', phone: '', address: '' };
+type Form = {
+  name: string;
+  vatNumber: string;
+  email: string;
+  phone: string;
+  address: string;
+  podEmail: boolean;
+};
+const blank: Form = { name: '', vatNumber: '', email: '', phone: '', address: '', podEmail: true };
 const orNull = (v: string) => (v.trim() ? v.trim() : null);
 
 /** Клиентите: адрес и телефон за спирките; имейлът не отива на телефона на шофьора (SPEC инв. 38). */
@@ -41,6 +48,7 @@ export function Customers() {
             email: c.email ?? '',
             phone: c.phone ?? '',
             address: c.address ?? '',
+            podEmail: c.podEmail,
           }
         : blank,
     );
@@ -56,6 +64,7 @@ export function Customers() {
         email: orNull(f.email),
         phone: orNull(f.phone),
         address: orNull(f.address),
+        podEmail: f.podEmail,
       });
       setEditing(null);
     } catch {
@@ -145,6 +154,18 @@ export function Customers() {
             value={f.address}
             onChange={(e) => set('address', e.target.value)}
           />
+          <label className="flex items-start gap-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 accent-[var(--sky-ink)]"
+              checked={f.podEmail}
+              onChange={(e) => setF((x) => ({ ...x, podEmail: e.target.checked }))}
+            />
+            <span>
+              <span className="font-semibold">{t('customers.podEmail')}</span>
+              <span className="block text-[13px] text-ink-2">{t('customers.podEmailLead')}</span>
+            </span>
+          </label>
           {error && (
             <div className="sm:col-span-2">
               <Notice tone="error">{t('error.validation')}</Notice>

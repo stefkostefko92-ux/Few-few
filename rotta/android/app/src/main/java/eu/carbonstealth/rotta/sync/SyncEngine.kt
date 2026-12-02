@@ -115,7 +115,7 @@ class SyncEngine(
         val pending = db.outbox().pending()
         if (pending.isEmpty()) return true
         val out = BatchSender.send(pending, maxBatch = MAX_OPS) { batch ->
-            when (val r = api.sync(batch.map(::dto))) {
+            when (val r = api.sync(batch.map { dto(it) })) {
                 is ApiResult.Ok -> {
                     val byId = r.value.results.associateBy(OpResultDto::opId)
                     apply(batch, byId)
@@ -147,8 +147,11 @@ class SyncEngine(
         db.outbox().delete(batch.filter { it.opId in results }.map { it.opId })
     }
 
-    private fun dto(op: OutboxOp): SyncOpDto = when (op.type) {
-        "STOP_COMPLETE" -> SyncOpDto.StopComplete(op.opId, op.stopId, Times.format(op.at), op.outcomeCode, op.note, op.collectedCents)
+    private suspend fun dto(op: OutboxOp): SyncOpDto = when (op.type) {
+        "STOP_COMPLETE" -> SyncOpDto.StopComplete(
+            op.opId, op.stopId, Times.format(op.at), op.outcomeCode, op.note, op.collectedCents,
+            proofCount = db.proofs().countForStop(op.stopId),
+        )
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
     }

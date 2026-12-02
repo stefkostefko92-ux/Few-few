@@ -161,6 +161,10 @@ interface ProofDao {
     @Query("SELECT COUNT(*) FROM proof WHERE state = 'PENDING'")
     suspend fun pendingCount(): Int
 
+    /** Photos, scans and the signature of a stop, sent or not: the POD email waits for all of them (server inv. 56). */
+    @Query("SELECT COUNT(*) FROM proof WHERE stopId = :stopId AND state != 'REJECTED'")
+    suspend fun countForStop(stopId: String): Int
+
     @Query("UPDATE proof SET state = :state WHERE id = :id")
     suspend fun setState(id: String, state: String)
 

@@ -123,6 +123,7 @@ export const Stop = z.object({
   outcomeCode: z.string().nullable(),
   outcomeNote: z.string().nullable(),
   completedAt: when,
+  podEmailedAt: when,
   parcels: z.array(z.object({ barcode: z.string(), scannedAt: when })),
   attachments: z.array(Attachment),
 });
@@ -177,6 +178,7 @@ export const Customer = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   address: z.string().nullable(),
+  podEmail: z.boolean(),
 });
 export type Customer = z.infer<typeof Customer>;
 export const CustomerList = z.object({ customers: z.array(Customer) });

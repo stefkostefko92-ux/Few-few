@@ -202,6 +202,16 @@ export const en: Messages = {
   'customers.email': 'Email',
   'customers.phone': 'Phone',
   'customers.address': 'Address',
+  'customers.podEmail': 'Email the proof of delivery',
+  'customers.podEmailLead':
+    'After each delivery the customer gets the PDF with signature and photos at the address above.',
+  'pod.send': 'Send to customer',
+  'pod.sendAgain': 'Send again',
+  'pod.sentAt': 'Sent to the customer at {time}',
+  'pod.queued': 'Sending is scheduled: it leaves within a minute.',
+  'pod.mailOff': 'Email sending is not active on this server.',
+  'pod.noEmail': 'The customer has no email address.',
+  'pod.pending': 'A sending is already scheduled.',
   'customers.search': 'Search a customer',
 
   'settings.title': 'Settings',

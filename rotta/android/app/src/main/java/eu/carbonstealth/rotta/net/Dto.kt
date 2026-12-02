@@ -108,6 +108,8 @@ sealed interface SyncOpDto {
         val outcomeCode: String? = null,
         val note: String? = null,
         val collectedCents: Long? = null,
+        /** How many proofs the stop has on the phone (server inv. 56). */
+        val proofCount: Int? = null,
     ) : SyncOpDto
 
     @Serializable

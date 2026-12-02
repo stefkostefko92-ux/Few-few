@@ -204,6 +204,16 @@ export const it = {
   'customers.email': 'Email',
   'customers.phone': 'Telefono',
   'customers.address': 'Indirizzo',
+  'customers.podEmail': 'Invia la prova di consegna via email',
+  'customers.podEmailLead':
+    "Dopo ogni consegna il cliente riceve il PDF con firma e foto all'indirizzo qui sopra.",
+  'pod.send': 'Invia al cliente',
+  'pod.sendAgain': 'Invia di nuovo',
+  'pod.sentAt': 'Inviata al cliente alle {time}',
+  'pod.queued': 'Invio in programma: parte entro un minuto.',
+  'pod.mailOff': "L'invio via email non è attivo su questo server.",
+  'pod.noEmail': 'Il cliente non ha un indirizzo email.',
+  'pod.pending': 'Un invio è già in programma.',
   'customers.search': 'Cerca un cliente',
 
   'settings.title': 'Impostazioni',
