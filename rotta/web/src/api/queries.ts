@@ -149,6 +149,13 @@ export interface StopInput {
   packageCount: number | null;
   expectedCents: number | null;
   notes: string | null;
+  consignorName: string | null;
+  consignorAddress: string | null;
+  consigneeName: string | null;
+  packaging: string | null;
+  marks: string | null;
+  dangerousGoods: string | null;
+  grossWeightGrams: number | null;
 }
 
 export interface TripInput {

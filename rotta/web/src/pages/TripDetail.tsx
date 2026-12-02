@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
 import { useTripChecklist } from '@/api/checklist';
+import { consignmentPdfUrl, consignmentsJsonUrl } from '@/api/documents';
 import { useMoveTrip, useSendPod, useTrackingLink, useTrip } from '@/api/queries';
 import type { Stop } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
@@ -156,16 +157,31 @@ function StopRow({ stop, tripId, editable }: { stop: Stop; tripId: string; edita
             ))}
           </div>
         )}
-        {stop.status === 'DONE' && (
-          <a
-            href={`/api/v1/stops/${stop.id}/pod.pdf`}
-            target="_blank"
-            rel="noopener"
-            className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-sky-ink hover:underline"
-          >
-            <Icon name="PictureAsPdf" size={16} />
-            {t('stop.pod')}
-          </a>
+        {(stop.status === 'DONE' || stop.kind === 'DELIVERY') && (
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            {stop.status === 'DONE' && (
+              <a
+                href={`/api/v1/stops/${stop.id}/pod.pdf`}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1 text-[14px] font-semibold text-sky-ink hover:underline"
+              >
+                <Icon name="PictureAsPdf" size={16} />
+                {t('stop.pod')}
+              </a>
+            )}
+            {stop.kind === 'DELIVERY' && (
+              <a
+                href={consignmentPdfUrl(stop.id)}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1 text-[14px] font-semibold text-sky-ink hover:underline"
+              >
+                <Icon name="Description" size={16} />
+                {t('detail.consignment')}
+              </a>
+            )}
+          </div>
         )}
         {stop.status === 'DONE' && <PodEmail stop={stop} tripId={tripId} editable={editable} />}
       </div>
@@ -267,6 +283,20 @@ export function TripDetailPage() {
             </dl>
             {x.notes && <p className="mt-3 rounded-xl bg-road p-3 text-[14px]">{x.notes}</p>}
           </Panel>
+          {x.stops.some((s) => s.kind === 'DELIVERY') && (
+            <Panel className="p-5">
+              <h2 className="font-bold">{t('detail.documents')}</h2>
+              <p className="mt-1 mb-3 text-[13px] text-ink-2">{t('detail.documentsLead')}</p>
+              <a
+                href={consignmentsJsonUrl(x.id)}
+                className="inline-flex items-center gap-1 text-[14px] font-semibold text-sky-ink hover:underline"
+              >
+                <Icon name="Download" size={16} />
+                {t('detail.eftiJson')}
+              </a>
+              <p className="mt-2 text-[12px] text-ink-3">{t('detail.eftiNote')}</p>
+            </Panel>
+          )}
           {editable && (
             <Panel className="p-5">
               <h2 className="font-bold">{t('detail.trackingLink')}</h2>

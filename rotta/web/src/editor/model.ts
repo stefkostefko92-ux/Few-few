@@ -1,6 +1,13 @@
 import type { StopInput } from '@/api/queries';
 import type { Stop } from '@/api/schemas';
-import { centsToInput, hhmmOf, localInstant, parseEuroToCents } from '@/lib/format';
+import {
+  centsToInput,
+  gramsToKgInput,
+  hhmmOf,
+  localInstant,
+  parseEuroToCents,
+  parseKgToGrams,
+} from '@/lib/format';
 
 /** Формата на една спирка в редактора: всичко е текст, докато не се запази. */
 export interface StopDraft {
@@ -21,6 +28,14 @@ export interface StopDraft {
   packages: string;
   cod: string;
   notes: string;
+  /** Товарителницата (SPEC инв. 70). */
+  consignorName: string;
+  consignorAddress: string;
+  consigneeName: string;
+  packaging: string;
+  marks: string;
+  weightKg: string;
+  dangerousGoods: string;
 }
 
 let seq = 0;
@@ -44,6 +59,13 @@ export function emptyStop(kind: StopDraft['kind'] = 'DELIVERY'): StopDraft {
     packages: '',
     cod: '',
     notes: '',
+    consignorName: '',
+    consignorAddress: '',
+    consigneeName: '',
+    packaging: '',
+    marks: '',
+    weightKg: '',
+    dangerousGoods: '',
   };
 }
 
@@ -66,10 +88,19 @@ export function draftOf(s: Stop): StopDraft {
     packages: s.packageCount === null ? '' : String(s.packageCount),
     cod: centsToInput(s.expectedCents),
     notes: s.notes ?? '',
+    consignorName: s.consignorName ?? '',
+    consignorAddress: s.consignorAddress ?? '',
+    consigneeName: s.consigneeName ?? '',
+    packaging: s.packaging ?? '',
+    marks: s.marks ?? '',
+    weightKg: gramsToKgInput(s.grossWeightGrams ?? null),
+    dangerousGoods: s.dangerousGoods ?? '',
   };
 }
 
-export type DraftErrors = Partial<Record<'name' | 'address' | 'cod' | 'packages' | 'window', true>>;
+export type DraftErrors = Partial<
+  Record<'name' | 'address' | 'cod' | 'packages' | 'window' | 'weight', true>
+>;
 
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
 
@@ -81,6 +112,7 @@ export function validate(d: StopDraft): DraftErrors {
   if (d.cod.trim() && parseEuroToCents(d.cod) === null) e.cod = true;
   if (d.packages.trim() && !/^\d{1,6}$/.test(d.packages.trim())) e.packages = true;
   if (d.windowFrom && d.windowTo && d.windowFrom > d.windowTo) e.window = true;
+  if (d.weightKg.trim() && parseKgToGrams(d.weightKg) === null) e.weight = true;
   return e;
 }
 
@@ -102,5 +134,12 @@ export function toInput(d: StopDraft, date: string, seq: number): StopInput {
     packageCount: d.packages.trim() ? Number(d.packages.trim()) : null,
     expectedCents: d.cod.trim() ? parseEuroToCents(d.cod) : null,
     notes: orNull(d.notes),
+    consignorName: orNull(d.consignorName),
+    consignorAddress: orNull(d.consignorAddress),
+    consigneeName: orNull(d.consigneeName),
+    packaging: orNull(d.packaging),
+    marks: orNull(d.marks),
+    grossWeightGrams: d.weightKg.trim() ? parseKgToGrams(d.weightKg) : null,
+    dangerousGoods: orNull(d.dangerousGoods),
   };
 }

@@ -117,3 +117,18 @@ export function hhmmOf(instant: string | null): string {
   const p = partsIn(Date.parse(instant), COMPANY_TZ);
   return `${pad(p.hour!)}:${pad(p.minute!)}`;
 }
+
+/** Килограми „8450,5“ → цели грамове (до 3 знака, без float); невалидно → null. */
+export function parseKgToGrams(input: string): number | null {
+  const m = /^(\d{1,6})(?:[.,](\d{1,3}))?$/.exec(input.trim());
+  if (!m) return null;
+  return Number(m[1]) * 1000 + Number((m[2] ?? '').padEnd(3, '0'));
+}
+
+export function gramsToKgInput(grams: number | null): string {
+  if (grams === null) return '';
+  const frac = String(grams % 1000)
+    .padStart(3, '0')
+    .replace(/0+$/, '');
+  return frac ? `${Math.floor(grams / 1000)},${frac}` : String(Math.floor(grams / 1000));
+}

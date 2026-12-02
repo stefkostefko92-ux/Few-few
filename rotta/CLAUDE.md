@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (69 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (70 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -77,6 +77,7 @@ src/
                        document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it)
   tacho/               тахографът (SPEC инв. 69): card (файлът от картата, TLV) · hos (Рег. 561/2006, ориентировъчно) ·
                        store (внос, шифрован оригинал, срокове)
+  documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала)
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
@@ -85,7 +86,7 @@ src/
                        checklist · brand (лого и цвят) · events (SSE) · board · master-settings · master-releases ·
                        master-companies · master-billing (мастър панел) · invite (поканата на собственика, без сесия) ·
                        billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло) ·
-                       master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho
+                       master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho · documents
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)

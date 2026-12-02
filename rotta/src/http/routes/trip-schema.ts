@@ -31,6 +31,10 @@ export const StopFields = {
   goodsDescription: optText(500),
   packageCount: z.number().int().min(0).max(100_000).nullable().optional(),
   grossWeightGrams: z.number().int().min(0).max(100_000_000).nullable().optional(),
+  consignorAddress: optText(300),
+  packaging: optText(120),
+  marks: optText(300),
+  dangerousGoods: optText(300),
   expectedCents: centsSchema.nullable().optional(),
 };
 export const StopBody = z.strictObject(StopFields);

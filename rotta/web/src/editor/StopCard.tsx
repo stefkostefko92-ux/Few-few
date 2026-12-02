@@ -1,6 +1,7 @@
 import type { Customer } from '@/api/schemas';
 import { useI18n } from '@/i18n/I18n';
 import { IconButton } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { Segmented, SelectField, TextField } from '@/ui/Field';
 import type { DraftErrors, StopDraft } from './model';
 
@@ -170,6 +171,71 @@ export function StopCard({
           onChange={(e) => set('notes', e.target.value)}
         />
       </div>
+      {draft.kind === 'DELIVERY' && (
+        <details className="group mt-3" open={Boolean(errors.weight) || undefined}>
+          <summary className="flex cursor-pointer list-none items-center gap-1 text-[14px] font-semibold text-sky-ink">
+            <Icon
+              name="ExpandMore"
+              size={18}
+              className="transition-transform group-open:rotate-180"
+            />
+            {t('editor.cmr')}
+          </summary>
+          <p className="mt-2 mb-3 text-[13px] text-ink-3">{t('editor.cmrHint')}</p>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
+            <TextField
+              label={t('editor.consignorName')}
+              className="md:col-span-2"
+              maxLength={200}
+              value={draft.consignorName}
+              onChange={(e) => set('consignorName', e.target.value)}
+            />
+            <TextField
+              label={t('editor.consignorAddress')}
+              className="md:col-span-4"
+              maxLength={300}
+              value={draft.consignorAddress}
+              onChange={(e) => set('consignorAddress', e.target.value)}
+            />
+            <TextField
+              label={t('editor.consigneeName')}
+              className="md:col-span-2"
+              maxLength={200}
+              value={draft.consigneeName}
+              onChange={(e) => set('consigneeName', e.target.value)}
+            />
+            <TextField
+              label={t('editor.packaging')}
+              className="md:col-span-2"
+              maxLength={120}
+              value={draft.packaging}
+              onChange={(e) => set('packaging', e.target.value)}
+            />
+            <TextField
+              label={t('editor.weightKg')}
+              className="num md:col-span-2"
+              inputMode="decimal"
+              value={draft.weightKg}
+              error={errors.weight ? t('error.validation') : null}
+              onChange={(e) => set('weightKg', e.target.value)}
+            />
+            <TextField
+              label={t('editor.marks')}
+              className="md:col-span-3"
+              maxLength={300}
+              value={draft.marks}
+              onChange={(e) => set('marks', e.target.value)}
+            />
+            <TextField
+              label={t('editor.dangerousGoods')}
+              className="md:col-span-3"
+              maxLength={300}
+              value={draft.dangerousGoods}
+              onChange={(e) => set('dangerousGoods', e.target.value)}
+            />
+          </div>
+        </details>
+      )}
     </fieldset>
   );
 }

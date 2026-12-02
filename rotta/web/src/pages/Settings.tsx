@@ -10,6 +10,7 @@ import { Notice, PageHeader, Panel } from '@/ui/Page';
 import { BrandSettings } from '@/settings/Brand';
 import { ChecklistEditor } from '@/settings/Checklist';
 import { Closure } from '@/settings/Closure';
+import { CompanySettings } from '@/settings/Company';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
 import { Members } from '@/settings/Members';
@@ -128,6 +129,11 @@ export function Settings() {
         <Section title={t('settings.password')}>
           <PasswordForm />
         </Section>
+        {me.company && (
+          <Section title={t('settings.company')}>
+            <CompanySettings />
+          </Section>
+        )}
         {me.company && (
           <Section title={t('settings.brand')}>
             <BrandSettings />

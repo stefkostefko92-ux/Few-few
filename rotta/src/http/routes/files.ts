@@ -19,7 +19,7 @@ export function imageError(e: unknown): never {
 }
 
 /** Поддръжката вижда файлове само с изрично разрешение (M2). */
-function assertFiles(res: Response): void {
+export function assertFiles(res: Response): void {
   const s = officeOf(res).support;
   if (s && !s.includeFiles) throw notFound();
 }

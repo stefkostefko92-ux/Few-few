@@ -79,6 +79,19 @@ model Company {
   paidUntil            DateTime?
   /// Най-много активни шофьори по плана; null — без лимит.
   maxDrivers           Int?
+  /// Данните на превозвача за документите (SPEC инв. 70): товарителница/CMR, по-късно фактурите.
+  legalName            String?
+  taxCode              String?
+  address              String?
+  postalCode           String?
+  city                 String?
+  province             String?
+  country              String    @default("IT")
+  phone                String?
+  email                String?
+  pec                  String?
+  /// Номерът в Albo nazionale degli autotrasportatori.
+  alboNumber           String?
 
   logo          CompanyLogo?
   invites       OwnerInvite[]
@@ -593,6 +606,11 @@ model Stop {
   goodsDescription String?
   packageCount     Int?
   grossWeightGrams Int?
+  /// Още за товарителницата (SPEC инв. 70, CMR чл. 6, ал. 1, букви b, f, g).
+  consignorAddress String?
+  packaging        String?
+  marks            String?
+  dangerousGoods   String?
 
   /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
   expectedCents  Int?
