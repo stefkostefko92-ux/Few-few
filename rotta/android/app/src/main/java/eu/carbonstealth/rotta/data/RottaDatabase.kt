@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TripEntity::class, StopEntity::class, ParcelEntity::class, OutboxOp::class, ProofEntity::class,
         TrackEntity::class, TrackSessionEntity::class, MessageEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class RottaDatabase : RoomDatabase() {
@@ -63,9 +63,17 @@ abstract class RottaDatabase : RoomDatabase() {
             }
         }
 
+        /** 5 → 6: the planned leg to each stop (inv. 39). */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE stop ADD COLUMN legDistanceM INTEGER")
+                db.execSQL("ALTER TABLE stop ADD COLUMN legDurationS INTEGER")
+            }
+        }
+
         fun open(context: Context): RottaDatabase =
             Room.databaseBuilder(context, RottaDatabase::class.java, "rotta.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }

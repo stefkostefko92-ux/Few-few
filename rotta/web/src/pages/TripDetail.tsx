@@ -96,6 +96,14 @@ function StopRow({ stop, tripId, editable }: { stop: Stop; tripId: string; edita
           {stop.completedAt && (
             <span>{t('stop.closedAt', { time: timeOf(stop.completedAt, tag) })}</span>
           )}
+          {stop.legDistanceM != null && stop.legDurationS != null && (
+            <span>
+              {t('stop.leg', {
+                km: (stop.legDistanceM / 1000).toLocaleString(tag, { maximumFractionDigits: 1 }),
+                min: Math.round(stop.legDurationS / 60),
+              })}
+            </span>
+          )}
           {stop.parcels.length > 0 && (
             <span>
               {t('stop.parcels', {

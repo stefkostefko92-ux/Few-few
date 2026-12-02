@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.ui
 
+import eu.carbonstealth.rotta.route.RouteEstimate
 import eu.carbonstealth.rotta.demo.DemoData
 import eu.carbonstealth.rotta.ui.checklist.ChecklistUi
 import eu.carbonstealth.rotta.ui.checklist.ChecklistContent
@@ -97,7 +98,7 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
     @Test fun today() = shot("1_oggi") {
         Box(Modifier.fillMaxSize()) {
             TodayContent(
-                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2),
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2, route = RouteEstimate(41_200, 2_760, live = true)),
                 today,
                 Modifier.padding(bottom = 86.dp),
             )
@@ -117,7 +118,7 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
     }
 
     @Test fun stop() = shot("2_fermata", dim = 0.42f) {
-        StopContent(Samples.stops[1], 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop))
+        StopContent(Samples.stops[1], 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop), route = RouteEstimate(6_800, 900, live = false))
     }
 
     @Test fun stopDelayed() = shot("2_fermata_ritardo", dim = 0.42f) {

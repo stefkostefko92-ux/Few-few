@@ -80,5 +80,7 @@ class TripRepository(private val db: RottaDatabase, private val api: DriverApi) 
         customerPhone = s.customer?.phone,
         conflict = s.id in conflicted,
         delayEtaAt = Times.parse(s.delayEtaAt),
+        legDistanceM = s.legDistanceM,
+        legDurationS = s.legDurationS,
     )
 }

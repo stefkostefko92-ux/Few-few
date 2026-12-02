@@ -40,6 +40,7 @@ import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.data.StopView
 import eu.carbonstealth.rotta.data.TrackSessionEntity
 import eu.carbonstealth.rotta.data.TripEntity
+import eu.carbonstealth.rotta.route.RouteEstimate
 import eu.carbonstealth.rotta.ui.UiFormat
 import eu.carbonstealth.rotta.ui.components.AmberChip
 import eu.carbonstealth.rotta.ui.components.CircleGlassButton
@@ -73,6 +74,8 @@ data class TodayUi(
     val askNotifications: Boolean = false,
     /** Questions of the pre-trip check still to answer for this trip; 0 = nothing to do (inv. 38). */
     val checklistDue: Int = 0,
+    /** Km and time to the next stop (inv. 39). */
+    val route: RouteEstimate? = null,
 )
 
 class TodayActions(
@@ -114,7 +117,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
                     ui.trip == null -> EmptySlab(stringResource(R.string.today_no_trip_title), stringResource(R.string.today_no_trip_text), Icons.Today)
                     next == null -> AllDoneSlab(ui, actions)
                     else -> {
-                        NextStopSlab(next, ui.stops.indexOf(next) + 1, ui.stops.size, locale, actions)
+                        NextStopSlab(next, ui.stops.indexOf(next) + 1, ui.stops.size, locale, actions, ui.route)
                         if (open.size > 1) ThenPill(open.drop(1), actions.openStops)
                     }
                 }

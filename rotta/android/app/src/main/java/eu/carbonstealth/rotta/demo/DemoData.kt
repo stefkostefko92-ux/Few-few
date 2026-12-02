@@ -86,6 +86,23 @@ object DemoData {
         liveViewRoles = listOf("MANAGER", "DISPATCHER"),
     )
 
+    /**
+     * A demo estimate without OSRM: the straight line × 1.3 for the roads, at 55 km/h × 1.15 for a truck. Only the
+     * demo uses it; the real numbers come from the server (server inv. 59).
+     */
+    fun estimate(fromLat: Double, fromLng: Double, toLat: Double, toLng: Double): Pair<Int, Int> {
+        val r = 6_371_000.0
+        val dLat = Math.toRadians(toLat - fromLat)
+        val dLng = Math.toRadians(toLng - fromLng)
+        val a = Math.sin(dLat / 2).let { it * it } +
+            Math.cos(Math.toRadians(fromLat)) * Math.cos(Math.toRadians(toLat)) * Math.sin(dLng / 2).let { it * it }
+        val meters = 2 * r * Math.asin(Math.sqrt(a)) * 1.3
+        return meters.toInt() to (meters / (55_000.0 / 3600.0) * 1.15).toInt()
+    }
+
+    fun coordsOf(stopId: String): Pair<Double, Double>? =
+        seeds.indices.firstOrNull { stopId(it + 1) == stopId }?.let { seeds[it].lat to seeds[it].lng }
+
     /** The barcodes of a stop: CL 0458 2210 07, 08 … */
     fun barcodes(seq: Int): List<String> = (1..seeds[seq - 1].parcels).map { "CL 0458 22%02d %02d".format(seq * 10, it + 6) }
 
@@ -117,6 +134,8 @@ object DemoData {
                 status = state.status[sid] ?: "PENDING",
                 outcomeCode = state.outcome[sid],
                 delayEtaAt = state.delays[sid],
+                legDistanceM = seeds.getOrNull(i - 1)?.let { p -> estimate(p.lat, p.lng, s.lat, s.lng).first },
+                legDurationS = seeds.getOrNull(i - 1)?.let { p -> estimate(p.lat, p.lng, s.lat, s.lng).second },
                 parcels = barcodes(seq).map { b -> ParcelDto(b, state.scanned[sid]?.get(b)) },
                 customer = CustomerDto(s.name, s.phone),
             )

@@ -61,6 +61,9 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
         checklistSkipped.value = checklistSkipped.value + tripId
     }
 
+    /** Km and time from here to the stop; null when routing is off or the stop has no address (inv. 39). */
+    suspend fun liveRoute(stopId: String, lat: Double, lng: Double) = graph.routes.live(stopId, lat, lng)
+
     /** "Inizia viaggio" went through the check first: Home continues the start for this trip. */
     val startAfterChecklist = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 

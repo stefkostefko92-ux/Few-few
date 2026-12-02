@@ -51,6 +51,9 @@ data class StopEntity(
     val conflict: Boolean = false,
     /** The arrival the driver announced with a delay, as the server keeps it (server inv. 57). */
     val delayEtaAt: Long? = null,
+    /** The planned leg from the previous stop (server inv. 59). */
+    val legDistanceM: Int? = null,
+    val legDurationS: Int? = null,
 )
 
 @Entity(tableName = "parcel", primaryKeys = ["stopId", "barcode"], indices = [Index("stopId")])

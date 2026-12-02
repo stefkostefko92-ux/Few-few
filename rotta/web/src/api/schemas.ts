@@ -134,6 +134,9 @@ export const Stop = z.object({
   delayNote: z.string().nullable(),
   delayAt: when,
   delayEtaAt: when,
+  /** Планираната отсечка от предишната спирка (SPEC инв. 59). */
+  legDistanceM: z.number().nullable().optional(),
+  legDurationS: z.number().nullable().optional(),
   parcels: z.array(z.object({ barcode: z.string(), scannedAt: when })),
   attachments: z.array(Attachment),
 });

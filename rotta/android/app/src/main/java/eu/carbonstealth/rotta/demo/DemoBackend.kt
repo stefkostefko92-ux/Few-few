@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.RouteDto
+import eu.carbonstealth.rotta.net.RouteBody
 import eu.carbonstealth.rotta.net.ChecklistResponse
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.net.HistoryPositionDto
@@ -94,6 +96,16 @@ class DemoBackend(
         )
         "GET chat" -> chat(req)
         "GET checklist" -> ok(req, ChecklistResponse.serializer(), ChecklistResponse(DemoData.CHECKLIST))
+        "POST route" -> {
+            val where = parse(RouteBody.serializer(), body)
+            val to = DemoData.coordsOf(where.stopId)
+            if (to == null) {
+                reply(req, 404, """{"error":"NOT_FOUND"}""")
+            } else {
+                val (m, s) = DemoData.estimate(where.lat, where.lng, to.first, to.second)
+                ok(req, RouteDto.serializer(), RouteDto(m, s))
+            }
+        }
         "GET tracking/history" -> ok(req, HistoryResponse.serializer(), HistoryResponse(state.positions.asReversed()))
         "POST attachments" -> reply(req, 201, """{"id":"${UUID.randomUUID()}"}""")
         "POST logout" -> {

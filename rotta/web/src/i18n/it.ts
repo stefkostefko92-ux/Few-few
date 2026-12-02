@@ -235,6 +235,7 @@ export const it = {
   'checklist.issues': 'Problemi al controllo: {n}',
   'checklist.title': 'Controllo del mezzo',
   'checklist.submittedAt': 'Compilato alle {time}',
+  'stop.leg': '{km} km · {min} min dalla fermata precedente',
   'customers.search': 'Cerca un cliente',
 
   'settings.title': 'Impostazioni',

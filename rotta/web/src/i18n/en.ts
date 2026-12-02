@@ -233,6 +233,7 @@ export const en: Messages = {
   'checklist.issues': 'Check issues: {n}',
   'checklist.title': 'Vehicle check',
   'checklist.submittedAt': 'Filled in at {time}',
+  'stop.leg': '{km} km · {min} min from the previous stop',
   'customers.search': 'Search a customer',
 
   'settings.title': 'Settings',

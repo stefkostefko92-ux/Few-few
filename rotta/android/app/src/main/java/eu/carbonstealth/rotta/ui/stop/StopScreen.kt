@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.ui.stop
 
+import eu.carbonstealth.rotta.ui.components.RouteLine
+import eu.carbonstealth.rotta.route.RouteEstimate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -64,7 +66,7 @@ class StopActions(
 )
 
 @Composable
-fun StopContent(stop: StopView, position: Int, total: Int, parcels: List<ParcelEntity>, actions: StopActions) {
+fun StopContent(stop: StopView, position: Int, total: Int, parcels: List<ParcelEntity>, actions: StopActions, route: RouteEstimate? = null) {
     val ctx = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     Box(Modifier.fillMaxSize()) {
@@ -85,6 +87,7 @@ fun StopContent(stop: StopView, position: Int, total: Int, parcels: List<ParcelE
                         Text(stop.name, style = RottaType.Title.copy(fontSize = RottaType.Display.fontSize), modifier = Modifier.semantics { heading() })
                         Text(UiFormat.address(stop), style = RottaType.Body)
                     }
+                    if (stop.effectiveStatus == "PENDING") route?.let { RouteLine(it) }
                     val phone = stop.customerPhone
                     ResponsiveGroup(items = if (phone != null) 3 else 2, minItemWidth = 104.dp) { item, stacked ->
                         TileButton(stringResource(R.string.navigate), Icons.Navigation, { actions.navigate(stop) }, item, horizontal = stacked)

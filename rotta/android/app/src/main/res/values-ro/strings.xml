@@ -353,4 +353,7 @@
         <item quantity="few">%d întrebări înainte de plecare</item>
         <item quantity="other">%d de întrebări înainte de plecare</item>
     </plurals>
+    <!-- Km and time to the stop (android/SPEC inv. 39) -->
+    <string name="route_live">%1$s · cam %2$s</string>
+    <string name="route_planned">Tronson planificat: %1$s · %2$s</string>
 </resources>

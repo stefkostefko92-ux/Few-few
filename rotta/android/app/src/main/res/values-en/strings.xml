@@ -334,4 +334,7 @@
         <item quantity="one">%d question before you leave</item>
         <item quantity="other">%d questions before you leave</item>
     </plurals>
+    <!-- Km and time to the stop (android/SPEC inv. 39) -->
+    <string name="route_live">%1$s · about %2$s</string>
+    <string name="route_planned">Planned leg: %1$s · %2$s</string>
 </resources>

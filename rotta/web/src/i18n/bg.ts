@@ -233,6 +233,7 @@ export const bg: Messages = {
   'checklist.issues': 'Проблеми при проверката: {n}',
   'checklist.title': 'Проверка на камиона',
   'checklist.submittedAt': 'Попълнена в {time}',
+  'stop.leg': '{km} км · {min} мин от предишната спирка',
   'customers.search': 'Търси клиент',
 
   'settings.title': 'Настройки',

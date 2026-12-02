@@ -185,6 +185,14 @@ class DataLayerTest {
         assertEquals("Manca il triangolo", answers[1].getValue("note").jsonPrimitive.content)
     }
 
+    @Test fun `the planned leg to each stop comes with the trip`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1), stopJson("S2", 2).replace("\"status\":\"PENDING\"", "\"status\":\"PENDING\",\"legDistanceM\":41200,\"legDurationS\":2760"))
+        val s2 = f.trips.stops("T1").first().single { it.id == "S2" }
+        assertEquals(41_200, s2.legDistanceM)
+        assertEquals(2_760, s2.legDurationS)
+    }
+
     @Test fun `a 400 isolates the bad operation and the others still go`() = runTest {
         f.identify()
         pull(stopJson("S1", 1), stopJson("S2", 2))

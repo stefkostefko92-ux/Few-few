@@ -43,6 +43,9 @@ data class StopView(
     val delayEtaAt: Long? = null,
     /** The arrival of a delay still waiting in the queue: it wins over the server's older one. */
     val pendingDelayEtaAt: Long? = null,
+    /** The planned leg from the previous stop (inv. 39). */
+    val legDistanceM: Int? = null,
+    val legDurationS: Int? = null,
 ) {
     /** When the driver said it will get there, or null without a delay. */
     val expectedArrival: Long?
@@ -85,7 +88,8 @@ interface TripDao {
                (SELECT COUNT(*) FROM parcel p WHERE p.stopId = s.id AND p.scannedAt IS NOT NULL) AS parcelsScanned,
                s.delayEtaAt,
                (SELECT o.at + o.minutes * 60000 FROM outbox o WHERE o.stopId = s.id AND o.state = 'PENDING'
-                  AND o.type = 'STOP_DELAY' ORDER BY o.seq DESC LIMIT 1) AS pendingDelayEtaAt
+                  AND o.type = 'STOP_DELAY' ORDER BY o.seq DESC LIMIT 1) AS pendingDelayEtaAt,
+               s.legDistanceM, s.legDurationS
         FROM stop s WHERE s.tripId = :tripId ORDER BY s.seq
         """,
     )

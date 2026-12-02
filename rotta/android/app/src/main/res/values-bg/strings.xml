@@ -334,4 +334,7 @@
         <item quantity="one">%d въпрос преди тръгване</item>
         <item quantity="other">%d въпроса преди тръгване</item>
     </plurals>
+    <!-- Km and time to the stop (android/SPEC inv. 39) -->
+    <string name="route_live">%1$s · около %2$s</string>
+    <string name="route_planned">Планирана отсечка: %1$s · %2$s</string>
 </resources>

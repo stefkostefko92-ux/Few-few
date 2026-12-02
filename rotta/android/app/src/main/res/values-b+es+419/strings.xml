@@ -353,4 +353,7 @@
         <item quantity="many">%d preguntas antes de salir</item>
         <item quantity="other">%d preguntas antes de salir</item>
     </plurals>
+    <!-- Km and time to the stop (android/SPEC inv. 39) -->
+    <string name="route_live">%1$s · cerca de %2$s</string>
+    <string name="route_planned">Tramo previsto: %1$s · %2$s</string>
 </resources>

@@ -77,6 +77,9 @@ data class StopDto(
     val version: Int = 0,
     /** The arrival announced with the last delay signal (server inv. 57). */
     val delayEtaAt: String? = null,
+    /** The planned leg from the previous stop (server inv. 59). */
+    val legDistanceM: Int? = null,
+    val legDurationS: Int? = null,
     val parcels: List<ParcelDto> = emptyList(),
     val customer: CustomerDto? = null,
 )
@@ -97,6 +100,10 @@ data class TripDto(
 )
 
 @Serializable data class ChecklistRunDto(val submittedAt: String, val issues: Int)
+
+@Serializable data class RouteBody(val stopId: String, val lat: Double, val lng: Double)
+
+@Serializable data class RouteDto(val distanceM: Int, val durationS: Int)
 
 /** The company's pre-trip check (server inv. 58). */
 @Serializable

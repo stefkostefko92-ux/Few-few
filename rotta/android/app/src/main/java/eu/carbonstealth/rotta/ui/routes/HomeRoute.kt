@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.ui.routes
 
+import eu.carbonstealth.rotta.data.TrackSessionEntity
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -148,6 +149,8 @@ fun HomeRoute(
         val open = t.status == "PLANNED" || t.status == "IN_PROGRESS"
         checklist?.items?.size?.takeIf { open && !checkDone(t.id) && t.id !in checklistSkipped }
     } ?: 0
+    val nextStop = stops.firstOrNull { it.effectiveStatus == "PENDING" }
+    val nextRoute = rememberRoute(app, nextStop, live = session?.state == TrackSessionEntity.ACTIVE)
     val name = identity?.driverName.orEmpty()
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
 
@@ -159,6 +162,7 @@ fun HomeRoute(
                         now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread,
                         askNotifications = NotificationAsk.shouldOffer(Build.VERSION.SDK_INT, notificationsOn, notificationsAsked),
                         checklistDue = due,
+                        route = nextRoute,
                     ),
                     todayActions,
                 )

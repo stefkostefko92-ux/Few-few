@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.ui.home
 
+import eu.carbonstealth.rotta.ui.components.RouteLine
+import eu.carbonstealth.rotta.route.RouteEstimate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +40,7 @@ import java.util.Locale
 
 /** The hero of the day: where to go next, by when, what to bring back. */
 @Composable
-fun NextStopSlab(stop: StopView, position: Int, total: Int, locale: Locale, actions: TodayActions) {
+fun NextStopSlab(stop: StopView, position: Int, total: Int, locale: Locale, actions: TodayActions, route: RouteEstimate? = null) {
     val res = LocalResources.current
     GlassPanel(Modifier.fillMaxWidth(), corner = 34.dp, sheen = true) {
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -51,6 +53,7 @@ fun NextStopSlab(stop: StopView, position: Int, total: Int, locale: Locale, acti
                 Text(stop.name, style = RottaType.Display, modifier = Modifier.semantics { heading() })
                 Text(UiFormat.address(stop), style = RottaType.Body)
             }
+            route?.let { RouteLine(it) }
             val parcels = stop.parcelsTotal.takeIf { it > 0 } ?: stop.packageCount
             val second = stop.expectedCents != null || parcels != null
             ResponsiveGroup(items = if (second) 2 else 1, minItemWidth = 140.dp, spacing = 10.dp) { item, _ ->

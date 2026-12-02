@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.ui.routes
 
+import eu.carbonstealth.rotta.data.TrackSessionEntity
 import eu.carbonstealth.rotta.ui.stop.DelayDialog
 import eu.carbonstealth.rotta.ui.stop.DelayChoice
 import eu.carbonstealth.rotta.data.ActionRepository
@@ -34,6 +35,7 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
     val stops by app.stops.collectAsStateWithLifecycle()
     val parcels by remember(stopId) { graph.trips.parcels(stopId) }.collectAsStateWithLifecycle(emptyList())
     val stop = stops.firstOrNull { it.id == stopId }
+    val session by app.session.collectAsStateWithLifecycle()
     var delayOpen by rememberSaveable { mutableStateOf(false) }
     var delayChoice by remember { mutableStateOf(DelayChoice()) }
     val delayNote = rememberTextFieldState()
@@ -41,6 +43,7 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
         if (stop == null) return@MapScreen
         StopContent(
             stop,
+            route = rememberRoute(app, stop, live = session?.state == TrackSessionEntity.ACTIVE),
             position = stops.indexOf(stop) + 1,
             total = stops.size,
             parcels = parcels,

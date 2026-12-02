@@ -25,6 +25,13 @@ object UiFormat {
 
     fun euro(cents: Long, locale: Locale): String = "€ " + Money.formatAmount(cents, locale)
 
+    /** "41,2 km" up to 100 km, "128 km" beyond, "850 m" under one km — in the phone's locale. */
+    fun km(distanceM: Int, locale: Locale): String = when {
+        distanceM < 1_000 -> "$distanceM m"
+        distanceM < 100_000 -> String.format(locale, "%.1f km", distanceM / 1000.0)
+        else -> String.format(locale, "%d km", Math.round(distanceM / 1000.0))
+    }
+
     fun duration(res: Resources, ms: Long): String {
         val minutes = (ms / 60_000).coerceAtLeast(0)
         return if (minutes >= 60) {
