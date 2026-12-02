@@ -13,7 +13,10 @@ import {
   type SeedUser,
 } from './harness.js';
 import { fakeRevolut, fakeVies, signWebhook, type FakeRevolut } from './fakes-billing.js';
-import { reconcilePending } from '../../src/billing/reconcile.js';
+import { reconcile, reconcilePending } from '../../src/billing/reconcile.js';
+import { driverCap } from '../../src/billing/cap.js';
+import { addMonths } from '../../src/billing/quote.js';
+import type { MailMessage } from '../../src/mail/smtp.js';
 
 /** Абонаменти през Revolut (SPEC инв. 66). */
 
@@ -31,6 +34,7 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
   let vies: Awaited<ReturnType<typeof fakeVies>>;
   let planId: string;
   let smallPlanId: string;
+  const sent: MailMessage[] = [];
 
   const reauth = async () => {
     await h.db.user.update({ where: { id: master.id }, data: { totpLastStep: null } });
@@ -55,10 +59,21 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
   before(async () => {
     rev = await fakeRevolut(KEY);
     vies = await fakeVies();
-    h = await startHarness({
-      revolutBase: { SANDBOX: rev.url, PRODUCTION: rev.url },
-      viesUrl: vies.url,
-    });
+    h = await startHarness(
+      {
+        revolutBase: { SANDBOX: rev.url, PRODUCTION: rev.url },
+        viesUrl: vies.url,
+        billingRateLimit: { quote: 10_000, checkout: 40, check: 10_000 },
+        mail: {
+          host: 'smtp-relay.brevo.com',
+          port: 2525,
+          user: 'u@smtp-brevo.com',
+          pass: 'smtp-key-0123456789',
+          from: { email: 'noreply@rotta.invalid', name: 'Rotta' },
+        },
+      },
+      { mailerFactory: () => ({ send: async (m) => void sent.push(m) }) },
+    );
     A = await seedCompany(h, 'alfa');
     master = await createUser(h, 'master@carbonstealth.test', { totp: true, platformAdmin: true });
     cookie = await login(h, master);
@@ -91,16 +106,24 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
     });
     assert.equal(bad.status, 400);
     assert.equal(bad.json.error, 'REVOLUT_KEY');
+    // Left over from an interrupted attempt: same URL, secret nowhere — it must go.
+    rev.webhooks.set('wh-orphan', {
+      url: 'https://rotta.test/api/revolut/webhook',
+      events: ['ORDER_COMPLETED'],
+      signing_secret: 'wsk_orphan_0123456789',
+    });
     const ok = await call(h, 'PUT', '/api/v1/master/billing/config', {
       cookie,
       body: { environment: 'SANDBOX', active: true, secret: KEY, ...(await reauth()) },
     });
     assert.equal(ok.status, 200, JSON.stringify(ok.json));
+    assert.ok(!rev.webhooks.has('wh-orphan'), 'остатъкът е махнат');
     assert.deepEqual(ok.json.config, {
       environment: 'SANDBOX',
       active: true,
       keySet: true,
       webhook: true,
+      disputes: true,
     });
     const hooks = [...rev.webhooks.values()];
     assert.equal(hooks.length, 1);
@@ -126,6 +149,34 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
     assert.equal(rev.webhooks.size, 1);
   });
 
+  test('66: Sandbox отказва споровете — webhook само за поръчките, не грешка', async () => {
+    rev.rejectDisputes = true;
+    try {
+      const r = await call(h, 'PUT', '/api/v1/master/billing/config', {
+        cookie,
+        body: { environment: 'SANDBOX', active: true, secret: KEY, ...(await reauth()) },
+      });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      assert.deepEqual(r.json.config, {
+        environment: 'SANDBOX',
+        active: true,
+        keySet: true,
+        webhook: true,
+        disputes: false,
+      });
+      const hooks = [...rev.webhooks.values()];
+      assert.equal(hooks.length, 1);
+      assert.ok(!hooks[0]!.events.some((e) => e.startsWith('DISPUTE_')));
+    } finally {
+      rev.rejectDisputes = false;
+    }
+    const back = await call(h, 'PUT', '/api/v1/master/billing/config', {
+      cookie,
+      body: { environment: 'SANDBOX', active: true, secret: KEY, ...(await reauth()) },
+    });
+    assert.equal((back.json.config as { disputes: boolean }).disputes, true);
+  });
+
   test('66: плановете — само мастър; изключеният не се предлага', async () => {
     const plan = (body: object) =>
       call(h, 'POST', '/api/v1/master/billing/plans', { cookie, body });
@@ -134,6 +185,11 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
       403,
     );
     assert.equal((await plan({ maxDrivers: 10, months: 0, priceCents: 1000 })).status, 400);
+    assert.equal(
+      (await plan({ maxDrivers: 10, months: 1, priceCents: 50 })).status,
+      400,
+      'под 1 € — както CHECK в базата',
+    );
     const big = await plan({ maxDrivers: 10, months: 12, priceCents: 99_000 });
     assert.equal(big.status, 201, JSON.stringify(big.json));
     planId = String((big.json.plan as { id: string }).id);
@@ -172,6 +228,17 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
       ],
       [19_800, 'BG_VAT'],
     );
+    const bgUnregistered = await quote({ planId, ...buyer, vatNumber: 'BG123456789' });
+    assert.equal(bgUnregistered.json.error, 'VAT_NOT_SUPPORTED', 'български номер, но не във VIES');
+    assert.equal(
+      (await quote({ planId, ...buyer, vatNumber: 'XI123456789' })).json.error,
+      'VAT_NOT_SUPPORTED',
+      'Северна Ирландия — за услуги извън ЕС',
+    );
+    const B = await seedCompany(h, 'beta');
+    const free = await quote({ planId, ...buyer }, await login(h, B.users.OWNER));
+    assert.equal(free.status, 409);
+    assert.equal(free.json.error, 'NO_SUBSCRIPTION_NEEDED', 'фирма без срок не плаща');
     const invalid = await quote({ planId, ...buyer, vatNumber: 'IT99999999999' });
     assert.equal(invalid.status, 409);
     assert.equal(invalid.json.error, 'VAT_NOT_SUPPORTED');
@@ -211,7 +278,11 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
       await webhook({ event: 'ORDER_COMPLETED', order_id: order.id }, 'wsk_forged_secret'),
       401,
     );
-    assert.equal(await webhook({ event: 'ORDER_COMPLETED', order_id: order.id }), 204);
+    assert.equal(
+      await webhook({ event: 'ORDER_COMPLETED', order_id: order.id }),
+      409,
+      '„платено“, а поръчката още не е — Revolut да прати пак',
+    );
     assert.equal(
       (await h.db.payment.findUniqueOrThrow({ where: { id: paymentId } })).status,
       'PENDING',
@@ -230,7 +301,18 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
       expected.toISOString(),
       'след пробата, 12 месеца',
     );
-    assert.equal(company.maxDrivers, 10);
+    // The cap of a period bought ahead starts with that period, not today.
+    assert.equal(company.maxDrivers, null, 'лимитът на фирмата не се пипа');
+    assert.equal(await driverCap(h.db, A.id, new Date()), null, 'пробата тече — както досега');
+    assert.equal(
+      await driverCap(h.db, A.id, new Date(from.getTime() + DAY)),
+      10,
+      'в платения период',
+    );
+    const confirm = sent.find((m) => m.subject.startsWith('Pagamento ricevuto'));
+    assert.ok(confirm, 'потвърждение до собственика');
+    assert.equal(confirm.to, A.users.OWNER.email);
+    assert.match(confirm.text, /inversione contabile/);
     // The same event again, and the reconciler: still one period.
     await webhook({ event: 'ORDER_AUTHORISED', order_id: order.id });
     await reconcilePending({ db: h.db, config: h.config }, new Date());
@@ -309,6 +391,103 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
     }
   });
 
+  test('66: непрочетено не изтича; след 30 дни — за мастъра; връщане само на дошли пари', async () => {
+    const r = await call(h, 'POST', '/api/v1/billing/checkout', {
+      cookie: owner,
+      body: { planId, ...buyer },
+    });
+    const id = String(r.json.paymentId);
+    // The key now is for another environment: the Sandbox order cannot be read.
+    await h.db.paymentConfig.update({
+      where: { id: 'revolut' },
+      data: { environment: 'PRODUCTION' },
+    });
+    try {
+      await h.db.payment.update({
+        where: { id },
+        data: { createdAt: new Date(Date.now() - 8 * DAY) },
+      });
+      await reconcilePending({ db: h.db, config: h.config }, new Date());
+      assert.equal((await h.db.payment.findUniqueOrThrow({ where: { id } })).status, 'PENDING');
+      const check = await call(h, 'POST', `/api/v1/billing/payments/${id}/check`, {
+        cookie: owner,
+      });
+      assert.deepEqual(check.json, { status: 'PENDING', checked: false });
+      await h.db.payment.update({
+        where: { id },
+        data: { createdAt: new Date(Date.now() - 31 * DAY) },
+      });
+      await reconcilePending({ db: h.db, config: h.config }, new Date());
+      const unread = await h.db.payment.findUniqueOrThrow({ where: { id } });
+      assert.deepEqual([unread.status, unread.reviewReason], ['TO_REVIEW', 'UNREAD']);
+      const refund = await call(h, 'POST', `/api/v1/master/billing/payments/${id}/refunded`, {
+        cookie,
+        body: { reason: 'Prova', ...(await reauth()) },
+      });
+      assert.equal(refund.status, 409, 'не се знае дали парите са дошли');
+      assert.equal(refund.json.error, 'NOT_PAID');
+    } finally {
+      await h.db.paymentConfig.update({
+        where: { id: 'revolut' },
+        data: { environment: 'SANDBOX' },
+      });
+    }
+  });
+
+  test('66: висяща над 2 ч. изтича; платено след това — при мастъра, без период, за фактуриране', async () => {
+    const r = await call(h, 'POST', '/api/v1/billing/checkout', {
+      cookie: owner,
+      body: { planId, ...buyer },
+    });
+    const id = String(r.json.paymentId);
+    await h.db.payment.update({
+      where: { id },
+      data: { createdAt: new Date(Date.now() - 3 * 3_600_000) },
+    });
+    await reconcilePending({ db: h.db, config: h.config }, new Date());
+    assert.equal((await h.db.payment.findUniqueOrThrow({ where: { id } })).status, 'EXPIRED');
+    const before = await h.db.company.findUniqueOrThrow({ where: { id: A.id } });
+    const p = await h.db.payment.findUniqueOrThrow({ where: { id } });
+    rev.orders.get(p.revolutOrderId!)!.state = 'completed';
+    assert.equal(await webhook({ event: 'ORDER_COMPLETED', order_id: p.revolutOrderId }), 204);
+    const late = await h.db.payment.findUniqueOrThrow({ where: { id } });
+    assert.deepEqual([late.status, late.reviewReason], ['TO_REVIEW', 'PAID_AFTER_CLOSE']);
+    assert.ok(late.completedAt, 'парите са дошли — срокът за фактурата тече');
+    const after = await h.db.company.findUniqueOrThrow({ where: { id: A.id } });
+    assert.equal(after.paidUntil?.toISOString(), before.paidUntil?.toISOString());
+    const list = await call(h, 'GET', '/api/v1/master/billing/payments', { cookie });
+    const row = (list.json.payments as { id: string; invoiceDue: string | null }[]).find(
+      (x) => x.id === id,
+    )!;
+    assert.ok(row.invoiceDue);
+  });
+
+  test('66: удължаване и плащане едновременно — никой не губи месеци', async () => {
+    const r = await call(h, 'POST', '/api/v1/billing/checkout', {
+      cookie: owner,
+      body: { planId, ...buyer },
+    });
+    const id = String(r.json.paymentId);
+    const p = await h.db.payment.findUniqueOrThrow({ where: { id } });
+    rev.orders.get(p.revolutOrderId!)!.state = 'completed';
+    const P = (await h.db.company.findUniqueOrThrow({ where: { id: A.id } })).paidUntil!;
+    const auth = await reauth();
+    const [ext] = await Promise.all([
+      call(h, 'POST', `/api/v1/master/companies/${A.id}/extend`, {
+        cookie,
+        body: { days: 30, maxDrivers: null, reason: 'Bonifico a parte', ...auth },
+      }),
+      reconcile({ db: h.db, config: h.config }, id, new Date()),
+    ]);
+    assert.equal(ext.status, 200, JSON.stringify(ext.json));
+    const final = (
+      await h.db.company.findUniqueOrThrow({ where: { id: A.id } })
+    ).paidUntil!.toISOString();
+    const grantFirst = new Date(addMonths(P, 12).getTime() + 30 * DAY).toISOString();
+    const extendFirst = addMonths(new Date(P.getTime() + 30 * DAY), 12).toISOString();
+    assert.ok([grantFirst, extendFirst].includes(final), `${final} — един от двата реда`);
+  });
+
   test('66: мастърът — за фактуриране със срок 5 дни, номер и дата; връщане с причина', async () => {
     const list = await call(h, 'GET', '/api/v1/master/billing/payments', { cookie });
     assert.equal(list.status, 200);
@@ -358,5 +537,90 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
     assert.equal(after.paidUntil?.toISOString(), company.paidUntil?.toISOString());
     const list = await call(h, 'GET', '/api/v1/master/billing/disputes', { cookie });
     assert.equal((list.json.disputes as unknown[]).length, 1);
+    const alert = sent.find((m) => m.subject.startsWith('Contestazione Revolut'));
+    assert.ok(alert, 'известие до мастъра');
+    assert.equal(alert.to, 'master@carbonstealth.test');
+    assert.match(alert.subject, /rispondi entro il \d{1,2}\/\d{1,2}\/\d{4}/);
+  });
+
+  test('66: условията — в Production без тях не се продава; приемат се в текущата версия, с одит', async () => {
+    // The dispute test left the environment on Production.
+    const missing = await call(h, 'POST', '/api/v1/billing/checkout', {
+      cookie: owner,
+      body: { planId, ...buyer },
+    });
+    assert.equal(missing.status, 409);
+    assert.equal(missing.json.error, 'TERMS_MISSING');
+    const terms = {
+      version: '2026-12',
+      conditionsUrl: 'https://rotta.test/condizioni-2026-12.pdf',
+      dpaUrl: 'https://rotta.test/dpa-2026-12.pdf',
+    };
+    const noAuth = await call(h, 'PUT', '/api/v1/master/billing/terms', {
+      cookie,
+      body: { ...terms, password: 'x', totpCode: '0' },
+    });
+    assert.equal(noAuth.status, 401);
+    const set = await call(h, 'PUT', '/api/v1/master/billing/terms', {
+      cookie,
+      body: { ...terms, ...(await reauth()) },
+    });
+    assert.equal(set.status, 200, JSON.stringify(set.json));
+    const page = await call(h, 'GET', '/api/v1/billing', { cookie: owner });
+    assert.deepEqual(page.json.terms, terms);
+    const stale = await call(h, 'POST', '/api/v1/billing/checkout', {
+      cookie: owner,
+      body: { planId, ...buyer, termsVersion: '2026-11' },
+    });
+    assert.equal(stale.json.error, 'TERMS_CHANGED');
+    const ok = await call(h, 'POST', '/api/v1/billing/checkout', {
+      cookie: owner,
+      body: { planId, ...buyer, termsVersion: '2026-12' },
+    });
+    assert.equal(ok.status, 201, JSON.stringify(ok.json));
+    const pay = await h.db.payment.findUniqueOrThrow({ where: { id: String(ok.json.paymentId) } });
+    assert.equal(pay.termsVersion, '2026-12');
+    const accepted = await h.db.auditLog.findFirstOrThrow({
+      where: { action: 'billing.terms.accepted', entityId: pay.id },
+    });
+    assert.equal((accepted.meta as { version: string }).version, '2026-12');
+
+    // The owner's invitation asks for the same terms before the first login.
+    const created = await call(h, 'POST', '/api/v1/master/companies', {
+      cookie,
+      body: {
+        name: 'Trasporti Gialli',
+        ownerName: 'Sara Gialli',
+        ownerEmail: 'sara@gialli.invalid',
+      },
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.json));
+    const token = /\/invito\/([A-Za-z0-9_.-]+)/.exec(sent.at(-1)!.text)![1]!;
+    const info = await call(h, 'GET', `/api/v1/invite/${token}`, { origin: null });
+    assert.deepEqual(info.json.terms, terms);
+    const blind = await call(h, 'POST', `/api/v1/invite/${token}`, {
+      body: { password: 'una-password-lunga-123' },
+    });
+    assert.equal(blind.status, 409);
+    assert.equal(blind.json.error, 'TERMS_CHANGED');
+    const yes = await call(h, 'POST', `/api/v1/invite/${token}`, {
+      body: { password: 'una-password-lunga-123', termsVersion: '2026-12' },
+    });
+    assert.equal(yes.status, 200, JSON.stringify(yes.json));
+    const acc = await h.db.auditLog.findFirstOrThrow({ where: { action: 'owner.invite.accept' } });
+    assert.equal((acc.meta as { termsVersion: string }).termsVersion, '2026-12');
+  });
+
+  test('66: поръчките — с ограничение по фирма', async () => {
+    const C = await seedCompany(h, 'gamma');
+    const c = await login(h, C.users.OWNER);
+    const codes: number[] = [];
+    for (let i = 0; i < 41; i++) {
+      codes.push(
+        (await call(h, 'POST', '/api/v1/billing/checkout', { cookie: c, body: {} })).status,
+      );
+    }
+    assert.equal(codes.at(-1), 429);
+    assert.ok(codes.slice(0, 40).every((s) => s === 400));
   });
 });

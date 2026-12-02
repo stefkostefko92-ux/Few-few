@@ -3,8 +3,9 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { sha256Hex } from '../../auth/crypto.js';
 import { hashPassword, passwordSchema } from '../../auth/password.js';
+import { loadPaymentSettings } from '../../billing/config.js';
 import { audit } from '../../services/audit.js';
-import { HttpError, notFound, parse } from '../errors.js';
+import { conflict, HttpError, notFound, parse } from '../errors.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /**
@@ -13,7 +14,11 @@ import { nowOf, type AppDeps } from '../deps.js';
  */
 
 const Token = z.string().regex(/^[A-Za-z0-9_-]{20,100}$/);
-const Body = z.strictObject({ password: passwordSchema });
+/** `termsVersion` — условията и договорът по чл. 28 GDPR, приети преди първия вход (ако са въведени). */
+const Body = z.strictObject({
+  password: passwordSchema,
+  termsVersion: z.string().trim().min(1).max(40).optional(),
+});
 
 export function inviteRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -46,12 +51,15 @@ export function inviteRoutes(deps: AppDeps): Router {
       where: { id: invite.userId },
       select: { email: true },
     });
-    res.json({ company: invite.company.name, email: user.email });
+    const { terms } = await loadPaymentSettings(deps.db, deps.config);
+    res.json({ company: invite.company.name, email: user.email, terms });
   });
 
   r.post('/invite/:token', limiter, async (req, res) => {
     const invite = await load(req.params.token);
-    const { password } = parse(Body, req.body);
+    const { password, termsVersion } = parse(Body, req.body);
+    const { terms } = await loadPaymentSettings(deps.db, deps.config);
+    if (terms && termsVersion !== terms.version) throw conflict('TERMS_CHANGED');
     const passwordHash = await hashPassword(password);
     const now = nowOf(deps);
     await deps.db.$transaction(async (tx) => {
@@ -77,6 +85,15 @@ export function inviteRoutes(deps: AppDeps): Router {
         entity: 'User',
         entityId: invite.userId,
         actorUserId: invite.userId,
+        ...(terms
+          ? {
+              meta: {
+                termsVersion: terms.version,
+                conditionsUrl: terms.conditionsUrl,
+                dpaUrl: terms.dpaUrl,
+              },
+            }
+          : {}),
       });
     });
     res.json({ ok: true });

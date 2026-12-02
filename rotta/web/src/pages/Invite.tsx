@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { z } from 'zod';
+import { Terms } from '@/api/billing';
 import { api, ApiError } from '@/api/client';
+import { TermsCheck } from '@/billing/TermsCheck';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
@@ -9,11 +11,12 @@ import { Notice, Panel } from '@/ui/Page';
 
 /** Поканата за собственика на нова фирма (SPEC инв. 65): паролата, после обичаен вход с TOTP. */
 
-const Info = z.object({ company: z.string(), email: z.string() });
+const Info = z.object({ company: z.string(), email: z.string(), terms: Terms.nullable() });
 const ERR: Record<string, MessageKey> = {
   INVITE_USED: 'invite.err.INVITE_USED',
   INVITE_EXPIRED: 'invite.err.INVITE_EXPIRED',
   NOT_FOUND: 'invite.err.NOT_FOUND',
+  TERMS_CHANGED: 'bill.err.TERMS_CHANGED',
 };
 
 export function InvitePage({ token }: { token: string }) {
@@ -25,6 +28,7 @@ export function InvitePage({ token }: { token: string }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   useEffect(() => {
     api('GET', `/invite/${encodeURIComponent(token)}`, Info)
       .then(setInfo)
@@ -40,6 +44,7 @@ export function InvitePage({ token }: { token: string }) {
     try {
       await api('POST', `/invite/${encodeURIComponent(token)}`, z.object({ ok: z.literal(true) }), {
         password,
+        ...(info?.terms ? { termsVersion: info.terms.version } : {}),
       });
       setDone(true);
     } catch (err) {
@@ -76,12 +81,15 @@ export function InvitePage({ token }: { token: string }) {
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
             />
+            {info.terms && (
+              <TermsCheck terms={info.terms} checked={accepted} onChange={setAccepted} />
+            )}
             {error && <Notice tone="error">{error}</Notice>}
             <Button
               type="submit"
               variant="primary"
               icon="Lock"
-              disabled={busy || password.length < 12}
+              disabled={busy || password.length < 12 || (info.terms !== null && !accepted)}
             >
               {t('invite.save')}
             </Button>

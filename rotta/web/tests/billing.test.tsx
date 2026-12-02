@@ -27,6 +27,7 @@ const billing = {
   subscription: { kind: 'trial', until: '2026-12-20T10:00:00.000Z' },
   maxDrivers: null,
   drivers: 3,
+  terms: null,
   buyer: { vatNumber: 'IT01234567890', billingName: 'Trasporti Esempio Srl', billingAddress: '' },
   plans: [
     { id: 'p-small', maxDrivers: 2, months: 1, priceCents: 2_900 },
@@ -134,6 +135,68 @@ test('a checkout address outside Revolut is refused; the VIES answer is explaine
   expect(leaveTo).not.toHaveBeenCalled();
 });
 
+test('with terms: pay only after ticking them; the version goes with the order', async () => {
+  const terms = {
+    version: '2026-12',
+    conditionsUrl: 'https://rotta.test/condizioni.pdf',
+    dpaUrl: 'https://rotta.test/dpa.pdf',
+  };
+  const server = mockServer({
+    'GET /billing': () => ({ status: 200, json: { ...billing, terms } }),
+    'POST /billing/quote': () => ({
+      status: 200,
+      json: {
+        quote: {
+          netCents: 99_000,
+          vatCents: 0,
+          totalCents: 99_000,
+          regime: 'REVERSE_CHARGE',
+          viesName: null,
+        },
+      },
+    }),
+    'POST /billing/checkout': () => ({
+      status: 201,
+      json: { paymentId: PAYMENT_ID, checkoutUrl: 'https://checkout.revolut.com/payment-link/y' },
+    }),
+  });
+  page(OWNER);
+  await userEvent.click(await screen.findByRole('radio', { name: /Fino a 10 autisti/ }));
+  await userEvent.type(screen.getByLabelText('Sede legale'), 'Via Roma 1, Milano');
+  await userEvent.click(screen.getByRole('button', { name: /Calcola il totale/ }));
+  const quote = await screen.findByTestId('quote');
+  expect(quote).toHaveTextContent('non addebitata');
+  expect(quote).toHaveTextContent(
+    'Fattura a: Trasporti Esempio Srl, IT01234567890, Via Roma 1, Milano',
+  );
+  const pay = within(quote).getByRole('button', { name: /Paga con Revolut/ });
+  expect(pay).toBeDisabled();
+  expect(within(quote).getByRole('link', { name: /Condizioni di abbonamento/ })).toHaveAttribute(
+    'target',
+    '_blank',
+  );
+  await userEvent.click(within(quote).getByRole('checkbox', { name: /versione 2026-12/ }));
+  await userEvent.click(pay);
+  await vi.waitFor(() =>
+    expect(leaveTo).toHaveBeenCalledWith('https://checkout.revolut.com/payment-link/y'),
+  );
+  expect(server.calls.find((c) => c.key === 'POST /billing/checkout')?.body).toMatchObject({
+    termsVersion: '2026-12',
+  });
+});
+
+test('a company without end date is told it needs no subscription', async () => {
+  mockServer({
+    'GET /billing': () => ({
+      status: 200,
+      json: { ...billing, subscription: { kind: 'unlimited', until: null } },
+    }),
+  });
+  page(OWNER);
+  expect(await screen.findByText(/non serve un abbonamento/)).toBeInTheDocument();
+  expect(screen.queryByRole('radiogroup', { name: 'Scegli il piano' })).not.toBeInTheDocument();
+});
+
 test('an admin sees plans and payments but cannot pay', async () => {
   mockServer({
     'GET /billing': () => ({
@@ -195,7 +258,14 @@ test('master: the Revolut key is sent once with password and code, never shown b
     'GET /master/billing/config': () => ({
       status: 200,
       json: {
-        config: { environment: 'SANDBOX', active: false, keySet: false, webhook: false },
+        config: {
+          environment: 'SANDBOX',
+          active: false,
+          keySet: false,
+          webhook: false,
+          disputes: false,
+        },
+        terms: null,
         webhookUrl: 'https://rotta.test/api/revolut/webhook',
       },
     }),
@@ -203,7 +273,15 @@ test('master: the Revolut key is sent once with password and code, never shown b
       () => ({ status: 400, json: { error: 'REVOLUT_KEY' } }),
       () => ({
         status: 200,
-        json: { config: { environment: 'SANDBOX', active: true, keySet: true, webhook: true } },
+        json: {
+          config: {
+            environment: 'SANDBOX',
+            active: true,
+            keySet: true,
+            webhook: true,
+            disputes: true,
+          },
+        },
       }),
     ],
   });

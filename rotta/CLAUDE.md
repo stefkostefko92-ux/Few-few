@@ -68,7 +68,8 @@ src/
   mail/smtp.ts         SMTP на Brevo (nodemailer, само шифровано: STARTTLS или TLS)
   settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
   billing/             Revolut (SPEC инв. 66): revolut (клиент, версия 2026-09-22) · signature · vies · quote (ДДС режим,
-                       цели центове) · config (шифрован ключ) · checkout · reconcile (правата само след GET на поръчката)
+                       цели центове) · config (шифрован ключ, условия) · checkout · reconcile (правата само след GET на
+                       поръчката) · cap (лимитът на шофьорите — на периода, който тече) · notify (писма: платено, спор)
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
@@ -86,7 +87,7 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/api/             client (fetch, бисквитката е httpOnly) · schemas (zod) · queries (кеш + промени)
   src/i18n/            it (ключовете) · en · bg — компилаторът пази еднаквите ключове; billing.{it,en,bg} — плащанията
   src/board/           таблото „Oggi“: курсът е лента, спирките — възли по линията на маршрута
-  src/billing/         избор на план и форма за плащане (сумата е от сървъра, изходът — само към Revolut)
+  src/billing/         избор на план, форма за плащане (сумата е от сървъра, изходът — само към Revolut), отметка за условията
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
                        Customers · Settings · Subscription („Abbonamento“) · Master · Invite

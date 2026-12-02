@@ -173,6 +173,12 @@ model PaymentConfig {
   keyEnc           String?
   webhookId        String?
   webhookSecretEnc String?
+  /// Webhook-ът е абониран и за споровете (в Sandbox Revolut може да ги откаже — тогава само поръчките).
+  webhookDisputes  Boolean    @default(false)
+  /// Условията за абонамента и договорът по чл. 28 GDPR: версия и адреси; приемат се при поканата и при плащане.
+  termsVersion     String?
+  termsUrl         String?
+  dpaUrl           String?
   updatedAt        DateTime   @updatedAt
   updatedById      String?    @db.Uuid
 }
@@ -223,10 +229,15 @@ model Payment {
   invoiceDate    DateTime?
   invoicedAt     DateTime?
   refundedAt     DateTime?
+  /// Последният опит на сверката да прочете поръчката — подредбата, за да не остават едни и същи начело.
+  checkedAt      DateTime?
+  /// Версията на условията, приети при поръчката.
+  termsVersion   String?
   disputes       Dispute[]
 
   @@index([companyId, createdAt])
   @@index([status, createdAt])
+  @@index([companyId, status, periodFrom])
 }
 
 /// Обработените известия на Revolut — дедупликация по събитие и поръчка (няма id на събитие).

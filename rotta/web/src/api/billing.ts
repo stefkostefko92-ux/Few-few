@@ -18,6 +18,11 @@ export type PaymentStatus = z.infer<typeof PaymentStatus>;
 const Regime = z.enum(['REVERSE_CHARGE', 'BG_VAT']);
 export type Regime = z.infer<typeof Regime>;
 
+/** Условията и договорът по чл. 28 GDPR — само https адреси (отварят се в нов прозорец). */
+const https = z.url().refine((u) => u.startsWith('https://'));
+export const Terms = z.object({ version: z.string(), conditionsUrl: https, dpaUrl: https });
+export type Terms = z.infer<typeof Terms>;
+
 const Plan = z.object({
   id: z.string(),
   maxDrivers: z.number().nullable(),
@@ -52,6 +57,7 @@ const Billing = z.object({
   }),
   maxDrivers: z.number().nullable(),
   drivers: z.number(),
+  terms: Terms.nullable(),
   buyer: z.object({ vatNumber: z.string(), billingName: z.string(), billingAddress: z.string() }),
   plans: z.array(Plan),
   payments: z.array(OwnPayment),
@@ -72,6 +78,7 @@ export interface Buy {
   vatNumber: string;
   billingName: string;
   billingAddress: string;
+  termsVersion?: string;
 }
 
 /** Страницата за плащане е само на Revolut (и сървърът го проверява). */
@@ -128,6 +135,7 @@ const Config = z.object({
   active: z.boolean(),
   keySet: z.boolean(),
   webhook: z.boolean(),
+  disputes: z.boolean(),
 });
 export type BillingConfig = z.infer<typeof Config>;
 
@@ -180,7 +188,11 @@ export const useBillingConfig = () =>
   useQuery({
     queryKey: M.config,
     queryFn: () =>
-      api('GET', '/master/billing/config', z.object({ config: Config, webhookUrl: z.string() })),
+      api(
+        'GET',
+        '/master/billing/config',
+        z.object({ config: Config, webhookUrl: z.string(), terms: Terms.nullable() }),
+      ),
   });
 
 export function useSaveBillingConfig() {
@@ -189,6 +201,15 @@ export function useSaveBillingConfig() {
     mutationFn: (
       b: { environment: BillingConfig['environment']; active: boolean; secret?: string } & Reauth,
     ) => api('PUT', '/master/billing/config', z.object({ config: Config }), b),
+    onSuccess: () => qc.invalidateQueries({ queryKey: M.config }),
+  });
+}
+
+export function useSaveTerms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: Terms & Reauth) =>
+      api('PUT', '/master/billing/terms', z.object({ terms: Terms }), b),
     onSuccess: () => qc.invalidateQueries({ queryKey: M.config }),
   });
 }

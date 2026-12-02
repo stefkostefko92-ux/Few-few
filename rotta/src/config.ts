@@ -89,6 +89,8 @@ export interface AppConfig {
   maxImagePixels: number;
   /** Заявки към входа и активирането от един IP за 15 мин. */
   authRateLimit: number;
+  /** Офертите, поръчките и проверките на плащане — на минута и на фирма (VIES и Revolut са общи, SPEC инв. 66). */
+  billingRateLimit: { quote: number; checkout: number; check: number };
   /** Готовият уеб за офиса (`dist/web`); null — само API (разработка без билд). */
   webDir: string | null;
   /** Refresh на токените от един IP за 15 мин — отделно от входа, за шофьори зад общ IP (SPEC инв. 46). */
@@ -139,6 +141,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     maxImageBytes: 15 * 1024 * 1024,
     maxImagePixels: 50_000_000,
     authRateLimit: 30,
+    billingRateLimit: { quote: 20, checkout: 10, check: 30 },
     refreshRateLimit: 600,
     webDir: webDirOf(e.WEB_DIR),
     pushProvider: e.PUSH_PROVIDER,

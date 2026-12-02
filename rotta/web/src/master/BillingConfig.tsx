@@ -64,6 +64,11 @@ function Form({ config, webhookUrl }: { config: Config; webhookUrl: string }) {
           <Chip tone={config.webhook ? 'ok' : 'muted'}>
             {config.webhook ? t('master.pay.webhook') : t('master.pay.noWebhook')}
           </Chip>
+          {config.webhook && (
+            <Chip tone={config.disputes ? 'ok' : 'live'}>
+              {config.disputes ? t('master.pay.disputesOn') : t('master.pay.disputesOff')}
+            </Chip>
+          )}
           <Chip tone={config.environment === 'PRODUCTION' ? 'live' : 'sky'}>
             {config.environment}
           </Chip>

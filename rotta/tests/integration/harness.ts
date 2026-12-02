@@ -57,6 +57,7 @@ export async function startHarness(
     maxImageBytes: 15 * 1024 * 1024,
     maxImagePixels: 50_000_000,
     authRateLimit: 10_000,
+    billingRateLimit: { quote: 10_000, checkout: 10_000, check: 10_000 },
     refreshRateLimit: 10_000,
     webDir: null,
     pushProvider: 'none',

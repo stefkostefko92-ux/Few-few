@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { randomToken, sha256Hex } from '../../auth/crypto.js';
+import { driverCap } from '../../billing/cap.js';
 import { audit, diff } from '../../services/audit.js';
 import { revokeDriverDevices } from '../../services/devices.js';
 import {
@@ -71,10 +72,8 @@ export function driverOfficeRoutes(deps: AppDeps): Router {
       .$transaction(async (tx) => {
         // Лимитът на плана (SPEC инв. 65); редът на фирмата се заключва — два паралелни шофьора не го минават.
         await tx.$executeRaw`SELECT 1 FROM "Company" WHERE "id" = ${companyId}::uuid FOR UPDATE`;
-        const { maxDrivers } = await tx.company.findUniqueOrThrow({
-          where: { id: companyId },
-          select: { maxDrivers: true },
-        });
+        // Лимитът е на периода, който тече сега (SPEC инв. 66), не на купения напред.
+        const maxDrivers = await driverCap(tx, companyId, nowOf(deps));
         if (
           maxDrivers !== null &&
           (await tx.driver.count({ where: { companyId, active: true } })) >= maxDrivers

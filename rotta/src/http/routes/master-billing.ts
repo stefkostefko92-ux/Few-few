@@ -4,9 +4,9 @@ import { requireReauth } from '../../auth/reauth.js';
 import { loadPaymentSettings, sealKey, sealWebhookSecret } from '../../billing/config.js';
 import {
   deleteWebhook,
+  listWebhooks,
   registerWebhook,
   RevolutError,
-  verifyKey,
   type RevolutClient,
 } from '../../billing/revolut.js';
 import { audit } from '../../services/audit.js';
@@ -35,7 +35,7 @@ const ConfigBody = z
 const PlanBody = z.strictObject({
   maxDrivers: z.number().int().min(1).max(10_000).nullable(),
   months: z.number().int().min(1).max(36),
-  priceCents: z.number().int().min(1).max(10_000_000),
+  priceCents: z.number().int().min(100).max(10_000_000),
 });
 const PlanPatch = z.strictObject({ active: z.boolean() });
 
@@ -43,9 +43,24 @@ const InvoiceBody = z.strictObject({
   invoiceNumber: z.string().trim().min(1).max(40),
   invoiceDate: z.iso.date(),
 });
+/** Условията и договорът по чл. 28 GDPR — публикувани адреси (https) и версия; приемат се с отметка. */
+const TermsBody = z
+  .strictObject({
+    version: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]{1,40}$/),
+    conditionsUrl: z.url({ protocol: /^https$/ }).max(500),
+    dpaUrl: z.url({ protocol: /^https$/ }).max(500),
+  })
+  .extend(Reauth.shape);
 const RefundBody = z
   .strictObject({ reason: z.string().trim().min(3).max(200) })
   .extend(Reauth.shape);
+
+/** Парите са дошли: платено, или за проверка след прочетена платена поръчка (не „непрочетено“). */
+const moneyIn = (p: { status: string; reviewReason: string | null }) =>
+  p.status === 'COMPLETED' || (p.status === 'TO_REVIEW' && p.reviewReason !== 'UNREAD');
 
 const webhookUrl = (publicUrl: string) => `${publicUrl}/api/revolut/webhook`;
 
@@ -60,11 +75,45 @@ export function masterBillingRoutes(deps: AppDeps): Router {
       active: row?.active ?? false,
       keySet: Boolean(row?.keyEnc),
       webhook: Boolean(row?.webhookId && row.webhookSecretEnc),
+      disputes: row?.webhookDisputes ?? false,
     };
   };
 
   r.get('/master/billing/config', async (_req, res) => {
-    res.json({ config: await view(), webhookUrl: webhookUrl(deps.config.publicUrl) });
+    const s = await loadPaymentSettings(deps.db, deps.config);
+    res.json({
+      config: await view(),
+      webhookUrl: webhookUrl(deps.config.publicUrl),
+      terms: s.terms,
+    });
+  });
+
+  r.put('/master/billing/terms', async (req, res) => {
+    const { version, conditionsUrl, dpaUrl, password, totpCode } = parse(TermsBody, req.body);
+    const o = officeOf(res);
+    await requireReauth(deps.db, deps.config.totpKey, o.userId, password, totpCode, nowOf(deps));
+    await deps.db.$transaction(async (tx) => {
+      const data = {
+        termsVersion: version,
+        termsUrl: conditionsUrl,
+        dpaUrl,
+        updatedById: o.userId,
+      };
+      await tx.paymentConfig.upsert({
+        where: { id: 'revolut' },
+        create: { id: 'revolut', ...data },
+        update: data,
+      });
+      await audit(tx, {
+        companyId: null,
+        action: 'master.billing.terms',
+        entity: 'PaymentConfig',
+        entityId: null,
+        actorUserId: o.userId,
+        meta: { version, conditionsUrl, dpaUrl },
+      });
+    });
+    res.json({ terms: { version, conditionsUrl, dpaUrl } });
   });
 
   r.put('/master/billing/config', async (req, res) => {
@@ -76,20 +125,48 @@ export function masterBillingRoutes(deps: AppDeps): Router {
     if (!secret && (environment !== before.environment || (active && !before.key))) {
       throw badRequest('REVOLUT_KEY');
     }
-    let fresh: { keyEnc: string; webhookId: string; webhookSecretEnc: string } | null = null;
+    const url = webhookUrl(deps.config.publicUrl);
+    const clientOf = (env: typeof environment, key: string): RevolutClient => ({
+      base: deps.config.revolutBase[env],
+      key,
+      timeoutMs: deps.config.revolutTimeoutMs,
+    });
+    let fresh: {
+      client: RevolutClient;
+      keyEnc: string;
+      webhookId: string;
+      webhookSecretEnc: string;
+      webhookDisputes: boolean;
+    } | null = null;
     if (secret) {
-      const client: RevolutClient = {
-        base: deps.config.revolutBase[environment],
-        key: secret,
-        timeoutMs: deps.config.revolutTimeoutMs,
-      };
+      const client = clientOf(environment, secret);
       try {
-        await verifyKey(client);
-        const hook = await registerWebhook(client, webhookUrl(deps.config.publicUrl));
+        // Списъкът проверява ключа. Нашият адрес в акаунта на новия ключ — старият webhook (същият акаунт) или
+        // остатък от прекъснат опит: махат се, преди да дойде новият (Revolut пази до 10 на акаунт).
+        for (const h of (await listWebhooks(client)).filter((w) => w.url === url)) {
+          await deleteWebhook(client, h.id);
+        }
+        // Друг акаунт (друга среда или друг ключ): старият webhook се маха със стария ключ, ако още може.
+        if (
+          before.key &&
+          before.webhookId &&
+          (before.environment !== environment || before.key !== secret)
+        ) {
+          await deleteWebhook(clientOf(before.environment, before.key), before.webhookId).catch(
+            () =>
+              deps.logger.warn(
+                { webhookId: before.webhookId },
+                'revolut: старият webhook не е махнат — махни го в Revolut Business',
+              ),
+          );
+        }
+        const hook = await registerWebhook(client, url);
         fresh = {
+          client,
           keyEnc: sealKey(deps.config, secret),
           webhookId: hook.id,
           webhookSecretEnc: sealWebhookSecret(deps.config, hook.secret),
+          webhookDisputes: hook.disputes,
         };
       } catch (e) {
         if (e instanceof RevolutError && (e.status === 401 || e.status === 403)) {
@@ -99,31 +176,34 @@ export function masterBillingRoutes(deps: AppDeps): Router {
         throw e;
       }
     }
-    await deps.db.$transaction(async (tx) => {
-      await tx.paymentConfig.upsert({
-        where: { id: 'revolut' },
-        create: { id: 'revolut', environment, active, updatedById: o.userId, ...(fresh ?? {}) },
-        update: { environment, active, updatedById: o.userId, ...(fresh ?? {}) },
+    const stored = fresh
+      ? {
+          keyEnc: fresh.keyEnc,
+          webhookId: fresh.webhookId,
+          webhookSecretEnc: fresh.webhookSecretEnc,
+          webhookDisputes: fresh.webhookDisputes,
+        }
+      : {};
+    try {
+      await deps.db.$transaction(async (tx) => {
+        await tx.paymentConfig.upsert({
+          where: { id: 'revolut' },
+          create: { id: 'revolut', environment, active, updatedById: o.userId, ...stored },
+          update: { environment, active, updatedById: o.userId, ...stored },
+        });
+        await audit(tx, {
+          companyId: null,
+          action: 'master.billing.config',
+          entity: 'PaymentConfig',
+          entityId: null,
+          actorUserId: o.userId,
+          meta: { environment, active, keyChanged: Boolean(fresh) },
+        });
       });
-      await audit(tx, {
-        companyId: null,
-        action: 'master.billing.config',
-        entity: 'PaymentConfig',
-        entityId: null,
-        actorUserId: o.userId,
-        meta: { environment, active, keyChanged: Boolean(fresh) },
-      });
-    });
-    // Старият webhook — със стария ключ, след записа; неуспех не връща назад новата настройка.
-    if (fresh && before.key && before.webhookId && before.webhookId !== fresh.webhookId) {
-      const old: RevolutClient = {
-        base: deps.config.revolutBase[before.environment],
-        key: before.key,
-        timeoutMs: deps.config.revolutTimeoutMs,
-      };
-      await deleteWebhook(old, before.webhookId).catch(() =>
-        deps.logger.warn('revolut: старият webhook не е махнат — махни го в Revolut Business'),
-      );
+    } catch (e) {
+      // Записът не мина: новият webhook не бива да остане в Revolut с тайна, която никъде не е пазена.
+      if (fresh) await deleteWebhook(fresh.client, fresh.webhookId).catch(() => undefined);
+      throw e;
     }
     res.json({ config: await view() });
   });
@@ -195,8 +275,9 @@ export function masterBillingRoutes(deps: AppDeps): Router {
       payments: rows.map((p) => ({
         ...p,
         // Фактурата — до 5 дни от плащането (чл. 113, ал. 4 ЗДДС).
+        // Срокът тече от получаването на парите — и за платено, което е за проверка.
         invoiceDue:
-          p.status === 'COMPLETED' && p.completedAt && !p.invoicedAt
+          moneyIn(p) && p.completedAt && !p.invoicedAt
             ? new Date(p.completedAt.getTime() + INVOICE_DAYS * DAY)
             : null,
       })),
@@ -211,10 +292,10 @@ export function masterBillingRoutes(deps: AppDeps): Router {
     await deps.db.$transaction(async (tx) => {
       const p = await tx.payment.findUnique({
         where: { id },
-        select: { status: true, companyId: true },
+        select: { status: true, reviewReason: true, companyId: true },
       });
       if (!p) throw notFound();
-      if (p.status !== 'COMPLETED' && p.status !== 'REFUNDED') throw conflict('NOT_PAID');
+      if (!moneyIn(p) && p.status !== 'REFUNDED') throw conflict('NOT_PAID');
       await tx.payment.update({
         where: { id },
         data: {
@@ -246,7 +327,11 @@ export function masterBillingRoutes(deps: AppDeps): Router {
       const p = await tx.payment.findUnique({ where: { id }, select: { companyId: true } });
       if (!p) throw notFound();
       const done = await tx.payment.updateMany({
-        where: { id, status: { in: ['COMPLETED', 'TO_REVIEW'] } },
+        // Парите са дошли: платено, или за проверка след прочетена платена поръчка (не „непрочетено“).
+        where: {
+          id,
+          OR: [{ status: 'COMPLETED' }, { status: 'TO_REVIEW', reviewReason: { not: 'UNREAD' } }],
+        },
         data: { status: 'REFUNDED', refundedAt: now },
       });
       if (done.count !== 1) throw conflict('NOT_PAID');

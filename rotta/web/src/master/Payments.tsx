@@ -28,6 +28,7 @@ const REVIEW: Record<string, MessageKey> = {
   CLOSING: 'master.pay.review.CLOSING',
   NO_COMPANY: 'master.pay.review.NO_COMPANY',
   UNREAD: 'master.pay.review.UNREAD',
+  PAID_AFTER_CLOSE: 'master.pay.review.PAID_AFTER_CLOSE',
 };
 
 function ToInvoice({
@@ -90,6 +91,7 @@ function Disputes() {
               <span className="font-semibold">{d.payment?.companyName ?? d.revolutDisputeId}</span>
               {d.amountCents !== null && <span>{money(d.amountCents, tag)}</span>}
               <Chip tone="danger">{d.state}</Chip>
+              {(!d.dueAt || !d.payment) && <Chip tone="live">{t('master.pay.checkRevolut')}</Chip>}
               {d.reason && <span className="text-ink-2">{d.reason}</span>}
               {d.dueAt && (
                 <span className="text-ink-2">
@@ -155,7 +157,8 @@ export function Payments() {
                       : '—'}
                   </td>
                   <td className="py-2 text-right">
-                    {(p.status === 'COMPLETED' || p.status === 'TO_REVIEW') && (
+                    {(p.status === 'COMPLETED' ||
+                      (p.status === 'TO_REVIEW' && p.reviewReason !== 'UNREAD')) && (
                       <Button small variant="ghost" onClick={() => setRefund(p)}>
                         {t('master.pay.refund')}
                       </Button>

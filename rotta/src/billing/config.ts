@@ -8,12 +8,21 @@ import type { RevolutClient } from './revolut.js';
  * SETTINGS_KEY (AAD = мястото им). Чете се при всяка нужда — един ред, без кеш: смяната важи веднага.
  */
 
+export interface Terms {
+  version: string;
+  conditionsUrl: string;
+  dpaUrl: string;
+}
+
 export interface PaymentSettings {
   environment: RevolutEnv;
   active: boolean;
   key: string | null;
   webhookId: string | null;
   webhookSecret: string | null;
+  webhookDisputes: boolean;
+  /** Условията и договорът по чл. 28 GDPR, които се приемат (SPEC инв. 66); null — не са въведени. */
+  terms: Terms | null;
 }
 
 const open = (cfg: AppConfig, enc: string | null, aad: string): string | null => {
@@ -41,6 +50,11 @@ export async function loadPaymentSettings(
     key: open(cfg, row?.keyEnc ?? null, 'revolut:key'),
     webhookId: row?.webhookId ?? null,
     webhookSecret: open(cfg, row?.webhookSecretEnc ?? null, 'revolut:webhook'),
+    webhookDisputes: row?.webhookDisputes ?? false,
+    terms:
+      row?.termsVersion && row.termsUrl && row.dpaUrl
+        ? { version: row.termsVersion, conditionsUrl: row.termsUrl, dpaUrl: row.dpaUrl }
+        : null,
   };
 }
 

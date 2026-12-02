@@ -2,10 +2,11 @@ import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { loadPaymentSettings } from '../../billing/config.js';
-import { reconcile, recordDispute } from '../../billing/reconcile.js';
+import { billingMail } from '../../billing/notify.js';
+import { recordDispute, settle } from '../../billing/reconcile.js';
 import { DISPUTE_EVENTS, ORDER_EVENTS } from '../../billing/revolut.js';
 import { signatureValid } from '../../billing/signature.js';
-import type { AppDeps } from '../deps.js';
+import { settingsOf, type AppDeps } from '../deps.js';
 
 /**
  * Известията на Revolut (SPEC инв. 66) — без сесия, до 64 KB. Подписът се проверява върху суровото тяло; после
@@ -67,7 +68,17 @@ export function revolutWebhookRoutes(deps: AppDeps): Router {
         res.status(400).json({ error: 'BAD_REQUEST' });
         return;
       }
-      const billing = { db: deps.db, config: deps.config, logger: deps.logger };
+      const billing = {
+        db: deps.db,
+        config: deps.config,
+        logger: deps.logger,
+        notify: billingMail({
+          db: deps.db,
+          settings: settingsOf(deps),
+          mailerFactory: deps.mailerFactory,
+        }),
+      };
+      let retry = false;
       try {
         if (DISPUTE.has(parsed.event) && parsed.dispute_id) {
           await recordDispute(billing, parsed.dispute_id);
@@ -83,9 +94,18 @@ export function revolutWebhookRoutes(deps: AppDeps): Router {
               select: { id: true },
             });
             // Чужда поръчка (друг продукт на същия акаунт) — не е за нас.
-            const status = payment ? await reconcile(billing, payment.id) : null;
+            const paidSignal = parsed.event === 'ORDER_COMPLETED';
+            const s = payment
+              ? await settle(billing, payment.id, new Date(), { recheckClosed: paidSignal })
+              : null;
+            // „Платено“, а прочетената поръчка още не е платена: Revolut да прати пак (4xx), не 204.
+            if (s && paidSignal && s.order !== null && s.order !== 'completed') retry = true;
             // Записва се само краен изход: известие за още неплатена поръчка не бива да спре следващото.
-            if (status && TERMINAL.has(status)) {
+            else if (
+              s &&
+              TERMINAL.has(s.status) &&
+              (!paidSignal || s.order === 'completed' || s.order === null)
+            ) {
               await deps.db.paymentEvent.createMany({
                 data: [{ event: parsed.event, orderId }],
                 skipDuplicates: true,
@@ -99,6 +119,10 @@ export function revolutWebhookRoutes(deps: AppDeps): Router {
           'revolut: известието не е обработено — ще дойде пак',
         );
         res.status(409).json({ error: 'RETRY' });
+        return;
+      }
+      if (retry) {
+        res.status(409).json({ error: 'NOT_YET' });
         return;
       }
       res.status(204).end();

@@ -92,11 +92,19 @@ test('extending asks for a reason, then password and code', async () => {
   );
 });
 
-test('the invitation: the two passwords must match; then the way to sign in', async () => {
+test('the invitation: the terms are accepted, the two passwords must match; then the way to sign in', async () => {
   const server = mockServer({
     'GET /invite/abcdefghijklmnopqrstuvwx': () => ({
       status: 200,
-      json: { company: 'Trasporti Neri', email: 'ada@neri.invalid' },
+      json: {
+        company: 'Trasporti Neri',
+        email: 'ada@neri.invalid',
+        terms: {
+          version: '2026-12',
+          conditionsUrl: 'https://rotta.test/condizioni.pdf',
+          dpaUrl: 'https://rotta.test/dpa.pdf',
+        },
+      },
     }),
     'POST /invite/abcdefghijklmnopqrstuvwx': () => ({ status: 200, json: { ok: true } }),
   });
@@ -108,6 +116,12 @@ test('the invitation: the two passwords must match; then the way to sign in', as
   expect(await screen.findByText(/Trasporti Neri ti ha invitato/)).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText('Nuova password'), 'una-password-lunga');
   await userEvent.type(screen.getByLabelText('Ripeti la password'), 'una-password-lungx');
+  expect(screen.getByRole('link', { name: /Accordo art\. 28 GDPR/ })).toHaveAttribute(
+    'href',
+    'https://rotta.test/dpa.pdf',
+  );
+  expect(screen.getByRole('button', { name: /Salva la password/ })).toBeDisabled();
+  await userEvent.click(screen.getByRole('checkbox', { name: /versione 2026-12/ }));
   await userEvent.click(screen.getByRole('button', { name: /Salva la password/ }));
   expect(await screen.findByText('Le due password non coincidono.')).toBeInTheDocument();
   await userEvent.clear(screen.getByLabelText('Ripeti la password'));
@@ -115,9 +129,7 @@ test('the invitation: the two passwords must match; then the way to sign in', as
   await userEvent.click(screen.getByRole('button', { name: /Salva la password/ }));
   expect(await screen.findByRole('button', { name: /Vai all'accesso/ })).toBeInTheDocument();
   expect(server.calls.find((c) => c.key === 'POST /invite/abcdefghijklmnopqrstuvwx')?.body).toEqual(
-    {
-      password: 'una-password-lunga',
-    },
+    { password: 'una-password-lunga', termsVersion: '2026-12' },
   );
 });
 

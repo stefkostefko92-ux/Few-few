@@ -22,7 +22,8 @@ export function Plans() {
   async function add(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!cents) return setError(t('error.validation'));
+    // From 1 € — like the CHECK in the database.
+    if (!cents || cents < 100) return setError(t('error.validation'));
     try {
       await create.mutateAsync({
         maxDrivers: unlimited ? null : Number(drivers),

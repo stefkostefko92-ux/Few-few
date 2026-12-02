@@ -6,6 +6,7 @@ import { Companies } from '@/master/Companies';
 import { Integrations } from '@/master/Integrations';
 import { Payments } from '@/master/Payments';
 import { Plans } from '@/master/Plans';
+import { TermsConfig } from '@/master/TermsConfig';
 import { Releases } from '@/master/Releases';
 import { PageHeader } from '@/ui/Page';
 
@@ -50,6 +51,7 @@ export function Master() {
             <Payments />
             <Plans />
             <BillingConfig />
+            <TermsConfig />
           </div>
         ) : tab === 'integrations' ? (
           <Integrations />

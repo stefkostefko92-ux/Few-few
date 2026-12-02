@@ -109,7 +109,11 @@ describe('фирми, покана, проба и само четене (П4)', 
     const token = tokenOf(sent.at(-1)!);
     const info = await call(h, 'GET', `/api/v1/invite/${token}`, { origin: null });
     assert.equal(info.status, 200);
-    assert.deepEqual(info.json, { company: 'Trasporti Verdi', email: 'paolo@verdi.invalid' });
+    assert.deepEqual(info.json, {
+      company: 'Trasporti Verdi',
+      email: 'paolo@verdi.invalid',
+      terms: null,
+    });
     assert.equal((await call(h, 'GET', '/api/v1/invite/nope', { origin: null })).status, 404);
     const weak = await call(h, 'POST', `/api/v1/invite/${token}`, { body: { password: 'short' } });
     assert.equal(weak.status, 400);

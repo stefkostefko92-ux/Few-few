@@ -105,10 +105,12 @@ export function getOrder(c: RevolutClient, id: string): Promise<RevolutOrder> {
   return request(c, 'GET', `/api/orders/${encodeURIComponent(id)}`).then((r) => read(Order, r));
 }
 
-const OrderList = z.union([
-  z.object({ orders: z.array(Order.partial({ checkout_url: true })) }),
-  z.array(Order.partial({ checkout_url: true })),
-]);
+/** Списъкът носи съкратени поръчки — нужни са само id и reference; пълната се чете отделно. */
+const Brief = z.object({
+  id: z.string().min(1).max(100),
+  merchant_order_data: z.object({ reference: z.string().max(100).optional() }).optional(),
+});
+const OrderList = z.union([z.object({ orders: z.array(Brief) }), z.array(Brief)]);
 
 /** Поръчката с нашия reference — при таймаут на създаването, преди нов опит. */
 export async function findOrderByReference(
@@ -142,23 +144,43 @@ export const DISPUTE_EVENTS = [
   'DISPUTE_LOST',
 ] as const;
 
-/** Проверка на ключа: списъкът на webhook-ите иска ключ с права (и версия ≥ 2024-09-01). */
-export async function verifyKey(c: RevolutClient): Promise<void> {
-  await request(c, 'GET', '/api/webhooks');
+const WebhookList = z.array(
+  z.object({ id: z.string().min(1).max(100), url: z.string().max(2000) }),
+);
+
+/**
+ * Webhook-ите на акаунта — и проверка на ключа: списъкът иска ключ с права (и версия ≥ 2024-09-01). Тайната
+ * (`signing_secret`) оттук не се чете.
+ */
+export async function listWebhooks(c: RevolutClient): Promise<{ id: string; url: string }[]> {
+  return read(WebhookList, await request(c, 'GET', '/api/webhooks'));
 }
 
+/**
+ * Нов webhook за поръчките и споровете. Споровете са само в Production — ако Revolut откаже събитията им
+ * (400/422, напр. в Sandbox), webhook-ът се регистрира само за поръчките и това се казва (`disputes: false`).
+ */
 export async function registerWebhook(
   c: RevolutClient,
   url: string,
-): Promise<{ id: string; secret: string }> {
+): Promise<{ id: string; secret: string; disputes: boolean }> {
+  try {
+    const w = read(
+      Webhook,
+      await request(c, 'POST', '/api/webhooks', {
+        url,
+        events: [...ORDER_EVENTS, ...DISPUTE_EVENTS],
+      }),
+    );
+    return { id: w.id, secret: w.signing_secret, disputes: true };
+  } catch (e) {
+    if (!(e instanceof RevolutError && (e.status === 400 || e.status === 422))) throw e;
+  }
   const w = read(
     Webhook,
-    await request(c, 'POST', '/api/webhooks', {
-      url,
-      events: [...ORDER_EVENTS, ...DISPUTE_EVENTS],
-    }),
+    await request(c, 'POST', '/api/webhooks', { url, events: [...ORDER_EVENTS] }),
   );
-  return { id: w.id, secret: w.signing_secret };
+  return { id: w.id, secret: w.signing_secret, disputes: false };
 }
 
 export async function deleteWebhook(c: RevolutClient, id: string): Promise<void> {

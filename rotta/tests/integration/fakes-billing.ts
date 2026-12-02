@@ -21,6 +21,8 @@ export interface FakeRevolut {
   seen: { method: string; path: string; auth: string; version: string; body: unknown }[];
   /** The next order creation answers late (the caller times out) but the order exists. */
   timeoutNextCreate: boolean;
+  /** Like Sandbox may: a webhook that asks for DISPUTE_* events gets 422. */
+  rejectDisputes: boolean;
   close: () => Promise<void>;
 }
 
@@ -36,6 +38,7 @@ export async function fakeRevolut(validKey: string): Promise<FakeRevolut> {
     disputes: new Map(),
     seen: [],
     timeoutNextCreate: false,
+    rejectDisputes: false,
   };
   let n = 0;
   const server: Server = createServer((req, res) => {
@@ -92,6 +95,9 @@ export async function fakeRevolut(validKey: string): Promise<FakeRevolut> {
       }
       if (req.method === 'POST' && u.pathname === '/api/webhooks') {
         const b = body as { url: string; events: string[] };
+        if (fake.rejectDisputes && b.events.some((e) => e.startsWith('DISPUTE_'))) {
+          return json(res, 422, { code: 'invalid_events' });
+        }
         const id = `wh-${++n}`;
         const hook = {
           url: b.url,
@@ -131,7 +137,7 @@ export async function fakeRevolut(validKey: string): Promise<FakeRevolut> {
   });
 }
 
-/** Valid: IT01234567890 (with name and address). Down: any number starting IT000. Everything else invalid. */
+/** Valid: IT01234567890 and BG208725180 (with name and address). Down: any number starting 000. Else invalid. */
 export async function fakeVies(): Promise<{
   url: string;
   asked: string[];
@@ -150,7 +156,9 @@ export async function fakeVies(): Promise<{
           errorWrappers: [{ error: 'MS_UNAVAILABLE' }],
         });
       }
-      const valid = b.countryCode === 'IT' && b.vatNumber === '01234567890';
+      const valid =
+        (b.countryCode === 'IT' && b.vatNumber === '01234567890') ||
+        (b.countryCode === 'BG' && b.vatNumber === '208725180');
       return json(res, 200, {
         valid,
         requestDate: new Date().toISOString(),

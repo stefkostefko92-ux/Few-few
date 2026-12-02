@@ -143,7 +143,9 @@ export function Subscription() {
         {b && (
           <>
             <State b={b} />
-            {!b.enabled ? (
+            {b.subscription.kind === 'unlimited' ? (
+              <Notice>{t('bill.unlimited')}</Notice>
+            ) : !b.enabled ? (
               <Notice>{t('bill.off')}</Notice>
             ) : (
               <Panel className="p-6">
@@ -160,7 +162,7 @@ export function Subscription() {
                 )}
                 <h2 className="mt-8 mb-4 text-lg font-bold">{t('bill.buyer')}</h2>
                 {owner ? (
-                  <BuyForm planId={planId} buyer={b.buyer} />
+                  <BuyForm planId={planId} buyer={b.buyer} terms={b.terms} />
                 ) : (
                   <p className="text-ink-2">{t('bill.ownerOnly')}</p>
                 )}

@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { loadConfig } from './config.js';
 import { createLogger } from './logger.js';
 import { runPendingJobs } from './jobs/runner.js';
+import { billingMail } from './billing/notify.js';
 import { reconcilePending } from './billing/reconcile.js';
 import { closeStaleSessions, purgeExpired } from './services/maintenance.js';
 import { Settings } from './settings/service.js';
@@ -47,7 +48,12 @@ async function main(): Promise<void> {
         lastPurge = now;
       }
       if (now - lastBilling >= BILLING_EVERY_MS) {
-        const read = await reconcilePending({ db, config, logger }, new Date());
+        // До 60 s на такт: бавен Revolut не спира износа и писмата на останалите фирми.
+        const read = await reconcilePending(
+          { db, config, logger, notify: billingMail({ db, settings }) },
+          new Date(),
+          { budgetMs: 60_000 },
+        );
         if (read) logger.info({ read }, 'revolut: сверка на висящите плащания');
         lastBilling = now;
       }

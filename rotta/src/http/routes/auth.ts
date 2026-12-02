@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
+import { driverCap } from '../../billing/cap.js';
 import { subscriptionOf } from '../../domain/subscription.js';
 import { z } from 'zod';
 import type { User } from '@prisma/client';
@@ -263,7 +264,7 @@ export function meRoute(deps: AppDeps): Router {
           name: row.name,
           subscription: {
             ...subscriptionOf(row, nowOf(deps)),
-            maxDrivers: row.maxDrivers,
+            maxDrivers: await driverCap(deps.db, row.id, nowOf(deps)),
             drivers: row._count.drivers,
           },
         }

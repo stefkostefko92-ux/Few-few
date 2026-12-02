@@ -4,11 +4,13 @@ import { addMonths, normalizeVat, quote, vatRoute } from '../src/billing/quote.j
 
 /** ДДС режимът и сумите (SPEC инв. 66). */
 
-test('режимът по номера: ЕС → VIES, БГ → 20 %, другото не се продава', () => {
-  assert.equal(vatRoute('IT01234567890'), 'VIES');
-  assert.equal(vatRoute('EL123456789'), 'VIES');
-  assert.equal(vatRoute('BG208725180'), 'BG_VAT');
+test('режимът по номера: и двата пътя минават през VIES; Северна Ирландия и извън ЕС не се продават', () => {
+  assert.equal(vatRoute('IT01234567890'), 'EU');
+  assert.equal(vatRoute('EL123456789'), 'EU');
+  assert.equal(vatRoute('BG208725180'), 'BG');
   assert.equal(vatRoute('BG12'), 'UNSUPPORTED');
+  // XI is Northern Ireland: in the EU VAT area for goods only, not for services.
+  assert.equal(vatRoute('XI123456789'), 'UNSUPPORTED');
   assert.equal(vatRoute('CHE123456789'), 'UNSUPPORTED');
   assert.equal(vatRoute('GB123456789'), 'UNSUPPORTED');
   assert.equal(vatRoute('01234567890'), 'UNSUPPORTED');

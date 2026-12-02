@@ -1,15 +1,16 @@
 /**
  * Сумата и ДДС режимът на план (SPEC инв. 66) — без база и без мрежа. Продавачът е Carbon Stealth VCC (БГ).
- * Продава се само на фирми с валиден ДДС номер:
- * - друга държава на ЕС + валиден във VIES → обратно начисляване (чл. 196 от Дир. 2006/112/ЕО), 0 %;
- * - България → 20 % ДДС;
+ * Продава се само на фирми с ДДС номер, валиден във VIES:
+ * - друга държава на ЕС → обратно начисляване (чл. 21, ал. 2 ЗДДС; чл. 44 и 196 от Дир. 2006/112/ЕО) — ДДС не се
+ *   начислява и ставка не се посочва (чл. 114, ал. 4 ЗДДС);
+ * - България → 20 % ДДС (чл. 66, ал. 1 ЗДДС);
  * - всичко друго — не се продава онлайн. Не е данъчен съвет: режимите ги преглежда Данъчника.
  */
 
 export const SELLER_VAT = 'BG208725180';
 export const BG_VAT_PERCENT = 20;
 
-/** Държавите в VIES (Гърция е EL, Северна Ирландия — XI), без България. */
+/** Държавите на ЕС във VIES (Гърция е EL), без България. XI (Северна Ирландия) е в ЕС само за стоки. */
 const EU = new Set([
   'AT',
   'BE',
@@ -37,10 +38,10 @@ const EU = new Set([
   'SE',
   'SI',
   'SK',
-  'XI',
 ]);
 
-export type VatRoute = 'BG_VAT' | 'VIES' | 'UNSUPPORTED';
+/** Откъде е номерът; и двата пътя се проверяват във VIES (български номер без ДДС регистрация не минава). */
+export type VatRoute = 'BG' | 'EU' | 'UNSUPPORTED';
 
 /** Номерът, както го пише човекът: интервали, точки и тирета падат, буквите стават главни. */
 export function normalizeVat(raw: string): string {
@@ -50,8 +51,8 @@ export function normalizeVat(raw: string): string {
 export function vatRoute(vatNumber: string): VatRoute {
   const m = /^([A-Z]{2})[0-9A-Z]{2,13}$/.exec(vatNumber);
   if (!m) return 'UNSUPPORTED';
-  if (m[1] === 'BG') return /^BG\d{9,10}$/.test(vatNumber) ? 'BG_VAT' : 'UNSUPPORTED';
-  return EU.has(m[1]!) ? 'VIES' : 'UNSUPPORTED';
+  if (m[1] === 'BG') return /^BG\d{9,10}$/.test(vatNumber) ? 'BG' : 'UNSUPPORTED';
+  return EU.has(m[1]!) ? 'EU' : 'UNSUPPORTED';
 }
 
 export interface Quote {

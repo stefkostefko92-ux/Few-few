@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { hashPassword } from '../../auth/password.js';
 import { randomToken } from '../../auth/crypto.js';
+import { driverCaps } from '../../billing/cap.js';
 import { extendedUntil, subscriptionOf } from '../../domain/subscription.js';
 import { audit } from '../../services/audit.js';
 import { inviteUrl, issueInvite, sendInvite } from '../../services/owner-invite.js';
@@ -74,6 +75,7 @@ export function masterCompanyRoutes(deps: AppDeps): Router {
         _count: { select: { drivers: { where: { active: true } } } },
       },
     });
+    const caps = await driverCaps(deps.db, rows, now);
     res.json({
       companies: rows.map((c) => ({
         id: c.id,
@@ -83,7 +85,7 @@ export function masterCompanyRoutes(deps: AppDeps): Router {
         owner: c.memberships[0]?.user ?? null,
         pendingInvite: c.invites[0] ? { expiresAt: c.invites[0].expiresAt } : null,
         drivers: c._count.drivers,
-        maxDrivers: c.maxDrivers,
+        maxDrivers: caps.get(c.id) ?? null,
         subscription: subscriptionOf(c, now),
         closureScheduledFor: c.closureScheduledFor,
       })),
@@ -198,16 +200,19 @@ export function masterCompanyRoutes(deps: AppDeps): Router {
     const o = officeOf(res);
     const now = nowOf(deps);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, password, totpCode, now);
-    const company = await deps.db.company.findUnique({
-      where: { id },
-      select: { trialUntil: true, paidUntil: true },
-    });
-    if (!company) throw notFound();
-    const dates =
-      days === null
-        ? { trialUntil: null, paidUntil: null }
-        : { paidUntil: extendedUntil(company, days, now) };
     const updated = await deps.db.$transaction(async (tx) => {
+      // Същото заключване като при плащане: удължаване и платен период едновременно не губят месеци.
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "Company" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      if (locked.length === 0) throw notFound();
+      const company = await tx.company.findUniqueOrThrow({
+        where: { id },
+        select: { trialUntil: true, paidUntil: true },
+      });
+      const dates =
+        days === null
+          ? { trialUntil: null, paidUntil: null }
+          : { paidUntil: extendedUntil(company, days, now) };
       const c = await tx.company.update({
         where: { id },
         data: { ...dates, maxDrivers },

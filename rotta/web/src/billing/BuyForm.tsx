@@ -8,6 +8,7 @@ import { leaveTo } from '@/lib/leave';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
+import { TermsCheck } from './TermsCheck';
 
 /** Данните за фактурата, сумата от сървъра и пренасочването към Revolut (SPEC инв. 66). Само за OWNER. */
 
@@ -16,10 +17,22 @@ const ERRORS: Record<string, MessageKey> = {
   VIES_UNAVAILABLE: 'bill.err.VIES_UNAVAILABLE',
   PLAN_TOO_SMALL: 'bill.err.PLAN_TOO_SMALL',
   BILLING_OFF: 'bill.off',
+  TERMS_MISSING: 'bill.off',
+  TERMS_CHANGED: 'bill.err.TERMS_CHANGED',
+  NO_SUBSCRIPTION_NEEDED: 'bill.unlimited',
+  RATE_LIMITED: 'bill.err.RATE_LIMITED',
   REVOLUT_UNAVAILABLE: 'bill.err.REVOLUT_UNAVAILABLE',
 };
 
-export function BuyForm({ planId, buyer }: { planId: string | null; buyer: Billing['buyer'] }) {
+export function BuyForm({
+  planId,
+  buyer,
+  terms,
+}: {
+  planId: string | null;
+  buyer: Billing['buyer'];
+  terms: Billing['terms'];
+}) {
   const { t, tag } = useI18n();
   const quote = useQuote();
   const checkout = useCheckout();
@@ -29,6 +42,7 @@ export function BuyForm({ planId, buyer }: { planId: string | null; buyer: Billi
   const [priced, setPriced] = useState<{ key: string; q: Quote } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const body = planId
     ? {
         planId,
@@ -61,7 +75,9 @@ export function BuyForm({ planId, buyer }: { planId: string | null; buyer: Billi
     if (!body) return;
     setError(null);
     try {
-      const out = await checkout.mutateAsync(body);
+      const out = await checkout.mutateAsync(
+        terms ? { ...body, termsVersion: terms.version } : body,
+      );
       if (!isRevolutCheckout(out.checkoutUrl)) throw new ApiError(502, 'REVOLUT_UNAVAILABLE');
       setLeaving(true);
       leaveTo(out.checkoutUrl);
@@ -114,7 +130,11 @@ export function BuyForm({ planId, buyer }: { planId: string | null; buyer: Billi
             <dt className="text-ink-2">{t('bill.net')}</dt>
             <dd className="text-right">{money(current.netCents, tag)}</dd>
             <dt className="text-ink-2">{t('bill.vatAmount')}</dt>
-            <dd className="text-right">{money(current.vatCents, tag)}</dd>
+            <dd className="text-right">
+              {current.regime === 'REVERSE_CHARGE'
+                ? t('bill.vatReverse')
+                : money(current.vatCents, tag)}
+            </dd>
             <dt className="font-bold">{t('bill.total')}</dt>
             <dd className="text-right text-[20px] font-extrabold">
               {money(current.totalCents, tag)}
@@ -126,11 +146,26 @@ export function BuyForm({ planId, buyer }: { planId: string | null; buyer: Billi
               {t('bill.viesName', { name: current.viesName })}
             </p>
           )}
+          {body && (
+            // The summary repeats what goes on the invoice: last chance to correct it (Dir. 2000/31, Art. 11(2)).
+            <p className="mt-2 text-[13px] text-ink-2">
+              {t('bill.invoiceTo', {
+                name: body.billingName,
+                vat: body.vatNumber,
+                address: body.billingAddress,
+              })}
+            </p>
+          )}
+          {terms && (
+            <div className="mt-4">
+              <TermsCheck terms={terms} checked={accepted} onChange={setAccepted} />
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button
               variant="primary"
               icon="OpenInNew"
-              disabled={checkout.isPending || leaving}
+              disabled={checkout.isPending || leaving || (terms !== null && !accepted)}
               onClick={() => void pay()}
             >
               {checkout.isPending || leaving ? t('bill.paying') : t('bill.pay')}
