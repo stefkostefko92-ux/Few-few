@@ -107,6 +107,7 @@ model Company {
   invoices        Invoice[]
   invoiceCounters InvoiceCounter[]
   tripCosts       TripCost[]
+  portalLinks     CustomerPortalLink[]
   memberships     Membership[]
   supportGrants   SupportGrant[]
   drivers         Driver[]
@@ -557,10 +558,11 @@ model Customer {
   country    String   @default("IT")
   createdAt  DateTime @default(now())
 
-  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  stops    Stop[]
-  trips    Trip[]
-  invoices Invoice[]
+  company     Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stops       Stop[]
+  trips       Trip[]
+  invoices    Invoice[]
+  portalLinks CustomerPortalLink[]
 
   @@index([companyId, name])
 }
@@ -1132,4 +1134,23 @@ model TripCost {
 
   @@index([tripId])
   @@index([companyId, createdAt])
+}
+
+/// Таен линк към портала на възложителя (SPEC инв. 73): пази се само хешът; един активен на клиент.
+model CustomerPortalLink {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  customerId  String    @db.Uuid
+  tokenHash   String    @unique
+  createdById String    @db.Uuid
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([customerId])
 }

@@ -36,6 +36,8 @@ import { tachoRoutes } from './routes/tacho.js';
 import { documentRoutes } from './routes/documents.js';
 import { invoiceRoutes } from './routes/invoices.js';
 import { costRoutes } from './routes/costs.js';
+import { tripImportRoutes } from './routes/trip-import.js';
+import { portalOfficeRoutes, portalPublicRoutes } from './routes/portal.js';
 import { legalRoutes } from './routes/legal.js';
 import { revolutWebhookRoutes } from './routes/revolut-webhook.js';
 import { subscriptionGuard } from './subscription.js';
@@ -98,6 +100,7 @@ export function createApp(input: AppDeps): express.Express {
   });
 
   app.use(publicRoutes(deps));
+  app.use(portalPublicRoutes(deps));
   // Условията и договорът по чл. 28 за онлайн приемането — публични (SPEC инв. 67).
   app.use(legalRoutes());
   // API отговорите са лични и динамични: временни пароли, токени, данни — нищо в кеш (инв. 46).
@@ -136,6 +139,8 @@ export function createApp(input: AppDeps): express.Express {
   office.use(documentRoutes(deps));
   office.use(invoiceRoutes(deps));
   office.use(costRoutes(deps));
+  office.use(portalOfficeRoutes(deps));
+  office.use(tripImportRoutes(deps));
   office.use(tripRoutes(deps));
   office.use(tripSaveRoutes(deps));
   office.use(podEmailRoutes(deps));

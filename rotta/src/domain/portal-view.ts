@@ -1,0 +1,61 @@
+/**
+ * Порталът на възложителя (SPEC инв. 73): какво вижда един клиент. Възложителят на курса (`Trip.customerId`)
+ * вижда всички спирки; клиентът на спирка — само своите. Без шофьор, без координати, без цена. Чиста функция.
+ */
+export interface PortalTrip {
+  id: string;
+  date: Date;
+  reference: string | null;
+  status: string;
+  customerId: string | null;
+  stops: {
+    id: string;
+    seq: number;
+    kind: 'PICKUP' | 'DELIVERY';
+    name: string;
+    city: string | null;
+    status: string;
+    requiredAt: Date | null;
+    windowFrom: Date | null;
+    windowTo: Date | null;
+    completedAt: Date | null;
+    delayEtaAt: Date | null;
+    customerId: string | null;
+  }[];
+}
+
+export function visibleStops(t: PortalTrip, customerId: string): PortalTrip['stops'] {
+  if (t.customerId === customerId) return t.stops;
+  return t.stops.filter((s) => s.customerId === customerId);
+}
+
+const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
+
+export function portalView(customerId: string, trips: PortalTrip[], now: Date) {
+  return {
+    generatedAt: now.toISOString(),
+    trips: trips
+      .map((t) => ({ t, stops: visibleStops(t, customerId) }))
+      .filter((x) => x.stops.length > 0)
+      .map(({ t, stops }) => ({
+        id: t.id,
+        date: t.date.toISOString().slice(0, 10),
+        reference: t.reference,
+        status: t.status,
+        stops: stops.map((s) => ({
+          id: s.id,
+          seq: s.seq,
+          kind: s.kind,
+          name: s.name,
+          city: s.city,
+          status: s.status,
+          plannedAt: iso(s.requiredAt ?? s.windowFrom),
+          windowTo: iso(s.windowTo),
+          completedAt: iso(s.completedAt),
+          etaAt: s.status === 'PENDING' ? iso(s.delayEtaAt) : null,
+          pod: s.kind === 'DELIVERY' && s.status === 'DONE',
+        })),
+      })),
+  };
+}
+export type PortalView = ReturnType<typeof portalView>;

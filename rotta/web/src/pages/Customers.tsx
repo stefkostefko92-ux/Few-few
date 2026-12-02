@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
+import { PortalLink } from '@/customers/PortalLink';
 import { TextField } from '@/ui/Field';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 
@@ -62,6 +63,7 @@ export function Customers() {
   const [editing, setEditing] = useState<{ id?: string } | null>(null);
   const [f, setF] = useState<Form>(blank);
   const [error, setError] = useState(false);
+  const [portal, setPortal] = useState<{ id: string; name: string } | null>(null);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -153,6 +155,16 @@ export function Customers() {
                 <div className="num w-44 text-[13px] text-ink-2">{c.phone ?? ''}</div>
                 <div className="num w-36 text-[13px] text-ink-3">{c.vatNumber ?? ''}</div>
                 {editable && (
+                  <Button
+                    small
+                    variant="ghost"
+                    icon="Link"
+                    onClick={() => setPortal({ id: c.id, name: c.name })}
+                  >
+                    {t('portal.action')}
+                  </Button>
+                )}
+                {editable && (
                   <Button small variant="ghost" icon="Edit" onClick={() => open(c)}>
                     {t('common.edit')}
                   </Button>
@@ -162,6 +174,7 @@ export function Customers() {
           </ul>
         </Panel>
       )}
+      {portal && <PortalLink customer={portal} onClose={() => setPortal(null)} />}
       <Dialog
         open={editing !== null}
         title={editing?.id ? t('common.edit') : t('customers.new')}

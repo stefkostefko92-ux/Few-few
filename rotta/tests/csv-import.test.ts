@@ -1,0 +1,94 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { IMPORT_TEMPLATE, mapRows, parseCsv } from '../src/domain/csv-import.js';
+
+/** Вносът на поръчки от CSV (SPEC инв. 74): парсер, заглавия, групиране, грешки по ред. */
+
+test('74: парсерът — кавички, „;“ или „,“, CRLF, BOM, празни редове', () => {
+  assert.deepEqual(parseCsv('﻿a;b;c\r\n1;"x;y";"he said ""hi"""\r\n\r\n2;;3\n'), [
+    ['a', 'b', 'c'],
+    ['1', 'x;y', 'he said "hi"'],
+    ['2', '', '3'],
+  ]);
+  assert.deepEqual(parseCsv('a,b\n"multi\nline",2'), [
+    ['a', 'b'],
+    ['multi\nline', '2'],
+  ]);
+});
+
+test('74: шаблонът се чете сам; италиански и английски заглавия; групиране по дата + референция', () => {
+  const csv = [
+    IMPORT_TEMPLATE.trim(),
+    '02/12/2026;BO-77;Ceramiche Sassuolo;Ceramiche Sassuolo;Via Radici 5;Sassuolo;41049;MO;Magazzino Rossi;Via Roma 1;Modena;41121;mo;IT;Piastrelle;12;8450,5;120,00;450,00;Citofono 3',
+    '02/12/2026;BO-77;Ceramiche Sassuolo;;;;;;Bianchi Srl;Via Po 2;Reggio Emilia;42121;RE;IT;;;;;50,00;',
+    '2026-12-03;;;;;;;;Entrepôt Lyon;Rue X 1;Lyon;69001;;FR;;;;;1.250,50;',
+  ].join('\n');
+  const r = mapRows(parseCsv(csv));
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.trips.length, 2);
+  const [a, b] = r.trips;
+  assert.equal(a!.date, '2026-12-02');
+  assert.equal(a!.reference, 'BO-77');
+  assert.equal(a!.customerName, 'Ceramiche Sassuolo');
+  assert.equal(a!.priceCents, 50_000, 'сборът на редовете');
+  assert.deepEqual(
+    a!.stops.map((s) => [s.kind, s.name, s.province ?? null]),
+    [
+      ['PICKUP', 'Ceramiche Sassuolo', 'MO'],
+      ['DELIVERY', 'Magazzino Rossi', 'MO'],
+      ['DELIVERY', 'Bianchi Srl', 'RE'],
+    ],
+  );
+  const d = a!.stops[1]!;
+  assert.equal(d.grossWeightGrams, 8_450_500);
+  assert.equal(d.expectedCents, 12_000);
+  assert.equal(d.packageCount, 12);
+  assert.equal(d.notes, 'Citofono 3');
+  assert.equal(b!.priceCents, 125_050);
+  assert.equal(b!.stops[0]!.country, 'FR');
+
+  const en = mapRows(
+    parseCsv('date,delivery_name,delivery_address,price\n2026-12-04,Shop,Main St 1,10.5\n'),
+  );
+  assert.deepEqual(en.errors, []);
+  assert.equal(en.trips[0]!.priceCents, 1_050);
+});
+
+test('74: грешките са по ред и поле; непозната колона; таван на редовете', () => {
+  const r = mapRows(
+    parseCsv(
+      'data;consegna_nome;consegna_indirizzo;colli;prezzo;ritiro_nome\n' +
+        '31/02/2026;A;Via 1;2;10;\n' +
+        '2026-12-02;;Via 1;x;10,999;Solo nome\n',
+    ),
+  );
+  assert.deepEqual(r.errors, [
+    { line: 2, field: 'data', code: 'DATE' },
+    { line: 3, field: 'consegna_nome', code: 'REQUIRED' },
+    { line: 3, field: 'colli', code: 'NUMBER' },
+    { line: 3, field: 'prezzo', code: 'AMOUNT' },
+    { line: 3, field: 'ritiro_indirizzo', code: 'REQUIRED' },
+  ]);
+  assert.deepEqual(mapRows(parseCsv('data;boh\n2026-12-02;1')).errors[0], {
+    line: 1,
+    field: 'boh',
+    code: 'UNKNOWN_COLUMN',
+  });
+  const many = [
+    'data;consegna_nome;consegna_indirizzo',
+    ...Array.from({ length: 501 }, () => '2026-12-02;A;B'),
+  ];
+  assert.deepEqual(mapRows(parseCsv(many.join('\n'))).errors, [
+    { line: 0, field: '', code: 'TOO_MANY_ROWS' },
+  ]);
+});
+
+test('74: шаблонът в уеба е същият като в парсера', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const web = await readFile(new URL('../web/src/api/portal.ts', import.meta.url), 'utf8');
+  const joined = [...web.matchAll(/'([^']*)'/g)]
+    .map((m) => m[1])
+    .filter((s) => s?.includes(';') || s === '\\n')
+    .join('');
+  assert.equal(joined.replace('\\n', '\n'), IMPORT_TEMPLATE);
+});

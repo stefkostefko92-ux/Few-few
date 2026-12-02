@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTrips } from '@/api/queries';
 import { can, useSession } from '@/app/session';
@@ -5,6 +6,8 @@ import { useI18n } from '@/i18n/I18n';
 import { addDays, dayLabel, todayIso } from '@/lib/format';
 import { Icon } from '@/ui/Icon';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { Button } from '@/ui/Button';
+import { ImportCsv } from '@/trips/ImportCsv';
 
 /** Курсовете от седмица назад до седмица напред (сървърът дава до 31 дни — SPEC инв. 48). */
 export function Trips() {
@@ -12,9 +15,16 @@ export function Trips() {
   const me = useSession();
   const today = todayIso();
   const trips = useTrips(addDays(today, -7), addDays(today, 14));
+  const [importing, setImporting] = useState(false);
   return (
     <>
+      {importing && <ImportCsv onClose={() => setImporting(false)} />}
       <PageHeader title={t('trips.title')}>
+        {can(me, 'DISPATCHER') && (
+          <Button icon="Upload" onClick={() => setImporting(true)}>
+            {t('import.action')}
+          </Button>
+        )}
         {can(me, 'DISPATCHER') && (
           <Link
             to="/viaggi/nuovo"
