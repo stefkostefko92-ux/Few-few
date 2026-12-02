@@ -3,13 +3,19 @@
 // Данните от огледа в картата на импианта (docs/spec/rilievi.md): „Apri in
 // Rilievi“ (търсене по матрикула) и „Confronta con Rilievi“ — разликите поле
 // по поле; прилагат се само избраните, а сървърът тегли картата наново от
-// Rilievi (не ползва показаното). Етап 2: офертите на картата и „Nuovo
-// rilievo in Rilievi“, когато карта няма.
+// Rilievi (не ползва показаното). Етап 2: офертите на картата. Етап 3 (път
+// A): „Nuovo rilievo in Rilievi“ стои ВИНАГИ, с матрикулата, адреса и
+// техническите данни — то е само връзка и не иска ключ; ключът трябва само за
+// сравнението и офертите.
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/fetch-client";
 import { dataIt } from "@/lib/format";
-import { linkNuovoRilievo, linkRicerca } from "@/lib/rilievi";
+import {
+  linkNuovoRilievo,
+  linkRicerca,
+  type DatiNuovoRilievo,
+} from "@/lib/rilievi";
 import PreventiviRilievi from "@/components/PreventiviRilievi";
 
 interface Confronto {
@@ -32,30 +38,33 @@ interface Confronto {
 
 export default function RilievoImpianto({
   impiantoId,
-  matricola,
-  indirizzo,
+  impianto,
   puoModificare,
   onAggiornato,
 }: {
   impiantoId: string;
-  matricola: string;
-  indirizzo: string | null;
+  impianto: DatiNuovoRilievo;
   puoModificare: boolean;
   onAggiornato: () => void;
 }) {
+  const { matricola } = impianto;
   const [url, setUrl] = useState<string | null>(null);
+  const [conChiave, setConChiave] = useState(false);
   const [confronto, setConfronto] = useState<Confronto | null>(null);
   const [scelti, setScelti] = useState<Set<string>>(new Set());
   const [errore, setErrore] = useState<string | null>(null);
   const [messaggio, setMessaggio] = useState<string | null>(null);
   const [invio, setInvio] = useState(false);
 
-  // Solo se il collegamento è configurato: un'azienda senza Rilievi non vede
-  // pulsanti morti.
+  // Le due aperture in Rilievi sono solo collegamenti e non chiedono la
+  // chiave; il confronto e i preventivi sì.
   useEffect(() => {
     void apiFetch<{ configurata: boolean; url: string | null }>(
       "/api/integrazioni/rilievi",
-    ).then((r) => setUrl(r.ok && r.dati.configurata ? r.dati.url : null));
+    ).then((r) => {
+      setUrl(r.ok ? r.dati.url : null);
+      setConChiave(r.ok && r.dati.configurata);
+    });
   }, []);
 
   if (!url) return null;
@@ -127,16 +136,33 @@ export default function RilievoImpianto({
           >
             Apri in Rilievi
           </a>
-          <button
-            type="button"
-            className="btn-secondary h-9 px-3 text-sm"
-            disabled={invio}
-            onClick={() => void confronta()}
+          <a
+            className="btn-secondary inline-flex h-9 items-center px-3 text-sm"
+            href={linkNuovoRilievo(url, impianto)}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            Confronta con Rilievi
-          </button>
+            Nuovo rilievo in Rilievi
+          </a>
+          {conChiave && (
+            <button
+              type="button"
+              className="btn-secondary h-9 px-3 text-sm"
+              disabled={invio}
+              onClick={() => void confronta()}
+            >
+              Confronta con Rilievi
+            </button>
+          )}
         </div>
       </div>
+      <p className="mt-2 text-sm text-text-2">
+        Il nuovo rilievo si apre con matricola, indirizzo e dati tecnici già
+        scritti; in Rilievi non si salva nulla finché il tecnico non preme
+        «Salva».
+        {!conChiave &&
+          " Per confrontare i dati e vedere i preventivi serve la chiave di Rilievi (Impostazioni → Integrazioni)."}
+      </p>
       {errore && (
         <p
           role="alert"
@@ -158,13 +184,13 @@ export default function RilievoImpianto({
           Nessuna scheda di Rilievi con la matricola {matricola}.{" "}
           <a
             className="text-accent-text underline"
-            href={linkNuovoRilievo(url, matricola, indirizzo)}
+            href={linkNuovoRilievo(url, impianto)}
             target="_blank"
             rel="noopener noreferrer"
           >
             Nuovo rilievo in Rilievi
           </a>{" "}
-          (matricola e indirizzo già scritti).
+          (matricola, indirizzo e dati tecnici già scritti).
         </p>
       )}
       {confronto?.scheda && (

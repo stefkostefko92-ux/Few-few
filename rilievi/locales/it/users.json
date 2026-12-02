@@ -227,6 +227,7 @@
       "API_CHIAVE_CREATA": "Chiave API creata",
       "API_CHIAVE_REVOCATA": "Chiave API revocata",
       "AZIENDA_GESTIONALE": "Indirizzo del gestionale cambiato",
+      "AZIENDA_GESTIONALE_CHIAVE": "Chiave del gestionale cambiata",
       "ACCESSO_ESTERNO_COLLEGATO": "Accesso con Microsoft o Google collegato",
       "ACCESSO_ESTERNO_SCOLLEGATO": "Accesso con Microsoft o Google scollegato",
       "AZIENDA_ACCESSO_ESTERNO": "Accesso con Microsoft o Google modificato",

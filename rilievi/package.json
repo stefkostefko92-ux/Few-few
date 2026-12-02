@@ -1,6 +1,6 @@
 {
   "name": "rilievi",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "private": true,
   "type": "module",
   "description": "Rilievi Impianti by Carbon Stealth VCC — портал само с покана за схеми на асансьорни уредби: попълване, търсене, печат и PDF.",
@@ -33,6 +33,7 @@
     "format:check": "prettier --check .",
     "lint": "prettier --check .",
     "test": "tsx --test tests/*.test.ts",
+    "pdf:galleria": "tsx tests/galleria-pdf.ts",
     "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
     "test:e2e": "node tests/e2e/run.mjs",
     "prisma:generate": "prisma generate",

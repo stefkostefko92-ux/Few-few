@@ -52,6 +52,11 @@ export const writeLimiter = limiter(60_000, 60, {
   skip: (req) => SAFE_METHODS.has(req.method),
 });
 
+/** „Cerca nel gestionale“ (етап 3, път B): всяко търсене е заявка към чужд сървър — таван по акаунт. */
+export const gestionaleLimiter = limiter(60_000, 20, {
+  keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),
+});
+
 /** PDF-ът се смята на сървъра — таван по акаунт срещу натоварване. */
 export const pdfLimiter = limiter(60_000, 30, {
   keyGenerator: (req) => (req.principal ? `u:${req.principal.user.id}` : networkKey(req)),

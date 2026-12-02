@@ -25,6 +25,11 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-02-versione-6-4": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.4: la scheda nuova parte dall'impianto del gestionale",
+        "testo": "Dal gestionale ERP Ascensori, «Nuovo rilievo in Rilievi» apre la scheda nuova con matricola, indirizzo, marca, portata, persone, fermate e anno già compilati. Nel portale, se l'amministratore salva in «Chiavi API» la chiave del gestionale, la scheda nuova ha «Cerca nel gestionale»: scrivi la matricola e la scheda si apre compilata, oppure scegli tra gli impianti che somigliano. Il portale legge solo gli impianti, solo quando lo chiedi, e non salva nulla finché non premi «Salva scheda»."
+      },
       "2026-12-02-versione-6-3": {
         "area": "Collegamenti",
         "titolo": "Versione 6.3: i preventivi passano al gestionale",

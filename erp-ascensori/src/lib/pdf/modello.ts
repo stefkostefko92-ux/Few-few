@@ -35,11 +35,18 @@ export type TipoDocumento = (typeof TIPI_DOCUMENTO)[number];
 export const TITOLO_FISSO: ReadonlySet<TipoDocumento> = new Set(["fattura"]);
 
 /**
- * Шрифтовете са стандартните 14 на PDF — вградени в четеца, без файл за
- * пренасяне и без лиценз. Свой шрифт би значел TTF в изданието и въпрос за
- * лиценза му при всеки клиент.
+ * DejaVu Sans е шрифтът на Rilievi (docs/spec/pdf-stile-rilievi.md, т. 1) —
+ * вграден във файла, от пакета на системата (`carattere.ts`; лицензът му
+ * позволява вграждане). Другите три са стандартните 14 на PDF — вградени в
+ * четеца, без файл.
  */
 export const CARATTERI = {
+  DejaVu: {
+    etichetta: "Sans serif (DejaVu Sans, come Rilievi)",
+    normale: "DejaVuSans",
+    grassetto: "DejaVuSans-Bold",
+    corsivo: "DejaVuSans",
+  },
   Helvetica: {
     etichetta: "Sans serif (Helvetica)",
     normale: "Helvetica",
@@ -61,7 +68,8 @@ export const CARATTERI = {
 } as const;
 export type Carattere = keyof typeof CARATTERI;
 
-export const MARGINI = { stretto: 28, normale: 40, ampio: 56 } as const;
+/** „Normali“ = полетата на Rilievi. */
+export const MARGINI = { stretto: 24, normale: 32, ampio: 48 } as const;
 export type Margine = keyof typeof MARGINI;
 
 /** Полетата, които потребителят може да сложи в текстовете. Нищо друго. */
@@ -78,7 +86,10 @@ export type Segnaposto = keyof typeof SEGNAPOSTI;
 const HEX = /^#[0-9a-f]{6}$/i;
 const testo = (max: number) => z.string().max(max).catch("");
 
-const schemaDocumento = (titolo: string, extra: { iban: boolean }) =>
+const schemaDocumento = (
+  titolo: string,
+  extra: { iban: boolean; firma?: boolean },
+) =>
   z
     .object({
       titolo: z.string().trim().max(60).catch(titolo),
@@ -87,7 +98,7 @@ const schemaDocumento = (titolo: string, extra: { iban: boolean }) =>
       notaPiede: testo(500),
       mostraIban: z.boolean().catch(extra.iban),
       /** „Per accettazione" — празно поле за подпис и печат (оферта). */
-      firmaAccettazione: z.boolean().catch(false),
+      firmaAccettazione: z.boolean().catch(extra.firma ?? false),
     })
     .catch({
       titolo,
@@ -95,7 +106,7 @@ const schemaDocumento = (titolo: string, extra: { iban: boolean }) =>
       testoFinale: "",
       notaPiede: "",
       mostraIban: extra.iban,
-      firmaAccettazione: false,
+      firmaAccettazione: extra.firma ?? false,
     });
 
 /** Заглавията по подразбиране — същите, които документите носеха досега. */
@@ -109,9 +120,13 @@ export const TITOLI_PREDEFINITI: Record<TipoDocumento, string> = {
 };
 
 const schemaDocumenti = z.object({
-  preventivo: schemaDocumento(TITOLI_PREDEFINITI.preventivo, { iban: false }),
+  // Офертата и DDT — с място за подписа по подразбиране, като в Rilievi.
+  preventivo: schemaDocumento(TITOLI_PREDEFINITI.preventivo, {
+    iban: false,
+    firma: true,
+  }),
   fattura: schemaDocumento(TITOLI_PREDEFINITI.fattura, { iban: true }),
-  ddt: schemaDocumento(TITOLI_PREDEFINITI.ddt, { iban: false }),
+  ddt: schemaDocumento(TITOLI_PREDEFINITI.ddt, { iban: false, firma: true }),
   rapportino: schemaDocumento(TITOLI_PREDEFINITI.rapportino, { iban: false }),
   libretto: schemaDocumento(TITOLI_PREDEFINITI.libretto, { iban: false }),
   ordineFornitore: schemaDocumento(TITOLI_PREDEFINITI.ordineFornitore, {
@@ -122,8 +137,10 @@ const schemaDocumenti = z.object({
 const DOCUMENTI_PREDEFINITI = schemaDocumenti.parse({});
 
 export const schemaModello = z.object({
-  colore: z.string().regex(HEX).catch("#116bb5"),
-  carattere: z.enum(["Helvetica", "Times", "Courier"]).catch("Helvetica"),
+  colore: z.string().regex(HEX).catch("#000000"),
+  carattere: z
+    .enum(["DejaVu", "Helvetica", "Times", "Courier"])
+    .catch("DejaVu"),
   margine: z.enum(["stretto", "normale", "ampio"]).catch("normale"),
   logo: z
     .object({
@@ -168,7 +185,7 @@ const docIn = z.object({
 });
 export const schemaModelloIngresso = z.object({
   colore: z.string().regex(HEX, "Colore non valido (formato #RRGGBB)"),
-  carattere: z.enum(["Helvetica", "Times", "Courier"]),
+  carattere: z.enum(["DejaVu", "Helvetica", "Times", "Courier"]),
   margine: z.enum(["stretto", "normale", "ampio"]),
   logo: z.object({
     posizione: z.enum(["sinistra", "sopra", "nessuna"]),

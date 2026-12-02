@@ -124,6 +124,8 @@ export interface VistaSezione {
   erroreChiave?: string | null;
   /** Адресът на гестионала (routes/impostazioni-api.ts) — върнатата форма с грешката. */
   gestionale?: { valore: string; errore: boolean };
+  /** Ключът на гестионала (етап 3, път B): само началото му; върнатата форма — с грешката. */
+  chiaveGestionale?: { prefisso: string | null; errore: string | null };
   /** Раздел „Condizioni“ — приемането и правилата на хората (routes/impostazioni.ts). */
   condizioni?: unknown;
   /** Раздел „Firme“ — информацията по чл. 13 на страницата на подписа (routes/impostazioni-firme.ts). */
@@ -182,6 +184,7 @@ export function renderImpostazioni(res: Response, status: number, view: VistaSez
     chiaveNuova: null,
     erroreChiave: null,
     gestionale: { valore: azienda.urlGestionale ?? '', errore: false },
+    chiaveGestionale: { prefisso: azienda.chiaveGestionalePrefisso ?? null, errore: null },
     publicBase: config().PUBLIC_BASE_URL,
     maxCondizioniPreventivo: MAX_CONDIZIONI,
     maxCodice: 80,

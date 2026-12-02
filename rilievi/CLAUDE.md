@@ -23,7 +23,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 
 ## Версията
 
-**6.3 от 2 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
+**6.4 от 2 декември 2026** (3.0 — 12 ноември; 3.1 — поправките от одита преди пазара; 4.0 — проверката във VIES,
 връщанията и споровете през Revolut, алармите в Discord, публичните `/prezzi` и `/segnalazioni` с модерирането,
 условията 2026-11-13; 4.1 — продажбата с български ДДС при номер извън VIES, кредитните известия, условията
 2026-11-14, външният монитор на `/health`; 4.2 — пощата казва защо писмо не е тръгнало, „Richiedi la firma“ работи и
@@ -54,7 +54,7 @@ bottoniere DMG?“ при „Bottoniere da sostituire: Sì“ (QF Fixtures на 
 структура, думи и облик (виж „Документите на асистенцията, направени наново“); 6.1 — „Annota“ и на страницата на картата
 (снимката, направена там със „Scatta foto“; виж „Анотациите върху снимка“); 6.2 — адресът на гестионала и „Apri nel
 gestionale“ в картата (виж „Адресът на гестионала — връзката с ERP Ascensori, етап 0“); 6.3 — офертите в API-то с
-отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
+отделно право на ключа и новият оглед с попълнена матрикула (виж „Офертите в API-то — връзката с ERP Ascensori, етап 2“); 6.4 — новата карта от импианта на гестионала: техническите данни от връзката и „Cerca nel gestionale“ (виж „Импиантът от гестионала — връзката с ERP Ascensori, етап 3“); собственикът: „Смени версията на софтуера ни и започни да я тълкуваш като versione 3.0.
 След всеки patch вдигаш цифрата след 3, при големи добавяния вдигаш цялостното ниво“). MAJOR.MINOR в ЕДНО място —
 `src/versione.ts` (`VERSIONE_SOFTWARE`); `package.json` и `package-lock.json` го следват като `MAJOR.MINOR.0`
 (тестът `tests/versione.test.ts`). **Всеки patch** (поправка или малка промяна, която стига до хората) — второто
@@ -86,6 +86,8 @@ npm run test:e2e         # Chromium + axe (WCAG 2.1 AA) срещу работе�
                          # (MASTER акаунт); създава фирма, карти и покани — само локално/staging
 npm run dev              # локално на :4330, чете .env (README, „Локално“)
 npm run worker           # компресията на снимките и клиповете (иска ffmpeg/ffprobe; MEDIA_DIR=./media)
+npm run pdf:galleria     # документите от „Documenti“ с примерни данни → ../.tmp/galleria-pdf/rilievi (PDF + PNG) —
+                         # образецът за облика на PDF-ите в ERP Ascensori
 npm run build            # prisma generate + tsc + шрифтовете в public/fonts (scripts/fonts.mjs)
 npm run moduli:disegna   # чертае листовете на 2SG и AMI 100 Mono RTBS и картите им (assets/moduli) — после commit
 npm run moduli:dmg       # картите на двата формуляра на DMG от самите PDF-и (scripts/moduli/dmg.mjs) — после commit
@@ -1617,6 +1619,30 @@ annotazioni`, само който пише във фирмата, само на 
   фирмата. Миграция `20261201160000_url_gestionale`. Тестове: `tests/gestionale.test.ts` (адресът и връзката) и
   `tests/integration/gestionale.test.ts` (само ADMIN — TECNICO 403; грешен адрес — 422 без запис; празно — маха;
   одитът; бутонът с точния адрес, без него при липсващ адрес или матрикула).
+- **Импиантът от гестионала — връзката с ERP Ascensori, етап 3** (собственикът, 2 декември 2026: „implementa A e B nel
+  modo più pulito, professionale e semplice“; договорът — `erp-ascensori/docs/spec/rilievi.md`, „Етап 3“). Двата пътя
+  завършват в ЕДНА връзка към `/schede/nuova` (`daGestionale` в `routes/schede.ts`): матрикула, адрес и марка — почистени
+  до мярката на полето; `portataKg`, `capienzaPersone`, `fermate`, `annoInstallazione` — само цяло число без знак, иначе
+  празно; нищо не се записва до „Salva scheda“. **Път A** — гестионалът отваря връзката сам (без ключ). **Път B** —
+  „Cerca nel gestionale“ на новата карта: ADMIN записва в „Chiavi API“ ключ за публичното API на гестионала (`ea_live_…`,
+  право `impianti:read`; `POST /impostazioni/api/gestionale-chiave`, само след записан адрес, `Azienda.chiaveGestionaleEnc`
+  — AES-256-GCM с цел `gestionale-api-v1`, `chiaveGestionalePrefisso` — показва се само той, CHECK „двете или нито едно“;
+  одит `AZIENDA_GESTIONALE_CHIAVE` само с началото). **Ключът е вързан за адреса** (ревюто на Кодаджията, 2 декември
+  2026): друг или махнат адрес в `POST /impostazioni/api/gestionale` маха и ключа — в същия запис, редът `FOR UPDATE`,
+  одит `AZIENDA_GESTIONALE` с `chiaveTolta`, съобщението го казва; иначе ключът тръгваше към хост, въведен от друг.
+  И обратно: ключът се записва само към адреса, който човекът е ВИДЯЛ (скритото `url` във формата; редът `FOR UPDATE`;
+  сменен междувременно — 409 `api.gestionale.chiave.cambiato`, нищо не се записва; второто ревю, същия ден).
+  Заявката (`aziende/gestionale-client.ts`): само HTTPS, само публичен
+  адрес — проверен при ВСЯКО свързване (`lookup`) и за адрес, написан като IP (за него Node не вика `lookup` — тестът го
+  хвана), без пренасочване, 6 s за ЦЯЛАТА заявка (свой таймер — `timeout` на http.request е само за бездействие и
+  сървър, който капе по байт, го заобикаля; второто ревю), до 512 KB, схема (`aziende/gestionale-ricerca.ts`). Публичен адрес решава `net.BlockList`
+  (`indirizzoConsentito`): правилата за IPv4 важат и за IPv4-mapped в двата записа — `URL` пише `[::ffff:127.0.0.1]` като
+  `[::ffff:7f00:1]` и регулярният израз преди не го хващаше (същото ревю); в IPv6 — и `::/96`, SIIT, NAT64, Teredo, 6to4,
+  ULA, link-local, multicast. Точна матрикула (без главни/малки и
+  интервали) → 303 към връзката; няколко → до 10 за избор; грешка → бележка с причината (`chiave`, `indirizzo`, `rete`,
+  `risposta`). Таван `gestionaleLimiter` 20/мин. на акаунт — само за търсенето. Ключ, който не се дешифрира — търсенето го
+  няма. Тестове: `tests/gestionale-ricerca.test.ts` (схема, ред, връзка, SSRF, заявката срещу сървър на 127.0.0.1 с
+  `soloPerTest`, който маршрутът никога не подава), `tests/integration/gestionale.test.ts`, `api-preventivi.test.ts`.
 - **Офертите в API-то — връзката с ERP Ascensori, етап 2** (решенията на собственика, 2 декември 2026: офертата се
   прави тук, гестионалът я внася — изпратените и приетите, приетата тук влиза там като „Inviato“ и офисът
   потвърждава; ключът — с **отделно право**; договорът — `erp-ascensori/docs/spec/rilievi.md`). Правата на ключа
