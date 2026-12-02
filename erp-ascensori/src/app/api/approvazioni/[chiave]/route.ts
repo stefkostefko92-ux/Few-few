@@ -44,6 +44,13 @@ export const POST = gestito(async (req, ctx) => {
   const d = await corpoValidato(req, decisioneSchema);
 
   const esito = await prisma.$transaction(async (tx) => {
+    // Ключалката ПРЕДИ сверката. Без нея смяна на ред, започнала преди
+    // решението (`controllaParent` взема реда, после пише редовете), остава
+    // невидима за четенето: отпечатъкът съвпада със СТАРОТО съдържание,
+    // условният запис по-долу изчаква ключалката и минава — „одобрено“ върху
+    // текст, който администраторът не е видял. С нея четенето вижда
+    // потвърденото, а смяна след решението среща статус ≠ INVIATO.
+    await tx.$queryRaw`SELECT 1 FROM "preventivi" WHERE "approvazioneTokenHash" = ${hash} FOR UPDATE`;
     const p = await tx.preventivo.findUnique({
       where: { approvazioneTokenHash: hash },
       include: { voci: { orderBy: { ordine: "asc" } } },

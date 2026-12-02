@@ -275,6 +275,45 @@ describe("решението", () => {
     );
   });
 
+  test("ред, сменян В СЪЩИЯ МИГ като решението → 409, не одобрение на невидяното (преглед на #570)", async () => {
+    const id = await preventivo();
+    const chiave = await link(id);
+    const impronta = await vista(chiave);
+    // Офисът е по средата на смяна на ред: ключалката на офертата е взета
+    // (както в `controllaParent`, voci.ts), редът е сменен, а записът още не е
+    // потвърден. Решението идва точно сега — без ключалка преди сверката то
+    // вижда СТАРИТЕ редове, отпечатъкът съвпада и минава след потвърждението.
+    let решение: Promise<{ status: number; dati: { error?: string } }> | null =
+      null;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.preventivo.updateMany({
+          where: { id },
+          data: { updatedAt: new Date() },
+        });
+        await tx.vocePreventivo.updateMany({
+          where: { preventivoId: id },
+          data: { descrizione: "Serrature di altro modello" },
+        });
+        решение = pubblica("POST", `/api/approvazioni/${chiave}`, {
+          decisione: "APPROVATO",
+          nome: "Mario Rossi",
+          autorizzato: true,
+          impronta,
+        });
+        await new Promise((ok) => setTimeout(ok, 1500));
+      },
+      { timeout: 15_000 },
+    );
+    const r = await решение!;
+    assert.equal(r.status, 409, JSON.stringify(r.dati));
+    assert.match(r.dati.error ?? "", /modificato/);
+    assert.equal(
+      (await prisma.preventivo.findUniqueOrThrow({ where: { id } })).stato,
+      "INVIATO",
+    );
+  });
+
   test("веригата на одита остава цяла", async () => {
     const admin = await comeRuolo("ADMIN");
     const v = await admin.post<{ integro: boolean }>("/api/audit/verifica", {
