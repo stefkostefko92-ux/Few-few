@@ -1,5 +1,6 @@
 import { billingIt } from './billing.it';
 import { contractIt } from './contract.it';
+import { deadlinesIt } from './deadlines.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -494,6 +495,7 @@ export const it = {
   'chat.sendFailed': 'Messaggio non inviato. Riprova.',
   ...billingIt,
   ...contractIt,
+  ...deadlinesIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

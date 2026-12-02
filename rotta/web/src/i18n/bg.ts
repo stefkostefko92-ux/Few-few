@@ -1,6 +1,7 @@
 import type { Messages } from './it';
 import { billingBg } from './billing.bg';
 import { contractBg } from './contract.bg';
+import { deadlinesBg } from './deadlines.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -486,4 +487,5 @@ export const bg: Messages = {
   'chat.sendFailed': 'Съобщението не е изпратено. Опитай пак.',
   ...billingBg,
   ...contractBg,
+  ...deadlinesBg,
 };

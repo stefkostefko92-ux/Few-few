@@ -31,6 +31,7 @@ import { inviteRoutes } from './routes/invite.js';
 import { billingRoutes } from './routes/billing.js';
 import { masterBillingRoutes } from './routes/master-billing.js';
 import { masterContractRoutes } from './routes/master-contracts.js';
+import { deadlineRoutes } from './routes/deadlines.js';
 import { legalRoutes } from './routes/legal.js';
 import { revolutWebhookRoutes } from './routes/revolut-webhook.js';
 import { subscriptionGuard } from './subscription.js';
@@ -126,6 +127,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(memberRoutes(deps));
   office.use(driverOfficeRoutes(deps));
   office.use(registryRoutes(deps));
+  office.use(deadlineRoutes(deps));
   office.use(tripRoutes(deps));
   office.use(tripSaveRoutes(deps));
   office.use(podEmailRoutes(deps));

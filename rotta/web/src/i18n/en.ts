@@ -1,6 +1,7 @@
 import type { Messages } from './it';
 import { billingEn } from './billing.en';
 import { contractEn } from './contract.en';
+import { deadlinesEn } from './deadlines.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -488,4 +489,5 @@ export const en: Messages = {
   'chat.sendFailed': 'Message not sent. Try again.',
   ...billingEn,
   ...contractEn,
+  ...deadlinesEn,
 };

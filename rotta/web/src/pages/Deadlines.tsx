@@ -1,0 +1,145 @@
+import { useState } from 'react';
+import {
+  useDeadlines,
+  useDeleteDeadline,
+  useDoneDeadline,
+  useUpdateDeadline,
+  type Deadline,
+  type Subject,
+} from '@/api/deadlines';
+import { can, useSession } from '@/app/session';
+import { DeadlineDialog } from '@/deadlines/DeadlineDialog';
+import { useI18n } from '@/i18n/I18n';
+import type { MessageKey } from '@/i18n/it';
+import { Button } from '@/ui/Button';
+import { Confirm } from '@/ui/Confirm';
+import { Segmented } from '@/ui/Field';
+import { Chip, Empty, PageHeader, Panel } from '@/ui/Page';
+
+/** Сроковете (SPEC инв. 68): изтекли, до 30 дни, по-нататък; напомнянията тръгват по имейл сами. */
+type Filter = 'all' | Subject;
+
+function When({ d }: { d: Deadline }) {
+  const { t } = useI18n();
+  const n = d.daysLeft;
+  if (n < 0) return <Chip tone="danger">{t('dl.days.overdue', { n: -n })}</Chip>;
+  if (n === 0) return <Chip tone="danger">{t('dl.days.today')}</Chip>;
+  return <Chip tone={n <= 30 ? 'live' : 'muted'}>{t('dl.days.left', { n })}</Chip>;
+}
+
+function Row({ d, editable }: { d: Deadline; editable: boolean }) {
+  const { t, tag } = useI18n();
+  const done = useDoneDeadline();
+  const update = useUpdateDeadline();
+  const remove = useDeleteDeadline();
+  const [asking, setAsking] = useState(false);
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <p className="font-semibold">
+          {t(`dl.kind.${d.kind}` as MessageKey)}
+          <span className="font-normal text-ink-2"> · {d.subject.label}</span>
+          {!d.subject.active && (
+            <span className="text-[12px] text-ink-3"> ({t('dl.inactive')})</span>
+          )}
+        </p>
+        <p className="num text-[13px] text-ink-3">
+          {new Date(`${d.dueOn}T12:00:00Z`).toLocaleDateString(tag)}
+          {d.label ? ` — ${d.label}` : ''}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <When d={d} />
+        {editable && d.repeatDays !== null && (
+          <Button small icon="Check" disabled={done.isPending} onClick={() => done.mutate(d.id)}>
+            {t('dl.done')}
+          </Button>
+        )}
+        {editable && (
+          <label className="inline-flex items-center gap-1 text-[13px] text-ink-2">
+            <span className="sr-only">{t('dl.change')}</span>
+            <input
+              type="date"
+              className="num h-8 rounded-full border border-line-strong bg-panel px-3"
+              aria-label={t('dl.change')}
+              defaultValue={d.dueOn}
+              onChange={(e) => e.target.value && update.mutate({ id: d.id, dueOn: e.target.value })}
+            />
+          </label>
+        )}
+        {editable && (
+          <Button small variant="ghost" icon="Delete" onClick={() => setAsking(true)}>
+            {t('dl.delete')}
+          </Button>
+        )}
+      </div>
+      <Confirm
+        open={asking}
+        title={t('dl.delete')}
+        text={t('dl.deleteConfirm')}
+        action={t('dl.delete')}
+        cancel={t('common.cancel')}
+        close={t('common.close')}
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate(d.id, { onSuccess: () => setAsking(false) })}
+        onClose={() => setAsking(false)}
+      />
+    </li>
+  );
+}
+
+export function Deadlines() {
+  const { t } = useI18n();
+  const me = useSession();
+  const editable = can(me, 'MANAGER');
+  const list = useDeadlines();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [adding, setAdding] = useState(false);
+  const items = (list.data ?? []).filter((d) => filter === 'all' || d.subject.type === filter);
+  const groups: [MessageKey, Deadline[]][] = [
+    ['dl.group.overdue', items.filter((d) => d.daysLeft < 0)],
+    ['dl.group.soon', items.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 30)],
+    ['dl.group.later', items.filter((d) => d.daysLeft > 30)],
+  ];
+  return (
+    <>
+      <PageHeader title={t('dl.title')}>
+        <Segmented<Filter>
+          label={t('dl.title')}
+          value={filter}
+          onChange={setFilter}
+          options={(['all', 'VEHICLE', 'TRAILER', 'DRIVER'] as const).map((v) => ({
+            value: v,
+            label: t(`dl.filter.${v}`),
+          }))}
+        />
+        {editable && (
+          <Button variant="primary" icon="Add" onClick={() => setAdding(true)}>
+            {t('dl.new')}
+          </Button>
+        )}
+      </PageHeader>
+      {list.data && items.length === 0 ? (
+        <Panel>
+          <Empty icon="Schedule" text={t('dl.empty')} />
+        </Panel>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {groups
+            .filter(([, g]) => g.length > 0)
+            .map(([title, g]) => (
+              <Panel key={title} className="p-6">
+                <h2 className="mb-1 text-lg font-bold">{t(title)}</h2>
+                <ul className="divide-y divide-line">
+                  {g.map((d) => (
+                    <Row key={d.id} d={d} editable={editable} />
+                  ))}
+                </ul>
+              </Panel>
+            ))}
+        </div>
+      )}
+      {adding && <DeadlineDialog onClose={() => setAdding(false)} />}
+    </>
+  );
+}

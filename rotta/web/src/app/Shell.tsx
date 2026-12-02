@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router';
 import { useBrand } from '@/api/brand';
+import { useDeadlineSummary } from '@/api/deadlines';
 import { useChats, useLogout, useSwitchCompany } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -26,6 +27,7 @@ const NAV: {
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
   { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
+  { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
   { to: '/abbonamento', icon: 'Payments', label: 'nav.billing', min: 'ADMIN' },
   { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
   { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
@@ -40,6 +42,8 @@ export function Shell({ live }: { live: boolean }) {
   const chats = useChats(Boolean(me.company));
   const brand = useBrand(Boolean(me.company));
   const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
+  const dues = useDeadlineSummary(Boolean(me.company) && can(me, 'DISPATCHER'));
+  const due = dues.data ? dues.data.overdue + dues.data.soon : 0;
   return (
     <div className="flex min-h-dvh">
       <nav
@@ -67,6 +71,14 @@ export function Shell({ live }: { live: boolean }) {
           >
             <span className="relative">
               <Icon name={n.icon} size={22} />
+              {n.to === '/scadenze' && due > 0 && (
+                <span
+                  className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-panel"
+                  aria-label={t('dl.badge', { n: due })}
+                >
+                  {due}
+                </span>
+              )}
               {n.to === '/messaggi' && unread > 0 && (
                 <span
                   className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber px-1 text-[10px] font-bold text-panel"

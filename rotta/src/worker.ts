@@ -5,6 +5,7 @@ import { runPendingJobs } from './jobs/runner.js';
 import { billingMail } from './billing/notify.js';
 import { mailSender } from './mail/send.js';
 import { closeExpired } from './services/expiry.js';
+import { remindDeadlines } from './services/deadlines.js';
 import { reconcilePending } from './billing/reconcile.js';
 import { closeStaleSessions, purgeExpired } from './services/maintenance.js';
 import { Settings } from './settings/service.js';
@@ -50,6 +51,12 @@ async function main(): Promise<void> {
         // Изтекъл абонамент: писмо 30 дни преди края на 12-те месеца, после закриване (SPEC инв. 65).
         const expiry = await closeExpired({ db, send: mailSender(settings), logger }, new Date());
         if (expiry.noticed || expiry.closed) logger.info(expiry, 'изтекли абонаменти');
+        // Сроковете: писмо при 30, 7 и 0 дни, всеки праг веднъж (SPEC инв. 68).
+        const reminded = await remindDeadlines(
+          { db, send: mailSender(settings), logger },
+          new Date(),
+        );
+        if (reminded) logger.info({ reminded }, 'напомняния за срокове');
         lastPurge = now;
       }
       if (now - lastBilling >= BILLING_EVERY_MS) {

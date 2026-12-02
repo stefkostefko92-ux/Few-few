@@ -83,6 +83,7 @@ model Company {
   logo          CompanyLogo?
   invites       OwnerInvite[]
   payments      Payment[]
+  deadlines     Deadline[]
   memberships   Membership[]
   supportGrants SupportGrant[]
   drivers       Driver[]
@@ -367,6 +368,7 @@ model Driver {
   company     Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   trips       Trip[]
+  deadlines   Deadline[]
   devices     Device[]
   activations ActivationCode[]
   sessions    TrackingSession[]
@@ -389,10 +391,56 @@ model Vehicle {
   odometerKm  Int?
   odometerAt  DateTime?
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trips   Trip[]
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips     Trip[]
+  deadlines Deadline[]
 
   @@unique([companyId, plate])
+}
+
+/// Срок на превоз, ремарке или шофьор (SPEC инв. 68): точно един субект (CHECK); напомня се при 30, 7 и 0 дни.
+model Deadline {
+  id            String       @id @default(uuid()) @db.Uuid
+  companyId     String       @db.Uuid
+  vehicleId     String?      @db.Uuid
+  trailerId     String?      @db.Uuid
+  driverId      String?      @db.Uuid
+  kind          DeadlineKind
+  label         String?
+  dueOn         DateTime     @db.Date
+  /// Повтаря се на толкова дни (свалянето от тахографа): „Fatto“ → днес + repeatDays.
+  repeatDays    Int?
+  /// Най-спешният вече пратен праг за текущата дата (30, 7, 0); нова дата → null.
+  remindedStage Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  trailer Trailer? @relation(fields: [trailerId], references: [id], onDelete: Cascade)
+  driver  Driver?  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, dueOn])
+  @@index([vehicleId])
+  @@index([trailerId])
+  @@index([driverId])
+}
+
+enum DeadlineKind {
+  REVISIONE
+  ASSICURAZIONE
+  BOLLO
+  TACHIGRAFO_REVISIONE
+  TACHIGRAFO_SCARICO_VEICOLO
+  ATP
+  ADR_VEICOLO
+  PATENTE
+  CQC
+  CARTA_TACHIGRAFICA
+  TACHIGRAFO_SCARICO_CARTA
+  ADR_AUTISTA
+  VISITA_MEDICA
+  ALTRO
 }
 
 model Trailer {
@@ -403,8 +451,9 @@ model Trailer {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trips   Trip[]
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips     Trip[]
+  deadlines Deadline[]
 
   @@unique([companyId, plate])
 }
