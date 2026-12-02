@@ -88,6 +88,8 @@ function Office() {
                 index
                 element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
               />
+              {/* От публичната страница „Accedi“ (SPEC инв. 76): след входа — таблото. */}
+              <Route path="accedi" element={<Navigate to="/" replace />} />
               <Route
                 path="master"
                 element={

@@ -254,9 +254,12 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
   });
 
   test('49: уебът е на същия адрес и не засенчва API-то', async () => {
-    const home = await fetch(`${h.base}/`);
+    // Със сесия `/` е приложението; без нея — публичната страница (инв. 76).
+    const home = await fetch(`${h.base}/`, { headers: { cookie: 'rotta_session=x' } });
     assert.equal(home.status, 200);
     assert.match(await home.text(), /<div id="root">/);
+    const landing = await fetch(`${h.base}/`);
+    assert.match(await landing.text(), /<h1>/);
     assert.match(home.headers.get('cache-control') ?? '', /no-cache/);
     assert.match(home.headers.get('content-security-policy') ?? '', /script-src 'self'/);
 

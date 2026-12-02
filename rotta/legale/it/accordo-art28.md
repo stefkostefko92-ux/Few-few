@@ -2,7 +2,7 @@
 
 # Accordo sul trattamento dei dati personali
 
-_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12_
+_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.2_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -16,13 +16,13 @@ _Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12_
 
 ## 2. Natura e finalità
 
-Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, se attivata dal Titolare; gestione degli accessi; assistenza tecnica.
+Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, se attivata dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.
 
 ## 3. Interessati e categorie di dati
 
-- **Autisti:** nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta.
+- **Autisti:** nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito).
 - **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.
-- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti.
+- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (senza indirizzo IP).
 Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.
 
 ## 4. Obblighi del Responsabile (art. 28, par. 3)

@@ -118,7 +118,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '6.5',
-    'Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, prove di consegna e file, posizioni registrate, messaggi, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, chiavi di cifratura e token di accesso (art. 26 Reg. (UE) 2023/2854).',
+    'Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, prove di consegna e file, posizioni registrate, messaggi, scadenze, file e attività della carta del conducente (gli originali nella cartella tacho/), fatture (anche i file XML nella cartella fatture/), costi dei viaggi, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, chiavi di cifratura e token di accesso (art. 26 Reg. (UE) 2023/2854).',
   );
   p(
     '6.6',

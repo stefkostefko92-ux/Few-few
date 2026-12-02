@@ -57,7 +57,5 @@ export function publicRoutes(deps: AppDeps): Router {
       );
   });
 
-  r.get('/robots.txt', (_req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
-
   return r;
 }
