@@ -1225,3 +1225,5 @@
 {"t":"start","ts":"2026-12-02T05:58:42.023Z","id":"rbf230c7b","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-02T05:58:42.024Z","id":"rbf230c7b","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"4226d23b"}
 {"t":"handoff","ts":"2026-12-02T06:37:05.026Z","id":"rbf230c7b","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"7218458c"}
+{"t":"start","ts":"2026-12-02T12:24:22.897Z","id":"rc0c4817c","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-02T12:24:22.897Z","id":"rc0c4817c","from":"pravniyat-razbirach","to":"strazhata","status":"има бележки","run":"54c53737"}
