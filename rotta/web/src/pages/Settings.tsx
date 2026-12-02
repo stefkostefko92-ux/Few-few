@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
-import { useAudit, useChangePassword, useMembers, usePrefs, useProfile } from '@/api/queries';
-import type { Locale, Role, Theme } from '@/api/schemas';
+import { useAudit, useChangePassword, usePrefs, useProfile } from '@/api/queries';
+import type { Locale, Theme } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';
 import { Segmented, TextField } from '@/ui/Field';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
+import { Export } from '@/settings/Export';
+import { GpsEditor, GpsSummary } from '@/settings/Gps';
+import { Members } from '@/settings/Members';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -85,9 +88,10 @@ export function Settings() {
   const me = useSession();
   const prefs = usePrefs();
   const admin = can(me, 'ADMIN');
-  const profile = useProfile();
-  const members = useMembers(admin);
+  const owner = me.role === 'OWNER' && !me.support;
+  const profile = useProfile(can(me, 'MANAGER'));
   const audit = useAudit(admin);
+  const [editingGps, setEditingGps] = useState(false);
 
   return (
     <>
@@ -120,39 +124,32 @@ export function Settings() {
         <Section title={t('settings.password')}>
           <PasswordForm />
         </Section>
-        <Section title={t('settings.gps')}>
-          {profile.data && (
-            <div className="flex flex-col gap-2 text-ink-2">
-              <p>
-                {profile.data.active
-                  ? t('settings.gpsOn', {
-                      minutes: Math.round(profile.data.samplingSeconds / 60),
-                      days: profile.data.retentionDays,
-                    })
-                  : t('settings.gpsOff')}
-              </p>
-              {profile.data.active && (
-                <p>
-                  {t('settings.gpsWho', {
-                    roles: profile.data.liveViewRoles.map((r) => t(`role.${r as Role}`)).join(', '),
-                  })}
-                </p>
-              )}
-              <p className="text-[13px] text-ink-3">{t('settings.gpsOwner')}</p>
-            </div>
-          )}
-        </Section>
+        {profile.data && (
+          <Section title={t('settings.gps')}>
+            {editingGps ? (
+              <GpsEditor p={profile.data} onDone={() => setEditingGps(false)} />
+            ) : (
+              <>
+                <GpsSummary p={profile.data} />
+                {owner ? (
+                  <Button className="mt-4" icon="Edit" onClick={() => setEditingGps(true)}>
+                    {t('gps.edit')}
+                  </Button>
+                ) : (
+                  <p className="mt-2 text-[13px] text-ink-3">{t('settings.gpsOwner')}</p>
+                )}
+              </>
+            )}
+          </Section>
+        )}
         {admin && (
           <Section title={t('settings.members')}>
-            <ul className="divide-y divide-line">
-              {(members.data ?? []).map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center gap-4 py-2.5">
-                  <span className="min-w-[200px] flex-1 font-semibold">{m.user.name}</span>
-                  <span className="min-w-[220px] flex-1 text-ink-2">{m.user.email}</span>
-                  <span className="text-[13px] text-ink-3">{t(`role.${m.role}`)}</span>
-                </li>
-              ))}
-            </ul>
+            <Members />
+          </Section>
+        )}
+        {owner && (
+          <Section title={t('export.title')}>
+            <Export />
           </Section>
         )}
         {admin && (

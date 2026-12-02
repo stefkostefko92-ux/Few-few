@@ -291,6 +291,12 @@ describe('шофьор: устройство, синхронизация, GPS, �
       body: { ...body, ...reauth, totpCode: currentTotp(A.users.OWNER) },
     });
     assert.equal(ok.status, 200);
+    const read = await call(h, 'GET', '/api/v1/compliance-profile', { cookie: owner });
+    assert.equal(
+      (read.json.profile as { legalDocumentId: string }).legalDocumentId,
+      body.legalDocumentId,
+      'офисът вижда кой документ е качен и не го качва наново',
+    );
     const audit = await h.db.auditLog.findFirst({
       where: { companyId: A.id, action: 'compliance.update' },
     });

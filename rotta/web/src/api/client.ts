@@ -52,4 +52,40 @@ export async function api<T>(
   return parsed.data;
 }
 
+/** Изпращане на файл (снимка на документ) като суров поток — сървърът проверява вида по байтовете. */
+export async function upload<T>(path: string, file: Blob, schema: ZodType<T>): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  const parsed = schema.safeParse(await res.json());
+  if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
+  return parsed.data;
+}
+
+/** Сваляне на файл (износа) — отговорът е двоичен, не JSON. */
+export async function download(path: string, body: unknown): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  return res.blob();
+}
+
 export const isUnauthorized = (e: unknown): boolean => e instanceof ApiError && e.status === 401;

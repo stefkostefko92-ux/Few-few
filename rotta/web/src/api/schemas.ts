@@ -203,13 +203,24 @@ export const AuditList = z.object({ entries: z.array(AuditEntry) });
 
 export const Profile = z.object({
   active: z.boolean(),
-  legalBasis: z.string().nullable().optional(),
+  legalBasis: z.enum(['UNION_AGREEMENT', 'INL_AUTHORIZATION']).nullable().optional(),
   legalReference: z.string().nullable().optional(),
+  legalDate: z.string().nullable().optional(),
+  legalDocumentId: z.string().nullable().optional(),
   samplingSeconds: z.number(),
+  samplingJustification: z.string().nullable().optional(),
   retentionDays: z.number(),
-  maxSessionHours: z.number().optional(),
+  maxSessionHours: z.number(),
   liveViewRoles: z.array(z.string()),
 });
+export type Profile = z.infer<typeof Profile>;
+export const ExportStatus = z.object({
+  id: z.string(),
+  status: z.enum(['QUEUED', 'RUNNING', 'READY', 'FAILED']),
+  fileName: z.string().nullable().optional(),
+  downloadToken: z.string().optional(),
+});
+export type ExportStatus = z.infer<typeof ExportStatus>;
 export const ProfileAnswer = z.object({ profile: Profile });
 
 export const Live = z.object({

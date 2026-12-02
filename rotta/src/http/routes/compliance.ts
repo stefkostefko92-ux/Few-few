@@ -35,7 +35,18 @@ export function complianceRoutes(deps: AppDeps): Router {
   const r = Router();
 
   r.get('/compliance-profile', requireRole('MANAGER'), async (_req, res) => {
-    res.json({ profile: await loadProfile(deps.db, companyOf(res)) });
+    const companyId = companyOf(res);
+    const doc = await deps.db.complianceProfile.findUnique({
+      where: { companyId },
+      select: { legalDocumentId: true },
+    });
+    // Документът за основанието се пази при промяна — офисът не го качва наново всеки път.
+    res.json({
+      profile: {
+        ...(await loadProfile(deps.db, companyId)),
+        legalDocumentId: doc?.legalDocumentId ?? null,
+      },
+    });
   });
 
   r.put('/compliance-profile', requireExactly('OWNER'), async (req, res) => {
