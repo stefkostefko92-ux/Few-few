@@ -174,10 +174,29 @@ test("обновяване: setup-env.sh пада → предупреждени
   mkdirSync(dirname(shared), { recursive: true });
   const prima = 'SESSION_SECRET="s"\nHEALTH_TOKEN="tok123"\nAPP_URL=https://erp.cliente.it\n';
   writeFileSync(shared, prima, { mode: 0o600 });
-  const out = run(L, release(L, "r1", 1), { volume: true, backup: true });
+  const r = release(L, "r1", 1);
+  const out = run(L, r, { volume: true, backup: true });
   assert.match(out, /FAILED=0/, "липсващ незадължителен ключ не спира работеща инсталация");
   assert.match(out, /WARN erp-ascensori: scripts\/setup-env\.sh не мина/);
   assert.equal(readFileSync(shared, "utf8"), prima);
+  // Прегледът на #582: скриптът дописва ключа ПРЕДИ проверките, които падат. Изданието не бива да
+  // тръгне с ключ, който споделеният .env няма — следващият пуск би родил друг и шифрованото с
+  // първия става нечетимо.
+  assert.equal(readFileSync(join(r, "erp-ascensori", ".env"), "utf8"), prima, "изданието се връща към споделения .env");
+}));
+
+test("обновяване: примерната POSTGRES_PASSWORD (CAMBIAMI) — setup-env.sh не се пуска, паролата не се сменя само във файла", () => withL((L) => {
+  const shared = join(L.shared, "erp-ascensori", ".env");
+  mkdirSync(dirname(shared), { recursive: true });
+  const prima = 'SESSION_SECRET="s"\nHEALTH_TOKEN="tok123"\nAPP_URL=https://erp.cliente.it\nPOSTGRES_PASSWORD="CAMBIAMI"\n';
+  writeFileSync(shared, prima, { mode: 0o600 });
+  const r = release(L, "r1", 0);
+  const out = run(L, r, { volume: true, backup: true });
+  assert.match(out, /FAILED=0/);
+  assert.match(out, /WARN erp-ascensori: POSTGRES_PASSWORD е още примерната/);
+  assert.equal(chiamate(L), 0, "setup-env.sh не се вика");
+  assert.equal(readFileSync(shared, "utf8"), prima);
+  assert.equal(readFileSync(join(r, "erp-ascensori", ".env"), "utf8"), prima);
 }));
 
 test("пълен пробег: том без .env е счупена инсталация — пада гласно, не се пропуска", () => withL((L) => {
