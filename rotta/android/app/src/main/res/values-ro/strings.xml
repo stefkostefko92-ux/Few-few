@@ -356,4 +356,37 @@
     <!-- Km and time to the stop (android/SPEC inv. 39) -->
     <string name="route_live">%1$s · cam %2$s</string>
     <string name="route_planned">Tronson planificat: %1$s · %2$s</string>
+    <!-- Odometer and trip history (android/SPEC inv. 40) -->
+    <string name="odo_title_start">Km la plecare</string>
+    <string name="odo_title_end">Km la sosire</string>
+    <string name="odo_lead">Citește kilometrajul de pe bordul camionului.</string>
+    <string name="odo_hint">Km pe bord</string>
+    <string name="odo_save">Salvează km</string>
+    <string name="odo_saved">Km salvați</string>
+    <string name="odo_invalid">Verifică numărul: la sosire e egal sau mai mare decât la plecare, cu cel mult 2000 km în plus.</string>
+    <string name="odo_card_start">Notează km la plecare</string>
+    <string name="odo_card_end">Notează km la sosire</string>
+    <string name="odo_card_text">De pe bordul camionului, pentru registrul de km</string>
+    <string name="trips_title">Cursele mele</string>
+    <string name="trips_sub">Ultimele 90 de zile, cu km</string>
+    <string name="trips_loading">Se încarcă cursele…</string>
+    <string name="trips_offline">Fără rețea: cursele apar când revine semnalul.</string>
+    <string name="trips_empty">Nicio cursă în ultimele 90 de zile.</string>
+    <plurals name="trips_stops">
+        <item quantity="one">%1$d din %2$d oprire</item>
+        <item quantity="few">%1$d din %2$d opriri</item>
+        <item quantity="other">%1$d din %2$d de opriri</item>
+    </plurals>
+    <plurals name="trips_failed">
+        <item quantity="one">%d nereușită</item>
+        <item quantity="few">%d nereușite</item>
+        <item quantity="other">%d de nereușite</item>
+    </plurals>
+    <plurals name="trips_driven">
+        <item quantity="one">%d km pe bord</item>
+        <item quantity="few">%d km pe bord</item>
+        <item quantity="other">%d de km pe bord</item>
+    </plurals>
+    <string name="trips_route">%1$s km planificați pe traseu</string>
+    <string name="trips_odometer">Kilometraj: %1$s → %2$s</string>
 </resources>

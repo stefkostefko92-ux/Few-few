@@ -19,6 +19,9 @@ data class TripEntity(
     val version: Int = 0,
     /** When the pre-trip check of this trip reached the server (inv. 38). */
     val checklistAt: Long? = null,
+    /** The odometer readings the server has (inv. 40). */
+    val odometerStartKm: Int? = null,
+    val odometerEndKm: Int? = null,
 )
 
 @Entity(tableName = "stop", indices = [Index("tripId")])
@@ -82,8 +85,10 @@ data class OutboxOp(
     val state: String = PENDING,
     /** STOP_DELAY: how many minutes late (server inv. 57). */
     val minutes: Int? = null,
-    /** CHECKLIST_SUBMIT: the trip (stopId is empty then). */
+    /** CHECKLIST_SUBMIT and ODOMETER: the trip (stopId is empty then). */
     val tripId: String? = null,
+    /** ODOMETER: the reading (outcomeCode is START or END). */
+    val km: Int? = null,
     /** CHECKLIST_SUBMIT: the template and the answers, as JSON (server inv. 58). */
     val payload: String? = null,
 ) {

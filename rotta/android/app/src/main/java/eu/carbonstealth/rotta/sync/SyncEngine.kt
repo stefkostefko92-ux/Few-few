@@ -171,6 +171,7 @@ class SyncEngine(
             op.opId, op.stopId, Times.format(op.at), op.outcomeCode, op.note, op.collectedCents,
             proofCount = db.proofs().countForStop(op.stopId),
         )
+        "ODOMETER" -> SyncOpDto.Odometer(op.opId, op.tripId.orEmpty(), op.outcomeCode.orEmpty(), op.km ?: 0, Times.format(op.at))
         "CHECKLIST_SUBMIT" -> {
             val p = RottaJson.decodeFromString(ChecklistPayload.serializer(), op.payload.orEmpty())
             SyncOpDto.ChecklistSubmit(op.opId, op.tripId.orEmpty(), p.templateId, p.answers, Times.format(op.at))

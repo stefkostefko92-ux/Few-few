@@ -51,6 +51,8 @@ class TripRepository(private val db: RottaDatabase, private val api: DriverApi) 
         vehiclePlate = t.vehicle?.plate,
         trailerPlate = t.trailer?.plate,
         checklistAt = t.checklist?.let { Times.parse(it.submittedAt) },
+        odometerStartKm = t.odometerStartKm,
+        odometerEndKm = t.odometerEndKm,
     )
 
     private fun stopRow(s: eu.carbonstealth.rotta.net.StopDto, conflicted: Set<String>) = StopEntity(

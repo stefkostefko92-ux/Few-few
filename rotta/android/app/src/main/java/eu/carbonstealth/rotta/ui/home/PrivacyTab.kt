@@ -59,6 +59,7 @@ class PrivacyActions(
     val disconnect: () -> Unit,
     val pickTheme: (ThemeMode) -> Unit = {},
     val openNotificationSettings: () -> Unit = {},
+    val openTrips: () -> Unit = {},
 )
 
 /** Transparency for the driver (android/SPEC inv. 20): what is collected, on which basis, who sees it. */
@@ -84,6 +85,17 @@ fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = 
         }
         if (ui.companyName.isNotBlank()) {
             Text(stringResource(R.string.controller, ui.companyName), style = RottaType.Caption, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+        }
+        GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.openTrips), corner = 28.dp) {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.Route, size = 26.dp, tint = Palette.AmberSoft)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.trips_title), style = RottaType.BodyStrong)
+                    Text(stringResource(R.string.trips_sub), style = RottaType.Caption)
+                }
+                Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
+            }
         }
         AlertsCard(ui.notificationsOn, actions.openNotificationSettings)
         ThemeCard(ui.theme, actions.pickTheme)

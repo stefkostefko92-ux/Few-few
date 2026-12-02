@@ -337,4 +337,34 @@
     <!-- Km and time to the stop (android/SPEC inv. 39) -->
     <string name="route_live">%1$s · около %2$s</string>
     <string name="route_planned">Планирана отсечка: %1$s · %2$s</string>
+    <!-- Odometer and trip history (android/SPEC inv. 40) -->
+    <string name="odo_title_start">Километри при тръгване</string>
+    <string name="odo_title_end">Километри при пристигане</string>
+    <string name="odo_lead">Прочети километража на таблото на камиона.</string>
+    <string name="odo_hint">Км на таблото</string>
+    <string name="odo_save">Запази километрите</string>
+    <string name="odo_saved">Километрите са запазени</string>
+    <string name="odo_invalid">Провери числото: при пристигане е колкото или повече от тръгването, най-много с 2000 км.</string>
+    <string name="odo_card_start">Запиши км при тръгване</string>
+    <string name="odo_card_end">Запиши км при пристигане</string>
+    <string name="odo_card_text">От таблото на камиона, за дневника на километрите</string>
+    <string name="trips_title">Моите курсове</string>
+    <string name="trips_sub">Последните 90 дни, с километрите</string>
+    <string name="trips_loading">Зареждам курсовете…</string>
+    <string name="trips_offline">Без мрежа: курсовете се виждат, когато се върне сигналът.</string>
+    <string name="trips_empty">Няма курсове през последните 90 дни.</string>
+    <plurals name="trips_stops">
+        <item quantity="one">%1$d от %2$d спирка</item>
+        <item quantity="other">%1$d от %2$d спирки</item>
+    </plurals>
+    <plurals name="trips_failed">
+        <item quantity="one">%d неуспешна</item>
+        <item quantity="other">%d неуспешни</item>
+    </plurals>
+    <plurals name="trips_driven">
+        <item quantity="one">%d км по таблото</item>
+        <item quantity="other">%d км по таблото</item>
+    </plurals>
+    <string name="trips_route">%1$s км по маршрута</string>
+    <string name="trips_odometer">Километраж: %1$s → %2$s</string>
 </resources>

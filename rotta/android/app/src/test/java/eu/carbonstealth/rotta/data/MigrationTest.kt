@@ -49,7 +49,7 @@ class MigrationTest {
     @Test fun `1 to 2 keeps the open run and the queue`() = runTest {
         createV1("migrate.db")
         val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6, RottaDatabase.MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
         val run = room.track().session("L1")
@@ -68,7 +68,7 @@ class MigrationTest {
         raw.version = 2
         raw.close()
         val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate3.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6, RottaDatabase.MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
         assertEquals(listOf(TripVersion("T1", 0)), room.trips().versions())
@@ -85,7 +85,7 @@ class MigrationTest {
         raw.execSQL("INSERT INTO outbox (opId, type, stopId, outcomeCode, note, collectedCents, barcode, at, state) VALUES ('o1', 'STOP_COMPLETE', 'S1', 'DONE', NULL, NULL, NULL, 5, 'PENDING')")
         raw.close()
         val v2 = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate4.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6, RottaDatabase.MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
         // Through 1 → 4 in one go: the outbox row and the stop survive, the new columns are empty.
@@ -100,7 +100,7 @@ class MigrationTest {
         raw.execSQL("INSERT INTO trip (id, reference, date, status, notes, vehiclePlate, trailerPlate) VALUES ('T1', NULL, '2026-12-02', 'PLANNED', NULL, 'FX391EY', NULL)")
         raw.close()
         val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate5.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3, RottaDatabase.MIGRATION_3_4, RottaDatabase.MIGRATION_4_5, RottaDatabase.MIGRATION_5_6, RottaDatabase.MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
         assertNull(room.trips().observeTrips().first().single().checklistAt)

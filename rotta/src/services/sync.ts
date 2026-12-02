@@ -8,6 +8,7 @@ import { enqueue } from '../jobs/queue.js';
 import { audit } from './audit.js';
 import { applyDelay, StopDelayOp } from './delay.js';
 import { applyChecklist, ChecklistSubmitOp } from './checklist.js';
+import { applyOdometer, OdometerOp } from './odometer.js';
 import { postFromDriver } from './chat.js';
 
 /**
@@ -53,6 +54,7 @@ export const SyncOp = z.discriminatedUnion('type', [
   }),
   StopDelayOp,
   ChecklistSubmitOp,
+  OdometerOp,
 ]);
 export type SyncOp = z.infer<typeof SyncOp>;
 export const SyncBody = z.strictObject({ ops: z.array(SyncOp).max(200) });
@@ -133,6 +135,9 @@ async function applyOp(
       now,
     );
     return { opId: op.opId, status: 'APPLIED', messageId };
+  }
+  if (op.type === 'ODOMETER') {
+    return { opId: op.opId, status: await applyOdometer(tx, dev, op, now) };
   }
   if (op.type === 'CHECKLIST_SUBMIT') {
     return { opId: op.opId, status: await applyChecklist(tx, dev, op, now) };

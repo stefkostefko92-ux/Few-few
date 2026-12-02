@@ -187,12 +187,15 @@ model Driver {
 }
 
 model Vehicle {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
   plate       String
   description String?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  /// Последното (най-голямото) показание на таблото от курсовете (SPEC инв. 60).
+  odometerKm  Int?
+  odometerAt  DateTime?
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   trips   Trip[]
@@ -233,18 +236,21 @@ model Customer {
 }
 
 model Trip {
-  id        String     @id @default(uuid()) @db.Uuid
-  companyId String     @db.Uuid
-  reference String?
-  date      DateTime   @db.Date
-  driverId  String?    @db.Uuid
-  vehicleId String?    @db.Uuid
-  trailerId String?    @db.Uuid
-  status    TripStatus @default(PLANNED)
-  notes     String?
-  version   Int        @default(0)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id              String     @id @default(uuid()) @db.Uuid
+  companyId       String     @db.Uuid
+  reference       String?
+  date            DateTime   @db.Date
+  driverId        String?    @db.Uuid
+  vehicleId       String?    @db.Uuid
+  trailerId       String?    @db.Uuid
+  status          TripStatus @default(PLANNED)
+  notes           String?
+  version         Int        @default(0)
+  /// Показанието на таблото при старт и край (SPEC инв. 60); скорост не се пази.
+  odometerStartKm Int?
+  odometerEndKm   Int?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
   company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver       Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)

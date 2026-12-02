@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.data.StopView
 import eu.carbonstealth.rotta.data.TrackSessionEntity
+import eu.carbonstealth.rotta.data.OdometerKind
 import eu.carbonstealth.rotta.data.TripEntity
 import eu.carbonstealth.rotta.route.RouteEstimate
 import eu.carbonstealth.rotta.ui.UiFormat
@@ -76,6 +77,8 @@ data class TodayUi(
     val checklistDue: Int = 0,
     /** Km and time to the next stop (inv. 39). */
     val route: RouteEstimate? = null,
+    /** The odometer reading still to record for this trip (inv. 40). */
+    val odometerDue: OdometerKind? = null,
 )
 
 class TodayActions(
@@ -92,6 +95,7 @@ class TodayActions(
     val enableNotifications: () -> Unit = {},
     val notificationsLater: () -> Unit = {},
     val openChecklist: () -> Unit = {},
+    val openOdometer: () -> Unit = {},
 )
 
 @Composable
@@ -108,6 +112,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
                 if (ui.clockWrong) Notice(stringResource(R.string.clock_wrong), Icons.Schedule)
                 TrackingCapsule(ui, actions)
                 if (ui.checklistDue > 0) ChecklistOffer(ui.checklistDue, actions.openChecklist)
+                ui.odometerDue?.let { OdometerOffer(it, actions.openOdometer) }
                 if (ui.askNotifications) AlertsOffer(actions.enableNotifications, actions.notificationsLater)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) {

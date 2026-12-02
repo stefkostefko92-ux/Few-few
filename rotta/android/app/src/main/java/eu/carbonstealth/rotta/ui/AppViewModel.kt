@@ -64,6 +64,17 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     /** Km and time from here to the stop; null when routing is off or the stop has no address (inv. 39). */
     suspend fun liveRoute(stopId: String, lat: Double, lng: Double) = graph.routes.live(stopId, lat, lng)
 
+    /** Odometer readings waiting in the queue; the skipped ones ("tripId:START") for this run of the app (inv. 40). */
+    val odometerPending: StateFlow<List<eu.carbonstealth.rotta.data.OutboxOp>> = graph.db.outbox().observeOdometer()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val odometerSkipped = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+
+    suspend fun recordOdometer(tripId: String, kind: eu.carbonstealth.rotta.data.OdometerKind, km: Int) =
+        graph.actions.recordOdometer(tripId, kind, km).also { if (it == eu.carbonstealth.rotta.data.ActionRepository.Result.Queued) graph.kickSync() }
+
+    /** "I miei viaggi": the last 90 days from the server (inv. 40). */
+    suspend fun tripHistory() = graph.api.tripHistory()
+
     /** "Inizia viaggio" went through the check first: Home continues the start for this trip. */
     val startAfterChecklist = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 

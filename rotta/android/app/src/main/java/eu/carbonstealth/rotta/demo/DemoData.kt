@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.HistoryTripDto
+import eu.carbonstealth.rotta.net.HistoryStopsDto
 import eu.carbonstealth.rotta.net.ChecklistTemplateDto
 import eu.carbonstealth.rotta.net.ChecklistRunDto
 import eu.carbonstealth.rotta.net.ChecklistItemDto
@@ -100,6 +102,26 @@ object DemoData {
         return meters.toInt() to (meters / (55_000.0 / 3600.0) * 1.15).toInt()
     }
 
+    /** Today's demo trip as a row of "I miei viaggi" (server inv. 60). */
+    fun history(t: TripDto): HistoryTripDto {
+        val legs = t.stops.mapNotNull { it.legDistanceM }
+        val start = t.odometerStartKm
+        val end = t.odometerEndKm
+        return HistoryTripDto(
+            id = t.id,
+            date = t.date.take(10),
+            reference = t.reference,
+            status = t.status,
+            plate = t.vehicle?.plate,
+            stops = HistoryStopsDto(t.stops.count { it.status == "DONE" }, t.stops.count { it.status == "FAILED" }, t.stops.size),
+            odometerStartKm = start,
+            odometerEndKm = end,
+            drivenKm = if (start != null && end != null) end - start else null,
+            routeKm = if (legs.isEmpty()) null else Math.round(legs.sum() / 100.0) / 10.0,
+            checklistIssues = t.checklist?.issues,
+        )
+    }
+
     fun coordsOf(stopId: String): Pair<Double, Double>? =
         seeds.indices.firstOrNull { stopId(it + 1) == stopId }?.let { seeds[it].lat to seeds[it].lng }
 
@@ -154,6 +176,8 @@ object DemoData {
             vehicle = PlateDto("FX 391 EY"),
             stops = stops,
             checklist = state.checklistAt?.let { ChecklistRunDto(it, state.checklistIssues) },
+            odometerStartKm = state.odometer["START"],
+            odometerEndKm = state.odometer["END"],
         )
     }
 }

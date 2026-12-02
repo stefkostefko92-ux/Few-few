@@ -75,6 +75,9 @@ interface TripDao {
     @Query("SELECT * FROM trip ORDER BY date, id")
     fun observeTrips(): Flow<List<TripEntity>>
 
+    @Query("SELECT * FROM trip WHERE id = :id")
+    suspend fun trip(id: String): TripEntity?
+
     @Query(
         """
         SELECT s.id, s.tripId, s.seq, s.kind, s.name, s.address, s.city, s.postalCode, s.province, s.lat, s.lng,
@@ -140,6 +143,13 @@ interface OutboxDao {
 
     @Query("SELECT COUNT(*) FROM outbox WHERE type = 'CHECKLIST_SUBMIT' AND state = 'PENDING' AND tripId = :tripId")
     suspend fun checklistPendingCount(tripId: String): Int
+
+    /** An odometer reading still in the queue for the trip, START or END (inv. 40). */
+    @Query("SELECT km FROM outbox WHERE type = 'ODOMETER' AND state = 'PENDING' AND tripId = :tripId AND outcomeCode = :kind LIMIT 1")
+    suspend fun pendingOdometer(tripId: String, kind: String): Int?
+
+    @Query("SELECT * FROM outbox WHERE type = 'ODOMETER' AND state = 'PENDING'")
+    fun observeOdometer(): Flow<List<OutboxOp>>
 
     @Query("SELECT * FROM outbox WHERE state = 'PENDING' ORDER BY seq")
     suspend fun pending(): List<OutboxOp>

@@ -1,5 +1,11 @@
 package eu.carbonstealth.rotta.ui.routes
 
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import eu.carbonstealth.rotta.ui.odometer.OdometerDialog
+import eu.carbonstealth.rotta.data.TripEntity
+import eu.carbonstealth.rotta.data.ActionRepository
+import eu.carbonstealth.rotta.data.OdometerKind
 import eu.carbonstealth.rotta.data.TrackSessionEntity
 import android.Manifest
 import android.os.Build
@@ -57,6 +63,7 @@ fun HomeRoute(
     app: AppViewModel,
     openStop: (String) -> Unit,
     openHistory: () -> Unit,
+    openTrips: () -> Unit = {},
     openDisclosure: (String) -> Unit,
     openChat: () -> Unit = {},
     openChecklist: (tripId: String, thenStart: Boolean) -> Unit = { _, _ -> },
@@ -103,19 +110,38 @@ fun HomeRoute(
     val checklistSkipped by app.checklistSkipped.collectAsStateWithLifecycle()
     // The check is done once the server has it, or once it waits in the queue (android/SPEC inv. 38).
     val checkDone: (String) -> Boolean = { id -> trip?.takeIf { it.id == id }?.checklistAt != null || id in checklistPending }
-    val startTrip: (String) -> Unit = { tripId ->
+    // The odometer at the start and at the end (android/SPEC inv. 40): asked once, "Non ora" skips it.
+    val odoPending by app.odometerPending.collectAsStateWithLifecycle()
+    val odoSkipped by app.odometerSkipped.collectAsStateWithLifecycle()
+    val reading: (OdometerKind) -> Int? = { kind ->
+        trip?.let { t ->
+            (if (kind == OdometerKind.START) t.odometerStartKm else t.odometerEndKm)
+                ?: odoPending.firstOrNull { it.tripId == t.id && it.outcomeCode == kind.name }?.km
+        }
+    }
+    val needsOdo: (OdometerKind) -> Boolean = { kind ->
+        trip != null && reading(kind) == null && "${trip?.id}:$kind" !in odoSkipped
+    }
+    var odoAsk by remember { mutableStateOf<Pair<OdometerKind, () -> Unit>?>(null) }
+    val odoField = rememberTextFieldState()
+    var odoInvalid by remember { mutableStateOf(false) }
+    fun startTrip(tripId: String) {
         when {
             checklist?.required == true && !checkDone(tripId) -> openChecklist(tripId, true)
+            needsOdo(OdometerKind.START) -> odoAsk = OdometerKind.START to { startTrip(tripId) }
             profile?.active != true -> app.say(R.string.tracking_not_authorized)
             LocationPermission.hasFine(ctx) || LocationPermission.hasCoarseOnly(ctx) ->
                 app.beginTrip(ctx, tripId) { app.say(R.string.tracking_not_authorized) }
             else -> openDisclosure(tripId)
         }
     }
+    val endTrip: (String) -> Unit = { localId ->
+        if (needsOdo(OdometerKind.END)) odoAsk = OdometerKind.END to { app.end(localId) } else app.end(localId)
+    }
     val todayActions = TodayActions(
         openStop = openStop,
         navigate = { Intents.navigate(ctx, it) },
-        startTrip = startTrip,
+        startTrip = { startTrip(it) },
         pause = { app.pause(it) },
         resume = { app.resume(it) },
         restartService = { localId ->
@@ -126,7 +152,7 @@ fun HomeRoute(
                 trip?.let { openDisclosure(it.id) }
             }
         },
-        endTrip = { app.end(it) },
+        endTrip = endTrip,
         openPrivacy = { tab = Tab.PRIVACY },
         openStops = { tab = Tab.STOPS },
         openChat = openChat,
@@ -135,6 +161,7 @@ fun HomeRoute(
         },
         notificationsLater = { app.markNotificationsAsked() },
         openChecklist = { trip?.let { openChecklist(it.id, false) } },
+        openOdometer = { odometerDue(trip, stops, needsOdo)?.let { odoAsk = it to {} } },
     )
     // Back from the check that "Inizia viaggio" asked for: the start goes on.
     val startAfter by app.startAfterChecklist.collectAsStateWithLifecycle()
@@ -162,6 +189,7 @@ fun HomeRoute(
                         now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread,
                         askNotifications = NotificationAsk.shouldOffer(Build.VERSION.SDK_INT, notificationsOn, notificationsAsked),
                         checklistDue = due,
+                        odometerDue = odometerDue(trip, stops, needsOdo),
                         route = nextRoute,
                     ),
                     todayActions,
@@ -173,10 +201,11 @@ fun HomeRoute(
                     PrivacyActions(
                         pause = { app.pause(it) },
                         resume = { app.resume(it) },
-                        endTrip = { app.end(it) },
+                        endTrip = endTrip,
                         openHistory = openHistory,
                         pickTheme = { app.setTheme(it) },
                         openNotificationSettings = { Intents.notificationSettings(ctx) },
+                        openTrips = openTrips,
                         disconnect = {
                             scope.launch {
                                 unsent = app.unsentCount()
@@ -189,11 +218,54 @@ fun HomeRoute(
         }
         TabBar(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
         MessageOverlay(app)
+        odoAsk?.let { (kind, then) ->
+            val t = trip
+            OdometerDialog(
+                kind,
+                odoField,
+                odoInvalid,
+                save = {
+                    val km = odoField.text.toString().toIntOrNull()
+                    if (t != null && km != null) {
+                        scope.launch {
+                            when (app.recordOdometer(t.id, kind, km)) {
+                                ActionRepository.Result.Invalid -> odoInvalid = true
+                                else -> {
+                                    app.say(R.string.odo_saved)
+                                    odoAsk = null
+                                    odoInvalid = false
+                                    odoField.clearText()
+                                    then()
+                                }
+                            }
+                        }
+                    }
+                },
+                skip = {
+                    t?.let { app.odometerSkipped.value = app.odometerSkipped.value + "${it.id}:$kind" }
+                    odoAsk = null
+                    odoInvalid = false
+                    then()
+                },
+            )
+        }
         if (confirmDisconnect) {
             DisconnectDialog(unsent, onConfirm = {
                 confirmDisconnect = false
                 app.logout { ok -> if (!ok) app.say(R.string.disconnect_offline) }
             }, onDismiss = { confirmDisconnect = false })
         }
+    }
+}
+
+/** START while the trip is ahead or on the road; END once it is over (all stops closed). Null when nothing is due. */
+private fun odometerDue(trip: TripEntity?, stops: List<StopView>, needs: (OdometerKind) -> Boolean): OdometerKind? {
+    val t = trip ?: return null
+    if (t.status == "CANCELLED") return null
+    val over = t.status == "COMPLETED" || (stops.isNotEmpty() && stops.none { it.effectiveStatus == "PENDING" })
+    return when {
+        !over && needs(OdometerKind.START) -> OdometerKind.START
+        over && needs(OdometerKind.END) -> OdometerKind.END
+        else -> null
     }
 }

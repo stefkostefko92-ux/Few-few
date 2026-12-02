@@ -22,6 +22,7 @@ import eu.carbonstealth.rotta.ui.routes.ActivationRoute
 import eu.carbonstealth.rotta.ui.routes.ChatRoute
 import eu.carbonstealth.rotta.ui.routes.CompleteRoute
 import eu.carbonstealth.rotta.ui.routes.ChecklistRoute
+import eu.carbonstealth.rotta.ui.routes.TripHistoryRoute
 import eu.carbonstealth.rotta.ui.routes.DisclosureRoute
 import eu.carbonstealth.rotta.ui.routes.HistoryRoute
 import eu.carbonstealth.rotta.ui.routes.HomeRoute
@@ -37,6 +38,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class CompleteDest(val stopId: String, val problem: Boolean)
 
 @Serializable object HistoryDest
+
+@Serializable object TripHistoryDest
 
 @Serializable object ChatDest
 
@@ -92,6 +95,7 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
                 app,
                 openStop = { nav.navigate(StopDest(it)) },
                 openHistory = { nav.navigate(HistoryDest) },
+                openTrips = { nav.navigate(TripHistoryDest) },
                 openDisclosure = { nav.navigate(DisclosureDest(it)) },
                 openChat = { nav.navigate(ChatDest) },
                 openChecklist = { tripId, thenStart -> nav.navigate(ChecklistDest(tripId, thenStart)) },
@@ -107,6 +111,9 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         }
         composable<ChatDest> {
             ChatRoute(graph, back = { nav.popBackStack() })
+        }
+        composable<TripHistoryDest> {
+            TripHistoryRoute(app, back = { nav.popBackStack() })
         }
         composable<HistoryDest> {
             val stops by app.stops.collectAsStateWithLifecycle()

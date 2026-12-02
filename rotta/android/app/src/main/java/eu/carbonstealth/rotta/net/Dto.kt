@@ -97,7 +97,30 @@ data class TripDto(
     val stops: List<StopDto> = emptyList(),
     /** The pre-trip check of this trip, once filled in (server inv. 58). */
     val checklist: ChecklistRunDto? = null,
+    /** The odometer at the start and at the end (server inv. 60). */
+    val odometerStartKm: Int? = null,
+    val odometerEndKm: Int? = null,
 )
+
+/** One past trip of this driver (server inv. 60). */
+@Serializable
+data class HistoryTripDto(
+    val id: String,
+    val date: String,
+    val reference: String? = null,
+    val status: String,
+    val plate: String? = null,
+    val stops: HistoryStopsDto,
+    val odometerStartKm: Int? = null,
+    val odometerEndKm: Int? = null,
+    val drivenKm: Int? = null,
+    val routeKm: Double? = null,
+    val checklistIssues: Int? = null,
+)
+
+@Serializable data class HistoryStopsDto(val done: Int, val failed: Int, val total: Int)
+
+@Serializable data class TripHistoryResponse(val trips: List<HistoryTripDto>)
 
 @Serializable data class ChecklistRunDto(val submittedAt: String, val issues: Int)
 
@@ -154,6 +177,16 @@ sealed interface SyncOpDto {
         val templateId: String,
         val answers: List<ChecklistAnswerDto>,
         val submittedAt: String,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("ODOMETER")
+    data class Odometer(
+        override val opId: String,
+        val tripId: String,
+        val kind: String,
+        val km: Int,
+        val readAt: String,
     ) : SyncOpDto
 
     @Serializable

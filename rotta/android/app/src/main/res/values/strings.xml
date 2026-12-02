@@ -370,4 +370,37 @@
     <!-- Km and time to the stop (android/SPEC inv. 39) -->
     <string name="route_live">%1$s · circa %2$s</string>
     <string name="route_planned">Tratta prevista: %1$s · %2$s</string>
+    <!-- Odometer and trip history (android/SPEC inv. 40) -->
+    <string name="odo_title_start">Km alla partenza</string>
+    <string name="odo_title_end">Km all\'arrivo</string>
+    <string name="odo_lead">Leggi il contachilometri sul cruscotto del mezzo.</string>
+    <string name="odo_hint">Km sul cruscotto</string>
+    <string name="odo_save">Salva i km</string>
+    <string name="odo_saved">Km salvati</string>
+    <string name="odo_invalid">Controlla il numero: all\'arrivo dev\'essere uguale o più della partenza, al massimo 2000 km in più.</string>
+    <string name="odo_card_start">Segna i km alla partenza</string>
+    <string name="odo_card_end">Segna i km all\'arrivo</string>
+    <string name="odo_card_text">Dal cruscotto del mezzo, per il registro dei km</string>
+    <string name="trips_title">I miei viaggi</string>
+    <string name="trips_sub">Ultimi 90 giorni, con i km</string>
+    <string name="trips_loading">Carico i viaggi…</string>
+    <string name="trips_offline">Senza rete: i viaggi si vedono quando torna il segnale.</string>
+    <string name="trips_empty">Nessun viaggio negli ultimi 90 giorni.</string>
+    <plurals name="trips_stops">
+        <item quantity="one">%1$d di %2$d fermata</item>
+        <item quantity="many">%1$d di %2$d fermate</item>
+        <item quantity="other">%1$d di %2$d fermate</item>
+    </plurals>
+    <plurals name="trips_failed">
+        <item quantity="one">%d non riuscita</item>
+        <item quantity="many">%d non riuscite</item>
+        <item quantity="other">%d non riuscite</item>
+    </plurals>
+    <plurals name="trips_driven">
+        <item quantity="one">%d km dal cruscotto</item>
+        <item quantity="many">%d km dal cruscotto</item>
+        <item quantity="other">%d km dal cruscotto</item>
+    </plurals>
+    <string name="trips_route">%1$s km previsti dal percorso</string>
+    <string name="trips_odometer">Contachilometri: %1$s → %2$s</string>
 </resources>

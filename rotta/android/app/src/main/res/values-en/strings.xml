@@ -337,4 +337,34 @@
     <!-- Km and time to the stop (android/SPEC inv. 39) -->
     <string name="route_live">%1$s · about %2$s</string>
     <string name="route_planned">Planned leg: %1$s · %2$s</string>
+    <!-- Odometer and trip history (android/SPEC inv. 40) -->
+    <string name="odo_title_start">Km at the start</string>
+    <string name="odo_title_end">Km at the end</string>
+    <string name="odo_lead">Read the odometer on the vehicle\'s dashboard.</string>
+    <string name="odo_hint">Km on the dashboard</string>
+    <string name="odo_save">Save the km</string>
+    <string name="odo_saved">Km saved</string>
+    <string name="odo_invalid">Check the number: at the end it is the same as or more than at the start, at most 2000 km more.</string>
+    <string name="odo_card_start">Record the km at the start</string>
+    <string name="odo_card_end">Record the km at the end</string>
+    <string name="odo_card_text">From the vehicle\'s dashboard, for the km log</string>
+    <string name="trips_title">My trips</string>
+    <string name="trips_sub">Last 90 days, with the km</string>
+    <string name="trips_loading">Loading the trips…</string>
+    <string name="trips_offline">No network: the trips show when the signal is back.</string>
+    <string name="trips_empty">No trips in the last 90 days.</string>
+    <plurals name="trips_stops">
+        <item quantity="one">%1$d of %2$d stop</item>
+        <item quantity="other">%1$d of %2$d stops</item>
+    </plurals>
+    <plurals name="trips_failed">
+        <item quantity="one">%d failed</item>
+        <item quantity="other">%d failed</item>
+    </plurals>
+    <plurals name="trips_driven">
+        <item quantity="one">%d km on the dashboard</item>
+        <item quantity="other">%d km on the dashboard</item>
+    </plurals>
+    <string name="trips_route">%1$s km planned on the route</string>
+    <string name="trips_odometer">Odometer: %1$s → %2$s</string>
 </resources>

@@ -1,5 +1,11 @@
 package eu.carbonstealth.rotta.ui
 
+import eu.carbonstealth.rotta.net.HistoryStopsDto
+import eu.carbonstealth.rotta.net.HistoryTripDto
+import eu.carbonstealth.rotta.ui.history.TripHistoryUi
+import eu.carbonstealth.rotta.ui.history.TripHistoryContent
+import eu.carbonstealth.rotta.ui.odometer.OdometerDialog
+import eu.carbonstealth.rotta.data.OdometerKind
 import eu.carbonstealth.rotta.route.RouteEstimate
 import eu.carbonstealth.rotta.demo.DemoData
 import eu.carbonstealth.rotta.ui.checklist.ChecklistUi
@@ -109,7 +115,7 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
     @Test fun todayAlerts() = shot("1_oggi_avvisi") {
         Box(Modifier.fillMaxSize()) {
             TodayContent(
-                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, null, serviceAlive = false, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, askNotifications = true, checklistDue = 3),
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, null, serviceAlive = false, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, askNotifications = true, checklistDue = 3, odometerDue = OdometerKind.START),
                 today,
                 Modifier.padding(bottom = 86.dp),
             )
@@ -234,6 +240,25 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
                 tripLabel = "FX 391 EY",
             ),
             ChecklistActions({}, { _, _ -> }, {}, {}),
+        )
+    }
+
+    @Test fun odometer() = shot("1_km", dim = 0.5f) {
+        Box(Modifier.fillMaxSize()) {
+            OdometerDialog(OdometerKind.END, TextFieldState("120412"), invalid = false, save = noop, skip = noop)
+        }
+    }
+
+    @Test fun tripHistory() = shot("4_viaggi", dim = 0.6f) {
+        TripHistoryContent(
+            TripHistoryUi(
+                listOf(
+                    HistoryTripDto("T1", "2026-12-02", "DEMO-02", "IN_PROGRESS", "FX 391 EY", HistoryStopsDto(1, 0, 7), 120_000, null, null, 214.6, 1),
+                    HistoryTripDto("T0", "2026-12-01", null, "COMPLETED", "FX 391 EY", HistoryStopsDto(6, 1, 7), 119_588, 119_998, 410, 398.2, 0),
+                ),
+                offline = false,
+            ),
+            noop,
         )
     }
 

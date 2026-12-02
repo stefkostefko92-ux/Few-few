@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.TripHistoryResponse
 import eu.carbonstealth.rotta.net.RouteDto
 import eu.carbonstealth.rotta.net.RouteBody
 import eu.carbonstealth.rotta.net.ChecklistResponse
@@ -96,6 +97,7 @@ class DemoBackend(
         )
         "GET chat" -> chat(req)
         "GET checklist" -> ok(req, ChecklistResponse.serializer(), ChecklistResponse(DemoData.CHECKLIST))
+        "GET trip-history" -> ok(req, TripHistoryResponse.serializer(), TripHistoryResponse(listOf(DemoData.history(DemoData.trip(today(), zone, state)))))
         "POST route" -> {
             val where = parse(RouteBody.serializer(), body)
             val to = DemoData.coordsOf(where.stopId)
@@ -119,6 +121,18 @@ class DemoBackend(
     /** First closing wins, a retried op gets its first answer: the rules of server src/services/sync.ts. */
     private fun apply(op: SyncOpDto): OpResultDto {
         if (op is SyncOpDto.ChatSend) return chatSend(op)
+        if (op is SyncOpDto.Odometer) {
+            if (state.applied[op.opId] == null) {
+                val status = if (op.kind in state.odometer) "CONFLICT" else "APPLIED"
+                save(
+                    state.copy(
+                        odometer = if (status == "APPLIED") state.odometer + (op.kind to op.km) else state.odometer,
+                        applied = state.applied + (op.opId to status),
+                    ),
+                )
+            }
+            return OpResultDto(op.opId, state.applied[op.opId] ?: "APPLIED")
+        }
         if (op is SyncOpDto.ChecklistSubmit) {
             if (state.applied[op.opId] == null) {
                 val status = if (state.checklistAt != null) "CONFLICT" else "APPLIED"
@@ -182,6 +196,7 @@ class DemoBackend(
         is SyncOpDto.ParcelScan -> op.stopId
         is SyncOpDto.StopDelay -> op.stopId
         is SyncOpDto.ChecklistSubmit -> ""
+        is SyncOpDto.Odometer -> ""
         is SyncOpDto.ChatSend -> ""
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.data.OdometerKind
 import eu.carbonstealth.rotta.ui.components.GlassButton
 import eu.carbonstealth.rotta.ui.components.PrimaryButton
 import eu.carbonstealth.rotta.ui.components.ResponsiveGroup
@@ -59,6 +60,22 @@ internal fun ChecklistOffer(questions: Int, open: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.checklist_title), style = RottaType.BodyStrong)
                 Text(pluralStringResource(R.plurals.checklist_due, questions, questions), style = RottaType.Caption)
+            }
+            Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
+        }
+    }
+}
+
+/** The odometer at the start or at the end is still to record (android/SPEC inv. 40). */
+@Composable
+internal fun OdometerOffer(kind: OdometerKind, open: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open), corner = 28.dp) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph(Icons.Speed, size = 24.dp, tint = Palette.AmberSoft)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(if (kind == OdometerKind.START) R.string.odo_card_start else R.string.odo_card_end), style = RottaType.BodyStrong)
+                Text(stringResource(R.string.odo_card_text), style = RottaType.Caption)
             }
             Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
         }

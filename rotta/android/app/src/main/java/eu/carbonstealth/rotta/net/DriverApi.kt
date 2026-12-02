@@ -64,6 +64,9 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     suspend fun route(stopId: String, lat: Double, lng: Double): ApiResult<RouteDto> =
         authed(post("route", body(RouteBody.serializer(), RouteBody(stopId, lat, lng))), decoder(RouteDto.serializer()))
 
+    /** This driver's trips of the last 90 days, with the km (server inv. 60). */
+    suspend fun tripHistory(): ApiResult<TripHistoryResponse> = authed(get("trip-history"), decoder(TripHistoryResponse.serializer()))
+
     /** The company's pre-trip check, or none (server inv. 58). */
     suspend fun checklist(): ApiResult<ChecklistResponse> = authed(get("checklist"), decoder(ChecklistResponse.serializer()))
 

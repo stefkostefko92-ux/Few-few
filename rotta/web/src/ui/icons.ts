@@ -63,6 +63,7 @@ export const Icons = {
   Sensors: '\u{e51e}',
   Settings: '\u{e8b8}',
   ShieldPerson: '\u{f650}',
+  Speed: '\u{e9e4}',
   Storefront: '\u{ea12}',
   Sync: '\u{e627}',
   Today: '\u{e8df}',

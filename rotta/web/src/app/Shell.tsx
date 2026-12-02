@@ -4,9 +4,10 @@ import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
-import { useSession } from './session';
+import { can, useSession } from './session';
+import type { Role } from '@/api/schemas';
 
-const NAV: { to: string; icon: IconName; label: MessageKey }[] = [
+const NAV: { to: string; icon: IconName; label: MessageKey; min?: Role }[] = [
   { to: '/', icon: 'Today', label: 'nav.today' },
   { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
   { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
@@ -14,6 +15,7 @@ const NAV: { to: string; icon: IconName; label: MessageKey }[] = [
   { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
+  { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
   { to: '/impostazioni', icon: 'Settings', label: 'nav.settings' },
 ];
 
@@ -35,7 +37,7 @@ export function Shell({ live }: { live: boolean }) {
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
           <span className="text-[17px] font-extrabold tracking-tight">Rotta</span>
         </div>
-        {NAV.map((n) => (
+        {NAV.filter((n) => !n.min || can(me, n.min)).map((n) => (
           <NavLink
             key={n.to}
             to={n.to}

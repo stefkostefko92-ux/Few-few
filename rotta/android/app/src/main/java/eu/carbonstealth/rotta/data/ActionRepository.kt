@@ -8,6 +8,13 @@ import eu.carbonstealth.rotta.net.RottaJson
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
+enum class OdometerKind { START, END }
+
+data class OdometerState(val start: Int?, val end: Int?)
+
+const val MAX_TRIP_KM = 2000
+const val MAX_ODOMETER = 9_999_999
+
 /** One answer of the pre-trip check: [ok] is "yes", a "no" may carry a note for the office. */
 data class ChecklistAnswer(val itemId: String, val ok: Boolean, val note: String?)
 
@@ -96,6 +103,45 @@ class ActionRepository(private val db: RottaDatabase, private val clock: ServerC
                     at = clock.now(),
                     tripId = tripId,
                     payload = payload,
+                ),
+            )
+            Result.Queued
+        }
+    }
+
+    /** What the phone knows of a trip's odometer: the server's readings, or the ones still in the queue. */
+    suspend fun odometer(tripId: String): OdometerState {
+        val trip = db.trips().trip(tripId)
+        return OdometerState(
+            start = trip?.odometerStartKm ?: db.outbox().pendingOdometer(tripId, OdometerKind.START.name),
+            end = trip?.odometerEndKm ?: db.outbox().pendingOdometer(tripId, OdometerKind.END.name),
+        )
+    }
+
+    /**
+     * The odometer at the start or at the end of the trip (android/SPEC inv. 40): once each, the end not before the
+     * start and at most [MAX_TRIP_KM] after it — the same rules as the server.
+     */
+    suspend fun recordOdometer(tripId: String, kind: OdometerKind, km: Int): Result {
+        if (km !in 0..MAX_ODOMETER) return Result.Invalid
+        return db.withTransaction {
+            val now = odometer(tripId)
+            if ((if (kind == OdometerKind.START) now.start else now.end) != null) return@withTransaction Result.AlreadyClosed
+            val start = if (kind == OdometerKind.START) km else now.start
+            val end = if (kind == OdometerKind.END) km else now.end
+            if (start != null && end != null && (end < start || end - start > MAX_TRIP_KM)) return@withTransaction Result.Invalid
+            db.outbox().insert(
+                OutboxOp(
+                    opId = UUID.randomUUID().toString(),
+                    type = "ODOMETER",
+                    stopId = "",
+                    outcomeCode = kind.name,
+                    note = null,
+                    collectedCents = null,
+                    barcode = null,
+                    at = clock.now(),
+                    tripId = tripId,
+                    km = km,
                 ),
             )
             Result.Queued

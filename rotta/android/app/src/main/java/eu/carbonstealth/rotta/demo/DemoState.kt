@@ -29,4 +29,6 @@ data class DemoState(
     /** The pre-trip check of the demo trip: when it was sent and how many "no". */
     val checklistAt: String? = null,
     val checklistIssues: Int = 0,
+    /** The odometer of the demo trip, START and END. */
+    val odometer: Map<String, Int> = emptyMap(),
 )

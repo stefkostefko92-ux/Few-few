@@ -193,6 +193,36 @@ class DataLayerTest {
         assertEquals(2_760, s2.legDurationS)
     }
 
+    @Test fun `odometer readings - once each, the end after the start and at most 2000 km more`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1))
+        assertEquals(ActionRepository.Result.Invalid, f.actions.recordOdometer("T1", OdometerKind.START, -1))
+        assertEquals(ActionRepository.Result.Queued, f.actions.recordOdometer("T1", OdometerKind.START, 120_000))
+        assertEquals(ActionRepository.Result.AlreadyClosed, f.actions.recordOdometer("T1", OdometerKind.START, 120_001))
+        assertEquals(ActionRepository.Result.Invalid, f.actions.recordOdometer("T1", OdometerKind.END, 119_999))
+        assertEquals(ActionRepository.Result.Invalid, f.actions.recordOdometer("T1", OdometerKind.END, 122_001))
+        assertEquals(ActionRepository.Result.Queued, f.actions.recordOdometer("T1", OdometerKind.END, 120_412))
+        assertEquals(OdometerState(120_000, 120_412), f.actions.odometer("T1"))
+
+        f.server.on("POST /sync", json(200, """{"results":[]}"""))
+        f.server.always("GET /trips", json(200, tripsJson(stopJson("S1", 1))))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.sync.run()
+        val ops = Json.parseToJsonElement(f.server.sent("POST /sync").first().body!!.utf8()).jsonObject.getValue("ops").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("START", "END"), ops.map { it.getValue("kind").jsonPrimitive.content })
+        assertEquals(listOf("120000", "120412"), ops.map { it.getValue("km").jsonPrimitive.content })
+        assertEquals(listOf("ODOMETER", "ODOMETER"), ops.map { it.getValue("type").jsonPrimitive.content })
+    }
+
+    @Test fun `the server's readings count as recorded`() = runTest {
+        f.identify()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.on("GET /trips", json(200, tripsJson(stopJson("S1", 1)).replace("\"status\":\"PLANNED\"", "\"status\":\"PLANNED\",\"odometerStartKm\":88000")))
+        f.trips.pull()
+        assertEquals(OdometerState(88_000, null), f.actions.odometer("T1"))
+        assertEquals(ActionRepository.Result.AlreadyClosed, f.actions.recordOdometer("T1", OdometerKind.START, 88_001))
+    }
+
     @Test fun `a 400 isolates the bad operation and the others still go`() = runTest {
         f.identify()
         pull(stopJson("S1", 1), stopJson("S2", 2))
