@@ -7,6 +7,10 @@
 
 ### Collegamento a Rilievi Impianti
 
+- „Nuovo rilievo in Rilievi“ стои винаги в картата на импианта, и без ключ, и
+  отваря новия оглед с матрикулата, адреса и техническите данни (етап 3, път A).
+- Публичното API v1 дава за импиантите и `portata`, `persone`, `fermate` —
+  с тях Rilievi попълва новия оглед от гестионала (етап 3, път B).
 - „Integrazioni“ → „Rilievi Impianti“: ключът за API на Rilievi (само четене)
   се пази шифрован, вижда се само префиксът; „Verifica collegamento“.
 - В картата на импианта — „Rilievo sul posto“: „Apri in Rilievi“ (търсене по

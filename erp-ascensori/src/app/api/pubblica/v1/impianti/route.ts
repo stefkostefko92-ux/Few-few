@@ -34,6 +34,11 @@ export const GET = gestito(async (req) => {
         stato: true,
         anno: true,
         indirizzo: true,
+        // Етап 3 на връзката с Rilievi (път B): с тях Rilievi попълва новия
+        // оглед. Само добавяне към договора на v1.
+        portata: true,
+        persone: true,
+        fermate: true,
         prossimaRevisione: true,
         condominio: { select: { nome: true, citta: true } },
       },
