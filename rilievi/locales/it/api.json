@@ -47,7 +47,9 @@
       "errore": "Scrivi un indirizzo che inizia con https:// (al massimo 200 caratteri, senza spazi, «?», «#» o «@»).",
       "salva": "Salva l'indirizzo",
       "salvato": "Indirizzo del gestionale salvato.",
+      "salvatoSenzaChiave": "Indirizzo del gestionale salvato. La chiave del gestionale è stata tolta: valeva per l'indirizzo di prima. Se serve, inseriscila di nuovo qui sotto.",
       "rimosso": "Collegamento al gestionale tolto.",
+      "rimossoConChiave": "Collegamento al gestionale tolto, insieme alla sua chiave.",
       "apri": "Apri nel gestionale",
       "nuovaScheda": "(si apre in una nuova scheda del browser)",
       "chiave": {
@@ -59,6 +61,7 @@
         "errore": "Questa non è una chiave di ERP Ascensori: deve iniziare con ea_live_ ed essere lunga 51 caratteri.",
         "senzaIndirizzo": "Prima salva l'indirizzo del gestionale qui sopra.",
         "salvata": "Chiave salvata: {prefisso}",
+        "legata": "La chiave vale solo per l'indirizzo salvato qui sopra: se lo cambi o lo togli, la chiave viene tolta.",
         "salva": "Salva la chiave",
         "togli": "Togli la chiave",
         "salvataOk": "Chiave del gestionale salvata.",

@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { z } from 'zod';
 
 /**
@@ -95,20 +95,6 @@ export function linkNuovaSchedaDa(r: ImpiantoGestionale, aziendaId: string): str
   return `/schede/nuova?${q}`;
 }
 
-/** IPv4 като число или null. */
-function ipv4(ip: string): number | null {
-  const p = ip.split('.').map(Number);
-  return p.length === 4 && p.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
-    ? ((p[0]! << 24) | (p[1]! << 16) | (p[2]! << 8) | p[3]!) >>> 0
-    : null;
-}
-
-const in4 = (n: number, base: string, bits: number) => {
-  const b = ipv4(base)!;
-  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
-  return (n & mask) === (b & mask);
-};
-
 const PRIVATI_V4: Array<[string, number]> = [
   ['0.0.0.0', 8], // „този“ хост
   ['10.0.0.0', 8],
@@ -124,6 +110,30 @@ const PRIVATI_V4: Array<[string, number]> = [
 ];
 
 /**
+ * IPv6 мрежите, към които не се ходи. IPv4-mapped (`::ffff:0:0/96`) не е тук: `BlockList` сверява правилата
+ * за IPv4 и с него, в двата му записа — `::ffff:127.0.0.1` и `::ffff:7f00:1`, както го пише `URL` (ревюто на
+ * Кодаджията, 2 декември 2026: регулярният израз хващаше само първия).
+ */
+const PRIVATI_V6: Array<[string, number]> = [
+  ['::', 96], // неопределеният, loopback и IPv4-compatible
+  ['::ffff:0:0:0', 96], // IPv4-translated (SIIT)
+  ['64:ff9b::', 96], // NAT64 — неизвестно къде
+  ['64:ff9b:1::', 48], // NAT64, местен
+  ['2001::', 32], // Teredo — в адреса е IPv4
+  ['2002::', 16], // 6to4 — в адреса е IPv4
+  ['fc00::', 7], // ULA
+  ['fe80::', 10], // link-local
+  ['ff00::', 8], // multicast
+];
+
+const ZABRANENI = (() => {
+  const b = new BlockList();
+  for (const [base, bits] of PRIVATI_V4) b.addSubnet(base, bits, 'ipv4');
+  for (const [base, bits] of PRIVATI_V6) b.addSubnet(base, bits, 'ipv6');
+  return b;
+})();
+
+/**
  * Може ли сървърът на Rilievi да се свърже с този адрес. Адресът на гестионала го пише администраторът на
  * фирмата — без тази проверка порталът би станал път към собствената си мрежа (SSRF): базата, метаданните на
  * облака, услугите на 127.0.0.1. Проверява се ВСЕКИ разрешен адрес при свързването (`gestionale-client.ts`),
@@ -131,15 +141,6 @@ const PRIVATI_V4: Array<[string, number]> = [
  */
 export function indirizzoConsentito(ip: string): boolean {
   const tipo = isIP(ip);
-  if (tipo === 4) {
-    const n = ipv4(ip)!;
-    return !PRIVATI_V4.some(([b, bits]) => in4(n, b, bits));
-  }
-  if (tipo !== 6) return false;
-  const v = ip.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
-  if (mapped) return indirizzoConsentito(mapped[1]!);
-  if (v === '::' || v === '::1') return false;
-  // fc00::/7 (ULA), fe80::/10 (link-local), ff00::/8 (multicast), 64:ff9b::/96 (NAT64 към IPv4 — неизвестно къде).
-  return !/^(f[cd]|fe[89ab]|ff|64:ff9b:)/.test(v);
+  if (tipo === 0) return false;
+  return !ZABRANENI.check(ip, tipo === 4 ? 'ipv4' : 'ipv6');
 }

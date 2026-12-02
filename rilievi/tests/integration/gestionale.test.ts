@@ -182,6 +182,55 @@ describe('the key of the gestionale (stage 3, path B)', () => {
     assert.ok(!JSON.stringify(log).includes(CHIAVE_ERP));
   });
 
+  // Ревюто на Кодаджията (2 декември 2026): ключът тръгваше към новия адрес, който го е въвел друг.
+  it('goes away when the address changes or is removed; the same address keeps it', async () => {
+    const azienda = await makeAzienda();
+    const { browser } = await signedIn('ADMIN', azienda.id);
+    const conChiave = async (url: string) => {
+      await prisma.azienda.update({
+        where: { id: azienda.id },
+        data: { urlGestionale: url },
+      });
+      const r = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+        azienda: azienda.id,
+        chiave: CHIAVE_ERP,
+      });
+      assert.equal(r.status, 303);
+    };
+    const salva = async (url: string) => {
+      const r = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale', {
+        azienda: azienda.id,
+        url,
+      });
+      assert.equal(r.status, 303);
+      return prisma.azienda.findUniqueOrThrow({ where: { id: azienda.id } });
+    };
+
+    await conChiave('https://erp.cliente.it');
+    let riga = await salva('https://erp.cliente.it/');
+    assert.equal(riga.urlGestionale, 'https://erp.cliente.it');
+    assert.equal(riga.chiaveGestionalePrefisso, 'ea_live_QQQQQQQQ…', 'same address — kept');
+
+    riga = await salva('https://altro.example.com');
+    assert.deepEqual([riga.chiaveGestionaleEnc, riga.chiaveGestionalePrefisso], [null, null]);
+    const ultimo = await prisma.auditLog.findFirstOrThrow({
+      where: { aziendaId: azienda.id, action: 'AZIENDA_GESTIONALE' },
+      orderBy: { at: 'desc' },
+    });
+    assert.deepEqual(ultimo.meta, { host: 'altro.example.com', chiaveTolta: true });
+    const dopo = await browser.get(`/impostazioni/api?azienda=${azienda.id}`);
+    assert.match(dopo.body, /La chiave del gestionale è stata tolta/);
+
+    await conChiave('https://erp.cliente.it');
+    riga = await salva('');
+    assert.deepEqual(
+      [riga.urlGestionale, riga.chiaveGestionaleEnc, riga.chiaveGestionalePrefisso],
+      [null, null, null],
+    );
+    const pagina = await browser.get(`/impostazioni/api?azienda=${azienda.id}`);
+    assert.doesNotMatch(pagina.body, /Chiave salvata/);
+  });
+
   it('a TECNICO cannot set it', async () => {
     const azienda = await makeAzienda();
     const { browser } = await signedIn('TECNICO', azienda.id);

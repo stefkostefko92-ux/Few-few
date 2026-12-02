@@ -1627,9 +1627,15 @@ annotazioni`, само който пише във фирмата, само на 
   „Cerca nel gestionale“ на новата карта: ADMIN записва в „Chiavi API“ ключ за публичното API на гестионала (`ea_live_…`,
   право `impianti:read`; `POST /impostazioni/api/gestionale-chiave`, само след записан адрес, `Azienda.chiaveGestionaleEnc`
   — AES-256-GCM с цел `gestionale-api-v1`, `chiaveGestionalePrefisso` — показва се само той, CHECK „двете или нито едно“;
-  одит `AZIENDA_GESTIONALE_CHIAVE` само с началото). Заявката (`aziende/gestionale-client.ts`): само HTTPS, само публичен
+  одит `AZIENDA_GESTIONALE_CHIAVE` само с началото). **Ключът е вързан за адреса** (ревюто на Кодаджията, 2 декември
+  2026): друг или махнат адрес в `POST /impostazioni/api/gestionale` маха и ключа — в същия запис, редът `FOR UPDATE`,
+  одит `AZIENDA_GESTIONALE` с `chiaveTolta`, съобщението го казва; иначе ключът тръгваше към хост, въведен от друг.
+  Заявката (`aziende/gestionale-client.ts`): само HTTPS, само публичен
   адрес — проверен при ВСЯКО свързване (`lookup`) и за адрес, написан като IP (за него Node не вика `lookup` — тестът го
-  хвана), без пренасочване, 6 s, до 512 KB, схема (`aziende/gestionale-ricerca.ts`). Точна матрикула (без главни/малки и
+  хвана), без пренасочване, 6 s, до 512 KB, схема (`aziende/gestionale-ricerca.ts`). Публичен адрес решава `net.BlockList`
+  (`indirizzoConsentito`): правилата за IPv4 важат и за IPv4-mapped в двата записа — `URL` пише `[::ffff:127.0.0.1]` като
+  `[::ffff:7f00:1]` и регулярният израз преди не го хващаше (същото ревю); в IPv6 — и `::/96`, SIIT, NAT64, Teredo, 6to4,
+  ULA, link-local, multicast. Точна матрикула (без главни/малки и
   интервали) → 303 към връзката; няколко → до 10 за избор; грешка → бележка с причината (`chiave`, `indirizzo`, `rete`,
   `risposta`). Таван `gestionaleLimiter` 20/мин. на акаунт — само за търсенето. Ключ, който не се дешифрира — търсенето го
   няма. Тестове: `tests/gestionale-ricerca.test.ts` (схема, ред, връзка, SSRF, заявката срещу сървър на 127.0.0.1 с

@@ -88,7 +88,13 @@ describe('the answer of the gestionale', () => {
 
 describe('where Rilievi may call', () => {
   it('only public addresses: never loopback, private, link-local, CGNAT, multicast or unspecified', () => {
-    for (const ip of ['8.8.8.8', '151.101.1.69', '2a00:1450:4001:80b::200e'])
+    for (const ip of [
+      '8.8.8.8',
+      '151.101.1.69',
+      '2a00:1450:4001:80b::200e',
+      '::ffff:808:808',
+      '2001:4860:4860::8888',
+    ])
       assert.equal(indirizzoConsentito(ip), true, ip);
     for (const ip of [
       '127.0.0.1',
@@ -110,6 +116,19 @@ describe('where Rilievi may call', () => {
       '::ffff:10.0.0.1',
       'ff02::1',
       'not-an-ip',
+      // Ревюто на Кодаджията (2 декември 2026): URL пише IPv4-mapped само в шестнайсетичен вид — и така не минава.
+      '::ffff:7f00:1',
+      '::ffff:a9fe:a9fe',
+      '::FFFF:7F00:1',
+      '0:0:0:0:0:ffff:7f00:1',
+      '::7f00:1', // IPv4-compatible ::/96
+      '::ffff:0:7f00:1', // SIIT ::ffff:0:0:0/96
+      '64:ff9b::7f00:1',
+      '64:ff9b:1::1',
+      '2002:7f00:1::1', // 6to4 — в адреса е IPv4
+      '2001:0:4136:e378::1', // Teredo
+      new URL('https://[::ffff:127.0.0.1]').hostname.slice(1, -1),
+      new URL('https://[::ffff:169.254.169.254]:8443').hostname.slice(1, -1),
     ])
       assert.equal(indirizzoConsentito(ip), false, ip);
   });
@@ -183,6 +202,12 @@ describe('the call to the gestionale', () => {
         ok: false,
         motivo: 'indirizzo',
       });
+      // Loopback, написан като IPv4-mapped IPv6 — `URL` го прави `[::ffff:7f00:1]`.
+      const porta = new URL(base).port;
+      assert.deepEqual(
+        await cercaNelGestionale(`https://[::ffff:127.0.0.1]:${porta}`, CHIAVE, 'MI-1'),
+        { ok: false, motivo: 'indirizzo' },
+      );
       assert.equal(chiamato, false);
     } finally {
       s.close();

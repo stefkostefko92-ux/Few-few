@@ -74,6 +74,7 @@
     <input type="hidden" name="azienda" value="<%= azienda.id %>">
     <input type="hidden" name="azione" value="togli">
     <p><%= t('api.gestionale.chiave.salvata', { prefisso: cg.prefisso }) %></p>
+    <p class="field__hint"><%= t('api.gestionale.chiave.legata') %></p>
     <div class="toolbar"><button class="btn btn--ghost" type="submit"><%= t('api.gestionale.chiave.togli') %></button></div>
   </form>
   <% } %>

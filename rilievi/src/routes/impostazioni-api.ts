@@ -84,8 +84,22 @@ impostazioniApiRouter.post(
         },
       });
     }
+    let chiaveTolta = false;
     await prisma.$transaction(async (tx) => {
-      await tx.azienda.update({ where: { id: azienda.id }, data: { urlGestionale: esito.url } });
+      // Друг адрес (или никакъв) маха ключа: той е даден за ТОЗИ гестионал и не тръгва към хост, който го е
+      // въвел някой друг (ревюто на Кодаджията, 2 декември 2026). Редът се заключва — ключ, записан
+      // междувременно, не оцелява до чужд адрес.
+      const prima = await tx.$queryRaw<Array<{ url: string | null; chiave: string | null }>>`
+        SELECT "urlGestionale" AS url, "chiaveGestionalePrefisso" AS chiave
+        FROM "Azienda" WHERE id = ${azienda.id} FOR UPDATE`;
+      chiaveTolta = Boolean(prima[0]?.chiave) && prima[0]?.url !== esito.url;
+      await tx.azienda.update({
+        where: { id: azienda.id },
+        data: {
+          urlGestionale: esito.url,
+          ...(chiaveTolta ? { chiaveGestionaleEnc: null, chiaveGestionalePrefisso: null } : {}),
+        },
+      });
       await writeAudit(
         {
           actorId: user.id,
@@ -93,12 +107,25 @@ impostazioniApiRouter.post(
           aziendaId: azienda.id,
           targetType: 'azienda',
           targetId: azienda.id,
-          meta: { host: esito.url ? new URL(esito.url).host : null },
+          meta: {
+            host: esito.url ? new URL(esito.url).host : null,
+            ...(chiaveTolta ? { chiaveTolta: true } : {}),
+          },
         },
         tx,
       );
     });
-    setFlash(res, 'ok', esito.url ? 'api.gestionale.salvato' : 'api.gestionale.rimosso');
+    setFlash(
+      res,
+      'ok',
+      esito.url
+        ? chiaveTolta
+          ? 'api.gestionale.salvatoSenzaChiave'
+          : 'api.gestionale.salvato'
+        : chiaveTolta
+          ? 'api.gestionale.rimossoConChiave'
+          : 'api.gestionale.rimosso',
+    );
     res.redirect(303, pathSezione('api', azienda.id));
   },
 );
