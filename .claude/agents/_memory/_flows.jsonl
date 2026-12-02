@@ -1196,3 +1196,5 @@
 {"t":"handoff","ts":"2026-12-01T13:42:02.653Z","id":"r6d012513","from":"dizayner","to":"човек","status":"наред","run":"629e05ee"}
 {"t":"start","ts":"2026-12-01T22:16:54.180Z","id":"r3249bee6","flow":"авто","lead":"razbivacha","auto":true}
 {"t":"handoff","ts":"2026-12-01T22:16:54.180Z","id":"r3249bee6","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"ebdb4c88"}
+{"t":"start","ts":"2026-12-02T06:12:22.613Z","id":"r017a81bd","flow":"авто","lead":"razbivacha","auto":true}
+{"t":"handoff","ts":"2026-12-02T06:12:22.613Z","id":"r017a81bd","from":"razbivacha","to":"kodadjiyata","status":"блокер","run":"fb95d04c"}
