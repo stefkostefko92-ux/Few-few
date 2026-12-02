@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CONTRACT_VERSION, contractDocument, ContractParty } from '../src/contract/document.js';
+import { contractMarkdown } from '../src/contract/markdown.js';
+import { contractPdf } from '../src/contract/pdf.js';
+import { SUPPLIER } from '../src/contract/supplier.js';
+
+/** Готовият договор от мастър панела (SPEC инв. 67): нашите данни са вътре, клиентът попълва своите. */
+
+const party = ContractParty.parse({
+  ragioneSociale: 'Autotrasporti Bianchi S.r.l.',
+  sedeLegale: 'Via Emilia 10, 40121 Bologna (BO)',
+  partitaIva: 'it 0123.4567-890',
+  rappresentante: 'Lucia Bianchi',
+  qualifica: 'amministratrice unica',
+  email: 'amministrazione@bianchi.invalid',
+  pec: 'bianchi@pec.invalid',
+});
+const text = (blocks: ReturnType<typeof contractDocument>) =>
+  blocks.map((b) => ('text' in b ? `${b.lead ?? ''} ${b.text}` : b.lines.join(' '))).join('\n');
+
+test('67: нашите данни са вписани; данните на клиента — от формата; нито една празна скоба', () => {
+  assert.equal(party.partitaIva, 'IT01234567890');
+  const doc = text(
+    contractDocument({ kind: 'signed', party, date: new Date('2026-12-02T10:00:00Z') }),
+  );
+  for (const s of [SUPPLIER.eik, SUPPLIER.vat, SUPPLIER.email, 'Bobov Dol', 'Sofia'])
+    assert.ok(doc.includes(s), s);
+  for (const s of [
+    'Autotrasporti Bianchi S.r.l.',
+    'IT01234567890',
+    'Lucia Bianchi',
+    'bianchi@pec.invalid',
+  ]) {
+    assert.ok(doc.includes(s), s);
+  }
+  assert.ok(doc.includes(`versione ${CONTRACT_VERSION}`));
+  assert.ok(doc.includes('Allegato A'), 'договорът по чл. 28 е приложение');
+  assert.match(doc, /1341/, 'подписаният носи одобрението по чл. 1341–1342 c.c.');
+  assert.doesNotMatch(doc, /[[\]{}]|___|da verificare|da definire/i, 'всичко е попълнено');
+});
+
+test('67: общият текст (за онлайн приемане) е без клиент и без подписи', () => {
+  const doc = text(contractDocument({ kind: 'conditions', party: null, date: new Date() }));
+  assert.match(doc, /accetta online/);
+  assert.doesNotMatch(doc, /1341|Lucia/);
+  assert.doesNotMatch(doc, /[[\]{}]|___/);
+  const dpa = text(contractDocument({ kind: 'dpa', party: null, date: new Date() }));
+  assert.match(dpa, /art\. 28/);
+  assert.match(dpa, /netcup GmbH/);
+});
+
+test('67: ЕИК на българска фирма става ЕИК, не ДДС номер; грешен номер не минава', () => {
+  const bg = ContractParty.parse({ ...party, partitaIva: '123456786' });
+  const doc = text(contractDocument({ kind: 'signed', party: bg, date: new Date() }));
+  assert.match(doc, /EIK 123456786/);
+  assert.equal(ContractParty.safeParse({ ...party, partitaIva: 'CHE123' }).success, false);
+  assert.equal(ContractParty.safeParse({ ...party, extra: 1 }).success, false);
+});
+
+test('67: PDF — истински, с кирилицата и италианския', async () => {
+  const pdf = await contractPdf(contractDocument({ kind: 'signed', party, date: new Date() }));
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(pdf.length > 5_000);
+});
+
+test('67: копието за юриста в legale/it е същият текст (генерира се: npm run legal:md)', () => {
+  for (const [file, kind] of [
+    ['legale/it/condizioni-abbonamento.md', 'conditions'],
+    ['legale/it/accordo-art28.md', 'dpa'],
+  ] as const) {
+    const onDisk = readFileSync(file, 'utf8');
+    assert.equal(
+      onDisk,
+      contractMarkdown(contractDocument({ kind, party: null, date: new Date() })),
+      file,
+    );
+  }
+});

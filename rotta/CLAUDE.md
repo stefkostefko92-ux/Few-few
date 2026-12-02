@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (66 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (67 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -26,6 +26,7 @@ TEST_DATABASE_URL=postgresql://rotta:rotta@127.0.0.1:5432/rotta_test \
 npm run dev               # локално на :4390, чете .env (.env.example)
 npm run worker            # износ, самозатваряне на сесии, срокове, сверка с Revolut
 npm run sbom              # CycloneDX SBOM (CRA)
+npm run legal:md          # копието на договора за юриста в legale/it (същият източник като PDF-а)
 ROTTA_DEMO=yes npm run demo:seed   # демо фирма, шофьор, курс за днес, код за активиране и имейл + временна парола (JSON)
 ```
 
@@ -71,6 +72,8 @@ src/
   billing/             Revolut (SPEC инв. 66): revolut (клиент, версия 2026-09-22) · signature · vies · quote (ДДС режим,
                        цели центове) · config (шифрован ключ, условия) · checkout · reconcile (правата само след GET на
                        поръчката) · cap (лимитът на шофьорите — на периода, който тече) · notify (писма: платено, спор)
+  contract/            договорът (SPEC инв. 67): supplier (Carbon Stealth VCC) · conditions · dpa (Приложение A) ·
+                       document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it)
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
@@ -78,7 +81,8 @@ src/
                        driver (API на телефона) · public (/t/:token, security.txt) · chat · pod-email ·
                        checklist · brand (лого и цвят) · events (SSE) · board · master-settings · master-releases ·
                        master-companies · master-billing (мастър панел) · invite (поканата на собственика, без сесия) ·
-                       billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло)
+                       billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло) ·
+                       master-contracts (готовият договор) · legal (общите текстове, публични)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)

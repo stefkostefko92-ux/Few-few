@@ -39,7 +39,8 @@
     "prisma:migrate": "prisma migrate deploy",
     "sbom": "npm sbom --sbom-format cyclonedx --omit dev",
     "owner:create": "node dist/cli/create-owner.js",
-    "demo:seed": "node dist/cli/demo-seed.js"
+    "demo:seed": "node dist/cli/demo-seed.js",
+    "legal:md": "tsx src/cli/legal-md.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

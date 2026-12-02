@@ -1,0 +1,92 @@
+<!-- Generato da src/contract (npm run legal:md): non modificare a mano. -->
+
+# Accordo sul trattamento dei dati personali
+
+_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12_
+
+**Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
+
+**Cliente:** l’impresa che accetta online queste condizioni dalla pagina «Abbonamento» o all’attivazione dell’account, identificata dalla partita IVA o dall’EIK indicati (il «Cliente»).
+
+## 1. Oggetto e durata
+
+**1.1** Il Fornitore (il «Responsabile») tratta dati personali per conto del Cliente (il «Titolare») solo per fornire Rotta, come descritto nel Contratto.
+
+**1.2** L’accordo dura quanto il Contratto, più il tempo necessario per la restituzione e la cancellazione (art. 10).
+
+## 2. Natura e finalità
+
+Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, se attivata dal Titolare; gestione degli accessi; assistenza tecnica.
+
+## 3. Interessati e categorie di dati
+
+- **Autisti:** nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta.
+- **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.
+- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti.
+Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.
+
+## 4. Obblighi del Responsabile (art. 28, par. 3)
+
+- **a)** trattare i dati solo su istruzione documentata del Titolare (il Contratto, il presente accordo e le configurazioni impostate nel servizio), anche per i trasferimenti, e informare il Titolare se un’istruzione appare in violazione della normativa;
+- **b)** garantire che le persone autorizzate siano vincolate alla riservatezza;
+- **c)** adottare le misure dell’art. 32 indicate nell’art. 12;
+- **d)** ricorrere a sub-responsabili solo alle condizioni dell’art. 6;
+- **e)** assistere il Titolare nelle richieste degli interessati: il servizio offre consultazione ed esportazione; le richieste ricevute direttamente sono inoltrate al Titolare entro 5 giorni lavorativi, senza rispondere nel merito;
+- **f)** assistere il Titolare negli obblighi degli artt. 32–36 (sicurezza, violazioni, valutazione d’impatto, consultazione preventiva) fornendo la descrizione tecnica del trattamento e una bozza di valutazione d’impatto sulla geolocalizzazione;
+- **g)** al termine, restituire e cancellare i dati come da art. 10;
+- **h)** mettere a disposizione le informazioni necessarie e consentire audit con preavviso di 30 giorni, al massimo una volta l’anno salvo violazione; i costi dell’audit sono a carico del Titolare, salvo che riveli una violazione grave del Responsabile.
+Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.
+
+## 5. Accesso del personale del Responsabile
+
+**5.1** Il personale del Responsabile accede ai dati del Titolare solo con un’autorizzazione concessa dal titolare dell’account all’interno del servizio: durata massima 72 ore, sola lettura, revocabile; posizioni e file esclusi salvo inclusione espressa. Senza autorizzazione il sistema nega l’accesso.
+
+**5.2** In caso di emergenza dell’infrastruttura (ripristino del servizio, incidente di sicurezza) il personale tecnico può accedere al database senza autorizzazione, solo per il tempo e nella misura necessari; l’intervento è registrato e il Titolare ne è informato entro 72 ore.
+
+## 6. Sub-responsabili
+
+**6.1** Il Titolare autorizza in via generale i sub-responsabili elencati. Le modifiche sono comunicate con 30 giorni di preavviso; il Titolare può opporsi per motivi ragionevoli e, se l’opposizione non è risolta, recedere con rimborso in proporzione del Periodo non goduto. A ogni sub-responsabile si impongono gli stessi obblighi (art. 28, par. 4 GDPR).
+
+- **netcup GmbH (Germania, UE):** hosting di server, database e backup.
+- **Sendinblue SAS — Brevo (Francia, UE):** invio delle email del servizio (prove di consegna ai clienti del Titolare, inviti, avvisi): indirizzo del destinatario e contenuto dell’email.
+- **OpenCage GmbH (Germania, UE):** conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).
+- **Google — Firebase Cloud Messaging:** solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).
+## 7. Trasferimenti extra SEE
+
+I dati del servizio restano nel SEE. L’unica eccezione possibile è il token push dell’art. 6, se le notifiche sono attive: il trasferimento si basa sull’adesione di Google LLC all’EU-US Data Privacy Framework (art. 45 GDPR) e riguarda solo il token e un segnale senza contenuto.
+
+## 8. Violazioni dei dati personali
+
+Il Responsabile informa il Titolare senza ingiustificato ritardo e comunque entro 48 ore da quando ne viene a conoscenza, all’email del titolare dell’account. Fornisce le informazioni dell’art. 33, par. 3 GDPR, anche in più fasi, e collabora alle notifiche all’autorità di controllo (art. 33) e agli interessati (art. 34), che restano a carico del Titolare. Contatto del Responsabile: privacy@carbonstealth.eu.
+
+## 9. Valutazione d’impatto e diritti degli interessati
+
+Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell’art. 12 e la bozza di valutazione d’impatto sulla geolocalizzazione. Valutazione e decisione spettano al Titolare.
+
+## 10. Restituzione e cancellazione
+
+**10.1** Prima della cessazione il titolare dell’account può generare l’esportazione completa (archivio tar.gz con dati JSON e file decifrati, scaricabile una volta con un collegamento valido 24 ore).
+
+**10.2** Dalla richiesta di cessazione decorrono 60 giorni (fino a 30 di transizione verso un altro fornitore e almeno 30 per il recupero dei dati, art. 25, par. 2, Reg. (UE) 2023/2854); poi il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell’Unione o nazionale.
+
+**10.3** Su richiesta, il Responsabile conferma per iscritto l’avvenuta cancellazione.
+
+## 11. Disposizioni finali
+
+Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, foro esclusivo di Sofia).
+
+## 12. Misure tecniche e organizzative (art. 32 GDPR)
+
+- **Separazione dei clienti:** ogni richiesta è limitata all’azienda della sessione o del dispositivo; le risorse di altre aziende risultano inesistenti.
+- **Accesso:** password argon2id, minimo 12 caratteri; blocco dopo 5 tentativi errati (15 minuti, poi raddoppiato fino a 24 ore); limite di tentativi per indirizzo IP.
+- **Verifica in due passaggi (TOTP):** obbligatoria per titolare, amministratori e amministratori della piattaforma; codici non riutilizzabili; segreto cifrato AES-256-GCM.
+- **Sessioni ufficio:** cookie httpOnly, Secure, SameSite=Strict, 12 ore; chiuse al logout e al cambio password; il ruolo è riletto dal database a ogni richiesta.
+- **Dispositivi:** attivazione con QR monouso (15 minuti, conservato come hash); token di accesso di 15 minuti; token di rinnovo ruotato a ogni uso (il riuso disattiva il dispositivo); dispositivo revocabile.
+- **File:** solo immagini fino a 15 MB, ricodificate senza metadati (compresa la posizione EXIF) e cifrate AES-256-GCM con chiave per azienda.
+- **Geolocalizzazione:** posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 60–900 secondi; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.
+- **Audit:** il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura dello storico posizioni e ogni esportazione sono registrate.
+- **Log:** mai coordinate, email, token o valori di input non validi.
+- **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.
+- **Hosting e backup:** UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.
+- **Notifiche push:** disattivate per impostazione predefinita; se attive, senza contenuto.
+- **Sviluppo:** elenco dei componenti (SBOM CycloneDX), controllo delle dipendenze vulnerabili e ricerca di segreti a ogni modifica; procedura di risposta agli incidenti con l’avviso dell’art. 8.

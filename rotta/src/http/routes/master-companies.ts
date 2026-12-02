@@ -5,6 +5,7 @@ import { requireReauth } from '../../auth/reauth.js';
 import { hashPassword } from '../../auth/password.js';
 import { randomToken } from '../../auth/crypto.js';
 import { driverCaps } from '../../billing/cap.js';
+import { ContractParty } from '../../contract/document.js';
 import { extendedUntil, subscriptionOf } from '../../domain/subscription.js';
 import { audit } from '../../services/audit.js';
 import { inviteUrl, issueInvite, sendInvite } from '../../services/owner-invite.js';
@@ -60,6 +61,7 @@ export function masterCompanyRoutes(deps: AppDeps): Router {
         paidUntil: true,
         maxDrivers: true,
         closureScheduledFor: true,
+        contractParty: true,
         memberships: {
           where: { role: 'OWNER' },
           orderBy: { createdAt: 'asc' },
@@ -88,6 +90,8 @@ export function masterCompanyRoutes(deps: AppDeps): Router {
         maxDrivers: caps.get(c.id) ?? null,
         subscription: subscriptionOf(c, now),
         closureScheduledFor: c.closureScheduledFor,
+        // Попълнените данни за договора (инв. 67); стар или повреден запис — празно.
+        contractParty: ContractParty.safeParse(c.contractParty).data ?? null,
       })),
     });
   });

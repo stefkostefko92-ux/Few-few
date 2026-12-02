@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api, upload } from './client';
+import { ContractParty } from './contract';
 
 /** Мастър панелът — интеграциите (SPEC инв. 63). Тайните не идват никога: само дали ги има. */
 
@@ -126,6 +127,7 @@ const CompanyRow = z.object({
   maxDrivers: z.number().nullable(),
   subscription: Subscription,
   closureScheduledFor: z.string().nullable(),
+  contractParty: ContractParty.nullable(),
 });
 export type CompanyRow = z.infer<typeof CompanyRow>;
 const Invite = z.object({ sent: z.boolean(), url: z.string().nullable() });

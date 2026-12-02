@@ -13,6 +13,7 @@ import { audit } from '../../services/audit.js';
 import { Reauth } from '../../settings/schema.js';
 import { badRequest, conflict, HttpError, notFound, parse, uuidParam } from '../errors.js';
 import { officeOf, requirePlatformAdmin } from '../guards.js';
+import { builtInTerms } from './legal.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /**
@@ -85,6 +86,8 @@ export function masterBillingRoutes(deps: AppDeps): Router {
       config: await view(),
       webhookUrl: webhookUrl(deps.config.publicUrl),
       terms: s.terms,
+      // Нашите готови текстове (SPEC инв. 67) — един бутон в панела ги въвежда като условия.
+      builtInTerms: builtInTerms(deps.config.publicUrl),
     });
   });
 

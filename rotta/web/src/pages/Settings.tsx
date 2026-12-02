@@ -9,6 +9,7 @@ import { Segmented, TextField } from '@/ui/Field';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
 import { BrandSettings } from '@/settings/Brand';
 import { ChecklistEditor } from '@/settings/Checklist';
+import { Closure } from '@/settings/Closure';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
 import { Members } from '@/settings/Members';
@@ -163,6 +164,11 @@ export function Settings() {
         {owner && (
           <Section title={t('export.title')}>
             <Export />
+          </Section>
+        )}
+        {owner && (
+          <Section title={t('closure.title')}>
+            <Closure />
           </Section>
         )}
         {admin && (

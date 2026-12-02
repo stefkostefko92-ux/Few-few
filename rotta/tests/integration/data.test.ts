@@ -56,6 +56,33 @@ describe('данни: одит, износ, линк за клиента (кри
         samples: [{ recordedAt: new Date().toISOString(), lat: 44.5, lng: 11.3 }],
       },
     });
+    // Chat and the pre-departure checklist are company data too (Data Act, the contract's art. 6.5).
+    await h.db.message.create({
+      data: {
+        companyId: A.id,
+        driverId: A.drivers[0]!.id,
+        fromDriver: true,
+        authorDeviceId: d.deviceId,
+        body: 'Arrivo tra 10 minuti',
+        purgeAt: new Date(Date.now() + 90 * 86_400_000),
+      },
+    });
+    const tpl = await h.db.checklistTemplate.create({
+      data: { companyId: A.id, items: { create: [{ seq: 1, text: 'Luci' }] } },
+      include: { items: true },
+    });
+    await h.db.checklistRun.create({
+      data: {
+        companyId: A.id,
+        tripId: t.tripId,
+        driverId: A.drivers[0]!.id,
+        deviceId: d.deviceId,
+        templateId: tpl.id,
+        submittedAt: new Date(),
+        issues: 0,
+        answers: { create: [{ itemId: tpl.items[0]!.id, ok: true }] },
+      },
+    });
     const photo = await sharp({
       create: { width: 16, height: 16, channels: 3, background: '#0a0' },
     })
@@ -108,6 +135,9 @@ describe('данни: одит, износ, линк за клиента (кри
     assert.ok(text.includes(A.vehicleId), 'превозните средства');
     assert.ok(text.includes(A.users.OWNER.email), 'членовете');
     assert.equal(parsed.positions?.length, 1, 'позициите');
+    assert.ok(text.includes('Arrivo tra 10 minuti'), 'чатът');
+    assert.equal(parsed.checklistTemplates?.length, 1, 'проверките — шаблоните');
+    assert.equal(parsed.checklistRuns?.length, 1, 'проверките — отговорите');
     assert.ok(!text.includes(B.id), 'нищо от друга фирма');
     assert.ok(!text.includes(B.drivers[0]!.id));
     assert.ok(!text.includes('beta.test'));

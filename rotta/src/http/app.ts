@@ -30,6 +30,8 @@ import { masterCompanyRoutes } from './routes/master-companies.js';
 import { inviteRoutes } from './routes/invite.js';
 import { billingRoutes } from './routes/billing.js';
 import { masterBillingRoutes } from './routes/master-billing.js';
+import { masterContractRoutes } from './routes/master-contracts.js';
+import { legalRoutes } from './routes/legal.js';
 import { revolutWebhookRoutes } from './routes/revolut-webhook.js';
 import { subscriptionGuard } from './subscription.js';
 import { appUpdateRoutes } from './routes/app-update.js';
@@ -91,6 +93,8 @@ export function createApp(input: AppDeps): express.Express {
   });
 
   app.use(publicRoutes(deps));
+  // Условията и договорът по чл. 28 за онлайн приемането — публични (SPEC инв. 67).
+  app.use(legalRoutes());
   // API отговорите са лични и динамични: временни пароли, токени, данни — нищо в кеш (инв. 46).
   app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -133,6 +137,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterReleaseRoutes(deps));
   office.use(masterCompanyRoutes(deps));
   office.use(masterBillingRoutes(deps));
+  office.use(masterContractRoutes(deps));
   office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(brandRoutes(deps));

@@ -269,6 +269,11 @@ test('master: the Revolut key is sent once with password and code, never shown b
           disputes: false,
         },
         terms: null,
+        builtInTerms: {
+          version: '2026-12',
+          conditionsUrl: 'https://rotta.test/legale/condizioni-abbonamento-2026-12.pdf',
+          dpaUrl: 'https://rotta.test/legale/accordo-art28-2026-12.pdf',
+        },
         webhookUrl: 'https://rotta.test/api/revolut/webhook',
       },
     }),

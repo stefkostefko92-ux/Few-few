@@ -1,0 +1,99 @@
+<!-- Generato da src/contract (npm run legal:md): non modificare a mano. -->
+
+# Contratto di abbonamento a Rotta
+
+_Condizioni generali, versione 2026-12_
+
+**Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
+
+**Cliente:** l’impresa che accetta online queste condizioni dalla pagina «Abbonamento» o all’attivazione dell’account, identificata dalla partita IVA o dall’EIK indicati (il «Cliente»).
+
+## 1. Oggetto e conclusione del contratto
+
+**1.1** Il Fornitore mette a disposizione del Cliente Rotta, sistema in cloud per la gestione dei trasporti con app Android per gli autisti, nella versione disponibile al momento dell’uso. Rotta è un servizio per imprese (B2B): non si applicano le norme a tutela del consumatore, compreso il diritto di recesso di 14 giorni.
+
+**1.2** Possono abbonarsi le imprese con partita IVA valida nel sistema VIES della Commissione europea al momento dell’ordine, bulgara o di un altro Stato membro dell’Unione, e le imprese bulgare non registrate ai fini IVA, identificate dal loro EIK.
+
+**1.3** Il Contratto si conclude quando il titolare dell’account, visto il riepilogo (piano, Periodo, importi, regime IVA, dati per la fattura) e spuntata l’accettazione di queste condizioni e dell’accordo art. 28 GDPR, paga e Revolut conferma il pagamento (art. 4.3). Fino al pagamento i dati si correggono nel modulo. Il Fornitore archivia la versione accettata con data e ora.
+
+**1.4** Le stesse condizioni e l’accordo art. 28 GDPR sono accettati dal titolare all’attivazione dell’account (invito), prima di qualsiasi trattamento di dati. Lingua del contratto: italiano.
+
+**1.5** «Contratto» indica il rapporto regolato da queste condizioni; «Periodo» il tempo pagato in anticipo con un piano.
+
+## 2. Prova gratuita
+
+**2.1** L’account del Cliente nasce dall’invito del Fornitore. La prova dura 30 giorni dall’invito, salvo diversa durata indicata nell’invito, e non richiede dati di pagamento.
+
+**2.2** La prova è una versione di valutazione a durata limitata: gli obblighi sul passaggio ad altro fornitore dell’art. 6.4–6.6 non si applicano durante la prova (art. 31, par. 2–3, Reg. (UE) 2023/2854). L’esportazione dei dati resta comunque disponibile.
+
+**2.3** Alla fine della prova, senza un Periodo pagato, il servizio passa in sola lettura (art. 6).
+
+## 3. Piani e prezzi
+
+**3.1** Ogni piano indica il numero massimo di autisti attivi, la durata (da 1 a 36 mesi) e il prezzo dell’intero Periodo, IVA esclusa. Valgono i prezzi mostrati nella pagina «Abbonamento» al momento dell’ordine.
+
+**3.2** Non si può scegliere un piano con meno autisti di quelli attivi. Il limite di autisti di un piano vale dal primo giorno del suo Periodo: un Periodo acquistato in anticipo non cambia il limite del Periodo in corso.
+
+**3.3** L’abbonamento è prepagato e non si rinnova da solo: alla scadenza il Cliente sceglie se acquistare un nuovo Periodo.
+
+## 4. Pagamento
+
+**4.1** Il pagamento avviene sulla pagina di Revolut (Revolut Bank UAB), con i metodi che Revolut offre. I dati della carta non passano dai sistemi del Fornitore.
+
+**4.2** L’importo è calcolato dal Fornitore: prezzo del piano più l’IVA dovuta (art. 5). L’ordine di pagamento vale 1 ora.
+
+**4.3** Il Periodo si attiva quando Revolut conferma il pagamento dell’importo esatto. Se è in corso un Periodo o una prova, il nuovo Periodo parte dalla loro fine; altrimenti parte subito. Il titolare riceve per email la conferma con piano, Periodo, importi, regime IVA, dati per la fattura e versione delle condizioni accettate.
+
+**4.4** Se il pagamento risulta diverso da quanto ordinato, arriva dopo la scadenza dell’ordine o l’account è in chiusura, il Periodo non si attiva in automatico: il Fornitore verifica il caso entro 5 giorni lavorativi e attiva il Periodo o rimborsa l’importo.
+
+## 5. IVA e fattura
+
+**5.1** Partita IVA di un altro Stato membro valida nel VIES: la prestazione è fatturata con inversione contabile (art. 21, c. 2 ZDDS; artt. 44 e 196 della Direttiva 2006/112/CE), senza indicare l’imposta né l’aliquota (art. 114, c. 4 ZDDS); l’IVA la assolve il Cliente nel suo Stato. Il Fornitore conserva il numero di consultazione VIES.
+
+**5.2** Partita IVA bulgara valida nel VIES, o impresa bulgara non registrata ai fini IVA: IVA bulgara al 20 % (art. 66, c. 1 ZDDS); per l’impresa non registrata la fattura riporta l’EIK (art. 114, c. 1, n. 8 ZDDS).
+
+**5.3** Il Fornitore emette la fattura entro 5 giorni dal ricevimento del pagamento (art. 113, c. 4 ZDDS), con i dati che il Cliente indica nell’ordine; il Cliente risponde della loro correttezza.
+
+## 6. Scadenza, sola lettura, passaggio ad altro fornitore
+
+**6.1** Scaduto il Periodo, l’ufficio può consultare ed esportare i dati, ma non creare né modificare viaggi. Gli autisti possono concludere i viaggi già iniziati. Un nuovo pagamento riattiva subito il servizio.
+
+**6.2** Alla scadenza il Contratto resta in vigore in sola lettura per 12 mesi. 30 giorni prima della fine il Fornitore avvisa il titolare via email; senza nuovo Periodo il Contratto cessa e si applica l’art. 6.4. Fino alla cancellazione il titolare può annullare la cessazione e rinnovare.
+
+**6.3** Il Cliente può chiedere in ogni momento la cessazione dal servizio (pagina «Impostazioni», con password e codice di verifica).
+
+**6.4** Dalla richiesta di cessazione, o dalla cessazione dell’art. 6.2, decorrono fino a 30 giorni di transizione, in cui il servizio resta disponibile e il Fornitore assiste il passaggio ad altro fornitore o a sistemi propri, e almeno altri 30 giorni per il recupero dei dati: in tutto 60 giorni, dopo i quali i dati sono cancellati come da art. 10 dell’Allegato A (art. 25, par. 2, Reg. (UE) 2023/2854). Il passaggio non richiede preavviso.
+
+**6.5** Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, prove di consegna e file, posizioni registrate, messaggi, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, chiavi di cifratura e token di accesso (art. 26 Reg. (UE) 2023/2854).
+
+**6.6** Il passaggio e l’esportazione sono gratuiti. In caso di passaggio prima della scadenza, il Periodo prepagato non goduto non è rimborsato, salvo i casi dell’art. 7.1 (art. 29, par. 4, Reg. (UE) 2023/2854).
+
+**6.7** L’infrastruttura del servizio si trova nell’Unione europea (Germania, netcup GmbH). Il Fornitore è stabilito in Bulgaria; richieste di accesso ai dati da parte di autorità di paesi terzi sono respinte salvo accordo internazionale applicabile e, se la legge lo consente, comunicate al Cliente (artt. 28 e 32 Reg. (UE) 2023/2854).
+
+## 7. Rimborsi, contestazioni, responsabilità
+
+**7.1** I Periodi pagati non sono rimborsabili, salvo: a) disponibilità del servizio inferiore al 99 % in un mese solare, escluse le manutenzioni annunciate con almeno 48 ore di anticipo; b) recesso del Cliente per modifica sfavorevole (art. 8.2); c) cessazione del servizio da parte del Fornitore. In tali casi si rimborsa la quota non goduta in proporzione ai giorni, sullo stesso mezzo di pagamento.
+
+**7.2** Se una contestazione del pagamento presso la banca si conclude con lo storno dell’importo al Cliente, il Fornitore può far cessare il Periodo pagato con quell’importo dalla data dello storno; il servizio passa in sola lettura (art. 6) e l’esportazione resta disponibile. Il Fornitore ne avvisa il titolare via email.
+
+**7.3** Salvo dolo o colpa grave e salvi i diritti degli interessati (art. 82 GDPR), la responsabilità del Fornitore è limitata a quanto pagato dal Cliente nei 12 mesi precedenti l’evento.
+
+## 8. Modifiche
+
+**8.1** Le modifiche ai prezzi valgono per gli ordini successivi; i Periodi già pagati non cambiano.
+
+**8.2** Le modifiche a queste condizioni sono comunicate al titolare via email con 30 giorni di anticipo e richiedono una nuova accettazione al primo pagamento successivo. Se il Cliente non le accetta, può recedere entro la data di efficacia con rimborso in proporzione del Periodo non goduto. Le modifiche non toccano il Periodo in corso, salvo obblighi di legge.
+
+## 9. Dati personali
+
+**9.1** Il trattamento dei dati per conto del Cliente è regolato dall’accordo art. 28 GDPR (Allegato A).
+
+**9.2** Per i dati dell’impresa e delle persone di contatto (titolare dell’account, legale rappresentante: nome, email, ruolo) il Fornitore è titolare del trattamento. Finalità: esecuzione del Contratto, fatturazione e obblighi fiscali; base giuridica: art. 6, par. 1, lett. b) e c) GDPR. Destinatari: Revolut Bank UAB (pagamenti), Sendinblue SAS (invio delle email), consulenti contabili e fiscali del Fornitore. Conservazione: per la durata del Contratto e poi per il periodo richiesto dalla legge fiscale e contabile bulgara (art. 121, c. 1 ZDDS). Gli interessati hanno i diritti degli artt. 15–22 GDPR e possono presentare reclamo al Garante per la protezione dei dati personali o alla Commissione bulgara per la protezione dei dati personali. Contatto: privacy@carbonstealth.eu.
+
+## 10. Legge applicabile e foro
+
+**10.1** Il Contratto è regolato dalla legge bulgara, salve le norme imperative del diritto dell’Unione (incluso il Reg. (UE) 2023/2854).
+
+**10.2** Per ogni controversia è competente in via esclusiva il giudice di Sofia, Bulgaria (art. 25 Reg. (UE) n. 1215/2012).
+
+**10.3** Documenti del Contratto: le presenti condizioni e l’Allegato A. Per la protezione dei dati prevale l’Allegato A.

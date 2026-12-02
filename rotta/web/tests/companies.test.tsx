@@ -33,6 +33,7 @@ const row = {
   maxDrivers: 5,
   subscription: { kind: 'expired', until: '2026-11-30T10:00:00.000Z' },
   closureScheduledFor: null,
+  contractParty: null,
 };
 
 test('a new company without mail shows the invitation link once', async () => {

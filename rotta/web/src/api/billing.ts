@@ -193,7 +193,12 @@ export const useBillingConfig = () =>
       api(
         'GET',
         '/master/billing/config',
-        z.object({ config: Config, webhookUrl: z.string(), terms: Terms.nullable() }),
+        z.object({
+          config: Config,
+          webhookUrl: z.string(),
+          terms: Terms.nullable(),
+          builtInTerms: Terms,
+        }),
       ),
   });
 

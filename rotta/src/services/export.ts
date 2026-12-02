@@ -48,6 +48,9 @@ export async function buildExport(
       attachments,
       links,
       auditLog,
+      messages,
+      checklistTemplates,
+      checklistRuns,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -86,6 +89,9 @@ export async function buildExport(
         select: { id: true, tripId: true, createdAt: true, expiresAt: true, revokedAt: true },
       }),
       db.auditLog.findMany({ where, orderBy: { id: 'asc' } }),
+      db.message.findMany({ where, orderBy: { createdAt: 'asc' } }),
+      db.checklistTemplate.findMany({ where, include: { items: { orderBy: { seq: 'asc' } } } }),
+      db.checklistRun.findMany({ where, include: { answers: true } }),
     ]);
     const data = {
       format: 'rotta-export',
@@ -107,6 +113,9 @@ export async function buildExport(
       attachments,
       trackingLinks: links,
       auditLog,
+      messages,
+      checklistTemplates,
+      checklistRuns,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

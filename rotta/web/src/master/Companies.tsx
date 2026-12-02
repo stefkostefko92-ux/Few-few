@@ -15,6 +15,7 @@ import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/Field';
 import { Chip, Notice, Panel } from '@/ui/Page';
 import { CompanyForm } from './CompanyForm';
+import { ContractDialog } from './ContractDialog';
 import { InviteResult } from './InviteResult';
 import { ReauthDialog } from './Reauth';
 
@@ -120,6 +121,7 @@ export function Companies() {
   const list = useCompanies();
   const resend = useResendInvite();
   const [extending, setExtending] = useState<CompanyRow | null>(null);
+  const [contract, setContract] = useState<{ company: CompanyRow | null } | null>(null);
   const [invite, setInvite] = useState<{ id: string; invite: Invite } | null>(null);
   const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(tag) : '—');
   return (
@@ -128,6 +130,11 @@ export function Companies() {
         <h2 className="mb-1 text-lg font-bold">{t('master.co.new')}</h2>
         <p className="mb-4 text-[13px] text-ink-3">{t('master.co.what')}</p>
         <CompanyForm />
+        <div className="mt-4 border-t border-line pt-4">
+          <Button icon="Description" onClick={() => setContract({ company: null })}>
+            {t('contract.blank')}
+          </Button>
+        </div>
       </Panel>
       <Panel className="overflow-x-auto p-6">
         <table className="w-full min-w-[760px] text-[14px]">
@@ -186,6 +193,9 @@ export function Companies() {
                     <Button small icon="CalendarMonth" onClick={() => setExtending(c)}>
                       {t('master.co.extend')}
                     </Button>
+                    <Button small icon="Description" onClick={() => setContract({ company: c })}>
+                      {t('contract.button')}
+                    </Button>
                   </div>
                   {invite?.id === c.id && (
                     <div className="mt-2 text-left">
@@ -200,6 +210,7 @@ export function Companies() {
         {list.isError && <Notice tone="error">{t('error.validation')}</Notice>}
       </Panel>
       {extending && <ExtendDialog company={extending} onClose={() => setExtending(null)} />}
+      {contract && <ContractDialog company={contract.company} onClose={() => setContract(null)} />}
     </div>
   );
 }

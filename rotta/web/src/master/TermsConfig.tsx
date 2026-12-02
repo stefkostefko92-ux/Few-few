@@ -12,7 +12,7 @@ import { ReauthDialog } from './Reauth';
  * Условията и договорът по чл. 28 GDPR (SPEC инв. 66): версията и публичните адреси. Собственикът ги приема при
  * поканата и при всяко плащане; в Production без тях не се продава. Нова версия = ново приемане.
  */
-function Form({ terms }: { terms: Terms | null }) {
+function Form({ terms, builtIn }: { terms: Terms | null; builtIn: Terms }) {
   const { t } = useI18n();
   const save = useSaveTerms();
   const [version, setVersion] = useState(terms?.version ?? '');
@@ -70,7 +70,17 @@ function Form({ terms }: { terms: Terms | null }) {
           value={dpaUrl}
           onChange={(e) => setDpa(e.target.value)}
         />
-        <div className="flex items-end">
+        <div className="flex flex-wrap items-end gap-2 md:col-span-4">
+          <Button
+            icon="Description"
+            onClick={() => {
+              setVersion(builtIn.version);
+              setConditions(builtIn.conditionsUrl);
+              setDpa(builtIn.dpaUrl);
+            }}
+          >
+            {t('contract.useBuiltIn', { version: builtIn.version })}
+          </Button>
           <Button type="submit" variant="primary" icon="Lock" disabled={save.isPending}>
             {t('common.save')}
           </Button>
@@ -107,7 +117,9 @@ export function TermsConfig() {
           <Notice tone="error">{t('master.pay.noTerms')}</Notice>
         )}
       </div>
-      {q.data && <Form key={terms?.version ?? 'none'} terms={terms} />}
+      {q.data && (
+        <Form key={terms?.version ?? 'none'} terms={terms} builtIn={q.data.builtInTerms} />
+      )}
     </Panel>
   );
 }

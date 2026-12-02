@@ -1,0 +1,183 @@
+import type { Block, Ctx } from './document.js';
+import { SUPPLIER } from './supplier.js';
+
+/**
+ * Приложение A — договорът по чл. 28 GDPR (SPEC инв. 67): Клиентът е администратор, Carbon Stealth — обработващ.
+ * Данните, срокове и мерките са тези на кода (SPEC, SECURITY.md); подизпълнителите — тези, които наистина ползваме.
+ */
+export function dpa(c: Ctx): Block[] {
+  const b: Block[] = [];
+  const h = (text: string) => b.push({ k: 'h2', text });
+  const p = (lead: string, text: string) => b.push({ k: 'p', lead, text });
+  const li = (lead: string, text: string) => b.push({ k: 'li', lead, text });
+  const notice = c.party
+    ? `all’email ${c.party.email}${c.party.pec ? ` e alla PEC ${c.party.pec}` : ''}`
+    : 'all’email del titolare dell’account';
+
+  h('1. Oggetto e durata');
+  p(
+    '1.1',
+    'Il Fornitore (il «Responsabile») tratta dati personali per conto del Cliente (il «Titolare») solo per fornire Rotta, come descritto nel Contratto.',
+  );
+  p(
+    '1.2',
+    'L’accordo dura quanto il Contratto, più il tempo necessario per la restituzione e la cancellazione (art. 10).',
+  );
+
+  h('2. Natura e finalità');
+  p(
+    '',
+    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, se attivata dal Titolare; gestione degli accessi; assistenza tecnica.',
+  );
+
+  h('3. Interessati e categorie di dati');
+  li(
+    'Autisti:',
+    'nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta.',
+  );
+  li(
+    'Personale del Titolare (utenti ufficio):',
+    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.',
+  );
+  li(
+    'Clienti finali, mittenti, destinatari:',
+    'ragione sociale o nome, partita IVA, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti.',
+  );
+  p(
+    '',
+    'Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.',
+  );
+
+  h('4. Obblighi del Responsabile (art. 28, par. 3)');
+  li(
+    'a)',
+    'trattare i dati solo su istruzione documentata del Titolare (il Contratto, il presente accordo e le configurazioni impostate nel servizio), anche per i trasferimenti, e informare il Titolare se un’istruzione appare in violazione della normativa;',
+  );
+  li('b)', 'garantire che le persone autorizzate siano vincolate alla riservatezza;');
+  li('c)', 'adottare le misure dell’art. 32 indicate nell’art. 12;');
+  li('d)', 'ricorrere a sub-responsabili solo alle condizioni dell’art. 6;');
+  li(
+    'e)',
+    'assistere il Titolare nelle richieste degli interessati: il servizio offre consultazione ed esportazione; le richieste ricevute direttamente sono inoltrate al Titolare entro 5 giorni lavorativi, senza rispondere nel merito;',
+  );
+  li(
+    'f)',
+    'assistere il Titolare negli obblighi degli artt. 32–36 (sicurezza, violazioni, valutazione d’impatto, consultazione preventiva) fornendo la descrizione tecnica del trattamento e una bozza di valutazione d’impatto sulla geolocalizzazione;',
+  );
+  li('g)', 'al termine, restituire e cancellare i dati come da art. 10;');
+  li(
+    'h)',
+    'mettere a disposizione le informazioni necessarie e consentire audit con preavviso di 30 giorni, al massimo una volta l’anno salvo violazione; i costi dell’audit sono a carico del Titolare, salvo che riveli una violazione grave del Responsabile.',
+  );
+  p('', 'Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.');
+
+  h('5. Accesso del personale del Responsabile');
+  p(
+    '5.1',
+    'Il personale del Responsabile accede ai dati del Titolare solo con un’autorizzazione concessa dal titolare dell’account all’interno del servizio: durata massima 72 ore, sola lettura, revocabile; posizioni e file esclusi salvo inclusione espressa. Senza autorizzazione il sistema nega l’accesso.',
+  );
+  p(
+    '5.2',
+    'In caso di emergenza dell’infrastruttura (ripristino del servizio, incidente di sicurezza) il personale tecnico può accedere al database senza autorizzazione, solo per il tempo e nella misura necessari; l’intervento è registrato e il Titolare ne è informato entro 72 ore.',
+  );
+
+  h('6. Sub-responsabili');
+  p(
+    '6.1',
+    'Il Titolare autorizza in via generale i sub-responsabili elencati. Le modifiche sono comunicate con 30 giorni di preavviso; il Titolare può opporsi per motivi ragionevoli e, se l’opposizione non è risolta, recedere con rimborso in proporzione del Periodo non goduto. A ogni sub-responsabile si impongono gli stessi obblighi (art. 28, par. 4 GDPR).',
+  );
+  li('netcup GmbH (Germania, UE):', 'hosting di server, database e backup.');
+  li(
+    'Sendinblue SAS — Brevo (Francia, UE):',
+    'invio delle email del servizio (prove di consegna ai clienti del Titolare, inviti, avvisi): indirizzo del destinatario e contenuto dell’email.',
+  );
+  li(
+    'OpenCage GmbH (Germania, UE):',
+    'conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).',
+  );
+  li(
+    'Google — Firebase Cloud Messaging:',
+    'solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).',
+  );
+
+  h('7. Trasferimenti extra SEE');
+  p(
+    '',
+    'I dati del servizio restano nel SEE. L’unica eccezione possibile è il token push dell’art. 6, se le notifiche sono attive: il trasferimento si basa sull’adesione di Google LLC all’EU-US Data Privacy Framework (art. 45 GDPR) e riguarda solo il token e un segnale senza contenuto.',
+  );
+
+  h('8. Violazioni dei dati personali');
+  p(
+    '',
+    `Il Responsabile informa il Titolare senza ingiustificato ritardo e comunque entro 48 ore da quando ne viene a conoscenza, ${notice}. Fornisce le informazioni dell’art. 33, par. 3 GDPR, anche in più fasi, e collabora alle notifiche all’autorità di controllo (art. 33) e agli interessati (art. 34), che restano a carico del Titolare. Contatto del Responsabile: ${SUPPLIER.privacyEmail}.`,
+  );
+
+  h('9. Valutazione d’impatto e diritti degli interessati');
+  p(
+    '',
+    'Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell’art. 12 e la bozza di valutazione d’impatto sulla geolocalizzazione. Valutazione e decisione spettano al Titolare.',
+  );
+
+  h('10. Restituzione e cancellazione');
+  p(
+    '10.1',
+    'Prima della cessazione il titolare dell’account può generare l’esportazione completa (archivio tar.gz con dati JSON e file decifrati, scaricabile una volta con un collegamento valido 24 ore).',
+  );
+  p(
+    '10.2',
+    'Dalla richiesta di cessazione decorrono 60 giorni (fino a 30 di transizione verso un altro fornitore e almeno 30 per il recupero dei dati, art. 25, par. 2, Reg. (UE) 2023/2854); poi il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell’Unione o nazionale.',
+  );
+  p('10.3', 'Su richiesta, il Responsabile conferma per iscritto l’avvenuta cancellazione.');
+
+  h('11. Disposizioni finali');
+  p(
+    '',
+    'Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, foro esclusivo di Sofia).',
+  );
+
+  h('12. Misure tecniche e organizzative (art. 32 GDPR)');
+  li(
+    'Separazione dei clienti:',
+    'ogni richiesta è limitata all’azienda della sessione o del dispositivo; le risorse di altre aziende risultano inesistenti.',
+  );
+  li(
+    'Accesso:',
+    'password argon2id, minimo 12 caratteri; blocco dopo 5 tentativi errati (15 minuti, poi raddoppiato fino a 24 ore); limite di tentativi per indirizzo IP.',
+  );
+  li(
+    'Verifica in due passaggi (TOTP):',
+    'obbligatoria per titolare, amministratori e amministratori della piattaforma; codici non riutilizzabili; segreto cifrato AES-256-GCM.',
+  );
+  li(
+    'Sessioni ufficio:',
+    'cookie httpOnly, Secure, SameSite=Strict, 12 ore; chiuse al logout e al cambio password; il ruolo è riletto dal database a ogni richiesta.',
+  );
+  li(
+    'Dispositivi:',
+    'attivazione con QR monouso (15 minuti, conservato come hash); token di accesso di 15 minuti; token di rinnovo ruotato a ogni uso (il riuso disattiva il dispositivo); dispositivo revocabile.',
+  );
+  li(
+    'File:',
+    'solo immagini fino a 15 MB, ricodificate senza metadati (compresa la posizione EXIF) e cifrate AES-256-GCM con chiave per azienda.',
+  );
+  li(
+    'Geolocalizzazione:',
+    'posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 60–900 secondi; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.',
+  );
+  li(
+    'Audit:',
+    'il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura dello storico posizioni e ogni esportazione sono registrate.',
+  );
+  li('Log:', 'mai coordinate, email, token o valori di input non validi.');
+  li('Rete:', 'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.');
+  li(
+    'Hosting e backup:',
+    'UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.',
+  );
+  li('Notifiche push:', 'disattivate per impostazione predefinita; se attive, senza contenuto.');
+  li(
+    'Sviluppo:',
+    'elenco dei componenti (SBOM CycloneDX), controllo delle dipendenze vulnerabili e ricerca di segreti a ogni modifica; procedura di risposta agli incidenti con l’avviso dell’art. 8.',
+  );
+  return b;
+}
