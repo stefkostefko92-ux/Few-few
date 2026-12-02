@@ -67,6 +67,8 @@ class ActivationActions(
     val startTyping: () -> Unit,
     val submit: () -> Unit,
     val cancelTyping: () -> Unit,
+    /** Null where the build has no demo (release for customers). */
+    val demo: (() -> Unit)? = null,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -86,7 +88,7 @@ fun ActivationContent(ui: ActivationUi, code: TextFieldState, actions: Activatio
                 Text(stringResource(R.string.act_title), style = RottaType.Title, modifier = Modifier.padding(top = 12.dp).semantics { heading() })
                 Text(stringResource(R.string.act_lead), style = RottaType.Body)
             }
-            if (!ui.typing) Viewfinder(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 24.dp))
+            if (!ui.typing) Viewfinder(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 16.dp)) {
                 GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -109,6 +111,10 @@ fun ActivationContent(ui: ActivationUi, code: TextFieldState, actions: Activatio
                 } else {
                     PrimaryButton(stringResource(if (ui.busy) R.string.act_working else R.string.act_scan), Icons.QrCodeScanner, actions.scan, Modifier.fillMaxWidth(), enabled = !ui.busy)
                     GlassButton(stringResource(R.string.act_type), Icons.Keyboard, actions.startTyping, Modifier.fillMaxWidth())
+                    actions.demo?.let { demo ->
+                        GlassButton(stringResource(R.string.act_demo), Icons.PlayArrow, demo, Modifier.fillMaxWidth(), iconTint = Palette.AmberSoft)
+                        Text(stringResource(R.string.act_demo_note), style = RottaType.Caption, modifier = Modifier.padding(horizontal = 12.dp))
+                    }
                 }
             }
         }
@@ -117,7 +123,7 @@ fun ActivationContent(ui: ActivationUi, code: TextFieldState, actions: Activatio
 
 @Composable
 private fun Viewfinder(modifier: Modifier) {
-    GlassPanel(modifier.size(232.dp), corner = 40.dp, sheen = true) {
+    GlassPanel(modifier.size(200.dp), corner = 36.dp, sheen = true) {
         Canvas(Modifier.matchParentSize().padding(24.dp)) {
             val l = 44.dp.toPx()
             val r = 18.dp.toPx()
@@ -136,7 +142,7 @@ private fun Viewfinder(modifier: Modifier) {
                 drawPath(corner, Palette.Amber, style = stroke)
             }
         }
-        Glyph(Icons.QrCode2, size = 72.dp, tint = Palette.Text.copy(alpha = 0.55f), modifier = Modifier.align(Alignment.Center))
+        Glyph(Icons.QrCode2, size = 64.dp, tint = Palette.Text.copy(alpha = 0.55f), modifier = Modifier.align(Alignment.Center))
     }
 }
 

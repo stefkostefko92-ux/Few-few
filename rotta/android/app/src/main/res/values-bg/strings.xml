@@ -20,6 +20,9 @@
     <string name="act_note">Кодът важи 15 минути и само веднъж.</string>
     <string name="act_scan">Сканирай кода</string>
     <string name="act_type">Въведи кода ръчно</string>
+    <string name="act_demo">Пробвай демото</string>
+    <string name="act_demo_note">Пробен курс в телефона: без сървър, никакви данни не излизат от телефона.</string>
+    <string name="demo_badge">Демо</string>
     <string name="act_code_label">Код за активиране</string>
     <string name="act_confirm">Свържи</string>
     <string name="act_working">Свързване…</string>
@@ -214,5 +217,7 @@
     <string name="disc_not_now">Не сега</string>
     <string name="approx_title">Приблизителна позиция</string>
     <string name="approx_text">Даде само приблизителна позиция. За доставките трябва точната: смени я в настройките.</string>
+    <string name="perm_blocked_title">Позицията не е разрешена</string>
+    <string name="perm_blocked_text">Разрешението за позицията е отказано. За да я споделяш по време на курса, разреши я в настройките на телефона.</string>
     <string name="open_settings">Отвори настройките</string>
 </resources>

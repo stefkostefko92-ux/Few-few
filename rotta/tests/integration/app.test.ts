@@ -186,4 +186,49 @@ describe('договорът на приложението (етап 2)', { skip
     });
     assert.equal(stop.status, 200);
   });
+  test('14: пауза и продължаване връщат сървърното време — телефонът не праща точки преди него', async () => {
+    await enableTracking(h, A.id, { samplingSeconds: 120 });
+    const drv = await h.db.driver.create({
+      data: { companyId: A.id, firstName: 'Pausa', lastName: 'T' },
+    });
+    const d = await activateDevice(h, dispA, drv.id);
+    const t = await createTrip(h, dispA, drv.id);
+    const s = await call(h, 'POST', '/api/driver/v1/tracking/start', {
+      bearer: d.accessToken,
+      body: { tripId: t.tripId },
+    });
+    const sessionId = String(s.json.sessionId);
+    const brk = await call(h, 'POST', '/api/driver/v1/tracking/break', {
+      bearer: d.accessToken,
+      body: { sessionId },
+    });
+    assert.equal(brk.status, 200);
+    assert.ok(!Number.isNaN(Date.parse(String(brk.json.at))), 'break.at');
+    const res = await call(h, 'POST', '/api/driver/v1/tracking/resume', {
+      bearer: d.accessToken,
+      body: { sessionId },
+    });
+    const resumedAt = Date.parse(String(res.json.at));
+    assert.ok(!Number.isNaN(resumedAt), 'resume.at');
+    const inside = await call(h, 'POST', '/api/driver/v1/positions', {
+      bearer: d.accessToken,
+      body: {
+        sessionId,
+        samples: [{ recordedAt: new Date(resumedAt).toISOString(), lat: 44.5, lng: 11.3 }],
+      },
+    });
+    assert.deepEqual(
+      (inside.json.rejected as { reason: string }[]).map((r) => r.reason),
+      ['ON_BREAK'],
+      'точно в момента на продължаването — още пауза',
+    );
+    const after = await call(h, 'POST', '/api/driver/v1/positions', {
+      bearer: d.accessToken,
+      body: {
+        sessionId,
+        samples: [{ recordedAt: new Date(resumedAt + 1).toISOString(), lat: 44.5, lng: 11.3 }],
+      },
+    });
+    assert.equal(after.json.accepted, 1, 'милисекунда след него — приета');
+  });
 });

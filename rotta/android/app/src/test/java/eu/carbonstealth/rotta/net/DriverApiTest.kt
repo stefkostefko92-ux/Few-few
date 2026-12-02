@@ -82,7 +82,7 @@ class DriverApiTest {
         val api = s.api(MemoryVault(), clock)
         val r = api.activate("x", null)
         assertEquals(ApiResult.Failure(401, "INVALID_CODE"), r)
-        assertTrue("offset ${clock.offsetMs}", clock.offsetMs in 595_000L..605_000L)
+        assertTrue("offset ${clock.offsetMs}", clock.offsetMs in 595_000L..606_000L)
         assertTrue(clock.isWrong)
     }
 

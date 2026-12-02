@@ -120,6 +120,11 @@ data class TrackSessionEntity(
     /** ACTIVE, PAUSED or ENDED. */
     val state: String,
     val lastFixAt: Long? = null,
+    /**
+     * Server time of the last confirmed START or RESUME. The server judges a fix by its own clock, so a fix stamped
+     * before this would be refused; within the clock's half-second error it is stamped at this time instead.
+     */
+    val notBefore: Long? = null,
 ) {
     companion object {
         const val ACTIVE = "ACTIVE"

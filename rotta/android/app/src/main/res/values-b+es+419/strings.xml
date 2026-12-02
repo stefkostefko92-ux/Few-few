@@ -21,6 +21,9 @@
     <string name="act_note">El código vale 15 minutos y una sola vez.</string>
     <string name="act_scan">Escanear el código</string>
     <string name="act_type">Escribir el código</string>
+    <string name="act_demo">Probar la demo</string>
+    <string name="act_demo_note">Un viaje de prueba en el teléfono: sin servidor, ningún dato sale del teléfono.</string>
+    <string name="demo_badge">Demo</string>
     <string name="act_code_label">Código de activación</string>
     <string name="act_confirm">Conectar</string>
     <string name="act_working">Conectando…</string>
@@ -228,5 +231,7 @@
     <string name="disc_not_now">Ahora no</string>
     <string name="approx_title">Ubicación aproximada</string>
     <string name="approx_text">Diste solo la ubicación aproximada. Para las entregas se necesita la precisa: cámbiala en la configuración.</string>
+    <string name="perm_blocked_title">Ubicación no permitida</string>
+    <string name="perm_blocked_text">Se negó el permiso de ubicación. Para compartirla durante el viaje, permítela en la configuración del teléfono.</string>
     <string name="open_settings">Abrir configuración</string>
 </resources>

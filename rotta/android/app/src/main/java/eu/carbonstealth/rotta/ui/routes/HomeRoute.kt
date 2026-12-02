@@ -67,6 +67,8 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
     val online by app.online.collectAsStateWithLifecycle()
     val clockWrong by app.clockWrong.collectAsStateWithLifecycle()
     val proofs by app.proofsToday.collectAsStateWithLifecycle()
+    val serviceAlive by TrackingService.running.collectAsStateWithLifecycle()
+    val demo by app.demo.collectAsStateWithLifecycle()
 
     val startTrip: (String) -> Unit = { tripId ->
         when {
@@ -82,7 +84,14 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
         startTrip = startTrip,
         pause = { app.pause(it) },
         resume = { app.resume(it) },
-        restartService = { app.resumeService(ctx, it) },
+        restartService = { localId ->
+            // Without the permission a location service may not start: ask again through the disclosure.
+            if (LocationPermission.hasFine(ctx) || LocationPermission.hasCoarseOnly(ctx)) {
+                app.resumeService(ctx, localId)
+            } else {
+                trip?.let { openDisclosure(it.id) }
+            }
+        },
         endTrip = { app.end(it) },
         openPrivacy = { tab = Tab.PRIVACY },
         openStops = { tab = Tab.STOPS },
@@ -94,7 +103,7 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
         Box(Modifier.fillMaxSize().padding(bottom = 86.dp)) {
             when (tab) {
                 Tab.TODAY -> TodayContent(
-                    TodayUi(now, initials, trip, stops, session, TrackingService.running, profile?.active == true, pending, online, clockWrong),
+                    TodayUi(now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo),
                     todayActions,
                 )
                 Tab.STOPS -> StopsContent(stops, openStop)

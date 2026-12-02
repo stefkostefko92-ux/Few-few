@@ -39,6 +39,7 @@ import eu.carbonstealth.rotta.data.StopView
 import eu.carbonstealth.rotta.data.TrackSessionEntity
 import eu.carbonstealth.rotta.data.TripEntity
 import eu.carbonstealth.rotta.ui.UiFormat
+import eu.carbonstealth.rotta.ui.components.AmberChip
 import eu.carbonstealth.rotta.ui.components.CircleGlassButton
 import eu.carbonstealth.rotta.ui.components.GlassButton
 import eu.carbonstealth.rotta.ui.components.LiveDot
@@ -63,6 +64,7 @@ data class TodayUi(
     val pending: Int,
     val online: Boolean,
     val clockWrong: Boolean,
+    val demo: Boolean = false,
 )
 
 class TodayActions(
@@ -119,7 +121,8 @@ private fun Header(ui: TodayUi, locale: java.util.Locale, openPrivacy: () -> Uni
                 Text(stringResource(R.string.today_trip, label), style = RottaType.Headline, modifier = Modifier.semantics { heading() })
             }
         }
-        SyncPill(ui.pending, ui.online)
+        // In the demo there is no server to sync with: the badge takes the sync pill's place.
+        if (ui.demo) AmberChip(stringResource(R.string.demo_badge), Icons.Info) else SyncPill(ui.pending, ui.online)
     }
 }
 

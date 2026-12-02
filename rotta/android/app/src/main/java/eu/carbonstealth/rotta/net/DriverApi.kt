@@ -52,8 +52,8 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     suspend fun startTracking(tripId: String): ApiResult<StartResponse> =
         authed(post("tracking/start", body(StartBody.serializer(), StartBody(tripId))), decoder(StartResponse.serializer()))
 
-    suspend fun trackingCommand(command: String, sessionId: String): ApiResult<Unit> =
-        authed(post("tracking/$command", body(SessionRef.serializer(), SessionRef(sessionId)))) { }
+    suspend fun trackingCommand(command: String, sessionId: String): ApiResult<CommandAck> =
+        authed(post("tracking/$command", body(SessionRef.serializer(), SessionRef(sessionId))), decoder(CommandAck.serializer()))
 
     suspend fun positions(sessionId: String, samples: List<SampleDto>): ApiResult<PositionsResponse> =
         authed(

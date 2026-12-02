@@ -27,6 +27,15 @@ class ActivationViewModel(private val device: DeviceSession, language: String) :
 
     fun submit() = activate(code.text.toString())
 
+    fun startDemo() {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val ok = device.startDemo() == DeviceSession.Activation.Ok
+            _ui.update { it.copy(busy = false, error = if (ok) null else R.string.act_err_failed) }
+        }
+    }
+
     fun activate(raw: String) {
         if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, error = null) }

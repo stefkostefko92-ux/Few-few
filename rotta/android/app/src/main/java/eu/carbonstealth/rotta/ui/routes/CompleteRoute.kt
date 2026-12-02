@@ -11,7 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
@@ -51,13 +51,14 @@ fun CompleteRoute(graph: AppGraph, app: AppViewModel, stopId: String, problem: B
     val vm: CompleteViewModel = viewModel(key = "complete-$stopId") { CompleteViewModel(graph, stopId, problem, prefill) }
     val form by vm.form.collectAsStateWithLifecycle()
     val proofs by vm.proofs.collectAsStateWithLifecycle()
-    var capture by remember { mutableStateOf<File?>(null) }
+    // The path survives the camera rotating or killing the activity, so the photo is never dropped.
+    var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
     val strokePx = with(LocalDensity.current) { 3.dp.toPx() }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val file = capture ?: return@rememberLauncherForActivityResult
+        val file = capturePath?.let(::File) ?: return@rememberLauncherForActivityResult
         if (ok) vm.photoTaken(file) else file.delete()
-        capture = null
+        capturePath = null
     }
     val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result: ActivityResult ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
@@ -79,7 +80,7 @@ fun CompleteRoute(graph: AppGraph, app: AppViewModel, stopId: String, problem: B
                 pick = vm::pick,
                 takePhoto = {
                     val file = vm.newCaptureFile()
-                    capture = file
+                    capturePath = file.absolutePath
                     camera.launch(FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file))
                 },
                 scanDocument = {

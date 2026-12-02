@@ -22,6 +22,7 @@ import org.robolectric.annotation.Config
 class TrackingRepositoryTest {
     private val f = Fixtures()
     private val t0 = System.currentTimeMillis()
+    private val past = java.time.Instant.ofEpochMilli(t0 - 1_000).toString()
 
     @Before fun auth() = f.server.always("POST /token/refresh", json(200, PAIR))
 
@@ -32,34 +33,66 @@ class TrackingRepositoryTest {
         return (f.tracking.begin("T1") as TrackingRepository.Begin.Started).localId
     }
 
+    /** The server confirms the START (and any commands waiting): from now on fixes are kept. */
+    private suspend fun confirmed(): String {
+        val id = started()
+        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"$past"}"""))
+        assertEquals(TrackingRepository.Uplink.Done, f.tracking.uplink())
+        return id
+    }
+
     @Test fun `no legal basis, no tracking`() = runTest {
         assertEquals(TrackingRepository.Begin.NotAuthorized, f.tracking.begin("T1"))
         assertNull(f.tracking.currentSession())
     }
 
-    @Test fun `fixes are kept only at the profile pace, rounded, and never while paused`() = runTest {
+    @Test fun `a fix before the server confirmed the start is not kept and does not use up the interval`() = runTest {
         val id = started()
+        assertFalse("START not confirmed yet", f.tracking.record(id, t0, 44.5, 11.3, 10f))
+        assertFalse(f.tracking.wantsFix(id))
+        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"$past"}"""))
+        f.tracking.uplink()
+        assertTrue("due at once after the confirmation", f.tracking.wantsFix(id))
+        assertTrue(f.tracking.record(id, t0 + 1_000, 44.5, 11.3, 10f))
+    }
+
+    @Test fun `a fix just before the server's start is stamped at it, an older one is dropped`() = runTest {
+        f.activeProfile(samplingSeconds = 300)
+        val id = (f.tracking.begin("T1") as TrackingRepository.Begin.Started).localId
+        val serverStart = t0 + 10_000
+        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"${java.time.Instant.ofEpochMilli(serverStart)}"}"""))
+        f.tracking.uplink()
+        assertFalse("well before the start: refused anyway", f.tracking.record(id, serverStart - 5_000, 44.5, 11.3, 10f))
+        assertTrue("half a second early: the clock's error", f.tracking.record(id, serverStart - 500, 44.5, 11.3, 10f))
+        assertEquals(serverStart + 1, f.db.track().head(1).single().recordedAt)
+    }
+
+    @Test fun `fixes are kept only at the profile pace, rounded, and never while paused`() = runTest {
+        val id = confirmed()
         assertTrue(f.tracking.record(id, t0, 44.4948871, 11.3426163, 14f))
         assertFalse("too dense", f.tracking.record(id, t0 + 299_000, 44.5, 11.3, 5f))
         assertTrue(f.tracking.record(id, t0 + 300_000, 44.5, 11.3, 5f))
         f.tracking.pause(id)
         assertFalse("paused", f.tracking.record(id, t0 + 900_000, 44.6, 11.4, 5f))
         f.tracking.resume(id)
-        assertTrue(f.tracking.record(id, t0 + 1_200_000, 44.6, 11.4, 5f))
-        val queue = f.db.track().head(100)
-        assertEquals(listOf("START", "POSITION", "POSITION", "BREAK", "RESUME", "POSITION"), queue.map { it.kind })
-        val first = queue[1]
-        assertEquals(44.4949, first.lat!!, 0.0)
-        assertEquals(10, first.accuracyM)
+        assertFalse("RESUME not confirmed yet", f.tracking.record(id, t0 + 1_200_000, 44.6, 11.4, 5f))
+        assertEquals(listOf("POSITION", "POSITION", "BREAK", "RESUME"), f.db.track().head(100).map { it.kind })
+        f.server.on("POST /positions", json(200, """{"accepted":2,"rejected":[]}"""))
+        f.server.on("POST /tracking/break", json(200, """{"ok":true}"""))
+        f.server.on("POST /tracking/resume", json(200, """{"ok":true}"""))
+        val sent = f.db.track().head(100)
+        assertEquals(44.4949, sent[0].lat!!, 0.0)
+        assertEquals(10, sent[0].accuracyM)
+        f.tracking.uplink()
+        assertTrue(f.tracking.record(id, t0 + 1_260_000, 44.6, 11.4, 5f))
     }
 
     @Test fun `the queue leaves in order with the server session id`() = runTest {
-        val id = started()
+        val id = confirmed()
         f.tracking.record(id, t0, 44.5, 11.3, 10f)
         f.tracking.record(id, t0 + 300_000, 44.6, 11.3, 10f)
         f.tracking.pause(id)
         f.tracking.record(id, t0 + 600_000, 44.7, 11.3, 10f)
-        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"2026-12-02T07:00:00Z"}"""))
         f.server.on("POST /positions", json(200, """{"accepted":2,"rejected":[]}"""))
         f.server.on("POST /tracking/break", json(200, """{"ok":true}"""))
         assertEquals(TrackingRepository.Uplink.Done, f.tracking.uplink())
@@ -72,16 +105,15 @@ class TrackingRepositoryTest {
 
     @Test fun `offline keeps everything for later`() = runTest {
         val id = started()
-        f.tracking.record(id, t0, 44.5, 11.3, 10f)
+        f.tracking.pause(id)
         f.server.on("POST /tracking/start", json(503, "{}"))
         assertEquals(TrackingRepository.Uplink.RetryLater, f.tracking.uplink())
-        assertEquals(2, f.db.track().count())
+        assertEquals(listOf("START", "BREAK"), f.db.track().head(10).map { it.kind })
     }
 
     @Test fun `NO_SESSION drops that run and carries on`() = runTest {
-        val id = started()
-        f.tracking.record(id, t0, 44.5, 11.3, 10f)
-        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"2026-12-02T07:00:00Z"}"""))
+        val id = confirmed()
+        assertTrue(f.tracking.record(id, t0, 44.5, 11.3, 10f))
         f.server.on("POST /positions", json(409, """{"error":"NO_SESSION"}"""))
         assertEquals(TrackingRepository.Uplink.Done, f.tracking.uplink())
         assertEquals(0, f.db.track().count())
@@ -91,7 +123,7 @@ class TrackingRepositoryTest {
 
     @Test fun `tracking switched off by the company wipes the queue and stops`() = runTest {
         val id = started()
-        f.tracking.record(id, t0, 44.5, 11.3, 10f)
+        f.tracking.pause(id)
         f.server.on("POST /tracking/start", json(409, """{"error":"TRACKING_NOT_AUTHORIZED"}"""))
         assertEquals(TrackingRepository.Uplink.NotAuthorized, f.tracking.uplink())
         assertEquals(0, f.db.track().count())
@@ -101,9 +133,11 @@ class TrackingRepositoryTest {
     @Test fun `at most 5000 positions wait on the phone, the oldest go first`() = runTest {
         f.activeProfile(samplingSeconds = 120)
         val id = (f.tracking.begin("T1") as TrackingRepository.Begin.Started).localId
+        f.server.on("POST /tracking/start", json(200, """{"sessionId":"S-1","startedAt":"$past"}"""))
+        f.tracking.uplink()
         repeat(TrackingRepository.MAX_PENDING + 3) { i -> f.tracking.record(id, t0 + i * 120_000L, 44.5, 11.3, 10f) }
         assertEquals(TrackingRepository.MAX_PENDING, f.db.track().positionCount())
-        val firstPosition = f.db.track().head(2).last()
+        val firstPosition = f.db.track().head(1).single()
         assertEquals(t0 + 3 * 120_000L, firstPosition.recordedAt)
     }
 

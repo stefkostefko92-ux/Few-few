@@ -26,7 +26,7 @@ class Fixtures(val server: TestServer = TestServer()) : AutoCloseable {
     val proofs = ProofRepository(context, db, clock)
     val tracking = TrackingRepository(db, api, state, clock)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock)
-    val device = DeviceSession(db, api, api.auth, state, proofs, tracking) {}
+    val device = DeviceSession(db, api, api.auth, state, proofs, tracking, stopTracking = {})
 
     fun activeProfile(samplingSeconds: Int = 300) = state.setProfile(
         ProfileDto(active = true, legalBasis = "INL_AUTHORIZATION", legalReference = "BO-1", samplingSeconds = samplingSeconds, liveViewRoles = listOf("DISPATCHER")),

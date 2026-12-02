@@ -96,9 +96,14 @@ fun DisconnectDialog(unsent: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) 
 }
 
 @Composable
-fun ApproximateDialog(openSettings: () -> Unit, onDismiss: () -> Unit) {
-    GlassDialog(stringResource(R.string.approx_title), onDismiss) {
-        Text(stringResource(R.string.approx_text), style = RottaType.Body)
+fun ApproximateDialog(openSettings: () -> Unit, onDismiss: () -> Unit) =
+    SettingsDialog(R.string.approx_title, R.string.approx_text, openSettings, onDismiss)
+
+/** A permission only the system settings can change now: say what and open them. */
+@Composable
+fun SettingsDialog(title: Int, text: Int, openSettings: () -> Unit, onDismiss: () -> Unit) {
+    GlassDialog(stringResource(title), onDismiss) {
+        Text(stringResource(text), style = RottaType.Body)
         PrimaryButton(stringResource(R.string.open_settings), Icons.Info, openSettings, Modifier.fillMaxWidth(), height = 56.dp)
         GlassButton(stringResource(R.string.cancel), null, onDismiss, Modifier.fillMaxWidth())
     }

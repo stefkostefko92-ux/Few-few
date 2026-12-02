@@ -15,6 +15,7 @@ import eu.carbonstealth.rotta.tracking.UplinkPolicy.Effect
 import eu.carbonstealth.rotta.tracking.UplinkPolicy.Outcome
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
+import kotlin.math.max
 
 /** The trip run on the phone and its ordered uplink (android/SPEC inv. 11–19). */
 class TrackingRepository(
@@ -57,12 +58,20 @@ class TrackingRepository(
 
     suspend fun end(localId: String) = transition(localId, QueueKind.STOP, TrackSessionEntity.ENDED)
 
-    /** Keeps a fix only while the run is active and only at the profile's pace (inv. 15–16, 19). */
+    /**
+     * Keeps a fix only while the run is active, only at the profile's pace (inv. 15–16, 19), and only once the server
+     * has confirmed the START or RESUME before it: the server times sessions and breaks on arrival, so an earlier fix
+     * would be refused (OUT_OF_WINDOW / ON_BREAK) and would still have used up the interval.
+     */
     suspend fun record(localId: String, phoneTime: Long, lat: Double, lng: Double, accuracyM: Float?): Boolean =
         db.withTransaction {
             val session = db.track().session(localId) ?: return@withTransaction false
             if (session.state != TrackSessionEntity.ACTIVE) return@withTransaction false
-            val at = clock.correct(phoneTime)
+            if (db.track().unconfirmed(localId) > 0) return@withTransaction false
+            val corrected = clock.correct(phoneTime)
+            val floor = session.notBefore
+            if (floor != null && corrected < floor - CLOCK_ERROR_MS) return@withTransaction false
+            val at = if (floor != null) max(corrected, floor + 1) else corrected
             if (!LocationMinimizer.dueAfter(session.lastFixAt, at, samplingSeconds)) return@withTransaction false
             val s = LocationMinimizer.minimize(at, lat, lng, accuracyM)
             db.track().insert(
@@ -104,10 +113,17 @@ class TrackingRepository(
 
     suspend fun wipe() = db.track().wipe()
 
+    /** True when a fresh fix would be kept now: the run is active, confirmed, and the interval has passed. */
+    suspend fun wantsFix(localId: String): Boolean {
+        val session = db.track().session(localId) ?: return false
+        if (session.state != TrackSessionEntity.ACTIVE || db.track().unconfirmed(localId) > 0) return false
+        return LocationMinimizer.dueAfter(session.lastFixAt, clock.now(), samplingSeconds)
+    }
+
     private suspend fun send(step: Step): Outcome = when (step) {
         is Step.Start -> {
             val r = api.startTracking(step.item.tripId.orEmpty())
-            if (r is ApiResult.Ok) db.track().setServerId(step.item.localSession, r.value.sessionId)
+            if (r is ApiResult.Ok) db.track().setServerId(step.item.localSession, r.value.sessionId, Times.parse(r.value.startedAt))
             outcomeOf(r)
         }
         is Step.Positions -> outcomeOf(
@@ -116,7 +132,12 @@ class TrackingRepository(
                 step.items.map { SampleDto(Times.format(it.recordedAt), it.lat ?: 0.0, it.lng ?: 0.0, it.accuracyM) },
             ),
         )
-        is Step.Command -> outcomeOf(api.trackingCommand(commandPath(step.item.kind), step.sessionId))
+        is Step.Command -> {
+            val r = api.trackingCommand(commandPath(step.item.kind), step.sessionId)
+            val at = (r as? ApiResult.Ok)?.value?.at?.let(Times::parse)
+            if (step.item.kind == QueueKind.RESUME && at != null) db.track().setNotBefore(step.item.localSession, at)
+            outcomeOf(r)
+        }
         is Step.Drop -> Outcome.Ok
     }
 
@@ -156,6 +177,9 @@ class TrackingRepository(
 
     companion object {
         const val MAX_PENDING = 5_000
+
+        /** How far a corrected phone time may be off the server clock (ServerClock: half a second, plus margin). */
+        const val CLOCK_ERROR_MS = 2_000L
         const val DEFAULT_MAX_HOURS = 14
 
         fun commandPath(kind: QueueKind): String = when (kind) {

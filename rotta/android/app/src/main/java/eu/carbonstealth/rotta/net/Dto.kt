@@ -134,6 +134,9 @@ data class StopStateDto(
 
 @Serializable data class SessionRef(val sessionId: String)
 
+/** Answer to break/resume/stop; `at` is the server time of a break or resume (server inv. 14). */
+@Serializable data class CommandAck(val ok: Boolean = true, val at: String? = null)
+
 @Serializable data class SampleDto(val recordedAt: String, val lat: Double, val lng: Double, val accuracyM: Int? = null)
 
 @Serializable data class PositionsBody(val sessionId: String, val samples: List<SampleDto>)

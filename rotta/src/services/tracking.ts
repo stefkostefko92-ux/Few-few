@@ -112,13 +112,14 @@ async function openSession(db: PrismaClient, dev: DeviceContext, sessionId: stri
   return s;
 }
 
+/** Връща сървърното време на паузата или продължаването: телефонът не праща точки преди него (инв. 14). */
 export async function setBreak(
   db: PrismaClient,
   dev: DeviceContext,
   sessionId: string,
   on: boolean,
   now: Date,
-): Promise<void> {
+): Promise<Date> {
   const s = await openSession(db, dev, sessionId);
   const openBreak = await db.trackingBreak.findFirst({ where: { sessionId: s.id, endedAt: null } });
   if (on && !openBreak)
@@ -134,6 +135,7 @@ export async function setBreak(
     actorDeviceId: dev.deviceId,
     subjectDriverId: dev.driverId,
   });
+  return now;
 }
 
 export async function stopSession(

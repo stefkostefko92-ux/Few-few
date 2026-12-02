@@ -141,7 +141,7 @@ fun CompleteContent(
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.offline_ok), style = RottaType.Caption)
             }
-            PrimaryButton(stringResource(confirmLabel(form.outcome, pickup)), Icons.TaskAlt, actions.confirm, Modifier.fillMaxWidth(), enabled = !form.busy)
+            PrimaryButton(stringResource(confirmLabel(form.outcome, pickup)), Icons.TaskAlt, actions.confirm, Modifier.fillMaxWidth(), enabled = !form.busy && form.processing == 0)
         }
     }
 }

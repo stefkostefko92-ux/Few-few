@@ -87,3 +87,7 @@ OWNER иска изтриване с повторна парола + TOTP; сл�
 - **Мрежа:** само HTTPS със системните CA; cleartext само в debug към `10.0.2.2`. Без certificate pinning (виж
   `android/SPEC.md` §7).
 - **Логове:** в кода няма `Log`, `println` и `printStackTrace` (проверява го `SourceRulesTest`).
+- **Демо:**
+  - вграденият backend (`demo/`) е само в debug и demo билд и отговаря, преди да се отвори връзка;
+  - демо APK-то е подписано с debug ключа и е само за показване (sideload), не за Play;
+  - `npm run demo:seed` иска `ROTTA_DEMO=yes`; демо диспечерът е с неизвестна парола и с него не се влиза.

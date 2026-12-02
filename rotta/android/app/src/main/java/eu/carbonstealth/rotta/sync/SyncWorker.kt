@@ -35,13 +35,17 @@ object SyncScheduler {
 
     private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    /** After every action: appended to the running chain, never in parallel with it. */
+    /**
+     * After every action. REPLACE, not APPEND: a round waiting in exponential backoff after a failure would
+     * otherwise hold back the new work for minutes. Rounds are serialised by SyncEngine's lock and every operation
+     * is idempotent by opId, so a replaced round loses nothing.
+     */
     fun kick(context: Context) {
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(network)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request)
     }
 
     fun schedulePeriodic(context: Context) {

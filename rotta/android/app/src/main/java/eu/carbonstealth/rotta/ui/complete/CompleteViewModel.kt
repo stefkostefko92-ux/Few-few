@@ -22,6 +22,8 @@ data class CompleteForm(
     val outcome: Outcome,
     val codError: Boolean = false,
     val busy: Boolean = false,
+    /** Photos or scans still being cleaned (EXIF, size): confirming waits for them. */
+    val processing: Int = 0,
     val imageError: Boolean = false,
 )
 
@@ -45,21 +47,26 @@ class CompleteViewModel(private val graph: AppGraph, private val stopId: String,
 
     fun newCaptureFile(): File = graph.proofs.newCaptureFile()
 
-    fun photoTaken(file: File) = viewModelScope.launch {
-        val ok = graph.proofs.addFromCapture(stopId, file)
-        _form.update { it.copy(imageError = !ok) }
-    }
+    fun photoTaken(file: File) = processing { graph.proofs.addFromCapture(stopId, file) }
 
-    fun scanned(pages: List<ByteArray>) = viewModelScope.launch {
+    fun scanned(pages: List<ByteArray>) = processing {
         var ok = true
         pages.forEach { ok = graph.proofs.addJpeg(stopId, "SCAN", it) && ok }
-        _form.update { it.copy(imageError = !ok) }
+        ok
+    }
+
+    private fun processing(work: suspend () -> Boolean) {
+        _form.update { it.copy(processing = it.processing + 1) }
+        viewModelScope.launch {
+            val ok = work()
+            _form.update { it.copy(processing = it.processing - 1, imageError = !ok) }
+        }
     }
 
     /** Returns through [done] with the result; the caller goes back on Queued. */
     fun confirm(expectsCod: Boolean, strokePx: Float, done: (ActionRepository.Result) -> Unit) {
         val f = _form.value
-        if (f.busy) return
+        if (f.busy || f.processing > 0) return
         val codText = cod.text.toString()
         val cents = if (expectsCod && f.outcome.closesAsDone && codText.isNotBlank()) {
             Money.parseCents(codText) ?: run {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -61,7 +62,11 @@ fun RottaRoot(graph: AppGraph) {
 @Composable
 private fun MainNav(graph: AppGraph, app: AppViewModel) {
     val nav = rememberNavController()
-    LaunchedEffect(Unit) { app.refresh() }
+    // Every return to the app pulls what the office changed meanwhile, not only the first start.
+    LifecycleResumeEffect(Unit) {
+        app.refresh()
+        onPauseOrDispose { }
+    }
     NavHost(nav, startDestination = HomeDest) {
         composable<HomeDest> {
             HomeRoute(app, openStop = { nav.navigate(StopDest(it)) }, openHistory = { nav.navigate(HistoryDest) }, openDisclosure = { nav.navigate(DisclosureDest(it)) })

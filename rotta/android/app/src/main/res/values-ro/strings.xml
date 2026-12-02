@@ -21,6 +21,9 @@
     <string name="act_note">Codul este valabil 15 minute, o singură dată.</string>
     <string name="act_scan">Scanează codul</string>
     <string name="act_type">Introdu codul manual</string>
+    <string name="act_demo">Încearcă demo-ul</string>
+    <string name="act_demo_note">O cursă de probă pe telefon: fără server, nicio dată nu iese de pe telefon.</string>
+    <string name="demo_badge">Demo</string>
     <string name="act_code_label">Cod de activare</string>
     <string name="act_confirm">Conectează</string>
     <string name="act_working">Se conectează…</string>
@@ -228,5 +231,7 @@
     <string name="disc_not_now">Nu acum</string>
     <string name="approx_title">Poziție aproximativă</string>
     <string name="approx_text">Ai permis doar poziția aproximativă. Pentru livrări e nevoie de cea exactă: schimb-o din setări.</string>
+    <string name="perm_blocked_title">Poziția nu este permisă</string>
+    <string name="perm_blocked_text">Permisiunea pentru poziție a fost refuzată. Ca s-o partajezi în timpul cursei, permite-o din setările telefonului.</string>
     <string name="open_settings">Deschide setările</string>
 </resources>

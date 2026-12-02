@@ -130,13 +130,13 @@ export function driverRoutes(deps: AppDeps): Router {
   });
   r.post('/tracking/break', auth, json, async (req, res) => {
     const { sessionId } = parse(SessionRef, req.body);
-    await setBreak(deps.db, deviceOf(res), sessionId, true, nowOf(deps));
-    res.json({ ok: true });
+    const at = await setBreak(deps.db, deviceOf(res), sessionId, true, nowOf(deps));
+    res.json({ ok: true, at });
   });
   r.post('/tracking/resume', auth, json, async (req, res) => {
     const { sessionId } = parse(SessionRef, req.body);
-    await setBreak(deps.db, deviceOf(res), sessionId, false, nowOf(deps));
-    res.json({ ok: true });
+    const at = await setBreak(deps.db, deviceOf(res), sessionId, false, nowOf(deps));
+    res.json({ ok: true, at });
   });
   r.post('/tracking/stop', auth, json, async (req, res) => {
     const { sessionId } = parse(SessionRef, req.body);

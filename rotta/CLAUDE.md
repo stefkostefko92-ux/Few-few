@@ -26,6 +26,7 @@ TEST_DATABASE_URL=postgresql://rotta:rotta@127.0.0.1:5432/rotta_test \
 npm run dev               # локално на :4390, чете .env (.env.example)
 npm run worker            # износ, самозатваряне на сесии, срокове
 npm run sbom              # CycloneDX SBOM (CRA)
+ROTTA_DEMO=yes npm run demo:seed   # демо фирма, шофьор, курс за днес и код за активиране (JSON); за показване
 ```
 
 Преди интеграционните тестове: `DATABASE_URL=…/rotta_test npx prisma migrate deploy`.
@@ -37,6 +38,8 @@ cd android
 ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease   # гейтът на приложението
 ./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
 ./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
+./gradlew assembleDemo             # APK за показване: „Prova la demo“ без сървър (android/SPEC.md §5a)
+./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:…
 ```
 
 ## Подредба

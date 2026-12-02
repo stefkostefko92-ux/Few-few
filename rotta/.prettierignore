@@ -4,3 +4,5 @@ package-lock.json
 prisma/migrations
 media
 *.md
+# The Android app has its own toolchain and lint (android/).
+android/

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -37,8 +38,11 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     val revocation = graph.state.revocation
     val profile = graph.state.profile
     val clockWrong = graph.state.clockWrong
+    val demo = graph.state.demo
 
-    val trip: StateFlow<TripEntity?> = graph.trips.trips().map(::pickTrip).stateIn(scope, eager, null)
+    val trip: StateFlow<TripEntity?> = combine(graph.trips.trips(), graph.tracking.openSession()) { trips, session ->
+        pickTrip(trips, session?.tripId)
+    }.stateIn(scope, eager, null)
 
     val stops: StateFlow<List<StopView>> = trip
         .flatMapLatest { t -> if (t == null) flowOf(emptyList()) else graph.trips.stops(t.id) }
@@ -97,9 +101,15 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     /** A run the system killed: only the driver's tap brings it back (android/SPEC inv. 12). */
     fun resumeService(context: Context, localId: String) = TrackingService.start(context, localId)
 
-    fun pause(localId: String) = scope.launch { graph.tracking.pause(localId) }
+    fun pause(localId: String) = scope.launch {
+        graph.tracking.pause(localId)
+        graph.kickSync()
+    }
 
-    fun resume(localId: String) = scope.launch { graph.tracking.resume(localId) }
+    fun resume(localId: String) = scope.launch {
+        graph.tracking.resume(localId)
+        graph.kickSync()
+    }
 
     fun end(localId: String) = scope.launch {
         graph.tracking.end(localId)
@@ -115,13 +125,17 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     fun dismissConflict(stopId: String) = scope.launch { graph.db.trips().clearConflict(stopId) }
 
     companion object {
-        /** The trip under way, else today's, else the next planned one. */
-        fun pickTrip(trips: List<TripEntity>): TripEntity? {
+        /**
+         * The trip of the open run, else the one under way, else today's (even when just completed, so „Fine
+         * viaggio“ stays in reach), else the next planned one.
+         */
+        fun pickTrip(trips: List<TripEntity>, runTripId: String? = null): TripEntity? {
             val today = LocalDate.now().toString()
-            return trips.firstOrNull { it.status == "IN_PROGRESS" }
+            return trips.firstOrNull { it.id == runTripId }
+                ?: trips.firstOrNull { it.status == "IN_PROGRESS" }
                 ?: trips.firstOrNull { it.date == today && it.status == "PLANNED" }
-                ?: trips.filter { it.status == "PLANNED" && it.date >= today }.minByOrNull { it.date }
                 ?: trips.lastOrNull { it.date == today }
+                ?: trips.filter { it.status == "PLANNED" && it.date >= today }.minByOrNull { it.date }
         }
 
         fun startOfToday(): Long = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()

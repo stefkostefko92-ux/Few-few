@@ -36,7 +36,8 @@
     "gate": "prisma generate && npm run lint && npm run typecheck && npm test && npm run build",
     "prisma:migrate": "prisma migrate deploy",
     "sbom": "npm sbom --sbom-format cyclonedx --omit dev",
-    "owner:create": "node dist/cli/create-owner.js"
+    "owner:create": "node dist/cli/create-owner.js",
+    "demo:seed": "node dist/cli/demo-seed.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

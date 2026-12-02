@@ -13,6 +13,8 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -22,9 +24,13 @@ import com.google.android.gms.location.Priority
 import eu.carbonstealth.rotta.RottaApp
 import eu.carbonstealth.rotta.data.TrackSessionEntity
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
  * Foreground service of type `location` for one trip run (android/SPEC inv. 12–19). It is started only by
@@ -57,8 +63,8 @@ class TrackingService : LifecycleService() {
         val id = localId
         when (intent?.action) {
             ACTION_START -> begin(intent.getStringExtra(EXTRA_LOCAL_ID))
-            ACTION_PAUSE -> if (id != null) lifecycleScope.launch { graph.tracking.pause(id) }
-            ACTION_RESUME -> if (id != null) lifecycleScope.launch { graph.tracking.resume(id) }
+            ACTION_PAUSE -> if (id != null) lifecycleScope.launch { graph.tracking.pause(id); graph.kickSync() }
+            ACTION_RESUME -> if (id != null) lifecycleScope.launch { graph.tracking.resume(id); graph.kickSync() }
             ACTION_END -> if (id != null) lifecycleScope.launch { graph.tracking.end(id) } else shutdown()
             else -> shutdown()
         }
@@ -85,13 +91,14 @@ class TrackingService : LifecycleService() {
         }
         localId = id
         startedElapsed = SystemClock.elapsedRealtime()
-        running = true
+        _running.value = true
         watch?.cancel()
         watch = lifecycleScope.launch { graph.tracking.openSession().collect { reconcile(it) } }
         lifecycleScope.launch {
             while (isActive) {
                 delay(60_000)
                 checkLimits()
+                freshFixIfDue()
                 graph.tracking.currentSession()?.let(::refreshNotification)
             }
         }
@@ -106,6 +113,31 @@ class TrackingService : LifecycleService() {
         if (session.state == TrackSessionEntity.ACTIVE) startUpdates() else stopUpdates()
         refreshNotification(session)
         checkLimits()
+        freshFixIfDue()
+    }
+
+    /**
+     * As soon as the server has confirmed the run (and then once a minute), ask for one fresh fix if the next one
+     * is due: the office sees the truck at once instead of after a whole interval.
+     */
+    @SuppressLint("MissingPermission") // checked right before
+    private suspend fun freshFixIfDue() {
+        val id = localId ?: return
+        if (!LocationPermission.hasFine(this) && !LocationPermission.hasCoarseOnly(this)) return
+        if (!graph.tracking.wantsFix(id)) return
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+            .setMaxUpdateAgeMillis(0)
+            .setDurationMillis(FRESH_FIX_TIMEOUT_MS)
+            .build()
+        val fix = try {
+            fused.getCurrentLocation(request, null).await()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: ApiException) {
+            null
+        }
+        if (fix != null) onFix(fix)
     }
 
     @SuppressLint("MissingPermission") // checked right before; a revoked permission ends the run (inv. 21a)
@@ -115,9 +147,12 @@ class TrackingService : LifecycleService() {
             localId?.let { graph.tracking.end(it) }
             return
         }
-        val interval = graph.tracking.samplingSeconds * 1000L
+        // Fixes are asked twice as often as they are kept: deliveries drift, and LocationMinimizer.dueAfter keeps
+        // exactly one per sampling interval, so the trace keeps the profile's pace instead of halving it.
+        val interval = graph.tracking.samplingSeconds * 1000L / 2
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, interval)
             .setMinUpdateIntervalMillis(interval)
+            .setMaxUpdateAgeMillis(0)
             .setWaitForAccurateLocation(false)
             .build()
         try {
@@ -171,14 +206,14 @@ class TrackingService : LifecycleService() {
         stopUpdates()
         watch?.cancel()
         localId = null
-        running = false
+        _running.value = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
         stopUpdates()
-        running = false
+        _running.value = false
         super.onDestroy()
     }
 
@@ -191,20 +226,35 @@ class TrackingService : LifecycleService() {
         private const val EXTRA_LOCAL_ID = "localId"
         private const val KICK_EVERY_MS = 120_000L
         private const val STALE_GRACE_MS = 60_000L
+        private const val FRESH_FIX_TIMEOUT_MS = 30_000L
 
-        /** Whether the service runs in this process; a killed process leaves a run to resume by hand. */
-        @Volatile var running: Boolean = false
-            private set
+        private val _running = MutableStateFlow(false)
 
-        /** Only from a visible screen, after the driver pressed „Inizia viaggio“ or „Riprendi“ (inv. 12). */
+        /**
+         * Whether the service runs in this process, observed by the Today screen. Set as soon as the driver taps,
+         * so the screen never flashes "interrupted"; a killed process leaves a run to resume by hand (inv. 12).
+         */
+        val running: StateFlow<Boolean> = _running.asStateFlow()
+
+        /**
+         * Only from a visible screen, after the driver pressed „Inizia viaggio“ or „Riprendi“ (inv. 12), and only
+         * with the location permission: a foreground service of type location may not start without it.
+         */
         fun start(context: Context, localId: String) {
+            if (!LocationPermission.hasFine(context) && !LocationPermission.hasCoarseOnly(context)) return
             val intent = Intent(context, TrackingService::class.java).setAction(ACTION_START).putExtra(EXTRA_LOCAL_ID, localId)
-            ContextCompat.startForegroundService(context, intent)
+            _running.value = true
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (_: IllegalStateException) {
+                // Not allowed from the background (Android 12+): the run waits for „Riprendi“ on screen.
+                _running.value = false
+            }
         }
 
         /** Stops without queueing anything: used when the queue was wiped (revocation, no legal basis). */
         fun stop(context: Context) {
-            if (!running) return
+            if (!_running.value) return
             context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_STOP))
         }
     }

@@ -1,6 +1,8 @@
 package eu.carbonstealth.rotta.data
 
 import eu.carbonstealth.rotta.core.ActivationCode
+import eu.carbonstealth.rotta.demo.DemoBackend
+import eu.carbonstealth.rotta.demo.DemoData
 import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.AuthSession
 import eu.carbonstealth.rotta.net.DriverApi
@@ -15,6 +17,7 @@ class DeviceSession(
     private val proofs: ProofRepository,
     private val tracking: TrackingRepository,
     private val stopTracking: () -> Unit,
+    private val demoReset: () -> Unit = {},
 ) {
     sealed interface Activation {
         data object Ok : Activation
@@ -48,15 +51,34 @@ class DeviceSession(
         state.markRevoked(now)
     }
 
+    /** „Prova la demo“: the built-in backend answers instead of the server; the phone starts clean. */
+    suspend fun startDemo(): Activation {
+        wipeData()
+        demoReset()
+        state.clearRevocation()
+        state.setDemo(true)
+        if (!auth.start("demo-access", "demo-refresh")) {
+            state.setDemo(false)
+            return Activation.Failed
+        }
+        state.setIdentity(
+            Identity(DemoData.DRIVER_ID, "${DemoData.DRIVER_FIRST} ${DemoData.DRIVER_LAST}", DemoData.COMPANY, DemoBackend.DEVICE),
+        )
+        return Activation.Ok
+    }
+
     suspend fun unsentCount(): Int = db.outbox().pendingCount() + db.proofs().pendingCount()
 
     /** „Scollega il telefono“: the server forgets this device, then the phone forgets everything. */
     suspend fun logout(): Boolean {
         val r = api.logout()
-        if (r is ApiResult.Offline) return false
+        // Forget only once the server forgot this device (or already had): never on 5xx or no network.
+        val gone = r is ApiResult.Ok || r is ApiResult.Unauthorized || (r is ApiResult.Failure && r.status == 401)
+        if (!gone) return false
         stopTracking()
         auth.forget()
         wipeData()
+        demoReset()
         state.clear()
         return true
     }

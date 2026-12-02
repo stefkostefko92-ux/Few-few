@@ -50,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = android.app.Application::class, sdk = [36], qualifiers = "w393dp-h852dp-xxhdpi")
-abstract class ScreensBase(private val tag: String) {
+abstract class ScreensBase(private val tag: String, private val demoBadge: Boolean = false) {
     @get:Rule val compose = createComposeRule()
 
     private val noop: () -> Unit = {}
@@ -70,7 +70,7 @@ abstract class ScreensBase(private val tag: String) {
     @Test fun today() = shot("1_oggi") {
         Box(Modifier.fillMaxSize()) {
             TodayContent(
-                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false),
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge),
                 today,
                 Modifier.padding(bottom = 86.dp),
             )
@@ -116,7 +116,7 @@ abstract class ScreensBase(private val tag: String) {
     }
 
     @Test fun activation() = shot("0_attivazione", dim = 0.62f) {
-        ActivationContent(ActivationUi(language = tag, typing = false, busy = false, error = null), TextFieldState(), ActivationActions({}, noop, noop, noop, noop))
+        ActivationContent(ActivationUi(language = tag, typing = false, busy = false, error = null), TextFieldState(), ActivationActions({}, noop, noop, noop, noop, demo = noop))
     }
 
     @Test fun disclosure() = shot("7_informativa", dim = 0.5f) {
@@ -139,6 +139,10 @@ class ScreensSpanish : ScreensBase("es-419")
 
 @Config(qualifiers = "+en")
 class ScreensEnglish : ScreensBase("en")
+
+/** The app as shown with „Prova la demo“: the Demo badge sits next to the sync state. */
+@Config(qualifiers = "+it")
+class ScreensDemo : ScreensBase("demo-it", demoBadge = true)
 
 /** A small phone with the driver's text at 150 % (android/SPEC inv. 26): nothing may break mid-word or clip. */
 @Config(qualifiers = "bg-w360dp-h740dp-xhdpi", fontScale = 1.5f)

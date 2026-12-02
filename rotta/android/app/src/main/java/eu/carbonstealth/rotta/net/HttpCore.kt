@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -66,7 +67,9 @@ class HttpCore(
     }
 
     companion object {
-        fun client(): OkHttpClient = OkHttpClient.Builder()
+        /** [interceptors] run before any connection: the demo backend answers there (demo/DemoBackend.kt). */
+        fun client(interceptors: List<Interceptor> = emptyList()): OkHttpClient = OkHttpClient.Builder()
+            .apply { interceptors.forEach(::addInterceptor) }
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)

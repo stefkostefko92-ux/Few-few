@@ -181,6 +181,10 @@ interface TrackDao {
     @Query("DELETE FROM track_queue WHERE localSession = :localSession")
     suspend fun deleteSession(localSession: String)
 
+    /** START or RESUME not yet confirmed by the server: a fix taken now would land before it (inv. 17). */
+    @Query("SELECT COUNT(*) FROM track_queue WHERE localSession = :localSession AND kind IN ('START', 'RESUME')")
+    suspend fun unconfirmed(localSession: String): Int
+
     @Query("DELETE FROM track_queue WHERE kind = 'POSITION'")
     suspend fun deletePositions()
 
@@ -214,8 +218,11 @@ interface TrackDao {
     @Query("SELECT localId, serverId FROM track_session WHERE serverId IS NOT NULL")
     suspend fun serverIds(): List<SessionIds>
 
-    @Query("UPDATE track_session SET serverId = :serverId WHERE localId = :localId")
-    suspend fun setServerId(localId: String, serverId: String)
+    @Query("UPDATE track_session SET serverId = :serverId, notBefore = :notBefore WHERE localId = :localId")
+    suspend fun setServerId(localId: String, serverId: String, notBefore: Long?)
+
+    @Query("UPDATE track_session SET notBefore = :notBefore WHERE localId = :localId")
+    suspend fun setNotBefore(localId: String, notBefore: Long)
 
     @Query("UPDATE track_session SET state = :state WHERE localId = :localId")
     suspend fun setState(localId: String, state: String)

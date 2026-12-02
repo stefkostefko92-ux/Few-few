@@ -1,6 +1,7 @@
 package eu.carbonstealth.rotta.ui.routes
 
 import android.Manifest
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -11,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.ActivityCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,6 +20,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import eu.carbonstealth.rotta.AppGraph
+import eu.carbonstealth.rotta.BuildConfig
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.tracking.LocationPermission
 import eu.carbonstealth.rotta.ui.AppViewModel
@@ -59,6 +62,7 @@ fun ActivationRoute(graph: AppGraph) {
                 startTyping = vm::startTyping,
                 submit = vm::submit,
                 cancelTyping = vm::cancelTyping,
+                demo = if (BuildConfig.DEMO_AVAILABLE) vm::startDemo else null,
             ),
         )
     }
@@ -77,16 +81,24 @@ fun DisclosureRoute(app: AppViewModel, tripId: String, back: () -> Unit) {
     val ctx = LocalContext.current
     val profile by app.profile.collectAsStateWithLifecycle()
     val identity by app.identity.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
     var approximate by rememberSaveable { mutableStateOf(false) }
+    var blocked by rememberSaveable { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         val fine = granted[Manifest.permission.ACCESS_FINE_LOCATION] == true
         val coarse = granted[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (fine || coarse) {
-            app.beginTrip(ctx, tripId) { app.say(R.string.tracking_not_authorized) }
-            if (fine) back() else approximate = true
-        } else {
-            app.say(R.string.permission_denied)
-            back()
+        when {
+            fine || coarse -> {
+                app.beginTrip(ctx, tripId) { app.say(R.string.tracking_not_authorized) }
+                if (fine) back() else approximate = true
+            }
+            // Refused for good: the system no longer asks, only the settings can change it.
+            activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION) ->
+                blocked = true
+            else -> {
+                app.say(R.string.permission_denied)
+                back()
+            }
         }
     }
     val p = profile
@@ -95,6 +107,12 @@ fun DisclosureRoute(app: AppViewModel, tripId: String, back: () -> Unit) {
         DisclosureContent(p, identity?.companyName.orEmpty(), accept = { permissions.launch(LocationPermission.request) }, notNow = back)
         if (approximate) {
             ApproximateDialog(openSettings = {
+                Intents.appSettings(ctx)
+                back()
+            }, onDismiss = back)
+        }
+        if (blocked) {
+            SettingsDialog(R.string.perm_blocked_title, R.string.perm_blocked_text, openSettings = {
                 Intents.appSettings(ctx)
                 back()
             }, onDismiss = back)

@@ -28,18 +28,53 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // The built-in demo (demo/DemoBackend.kt) exists only in debug and demo builds, never for customers.
+        buildConfigField("boolean", "DEMO_AVAILABLE", "false")
+        manifestPlaceholders["appLabel"] = "Rotta"
+    }
+
+    // Release signing comes from the environment only; the keystore never enters the repo (SECURITY.md).
+    val releaseKeystore = providers.environmentVariable("ROTTA_KEYSTORE").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("upload") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("ROTTA_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("ROTTA_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("ROTTA_KEY_PASSWORD").orNull
+            }
+        }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
+            buildConfigField("boolean", "DEMO_AVAILABLE", "true")
+            manifestPlaceholders["appLabel"] = "Rotta Debug"
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("upload")
         }
+        // For showing the app: optimised like release, signed with the debug key so it installs by sideload,
+        // installs next to the real app, and opens on „Prova la demo“.
+        create("demo") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "DEMO_AVAILABLE", "true")
+            manifestPlaceholders["appLabel"] = "Rotta Demo"
+            matchingFallbacks += listOf("release")
+        }
+    }
+
+    // Only the five driver languages ship; library strings in other languages would make a mixed UI.
+    androidResources {
+        localeFilters += listOf("it", "bg", "en", "ro", "b+es+419")
     }
 
     buildFeatures {
@@ -59,6 +94,9 @@ android {
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 // Hardware rendering lets screenshots show RenderEffect blur and shadows (Roborazzi).
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // LiveServerTest: the real client against a running server with `npm run demo:seed` data.
+                it.systemProperty("rotta.live.url", providers.gradleProperty("rotta.liveUrl").getOrElse(""))
+                it.systemProperty("rotta.live.code", providers.gradleProperty("rotta.liveCode").getOrElse(""))
             }
         }
     }
