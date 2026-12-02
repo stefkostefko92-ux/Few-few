@@ -17,7 +17,7 @@ serialization = "1.11.0"
 coroutines = "1.11.0"
 playLocation = "21.4.0"
 codeScanner = "16.1.0"
-# Only in builds with rotta.firebase.* (android/SPEC inv. 35); 26.0.2 is of 2026-11-11.
+# Started at runtime with the server's details (android/SPEC inv. 35); 26.0.2 is of 2026-11-11.
 firebaseMessaging = "26.0.2"
 docScanner = "16.0.0"
 haze = "2.1.0"

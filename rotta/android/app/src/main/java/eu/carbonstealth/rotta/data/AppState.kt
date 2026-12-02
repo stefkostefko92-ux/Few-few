@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import eu.carbonstealth.rotta.net.ChecklistTemplateDto
 import eu.carbonstealth.rotta.net.ProfileDto
+import eu.carbonstealth.rotta.net.PushConfigDto
 import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -185,6 +186,24 @@ class AppState(context: Context) {
         if (!tripsSnapshotTaken) prefs.edit { putBoolean(K_SNAPSHOT, true) }
     }
 
+    /** Firebase's public details from the server (inv. 35); null — the server has none, Firebase stays off. */
+    val pushConfig: PushConfigDto?
+        get() = prefs.getString(K_PUSH_CONFIG, null)?.let { raw ->
+            try {
+                RottaJson.decodeFromString(PushConfigDto.serializer(), raw)
+            } catch (_: SerializationException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+
+    fun setPushConfig(config: PushConfigDto?) {
+        prefs.edit {
+            if (config == null) remove(K_PUSH_CONFIG) else putString(K_PUSH_CONFIG, RottaJson.encodeToString(PushConfigDto.serializer(), config))
+        }
+    }
+
     /** The phone's push id (Firebase Installation ID), as the messaging service last received it (inv. 35). */
     val pushId: String? get() = prefs.getString(K_PUSH_ID, null)
 
@@ -261,6 +280,7 @@ class AppState(context: Context) {
 
     private companion object {
         const val K_PUSH_SENT = "pushSent"
+        const val K_PUSH_CONFIG = "pushConfig"
         const val K_CHAT_CURSOR = "chatCursor"
         const val K_NOTIF_ASKED = "notificationsAsked"
         const val K_PUSH_ID = "pushId"

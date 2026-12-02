@@ -35,6 +35,33 @@
             android:name="isMonitoringTool"
             android:value="enterprise_management" />
 
+        <!-- Firebase never starts by itself: only push/PushChannels starts it, with the server's details after
+             sign-in (android/SPEC inv. 35). Without them nothing talks to Google. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+        <!-- No registration before a driver signs in: the sync round asks for it. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- Registration by Firebase Installation ID; tokens are deprecated since firebase-messaging 25.1. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <!-- Delivery statistics stay off: nothing about the messages leaves for BigQuery. -->
+        <meta-data
+            android:name="delivery_metrics_exported_to_big_query_enabled"
+            android:value="false" />
+
+        <service
+            android:name=".push.RottaMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

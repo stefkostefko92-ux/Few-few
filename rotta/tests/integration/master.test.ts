@@ -11,6 +11,7 @@ import {
   login,
   call,
   currentTotp,
+  activateDevice,
   type Harness,
   type SeedCompany,
   type SeedUser,
@@ -274,6 +275,11 @@ describe('мастър панел — интеграции (П1)', { skip }, () 
       projectId: 'rotta-test',
       senderId: '123456789012',
     };
+    // Without Firebase the phone gets no push details: it never initialises Firebase (android/SPEC inv. 35).
+    const dev = await activateDevice(h, await login(h, A.users.DISPATCHER), A.drivers[0]!.id);
+    const me0 = await call(h, 'GET', '/api/driver/v1/tracking/me', { bearer: dev.accessToken });
+    assert.equal(me0.json.push, null);
+
     const bad = await put('firebase', { ...app, secret: JSON.stringify({ type: 'user' }) });
     assert.equal(bad.json.error, 'BAD_SERVICE_ACCOUNT');
     const other = await put('firebase', { ...app, projectId: 'other', secret: JSON.stringify(sa) });
@@ -281,6 +287,9 @@ describe('мастър панел — интеграции (П1)', { skip }, () 
     const ok = await put('firebase', { ...app, secret: JSON.stringify(sa) });
     assert.equal(ok.status, 200, JSON.stringify(ok.json));
     assert.ok(!JSON.stringify(ok.json).includes('PRIVATE KEY'));
+    const me = await call(h, 'GET', '/api/driver/v1/tracking/me', { bearer: dev.accessToken });
+    assert.deepEqual(me.json.push, app, 'публичните данни — без service account-а');
+    assert.ok(!JSON.stringify(me.json).includes('PRIVATE KEY'));
     const t = await call(h, 'POST', '/api/v1/master/settings/firebase/test', {
       cookie: masterCookie,
     });

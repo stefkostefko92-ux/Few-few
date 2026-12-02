@@ -48,11 +48,11 @@ class AppGraph(private val context: Context) {
     val actions = ActionRepository(db, clock)
     val proofs = ProofRepository(context, db, clock)
     val tracking = TrackingRepository(db, api, state, clock)
-    /** Null in builds without the Firebase project (android/SPEC inv. 35). */
-    val push: PushChannel? = PushChannels.create(context)
+    /** Firebase starts only with the server's details after sign-in (android/SPEC inv. 35). */
+    val push: PushChannel = PushChannels.create(context) { state.pushConfig }
     val brand = BrandRepository(api, File(context.filesDir, "brand"), state)
     val device: DeviceSession = DeviceSession(
-        db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push?.forget() },
+        db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push.forget() },
         forgetBrand = brand::wipe,
     )
     val chat = ChatRepository(db, api, clock, state)

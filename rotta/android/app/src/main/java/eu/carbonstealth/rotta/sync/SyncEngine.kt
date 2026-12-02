@@ -130,6 +130,7 @@ class SyncEngine(
         val me = api.trackingMe()
         if (me is ApiResult.Ok) {
             state.setProfile(me.value.profile)
+            state.setPushConfig(me.value.push)
             // Older servers send no company: the last mark stays (inv. 42).
             me.value.company?.let { brand?.apply(it) }
         }

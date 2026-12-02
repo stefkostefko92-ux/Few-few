@@ -12,7 +12,7 @@ class SourceRulesTest {
     private val manifest = File(main, "AndroidManifest.xml").readText()
 
     @Test fun `no logging that could carry personal data`() {
-        val dirs = listOf(File(main, "java"), File("src/fcm/java"), File("src/nofcm/java"))
+        val dirs = listOf(File(main, "java"))
         val offenders = dirs.flatMap { it.walkTopDown().toList() }.filter { it.extension == "kt" }.flatMap { f ->
             f.readLines().mapIndexedNotNull { i, line ->
                 val code = line.substringBefore("//")
@@ -22,20 +22,23 @@ class SourceRulesTest {
         assertEquals(emptyList<String>(), offenders)
     }
 
-    @Test fun `Firebase lives only in the fcm source set`() {
-        val inMain = File(main, "java").walkTopDown().filter { it.extension == "kt" }
-            .filter { f -> f.readText().contains("com.google.firebase") }.map { it.name }.toList()
-        assertEquals(emptyList<String>(), inMain)
-        assertFalse(manifest.contains("firebase", ignoreCase = true))
+    @Test fun `Firebase lives only in the push package`() {
+        val outside = File(main, "java").walkTopDown().filter { it.extension == "kt" }
+            .filter { f -> f.readText().contains("com.google.firebase") && f.parentFile?.name != "push" }
+            .map { it.name }.toList()
+        assertEquals(emptyList<String>(), outside)
     }
 
-    @Test fun `the FCM manifest keeps the service private and the token manual`() {
-        val fcm = File("src/fcm/AndroidManifest.xml").readText()
-        assertTrue(Regex("""android:name="firebase_messaging_auto_init_enabled"\s+android:value="false"""").containsMatchIn(fcm))
-        assertTrue(Regex("""android:name="firebase_messaging_installation_id_enabled"\s+android:value="true"""").containsMatchIn(fcm))
-        assertTrue(Regex("""android:name="delivery_metrics_exported_to_big_query_enabled"\s+android:value="false"""").containsMatchIn(fcm))
-        assertFalse(fcm.contains("""android:exported="true""""))
-        assertFalse(fcm.contains("permission"))
+    @Test fun `Firebase never starts by itself and the messaging service stays private`() {
+        val provider = Regex(
+            """<provider\s+android:name="com\.google\.firebase\.provider\.FirebaseInitProvider"[^>]*/>""",
+        ).find(manifest)?.value.orEmpty()
+        assertTrue("FirebaseInitProvider is removed", provider.contains("""tools:node="remove""""))
+        assertTrue(Regex("""android:name="firebase_messaging_auto_init_enabled"\s+android:value="false"""").containsMatchIn(manifest))
+        assertTrue(Regex("""android:name="firebase_messaging_installation_id_enabled"\s+android:value="true"""").containsMatchIn(manifest))
+        assertTrue(Regex("""android:name="delivery_metrics_exported_to_big_query_enabled"\s+android:value="false"""").containsMatchIn(manifest))
+        val service = Regex("""<service\s+android:name="\.push\.RottaMessagingService"[^>]*>""").find(manifest)?.value.orEmpty()
+        assertTrue(service.contains("""android:exported="false""""))
     }
 
     @Test fun `no SVG or vector drawables anywhere (repo rule)`() {

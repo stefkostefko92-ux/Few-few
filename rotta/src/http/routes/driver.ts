@@ -188,6 +188,8 @@ export function driverRoutes(deps: AppDeps): Router {
       profile: { ...rest, liveViewRoles },
       // Брандът на фирмата (инв. 62) — тук, за да не е още една заявка във всеки кръг на синхронизацията.
       company: await brandForDevice(deps.db, dev.companyId),
+      // Публичните данни на Firebase от мастър панела (SPEC инв. 63) — телефонът ги ползва без нов APK.
+      push: (await settingsOf(deps).current()).firebase?.app ?? null,
       session: session
         ? {
             open: true,
