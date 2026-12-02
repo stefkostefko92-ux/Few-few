@@ -75,6 +75,8 @@ export function driverCardFile(o: {
   generation?: 1 | 2;
   bufferStart?: number;
   bufferSize?: number;
+  /** Суров EF 0504 (за повредени файлове в тестовете). */
+  activityRaw?: Buffer;
 }): Buffer {
   const app = o.generation === 2 ? 2 : 0;
   const ident = Buffer.alloc(143);
@@ -101,7 +103,7 @@ export function driverCardFile(o: {
     tlv(0x0520, app, ident),
     tlv(0x0520, app + 1, Buffer.alloc(128)),
     tlv(0x050e, app, dl),
-    tlv(0x0504, app, activityEf(o.days, o.bufferSize, o.bufferStart)),
+    tlv(0x0504, app, o.activityRaw ?? activityEf(o.days, o.bufferSize, o.bufferStart)),
     tlv(0x0504, app + 1, Buffer.alloc(128)),
   ]);
 }

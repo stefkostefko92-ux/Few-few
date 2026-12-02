@@ -130,6 +130,8 @@ export function costRoutes(deps: AppDeps): Router {
     });
     const report = marginReport(input);
     if (q.format === 'csv') {
+      // CSV-то не може да каже „отрязано“ — по-голям период е грешка, не тихо непълен сбор (ревюто от 02.12.2026).
+      if (trips.length > MAX_ROWS) throw badRequest('RANGE');
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Content-Disposition', `attachment; filename="margini-${q.from}-${q.to}.csv"`);
       // BOM — Excel чете UTF-8 правилно (имената на клиентите с акценти).

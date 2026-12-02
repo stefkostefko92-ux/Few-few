@@ -100,7 +100,22 @@ export function driverRoutes(deps: AppDeps): Router {
         driverId: dev.driverId,
         OR: [{ status: { in: ['PLANNED', 'IN_PROGRESS'] } }, { date: { gte: since } }],
       },
-      include: {
+      // Явен списък (allowlist): ново поле на курса в офиса не стига до телефона само по себе си (инв. 71).
+      select: {
+        id: true,
+        companyId: true,
+        reference: true,
+        date: true,
+        driverId: true,
+        vehicleId: true,
+        trailerId: true,
+        status: true,
+        notes: true,
+        version: true,
+        odometerStartKm: true,
+        odometerEndKm: true,
+        createdAt: true,
+        updatedAt: true,
         checklistRun: { select: { submittedAt: true, issues: true } },
         vehicle: { select: { plate: true } },
         trailer: { select: { plate: true } },
@@ -118,10 +133,7 @@ export function driverRoutes(deps: AppDeps): Router {
     // „checklist“: попълнен ли е чеклистът на курса и колко проблема има (инв. 58). Цената и възложителят
     // (инв. 71) не отиват на телефона.
     res.json({
-      trips: trips.map(({ checklistRun, priceCents: _price, customerId: _billTo, ...t }) => ({
-        ...t,
-        checklist: checklistRun,
-      })),
+      trips: trips.map(({ checklistRun, ...t }) => ({ ...t, checklist: checklistRun })),
     });
   });
 

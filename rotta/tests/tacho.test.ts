@@ -151,3 +151,42 @@ test('69: 60 ч. за седмица и почивка под 9 ч.', () => {
     JSON.stringify(r2.infringements),
   );
 });
+
+test('69: повреден цикличен буфер — CORRUPT бързо, без да се върти (ревю 02.12)', () => {
+  const size = 60_000;
+  const ring = (
+    records: { pos: number; prevLen: number; len: number }[],
+    oldest: number,
+    newest: number,
+  ) => {
+    const b = Buffer.alloc(4 + size);
+    b.writeUInt16BE(oldest, 0);
+    b.writeUInt16BE(newest, 2);
+    for (const r of records) {
+      b.writeUInt16BE(r.prevLen, 4 + r.pos);
+      b.writeUInt16BE(r.len, 4 + r.pos + 2);
+      b.writeUInt32BE(Math.floor(Date.UTC(2026, 11, 1) / 1000), 4 + r.pos + 4);
+    }
+    return b;
+  };
+  const started = Date.now();
+  // Ден с повече от 1440 промени е невъзможен.
+  const long = driverCardFile({
+    days: [],
+    activityRaw: ring([{ pos: 0, prevLen: 0, len: 50_000 }], 0, 0),
+  });
+  assert.throws(
+    () => parseDriverCard(long),
+    (e) => e instanceof CardFileError && e.code === 'CORRUPT',
+  );
+  // Запис, който сочи към себе си (prevLen = размера на буфера), не върти 400 пъти.
+  const loop = driverCardFile({
+    days: [],
+    activityRaw: ring([{ pos: 100, prevLen: size, len: 2_000 }], 5_000, 100),
+  });
+  assert.throws(
+    () => parseDriverCard(loop),
+    (e) => e instanceof CardFileError && e.code === 'CORRUPT',
+  );
+  assert.ok(Date.now() - started < 500, `бавно: ${Date.now() - started} ms`);
+});

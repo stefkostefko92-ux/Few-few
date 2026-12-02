@@ -92,3 +92,38 @@ test('74: шаблонът в уеба е същият като в парсер�
     .join('');
   assert.equal(joined.replace('\\n', '\n'), IMPORT_TEMPLATE);
 });
+
+test('74: ред с друг клиент в същата група е грешка; над 64 колони — отказ (ревю 02.12)', () => {
+  const r = mapRows(
+    parseCsv(
+      'data;riferimento;cliente;consegna_nome;consegna_indirizzo;prezzo\n' +
+        '2026-12-02;BO-1;Alfa;A;Via 1;100\n' +
+        '2026-12-02;BO-1;Beta;B;Via 2;50\n',
+    ),
+  );
+  assert.deepEqual(r.errors, [{ line: 3, field: 'cliente', code: 'CUSTOMER_MISMATCH' }]);
+  assert.deepEqual(r.trips, []);
+  const same = mapRows(
+    parseCsv(
+      'data;riferimento;cliente;consegna_nome;consegna_indirizzo\n' +
+        '2026-12-02;BO-1;Alfa;A;Via 1\n' +
+        '2026-12-02;BO-1;alfa;B;Via 2\n' +
+        '2026-12-02;BO-1;;C;Via 3\n',
+    ),
+  );
+  assert.deepEqual(same.errors, [], 'същият клиент (главни букви) или празно — един курс');
+  assert.equal(same.trips[0]!.stops.length, 3);
+  const wide = ['data;consegna_nome;consegna_indirizzo' + ';'.repeat(70), '2026-12-02;A;B'].join(
+    '\n',
+  );
+  const started = Date.now();
+  assert.deepEqual(mapRows(parseCsv(wide)).errors, [
+    { line: 1, field: '', code: 'TOO_MANY_COLUMNS' },
+  ]);
+  const huge = [
+    `data;consegna_nome;consegna_indirizzo${';'.repeat(1_000_000)}`,
+    ...Array.from({ length: 500 }, () => '2026-12-02;A;B'),
+  ].join('\n');
+  mapRows(parseCsv(huge));
+  assert.ok(Date.now() - started < 1500, `бавно: ${Date.now() - started} ms`);
+});

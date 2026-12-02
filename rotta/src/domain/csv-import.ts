@@ -5,6 +5,8 @@
  */
 
 export const MAX_ROWS = 500;
+/** Шаблонът има 20 колони; над 64 е грешка, не работа за сървъра (ревюто от 02.12.2026). */
+export const MAX_COLUMNS = 64;
 
 const FIELDS = {
   data: ['date'],
@@ -130,8 +132,16 @@ function decimal(v: string, decimals: number): number | null {
 export function mapRows(rows: string[][]): { trips: ImportTrip[]; errors: ImportError[] } {
   const [header, ...data] = rows;
   if (!header) return { trips: [], errors: [{ line: 0, field: '', code: 'EMPTY' }] };
+  if (header.length > MAX_COLUMNS) {
+    return { trips: [], errors: [{ line: 1, field: '', code: 'TOO_MANY_COLUMNS' }] };
+  }
   const errors: ImportError[] = [];
   const cols: (Field | null)[] = header.map((h) => ALIAS.get(norm(h)) ?? null);
+  // Индексът на всяка колона — веднъж (първото срещане), не indexOf на всяко поле на всеки ред.
+  const index = new Map<Field, number>();
+  cols.forEach((c, i) => {
+    if (c && !index.has(c)) index.set(c, i);
+  });
   header.forEach((h, i) => {
     if (!cols[i] && h.trim()) errors.push({ line: 1, field: h.trim(), code: 'UNKNOWN_COLUMN' });
   });
@@ -144,8 +154,8 @@ export function mapRows(rows: string[][]): { trips: ImportTrip[]; errors: Import
   data.forEach((cells, idx) => {
     const line = idx + 2;
     const get = (f: Field): string => {
-      const i = cols.indexOf(f);
-      return i < 0 ? '' : (cells[i] ?? '').trim();
+      const i = index.get(f);
+      return i === undefined ? '' : (cells[i] ?? '').trim();
     };
     const err = (field: Field, code: string) => errors.push({ line, field, code });
     const opt = (f: Field) => get(f) || undefined;
@@ -206,6 +216,16 @@ export function mapRows(rows: string[][]): { trips: ImportTrip[]; errors: Import
     const key = reference ? `${date}|${reference}` : null;
     const existing = key ? groups.get(key) : undefined;
     if (existing) {
+      // Един курс — един възложител: друг клиент в същата група е грешка, не тихо сливане.
+      const cliente = get('cliente');
+      if (
+        cliente &&
+        existing.customerName &&
+        cliente.toLowerCase() !== existing.customerName.toLowerCase()
+      ) {
+        errors.push({ line, field: 'cliente', code: 'CUSTOMER_MISMATCH' });
+        return;
+      }
       existing.stops.push(...stops);
       if (price !== undefined) existing.priceCents = (existing.priceCents ?? 0) + price;
       existing.customerName ??= get('cliente') || null;

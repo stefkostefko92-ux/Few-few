@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
 import type { Cedente, Cessionario } from '../../invoicing/fatturapa.js';
@@ -22,7 +23,11 @@ import type { AppDeps } from '../deps.js';
 const day = z.iso.date();
 const CreateBody = z.strictObject({
   customerId: z.uuid(),
-  tripIds: z.array(z.uuid()).min(1).max(200),
+  tripIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(200)
+    .refine((ids) => new Set(ids).size === ids.length),
   issueDate: day.optional(),
 });
 const LineBody = z.strictObject({
@@ -34,6 +39,8 @@ const LineBody = z.strictObject({
     .enum(VAT_REGIME_KEYS as [string, ...string[]])
     .transform((v) => v as (typeof VAT_REGIME_KEYS)[number]),
 });
+/** Сумите се пазят в INTEGER — редът и общото под 50 000 € × 100 000 не бива да препълнят (ревюто от 02.12.2026). */
+const INT_MAX = 2_147_483_647;
 const DraftBody = z.strictObject({
   issueDate: day,
   dueDate: day.nullable().optional(),
@@ -45,10 +52,29 @@ const DraftBody = z.strictObject({
   bollo: z.boolean().optional(),
   splitPayment: z.boolean().optional(),
   causale: z.string().trim().max(200).nullable().optional(),
-  lines: z.array(LineBody).max(200),
+  lines: z
+    .array(LineBody)
+    .max(200)
+    .refine(
+      (ls) =>
+        new Set(ls.flatMap((l) => (l.tripId ? [l.tripId] : []))).size ===
+        ls.filter((l) => l.tripId).length,
+      { message: 'DUPLICATE_TRIP' },
+    )
+    .refine((ls) => ls.reduce((n, l) => n + l.quantity * l.unitPriceCents, 0) * 1.22 < INT_MAX, {
+      message: 'TOO_LARGE',
+    }),
 });
 const StatusBody = z.strictObject({ sent: z.boolean().optional(), paid: z.boolean().optional() });
 const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
+
+/** Два паралелни записа за един курс: уникалният tripId е „вече фактуриран“, не 500. */
+function tripTaken(e: unknown): never {
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    throw conflict('TRIP_INVOICED');
+  }
+  throw e;
+}
 
 export function invoiceRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -102,9 +128,11 @@ export function invoiceRoutes(deps: AppDeps): Router {
   r.post('/invoices', MIN, async (req, res) => {
     const body = parse(CreateBody, req.body);
     const companyId = companyOf(res);
-    const id = await deps.db.$transaction((tx) =>
-      createFromTrips(tx, { ...body, companyId, userId: officeOf(res).userId }),
-    );
+    const id = await deps.db
+      .$transaction((tx) =>
+        createFromTrips(tx, { ...body, companyId, userId: officeOf(res).userId }),
+      )
+      .catch(tripTaken);
     res.status(201).json(await reply(companyId, id));
   });
 
@@ -112,9 +140,9 @@ export function invoiceRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const id = uuidParam(req);
     const body = parse(DraftBody, req.body);
-    await deps.db.$transaction((tx) =>
-      saveDraft(tx, { ...body, id, companyId, userId: officeOf(res).userId }),
-    );
+    await deps.db
+      .$transaction((tx) => saveDraft(tx, { ...body, id, companyId, userId: officeOf(res).userId }))
+      .catch(tripTaken);
     res.json(await reply(companyId, id));
   });
 

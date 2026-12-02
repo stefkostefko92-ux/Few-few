@@ -83,11 +83,19 @@ function activities(v: Buffer): Activity[] {
   const u32 = (p: number) => ((u16(p) << 16) >>> 0) + u16(p + 2);
 
   const days: { date: number; changes: number[] }[] = [];
+  // Ден има най-много 1440 промени (по една на минута); запис, който се връща на вече видяна позиция, е повреда
+  // — иначе един файл върти хиляди промени и изяжда паметта (ревюто от 02.12.2026).
+  const MAX_DAY = 12 + 2 * 1440;
+  const seen = new Set<number>();
   let pos = newest;
   for (let guard = 0; guard < 400; guard += 1) {
+    if (seen.has(pos)) throw new CardFileError('CORRUPT');
+    seen.add(pos);
     const prevLen = u16(pos);
     const len = u16(pos + 2);
-    if (len < 12 || len > size || (len - 12) % 2 !== 0) throw new CardFileError('CORRUPT');
+    if (len < 12 || len > Math.min(size, MAX_DAY) || (len - 12) % 2 !== 0) {
+      throw new CardFileError('CORRUPT');
+    }
     const changes: number[] = [];
     for (let i = 12; i < len; i += 2) changes.push(u16(pos + i));
     days.push({ date: u32(pos + 4), changes });

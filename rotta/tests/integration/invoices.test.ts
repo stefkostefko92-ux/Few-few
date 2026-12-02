@@ -307,6 +307,47 @@ describe('фактури (М12)', { skip }, () => {
     assert.equal(other.status, 404);
   });
 
+  test('71: ред не се мести към издадена фактура; дублиран курс в черновата → 400 (ревю 02.12)', async () => {
+    const issued = await h.db.invoice.findFirstOrThrow({
+      where: { companyId: A.id, status: 'ISSUED' },
+    });
+    const t = await trip({ customerId, priceCents: 700 });
+    const r = await call(h, 'POST', '/api/v1/invoices', {
+      cookie: mgr,
+      body: { customerId, tripIds: [t] },
+    });
+    const draft = r.json.invoice as { id: string; lines: { id: string }[] };
+    await assert.rejects(
+      h.db.invoiceLine.update({
+        where: { id: draft.lines[0]!.id },
+        data: { invoiceId: issued.id },
+      }),
+      'тригерът пази и новата фактура',
+    );
+    const dup = await call(h, 'PUT', `/api/v1/invoices/${draft.id}`, {
+      cookie: mgr,
+      body: {
+        issueDate: today,
+        lines: [
+          { tripId: t, description: 'a', quantity: 1, unitPriceCents: 700, regime: 'IVA22' },
+          { tripId: t, description: 'b', quantity: 1, unitPriceCents: 700, regime: 'IVA22' },
+        ],
+      },
+    });
+    assert.equal(dup.status, 400);
+    const huge = await call(h, 'PUT', `/api/v1/invoices/${draft.id}`, {
+      cookie: mgr,
+      body: {
+        issueDate: today,
+        lines: [
+          { description: 'x', quantity: 100_000, unitPriceCents: 5_000_000, regime: 'IVA22' },
+        ],
+      },
+    });
+    assert.equal(huge.status, 400, 'препълване → 400, не 500');
+    await call(h, 'DELETE', `/api/v1/invoices/${draft.id}`, { cookie: mgr });
+  });
+
   test('71: чернова се трие и освобождава курса; закриването на фирмата трие и издадените', async () => {
     const t = await trip({ customerId, priceCents: 500 });
     const r = await call(h, 'POST', '/api/v1/invoices', {
