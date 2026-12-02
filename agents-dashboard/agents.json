@@ -2180,49 +2180,17 @@
           "detail": "Научи: Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр… (+1 още)"
         },
         {
-          "version": "85.5.0",
-          "date": "2026-12-02",
-          "event": "v85.5 — учене",
-          "detail": "Научи: В linketto normalizeSlug се вика само при създаване/избор на slug (auth, profile, regis… (+14 още)"
-        },
-        {
-          "version": "85.8.0",
-          "date": "2026-12-02",
-          "event": "v85.8 — учене",
-          "detail": "Научи: В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е… (+2 още)"
-        },
-        {
           "version": "85.9.0",
           "date": "2026-12-02",
           "event": "v85.9 — учене",
-          "detail": "Научи: .pr-review/583.diff е пълен (40 файла по diff --git + rilievi/package-lock.json само в …"
+          "detail": "Научи: .pr-review/583.diff е пълен (40 файла по diff --git + rilievi/package-lock.json само в … (+18 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Опцията timeout на node:http request е таймаут за неактивност на сокета, не краен срок …\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Опцията timeout на node:http request е таймаут за неактивност на сокета (setTimeout), н…\""
-        },
-        {
-          "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „.pr-review/583.diff е пълен (40 файла по diff --git + rilievi/package-lock.json само в …\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е…\" (+2 още)"
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „В linketto normalizeSlug се вика само при създаване/избор на slug (auth, profile, regis…\" (+14 още) · 3 в карантина"
+          "summary": "Научи: „.pr-review/583.diff е пълен (40 файла по diff --git + rilievi/package-lock.json само в …\" (+18 още) · 5 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -15076,39 +15044,17 @@
           "detail": "Научи: Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения … (+1 още)"
         },
         {
-          "version": "42.4.0",
-          "date": "2026-12-02",
-          "event": "v42.4 — учене",
-          "detail": "Научи: Правилата с тежест info в tools/ci/workflow-audit.mjs не влияят на изходния код, защото… (+3 още)"
-        },
-        {
-          "version": "42.6.0",
-          "date": "2026-12-02",
-          "event": "v42.6 — учене",
-          "detail": "Научи: erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA… (+1 още)"
-        },
-        {
           "version": "42.7.0",
           "date": "2026-12-02",
           "event": "v42.7 — учене",
-          "detail": "Научи: Когато .pr-review/<n>.diff има с един блок diff --git по-малко от броя файлове в .pr-re…"
+          "detail": "Научи: Когато .pr-review/<n>.diff има с един блок diff --git по-малко от броя файлове в .pr-re… (+6 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „Когато .pr-review/<n>.diff има с един блок diff --git по-малко от броя файлове в .pr-re…\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA…\" (+1 още)"
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „Правилата с тежест info в tools/ci/workflow-audit.mjs не влияят на изходния код, защото…\" (+3 още) · 1 в карантина"
+          "summary": "Научи: „Когато .pr-review/<n>.diff има с един блок diff --git по-малко от броя файлове в .pr-re…\" (+6 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -15955,39 +15901,17 @@
           "detail": "Научи: PR 560 (portfolio.yml) повтаря дефектите на PR 232/44/307 — checkout/setup-node по @v4 … (+3 още)"
         },
         {
-          "version": "22.8.0",
-          "date": "2026-12-02",
-          "event": "v22.8 — учене",
-          "detail": "Научи: PR 578 добавя в workflow-audit.mjs правилото sha-pin-no-version (info, не блокира) за S…"
-        },
-        {
-          "version": "22.9.0",
-          "date": "2026-12-02",
-          "event": "v22.9 — учене",
-          "detail": "Научи: PR 577 (vpsdash.yml) добавя deploy/autodeploy.sh към paths на push и PR, защото vpsdash…"
-        },
-        {
           "version": "23.0.0",
           "date": "2026-12-02",
           "event": "v23.0 — учене",
-          "detail": "Научи: Тестове, които викат poppler (pdftotext/pdffonts/pdfinfo), се пускат само от job-а qual…"
+          "detail": "Научи: Тестове, които викат poppler (pdftotext/pdffonts/pdfinfo), се пускат само от job-а qual… (+2 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „Тестове, които викат poppler (pdftotext/pdffonts/pdfinfo), се пускат само от job-а qual…\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „PR 577 (vpsdash.yml) добавя deploy/autodeploy.sh към paths на push и PR, защото vpsdash…\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „PR 578 добавя в workflow-audit.mjs правилото sha-pin-no-version (info, не блокира) за S…\""
+          "summary": "Научи: „Тестове, които викат poppler (pdftotext/pdffonts/pdfinfo), се пускат само от job-а qual…\" (+2 още)"
         },
         {
           "date": "2026-12-01",
