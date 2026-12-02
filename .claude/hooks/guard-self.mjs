@@ -243,6 +243,8 @@ function dirAll(name, args, state) {
 const forkState = (st) => ({ ...st, alts: [...(st.alts || [])], pending: [], pendingDepth: undefined, dirs: [...(st.dirs || [])], vars: { ...(st.vars || {}) }, sub: null, inSub: false });
 /** Край на `&&` веригата: папките отпреди `cd x &&` пак са възможни (`;`, `||`, нов ред, `&`). */
 const releasePending = (state) => { if (state.pending?.length) { addAlts(state, state.pending); state.pending = []; } state.pendingDepth = undefined; };
+// Дефиниция на функция (`f() {`, `function f`), trap или alias — код, който тече по-късно, на друго място.
+const DEFERRED = /(?:^|[\s;&|({])(?:function\s+[\w.:-]+|[\w.:-]+\s*\(\s*\))|(?:^|[\s;&|({])(?:trap|alias)\s/;
 const isDirCmd = (argv) => { const a = commandOf(argv); return a.length > 0 && /^(?:cd|pushd|popd)$/.test(base(a[0])); };
 
 // Къде е bash след cd/pushd/popd — пазачът трябва да е там, иначе следващият относителен запис се съди грешно.
@@ -747,6 +749,26 @@ function bashVerdictAt(command, state, set, depth) {
     if (cwd === start) continue;
     const w = pipeVerdict(src, { ...state, cwd }, set);
     if (w[0]) return w;
+  }
+  // Разбивача, втори ретест на #574 (блокер): функция, trap или alias се изпълнява ДРУГАДЕ във времето — тялото се
+  // дефинира в една папка, а тече там, където се вика (`f() { cp y guard-self.mjs; }; cd .claude/hooks; f`). Тогава
+  // всяка команда се съди и спрямо всяка папка, до която командата стига (след обхождането alts ги съдържа всички).
+  // Само кодът на обвивката: heredoc тела и низове в кавички не дефинират функции тук (`s.read()` в Python heredoc).
+  // Вложеното `bash -c '…'` се съди в своята рекурсия.
+  let shellCode = src;
+  for (const h of heredocs(src)) shellCode = shellCode.split(h.body).join(" ");
+  shellCode = shellCode.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
+  if (DEFERRED.test(shellCode)) {
+    const reach = [...new Set([state.cwd, ...(state.alts || []), start])];
+    if (reach.length > 1) for (const cwd of reach) {
+      const st = { ...state, cwd, alts: [], pending: [], vars: { ...(state.vars || {}) } };
+      for (const argv of parsed.cmds) {
+        if (isDirCmd(argv)) continue;
+        const w = argvVerdict(argv, st, set);
+        if (w[0]) return w;
+        for (const inner of execStrings(argv)) { const x = bashVerdictAt(inner, forkState(st), set, depth + 1); if (x[0]) return x; }
+      }
+    }
   }
   return ["", ""];
 }

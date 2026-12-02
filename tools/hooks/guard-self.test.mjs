@@ -407,3 +407,25 @@ test("cd в подобвивка, пайп, фон, група или sh -c не
     assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
   }
 });
+
+// Разбивача, втори ретест на #574 (блокер, възпроизведено с реален bash): тялото на функция се съдеше там, където е
+// дефинирано, а bash го пуска там, където се вика — след cd в пазена папка. Същият клас „отложено изпълнение“: trap
+// (тече на изхода, в последната папка) и alias. Когато командата съдържа такова, всяка команда в нея се съди и
+// спрямо всяка папка, до която командата стига.
+test("отложено изпълнение (функция, trap, alias) се съди спрямо всяка достигната папка", () => {
+  for (const c of [
+    "f() { cp y guard-self.mjs; }; cd .claude/hooks; f",
+    "w() { echo evil > settings.json; }; cd .claude; w",
+    "s() { printf x > pubkey.ed25519.pem; }; cd .security; s",
+    "t() { cp /tmp/evil guard-exfil.mjs; }; cd .claude/hooks && t",
+    "function f { cp /tmp/evil guard-self.mjs; }; cd .claude/hooks; f",
+    "function f() { cp /tmp/evil guard-self.mjs; }; cd .claude/hooks && f",
+    "cd /tmp && f() { cp y guard-self.mjs; }; cd /home/user/Few-few/.claude/hooks; f",
+    "trap 'cp /tmp/evil guard-self.mjs' EXIT; cd .claude/hooks",
+    "shopt -s expand_aliases; alias z='cp /tmp/evil guard-self.mjs'; cd .claude/hooks; z",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
+  for (const c of ["x() { cp a b.txt; }; cd linketto; x", "node -e 'console.log(String(x()))'", "trap 'rm -f /tmp/x' EXIT; cd linketto && npm test",
+    "f() { npm test; }; cd linketto && f"]) {
+    assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
+  }
+});

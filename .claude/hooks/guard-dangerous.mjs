@@ -479,6 +479,9 @@ export function execStrings(argv) {
   if (SHELL_NAME.test(name)) after(/^-[a-zA-Z]*c[a-zA-Z]*$/);
   if (/^(?:su|flock|script)$/.test(name)) after(/^(?:-c|--command)$/);
   if (name === "eval") out.push(a.slice(1).join(" "));
+  // Отложено изпълнение (ретест на #574): тялото на trap и стойността на alias са команди като на `eval`.
+  if (name === "trap") { const k = a.findIndex((w, j) => j > 0 && !/^-/.test(w)); if (k > 0) out.push(a[k]); }
+  if (name === "alias") for (const w of a.slice(1)) { const m = /^[^=\s]+=([\s\S]+)$/.exec(w); if (m) out.push(m[1]); }
   if (name === "ssh") {
     let k = 1;
     while (k < a.length && a[k].startsWith("-")) k += /^-[bcDEeFIiJLlmOoPpQRSWw]$/.test(a[k]) ? 2 : 1;
