@@ -45,7 +45,7 @@ export function cercaNelGestionale(
   base: string,
   chiave: string,
   matricola: string,
-  opzioni: { soloPerTest?: boolean } = {},
+  opzioni: { soloPerTest?: boolean; scadenzaMs?: number } = {},
 ): Promise<EsitoRicerca> {
   let url: URL;
   try {
@@ -65,15 +65,22 @@ export function cercaNelGestionale(
   if (!test && isIP(host) && !indirizzoConsentito(host))
     return Promise.resolve({ ok: false, motivo: 'indirizzo' });
 
+  // Срокът е за ЦЯЛАТА заявка: `timeout` на http.request мери само бездействие на сокета и сървър, който капе
+  // по байт, го заобикаля (ревюто на Кодаджията, 2 декември 2026). По-кратък срок подава само тестът.
+  const scadenza = test && opzioni.scadenzaMs ? opzioni.scadenzaMs : TIMEOUT_MS;
   return new Promise((resolve) => {
     let finito = false;
+    let req: ReturnType<typeof httpRequest> | undefined;
     const fine = (e: EsitoRicerca) => {
       if (!finito) {
         finito = true;
+        clearTimeout(limite);
+        req?.destroy();
         resolve(e);
       }
     };
-    const req = (https ? httpsRequest : httpRequest)(
+    const limite = setTimeout(() => fine({ ok: false, motivo: 'rete' }), scadenza);
+    req = (https ? httpsRequest : httpRequest)(
       url,
       {
         method: 'GET',
@@ -113,10 +120,7 @@ export function cercaNelGestionale(
         res.on('error', () => fine({ ok: false, motivo: 'rete' }));
       },
     );
-    req.on('timeout', () => {
-      req.destroy();
-      fine({ ok: false, motivo: 'rete' });
-    });
+    req.on('timeout', () => fine({ ok: false, motivo: 'rete' }));
     req.on('error', (e: NodeJS.ErrnoException) =>
       fine({ ok: false, motivo: e.code === 'ENOTPUBLIC' ? 'indirizzo' : 'rete' }),
     );

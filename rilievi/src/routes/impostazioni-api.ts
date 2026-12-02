@@ -165,7 +165,16 @@ impostazioniApiRouter.post(
       });
     }
     const prefisso = togli ? null : prefissoChiaveGestionale(chiave);
-    await prisma.$transaction(async (tx) => {
+    // Ключът се записва към адреса, който човекът е ВИДЯЛ (скритото `url`): сменен междувременно от друг
+    // адрес — 409, нищо не се записва (ревюто на Кодаджията, 2 декември 2026). Редът — `FOR UPDATE`, срещу
+    // смяната на адреса в същия миг.
+    const visto = typeof body.url === 'string' ? body.url : '';
+    const salvato = await prisma.$transaction(async (tx) => {
+      if (!togli) {
+        const ora = await tx.$queryRaw<Array<{ url: string | null }>>`
+          SELECT "urlGestionale" AS url FROM "Azienda" WHERE id = ${azienda.id} FOR UPDATE`;
+        if (!ora[0]?.url || ora[0].url !== visto) return false;
+      }
       await tx.azienda.update({
         where: { id: azienda.id },
         data: {
@@ -184,7 +193,23 @@ impostazioniApiRouter.post(
         },
         tx,
       );
+      return true;
     });
+    if (!salvato) {
+      res.set('Cache-Control', 'no-store');
+      const ora = await aziendeImpostabili(user);
+      const attuale = ora.find((a) => a.id === azienda.id) ?? azienda;
+      return renderImpostazioni(res, 409, {
+        sezione: 'api',
+        aziende: ora,
+        azienda: attuale,
+        chiaviApi: await chiaviDi(azienda.id),
+        chiaveGestionale: {
+          prefisso: attuale.chiaveGestionalePrefisso ?? null,
+          errore: 'api.gestionale.chiave.cambiato',
+        },
+      });
+    }
     setFlash(res, 'ok', togli ? 'api.gestionale.chiave.tolta' : 'api.gestionale.chiave.salvataOk');
     res.redirect(303, pathSezione('api', azienda.id));
   },

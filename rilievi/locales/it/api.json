@@ -60,6 +60,7 @@
         "hint": "Inizia con ea_live_. Viene salvata cifrata; dopo si vede solo l'inizio.",
         "errore": "Questa non è una chiave di ERP Ascensori: deve iniziare con ea_live_ ed essere lunga 51 caratteri.",
         "senzaIndirizzo": "Prima salva l'indirizzo del gestionale qui sopra.",
+        "cambiato": "L'indirizzo del gestionale è cambiato nel frattempo: controlla l'indirizzo qui sopra e inserisci di nuovo la chiave.",
         "salvata": "Chiave salvata: {prefisso}",
         "legata": "La chiave vale solo per l'indirizzo salvato qui sopra: se lo cambi o lo togli, la chiave viene tolta.",
         "salva": "Salva la chiave",

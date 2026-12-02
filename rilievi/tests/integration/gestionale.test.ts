@@ -151,6 +151,7 @@ describe('the key of the gestionale (stage 3, path B)', () => {
 
     const ok = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
       azienda: azienda.id,
+      url: 'https://erp.cliente.it',
       chiave: ` ${CHIAVE_ERP} `,
     });
     assert.equal(ok.status, 303);
@@ -193,6 +194,7 @@ describe('the key of the gestionale (stage 3, path B)', () => {
       });
       const r = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
         azienda: azienda.id,
+        url,
         chiave: CHIAVE_ERP,
       });
       assert.equal(r.status, 303);
@@ -231,6 +233,43 @@ describe('the key of the gestionale (stage 3, path B)', () => {
     assert.doesNotMatch(pagina.body, /Chiave salvata/);
   });
 
+  // Ревюто на Кодаджията (2 декември 2026): ключът се записва към адреса, който човекът е ВИДЯЛ — сменен
+  // междувременно от друг адрес е 409 и нищо не се записва.
+  it('is saved only for the address the person saw; a changed address is 409', async () => {
+    const azienda = await makeAzienda();
+    const { browser } = await signedIn('ADMIN', azienda.id);
+    await prisma.azienda.update({
+      where: { id: azienda.id },
+      data: { urlGestionale: 'https://erp.cliente.it' },
+    });
+    const pagina = await browser.get(`/impostazioni/api?azienda=${azienda.id}`);
+    assert.match(pagina.body, /name="url" value="https:\/\/erp\.cliente\.it"/);
+
+    await prisma.azienda.update({
+      where: { id: azienda.id },
+      data: { urlGestionale: 'https://altro.example.com' },
+    });
+    const r = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+      azienda: azienda.id,
+      url: 'https://erp.cliente.it',
+      chiave: CHIAVE_ERP,
+    });
+    assert.equal(r.status, 409);
+    assert.match(
+      r.body,
+      /L&#39;indirizzo del gestionale è cambiato|L'indirizzo del gestionale è cambiato/,
+    );
+    const riga = await prisma.azienda.findUniqueOrThrow({ where: { id: azienda.id } });
+    assert.deepEqual([riga.chiaveGestionaleEnc, riga.chiaveGestionalePrefisso], [null, null]);
+
+    const ok = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+      azienda: azienda.id,
+      url: 'https://altro.example.com',
+      chiave: CHIAVE_ERP,
+    });
+    assert.equal(ok.status, 303);
+  });
+
   it('a TECNICO cannot set it', async () => {
     const azienda = await makeAzienda();
     const { browser } = await signedIn('TECNICO', azienda.id);
@@ -260,6 +299,7 @@ describe('„Cerca nel gestionale“ on the new sheet (stage 3, path B)', () => 
       (
         await admin.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
           azienda: azienda.id,
+          url: 'https://127.0.0.1',
           chiave: CHIAVE_ERP,
         })
       ).status,

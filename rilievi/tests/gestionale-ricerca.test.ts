@@ -187,6 +187,29 @@ describe('the call to the gestionale', () => {
     }
   });
 
+  // Ревюто на Кодаджията (2 декември 2026): `timeout` на http.request е за бездействие — сървър, който капе по
+  // байт, го заобикаля и държи заявката до безкрай. Срокът е за ЦЯЛАТА заявка.
+  it('a server that drips one byte at a time is cut at the deadline, not kept open', async () => {
+    let kapki: NodeJS.Timeout | undefined;
+    const { s, base } = await server((_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      kapki = setInterval(() => res.write(' '), 50);
+    });
+    try {
+      const inizio = Date.now();
+      const esito = await cercaNelGestionale(base, CHIAVE, 'MI-1', {
+        soloPerTest: true,
+        scadenzaMs: 400,
+      });
+      assert.deepEqual(esito, { ok: false, motivo: 'rete' });
+      assert.ok(Date.now() - inizio < 2000, `${Date.now() - inizio} ms`);
+    } finally {
+      clearInterval(kapki);
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+
   it('without the test switch: plain http and loopback are refused before any byte leaves', async () => {
     let chiamato = false;
     const { s, base } = await server((_req, res) => {
