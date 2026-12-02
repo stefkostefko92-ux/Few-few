@@ -127,9 +127,11 @@ export function Settings() {
         <Section title={t('settings.password')}>
           <PasswordForm />
         </Section>
-        <Section title={t('settings.brand')}>
-          <BrandSettings />
-        </Section>
+        {me.company && (
+          <Section title={t('settings.brand')}>
+            <BrandSettings />
+          </Section>
+        )}
         {profile.data && (
           <Section title={t('settings.gps')}>
             {editingGps ? (

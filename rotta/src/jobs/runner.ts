@@ -3,8 +3,10 @@ import type { Logger } from 'pino';
 import type { AppConfig } from '../config.js';
 import { buildExport } from '../services/export.js';
 import { eraseCompany } from '../services/erasure.js';
-import { NoopPush, syncMessage, type PushProvider } from '../push/provider.js';
-import { brevoMailer, type Mailer } from '../mail/brevo.js';
+import { syncMessage, type PushProvider } from '../push/provider.js';
+import { smtpMailer, type Mailer, type MailerFactory } from '../mail/smtp.js';
+import type { Settings } from '../settings/service.js';
+import { settingsOf } from '../http/deps.js';
 import { sendPodEmail } from '../services/pod-email.js';
 import { geocodeStop, routeTrip } from '../routing/jobs.js';
 import { claimNext, finish } from './queue.js';
@@ -13,16 +15,19 @@ export interface RunnerDeps {
   db: PrismaClient;
   config: AppConfig;
   logger?: Logger;
+  /** По подразбиране — от мастър панела (SPEC инв. 63), иначе от средата; тестовете подават свой. */
   push?: PushProvider;
-  /** По подразбиране — Brevo от конфигурацията; тестовете подават свой. */
+  /** По подразбиране — SMTP от мастър панела, иначе от средата; тестовете подават свой. */
   mailer?: Mailer;
+  mailerFactory?: MailerFactory;
+  settings?: Settings;
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length ? v : null);
 
 /** Събужда телефоните на шофьора със съобщение без съдържание; мъртвите токени се махат. */
 async function pushSync(deps: RunnerDeps, driverId: string): Promise<void> {
-  const push = deps.push ?? new NoopPush();
+  const push = deps.push ?? (await settingsOf(deps).pushProvider());
   if (!push.enabled) return;
   const devices = await deps.db.device.findMany({
     where: { driverId, revokedAt: null, pushToken: { not: null } },
@@ -52,11 +57,13 @@ export async function runPendingJobs(deps: RunnerDeps, max = 50): Promise<number
       } else if (job.kind === 'PUSH_SYNC' && str(payload.driverId)) {
         await pushSync(deps, String(payload.driverId));
       } else if (job.kind === 'GEOCODE_STOP' && str(payload.stopId)) {
-        await geocodeStop(deps.db, deps.config, String(payload.stopId), deps.logger);
+        const routing = await settingsOf(deps).routing();
+        await geocodeStop(deps.db, routing, String(payload.stopId), deps.logger);
       } else if (job.kind === 'ROUTE_TRIP' && str(payload.tripId)) {
-        await routeTrip(deps.db, deps.config, String(payload.tripId));
+        await routeTrip(deps.db, await settingsOf(deps).routing(), String(payload.tripId));
       } else if (job.kind === 'POD_EMAIL' && str(payload.stopId) && str(payload.companyId)) {
-        const mailer = deps.mailer ?? (deps.config.mail ? brevoMailer(deps.config.mail) : null);
+        const smtp = (await settingsOf(deps).current()).smtp;
+        const mailer = deps.mailer ?? (smtp ? (deps.mailerFactory ?? smtpMailer)(smtp) : null);
         if (mailer) {
           await sendPodEmail(
             deps.db,

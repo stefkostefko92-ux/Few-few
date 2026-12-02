@@ -122,6 +122,16 @@ export function requireRole(min: Role) {
   };
 }
 
+/**
+ * Мастър панелът (SPEC инв. 63): само платформеният админ, и то не в сесия за поддръжка на фирма. Входът му
+ * вече иска TOTP; промените искат и повторен вход.
+ */
+export function requirePlatformAdmin(_req: Request, res: Response, next: NextFunction): void {
+  const o = officeOf(res);
+  if (!o.platformAdmin || o.support) throw forbidden();
+  next();
+}
+
 /** Точно определени роли (не стълба) — например профилът за GPS (само OWNER). */
 export function requireExactly(...roles: Role[]) {
   return (_req: Request, res: Response, next: NextFunction): void => {

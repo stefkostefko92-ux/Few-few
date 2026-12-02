@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import type { AppConfig } from '../config.js';
 import { enqueue } from '../jobs/queue.js';
-import type { Mailer } from '../mail/brevo.js';
+import type { Mailer } from '../mail/smtp.js';
 import { audit } from './audit.js';
 import { renderPod } from './pod.js';
 

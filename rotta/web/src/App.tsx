@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { isUnauthorized } from '@/api/client';
 import { useMe } from '@/api/queries';
@@ -19,13 +19,15 @@ import { Customers } from '@/pages/Customers';
 import { Km } from '@/pages/Km';
 import { Settings } from '@/pages/Settings';
 import { Messages } from '@/pages/Messages';
+import { Master } from '@/pages/Master';
 import { Notice } from '@/ui/Page';
 
 /** Без сесия → вход; със сесия → офисът на езика и с темата на потребителя (SPEC инв. 50). */
 export function App() {
   const me = useMe();
   const qc = useQueryClient();
-  const live = useLiveEvents(qc, me.isSuccess);
+  // Събитията на живо са на фирмата: платформеният админ без фирма няма поток (SPEC инв. 47, 63).
+  const live = useLiveEvents(qc, me.isSuccess && Boolean(me.data?.company));
   useTheme(me.data?.prefs.theme ?? 'light');
 
   if (me.isPending) {
@@ -50,7 +52,12 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<Shell live={live} />}>
-              <Route index element={<Board />} />
+              {/* Платформеният админ без фирма отива направо в мастър панела. */}
+              <Route
+                index
+                element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
+              />
+              <Route path="master" element={<Master />} />
               <Route path="piano" element={<Planning />} />
               <Route path="viaggi" element={<Trips />} />
               <Route path="viaggi/nuovo" element={<TripEditor />} />
@@ -63,7 +70,10 @@ export function App() {
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />
               <Route path="impostazioni" element={<Settings />} />
-              <Route path="*" element={<Board />} />
+              <Route
+                path="*"
+                element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
+              />
             </Route>
           </Routes>
         </BrowserRouter>

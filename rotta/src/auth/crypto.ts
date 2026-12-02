@@ -52,13 +52,24 @@ function open(box: Buffer, key: Buffer, aad?: Buffer): Buffer {
   return Buffer.concat([d.update(box.subarray(28)), d.final()]);
 }
 
-/** Малки тайни (TOTP) — AES-256-GCM, base64 текст за колона в базата. */
-export function encryptSecret(plain: string, keyB64: string): string {
-  return seal(Buffer.from(plain, 'utf8'), keyBytes(keyB64)).toString('base64');
+/**
+ * Малки тайни (TOTP, настройките на мастър панела) — AES-256-GCM, base64 текст за колона в базата. `aad`
+ * връзва шифъра с мястото му: тайната на една настройка не се отваря като тайна на друга.
+ */
+export function encryptSecret(plain: string, keyB64: string, aad?: string): string {
+  return seal(
+    Buffer.from(plain, 'utf8'),
+    keyBytes(keyB64),
+    aad === undefined ? undefined : Buffer.from(aad, 'utf8'),
+  ).toString('base64');
 }
 
-export function decryptSecret(enc: string, keyB64: string): string {
-  return open(Buffer.from(enc, 'base64'), keyBytes(keyB64)).toString('utf8');
+export function decryptSecret(enc: string, keyB64: string, aad?: string): string {
+  return open(
+    Buffer.from(enc, 'base64'),
+    keyBytes(keyB64),
+    aad === undefined ? undefined : Buffer.from(aad, 'utf8'),
+  ).toString('utf8');
 }
 
 /** Ключ по фирма от главния ключ (HKDF-SHA256) — изтекъл ключ на една фирма не отваря другите. */

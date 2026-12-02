@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
-import type { AppConfig } from '../config.js';
+import type { RoutingSettings } from '../settings/service.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue, waitingJob, type JobKind } from '../jobs/queue.js';
 import { geocode } from './geocode.js';
@@ -45,24 +45,28 @@ async function enqueueOnce(db: PrismaClient | Tx, kind: JobKind, key: string, va
 }
 
 /** След запис на курс или спирка: геокодиране за спирките без точка и нови отсечки. */
-export async function scheduleRouting(db: PrismaClient | Tx, config: AppConfig, tripId: string) {
-  if (config.routing.geocoder) {
+export async function scheduleRouting(
+  db: PrismaClient | Tx,
+  routing: RoutingSettings,
+  tripId: string,
+) {
+  if (routing.geocoder) {
     const missing = await db.stop.findMany({
       where: { tripId, lat: null, status: 'PENDING' },
       select: { id: true },
     });
     for (const s of missing) await enqueueOnce(db, 'GEOCODE_STOP', 'stopId', s.id);
   }
-  if (config.routing.osrmUrl) await enqueueOnce(db, 'ROUTE_TRIP', 'tripId', tripId);
+  if (routing.osrmUrl) await enqueueOnce(db, 'ROUTE_TRIP', 'tripId', tripId);
 }
 
 export async function geocodeStop(
   db: PrismaClient,
-  config: AppConfig,
+  routing: RoutingSettings,
   stopId: string,
   logger?: Logger,
 ): Promise<void> {
-  const cfg = config.routing.geocoder;
+  const cfg = routing.geocoder;
   if (!cfg) return;
   const stop = await db.stop.findUnique({
     where: { id: stopId },
@@ -89,17 +93,17 @@ export async function geocodeStop(
     where: { id: stopId, lat: null, ...place },
     data: { lat: got.lat, lng: got.lng, geoSource: 'GEOCODER', geocodedAt: new Date() },
   });
-  if (written.count === 1 && config.routing.osrmUrl) {
+  if (written.count === 1 && routing.osrmUrl) {
     await enqueueOnce(db, 'ROUTE_TRIP', 'tripId', tripId);
   }
 }
 
 export async function routeTrip(
   db: PrismaClient,
-  config: AppConfig,
+  routing: RoutingSettings,
   tripId: string,
 ): Promise<void> {
-  const url = config.routing.osrmUrl;
+  const url = routing.osrmUrl;
   if (!url) return;
   const read = (c: PrismaClient | Tx) =>
     c.stop.findMany({

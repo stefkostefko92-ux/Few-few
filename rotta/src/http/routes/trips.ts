@@ -4,7 +4,7 @@ import { enqueue } from '../../jobs/queue.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, type AppDeps, type Tx } from '../deps.js';
+import { eventsOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
 import {
   RangeQuery,
   StopBody,
@@ -86,7 +86,7 @@ export function tripRoutes(deps: AppDeps): Router {
         meta: { stops: t.stops.length },
       });
       if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
-      await scheduleRouting(tx, deps.config, t.id);
+      await scheduleRouting(tx, await settingsOf(deps).routing(), t.id);
       return t;
     });
     tripChanged(companyId, trip.id);
@@ -173,7 +173,7 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
       });
       await tripTouched(tx, tripId);
-      await scheduleRouting(tx, deps.config, tripId);
+      await scheduleRouting(tx, await settingsOf(deps).routing(), tripId);
       return s;
     });
     tripChanged(companyId, tripId);
@@ -202,7 +202,7 @@ export function tripRoutes(deps: AppDeps): Router {
         meta: diff(before, body) ?? {},
       });
       await tripTouched(tx, s.tripId);
-      await scheduleRouting(tx, deps.config, s.tripId);
+      await scheduleRouting(tx, await settingsOf(deps).routing(), s.tripId);
       return s;
     });
     tripChanged(companyId, stop.tripId);

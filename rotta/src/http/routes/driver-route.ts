@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { osrmLegs } from '../../routing/osrm.js';
 import { conflict, notFound, parse } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
-import type { AppDeps } from '../deps.js';
+import { settingsOf, type AppDeps } from '../deps.js';
 
 /**
  * Км и време от телефона до спирката (SPEC инв. 59). Позицията идва в тялото (не в адреса, който може да
@@ -40,7 +40,7 @@ export function driverRouteRoutes(deps: AppDeps): Router {
     });
     if (!stop) throw notFound();
     if (stop.status !== 'PENDING') throw conflict('STOP_CLOSED');
-    const url = deps.config.routing.osrmUrl;
+    const url = (await settingsOf(deps).routing()).osrmUrl;
     if (!url) throw conflict('ROUTING_OFF');
     if (stop.lat === null || stop.lng === null) throw conflict('NO_COORDS');
     const [leg] = await osrmLegs(url, [

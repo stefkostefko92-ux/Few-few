@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import type { MailConfig } from './mail/brevo.js';
+import type { SmtpConfig } from './mail/smtp.js';
 import type { GeocoderConfig } from './routing/geocode.js';
 
 const base64Key = z
@@ -20,6 +20,8 @@ const EnvSchema = z
     DEVICE_JWT_SECRET: z.string().min(32),
     TOTP_KEY: base64Key,
     MEDIA_KEY: base64Key,
+    /** Ключът на тайните от мастър панела (SPEC инв. 63) — SMTP, OpenCage, Firebase. */
+    SETTINGS_KEY: base64Key,
     MEDIA_DIR: blank(z.string().min(1).default('./media')),
     APP_ORIGIN: z.url(),
     PUBLIC_URL: blank(z.url().optional()),
@@ -31,8 +33,19 @@ const EnvSchema = z
     FCM_SERVICE_ACCOUNT_FILE: blank(z.string().min(1).optional()),
     /** Уебът за офиса; по подразбиране `web/` до компилирания сървър (`dist/web`). */
     WEB_DIR: blank(z.string().min(1).optional()),
-    /** POD по имейл (SPEC инв. 56): без ключ и подател имейли не тръгват. */
-    BREVO_API_KEY: blank(z.string().min(16).optional()),
+    /**
+     * Резервата за пощата (SPEC инв. 56, 63): SMTP на Brevo, докато мастър панелът няма своя настройка. Порт 2525
+     * минава и там, където хостингът блокира 587.
+     */
+    SMTP_HOST: blank(z.string().min(3).default('smtp-relay.brevo.com')),
+    SMTP_PORT: blank(
+      z.coerce
+        .number()
+        .pipe(z.union([z.literal(2525), z.literal(587), z.literal(465)]))
+        .default(2525),
+    ),
+    SMTP_USER: blank(z.string().min(1).optional()),
+    SMTP_PASS: blank(z.string().min(8).optional()),
     MAIL_FROM: blank(z.email().optional()),
     MAIL_FROM_NAME: blank(z.string().trim().min(1).max(80).default('Rotta')),
     /** Км и време (SPEC инв. 59): собственият OSRM и геокодирането; без тях — изключено. */
@@ -42,8 +55,8 @@ const EnvSchema = z
     /** Изданието на приложението за обновяване от самото него (SPEC инв. 61). */
     APP_RELEASE_DIR: blank(z.string().min(1).optional()),
   })
-  .refine((e) => Boolean(e.BREVO_API_KEY) === Boolean(e.MAIL_FROM), {
-    message: 'BREVO_API_KEY и MAIL_FROM вървят заедно',
+  .refine((e) => [e.SMTP_USER, e.SMTP_PASS, e.MAIL_FROM].filter(Boolean).length % 3 === 0, {
+    message: 'SMTP_USER, SMTP_PASS и MAIL_FROM вървят заедно',
     path: ['MAIL_FROM'],
   })
   .refine((e) => e.PUSH_PROVIDER !== 'fcm' || Boolean(e.FCM_SERVICE_ACCOUNT_FILE), {
@@ -62,6 +75,8 @@ export interface AppConfig {
   totpKey: string;
   /** Главният ключ (base64, 32 байта) на файловете; от него HKDF вади ключ по фирма. */
   mediaKey: string;
+  /** Ключът (base64, 32 байта) на тайните от мастър панела. */
+  settingsKey: string;
   mediaDir: string;
   appOrigin: string;
   /** Адресът за линковете към клиентите; по подразбиране APP_ORIGIN. */
@@ -79,10 +94,15 @@ export interface AppConfig {
   refreshRateLimit: number;
   pushProvider: 'none' | 'fcm';
   fcmServiceAccountFile: string | null;
-  /** Brevo за POD по имейл; null — изключено. */
-  mail: MailConfig | null;
-  /** OSRM и OpenCage (SPEC инв. 59); null — изключено. */
+  /** SMTP от средата — резерва, докато мастър панелът няма своя настройка; null — няма. */
+  mail: SmtpConfig | null;
+  /** OSRM и OpenCage от средата (SPEC инв. 59) — резерва за мастър панела; null — изключено. */
   routing: { osrmUrl: string | null; geocoder: GeocoderConfig | null };
+  /** Адресът на OpenCage и за ключа от мастър панела. */
+  opencageUrl: string;
+  /** Google OAuth и FCM HTTP v1 — константи; тестовете ги сменят с фалшиви. */
+  fcmTokenUrl: string;
+  fcmApiUrl: string;
   /** Папката с release.json и APK-то; null — няма обновяване от приложението. */
   appReleaseDir: string | null;
 }
@@ -101,6 +121,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     deviceJwtSecret: e.DEVICE_JWT_SECRET,
     totpKey: e.TOTP_KEY,
     mediaKey: e.MEDIA_KEY,
+    settingsKey: e.SETTINGS_KEY,
     mediaDir: e.MEDIA_DIR,
     appOrigin: new URL(e.APP_ORIGIN).origin,
     publicUrl: new URL(e.PUBLIC_URL ?? e.APP_ORIGIN).origin,
@@ -115,13 +136,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     pushProvider: e.PUSH_PROVIDER,
     fcmServiceAccountFile: e.FCM_SERVICE_ACCOUNT_FILE ?? null,
     mail:
-      e.BREVO_API_KEY && e.MAIL_FROM
-        ? { apiKey: e.BREVO_API_KEY, from: { email: e.MAIL_FROM, name: e.MAIL_FROM_NAME } }
+      e.SMTP_USER && e.SMTP_PASS && e.MAIL_FROM
+        ? {
+            host: e.SMTP_HOST,
+            port: e.SMTP_PORT,
+            user: e.SMTP_USER,
+            pass: e.SMTP_PASS,
+            from: { email: e.MAIL_FROM, name: e.MAIL_FROM_NAME },
+          }
         : null,
     routing: {
       osrmUrl: e.OSRM_URL ?? null,
       geocoder: e.OPENCAGE_API_KEY ? { url: e.OPENCAGE_URL, apiKey: e.OPENCAGE_API_KEY } : null,
     },
     appReleaseDir: e.APP_RELEASE_DIR ? resolve(e.APP_RELEASE_DIR) : null,
+    opencageUrl: e.OPENCAGE_URL,
+    fcmTokenUrl: 'https://oauth2.googleapis.com/token',
+    fcmApiUrl: 'https://fcm.googleapis.com/v1',
   };
 }

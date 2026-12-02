@@ -9,6 +9,7 @@ const env = {
   DEVICE_JWT_SECRET: 'd'.repeat(40),
   TOTP_KEY: key,
   MEDIA_KEY: Buffer.alloc(32, 2).toString('base64'),
+  SETTINGS_KEY: Buffer.alloc(32, 3).toString('base64'),
   APP_ORIGIN: 'https://rotta.example/',
 };
 
@@ -23,4 +24,25 @@ test('процесът не тръгва с къса тайна или една�
   assert.throws(() => loadConfig({ ...env, OFFICE_JWT_SECRET: 'short' }));
   assert.throws(() => loadConfig({ ...env, DEVICE_JWT_SECRET: env.OFFICE_JWT_SECRET }));
   assert.throws(() => loadConfig({ ...env, MEDIA_KEY: 'bm90MzJieXRlcw==' }));
+  assert.throws(() => loadConfig({ ...env, SETTINGS_KEY: undefined }), 'без ключа на настройките');
+});
+
+test('SMTP от средата: на Brevo, порт 2525 по подразбиране; само 2525, 587 или 465; трите полета заедно', () => {
+  assert.equal(loadConfig(env).mail, null);
+  const smtp = {
+    SMTP_USER: 'u@smtp-brevo.com',
+    SMTP_PASS: 'xsmtpsib-key',
+    MAIL_FROM: 'pod@rotta.example',
+  };
+  const c = loadConfig({ ...env, ...smtp });
+  assert.deepEqual(c.mail, {
+    host: 'smtp-relay.brevo.com',
+    port: 2525,
+    user: 'u@smtp-brevo.com',
+    pass: 'xsmtpsib-key',
+    from: { email: 'pod@rotta.example', name: 'Rotta' },
+  });
+  assert.equal(loadConfig({ ...env, ...smtp, SMTP_PORT: '465' }).mail?.port, 465);
+  assert.throws(() => loadConfig({ ...env, ...smtp, SMTP_PORT: '25' }));
+  assert.throws(() => loadConfig({ ...env, SMTP_USER: 'u@smtp-brevo.com' }));
 });

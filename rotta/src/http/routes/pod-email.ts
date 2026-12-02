@@ -3,7 +3,7 @@ import { enqueue, liveJob } from '../../jobs/queue.js';
 import { audit } from '../../services/audit.js';
 import { conflict, notFound, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { nowOf, type AppDeps } from '../deps.js';
+import { nowOf, settingsOf, type AppDeps } from '../deps.js';
 
 /** Повторно пращане на POD по имейл от офиса (SPEC инв. 56). Самото писмо го праща worker-ът. */
 export function podEmailRoutes(deps: AppDeps): Router {
@@ -18,7 +18,7 @@ export function podEmailRoutes(deps: AppDeps): Router {
         select: { id: true, status: true, customer: { select: { email: true } } },
       });
       if (!stop) throw notFound();
-      if (!deps.config.mail) throw conflict('MAIL_OFF');
+      if (!(await settingsOf(deps).current()).smtp) throw conflict('MAIL_OFF');
       if (stop.status !== 'DONE') throw conflict('NOT_DELIVERED');
       if (!stop.customer?.email) throw conflict('NO_EMAIL');
       // Заключване по спирка: две натискания едновременно не правят две задачи.

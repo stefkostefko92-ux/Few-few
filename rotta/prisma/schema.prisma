@@ -92,6 +92,17 @@ model Company {
   checklistRuns ChecklistRun[]
 }
 
+/// Настройките на платформата от мастър панела (SPEC инв. 63). Тайната е шифрована със SETTINGS_KEY и AAD = ключа.
+model PlatformSetting {
+  key         String   @id
+  /// Нешифрованата част: адреси, порт, подател, публичните данни на Firebase.
+  value       Json
+  /// SMTP ключ, ключ на OpenCage или service account на Firebase — AES-256-GCM; никога в отговор.
+  secretEnc   String?
+  updatedAt   DateTime @updatedAt
+  updatedById String?  @db.Uuid
+}
+
 /// Логото на фирмата (SPEC инв. 62): WebP без метаданни, до 512 × 512 px. Отделно, за да не се чете с фирмата.
 model CompanyLogo {
   companyId String   @id @db.Uuid

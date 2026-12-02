@@ -1,0 +1,121 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { Shell } from '@/app/Shell';
+import { SessionProvider } from '@/app/session';
+import { I18nProvider } from '@/i18n/I18n';
+import { Integrations } from '@/master/Integrations';
+import type { Me } from '@/api/schemas';
+import { ME, mockServer, renderWithQuery } from './helpers';
+
+/** Мастър панелът — интеграциите (SPEC инв. 63). */
+
+afterEach(() => vi.unstubAllGlobals());
+
+const MASTER = { ...ME, company: null, companies: [], role: null, platformAdmin: true } as Me;
+const none = { source: 'none', value: null, secretSet: false, updatedAt: null, updatedBy: null };
+const settings = (over: Record<string, unknown> = {}) => ({
+  settings: {
+    smtp: {
+      source: 'panel',
+      value: {
+        host: 'smtp-relay.brevo.com',
+        port: 2525,
+        user: '9a1b2c001@smtp-brevo.com',
+        fromEmail: 'pod@rotta.invalid',
+        fromName: 'Rotta',
+      },
+      secretSet: true,
+      updatedAt: '2026-12-02T10:00:00.000Z',
+      updatedBy: 'Stefan',
+    },
+    opencage: { ...none, source: 'env', value: {}, secretSet: true },
+    osrm: none,
+    firebase: none,
+    ...over,
+  },
+});
+
+const wrap = (me: Me, ui: React.ReactNode) => (
+  <I18nProvider locale="it">
+    <SessionProvider me={me}>{ui}</SessionProvider>
+  </I18nProvider>
+);
+
+test('only the platform admin sees “Master”; without a company the company pages are hidden', () => {
+  mockServer({ 'GET /chats': () => ({ status: 200, json: { chats: [] } }) });
+  const shell = (me: Me) =>
+    wrap(
+      me,
+      <MemoryRouter>
+        <Routes>
+          <Route path="*" element={<Shell live={false} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  const { unmount } = renderWithQuery(shell(MASTER));
+  const nav = screen.getByRole('navigation', { name: 'Rotta' });
+  expect(within(nav).getByRole('link', { name: /Master/ })).toBeInTheDocument();
+  expect(within(nav).queryByRole('link', { name: /Viaggi/ })).not.toBeInTheDocument();
+  unmount();
+  renderWithQuery(shell({ ...(ME as Me), role: 'OWNER' }));
+  expect(screen.queryByRole('link', { name: /Master/ })).not.toBeInTheDocument();
+  renderWithQuery(shell({ ...MASTER, support: { includePositions: false, includeFiles: false } }));
+  expect(screen.queryAllByRole('link', { name: /Master/ })).toHaveLength(0);
+});
+
+test('saving asks for password and code; an empty key keeps the old one; the port is a number', async () => {
+  const server = mockServer({
+    'GET /master/settings': () => ({ status: 200, json: settings() }),
+    'PUT /master/settings/smtp': [
+      () => ({ status: 401, json: { error: 'REAUTH_FAILED' } }),
+      () => ({ status: 200, json: settings() }),
+    ],
+  });
+  renderWithQuery(wrap(MASTER, <Integrations />));
+  const card = (await screen.findByRole('heading', { name: 'Posta · Brevo SMTP' })).closest(
+    'section',
+  ) as HTMLElement;
+  expect(within(card).getByText('Dal pannello')).toBeInTheDocument();
+  expect(within(card).getByLabelText('Chiave SMTP')).toHaveValue('');
+  await userEvent.click(within(card).getByRole('radio', { name: '587' }));
+  await userEvent.click(within(card).getByRole('button', { name: /Salva/ }));
+
+  const dialog = await screen.findByRole('dialog', { name: 'Conferma con password e codice' });
+  await userEvent.type(within(dialog).getByLabelText('Password attuale'), 'pw-master');
+  await userEvent.type(within(dialog).getByLabelText('Codice'), '123456');
+  await userEvent.click(within(dialog).getByRole('button', { name: /Conferma/ }));
+  expect(await within(dialog).findByText('Password o codice non corretti.')).toBeInTheDocument();
+
+  await userEvent.type(within(dialog).getByLabelText('Codice'), '654321');
+  await userEvent.click(within(dialog).getByRole('button', { name: /Conferma/ }));
+  const puts = server.calls.filter((c) => c.key === 'PUT /master/settings/smtp');
+  expect(puts).toHaveLength(2);
+  expect(puts[1]!.body).toEqual({
+    host: 'smtp-relay.brevo.com',
+    user: '9a1b2c001@smtp-brevo.com',
+    fromEmail: 'pod@rotta.invalid',
+    fromName: 'Rotta',
+    port: 587,
+    password: 'pw-master',
+    totpCode: '654321',
+  });
+  expect(await screen.findByText(/Salvato/)).toBeInTheDocument();
+});
+
+test('“Prova” says what does not work, in words', async () => {
+  mockServer({
+    'GET /master/settings': () => ({ status: 200, json: settings() }),
+    'POST /master/settings/smtp/test': () => ({
+      status: 200,
+      json: { ok: false, error: 'SMTP_CONNECT' },
+    }),
+  });
+  renderWithQuery(wrap(MASTER, <Integrations />));
+  const card = (await screen.findByRole('heading', { name: 'Posta · Brevo SMTP' })).closest(
+    'section',
+  ) as HTMLElement;
+  await userEvent.click(within(card).getByRole('button', { name: /Prova/ }));
+  expect(await within(card).findByText(/prova 2525/)).toBeInTheDocument();
+});

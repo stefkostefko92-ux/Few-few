@@ -13,7 +13,7 @@ import { storeImage } from '../../services/attachments.js';
 import { HttpError, notFound, parse } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { imageError } from './files.js';
-import { eventsOf, nowOf, type AppDeps } from '../deps.js';
+import { eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 
 /** API на шофьорското приложение: Bearer токен на устройството, без бисквитки (CSRF не важи). */
 
@@ -123,7 +123,7 @@ export function driverRoutes(deps: AppDeps): Router {
     const body = parse(SyncBody, req.body);
     const dev = deviceOf(res);
     const results = await runSync(deps.db, dev, body.ops, nowOf(deps), {
-      podEmail: deps.config.mail !== null,
+      podEmail: (await settingsOf(deps).current()).smtp !== null,
     });
     const applied = new Set(results.filter((x) => x.status === 'APPLIED').map((x) => x.opId));
     const done = body.ops.filter((op) => applied.has(op.opId));

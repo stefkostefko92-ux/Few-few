@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import { createApp } from '../../src/http/app.js';
 import { createLogger } from '../../src/logger.js';
 import type { AppConfig } from '../../src/config.js';
+import type { AppDeps } from '../../src/http/deps.js';
 import { hashPassword } from '../../src/auth/password.js';
 import { encryptSecret } from '../../src/auth/crypto.js';
 import { generateTotpSecret, totpCodeAt } from '../../src/auth/totp.js';
@@ -31,7 +32,10 @@ export interface Harness {
   close: () => Promise<void>;
 }
 
-export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harness> {
+export async function startHarness(
+  over: Partial<AppConfig> = {},
+  extra: Pick<AppDeps, 'mailerFactory'> = {},
+): Promise<Harness> {
   const db = new PrismaClient({ datasourceUrl: DB_URL });
   const tables = await db.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
@@ -43,6 +47,7 @@ export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harne
     deviceJwtSecret: fake('device'),
     totpKey: Buffer.alloc(32, 3).toString('base64'),
     mediaKey: Buffer.alloc(32, 4).toString('base64'),
+    settingsKey: Buffer.alloc(32, 5).toString('base64'),
     mediaDir: await mkdtemp(join(tmpdir(), 'rotta-media-')),
     appOrigin: ORIGIN,
     publicUrl: ORIGIN,
@@ -59,6 +64,9 @@ export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harne
     mail: null,
     routing: { osrmUrl: null, geocoder: null },
     appReleaseDir: null,
+    opencageUrl: 'http://127.0.0.1:9/geocode/v1/json',
+    fcmTokenUrl: 'http://127.0.0.1:9/token',
+    fcmApiUrl: 'http://127.0.0.1:9/v1',
     ...over,
   };
   const logs: string[] = [];
@@ -68,7 +76,7 @@ export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harne
       cb();
     },
   });
-  const app = createApp({ config, db, logger: createLogger(stream) });
+  const app = createApp({ config, db, logger: createLogger(stream), ...extra });
   const server: Server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });

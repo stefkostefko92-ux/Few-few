@@ -14,7 +14,7 @@ import {
   type SeedCompany,
 } from './harness.js';
 import { runPendingJobs } from '../../src/jobs/runner.js';
-import type { MailMessage, Mailer } from '../../src/mail/brevo.js';
+import type { MailMessage, Mailer } from '../../src/mail/smtp.js';
 
 /** POD по имейл до клиента (SPEC инв. 56). */
 
@@ -40,7 +40,13 @@ describe('POD по имейл (М6)', { skip }, () => {
 
   before(async () => {
     h = await startHarness({
-      mail: { apiKey: 'test-key', from: { email: 'pod@rotta.invalid', name: 'Rotta' } },
+      mail: {
+        host: 'smtp-relay.brevo.com',
+        port: 2525,
+        user: 'test@smtp-brevo.com',
+        pass: 'test-smtp-key',
+        from: { email: 'pod@rotta.invalid', name: 'Rotta' },
+      },
     });
     A = await seedCompany(h, 'alfa');
     B = await seedCompany(h, 'beta');

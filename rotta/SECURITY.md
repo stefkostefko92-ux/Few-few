@@ -64,10 +64,18 @@ OWNER иска изтриване с повторна парола + TOTP; сл�
 ## Тайни
 
 Само на сървъра в `/opt/few-few/shared/rotta/.env` (mode 600), създадени от `deploy/setup-env.sh`: `POSTGRES_PASSWORD`,
-`OFFICE_JWT_SECRET`, `DEVICE_JWT_SECRET` (различни), `TOTP_KEY`, `MEDIA_KEY`; отделно `backup.pass` и по избор
-ключът на FCM (`FCM_SERVICE_ACCOUNT_FILE`, само ако `PUSH_PROVIDER=fcm`) и ключът на Brevo (`BREVO_API_KEY` с
-`MAIL_FROM`, само за POD по имейл — SPEC инв. 56) и ключът на OpenCage (`OPENCAGE_API_KEY`, геокодиране —
-SPEC инв. 59). Никога в репото и в архива.
+`OFFICE_JWT_SECRET`, `DEVICE_JWT_SECRET` (различни), `TOTP_KEY`, `MEDIA_KEY`, `SETTINGS_KEY`; отделно `backup.pass`.
+Никога в репото и в архива.
+
+Ключовете на интеграциите — SMTP на Brevo, OpenCage и service account на Firebase — се въвеждат в **мастър
+панела** (SPEC инв. 63). Пазят се в базата шифровани с AES-256-GCM и `SETTINGS_KEY` (AAD = името на настройката).
+Не се връщат в нито един отговор и не влизат в логовете и в одита. Промяната иска парола и TOTP. До панела стига
+само платформеният админ, не и в сесия за поддръжка. Стойностите в средата (`SMTP_*`, `OPENCAGE_API_KEY`,
+`FCM_SERVICE_ACCOUNT_FILE`) са само резерва. Без `SETTINGS_KEY` процесът не тръгва; сменен ключ прави
+шифрованите тайни нечетими — тогава панелът показва настройката като липсваща и тя се въвежда наново.
+
+Пощата тръгва само шифрована: на 2525 и 587 — със STARTTLS (`requireTLS`), на 465 — с TLS. Сървър без STARTTLS
+не получава ключа.
 
 ## Обновяване от приложението (SPEC инв. 61, android/SPEC инв. 41)
 

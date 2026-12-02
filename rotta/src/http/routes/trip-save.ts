@@ -5,7 +5,7 @@ import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, nowOf, type AppDeps } from '../deps.js';
+import { eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 import {
   StopFields,
   TripFields,
@@ -71,7 +71,7 @@ export function tripSaveRoutes(deps: AppDeps): Router {
       for (const driverId of new Set([before.driverId, t.driverId])) {
         if (driverId) await enqueue(tx, 'PUSH_SYNC', { driverId });
       }
-      await scheduleRouting(tx, deps.config, id);
+      await scheduleRouting(tx, await settingsOf(deps).routing(), id);
       return t;
     });
     eventsOf(deps).emit(companyId, { type: 'trip', tripId: id });

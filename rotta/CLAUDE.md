@@ -67,13 +67,14 @@ src/
                        pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist · brand ·
                        attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance
   jobs/                queue (SKIP LOCKED) · runner
-  mail/brevo.ts        Brevo Transactional API (ключът е само на сървъра)
+  mail/smtp.ts         SMTP на Brevo (nodemailer, само шифровано: STARTTLS или TLS)
+  settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
                        trips · positions · files · compliance · exports · driver-auth (вход на телефона) ·
                        driver (API на телефона) · public (/t/:token, security.txt) · chat · pod-email ·
-                       checklist · brand (лого и цвят) · events (SSE) · board
+                       checklist · brand (лого и цвят) · events (SSE) · board · master-settings (мастър панел)
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts

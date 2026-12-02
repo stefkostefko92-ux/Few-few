@@ -307,11 +307,11 @@ describe('км и време до спирката (М4)', { skip }, () => {
       meanwhile = null;
       await h.db.stop.update({ where: { id: first }, data: { address: 'Via Saragozza 2' } });
     };
-    await geocodeStop(h.db, h.config, first);
+    await geocodeStop(h.db, h.config.routing, first);
     const s1 = await h.db.stop.findUniqueOrThrow({ where: { id: first } });
     assert.equal(s1.lat, null, 'точката на стария адрес не се записва');
     assert.equal(s1.geoSource, null);
-    await geocodeStop(h.db, h.config, first);
+    await geocodeStop(h.db, h.config.routing, first);
     assert.equal(
       (await h.db.stop.findUniqueOrThrow({ where: { id: first } })).geoSource,
       'GEOCODER',
@@ -321,10 +321,10 @@ describe('км и време до спирката (М4)', { skip }, () => {
       meanwhile = null;
       await h.db.stop.update({ where: { id: second }, data: { lat: 44.2, lng: 11.9 } });
     };
-    await routeTrip(h.db, h.config, t.id);
+    await routeTrip(h.db, h.config.routing, t.id);
     const s2 = await h.db.stop.findUniqueOrThrow({ where: { id: second } });
     assert.equal(s2.legDistanceM, null, 'отсечката за старите точки не се записва');
-    await routeTrip(h.db, h.config, t.id);
+    await routeTrip(h.db, h.config.routing, t.id);
     assert.equal(
       (await h.db.stop.findUniqueOrThrow({ where: { id: second } })).legDistanceM,
       41_000,

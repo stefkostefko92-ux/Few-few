@@ -24,12 +24,13 @@ import { checklistRoutes, driverChecklistRoutes } from './routes/checklist.js';
 import { driverRouteRoutes } from './routes/driver-route.js';
 import { driverHistoryRoutes, reportRoutes } from './routes/history.js';
 import { brandRoutes, driverBrandRoutes } from './routes/brand.js';
+import { masterSettingsRoutes } from './routes/master-settings.js';
 import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
 import { webRoutes } from './routes/web.js';
 import { OfficeEvents } from '../services/events.js';
-import type { AppDeps } from './deps.js';
+import { settingsOf, type AppDeps } from './deps.js';
 
 export type { AppDeps } from './deps.js';
 
@@ -39,7 +40,11 @@ export type { AppDeps } from './deps.js';
  */
 export function createApp(input: AppDeps): express.Express {
   // Една шина за сигналите към офиса за цялото приложение (SPEC инв. 47).
-  const deps: AppDeps = { ...input, events: input.events ?? new OfficeEvents() };
+  const deps: AppDeps = {
+    ...input,
+    events: input.events ?? new OfficeEvents(),
+    settings: settingsOf(input),
+  };
   const { config } = deps;
   const app = express();
   app.disable('x-powered-by');
@@ -113,6 +118,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(reportRoutes(deps));
   office.use(positionRoutes(deps));
   office.use(fileRoutes(deps));
+  office.use(masterSettingsRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));

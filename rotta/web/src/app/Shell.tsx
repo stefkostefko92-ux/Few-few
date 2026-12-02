@@ -9,7 +9,14 @@ import type { IconName } from '@/ui/icons';
 import { can, useSession } from './session';
 import type { Role } from '@/api/schemas';
 
-const NAV: { to: string; icon: IconName; label: MessageKey; min?: Role }[] = [
+/** `company` — само във фирма; `master` — само за платформения админ, не в поддръжка (SPEC инв. 63). */
+const NAV: {
+  to: string;
+  icon: IconName;
+  label: MessageKey;
+  min?: Role;
+  scope?: 'master' | 'any';
+}[] = [
   { to: '/', icon: 'Today', label: 'nav.today' },
   { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
   { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
@@ -18,7 +25,8 @@ const NAV: { to: string; icon: IconName; label: MessageKey; min?: Role }[] = [
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
   { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
-  { to: '/impostazioni', icon: 'Settings', label: 'nav.settings' },
+  { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
+  { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
 ];
 
 /** Рамката: тясна лента вляво (иконка над името), горе — фирмата, връзката на живо, изходът. */
@@ -27,7 +35,7 @@ export function Shell({ live }: { live: boolean }) {
   const me = useSession();
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
-  const chats = useChats();
+  const chats = useChats(Boolean(me.company));
   const brand = useBrand(Boolean(me.company));
   const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
   return (
@@ -40,7 +48,11 @@ export function Shell({ live }: { live: boolean }) {
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
           <span className="text-[17px] font-extrabold tracking-tight">Rotta</span>
         </div>
-        {NAV.filter((n) => !n.min || can(me, n.min)).map((n) => (
+        {NAV.filter((n) =>
+          n.scope === 'master'
+            ? me.platformAdmin && !me.support
+            : n.scope === 'any' || (Boolean(me.company) && (!n.min || can(me, n.min))),
+        ).map((n) => (
           <NavLink
             key={n.to}
             to={n.to}
@@ -99,10 +111,12 @@ export function Shell({ live }: { live: boolean }) {
             {me.role && <span className="text-[13px] text-ink-3">{t(`role.${me.role}`)}</span>}
           </div>
           <div className="flex items-center gap-4 text-[13px]">
-            <span className="flex items-center gap-2 text-ink-2" role="status">
-              <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
-              {live ? t('live.on') : t('live.off')}
-            </span>
+            {me.company && (
+              <span className="flex items-center gap-2 text-ink-2" role="status">
+                <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
+                {live ? t('live.on') : t('live.off')}
+              </span>
+            )}
             <span className="hidden text-ink-2 sm:inline">{me.user.name}</span>
           </div>
         </header>
