@@ -694,6 +694,10 @@
       "ai-djiyata",
       "kodadjiyata",
       "konveyera"
+    ],
+    "916131855697465009d11bcb27395c913782b0e6": [
+      "kodadjiyata",
+      "prodavacha"
     ]
   },
   "runs": [
@@ -3471,6 +3475,22 @@
       "agent": "ai-djiyata",
       "verdict": "чисто",
       "costUsd": 0.92,
+      "date": "2026-12-02"
+    },
+    {
+      "pr": 579,
+      "sha": "916131855697465009d11bcb27395c913782b0e6",
+      "agent": "kodadjiyata",
+      "verdict": "чисто",
+      "costUsd": 0.66,
+      "date": "2026-12-02"
+    },
+    {
+      "pr": 579,
+      "sha": "916131855697465009d11bcb27395c913782b0e6",
+      "agent": "prodavacha",
+      "verdict": "чисто",
+      "costUsd": 0.89,
       "date": "2026-12-02"
     }
   ]
