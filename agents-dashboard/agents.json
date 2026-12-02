@@ -1289,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 901
+        "lessons": 903
       },
       "evolution": [
         {
@@ -2197,9 +2197,20 @@
           "date": "2026-12-02",
           "event": "v85.1 — учене",
           "detail": "Научи: В live-run worktree пазачите искат одобрение за `node tools/agents/rubric.mjs …` и за п…"
+        },
+        {
+          "version": "85.3.0",
+          "date": "2026-12-02",
+          "event": "v85.3 — учене",
+          "detail": "Научи: В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s…\" (+1 още)"
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
