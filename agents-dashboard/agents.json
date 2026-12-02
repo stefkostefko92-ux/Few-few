@@ -7172,7 +7172,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 341
+        "lessons": 342
       },
       "evolution": [
         {
@@ -7606,9 +7606,20 @@
           "date": "2026-12-02",
           "event": "v30.8 — учене",
           "detail": "Научи: ref_guard_check във fetch-deploy.sh при пълен пробег (без PROJECTS) прескача записите с… (+1 още)"
+        },
+        {
+          "version": "30.9.0",
+          "date": "2026-12-02",
+          "event": "v30.9 — учене",
+          "detail": "Научи: erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П…\""
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
