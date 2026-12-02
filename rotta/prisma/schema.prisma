@@ -62,10 +62,14 @@ model Company {
   name                 String
   vatNumber            String?   @unique
   createdAt            DateTime  @default(now())
-  /// Край на договора (SPEC инв. 31): кога е поискано и кога ще се изтрие всичко (30 дни за износ и преход).
+  /// Край на договора (SPEC инв. 31): кога е поискано и кога ще се изтрие всичко (60 дни: преход и изтегляне).
   closureRequestedAt   DateTime?
   closureScheduledFor  DateTime?
   closureRequestedById String?   @db.Uuid
+  /// Последната отмяна — автоматичното закриване изчаква 30 дни след нея (време за плащане, инв. 65).
+  closureCancelledAt   DateTime?
+  /// За кое автоматично закриване е пратено писмото 30 дни преди него (инв. 65) — пак само при нова дата.
+  expiryNoticeFor      DateTime?
   /// Цветът на марката (SPEC инв. 62): #RRGGBB с главни букви (CHECK) — само за украса, никога за текст.
   brandColor           String?
   /// Абонаментът (SPEC инв. 65): без двете дати фирмата е без срок; иначе е активна до по-късната.

@@ -113,6 +113,7 @@ export function billingRoutes(deps: AppDeps): Router {
           totalCents: q.totalCents,
           regime: q.regime,
           viesName: q.viesName,
+          vatNumber: q.vatNumber,
         },
       });
     },

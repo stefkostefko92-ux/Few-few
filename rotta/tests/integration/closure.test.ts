@@ -158,7 +158,7 @@ describe('край на договора, история на шофьора, pu
     assert.equal(byOwner.status, 200, 'токенът е цял след опита на ADMIN');
   });
 
-  test('31–32: край на договора — изтриване след 30 дни, включително одита, с протокол', async () => {
+  test('31–32: край на договора — изтриване след 60 дни, включително одита, с протокол', async () => {
     const owner = await login(h, A.users.OWNER);
     const disp = await login(h, A.users.DISPATCHER);
     const d = await activateDevice(h, disp, A.drivers[0]!.id);
@@ -200,7 +200,10 @@ describe('край на договора, история на шофьора, pu
     });
     assert.equal(req.status, 202);
     const due = new Date(String(req.json.scheduledFor)).getTime();
-    assert.ok(due - Date.now() > 29 * 86_400_000, '30 дни за износ и преход (Data Act)');
+    assert.ok(
+      due - Date.now() > 59 * 86_400_000,
+      '30 дни преход + 30 дни за изтегляне (Data Act, чл. 25, ал. 2)',
+    );
 
     const cancel = await call(h, 'DELETE', '/api/v1/company/closure', { cookie: owner });
     assert.equal(cancel.status, 200);

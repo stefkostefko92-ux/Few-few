@@ -22,8 +22,10 @@ export const billingEn: Record<keyof typeof billingIt, string> = {
   'bill.plan.net': 'VAT excluded',
   'bill.plan.tooSmall': 'You have more active drivers',
   'bill.buyer': 'Invoice details',
-  'bill.vat': 'VAT number with the country prefix',
-  'bill.vatHint': 'E.g. IT01234567890. We check it in the European Commission’s VIES.',
+  'bill.vat': 'EU VAT number or Bulgarian EIK',
+  'bill.vatHint':
+    'E.g. IT01234567890. We check it in the European Commission’s VIES. Bulgarian companies without VAT: 9-digit EIK.',
+  'bill.eik': 'EIK {eik}',
   'bill.name': 'Company name',
   'bill.address': 'Registered address',
   'bill.quote': 'Work out the total',
@@ -48,7 +50,7 @@ export const billingEn: Record<keyof typeof billingIt, string> = {
   'bill.ownerOnly': 'Only the owner can pay for the subscription.',
   'bill.invoiceNote': 'Carbon Stealth issues the invoice within 5 days of the payment.',
   'bill.err.VAT_NOT_SUPPORTED':
-    'This VAT number is not valid in VIES or is from outside the EU: online we sell only to companies with a valid EU VAT number.',
+    'Number not valid: online we sell to companies with an EU VAT number valid in VIES or a Bulgarian EIK.',
   'bill.err.VIES_UNAVAILABLE': 'VIES is not answering right now. Try again in a few minutes.',
   'bill.err.PLAN_TOO_SMALL':
     'This plan has fewer drivers than you have active. Choose a bigger one or deactivate some drivers.',

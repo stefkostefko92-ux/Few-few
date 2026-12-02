@@ -63,9 +63,10 @@ src/
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
                        accounts (акаунти на шофьорите, временна парола) · tracking · sync · chat ·
                        pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist · brand ·
-                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance
+                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance ·
+                       closure (край на договора, 60 дни) · expiry (изтекъл абонамент: 12 месеца, после закриване)
   jobs/                queue (SKIP LOCKED) · runner
-  mail/smtp.ts         SMTP на Brevo (nodemailer, само шифровано: STARTTLS или TLS)
+  mail/                smtp (Brevo през nodemailer, само шифровано: STARTTLS или TLS) · send (от настройките на панела)
   settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
   billing/             Revolut (SPEC инв. 66): revolut (клиент, версия 2026-09-22) · signature · vies · quote (ДДС режим,
                        цели центове) · config (шифрован ключ, условия) · checkout · reconcile (правата само след GET на

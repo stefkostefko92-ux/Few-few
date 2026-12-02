@@ -55,11 +55,11 @@ Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell'
 
 ## 10. Restituzione e cancellazione
 10.1 Prima della cessazione l'OWNER può generare l'esportazione completa (archivio `.tar.gz` con JSON e file decifrati; scaricabile con token monouso valido 24 ore).
-10.2 L'OWNER richiede la cessazione nel servizio; dopo 30 giorni (periodo per l'esportazione e il passaggio ad altro fornitore) il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell'UE o nazionale.
+10.2 L'OWNER richiede la cessazione nel servizio; dopo 60 giorni (fino a 30 di transizione verso un altro fornitore e almeno 30 per il recupero dei dati, art. 25, par. 2, Reg. (UE) 2023/2854) il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell'UE o nazionale.
 10.3 Su richiesta, il Responsabile conferma per iscritto l'avvenuta cancellazione.
 
 ## 11. Disposizioni finali
-Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro: [___].
+Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro: come nelle Condizioni di abbonamento, art. 10 (legge bulgara; foro esclusivo di Sofia, Bulgaria).
 
 ---
 ### Allegato A — Misure tecniche e organizzative (art. 32)

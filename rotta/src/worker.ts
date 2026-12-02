@@ -3,6 +3,8 @@ import { loadConfig } from './config.js';
 import { createLogger } from './logger.js';
 import { runPendingJobs } from './jobs/runner.js';
 import { billingMail } from './billing/notify.js';
+import { mailSender } from './mail/send.js';
+import { closeExpired } from './services/expiry.js';
 import { reconcilePending } from './billing/reconcile.js';
 import { closeStaleSessions, purgeExpired } from './services/maintenance.js';
 import { Settings } from './settings/service.js';
@@ -45,6 +47,9 @@ async function main(): Promise<void> {
       }
       if (now - lastPurge >= PURGE_EVERY_MS) {
         logger.info(await purgeExpired(db, new Date()), 'изтрити по срок');
+        // Изтекъл абонамент: писмо 30 дни преди края на 12-те месеца, после закриване (SPEC инв. 65).
+        const expiry = await closeExpired({ db, send: mailSender(settings), logger }, new Date());
+        if (expiry.noticed || expiry.closed) logger.info(expiry, 'изтекли абонаменти');
         lastPurge = now;
       }
       if (now - lastBilling >= BILLING_EVERY_MS) {

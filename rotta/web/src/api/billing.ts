@@ -70,6 +70,8 @@ const Quote = z.object({
   totalCents: z.number(),
   regime: Regime,
   viesName: z.string().nullable(),
+  /** What goes on the invoice: the VAT number valid in VIES, or a Bulgarian EIK. */
+  vatNumber: z.string(),
 });
 export type Quote = z.infer<typeof Quote>;
 

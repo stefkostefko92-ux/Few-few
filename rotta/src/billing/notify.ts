@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
-import { smtpMailer, type MailerFactory, type MailMessage } from '../mail/smtp.js';
+import { mailSender } from '../mail/send.js';
+import type { MailerFactory } from '../mail/smtp.js';
 import type { Settings } from '../settings/service.js';
 import type { BillingNotify } from './reconcile.js';
 
@@ -18,11 +19,7 @@ export function billingMail(deps: {
   settings: Settings;
   mailerFactory?: MailerFactory;
 }): BillingNotify {
-  const send = async (m: MailMessage): Promise<void> => {
-    const smtp = (await deps.settings.current()).smtp;
-    if (!smtp) return;
-    await (deps.mailerFactory ?? smtpMailer)(smtp).send(m);
-  };
+  const send = mailSender(deps.settings, deps.mailerFactory);
 
   return {
     paid: async (paymentId) => {
@@ -53,7 +50,7 @@ export function billingMail(deps: {
           vat,
           `Totale pagato: ${eur(p.totalCents)}`,
           '',
-          `Dati per la fattura: ${p.billingName}, P.IVA ${p.vatNumber}, ${p.billingAddress}`,
+          `Dati per la fattura: ${p.billingName}, ${/^\d+$/.test(p.vatNumber) ? 'EIK' : 'P.IVA'} ${p.vatNumber}, ${p.billingAddress}`,
           p.termsVersion ? `Condizioni di abbonamento accettate: versione ${p.termsVersion}` : '',
           '',
           'La fattura la emette Carbon Stealth VCC entro 5 giorni dal pagamento. Se i dati non sono corretti,',

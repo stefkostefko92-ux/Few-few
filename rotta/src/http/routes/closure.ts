@@ -1,17 +1,16 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
-import { enqueue } from '../../jobs/queue.js';
 import { audit } from '../../services/audit.js';
+import { scheduleClosure } from '../../services/closure.js';
 import { badRequest, conflict, notFound, parse } from '../errors.js';
 import { companyOf, officeOf, requireExactly } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /**
  * Край на договора (SPEC инв. 31): OWNER го иска с повторен вход и името на фирмата. Данните се изтриват след
- * 30 дни — време за износ и за преход към друг доставчик (Data Act, чл. 25). До тогава се отменя.
+ * 60 дни (`services/closure.ts`); до тогава се отменя.
  */
-export const CLOSURE_DAYS = 30;
 
 const CloseBody = z.strictObject({
   password: z.string().max(256).optional(),
@@ -37,26 +36,14 @@ export function closureRoutes(deps: AppDeps): Router {
     if (company.closureScheduledFor) throw conflict('ALREADY_SCHEDULED');
     const now = nowOf(deps);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, body.password, body.totpCode, now);
-    const scheduledFor = new Date(now.getTime() + CLOSURE_DAYS * 86_400_000);
-    await deps.db.$transaction(async (tx) => {
-      await tx.company.update({
-        where: { id: companyId },
-        data: {
-          closureRequestedAt: now,
-          closureScheduledFor: scheduledFor,
-          closureRequestedById: o.userId,
-        },
-      });
-      await enqueue(tx, 'ERASE_COMPANY', { companyId }, scheduledFor);
-      await audit(tx, {
+    const scheduledFor = await deps.db.$transaction((tx) =>
+      scheduleClosure(tx, {
         companyId,
-        action: 'company.closure_request',
-        entity: 'Company',
-        entityId: companyId,
+        now,
         actorUserId: o.userId,
-        meta: { scheduledFor: scheduledFor.toISOString() },
-      });
-    });
+        action: 'company.closure_request',
+      }),
+    );
     res.status(202).json({ scheduledFor });
   });
 
@@ -67,7 +54,12 @@ export function closureRoutes(deps: AppDeps): Router {
     await deps.db.$transaction(async (tx) => {
       await tx.company.update({
         where: { id: companyId },
-        data: { closureRequestedAt: null, closureScheduledFor: null, closureRequestedById: null },
+        data: {
+          closureRequestedAt: null,
+          closureScheduledFor: null,
+          closureRequestedById: null,
+          closureCancelledAt: nowOf(deps),
+        },
       });
       await tx.job.deleteMany({
         where: {

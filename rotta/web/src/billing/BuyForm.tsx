@@ -151,7 +151,9 @@ export function BuyForm({
             <p className="mt-2 text-[13px] text-ink-2">
               {t('bill.invoiceTo', {
                 name: body.billingName,
-                vat: body.vatNumber,
+                vat: /^\d+$/.test(current.vatNumber)
+                  ? t('bill.eik', { eik: current.vatNumber })
+                  : current.vatNumber,
                 address: body.billingAddress,
               })}
             </p>

@@ -18,7 +18,7 @@ function InvoiceData({ p }: { p: MasterPayment }) {
   return (
     <div className="num rounded-2xl bg-road p-4 text-[14px]">
       <p className="font-semibold">{p.billingName}</p>
-      <p>{p.vatNumber}</p>
+      <p>{/^\d+$/.test(p.vatNumber) ? t('bill.eik', { eik: p.vatNumber }) : p.vatNumber}</p>
       <p className="text-ink-2">{p.billingAddress}</p>
       {p.viesRequestId && (
         <p className="text-ink-3">{t('master.pay.vies', { id: p.viesRequestId })}</p>

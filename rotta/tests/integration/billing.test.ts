@@ -219,17 +219,26 @@ describe('абонаменти през Revolut (П5)', { skip }, () => {
       totalCents: 99_000,
       regime: 'REVERSE_CHARGE',
       viesName: 'AUTOTRASPORTI BIANCHI SRL',
+      vatNumber: 'IT01234567890',
     });
+    type Q = { vatCents: number; regime: string; vatNumber: string };
     const bg = await quote({ planId, ...buyer, vatNumber: 'BG208725180' });
-    assert.deepEqual(
-      [
-        (bg.json.quote as { vatCents: number }).vatCents,
-        (bg.json.quote as { regime: string }).regime,
-      ],
-      [19_800, 'BG_VAT'],
+    const bgq = bg.json.quote as Q;
+    assert.deepEqual([bgq.vatCents, bgq.regime, bgq.vatNumber], [19_800, 'BG_VAT', 'BG208725180']);
+    // Not VAT-registered: 20 % and the invoice carries the EIK, not a VAT number that does not exist.
+    for (const typed of ['BG123456786', '123456786']) {
+      const eik = (await quote({ planId, ...buyer, vatNumber: typed })).json.quote as Q;
+      assert.deepEqual([eik.vatCents, eik.regime, eik.vatNumber], [19_800, 'BG_VAT', '123456786']);
+    }
+    const registeredEik = (await quote({ planId, ...buyer, vatNumber: '208725180' })).json
+      .quote as Q;
+    assert.equal(registeredEik.vatNumber, 'BG208725180', 'регистрирана — с ДДС номера от VIES');
+    const bgWrong = await quote({ planId, ...buyer, vatNumber: 'BG123456789' });
+    assert.equal(
+      bgWrong.json.error,
+      'VAT_NOT_SUPPORTED',
+      'не е във VIES и ЕИК е с грешна контролна цифра',
     );
-    const bgUnregistered = await quote({ planId, ...buyer, vatNumber: 'BG123456789' });
-    assert.equal(bgUnregistered.json.error, 'VAT_NOT_SUPPORTED', 'български номер, но не във VIES');
     assert.equal(
       (await quote({ planId, ...buyer, vatNumber: 'XI123456789' })).json.error,
       'VAT_NOT_SUPPORTED',

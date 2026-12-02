@@ -5,7 +5,7 @@ import { subscriptionOf } from '../domain/subscription.js';
 import { conflict, HttpError, notFound } from '../http/errors.js';
 import { audit } from '../services/audit.js';
 import { clientFor, loadPaymentSettings, type PaymentSettings } from './config.js';
-import { normalizeVat, quote, SELLER_VAT, vatRoute, type Quote } from './quote.js';
+import { eikValid, normalizeVat, quote, SELLER_VAT, vatRoute, type Quote } from './quote.js';
 import { CHECKOUT_ORIGINS, createOrder, findOrderByReference, RevolutError } from './revolut.js';
 import { checkVies } from './vies.js';
 
@@ -32,6 +32,8 @@ interface Deps {
 }
 
 export interface PricedQuote extends Quote {
+  /** Какво влиза във фактурата: ДДС номерът, валиден във VIES, или ЕИК на българска фирма без регистрация. */
+  vatNumber: string;
   viesName: string | null;
   viesAddress: string | null;
   viesRequestId: string | null;
@@ -69,16 +71,38 @@ export async function priceFor(deps: Deps, companyId: string, body: BuyBody): Pr
   }
   const route = vatRoute(body.vatNumber);
   if (route === 'UNSUPPORTED') throw conflict('VAT_NOT_SUPPORTED');
-  const v = await checkVies(deps.config.viesUrl, body.vatNumber, SELLER_VAT);
+  const regime = route === 'BG' ? 'BG_VAT' : 'REVERSE_CHARGE';
+  const plain = { plan: { id: plan.id, maxDrivers: plan.maxDrivers, months: plan.months } };
+  // Български номер или само ЕИК: ДДС формата (BG + 9–10 цифри) се пита във VIES; 13-цифреният ЕИК (клон) — не.
+  const digits = route === 'BG' ? body.vatNumber.replace(/^BG/, '') : null;
+  const asked = digits === null ? body.vatNumber : digits.length <= 10 ? `BG${digits}` : null;
+  const v = asked
+    ? await checkVies(deps.config.viesUrl, asked, SELLER_VAT)
+    : ({ kind: 'invalid' } as const);
   if (v.kind === 'unavailable') throw new HttpError(503, 'VIES_UNAVAILABLE');
-  if (v.kind === 'invalid') throw conflict('VAT_NOT_SUPPORTED');
+  if (v.kind === 'invalid') {
+    // Българска фирма без ДДС регистрация: 20 % и ЕИК във фактурата (чл. 114, ал. 1, т. 8 ЗДДС).
+    if (digits !== null && eikValid(digits)) {
+      return {
+        ...quote(plan.priceCents, 'BG_VAT'),
+        vatNumber: digits,
+        viesName: null,
+        viesAddress: null,
+        viesRequestId: null,
+        viesCheckedAt: null,
+        ...plain,
+      };
+    }
+    throw conflict('VAT_NOT_SUPPORTED');
+  }
   return {
-    ...quote(plan.priceCents, route === 'BG' ? 'BG_VAT' : 'REVERSE_CHARGE'),
+    ...quote(plan.priceCents, regime),
+    vatNumber: asked!,
     viesName: v.name,
     viesAddress: v.address,
     viesRequestId: v.requestId,
     viesCheckedAt: v.at,
-    plan: { id: plan.id, maxDrivers: plan.maxDrivers, months: plan.months },
+    ...plain,
   };
 }
 
@@ -123,7 +147,7 @@ export async function checkout(
         vatCents: q.vatCents,
         totalCents: q.totalCents,
         vatRegime: q.regime,
-        vatNumber: input.body.vatNumber,
+        vatNumber: q.vatNumber,
         billingName: input.body.billingName,
         billingAddress: input.body.billingAddress,
         viesName: q.viesName,

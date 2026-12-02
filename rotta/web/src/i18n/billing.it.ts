@@ -21,8 +21,10 @@ export const billingIt = {
   'bill.plan.net': 'IVA esclusa',
   'bill.plan.tooSmall': 'Hai più autisti attivi',
   'bill.buyer': 'Dati per la fattura',
-  'bill.vat': 'Partita IVA con il prefisso del paese',
-  'bill.vatHint': 'Es. IT01234567890. La verifichiamo nel VIES della Commissione europea.',
+  'bill.vat': 'Partita IVA (UE) o EIK bulgaro',
+  'bill.vatHint':
+    'Es. IT01234567890. La verifichiamo nel VIES della Commissione europea. Imprese bulgare senza IVA: EIK di 9 cifre.',
+  'bill.eik': 'EIK {eik}',
   'bill.name': 'Ragione sociale',
   'bill.address': 'Sede legale',
   'bill.quote': 'Calcola il totale',
@@ -47,7 +49,7 @@ export const billingIt = {
   'bill.ownerOnly': 'Solo il titolare può pagare l’abbonamento.',
   'bill.invoiceNote': 'Carbon Stealth emette la fattura entro 5 giorni dal pagamento.',
   'bill.err.VAT_NOT_SUPPORTED':
-    'Partita IVA non valida nel VIES o di un paese fuori dall’UE: online vendiamo solo ad aziende con partita IVA UE valida.',
+    'Numero non valido: online vendiamo ad aziende con partita IVA UE valida nel VIES o con EIK bulgaro.',
   'bill.err.VIES_UNAVAILABLE':
     'Il VIES non risponde in questo momento. Riprova tra qualche minuto.',
   'bill.err.PLAN_TOO_SMALL':
