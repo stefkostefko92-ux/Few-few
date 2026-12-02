@@ -106,6 +106,7 @@ model Company {
   tachoFiles      TachoFile[]
   invoices        Invoice[]
   invoiceCounters InvoiceCounter[]
+  tripCosts       TripCost[]
   memberships     Membership[]
   supportGrants   SupportGrant[]
   drivers         Driver[]
@@ -591,6 +592,7 @@ model Trip {
   customer     Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
   stops        Stop[]
   invoiceLine  InvoiceLine?
+  costs        TripCost[]
   sessions     TrackingSession[]
   links        TrackingLink[]
   checklistRun ChecklistRun?
@@ -1104,4 +1106,30 @@ model InvoiceCounter {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@id([companyId, year])
+}
+
+enum CostKind {
+  FUEL
+  TOLL
+  SUBCONTRACT
+  DRIVER
+  OTHER
+}
+
+/// Разход по курс без ДДС, в евроцентове (SPEC инв. 72) — за маржа.
+model TripCost {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  tripId      String   @db.Uuid
+  kind        CostKind
+  amountCents Int
+  note        String?
+  createdAt   DateTime @default(now())
+  createdById String?  @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+  @@index([companyId, createdAt])
 }

@@ -56,6 +56,7 @@ export async function buildExport(
       tachoFiles,
       tachoActivities,
       invoices,
+      tripCosts,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -105,6 +106,7 @@ export async function buildExport(
         include: { lines: { orderBy: { seq: 'asc' } } },
         orderBy: [{ year: 'asc' }, { number: 'asc' }],
       }),
+      db.tripCost.findMany({ where, orderBy: { createdAt: 'asc' } }),
     ]);
     const data = {
       format: 'rotta-export',
@@ -133,6 +135,7 @@ export async function buildExport(
       tachoFiles,
       tachoActivities,
       invoices,
+      tripCosts,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

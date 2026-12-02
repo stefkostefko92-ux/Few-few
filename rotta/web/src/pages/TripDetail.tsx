@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
 import { useTripChecklist } from '@/api/checklist';
 import { consignmentPdfUrl, consignmentsJsonUrl } from '@/api/documents';
+import { TripCosts } from '@/costs/TripCosts';
 import { useMoveTrip, useSendPod, useTrackingLink, useTrip } from '@/api/queries';
 import type { Stop } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
@@ -268,6 +269,7 @@ export function TripDetailPage() {
         </Panel>
         <div className="flex flex-col gap-4">
           <ChecklistPanel tripId={x.id} />
+          {can(me, 'MANAGER') && <TripCosts tripId={x.id} />}
           <Panel className="p-5">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
               <dt className="text-ink-3">{t('trips.col.status')}</dt>

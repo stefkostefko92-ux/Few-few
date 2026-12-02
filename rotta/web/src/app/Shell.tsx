@@ -30,6 +30,7 @@ const NAV: {
   { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
   { to: '/tachigrafo', icon: 'History', label: 'nav.tacho', min: 'MANAGER' },
   { to: '/fatture', icon: 'Description', label: 'nav.invoices', min: 'MANAGER' },
+  { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
   { to: '/abbonamento', icon: 'Payments', label: 'nav.billing', min: 'ADMIN' },
   { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
   { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },

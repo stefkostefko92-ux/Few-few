@@ -5,6 +5,7 @@ import { deadlinesBg } from './deadlines.bg';
 import { tachoBg } from './tacho.bg';
 import { documentsBg } from './documents.bg';
 import { invoicesBg } from './invoices.bg';
+import { marginBg } from './margin.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -494,4 +495,5 @@ export const bg: Messages = {
   ...tachoBg,
   ...documentsBg,
   ...invoicesBg,
+  ...marginBg,
 };

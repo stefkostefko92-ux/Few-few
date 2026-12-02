@@ -1,0 +1,95 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import { api } from './client';
+
+/** Разходите по курс и маржът (SPEC инв. 72). Сумите са цели центове без ДДС. */
+export const COST_KINDS = ['FUEL', 'TOLL', 'SUBCONTRACT', 'DRIVER', 'OTHER'] as const;
+export type CostKind = (typeof COST_KINDS)[number];
+
+const TripCosts = z.object({
+  costs: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(COST_KINDS),
+      amountCents: z.number(),
+      note: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  priceCents: z.number().nullable(),
+  totalCostCents: z.number(),
+  marginCents: z.number().nullable(),
+});
+
+const Customer = z.object({ id: z.string(), name: z.string() }).nullable();
+const Row = z.object({
+  id: z.string(),
+  date: z.string(),
+  reference: z.string().nullable(),
+  customer: Customer,
+  priceCents: z.number().nullable(),
+  km: z.number().nullable(),
+  totalCostCents: z.number(),
+  marginCents: z.number().nullable(),
+  marginPermille: z.number().nullable(),
+  revenuePerKmCents: z.number().nullable(),
+  costPerKmCents: z.number().nullable(),
+});
+export type MarginRow = z.infer<typeof Row>;
+const Report = z.object({
+  rows: z.array(Row),
+  totals: z.object({
+    trips: z.number(),
+    unpriced: z.number(),
+    revenueCents: z.number(),
+    costCents: z.number(),
+    marginCents: z.number(),
+  }),
+  byCustomer: z.array(
+    z.object({
+      customerId: z.string().nullable(),
+      name: z.string(),
+      trips: z.number(),
+      revenueCents: z.number(),
+      costCents: z.number(),
+      marginCents: z.number(),
+    }),
+  ),
+  truncated: z.boolean(),
+});
+
+const key = (tripId: string) => ['trip-costs', tripId] as const;
+
+export const useTripCosts = (tripId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: key(tripId),
+    enabled,
+    queryFn: () => api('GET', `/trips/${tripId}/costs`, TripCosts),
+  });
+
+function useCostChange<T>(tripId: string, fn: (v: T) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: key(tripId) });
+      void qc.invalidateQueries({ queryKey: ['margin'] });
+    },
+  });
+}
+export const useAddCost = (tripId: string) =>
+  useCostChange(tripId, (b: { kind: CostKind; amountCents: number; note: string | null }) =>
+    api('POST', `/trips/${tripId}/costs`, z.object({ cost: z.object({ id: z.string() }) }), b),
+  );
+export const useDeleteCost = (tripId: string) =>
+  useCostChange(tripId, (id: string) =>
+    api('DELETE', `/trip-costs/${id}`, z.object({ ok: z.literal(true) })),
+  );
+
+export const useMarginReport = (from: string, to: string) =>
+  useQuery({
+    queryKey: ['margin', from, to],
+    queryFn: () => api('GET', `/reports/margin?from=${from}&to=${to}`, Report),
+  });
+export const marginCsvUrl = (from: string, to: string) =>
+  `/api/v1/reports/margin?from=${from}&to=${to}&format=csv`;
