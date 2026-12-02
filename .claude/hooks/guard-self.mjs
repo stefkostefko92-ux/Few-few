@@ -200,6 +200,51 @@ function trustedRead(script, sub, cwd, set) {
 }
 const wordTier = (w, cwd, set) => max(max(tierOfPath(w, cwd, set), tierOfGlob(w, cwd, set)), tierOfText(w, set));
 
+// Разбивача, ретест на #574 (блокер): `cd` в дете-обвивка — `( … )`, звено на пайп, фон `&`, група `{ … }`, `sh -c`,
+// `$( … )` — НЕ мести обвивката отгоре. Пазачът не знае точно къде свършва дете-обвивката (shellWords е плосък), затова
+// е консервативен: такава смяна оставя `state.cwd` и само ДОБАВЯ възможна папка в `state.alts`; всяка следваща команда
+// се съди и спрямо нея. Сигурно (горно ниво) `cd` мести и основната папка, и възможните. Над 16 възможни → отказ.
+const MAX_ALTS = 16;
+function addAlts(state, cwds) {
+  const all = new Set(state.alts || []);
+  for (const c of cwds) if (c && c !== state.cwd) all.add(c);
+  state.alts = [...all];
+}
+function dirAll(name, args, state) {
+  const child = !!state.inSub;
+  const from = child ? (state.sub ||= { dirs: [...(state.dirs || [])], oldpwd: state.oldpwd, dirsSeen: state.dirsSeen }) : state;
+  const out = [];
+  for (const cwd of [state.cwd, ...(state.alts || [])]) {
+    const f = { cwd, dirs: [...(from.dirs || [])], oldpwd: from.oldpwd, dirsSeen: from.dirsSeen };
+    const v = dirVerdict(name, args, f);
+    if (v[0]) return v;
+    out.push(f);
+  }
+  const [first] = out;
+  if (child) {
+    Object.assign(state.sub, { dirs: first.dirs, oldpwd: first.oldpwd, dirsSeen: first.dirsSeen });
+    addAlts(state, [...out.map((f) => f.cwd), first.oldpwd]);
+  } else {
+    // `cd` може да не успее (липсваща папка, права, изтрита преди това) — при `;`/`||`/`if` bash продължава в старата.
+    // Затова старите папки остават възможни; „сигурно“ значи само, че от тук нататък и новата е основна.
+    // След `cd x &&` следващите във веригата текат само при успех — старите папки чакат в `pending` до края й.
+    const before = [state.cwd, ...(state.alts || [])];
+    Object.assign(state, { cwd: first.cwd, dirs: first.dirs, oldpwd: first.oldpwd, dirsSeen: first.dirsSeen, sub: null, alts: [] });
+    addAlts(state, out.slice(1).map((f) => f.cwd));
+    if (state.sepAfter === "&&") {
+      state.pending = [...new Set([...(state.pending || []), ...before])];
+      state.pendingDepth = Math.min(state.pendingDepth ?? Infinity, state.cdepth ?? 0);
+    }
+    else addAlts(state, before);
+  }
+  return (state.alts || []).length > MAX_ALTS ? ["твърде много възможни папки след cd — пазачът не може да съди пътищата", "A"] : ["", ""];
+}
+/** Копие за дете-процес (`sh -c`, `eval`, `$( … )`): своята папка и стек; после достигнатото става възможно отгоре. */
+const forkState = (st) => ({ ...st, alts: [...(st.alts || [])], pending: [], pendingDepth: undefined, dirs: [...(st.dirs || [])], vars: { ...(st.vars || {}) }, sub: null, inSub: false });
+/** Край на `&&` веригата: папките отпреди `cd x &&` пак са възможни (`;`, `||`, нов ред, `&`). */
+const releasePending = (state) => { if (state.pending?.length) { addAlts(state, state.pending); state.pending = []; } state.pendingDepth = undefined; };
+const isDirCmd = (argv) => { const a = commandOf(argv); return a.length > 0 && /^(?:cd|pushd|popd)$/.test(base(a[0])); };
+
 // Къде е bash след cd/pushd/popd — пазачът трябва да е там, иначе следващият относителен запис се съди грешно.
 // Семантиката е сверена с bash 5 (01.12.2026): грешка (невалиден флаг, твърде много аргументи, празен стек, индекс
 // извън стека) НЕ сменя папката. Разбивача (F1, ретест) и прегледът на #574: флаговете, `cd -`, `$OLDPWD`, `pushd -n`
@@ -372,7 +417,7 @@ function argvVerdict(argvRaw, state, set) {
   const a = commandOf(argv);
   if (!a.length) return ["", ""];
   const name = base(a[0]), args = a.slice(1);
-  if (name === "cd" || name === "pushd" || name === "popd") return dirVerdict(name, args, state);
+  if (name === "cd" || name === "pushd" || name === "popd") return dirAll(name, args, state);
   // git, който изключва нашата .githooks кука или пише кръпка „по данни“ в работното дърво.
   if (name === "git") {
     const all = args.join(" ");
@@ -666,16 +711,43 @@ function bashVerdictAt(command, state, set, depth) {
     const t = tierOfText(h.body, set);
     if (t && !READERS.has(h.head)) return [`heredoc към ${h.head || "?"} споменава пазен път`, t];
   }
+  const start = state.cwd;
   const pv = pipeVerdict(src, state, set);
   if (pv[0]) return pv;
   let parsed;
   try { parsed = shellWords(src); } catch { return tierOfText(src, set) ? ["неразбираема команда с пазен път", tierOfText(src, set)] : ["", ""]; }
-  for (const argv of parsed.cmds) {
+  const child = (inner) => {
+    const f = forkState(state);
+    const w = bashVerdictAt(inner, f, set, depth + 1);
+    if (!w[0]) addAlts(state, [f.cwd, ...f.alts, ...(f.pending || [])]);
+    return w;
+  };
+  for (const [k, argv] of parsed.cmds.entries()) {
+    const prevSep = k ? parsed.meta?.[k - 1]?.sep : "", cd = parsed.meta?.[k]?.cdepth ?? 0;
+    // `;` в тялото на цикъл/условие след `cd x &&` е част от веригата — тя свършва едва на нивото, където е почнала.
+    if (prevSep !== "&&" && prevSep !== "|" && cd <= (state.pendingDepth ?? Infinity)) releasePending(state);
+    state.cdepth = cd;
+    state.inSub = !!parsed.meta?.[k]?.sub;
+    state.sepAfter = parsed.meta?.[k]?.sep || "";
+    const alts = [...(state.alts || [])];
     const v = argvVerdict(argv, state, set);
     if (v[0]) return v;
-    for (const inner of execStrings(argv)) { const w = bashVerdictAt(inner, state, set, depth + 1); if (w[0]) return w; }
+    if (!isDirCmd(argv)) for (const cwd of alts) {
+      const w = argvVerdict(argv, { ...state, cwd, alts: [], vars: { ...(state.vars || {}) } }, set);
+      if (w[0]) return w;
+    }
+    for (const inner of execStrings(argv)) { const w = child(inner); if (w[0]) return w; }
   }
-  for (const inner of parsed.subs) { const w = bashVerdictAt(inner, state, set, depth + 1); if (w[0]) return w; }
+  state.inSub = false; state.sepAfter = "";
+  releasePending(state);
+  for (const inner of parsed.subs) { const w = child(inner); if (w[0]) return w; }
+  // Данните в пайп се съдят преди обхождането (спрямо началната папка) — след `cd` се съдят и спрямо всяка достигната
+  // (`cd .claude/hooks; echo guard-self.mjs | xargs rm`, Разбивача, ретест на #574).
+  for (const cwd of new Set([state.cwd, ...(state.alts || [])])) {
+    if (cwd === start) continue;
+    const w = pipeVerdict(src, { ...state, cwd }, set);
+    if (w[0]) return w;
+  }
   return ["", ""];
 }
 

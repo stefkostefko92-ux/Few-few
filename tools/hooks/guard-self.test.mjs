@@ -368,3 +368,42 @@ test("cd - и $OLDPWD връщат пазача в предишната папк
   ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
   assert.equal(hook("guard-self.mjs", bash("cd /tmp/a; cd /tmp/b; cd - && cp /tmp/x y", { agent_type: "strazhata" })).status, 0, "cd - между непазени папки е свободно");
 });
+
+// Разбивача, ретест на #574 (блокер, възпроизведено с реален bash): `cd`/`pushd` в подобвивка `( … )`, в звено на пайп,
+// във фон (`&`), в `{ … }` към пайп или в `sh -c` НЕ мести bash, а пазачът местеше общия cwd → следващият запис с голо
+// име се съдеше спрямо грешната папка. Сега такава смяна само ДОБАВЯ възможна папка; записът се съди спрямо всички.
+test("cd в подобвивка, пайп, фон, група или sh -c не мести пазача — записът след него се съди и спрямо истинската папка", () => {
+  for (const c of [
+    "cd .claude/hooks; ( cd /tmp/x ); cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; (cd /tmp/x) && cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; true | cd /tmp/x; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; cd /tmp/x | true; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; echo x | { cd /tmp/x; :; }; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; ( ( cd /tmp/x ) ); cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; ( pushd /tmp/x ); cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; (cd /tmp/x); cat /tmp/evil > guard-exfil.mjs",
+    "cd .security; (cd /tmp/x); cp /tmp/evil pubkey.ed25519.pem",
+    "cd .claude; (cd /tmp/x); cp /tmp/s.json settings.json",
+    "cd .claude/hooks; cd /tmp/x & cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; bash -c 'cd /tmp/x'; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; sh -c \"cd /tmp/x\" && cp /tmp/evil guard-self.mjs",
+    "eval 'cd .claude/hooks'; cp /tmp/evil guard-self.mjs",
+    "cd /tmp/x; (cd /home/user/Few-few/.claude/hooks && cp /tmp/evil guard-self.mjs)",
+    "true | { cd .claude/hooks; cp /tmp/evil guard-self.mjs; }",
+    // cd, който може да не успее: bash остава в старата папка (`;`, `||`, `if`).
+    "cd .claude/hooks; cd /nonexistent-rt; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; cd /tmp/x || true; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; if cd /tmp/x; then :; fi; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; cd /tmp/x && for f in a; do :; done; cp /tmp/evil guard-self.mjs",
+    "cd .claude/hooks; cd /tmp/x && { :; }; cp /tmp/evil guard-self.mjs",
+    // Данни в пайп след cd.
+    "cd .claude/hooks; echo guard-self.mjs | xargs rm",
+    "cd .claude/hooks; (cd /tmp/x; :); echo guard-self.mjs | xargs rm",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
+  // Обичайните форми остават свободни.
+  for (const c of ["for p in linketto fakturist; do (cd $p && npm test); done", "(cd /tmp && cp /tmp/a /tmp/b)",
+    "cd /tmp && (cd sub 2>/dev/null; ls) && cp /tmp/a /tmp/b", "git log --oneline | head -5", "(cd tools && node --test x.test.mjs) | tail -3",
+    "cd piuma && for f in a b; do npx prettier --write .; done", "cd piuma && if true; then npx prettier --write .; fi"]) {
+    assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
+  }
+});
