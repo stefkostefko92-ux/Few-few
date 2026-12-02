@@ -144,3 +144,17 @@ body {
 .pulse {
   animation: rotta-pulse 1.8s ease-out infinite;
 }
+
+/* MapLibre без своя CSS (той носи SVG за контролите — правило „никога SVG“): само нужното за canvas-а. */
+.rotta-map.maplibregl-map {
+  overflow: hidden;
+  position: absolute;
+}
+.rotta-map .maplibregl-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.rotta-map .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: grab;
+}

@@ -76,6 +76,9 @@ export function createApp(input: AppDeps): express.Express {
           'style-src': ["'self'"],
           'img-src': ["'self'", 'data:', 'blob:'],
           'connect-src': ["'self'"],
+          // MapLibre пуска worker-а си от blob: (картата, SPEC инв. 75).
+          'worker-src': ["'self'", 'blob:'],
+          'child-src': ["'self'", 'blob:'],
           'form-action': ["'self'"],
           'frame-ancestors': ["'none'"],
         },

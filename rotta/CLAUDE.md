@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (74 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (75 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -96,10 +96,12 @@ src/
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts
-deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf
+deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf · tiles/setup.sh (картата) ·
+                       osrm/setup.sh (маршрутите за Италия, профил osrm в compose)
 web/                   уебът за офиса: React 18 · react-router 7 · TanStack Query · zod на всеки отговор · Tailwind 4
   src/api/             client (fetch, бисквитката е httpOnly) · schemas (zod) · queries (кеш + промени)
   src/i18n/            it (ключовете) · en · bg — компилаторът пази еднаквите ключове; billing.{it,en,bg} — плащанията
+  src/map/             картата (SPEC инв. 75): MapLibre + PMTiles, само на „Mappa“, без SVG
   src/board/           таблото „Oggi“: курсът е лента, спирките — възли по линията на маршрута
   src/billing/         избор на план, форма за плащане (сумата е от сървъра, изходът — само към Revolut), отметка за условията
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания

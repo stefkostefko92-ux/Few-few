@@ -157,6 +157,27 @@ describe('документи (М11)', { skip }, () => {
     assert.equal(other.status, 404, 'чужда фирма');
   });
 
+  test('75: картата на деня — координатите на адресите, без шофьора; таблото остава без координати', async () => {
+    const viewer = await login(h, A.users.VIEWER);
+    await h.db.stop.update({ where: { id: deliveryId }, data: { lat: 45.764, lng: 4.8357 } });
+    const r = await call(h, 'GET', '/api/v1/map?date=2026-12-02', { cookie: viewer });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    const stops = (r.json.trips as { stops: { id: string; lat: number | null }[] }[])[0]!.stops;
+    assert.deepEqual(
+      stops.map((s) => [s.id, s.lat]),
+      [
+        [pickupId, null],
+        [deliveryId, 45.764],
+      ],
+    );
+    assert.ok(!/driver|position|priceCents/i.test(r.body.toString('utf8')));
+    assert.equal((await call(h, 'GET', '/api/v1/map?date=x', { cookie: viewer })).status, 400);
+    const other = await call(h, 'GET', '/api/v1/map?date=2026-12-02', {
+      cookie: await login(h, B.users.OWNER),
+    });
+    assert.deepEqual(other.json.trips, []);
+  });
+
   test('70: JSON за eFTI платформа — данните по CMR, без шофьора; казва, че не е сертифициран', async () => {
     const disp = await login(h, A.users.DISPATCHER);
     await h.db.trip.update({ where: { id: tripId }, data: { driverId: A.drivers[0]!.id } });

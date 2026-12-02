@@ -17,9 +17,23 @@ export default defineConfig({
     sourcemap: false,
     // CSP без inline скриптове: без polyfill-а, който Vite вмъква в index.html.
     modulePreload: { polyfill: false },
+    // Картата е ~1,1 MB (MapLibre) и е в отделен файл само за „Mappa“ — предупреждението е за нея.
+    chunkSizeWarningLimit: 1200,
     // Библиотеките в отделен файл: сменят се рядко и остават в кеша на браузъра между нашите версии.
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } },
+      output: {
+        codeSplitting: {
+          groups: [
+            // Картата (~1 MB) — само на страницата „Mappa“, не на всяка (SPEC инв. 75).
+            {
+              name: 'map',
+              test: /node_modules[\\/](maplibre-gl|pmtiles|@protomaps)[\\/]/,
+              priority: 2,
+            },
+            { name: 'vendor', test: /node_modules/, priority: 1 },
+          ],
+        },
+      },
     },
   },
   server: {

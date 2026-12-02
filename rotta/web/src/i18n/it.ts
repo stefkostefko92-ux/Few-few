@@ -6,6 +6,7 @@ import { documentsIt } from './documents.it';
 import { invoicesIt } from './invoices.it';
 import { marginIt } from './margin.it';
 import { portalIt } from './portal.it';
+import { mapIt } from './map.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -506,6 +507,7 @@ export const it = {
   ...invoicesIt,
   ...marginIt,
   ...portalIt,
+  ...mapIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

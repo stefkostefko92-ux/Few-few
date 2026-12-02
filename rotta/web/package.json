@@ -27,7 +27,10 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@protomaps/basemaps": "5.7.2",
     "@tanstack/react-query": "5.108.4",
+    "maplibre-gl": "5.24.1",
+    "pmtiles": "4.5.0",
     "qrcode": "1.5.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",

@@ -113,6 +113,22 @@ services:
       app: { condition: service_healthy }
     logging: *logging
 
+  # Маршрутите за Италия (SPEC инв. 59, 75) — по избор, профил „osrm“. Данните ги подготвя
+  # deploy/osrm/setup.sh в OSRM_DATA_DIR; в мастър панела адресът е http://osrm:5000 (същата мрежа).
+  osrm:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v5.27.1}
+    profiles: [osrm]
+    <<: *hardening
+    cap_drop: [ALL]
+    mem_limit: ${OSRM_MEM:-3g}
+    cpus: 1
+    restart: unless-stopped
+    command:
+      ['osrm-routed', '--algorithm', 'mld', '--max-table-size', '1000', '/data/italy-latest.osrm']
+    volumes:
+      - ${OSRM_DATA_DIR:-/srv/rotta-osrm}:/data:ro
+    logging: *logging
+
 volumes:
   db-data:
   media:

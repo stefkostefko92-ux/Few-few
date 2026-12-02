@@ -107,5 +107,35 @@ export function boardRoutes(deps: AppDeps): Router {
     });
   });
 
+  /**
+   * Картата на деня (SPEC инв. 75): координатите на адресите на спирките — отделно от таблото, което е без
+   * координати (инв. 48). Позициите на шофьорите не са тук.
+   */
+  r.get('/map', requireRole('VIEWER'), async (req, res) => {
+    const date = typeof req.query.date === 'string' ? req.query.date : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw badRequest('DATE');
+    const trips = await deps.db.trip.findMany({
+      where: { companyId: companyOf(res), date: new Date(`${date}T00:00:00Z`) },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        reference: true,
+        stops: {
+          orderBy: { seq: 'asc' },
+          select: {
+            id: true,
+            seq: true,
+            kind: true,
+            name: true,
+            status: true,
+            lat: true,
+            lng: true,
+          },
+        },
+      },
+    });
+    res.json({ trips });
+  });
+
   return r;
 }

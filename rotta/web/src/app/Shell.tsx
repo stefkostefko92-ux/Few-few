@@ -22,6 +22,7 @@ const NAV: {
   { to: '/', icon: 'Today', label: 'nav.today' },
   { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
   { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
+  { to: '/mappa', icon: 'Map', label: 'nav.map' },
   { to: '/messaggi', icon: 'Forum', label: 'nav.messages' },
   { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
