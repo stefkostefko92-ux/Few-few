@@ -64,7 +64,7 @@ src/
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
                        accounts (акаунти на шофьорите, временна парола) · tracking · sync · chat ·
-                       pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist ·
+                       pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist · brand ·
                        attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance
   jobs/                queue (SKIP LOCKED) · runner
   mail/brevo.ts        Brevo Transactional API (ключът е само на сървъра)
@@ -73,7 +73,7 @@ src/
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
                        trips · positions · files · compliance · exports · driver-auth (вход на телефона) ·
                        driver (API на телефона) · public (/t/:token, security.txt) · chat · pod-email ·
-                       checklist · events (SSE) · board
+                       checklist · brand (лого и цвят) · events (SSE) · board
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts
@@ -90,7 +90,8 @@ android/               приложението за шофьора (Kotlin · C
     core/              чиста логика: ActivationCode · Money (центове) · ServerClock · Times
     net/               OkHttp клиент · AuthSession (един refresh) · DTO-та на /api/driver/v1
     security/          Keystore шифър за refresh токена
-    data/              Room · TripRepository · ActionRepository (outbox) · ProofRepository · ChatRepository · DeviceSession
+    data/              Room · TripRepository · ActionRepository (outbox) · ProofRepository · ChatRepository ·
+                       BrandRepository (логото по SHA-256) · DeviceSession
     sync/              BatchSender (дели при 400) · SyncEngine · SyncWorker (WorkManager)
     notify/            NotificationPlanner (какво е ново спрямо снимката преди синхронизацията) · AndroidNotifier
     push/              PushChannel; изпълнението е в src/fcm (Firebase) или src/nofcm (нищо) според билда

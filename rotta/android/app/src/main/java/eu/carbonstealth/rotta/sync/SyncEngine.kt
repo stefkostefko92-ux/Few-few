@@ -3,6 +3,7 @@ package eu.carbonstealth.rotta.sync
 import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.BrandRepository
 import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.ChecklistPayload
 import eu.carbonstealth.rotta.net.RottaJson
@@ -43,6 +44,7 @@ class SyncEngine(
     private val clock: ServerClock,
     private val chat: ChatRepository = ChatRepository(db, api, clock, state),
     private val push: PushChannel? = null,
+    private val brand: BrandRepository? = null,
     private val notifier: Notifier = Notifier { },
 ) {
     enum class Result { Done, RetryLater, TrackingRevoked }
@@ -126,7 +128,11 @@ class SyncEngine(
 
     suspend fun refreshProfile() {
         val me = api.trackingMe()
-        if (me is ApiResult.Ok) state.setProfile(me.value.profile)
+        if (me is ApiResult.Ok) {
+            state.setProfile(me.value.profile)
+            // Older servers send no company: the last mark stays (inv. 42).
+            me.value.company?.let { brand?.apply(it) }
+        }
     }
 
     /** True when every pending action got an answer. */

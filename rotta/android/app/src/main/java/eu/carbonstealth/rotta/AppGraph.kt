@@ -4,6 +4,7 @@ import android.content.Context
 import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.data.ActionRepository
 import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.BrandRepository
 import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.DeviceSession
 import eu.carbonstealth.rotta.data.ProofRepository
@@ -49,15 +50,17 @@ class AppGraph(private val context: Context) {
     val tracking = TrackingRepository(db, api, state, clock)
     /** Null in builds without the Firebase project (android/SPEC inv. 35). */
     val push: PushChannel? = PushChannels.create(context)
+    val brand = BrandRepository(api, File(context.filesDir, "brand"), state)
     val device: DeviceSession = DeviceSession(
         db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push?.forget() },
+        forgetBrand = brand::wipe,
     )
     val chat = ChatRepository(db, api, clock, state)
     val routes = RouteRepository(api)
     val installer = AndroidInstaller(context)
     val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidSignerCheck(context), installer)
     val notifier = AndroidNotifier(context)
-    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, notifier)
+    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
 
     fun kickSync() = SyncScheduler.kick(context)
 

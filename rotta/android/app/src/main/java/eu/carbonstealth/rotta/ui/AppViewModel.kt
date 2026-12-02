@@ -51,6 +51,10 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
 
     /** The company's pre-trip check and the trips whose check waits in the queue (android/SPEC inv. 38). */
     val checklist = graph.state.checklist
+    val brand = graph.state.brand
+
+    /** Where the checked logo with this SHA-256 lives (inv. 42). */
+    fun brandLogo(sha: String): java.io.File = graph.brand.logoFile(sha)
     val checklistPending: StateFlow<List<String>> = graph.db.outbox().observeChecklistPending()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

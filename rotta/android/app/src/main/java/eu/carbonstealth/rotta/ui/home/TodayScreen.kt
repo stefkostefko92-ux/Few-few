@@ -86,6 +86,8 @@ data class TodayUi(
     val update: AppReleaseDto? = null,
     val updating: Boolean = false,
     val updateOutcome: InstallOutcome? = null,
+    /** The company's mark after sign-in (inv. 42). */
+    val brand: BrandUi? = null,
 )
 
 class TodayActions(
@@ -116,6 +118,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ui.brand?.let { BrandStrip(it) }
                 Header(ui, locale, actions.openPrivacy, actions.openChat)
                 if (ui.clockWrong) Notice(stringResource(R.string.clock_wrong), Icons.Schedule)
                 TrackingCapsule(ui, actions)

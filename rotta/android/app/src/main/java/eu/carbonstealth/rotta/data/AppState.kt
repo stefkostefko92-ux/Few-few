@@ -109,6 +109,29 @@ class AppState(context: Context) {
         _revocation.value = null
     }
 
+    private val _brand = MutableStateFlow(readBrand())
+
+    /** The company's mark after sign-in, as the last sync brought it (android/SPEC inv. 42). */
+    val brand: StateFlow<Brand?> = _brand.asStateFlow()
+
+    fun setBrand(brand: Brand?) {
+        prefs.edit {
+            if (brand == null) remove(K_BRAND) else putString(K_BRAND, RottaJson.encodeToString(Brand.serializer(), brand))
+        }
+        _brand.value = brand
+    }
+
+    private fun readBrand(): Brand? {
+        val raw = prefs.getString(K_BRAND, null) ?: return null
+        return try {
+            RottaJson.decodeFromString(Brand.serializer(), raw)
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
     private val _checklist = MutableStateFlow(readChecklist())
 
     /** The company's pre-trip check as the last sync brought it; null without one (inv. 38). */
@@ -204,6 +227,7 @@ class AppState(context: Context) {
         _chatSeenAt.value = 0L
         _notificationsAsked.value = false
         _checklist.value = null
+        _brand.value = null
         _identity.value = null
         _profile.value = null
         _revocation.value = null
@@ -247,6 +271,7 @@ class AppState(context: Context) {
         const val K_DEVICE = "deviceId"
         const val K_PROFILE = "profile"
         const val K_CHECKLIST = "checklist"
+        const val K_BRAND = "brand"
         const val K_REVOKED_DRIVER = "revokedDriverId"
         const val K_REVOKED_AT = "revokedAt"
         const val K_DEMO = "demo"

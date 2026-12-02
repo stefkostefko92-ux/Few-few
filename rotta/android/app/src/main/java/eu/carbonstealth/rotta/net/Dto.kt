@@ -296,7 +296,11 @@ data class SessionStateDto(
     val onBreak: Boolean = false,
 )
 
-@Serializable data class TrackingMeResponse(val profile: ProfileDto, val session: SessionStateDto)
+/** The company's mark (server inv. 62): `logo` is the SHA-256 of the file, null without one. */
+@Serializable data class CompanyBrandDto(val name: String, val color: String? = null, val logo: String? = null)
+
+@Serializable
+data class TrackingMeResponse(val profile: ProfileDto, val session: SessionStateDto, val company: CompanyBrandDto? = null)
 
 @Serializable
 data class HistoryPositionDto(

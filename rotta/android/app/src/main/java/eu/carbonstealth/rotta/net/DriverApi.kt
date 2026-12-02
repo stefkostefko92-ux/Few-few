@@ -70,6 +70,9 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     /** The release's APK into [to] — only from our server, only for an activated device (server inv. 61). */
     suspend fun downloadApk(to: java.io.File): ApiResult<Unit> = withAuth(get("app/apk")) { http.download(it, to) }
 
+    /** The company's logo into [to] (server inv. 62); 404 without one. */
+    suspend fun brandLogo(to: java.io.File): ApiResult<Unit> = withAuth(get("brand/logo")) { http.download(it, to) }
+
     /** This driver's trips of the last 90 days, with the km (server inv. 60). */
     suspend fun tripHistory(): ApiResult<TripHistoryResponse> = authed(get("trip-history"), decoder(TripHistoryResponse.serializer()))
 

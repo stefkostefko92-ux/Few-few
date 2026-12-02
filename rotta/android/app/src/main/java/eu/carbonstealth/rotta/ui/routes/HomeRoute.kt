@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.data.StopView
+import eu.carbonstealth.rotta.ui.home.rememberBrand
 import eu.carbonstealth.rotta.notify.AndroidNotifier
 import eu.carbonstealth.rotta.notify.NotificationAsk
 import eu.carbonstealth.rotta.tracking.LocationPermission
@@ -108,6 +109,7 @@ fun HomeRoute(
     }
 
     val checklist by app.checklist.collectAsStateWithLifecycle()
+    val brand = rememberBrand(app.brand.collectAsStateWithLifecycle().value, app::brandLogo)
     val checklistPending by app.checklistPending.collectAsStateWithLifecycle()
     val checklistSkipped by app.checklistSkipped.collectAsStateWithLifecycle()
     // The check is done once the server has it, or once it waits in the queue (android/SPEC inv. 38).
@@ -201,6 +203,7 @@ fun HomeRoute(
                         updating = updating,
                         updateOutcome = updateOutcome,
                         route = nextRoute,
+                        brand = brand,
                     ),
                     todayActions,
                 )

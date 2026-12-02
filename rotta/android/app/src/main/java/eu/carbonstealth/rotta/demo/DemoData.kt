@@ -36,6 +36,9 @@ object DemoData {
 
     const val TRIP_ID = "00000000-0000-4000-8000-00000000d001"
     const val COMPANY = "Trasporti Esempio Srl"
+
+    /** The demo company's colour; no logo — the initials show (android/SPEC inv. 42). */
+    const val BRAND_COLOR = "#0B6E4F"
     const val DRIVER_FIRST = "Mario"
     const val DRIVER_LAST = "Rossi"
     const val DRIVER_ID = "00000000-0000-4000-8000-00000000d0d0"

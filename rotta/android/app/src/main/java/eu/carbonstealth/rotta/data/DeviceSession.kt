@@ -19,6 +19,7 @@ class DeviceSession(
     private val stopTracking: () -> Unit,
     private val demoReset: () -> Unit = {},
     private val forgetPush: () -> Unit = {},
+    private val forgetBrand: () -> Unit = {},
 ) {
     sealed interface Activation {
         data object Ok : Activation
@@ -154,6 +155,7 @@ class DeviceSession(
         stopTracking()
         auth.forget()
         forgetPush()
+        forgetBrand()
         wipeData()
         demoReset()
         pendingPassword = null

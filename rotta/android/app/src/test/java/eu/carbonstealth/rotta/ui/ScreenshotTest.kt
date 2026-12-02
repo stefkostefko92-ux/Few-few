@@ -50,7 +50,9 @@ import eu.carbonstealth.rotta.ui.home.StopsContent
 import eu.carbonstealth.rotta.ui.home.Tab
 import eu.carbonstealth.rotta.ui.home.TabBar
 import eu.carbonstealth.rotta.ui.home.TodayActions
+import eu.carbonstealth.rotta.ui.home.BrandUi
 import eu.carbonstealth.rotta.ui.home.TodayContent
+import eu.carbonstealth.rotta.ui.theme.BrandInk
 import eu.carbonstealth.rotta.ui.home.TodayUi
 import eu.carbonstealth.rotta.ui.onboarding.ActivationActions
 import eu.carbonstealth.rotta.ui.onboarding.ActivationContent
@@ -107,7 +109,7 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
     @Test fun today() = shot("1_oggi") {
         Box(Modifier.fillMaxSize()) {
             TodayContent(
-                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2, route = RouteEstimate(41_200, 2_760, live = true)),
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2, route = RouteEstimate(41_200, 2_760, live = true), brand = BrandUi("Trasporti Esempio Srl", BrandInk.parse("#0B6E4F"), null)),
                 today,
                 Modifier.padding(bottom = 86.dp),
             )

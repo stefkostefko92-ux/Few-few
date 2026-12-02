@@ -5,6 +5,7 @@ import eu.carbonstealth.rotta.net.TripHistoryResponse
 import eu.carbonstealth.rotta.net.RouteDto
 import eu.carbonstealth.rotta.net.RouteBody
 import eu.carbonstealth.rotta.net.ChecklistResponse
+import eu.carbonstealth.rotta.net.CompanyBrandDto
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.net.HistoryPositionDto
 import eu.carbonstealth.rotta.net.ChatMessageDto
@@ -94,7 +95,11 @@ class DemoBackend(
         "GET tracking/me" -> ok(
             req,
             TrackingMeResponse.serializer(),
-            TrackingMeResponse(DemoData.profile, SessionStateDto(open = state.sessionId != null, tripId = DemoData.TRIP_ID.takeIf { state.sessionId != null }, onBreak = state.onBreak)),
+            TrackingMeResponse(
+                DemoData.profile,
+                SessionStateDto(open = state.sessionId != null, tripId = DemoData.TRIP_ID.takeIf { state.sessionId != null }, onBreak = state.onBreak),
+                CompanyBrandDto(DemoData.COMPANY, DemoData.BRAND_COLOR),
+            ),
         )
         "GET chat" -> chat(req)
         "GET checklist" -> ok(req, ChecklistResponse.serializer(), ChecklistResponse(DemoData.CHECKLIST))
