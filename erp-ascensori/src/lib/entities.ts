@@ -474,8 +474,8 @@ export const impianti: CrudConfig = {
   ],
   include: { condominio: true, amministratore: true },
   orderBy: { matricola: "asc" },
-  // Административното спиране се вдига САМО с нова положителна проверка
-  // (чл. 14, ал. 2 D.P.R. 162/1999). Ако падащото меню може да го махне,
+  // Административното спиране се вдига САМО с извънредна проверка с
+  // благоприятен изход (чл. 14, ал. 1 D.P.R. 162/1999). Ако падащото меню може да го махне,
   // състоянието не значи нищо — а то трябва да значи именно забрана.
   vincoloModifica: (prima, data) => {
     const p = prima as { stato?: string };
@@ -487,7 +487,7 @@ export const impianti: CrudConfig = {
       return "Il fermo amministrativo non si imposta a mano: deriva da una verifica periodica con esito negativo (art. 14 D.P.R. 162/1999).";
     if (p.stato !== "FERMO_AMMINISTRATIVO" || !d.stato || d.stato === p.stato)
       return null;
-    return "Impianto in fermo amministrativo: può essere rimesso in servizio solo registrando una nuova verifica con esito positivo (art. 14 c.2 D.P.R. 162/1999).";
+    return "Impianto in fermo amministrativo: può essere rimesso in servizio solo registrando una verifica straordinaria con esito favorevole (art. 14 c.1 D.P.R. 162/1999).";
   },
 };
 

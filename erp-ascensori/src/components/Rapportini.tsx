@@ -425,7 +425,8 @@ export default function Rapportini({ ordineId }: { ordineId: string }) {
             </div>
             <fieldset className="sm:col-span-2">
               <legend className="label mb-1">
-                Controlli art. 15 c.4 D.P.R. 162/1999
+                Controlli periodici (art. 15 c.3–4 D.P.R. 162/1999 e norme
+                tecniche)
               </legend>
               <p className="mb-2 text-xs text-text-3">
                 Lasciare in bianco ciò che non è stato controllato: «non

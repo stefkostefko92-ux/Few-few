@@ -120,6 +120,49 @@ describe("шестте точки", () => {
     assert.match(p.dettaglio, /2 prescrizioni/);
   });
 
+  test("товарният асансьор: проверките на поддържащия са на 12 месеца (чл. 15, ал. 4)", () => {
+    // 9 месеца преди проверката: за асансьор е стара, за товарен — не.
+    const nove = {
+      ultimaSemestrale: {
+        data: d("2026-04-15T00:00:00Z"),
+        controlli: tuttiSi,
+      },
+    };
+    assert.equal(voce(pronto(nove), "semestrale").esito, "ATTENZIONE");
+    const m = voce(
+      pronto({ ...nove, tipoImpianto: "MONTACARICHI" }),
+      "semestrale",
+    );
+    assert.equal(m.esito, "OK");
+    assert.equal(m.titolo, "Controlli annuali");
+    // Граница: точно 12 месеца — още OK; ден повече — внимание.
+    assert.equal(
+      voce(
+        pronto({
+          tipoImpianto: "MONTACARICHI",
+          ultimaSemestrale: {
+            data: d("2026-01-15T00:00:00Z"),
+            controlli: tuttiSi,
+          },
+        }),
+        "semestrale",
+      ).esito,
+      "OK",
+    );
+    const vecchio = voce(
+      pronto({
+        tipoImpianto: "MONTACARICHI",
+        ultimaSemestrale: {
+          data: d("2026-01-14T00:00:00Z"),
+          controlli: tuttiSi,
+        },
+      }),
+      "semestrale",
+    );
+    assert.equal(vecchio.esito, "ATTENZIONE");
+    assert.match(vecchio.dettaglio, /oltre 12 mesi/);
+  });
+
   test("6-месечните: липсва · стара · аномалия · незаписан контрол", () => {
     assert.equal(
       voce(pronto({ ultimaSemestrale: null }), "semestrale").esito,

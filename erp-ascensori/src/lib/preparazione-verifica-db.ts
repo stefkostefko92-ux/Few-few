@@ -57,6 +57,7 @@ export async function preparazioni(
     take: 500,
     select: {
       id: true,
+      tipo: true,
       matricola: true,
       indirizzo: true,
       comune: true,
@@ -138,6 +139,7 @@ export async function preparazioni(
     const assistenza = a && (!u || a.createdAt > u.data) ? a : null;
     const voci = vociPreparazione(
       {
+        tipoImpianto: i.tipo,
         prossimaVerifica: i.prossimaRevisione,
         conformita: problemiConformita({
           matricolaComune: i.matricolaComune,

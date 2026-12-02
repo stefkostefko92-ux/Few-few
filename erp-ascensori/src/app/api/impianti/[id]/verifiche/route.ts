@@ -1,4 +1,4 @@
-// Законовите проверки на уредбата — чл. 13 и 14 D.P.R. 162/1999.
+// Законовите проверки на уредбата — чл. 13 и 14 D.P.R. 162/1999 (действащият текст).
 //
 // Вписването НЕ е просто запис: от изхода зависи дали уредбата може да работи.
 // Затова тук се случват три неща наведнъж и в ЕДНА транзакция — записът,
@@ -14,7 +14,11 @@ import { filtroTenant, tenantDiCreazione } from "@/lib/tenant";
 import { scriviAudit } from "@/lib/audit";
 import { dettagliCreazione } from "@/lib/audit-dettagli";
 import { verificaImpiantoSchema } from "@/lib/entities";
-import { prossimaVerifica, statoDopoVerifica } from "@/lib/normativa/verifiche";
+import {
+  prossimaVerifica,
+  richiedeDataProssima,
+  statoDopoVerifica,
+} from "@/lib/normativa/verifiche";
 import { conNumero, PREFISSI } from "@/lib/numerazione";
 import { esitoSuperate, generaOrdinePrescrizioni } from "@/lib/prescrizioni";
 import { chiudiSuperate, creaOrdinePrescrizioni } from "@/lib/prescrizioni-db";
@@ -58,6 +62,19 @@ export const POST = gestito(async (req, ctx) => {
       });
       if (!i) throw new ErroreHttp(404, "Impianto non trovato");
 
+      // Чл. 14, ал. 1: извънредната проверка, която пуска спряната уредба, носи
+      // датата на следващата периодична от протокола — иначе уредбата изпада от
+      // списъка с проверките. Датата я дава органът, не я смятаме.
+      const tipo = data.tipo ?? "PERIODICA";
+      const sblocca =
+        i.stato !== "DISMESSO" &&
+        richiedeDataProssima(data.esito, i.stato, tipo);
+      if (sblocca && !data.prossimaVerifica)
+        throw new ErroreHttp(
+          422,
+          "Indicare la data della prossima verifica periodica riportata nel verbale: la verifica straordinaria rimette in servizio l'impianto (art. 14 c.1 D.P.R. 162/1999).",
+        );
+
       // Т. 6: вече вписана ПО-НОВА проверка покрива тази (архивът се въвежда
       // отзад напред) — без ордин за работа отпреди години.
       const piuRecente = conOrdine
@@ -88,13 +105,12 @@ export const POST = gestito(async (req, ctx) => {
       // Срокът се извежда от правилото, но подаденият изрично има предимство:
       // органът може да определи по-кратък срок от законовия.
       const prossima =
-        data.prossimaVerifica ??
-        prossimaVerifica(data.data, data.esito, data.tipo ?? "PERIODICA");
+        data.prossimaVerifica ?? prossimaVerifica(data.data, data.esito, tipo);
 
       const verifica = await tx.verificaImpianto.create({
         data: {
           impiantoId: id,
-          tipo: data.tipo ?? "PERIODICA",
+          tipo,
           data: data.data,
           esito: data.esito,
           organismo: data.organismo ?? undefined,
@@ -119,24 +135,30 @@ export const POST = gestito(async (req, ctx) => {
       // Изведената от служба уредба не се пипа: тя вече не е в служба, а
       // презаписването би скрило истинската ѝ съдба.
       const nuovoStato =
-        i.stato === "DISMESSO" ? null : statoDopoVerifica(data.esito, i.stato);
+        i.stato === "DISMESSO"
+          ? null
+          : statoDopoVerifica(data.esito, i.stato, tipo);
+      // Двугодишният часовник се мести при ПЕРИОДИЧНА и при извънредната, която
+      // пуска спряната уредба (с датата от протокола); другата извънредна — не.
+      const spostaScadenza = tipo === "PERIODICA" || sblocca;
       await tx.impianto.update({
         where: { id },
         data: {
-          // Само при ПЕРИОДИЧНА: извънредната не смъква двугодишния часовник.
-          ...((data.tipo ?? "PERIODICA") === "PERIODICA"
+          ...(tipo === "PERIODICA"
             ? {
                 ultimaRevisione: data.data,
                 prossimaRevisione: prossima ?? null,
               }
-            : {}),
+            : sblocca
+              ? { prossimaRevisione: prossima }
+              : {}),
           ...(nuovoStato ? { stato: nuovoStato } : {}),
         },
       });
 
       // Срокът в списъка със законовите дати върви заедно с уредбата: иначе
       // напомнянето продължава да сочи старата дата.
-      if (prossima && (data.tipo ?? "PERIODICA") === "PERIODICA") {
+      if (prossima && spostaScadenza) {
         const esistente = await tx.scadenzaImpianto.findFirst({
           where: { impiantoId: id, tipo: "revisione" },
           orderBy: { dataScadenza: "desc" },

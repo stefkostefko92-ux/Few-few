@@ -136,27 +136,66 @@ describe("законова проверка на уредбата", () => {
     );
   });
 
-  test("нова положителна проверка връща уредбата в служба", async () => {
+  test("периодичната НЕ пуска спряната уредба; извънредната без дата — 422; с дата — пуска (чл. 14, ал. 1)", async () => {
     const i = await nuovoImpianto();
     await responsabile.post(`/api/impianti/${i.id}/verifiche`, {
       data: "2026-04-01",
       esito: "NEGATIVO",
     });
+    const stato = async () =>
+      (
+        await responsabile.get<{ stato: string; prossimaRevisione: string }>(
+          `/api/impianti/${i.id}`,
+        )
+      ).dati;
+
+    // Периодична проверка върху спряна уредба не е правното събитие, което я пуска.
     assert.equal(
       (
         await responsabile.post(`/api/impianti/${i.id}/verifiche`, {
-          data: "2026-06-01",
+          data: "2026-05-01",
           esito: "POSITIVO",
         })
       ).status,
       201,
     );
+    assert.equal((await stato()).stato, "FERMO_AMMINISTRATIVO");
+
+    // Извънредната пуска уредбата, но без датата от протокола тя би изпаднала
+    // от списъка с проверките — отказ, нищо не се записва.
+    const senzaData = await responsabile.post(
+      `/api/impianti/${i.id}/verifiche`,
+      { data: "2026-06-01", esito: "POSITIVO", tipo: "STRAORDINARIA" },
+    );
+    assert.equal(senzaData.status, 422, JSON.stringify(senzaData.dati));
+    assert.match(
+      String((senzaData.dati as { error?: string }).error),
+      /prossima verifica periodica/,
+    );
+    assert.equal((await stato()).stato, "FERMO_AMMINISTRATIVO");
+
+    const r = await responsabile.post(`/api/impianti/${i.id}/verifiche`, {
+      data: "2026-06-01",
+      esito: "POSITIVO",
+      tipo: "STRAORDINARIA",
+      prossimaVerifica: "2028-04-01",
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.dati));
     // Проверката САМА връща уредбата в служба: тя е правното събитие, което
     // вдига забраната. Оператор не е нужен — и не му се разрешава.
-    const d = await responsabile.get<{ stato: string }>(
-      `/api/impianti/${i.id}`,
+    const d = await stato();
+    assert.equal(d.stato, "ATTIVO");
+    // Датата от протокола влиза и в картона, и в списъка със законовите срокове.
+    assert.equal(d.prossimaRevisione.slice(0, 10), "2028-04-01");
+    const sc = await responsabile.get<{
+      righe: { tipo: string; dataScadenza: string }[];
+    }>(`/api/scadenze?impiantoId=${i.id}`);
+    assert.equal(
+      sc.dati.righe
+        .find((x) => x.tipo === "revisione")
+        ?.dataScadenza.slice(0, 10),
+      "2028-04-01",
     );
-    assert.equal(d.dati.stato, "ATTIVO");
     // И оттук нататък обикновената промяна вече не е блокирана.
     assert.equal(
       (
@@ -287,7 +326,7 @@ describe("проверките по чл. 15, ал. 4 в рапортичкат�
     });
     assert.equal(r.status, 201);
     assert.equal(r.dati.impiantoFermato, false);
-    assert.ok(r.dati.avvisi.some((a) => /art\. 15 c\.4/.test(a)));
+    assert.ok(r.dati.avvisi.some((a) => /art\. 15 c\.3–4/.test(a)));
   });
 
   test("пълната и изрядна проверка минава без забележки", async () => {
