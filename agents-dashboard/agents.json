@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 539
+        "lessons": 541
       },
       "evolution": [
         {
@@ -669,9 +669,20 @@
           "date": "2026-12-01",
           "event": "v49.2 — учене",
           "detail": "Научи: Рег. за изпълнение (ЕС) 2025/848 за регистрация на доверяващи се страни (приет 06.05.20… (+2 още)"
+        },
+        {
+          "version": "49.4.0",
+          "date": "2026-12-02",
+          "event": "v49.4 — учене",
+          "detail": "Научи: Рег. за изпълнение (ЕС) 2025/847 чл. 4(1) забранява при спиране единиците на портфейла … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „Рег. за изпълнение (ЕС) 2025/847 чл. 4(1) забранява при спиране единиците на портфейла …\" (+1 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -1289,7 +1300,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 906
+        "lessons": 908
       },
       "evolution": [
         {
@@ -2172,25 +2183,25 @@
           "version": "85.5.0",
           "date": "2026-12-02",
           "event": "v85.5 — учене",
-          "detail": "Научи: В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s… (+14 още)"
+          "detail": "Научи: В linketto normalizeSlug се вика само при създаване/избор на slug (auth, profile, regis… (+14 още)"
         },
         {
-          "version": "85.6.0",
+          "version": "85.8.0",
           "date": "2026-12-02",
-          "event": "v85.6 — учене",
-          "detail": "Научи: В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е…"
+          "event": "v85.8 — учене",
+          "detail": "Научи: В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е… (+2 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е…\""
+          "summary": "Научи: „В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е…\" (+2 още)"
         },
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s…\" (+14 още) · 3 в карантина"
+          "summary": "Научи: „В linketto normalizeSlug се вика само при създаване/избор на slug (auth, profile, regis…\" (+14 още) · 3 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -7602,28 +7613,17 @@
           "detail": "Научи: health() в deploy/autodeploy.sh прави 10 опита с sleep 3 и curl --max-time 5, затова пр… (+10 още)"
         },
         {
-          "version": "30.8.0",
-          "date": "2026-12-02",
-          "event": "v30.8 — учене",
-          "detail": "Научи: ref_guard_check във fetch-deploy.sh при пълен пробег (без PROJECTS) прескача записите с… (+1 още)"
-        },
-        {
           "version": "30.9.0",
           "date": "2026-12-02",
           "event": "v30.9 — учене",
-          "detail": "Научи: erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П…"
+          "detail": "Научи: erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П… (+2 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П…\""
-        },
-        {
-          "date": "2026-12-02",
-          "type": "learning",
-          "summary": "Научи: „ref_guard_check във fetch-deploy.sh при пълен пробег (без PROJECTS) прескача записите с…\" (+1 още)"
+          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П…\" (+2 още)"
         },
         {
           "date": "2026-12-01",
@@ -9791,7 +9791,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 341
+        "lessons": 342
       },
       "evolution": [
         {
@@ -10177,9 +10177,20 @@
           "date": "2026-12-01",
           "event": "v32.4 — учене",
           "detail": "Научи: EBA Q&A 2020_5133 - ако окончателната сума е по-висока от автентикираната, PSP на плате… (+2 още)"
+        },
+        {
+          "version": "32.5.0",
+          "date": "2026-12-02",
+          "event": "v32.5 — учене",
+          "detail": "Научи: В linketto normalizeSlug и transliterate от src/lib/slug.ts се ползват само при регистр…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „В linketto normalizeSlug и transliterate от src/lib/slug.ts се ползват само при регистр…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -14860,7 +14871,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 439
+        "lessons": 440
       },
       "evolution": [
         {
@@ -15047,25 +15058,25 @@
           "version": "42.4.0",
           "date": "2026-12-02",
           "event": "v42.4 — учене",
-          "detail": "Научи: execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов… (+3 още)"
+          "detail": "Научи: Правилата с тежест info в tools/ci/workflow-audit.mjs не влияят на изходния код, защото… (+3 още)"
         },
         {
-          "version": "42.5.0",
+          "version": "42.6.0",
           "date": "2026-12-02",
-          "event": "v42.5 — учене",
-          "detail": "Научи: erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA…"
+          "event": "v42.6 — учене",
+          "detail": "Научи: erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA…\""
+          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA…\" (+1 още)"
         },
         {
           "date": "2026-12-02",
           "type": "learning",
-          "summary": "Научи: „execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов…\" (+3 още) · 1 в карантина"
+          "summary": "Научи: „Правилата с тежест info в tools/ci/workflow-audit.mjs не влияят на изходния код, защото…\" (+3 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -15824,7 +15835,7 @@
           "Playwright CI docs; setup-node caching в монорепо; dorny/paths-filter; nektos/act",
           "Това репо: CLAUDE.md (path-filtered CI, security.yml hard-gate, deploy границата), deploy/README.md"
         ],
-        "lessons": 238
+        "lessons": 239
       },
       "evolution": [
         {
@@ -15915,6 +15926,12 @@
           "version": "22.8.0",
           "date": "2026-12-02",
           "event": "v22.8 — учене",
+          "detail": "Научи: PR 578 добавя в workflow-audit.mjs правилото sha-pin-no-version (info, не блокира) за S…"
+        },
+        {
+          "version": "22.9.0",
+          "date": "2026-12-02",
+          "event": "v22.9 — учене",
           "detail": "Научи: PR 577 (vpsdash.yml) добавя deploy/autodeploy.sh към paths на push и PR, защото vpsdash…"
         }
       ],
@@ -15923,6 +15940,11 @@
           "date": "2026-12-02",
           "type": "learning",
           "summary": "Научи: „PR 577 (vpsdash.yml) добавя deploy/autodeploy.sh към paths на push и PR, защото vpsdash…\""
+        },
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „PR 578 добавя в workflow-audit.mjs правилото sha-pin-no-version (info, не блокира) за S…\""
         },
         {
           "date": "2026-12-01",
