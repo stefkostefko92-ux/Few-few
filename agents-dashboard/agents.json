@@ -2208,6 +2208,11 @@
       "activity": [
         {
           "date": "2026-12-02",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Ако в блока ПРЕДАВАНЕ полето „Към“ е „главната сесия“, Stop куката го отхвърля като неп…\""
+        },
+        {
+          "date": "2026-12-02",
           "type": "learning",
           "summary": "Научи: „В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s…\" (+1 още)"
         },
