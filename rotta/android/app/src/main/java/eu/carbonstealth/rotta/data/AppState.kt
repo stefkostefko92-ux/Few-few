@@ -58,6 +58,13 @@ class AppState(context: Context) {
         _notificationsAsked.value = true
     }
 
+    /** The server's cursor for the next chat pull (server inv. 53); null before the first pull. */
+    val chatCursor: String? get() = prefs.getString(K_CHAT_CURSOR, null)
+
+    fun setChatCursor(cursor: String?) {
+        prefs.edit { if (cursor == null) remove(K_CHAT_CURSOR) else putString(K_CHAT_CURSOR, cursor) }
+    }
+
     private val _chatSeenAt = MutableStateFlow(prefs.getLong(K_CHAT_SEEN, 0L))
 
     /** When the driver last had the chat open: newer office messages are "new" (inv. 33). */
@@ -205,6 +212,7 @@ class AppState(context: Context) {
 
     private companion object {
         const val K_PUSH_SENT = "pushSent"
+        const val K_CHAT_CURSOR = "chatCursor"
         const val K_NOTIF_ASKED = "notificationsAsked"
         const val K_PUSH_ID = "pushId"
         const val K_PUSH_ASKED = "pushAskedAt"

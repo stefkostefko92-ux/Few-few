@@ -170,7 +170,8 @@ data class ChatMessageDto(
     val readByOfficeAt: String? = null,
 )
 
-@Serializable data class ChatResponse(val messages: List<ChatMessageDto>)
+/** [cursor]: the server's own clock for the next `after` (server inv. 53); null from older servers and the demo. */
+@Serializable data class ChatResponse(val messages: List<ChatMessageDto>, val cursor: String? = null)
 
 @Serializable data class SyncResponse(val results: List<OpResultDto>)
 

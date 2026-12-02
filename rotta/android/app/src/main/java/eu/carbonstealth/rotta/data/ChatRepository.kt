@@ -15,7 +15,12 @@ import java.util.UUID
  * The chat with the office (android/SPEC inv. 33): written messages wait in Room as PENDING and go out as CHAT_SEND
  * in /sync; the server's id comes back, so the next pull refreshes the same row instead of adding a copy.
  */
-class ChatRepository(private val db: RottaDatabase, private val api: DriverApi, private val clock: ServerClock) {
+class ChatRepository(
+    private val db: RottaDatabase,
+    private val api: DriverApi,
+    private val clock: ServerClock,
+    private val state: AppState,
+) {
     enum class Send { Queued, Empty, TooLong }
 
     val messages: Flow<List<MessageEntity>> = db.chat().observeAll()
@@ -53,7 +58,7 @@ class ChatRepository(private val db: RottaDatabase, private val api: DriverApi, 
             when (val r = api.sync(ops)) {
                 is ApiResult.Ok -> {
                     val byId = r.value.results.associateBy(OpResultDto::opId)
-                    for (m in batch) byId[m.opId]?.let { db.chat().markSent(m.opId.orEmpty(), it.messageId) }
+                    for (m in batch) byId[m.opId]?.let { db.chat().settle(m.opId.orEmpty(), it.messageId) }
                     Answer.Accepted(batch.associateWith { byId[it.opId]?.status ?: "APPLIED" })
                 }
                 is ApiResult.Failure ->
@@ -70,7 +75,8 @@ class ChatRepository(private val db: RottaDatabase, private val api: DriverApi, 
      * driver about each exactly once (inv. 34).
      */
     suspend fun pull(): List<MessageEntity>? {
-        val after = db.chat().cursor()?.let { Times.format(it) }
+        // The server's own cursor (server inv. 53); the newest server row only for servers that do not send one.
+        val after = state.chatCursor ?: db.chat().cursor()?.let { Times.format(it) }
         val r = api.chat(after) as? ApiResult.Ok ?: return null
         val fresh = mutableListOf<MessageEntity>()
         for (m in r.value.messages) {
@@ -93,13 +99,20 @@ class ChatRepository(private val db: RottaDatabase, private val api: DriverApi, 
             db.chat().insert(row)
             if (!m.fromDriver) fresh += row
         }
+        r.value.cursor?.let(state::setChatCursor)
         return fresh
     }
+
+    /** No pull yet since sign-in: what comes now is history, not news (inv. 34). */
+    suspend fun neverPulled(): Boolean = state.chatCursor == null && db.chat().cursor() == null
 
     /** The phone keeps 90 days too (server inv. 51). */
     suspend fun purge(now: Long) = db.chat().purgeBefore(now - KEEP_MS)
 
-    suspend fun clear() = db.chat().clear()
+    suspend fun clear() {
+        db.chat().clear()
+        state.setChatCursor(null)
+    }
 
     companion object {
         const val MAX = 2000

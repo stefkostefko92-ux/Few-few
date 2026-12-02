@@ -20,7 +20,9 @@ import eu.carbonstealth.rotta.notify.TripSnapshot
 import eu.carbonstealth.rotta.push.PushChannel
 import eu.carbonstealth.rotta.sync.BatchSender.Answer
 import eu.carbonstealth.rotta.tracking.TrackingRepository
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
@@ -36,7 +38,7 @@ class SyncEngine(
     private val tracking: TrackingRepository,
     private val state: AppState,
     private val clock: ServerClock,
-    private val chat: ChatRepository = ChatRepository(db, api, clock),
+    private val chat: ChatRepository = ChatRepository(db, api, clock, state),
     private val push: PushChannel? = null,
     private val notifier: Notifier = Notifier { },
 ) {
@@ -53,12 +55,19 @@ class SyncEngine(
         val before = db.trips().versions().associate { it.id to it.version }
         val actions = pushOutbox()
         val sent = chat.push()
+        // News first, uploads after: a push opens only a few seconds, and photos can take all of them.
+        // Pull and notice are not cancelled half-way: rows written without their notice would never be told.
+        val (pulled, fresh) = withContext(NonCancellable) {
+            val pulled = trips.pull() is ApiResult.Ok
+            val history = chat.neverPulled()
+            // A send without an answer may already be on the server: its copy waits for the answer (inv. 33).
+            val fresh = if (sent) chat.pull() else null
+            chat.purge(clock.now())
+            tell(before, pulled, if (history) emptyList() else fresh.orEmpty())
+            pulled to fresh
+        }
         val files = proofs.upload(api)
         val uplink = tracking.uplink()
-        val pulled = trips.pull() is ApiResult.Ok
-        val fresh = chat.pull()
-        chat.purge(clock.now())
-        tell(before, pulled, fresh.orEmpty())
         refreshProfile()
         registerPush()
         state.setClockWrong(clock.isWrong)

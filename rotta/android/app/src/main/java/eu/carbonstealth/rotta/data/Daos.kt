@@ -280,6 +280,18 @@ interface ChatDao {
     @Query("UPDATE message SET state = 'SENT', serverId = :serverId WHERE opId = :opId")
     suspend fun markSent(opId: String, serverId: String?)
 
+    @Query("DELETE FROM message WHERE opId = :opId")
+    suspend fun deleteByOpId(opId: String)
+
+    /**
+     * The server's answer to CHAT_SEND. If a pull already brought the server's copy (the first answer was lost),
+     * that copy stays and the local row goes: one message, and no second row with the same server id.
+     */
+    @Transaction
+    suspend fun settle(opId: String, serverId: String?) {
+        if (serverId != null && byServerId(serverId) != null) deleteByOpId(opId) else markSent(opId, serverId)
+    }
+
     @Query("UPDATE message SET state = 'FAILED' WHERE opId IN (:opIds)")
     suspend fun markFailed(opIds: List<String>)
 

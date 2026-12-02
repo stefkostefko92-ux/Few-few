@@ -48,7 +48,7 @@ class AppGraph(private val context: Context) {
     val device: DeviceSession = DeviceSession(
         db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push?.forget() },
     )
-    val chat = ChatRepository(db, api, clock)
+    val chat = ChatRepository(db, api, clock, state)
     val notifier = AndroidNotifier(context)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, notifier)
 

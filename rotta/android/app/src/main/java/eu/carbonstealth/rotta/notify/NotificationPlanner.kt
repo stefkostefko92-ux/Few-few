@@ -3,7 +3,7 @@ package eu.carbonstealth.rotta.notify
 /**
  * What to tell the driver after a sync (android/SPEC inv. 34). Pure: the data before and after the pull in,
  * the notices out. Each office message and each trip version is told once; the first snapshot after sign-in
- * is not news.
+ * is not news, and neither is the chat history of the first pull (the caller passes no messages then).
  */
 data class TripSnapshot(val id: String, val date: String, val version: Int, val stops: Int, val label: String?, val status: String)
 

@@ -175,6 +175,8 @@ class DeviceSession(
     private suspend fun wipeData() {
         db.outbox().clear()
         db.chat().clear()
+        // The chat goes with its cursor, or the next pull would start after messages the phone no longer has.
+        state.setChatCursor(null)
         db.proofs().clear()
         proofs.wipeFiles()
         tracking.wipe()

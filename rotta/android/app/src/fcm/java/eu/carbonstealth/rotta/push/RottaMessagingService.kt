@@ -5,6 +5,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import eu.carbonstealth.rotta.RottaApp
 import eu.carbonstealth.rotta.sync.SyncEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -33,7 +34,15 @@ class RottaMessagingService : FirebaseMessagingService() {
         val graph = (application as RottaApp).graph
         // A high-priority message opens a short window: one round now (this is a worker thread of Firebase),
         // WorkManager for whatever is left over.
-        when (runBlocking { withTimeoutOrNull(WINDOW_MS) { graph.sync.run() } }) {
+        val result = try {
+            runBlocking { withTimeoutOrNull(WINDOW_MS) { graph.sync.run() } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A failing round must not take the process down from a push: WorkManager tries again.
+            null
+        }
+        when (result) {
             SyncEngine.Result.Done -> Unit
             SyncEngine.Result.TrackingRevoked -> graph.onTrackingRevoked()
             SyncEngine.Result.RetryLater, null -> graph.kickSync()

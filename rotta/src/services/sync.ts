@@ -96,7 +96,8 @@ async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void>
   if (pending > 0) return;
   await tx.trip.updateMany({
     where: { id: tripId, status: { in: ['PLANNED', 'IN_PROGRESS'] } },
-    data: { status: 'COMPLETED', version: { increment: 1 } },
+    // Без версия: шофьорът сам е затворил курса — не е промяна за телефона (инв. 54).
+    data: { status: 'COMPLETED' },
   });
   // Линкът за клиента изтича 24 ч след последната доставка (инв. 28).
   await tx.trackingLink.updateMany({

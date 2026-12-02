@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 @Config(application = android.app.Application::class)
 class ChatRepositoryTest {
     private val f = Fixtures()
-    private val chat = ChatRepository(f.db, f.api, f.clock)
+    private val chat = ChatRepository(f.db, f.api, f.clock, f.state)
 
     @After fun close() = f.close()
 
@@ -60,6 +60,40 @@ class ChatRepositoryTest {
         f.server.on("GET /chat", json(200, """{"messages":[]}"""))
         chat.pull()
         assertEquals("2026-12-02T08:02:00Z", f.server.sent("GET /chat").last().url.queryParameter("after"))
+    }
+
+    @Test fun `the server's cursor is kept, and the office reading an older message reaches the phone`() = runTest {
+        f.identify()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.on(
+            "GET /chat",
+            json(200, """{"messages":[{"id":"m-1","body":"Arrivo","fromDriver":true,"createdAt":"2026-12-02T08:00:00.000Z"}],"cursor":"2026-12-02T08:00:50.000Z"}"""),
+            json(200, """{"messages":[{"id":"m-1","body":"Arrivo","fromDriver":true,"createdAt":"2026-12-02T08:00:00.000Z","readByOfficeAt":"2026-12-02T08:05:00.000Z"}],"cursor":"2026-12-02T08:05:50.000Z"}"""),
+        )
+        chat.pull()
+        assertNull(chat.messages.first().single().readByOfficeAt)
+        chat.pull()
+        assertEquals("verbatim, as the server gave it", "2026-12-02T08:00:50.000Z", f.server.sent("GET /chat").last().url.queryParameter("after"))
+        assertTrue("read mark arrived", chat.messages.first().single().readByOfficeAt != null)
+    }
+
+    @Test fun `a lost answer to CHAT_SEND leaves one message, not a copy and not a crash`() = runTest {
+        f.identify()
+        chat.send("Sono al cancello")
+        val local = chat.messages.first().single()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        // The server applied it, but the answer never arrived; a pull then brings the server's copy.
+        f.server.on("POST /sync", json(503, """{"error":"UNAVAILABLE"}"""))
+        assertEquals(false, chat.push())
+        f.server.on("GET /chat", json(200, """{"messages":[{"id":"m-7","body":"Sono al cancello","fromDriver":true,"createdAt":"2026-12-02T08:00:00.000Z"}]}"""))
+        chat.pull()
+        // The retry gets the stored result with the same id.
+        f.server.on("POST /sync", json(200, """{"results":[{"opId":"${local.opId}","status":"APPLIED","messageId":"m-7"}]}"""))
+        assertTrue(chat.push())
+        val all = chat.messages.first()
+        assertEquals(1, all.size)
+        assertEquals("m-7", all.single().serverId)
+        assertEquals(MessageEntity.SENT, all.single().state)
     }
 
     @Test fun `a refused message stays as not sent and can be tried again`() = runTest {

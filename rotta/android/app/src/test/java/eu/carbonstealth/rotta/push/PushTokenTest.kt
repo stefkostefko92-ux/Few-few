@@ -29,7 +29,7 @@ class PushTokenTest {
     private val channel = FakeChannel(f.state)
 
     private fun engine(push: PushChannel?) =
-        SyncEngine(f.db, f.api, f.trips, f.proofs, f.tracking, f.state, f.clock, ChatRepository(f.db, f.api, f.clock), push = push)
+        SyncEngine(f.db, f.api, f.trips, f.proofs, f.tracking, f.state, f.clock, ChatRepository(f.db, f.api, f.clock, f.state), push = push)
 
     @Before fun scripted() {
         f.identify()

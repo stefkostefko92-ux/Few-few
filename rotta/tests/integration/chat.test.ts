@@ -9,6 +9,7 @@ import {
   call,
   activateDevice,
   createTrip,
+  enableTracking,
   type DeviceTokens,
   type Harness,
   type SeedCompany,
@@ -162,7 +163,7 @@ describe('чат с диспечера (М5)', { skip }, () => {
     assert.equal(tooLong.status, 400);
   });
 
-  test('53: телефонът вижда само своите съобщения; „after“ дава само новите', async () => {
+  test('53: телефонът вижда само своите съобщения; „after“ дава новите (и повторените — по id)', async () => {
     const other = await activateDevice(h, disp, A.drivers[1]!.id);
     await call(h, 'POST', `/api/v1/chats/${A.drivers[1]!.id}`, {
       cookie: disp,
@@ -185,10 +186,38 @@ describe('чат с диспечера (М5)', { skip }, () => {
         bearer: dev.accessToken,
       },
     );
-    assert.deepEqual(
-      (newer.json.messages as Msg[]).map((m) => m.body),
-      ['Nuovo'],
-    );
+    const bodies = (newer.json.messages as Msg[]).map((m) => m.body);
+    assert.equal(bodies.at(-1), 'Nuovo');
+    assert.ok(!bodies.includes('Solo per Autista2'));
+    // Before the cursor and unchanged since: never again.
+    const ids = new Set((newer.json.messages as Msg[]).map((m) => m.id));
+    for (const m of mine.json.messages as Msg[]) {
+      const changed = m.readByOfficeAt !== null && m.readByOfficeAt > last.createdAt;
+      if (m.createdAt <= last.createdAt && !changed) assert.ok(!ids.has(m.id), m.body);
+    }
+  });
+
+  test('53: „прочетено“ от офиса стига до телефона и след курсора; отговорът носи курсора', async () => {
+    const sent = await send('Sono al cancello 3');
+    assert.equal(sent.status, 200);
+    const first = await call(h, 'GET', '/api/driver/v1/chat', { bearer: dev.accessToken });
+    const cursor = String(first.json.cursor);
+    assert.ok(!Number.isNaN(Date.parse(cursor)), 'курсор ISO');
+    assert.ok(Date.parse(cursor) <= Date.now(), 'курсорът е по часа на сървъра');
+    const mine = (first.json.messages as Msg[]).find((m) => m.body === 'Sono al cancello 3');
+    assert.equal(mine?.readByOfficeAt, null);
+
+    // The office opens the conversation after the phone's pull: the read mark must still reach the phone.
+    await new Promise((r) => setTimeout(r, 20));
+    await h.db.message.update({
+      where: { id: mine!.id },
+      data: { readByOfficeAt: new Date(Date.parse(cursor) + 15_000) },
+    });
+    const next = await call(h, 'GET', `/api/driver/v1/chat?after=${encodeURIComponent(cursor)}`, {
+      bearer: dev.accessToken,
+    });
+    const again = (next.json.messages as Msg[]).find((m) => m.id === mine!.id);
+    assert.ok(again?.readByOfficeAt, 'прочетеното се връща с новия час');
   });
 
   test('51: след 90 дни съобщенията изчезват', async () => {
@@ -225,5 +254,39 @@ describe('чат с диспечера (М5)', { skip }, () => {
     assert.equal(added.status, 201, JSON.stringify(added.json));
     assert.equal(await version(), v0 + 2);
     assert.equal(await pushes(), p0 + 2);
+  });
+
+  test('54: курс, започнат или приключен от самия шофьор, не е промяна за телефона (без версия, без сигнал)', async () => {
+    await enableTracking(h, A.id);
+    const t = await createTrip(h, disp, driverId, 1);
+    const before = await h.db.trip.findUniqueOrThrow({ where: { id: t.tripId } });
+    const pushes = () =>
+      h.db.job.count({ where: { kind: 'PUSH_SYNC', payload: { equals: { driverId } } } });
+    const p0 = await pushes();
+    const start = await call(h, 'POST', '/api/driver/v1/tracking/start', {
+      bearer: dev.accessToken,
+      origin: null,
+      body: { tripId: t.tripId },
+    });
+    assert.equal(start.status, 200, JSON.stringify(start.json));
+    const done = await call(h, 'POST', '/api/driver/v1/sync', {
+      bearer: dev.accessToken,
+      origin: null,
+      body: {
+        ops: [
+          {
+            opId: randomUUID(),
+            type: 'STOP_COMPLETE',
+            stopId: t.stopIds[0],
+            completedAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    assert.equal(done.status, 200);
+    const after = await h.db.trip.findUniqueOrThrow({ where: { id: t.tripId } });
+    assert.equal(after.status, 'COMPLETED');
+    assert.equal(after.version, before.version, 'версията е за промените на офиса');
+    assert.equal(await pushes(), p0);
   });
 });

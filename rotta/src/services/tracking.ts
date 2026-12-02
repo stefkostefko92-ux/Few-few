@@ -88,7 +88,8 @@ export async function startSession(
     if (trip.status === 'PLANNED') {
       await tx.trip.update({
         where: { id: trip.id },
-        data: { status: 'IN_PROGRESS', version: { increment: 1 } },
+        // Без версия: тя е за промените на офиса — телефонът ги известява като „курсът е променен“ (инв. 54).
+        data: { status: 'IN_PROGRESS' },
       });
     }
     await audit(tx, {

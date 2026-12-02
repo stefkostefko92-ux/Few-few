@@ -22,7 +22,7 @@ import java.time.LocalDate
 class NotifySyncTest {
     private val f = Fixtures()
     private val posted = mutableListOf<Notice>()
-    private val sync = SyncEngine(f.db, f.api, f.trips, f.proofs, f.tracking, f.state, f.clock, ChatRepository(f.db, f.api, f.clock)) {
+    private val sync = SyncEngine(f.db, f.api, f.trips, f.proofs, f.tracking, f.state, f.clock, ChatRepository(f.db, f.api, f.clock, f.state)) {
         posted += it
     }
     private val today = LocalDate.now().toString()
@@ -39,21 +39,22 @@ class NotifySyncTest {
         }}]}""",
     )
 
-    @Test fun `first sync tells only the message, later a new and a changed trip, nothing twice`() = runTest {
+    @Test fun `the first sync is history and not news, later a message, a new and a changed trip, nothing twice`() = runTest {
         f.identify()
         AppVisibility.foreground = false
         f.server.always("POST /token/refresh", json(200, PAIR))
         f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
         f.server.on("GET /trips", trips("T1" to 0))
-        f.server.on("GET /chat", json(200, """{"messages":[{"id":"m1","body":"Ciao Mario","fromDriver":false,"createdAt":"2026-12-02T07:00:00.000Z"}]}"""))
+        f.server.on("GET /chat", json(200, """{"messages":[{"id":"m0","body":"Benvenuto","fromDriver":false,"createdAt":"2026-12-01T07:00:00.000Z"}],"cursor":"2026-12-02T06:59:50.000Z"}"""))
         sync.run()
-        assertEquals(listOf<Notice>(Notice.Messages(1, "Ciao Mario")), posted)
+        assertEquals("90 days of history after sign-in are not 'new messages'", emptyList<Notice>(), posted)
 
-        posted.clear()
         f.server.on("GET /trips", trips("T1" to 1, "T2" to 0))
-        f.server.on("GET /chat", json(200, """{"messages":[]}"""))
+        f.server.on("GET /chat", json(200, """{"messages":[{"id":"m1","body":"Ciao Mario","fromDriver":false,"createdAt":"2026-12-02T07:00:00.000Z"}],"cursor":"2026-12-02T07:00:50.000Z"}"""))
         sync.run()
-        assertEquals(2, posted.size)
+        assertEquals("2026-12-02T06:59:50.000Z", f.server.sent("GET /chat").last().url.queryParameter("after"))
+        assertEquals(3, posted.size)
+        assertTrue(posted.contains(Notice.Messages(1, "Ciao Mario")))
         assertTrue(posted.any { it is Notice.TripChanged && it.id == "T1" })
         assertTrue(posted.any { it is Notice.TripNew && it.id == "T2" })
 
