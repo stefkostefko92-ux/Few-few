@@ -9,6 +9,7 @@ import {
   ATTESA_MAX_MS,
   ATTESA_MIN_MS,
   daInviare,
+  firmaDaRifare,
   type VoceCoda,
 } from "../coda-offline";
 
@@ -88,5 +89,28 @@ describe("какво се праща сега", () => {
   });
   test("без влязъл потребител — нищо", () => {
     assert.deepEqual(daInviare([voce({})], null, ora), []);
+  });
+});
+
+describe("le firme salvate prima di «Firma e conferma»", () => {
+  test("senza impronta o senza la firma del tecnico: da rifare, con il motivo", () => {
+    const base = {
+      firmaCliente: "data:image/png;base64,x",
+      firmatarioNome: "Anna",
+      firmatarioRuolo: null,
+    };
+    assert.match(String(firmaDaRifare(base)), /Firma e conferma/);
+    assert.ok(
+      firmaDaRifare({ ...base, impronta: "a".repeat(64), firmaTecnico: "x" }),
+    );
+    assert.equal(
+      firmaDaRifare({
+        ...base,
+        impronta: "a".repeat(64),
+        firmaTecnico: "data:image/png;base64,y",
+        firmaTecnicoNome: "Luca",
+      }),
+      null,
+    );
   });
 });

@@ -15,6 +15,7 @@
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { comeRuolo, Sessione, BASE, unico } from "./_client";
+import { nuovaFirma } from "./_firma";
 
 let master: Sessione;
 let direzione: Sessione;
@@ -148,22 +149,19 @@ describe("материали в рапортино → склад", () => {
         descrizione: "Intervento da firmare.",
         oreLavoro: "1",
         esito: "RISOLTO",
+        statoPartenza: "IN_SERVIZIO",
       },
     );
     assert.equal(r.status, 201);
-    const firma = `data:image/png;base64,${Buffer.from([
-      0x89,
-      0x50,
-      0x4e,
-      0x47,
-      0x0d,
-      0x0a,
-      0x1a,
-      0x0a,
-      ...new Array(400).fill(0x42),
-    ]).toString("base64")}`;
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: firma,
+    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/conferma`, {
+      impronta: (
+        await tecnico.get<{ impronta: string }>(
+          `/api/rapportini/${r.dati.id}/conferma`,
+        )
+      ).dati.impronta,
+      firmaTecnico: nuovaFirma(),
+      firmaTecnicoNome: "Luca Bianchi",
+      firmaCliente: nuovaFirma(),
       firmatarioNome: "Mario Rossi",
     });
     assert.equal(f.status, 200, JSON.stringify(f.dati));

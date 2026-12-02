@@ -1,4 +1,5 @@
-// Отчет по id: четене и промяна ДО подписването.
+// Отчет по id: четене (с проверката на печата) и промяна ДО подписването.
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verificaRiferimenti } from "@/lib/riferimenti";
 import { ok, corpoValidato, gestito } from "@/lib/api";
@@ -8,6 +9,7 @@ import { scriviAudit } from "@/lib/audit";
 import { dettagliModifica } from "@/lib/audit-dettagli";
 import { rapportinoSchema } from "@/lib/entities";
 import { rapportinoModificabile } from "@/lib/firma";
+import { statoSigilloDi } from "@/lib/rapporto/conferma-db";
 
 export const GET = gestito(async (_req, ctx) => {
   const s = await richiedeRuolo("TECNICO");
@@ -20,7 +22,8 @@ export const GET = gestito(async (_req, ctx) => {
     },
   });
   if (!r) throw new ErroreHttp(404, "Rapportino non trovato");
-  return ok(r);
+  // Печатът се проверява при всяко показване (docs/spec/rapporto-intervento.md, т. 8).
+  return ok({ ...r, statoSigillo: await statoSigilloDi(r) });
 });
 
 export const PUT = gestito(async (req, ctx) => {
@@ -37,7 +40,28 @@ export const PUT = gestito(async (req, ctx) => {
   if (!rapportinoModificabile(prima.firmatoAt))
     throw new ErroreHttp(409, "Rapportino già firmato: non è più modificabile");
 
-  const dopo = await prisma.rapportino.update({ where: { id }, data });
+  // Условен запис (docs/spec/rapporto-intervento.md, т. 7 — F5): потвърждение между четенето и записа не бива да
+  // остане с друго съдържание под печата. 0 реда — някой е подписал или променил междувременно.
+  const { lavori, ...resto } = data;
+  const upd = await prisma.rapportino.updateMany({
+    where: {
+      id,
+      ...filtroTenant(s),
+      firmatoAt: null,
+      confermatoAt: null,
+      updatedAt: prima.updatedAt,
+    },
+    data: {
+      ...resto,
+      ...(lavori !== undefined ? { lavori: lavori ?? Prisma.DbNull } : {}),
+    },
+  });
+  if (upd.count === 0)
+    throw new ErroreHttp(
+      409,
+      "Rapportino firmato o modificato nel frattempo: ricaricare la pagina",
+    );
+  const dopo = await prisma.rapportino.findUniqueOrThrow({ where: { id } });
   await scriviAudit({
     azione: "UPDATE",
     entita: "rapportini",

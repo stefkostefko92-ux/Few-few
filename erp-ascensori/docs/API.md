@@ -153,12 +153,23 @@ DELETE /api/<entita>/:id      изтриване (RESPONSABILE)
 ключ връща ВЕЧЕ записания рапорт с `200` и `replay: true`; ключ, ползван в друга
 фирма — `409`.
 
-| `/api/rapportini/:id/firma` | `POST` | TECNICO |
-| `/api/rapportini/:id/pdf` | `GET` | TECNICO |
+| `/api/rapportini/:id/conferma` | `GET` | TECNICO — прегледът: редът (без образите на подписите), снимката, отпечатъкът, `statoSigillo`, `firmaDisattivata` |
+| `/api/rapportini/:id/conferma` | `POST` | TECNICO — „Firma e conferma“ (docs/spec/rapporto-intervento.md) |
+| `/api/rapportini/:id/firma` | `POST` | `410` — старото подписване е спряно |
+| `/api/rapportini/:id/pdf` | `GET` | TECNICO; `409`, ако печатът не съвпада |
 
 Рапортичката се създава от ТЕХНИКА на място — това е неговият документ и неговите
-часове. След подпис на клиента е НЕПРОМЕНИМА (`409`): иначе подписът не доказва
-нищо. Тя носи и проверките по чл. 15, ал. 4 (виж гл. 6) и сочи уредбата пряко —
+часове. Подписва се с „Firma e conferma“: `{ impronta, updatedAt?, firmaTecnico,
+firmaTecnicoNome, firmaCliente, firmatarioNome, firmatarioRuolo? }`. Браузърът смята
+отпечатъка сам (`src/lib/rapporto/impronta.ts`, същият модул като на сървъра) —
+сървърът подписва само при съвпадение. Отговори: `200` (и `replay: true` при повтор
+със същите подписи и отпечатък); `409` — друга версия или вече потвърден с други
+подписи; `422` — без `statoPartenza`, „firma già usata“ (в коя да е фирма; отговорът
+не казва къде) или `codice: "impronta_diversa"`; `400` — подписът не е PNG от
+платното; `503` — ключът на печата (`CHIAVE_SIGILLO`) липсва или не познава печатите.
+След потвърждението рапортът е НЕПРОМЕНИМ (`409` на PUT и на материалите), а GET и
+PDF проверяват печата всеки път (`statoSigillo`: `valido` · `non_corrisponde` ·
+`impossibile`). Тя носи и проверките по чл. 15, ал. 4 (виж гл. 6) и сочи уредбата пряко —
 историята на един асансьор е негова, не на поръчката.
 
 | Маршрут                                 | Метод                               | Достъп                   |

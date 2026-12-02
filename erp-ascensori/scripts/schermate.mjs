@@ -25,6 +25,8 @@ const env = {
   DATABASE_URL: DB_URL,
   SESSION_SECRET: "schermate_session_secret_32_chars_minimum",
   AUDIT_HMAC_KEY: "schermate_audit_hmac_key_32_chars_minimum",
+  // Печатът на рапортите (docs/spec/rapporto-intervento.md, т. 6) — различен от другите два ключа.
+  CHIAVE_SIGILLO: "schermate_chiave_sigillo_rapporti_32_chars_min",
   HEALTH_TOKEN: "schermate_health_token",
   // Прикачените файлове искат хранилище; в снимките е временно и се трие с базата.
   STORAGE_DIR: ".schermate-allegati",

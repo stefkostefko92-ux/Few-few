@@ -4,7 +4,7 @@
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { entra, UTENTI, unico } from "./_aiuto";
+import { entra, firmaSu, UTENTI, unico } from "./_aiuto";
 
 test("в шахтата без сигнал: рапорт и подпис на телефона, после сами към сървъра", async ({
   page,
@@ -20,26 +20,25 @@ test("в шахтата без сигнал: рапорт и подпис на �
   await page.getByRole("button", { name: "Nuovo rapportino" }).first().click();
   const form = page.getByRole("dialog");
   await form.getByLabel(/^Descrizione dell'intervento/).fill(testo);
+  await form.getByLabel(/^Alla partenza/).selectOption("IN_SERVIZIO");
 
   // Мрежата пада точно преди „Salva".
   await context.setOffline(true);
   await form.getByRole("button", { name: "Salva", exact: true }).click();
 
-  // Не грешка: подписът се предлага веднага, рапортът е на телефона.
+  // Не грешка: „Firma e conferma“ се предлага веднага, рапортът е на телефона — с прегледа и отпечатъка,
+  // сметнат тук (docs/spec/rapporto-intervento.md, т. 10).
   const firma = page.getByRole("dialog", { name: /salvato sul telefono/ });
   await expect(firma).toBeVisible();
-  const tela = firma.getByLabel("Spazio per la firma");
-  const box = (await tela.boundingBox())!;
-  await page.mouse.move(box.x + 20, box.y + box.height / 2);
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++)
-    await page.mouse.move(
-      box.x + 20 + i * 15,
-      box.y + box.height / 2 + (i % 2 ? 12 : -12),
-    );
-  await page.mouse.up();
+  await expect(firma).toContainText(testo);
+  await expect(firma).toContainText(
+    /Impronta del rapportino mostrato: [0-9a-f]{16}/,
+  );
+  await firma.getByLabel(/^Nome e cognome del tecnico/).fill("Luca Bianchi");
+  await firmaSu(page, firma.getByLabel("Firma del tecnico"), 1);
   await firma.getByLabel(/^Nome e cognome di chi firma/).fill("Mario Rossi");
-  await firma.getByRole("button", { name: "Conferma la firma" }).click();
+  await firmaSu(page, firma.getByLabel("Firma di chi firma per il cliente"), 2);
+  await firma.getByRole("button", { name: "Firma e conferma" }).click();
   await expect(firma).toBeHidden();
 
   const inCoda = page.getByRole("list", {
@@ -61,5 +60,6 @@ test("в шахтата без сигнал: рапорт и подпис на �
   await expect(inCoda).toHaveCount(0, { timeout: 30_000 });
   const riga = page.locator("li", { hasText: testo });
   await expect(riga).toHaveCount(1);
-  await expect(riga).toContainText("Firmato da Mario Rossi");
+  // Отпечатъкът от телефона е съвпаднал с този на сървъра: подписан и запечатан.
+  await expect(riga).toContainText("Firmato e confermato da Mario Rossi");
 });

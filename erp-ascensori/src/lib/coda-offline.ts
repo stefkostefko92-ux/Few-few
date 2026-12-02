@@ -2,10 +2,24 @@
 // (docs/spec/rapportino-offline.md). Съхранението (IndexedDB) е в
 // `coda-offline-idb.ts`; тук няма браузър и няма часовник по подразбиране.
 
+/**
+ * „Firma e conferma“ на телефона (docs/spec/rapporto-intervento.md, т. 10): двата подписа и отпечатъкът на
+ * показаното. Записите отпреди Фаза 3а нямат отпечатък — сървърът вече не ги приема (`firmaDaRifare`).
+ */
 export interface FirmaInCoda {
+  firmaTecnico?: string;
+  firmaTecnicoNome?: string;
+  impronta?: string;
   firmaCliente: string;
   firmatarioNome: string;
   firmatarioRuolo: string | null;
+}
+
+/** Стар подпис в опашката (без отпечатък): отказ с причината, подписва се наново онлайн (F1). */
+export function firmaDaRifare(f: FirmaInCoda): string | null {
+  return f.impronta && f.firmaTecnico && f.firmaTecnicoNome
+    ? null
+    : "Firma salvata con la versione precedente: firmare di nuovo con «Firma e conferma»";
 }
 
 export interface VoceCoda {

@@ -110,7 +110,14 @@ export function gestito(
       if (e instanceof ErroreHttp) {
         log.info("richiesta", { ...base, stato: e.status, durata_ms });
         misura(e.status, durata_ms);
-        return conTraccia(errore(e.status, e.message));
+        return conTraccia(
+          e.codice
+            ? NextResponse.json(
+                { error: e.message, codice: e.codice },
+                { status: e.status },
+              )
+            : errore(e.status, e.message),
+        );
       }
       if (e instanceof ZodError) {
         log.info("richiesta", { ...base, stato: 400, durata_ms });

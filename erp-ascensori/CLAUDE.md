@@ -250,6 +250,15 @@ npm run pdf:galleria                            # всеки вид PDF с пр�
   влезлия потребител. Двоен запис няма: `Rapportino.chiaveClient` е уникален,
   повторът връща записания (200). Материалите остават онлайн — наличността
   се сверява на място.
+- **Рапортът се подписва като в Rilievi** (`docs/spec/rapporto-intervento.md`):
+  „Firma e conferma“ — двата подписа (техник и клиент), снимката на показаното
+  (`istantanea`), отпечатъкът (`rapporto/impronta.ts` — БЕЗ `node:crypto`, същият в
+  браузъра и на сървъра; схемата на съдържанието е в `rapporto/schema.ts`, без
+  Prisma) и HMAC печат с `CHIAVE_SIGILLO` (`rapporto/sigillo.ts`). Хешът на подписа
+  е върху пикселите (`firma-pixel.ts`); повторен подпис → 422. Старият `/firma` е
+  410; подписаните отпреди се запечатват при старта (`scripts/sigilla-storici.ts`
+  в entrypoint-а, етикет `legacy/v1`). Без ключ подписването е изключено, а
+  `/api/readyz` го казва (`firma`).
 - **Предписанията на органа са РАБОТА, не текст** (`docs/spec/prescrizioni.md`):
   проверка с предписания ражда ордин в СЪЩАТА транзакция (`conNumero` обвива
   цялата), със срока като `dataFine`; „con prescrizioni" без текст и срок е 400.

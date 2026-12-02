@@ -65,56 +65,23 @@ describe("rapportino di intervento", () => {
     assert.equal(r.status, 400);
   });
 
-  test("подписът заключва отчета", async () => {
+  // Подписът и заключването — през „Firma e conferma“ (tests/integration/rapporto.int.test.ts).
+  test("старото подписване отговаря 410 и нищо не записва (F1)", async () => {
     const r = await creaRapportino();
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: firmaValida,
-      firmatarioNome: "Mario Rossi",
-      firmatarioRuolo: "Amministratore",
-    });
-    assert.equal(f.status, 200, JSON.stringify(f.dati));
-
-    // Подписаното не се променя — иначе подписът не доказва нищо.
-    const mod = await tecnico.put(`/api/rapportini/${r.dati.id}`, {
-      descrizione: "Testo cambiato dopo la firma",
-    });
-    assert.equal(mod.status, 409);
-  });
-
-  test("вторият подпис се отказва", async () => {
-    const r = await creaRapportino();
-    const corpo = {
-      firmaCliente: firmaValida,
-      firmatarioNome: "Mario Rossi",
-    };
-    assert.equal(
-      (await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, corpo)).status,
-      200,
-    );
-    const secondo = await tecnico.post(
+    const f = await tecnico.post<{ error?: string }>(
       `/api/rapportini/${r.dati.id}/firma`,
-      corpo,
+      {
+        firmaCliente: firmaValida,
+        firmatarioNome: "Mario Rossi",
+        firmatarioRuolo: "Amministratore",
+      },
     );
-    assert.equal(secondo.status, 409);
-  });
-
-  test("подпис, който не е PNG, се отказва", async () => {
-    const r = await creaRapportino();
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
-      firmatarioNome: "Mario Rossi",
-    });
-    assert.equal(f.status, 400);
-  });
-
-  test("PNG по обявление, но не по съдържание, се отказва", async () => {
-    const r = await creaRapportino();
-    const finto = `data:image/png;base64,${Buffer.from("x".repeat(400)).toString("base64")}`;
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: finto,
-      firmatarioNome: "Mario Rossi",
-    });
-    assert.equal(f.status, 400);
+    assert.equal(f.status, 410, JSON.stringify(f.dati));
+    assert.match(String(f.dati.error), /Firma e conferma/);
+    const g = await tecnico.get<{ firmatoAt: string | null }>(
+      `/api/rapportini/${r.dati.id}`,
+    );
+    assert.equal(g.dati.firmatoAt, null);
   });
 
   test("PDF-ът се генерира и е валиден файл", async () => {

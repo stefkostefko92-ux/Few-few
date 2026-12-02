@@ -58,7 +58,10 @@ async function giaRicevuto(chiaveClient: string, tenantId: string | null) {
 export const POST = gestito(async (req, ctx) => {
   const s = await richiedeRuolo("TECNICO");
   const { id } = await ctx.params;
-  const { chiaveClient, ...data } = await corpoValidato(req, schemaCreazione);
+  const { chiaveClient, lavori, ...data } = await corpoValidato(
+    req,
+    schemaCreazione,
+  );
   await verificaRiferimenti(s, data);
 
   // Повторното подаване от опашката: отговорът на първото се е загубил по
@@ -81,6 +84,7 @@ export const POST = gestito(async (req, ctx) => {
       prisma.rapportino.create({
         data: {
           ...data,
+          ...(lavori ? { lavori } : {}),
           numero,
           chiaveClient: chiaveClient ?? undefined,
           ordineLavoroId: id,
@@ -151,7 +155,7 @@ export const POST = gestito(async (req, ctx) => {
     azione: "CREATE",
     entita: "rapportini",
     entitaId: creato.id,
-    dettagli: dettagliCreazione(data),
+    dettagli: dettagliCreazione({ ...data, lavori }),
     utenteId: s.sub,
     tenantId: s.tenantId,
   });

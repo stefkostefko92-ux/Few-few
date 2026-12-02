@@ -6,12 +6,14 @@ import {
   ETICHETTA,
   ETICHETTA_STORICO,
   improntaContenuto,
-  kidDi,
   minutoRoma,
   oreCanoniche,
+  type ContenutoRapporto,
+} from "@/lib/rapporto/impronta";
+import {
+  kidDi,
   sigilloDi,
   verificaSigillo,
-  type ContenutoRapporto,
   type DatiSigillo,
 } from "@/lib/rapporto/sigillo";
 
@@ -156,6 +158,7 @@ describe("il sigillo", () => {
     nomeCliente: "Anna Neri",
     numero: "RAP-2026-0042",
     confermatoAt: "2026-12-02T10:50:00.000Z",
+    firmatoAt: "2026-12-02T10:50:00.000Z",
     confermatoDa: "4e5f6a7b-8c9d-4e0f-a1b2-c3d4e5f6a7b8",
   });
 

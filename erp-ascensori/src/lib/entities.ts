@@ -8,12 +8,7 @@ import { statoAutomezzo } from "@/lib/scadenze-logic";
 import { TIPI_RITENUTA, CAUSALI_RITENUTA } from "@/lib/fiscale/ritenuta";
 import { modalitaValida, condizioneValida } from "@/lib/fiscale/pagamenti";
 import { TIPI_NOTIFICA } from "@/lib/fiscale/sdi-stato";
-import {
-  TIPI_VERIFICA,
-  ESITI_VERIFICA,
-  CONTROLLI_ART15,
-} from "@/lib/normativa/verifiche";
-import { TIPI_INTERVENTO } from "@/lib/normativa/interventi";
+import { TIPI_VERIFICA, ESITI_VERIFICA } from "@/lib/normativa/verifiche";
 import { TIPI_IMPIANTO, REGIMI_IMPIANTO } from "@/lib/normativa/impianti";
 import { erroriPrescrizioni } from "@/lib/prescrizioni";
 
@@ -866,48 +861,8 @@ export const contrattoSchema = conPeriodoValido(contrattoBase);
 
 // ── Отчет за намесата ───────────────────────────────────────────────────────
 
-export const ESITI_INTERVENTO = [
-  "RISOLTO",
-  "DA_COMPLETARE",
-  "RINVIATO",
-  "NON_RISOLVIBILE",
-] as const;
-
-export const rapportinoSchema = z.object({
-  dataOra: dataFacolt,
-  /** Часовете влизат във фактурирането — до две десетични, най-много 24 на ден. */
-  oreLavoro: z
-    .string()
-    .trim()
-    .transform((v) => v.replace(",", "."))
-    .pipe(
-      z
-        .string()
-        .regex(/^\d{1,2}(\.\d{1,2})?$/, "Ore non valide")
-        .refine((v) => Number(v) <= 24, "Massimo 24 ore per intervento"),
-    )
-    .optional(),
-  descrizione: z.string().trim().min(1).max(4000),
-  esito: z.enum(ESITI_INTERVENTO).optional(),
-  tipoIntervento: z.enum(TIPI_INTERVENTO).optional(),
-  materiali: strOpt,
-  noteInterne: strOpt,
-  tecnicoId: uuidOpt,
-  /// Проверките по чл. 15, ал. 4 D.P.R. 162/1999.
-  ///
-  /// `nullable`, не `boolean`: „не е гледано" и „гледано, не е наред" са
-  /// различни неща, а при злополука разликата е между небрежност и открита
-  /// неизправност. `undefined` при промяна значи „не пипай“.
-  ...Object.fromEntries(
-    CONTROLLI_ART15.map((c) => [c.campo, z.boolean().nullish()]),
-  ),
-});
-
-export const firmaSchema = z.object({
-  firmaCliente: z.string().max(700_000),
-  firmatarioNome: z.string().trim().min(1).max(200),
-  firmatarioRuolo: z.string().trim().max(200).nullish(),
-});
+// Схемата на рапорта е и в браузъра (офлайн подписът нормализира същото — docs/spec/rapporto-intervento.md, F8).
+export { rapportinoSchema, ESITI_INTERVENTO } from "@/lib/rapporto/schema";
 
 // ── Схеми за попълване от документ (AI) ─────────────────────────────────────
 //

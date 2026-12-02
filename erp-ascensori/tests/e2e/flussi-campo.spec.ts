@@ -3,7 +3,7 @@
 // склада; жизнен цикъл на договор. Всяка стъпка — бутон на екрана.
 
 import { test, expect, type Page } from "@playwright/test";
-import { entra, UTENTI, unico } from "./_aiuto";
+import { entra, UTENTI, unico, firmaSu } from "./_aiuto";
 
 function sentinella(page: Page) {
   const problemi: string[] = [];
@@ -94,6 +94,7 @@ test("ордин: рапортино с чеклист и материал, по
     .getByRole("radio", { name: "Conforme", exact: true })
     // Входът е `sr-only` зад етикета си — човек натиска етикета.
     .check({ force: true });
+  await dialogo.getByLabel(/^Alla partenza/).selectOption("IN_SERVIZIO");
   await dialogo.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(dialogo).toBeHidden();
   await expect(page.getByText("Sostituito pulsante di piano")).toBeVisible();
@@ -112,6 +113,34 @@ test("ордин: рапортино с чеклист и материал, по
     .fill("2");
   await page.getByRole("button", { name: "Preleva" }).first().click();
   await expect(page.getByText(codice).first()).toBeVisible();
+
+  // „Firma e conferma“ (docs/spec/rapporto-intervento.md, т. 1): прегледът само за четене, двата подписа,
+  // печатът; после PDF-ът и заключеният рапорт.
+  await page.getByRole("button", { name: "Firma e conferma" }).first().click();
+  dialogo = page.getByRole("dialog", { name: /^Firma e conferma/ });
+  await expect(dialogo).toContainText("Sostituito pulsante di piano");
+  await expect(dialogo).toContainText(codice);
+  await dialogo.getByLabel(/^Nome e cognome del tecnico/).fill("Luca Bianchi");
+  await firmaSu(page, dialogo.getByLabel("Firma del tecnico"), 3);
+  await dialogo.getByLabel(/^Nome e cognome di chi firma/).fill("Anna Neri");
+  await dialogo.getByLabel("Qualifica").fill("Amministratore");
+  await firmaSu(
+    page,
+    dialogo.getByLabel("Firma di chi firma per il cliente"),
+    4,
+  );
+  await dialogo.getByRole("button", { name: "Firma e conferma" }).click();
+  await expect(dialogo).toBeHidden();
+  await expect(
+    page.getByText("Firmato e confermato da Anna Neri"),
+  ).toBeVisible();
+  const pdfRapportino = await page.evaluate(async () => {
+    const a = document.querySelector<HTMLAnchorElement>(
+      'a[href^="/api/rapportini/"][href$="/pdf"]',
+    );
+    return a ? (await fetch(a.href)).status : 0;
+  });
+  expect(pdfRapportino).toBe(200);
 
   // DDT на материалите.
   await page.getByRole("button", { name: "Crea DDT dei materiali" }).click();

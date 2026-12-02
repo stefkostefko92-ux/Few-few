@@ -7,6 +7,25 @@ import { prisma } from "@/lib/prisma";
 import { riepilogoIva, toCents, fromCents } from "@/lib/totals";
 import { calcolaRitenuta } from "@/lib/fiscale/ritenuta";
 import { plurale, dataOraIt } from "@/lib/format";
+import { includeRapporto } from "@/lib/rapporto/conferma-db";
+import {
+  ETICHETTA,
+  istantaneaDa,
+  type Istantanea,
+} from "@/lib/rapporto/impronta";
+import type { StatoSigillo } from "@/lib/rapporto/sigillo";
+import {
+  ETICHETTA_AZIONE,
+  ETICHETTA_PARTE,
+  ETICHETTA_STATO_ARRIVO,
+  ETICHETTA_STATO_PARTENZA,
+  lavoriSalvati,
+} from "@/lib/rapporto/lavori";
+import { CONTROLLI_ART15 } from "@/lib/normativa/verifiche";
+import {
+  TIPO_INTERVENTO_LABEL,
+  type TipoIntervento,
+} from "@/lib/normativa/interventi";
 import type {
   Azienda,
   Controparte,
@@ -276,23 +295,11 @@ export async function pdfDdt(
 export async function pdfRapportino(
   id: string,
   tenantId: string | null,
+  statoSigillo?: StatoSigillo | null,
 ): Promise<DocumentoPdf | null> {
   const r = await prisma.rapportino.findFirst({
     where: { id, tenantId },
-    include: {
-      tecnico: { select: { nome: true, cognome: true } },
-      ordineLavoro: {
-        select: {
-          numero: true,
-          oggetto: true,
-          impianto: { select: { matricola: true, indirizzo: true } },
-        },
-      },
-      materialiUsati: {
-        include: { articolo: { select: { codice: true, nome: true } } },
-        orderBy: { createdAt: "asc" },
-      },
-    },
+    include: includeRapporto,
   });
   if (!r) return null;
 
@@ -302,26 +309,68 @@ export async function pdfRapportino(
     RINVIATO: "Rinviato",
     NON_RISOLVIBILE: "Non risolvibile",
   };
+  // След потвърждението листът рисува САМО снимката (docs/spec/rapporto-intervento.md, т. 2): преименуван артикул
+  // или анонимизиран техник не сменят подписания документ.
+  const ist: Istantanea =
+    r.confermatoAt && r.istantanea
+      ? (r.istantanea as unknown as Istantanea)
+      : istantaneaDa(r, r.firmatarioRuolo);
+  const lavori = lavoriSalvati(r.lavori);
+  const sn = (v: boolean | null) =>
+    v === true ? "Sì" : v === false ? "No" : null;
+  const controlli = CONTROLLI_ART15.filter(
+    (c) => r[c.campo] === true || r[c.campo] === false,
+  ).map((c) => `${c.etichetta}: ${r[c.campo] ? "conforme" : "NON conforme"}`);
+  const note = [
+    controlli.length && `Verifiche art. 15\n${controlli.join("\n")}`,
+    r.noteCliente && `Note per il cliente\n${r.noteCliente}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const nuovo = r.etichettaSigillo === ETICHETTA && r.confermatoAt;
+  const chi =
+    nuovo && r.confermatoDa
+      ? await prisma.user.findUnique({
+          where: { id: r.confermatoDa },
+          select: { nome: true, cognome: true },
+        })
+      : null;
+  const verifica =
+    statoSigillo === "impossibile"
+      ? " · verifica del sigillo impossibile (chiave sconosciuta)"
+      : "";
+  const sigillo =
+    r.confermatoAt && r.impronta
+      ? nuovo
+        ? `Firmato e confermato il ${dataOraIt(r.confermatoAt)}${chi ? ` da ${chi.nome} ${chi.cognome}` : ""} · impronta ${r.impronta}${verifica}`
+        : `Firmato prima del sigillo · sigillato il ${dataOraIt(r.confermatoAt)} · impronta ${r.impronta}${verifica}`
+      : null;
 
   return {
     chiave: "rapportino",
     tipo: "Rapportino di intervento",
     numero: r.numero,
     data: r.dataOra,
-    oggetto: r.ordineLavoro.oggetto,
+    oggetto: ist.ordine.oggetto,
     ...(await datiStampa(tenantId)),
     destinatario: null,
     corpo: r.descrizione,
-    // Вложеното — първо артикулите ОТ СКЛАДА (с количество; те са свалили
-    // наличността), после свободният текст за онова, което не е складов артикул.
-    //
-    // Листът трябва да казва СЪЩОТО, което казва системата: клиентът подписва
-    // тази хартия, а „взети две части" срещу „вписана една" е спор, който после
-    // никой не може да разреши.
+    // „Lavori eseguiti“ по части, после вложеното — първо артикулите ОТ СКЛАДА (с количество; те са свалили
+    // наличността), после свободният текст. Листът казва СЪЩОТО, което казва системата: клиентът подписва него.
     righe: [
-      ...r.materialiUsati.map((m) => ({
-        descrizione: `${m.articolo.codice} — ${m.articolo.nome}`,
-        quantita: String(m.quantita),
+      ...lavori.map((l) => ({
+        descrizione: [
+          ETICHETTA_PARTE[l.parte],
+          ETICHETTA_AZIONE[l.azione],
+          l.descrizione,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        quantita: l.quantita,
+      })),
+      ...ist.materiali.map((m) => ({
+        descrizione: `${m.codice} — ${m.nome}`,
+        quantita: m.quantita,
       })),
       ...(r.materiali
         ? r.materiali
@@ -333,33 +382,75 @@ export async function pdfRapportino(
     ],
     conPrezzi: false,
     dettagli: [
-      { label: "Ordine di lavoro", valore: r.ordineLavoro.numero },
-      ...(r.ordineLavoro.impianto
+      { label: "Ordine di lavoro", valore: ist.ordine.numero },
+      ...(ist.impianto
         ? [
             {
               label: "Impianto",
-              valore: `${r.ordineLavoro.impianto.matricola}${
-                r.ordineLavoro.impianto.indirizzo
-                  ? ` — ${r.ordineLavoro.impianto.indirizzo}`
-                  : ""
-              }`,
+              valore: `${ist.impianto.matricola}${ist.impianto.indirizzo ? ` — ${ist.impianto.indirizzo}` : ""}`,
             },
           ]
         : []),
       {
-        label: "Tecnico",
-        valore: r.tecnico ? `${r.tecnico.nome} ${r.tecnico.cognome}` : "—",
+        label: "Tecnici",
+        valore: [ist.tecnico, r.altriTecnici].filter(Boolean).join(", ") || "—",
       },
+      ...(r.oraArrivo || r.oraFine
+        ? [
+            {
+              label: "Orario",
+              valore: `${r.oraArrivo ?? "—"} – ${r.oraFine ?? "—"}`,
+            },
+          ]
+        : []),
+      {
+        label: "Motivo",
+        valore:
+          TIPO_INTERVENTO_LABEL[r.tipoIntervento as TipoIntervento] ??
+          r.tipoIntervento,
+      },
+      ...(r.segnalato ? [{ label: "Segnalato", valore: r.segnalato }] : []),
+      ...(r.statoArrivo
+        ? [
+            {
+              label: "All'arrivo",
+              valore: ETICHETTA_STATO_ARRIVO[r.statoArrivo],
+            },
+          ]
+        : []),
+      ...(sn(r.proveFunzionamento)
+        ? [
+            {
+              label: "Prove di funzionamento",
+              valore: sn(r.proveFunzionamento) as string,
+            },
+          ]
+        : []),
+      ...(r.statoPartenza
+        ? [
+            {
+              label: "Alla partenza",
+              valore: ETICHETTA_STATO_PARTENZA[r.statoPartenza],
+            },
+          ]
+        : []),
       { label: "Ore di lavoro", valore: r.oreLavoro.toString() },
       { label: "Esito", valore: ESITO[r.esito] ?? r.esito },
     ],
+    note: note || null,
     firma:
       r.firmaCliente && r.firmatoAt
         ? {
             immagine: r.firmaCliente,
             nome: r.firmatarioNome ?? "—",
-            ruolo: r.firmatarioRuolo,
+            // Под печата са ролята от снимката и истинският час на подписа (при старите — отпреди печата).
+            ruolo: r.confermatoAt ? ist.ruoloFirmatario : r.firmatarioRuolo,
             data: r.firmatoAt,
+            tecnico:
+              nuovo && r.firmaTecnico
+                ? { immagine: r.firmaTecnico, nome: r.firmaTecnicoNome ?? "—" }
+                : null,
+            sigillo,
           }
         : null,
     // Неподписаният отчет не доказва приемане — казва го на самия лист.

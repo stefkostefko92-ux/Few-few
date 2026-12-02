@@ -12,6 +12,7 @@ import {
   attesaDopo,
   daInviare,
   esitoRisposta,
+  firmaDaRifare,
   type FirmaInCoda,
   type VoceCoda,
 } from "@/lib/coda-offline";
@@ -125,8 +126,14 @@ export async function sincronizza(utenteId: string | null): Promise<number> {
         await salvaVoce(voce);
       }
       if (voce.stato === "inviato" && voce.rapportinoId && voce.firma) {
+        const vecchia = firmaDaRifare(voce.firma);
+        if (vecchia) {
+          await rinvia(voce, "rifiutato", vecchia);
+          continue;
+        }
+        // Без `updatedAt`: телефонът не знае версията на сървъра — решава отпечатъкът (т. 10).
         const r = await apiFetch<{ error?: string }>(
-          `/api/rapportini/${voce.rapportinoId}/firma`,
+          `/api/rapportini/${voce.rapportinoId}/conferma`,
           { method: "POST", body: JSON.stringify(voce.firma) },
         );
         const esito = esitoRisposta(r.stato);

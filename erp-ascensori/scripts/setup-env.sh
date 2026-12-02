@@ -38,10 +38,22 @@ riempi() {
 }
 
 echo "→ Тайни"
+# Съществуваща инсталация, на която сега се появява ключът на печата: ако някога е имала ключ (бекъп на .env),
+# той трябва да се върне — нов ключ изключва подписването, докато старите печати са с другия.
+NUOVA_INSTALLAZIONE=1
+grep -qE '^SESSION_SECRET="[^"]+"' "$FILE" && NUOVA_INSTALLAZIONE=0
+SIGILLO_PRIMA=0
+grep -qE '^CHIAVE_SIGILLO="[^"]+"' "$FILE" && SIGILLO_PRIMA=1
 riempi SESSION_SECRET  "$(openssl rand -hex 32)"
 riempi AUDIT_HMAC_KEY  "$(openssl rand -hex 32)"
 riempi HEALTH_TOKEN    "$(openssl rand -hex 16)"
 riempi CHIAVE_CIFRATURA "$(openssl rand -hex 32)"
+riempi CHIAVE_SIGILLO  "$(openssl rand -hex 32)"
+if [ "$NUOVA_INSTALLAZIONE" = 0 ] && [ "$SIGILLO_PRIMA" = 0 ]; then
+  echo "  ⚠ CHIAVE_SIGILLO е нова на съществуваща инсталация. Ако в бекъпа на .env има стара"
+  echo "    CHIAVE_SIGILLO, върни НЕЯ: с нов ключ старите печати са „verifica impossibile“ и"
+  echo "    подписването на рапорти остава изключено (виж /api/readyz → firma)."
+fi
 # Bootstrap потребителят на Postgres. Приложението не го ползва — с него се
 # създава само приложната роля при първото вдигане (виж deploy/postgres-init/).
 riempi POSTGRES_BOOTSTRAP_PASSWORD "$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
@@ -86,6 +98,9 @@ echo "                         real_ip_header CF-Connecting-IP в Nginx, за д
 echo "                         \$remote_addr истинският клиент — стойността тук"
 echo "                         пак остава 1."
 echo "    BACKUP_AGE_RECIPIENT публичен ключ на age за криптиране на бекъпите"
+echo ""
+echo "  ВАЖНО: CHIAVE_SIGILLO е ключът на печата на подписаните рапорти — пази го"
+echo "  заедно с AUDIT_HMAC_KEY извън машината; без него печатите не се проверяват."
 echo ""
 echo "  ВАЖНО: AUDIT_HMAC_KEY е доказателственият ключ на регистъра. Копирай го"
 echo "  в мениджъра на пароли ИЗВЪН тази машина. Смяната му прави целия"
