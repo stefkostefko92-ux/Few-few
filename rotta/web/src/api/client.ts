@@ -53,11 +53,16 @@ export async function api<T>(
 }
 
 /** Изпращане на файл (снимка на документ) като суров поток — сървърът проверява вида по байтовете. */
-export async function upload<T>(path: string, file: Blob, schema: ZodType<T>): Promise<T> {
+export async function upload<T>(
+  path: string,
+  file: Blob,
+  schema: ZodType<T>,
+  method: 'POST' | 'PUT' = 'POST',
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(BASE + path, {
-      method: 'POST',
+      method,
       credentials: 'same-origin',
       headers: { 'Content-Type': file.type || 'application/octet-stream' },
       body: file,

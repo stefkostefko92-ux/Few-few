@@ -1,7 +1,9 @@
 import { NavLink, Outlet } from 'react-router';
+import { useBrand } from '@/api/brand';
 import { useChats, useLogout, useSwitchCompany } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
+import { BrandMark } from '@/ui/BrandMark';
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
 import { can, useSession } from './session';
@@ -26,6 +28,7 @@ export function Shell({ live }: { live: boolean }) {
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
   const chats = useChats();
+  const brand = useBrand(Boolean(me.company));
   const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
   return (
     <div className="flex min-h-dvh">
@@ -74,6 +77,7 @@ export function Shell({ live }: { live: boolean }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between gap-4 border-b border-line bg-panel/80 px-6 backdrop-blur">
           <div className="flex min-w-0 items-center gap-3">
+            {brand.data && <BrandMark brand={brand.data} size={30} />}
             {me.companies.length > 1 ? (
               <label className="flex items-center gap-2 text-[14px] font-semibold">
                 <span className="sr-only">{t('company.switch')}</span>

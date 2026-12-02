@@ -109,6 +109,8 @@ export async function buildExport(
       auditLog,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
+    const logo = await db.companyLogo.findUnique({ where: { companyId } });
+    if (logo) files.push({ name: 'brand/logo.webp', data: Buffer.from(logo.data) });
     for (const a of attachments) {
       files.push({ name: `files/${a.id}.webp`, data: await loadImage(config, a) });
     }

@@ -66,7 +66,10 @@ model Company {
   closureRequestedAt   DateTime?
   closureScheduledFor  DateTime?
   closureRequestedById String?   @db.Uuid
+  /// Цветът на марката (SPEC инв. 62): #RRGGBB с главни букви (CHECK) — само за украса, никога за текст.
+  brandColor           String?
 
+  logo          CompanyLogo?
   memberships   Membership[]
   supportGrants SupportGrant[]
   drivers       Driver[]
@@ -87,6 +90,15 @@ model Company {
   messages      Message[]
   checklists    ChecklistTemplate[]
   checklistRuns ChecklistRun[]
+}
+
+/// Логото на фирмата (SPEC инв. 62): WebP без метаданни, до 512 × 512 px. Отделно, за да не се чете с фирмата.
+model CompanyLogo {
+  companyId String   @id @db.Uuid
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  data      Bytes
+  sha256    String
+  updatedAt DateTime @updatedAt
 }
 
 model User {

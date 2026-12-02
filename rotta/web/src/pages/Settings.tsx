@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';
 import { Segmented, TextField } from '@/ui/Field';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
+import { BrandSettings } from '@/settings/Brand';
 import { ChecklistEditor } from '@/settings/Checklist';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
@@ -125,6 +126,9 @@ export function Settings() {
         </Section>
         <Section title={t('settings.password')}>
           <PasswordForm />
+        </Section>
+        <Section title={t('settings.brand')}>
+          <BrandSettings />
         </Section>
         {profile.data && (
           <Section title={t('settings.gps')}>

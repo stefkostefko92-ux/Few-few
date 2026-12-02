@@ -1,3 +1,4 @@
+import { brandForDevice } from '../../services/brand.js';
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { SyncBody, runSync } from '../../services/sync.js';
@@ -185,6 +186,8 @@ export function driverRoutes(deps: AppDeps): Router {
     const { liveViewRoles, ...rest } = profile;
     res.json({
       profile: { ...rest, liveViewRoles },
+      // Брандът на фирмата (инв. 62) — тук, за да не е още една заявка във всеки кръг на синхронизацията.
+      company: await brandForDevice(deps.db, dev.companyId),
       session: session
         ? {
             open: true,

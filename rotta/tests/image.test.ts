@@ -78,3 +78,18 @@ test('над тавана на байтовете → TOO_LARGE', async () => {
     return true;
   });
 });
+
+test('maxSide смалява по-голямата страна и пази пропорцията; малките не се уголемяват', async () => {
+  const wide = await sharp({
+    create: { width: 1200, height: 600, channels: 3, background: '#123' },
+  })
+    .png()
+    .toBuffer();
+  const out = await normalizeImage(wide, { maxSide: 512 });
+  assert.deepEqual([out.width, out.height], [512, 256]);
+  const small = await sharp({ create: { width: 100, height: 40, channels: 3, background: '#123' } })
+    .png()
+    .toBuffer();
+  const same = await normalizeImage(small, { maxSide: 512 });
+  assert.deepEqual([same.width, same.height], [100, 40]);
+});
