@@ -305,4 +305,12 @@
         <item quantity="few">%d mesaje noi</item>
         <item quantity="other">%d de mesaje noi</item>
     </plurals>
+    <!-- Alerts permission (android/SPEC inv. 34) -->
+    <string name="notif_offer_title">Notificări de la birou</string>
+    <string name="notif_offer_text">Mesaje noi și curse modificate, chiar cu aplicația închisă.</string>
+    <string name="notif_offer_enable">Activează</string>
+    <string name="privacy_notif_title">Notificări</string>
+    <string name="privacy_notif_on">Activate: mesaje de la birou și curse modificate.</string>
+    <string name="privacy_notif_off">Dezactivate: vei vedea mesajele doar când deschizi aplicația.</string>
+    <string name="privacy_notif_settings">Setările telefonului</string>
 </resources>

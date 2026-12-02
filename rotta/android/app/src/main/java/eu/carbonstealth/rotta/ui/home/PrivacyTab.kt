@@ -47,6 +47,8 @@ data class PrivacyUi(
     val session: TrackSessionEntity?,
     val companyName: String,
     val theme: ThemeMode = ThemeMode.LIGHT,
+    /** Whether the phone lets the app post notifications (android/SPEC inv. 34). */
+    val notificationsOn: Boolean = true,
 )
 
 class PrivacyActions(
@@ -56,6 +58,7 @@ class PrivacyActions(
     val openHistory: () -> Unit,
     val disconnect: () -> Unit,
     val pickTheme: (ThemeMode) -> Unit = {},
+    val openNotificationSettings: () -> Unit = {},
 )
 
 /** Transparency for the driver (android/SPEC inv. 20): what is collected, on which basis, who sees it. */
@@ -82,6 +85,7 @@ fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = 
         if (ui.companyName.isNotBlank()) {
             Text(stringResource(R.string.controller, ui.companyName), style = RottaType.Caption, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
+        AlertsCard(ui.notificationsOn, actions.openNotificationSettings)
         ThemeCard(ui.theme, actions.pickTheme)
         GlassButton(stringResource(R.string.disconnect), Icons.LinkOff, actions.disconnect, Modifier.fillMaxWidth(), iconTint = Palette.Danger)
         Spacer(Modifier.padding(bottom = 88.dp))

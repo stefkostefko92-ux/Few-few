@@ -255,6 +255,9 @@
     - Всяко съобщение и всяка версия на курс се известява веднъж. Пазят се само `id` и `version`, без
       съдържанието.
     - Докосването отваря чата или „Oggi“. `R` (`NotificationPlanner` е чиста логика)
+    - На Android 13+ разрешението се иска с карта „Avvisi dall'ufficio“ на „Oggi“, докато шофьорът не отговори
+      („Attiva“ → системният диалог, „Non ora“ → не пита пак); не чака GPS и „Inizia viaggio“. В Privacy →
+      „Avvisi“ се вижда дали са включени и има бутон към настройките на телефона. `R`
 35. **Без конфигурация няма Firebase.** FCM се включва само когато в билда има `rotta.firebase.*`
     (`appId`, `apiKey`, `projectId`, `senderId` — Gradle properties); `google-services.json` не влиза в репото.
     Без тях в APK-то няма Firebase, а телефонът синхронизира както досега (WorkManager на 15 мин и при връщане в

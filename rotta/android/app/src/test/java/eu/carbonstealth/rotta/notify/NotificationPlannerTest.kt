@@ -40,6 +40,13 @@ class NotificationPlannerTest {
         assertEquals(emptyList<Notice>(), n)
     }
 
+    @Test fun `Oggi offers notifications only on Android 13+, without the permission, until answered`() {
+        assertEquals(true, NotificationAsk.shouldOffer(sdk = 33, granted = false, asked = false))
+        assertEquals(false, NotificationAsk.shouldOffer(sdk = 32, granted = false, asked = false))
+        assertEquals(false, NotificationAsk.shouldOffer(sdk = 34, granted = true, asked = false))
+        assertEquals(false, NotificationAsk.shouldOffer(sdk = 34, granted = false, asked = true))
+    }
+
     @Test fun `the first snapshot after sign-in is not news, messages still are`() {
         val n = NotificationPlanner.plan(emptyMap(), listOf(trip("A")), listOf("Benvenuto"), today, tomorrow, firstSnapshot = true)
         assertEquals(listOf(Notice.Messages(1, "Benvenuto")), n)

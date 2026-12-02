@@ -1,0 +1,69 @@
+package eu.carbonstealth.rotta.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.ui.components.GlassButton
+import eu.carbonstealth.rotta.ui.components.PrimaryButton
+import eu.carbonstealth.rotta.ui.components.ResponsiveGroup
+import eu.carbonstealth.rotta.ui.theme.GlassPanel
+import eu.carbonstealth.rotta.ui.theme.Glyph
+import eu.carbonstealth.rotta.ui.theme.Icons
+import eu.carbonstealth.rotta.ui.theme.Palette
+import eu.carbonstealth.rotta.ui.theme.RottaType
+
+/** "Oggi" offers alerts once, in words, before the system dialog (android/SPEC inv. 34). */
+@Composable
+internal fun AlertsOffer(enable: () -> Unit, later: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.NotificationsActive, size = 24.dp, tint = Palette.AmberSoft)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.notif_offer_title), style = RottaType.BodyStrong, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.notif_offer_text), style = RottaType.Caption)
+                }
+            }
+            ResponsiveGroup(items = 2, minItemWidth = 140.dp) { item, _ ->
+                GlassButton(stringResource(R.string.disc_not_now), null, later, item, height = 48.dp)
+                PrimaryButton(stringResource(R.string.notif_offer_enable), Icons.NotificationsActive, enable, item, height = 48.dp)
+            }
+        }
+    }
+}
+
+/** Privacy: whether alerts are on, and the way to the phone's settings for them. */
+@Composable
+internal fun AlertsCard(on: Boolean, openSettings: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(
+                    if (on) Icons.NotificationsActive else Icons.NotificationsOff,
+                    size = 24.dp,
+                    tint = if (on) Palette.AmberSoft else Palette.Danger,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.privacy_notif_title), style = RottaType.BodyStrong, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(if (on) R.string.privacy_notif_on else R.string.privacy_notif_off), style = RottaType.Caption)
+                }
+            }
+            GlassButton(stringResource(R.string.privacy_notif_settings), null, openSettings, Modifier.fillMaxWidth(), height = 48.dp)
+        }
+    }
+}

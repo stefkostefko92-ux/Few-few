@@ -45,6 +45,8 @@ object Icons {
     const val Mail = "\ue159"
     const val MoveToInbox = "\ue168"
     const val Navigation = "\ue55d"
+    const val NotificationsActive = "\ue7f7"
+    const val NotificationsOff = "\ue7f6"
     const val Outbox = "\uef5f"
     const val Pause = "\ue034"
     const val PauseCircle = "\ue1a2"

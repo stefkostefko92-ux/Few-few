@@ -1,5 +1,9 @@
 package eu.carbonstealth.rotta.ui.routes
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,9 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.data.StopView
+import eu.carbonstealth.rotta.notify.AndroidNotifier
+import eu.carbonstealth.rotta.notify.NotificationAsk
 import eu.carbonstealth.rotta.tracking.LocationPermission
 import eu.carbonstealth.rotta.tracking.TrackingService
 import eu.carbonstealth.rotta.ui.AppViewModel
@@ -77,6 +84,17 @@ fun HomeRoute(
     val demo by app.demo.collectAsStateWithLifecycle()
     val unread by app.unread.collectAsStateWithLifecycle()
     val theme by app.theme.collectAsStateWithLifecycle()
+    val notificationsAsked by app.notificationsAsked.collectAsStateWithLifecycle()
+    // Read again on every return: the driver may have changed it in the phone's settings.
+    var notificationsOn by remember { mutableStateOf(AndroidNotifier.granted(ctx)) }
+    LifecycleResumeEffect(Unit) {
+        notificationsOn = AndroidNotifier.granted(ctx)
+        onPauseOrDispose { }
+    }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        notificationsOn = ok
+        app.markNotificationsAsked()
+    }
 
     val startTrip: (String) -> Unit = { tripId ->
         when {
@@ -104,6 +122,10 @@ fun HomeRoute(
         openPrivacy = { tab = Tab.PRIVACY },
         openStops = { tab = Tab.STOPS },
         openChat = openChat,
+        enableNotifications = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        },
+        notificationsLater = { app.markNotificationsAsked() },
     )
     val name = identity?.driverName.orEmpty()
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
@@ -112,19 +134,23 @@ fun HomeRoute(
         Box(Modifier.fillMaxSize().padding(bottom = 86.dp)) {
             when (tab) {
                 Tab.TODAY -> TodayContent(
-                    TodayUi(now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread),
+                    TodayUi(
+                        now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread,
+                        askNotifications = NotificationAsk.shouldOffer(Build.VERSION.SDK_INT, notificationsOn, notificationsAsked),
+                    ),
                     todayActions,
                 )
                 Tab.STOPS -> StopsContent(stops, openStop)
                 Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name })
                 Tab.PRIVACY -> PrivacyContent(
-                    PrivacyUi(profile, session, identity?.companyName.orEmpty(), theme),
+                    PrivacyUi(profile, session, identity?.companyName.orEmpty(), theme, notificationsOn),
                     PrivacyActions(
                         pause = { app.pause(it) },
                         resume = { app.resume(it) },
                         endTrip = { app.end(it) },
                         openHistory = openHistory,
                         pickTheme = { app.setTheme(it) },
+                        openNotificationSettings = { Intents.notificationSettings(ctx) },
                         disconnect = {
                             scope.launch {
                                 unsent = app.unsentCount()

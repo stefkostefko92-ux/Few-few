@@ -69,6 +69,8 @@ data class TodayUi(
     val demo: Boolean = false,
     /** Office messages not seen yet (android/SPEC inv. 33). */
     val unread: Int = 0,
+    /** Android 13+ without the notification permission, not answered yet (android/SPEC inv. 34). */
+    val askNotifications: Boolean = false,
 )
 
 class TodayActions(
@@ -82,6 +84,8 @@ class TodayActions(
     val openPrivacy: () -> Unit,
     val openStops: () -> Unit,
     val openChat: () -> Unit = {},
+    val enableNotifications: () -> Unit = {},
+    val notificationsLater: () -> Unit = {},
 )
 
 @Composable
@@ -97,6 +101,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
                 Header(ui, locale, actions.openPrivacy, actions.openChat)
                 if (ui.clockWrong) Notice(stringResource(R.string.clock_wrong), Icons.Schedule)
                 TrackingCapsule(ui, actions)
+                if (ui.askNotifications) AlertsOffer(actions.enableNotifications, actions.notificationsLater)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) {
                 val open = ui.stops.filter { it.effectiveStatus == "PENDING" }

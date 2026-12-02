@@ -36,6 +36,11 @@ object NotificationPlanner {
     }
 }
 
+/** Whether "Oggi" offers to turn notifications on: Android 13+ asks at runtime, once (android/SPEC inv. 34). */
+object NotificationAsk {
+    fun shouldOffer(sdk: Int, granted: Boolean, asked: Boolean): Boolean = sdk >= 33 && !granted && !asked
+}
+
 /** Posts the notices; the app in the foreground shows the change itself (inv. 34). */
 fun interface Notifier {
     fun post(notices: List<Notice>)

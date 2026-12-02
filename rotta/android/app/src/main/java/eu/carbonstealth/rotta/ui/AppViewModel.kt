@@ -49,6 +49,10 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
 
     fun setTheme(mode: eu.carbonstealth.rotta.ui.theme.ThemeMode) = graph.state.setTheme(mode)
 
+    val notificationsAsked = graph.state.notificationsAsked
+
+    fun markNotificationsAsked() = graph.state.markNotificationsAsked()
+
     val trip: StateFlow<TripEntity?> = combine(graph.trips.trips(), graph.tracking.openSession()) { trips, session ->
         pickTrip(trips, session?.tripId)
     }.stateIn(scope, eager, null)

@@ -288,4 +288,12 @@
         <item quantity="one">%d ново съобщение</item>
         <item quantity="other">%d нови съобщения</item>
     </plurals>
+    <!-- Alerts permission (android/SPEC inv. 34) -->
+    <string name="notif_offer_title">Известия от офиса</string>
+    <string name="notif_offer_text">Нови съобщения и променени курсове, и при затворено приложение.</string>
+    <string name="notif_offer_enable">Включи</string>
+    <string name="privacy_notif_title">Известия</string>
+    <string name="privacy_notif_on">Включени: съобщения от офиса и променени курсове.</string>
+    <string name="privacy_notif_off">Изключени: за съобщенията ще разбереш само когато отвориш приложението.</string>
+    <string name="privacy_notif_settings">Настройки на телефона</string>
 </resources>

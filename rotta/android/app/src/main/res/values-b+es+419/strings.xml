@@ -305,4 +305,12 @@
         <item quantity="many">%d mensajes nuevos</item>
         <item quantity="other">%d mensajes nuevos</item>
     </plurals>
+    <!-- Alerts permission (android/SPEC inv. 34) -->
+    <string name="notif_offer_title">Avisos de la oficina</string>
+    <string name="notif_offer_text">Mensajes nuevos y viajes modificados, aun con la app cerrada.</string>
+    <string name="notif_offer_enable">Activar</string>
+    <string name="privacy_notif_title">Avisos</string>
+    <string name="privacy_notif_on">Activados: mensajes de la oficina y viajes modificados.</string>
+    <string name="privacy_notif_off">Desactivados: verás los mensajes solo al abrir la app.</string>
+    <string name="privacy_notif_settings">Ajustes del teléfono</string>
 </resources>

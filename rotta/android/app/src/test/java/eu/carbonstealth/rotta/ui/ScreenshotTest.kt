@@ -98,6 +98,17 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
         }
     }
 
+    @Test fun todayAlerts() = shot("1_oggi_avvisi") {
+        Box(Modifier.fillMaxSize()) {
+            TodayContent(
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, null, serviceAlive = false, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, askNotifications = true),
+                today,
+                Modifier.padding(bottom = 86.dp),
+            )
+            TabBar(Tab.TODAY, {}, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
+        }
+    }
+
     @Test fun stop() = shot("2_fermata", dim = 0.42f) {
         StopContent(Samples.stops[1], 2, Samples.stops.size, Samples.parcels, StopActions(noop, {}, {}, noop, noop, noop))
     }

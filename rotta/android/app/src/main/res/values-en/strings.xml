@@ -288,4 +288,12 @@
         <item quantity="one">%d new message</item>
         <item quantity="other">%d new messages</item>
     </plurals>
+    <!-- Alerts permission (android/SPEC inv. 34) -->
+    <string name="notif_offer_title">Alerts from the office</string>
+    <string name="notif_offer_text">New messages and changed trips, even with the app closed.</string>
+    <string name="notif_offer_enable">Turn on</string>
+    <string name="privacy_notif_title">Alerts</string>
+    <string name="privacy_notif_on">On: messages from the office and changed trips.</string>
+    <string name="privacy_notif_off">Off: you will only see messages when you open the app.</string>
+    <string name="privacy_notif_settings">Phone settings</string>
 </resources>

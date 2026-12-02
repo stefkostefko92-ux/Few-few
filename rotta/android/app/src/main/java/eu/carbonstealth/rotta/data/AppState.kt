@@ -48,6 +48,16 @@ class AppState(context: Context) {
     /** „Aspetto“: light unless the driver chose otherwise; a phone setting, kept across sign-out (inv. 32). */
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
+    private val _notificationsAsked = MutableStateFlow(prefs.getBoolean(K_NOTIF_ASKED, false))
+
+    /** The driver answered the offer on "Oggi" (yes or "not now"): it is not shown again (inv. 34). */
+    val notificationsAsked: StateFlow<Boolean> = _notificationsAsked.asStateFlow()
+
+    fun markNotificationsAsked() {
+        prefs.edit { putBoolean(K_NOTIF_ASKED, true) }
+        _notificationsAsked.value = true
+    }
+
     private val _chatSeenAt = MutableStateFlow(prefs.getLong(K_CHAT_SEEN, 0L))
 
     /** When the driver last had the chat open: newer office messages are "new" (inv. 33). */
@@ -161,6 +171,7 @@ class AppState(context: Context) {
         _demo.value = false
         _mustChangePassword.value = false
         _chatSeenAt.value = 0L
+        _notificationsAsked.value = false
         _identity.value = null
         _profile.value = null
         _revocation.value = null
@@ -194,6 +205,7 @@ class AppState(context: Context) {
 
     private companion object {
         const val K_PUSH_SENT = "pushSent"
+        const val K_NOTIF_ASKED = "notificationsAsked"
         const val K_PUSH_ID = "pushId"
         const val K_PUSH_ASKED = "pushAskedAt"
         const val K_DRIVER = "driverId"

@@ -40,9 +40,7 @@ class AndroidNotifier(private val app: Context) : Notifier {
         return app.createConfigurationContext(config)
     }
 
-    private fun allowed(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    private fun allowed(): Boolean = granted(app)
 
     private fun open(target: String, code: Int): PendingIntent = PendingIntent.getActivity(
         app,
@@ -112,6 +110,11 @@ class AndroidNotifier(private val app: Context) : Notifier {
     }
 
     companion object {
+        /** Notifications may be posted: always below Android 13, with the runtime permission from 13 on. */
+        fun granted(context: Context): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
         const val CHANNEL_MESSAGES = "messages"
         const val CHANNEL_TRIPS = "trips"
         const val EXTRA_OPEN = "rotta.open"
