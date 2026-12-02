@@ -85,6 +85,8 @@ model Company {
   exports       ExportJob[]
   trackingLinks TrackingLink[]
   messages      Message[]
+  checklists    ChecklistTemplate[]
+  checklistRuns ChecklistRun[]
 }
 
 model User {
@@ -178,7 +180,8 @@ model Driver {
   sessions    TrackingSession[]
   positions   PositionSample[]
 
-  messages Message[]
+  messages      Message[]
+  checklistRuns ChecklistRun[]
 
   @@index([companyId, lastName])
 }
@@ -243,13 +246,14 @@ model Trip {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  driver   Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
-  vehicle  Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
-  trailer  Trailer?          @relation(fields: [trailerId], references: [id], onDelete: SetNull)
-  stops    Stop[]
-  sessions TrackingSession[]
-  links    TrackingLink[]
+  company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver       Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle      Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  trailer      Trailer?          @relation(fields: [trailerId], references: [id], onDelete: SetNull)
+  stops        Stop[]
+  sessions     TrackingSession[]
+  links        TrackingLink[]
+  checklistRun ChecklistRun?
 
   @@index([companyId, date])
   @@index([driverId, date])
@@ -293,10 +297,10 @@ model Stop {
   proofsExpected Int?
   podEmailedAt   DateTime?
   /// Последният сигнал „закъснение“ от шофьора (SPEC инв. 57); историята е в одита.
-  delayReason String?
-  delayNote   String?
-  delayAt     DateTime?
-  delayEtaAt  DateTime?
+  delayReason    String?
+  delayNote      String?
+  delayAt        DateTime?
+  delayEtaAt     DateTime?
 
   status              StopStatus @default(PENDING)
   outcomeCode         String?
@@ -603,4 +607,69 @@ model Message {
   @@index([companyId, driverId, createdAt])
   @@index([driverId, createdAt])
   @@index([purgeAt])
+}
+
+/// Чеклист преди тръгване (SPEC инв. 58): шаблонът не се променя — нов PUT прави нов и спира стария.
+model ChecklistTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  required    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  company Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items   ChecklistItem[]
+  runs    ChecklistRun[]
+
+  @@index([companyId, active])
+}
+
+model ChecklistItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  templateId String  @db.Uuid
+  seq        Int
+  text       String
+  critical   Boolean @default(false)
+
+  template ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  answers  ChecklistAnswer[]
+
+  @@unique([templateId, seq])
+}
+
+/// Едно попълване на курс; отговорите сочат въпросите на версията, по която е правено.
+model ChecklistRun {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  tripId      String   @unique @db.Uuid
+  driverId    String   @db.Uuid
+  deviceId    String   @db.Uuid
+  templateId  String   @db.Uuid
+  submittedAt DateTime
+  issues      Int
+  createdAt   DateTime @default(now())
+
+  company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip     Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  driver   Driver            @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  template ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  answers  ChecklistAnswer[]
+
+  @@index([companyId])
+  @@index([driverId])
+  @@index([templateId])
+}
+
+model ChecklistAnswer {
+  runId  String  @db.Uuid
+  itemId String  @db.Uuid
+  ok     Boolean
+  note   String?
+
+  run  ChecklistRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
+  item ChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([runId, itemId])
+  @@index([itemId])
 }

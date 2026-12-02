@@ -76,6 +76,8 @@ export const BoardTrip = z.object({
   trailer: Plate.nullable(),
   stops: z.array(BoardStop),
   session: z.object({ startedAt: when, onBreak: z.boolean() }).nullable(),
+  /** Чеклистът преди тръгване (SPEC инв. 58): попълнен ли е и колко „не“ има. */
+  checklist: z.object({ submittedAt: z.string(), issues: z.number() }).nullable(),
 });
 export type BoardTrip = z.infer<typeof BoardTrip>;
 export const Board = z.object({ date: z.string(), live: z.boolean(), trips: z.array(BoardTrip) });

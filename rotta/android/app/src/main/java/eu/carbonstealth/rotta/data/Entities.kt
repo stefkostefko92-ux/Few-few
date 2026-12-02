@@ -17,6 +17,8 @@ data class TripEntity(
     val trailerPlate: String?,
     /** The server's version: a higher one after a pull means the office changed the trip (inv. 34). */
     val version: Int = 0,
+    /** When the pre-trip check of this trip reached the server (inv. 38). */
+    val checklistAt: Long? = null,
 )
 
 @Entity(tableName = "stop", indices = [Index("tripId")])
@@ -77,6 +79,10 @@ data class OutboxOp(
     val state: String = PENDING,
     /** STOP_DELAY: how many minutes late (server inv. 57). */
     val minutes: Int? = null,
+    /** CHECKLIST_SUBMIT: the trip (stopId is empty then). */
+    val tripId: String? = null,
+    /** CHECKLIST_SUBMIT: the template and the answers, as JSON (server inv. 58). */
+    val payload: String? = null,
 ) {
     companion object {
         const val PENDING = "PENDING"

@@ -1,5 +1,8 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.ChecklistTemplateDto
+import eu.carbonstealth.rotta.net.ChecklistRunDto
+import eu.carbonstealth.rotta.net.ChecklistItemDto
 import eu.carbonstealth.rotta.net.CustomerDto
 import eu.carbonstealth.rotta.net.ParcelDto
 import eu.carbonstealth.rotta.net.PlateDto
@@ -17,6 +20,17 @@ import java.time.ZoneId
 object DemoData {
     /** The office's first message in the demo chat. */
     const val OFFICE_GREETING = "Buongiorno Mario! A Magazzini Reno chiedi di Franco al cancello 3."
+
+    /** The demo company's pre-trip check: optional, so "Inizia viaggio" can skip it. */
+    val CHECKLIST = ChecklistTemplateDto(
+        id = "demo-checklist",
+        required = false,
+        items = listOf(
+            ChecklistItemDto("demo-q1", 1, "Pneumatici, luci e frecce a posto", critical = true),
+            ChecklistItemDto("demo-q2", 2, "Documenti del mezzo e del carico a bordo"),
+            ChecklistItemDto("demo-q3", 3, "Cinghie e teli per fissare il carico"),
+        ),
+    )
 
     const val TRIP_ID = "00000000-0000-4000-8000-00000000d001"
     const val COMPANY = "Trasporti Esempio Srl"
@@ -120,6 +134,7 @@ object DemoData {
             status = status,
             vehicle = PlateDto("FX 391 EY"),
             stops = stops,
+            checklist = state.checklistAt?.let { ChecklistRunDto(it, state.checklistIssues) },
         )
     }
 }

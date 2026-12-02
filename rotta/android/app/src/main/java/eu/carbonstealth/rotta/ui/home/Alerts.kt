@@ -11,7 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -42,6 +45,22 @@ internal fun AlertsOffer(enable: () -> Unit, later: () -> Unit) {
                 GlassButton(stringResource(R.string.disc_not_now), null, later, item, height = 48.dp)
                 PrimaryButton(stringResource(R.string.notif_offer_enable), Icons.NotificationsActive, enable, item, height = 48.dp)
             }
+        }
+    }
+}
+
+/** The pre-trip check is still to do for today's trip (android/SPEC inv. 38). */
+@Composable
+internal fun ChecklistOffer(questions: Int, open: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open), corner = 28.dp) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph(Icons.Rule, size = 24.dp, tint = Palette.AmberSoft)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.checklist_title), style = RottaType.BodyStrong)
+                Text(pluralStringResource(R.plurals.checklist_due, questions, questions), style = RottaType.Caption)
+            }
+            Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
         }
     }
 }

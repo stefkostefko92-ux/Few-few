@@ -139,6 +139,52 @@ class DataLayerTest {
         assertEquals(Times.parse("2026-12-02T08:40:00.000Z"), f.trips.stops("T1").first().single().expectedArrival)
     }
 
+    @Test fun `the checklist template comes with the sync and the trip knows when it was filled in`() = runTest {
+        f.identify()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.on("POST /sync", json(200, """{"results":[]}"""))
+        f.server.always(
+            "GET /trips",
+            json(200, tripsJson(stopJson("S1", 1)).replace("\"status\":\"PLANNED\"", "\"status\":\"PLANNED\",\"checklist\":{\"submittedAt\":\"2026-12-02T06:40:00.000Z\",\"issues\":1}")),
+        )
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.server.always("GET /checklist", json(200, CHECKLIST))
+        f.sync.run()
+        val t = f.state.checklist.value
+        assertEquals("c1", t?.id)
+        assertEquals(listOf("Pneumatici e luci a posto", "Documenti a bordo"), t?.items?.map { it.text })
+        assertEquals(Times.parse("2026-12-02T06:40:00.000Z"), f.db.trips().observeTrips().first().single().checklistAt)
+    }
+
+    @Test fun `a filled-in checklist waits in the queue and goes out whole as CHECKLIST_SUBMIT`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1))
+        val items = listOf("i1", "i2")
+        assertEquals(
+            "every question needs an answer",
+            ActionRepository.Result.Invalid,
+            f.actions.submitChecklist("T1", "c1", items, listOf(ChecklistAnswer("i1", true, null))),
+        )
+        assertEquals(
+            ActionRepository.Result.Queued,
+            f.actions.submitChecklist("T1", "c1", items, listOf(ChecklistAnswer("i1", true, null), ChecklistAnswer("i2", false, "  Manca il triangolo  "))),
+        )
+        assertEquals(setOf("T1"), f.db.outbox().observeChecklistPending().first().toSet())
+        assertEquals("only once per trip", ActionRepository.Result.AlreadyClosed, f.actions.submitChecklist("T1", "c1", items, listOf(ChecklistAnswer("i1", true, null), ChecklistAnswer("i2", true, null))))
+
+        f.server.on("POST /sync", json(200, """{"results":[]}"""))
+        f.server.always("GET /trips", json(200, tripsJson(stopJson("S1", 1))))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.sync.run()
+        val op = Json.parseToJsonElement(f.server.sent("POST /sync").first().body!!.utf8()).jsonObject.getValue("ops").jsonArray.single().jsonObject
+        assertEquals("CHECKLIST_SUBMIT", op.getValue("type").jsonPrimitive.content)
+        assertEquals("T1", op.getValue("tripId").jsonPrimitive.content)
+        assertEquals("c1", op.getValue("templateId").jsonPrimitive.content)
+        val answers = op.getValue("answers").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("true", "false"), answers.map { it.getValue("ok").jsonPrimitive.content })
+        assertEquals("Manca il triangolo", answers[1].getValue("note").jsonPrimitive.content)
+    }
+
     @Test fun `a 400 isolates the bad operation and the others still go`() = runTest {
         f.identify()
         pull(stopJson("S1", 1), stopJson("S2", 2))
@@ -188,5 +234,11 @@ class DataLayerTest {
     @Test fun `a code that is not ours never reaches the network`() = runTest {
         assertEquals(DeviceSession.Activation.InvalidCode, f.device.activate("https://evil.example/x", null))
         assertTrue(f.server.sent("POST /activate").isEmpty())
+    }
+
+    private companion object {
+        const val CHECKLIST = """{"template":{"id":"c1","required":true,"items":[
+            {"id":"i1","seq":1,"text":"Pneumatici e luci a posto","critical":true},
+            {"id":"i2","seq":2,"text":"Documenti a bordo","critical":false}]}}"""
     }
 }

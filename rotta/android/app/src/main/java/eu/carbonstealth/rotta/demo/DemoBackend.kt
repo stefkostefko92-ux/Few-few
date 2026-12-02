@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.ChecklistResponse
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.net.HistoryPositionDto
 import eu.carbonstealth.rotta.net.ChatMessageDto
@@ -92,6 +93,7 @@ class DemoBackend(
             TrackingMeResponse(DemoData.profile, SessionStateDto(open = state.sessionId != null, tripId = DemoData.TRIP_ID.takeIf { state.sessionId != null }, onBreak = state.onBreak)),
         )
         "GET chat" -> chat(req)
+        "GET checklist" -> ok(req, ChecklistResponse.serializer(), ChecklistResponse(DemoData.CHECKLIST))
         "GET tracking/history" -> ok(req, HistoryResponse.serializer(), HistoryResponse(state.positions.asReversed()))
         "POST attachments" -> reply(req, 201, """{"id":"${UUID.randomUUID()}"}""")
         "POST logout" -> {
@@ -105,6 +107,19 @@ class DemoBackend(
     /** First closing wins, a retried op gets its first answer: the rules of server src/services/sync.ts. */
     private fun apply(op: SyncOpDto): OpResultDto {
         if (op is SyncOpDto.ChatSend) return chatSend(op)
+        if (op is SyncOpDto.ChecklistSubmit) {
+            if (state.applied[op.opId] == null) {
+                val status = if (state.checklistAt != null) "CONFLICT" else "APPLIED"
+                save(
+                    if (status == "APPLIED") {
+                        state.copy(checklistAt = op.submittedAt, checklistIssues = op.answers.count { !it.ok }, applied = state.applied + (op.opId to status))
+                    } else {
+                        state.copy(applied = state.applied + (op.opId to status))
+                    },
+                )
+            }
+            return OpResultDto(op.opId, state.applied[op.opId] ?: "APPLIED")
+        }
         state.applied[op.opId]?.let { return result(op, it) }
         val known = (1..7).any { DemoData.stopId(it) == stopOf(op) }
         val status = when {
@@ -154,6 +169,7 @@ class DemoBackend(
         is SyncOpDto.StopFail -> op.stopId
         is SyncOpDto.ParcelScan -> op.stopId
         is SyncOpDto.StopDelay -> op.stopId
+        is SyncOpDto.ChecklistSubmit -> ""
         is SyncOpDto.ChatSend -> ""
     }
 

@@ -33,6 +33,7 @@ const trip = (stops: BoardStop[], over: Partial<BoardTrip> = {}): BoardTrip => (
   trailer: null,
   stops,
   session: { startedAt: '2026-12-02T06:00:00Z', onBreak: false },
+  checklist: null,
   ...over,
 });
 

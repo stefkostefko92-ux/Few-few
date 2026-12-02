@@ -314,4 +314,24 @@
     <string name="delay_reason_vehicle">Vehicle problem</string>
     <string name="delay_reason_customer">Customer not ready</string>
     <string name="delay_reason_other">Other</string>
+    <!-- Pre-trip check (android/SPEC inv. 38) -->
+    <string name="checklist_title">Vehicle check</string>
+    <string name="checklist_lead">Before you leave: answer yes or no. A “no” reaches the office at once.</string>
+    <string name="checklist_lead_required">Required before you leave: answer yes or no. A “no” reaches the office at once.</string>
+    <string name="checklist_yes">Yes</string>
+    <string name="checklist_no">No</string>
+    <string name="checklist_critical">Safety-critical</string>
+    <string name="checklist_note_hint">What is wrong? (optional)</string>
+    <string name="checklist_confirm">Send the check</string>
+    <string name="checklist_skip">Skip for today</string>
+    <string name="checklist_sent">Check sent to the office</string>
+    <string name="checklist_missing">Answer every question</string>
+    <plurals name="checklist_open">
+        <item quantity="one">%d answer left</item>
+        <item quantity="other">%d answers left</item>
+    </plurals>
+    <plurals name="checklist_due">
+        <item quantity="one">%d question before you leave</item>
+        <item quantity="other">%d questions before you leave</item>
+    </plurals>
 </resources>

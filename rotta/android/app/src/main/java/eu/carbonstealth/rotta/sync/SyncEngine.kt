@@ -4,6 +4,8 @@ import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.data.AppState
 import eu.carbonstealth.rotta.data.ChatRepository
+import eu.carbonstealth.rotta.data.ChecklistPayload
+import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.data.DelayReason
 import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
@@ -70,6 +72,7 @@ class SyncEngine(
         val files = proofs.upload(api)
         val uplink = tracking.uplink()
         refreshProfile()
+        refreshChecklist()
         registerPush()
         state.setClockWrong(clock.isWrong)
         return when {
@@ -113,6 +116,12 @@ class SyncEngine(
         val id = state.pushId ?: return
         if (state.pushSentFor(device, id)) return
         if (api.pushToken(id) is ApiResult.Ok) state.markPushSent(device, id)
+    }
+
+    /** The company's pre-trip check; on any failure the last one stays (inv. 38). */
+    private suspend fun refreshChecklist() {
+        val r = api.checklist()
+        if (r is ApiResult.Ok) state.setChecklist(r.value.template)
     }
 
     suspend fun refreshProfile() {
@@ -162,6 +171,10 @@ class SyncEngine(
             op.opId, op.stopId, Times.format(op.at), op.outcomeCode, op.note, op.collectedCents,
             proofCount = db.proofs().countForStop(op.stopId),
         )
+        "CHECKLIST_SUBMIT" -> {
+            val p = RottaJson.decodeFromString(ChecklistPayload.serializer(), op.payload.orEmpty())
+            SyncOpDto.ChecklistSubmit(op.opId, op.tripId.orEmpty(), p.templateId, p.answers, Times.format(op.at))
+        }
         "STOP_DELAY" -> SyncOpDto.StopDelay(
             op.opId, op.stopId, op.outcomeCode ?: DelayReason.OTHER.name, op.minutes ?: DelayReason.MINUTES_RANGE.first, op.note,
             Times.format(op.at),

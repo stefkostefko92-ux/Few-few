@@ -92,7 +92,21 @@ data class TripDto(
     val vehicle: PlateDto? = null,
     val trailer: PlateDto? = null,
     val stops: List<StopDto> = emptyList(),
+    /** The pre-trip check of this trip, once filled in (server inv. 58). */
+    val checklist: ChecklistRunDto? = null,
 )
+
+@Serializable data class ChecklistRunDto(val submittedAt: String, val issues: Int)
+
+/** The company's pre-trip check (server inv. 58). */
+@Serializable
+data class ChecklistTemplateDto(val id: String, val required: Boolean, val items: List<ChecklistItemDto>)
+
+@Serializable data class ChecklistItemDto(val id: String, val seq: Int, val text: String, val critical: Boolean = false)
+
+@Serializable data class ChecklistResponse(val template: ChecklistTemplateDto? = null)
+
+@Serializable data class ChecklistAnswerDto(val itemId: String, val ok: Boolean, val note: String? = null)
 
 @Serializable data class TripsResponse(val trips: List<TripDto>)
 
@@ -123,6 +137,16 @@ sealed interface SyncOpDto {
         val minutes: Int,
         val note: String? = null,
         val reportedAt: String,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("CHECKLIST_SUBMIT")
+    data class ChecklistSubmit(
+        override val opId: String,
+        val tripId: String,
+        val templateId: String,
+        val answers: List<ChecklistAnswerDto>,
+        val submittedAt: String,
     ) : SyncOpDto
 
     @Serializable

@@ -1,5 +1,9 @@
 package eu.carbonstealth.rotta.ui
 
+import eu.carbonstealth.rotta.demo.DemoData
+import eu.carbonstealth.rotta.ui.checklist.ChecklistUi
+import eu.carbonstealth.rotta.ui.checklist.ChecklistContent
+import eu.carbonstealth.rotta.ui.checklist.ChecklistActions
 import eu.carbonstealth.rotta.data.DelayReason
 import eu.carbonstealth.rotta.ui.stop.DelayDialog
 import eu.carbonstealth.rotta.ui.stop.DelayChoice
@@ -104,7 +108,7 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
     @Test fun todayAlerts() = shot("1_oggi_avvisi") {
         Box(Modifier.fillMaxSize()) {
             TodayContent(
-                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, null, serviceAlive = false, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, askNotifications = true),
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, null, serviceAlive = false, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, askNotifications = true, checklistDue = 3),
                 today,
                 Modifier.padding(bottom = 86.dp),
             )
@@ -216,6 +220,19 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
             ),
             TextFieldState(""),
             ChatActions({}, {}, {}),
+        )
+    }
+
+    @Test fun checklist() = shot("9_controllo", dim = 0.6f) {
+        ChecklistContent(
+            ChecklistUi(
+                items = DemoData.CHECKLIST.items,
+                answers = mapOf("demo-q1" to false, "demo-q2" to true),
+                notes = mapOf("demo-q1" to TextFieldState("Luce posteriore sinistra rotta"), "demo-q2" to TextFieldState(), "demo-q3" to TextFieldState()),
+                required = true,
+                tripLabel = "FX 391 EY",
+            ),
+            ChecklistActions({}, { _, _ -> }, {}, {}),
         )
     }
 

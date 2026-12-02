@@ -58,6 +58,7 @@ fun HomeRoute(
     openHistory: () -> Unit,
     openDisclosure: (String) -> Unit,
     openChat: () -> Unit = {},
+    openChecklist: (tripId: String, thenStart: Boolean) -> Unit = { _, _ -> },
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -96,8 +97,14 @@ fun HomeRoute(
         app.markNotificationsAsked()
     }
 
+    val checklist by app.checklist.collectAsStateWithLifecycle()
+    val checklistPending by app.checklistPending.collectAsStateWithLifecycle()
+    val checklistSkipped by app.checklistSkipped.collectAsStateWithLifecycle()
+    // The check is done once the server has it, or once it waits in the queue (android/SPEC inv. 38).
+    val checkDone: (String) -> Boolean = { id -> trip?.takeIf { it.id == id }?.checklistAt != null || id in checklistPending }
     val startTrip: (String) -> Unit = { tripId ->
         when {
+            checklist?.required == true && !checkDone(tripId) -> openChecklist(tripId, true)
             profile?.active != true -> app.say(R.string.tracking_not_authorized)
             LocationPermission.hasFine(ctx) || LocationPermission.hasCoarseOnly(ctx) ->
                 app.beginTrip(ctx, tripId) { app.say(R.string.tracking_not_authorized) }
@@ -126,7 +133,21 @@ fun HomeRoute(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         },
         notificationsLater = { app.markNotificationsAsked() },
+        openChecklist = { trip?.let { openChecklist(it.id, false) } },
     )
+    // Back from the check that "Inizia viaggio" asked for: the start goes on.
+    val startAfter by app.startAfterChecklist.collectAsStateWithLifecycle()
+    LaunchedEffect(startAfter, checklistPending) {
+        val id = startAfter ?: return@LaunchedEffect
+        if (checkDone(id)) {
+            app.startAfterChecklist.value = null
+            startTrip(id)
+        }
+    }
+    val due = trip?.let { t ->
+        val open = t.status == "PLANNED" || t.status == "IN_PROGRESS"
+        checklist?.items?.size?.takeIf { open && !checkDone(t.id) && t.id !in checklistSkipped }
+    } ?: 0
     val name = identity?.driverName.orEmpty()
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
 
@@ -137,6 +158,7 @@ fun HomeRoute(
                     TodayUi(
                         now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread,
                         askNotifications = NotificationAsk.shouldOffer(Build.VERSION.SDK_INT, notificationsOn, notificationsAsked),
+                        checklistDue = due,
                     ),
                     todayActions,
                 )

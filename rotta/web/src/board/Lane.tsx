@@ -20,6 +20,23 @@ const SEG: Record<Segment, string> = {
   planned: 'border-t-2 border-dashed border-line-strong',
 };
 
+/** Чеклистът преди тръгване: проблемите личат отдалеч (SPEC инв. 58). */
+function ChecklistChip({ trip }: { trip: BoardTrip }) {
+  const { t } = useI18n();
+  if (!trip.checklist) return null;
+  return trip.checklist.issues > 0 ? (
+    <Chip tone="danger">
+      <Icon name="Report" size={14} />
+      {t('checklist.issues', { n: trip.checklist.issues })}
+    </Chip>
+  ) : (
+    <Chip tone="ok">
+      <Icon name="Check" size={14} />
+      {t('checklist.ok')}
+    </Chip>
+  );
+}
+
 function TripState({ trip }: { trip: BoardTrip }) {
   const { t } = useI18n();
   if (trip.session?.startedAt) {
@@ -80,8 +97,9 @@ export function Lane({
           {trip.vehicle?.plate ?? t('board.noVehicle')}
           {trip.reference ? ` — ${trip.reference}` : ''}
         </div>
-        <div className="mt-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           <TripState trip={trip} />
+          <ChecklistChip trip={trip} />
         </div>
       </div>
       <ol className="flex min-w-0 flex-1 overflow-x-auto pb-1">

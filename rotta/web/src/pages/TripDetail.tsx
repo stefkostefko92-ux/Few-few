@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
+import { useTripChecklist } from '@/api/checklist';
 import { useMoveTrip, useSendPod, useTrackingLink, useTrip } from '@/api/queries';
 import type { Stop } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
@@ -165,6 +166,40 @@ function StopRow({ stop, tripId, editable }: { stop: Stop; tripId: string; edita
 }
 
 /** Един курс: спирките по ред, резултатите, снимките, POD и линкът за клиента. */
+/** Чеклистът преди тръгване на този курс (SPEC инв. 58): отговорите, „не“-тата отгоре. */
+function ChecklistPanel({ tripId }: { tripId: string }) {
+  const { t, tag } = useI18n();
+  const run = useTripChecklist(tripId);
+  if (!run.data) return null;
+  const answers = [...run.data.answers].sort((a, b) => Number(a.ok) - Number(b.ok));
+  return (
+    <Panel className="p-5">
+      <h2 className="font-bold">{t('checklist.title')}</h2>
+      <p className="num mb-3 text-[13px] text-ink-2">
+        {t('checklist.submittedAt', { time: timeOf(run.data.submittedAt, tag) })}
+      </p>
+      <ul className="flex flex-col gap-2 text-[14px]">
+        {answers.map((a) => (
+          <li key={a.text} className="flex gap-2">
+            <Icon
+              name={a.ok ? 'CheckCircle' : 'Report'}
+              size={18}
+              className={a.ok ? 'text-ok' : 'text-danger'}
+            />
+            <span>
+              <span className={a.ok ? '' : 'font-semibold'}>{a.text}</span>
+              {a.critical && !a.ok && (
+                <span className="ml-2 text-danger">{t('checklist.critical')}</span>
+              )}
+              {a.note && <span className="block italic text-ink-2">„{a.note}“</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 export function TripDetailPage() {
   const { t, tag } = useI18n();
   const me = useSession();
@@ -208,6 +243,7 @@ export function TripDetailPage() {
           </ol>
         </Panel>
         <div className="flex flex-col gap-4">
+          <ChecklistPanel tripId={x.id} />
           <Panel className="p-5">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
               <dt className="text-ink-3">{t('trips.col.status')}</dt>

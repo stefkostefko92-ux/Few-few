@@ -130,6 +130,13 @@ interface OutboxDao {
     @Insert
     suspend fun insert(op: OutboxOp): Long
 
+    /** Trips whose pre-trip check waits for the server (inv. 38). */
+    @Query("SELECT tripId FROM outbox WHERE type = 'CHECKLIST_SUBMIT' AND state = 'PENDING' AND tripId IS NOT NULL")
+    fun observeChecklistPending(): Flow<List<String>>
+
+    @Query("SELECT COUNT(*) FROM outbox WHERE type = 'CHECKLIST_SUBMIT' AND state = 'PENDING' AND tripId = :tripId")
+    suspend fun checklistPendingCount(tripId: String): Int
+
     @Query("SELECT * FROM outbox WHERE state = 'PENDING' ORDER BY seq")
     suspend fun pending(): List<OutboxOp>
 

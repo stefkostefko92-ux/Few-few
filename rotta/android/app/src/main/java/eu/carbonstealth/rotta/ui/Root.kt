@@ -21,6 +21,7 @@ import eu.carbonstealth.rotta.ui.onboarding.RevokedContent
 import eu.carbonstealth.rotta.ui.routes.ActivationRoute
 import eu.carbonstealth.rotta.ui.routes.ChatRoute
 import eu.carbonstealth.rotta.ui.routes.CompleteRoute
+import eu.carbonstealth.rotta.ui.routes.ChecklistRoute
 import eu.carbonstealth.rotta.ui.routes.DisclosureRoute
 import eu.carbonstealth.rotta.ui.routes.HistoryRoute
 import eu.carbonstealth.rotta.ui.routes.HomeRoute
@@ -40,6 +41,9 @@ import kotlinx.serialization.Serializable
 @Serializable object ChatDest
 
 @Serializable data class DisclosureDest(val tripId: String)
+
+/** The pre-trip check; [thenStart]: it came from "Inizia viaggio", which continues afterwards (inv. 38). */
+@Serializable data class ChecklistDest(val tripId: String, val thenStart: Boolean)
 
 /** Signed in → the day (after the temporary password is changed); revoked → what is kept; otherwise → sign-in. */
 @Composable
@@ -90,6 +94,7 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
                 openHistory = { nav.navigate(HistoryDest) },
                 openDisclosure = { nav.navigate(DisclosureDest(it)) },
                 openChat = { nav.navigate(ChatDest) },
+                openChecklist = { tripId, thenStart -> nav.navigate(ChecklistDest(tripId, thenStart)) },
             )
         }
         composable<StopDest> { entry ->
@@ -106,6 +111,13 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         composable<HistoryDest> {
             val stops by app.stops.collectAsStateWithLifecycle()
             HistoryRoute(graph, mapStops(stops), back = { nav.popBackStack() })
+        }
+        composable<ChecklistDest> { entry ->
+            val dest = entry.toRoute<ChecklistDest>()
+            ChecklistRoute(graph, app, dest.tripId, back = { nav.popBackStack() }, done = {
+                if (dest.thenStart) app.startAfterChecklist.value = dest.tripId
+                nav.popBackStack()
+            })
         }
         composable<DisclosureDest> { entry ->
             val dest = entry.toRoute<DisclosureDest>()

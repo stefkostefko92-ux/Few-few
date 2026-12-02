@@ -71,6 +71,8 @@ data class TodayUi(
     val unread: Int = 0,
     /** Android 13+ without the notification permission, not answered yet (android/SPEC inv. 34). */
     val askNotifications: Boolean = false,
+    /** Questions of the pre-trip check still to answer for this trip; 0 = nothing to do (inv. 38). */
+    val checklistDue: Int = 0,
 )
 
 class TodayActions(
@@ -86,6 +88,7 @@ class TodayActions(
     val openChat: () -> Unit = {},
     val enableNotifications: () -> Unit = {},
     val notificationsLater: () -> Unit = {},
+    val openChecklist: () -> Unit = {},
 )
 
 @Composable
@@ -101,6 +104,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
                 Header(ui, locale, actions.openPrivacy, actions.openChat)
                 if (ui.clockWrong) Notice(stringResource(R.string.clock_wrong), Icons.Schedule)
                 TrackingCapsule(ui, actions)
+                if (ui.checklistDue > 0) ChecklistOffer(ui.checklistDue, actions.openChecklist)
                 if (ui.askNotifications) AlertsOffer(actions.enableNotifications, actions.notificationsLater)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) {

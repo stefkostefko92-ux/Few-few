@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TripEntity::class, StopEntity::class, ParcelEntity::class, OutboxOp::class, ProofEntity::class,
         TrackEntity::class, TrackSessionEntity::class, MessageEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class RottaDatabase : RoomDatabase() {
@@ -54,9 +54,18 @@ abstract class RottaDatabase : RoomDatabase() {
             }
         }
 
+        /** 4 → 5: the pre-trip check — in the queue and as the server confirmed it (inv. 38). */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE outbox ADD COLUMN tripId TEXT")
+                db.execSQL("ALTER TABLE outbox ADD COLUMN payload TEXT")
+                db.execSQL("ALTER TABLE trip ADD COLUMN checklistAt INTEGER")
+            }
+        }
+
         fun open(context: Context): RottaDatabase =
             Room.databaseBuilder(context, RottaDatabase::class.java, "rotta.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

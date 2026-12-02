@@ -26,4 +26,7 @@ data class DemoState(
     val chatIds: Map<String, String> = emptyMap(),
     /** stopId → the arrival announced with a delay (ISO). */
     val delays: Map<String, String> = emptyMap(),
+    /** The pre-trip check of the demo trip: when it was sent and how many "no". */
+    val checklistAt: String? = null,
+    val checklistIssues: Int = 0,
 )

@@ -2,6 +2,7 @@ package eu.carbonstealth.rotta.data
 
 import android.content.Context
 import androidx.core.content.edit
+import eu.carbonstealth.rotta.net.ChecklistTemplateDto
 import eu.carbonstealth.rotta.net.ProfileDto
 import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.ui.theme.ThemeMode
@@ -108,6 +109,29 @@ class AppState(context: Context) {
         _revocation.value = null
     }
 
+    private val _checklist = MutableStateFlow(readChecklist())
+
+    /** The company's pre-trip check as the last sync brought it; null without one (inv. 38). */
+    val checklist: StateFlow<ChecklistTemplateDto?> = _checklist.asStateFlow()
+
+    fun setChecklist(template: ChecklistTemplateDto?) {
+        prefs.edit {
+            if (template == null) remove(K_CHECKLIST) else putString(K_CHECKLIST, RottaJson.encodeToString(ChecklistTemplateDto.serializer(), template))
+        }
+        _checklist.value = template
+    }
+
+    private fun readChecklist(): ChecklistTemplateDto? {
+        val raw = prefs.getString(K_CHECKLIST, null) ?: return null
+        return try {
+            RottaJson.decodeFromString(ChecklistTemplateDto.serializer(), raw)
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
     fun setProfile(profile: ProfileDto) {
         prefs.edit { putString(K_PROFILE, RottaJson.encodeToString(ProfileDto.serializer(), profile)) }
         _profile.value = profile
@@ -179,6 +203,7 @@ class AppState(context: Context) {
         _mustChangePassword.value = false
         _chatSeenAt.value = 0L
         _notificationsAsked.value = false
+        _checklist.value = null
         _identity.value = null
         _profile.value = null
         _revocation.value = null
@@ -221,6 +246,7 @@ class AppState(context: Context) {
         const val K_COMPANY = "companyName"
         const val K_DEVICE = "deviceId"
         const val K_PROFILE = "profile"
+        const val K_CHECKLIST = "checklist"
         const val K_REVOKED_DRIVER = "revokedDriverId"
         const val K_REVOKED_AT = "revokedAt"
         const val K_DEMO = "demo"

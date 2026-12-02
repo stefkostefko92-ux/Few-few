@@ -314,4 +314,24 @@
     <string name="delay_reason_vehicle">Проблем с камиона</string>
     <string name="delay_reason_customer">Клиентът не е готов</string>
     <string name="delay_reason_other">Друго</string>
+    <!-- Pre-trip check (android/SPEC inv. 38) -->
+    <string name="checklist_title">Проверка на камиона</string>
+    <string name="checklist_lead">Преди тръгване: отговори с да или не. „Не“ стига веднага до офиса.</string>
+    <string name="checklist_lead_required">Задължително преди тръгване: отговори с да или не. „Не“ стига веднага до офиса.</string>
+    <string name="checklist_yes">Да</string>
+    <string name="checklist_no">Не</string>
+    <string name="checklist_critical">Важно за безопасността</string>
+    <string name="checklist_note_hint">Какво не е наред? (по желание)</string>
+    <string name="checklist_confirm">Изпрати проверката</string>
+    <string name="checklist_skip">Пропусни за днес</string>
+    <string name="checklist_sent">Проверката е изпратена на офиса</string>
+    <string name="checklist_missing">Отговори на всички въпроси</string>
+    <plurals name="checklist_open">
+        <item quantity="one">Остава %d отговор</item>
+        <item quantity="other">Остават %d отговора</item>
+    </plurals>
+    <plurals name="checklist_due">
+        <item quantity="one">%d въпрос преди тръгване</item>
+        <item quantity="other">%d въпроса преди тръгване</item>
+    </plurals>
 </resources>

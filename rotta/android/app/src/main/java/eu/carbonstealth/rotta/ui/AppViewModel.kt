@@ -49,6 +49,21 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
 
     fun setTheme(mode: eu.carbonstealth.rotta.ui.theme.ThemeMode) = graph.state.setTheme(mode)
 
+    /** The company's pre-trip check and the trips whose check waits in the queue (android/SPEC inv. 38). */
+    val checklist = graph.state.checklist
+    val checklistPending: StateFlow<List<String>> = graph.db.outbox().observeChecklistPending()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** An optional check the driver skipped, for this run of the app. */
+    val checklistSkipped = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+
+    fun skipChecklist(tripId: String) {
+        checklistSkipped.value = checklistSkipped.value + tripId
+    }
+
+    /** "Inizia viaggio" went through the check first: Home continues the start for this trip. */
+    val startAfterChecklist = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     val notificationsAsked = graph.state.notificationsAsked
 
     fun markNotificationsAsked() = graph.state.markNotificationsAsked()

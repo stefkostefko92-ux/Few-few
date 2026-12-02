@@ -60,6 +60,9 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
 
     suspend fun trips(): ApiResult<TripsResponse> = authed(get("trips"), decoder(TripsResponse.serializer()))
 
+    /** The company's pre-trip check, or none (server inv. 58). */
+    suspend fun checklist(): ApiResult<ChecklistResponse> = authed(get("checklist"), decoder(ChecklistResponse.serializer()))
+
     /** The chat with the office since [after] (server inv. 53). */
     suspend fun chat(after: String?): ApiResult<ChatResponse> =
         authed(get("chat", after?.let { mapOf("after" to it) } ?: emptyMap()), decoder(ChatResponse.serializer()))

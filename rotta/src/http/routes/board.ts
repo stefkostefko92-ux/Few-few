@@ -35,6 +35,7 @@ export function boardRoutes(deps: AppDeps): Router {
         driver: { select: { id: true, firstName: true, lastName: true } },
         vehicle: { select: { id: true, plate: true } },
         trailer: { select: { id: true, plate: true } },
+        checklistRun: { select: { submittedAt: true, issues: true } },
         stops: {
           orderBy: { seq: 'asc' },
           select: {
@@ -76,10 +77,11 @@ export function boardRoutes(deps: AppDeps): Router {
     res.json({
       date: q.data.date,
       live,
-      trips: trips.map(({ stops, ...t }) => {
+      trips: trips.map(({ stops, checklistRun, ...t }) => {
         const session = byTrip.get(t.id);
         return {
           ...t,
+          checklist: checklistRun,
           stops: stops.map(
             ({ parcels, _count, delayReason, delayNote, delayAt, delayEtaAt, ...s }) => ({
               ...s,

@@ -3,7 +3,17 @@ package eu.carbonstealth.rotta.data
 import androidx.room.withTransaction
 import eu.carbonstealth.rotta.core.Money
 import eu.carbonstealth.rotta.core.ServerClock
+import eu.carbonstealth.rotta.net.ChecklistAnswerDto
+import eu.carbonstealth.rotta.net.RottaJson
+import kotlinx.serialization.Serializable
 import java.util.UUID
+
+/** One answer of the pre-trip check: [ok] is "yes", a "no" may carry a note for the office. */
+data class ChecklistAnswer(val itemId: String, val ok: Boolean, val note: String?)
+
+/** What a CHECKLIST_SUBMIT keeps in the queue until it is sent. */
+@Serializable
+data class ChecklistPayload(val templateId: String, val answers: List<ChecklistAnswerDto>)
 
 /** Driver actions: written to the outbox first, so the screen shows them at once (android/SPEC inv. 7). */
 class ActionRepository(private val db: RottaDatabase, private val clock: ServerClock) {
@@ -54,6 +64,38 @@ class ActionRepository(private val db: RottaDatabase, private val clock: ServerC
                     barcode = null,
                     at = clock.now(),
                     minutes = minutes,
+                ),
+            )
+            Result.Queued
+        }
+    }
+
+    /**
+     * The pre-trip check (android/SPEC inv. 38): every question answered once, a note only up to 500 characters,
+     * one per trip. [itemIds] are the template's questions.
+     */
+    suspend fun submitChecklist(tripId: String, templateId: String, itemIds: List<String>, answers: List<ChecklistAnswer>): Result {
+        val clean = answers.map { it.copy(note = it.note?.trim()?.takeIf(String::isNotEmpty)) }
+        if (clean.map { it.itemId }.toSet() != itemIds.toSet() || clean.size != itemIds.size) return Result.Invalid
+        if (clean.any { (it.note?.length ?: 0) > DelayReason.NOTE_MAX }) return Result.Invalid
+        val payload = RottaJson.encodeToString(
+            ChecklistPayload.serializer(),
+            ChecklistPayload(templateId, clean.map { ChecklistAnswerDto(it.itemId, it.ok, it.note) }),
+        )
+        return db.withTransaction {
+            if (db.outbox().checklistPendingCount(tripId) > 0) return@withTransaction Result.AlreadyClosed
+            db.outbox().insert(
+                OutboxOp(
+                    opId = UUID.randomUUID().toString(),
+                    type = "CHECKLIST_SUBMIT",
+                    stopId = "",
+                    outcomeCode = null,
+                    note = null,
+                    collectedCents = null,
+                    barcode = null,
+                    at = clock.now(),
+                    tripId = tripId,
+                    payload = payload,
                 ),
             )
             Result.Queued

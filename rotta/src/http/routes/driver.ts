@@ -100,6 +100,7 @@ export function driverRoutes(deps: AppDeps): Router {
         OR: [{ status: { in: ['PLANNED', 'IN_PROGRESS'] } }, { date: { gte: since } }],
       },
       include: {
+        checklistRun: { select: { submittedAt: true, issues: true } },
         vehicle: { select: { plate: true } },
         trailer: { select: { plate: true } },
         stops: {
@@ -113,7 +114,8 @@ export function driverRoutes(deps: AppDeps): Router {
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     });
-    res.json({ trips });
+    // „checklist“: попълнен ли е чеклистът на курса и колко проблема има (инв. 58).
+    res.json({ trips: trips.map(({ checklistRun, ...t }) => ({ ...t, checklist: checklistRun })) });
   });
 
   r.post('/sync', auth, json, async (req, res) => {
@@ -126,8 +128,12 @@ export function driverRoutes(deps: AppDeps): Router {
     const done = body.ops.filter((op) => applied.has(op.opId));
     await stopsChanged(
       dev.companyId,
-      done.flatMap((op) => (op.type === 'CHAT_SEND' ? [] : [op.stopId])),
+      done.flatMap((op) => ('stopId' in op ? [op.stopId] : [])),
     );
+    for (const op of done) {
+      if (op.type === 'CHECKLIST_SUBMIT')
+        events.emit(dev.companyId, { type: 'trip', tripId: op.tripId });
+    }
     if (done.some((op) => op.type === 'CHAT_SEND')) {
       events.emit(dev.companyId, { type: 'chat', driverId: dev.driverId });
     }

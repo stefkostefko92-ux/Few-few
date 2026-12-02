@@ -331,4 +331,26 @@
     <string name="delay_reason_vehicle">Problemă la camion</string>
     <string name="delay_reason_customer">Clientul nu e pregătit</string>
     <string name="delay_reason_other">Altceva</string>
+    <!-- Pre-trip check (android/SPEC inv. 38) -->
+    <string name="checklist_title">Verificarea camionului</string>
+    <string name="checklist_lead">Înainte de plecare: răspunde da sau nu. Un „nu” ajunge imediat la birou.</string>
+    <string name="checklist_lead_required">Obligatoriu înainte de plecare: răspunde da sau nu. Un „nu” ajunge imediat la birou.</string>
+    <string name="checklist_yes">Da</string>
+    <string name="checklist_no">Nu</string>
+    <string name="checklist_critical">Important pentru siguranță</string>
+    <string name="checklist_note_hint">Ce nu e în regulă? (opțional)</string>
+    <string name="checklist_confirm">Trimite verificarea</string>
+    <string name="checklist_skip">Sari peste azi</string>
+    <string name="checklist_sent">Verificare trimisă biroului</string>
+    <string name="checklist_missing">Răspunde la toate întrebările</string>
+    <plurals name="checklist_open">
+        <item quantity="one">Mai e %d răspuns</item>
+        <item quantity="few">Mai sunt %d răspunsuri</item>
+        <item quantity="other">Mai sunt %d de răspunsuri</item>
+    </plurals>
+    <plurals name="checklist_due">
+        <item quantity="one">%d întrebare înainte de plecare</item>
+        <item quantity="few">%d întrebări înainte de plecare</item>
+        <item quantity="other">%d de întrebări înainte de plecare</item>
+    </plurals>
 </resources>

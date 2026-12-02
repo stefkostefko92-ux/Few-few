@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (55 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (58 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -63,14 +63,17 @@ src/
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
-                       accounts (акаунти на шофьорите, временна парола) · tracking · sync ·
+                       accounts (акаунти на шофьорите, временна парола) · tracking · sync · chat ·
+                       pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist ·
                        attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance
   jobs/                queue (SKIP LOCKED) · runner
+  mail/brevo.ts        Brevo Transactional API (ключът е само на сървъра)
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
     routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
                        trips · positions · files · compliance · exports · driver-auth (вход на телефона) ·
-                       driver (API на телефона) · public (/t/:token, security.txt)
+                       driver (API на телефона) · public (/t/:token, security.txt) · chat · pod-email ·
+                       checklist · events (SSE) · board
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts

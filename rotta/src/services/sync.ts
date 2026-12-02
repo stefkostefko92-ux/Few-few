@@ -7,6 +7,7 @@ import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
 import { audit } from './audit.js';
 import { applyDelay, StopDelayOp } from './delay.js';
+import { applyChecklist, ChecklistSubmitOp } from './checklist.js';
 import { postFromDriver } from './chat.js';
 
 /**
@@ -51,6 +52,7 @@ export const SyncOp = z.discriminatedUnion('type', [
     scannedAt: instant,
   }),
   StopDelayOp,
+  ChecklistSubmitOp,
 ]);
 export type SyncOp = z.infer<typeof SyncOp>;
 export const SyncBody = z.strictObject({ ops: z.array(SyncOp).max(200) });
@@ -131,6 +133,9 @@ async function applyOp(
       now,
     );
     return { opId: op.opId, status: 'APPLIED', messageId };
+  }
+  if (op.type === 'CHECKLIST_SUBMIT') {
+    return { opId: op.opId, status: await applyChecklist(tx, dev, op, now) };
   }
   if (op.type === 'STOP_DELAY') {
     const status = await applyDelay(tx, dev, op, now);

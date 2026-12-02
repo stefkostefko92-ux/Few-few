@@ -345,4 +345,26 @@
     <string name="delay_reason_vehicle">Problema al mezzo</string>
     <string name="delay_reason_customer">Cliente non pronto</string>
     <string name="delay_reason_other">Altro</string>
+    <!-- Pre-trip check (android/SPEC inv. 38) -->
+    <string name="checklist_title">Controllo del mezzo</string>
+    <string name="checklist_lead">Prima di partire: rispondi sì o no. Un «no» arriva subito in ufficio.</string>
+    <string name="checklist_lead_required">Obbligatorio prima di partire: rispondi sì o no. Un «no» arriva subito in ufficio.</string>
+    <string name="checklist_yes">Sì</string>
+    <string name="checklist_no">No</string>
+    <string name="checklist_critical">Importante per la sicurezza</string>
+    <string name="checklist_note_hint">Cosa non va? (facoltativo)</string>
+    <string name="checklist_confirm">Invia il controllo</string>
+    <string name="checklist_skip">Salta per oggi</string>
+    <string name="checklist_sent">Controllo inviato all\'ufficio</string>
+    <string name="checklist_missing">Rispondi a tutte le domande</string>
+    <plurals name="checklist_open">
+        <item quantity="one">Manca %d risposta</item>
+        <item quantity="many">Mancano %d risposte</item>
+        <item quantity="other">Mancano %d risposte</item>
+    </plurals>
+    <plurals name="checklist_due">
+        <item quantity="one">%d domanda prima di partire</item>
+        <item quantity="many">%d domande prima di partire</item>
+        <item quantity="other">%d domande prima di partire</item>
+    </plurals>
 </resources>
