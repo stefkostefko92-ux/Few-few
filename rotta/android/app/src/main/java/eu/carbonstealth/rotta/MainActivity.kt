@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta
 
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -57,6 +59,9 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         AppVisibility.foreground = true
+        val graph = (application as RottaApp).graph
+        // A new version from our server (android/SPEC inv. 41); never in the demo.
+        if (!graph.state.demo.value && graph.state.identity.value != null) lifecycleScope.launch { graph.updates.checkIfDue() }
     }
 
     override fun onStop() {

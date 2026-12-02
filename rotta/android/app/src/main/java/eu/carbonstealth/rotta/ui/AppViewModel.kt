@@ -75,6 +75,27 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     /** "I miei viaggi": the last 90 days from the server (inv. 40). */
     suspend fun tripHistory() = graph.api.tripHistory()
 
+    /** Updates from our server (android/SPEC inv. 41): state, the last attempt, and whether a download runs. */
+    val update = graph.updates.state
+    val updateOutcome = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.InstallOutcome?>(null)
+    val updating = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val upToDate = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+
+    fun checkUpdates() = scope.launch {
+        upToDate.value = graph.updates.check() == eu.carbonstealth.rotta.update.UpdateState.None
+    }
+
+    fun installUpdate(context: android.content.Context) = scope.launch {
+        if (updating.value) return@launch
+        updating.value = true
+        val outcome = graph.updates.install()
+        updating.value = false
+        updateOutcome.value = outcome
+        if (outcome == eu.carbonstealth.rotta.update.InstallOutcome.NeedsPermission) {
+            context.startActivity(graph.installer.permissionIntent())
+        }
+    }
+
     /** "Inizia viaggio" went through the check first: Home continues the start for this trip. */
     val startAfterChecklist = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 

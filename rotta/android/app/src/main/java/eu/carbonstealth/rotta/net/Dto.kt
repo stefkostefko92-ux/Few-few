@@ -126,6 +126,12 @@ data class HistoryTripDto(
 
 @Serializable data class RouteBody(val stopId: String, val lat: Double, val lng: Double)
 
+/** The app release on our server (server inv. 61). */
+@Serializable
+data class AppReleaseDto(val versionCode: Int, val versionName: String, val minSupported: Int, val sha256: String, val sizeBytes: Long)
+
+@Serializable data class AppLatestResponse(val latest: AppReleaseDto? = null)
+
 @Serializable data class RouteDto(val distanceM: Int, val durationS: Int)
 
 /** The company's pre-trip check (server inv. 58). */

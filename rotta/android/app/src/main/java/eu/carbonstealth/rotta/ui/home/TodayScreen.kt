@@ -1,5 +1,8 @@
 package eu.carbonstealth.rotta.ui.home
 
+import eu.carbonstealth.rotta.ui.update.UpdateOffer
+import eu.carbonstealth.rotta.update.InstallOutcome
+import eu.carbonstealth.rotta.net.AppReleaseDto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,6 +82,10 @@ data class TodayUi(
     val route: RouteEstimate? = null,
     /** The odometer reading still to record for this trip (inv. 40). */
     val odometerDue: OdometerKind? = null,
+    /** A newer version on our server, with the last attempt (inv. 41). */
+    val update: AppReleaseDto? = null,
+    val updating: Boolean = false,
+    val updateOutcome: InstallOutcome? = null,
 )
 
 class TodayActions(
@@ -96,6 +103,7 @@ class TodayActions(
     val notificationsLater: () -> Unit = {},
     val openChecklist: () -> Unit = {},
     val openOdometer: () -> Unit = {},
+    val installUpdate: () -> Unit = {},
 )
 
 @Composable
@@ -113,6 +121,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
                 TrackingCapsule(ui, actions)
                 if (ui.checklistDue > 0) ChecklistOffer(ui.checklistDue, actions.openChecklist)
                 ui.odometerDue?.let { OdometerOffer(it, actions.openOdometer) }
+                ui.update?.let { UpdateOffer(it, ui.updating, ui.updateOutcome, actions.installUpdate) }
                 if (ui.askNotifications) AlertsOffer(actions.enableNotifications, actions.notificationsLater)
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) {

@@ -1,5 +1,8 @@
 package eu.carbonstealth.rotta.ui
 
+import eu.carbonstealth.rotta.ui.update.UpdateRequiredContent
+import eu.carbonstealth.rotta.update.InstallOutcome
+import eu.carbonstealth.rotta.net.AppReleaseDto
 import eu.carbonstealth.rotta.net.HistoryStopsDto
 import eu.carbonstealth.rotta.net.HistoryTripDto
 import eu.carbonstealth.rotta.ui.history.TripHistoryUi
@@ -260,6 +263,10 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
             ),
             noop,
         )
+    }
+
+    @Test fun updateRequired() = shot("0_aggiornamento", dim = 0.6f) {
+        UpdateRequiredContent(AppReleaseDto(14, "1.4.0", 12, "0".repeat(64), 9_400_000), busy = false, outcome = InstallOutcome.NeedsPermission) {}
     }
 
     @Test fun disclosure() = shot("7_informativa", dim = 0.5f) {

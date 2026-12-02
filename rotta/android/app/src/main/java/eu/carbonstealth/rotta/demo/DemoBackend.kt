@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.AppLatestResponse
 import eu.carbonstealth.rotta.net.TripHistoryResponse
 import eu.carbonstealth.rotta.net.RouteDto
 import eu.carbonstealth.rotta.net.RouteBody
@@ -97,6 +98,7 @@ class DemoBackend(
         )
         "GET chat" -> chat(req)
         "GET checklist" -> ok(req, ChecklistResponse.serializer(), ChecklistResponse(DemoData.CHECKLIST))
+        "GET app/latest" -> ok(req, AppLatestResponse.serializer(), AppLatestResponse(null))
         "GET trip-history" -> ok(req, TripHistoryResponse.serializer(), TripHistoryResponse(listOf(DemoData.history(DemoData.trip(today(), zone, state)))))
         "POST route" -> {
             val where = parse(RouteBody.serializer(), body)

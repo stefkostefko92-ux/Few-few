@@ -65,6 +65,7 @@ object Icons {
     const val Schedule = "\uefd6"
     const val Send = "\ue163"
     const val Speed = "\ue9e4"
+    const val SystemUpdate = "\uf2cd"
     const val ShieldPerson = "\uf650"
     const val Sms = "\ue625"
     const val Sync = "\ue627"

@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.ui.routes
 
+import eu.carbonstealth.rotta.BuildConfig
+import eu.carbonstealth.rotta.update.UpdateState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import eu.carbonstealth.rotta.ui.odometer.OdometerDialog
@@ -111,6 +113,10 @@ fun HomeRoute(
     // The check is done once the server has it, or once it waits in the queue (android/SPEC inv. 38).
     val checkDone: (String) -> Boolean = { id -> trip?.takeIf { it.id == id }?.checklistAt != null || id in checklistPending }
     // The odometer at the start and at the end (android/SPEC inv. 40): asked once, "Non ora" skips it.
+    val update by app.update.collectAsStateWithLifecycle()
+    val updating by app.updating.collectAsStateWithLifecycle()
+    val updateOutcome by app.updateOutcome.collectAsStateWithLifecycle()
+    val upToDate by app.upToDate.collectAsStateWithLifecycle()
     val odoPending by app.odometerPending.collectAsStateWithLifecycle()
     val odoSkipped by app.odometerSkipped.collectAsStateWithLifecycle()
     val reading: (OdometerKind) -> Int? = { kind ->
@@ -162,6 +168,7 @@ fun HomeRoute(
         notificationsLater = { app.markNotificationsAsked() },
         openChecklist = { trip?.let { openChecklist(it.id, false) } },
         openOdometer = { odometerDue(trip, stops, needsOdo)?.let { odoAsk = it to {} } },
+        installUpdate = { app.installUpdate(ctx) },
     )
     // Back from the check that "Inizia viaggio" asked for: the start goes on.
     val startAfter by app.startAfterChecklist.collectAsStateWithLifecycle()
@@ -190,6 +197,9 @@ fun HomeRoute(
                         askNotifications = NotificationAsk.shouldOffer(Build.VERSION.SDK_INT, notificationsOn, notificationsAsked),
                         checklistDue = due,
                         odometerDue = odometerDue(trip, stops, needsOdo),
+                        update = (update as? UpdateState.Available)?.release,
+                        updating = updating,
+                        updateOutcome = updateOutcome,
                         route = nextRoute,
                     ),
                     todayActions,
@@ -197,7 +207,11 @@ fun HomeRoute(
                 Tab.STOPS -> StopsContent(stops, openStop)
                 Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name })
                 Tab.PRIVACY -> PrivacyContent(
-                    PrivacyUi(profile, session, identity?.companyName.orEmpty(), theme, notificationsOn),
+                    PrivacyUi(
+                        profile, session, identity?.companyName.orEmpty(), theme, notificationsOn,
+                        versionName = BuildConfig.VERSION_NAME,
+                        upToDate = upToDate,
+                    ),
                     PrivacyActions(
                         pause = { app.pause(it) },
                         resume = { app.resume(it) },
@@ -206,6 +220,7 @@ fun HomeRoute(
                         pickTheme = { app.setTheme(it) },
                         openNotificationSettings = { Intents.notificationSettings(ctx) },
                         openTrips = openTrips,
+                        checkUpdates = { app.checkUpdates() },
                         disconnect = {
                             scope.launch {
                                 unsent = app.unsentCount()

@@ -403,4 +403,18 @@
     </plurals>
     <string name="trips_route">%1$s km previsti dal percorso</string>
     <string name="trips_odometer">Contachilometri: %1$s → %2$s</string>
+    <!-- Updates from our server (android/SPEC inv. 41) -->
+    <string name="update_available_title">Nuova versione %1$s</string>
+    <string name="update_available_text">Pronta sul server dell\'azienda. Si installa in un minuto.</string>
+    <string name="update_now">Aggiorna</string>
+    <string name="update_downloading">Scarico l\'aggiornamento…</string>
+    <string name="update_required_title">Serve l\'aggiornamento</string>
+    <string name="update_required_text">Questa versione non è più supportata. Installa la %1$s per continuare: i dati non inviati restano sul telefono.</string>
+    <string name="update_permission">Consenti a Rotta di installare l\'aggiornamento, poi tocca di nuovo «Aggiorna».</string>
+    <string name="update_offline">Senza rete: riprova quando torna il segnale.</string>
+    <string name="update_bad">Il file scaricato non è valido: non viene installato.</string>
+    <string name="info_title">Informazioni</string>
+    <string name="info_version">Versione %1$s</string>
+    <string name="info_check">Verifica aggiornamenti</string>
+    <string name="info_uptodate">È l\'ultima versione.</string>
 </resources>

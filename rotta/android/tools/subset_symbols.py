@@ -18,7 +18,7 @@ ICONS = [
     "info", "inventory_2", "keyboard", "language", "light_mode", "link_off", "local_shipping", "location_off", "lock",
     "lock_reset", "logout", "mail", "move_to_inbox", "navigation", "notifications_active", "notifications_off", "outbox", "pause", "pause_circle", "payments", "person_off", "photo_camera",
     "password", "pin_drop", "play_arrow", "qr_code_2", "qr_code_scanner", "radio_button_unchecked", "report", "route",
-    "rule", "schedule", "send", "speed", "shield_person", "sms", "sync", "task_alt", "timer", "today", "verified", "visibility",
+    "rule", "schedule", "send", "speed", "system_update", "shield_person", "sms", "sync", "task_alt", "timer", "today", "verified", "visibility",
     "visibility_off", "warning",
 ]
 

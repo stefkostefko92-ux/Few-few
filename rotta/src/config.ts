@@ -39,6 +39,8 @@ const EnvSchema = z
     OSRM_URL: blank(z.url().optional()),
     OPENCAGE_API_KEY: blank(z.string().min(16).optional()),
     OPENCAGE_URL: blank(z.url().default('https://api.opencagedata.com/geocode/v1/json')),
+    /** Изданието на приложението за обновяване от самото него (SPEC инв. 61). */
+    APP_RELEASE_DIR: blank(z.string().min(1).optional()),
   })
   .refine((e) => Boolean(e.BREVO_API_KEY) === Boolean(e.MAIL_FROM), {
     message: 'BREVO_API_KEY и MAIL_FROM вървят заедно',
@@ -81,6 +83,8 @@ export interface AppConfig {
   mail: MailConfig | null;
   /** OSRM и OpenCage (SPEC инв. 59); null — изключено. */
   routing: { osrmUrl: string | null; geocoder: GeocoderConfig | null };
+  /** Папката с release.json и APK-то; null — няма обновяване от приложението. */
+  appReleaseDir: string | null;
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -118,5 +122,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       osrmUrl: e.OSRM_URL ?? null,
       geocoder: e.OPENCAGE_API_KEY ? { url: e.OPENCAGE_URL, apiKey: e.OPENCAGE_API_KEY } : null,
     },
+    appReleaseDir: e.APP_RELEASE_DIR ? resolve(e.APP_RELEASE_DIR) : null,
   };
 }

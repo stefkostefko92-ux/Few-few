@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Updates only from our server, checked by SHA-256 and signer; the system asks the driver (SPEC inv. 41). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- The camera is reached through system intents and Google Play services scanners. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -68,5 +70,8 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>

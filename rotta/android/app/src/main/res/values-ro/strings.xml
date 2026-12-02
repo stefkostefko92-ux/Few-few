@@ -389,4 +389,18 @@
     </plurals>
     <string name="trips_route">%1$s km planificați pe traseu</string>
     <string name="trips_odometer">Kilometraj: %1$s → %2$s</string>
+    <!-- Updates from our server (android/SPEC inv. 41) -->
+    <string name="update_available_title">Versiune nouă %1$s</string>
+    <string name="update_available_text">E gata pe serverul firmei. Se instalează într-un minut.</string>
+    <string name="update_now">Actualizează</string>
+    <string name="update_downloading">Se descarcă actualizarea…</string>
+    <string name="update_required_title">E nevoie de actualizare</string>
+    <string name="update_required_text">Această versiune nu mai e acceptată. Instalează %1$s ca să continui: datele netrimise rămân pe telefon.</string>
+    <string name="update_permission">Permite-i lui Rotta să instaleze actualizarea, apoi atinge din nou „Actualizează”.</string>
+    <string name="update_offline">Fără rețea: încearcă din nou când revine semnalul.</string>
+    <string name="update_bad">Fișierul descărcat nu e valid: nu se instalează.</string>
+    <string name="info_title">Informații</string>
+    <string name="info_version">Versiunea %1$s</string>
+    <string name="info_check">Caută actualizări</string>
+    <string name="info_uptodate">Este ultima versiune.</string>
 </resources>

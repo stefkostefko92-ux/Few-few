@@ -64,6 +64,12 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     suspend fun route(stopId: String, lat: Double, lng: Double): ApiResult<RouteDto> =
         authed(post("route", body(RouteBody.serializer(), RouteBody(stopId, lat, lng))), decoder(RouteDto.serializer()))
 
+    /** The app release on our server, or none (server inv. 61). */
+    suspend fun appLatest(): ApiResult<AppLatestResponse> = authed(get("app/latest"), decoder(AppLatestResponse.serializer()))
+
+    /** The release's APK into [to] — only from our server, only for an activated device (server inv. 61). */
+    suspend fun downloadApk(to: java.io.File): ApiResult<Unit> = withAuth(get("app/apk")) { http.download(it, to) }
+
     /** This driver's trips of the last 90 days, with the km (server inv. 60). */
     suspend fun tripHistory(): ApiResult<TripHistoryResponse> = authed(get("trip-history"), decoder(TripHistoryResponse.serializer()))
 
@@ -106,20 +112,24 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
 
     suspend fun logout(): ApiResult<Unit> = authed(post("logout", empty)) { }
 
-    private suspend fun <T> authed(request: Request.Builder, decode: (String) -> T): ApiResult<T> {
+    private suspend fun <T> authed(request: Request.Builder, decode: (String) -> T): ApiResult<T> =
+        withAuth(request) { http.execute(it, decode) }
+
+    /** The access token, one refresh on 401, and the same rules for every call (JSON or a download). */
+    private suspend fun <T> withAuth(request: Request.Builder, run: suspend (Request) -> ApiResult<T>): ApiResult<T> {
         val token = try {
             auth.accessToken()
         } catch (_: IOException) {
             return ApiResult.Offline
         } ?: return ApiResult.Unauthorized
-        val first = watch(http.execute(request.header("Authorization", "Bearer $token").build(), decode))
+        val first = watch(run(request.header("Authorization", "Bearer $token").build()))
         if (first !is ApiResult.Failure || first.status != 401) return first
         val fresh = try {
             auth.refreshAfter(token)
         } catch (_: IOException) {
             return ApiResult.Offline
         } ?: return ApiResult.Unauthorized
-        val second = watch(http.execute(request.header("Authorization", "Bearer $fresh").build(), decode))
+        val second = watch(run(request.header("Authorization", "Bearer $fresh").build()))
         return if (second is ApiResult.Failure && second.status == 401) ApiResult.Unauthorized else second
     }
 

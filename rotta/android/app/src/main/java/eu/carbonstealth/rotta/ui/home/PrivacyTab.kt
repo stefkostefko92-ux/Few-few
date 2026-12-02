@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.ui.home
 
+import eu.carbonstealth.rotta.ui.update.InfoCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,9 @@ data class PrivacyUi(
     val theme: ThemeMode = ThemeMode.LIGHT,
     /** Whether the phone lets the app post notifications (android/SPEC inv. 34). */
     val notificationsOn: Boolean = true,
+    val versionName: String = "",
+    /** After a manual check: true = this is the latest (inv. 41). */
+    val upToDate: Boolean? = null,
 )
 
 class PrivacyActions(
@@ -60,6 +64,7 @@ class PrivacyActions(
     val pickTheme: (ThemeMode) -> Unit = {},
     val openNotificationSettings: () -> Unit = {},
     val openTrips: () -> Unit = {},
+    val checkUpdates: () -> Unit = {},
 )
 
 /** Transparency for the driver (android/SPEC inv. 20): what is collected, on which basis, who sees it. */
@@ -99,6 +104,7 @@ fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = 
         }
         AlertsCard(ui.notificationsOn, actions.openNotificationSettings)
         ThemeCard(ui.theme, actions.pickTheme)
+        InfoCard(ui.versionName, ui.upToDate, actions.checkUpdates)
         GlassButton(stringResource(R.string.disconnect), Icons.LinkOff, actions.disconnect, Modifier.fillMaxWidth(), iconTint = Palette.Danger)
         Spacer(Modifier.padding(bottom = 88.dp))
     }

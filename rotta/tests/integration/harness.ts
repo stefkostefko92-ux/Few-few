@@ -58,6 +58,7 @@ export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harne
     fcmServiceAccountFile: null,
     mail: null,
     routing: { osrmUrl: null, geocoder: null },
+    appReleaseDir: null,
     ...over,
   };
   const logs: string[] = [];

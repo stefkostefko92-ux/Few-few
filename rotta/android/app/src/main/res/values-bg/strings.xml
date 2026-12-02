@@ -367,4 +367,18 @@
     </plurals>
     <string name="trips_route">%1$s км по маршрута</string>
     <string name="trips_odometer">Километраж: %1$s → %2$s</string>
+    <!-- Updates from our server (android/SPEC inv. 41) -->
+    <string name="update_available_title">Нова версия %1$s</string>
+    <string name="update_available_text">Готова е на сървъра на фирмата. Инсталира се за минута.</string>
+    <string name="update_now">Обнови</string>
+    <string name="update_downloading">Свалям обновяването…</string>
+    <string name="update_required_title">Нужно е обновяване</string>
+    <string name="update_required_text">Тази версия вече не се поддържа. Инсталирай %1$s, за да продължиш: неизпратеното остава на телефона.</string>
+    <string name="update_permission">Разреши на Rotta да инсталира обновяването, после докосни „Обнови“ отново.</string>
+    <string name="update_offline">Без мрежа: опитай, когато се върне сигналът.</string>
+    <string name="update_bad">Сваленият файл не е валиден: не се инсталира.</string>
+    <string name="info_title">Информация</string>
+    <string name="info_version">Версия %1$s</string>
+    <string name="info_check">Провери за обновявания</string>
+    <string name="info_uptodate">Това е последната версия.</string>
 </resources>

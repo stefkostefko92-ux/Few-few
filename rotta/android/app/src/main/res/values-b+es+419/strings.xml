@@ -389,4 +389,18 @@
     </plurals>
     <string name="trips_route">%1$s km previstos en la ruta</string>
     <string name="trips_odometer">Cuentakilómetros: %1$s → %2$s</string>
+    <!-- Updates from our server (android/SPEC inv. 41) -->
+    <string name="update_available_title">Nueva versión %1$s</string>
+    <string name="update_available_text">Lista en el servidor de la empresa. Se instala en un minuto.</string>
+    <string name="update_now">Actualizar</string>
+    <string name="update_downloading">Descargando la actualización…</string>
+    <string name="update_required_title">Hace falta actualizar</string>
+    <string name="update_required_text">Esta versión ya no es compatible. Instala la %1$s para seguir: los datos sin enviar quedan en el teléfono.</string>
+    <string name="update_permission">Permite que Rotta instale la actualización y toca «Actualizar» otra vez.</string>
+    <string name="update_offline">Sin red: vuelve a intentarlo cuando regrese la señal.</string>
+    <string name="update_bad">El archivo descargado no es válido: no se instala.</string>
+    <string name="info_title">Información</string>
+    <string name="info_version">Versión %1$s</string>
+    <string name="info_check">Buscar actualizaciones</string>
+    <string name="info_uptodate">Es la última versión.</string>
 </resources>

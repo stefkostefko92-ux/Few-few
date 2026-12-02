@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.ui
 
+import eu.carbonstealth.rotta.ui.update.UpdateRequiredContent
+import eu.carbonstealth.rotta.update.UpdateState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +62,15 @@ fun RottaRoot(graph: AppGraph) {
     LaunchedEffect(identity) { if (identity != null) reactivating = false }
     when {
         identity != null && mustChangePassword -> PasswordRoute(graph, app)
+        identity != null && app.update.collectAsStateWithLifecycle().value is UpdateState.Required -> {
+            val required = app.update.collectAsStateWithLifecycle().value as UpdateState.Required
+            val busy by app.updating.collectAsStateWithLifecycle()
+            val outcome by app.updateOutcome.collectAsStateWithLifecycle()
+            val ctx = LocalContext.current
+            MapScreen(emptyList(), seed = 31, dim = 0.6f) {
+                UpdateRequiredContent(required.release, busy, outcome) { app.installUpdate(ctx) }
+            }
+        }
         identity != null -> MainNav(graph, app)
         revocation != null && !reactivating -> {
             var unsent by rememberSaveable { mutableIntStateOf(0) }

@@ -38,6 +38,7 @@ x-app-env: &app-env
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
   OSRM_URL: ${OSRM_URL:-}
   OPENCAGE_API_KEY: ${OPENCAGE_API_KEY:-}
+  APP_RELEASE_DIR: /app/releases
 
 services:
   db:
@@ -79,6 +80,8 @@ services:
     environment: *app-env
     volumes:
       - media:/app/media
+      # Изданието на приложението (SPEC инв. 61): APK + release.json, само за четене.
+      - ${APP_RELEASE_HOST_DIR:-./releases}:/app/releases:ro
     ports:
       - '127.0.0.1:${HTTP_PORT:-4390}:4390'
     depends_on:

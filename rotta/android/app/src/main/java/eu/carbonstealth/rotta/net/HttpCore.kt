@@ -1,5 +1,10 @@
 package eu.carbonstealth.rotta.net
 
+import okio.sink
+import okio.buffer
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.io.File
 import eu.carbonstealth.rotta.core.ServerClock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
@@ -54,6 +59,30 @@ class HttpCore(
                 ApiResult.Failure(r.code, "BAD_RESPONSE")
             } catch (_: IllegalArgumentException) {
                 ApiResult.Failure(r.code, "BAD_RESPONSE")
+            }
+        }
+    }
+
+    /** Long transfers (the app's APK): the normal call timeout would cut a slow mobile download. */
+    private val downloads: OkHttpClient by lazy {
+        client.newBuilder().callTimeout(15, TimeUnit.MINUTES).readTimeout(60, TimeUnit.SECONDS).build()
+    }
+
+    /** Streams the body into [to]; on any failure the partial file is deleted. */
+    suspend fun download(request: Request, to: File): ApiResult<Unit> {
+        val response = try {
+            downloads.newCall(request).await()
+        } catch (_: IOException) {
+            return ApiResult.Offline
+        }
+        return response.use { r ->
+            if (!r.isSuccessful) return@use ApiResult.Failure(r.code, null)
+            try {
+                withContext(Dispatchers.IO) { to.sink().buffer().use { it.writeAll(r.body.source()) } }
+                ApiResult.Ok(Unit)
+            } catch (_: IOException) {
+                to.delete()
+                ApiResult.Offline
             }
         }
     }

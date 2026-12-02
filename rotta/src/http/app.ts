@@ -23,6 +23,7 @@ import { podEmailRoutes } from './routes/pod-email.js';
 import { checklistRoutes, driverChecklistRoutes } from './routes/checklist.js';
 import { driverRouteRoutes } from './routes/driver-route.js';
 import { driverHistoryRoutes, reportRoutes } from './routes/history.js';
+import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
 import { webRoutes } from './routes/web.js';
@@ -88,6 +89,7 @@ export function createApp(input: AppDeps): express.Express {
   app.use('/api/driver/v1', driverChecklistRoutes(deps));
   app.use('/api/driver/v1', driverRouteRoutes(deps));
   app.use('/api/driver/v1', driverHistoryRoutes(deps));
+  app.use('/api/driver/v1', appUpdateRoutes(deps));
 
   const office = express.Router();
   office.use(express.json({ limit: '1mb' }));
