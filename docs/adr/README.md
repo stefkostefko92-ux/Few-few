@@ -6,7 +6,7 @@
 
 ## Индекс
 - [0001 — Prisma вместо Next+Sanity](0001-prisma-vs-sanity.md) — Accepted
-- [0002 — Европейски портфейл: кога и как ставаме доверяваща се страна](0002-eudi-portfeyl-rp.md) — Proposed
+- [0002 — Европейски портфейл: кога и как ставаме доверяваща се страна](0002-eudi-portfeyl-rp.md) — Accepted
 
 ## Шаблон
 
