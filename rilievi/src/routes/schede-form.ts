@@ -42,6 +42,16 @@ export interface FormView {
   ordineSezioni?: readonly string[];
   /** „Duplica“: името на картата, от която идват полетата (бележка над формата). */
   duplicataDa?: string;
+  /**
+   * „Cerca nel gestionale“ (етап 3, път B): `attiva` — избраната фирма има адрес и ключ; `stato` — изходът на
+   * последното търсене (без него — нищо не е търсено); `risultati` — импиантите за избор, с връзките на път A.
+   */
+  ricercaGestionale?: {
+    attiva: boolean;
+    cercata: string;
+    stato: 'scegli' | 'nessuno' | 'indirizzo' | 'rete' | 'chiave' | 'risposta' | null;
+    risultati: Array<{ titolo: string; dettagli: string; link: string }>;
+  };
 }
 
 export async function renderForm(

@@ -165,6 +165,11 @@ model Azienda {
   /// Адресът на гестионала на фирмата (ERP Ascensori, етап 0 — src/aziende/gestionale.ts): картата сочи
   /// импианта там по матрикулата. Пише го ADMIN в „Chiavi API“; само https (CHECK); null — няма връзка.
   urlGestionale            String?      @db.VarChar(200)
+  /// Ключът за публичното API на гестионала (етап 3, път B — src/aziende/gestionale-ricerca.ts): с него „Cerca nel
+  /// gestionale“ попълва новата карта от импианта. AES-256-GCM със своя цел (auth/chiavi.ts); показва се само
+  /// началото (`chiaveGestionalePrefisso`). Двете са заедно или нито едно (CHECK).
+  chiaveGestionaleEnc      String?
+  chiaveGestionalePrefisso String?      @db.VarChar(24)
   /// Абонаментът (#31, #33 — src/abbonamenti/): нивото по брой хора (1 — до 10, 2 — до 25, 3 — над 25),
   /// краят (полунощ по Рим; null — без срок: фирмите отпреди абонаментите, докато MASTER реши) и дали тече
   /// безплатният пробен месец на нова фирма. Изтекъл — цялата фирма само чете (auth/scope.ts).

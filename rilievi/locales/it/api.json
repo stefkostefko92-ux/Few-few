@@ -41,7 +41,7 @@
     },
     "gestionale": {
       "titolo": "Il gestionale dell'azienda",
-      "intro": "Se l'azienda usa ERP Ascensori, scrivi qui il suo indirizzo: nella pagina di ogni scheda con la matricola compare «Apri nel gestionale», che apre l'impianto nel gestionale. Il portale non invia nulla al gestionale: è solo un collegamento.",
+      "intro": "Se l'azienda usa ERP Ascensori, scrivi qui il suo indirizzo: nella pagina di ogni scheda con la matricola compare «Apri nel gestionale», che apre l'impianto nel gestionale. L'indirizzo da solo è un collegamento: il portale non invia nulla al gestionale.",
       "label": "Indirizzo del gestionale",
       "hint": "Ad esempio https://erp.tuaazienda.it. Solo indirizzi https, senza nome utente e senza «?» o «#». Lascia vuoto per togliere il collegamento.",
       "errore": "Scrivi un indirizzo che inizia con https:// (al massimo 200 caratteri, senza spazi, «?», «#» o «@»).",
@@ -49,7 +49,21 @@
       "salvato": "Indirizzo del gestionale salvato.",
       "rimosso": "Collegamento al gestionale tolto.",
       "apri": "Apri nel gestionale",
-      "nuovaScheda": "(si apre in una nuova scheda del browser)"
+      "nuovaScheda": "(si apre in una nuova scheda del browser)",
+      "chiave": {
+        "titolo": "Leggere gli impianti dal gestionale",
+        "intro": "Con una chiave del gestionale, nella scheda nuova compare «Cerca nel gestionale»: scrivi la matricola e la scheda si apre con indirizzo, marca, portata, persone, fermate e anno già compilati. Il portale legge solo gli impianti, solo quando lo chiedi, e non salva nulla finché non premi «Salva».",
+        "come": "In ERP Ascensori: Integrazioni → Chiavi API → crea una chiave con l'ambito impianti:read e copiala qui.",
+        "label": "Chiave API del gestionale",
+        "hint": "Inizia con ea_live_. Viene salvata cifrata; dopo si vede solo l'inizio.",
+        "errore": "Questa non è una chiave di ERP Ascensori: deve iniziare con ea_live_ ed essere lunga 51 caratteri.",
+        "senzaIndirizzo": "Prima salva l'indirizzo del gestionale qui sopra.",
+        "salvata": "Chiave salvata: {prefisso}",
+        "salva": "Salva la chiave",
+        "togli": "Togli la chiave",
+        "salvataOk": "Chiave del gestionale salvata.",
+        "tolta": "Chiave del gestionale tolta."
+      }
     },
     "ambiti": {
       "titolo": "Cosa può leggere la chiave",

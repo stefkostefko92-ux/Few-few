@@ -64,6 +64,30 @@
     </div>
     <div class="toolbar"><button class="btn" type="submit"><%- include('../partials/icon', { name: 'check' }) %><%= t('api.gestionale.salva') %></button></div>
   </form>
+  <% const cg = locals.chiaveGestionale || { prefisso: null, errore: null }; %>
+  <h3 id="h-gestionale-chiave"><%= t('api.gestionale.chiave.titolo') %></h3>
+  <p><%= t('api.gestionale.chiave.intro') %></p>
+  <p class="field__hint"><%= t('api.gestionale.chiave.come') %></p>
+  <% if (cg.prefisso) { %>
+  <form class="form" method="post" action="/impostazioni/api/gestionale-chiave" novalidate aria-labelledby="h-gestionale-chiave">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="azienda" value="<%= azienda.id %>">
+    <input type="hidden" name="azione" value="togli">
+    <p><%= t('api.gestionale.chiave.salvata', { prefisso: cg.prefisso }) %></p>
+    <div class="toolbar"><button class="btn btn--ghost" type="submit"><%= t('api.gestionale.chiave.togli') %></button></div>
+  </form>
+  <% } %>
+  <form class="form" method="post" action="/impostazioni/api/gestionale-chiave" novalidate aria-labelledby="h-gestionale-chiave">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="azienda" value="<%= azienda.id %>">
+    <div class="field">
+      <label class="field__label" for="api-gestionale-chiave"><%= t('api.gestionale.chiave.label') %></label>
+      <input class="input" id="api-gestionale-chiave" name="chiave" type="password" maxlength="80" autocomplete="off" spellcheck="false" placeholder="ea_live_…" aria-describedby="api-gestionale-chiave-hint<%= cg.errore ? ' api-gestionale-chiave-err' : '' %>"<% if (cg.errore) { %> aria-invalid="true"<% } %>>
+      <p class="field__hint" id="api-gestionale-chiave-hint"><%= t('api.gestionale.chiave.hint') %></p>
+      <% if (cg.errore) { %><p class="field__error" id="api-gestionale-chiave-err"><%= t(cg.errore) %></p><% } %>
+    </div>
+    <div class="toolbar"><button class="btn" type="submit"><%- include('../partials/icon', { name: 'check' }) %><%= t('api.gestionale.chiave.salva') %></button></div>
+  </form>
   <h3><%= t('api.uso.titolo') %></h3>
   <p><%= t('api.uso.testo') %></p>
   <pre class="api-esempio"><code>curl -H "Authorization: Bearer rk_…" <%= publicBase %>/api/v1/schede?q=via%20roma

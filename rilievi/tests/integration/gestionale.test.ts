@@ -116,3 +116,111 @@ describe('„Apri nel gestionale“ on the sheet', () => {
     assert.doesNotMatch((await browser.get(`/schede/${id}`)).body, /Apri nel gestionale/);
   });
 });
+
+// Stage 3, path B: the key of the gestionale's public API and „Cerca nel gestionale“ on the new sheet.
+const CHIAVE_ERP = `ea_live_${'Q'.repeat(43)}`;
+
+describe('the key of the gestionale (stage 3, path B)', () => {
+  it('needs the address first, refuses a foreign key, keeps it ciphered, shows and logs only its start', async () => {
+    const azienda = await makeAzienda();
+    const { browser } = await signedIn('ADMIN', azienda.id);
+    const senza = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+      azienda: azienda.id,
+      chiave: CHIAVE_ERP,
+    });
+    assert.equal(senza.status, 422);
+    assert.match(
+      senza.body,
+      /Prima salva l&#39;indirizzo del gestionale|Prima salva l'indirizzo del gestionale/,
+    );
+
+    await prisma.azienda.update({
+      where: { id: azienda.id },
+      data: { urlGestionale: 'https://erp.cliente.it' },
+    });
+    const storta = await browser.submit(
+      '/impostazioni/api',
+      '/impostazioni/api/gestionale-chiave',
+      {
+        azienda: azienda.id,
+        chiave: `rk_${'x'.repeat(40)}`,
+      },
+    );
+    assert.equal(storta.status, 422);
+    assert.match(storta.body, /deve iniziare con ea_live_/);
+
+    const ok = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+      azienda: azienda.id,
+      chiave: ` ${CHIAVE_ERP} `,
+    });
+    assert.equal(ok.status, 303);
+    let riga = await prisma.azienda.findUniqueOrThrow({ where: { id: azienda.id } });
+    assert.ok(
+      riga.chiaveGestionaleEnc && !riga.chiaveGestionaleEnc.includes(CHIAVE_ERP),
+      'ciphered',
+    );
+    assert.equal(riga.chiaveGestionalePrefisso, 'ea_live_QQQQQQQQ…');
+    const pagina = await browser.get(`/impostazioni/api?azienda=${azienda.id}`);
+    assert.match(pagina.body, /Chiave salvata: ea_live_QQQQQQQQ…/);
+    assert.ok(!pagina.body.includes(CHIAVE_ERP), 'the key never comes back');
+
+    const tolta = await browser.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+      azienda: azienda.id,
+      azione: 'togli',
+    });
+    assert.equal(tolta.status, 303);
+    riga = await prisma.azienda.findUniqueOrThrow({ where: { id: azienda.id } });
+    assert.deepEqual([riga.chiaveGestionaleEnc, riga.chiaveGestionalePrefisso], [null, null]);
+    const log = await prisma.auditLog.findMany({
+      where: { aziendaId: azienda.id, action: 'AZIENDA_GESTIONALE_CHIAVE' },
+      orderBy: { at: 'asc' },
+    });
+    assert.deepEqual(
+      log.map((r) => r.meta),
+      [{ prefisso: 'ea_live_QQQQQQQQ…' }, { prefisso: null }],
+    );
+    assert.ok(!JSON.stringify(log).includes(CHIAVE_ERP));
+  });
+
+  it('a TECNICO cannot set it', async () => {
+    const azienda = await makeAzienda();
+    const { browser } = await signedIn('TECNICO', azienda.id);
+    const r = await browser.submit('/schede/nuova', '/impostazioni/api/gestionale-chiave', {
+      azienda: azienda.id,
+      chiave: CHIAVE_ERP,
+    });
+    assert.equal(r.status, 403);
+  });
+});
+
+describe('„Cerca nel gestionale“ on the new sheet (stage 3, path B)', () => {
+  it('is there only with address and key; an internal address is refused before any byte leaves', async () => {
+    const azienda = await makeAzienda();
+    const { browser } = await signedIn('TECNICO', azienda.id);
+    const senza = await browser.get('/schede/nuova');
+    assert.equal(senza.status, 200);
+    assert.doesNotMatch(senza.body, /Cerca nel gestionale/);
+
+    const { browser: admin } = await signedIn('ADMIN', azienda.id);
+    // An address that points inside the server: the database CHECK lets https through, the call does not.
+    await prisma.azienda.update({
+      where: { id: azienda.id },
+      data: { urlGestionale: 'https://127.0.0.1' },
+    });
+    assert.equal(
+      (
+        await admin.submit('/impostazioni/api', '/impostazioni/api/gestionale-chiave', {
+          azienda: azienda.id,
+          chiave: CHIAVE_ERP,
+        })
+      ).status,
+      303,
+    );
+    const con = await browser.get('/schede/nuova');
+    assert.match(con.body, /Cerca nel gestionale/);
+    const cercata = await browser.get(`/schede/nuova?azienda=${azienda.id}&cercaGestionale=MI-1`);
+    assert.equal(cercata.status, 200);
+    assert.match(cercata.body, /non è raggiungibile in modo sicuro/);
+    assert.match(cercata.body, /name="cercaGestionale"[^>]*value="MI-1"/);
+  });
+});
