@@ -742,6 +742,12 @@ Authorization: Bearer ea_live_…
 | `contratti:read` | (запазен)                       |
 | `webhook:manage` | (запазен)                       |
 
+`GET /api/pubblica/v1/impianti` (`?q=` — част от матрикулата) дава за всеки
+импиант: id, matricola, marca, modello, stato, anno, indirizzo, portata,
+persone, fermate, prossimaRevisione и condominio (nome, citta). portata,
+persone и fermate са добавени за Rilievi („Cerca nel gestionale“, етап 3 на
+`docs/spec/rilievi.md`) — само добавяне към договора на v1.
+
 Разликата между **401** и **403** е нарочна: 401 значи „ключът не е валиден"
 (непознат, отменен, изтекъл — нарочно неразличими, за да не се изброяват
 съществуващи ключове), 403 значи „ключът е истински, но няма това право".

@@ -24,6 +24,41 @@ const finto = new RilieviFinto();
 test.beforeAll(() => finto.avvia(47812));
 test.afterAll(() => finto.ferma());
 
+// Етап 3, път A — преди ключа (тестовете в файла вървят по ред, един работник):
+// връзките към Rilievi са в картата и без ключ, сравнението — не.
+test("без ключ: „Apri in Rilievi“ и „Nuovo rilievo in Rilievi“, без сравнение", async ({
+  page,
+}) => {
+  await entra(page, UTENTI.ADMIN);
+  const matricola = unico("RILNOKEY").toUpperCase();
+  const id = await page.evaluate(async (matricola) => {
+    const r = await fetch("/api/impianti", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        matricola,
+        marca: "Kone",
+        modello: "MonoSpace",
+        fermate: 5,
+      }),
+    });
+    return ((await r.json()) as { id: string }).id;
+  }, matricola);
+  await page.goto(`/impianti/${id}`);
+  const rilievo = page.getByRole("region", { name: "Rilievo sul posto" });
+  await expect(
+    rilievo.getByRole("link", { name: "Nuovo rilievo in Rilievi" }),
+  ).toHaveAttribute(
+    "href",
+    `http://127.0.0.1:47812/schede/nuova?matricola=${encodeURIComponent(matricola)}&marca=Kone&fermate=5`,
+  );
+  await expect(
+    rilievo.getByRole("button", { name: "Confronta con Rilievi" }),
+  ).toHaveCount(0);
+  await expect(rilievo).toContainText("serve la chiave di Rilievi");
+  await senzaViolazioni(page);
+});
+
 test("ключ в Integrazioni → сравнение в импианта → прилагане", async ({
   page,
 }) => {
@@ -69,6 +104,13 @@ test("ключ в Integrazioni → сравнение в импианта → п
   ).toHaveAttribute(
     "href",
     `http://127.0.0.1:47812/schede?q=${encodeURIComponent(matricola)}`,
+  );
+  // Етап 3, път A: нов оглед с матрикулата и техническите данни на импианта.
+  await expect(
+    rilievo.getByRole("link", { name: "Nuovo rilievo in Rilievi" }),
+  ).toHaveAttribute(
+    "href",
+    `http://127.0.0.1:47812/schede/nuova?matricola=${encodeURIComponent(matricola)}&marca=Otis&portataKg=480`,
   );
   await rilievo.getByRole("button", { name: "Confronta con Rilievi" }).click();
   await expect(rilievo.getByRole("cell", { name: "630" })).toBeVisible();

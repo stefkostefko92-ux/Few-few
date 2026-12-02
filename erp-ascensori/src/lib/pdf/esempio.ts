@@ -5,7 +5,7 @@
 // издаде документ, за да види как ще изглежда, а номерът се изразходва.
 
 import type { DocumentoPdf, Azienda } from "@/lib/pdf/documento";
-import type { DatiLibretto } from "@/lib/pdf/libretto";
+import type { DatiLibretto } from "@/lib/pdf/libretto-pdf";
 import type { ModelloDocumenti, TipoDocumento } from "@/lib/pdf/modello";
 import { AVVERTENZA_ORDINE_FORNITORE } from "@/lib/ordini-fornitore";
 

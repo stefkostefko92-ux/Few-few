@@ -50,13 +50,40 @@ export const linkScheda = (url: string, id: string) =>
   `${url}/schede/${encodeURIComponent(id)}`;
 
 /** Етап 2: нов оглед в Rilievi с попълнени матрикула и адрес (нищо не се записва там до „Salva“). */
-export function linkNuovoRilievo(
-  url: string,
-  matricola: string,
-  indirizzo: string | null,
-): string {
-  const q = new URLSearchParams({ matricola });
-  if (indirizzo) q.set("indirizzo", indirizzo);
+/** Данните на импианта, с които се отваря нов оглед в Rilievi. */
+export interface DatiNuovoRilievo {
+  matricola: string;
+  indirizzo?: string | null;
+  marca?: string | null;
+  portata?: number | null;
+  persone?: number | null;
+  fermate?: number | null;
+  anno?: number | null;
+}
+
+/**
+ * Нов оглед в Rilievi с попълнените данни (етап 2: матрикула и адрес; етап 3,
+ * път A: и техническите). Имената са тези на ФОРМАТА в Rilievi — същата
+ * съответствие като `CAMPI_RILIEVO` в обратната посока. Само връзка: нищо не
+ * се праща към Rilievi и нищо не се записва там до „Salva“; затова не иска
+ * ключ. Празно, нецяло или отрицателно число не тръгва.
+ */
+export function linkNuovoRilievo(url: string, d: DatiNuovoRilievo): string {
+  const q = new URLSearchParams({ matricola: d.matricola });
+  const testi: [string, string | null | undefined][] = [
+    ["indirizzo", d.indirizzo],
+    ["marca", d.marca],
+  ];
+  for (const [k, v] of testi) if (v?.trim()) q.set(k, v.trim());
+  const numeri: [string, number | null | undefined][] = [
+    ["portataKg", d.portata],
+    ["capienzaPersone", d.persone],
+    ["fermate", d.fermate],
+    ["annoInstallazione", d.anno],
+  ];
+  for (const [k, v] of numeri)
+    if (typeof v === "number" && Number.isInteger(v) && v >= 0)
+      q.set(k, String(v));
   return `${url}/schede/nuova?${q}`;
 }
 

@@ -132,6 +132,7 @@ export const AUDIT_ACTIONS = [
   'API_CHIAVE_REVOCATA',
   // Адресът на гестионала на фирмата (src/aziende/gestionale.ts): само хостът.
   'AZIENDA_GESTIONALE',
+  'AZIENDA_GESTIONALE_CHIAVE',
   // Входът с доставчика на самоличност (D1): свързването и откачането (доставчикът, без самоличността)
   // и настройката на фирмата (включено ли е — без директорията и домейна).
   'ACCESSO_ESTERNO_COLLEGATO',
