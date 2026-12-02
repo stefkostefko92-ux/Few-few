@@ -24,6 +24,14 @@ import Firma from "@/components/Firma";
 import MaterialiRapportino from "@/components/MaterialiRapportino";
 import Allegati from "@/components/Allegati";
 import { apiFetch } from "@/lib/fetch-client";
+import {
+  aggiungiFirma,
+  eliminaVoce,
+  EVENTO_CODA,
+  salvaVoce,
+  vociInCoda,
+} from "@/lib/coda-offline-idb";
+import type { FirmaInCoda, VoceCoda } from "@/lib/coda-offline";
 import { dataOraIt } from "@/lib/format";
 
 interface Rapportino {
@@ -68,6 +76,23 @@ export default function Rapportini({ ordineId }: { ordineId: string }) {
   const [form, setForm] = useState(vuoto);
   const [errore, setErrore] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
+  // Опашката на телефона (docs/spec/rapportino-offline.md).
+  /** Ключът на рапорта — роден при отваряне на формата, пътува и онлайн. */
+  const [chiave, setChiave] = useState("");
+  const [utenteId, setUtenteId] = useState<string | null>(null);
+  const [inCoda, setInCoda] = useState<VoceCoda[]>([]);
+  const [daFirmareInCoda, setDaFirmareInCoda] = useState<VoceCoda | null>(null);
+
+  function apriNuovo() {
+    setChiave(crypto.randomUUID());
+    setErrore(null);
+    setModale("crea");
+  }
+
+  const caricaCoda = useCallback(async () => {
+    const v = await vociInCoda().catch(() => []);
+    setInCoda(v.filter((x) => x.ordineId === ordineId));
+  }, [ordineId]);
 
   const carica = useCallback(async () => {
     setCaricamento(true);
@@ -85,32 +110,69 @@ export default function Rapportini({ ordineId }: { ordineId: string }) {
     void carica();
   }, [carica]);
 
+  useEffect(() => {
+    void caricaCoda();
+    void apiFetch<{ id?: string }>("/api/me").then(
+      (r) => r.ok && r.dati.id && setUtenteId(r.dati.id),
+    );
+    // Опашката се е сменила (изпратен рапорт): и двата списъка наново.
+    const su = () => {
+      void caricaCoda();
+      void carica();
+    };
+    window.addEventListener(EVENTO_CODA, su);
+    return () => window.removeEventListener(EVENTO_CODA, su);
+  }, [caricaCoda, carica]);
+
   async function crea(e: React.FormEvent) {
     e.preventDefault();
     if (inCorso) return;
     setInCorso(true);
     setErrore(null);
     try {
-      const { ok, dati } = await apiFetch<{ error?: string }>(
+      const corpo = {
+        // Часът на работата, не на синхронизацията (т. 5).
+        dataOra: new Date().toISOString(),
+        descrizione: form.descrizione,
+        oreLavoro: form.oreLavoro,
+        esito: form.esito,
+        tipoIntervento: form.tipoIntervento,
+        materiali: form.materiali || null,
+        // Празното НЕ се праща като `false`: сървърът пази разликата между
+        // „не е проверено“ и „проверено, не е наред“.
+        ...Object.fromEntries(
+          Object.entries(form.controlli)
+            .filter(([, v]) => v !== "")
+            .map(([k, v]) => [k, v === "si"]),
+        ),
+      };
+      const { ok, stato, dati } = await apiFetch<{ error?: string }>(
         `/api/ordini/${ordineId}/rapportini`,
         {
           method: "POST",
-          body: JSON.stringify({
-            descrizione: form.descrizione,
-            oreLavoro: form.oreLavoro,
-            esito: form.esito,
-            tipoIntervento: form.tipoIntervento,
-            materiali: form.materiali || null,
-            // Празното НЕ се праща като `false`: сървърът пази разликата между
-            // „не е проверено“ и „проверено, не е наред“.
-            ...Object.fromEntries(
-              Object.entries(form.controlli)
-                .filter(([, v]) => v !== "")
-                .map(([k, v]) => [k, v === "si"]),
-            ),
-          }),
+          body: JSON.stringify({ ...corpo, chiaveClient: chiave }),
         },
       );
+      // Няма мрежа: рапортът остава на телефона и тръгва сам (т. 1).
+      if (!ok && stato === 0 && utenteId) {
+        const voce: VoceCoda = {
+          chiave,
+          utenteId,
+          ordineId,
+          creataAt: new Date().toISOString(),
+          tentativi: 0,
+          prossimoTentativoAt: null,
+          stato: "attesa",
+          rapportino: corpo,
+        };
+        await salvaVoce(voce);
+        setForm(vuoto);
+        setModale(null);
+        void caricaCoda();
+        // Клиентът е тук сега — подписът не чака мрежата (т. 2).
+        setDaFirmareInCoda(voce);
+        return;
+      }
       if (!ok) {
         setErrore(dati.error ?? "Errore di salvataggio.");
         return;
@@ -131,12 +193,67 @@ export default function Rapportini({ ordineId }: { ordineId: string }) {
         </h2>
         <button
           className="btn-secondary inline-flex h-8 items-center gap-1 px-3 text-xs"
-          onClick={() => setModale("crea")}
+          onClick={apriNuovo}
         >
           <IcoNuovoPiccolo />
           Nuovo rapportino
         </button>
       </div>
+
+      {inCoda.length > 0 && (
+        <ul
+          className="mb-3 space-y-2"
+          aria-label="Rapportini salvati sul telefono"
+        >
+          {inCoda.map((v) => (
+            <li
+              key={v.chiave}
+              className={`rounded-md border p-3 text-sm ${
+                v.stato === "rifiutato"
+                  ? "border-danger/30 bg-danger-subtle text-danger-text"
+                  : "border-accent/30 bg-accent-subtle text-accent-text"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">
+                  {v.stato === "rifiutato"
+                    ? `Non accettato dal server: ${v.errore ?? ""}`
+                    : "Salvato sul telefono: verrà inviato appena torna la rete"}
+                  {v.firma ? " · firmato" : ""}
+                </span>
+                <span className="flex gap-2">
+                  {!v.firma && v.stato === "attesa" && (
+                    <button
+                      className="btn-secondary h-7 px-2 text-xs"
+                      onClick={() => setDaFirmareInCoda(v)}
+                    >
+                      Far firmare
+                    </button>
+                  )}
+                  {v.stato === "rifiutato" && (
+                    <button
+                      className="btn-secondary h-7 px-2 text-xs"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Eliminare il rapportino dal telefono?",
+                          )
+                        )
+                          void eliminaVoce(v.chiave);
+                      }}
+                    >
+                      Elimina
+                    </button>
+                  )}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-xs opacity-90">
+                {String(v.rapportino.descrizione ?? "")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {caricamento ? (
         <p className="text-sm text-text-3">…</p>
@@ -144,7 +261,7 @@ export default function Rapportini({ ordineId }: { ordineId: string }) {
         <Vuoto
           messaggio="Nessun rapportino: compilarne uno al termine dell'intervento."
           azione="Nuovo rapportino"
-          onAzione={() => setModale("crea")}
+          onAzione={apriNuovo}
         />
       ) : (
         <ul className="space-y-3">
@@ -414,6 +531,21 @@ export default function Rapportini({ ordineId }: { ordineId: string }) {
         </form>
       </Modale>
 
+      {daFirmareInCoda && (
+        <FirmaModale
+          rapportino={{
+            id: "",
+            numero: "salvato sul telefono",
+            descrizione: String(daFirmareInCoda.rapportino.descrizione ?? ""),
+          }}
+          onChiudi={() => setDaFirmareInCoda(null)}
+          onFirmaLocale={(f) => aggiungiFirma(daFirmareInCoda.chiave, f)}
+          onFirmato={() => {
+            setDaFirmareInCoda(null);
+            void caricaCoda();
+          }}
+        />
+      )}
       {daFirmare && (
         <FirmaModale
           rapportino={daFirmare}
@@ -432,10 +564,13 @@ function FirmaModale({
   rapportino,
   onChiudi,
   onFirmato,
+  onFirmaLocale,
 }: {
-  rapportino: Rapportino;
+  rapportino: Pick<Rapportino, "id" | "numero" | "descrizione">;
   onChiudi: () => void;
   onFirmato: () => void;
+  /** Рапортът е в опашката на телефона: подписът отива при него, не в мрежата. */
+  onFirmaLocale?: (f: FirmaInCoda) => Promise<void>;
 }) {
   const [firma, setFirma] = useState<string | null>(null);
   const [nome, setNome] = useState("");
@@ -453,6 +588,15 @@ function FirmaModale({
     setInCorso(true);
     setErrore(null);
     try {
+      if (onFirmaLocale) {
+        await onFirmaLocale({
+          firmaCliente: firma,
+          firmatarioNome: nome,
+          firmatarioRuolo: ruolo || null,
+        });
+        onFirmato();
+        return;
+      }
       const { ok, dati } = await apiFetch<{ error?: string }>(
         `/api/rapportini/${rapportino.id}/firma`,
         {

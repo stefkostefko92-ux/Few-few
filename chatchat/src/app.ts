@@ -22,8 +22,19 @@ import { QR_TOKEN } from './services/devices.js';
 import type { MailPolicy } from './services/email/enqueue.js';
 import type { IntegrationDeps } from './services/integrations/deps.js';
 import type { SsoDeps } from './services/sso/types.js';
+import type { PlatformDeps } from './services/platform/deps.js';
+import { brandMeta } from './services/platform/brand.js';
+import { brandPublicRouter, platformLogoRouter } from './routes/platform-brand.js';
 
 export type Diagnoser = (input: DiagnoseInput, signal: AbortSignal) => Promise<DiagnoseOutput>;
+
+/** Може ли чатът да пита модела в момента (сглобен диагностик + включен в мастър панела). */
+export function aiReady(deps: {
+  diagnose: Diagnoser | null;
+  aiAvailable?: () => boolean;
+}): boolean {
+  return deps.diagnose !== null && (deps.aiAvailable?.() ?? true);
+}
 
 export interface AppDeps {
   db: PrismaClient;
@@ -38,6 +49,10 @@ export interface AppDeps {
   mfaKey: Buffer;
   /** null → AI е изключен (няма GCP проект): /chat/messages връща 503, без резервен доставчик. */
   diagnose: Diagnoser | null;
+  /** Мастър панелът: AI е изключен/непълен в момента → 503 `ai_unavailable`; липсва → винаги включен. */
+  aiAvailable?: () => boolean;
+  /** Мастър панелът (платформените настройки); null/липсва → 503 `settings_unavailable`. */
+  platform?: PlatformDeps | null;
   /** Сигнал след публикуване на документ (семантичният индекс); не блокира отговора. */
   onDocumentPublished?: (documentId: string) => void;
   /** null → прикачването е изключено (няма ATTACHMENTS_DIR): маршрутите връщат 503. */
@@ -135,7 +150,7 @@ export function createApp(appDeps: AppDeps): express.Express {
       res.json({
         ok: true,
         app: 'chatchat',
-        ai: deps.diagnose !== null,
+        ai: aiReady(deps),
         aiCircuit: deps.aiCircuit?.() ?? null,
       });
     } catch {
@@ -152,6 +167,8 @@ export function createApp(appDeps: AppDeps): express.Express {
   app.use('/api/v1', attachmentUploadRouter(deps));
   // Входящото от helpdesk-а: подпис върху СУРОВОТО тяло, без сесия — преди JSON парсера.
   app.use('/api/v1', integrationsInboundRouter(deps));
+  // Логото от мастър панела — сурово тяло, СЛЕД сесия/CSRF/способност, преди JSON парсера.
+  app.use('/api/v1', platformLogoRouter(deps));
   // Документите с хиляди страници са по-големи — по-високият таван е само за админ пътищата на
   // знанието и СЛЕД проверката за роля (и втори фактор): анонимен или портален потребител не кара
   // сървъра да парсва 8 MB. Директорията (/admin/users) е с обичайния таван и своя способност.
@@ -166,7 +183,10 @@ export function createApp(appDeps: AppDeps): express.Express {
 
   // Публично: каквото UI трябва да покаже ПРЕДИ вход (информация за поверителност).
   app.get('/api/v1/meta', (_req, res) => {
-    res.json({ privacyUrl: deps.privacyPolicyUrl || null });
+    res.json({
+      privacyUrl: deps.privacyPolicyUrl || null,
+      ...brandMeta(deps.platform ? deps.platform.provider.get() : null),
+    });
   });
   // Рутерите на API — редът им е част от поведението (`app-routes.ts`).
   mountApiRouters(app, deps, totpReplay);
@@ -186,6 +206,8 @@ export function createApp(appDeps: AppDeps): express.Express {
     res.sendFile('index.html', { root: PUBLIC_DIR });
   });
 
+  // Марката от мастър панела (публично: екранът за вход и писмата) — преди статичните файлове.
+  app.use(brandPublicRouter(deps));
   mountPdfjs(app);
   app.use(
     express.static(PUBLIC_DIR, {

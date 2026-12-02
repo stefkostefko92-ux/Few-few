@@ -56,6 +56,9 @@ jobs:
           cache: npm
           cache-dependency-path: erp-ascensori/package-lock.json
       - run: npm ci
+      # poppler-utils — тестовете на PDF-ите четат текста и шрифтовете на готовия
+      # файл (pdf-stile.test.ts); fonts-dejavu-core — шрифтът, който се вгражда.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils fonts-dejavu-core
       - run: npm run lint
       - run: npm run typecheck
       # Покритието е ГЕЙТ, не отчет. Числото само по себе си не значи качество —

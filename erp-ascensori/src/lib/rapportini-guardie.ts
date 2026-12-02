@@ -17,6 +17,8 @@ export interface RapportinoModificabile {
   numero: string;
   firmatoAt: Date | null;
   ordineLavoroId: string | null;
+  /** Служителят на рапорта — бусът му е източникът на материала. */
+  tecnicoId: string | null;
 }
 
 /**
@@ -40,7 +42,14 @@ export async function rapportinoModificabile(
   });
   const r = await tx.rapportino.findFirst({
     where: { id, ...filtroTenant(s) },
-    select: { id: true, numero: true, firmatoAt: true, ordineLavoroId: true },
+    select: {
+      id: true,
+      numero: true,
+      firmatoAt: true,
+      ordineLavoroId: true,
+      // Чий е бусът, от който излиза материалът (docs/spec/magazzino-furgone.md).
+      tecnicoId: true,
+    },
   });
   if (!r) throw new ErroreHttp(404, "Rapportino non trovato");
   // Подписаният отчет е заключен. Иначе подписът не доказва нищо: съдържанието

@@ -15,7 +15,7 @@ import {
   rinnovo,
   type Periodicita,
 } from "@/lib/contratti-logic";
-import { prossimoNumero } from "@/lib/numerazione";
+import { conNumero } from "@/lib/numerazione";
 import { ricalcolaFattura } from "@/lib/totali-db";
 import { scriviAudit } from "@/lib/audit";
 
@@ -148,21 +148,25 @@ async function creaOrdineVisita(
   });
   if (esistente) return 0;
 
-  const numero = await prossimoNumero("ordineLavoro", "ODL", c.tenantId);
-  const creato = await prisma.ordineLavoro.create({
-    data: {
-      numero,
-      stato: "EMESSO",
-      priorita: "ORDINARIA",
-      oggetto: `Manutenzione programmata — impianto ${impianto.matricola}`,
-      descrizione: `Visita periodica prevista dal contratto ${c.numero}.`,
-      dataInizio: data,
-      impiantoId: impianto.id,
-      contrattoId: c.id,
-      tenantId: c.tenantId,
-    },
-    select: { id: true },
-  });
+  // `conNumero`, не голо `prossimoNumero`: ордин, създаден от човек в същата
+  // секунда, вземаше същия номер, записът удряше уникалния индекс и ЦЕЛИЯТ
+  // пуск спираше — договорите след този оставаха необработени.
+  const creato = await conNumero("ordineLavoro", "ODL", c.tenantId, (numero) =>
+    prisma.ordineLavoro.create({
+      data: {
+        numero,
+        stato: "EMESSO",
+        priorita: "ORDINARIA",
+        oggetto: `Manutenzione programmata — impianto ${impianto.matricola}`,
+        descrizione: `Visita periodica prevista dal contratto ${c.numero}.`,
+        dataInizio: data,
+        impiantoId: impianto.id,
+        contrattoId: c.id,
+        tenantId: c.tenantId,
+      },
+      select: { id: true },
+    }),
+  );
   await scriviAudit({
     azione: "CREATE",
     entita: "ordini_lavoro",
@@ -185,37 +189,42 @@ async function creaFatturaCanone(c: ContrattoDb, data: Date): Promise<number> {
     data,
     c.periodicitaFatturazione as Periodicita,
   );
-  const numero = await prossimoNumero("fattura", "FT", c.tenantId);
-
   // Заглавието и редът вървят в една транзакция с преизчислението: иначе
-  // фактура може да остане с ред и нулев тотал.
-  const creata = await prisma.$transaction(async (tx) => {
-    const f = await tx.fattura.create({
-      data: {
-        numero,
-        tipo: "EMESSA",
-        stato: "BOZZA",
-        data,
-        oggetto: `Canone di manutenzione — ${periodo}`,
-        amministratoreId: c.amministratoreId,
-        contrattoId: c.id,
-        tenantId: c.tenantId,
-      },
-      select: { id: true },
-    });
-    await tx.voceFattura.create({
-      data: {
-        fatturaId: f.id,
-        descrizione: `Canone di manutenzione impianti — periodo ${periodo} (contratto ${c.numero})`,
-        quantita: 1,
-        prezzoUnitario: c.canone,
-        aliquotaIva: c.aliquotaIva,
-        ordine: 0,
-      },
-    });
-    await ricalcolaFattura(f.id, tx);
-    return f;
-  });
+  // фактура може да остане с ред и нулев тотал. Номерът — през `conNumero`
+  // (виж ордина горе): цялата транзакция се повтаря с нов номер при сблъсък.
+  const creata = await conNumero("fattura", "FT", c.tenantId, (numero) =>
+    prisma.$transaction(async (tx) => {
+      const f = await tx.fattura.create({
+        data: {
+          numero,
+          tipo: "EMESSA",
+          stato: "BOZZA",
+          data,
+          oggetto: `Canone di manutenzione — ${periodo}`,
+          amministratoreId: c.amministratoreId,
+          // Получателят е КОНДОМИНИУМЪТ (фискалният субект), не студиото на
+          // администратора — `destinatario()` в sdi/carica.ts го взима оттук.
+          // Без това всяка чернова за canone отиваше на грешно лице.
+          condominioId: c.condominioId,
+          contrattoId: c.id,
+          tenantId: c.tenantId,
+        },
+        select: { id: true },
+      });
+      await tx.voceFattura.create({
+        data: {
+          fatturaId: f.id,
+          descrizione: `Canone di manutenzione impianti — periodo ${periodo} (contratto ${c.numero})`,
+          quantita: 1,
+          prezzoUnitario: c.canone,
+          aliquotaIva: c.aliquotaIva,
+          ordine: 0,
+        },
+      });
+      await ricalcolaFattura(f.id, tx);
+      return f;
+    }),
+  );
 
   await scriviAudit({
     azione: "CREATE",

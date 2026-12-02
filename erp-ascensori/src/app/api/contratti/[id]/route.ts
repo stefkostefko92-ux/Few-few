@@ -4,6 +4,7 @@
 // фактури, и смяната на canone или периодичността под тях прави издадените
 // документи необясними при проверка.
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verificaRiferimenti } from "@/lib/riferimenti";
 import { ok, corpoValidato, gestito } from "@/lib/api";
@@ -65,9 +66,16 @@ export const GET = gestito(async (_req, ctx) => {
 export const PUT = gestito(async (req, ctx) => {
   const s = await richiedeRuolo("RESPONSABILE");
   const { id } = await ctx.params;
-  const { impiantiIds, ...data } = await corpoValidato(
+  const { impiantiIds, versione, ...data } = await corpoValidato(
     req,
-    conPeriodoValido(contrattoBase.partial()),
+    conPeriodoValido(
+      contrattoBase.partial().extend({
+        // `updatedAt` на прочетения договор: форма, отворена преди
+        // актуализацията по ISTAT, иначе връща стария абонамент, а годината
+        // вече блокира повторното прилагане.
+        versione: z.string().datetime({ offset: true }).optional(),
+      }),
+    ),
   );
   await verificaRiferimenti(s, { ...data, impiantiIds });
 
@@ -82,6 +90,18 @@ export const PUT = gestito(async (req, ctx) => {
     );
 
   const dopo = await prisma.$transaction(async (tx) => {
+    if (versione) {
+      await tx.$executeRaw`SELECT 1 FROM "contratti" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      const ora = await tx.contratto.findFirst({
+        where: { id, ...filtroTenant(s) },
+        select: { updatedAt: true },
+      });
+      if (ora && ora.updatedAt.getTime() !== new Date(versione).getTime())
+        throw new ErroreHttp(
+          409,
+          "Il contratto è stato modificato nel frattempo: ricaricare la pagina prima di salvare",
+        );
+    }
     if (impiantiIds) {
       // Пълна подмяна на покритието: по-предсказуемо от частично добавяне,
       // а формата и без това праща целия списък.

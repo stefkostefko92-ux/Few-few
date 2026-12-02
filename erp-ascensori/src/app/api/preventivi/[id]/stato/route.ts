@@ -34,6 +34,13 @@ export const PATCH = gestito(async (req, ctx) => {
     });
     if (!prima) throw new ErroreHttp(404, "Preventivo non trovato");
     const da = prima.stato as StatoPreventivo;
+    // Внесената от Rilievi се одобрява САМО с потвърждението (docs/spec/
+    // rilievi.md, етап 2) — иначе отказана там оферта ставаше одобрена тук.
+    if (prima.rilieviId && stato === "APPROVATO")
+      throw new ErroreHttp(
+        409,
+        "Preventivo importato da Rilievi: si approva con «Conferma approvazione» dopo l'accettazione in Rilievi",
+      );
     if (!transizionePreventivoAmmessa(da, stato))
       throw new ErroreHttp(
         409,

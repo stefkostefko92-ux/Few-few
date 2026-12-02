@@ -132,15 +132,17 @@ export async function fatturaPerSdi(
   id: string,
   tenantId: string | null,
   aziendaGia?: Awaited<ReturnType<typeof prisma.datiAzienda.findFirst>>,
+  /** Транзакцията на издаването: проверката чете ЗАКЛЮЧЕНИЯ ред, не друг. */
+  db: Pick<typeof prisma, "fattura" | "datiAzienda"> = prisma,
 ): Promise<FatturaSdi | null> {
-  const f = await prisma.fattura.findFirst({
+  const f = await db.fattura.findFirst({
     where: { id, tenantId },
     include: includeSdi,
   });
   if (!f) return null;
 
   const a =
-    aziendaGia ?? (await prisma.datiAzienda.findFirst({ where: { tenantId } }));
+    aziendaGia ?? (await db.datiAzienda.findFirst({ where: { tenantId } }));
 
   return {
     numero: f.numero,

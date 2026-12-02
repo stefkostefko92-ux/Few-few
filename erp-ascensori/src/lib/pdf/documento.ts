@@ -6,44 +6,36 @@
 // D.P.R. 472/1996 за DDT). Печатът от браузъра дава различен резултат при
 // всеки и не може да се приложи към имейл.
 //
-// Оформлението е общо за четирите типа документа: заглавна част с издател и
-// получател, таблица с редовете, обобщение и подпис. Разликите (кои колони,
-// какво обобщение) идват от конфигурацията, а ВИДЪТ — от шаблона на фирмата
-// (`modello.ts`: лого, цвят, шрифт, полета, заглавия, текстове). Какво шаблонът
-// НЕ може да махне, е описано там.
+// Обликът е този на Rilievi (docs/spec/pdf-stile-rilievi.md): главата с
+// фирмата, заглавието с номера и получателят вдясно като в писмо, таблицата с
+// рамки, обобщението в рамка вдясно, бележките в рамки, долният ред на всяка
+// страница. Разликите между видовете (колони, обобщение, етикет на получателя)
+// идват от данните, а ВИДЪТ — от шаблона на фирмата (`modello.ts`: лого, цвят,
+// шрифт, полета, заглавия, текстове). Какво шаблонът НЕ може да махне, е описано
+// там. Сумите НЕ се смятат тук — печата се каквото е дадено (`totals.ts`).
 
-import PDFDocument from "pdfkit";
 import {
-  CARATTERI,
-  MARGINI,
-  MODELLO_PREDEFINITO,
   TITOLO_FISSO,
   compila,
   type ModelloDocumenti,
   type TipoDocumento,
 } from "@/lib/pdf/modello";
-import { riconosciLogo } from "@/lib/pdf/logo";
+import {
+  INK,
+  MUTED,
+  apriFoglio,
+  codiciFiscali,
+  dataIt,
+  indirizzoCompleto,
+  inRighe,
+  piedi,
+  testataAzienda,
+  unaRiga,
+  type Azienda,
+  type Foglio,
+} from "@/lib/pdf/parti";
 
-/** Данните на издаващата фирма (cedente/prestatore). */
-export interface Azienda {
-  ragioneSociale: string;
-  partitaIva?: string | null;
-  codiceFiscale?: string | null;
-  indirizzo?: string | null;
-  cap?: string | null;
-  citta?: string | null;
-  provincia?: string | null;
-  telefono?: string | null;
-  email?: string | null;
-  pec?: string | null;
-  iban?: string | null;
-  rea?: string | null;
-  capitaleSociale?: string | null;
-  notePiePagina?: string | null;
-  sitoWeb?: string | null;
-  /** PNG/JPEG, вече проверено и почистено при качването (`logo.ts`). */
-  logo?: Uint8Array | null;
-}
+export type { Azienda } from "@/lib/pdf/parti";
 
 export interface Controparte {
   denominazione: string;
@@ -100,8 +92,9 @@ export interface DocumentoPdf {
   ritenuta?: { aliquota: string; importo: string; netto: string } | null;
   /** Чл. 17-ter: ДДС-то се внася от публичния получател, не от нас. */
   splitPayment?: boolean;
-  /** Допълнителни редове в заглавната част (causale, vettore, scadenza…). */
+  /** Допълнителни редове под заглавието (causale, vettore, scadenza…). */
   dettagli?: { label: string; valore: string }[];
+  /** Бележките на документа — в рамка „Note“ под обобщението. */
   note?: string | null;
   /** Текст, който документът ЗАДЪЛЖИТЕЛНО носи (напр. че не е е-фактура). */
   avvertenza?: string | null;
@@ -112,55 +105,25 @@ export interface DocumentoPdf {
     ruolo?: string | null;
     data: Date;
   } | null;
-  /** Свободен текст под таблицата (описание на намесата). */
+  /** Свободен текст преди таблицата (описание на намесата). */
   corpo?: string | null;
   /** Шаблонът на фирмата; без него — видът по подразбиране. */
   modello?: ModelloDocumenti | null;
+  /** Кога е генериран — в долния ред; по подразбиране сега. */
+  generatoIl?: Date;
 }
 
-const GRIGIO = "#6b7280";
-const SCURO = "#111827";
-/** Височина на логото в заглавната част — таван, за да не изяде листа. */
-const LOGO_ALTEZZA_MAX = 60;
-
-/** Всичко, което шаблонът решава за рисуването, събрано на едно място. */
-interface Stile {
-  chiave: TipoDocumento;
-  m: number;
-  accento: string;
-  normale: string;
-  grassetto: string;
-  corsivo: string;
-  modello: ModelloDocumenti;
-  doc: ModelloDocumenti["documenti"][TipoDocumento];
-  titolo: string;
-  valori: Parameters<typeof compila>[1];
-}
-
-function stile(doc: DocumentoPdf): Stile {
-  const modello = doc.modello ?? MODELLO_PREDEFINITO;
-  const f = CARATTERI[modello.carattere];
-  const cfg = modello.documenti[doc.chiave];
-  return {
-    chiave: doc.chiave,
-    m: MARGINI[modello.margine],
-    accento: modello.colore,
-    normale: f.normale,
-    grassetto: f.grassetto,
-    corsivo: f.corsivo,
-    modello,
-    doc: cfg,
-    titolo: TITOLO_FISSO.has(doc.chiave) ? doc.tipo : cfg.titolo || doc.tipo,
-    valori: {
-      azienda: doc.azienda.ragioneSociale,
-      numero: doc.numero,
-      data: dataIt(doc.data),
-      destinatario: doc.destinatario?.denominazione,
-      iban: doc.azienda.iban,
-      totale: doc.conPrezzi ? euro(doc.totaleLordo) : null,
-    },
-  };
-}
+/** Етикетът над получателя, по вида (т. 5 на спецификацията). */
+const ETICHETTA_DESTINATARIO: Record<
+  Exclude<TipoDocumento, "libretto">,
+  string
+> = {
+  preventivo: "Spett.le",
+  fattura: "Spett.le",
+  ordineFornitore: "Spett.le",
+  ddt: "Destinatario",
+  rapportino: "Cliente",
+};
 
 const numeroIt = (v?: string | null) =>
   v === null || v === undefined
@@ -173,9 +136,11 @@ const numeroIt = (v?: string | null) =>
 const euro = (v?: string | null) =>
   v === null || v === undefined
     ? "—"
-    : `${Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    : // До 4 десетични: цена от доставчик (0,0045 €) не бива да се печата
+      // като 0,00 €. Сумите в базата са с 2 — за тях нищо не се мени.
+      `${Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} €`;
 
-/** Количество/тегло по италиански; празното (свободен ред) остава празно. */
+/** Количество/тегло/ставка по италиански; празното (свободен ред) остава празно. */
 const quantitaIt = (v?: string | null) => {
   if (v === null || v === undefined || v === "") return v ?? "—";
   const n = Number(v);
@@ -184,645 +149,449 @@ const quantitaIt = (v?: string | null) => {
     : n.toLocaleString("it-IT", { maximumFractionDigits: 3 });
 };
 
-const dataIt = (d: Date) =>
-  `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+interface Contesto {
+  foglio: Foglio;
+  doc: DocumentoPdf;
+  cfg: ModelloDocumenti["documenti"][TipoDocumento];
+  titolo: string;
+  valori: Parameters<typeof compila>[1];
+}
 
 /** Връща готовия PDF като буфер. */
 export function generaPdf(doc: DocumentoPdf): Promise<Buffer> {
-  const st = stile(doc);
-  const pdf = new PDFDocument({
-    size: "A4",
-    margin: st.m,
-    // Страниците се държат в паметта до края — номерът „di N" се знае едва тогава.
-    bufferPages: true,
-    info: {
-      Title: `${st.titolo} ${doc.numero}`,
-      Author: doc.azienda.ragioneSociale,
+  const { foglio, fine } = apriFoglio(doc.modello, {
+    Title: "",
+    Author: doc.azienda.ragioneSociale,
+  });
+  const cfg = foglio.modello.documenti[doc.chiave];
+  const titolo = TITOLO_FISSO.has(doc.chiave)
+    ? doc.tipo
+    : cfg.titolo || doc.tipo;
+  foglio.pdf.info.Title = `${titolo} ${doc.numero}`;
+  const c: Contesto = {
+    foglio,
+    doc,
+    cfg,
+    titolo,
+    valori: {
+      azienda: doc.azienda.ragioneSociale,
+      numero: doc.numero,
+      data: dataIt(doc.data),
+      destinatario: doc.destinatario?.denominazione,
+      iban: doc.azienda.iban,
+      totale: doc.conPrezzi ? euro(doc.totaleLordo) : null,
     },
-  });
+  };
 
-  const chunks: Buffer[] = [];
-  const fine = new Promise<Buffer>((risolvi, rifiuta) => {
-    pdf.on("data", (c: Buffer) => chunks.push(c));
-    pdf.on("end", () => risolvi(Buffer.concat(chunks)));
-    pdf.on("error", rifiuta);
-  });
+  foglio.y = testataAzienda(foglio, doc.azienda) + 14;
+  intestazione(c);
+  foglio.paragrafo(compila(cfg.testoIniziale, c.valori));
+  if (doc.corpo) foglio.blocco("Descrizione", doc.corpo);
+  tabella(c);
+  totali(c);
+  if (doc.note) foglio.blocco("Note", doc.note);
+  foglio.paragrafo(compila(cfg.testoFinale, c.valori));
+  if (doc.firma) firma(c, doc.firma);
+  else if (cfg.firmaAccettazione) accettazione(c);
+  obbligatori(c);
+  piedi(foglio, `${titolo} n. ${doc.numero}`, doc.generatoIl ?? new Date());
 
-  const yIntestazione = intestazione(pdf, doc, st);
-  const yControparti = controparti(pdf, doc, st, yIntestazione);
-  const yIniziale = testoLibero(pdf, st, st.doc.testoIniziale, yControparti);
-  const yCorpo = testoCorpo(pdf, doc, st, yIniziale);
-  const yDopo = tabellaRighe(pdf, doc, st, yCorpo);
-  const yTotali = totali(pdf, doc, st, yDopo);
-  const yFinale = testoLibero(pdf, st, st.doc.testoFinale, yTotali + 8);
-  bloccoFirma(pdf, doc, st, yFinale);
-  piePagina(pdf, doc, st);
-  if (st.modello.numeriPagina) numeriPagina(pdf, st);
-
-  pdf.end();
+  foglio.pdf.end();
   return fine;
 }
 
-/** Размерите, в които логото се рисува: вписано в ширина × LOGO_ALTEZZA_MAX. */
-function misuraLogo(
-  logo: Uint8Array | null | undefined,
-  larghezzaMax: number,
-): { l: number; h: number } | null {
-  const info = logo ? riconosciLogo(logo) : null;
-  if (!info) return null;
-  const k = Math.min(
-    larghezzaMax / info.larghezza,
-    LOGO_ALTEZZA_MAX / info.altezza,
-  );
-  return { l: info.larghezza * k, h: info.altezza * k };
-}
+/**
+ * Заглавието с номера и датата вляво, детайлите под тях; получателят вдясно
+ * като в писмо; предметът на цялата ширина.
+ */
+function intestazione(c: Contesto): void {
+  const { foglio, doc } = c;
+  const { pdf, m, w, f } = foglio;
+  const larghezzaDestra = 250;
+  const xDestra = m + w - larghezzaDestra;
+  const dest = doc.destinatario;
+  // Без получател вдясно заглавието има цялата ширина.
+  const larghezzaSinistra = dest ? w - larghezzaDestra - 16 : w;
+  const y0 = foglio.y;
 
-/** Рисува логото; повреден файл не проваля документа — просто липсва. */
-function disegnaLogo(
-  pdf: PDFKit.PDFDocument,
-  logo: Uint8Array,
-  x: number,
-  y: number,
-  dim: { l: number; h: number },
-): boolean {
-  try {
-    pdf.image(Buffer.from(logo), x, y, { width: dim.l, height: dim.h });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Заглавната част; връща y, от което продължава документът. */
-function intestazione(
-  pdf: PDFKit.PDFDocument,
-  doc: DocumentoPdf,
-  st: Stile,
-): number {
-  const a = doc.azienda;
-  const m = st.m;
-  const larghezzaDestra = 180;
-  const xDestra = pdf.page.width - m - larghezzaDestra;
-  const larghezzaSinistra = xDestra - m - 12;
-  const ml = st.modello.logo;
-
-  // ── Логото ──
-  let x = m;
-  let y = m;
-  let yLogo = m;
-  const dim =
-    ml.posizione !== "nessuna" && a.logo
-      ? misuraLogo(a.logo, Math.min(ml.larghezza, larghezzaSinistra))
-      : null;
-  if (a.logo && dim && disegnaLogo(pdf, a.logo, m, m, dim)) {
-    yLogo = m + dim.h;
-    if (ml.posizione === "sinistra") x = m + dim.l + 12;
-    else y = yLogo + 8;
-  }
-  const larghezzaTesto = xDestra - x - 12;
-
-  // ── Издателят. Наименование, седалище и ДДС номер — винаги. ──
-  pdf
-    .fillColor(SCURO)
-    .fontSize(dim && ml.posizione === "sinistra" ? 13 : 16)
-    .font(st.grassetto)
-    .text(a.ragioneSociale, x, y, { width: larghezzaTesto });
-
-  const int = st.modello.intestazione;
-  const righeAzienda = [
-    [
-      a.indirizzo,
-      [a.cap, a.citta, a.provincia && `(${a.provincia})`]
-        .filter(Boolean)
-        .join(" "),
-    ]
-      .filter(Boolean)
-      .join(" — "),
-    [
-      a.partitaIva && `P. IVA ${a.partitaIva}`,
-      a.codiceFiscale && `C.F. ${a.codiceFiscale}`,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    [
-      int.mostraTelefono && a.telefono,
-      int.mostraEmail && a.email,
-      int.mostraPec && a.pec && `PEC ${a.pec}`,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    int.mostraSitoWeb ? a.sitoWeb : null,
-    ...int.righeExtra.split("\n").map((r) => r.trim()),
-  ].filter((r): r is string => typeof r === "string" && r.length > 0);
-
-  pdf.fontSize(8).font(st.normale).fillColor(GRIGIO);
-  for (const r of righeAzienda)
-    pdf.text(r, x, pdf.y, { width: larghezzaTesto });
-  const ySinistra = Math.max(pdf.y, yLogo);
-
-  // ── Тип и номер горе вдясно — първото, което окото търси. ──
-  pdf
-    .fillColor(st.accento)
-    .fontSize(14)
-    .font(st.grassetto)
-    .text(st.titolo.toUpperCase(), xDestra, m, {
-      width: larghezzaDestra,
-      align: "right",
-    });
-  pdf.fillColor(SCURO).fontSize(12).text(doc.numero, xDestra, pdf.y, {
-    width: larghezzaDestra,
-    align: "right",
+  // Заглавието на един ред: шрифтът пада от 16 до 12 pt, после се пренася.
+  const testoTitolo = `${c.titolo} n. ${doc.numero}`;
+  pdf.font(f.grassetto).fillColor(foglio.modello.colore);
+  let dimensione = 16;
+  while (
+    dimensione > 12 &&
+    pdf.fontSize(dimensione).widthOfString(testoTitolo) > larghezzaSinistra
+  )
+    dimensione -= 0.5;
+  pdf.fontSize(dimensione);
+  const titolo = inRighe(pdf, testoTitolo, larghezzaSinistra, 2);
+  pdf.text(titolo, m, y0, { width: larghezzaSinistra });
+  pdf.font(f.normale).fontSize(8.5).fillColor(INK);
+  pdf.text(`del ${dataIt(doc.data)}`, m, pdf.y + 3, {
+    width: larghezzaSinistra,
   });
-  pdf
-    .fillColor(GRIGIO)
-    .fontSize(9)
-    .font(st.normale)
-    .text(`del ${dataIt(doc.data)}`, xDestra, pdf.y + 2, {
-      width: larghezzaDestra,
-      align: "right",
+  for (const d of doc.dettagli ?? [])
+    pdf.text(`${d.label}: ${d.valore}`, m, pdf.y + 1, {
+      width: larghezzaSinistra,
     });
+  const ySinistra = pdf.y;
 
-  const linea = Math.max(ySinistra, pdf.y) + 8;
-  pdf
-    .moveTo(m, linea)
-    .lineTo(pdf.page.width - m, linea)
-    .strokeColor("#e5e7eb")
-    .stroke();
-  return linea + 14;
-}
-
-function controparti(
-  pdf: PDFKit.PDFDocument,
-  doc: DocumentoPdf,
-  st: Stile,
-  yInizio: number,
-): number {
-  const MARGINE = st.m;
-  let y = yInizio;
-  if (doc.destinatario) {
-    const d = doc.destinatario;
-    pdf
-      .fillColor(GRIGIO)
-      .fontSize(8)
-      .font(st.normale)
-      .text("DESTINATARIO", MARGINE, y);
-    pdf
-      .fillColor(SCURO)
-      .fontSize(10)
-      .font(st.grassetto)
-      .text(d.denominazione, MARGINE, y + 12);
-    const righe = [
-      [
-        d.indirizzo,
-        [d.cap, d.citta, d.provincia && `(${d.provincia})`]
-          .filter(Boolean)
-          .join(" "),
-      ]
-        .filter(Boolean)
-        .join(" — "),
-      [
-        d.partitaIva && `P. IVA ${d.partitaIva}`,
-        d.codiceFiscale && `C.F. ${d.codiceFiscale}`,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    ].filter((r) => r && r.length > 0);
-    pdf.fontSize(9).font(st.normale).fillColor(SCURO);
-    for (const r of righe)
-      pdf.text(r as string, MARGINE, pdf.y, { width: 260 });
-    y = Math.max(y + 50, pdf.y + 6);
-  }
-
-  if (doc.oggetto) {
-    pdf.fillColor(GRIGIO).fontSize(8).text("OGGETTO", MARGINE, y);
-    pdf
-      .fillColor(SCURO)
-      .fontSize(10)
-      .text(doc.oggetto, MARGINE, y + 11, {
-        width: pdf.page.width - MARGINE * 2,
-      });
-    y = pdf.y + 8;
-  }
-
-  if (doc.dettagli?.length) {
-    pdf.fontSize(9).font(st.normale);
-    for (const d of doc.dettagli) {
-      pdf
-        .fillColor(GRIGIO)
-        .text(`${d.label}: `, MARGINE, y, { continued: true });
-      pdf.fillColor(SCURO).text(d.valore);
-      y = pdf.y + 2;
-    }
-    y += 6;
-  }
-  return y + 6;
-}
-
-function tabellaRighe(
-  pdf: PDFKit.PDFDocument,
-  doc: DocumentoPdf,
-  st: Stile,
-  yInizio: number,
-): number {
-  const MARGINE = st.m;
-  const larghezza = pdf.page.width - MARGINE * 2;
-  const colonne = doc.conPrezzi
-    ? [
-        { l: "Descrizione", w: larghezza - 260, a: "left" as const },
-        { l: "Q.tà", w: 50, a: "right" as const },
-        { l: "Prezzo", w: 70, a: "right" as const },
-        { l: "IVA %", w: 45, a: "right" as const },
-        { l: "Totale", w: 95, a: "right" as const },
-      ]
-    : [
-        { l: "Descrizione", w: larghezza - 200, a: "left" as const },
-        { l: "Q.tà", w: 60, a: "right" as const },
-        { l: "U.M.", w: 60, a: "left" as const },
-        { l: "Peso (kg)", w: 80, a: "right" as const },
-      ];
-
-  let y = yInizio;
-  const testa = () => {
-    pdf.rect(MARGINE, y, larghezza, 18).fill("#f3f4f6");
-    let x = MARGINE + 4;
-    pdf.fillColor(GRIGIO).fontSize(8).font(st.grassetto);
-    for (const c of colonne) {
-      pdf.text(c.l.toUpperCase(), x, y + 5, { width: c.w - 8, align: c.a });
-      x += c.w;
-    }
-    y += 22;
-  };
-  testa();
-
-  pdf.font(st.normale).fontSize(9);
-  for (const r of doc.righe) {
-    // Нова страница, ако редът не се събира — заглавието на таблицата се повтаря.
-    if (y > pdf.page.height - 160) {
-      pdf.addPage();
-      y = MARGINE;
-      testa();
-      pdf.font(st.normale).fontSize(9);
-    }
-    const valori = doc.conPrezzi
-      ? [
-          r.descrizione,
-          quantitaIt(r.quantita),
-          euro(r.prezzoUnitario),
-          r.aliquotaIva ? quantitaIt(r.aliquotaIva) : "—",
-          euro(r.totale),
-        ]
-      : [
-          r.descrizione,
-          quantitaIt(r.quantita),
-          r.um ?? "—",
-          r.peso ? quantitaIt(r.peso) : "—",
-        ];
-
-    const altezza = Math.max(
-      14,
-      pdf.heightOfString(r.descrizione, { width: colonne[0].w - 8 }) + 4,
-    );
-    let x = MARGINE + 4;
-    pdf.fillColor(SCURO);
-    for (let i = 0; i < colonne.length; i++) {
-      pdf.text(valori[i], x, y, {
-        width: colonne[i].w - 8,
-        align: colonne[i].a,
-      });
-      x += colonne[i].w;
-    }
-    y += altezza;
-    pdf
-      .moveTo(MARGINE, y - 2)
-      .lineTo(MARGINE + larghezza, y - 2)
-      .strokeColor("#f3f4f6")
-      .stroke();
-  }
-
-  if (doc.righe.length === 0) {
-    pdf
-      .fillColor(GRIGIO)
-      .fontSize(9)
-      .text("Nessuna riga", MARGINE + 4, y);
-    y += 16;
-  }
-  return y + 10;
-}
-
-/** Описателният текст между заглавната част и таблицата. */
-function testoCorpo(
-  pdf: PDFKit.PDFDocument,
-  doc: DocumentoPdf,
-  st: Stile,
-  yInizio: number,
-): number {
-  const MARGINE = st.m;
-  if (!doc.corpo) return yInizio;
-  pdf
-    .fillColor(GRIGIO)
-    .fontSize(8)
-    .font(st.grassetto)
-    .text("DESCRIZIONE", MARGINE, yInizio);
-  pdf
-    .fillColor(SCURO)
-    .fontSize(9)
-    .font(st.normale)
-    .text(doc.corpo, MARGINE, yInizio + 12, {
-      width: pdf.page.width - MARGINE * 2,
-    });
-  return pdf.y + 12;
-}
-
-/**
- * Свободният текст на фирмата от шаблона (преди таблицата / след тоталите).
- * Полетата `{numero}`, `{data}`… се попълват (`compila`), непознатите остават.
- */
-function testoLibero(
-  pdf: PDFKit.PDFDocument,
-  st: Stile,
-  testo: string,
-  yInizio: number,
-): number {
-  const t = compila(testo, st.valori).trim();
-  if (!t) return yInizio;
-  const larghezza = pdf.page.width - st.m * 2;
-  pdf.fontSize(9).font(st.normale);
-  let y = yInizio;
-  if (y + pdf.heightOfString(t, { width: larghezza }) > pdf.page.height - 120) {
-    pdf.addPage();
-    y = st.m;
-  }
-  pdf.fillColor(SCURO).text(t, st.m, y, { width: larghezza });
-  return pdf.y + 10;
-}
-
-/**
- * Празно поле за подпис: „за приемане" на офертата (връща се подписана и
- * подпечатана) или „за получаване" на стоката по DDT.
- */
-function bloccoAccettazione(
-  pdf: PDFKit.PDFDocument,
-  st: Stile,
-  yInizio: number,
-) {
-  let y = yInizio + 10;
-  if (y > pdf.page.height - 170) {
-    pdf.addPage();
-    y = st.m;
-  }
-  const larghezza = 220;
-  const xDestra = pdf.page.width - st.m - larghezza;
-  pdf
-    .fillColor(GRIGIO)
-    .fontSize(8)
-    .font(st.grassetto)
-    .text(
-      st.chiave === "ddt" ? "FIRMA DEL DESTINATARIO" : "PER ACCETTAZIONE",
+  let yDestra = y0;
+  if (dest) {
+    pdf.font(f.normale).fontSize(7).fillColor(MUTED);
+    pdf.text(
+      ETICHETTA_DESTINATARIO[doc.chiave as keyof typeof ETICHETTA_DESTINATARIO],
       xDestra,
-      y,
-      { width: larghezza },
+      yDestra,
+      { width: larghezzaDestra },
     );
-  pdf
-    .font(st.normale)
-    .text(
-      st.chiave === "ddt"
-        ? "Per ricevuta della merce"
-        : "Timbro e firma del cliente",
+    pdf.font(f.grassetto).fontSize(9.5).fillColor(INK);
+    pdf.text(
+      inRighe(pdf, dest.denominazione, larghezzaDestra, 2),
       xDestra,
       pdf.y + 1,
-      { width: larghezza },
+      { width: larghezzaDestra },
     );
-  const yLinea = y + 60;
-  pdf
-    .moveTo(xDestra, yLinea)
-    .lineTo(xDestra + larghezza, yLinea)
-    .strokeColor("#9ca3af")
-    .stroke();
-  pdf
-    .fillColor(GRIGIO)
-    .fontSize(8)
-    .text("Data ____ / ____ / ________", xDestra, yLinea + 6, {
-      width: larghezza,
+    pdf.font(f.normale).fontSize(8);
+    for (const r of [indirizzoCompleto(dest), codiciFiscali(dest)])
+      if (r) pdf.text(r, xDestra, pdf.y, { width: larghezzaDestra });
+    yDestra = pdf.y;
+  }
+  foglio.y = Math.max(ySinistra, yDestra) + 12;
+
+  if (doc.oggetto) {
+    pdf.font(f.grassetto).fontSize(9).fillColor(INK);
+    pdf.text(inRighe(pdf, `Oggetto: ${doc.oggetto}`, w, 3), m, foglio.y, {
+      width: w,
     });
+    foglio.y = pdf.y + 10;
+  }
 }
 
-/** Подписът на клиента — доказателството, че работата е приета. */
-function bloccoFirma(
-  pdf: PDFKit.PDFDocument,
-  doc: DocumentoPdf,
-  st: Stile,
-  yInizio: number,
-) {
-  const MARGINE = st.m;
-  if (!doc.firma) {
-    if (st.doc.firmaAccettazione) bloccoAccettazione(pdf, st, yInizio);
-    return;
-  }
-  let y = yInizio + 10;
-  // Блокът е висок ~110 px; ако не се събира, отива на нова страница цял —
-  // подпис, разделен от името си, не върши работа.
-  if (y > pdf.page.height - 200) {
-    pdf.addPage();
-    y = MARGINE;
-  }
-  pdf
-    .fillColor(GRIGIO)
-    .fontSize(8)
-    .font(st.grassetto)
-    .text("FIRMA DEL CLIENTE PER ACCETTAZIONE", MARGINE, y);
-  y += 12;
-  try {
-    pdf.image(doc.firma.immagine, MARGINE, y, { fit: [220, 70] });
-  } catch {
-    // Повреден подпис не бива да проваля целия документ.
-    pdf
-      .fillColor(GRIGIO)
-      .fontSize(8)
-      .font(st.corsivo)
-      .text("(firma non disponibile)", MARGINE, y);
-  }
-  y += 74;
-  pdf
-    .moveTo(MARGINE, y)
-    .lineTo(MARGINE + 220, y)
-    .strokeColor("#9ca3af")
-    .stroke();
-  pdf
-    .fillColor(SCURO)
-    .fontSize(9)
-    .font(st.grassetto)
-    .text(doc.firma.nome, MARGINE, y + 4, { width: 220 });
-  const sotto = [doc.firma.ruolo, `firmato il ${dataIt(doc.firma.data)}`]
-    .filter(Boolean)
-    .join(" · ");
-  pdf
-    .fillColor(GRIGIO)
-    .fontSize(8)
-    .font(st.normale)
-    .text(sotto, MARGINE, pdf.y, { width: 260 });
+interface Colonna {
+  titolo: string;
+  w: number;
+  a: "left" | "right" | "center";
+  valore: (r: RigaDocumento) => string;
 }
 
-function totali(
-  pdf: PDFKit.PDFDocument,
-  doc: DocumentoPdf,
-  st: Stile,
-  yInizio: number,
-): number {
-  const MARGINE = st.m;
-  if (!doc.conPrezzi) return yInizio;
-  let y = yInizio;
-  if (y > pdf.page.height - 160) {
-    pdf.addPage();
-    y = MARGINE;
-  }
-
-  // Riepilogo IVA по аликвота — това е формата, която фискът очаква, и
-  // основата на бъдещия XML за SDI. Сумиране по редове дава ±1 цент разлика.
-  if (doc.riepilogo?.length) {
-    pdf
-      .fillColor(GRIGIO)
-      .fontSize(8)
-      .font(st.grassetto)
-      .text("RIEPILOGO IVA", MARGINE, y);
-    y += 12;
-    pdf.font(st.normale).fontSize(8).fillColor(SCURO);
-    for (const r of doc.riepilogo) {
-      pdf.text(
-        `Aliquota ${numeroIt(r.aliquota)} %  ·  imponibile ${euro(r.imponibile)}  ·  imposta ${euro(r.imposta)}`,
-        MARGINE,
-        y,
-      );
-      y += 11;
-    }
-    y += 6;
-  }
-
-  const destra = pdf.page.width - MARGINE - 200;
-  const riga = (label: string, valore: string, grassetto = false) => {
-    pdf
-      .font(grassetto ? st.grassetto : st.normale)
-      .fontSize(grassetto ? 11 : 9);
-    pdf
-      .fillColor(grassetto ? SCURO : GRIGIO)
-      .text(label, destra, y, { width: 100 });
-    pdf
-      .fillColor(SCURO)
-      .text(valore, destra + 100, y, { width: 100, align: "right" });
-    y += grassetto ? 16 : 13;
+function colonne(c: Contesto): Colonna[] {
+  const { doc } = c;
+  const conUm = !doc.conPrezzi || doc.righe.some((r) => r.um);
+  const um: Colonna = {
+    titolo: "U.M.",
+    w: 34,
+    a: "center",
+    valore: (r) => r.um ?? "",
   };
-  riga("Imponibile", euro(doc.totaleNetto));
-  riga(
-    doc.splitPayment ? "IVA (scissione dei pagamenti)" : "IVA",
-    euro(doc.totaleIva),
-  );
-  pdf
-    .moveTo(destra, y)
-    .lineTo(destra + 200, y)
-    .strokeColor("#e5e7eb")
-    .stroke();
-  y += 4;
-  riga("TOTALE", euro(doc.totaleLordo), true);
+  const quantita: Colonna = {
+    titolo: "Quantità",
+    w: 50,
+    a: "right",
+    valore: (r) => quantitaIt(r.quantita),
+  };
+  const fisse = doc.conPrezzi
+    ? [
+        ...(conUm ? [um] : []),
+        quantita,
+        {
+          titolo: "Prezzo unit.",
+          w: 70,
+          a: "right" as const,
+          valore: (r: RigaDocumento) => euro(r.prezzoUnitario),
+        },
+        {
+          titolo: "Importo",
+          w: 74,
+          a: "right" as const,
+          valore: (r: RigaDocumento) => euro(r.totale),
+        },
+        {
+          titolo: "IVA %",
+          w: 36,
+          a: "right" as const,
+          valore: (r: RigaDocumento) =>
+            r.aliquotaIva ? quantitaIt(r.aliquotaIva) : "—",
+        },
+      ]
+    : [
+        um,
+        quantita,
+        ...(doc.chiave === "ddt"
+          ? [
+              {
+                titolo: "Peso (kg)",
+                w: 60,
+                a: "right" as const,
+                valore: (r: RigaDocumento) =>
+                  r.peso ? quantitaIt(r.peso) : "—",
+              },
+            ]
+          : []),
+      ];
+  const occupato = fisse.reduce((s, x) => s + x.w, 0);
+  return [
+    {
+      titolo: "Descrizione",
+      w: c.foglio.w - occupato,
+      a: "left",
+      valore: (r) => r.descrizione,
+    },
+    ...fisse,
+  ];
+}
 
+/** Таблицата на редовете — клетки с рамка, главата наново на всяка страница. */
+function tabella(c: Contesto): void {
+  const { foglio, doc } = c;
+  const { pdf, m, f } = foglio;
+  const col = colonne(c);
+  const testa = () => {
+    foglio.rect(m, foglio.y, foglio.w, 15, true);
+    let x = m;
+    pdf.font(f.grassetto).fontSize(6.8).fillColor(INK);
+    for (const k of col) {
+      pdf.text(unaRiga(pdf, k.titolo, k.w - 6), x + 3, foglio.y + 4.5, {
+        width: k.w - 6,
+        align: k.a,
+        lineBreak: false,
+      });
+      x += k.w;
+    }
+    foglio.y += 15;
+  };
+  foglio.spazio(15 + 18);
+  testa();
+
+  const righe = doc.righe.length
+    ? doc.righe
+    : [{ descrizione: "Nessuna riga", quantita: "" }];
+  for (const r of righe) {
+    pdf.font(f.normale).fontSize(8);
+    // Описание до половин страница — по-дългото не би се събрало и на цяла.
+    const descrizione = inRighe(pdf, r.descrizione, col[0].w - 6, 30);
+    const h = Math.max(
+      16,
+      pdf.heightOfString(descrizione, { width: col[0].w - 6 }) + 7,
+    );
+    foglio.spazio(h, testa);
+    let x = m;
+    for (const [i, k] of col.entries()) {
+      foglio.rect(x, foglio.y, k.w, h);
+      pdf.font(f.normale).fontSize(8).fillColor(INK);
+      if (i === 0)
+        pdf.text(descrizione, x + 3, foglio.y + 4, { width: k.w - 6 });
+      else if (doc.righe.length)
+        pdf.text(unaRiga(pdf, k.valore(r), k.w - 6), x + 3, foglio.y + 4, {
+          width: k.w - 6,
+          align: k.a,
+          lineBreak: false,
+        });
+      x += k.w;
+    }
+    foglio.y += h;
+  }
+  foglio.y += 10;
+}
+
+/** Обобщението в рамка вдясно: по ставка, общите, „Totale“; удръжката и нетното. */
+function totali(c: Contesto): void {
+  const { foglio, doc } = c;
+  if (!doc.conPrezzi) return;
+  const { pdf, m, w, f } = foglio;
+  const pct = (v: string) =>
+    Number(v).toLocaleString("it-IT", { maximumFractionDigits: 2 });
+  const righe: [string, string, boolean][] = [];
+  // Riepilogo IVA по аликвота — това е формата, която фискът очаква, и
+  // основата на XML за SDI. Сумиране по редове дава ±1 цент разлика.
+  for (const r of doc.riepilogo ?? []) {
+    righe.push([
+      `Imponibile IVA ${pct(r.aliquota)}%`,
+      euro(r.imponibile),
+      false,
+    ]);
+    righe.push([`IVA ${pct(r.aliquota)}%`, euro(r.imposta), false]);
+  }
+  righe.push(["Totale imponibile", euro(doc.totaleNetto), false]);
+  righe.push([
+    doc.splitPayment ? "IVA (scissione dei pagamenti)" : "Totale IVA",
+    euro(doc.totaleIva),
+    false,
+  ]);
+  righe.push(["Totale", `€ ${numeroIt(doc.totaleLordo)}`, true]);
   // Удържането и нетното за плащане. Без тях получателят вижда една сума, а
   // превежда друга — и двете счетоводства търсят разликата.
   if (doc.ritenuta) {
-    riga(
-      `Ritenuta d'acconto ${numeroIt(doc.ritenuta.aliquota)} %`,
+    righe.push([
+      `Ritenuta d'acconto ${pct(doc.ritenuta.aliquota)}%`,
       `− ${euro(doc.ritenuta.importo)}`,
-    );
-    pdf
-      .moveTo(destra, y)
-      .lineTo(destra + 200, y)
-      .strokeColor("#e5e7eb")
-      .stroke();
-    y += 4;
-    riga("NETTO A PAGARE", euro(doc.ritenuta.netto), true);
+      false,
+    ]);
+    righe.push(["Netto a pagare", `€ ${numeroIt(doc.ritenuta.netto)}`, true]);
   } else if (doc.splitPayment) {
-    riga("NETTO A PAGARE", euro(doc.totaleNetto), true);
+    righe.push(["Netto a pagare", `€ ${numeroIt(doc.totaleNetto)}`, true]);
   }
-  return y;
-}
 
-function piePagina(pdf: PDFKit.PDFDocument, doc: DocumentoPdf, st: Stile) {
-  const MARGINE = st.m;
-  const notaTipo = compila(st.doc.notaPiede, st.valori).trim();
-  // Височината се мери ПРЕДИ рисуването: предупреждението е дълго и при
-  // фиксирано начало преливаше на втора, празна страница — документ, който
-  // изглежда като грешка в очите на клиента.
-  const larghezza = pdf.page.width - MARGINE * 2;
-  pdf.fontSize(7).font(st.corsivo);
-  const hAvvertenza = doc.avvertenza
-    ? pdf.heightOfString(doc.avvertenza, { width: larghezza }) + 4
-    : 0;
-  pdf.font(st.normale);
-  const hNote =
-    (doc.note ? pdf.heightOfString(doc.note, { width: 460 }) + 2 : 0) +
-    (notaTipo ? pdf.heightOfString(notaTipo, { width: 460 }) + 2 : 0) +
-    (doc.azienda.notePiePagina
-      ? pdf.heightOfString(doc.azienda.notePiePagina, { width: 460 }) + 2
-      : 0);
-  const y = pdf.page.height - MARGINE - 18 - hNote - hAvvertenza;
-  pdf
-    .moveTo(MARGINE, y)
-    .lineTo(pdf.page.width - MARGINE, y)
-    .strokeColor("#e5e7eb")
-    .stroke();
-
-  // REA и капиталът — ВИНАГИ, когато са попълнени (чл. 2250 c.c.); IBAN-ът
-  // — по избор за всеки вид документ (на DDT няма работа).
-  const parti = [
-    st.doc.mostraIban && doc.azienda.iban && `IBAN ${doc.azienda.iban}`,
-    doc.azienda.rea && `REA ${doc.azienda.rea}`,
-    doc.azienda.capitaleSociale && `Cap. soc. ${doc.azienda.capitaleSociale}`,
-  ].filter(Boolean);
-
-  pdf.fontSize(7).font(st.normale).fillColor(GRIGIO);
-  if (parti.length)
-    pdf.text(parti.join("  ·  "), MARGINE, y + 6, { width: 460 });
-  if (doc.note) pdf.text(doc.note, MARGINE, pdf.y + 2, { width: 460 });
-  if (notaTipo) pdf.text(notaTipo, MARGINE, pdf.y + 2, { width: 460 });
-  if (doc.azienda.notePiePagina)
-    pdf.text(doc.azienda.notePiePagina, MARGINE, pdf.y + 2, { width: 460 });
-
-  // Предупреждението не е козметика: документ, който НЕ е минал през SDI, не
-  // бива да изглежда като издадена електронна фактура.
-  if (doc.avvertenza) {
+  const larghezza = 240;
+  const x = m + w - larghezza;
+  const h = righe.length * 14 + 6;
+  foglio.spazio(h);
+  foglio.rect(x, foglio.y, larghezza, h);
+  let y = foglio.y + 4;
+  for (const [etichetta, valore, grassetto] of righe) {
+    if (grassetto) foglio.linea(x, x + larghezza, y - 2);
     pdf
-      .fillColor("#b45309")
-      .fontSize(7)
-      .font(st.corsivo)
-      .text(
-        doc.avvertenza,
-        MARGINE,
-        pdf.y + 3,
-        // `lineBreak` + изрична височина: текстът се събира тук, вместо да
-        // отвори нова страница.
-        { width: larghezza, height: hAvvertenza, lineBreak: true },
-      );
+      .font(grassetto ? f.grassetto : f.normale)
+      .fontSize(grassetto ? 9.5 : 8)
+      .fillColor(grassetto ? INK : MUTED);
+    pdf.text(unaRiga(pdf, etichetta, larghezza - 110), x + 6, y + 1, {
+      lineBreak: false,
+    });
+    pdf.fillColor(INK).text(valore, x + larghezza - 104, y + 1, {
+      width: 98,
+      align: "right",
+      lineBreak: false,
+    });
+    y += 14;
   }
+  foglio.y += h + 10;
 }
 
 /**
- * „Pagina X di N" на всяка страница — пише се накрая, когато N вече е известно.
- * Долното поле се нулира за момента на писане: иначе pdfkit смята текста под
- * него за преливане и отваря празна страница.
+ * Празните места за подпис: „Per accettazione“ (офертата се връща подписана и
+ * подпечатана) или „Per ricevuta della merce“ (DDT) — денят и подписът на ръка.
  */
-function numeriPagina(pdf: PDFKit.PDFDocument, st: Stile) {
-  const { start, count } = pdf.bufferedPageRange();
-  for (let i = start; i < start + count; i++) {
-    pdf.switchToPage(i);
-    const margine = pdf.page.margins.bottom;
-    pdf.page.margins.bottom = 0;
+function accettazione(c: Contesto): void {
+  const { foglio } = c;
+  const { pdf, m, w, f } = foglio;
+  const ddt = c.doc.chiave === "ddt";
+  const h = 62;
+  foglio.spazio(h + 16);
+  pdf
+    .font(f.grassetto)
+    .fontSize(8.5)
+    .fillColor(INK)
+    .text(ddt ? "Per ricevuta della merce" : "Per accettazione", m, foglio.y, {
+      lineBreak: false,
+    });
+  foglio.y += 13;
+  const larghezzaData = 150;
+  foglio.rect(m, foglio.y, larghezzaData, h);
+  foglio.rect(m + larghezzaData, foglio.y, w - larghezzaData, h);
+  pdf.font(f.normale).fontSize(6.5).fillColor(MUTED);
+  pdf.text("Data", m + 4, foglio.y + 3, { lineBreak: false });
+  pdf.text(
+    ddt ? "Firma del destinatario" : "Timbro e firma del cliente",
+    m + larghezzaData + 4,
+    foglio.y + 3,
+    { lineBreak: false },
+  );
+  foglio.y += h + 8;
+}
+
+/** Подписът на клиента — доказателството, че работата е приета. */
+function firma(c: Contesto, fi: NonNullable<DocumentoPdf["firma"]>): void {
+  const { foglio } = c;
+  const { pdf, m, f } = foglio;
+  const larghezza = 240;
+  const h = 60;
+  // Блокът отива цял на нова страница: подпис, разделен от името си, не върши работа.
+  foglio.spazio(h + 34);
+  const prefisso = "Firma del cliente: ";
+  pdf.font(f.normale).fontSize(8).fillColor(MUTED);
+  const largoPrefisso = pdf.widthOfString(prefisso);
+  pdf.text(prefisso, m, foglio.y, { lineBreak: false });
+  pdf.font(f.grassetto).fillColor(INK);
+  pdf.text(
+    unaRiga(pdf, fi.nome, larghezza - largoPrefisso),
+    m + largoPrefisso,
+    foglio.y,
+    { lineBreak: false },
+  );
+  const alto = foglio.y + 12;
+  foglio.rect(m, alto, larghezza, h);
+  try {
+    pdf.image(fi.immagine, m + 4, alto + 4, {
+      fit: [larghezza - 8, h - 8],
+      align: "center",
+      valign: "center",
+    });
+  } catch {
+    // Повреден подпис не бива да проваля целия документ.
     pdf
-      .fontSize(7)
-      .font(st.normale)
-      .fillColor(GRIGIO)
-      .text(
-        `Pagina ${i - start + 1} di ${count}`,
-        st.m,
-        pdf.page.height - st.m / 2 - 6,
-        { width: pdf.page.width - st.m * 2, align: "right", lineBreak: false },
-      );
-    pdf.page.margins.bottom = margine;
+      .font(f.corsivo)
+      .fontSize(8)
+      .fillColor(MUTED)
+      .text("(firma non disponibile)", m + 6, alto + h / 2 - 4, {
+        lineBreak: false,
+      });
   }
+  pdf
+    .font(f.normale)
+    .fontSize(7)
+    .fillColor(MUTED)
+    .text(
+      [fi.ruolo, `firmato il ${dataIt(fi.data)}`].filter(Boolean).join(" · "),
+      m,
+      alto + h + 3,
+      { width: larghezza },
+    );
+  foglio.y = alto + h + 18;
+}
+
+/**
+ * Задължителното долу, на последната страница, цяло: IBAN (по шаблона), REA и
+ * капиталът (чл. 2250 c.c. — винаги, когато са попълнени), бележката на шаблона
+ * и на фирмата, предупреждението на документа в рамка. Предупреждението не е
+ * козметика: документ, който НЕ е минал през SDI, не бива да изглежда като
+ * издадена електронна фактура.
+ */
+function obbligatori(c: Contesto): void {
+  const { foglio, doc, cfg } = c;
+  const { pdf, m, w, f } = foglio;
+  const parti = [
+    cfg.mostraIban && doc.azienda.iban && `IBAN ${doc.azienda.iban}`,
+    doc.azienda.rea && `REA ${doc.azienda.rea}`,
+    doc.azienda.capitaleSociale && `Cap. soc. ${doc.azienda.capitaleSociale}`,
+  ]
+    .filter(Boolean)
+    .join("  ·  ");
+  const testi = [
+    parti,
+    compila(cfg.notaPiede, c.valori).trim(),
+    doc.azienda.notePiePagina?.trim() ?? "",
+  ].filter(Boolean);
+  const avvertenza = doc.avvertenza?.trim() ?? "";
+
+  pdf.font(f.normale).fontSize(7);
+  const hTesti = testi.reduce(
+    (s, t) => s + pdf.heightOfString(t, { width: w }) + 2,
+    0,
+  );
+  const hAvvertenza = avvertenza
+    ? pdf.heightOfString(avvertenza, { width: w - 10 }) + 10
+    : 0;
+  if (!hTesti && !hAvvertenza) return;
+  const h = hTesti + hAvvertenza + (hTesti && hAvvertenza ? 6 : 0) + 6;
+  foglio.spazio(h + 8);
+  // Притиснато до долния ред — както бележка под линия. Височината е мерена:
+  // долното поле се нулира за момента, за да не отвори pdfkit страница заради
+  // закръгляне на последния ред.
+  const fondoPagina = pdf.page.margins.bottom;
+  pdf.page.margins.bottom = 0;
+  let y = foglio.fondo - h;
+  foglio.linea(m, m + w, y);
+  y += 6;
+  pdf.font(f.normale).fontSize(7).fillColor(MUTED);
+  for (const t of testi) {
+    pdf.text(t, m, y, { width: w });
+    y = pdf.y + 2;
+  }
+  if (avvertenza) {
+    if (hTesti) y += 4;
+    foglio.rect(m, y, w, hAvvertenza);
+    pdf.fillColor(INK).text(avvertenza, m + 5, y + 5, { width: w - 10 });
+  }
+  pdf.page.margins.bottom = fondoPagina;
+  foglio.y = foglio.fondo;
 }

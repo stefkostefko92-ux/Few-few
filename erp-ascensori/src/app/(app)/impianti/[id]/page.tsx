@@ -2,6 +2,7 @@
 
 // Детайл на импианта: технически данни + allegati + scadenze + tecnici assegnati.
 
+import Link from "next/link";
 import { TIPO_SCADENZA } from "@/lib/enum-labels";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -20,7 +21,22 @@ import { apiFetch, tutteLeRighe } from "@/lib/fetch-client";
 import { useRuolo } from "@/components/useRuolo";
 import { haPermesso } from "@/lib/roles";
 import Allegati from "@/components/Allegati";
+import {
+  ETICHETTA_STATO_PRESCRIZIONI,
+  giorniAllaScadenza,
+  statoPrescrizioni,
+} from "@/lib/prescrizioni";
+import { ETICHETTA_LIVELLO, type LivelloGuasti } from "@/lib/guasti";
+import {
+  GIORNI_ORIZZONTE,
+  type VocePreparazione,
+} from "@/lib/preparazione-verifica";
+import {
+  ChipProntezza,
+  ElencoPreparazione,
+} from "@/components/PreparazioneVerifica";
 import CompilaConAi from "@/components/CompilaConAi";
+import RilievoImpianto from "@/components/RilievoImpianto";
 import {
   problemiConformita,
   ESITI_VERIFICA,
@@ -43,6 +59,9 @@ interface Verifica {
   prescrizioni: string | null;
   scadenzaPrescrizioni: string | null;
   prossimaVerifica: string | null;
+  prescrizioniRisolteAt: string | null;
+  prescrizioniEsito: string | null;
+  ordinePrescrizioni: { id: string; numero: string; stato: string } | null;
 }
 
 interface Impianto {
@@ -96,6 +115,77 @@ interface Impianto {
   }[];
 }
 
+/**
+ * Предписанията на една проверка: текстът, срокът, докъде са стигнали и с кой
+ * ордин (docs/spec/prescrizioni.md). При „positivo" текстът е само бележка.
+ */
+function StatoPrescrizioniVerifica({ v }: { v: Verifica }) {
+  const ruolo = useRuolo();
+  const seguite = v.esito !== "POSITIVO";
+  const stato = statoPrescrizioni(
+    {
+      scadenza: v.scadenzaPrescrizioni
+        ? new Date(v.scadenzaPrescrizioni)
+        : null,
+      risolteAt: v.prescrizioniRisolteAt
+        ? new Date(v.prescrizioniRisolteAt)
+        : null,
+    },
+    new Date(),
+  );
+  const colore =
+    !seguite || stato === "RISOLTE"
+      ? "text-text-2"
+      : stato === "SCADUTE"
+        ? "text-danger-text"
+        : "text-warning-text";
+  return (
+    <span className={`w-full text-xs ${colore}`}>
+      Prescrizioni: {v.prescrizioni}
+      {v.scadenzaPrescrizioni
+        ? ` (entro il ${dataIt(v.scadenzaPrescrizioni)})`
+        : ""}
+      {seguite && (
+        <>
+          {" · "}
+          <span className="font-medium">
+            {ETICHETTA_STATO_PRESCRIZIONI[stato]}
+          </span>
+          {v.prescrizioniRisolteAt && v.prescrizioniEsito
+            ? ` — ${v.prescrizioniEsito}`
+            : ""}
+          {v.ordinePrescrizioni && (
+            <>
+              {" · ordine "}
+              {ruolo && haPermesso(ruolo, "TECNICO") ? (
+                <Link
+                  href={`/ordini/${v.ordinePrescrizioni.id}`}
+                  className="font-mono text-accent-text hover:underline"
+                >
+                  {v.ordinePrescrizioni.numero}
+                </Link>
+              ) : (
+                <span className="font-mono">{v.ordinePrescrizioni.numero}</span>
+              )}
+            </>
+          )}
+          {!v.prescrizioniRisolteAt && (
+            <>
+              {" · "}
+              <Link
+                href="/prescrizioni"
+                className="text-accent-text hover:underline"
+              >
+                gestisci
+              </Link>
+            </>
+          )}
+        </>
+      )}
+    </span>
+  );
+}
+
 export default function Pagina() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -103,6 +193,28 @@ export default function Pagina() {
   const [errore, setErrore] = useState<string | null>(null);
   const [modaleAssegna, setModaleAssegna] = useState(false);
   const [modaleVerifica, setModaleVerifica] = useState(false);
+  const [preparazione, setPreparazione] = useState<{
+    prossimaVerifica: string | null;
+    voci: VocePreparazione[];
+    prontezza: { ok: number; totale: number; pronto: boolean };
+  } | null>(null);
+  const [esitoAssistenza, setEsitoAssistenza] = useState<string | null>(null);
+  const [analisi, setAnalisi] = useState<
+    | {
+        id: string;
+        data: string;
+        riepilogo: {
+          nonConformi: { A: number; B: number; C: number };
+          percentuale: number;
+        };
+        preventivo: { id: string; numero: string; stato: string } | null;
+      }[]
+    | null
+  >(null);
+  const [guasti, setGuasti] = useState<{
+    livello: LivelloGuasti;
+    spiegazione: string;
+  } | null>(null);
   const ruolo = useRuolo();
   // Проверки и назначения се вписват от RESPONSABILE нагоре (сървърът го
   // налага); по-ниските не виждат бутон, който само ще върне 403.
@@ -112,12 +224,25 @@ export default function Pagina() {
     // Филтрирането е СЪРВЪРНО (?impiantoId=…). Дърпането на цялата таблица и
     // филтриране в браузъра тихо губеше записите след първата страница.
     type Lista = { righe?: unknown[] };
-    const [ri, rs, ra, rv] = await Promise.all([
+    const [ri, rs, ra, rv, rg, rp] = await Promise.all([
       apiFetch<Impianto & { error?: string }>(`/api/impianti/${id}`),
       apiFetch<Lista>(`/api/scadenze?impiantoId=${id}`),
       apiFetch<Lista>(`/api/assegnazioni?impiantoId=${id}`),
       apiFetch<Lista>(`/api/impianti/${id}/verifiche`),
+      apiFetch<{
+        righe?: { livello: LivelloGuasti; spiegazione: string }[];
+      }>(`/api/guasti?impianto=${id}`),
+      apiFetch<{
+        righe?: {
+          prossimaVerifica: string | null;
+          voci: VocePreparazione[];
+          prontezza: { ok: number; totale: number; pronto: boolean };
+        }[];
+      }>(`/api/verifiche-periodiche?impianto=${id}`),
     ]);
+    setPreparazione(rp.ok ? (rp.dati.righe?.[0] ?? null) : null);
+    // Чести повреди (docs/spec/guasti-ricorrenti.md): лентата е само при ниво.
+    setGuasti(rg.ok ? (rg.dati.righe?.[0] ?? null) : null);
     if (!ri.ok) {
       setErrore(ri.dati.error ?? "Impianto non trovato");
       return;
@@ -133,6 +258,22 @@ export default function Pagina() {
   useEffect(() => {
     void carica();
   }, [carica]);
+
+  // Анализите на рисковете са TECNICO+: по-ниските не питат изобщо — заявка,
+  // която сигурно ще върне 403, е шум в логовете и грешка в обиколката по роли.
+  const vedeAnalisi = ruolo !== null && haPermesso(ruolo, "TECNICO");
+  useEffect(() => {
+    if (!vedeAnalisi) {
+      setAnalisi(null);
+      return;
+    }
+    void (async () => {
+      const r = await apiFetch<{ righe?: NonNullable<typeof analisi> }>(
+        `/api/impianti/${id}/analisi-rischi`,
+      );
+      setAnalisi(r.ok ? (r.dati.righe ?? []) : null);
+    })();
+  }, [id, vedeAnalisi]);
 
   if (errore) return <p className="text-text-3">{errore}</p>;
   if (!imp) return <ScheletroDettaglio />;
@@ -162,6 +303,24 @@ export default function Pagina() {
         <IcoIndietro />
         Impianti
       </button>
+      {guasti && (
+        <p
+          role="status"
+          className={`mb-4 rounded-md px-3 py-2 text-sm ${
+            guasti.livello === "CRITICO"
+              ? "bg-danger-subtle text-danger-text"
+              : "bg-warning-subtle text-warning-text"
+          }`}
+        >
+          <span className="font-medium">
+            Guasti ricorrenti — {ETICHETTA_LIVELLO[guasti.livello]}:
+          </span>{" "}
+          {guasti.spiegazione}.{" "}
+          <Link href="/guasti" className="underline">
+            Vedi tutti
+          </Link>
+        </p>
+      )}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-mono text-2xl font-semibold tracking-tight text-text-1">
@@ -309,14 +468,7 @@ export default function Pagina() {
                     prossima: {dataIt(v.prossimaVerifica)}
                   </span>
                 )}
-                {v.prescrizioni && (
-                  <span className="w-full text-xs text-warning-text">
-                    Prescrizioni: {v.prescrizioni}
-                    {v.scadenzaPrescrizioni
-                      ? ` (entro il ${dataIt(v.scadenzaPrescrizioni)})`
-                      : ""}
-                  </span>
-                )}
+                {v.prescrizioni && <StatoPrescrizioniVerifica v={v} />}
                 {/* САМИЯТ ВЕРБАЛ. Дотук се пазеше само НОМЕРЪТ му — а при
                     проверка се иска документът, не номерът. Той идва от
                     организма на хартия или в PDF и трябва да стои закачен за
@@ -334,6 +486,123 @@ export default function Pagina() {
         )}
       </div>
 
+      {/* Списъкът е за проверката, която идва: две години напред е шум. */}
+      {preparazione &&
+        (!preparazione.prossimaVerifica ||
+          giorniAllaScadenza(
+            new Date(preparazione.prossimaVerifica),
+            new Date(),
+          ) <= GIORNI_ORIZZONTE) && (
+          <section
+            className="card mb-6 p-5"
+            aria-labelledby="titolo-preparazione"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="titolo-preparazione"
+                  className="text-sm font-semibold text-text-2"
+                >
+                  Preparazione alla prossima verifica
+                </h2>
+                <ChipProntezza {...preparazione.prontezza} />
+              </div>
+              {puoGestire &&
+                preparazione.voci.some(
+                  (v) => v.chiave === "assistenza" && v.esito === "MANCA",
+                ) && (
+                  <button
+                    type="button"
+                    className="btn-secondary h-8 px-3 text-xs"
+                    onClick={async () => {
+                      const r = await apiFetch<{
+                        numero?: string;
+                        error?: string;
+                      }>(`/api/impianti/${id}/assistenza-verifica`, {
+                        method: "POST",
+                        body: "{}",
+                      });
+                      setEsitoAssistenza(
+                        r.ok
+                          ? `Ordine ${r.dati.numero} creato per la verifica`
+                          : (r.dati.error ?? "Errore"),
+                      );
+                      void carica();
+                    }}
+                  >
+                    Pianifica il tecnico
+                  </button>
+                )}
+            </div>
+            {esitoAssistenza && (
+              <p role="status" className="mb-3 text-xs text-accent-text">
+                {esitoAssistenza}
+              </p>
+            )}
+            <ElencoPreparazione voci={preparazione.voci} />
+          </section>
+        )}
+
+      {analisi && (
+        <section
+          id="analisi-rischi"
+          className="card mb-6 p-5"
+          aria-labelledby="titolo-analisi"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="titolo-analisi"
+              className="text-sm font-semibold text-text-2"
+            >
+              Analisi dei rischi (metodo UNI EN 81-80)
+            </h2>
+            <button
+              type="button"
+              className="btn-secondary h-8 px-3 text-xs"
+              onClick={async () => {
+                const r = await apiFetch<{ id?: string }>(
+                  `/api/impianti/${id}/analisi-rischi`,
+                  { method: "POST", body: JSON.stringify({ voci: {} }) },
+                );
+                if (r.ok && r.dati.id)
+                  router.push(`/analisi-rischi/${r.dati.id}`);
+              }}
+            >
+              Nuova analisi
+            </button>
+          </div>
+          {analisi.length === 0 ? (
+            <p className="text-sm text-text-3">
+              Nessuna analisi. Il sopralluogo segue l&apos;elenco dei rischi
+              della norma; le non conformità diventano le righe di un preventivo
+              di ammodernamento.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border text-sm">
+              {analisi.map((x) => (
+                <li
+                  key={x.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <Link
+                    href={`/analisi-rischi/${x.id}`}
+                    className="text-accent-text hover:underline"
+                  >
+                    Sopralluogo del {dataIt(x.data)}
+                  </Link>
+                  <span className="text-xs text-text-2">
+                    Non conformi A {x.riepilogo.nonConformi.A} · B{" "}
+                    {x.riepilogo.nonConformi.B} · C {x.riepilogo.nonConformi.C}{" "}
+                    · esaminati {x.riepilogo.percentuale}%
+                    {x.preventivo ? ` · preventivo ${x.preventivo.numero}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <div className="mb-6">
         <Allegati
           entita="impianti"
@@ -341,6 +610,21 @@ export default function Pagina() {
           titolo="Documentazione dell'impianto"
         />
       </div>
+
+      <RilievoImpianto
+        impiantoId={imp.id}
+        impianto={{
+          matricola: imp.matricola,
+          indirizzo: imp.indirizzo ?? null,
+          marca: imp.marca,
+          portata: imp.portata,
+          persone: imp.persone,
+          fermate: imp.fermate,
+          anno: imp.anno,
+        }}
+        puoModificare={ruolo !== null && haPermesso(ruolo, "OPERATORE")}
+        onAggiornato={() => void carica()}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="card p-5">
@@ -692,6 +976,7 @@ function FormVerifica({
               id="v-scadenza"
               type="date"
               className="input"
+              required={form.esito === "CON_PRESCRIZIONI"}
               value={form.scadenzaPrescrizioni}
               onChange={(e) =>
                 setForm({ ...form, scadenzaPrescrizioni: e.target.value })
@@ -705,11 +990,18 @@ function FormVerifica({
             <textarea
               id="v-prescrizioni"
               className="input min-h-20 py-2"
+              required={form.esito === "CON_PRESCRIZIONI"}
+              aria-describedby="v-prescrizioni-aiuto"
               value={form.prescrizioni}
               onChange={(e) =>
                 setForm({ ...form, prescrizioni: e.target.value })
               }
             />
+            <p id="v-prescrizioni-aiuto" className="mt-1 text-xs text-text-3">
+              {form.esito === "POSITIVO"
+                ? "Con esito positivo il testo resta una nota."
+                : "Con prescrizioni si crea subito un ordine di lavoro con il termine come scadenza, assegnato al tecnico dell'impianto."}
+            </p>
           </div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="v-note">
