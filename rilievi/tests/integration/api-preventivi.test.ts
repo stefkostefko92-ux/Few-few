@@ -186,6 +186,19 @@ describe('the offers in the API', () => {
       cercati.preventivi.map((p) => p.id),
       [accettato.id],
     );
+
+    // A sheet in the bin is not shown anywhere in the API (the review of #570): not as the offer's sheet in the
+    // list, and the filter by it finds nothing — like the detail.
+    await prisma.scheda.update({ where: { id: schedaId }, data: { deletedAt: new Date() } });
+    const cestino = (await (await api('/api/v1/preventivi', k)).json()) as {
+      preventivi: Array<{ id: string; scheda: string | null }>;
+    };
+    assert.equal(cestino.preventivi.find((p) => p.id === inviato.id)?.scheda, null);
+    const perCestino = (await (await api(`/api/v1/preventivi?scheda=${schedaId}`, k)).json()) as {
+      totale: number;
+      preventivi: Array<{ id: string }>;
+    };
+    assert.deepEqual([perCestino.totale, perCestino.preventivi], [0, []]);
   });
 
   it('give one offer with its lines as integers; draft, other company or deleted is not found', async () => {

@@ -40,9 +40,11 @@ export async function elencoPreventiviApi(
   const page = pageOf(options.page);
   const tokens = queryTokens(typeof options.query === 'string' ? options.query : '');
   const scheda = typeof options.scheda === 'string' ? options.scheda.slice(0, 40) : null;
+  // Картата в кошчето не се показва никъде в API-то (като в детайла): нито като картата на офертата, нито като
+  // филтър — иначе списъкът издава id, а гестионалът предлага връзка към карта, която я няма (прегледът на #570).
   const where: Prisma.PreventivoWhereInput = {
     ...conOfferte(aziendaId),
-    ...(scheda ? { schedaId: scheda } : {}),
+    ...(scheda ? { schedaId: scheda, scheda: { deletedAt: null } } : {}),
     AND: tokens.map((token) => ({ searchText: { contains: token } })),
   };
   const [totale, righe] = await prisma.$transaction([
@@ -58,7 +60,7 @@ export async function elencoPreventiviApi(
         totale: true,
         stato: true,
         statoAt: true,
-        schedaId: true,
+        scheda: { select: { id: true, deletedAt: true } },
         updatedAt: true,
       },
       orderBy: [{ data: 'desc' }, { numero: 'desc' }, { id: 'desc' }],
@@ -79,7 +81,7 @@ export async function elencoPreventiviApi(
       totale: r.totale,
       stato: r.stato,
       statoIl: r.statoAt?.toISOString() ?? null,
-      scheda: r.schedaId,
+      scheda: r.scheda && !r.scheda.deletedAt ? r.scheda.id : null,
       aggiornatoIl: r.updatedAt.toISOString(),
     })),
   };
