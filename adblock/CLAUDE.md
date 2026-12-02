@@ -122,7 +122,11 @@ tools/                  build_filters.mjs (EasyList→DNR + каталога too
                         струнни ostinato, валдхорни/тромбони, брас, хор, тимпани/тайко, барабани, пиано) е
                         композирана в код и се свири от ЗАПИСАНИ инструменти — MuseScore General през FluidSynth
                         (`midi.py`; `apt-get install fluidsynth musescore-general-soundfont`); синтезът звучеше като
-                        игра от 80-те (собственикът, 2026-12-01) — не връщай осцилаторите за мелодия/акорди.
+                        игра от 80-те (собственикът, 2026-12-01) — не връщай осцилаторите за мелодия/акорди. **От 6.2.2 (2026-12-02)** cut `youtube`
+                        свири тейк от ACE-Step 1.5 (MIT код и тегла; `tools/promo/music/ace-*.flac` + `.json` — seed, prompt, хеш на
+                        теглата, sha256 на файла), монтиран В КОД от `audio.py` (`music.file` + `music.edit` в timeline.json: сегменти
+                        върху собствената му тактова мрежа, равномощни преходи, low-pass/по-тихо под сравнението) — FluidSynth
+                        музиката собственикът я отхвърли; music.py остава за cut без `music.file`. Тейк не се пипа на ръка.
                         + popup_shield3d.mjs (three.js от CDN САМО в инструмента → popup/img/; `PW_ROOT=$(npm root -g) node tools/popup_shield3d.mjs`;
                         `--hero <png>` = голям щит за промото)
                         + store_promo.mjs (промо плочка 440×280 + marquee 1400×560: 3D щитът, ударен от мълния — БЕЗ текст,
