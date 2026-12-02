@@ -129,7 +129,7 @@ export async function sincronizza(utenteId: string | null): Promise<number> {
           `/api/rapportini/${voce.rapportinoId}/firma`,
           { method: "POST", body: JSON.stringify(voce.firma) },
         );
-        const esito = esitoRisposta(r.stato, "firma");
+        const esito = esitoRisposta(r.stato);
         if (esito === "accesso") break;
         if (esito !== "fatto") {
           await rinvia(voce, esito, r.dati.error);

@@ -35,16 +35,13 @@ export interface VoceCoda {
 export type Esito = "fatto" | "riprova" | "accesso" | "rifiutato";
 
 /**
- * Какво значи отговорът (т. 7). `0` е паднала мрежа (`apiFetch`).
- * Подпис с 409 значи „вече подписан" — тоест предишният опит е минал, а
- * отговорът се е загубил по пътя.
+ * Какво значи отговорът (т. 7). `0` е паднала мрежа (`apiFetch`). Еднакво за рапорта и за подписа: повторът на
+ * подпис след загубен отговор получава 200 от сървъра (записаните подписи и отпечатък са същите), а 409 — „потвърден
+ * с ДРУГИ подписи“ — и 422 — „друг отпечатък“, „firma già usata“ — са отказ: подписът остава при човека с причината,
+ * не изчезва от телефона като „готово“ (docs/spec/rapporto-intervento.md, т. 10 — F3 на Разбивача).
  */
-export function esitoRisposta(
-  stato: number,
-  passo: "rapportino" | "firma" = "rapportino",
-): Esito {
+export function esitoRisposta(stato: number): Esito {
   if (stato >= 200 && stato < 300) return "fatto";
-  if (stato === 409 && passo === "firma") return "fatto";
   if (stato === 401) return "accesso";
   if (stato === 0 || stato >= 500 || stato === 408 || stato === 429)
     return "riprova";

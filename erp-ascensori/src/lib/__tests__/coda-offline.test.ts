@@ -40,9 +40,18 @@ describe("отговорът на сървъра", () => {
     for (const s of [400, 403, 404, 409, 422])
       assert.equal(esitoRisposta(s), "rifiutato", String(s));
   });
-  test("подпис с 409 („вече подписан“) е готово", () => {
-    assert.equal(esitoRisposta(409, "firma"), "fatto");
-    assert.equal(esitoRisposta(409, "rapportino"), "rifiutato");
+  // docs/spec/rapporto-intervento.md, т. 10 (F3 на Разбивача): повторът след загубен отговор получава 200 от
+  // сървъра. 409 значи „потвърден с ДРУГИ подписи“, 422 — „друг отпечатък“ или „firma già usata“: подписът не е
+  // минал и не бива да изчезне от телефона като „готово“.
+  test("подпис: 2xx — готово; 409 и 422 — отказ, подписът остава при човека", () => {
+    for (const [stato, atteso] of [
+      [200, "fatto"],
+      [409, "rifiutato"],
+      [422, "rifiutato"],
+      [410, "rifiutato"],
+      [0, "riprova"],
+    ] as const)
+      assert.equal(esitoRisposta(stato), atteso, String(stato));
   });
 });
 
