@@ -20,7 +20,9 @@ class Fixtures(val server: TestServer = TestServer()) : AutoCloseable {
     val state = AppState(context).also { it.clear() }
     val vault = MemoryVault()
     var revokedCalls = 0
-    val api: DriverApi = server.api(vault, clock) { revokedCalls++ }
+    val api: DriverApi = server.api(vault, clock) { revokedCalls++ }.also {
+        it.onPasswordChangeRequired = { state.setMustChangePassword(true) }
+    }
     val trips = TripRepository(db, api)
     val actions = ActionRepository(db, clock)
     val proofs = ProofRepository(context, db, clock)

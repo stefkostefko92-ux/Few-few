@@ -2,12 +2,14 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { randomToken, sha256Hex } from '../auth/crypto.js';
 import { hashPassword } from '../auth/password.js';
+import { createDriverAccount, newTempPassword, resetDriverPassword } from '../services/accounts.js';
 
 /**
  * Демо фирма за показване на приложението срещу истинския сървър: шофьор, превозно средство, клиенти, курс за
  * днес и еднократен код за активиране (15 мин). Фирмата е измислена; GPS профилът е с демо основание.
  *   ROTTA_DEMO=yes DATABASE_URL=… node dist/cli/demo-seed.js
- * Отпечатва JSON с кода `rotta1:<id>.<secret>` — той е тайна за 15 минути, не се пази никъде другаде.
+ * Отпечатва JSON с кода `rotta1:<id>.<secret>` (тайна за 15 минути) и имейла с временна парола на шофьора
+ * (SPEC инв. 39; при повторно пускане паролата се нулира). Нито едното не се пази никъде другаде.
  */
 const Env = z.object({
   ROTTA_DEMO: z.literal('yes', { message: 'демо данни само с ROTTA_DEMO=yes' }),
@@ -148,6 +150,7 @@ async function main(): Promise<void> {
   const env = Env.parse(process.env);
   const db = new PrismaClient();
   const now = new Date();
+  const temp = await newTempPassword();
   try {
     const out = await db.$transaction(async (tx) => {
       const company =
@@ -189,6 +192,28 @@ async function main(): Promise<void> {
         (await tx.driver.create({
           data: { companyId: company.id, firstName: 'Mario', lastName: 'Rossi', locale: 'it' },
         }));
+      const account = driver.userId
+        ? await resetDriverPassword(
+            tx,
+            {
+              companyId: company.id,
+              driverId: driver.id,
+              userId: driver.userId,
+              actorUserId: dispatcher.id,
+            },
+            temp,
+            now,
+          )
+        : await createDriverAccount(
+            tx,
+            {
+              companyId: company.id,
+              driver,
+              email: `mario.rossi+${company.id.slice(0, 8)}@rotta.invalid`,
+              actorUserId: dispatcher.id,
+            },
+            temp,
+          );
       const vehicle =
         (await tx.vehicle.findFirst({ where: { companyId: company.id, plate: 'FX391EY' } })) ??
         (await tx.vehicle.create({ data: { companyId: company.id, plate: 'FX391EY' } }));
@@ -269,6 +294,8 @@ async function main(): Promise<void> {
       return {
         code: `rotta1:${code.id}.${secret}`,
         expiresAt: code.expiresAt,
+        email: account.email,
+        tempPassword: account.tempPassword,
         companyId: company.id,
         tripId: trip.id,
       };

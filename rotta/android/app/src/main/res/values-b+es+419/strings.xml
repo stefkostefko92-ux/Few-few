@@ -234,4 +234,34 @@
     <string name="perm_blocked_title">Ubicación no permitida</string>
     <string name="perm_blocked_text">Se negó el permiso de ubicación. Para compartirla durante el viaje, permítela en la configuración del teléfono.</string>
     <string name="open_settings">Abrir configuración</string>
+
+    <!-- Вход с имейл и парола и смяна на временната парола (android/SPEC инв. 29–31). -->
+    <string name="login_title">Iniciar sesión</string>
+    <string name="login_lead">Usa el correo y la contraseña que te dio la oficina.</string>
+    <string name="login_email">Correo</string>
+    <string name="login_password">Contraseña</string>
+    <string name="login_show">Mostrar contraseña</string>
+    <string name="login_hide">Ocultar contraseña</string>
+    <string name="login_submit">Entrar</string>
+    <string name="login_working">Entrando…</string>
+    <string name="login_or">O vincula el teléfono con el código de la oficina</string>
+    <string name="login_err_invalid">Correo o contraseña incorrectos.</string>
+    <string name="login_err_no_driver">Esta cuenta no es de un conductor. Usa el sitio de la oficina.</string>
+    <string name="login_err_rate">Demasiados intentos. Vuelve a intentarlo en unos minutos.</string>
+    <string name="login_err_failed">No se pudo iniciar sesión. Vuelve a intentarlo en un rato.</string>
+    <string name="pw_title">Elige tu contraseña</string>
+    <string name="pw_lead">La contraseña temporal de la oficina solo sirve para el primer inicio.</string>
+    <string name="pw_current">Contraseña temporal</string>
+    <string name="pw_new">Contraseña nueva</string>
+    <string name="pw_confirm">Repite la contraseña nueva</string>
+    <string name="pw_rule_length">Al menos 12 caracteres</string>
+    <string name="pw_rule_match">Las dos contraseñas coinciden</string>
+    <string name="pw_rule_diff">Distinta de la temporal</string>
+    <string name="pw_save">Guardar contraseña</string>
+    <string name="pw_saving">Guardando…</string>
+    <string name="pw_err_wrong">La contraseña temporal no es correcta.</string>
+    <string name="pw_err_same">La contraseña nueva debe ser distinta.</string>
+    <string name="pw_err_rejected">Contraseña no aceptada: al menos 12 caracteres.</string>
+    <string name="pw_err_failed">No se pudo guardar. Vuelve a intentarlo en un rato.</string>
+    <string name="pw_logout">Salir</string>
 </resources>

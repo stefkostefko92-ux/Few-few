@@ -37,6 +37,11 @@ class AppState(context: Context) {
     /** The phone runs the built-in demo: no server, no data leaves the phone (demo/DemoBackend.kt). */
     val demo: StateFlow<Boolean> = _demo.asStateFlow()
 
+    private val _mustChangePassword = MutableStateFlow(prefs.getBoolean(K_MUST_CHANGE, false))
+
+    /** The temporary password from the office is still in use: only the change screen shows (inv. 30). */
+    val mustChangePassword: StateFlow<Boolean> = _mustChangePassword.asStateFlow()
+
     private val _clockWrong = MutableStateFlow(false)
     val clockWrong: StateFlow<Boolean> = _clockWrong.asStateFlow()
 
@@ -82,6 +87,11 @@ class AppState(context: Context) {
         _demo.value = on
     }
 
+    fun setMustChangePassword(on: Boolean) {
+        prefs.edit(commit = true) { putBoolean(K_MUST_CHANGE, on) }
+        _mustChangePassword.value = on
+    }
+
     fun setClockWrong(wrong: Boolean) {
         _clockWrong.value = wrong
     }
@@ -89,6 +99,7 @@ class AppState(context: Context) {
     fun clear() {
         prefs.edit(commit = true) { clear() }
         _demo.value = false
+        _mustChangePassword.value = false
         _identity.value = null
         _profile.value = null
         _revocation.value = null
@@ -129,5 +140,6 @@ class AppState(context: Context) {
         const val K_REVOKED_DRIVER = "revokedDriverId"
         const val K_REVOKED_AT = "revokedAt"
         const val K_DEMO = "demo"
+        const val K_MUST_CHANGE = "mustChangePassword"
     }
 }

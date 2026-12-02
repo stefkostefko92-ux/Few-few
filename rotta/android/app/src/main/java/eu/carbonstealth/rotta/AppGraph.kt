@@ -27,7 +27,9 @@ class AppGraph(private val context: Context) {
     val state = AppState(context)
     val db: RottaDatabase = RottaDatabase.open(context)
     val demo = DemoBackend(File(context.filesDir, "demo.json"), enabled = { BuildConfig.DEMO_AVAILABLE && state.demo.value })
-    val api = DriverApi(HttpCore(BuildConfig.API_BASE_URL.toHttpUrl(), HttpCore.client(listOf(demo)), clock))
+    val api = DriverApi(HttpCore(BuildConfig.API_BASE_URL.toHttpUrl(), HttpCore.client(listOf(demo)), clock)).also {
+        it.onPasswordChangeRequired = { state.setMustChangePassword(true) }
+    }
     val auth = AuthSession(
         vault = KeystoreVault(context, KeystoreCipher()),
         onRevoked = { device.onRevoked(clock.now()) },

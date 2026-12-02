@@ -36,6 +36,7 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
 
     val identity = graph.state.identity
     val revocation = graph.state.revocation
+    val mustChangePassword = graph.state.mustChangePassword
     val profile = graph.state.profile
     val clockWrong = graph.state.clockWrong
     val demo = graph.state.demo

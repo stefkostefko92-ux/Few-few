@@ -1,8 +1,5 @@
 import express, { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { activate, refresh, revokeDevice } from '../../services/devices.js';
-import { audit } from '../../services/audit.js';
 import { SyncBody, runSync } from '../../services/sync.js';
 import {
   ingestPositions,
@@ -12,18 +9,13 @@ import {
   stopSession,
 } from '../../services/tracking.js';
 import { storeImage } from '../../services/attachments.js';
-import { HttpError, notFound, parse, unauthorized } from '../errors.js';
+import { HttpError, notFound, parse } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { imageError } from './files.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /** API на шофьорското приложение: Bearer токен на устройството, без бисквитки (CSRF не важи). */
 
-const ActivateBody = z.strictObject({
-  code: z.string().max(200),
-  label: z.string().trim().max(80).optional(),
-});
-const RefreshBody = z.strictObject({ refreshToken: z.string().max(200) });
 const StartBody = z.strictObject({ tripId: z.uuid() });
 /** Непознатите полета (напр. скорост) се изпускат тихо — скоростта не се приема (инв. 16). */
 const Sample = z.object({
@@ -46,49 +38,7 @@ const AttachmentQuery = z.object({
 
 export function driverRoutes(deps: AppDeps): Router {
   const r = Router();
-  const limiter = rateLimit({
-    windowMs: 15 * 60_000,
-    limit: deps.config.authRateLimit,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    message: { error: 'RATE_LIMITED' },
-  });
   const json = express.json({ limit: '1mb' });
-
-  r.post('/activate', limiter, json, async (req, res) => {
-    const body = parse(ActivateBody, req.body);
-    const out = await activate(
-      deps.db,
-      body.code,
-      body.label ?? null,
-      deps.config.deviceJwtSecret,
-      nowOf(deps),
-    );
-    if (!out.ok) throw unauthorized('INVALID_CODE');
-    const [driver, company] = await Promise.all([
-      deps.db.driver.findUniqueOrThrow({
-        where: { id: out.driverId },
-        select: { id: true, firstName: true, lastName: true, locale: true },
-      }),
-      deps.db.company.findUniqueOrThrow({
-        where: { id: out.companyId },
-        select: { id: true, name: true },
-      }),
-    ]);
-    res.json({ ...out.pair, driver, company });
-  });
-
-  r.post('/token/refresh', limiter, json, async (req, res) => {
-    const body = parse(RefreshBody, req.body);
-    const pair = await refresh(
-      deps.db,
-      body.refreshToken,
-      deps.config.deviceJwtSecret,
-      nowOf(deps),
-    );
-    if (!pair) throw unauthorized('INVALID_TOKEN');
-    res.json(pair);
-  });
 
   const auth = deviceSession(deps);
 
@@ -149,24 +99,6 @@ export function driverRoutes(deps: AppDeps): Router {
     res.json(
       await ingestPositions(deps.db, deviceOf(res), body.sessionId, body.samples, nowOf(deps)),
     );
-  });
-
-  /** „Отвържи телефона“: отписва само това устройство и затваря сесията му (SPEC инв. 37). */
-  r.post('/logout', auth, async (_req, res) => {
-    const dev = deviceOf(res);
-    const now = nowOf(deps);
-    await deps.db.$transaction(async (tx) => {
-      await revokeDevice(tx, dev.deviceId, now, 'LOGOUT');
-      await audit(tx, {
-        companyId: dev.companyId,
-        action: 'device.logout',
-        entity: 'Device',
-        entityId: dev.deviceId,
-        actorDeviceId: dev.deviceId,
-        subjectDriverId: dev.driverId,
-      });
-    });
-    res.json({ ok: true });
   });
 
   /** Прозрачност за шофьора (инв. 20): какво се следи, по какво право и докога се пази. */

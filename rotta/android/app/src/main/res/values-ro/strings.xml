@@ -234,4 +234,34 @@
     <string name="perm_blocked_title">Poziția nu este permisă</string>
     <string name="perm_blocked_text">Permisiunea pentru poziție a fost refuzată. Ca s-o partajezi în timpul cursei, permite-o din setările telefonului.</string>
     <string name="open_settings">Deschide setările</string>
+
+    <!-- Вход с имейл и парола и смяна на временната парола (android/SPEC инв. 29–31). -->
+    <string name="login_title">Autentificare</string>
+    <string name="login_lead">Folosește emailul și parola primite de la birou.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Parolă</string>
+    <string name="login_show">Arată parola</string>
+    <string name="login_hide">Ascunde parola</string>
+    <string name="login_submit">Intră</string>
+    <string name="login_working">Se intră…</string>
+    <string name="login_or">Sau conectează telefonul cu codul de la birou</string>
+    <string name="login_err_invalid">Email sau parolă greșită.</string>
+    <string name="login_err_no_driver">Acest cont nu este de șofer. Folosește site-ul biroului.</string>
+    <string name="login_err_rate">Prea multe încercări. Încearcă din nou peste câteva minute.</string>
+    <string name="login_err_failed">Autentificarea nu a reușit. Încearcă din nou puțin mai târziu.</string>
+    <string name="pw_title">Alege-ți parola</string>
+    <string name="pw_lead">Parola temporară de la birou e valabilă doar la prima autentificare.</string>
+    <string name="pw_current">Parolă temporară</string>
+    <string name="pw_new">Parolă nouă</string>
+    <string name="pw_confirm">Repetă parola nouă</string>
+    <string name="pw_rule_length">Cel puțin 12 caractere</string>
+    <string name="pw_rule_match">Cele două parole coincid</string>
+    <string name="pw_rule_diff">Diferită de cea temporară</string>
+    <string name="pw_save">Salvează parola</string>
+    <string name="pw_saving">Se salvează…</string>
+    <string name="pw_err_wrong">Parola temporară nu este corectă.</string>
+    <string name="pw_err_same">Parola nouă trebuie să fie diferită.</string>
+    <string name="pw_err_rejected">Parola nu este acceptată: cel puțin 12 caractere.</string>
+    <string name="pw_err_failed">Nu s-a putut salva. Încearcă din nou puțin mai târziu.</string>
+    <string name="pw_logout">Ieși</string>
 </resources>

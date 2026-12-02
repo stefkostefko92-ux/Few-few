@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class ActivateBody(val code: String, val label: String? = null)
 
+@Serializable data class LoginBody(val email: String, val password: String, val label: String? = null)
+
+@Serializable data class PasswordBody(val currentPassword: String, val newPassword: String)
+
 @Serializable data class RefreshBody(val refreshToken: String)
 
 @Serializable data class TokenPair(val accessToken: String, val refreshToken: String, val deviceId: String)
@@ -20,6 +24,17 @@ data class ActivateResponse(
     val accessToken: String,
     val refreshToken: String,
     val deviceId: String,
+    val driver: DriverDto,
+    val company: CompanyDto,
+)
+
+/** `POST /login` (server SPEC inv. 41): the activation answer plus the temporary-password flag. */
+@Serializable
+data class LoginResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val deviceId: String,
+    val mustChangePassword: Boolean = false,
     val driver: DriverDto,
     val company: CompanyDto,
 )

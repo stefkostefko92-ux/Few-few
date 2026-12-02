@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Role } from '../domain/roles.js';
 import { atLeast, canUseOffice, isRole } from '../domain/roles.js';
 import { verifyDevice, verifyOffice } from '../auth/tokens.js';
-import { forbidden, notFound, unauthorized } from './errors.js';
+import { HttpError, forbidden, notFound, unauthorized } from './errors.js';
 import { nowOf, type AppDeps } from './deps.js';
 
 export const SESSION_COOKIE = 'rotta_session';
@@ -21,6 +21,8 @@ export interface DeviceContext {
   deviceId: string;
   companyId: string;
   driverId: string;
+  /** Акаунтът, с който устройството е влязло с парола; null при QR (инв. 41). */
+  userId: string | null;
 }
 
 export const officeOf = (res: Response): OfficeContext => {
@@ -121,7 +123,11 @@ export function requireExactly(...roles: Role[]) {
   };
 }
 
-export function deviceSession(deps: AppDeps) {
+/**
+ * Bearer токен на устройството. `passwordPending` пуска само маршрутите, нужни за смяната на временната парола
+ * (инв. 42): `password` и `logout`.
+ */
+export function deviceSession(deps: AppDeps, opts: { passwordPending?: boolean } = {}) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const auth = req.get('authorization') ?? '';
     const m = /^Bearer (\S+)$/.exec(auth);
@@ -130,22 +136,30 @@ export function deviceSession(deps: AppDeps) {
     if (!claims) throw unauthorized();
     const device = await deps.db.device.findUnique({
       where: { id: claims.deviceId },
-      include: { driver: { select: { active: true } } },
+      include: {
+        driver: { select: { active: true } },
+        user: { select: { active: true, mustChangePassword: true } },
+      },
     });
-    // Всяка заявка проверява отписването и активността на шофьора (H2).
+    // Всяка заявка проверява отписването и активността на шофьора и на акаунта му (H2).
     if (
       !device ||
       device.revokedAt ||
       !device.driver.active ||
+      (device.user !== null && !device.user.active) ||
       device.companyId !== claims.companyId ||
       device.driverId !== claims.driverId
     ) {
       throw unauthorized();
     }
+    if (device.user?.mustChangePassword && !opts.passwordPending) {
+      throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED');
+    }
     res.locals.device = {
       deviceId: device.id,
       companyId: device.companyId,
       driverId: device.driverId,
+      userId: device.userId,
     } satisfies DeviceContext;
     next();
   };

@@ -12,6 +12,9 @@ import java.io.IOException
 class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) {
     lateinit var auth: AuthSession
 
+    /** 403 PASSWORD_CHANGE_REQUIRED from any call: the change screen takes over (android/SPEC inv. 30). */
+    var onPasswordChangeRequired: () -> Unit = {}
+
     private val jsonType = "application/json".toMediaType()
     private val userAgent = "Rotta-Android"
 
@@ -32,6 +35,16 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
             post("activate", body(ActivateBody.serializer(), ActivateBody(code, label))).build(),
             decoder(ActivateResponse.serializer()),
         )
+
+    suspend fun login(email: String, password: String, label: String?): ApiResult<LoginResponse> =
+        http.execute(
+            post("login", body(LoginBody.serializer(), LoginBody(email, password, label))).build(),
+            decoder(LoginResponse.serializer()),
+        )
+
+    /** Always with the current password: a stolen access token alone cannot change it (server inv. 43). */
+    suspend fun changePassword(current: String, new: String): ApiResult<Unit> =
+        authed(post("password", body(PasswordBody.serializer(), PasswordBody(current, new)))) { }
 
     /** For [AuthSession]: 401 means revoked; anything else that is not a pair means "try again later". */
     suspend fun refreshTokens(refreshToken: String): RefreshResult {
@@ -80,14 +93,23 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
         } catch (_: IOException) {
             return ApiResult.Offline
         } ?: return ApiResult.Unauthorized
-        val first = http.execute(request.header("Authorization", "Bearer $token").build(), decode)
+        val first = watch(http.execute(request.header("Authorization", "Bearer $token").build(), decode))
         if (first !is ApiResult.Failure || first.status != 401) return first
         val fresh = try {
             auth.refreshAfter(token)
         } catch (_: IOException) {
             return ApiResult.Offline
         } ?: return ApiResult.Unauthorized
-        val second = http.execute(request.header("Authorization", "Bearer $fresh").build(), decode)
+        val second = watch(http.execute(request.header("Authorization", "Bearer $fresh").build(), decode))
         return if (second is ApiResult.Failure && second.status == 401) ApiResult.Unauthorized else second
+    }
+
+    private fun <T> watch(r: ApiResult<T>): ApiResult<T> {
+        if (r is ApiResult.Failure && r.status == 403 && r.code == PASSWORD_CHANGE_REQUIRED) onPasswordChangeRequired()
+        return r
+    }
+
+    private companion object {
+        const val PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED"
     }
 }

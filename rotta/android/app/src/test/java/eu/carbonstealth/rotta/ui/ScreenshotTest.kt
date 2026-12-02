@@ -12,6 +12,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.core.PasswordRules
 import eu.carbonstealth.rotta.data.Outcome
 import eu.carbonstealth.rotta.ui.complete.CompleteActions
 import eu.carbonstealth.rotta.ui.complete.CompleteContent
@@ -32,6 +34,10 @@ import eu.carbonstealth.rotta.ui.home.TodayUi
 import eu.carbonstealth.rotta.ui.onboarding.ActivationActions
 import eu.carbonstealth.rotta.ui.onboarding.ActivationContent
 import eu.carbonstealth.rotta.ui.onboarding.ActivationUi
+import eu.carbonstealth.rotta.ui.onboarding.LoginFields
+import eu.carbonstealth.rotta.ui.onboarding.PasswordContent
+import eu.carbonstealth.rotta.ui.onboarding.PasswordFields
+import eu.carbonstealth.rotta.ui.onboarding.PasswordUi
 import eu.carbonstealth.rotta.ui.onboarding.DisclosureContent
 import eu.carbonstealth.rotta.ui.routes.mapStops
 import eu.carbonstealth.rotta.ui.stop.StopActions
@@ -115,8 +121,41 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
         }
     }
 
-    @Test fun activation() = shot("0_attivazione", dim = 0.62f) {
-        ActivationContent(ActivationUi(language = tag, typing = false, busy = false, error = null), TextFieldState(), ActivationActions({}, noop, noop, noop, noop, demo = noop))
+    private val loginActions = ActivationActions({}, noop, noop, noop, noop, noop, demo = noop)
+
+    @Test fun activation() = shot("0_accedi", dim = 0.62f) {
+        ActivationContent(
+            ActivationUi(language = tag, typing = false, busy = false, error = null),
+            LoginFields(TextFieldState("mario.rossi@trasporti-esempio.it"), TextFieldState("k7qm-2hxp"), TextFieldState()),
+            loginActions,
+        )
+    }
+
+    @Test fun activationError() = shot("0_accedi_errore", dim = 0.62f) {
+        ActivationContent(
+            ActivationUi(language = tag, typing = false, busy = false, error = R.string.login_err_invalid),
+            LoginFields(TextFieldState("mario.rossi@trasporti-esempio.it"), TextFieldState(), TextFieldState()),
+            loginActions,
+        )
+    }
+
+    @Test fun activationCode() = shot("0_codice", dim = 0.62f) {
+        ActivationContent(
+            ActivationUi(language = tag, typing = true, busy = false, error = null),
+            LoginFields(TextFieldState(), TextFieldState(), TextFieldState("0b6f8a52-3c1d-4e8f-9a7b-1c2d3e4f5a6b.AbCd")),
+            loginActions,
+        )
+    }
+
+    @Test fun password() = shot("0_nuova_password", dim = 0.62f) {
+        val fields = PasswordFields(TextFieldState("k7qm-2hxp-9rtw-4fjd"), TextFieldState("strada-del-po"), TextFieldState("strada-del"))
+        PasswordContent(
+            PasswordUi(PasswordRules.check("k7qm-2hxp-9rtw-4fjd", "strada-del-po", "strada-del"), busy = false, error = null),
+            "Mario Rossi",
+            fields,
+            save = noop,
+            logout = noop,
+        )
     }
 
     @Test fun disclosure() = shot("7_informativa", dim = 0.5f) {

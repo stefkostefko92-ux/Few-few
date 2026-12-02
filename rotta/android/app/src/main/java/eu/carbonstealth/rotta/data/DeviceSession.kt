@@ -8,7 +8,7 @@ import eu.carbonstealth.rotta.net.AuthSession
 import eu.carbonstealth.rotta.net.DriverApi
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 
-/** Activation, revocation and „Scollega il telefono“ (android/SPEC inv. 1, 4). */
+/** Activation, email login, the forced password change, revocation and „Scollega il telefono“ (android/SPEC inv. 1, 4, 29–31). */
 class DeviceSession(
     private val db: RottaDatabase,
     private val api: DriverApi,
@@ -26,15 +26,88 @@ class DeviceSession(
         data object Failed : Activation
     }
 
+    sealed interface Login {
+        data object Ok : Login
+        data object InvalidCredentials : Login
+        data object NoDriverAccess : Login
+        data object RateLimited : Login
+        data object Offline : Login
+        data object Failed : Login
+    }
+
+    sealed interface PasswordChange {
+        data object Ok : PasswordChange
+        data object WrongCurrent : PasswordChange
+        data object Same : PasswordChange
+        data object Rejected : PasswordChange
+        data object Offline : PasswordChange
+        data object Failed : PasswordChange
+    }
+
+    /**
+     * The temporary password, kept in memory only until it is changed (android/SPEC inv. 29): the change screen
+     * fills the "current password" with it. Never written to disk; a process death means typing it again.
+     */
+    @Volatile var pendingPassword: String? = null
+        private set
+
+    /** Email and password (server inv. 41). The email is trimmed and lower-cased like on the server. */
+    suspend fun login(email: String, password: String, label: String?): Login {
+        val cleanEmail = email.trim().lowercase()
+        if (cleanEmail.isEmpty() || password.isEmpty()) return Login.InvalidCredentials
+        return when (val r = api.login(cleanEmail, password, label?.take(80))) {
+            is ApiResult.Ok -> {
+                val a = r.value
+                if (!signIn(a.driver.id, a.accessToken, a.refreshToken)) return Login.Failed
+                state.setMustChangePassword(a.mustChangePassword)
+                pendingPassword = if (a.mustChangePassword) password else null
+                state.setIdentity(Identity(a.driver.id, "${a.driver.firstName} ${a.driver.lastName}".trim(), a.company.name, a.deviceId))
+                Login.Ok
+            }
+            is ApiResult.Failure -> when {
+                r.status == 401 || r.status == 400 -> Login.InvalidCredentials
+                r.status == 403 && r.code == "NO_DRIVER_ACCESS" -> Login.NoDriverAccess
+                r.status == 429 -> Login.RateLimited
+                else -> Login.Failed
+            }
+            ApiResult.Offline -> Login.Offline
+            ApiResult.Unauthorized -> Login.InvalidCredentials
+        }
+    }
+
+    /** 403 here never signs the phone out: only 401 does (android/SPEC inv. 4, 31). */
+    suspend fun changePassword(current: String, new: String): PasswordChange =
+        when (val r = api.changePassword(current, new)) {
+            is ApiResult.Ok -> {
+                pendingPassword = null
+                state.setMustChangePassword(false)
+                PasswordChange.Ok
+            }
+            is ApiResult.Failure -> when {
+                r.status == 403 && r.code == "REAUTH_FAILED" -> PasswordChange.WrongCurrent
+                r.status == 400 && r.code == "SAME_PASSWORD" -> PasswordChange.Same
+                r.status == 400 -> PasswordChange.Rejected
+                else -> PasswordChange.Failed
+            }
+            ApiResult.Offline -> PasswordChange.Offline
+            ApiResult.Unauthorized -> PasswordChange.Failed
+        }
+
+    /** Kept work belongs to the driver it was recorded for; anyone else starts clean (inv. 4). */
+    private suspend fun signIn(driverId: String, access: String, refresh: String): Boolean {
+        val previous = state.revocation.value
+        if (previous != null && previous.driverId != driverId) wipeData()
+        return auth.start(access, refresh)
+    }
+
     suspend fun activate(code: String, label: String?): Activation {
         val clean = ActivationCode.fromQr(code) ?: ActivationCode.fromTyped(code) ?: return Activation.InvalidCode
         return when (val r = api.activate(clean, label?.take(80))) {
             is ApiResult.Ok -> {
                 val a = r.value
-                val previous = state.revocation.value
-                // Kept work belongs to the driver it was recorded for; anyone else starts clean (inv. 4).
-                if (previous != null && previous.driverId != a.driver.id) wipeData()
-                if (!auth.start(a.accessToken, a.refreshToken)) return Activation.Failed
+                if (!signIn(a.driver.id, a.accessToken, a.refreshToken)) return Activation.Failed
+                pendingPassword = null
+                state.setMustChangePassword(false)
                 state.setIdentity(Identity(a.driver.id, "${a.driver.firstName} ${a.driver.lastName}".trim(), a.company.name, a.deviceId))
                 Activation.Ok
             }
@@ -48,6 +121,8 @@ class DeviceSession(
     suspend fun onRevoked(now: Long) {
         stopTracking()
         tracking.wipe()
+        pendingPassword = null
+        state.setMustChangePassword(false)
         state.markRevoked(now)
     }
 
@@ -79,6 +154,7 @@ class DeviceSession(
         auth.forget()
         wipeData()
         demoReset()
+        pendingPassword = null
         state.clear()
         return true
     }

@@ -6,6 +6,7 @@ import { officeSession, sameOrigin } from './guards.js';
 import { authRoutes, meRoute } from './routes/auth.js';
 import { memberRoutes } from './routes/members.js';
 import { registryRoutes } from './routes/registry.js';
+import { driverOfficeRoutes } from './routes/drivers.js';
 import { tripRoutes } from './routes/trips.js';
 import { positionRoutes } from './routes/positions.js';
 import { fileRoutes } from './routes/files.js';
@@ -13,6 +14,7 @@ import { complianceRoutes } from './routes/compliance.js';
 import { exportRoutes } from './routes/exports.js';
 import { closureRoutes } from './routes/closure.js';
 import { driverRoutes } from './routes/driver.js';
+import { driverAuthRoutes } from './routes/driver-auth.js';
 import { publicRoutes } from './routes/public.js';
 import type { AppDeps } from './deps.js';
 
@@ -62,6 +64,7 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   app.use(publicRoutes(deps));
+  app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
 
   const office = express.Router();
@@ -72,6 +75,7 @@ export function createApp(deps: AppDeps): express.Express {
   office.use(officeSession(deps));
   office.use(meRoute(deps));
   office.use(memberRoutes(deps));
+  office.use(driverOfficeRoutes(deps));
   office.use(registryRoutes(deps));
   office.use(tripRoutes(deps));
   office.use(positionRoutes(deps));

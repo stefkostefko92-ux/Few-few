@@ -97,6 +97,8 @@ android {
                 // LiveServerTest: the real client against a running server with `npm run demo:seed` data.
                 it.systemProperty("rotta.live.url", providers.gradleProperty("rotta.liveUrl").getOrElse(""))
                 it.systemProperty("rotta.live.code", providers.gradleProperty("rotta.liveCode").getOrElse(""))
+                it.systemProperty("rotta.live.email", providers.gradleProperty("rotta.liveEmail").getOrElse(""))
+                it.systemProperty("rotta.live.password", providers.gradleProperty("rotta.livePassword").getOrElse(""))
             }
         }
     }

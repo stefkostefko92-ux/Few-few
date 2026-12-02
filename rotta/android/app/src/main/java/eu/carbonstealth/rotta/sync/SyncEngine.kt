@@ -34,7 +34,8 @@ class SyncEngine(
     suspend fun run(): Result = lock.withLock { round() }
 
     private suspend fun round(): Result {
-        if (state.identity.value == null) return Result.Done
+        // No call until the temporary password is changed: the server would answer 403 to all (inv. 30).
+        if (state.identity.value == null || state.mustChangePassword.value) return Result.Done
         val actions = pushOutbox()
         val files = proofs.upload(api)
         val uplink = tracking.uplink()

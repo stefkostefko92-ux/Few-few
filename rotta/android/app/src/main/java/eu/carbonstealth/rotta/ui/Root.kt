@@ -23,6 +23,7 @@ import eu.carbonstealth.rotta.ui.routes.CompleteRoute
 import eu.carbonstealth.rotta.ui.routes.DisclosureRoute
 import eu.carbonstealth.rotta.ui.routes.HistoryRoute
 import eu.carbonstealth.rotta.ui.routes.HomeRoute
+import eu.carbonstealth.rotta.ui.routes.PasswordRoute
 import eu.carbonstealth.rotta.ui.routes.StopRoute
 import eu.carbonstealth.rotta.ui.routes.mapStops
 import kotlinx.serialization.Serializable
@@ -37,16 +38,18 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class DisclosureDest(val tripId: String)
 
-/** Activated → the day; revoked → what is kept; otherwise → activation. */
+/** Signed in → the day (after the temporary password is changed); revoked → what is kept; otherwise → sign-in. */
 @Composable
 fun RottaRoot(graph: AppGraph) {
     val context = LocalContext.current.applicationContext
     val app: AppViewModel = viewModel { AppViewModel(graph, context) }
     val identity by app.identity.collectAsStateWithLifecycle()
     val revocation by app.revocation.collectAsStateWithLifecycle()
+    val mustChangePassword by app.mustChangePassword.collectAsStateWithLifecycle()
     var reactivating by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(identity) { if (identity != null) reactivating = false }
     when {
+        identity != null && mustChangePassword -> PasswordRoute(graph, app)
         identity != null -> MainNav(graph, app)
         revocation != null && !reactivating -> {
             var unsent by rememberSaveable { mutableIntStateOf(0) }

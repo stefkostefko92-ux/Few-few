@@ -3,7 +3,6 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import type { User } from '@prisma/client';
 import { dummyVerify, hashPassword, passwordSchema, verifyPassword } from '../../auth/password.js';
-import { afterFailedLogin } from '../../auth/lockout.js';
 import { decryptSecret, encryptSecret } from '../../auth/crypto.js';
 import { generateTotpSecret, otpauthUri, verifyTotp } from '../../auth/totp.js';
 import {
@@ -14,6 +13,7 @@ import {
 } from '../../auth/tokens.js';
 import { canUseOffice, isRole, type Role } from '../../domain/roles.js';
 import { audit } from '../../services/audit.js';
+import { recordFailedLogin } from '../../services/accounts.js';
 import { HttpError, notFound, parse, unauthorized } from '../errors.js';
 import { SESSION_COOKIE, officeOf, officeSession } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
@@ -68,10 +68,8 @@ export async function issueSession(
   });
 }
 
-async function registerFailure(deps: AppDeps, user: User): Promise<void> {
-  const next = afterFailedLogin(user, nowOf(deps));
-  await deps.db.user.update({ where: { id: user.id }, data: next });
-}
+const registerFailure = (deps: AppDeps, user: User): Promise<void> =>
+  recordFailedLogin(deps.db, user, nowOf(deps));
 
 export function authRoutes(deps: AppDeps): Router {
   const r = Router();

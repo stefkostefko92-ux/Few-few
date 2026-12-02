@@ -101,6 +101,41 @@ async function issueRefresh(
   return { pair: { accessToken, refreshToken: refresh, deviceId: device.id }, id: row.id };
 }
 
+/** Вход с имейл и парола (инв. 41): ново устройство, вързано за акаунта, и двойка токени. */
+export async function openPasswordDevice(
+  tx: Tx,
+  owner: { companyId: string; driverId: string; userId: string },
+  label: string | null,
+  deviceSecret: string,
+  now: Date,
+): Promise<TokenPair> {
+  const device = await tx.device.create({ data: { ...owner, label, lastSeenAt: now } });
+  await audit(tx, {
+    companyId: owner.companyId,
+    action: 'device.login',
+    entity: 'Device',
+    entityId: device.id,
+    actorDeviceId: device.id,
+    subjectDriverId: owner.driverId,
+  });
+  return issuePair(tx, device, deviceSecret, now);
+}
+
+/** След смяна на паролата: излизат другите устройства, влезли с този акаунт; QR устройствата остават (инв. 43). */
+export async function revokeAccountDevices(
+  tx: Tx,
+  userId: string,
+  keepDeviceId: string,
+  now: Date,
+  reason: string,
+): Promise<void> {
+  const others = await tx.device.findMany({
+    where: { userId, revokedAt: null, id: { not: keepDeviceId } },
+    select: { id: true },
+  });
+  for (const d of others) await revokeDevice(tx, d.id, now, reason);
+}
+
 export type ActivateResult =
   { ok: true; pair: TokenPair; driverId: string; companyId: string } | { ok: false };
 

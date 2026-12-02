@@ -220,4 +220,34 @@
     <string name="perm_blocked_title">Location not allowed</string>
     <string name="perm_blocked_text">Location permission was denied. To share it during the trip, allow it in the phone\'s settings.</string>
     <string name="open_settings">Open settings</string>
+
+    <!-- Вход с имейл и парола и смяна на временната парола (android/SPEC инв. 29–31). -->
+    <string name="login_title">Sign in</string>
+    <string name="login_lead">Use the email and password the office gave you.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_show">Show password</string>
+    <string name="login_hide">Hide password</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_working">Signing in…</string>
+    <string name="login_or">Or link the phone with the office code</string>
+    <string name="login_err_invalid">Wrong email or password.</string>
+    <string name="login_err_no_driver">This account is not a driver\'s. Use the office website.</string>
+    <string name="login_err_rate">Too many attempts. Try again in a few minutes.</string>
+    <string name="login_err_failed">Sign-in failed. Try again shortly.</string>
+    <string name="pw_title">Choose your password</string>
+    <string name="pw_lead">The office\'s temporary password is only for the first sign-in.</string>
+    <string name="pw_current">Temporary password</string>
+    <string name="pw_new">New password</string>
+    <string name="pw_confirm">Repeat the new password</string>
+    <string name="pw_rule_length">At least 12 characters</string>
+    <string name="pw_rule_match">The two passwords match</string>
+    <string name="pw_rule_diff">Different from the temporary one</string>
+    <string name="pw_save">Save password</string>
+    <string name="pw_saving">Saving…</string>
+    <string name="pw_err_wrong">The temporary password is wrong.</string>
+    <string name="pw_err_same">The new password must be different.</string>
+    <string name="pw_err_rejected">Password not accepted: at least 12 characters.</string>
+    <string name="pw_err_failed">Could not save. Try again shortly.</string>
+    <string name="pw_logout">Sign out</string>
 </resources>

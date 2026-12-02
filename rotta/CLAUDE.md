@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (38 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (43 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (в работа)** (Kotlin + Jetpack Compose, `android/`), 3 — уеб за офиса (React 18
 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -26,7 +26,7 @@ TEST_DATABASE_URL=postgresql://rotta:rotta@127.0.0.1:5432/rotta_test \
 npm run dev               # локално на :4390, чете .env (.env.example)
 npm run worker            # износ, самозатваряне на сесии, срокове
 npm run sbom              # CycloneDX SBOM (CRA)
-ROTTA_DEMO=yes npm run demo:seed   # демо фирма, шофьор, курс за днес и код за активиране (JSON); за показване
+ROTTA_DEMO=yes npm run demo:seed   # демо фирма, шофьор, курс за днес, код за активиране и имейл + временна парола (JSON)
 ```
 
 Преди интеграционните тестове: `DATABASE_URL=…/rotta_test npx prisma migrate deploy`.
@@ -39,7 +39,8 @@ cd android
 ./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
 ./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
 ./gradlew assembleDemo             # APK за показване: „Prova la demo“ без сървър (android/SPEC.md §5a)
-./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:…
+./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:… \
+  -Protta.liveEmail=mario.rossi+…@rotta.invalid -Protta.livePassword=xxxx-xxxx-xxxx-xxxx   # входът с имейл
 ```
 
 ## Подредба
@@ -51,13 +52,15 @@ src/
   domain/              чиста логика с unit тестове: roles · tracking (правилата на Garante) · money · public-view
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
-  services/            audit · devices (активиране, refresh с откриване на кражба) · tracking · sync ·
+  services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
+                       accounts (акаунти на шофьорите, временна парола) · tracking · sync ·
                        attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance
   jobs/                queue (SKIP LOCKED) · runner
   export/tar.ts        ustar + gzip без зависимост
   http/                app (редът на middleware-ите) · guards (сесия, роля от базата при всяка заявка) · errors
-    routes/            auth · members (+ поддръжка, одит) · registry · trips · positions · files ·
-                       compliance · exports · driver (API на телефона) · public (/t/:token, security.txt)
+    routes/            auth · members (+ поддръжка, одит) · drivers (+ акаунт, нулиране, QR код) · registry ·
+                       trips · positions · files · compliance · exports · driver-auth (вход на телефона) ·
+                       driver (API на телефона) · public (/t/:token, security.txt)
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts

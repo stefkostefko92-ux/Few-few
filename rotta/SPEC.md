@@ -154,6 +154,37 @@ Rotta е TMS в облака за италиански превозвачи (con
 37. `POST /logout` отписва само текущото устройство и затваря сесията му, с одит.
 38. Курсовете към телефона носят `customer { name, phone }` за бутона „Chiama“ — нищо повече от клиента.
 
+### Акаунти на шофьорите (етап 3, М1)
+39. Профилът на шофьора създава офисът (MANAGER и нагоре): `POST /drivers` с `email` или
+    `POST /drivers/:id/account` за съществуващ шофьор. Създават се `User` + `Membership` DRIVER + `Driver.userId`.
+    - Временната парола се генерира от сървъра (16 знака без двусмислените 0/o/1/i/l, ~79 бита). Показва се
+      **веднъж** в отговора; не се пази в чист вид, не се праща по имейл и не влиза в логовете.
+    - `mustChangePassword = true`.
+    - Имейл, който вече има акаунт → 409 `EMAIL_TAKEN`. Чужд акаунт не се връзва към шофьор.
+    - Шофьор, който вече има акаунт → 409 `HAS_ACCOUNT`.
+40. `POST /drivers/:id/password-reset` (MANAGER и нагоре) дава нова временна парола. Едновременно:
+    - вдига флага и маха заключването;
+    - отписва **всички** устройства на шофьора.
+    Деактивирането на шофьор спира и акаунта му (`User.active = false`).
+41. `POST /api/driver/v1/login {email, password, label?}` има същото заключване (инв. 5), същия rate limit и една и
+    съща 401 `INVALID_CREDENTIALS` за непознат имейл, грешна парола, заключен или спрян акаунт.
+    - Вярна парола без активен шофьор във фирма, в която акаунтът членува → 403 `NO_DRIVER_ACCESS`.
+    - Успех: ново устройство с `Device.userId`, двойка токени като при активирането (инв. 9), `mustChangePassword`,
+      шофьор и фирма; одит `device.login`.
+    - QR активирането остава.
+42. Докато `mustChangePassword` е вдигнат, всеки маршрут на устройство, влязло с този акаунт, връща 403
+    `PASSWORD_CHANGE_REQUIRED`. Изключения са `POST /password` и `POST /logout`. Устройство, активирано с QR, не се
+    спира: QR кодът е даден лично от диспечера.
+43. `POST /api/driver/v1/password {currentPassword, newPassword}`:
+    - винаги иска текущата парола, така че откраднат токен сам не сменя паролата;
+    - грешна текуща парола → 403 `REAUTH_FAILED` и брои към заключването. Не е 401, защото 401 за телефона значи
+      „токенът не важи“;
+    - новата парола е по инв. 4 и е различна от текущата → иначе 400 `SAME_PASSWORD`;
+    - флагът пада, а другите устройства, влезли с този акаунт, се отписват; одит `user.password` с
+      `actorDeviceId`;
+    - отговорите никога не носят `passwordHash`; `GET /drivers` показва само
+      `account { email, mustChangePassword, locked }`.
+
 Към инв. 13–14: `tracking/break` и `resume` връщат `{ ok, at }`, където `at` е сървърното време на паузата или
 продължаването. Телефонът не праща точки преди него (`android/SPEC.md` инв. 17).
 
@@ -167,9 +198,9 @@ Rotta е TMS в облака за италиански превозвачи (con
 | --- | --- |
 | Наематели | `Company`, `User`, `Membership`, `SupportGrant` |
 | Вход | полетата за заключване в `User` (`failedLogins`, `lockouts`, `lockedUntil`); rate limit по IP в паметта |
-| Регистри | `Driver`, `Vehicle`, `Trailer`, `Customer` |
+| Регистри | `Driver` (`userId` → акаунт за входа с парола), `Vehicle`, `Trailer`, `Customer` |
 | Курсове | `Trip`, `Stop` (товарни данни, съвместими с LVe/eFTI), `Parcel` |
-| Устройства | `Device`, `ActivationCode`, `RefreshToken`, `SyncOp` |
+| Устройства | `Device` (`userId`, ако е влязло с парола), `ActivationCode`, `RefreshToken`, `SyncOp` |
 | GPS | `ComplianceProfile`, `TrackingSession`, `TrackingBreak`, `PositionSample` |
 | Файлове | `Attachment` |
 | Одит и задачи | `AuditLog`, `ExportJob`, `TrackingLink`, `Job` (опашка със `SKIP LOCKED`) |
@@ -181,11 +212,12 @@ Rotta е TMS в облака за италиански превозвачи (con
 - **Офис** (`/api/v1`, бисквитка + Origin):
   - `auth/login`, `auth/totp`, `auth/logout`, `auth/password`, `me`;
   - `members`, `support-grants`;
-  - `drivers` (+ `/:id/activation-code`, `/:id/deactivate`), `vehicles`, `trailers`, `customers`;
+  - `drivers` (+ `/:id/activation-code`, `/:id/deactivate`, `/:id/account`, `/:id/password-reset`), `vehicles`,
+    `trailers`, `customers`;
   - `trips` (+ `/:id/stops`, `/:id/positions`, `/:id/tracking-link`), `stops/:id`;
   - `live`, `compliance-profile`, `attachments/:id`, `stops/:id/pod.pdf`, `exports`, `audit`.
 - **Устройство** (`/api/driver/v1`, Bearer):
-  - `activate`, `token/refresh`;
+  - `activate`, `login`, `password`, `token/refresh`, `logout`;
   - `sync`, `trips`;
   - `tracking/start`, `tracking/break`, `tracking/resume`, `tracking/stop`, `positions`, `tracking/me`;
   - `attachments`.

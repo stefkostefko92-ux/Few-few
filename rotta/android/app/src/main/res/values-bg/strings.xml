@@ -220,4 +220,34 @@
     <string name="perm_blocked_title">Позицията не е разрешена</string>
     <string name="perm_blocked_text">Разрешението за позицията е отказано. За да я споделяш по време на курса, разреши я в настройките на телефона.</string>
     <string name="open_settings">Отвори настройките</string>
+
+    <!-- Вход с имейл и парола и смяна на временната парола (android/SPEC инв. 29–31). -->
+    <string name="login_title">Вход</string>
+    <string name="login_lead">Използвай имейла и паролата, които ти даде офисът.</string>
+    <string name="login_email">Имейл</string>
+    <string name="login_password">Парола</string>
+    <string name="login_show">Покажи паролата</string>
+    <string name="login_hide">Скрий паролата</string>
+    <string name="login_submit">Влез</string>
+    <string name="login_working">Влизане…</string>
+    <string name="login_or">Или свържи телефона с кода от офиса</string>
+    <string name="login_err_invalid">Грешен имейл или парола.</string>
+    <string name="login_err_no_driver">Този акаунт не е на шофьор. Влез от сайта на офиса.</string>
+    <string name="login_err_rate">Твърде много опити. Опитай пак след няколко минути.</string>
+    <string name="login_err_failed">Входът не успя. Опитай пак след малко.</string>
+    <string name="pw_title">Избери своя парола</string>
+    <string name="pw_lead">Временната парола от офиса важи само за първия вход.</string>
+    <string name="pw_current">Временна парола</string>
+    <string name="pw_new">Нова парола</string>
+    <string name="pw_confirm">Повтори новата парола</string>
+    <string name="pw_rule_length">Поне 12 знака</string>
+    <string name="pw_rule_match">Двете пароли съвпадат</string>
+    <string name="pw_rule_diff">Различна от временната</string>
+    <string name="pw_save">Запази паролата</string>
+    <string name="pw_saving">Запазване…</string>
+    <string name="pw_err_wrong">Временната парола не е вярна.</string>
+    <string name="pw_err_same">Новата парола трябва да е различна.</string>
+    <string name="pw_err_rejected">Паролата не е приета: поне 12 знака.</string>
+    <string name="pw_err_failed">Не успяхме да запазим. Опитай пак след малко.</string>
+    <string name="pw_logout">Изход</string>
 </resources>

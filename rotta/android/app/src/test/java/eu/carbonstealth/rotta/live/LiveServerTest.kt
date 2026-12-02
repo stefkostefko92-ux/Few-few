@@ -35,14 +35,55 @@ import java.io.ByteArrayOutputStream
 
 /**
  * The app's real client against the real server (not a mock): a seeded demo company (`npm run demo:seed`).
- * Runs only when given a server and a fresh code:
- *   ./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:…
+ * Runs only when given a server and a fresh code, and for the email sign-in the seeded email and temporary password:
+ *   ./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:… \
+ *     -Protta.liveEmail=mario.rossi+…@rotta.invalid -Protta.livePassword=xxxx-xxxx-xxxx-xxxx
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class LiveServerTest {
     private val url = System.getProperty("rotta.live.url").orEmpty()
     private val code = System.getProperty("rotta.live.code").orEmpty()
+    private val email = System.getProperty("rotta.live.email").orEmpty()
+    private val tempPassword = System.getProperty("rotta.live.password").orEmpty()
+
+    /** android/SPEC inv. 29–31 against server inv. 41–43: nothing moves until the temporary password is changed. */
+    @Test fun `first sign-in with the temporary password from the office`() = runBlocking {
+        assumeTrue("set -Protta.liveUrl, -Protta.liveEmail and -Protta.livePassword", url.isNotBlank() && email.isNotBlank() && tempPassword.isNotBlank())
+        val context: Context = ApplicationProvider.getApplicationContext<Application>()
+        val db = Room.inMemoryDatabaseBuilder(context, RottaDatabase::class.java).allowMainThreadQueries().build()
+        val clock = ServerClock()
+        val state = AppState(context).also { it.clear() }
+        val api = DriverApi(HttpCore(url.toHttpUrl(), HttpCore.client(), clock)).also {
+            it.onPasswordChangeRequired = { state.setMustChangePassword(true) }
+        }
+        val auth = AuthSession(MemoryVault(null), onRevoked = {}) { api.refreshTokens(it) }.also { api.auth = it }
+        val trips = TripRepository(db, api)
+        val proofs = ProofRepository(context, db, clock)
+        val tracking = TrackingRepository(db, api, state, clock)
+        val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock)
+        val device = DeviceSession(db, api, auth, state, proofs, tracking, stopTracking = {})
+
+        assertEquals("wrong password", DeviceSession.Login.InvalidCredentials, device.login(email, "not-the-password", "Robolectric"))
+        assertEquals("login", DeviceSession.Login.Ok, device.login(email, tempPassword, "Robolectric"))
+        assertTrue("change required", state.mustChangePassword.value)
+        assertEquals("server refuses the trips", ApiResult.Failure(403, "PASSWORD_CHANGE_REQUIRED"), api.trips())
+
+        assertEquals(DeviceSession.PasswordChange.WrongCurrent, device.changePassword("not-the-password", "strada-del-po-2026"))
+        assertEquals("phone still signed in", "Mario Rossi", state.identity.value?.driverName)
+        val fresh = "strada-del-po-${System.currentTimeMillis()}"
+        assertEquals(DeviceSession.PasswordChange.Ok, device.changePassword(tempPassword, fresh))
+        assertTrue("flag down", !state.mustChangePassword.value)
+        assertEquals("sync after the change", SyncEngine.Result.Done, sync.run())
+        assertEquals(7, trips.stops(trips.trips().first().single().id).first().size)
+
+        assertTrue("logout", device.logout())
+        assertEquals("old password gone", DeviceSession.Login.InvalidCredentials, device.login(email, tempPassword, "Robolectric"))
+        assertEquals("new password", DeviceSession.Login.Ok, device.login(email, fresh, "Robolectric"))
+        assertTrue("no change screen now", !state.mustChangePassword.value)
+        assertTrue(device.logout())
+        db.close()
+    }
 
     @Test fun `a driver's whole day against the real server`() = runBlocking {
         assumeTrue("set -Protta.liveUrl and -Protta.liveCode", url.isNotBlank() && code.isNotBlank())

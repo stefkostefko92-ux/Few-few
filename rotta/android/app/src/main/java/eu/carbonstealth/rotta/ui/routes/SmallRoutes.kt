@@ -31,6 +31,8 @@ import eu.carbonstealth.rotta.ui.onboarding.ActivationContent
 import eu.carbonstealth.rotta.ui.onboarding.ActivationViewModel
 import eu.carbonstealth.rotta.ui.onboarding.AppLanguages
 import eu.carbonstealth.rotta.ui.onboarding.DisclosureContent
+import eu.carbonstealth.rotta.ui.onboarding.PasswordContent
+import eu.carbonstealth.rotta.ui.onboarding.PasswordViewModel
 import eu.carbonstealth.rotta.ui.privacy.HistoryContent
 import eu.carbonstealth.rotta.ui.privacy.HistoryViewModel
 import eu.carbonstealth.rotta.ui.theme.MapStop
@@ -50,9 +52,10 @@ fun ActivationRoute(graph: AppGraph) {
     MapScreen(emptyList(), seed = 11, dim = 0.62f) {
         ActivationContent(
             ui,
-            vm.code,
+            vm.fields,
             ActivationActions(
                 pickLanguage = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) },
+                login = vm::login,
                 scan = {
                     val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
                     GmsBarcodeScanning.getClient(ctx, options).startScan()
@@ -65,6 +68,17 @@ fun ActivationRoute(graph: AppGraph) {
                 demo = if (BuildConfig.DEMO_AVAILABLE) vm::startDemo else null,
             ),
         )
+    }
+}
+
+/** The only screen while the temporary password is in use (android/SPEC inv. 30). */
+@Composable
+fun PasswordRoute(graph: AppGraph, app: AppViewModel) {
+    val vm: PasswordViewModel = viewModel { PasswordViewModel(graph.device) }
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val identity by app.identity.collectAsStateWithLifecycle()
+    MapScreen(emptyList(), seed = 5, dim = 0.62f) {
+        PasswordContent(ui, identity?.driverName.orEmpty(), vm.fields, save = vm::save, logout = { app.logout { } })
     }
 }
 

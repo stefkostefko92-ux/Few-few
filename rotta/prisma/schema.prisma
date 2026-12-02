@@ -87,28 +87,32 @@ model Company {
 }
 
 model User {
-  id              String    @id @default(uuid()) @db.Uuid
+  id                 String    @id @default(uuid()) @db.Uuid
   /// Винаги малки букви; търси се точно (без ILIKE).
-  email           String    @unique
-  name            String
-  passwordHash    String
+  email              String    @unique
+  name               String
+  passwordHash       String
   /// TOTP тайната, шифрована с AES-256-GCM (ключ TOTP_KEY).
-  totpSecretEnc   String?
+  totpSecretEnc      String?
   /// Последната използвана 30-секундна стъпка — един код не минава два пъти.
-  totpLastStep    Int?
+  totpLastStep       Int?
   /// Тайната е потвърдена с първи верен код (до тогава входът иска настройка).
-  totpConfirmedAt DateTime?
-  platformAdmin   Boolean   @default(false)
-  sessionVersion  Int       @default(0)
-  failedLogins    Int       @default(0)
-  lockouts        Int       @default(0)
-  lockedUntil     DateTime?
-  active          Boolean   @default(true)
-  createdAt       DateTime  @default(now())
+  totpConfirmedAt    DateTime?
+  platformAdmin      Boolean   @default(false)
+  sessionVersion     Int       @default(0)
+  failedLogins       Int       @default(0)
+  lockouts           Int       @default(0)
+  lockedUntil        DateTime?
+  active             Boolean   @default(true)
+  /// Временна парола от офиса: телефонът не вижда нищо, докато шофьорът не я смени (SPEC инв. 39, 42).
+  mustChangePassword Boolean   @default(false)
+  createdAt          DateTime  @default(now())
 
   memberships Membership[]
   grantsGiven SupportGrant[] @relation("grantedBy")
   grantsHeld  SupportGrant[] @relation("grantee")
+  driver      Driver?
+  devices     Device[]
 }
 
 model Membership {
@@ -157,9 +161,12 @@ model Driver {
   locale        String    @default("it")
   active        Boolean   @default(true)
   deactivatedAt DateTime?
+  /// Акаунтът за входа с имейл и парола (SPEC инв. 39); без него — само QR.
+  userId        String?   @unique @db.Uuid
   createdAt     DateTime  @default(now())
 
   company     Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   trips       Trip[]
   devices     Device[]
   activations ActivationCode[]
@@ -311,6 +318,8 @@ model Device {
   id         String    @id @default(uuid()) @db.Uuid
   companyId  String    @db.Uuid
   driverId   String    @db.Uuid
+  /// Акаунтът, с който устройството е влязло с парола; null — активирано с QR (SPEC инв. 41–43).
+  userId     String?   @db.Uuid
   label      String?
   pushToken  String?
   createdAt  DateTime  @default(now())
@@ -319,12 +328,14 @@ model Device {
 
   company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver   Driver            @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  user     User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   refresh  RefreshToken[]
   syncOps  SyncOp[]
   sessions TrackingSession[]
 
   @@index([companyId])
   @@index([driverId])
+  @@index([userId])
 }
 
 model ActivationCode {

@@ -15,9 +15,10 @@ ICONS = [
     "chevron_right", "close", "cloud_done", "cloud_off", "cloud_sync", "delete", "description",
     "document_scanner", "draw", "error", "expand_less", "expand_more", "flag", "folder_open", "group", "history",
     "info", "inventory_2", "keyboard", "language", "link_off", "local_shipping", "location_off", "lock",
-    "move_to_inbox", "navigation", "outbox", "pause", "pause_circle", "payments", "person_off", "photo_camera",
-    "pin_drop", "play_arrow", "qr_code_2", "qr_code_scanner", "radio_button_unchecked", "report", "route", "rule",
-    "schedule", "shield_person", "sms", "sync", "task_alt", "timer", "today", "verified", "warning",
+    "lock_reset", "logout", "mail", "move_to_inbox", "navigation", "outbox", "pause", "pause_circle", "payments", "person_off", "photo_camera",
+    "password", "pin_drop", "play_arrow", "qr_code_2", "qr_code_scanner", "radio_button_unchecked", "report", "route",
+    "rule", "schedule", "shield_person", "sms", "sync", "task_alt", "timer", "today", "verified", "visibility",
+    "visibility_off", "warning",
 ]
 
 

@@ -248,4 +248,34 @@
     <string name="perm_blocked_title">Posizione non consentita</string>
     <string name="perm_blocked_text">Il permesso della posizione è stato negato. Per condividerla durante il viaggio, consentila nelle impostazioni del telefono.</string>
     <string name="open_settings">Apri impostazioni</string>
+
+    <!-- Вход с имейл и парола и смяна на временната парола (android/SPEC инв. 29–31). -->
+    <string name="login_title">Accedi</string>
+    <string name="login_lead">Usa l\'email e la password che ti ha dato l\'ufficio.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_show">Mostra la password</string>
+    <string name="login_hide">Nascondi la password</string>
+    <string name="login_submit">Accedi</string>
+    <string name="login_working">Accesso…</string>
+    <string name="login_or">Oppure collega il telefono con il codice dell\'ufficio</string>
+    <string name="login_err_invalid">Email o password errati.</string>
+    <string name="login_err_no_driver">Questo account non è di un autista. Usa il sito dell\'ufficio.</string>
+    <string name="login_err_rate">Troppi tentativi. Riprova tra qualche minuto.</string>
+    <string name="login_err_failed">Accesso non riuscito. Riprova tra poco.</string>
+    <string name="pw_title">Scegli la tua password</string>
+    <string name="pw_lead">La password temporanea dell\'ufficio vale solo per il primo accesso.</string>
+    <string name="pw_current">Password temporanea</string>
+    <string name="pw_new">Nuova password</string>
+    <string name="pw_confirm">Ripeti la nuova password</string>
+    <string name="pw_rule_length">Almeno 12 caratteri</string>
+    <string name="pw_rule_match">Le due password coincidono</string>
+    <string name="pw_rule_diff">Diversa da quella temporanea</string>
+    <string name="pw_save">Salva la password</string>
+    <string name="pw_saving">Salvataggio…</string>
+    <string name="pw_err_wrong">La password temporanea non è corretta.</string>
+    <string name="pw_err_same">La nuova password deve essere diversa.</string>
+    <string name="pw_err_rejected">Password non accettata: almeno 12 caratteri.</string>
+    <string name="pw_err_failed">Salvataggio non riuscito. Riprova tra poco.</string>
+    <string name="pw_logout">Esci</string>
 </resources>
