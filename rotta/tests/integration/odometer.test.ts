@@ -106,6 +106,18 @@ describe('километраж и история (М7)', { skip }, () => {
     assert.equal(still.odometerKm, 120_412);
   });
 
+  test('60: две показания едновременно — едното минава, другото CONFLICT, никога 500', async () => {
+    for (let i = 0; i < 4; i++) {
+      const tripId = await tripWithVehicle();
+      const [a, b] = await Promise.all([
+        odo(dev, tripId, 'START', 130_000),
+        odo(dev, tripId, 'END', 129_000),
+      ]);
+      assert.deepEqual([a.status, b.status], [200, 200], JSON.stringify([a.json, b.json]));
+      assert.deepEqual([status(a), status(b)].sort(), ['APPLIED', 'CONFLICT']);
+    }
+  });
+
   test('60: историята на шофьора — само неговите курсове, с км по таблото и по маршрута', async () => {
     const tripId = await tripWithVehicle();
     const stops = await h.db.stop.findMany({ where: { tripId }, orderBy: { seq: 'asc' } });
@@ -156,11 +168,10 @@ describe('километраж и история (М7)', { skip }, () => {
     );
     const foreign = await call(h, 'GET', q, { cookie: mgrB });
     assert.equal((foreign.json.trips as unknown[]).length, 0);
-    assert.equal(
-      (await call(h, 'GET', '/api/v1/reports/km?from=2026-01-01&to=2026-12-31', { cookie: mgr }))
-        .status,
-      400,
-      'над 92 дни',
-    );
+    assert.equal(r.json.truncated, false);
+    const km = (from: string) =>
+      call(h, 'GET', `/api/v1/reports/km?from=${from}&to=2026-12-31`, { cookie: mgr });
+    assert.equal((await km('2026-10-01')).status, 200, '92 дни с двата края');
+    assert.equal((await km('2026-09-30')).status, 400, '93 дни');
   });
 });

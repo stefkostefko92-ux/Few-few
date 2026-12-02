@@ -241,6 +241,8 @@ export const it = {
   'km.from': 'Dal',
   'km.to': 'Al',
   'km.range': 'Scegli un periodo di 92 giorni al massimo.',
+  'km.truncated':
+    'Il periodo ha più di 5000 viaggi: ne vedi i primi 5000. Scegli un periodo più breve.',
   'km.empty': 'Nessun viaggio nel periodo.',
   'km.day': 'Giorno',
   'km.stops': 'Fermate',

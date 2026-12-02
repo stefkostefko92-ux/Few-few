@@ -8,7 +8,9 @@ import { nowOf, type AppDeps } from '../deps.js';
 /** История на шофьора и отчет за км за офиса (SPEC инв. 60). */
 
 const DAYS = 90;
+/** До 92 календарни дни с двата края (`to` влиза); най-много MAX_ROWS курса, иначе `truncated`. */
 const MAX_RANGE_DAYS = 92;
+const MAX_ROWS = 5000;
 const day = z.iso.date();
 const RangeQuery = z.object({ from: day, to: day });
 
@@ -35,17 +37,20 @@ export function reportRoutes(deps: AppDeps): Router {
     const from = new Date(`${q.from}T00:00:00.000Z`);
     const to = new Date(`${q.to}T00:00:00.000Z`);
     const days = (to.getTime() - from.getTime()) / 86_400_000;
-    if (days < 0 || days > MAX_RANGE_DAYS) throw badRequest('RANGE');
+    if (days < 0 || days + 1 > MAX_RANGE_DAYS) throw badRequest('RANGE');
     const trips = await deps.db.trip.findMany({
       where: { companyId: companyOf(res), date: { gte: from, lte: to } },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-      take: 5000,
+      take: MAX_ROWS + 1,
       select: {
         ...historySelect,
         driver: { select: { id: true, firstName: true, lastName: true } },
       },
     });
-    res.json({ trips: trips.map((t) => ({ ...historyRow(t), driver: t.driver })) });
+    res.json({
+      trips: trips.slice(0, MAX_ROWS).map((t) => ({ ...historyRow(t), driver: t.driver })),
+      truncated: trips.length > MAX_ROWS,
+    });
   });
   return r;
 }

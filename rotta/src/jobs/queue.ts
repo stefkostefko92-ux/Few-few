@@ -5,7 +5,7 @@ import type { Tx } from '../http/deps.js';
 
 export type JobKind =
   'EXPORT' | 'ERASE_COMPANY' | 'PUSH_SYNC' | 'POD_EMAIL' | 'GEOCODE_STOP' | 'ROUTE_TRIP';
-const MAX_ATTEMPTS = 5;
+export const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 10;
 
 export async function enqueue(
@@ -47,4 +47,36 @@ export async function finish(db: PrismaClient, id: bigint, error: string | null)
       ? { lastError: error, lockedAt: null, runAt: new Date(Date.now() + 60_000) }
       : { doneAt: new Date(), lastError: null },
   });
+}
+
+/**
+ * Задача, която още ще тръгне или върви в момента. Паднала 5 пъти остава с `doneAt` празно завинаги — тя не
+ * се брои, иначе би заключила повторното действие (ревюто на Кодаджията).
+ */
+export function liveJob(
+  kind: JobKind,
+  key: string,
+  value: string,
+  now: Date,
+): Prisma.JobWhereInput {
+  return {
+    kind,
+    doneAt: null,
+    payload: { path: [key], equals: value },
+    OR: [
+      { attempts: { lt: MAX_ATTEMPTS } },
+      { lockedAt: { gt: new Date(now.getTime() - LOCK_MINUTES * 60_000) } },
+    ],
+  };
+}
+
+/** Задача, която още не е тръгнала: взетата вече е прочела старите данни и не замества нова. */
+export function waitingJob(kind: JobKind, key: string, value: string): Prisma.JobWhereInput {
+  return {
+    kind,
+    doneAt: null,
+    lockedAt: null,
+    attempts: { lt: MAX_ATTEMPTS },
+    payload: { path: [key], equals: value },
+  };
 }

@@ -36,9 +36,10 @@ export function driverRouteRoutes(deps: AppDeps): Router {
     const dev = deviceOf(res);
     const stop = await deps.db.stop.findFirst({
       where: { id: body.stopId, companyId: dev.companyId, trip: { driverId: dev.driverId } },
-      select: { lat: true, lng: true },
+      select: { lat: true, lng: true, status: true },
     });
     if (!stop) throw notFound();
+    if (stop.status !== 'PENDING') throw conflict('STOP_CLOSED');
     const url = deps.config.routing.osrmUrl;
     if (!url) throw conflict('ROUTING_OFF');
     if (stop.lat === null || stop.lng === null) throw conflict('NO_COORDS');

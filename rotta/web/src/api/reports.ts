@@ -19,12 +19,14 @@ export const KmRow = z.object({
   checklistIssues: z.number().nullable(),
 });
 export type KmRow = z.infer<typeof KmRow>;
-const KmReport = z.object({ trips: z.array(KmRow) });
+const KmReport = z.object({ trips: z.array(KmRow), truncated: z.boolean() });
+export type KmReport = z.infer<typeof KmReport>;
 
+/** До 5000 курса: над тях сървърът реже и казва `truncated`. */
 export const useKmReport = (from: string, to: string) =>
   useQuery({
     queryKey: ['reports', 'km', from, to],
-    queryFn: () => api('GET', `/reports/km?from=${from}&to=${to}`, KmReport).then((r) => r.trips),
+    queryFn: () => api('GET', `/reports/km?from=${from}&to=${to}`, KmReport),
     enabled: Boolean(from && to),
   });
 

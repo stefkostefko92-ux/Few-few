@@ -186,6 +186,18 @@ describe('чеклист (М6)', { skip }, () => {
     assert.equal(mine?.checklist?.issues, 1);
   });
 
+  test('58: две попълвания едновременно — едното минава, другото CONFLICT, никога 500', async () => {
+    const t = (await call(h, 'GET', '/api/driver/v1/checklist', { bearer: dev.accessToken })).json
+      .template as Template;
+    for (let i = 0; i < 4; i++) {
+      const trip = await createTrip(h, disp, driverId);
+      const [a, b] = await Promise.all([submit(dev, trip.tripId, t), submit(dev, trip.tripId, t)]);
+      assert.deepEqual([a.status, b.status], [200, 200], JSON.stringify([a.json, b.json]));
+      const got = [a, b].map((r) => (r.json.results as OpResult[])[0]!.status).sort();
+      assert.deepEqual(got, ['APPLIED', 'CONFLICT']);
+    }
+  });
+
   test('58: по стар шаблон също става; чужд шаблон — NOT_FOUND; празен списък — без чеклист', async () => {
     const old = (await call(h, 'GET', '/api/driver/v1/checklist', { bearer: dev.accessToken })).json
       .template as Template;

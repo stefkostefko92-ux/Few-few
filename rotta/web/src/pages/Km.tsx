@@ -45,7 +45,7 @@ export function Km() {
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
   const [to, setTo] = useState(today);
   const report = useKmReport(from, to);
-  const rows = report.data ?? [];
+  const rows = report.data?.trips ?? [];
   const tooLong = report.error instanceof ApiError && report.error.status === 400;
   return (
     <>
@@ -65,6 +65,7 @@ export function Km() {
         />
       </div>
       {tooLong && <Notice tone="error">{t('km.range')}</Notice>}
+      {report.data?.truncated && <Notice>{t('km.truncated')}</Notice>}
       {report.isSuccess && rows.length === 0 && <p className="text-ink-2">{t('km.empty')}</p>}
       {rows.length > 0 && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">

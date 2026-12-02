@@ -50,7 +50,9 @@ test('totals add up by driver and by vehicle; a trip without readings adds no da
 });
 
 test('the page shows each trip and the totals', async () => {
-  mockServer({ 'GET /reports/km': () => ({ status: 200, json: { trips: [row({})] } }) });
+  mockServer({
+    'GET /reports/km': () => ({ status: 200, json: { trips: [row({})], truncated: false } }),
+  });
   renderWithQuery(
     <I18nProvider locale="it">
       <SessionProvider me={ME as Me}>
@@ -61,4 +63,18 @@ test('the page shows each trip and the totals', async () => {
   const byDriver = (await screen.findByRole('heading', { name: 'Per autista' })).closest('div')!;
   expect(within(byDriver).getByText('Mario Rossi')).toBeInTheDocument();
   expect(screen.getAllByText('410').length).toBeGreaterThan(0);
+});
+
+test('over 5000 trips the page says the list is cut', async () => {
+  mockServer({
+    'GET /reports/km': () => ({ status: 200, json: { trips: [row({})], truncated: true } }),
+  });
+  renderWithQuery(
+    <I18nProvider locale="it">
+      <SessionProvider me={ME as Me}>
+        <Km />
+      </SessionProvider>
+    </I18nProvider>,
+  );
+  expect(await screen.findByText(/ne vedi i primi 5000/)).toBeInTheDocument();
 });

@@ -1,8 +1,8 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import type { AppConfig } from '../config.js';
 import type { Tx } from '../http/deps.js';
-import { enqueue, type JobKind } from '../jobs/queue.js';
+import { enqueue, waitingJob, type JobKind } from '../jobs/queue.js';
 import { geocode } from './geocode.js';
 import { osrmLegs } from './osrm.js';
 
@@ -38,12 +38,10 @@ export function placeData(input: PlaceInput, before?: PlaceBefore): PlaceData {
   return {};
 }
 
-async function enqueueOnce(db: PrismaClient | Tx, kind: JobKind, payload: Prisma.InputJsonObject) {
-  const [key, value] = Object.entries(payload)[0]!;
-  const pending = await db.job.count({
-    where: { kind, doneAt: null, payload: { path: [key], equals: value as string } },
-  });
-  if (!pending) await enqueue(db, kind, payload);
+/** Нова задача, освен ако една още чака — задача в ход или паднала 5 пъти не замества новото планиране. */
+async function enqueueOnce(db: PrismaClient | Tx, kind: JobKind, key: string, value: string) {
+  const pending = await db.job.count({ where: waitingJob(kind, key, value) });
+  if (!pending) await enqueue(db, kind, { [key]: value });
 }
 
 /** След запис на курс или спирка: геокодиране за спирките без точка и нови отсечки. */
@@ -53,9 +51,9 @@ export async function scheduleRouting(db: PrismaClient | Tx, config: AppConfig, 
       where: { tripId, lat: null, status: 'PENDING' },
       select: { id: true },
     });
-    for (const s of missing) await enqueueOnce(db, 'GEOCODE_STOP', { stopId: s.id });
+    for (const s of missing) await enqueueOnce(db, 'GEOCODE_STOP', 'stopId', s.id);
   }
-  if (config.routing.osrmUrl) await enqueueOnce(db, 'ROUTE_TRIP', { tripId });
+  if (config.routing.osrmUrl) await enqueueOnce(db, 'ROUTE_TRIP', 'tripId', tripId);
 }
 
 export async function geocodeStop(
@@ -85,12 +83,15 @@ export async function geocodeStop(
     return;
   }
   if (got === 'NOT_FOUND') return;
-  // Само ако междувременно офисът не е сложил карфица.
-  await db.stop.updateMany({
-    where: { id: stopId, lat: null },
+  // Само ако междувременно офисът не е сложил карфица и не е сменил адреса — точката е за прочетения адрес.
+  const { tripId, lat: _lat, ...place } = stop;
+  const written = await db.stop.updateMany({
+    where: { id: stopId, lat: null, ...place },
     data: { lat: got.lat, lng: got.lng, geoSource: 'GEOCODER', geocodedAt: new Date() },
   });
-  if (config.routing.osrmUrl) await enqueueOnce(db, 'ROUTE_TRIP', { tripId: stop.tripId });
+  if (written.count === 1 && config.routing.osrmUrl) {
+    await enqueueOnce(db, 'ROUTE_TRIP', 'tripId', tripId);
+  }
 }
 
 export async function routeTrip(
@@ -100,25 +101,31 @@ export async function routeTrip(
 ): Promise<void> {
   const url = config.routing.osrmUrl;
   if (!url) return;
-  const stops = await db.stop.findMany({
-    where: { tripId },
-    orderBy: { seq: 'asc' },
-    select: { id: true, lat: true, lng: true },
-  });
+  const read = (c: PrismaClient | Tx) =>
+    c.stop.findMany({
+      where: { tripId },
+      orderBy: { seq: 'asc' },
+      select: { id: true, lat: true, lng: true },
+    });
+  const stops = await read(db);
   const placed = stops.filter(
     (s): s is { id: string; lat: number; lng: number } => s.lat !== null && s.lng !== null,
   );
   const legs = await osrmLegs(url, placed);
   const byStop = new Map(placed.slice(1).map((s, i) => [s.id, legs[i]!]));
-  await db.$transaction(
-    stops.map((s) =>
-      db.stop.update({
+  await db.$transaction(async (tx) => {
+    // Две задачи за един курс пишат една след друга; ако точките са се сменили, докато OSRM смяташе,
+    // отсечките са за старите — новата задача ще ги смята.
+    await tx.$executeRaw`SELECT 1 FROM "Trip" WHERE "id" = ${tripId}::uuid FOR UPDATE`;
+    if (JSON.stringify(await read(tx)) !== JSON.stringify(stops)) return;
+    for (const s of stops) {
+      await tx.stop.update({
         where: { id: s.id },
         data: {
           legDistanceM: byStop.get(s.id)?.distanceM ?? null,
           legDurationS: byStop.get(s.id)?.durationS ?? null,
         },
-      }),
-    ),
-  );
+      });
+    }
+  });
 }

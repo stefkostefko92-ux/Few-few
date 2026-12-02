@@ -206,6 +206,31 @@ describe('POD по имейл (М6)', { skip }, () => {
     assert.equal(none.json.error, 'NO_EMAIL');
   });
 
+  test('56: задача, паднала 5 пъти, не заключва повторното; задача в ход — още POD_PENDING', async () => {
+    const stopId = await stopFor({ email: 'casella-piena@cliente.invalid' });
+    await complete(stopId, 0);
+    const forStop = {
+      kind: 'POD_EMAIL',
+      doneAt: null,
+      payload: { path: ['stopId'], equals: stopId },
+    };
+    // Brevo refused every attempt: the job is dead, but never done.
+    await h.db.job.updateMany({
+      where: forStop,
+      data: { attempts: 5, lockedAt: null, lastError: 'Error' },
+    });
+    const ok = await call(h, 'POST', `/api/v1/stops/${stopId}/pod-email`, { cookie: disp });
+    assert.equal(ok.status, 202, JSON.stringify(ok.json));
+    // The new one is on its last attempt right now: a second click still waits for it.
+    await h.db.job.updateMany({
+      where: { ...forStop, lastError: null },
+      data: { attempts: 5, lockedAt: new Date() },
+    });
+    const busy = await call(h, 'POST', `/api/v1/stops/${stopId}/pod-email`, { cookie: disp });
+    assert.equal(busy.status, 409);
+    assert.equal(busy.json.error, 'POD_PENDING');
+  });
+
   test('56: без настроен Brevo задачи не се създават, а офисът получава MAIL_OFF', async () => {
     const off = await startHarness();
     try {

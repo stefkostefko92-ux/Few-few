@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { audit } from './audit.js';
+import { lockTrip } from './trip-lock.js';
 
 /** Чеклист преди тръгване (SPEC инв. 58): шаблонът на фирмата и попълването от шофьора. */
 
@@ -89,6 +90,7 @@ export async function applyChecklist(
   op: ChecklistSubmitOp,
   now: Date,
 ): Promise<SubmitResult> {
+  await lockTrip(tx, op.tripId, dev.companyId);
   const trip = await tx.trip.findFirst({
     where: { id: op.tripId, companyId: dev.companyId, driverId: dev.driverId },
     select: { id: true, checklistRun: { select: { id: true } } },

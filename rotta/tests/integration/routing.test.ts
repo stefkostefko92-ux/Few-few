@@ -1,5 +1,6 @@
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
@@ -14,6 +15,7 @@ import {
   type SeedCompany,
 } from './harness.js';
 import { runPendingJobs } from '../../src/jobs/runner.js';
+import { geocodeStop, routeTrip } from '../../src/routing/jobs.js';
 
 /** Геокодиране, отсечки и живо ETA (SPEC инв. 59) срещу фалшиви OpenCage и OSRM. */
 
@@ -24,16 +26,23 @@ interface Seen {
   query: URLSearchParams;
 }
 
+/** Runs before the fake answers — the office's write while the worker waits for the service. */
+type Meanwhile = (() => Promise<void>) | null;
+
 async function fakeServer(
   answer: (path: string, q: URLSearchParams) => { status: number; json: unknown },
+  meanwhile: () => Meanwhile = () => null,
 ): Promise<{ url: string; seen: Seen[]; close: () => Promise<void> }> {
   const seen: Seen[] = [];
   const server: Server = createServer((req, res) => {
-    const u = new URL(req.url ?? '/', 'http://x');
-    seen.push({ path: u.pathname, query: u.searchParams });
-    const out = answer(u.pathname, u.searchParams);
-    res.writeHead(out.status, { 'content-type': 'application/json' });
-    res.end(JSON.stringify(out.json));
+    void (async () => {
+      const u = new URL(req.url ?? '/', 'http://x');
+      seen.push({ path: u.pathname, query: u.searchParams });
+      await meanwhile()?.();
+      const out = answer(u.pathname, u.searchParams);
+      res.writeHead(out.status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(out.json));
+    })();
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const { port } = server.address() as AddressInfo;
@@ -53,41 +62,49 @@ describe('км и време до спирката (М4)', { skip }, () => {
   let geo: Awaited<ReturnType<typeof fakeServer>>;
   let osrm: Awaited<ReturnType<typeof fakeServer>>;
   let quota = false;
+  let meanwhile: Meanwhile = null;
 
   before(async () => {
-    geo = await fakeServer((_p, q) => {
-      if (quota) return { status: 402, json: { status: { code: 402, message: 'quota exceeded' } } };
-      const where = q.get('q') ?? '';
-      const lat = where.includes('Imola') ? 44.353 : 44.494;
-      return {
-        status: 200,
-        json: {
-          results: [
-            { confidence: 9, geometry: { lat, lng: where.includes('Imola') ? 11.714 : 11.343 } },
-          ],
-          status: { code: 200, message: 'OK' },
-        },
-      };
-    });
-    osrm = await fakeServer((path) => {
-      const pairs = path.split('/').at(-1)!.split(';').length;
-      return {
-        status: 200,
-        json: {
-          code: 'Ok',
-          routes: [
-            {
-              distance: 41_000 * (pairs - 1),
-              duration: 2_400 * (pairs - 1),
-              legs: Array.from({ length: pairs - 1 }, () => ({
-                distance: 41_000,
-                duration: 2_400,
-              })),
-            },
-          ],
-        },
-      };
-    });
+    geo = await fakeServer(
+      (_p, q) => {
+        if (quota)
+          return { status: 402, json: { status: { code: 402, message: 'quota exceeded' } } };
+        const where = q.get('q') ?? '';
+        const lat = where.includes('Imola') ? 44.353 : 44.494;
+        return {
+          status: 200,
+          json: {
+            results: [
+              { confidence: 9, geometry: { lat, lng: where.includes('Imola') ? 11.714 : 11.343 } },
+            ],
+            status: { code: 200, message: 'OK' },
+          },
+        };
+      },
+      () => meanwhile,
+    );
+    osrm = await fakeServer(
+      (path) => {
+        const pairs = path.split('/').at(-1)!.split(';').length;
+        return {
+          status: 200,
+          json: {
+            code: 'Ok',
+            routes: [
+              {
+                distance: 41_000 * (pairs - 1),
+                duration: 2_400 * (pairs - 1),
+                legs: Array.from({ length: pairs - 1 }, () => ({
+                  distance: 41_000,
+                  duration: 2_400,
+                })),
+              },
+            ],
+          },
+        };
+      },
+      () => meanwhile,
+    );
     h = await startHarness({
       routing: {
         osrmUrl: osrm.url,
@@ -210,6 +227,17 @@ describe('км и време до спирката (М4)', { skip }, () => {
     });
     assert.equal(foreign.status, 404);
     await h.db.stop.update({ where: { id: t.stops[1] }, data: { lat: null, lng: null } });
+    await h.db.stop.update({
+      where: { id: t.stops[0] },
+      data: { status: 'DONE', completedAt: new Date() },
+    });
+    const closed = await call(h, 'POST', '/api/driver/v1/route', {
+      bearer: dev.accessToken,
+      origin: null,
+      body: { stopId: t.stops[0], lat: 44.4, lng: 11.6 },
+    });
+    assert.equal(closed.status, 409, 'само до чакаща спирка');
+    assert.equal(closed.json.error, 'STOP_CLOSED');
     const none = await call(h, 'POST', '/api/driver/v1/route', {
       bearer: dev.accessToken,
       origin: null,
@@ -217,6 +245,112 @@ describe('км и време до спирката (М4)', { skip }, () => {
     });
     assert.equal(none.status, 409);
     assert.equal(none.json.error, 'NO_COORDS');
+  });
+
+  const waiting = (kind: string, key: string, id: string) =>
+    h.db.job.count({
+      where: {
+        kind,
+        doneAt: null,
+        lockedAt: null,
+        attempts: { lt: 5 },
+        payload: { path: [key], equals: id },
+      },
+    });
+
+  test('59: задача, паднала 5 пъти, или задача в ход не спира новото планиране', async () => {
+    const t = await trip([
+      { kind: 'DELIVERY', name: 'Lugo', address: 'Via Nuova 9', city: 'Lugo' },
+    ]);
+    const stopId = t.stops[0]!;
+    // Every attempt failed (OpenCage or OSRM down): dead, but never done.
+    await h.db.job.updateMany({
+      where: { doneAt: null, kind: { in: ['GEOCODE_STOP', 'ROUTE_TRIP'] } },
+      data: { attempts: 5, lockedAt: null, lastError: 'Error' },
+    });
+    const patch = (address: string) =>
+      call(h, 'PATCH', `/api/v1/stops/${stopId}`, { cookie: disp, body: { address } });
+    assert.equal((await patch('Via Nuova 11')).status, 200);
+    assert.equal(await waiting('GEOCODE_STOP', 'stopId', stopId), 1, 'нова геокодиране');
+    assert.equal(await waiting('ROUTE_TRIP', 'tripId', t.id), 1, 'нов маршрут');
+
+    // The worker is on them right now: the new address needs a job of its own.
+    await h.db.job.updateMany({
+      where: { doneAt: null, attempts: { lt: 5 }, kind: { in: ['GEOCODE_STOP', 'ROUTE_TRIP'] } },
+      data: { lockedAt: new Date(), attempts: 1 },
+    });
+    assert.equal((await patch('Via Nuova 13')).status, 200);
+    assert.equal(await waiting('GEOCODE_STOP', 'stopId', stopId), 1);
+    assert.equal(await waiting('ROUTE_TRIP', 'tripId', t.id), 1);
+    await h.db.job.updateMany({
+      where: { doneAt: null, kind: { in: ['GEOCODE_STOP', 'ROUTE_TRIP'] } },
+      data: { doneAt: new Date() },
+    });
+  });
+
+  test('59: адресът сменен, докато геокодерът отговаря — старата точка не се записва; отсечките — също', async () => {
+    const t = await trip([
+      { kind: 'PICKUP', name: 'Uno', address: 'Via Emilia 10', city: 'Bologna' },
+      {
+        kind: 'DELIVERY',
+        name: 'Due',
+        address: 'Via Lasie 4',
+        city: 'Imola',
+        lat: 44.3,
+        lng: 11.7,
+      },
+    ]);
+    await h.db.job.updateMany({ where: { doneAt: null }, data: { doneAt: new Date() } });
+    const [first, second] = t.stops as [string, string];
+
+    meanwhile = async () => {
+      meanwhile = null;
+      await h.db.stop.update({ where: { id: first }, data: { address: 'Via Saragozza 2' } });
+    };
+    await geocodeStop(h.db, h.config, first);
+    const s1 = await h.db.stop.findUniqueOrThrow({ where: { id: first } });
+    assert.equal(s1.lat, null, 'точката на стария адрес не се записва');
+    assert.equal(s1.geoSource, null);
+    await geocodeStop(h.db, h.config, first);
+    assert.equal(
+      (await h.db.stop.findUniqueOrThrow({ where: { id: first } })).geoSource,
+      'GEOCODER',
+    );
+
+    meanwhile = async () => {
+      meanwhile = null;
+      await h.db.stop.update({ where: { id: second }, data: { lat: 44.2, lng: 11.9 } });
+    };
+    await routeTrip(h.db, h.config, t.id);
+    const s2 = await h.db.stop.findUniqueOrThrow({ where: { id: second } });
+    assert.equal(s2.legDistanceM, null, 'отсечката за старите точки не се записва');
+    await routeTrip(h.db, h.config, t.id);
+    assert.equal(
+      (await h.db.stop.findUniqueOrThrow({ where: { id: second } })).legDistanceM,
+      41_000,
+    );
+    await h.db.job.updateMany({ where: { doneAt: null }, data: { doneAt: new Date() } });
+  });
+
+  test('59: координатите от преди М4 са карфици — новият адрес не ги сменя', async () => {
+    const t = await trip([
+      { kind: 'DELIVERY', name: 'Vecchia', address: 'Via Antica 1', lat: 44.1, lng: 11.1 },
+    ]);
+    const stopId = t.stops[0]!;
+    // As the routing migration left them: coordinates without a source.
+    await h.db.stop.update({ where: { id: stopId }, data: { geoSource: null } });
+    const sql = await readFile(
+      new URL('../../prisma/migrations/20261203010000_pin_backfill/migration.sql', import.meta.url),
+      'utf8',
+    );
+    await h.db.$executeRawUnsafe(sql);
+    assert.equal((await h.db.stop.findUniqueOrThrow({ where: { id: stopId } })).geoSource, 'PIN');
+    const r = await call(h, 'PATCH', `/api/v1/stops/${stopId}`, {
+      cookie: disp,
+      body: { address: 'Via Antica 3' },
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal((await h.db.stop.findUniqueOrThrow({ where: { id: stopId } })).lat, 44.1);
   });
 
   test('59: квота (402) — без повтор; без настройки — без задачи и ROUTING_OFF', async () => {

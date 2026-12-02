@@ -239,6 +239,8 @@ export const en: Messages = {
   'km.from': 'From',
   'km.to': 'To',
   'km.range': 'Pick a period of 92 days at most.',
+  'km.truncated':
+    'The period has more than 5000 trips: you see the first 5000. Pick a shorter period.',
   'km.empty': 'No trips in the period.',
   'km.day': 'Day',
   'km.stops': 'Stops',

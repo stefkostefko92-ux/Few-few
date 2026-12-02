@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { audit } from './audit.js';
+import { lockTrip } from './trip-lock.js';
 
 /** Показанието на таблото при старт и край на курса (SPEC инв. 60). Скорост не се пази. */
 
@@ -23,6 +24,7 @@ export async function applyOdometer(
   op: OdometerOp,
   now: Date,
 ): Promise<'APPLIED' | 'CONFLICT' | 'NOT_FOUND'> {
+  await lockTrip(tx, op.tripId, dev.companyId);
   const trip = await tx.trip.findFirst({
     where: { id: op.tripId, companyId: dev.companyId, driverId: dev.driverId },
     select: { id: true, vehicleId: true, odometerStartKm: true, odometerEndKm: true },
