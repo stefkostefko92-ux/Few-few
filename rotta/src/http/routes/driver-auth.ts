@@ -46,6 +46,14 @@ export function driverAuthRoutes(deps: AppDeps): Router {
     legacyHeaders: false,
     message: { error: 'RATE_LIMITED' },
   });
+  // Отделен бюджет: пробване на пароли от общ IP (CGNAT) не спира refresh-а на шофьорите (инв. 46).
+  const refreshLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: deps.config.refreshRateLimit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'RATE_LIMITED' },
+  });
   const json = express.json({ limit: '64kb' });
   /** Пуска и устройство, което още чака смяната на временната парола (инв. 42). */
   const pending = deviceSession(deps, { passwordPending: true });
@@ -90,34 +98,42 @@ export function driverAuthRoutes(deps: AppDeps): Router {
       throw INVALID();
     }
     if (!(await verifyPassword(user.passwordHash, body.password))) {
-      await recordFailedLogin(deps.db, user, now);
+      await recordFailedLogin(deps.db, user.id, now);
       throw INVALID();
     }
-    await deps.db.user.update({
-      where: { id: user.id },
-      data: { failedLogins: 0, lockouts: 0, lockedUntil: null },
-    });
     const d = user.driver;
-    const member =
-      d?.active &&
-      (await deps.db.membership.findUnique({
-        where: { userId_companyId: { userId: user.id, companyId: d.companyId } },
-        select: { id: true },
-      }));
-    if (!d || !member) throw new HttpError(403, 'NO_DRIVER_ACCESS');
-    const pair = await deps.db.$transaction((tx) =>
-      openPasswordDevice(
+    const pair = await deps.db.$transaction(async (tx) => {
+      // Само ако акаунтът е същият като прочетения преди argon2: нулиране между двете печели (инв. 46).
+      const same = await tx.user.updateMany({
+        where: {
+          id: user.id,
+          active: true,
+          sessionVersion: user.sessionVersion,
+          passwordHash: user.passwordHash,
+        },
+        data: { failedLogins: 0, lockouts: 0, lockedUntil: null },
+      });
+      if (same.count !== 1) throw INVALID();
+      const member =
+        d?.active &&
+        (await tx.membership.findUnique({
+          where: { userId_companyId: { userId: user.id, companyId: d.companyId } },
+          select: { id: true },
+        }));
+      if (!d || !member) throw new HttpError(403, 'NO_DRIVER_ACCESS');
+      const tokens = await openPasswordDevice(
         tx,
         { companyId: d.companyId, driverId: d.id, userId: user.id },
         body.label ?? null,
         deps.config.deviceJwtSecret,
         now,
-      ),
-    );
+      );
+      return { tokens, driverId: d.id, companyId: d.companyId };
+    });
     res.json({
-      ...pair,
+      ...pair.tokens,
       mustChangePassword: user.mustChangePassword,
-      ...(await profile(d.id, d.companyId)),
+      ...(await profile(pair.driverId, pair.companyId)),
     });
   });
 
@@ -139,14 +155,17 @@ export function driverAuthRoutes(deps: AppDeps): Router {
     if (user.lockedUntil && user.lockedUntil > now) throw new HttpError(403, 'REAUTH_FAILED');
     // 403, не 401: за телефона 401 значи „токенът не важи“ и би го изписало.
     if (!(await verifyPassword(user.passwordHash, body.currentPassword))) {
-      await recordFailedLogin(deps.db, user, now);
+      await recordFailedLogin(deps.db, user.id, now);
       throw new HttpError(403, 'REAUTH_FAILED');
     }
     if (body.newPassword === body.currentPassword) throw badRequest('SAME_PASSWORD');
     const passwordHash = await hashPassword(body.newPassword);
     await deps.db.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id: userId },
+      const alive = await tx.device.count({ where: { id: dev.deviceId, revokedAt: null } });
+      if (!alive) throw unauthorized();
+      // Записва само ако никой не е сменил акаунта, докато argon2 работеше (нулиране от офиса — инв. 46).
+      const changed = await tx.user.updateMany({
+        where: { id: userId, sessionVersion: user.sessionVersion, passwordHash: user.passwordHash },
         data: {
           passwordHash,
           mustChangePassword: false,
@@ -156,7 +175,14 @@ export function driverAuthRoutes(deps: AppDeps): Router {
           sessionVersion: { increment: 1 },
         },
       });
-      await revokeAccountDevices(tx, userId, dev.deviceId, now, 'PASSWORD_CHANGED');
+      if (changed.count !== 1) throw new HttpError(409, 'ACCOUNT_CHANGED');
+      await revokeAccountDevices(
+        tx,
+        userId,
+        { keepDeviceId: dev.deviceId },
+        now,
+        'PASSWORD_CHANGED',
+      );
       await audit(tx, {
         companyId: dev.companyId,
         action: 'user.password',
@@ -169,7 +195,7 @@ export function driverAuthRoutes(deps: AppDeps): Router {
     res.json({ ok: true });
   });
 
-  r.post('/token/refresh', limiter, json, async (req, res) => {
+  r.post('/token/refresh', refreshLimiter, json, async (req, res) => {
     const body = parse(RefreshBody, req.body);
     const pair = await refresh(
       deps.db,

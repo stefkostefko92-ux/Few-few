@@ -64,6 +64,11 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   app.use(publicRoutes(deps));
+  // API отговорите са лични и динамични: временни пароли, токени, данни — нищо в кеш (инв. 46).
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
 

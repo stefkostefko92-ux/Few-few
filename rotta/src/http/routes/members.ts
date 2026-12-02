@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { hashPassword, passwordSchema } from '../../auth/password.js';
 import { canAssignRole, checkMembershipChange, isRole, ROLES } from '../../domain/roles.js';
 import { audit } from '../../services/audit.js';
+import { revokeAccountDevices } from '../../services/devices.js';
 import { HttpError, conflict, forbidden, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireExactly, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
@@ -51,7 +52,12 @@ export function memberRoutes(deps: AppDeps): Router {
     const body = parse(AddBody, req.body);
     if (!o.role || !canAssignRole(o.role, body.role)) throw forbidden();
     const created = await deps.db.$transaction(async (tx) => {
-      let user = await tx.user.findUnique({ where: { email: body.email } });
+      let user = await tx.user.findUnique({
+        where: { email: body.email },
+        include: { driver: { select: { id: true } } },
+      });
+      // Акаунтът на шофьор е само за шофиране: иначе нулирането от неговата фирма дава вход тук (инв. 44).
+      if (user?.driver) throw conflict('DRIVER_ACCOUNT');
       if (!user) {
         if (!body.password) throw new HttpError(400, 'PASSWORD_REQUIRED');
         user = await tx.user.create({
@@ -60,6 +66,7 @@ export function memberRoutes(deps: AppDeps): Router {
             name: body.name,
             passwordHash: await hashPassword(body.password),
           },
+          include: { driver: { select: { id: true } } },
         });
       }
       const exists = await tx.membership.findUnique({
@@ -102,8 +109,15 @@ export function memberRoutes(deps: AppDeps): Router {
         ownerCount,
       });
       if (err) throw mapError(err);
+      const driverLink = await tx.driver.findUnique({
+        where: { userId: target.userId },
+        select: { id: true },
+      });
+      if (driverLink && newRole !== null) throw conflict('DRIVER_ACCOUNT');
       if (newRole === null) {
         await tx.membership.delete({ where: { id: target.id } });
+        // Без членство — без телефон: излизат устройствата, влезли с този акаунт (инв. 44).
+        await revokeAccountDevices(tx, target.userId, { companyId }, nowOf(deps), 'MEMBER_REMOVED');
       } else {
         // Вдигаме версията: старата сесия вижда новата роля още на следващата заявка (C2).
         await tx.membership.update({

@@ -52,6 +52,8 @@ export interface AppConfig {
   maxImagePixels: number;
   /** Заявки към входа и активирането от един IP за 15 мин. */
   authRateLimit: number;
+  /** Refresh на токените от един IP за 15 мин — отделно от входа, за шофьори зад общ IP (SPEC инв. 46). */
+  refreshRateLimit: number;
   pushProvider: 'none' | 'fcm';
   fcmServiceAccountFile: string | null;
 }
@@ -73,6 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     maxImageBytes: 15 * 1024 * 1024,
     maxImagePixels: 50_000_000,
     authRateLimit: 30,
+    refreshRateLimit: 600,
     pushProvider: e.PUSH_PROVIDER,
     fcmServiceAccountFile: e.FCM_SERVICE_ACCOUNT_FILE ?? null,
   };

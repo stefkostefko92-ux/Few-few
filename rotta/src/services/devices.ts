@@ -121,16 +121,24 @@ export async function openPasswordDevice(
   return issuePair(tx, device, deviceSecret, now);
 }
 
-/** След смяна на паролата: излизат другите устройства, влезли с този акаунт; QR устройствата остават (инв. 43). */
+/**
+ * Излизат устройствата, влезли с този акаунт; QR устройствата остават. След смяна на паролата — без текущото
+ * (инв. 43); при махнато членство DRIVER — всички в тази фирма (инв. 44).
+ */
 export async function revokeAccountDevices(
   tx: Tx,
   userId: string,
-  keepDeviceId: string,
+  scope: { keepDeviceId?: string; companyId?: string },
   now: Date,
   reason: string,
 ): Promise<void> {
   const others = await tx.device.findMany({
-    where: { userId, revokedAt: null, id: { not: keepDeviceId } },
+    where: {
+      userId,
+      revokedAt: null,
+      ...(scope.keepDeviceId ? { id: { not: scope.keepDeviceId } } : {}),
+      ...(scope.companyId ? { companyId: scope.companyId } : {}),
+    },
     select: { id: true },
   });
   for (const d of others) await revokeDevice(tx, d.id, now, reason);

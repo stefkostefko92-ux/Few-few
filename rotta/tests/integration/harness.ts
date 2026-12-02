@@ -52,6 +52,7 @@ export async function startHarness(over: Partial<AppConfig> = {}): Promise<Harne
     maxImageBytes: 15 * 1024 * 1024,
     maxImagePixels: 50_000_000,
     authRateLimit: 10_000,
+    refreshRateLimit: 10_000,
     pushProvider: 'none',
     fcmServiceAccountFile: null,
     ...over,

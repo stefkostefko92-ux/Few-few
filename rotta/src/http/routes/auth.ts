@@ -69,7 +69,7 @@ export async function issueSession(
 }
 
 const registerFailure = (deps: AppDeps, user: User): Promise<void> =>
-  recordFailedLogin(deps.db, user, nowOf(deps));
+  recordFailedLogin(deps.db, user.id, nowOf(deps));
 
 export function authRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -101,6 +101,8 @@ export function authRoutes(deps: AppDeps): Router {
       where: { id: user.id },
       data: { failedLogins: 0, lockouts: 0, lockedUntil: null },
     });
+    // Временна парола не отваря офиса (инв. 44).
+    if (user.mustChangePassword) throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED');
     const memberships = await officeMemberships(deps, user.id);
     if (!memberships.length && !user.platformAdmin) throw new HttpError(403, 'NO_OFFICE_ACCESS');
     const chosen =

@@ -123,7 +123,7 @@ private fun LoginForm(ui: ActivationUi, fields: LoginFields, actions: Activation
     ui.error?.let { ErrorLine(it) }
     PrimaryButton(stringResource(if (ui.busy) R.string.login_working else R.string.login_submit), Icons.Lock, actions.login, Modifier.fillMaxWidth(), enabled = !ui.busy)
     Text(stringResource(R.string.login_or), style = RottaType.Caption.copy(color = Palette.TextMid), modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp))
-    ResponsiveGroup(items = 2, minItemWidth = 150.dp) { item, _ ->
+    ResponsiveGroup(items = 2, minItemWidth = 200.dp) { item, _ ->
         GlassButton(stringResource(R.string.act_scan), Icons.QrCodeScanner, actions.scan, item)
         GlassButton(stringResource(R.string.act_type), Icons.Keyboard, actions.startTyping, item)
     }

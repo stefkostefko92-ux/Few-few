@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { afterFailedLogin, type LockoutState } from '../auth/lockout.js';
+import { MAX_FAILED_LOGINS, lockMinutes } from '../auth/lockout.js';
 import { generateTempPassword, hashPassword } from '../auth/password.js';
 import type { Tx } from '../http/deps.js';
 import { audit } from './audit.js';
@@ -16,7 +16,7 @@ export interface TempAccount {
 }
 
 export class AccountError extends Error {
-  constructor(readonly code: 'EMAIL_TAKEN' | 'HAS_ACCOUNT' | 'NO_ACCOUNT') {
+  constructor(readonly code: 'EMAIL_TAKEN' | 'HAS_ACCOUNT' | 'NO_ACCOUNT' | 'ACCOUNT_SHARED') {
     super(code);
   }
 }
@@ -24,13 +24,40 @@ export class AccountError extends Error {
 const isUnique = (e: unknown): boolean =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
-/** Грешна парола брои към заключването (инв. 5) — общо за офиса и телефона. */
+/**
+ * Грешна парола брои към заключването (инв. 5) — общо за офиса и телефона. Атомарно в SQL (инв. 45): паралелни
+ * опити не се губят, а заключването се слага веднъж — само заявката, която намери брояча над прага.
+ */
 export async function recordFailedLogin(
   db: PrismaClient,
-  user: LockoutState & { id: string },
+  userId: string,
   now: Date,
 ): Promise<void> {
-  await db.user.update({ where: { id: user.id }, data: afterFailedLogin(user, now) });
+  const after = await db.user.update({
+    where: { id: userId },
+    data: { failedLogins: { increment: 1 } },
+    select: { failedLogins: true, lockouts: true },
+  });
+  if (after.failedLogins < MAX_FAILED_LOGINS) return;
+  await db.user.updateMany({
+    where: { id: userId, failedLogins: { gte: MAX_FAILED_LOGINS } },
+    data: {
+      failedLogins: 0,
+      lockouts: { increment: 1 },
+      lockedUntil: new Date(now.getTime() + lockMinutes(after.lockouts) * 60_000),
+    },
+  });
+}
+
+/** Акаунтът е само за шофиране: едно членство, DRIVER в тази фирма, не е платформен админ (инв. 44). */
+export async function isDriverOnly(tx: Tx, userId: string, companyId: string): Promise<boolean> {
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: { platformAdmin: true, memberships: { select: { companyId: true, role: true } } },
+  });
+  if (!user || user.platformAdmin || user.memberships.length !== 1) return false;
+  const [m] = user.memberships;
+  return m?.companyId === companyId && m.role === 'DRIVER';
 }
 
 /** Хешът се смята извън транзакцията — argon2 е бавен нарочно, а транзакцията държи заключвания. */
@@ -69,7 +96,12 @@ export async function createDriverAccount(
   await tx.membership.create({
     data: { userId: user.id, companyId: input.companyId, role: 'DRIVER' },
   });
-  await tx.driver.update({ where: { id: input.driver.id }, data: { userId: user.id } });
+  // Условно: два паралелни акаунта към един шофьор — вторият се отказва и не оставя сирак (инв. 46).
+  const linked = await tx.driver.updateMany({
+    where: { id: input.driver.id, userId: null },
+    data: { userId: user.id },
+  });
+  if (linked.count !== 1) throw new AccountError('HAS_ACCOUNT');
   await audit(tx, {
     companyId: input.companyId,
     action: 'driver.account',
@@ -89,6 +121,8 @@ export async function resetDriverPassword(
   now: Date,
 ): Promise<TempAccount> {
   if (!input.userId) throw new AccountError('NO_ACCOUNT');
+  if (!(await isDriverOnly(tx, input.userId, input.companyId)))
+    throw new AccountError('ACCOUNT_SHARED');
   const user = await tx.user.update({
     where: { id: input.userId },
     data: {

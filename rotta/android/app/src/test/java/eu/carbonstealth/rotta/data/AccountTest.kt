@@ -132,6 +132,28 @@ class AccountTest {
         assertEquals("no second call while the flag is up", 1, f.server.sent("GET /trips").size)
     }
 
+    /** Server inv. 46 / F5: a 403 PASSWORD_CHANGE_REQUIRED in the middle of a round is "later", never "rejected". */
+    @Test fun `a change required mid-sync keeps every action and proof`() = runTest {
+        f.identify("drv-1")
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.on("GET /trips", json(200, tripsJson(stopJson("S1", 1))))
+        f.trips.pull()
+        f.actions.closeStop("S1", Outcome.DONE, null, null)
+        val photo = android.graphics.Bitmap.createBitmap(64, 48, android.graphics.Bitmap.Config.ARGB_8888)
+        val jpeg = java.io.ByteArrayOutputStream().also { photo.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        assertTrue(f.proofs.addJpeg("S1", "PHOTO", jpeg))
+        val required = json(403, """{"error":"PASSWORD_CHANGE_REQUIRED"}""")
+        f.server.always("POST /sync", required)
+        f.server.always("POST /attachments", required)
+        f.server.always("GET /trips", required)
+        f.server.always("GET /tracking/me", required)
+
+        f.sync.run()
+        assertTrue(f.state.mustChangePassword.value)
+        assertEquals("the action waits", 1, f.db.outbox().pendingCount())
+        assertEquals("the photo waits", 1, f.db.proofs().pendingCount())
+    }
+
     @Test fun `logout forgets the flag and the password`() = runTest {
         f.server.on("POST /login", loginOk(mustChange = true))
         f.device.login("mario@esempio.it", "k7qm-2hxp-9rtw-4fjd", null)

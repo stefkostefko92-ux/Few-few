@@ -104,9 +104,14 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
         return if (second is ApiResult.Failure && second.status == 401) ApiResult.Unauthorized else second
     }
 
+    /**
+     * The server waits for the temporary password to be changed: raise the flag and answer "later". Never a
+     * Failure — the outbox, the proofs and the tracking queue would read a 4xx as "rejected" and drop work.
+     */
     private fun <T> watch(r: ApiResult<T>): ApiResult<T> {
-        if (r is ApiResult.Failure && r.status == 403 && r.code == PASSWORD_CHANGE_REQUIRED) onPasswordChangeRequired()
-        return r
+        if (r !is ApiResult.Failure || r.status != 403 || r.code != PASSWORD_CHANGE_REQUIRED) return r
+        onPasswordChangeRequired()
+        return ApiResult.Offline
     }
 
     private companion object {

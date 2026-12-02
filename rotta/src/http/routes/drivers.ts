@@ -6,6 +6,7 @@ import { revokeDriverDevices } from '../../services/devices.js';
 import {
   AccountError,
   createDriverAccount,
+  isDriverOnly,
   newTempPassword,
   resetDriverPassword,
 } from '../../services/accounts.js';
@@ -159,11 +160,14 @@ export function driverOfficeRoutes(deps: AppDeps): Router {
       if (!d) throw notFound();
       const now = nowOf(deps);
       await tx.driver.update({ where: { id }, data: { active: false, deactivatedAt: now } });
-      if (d.userId) {
+      if (d.userId && (await isDriverOnly(tx, d.userId, companyId))) {
         await tx.user.update({
           where: { id: d.userId },
           data: { active: false, sessionVersion: { increment: 1 } },
         });
+      } else if (d.userId) {
+        // Споделен акаунт (стари данни): тук спира само шофирането, акаунтът живее в другата фирма (инв. 44).
+        await tx.membership.deleteMany({ where: { userId: d.userId, companyId, role: 'DRIVER' } });
       }
       await revokeDriverDevices(tx, id, now, 'DRIVER_DEACTIVATED');
       await audit(tx, {

@@ -336,3 +336,187 @@ describe('акаунти на шофьорите (М1)', { skip }, () => {
     assert.equal(u.active, false);
   });
 });
+
+/** След прегледа на Разбивача: споделен акаунт, атомарно заключване, надпревари (SPEC инв. 44–46). */
+describe('акаунти на шофьорите — атаки (М1, инв. 44–46)', { skip }, () => {
+  let h: Harness;
+  let A: SeedCompany;
+  let B: SeedCompany;
+  let manager: string;
+  let admin: string;
+  let adminB: string;
+
+  before(async () => {
+    h = await startHarness();
+    A = await seedCompany(h, 'alfa');
+    B = await seedCompany(h, 'beta');
+    manager = await login(h, A.users.MANAGER);
+    admin = await login(h, A.users.ADMIN);
+    adminB = await login(h, B.users.ADMIN);
+  });
+  after(async () => {
+    await h?.close();
+  });
+
+  const appLogin = (email: string, password: string) =>
+    call(h, 'POST', '/api/driver/v1/login', { body: { email, password }, origin: null });
+
+  async function driverWith(email: string) {
+    const r = await call(h, 'POST', '/api/v1/drivers', {
+      cookie: manager,
+      body: { firstName: 'Paolo', lastName: 'Verdi', email },
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    const id = String((r.json.driver as { id: string }).id);
+    const temp = (r.json.account as Account).tempPassword;
+    const l = (await appLogin(email, temp)).json as unknown as DeviceLogin;
+    const password = `scelta-da-${email}`;
+    const c = await call(h, 'POST', '/api/driver/v1/password', {
+      bearer: l.accessToken,
+      body: { currentPassword: temp, newPassword: password },
+      origin: null,
+    });
+    assert.equal(c.status, 200);
+    const user = await h.db.user.findUniqueOrThrow({ where: { email } });
+    return { id, userId: user.id, password, token: l.accessToken };
+  }
+
+  const reset = (id: string) =>
+    call(h, 'POST', `/api/v1/drivers/${id}/password-reset`, { cookie: manager });
+
+  test('44: чужда фирма не закача акаунта на шофьор; ролята му не се сменя', async () => {
+    const d = await driverWith('esclusivo@alfa.test');
+    const add = await call(h, 'POST', '/api/v1/members', {
+      cookie: adminB,
+      body: { email: 'esclusivo@alfa.test', name: 'X', role: 'MANAGER' },
+    });
+    assert.equal(add.status, 409, 'иначе нулирането от А дава вход в офиса на B');
+    assert.equal(add.json.error, 'DRIVER_ACCOUNT');
+
+    const m = await h.db.membership.findUniqueOrThrow({
+      where: { userId_companyId: { userId: d.userId, companyId: A.id } },
+    });
+    const promote = await call(h, 'PATCH', `/api/v1/members/${m.id}`, {
+      cookie: admin,
+      body: { role: 'MANAGER' },
+    });
+    assert.equal(promote.status, 409);
+    assert.equal(promote.json.error, 'DRIVER_ACCOUNT');
+  });
+
+  test('44: стари споделени данни — нулирането отказва, деактивирането не спира акаунта в другата фирма', async () => {
+    const d = await driverWith('condiviso@alfa.test');
+    await h.db.membership.create({ data: { userId: d.userId, companyId: B.id, role: 'MANAGER' } });
+    const r = await reset(d.id);
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, 'ACCOUNT_SHARED');
+
+    const off = await call(h, 'POST', `/api/v1/drivers/${d.id}/deactivate`, { cookie: manager });
+    assert.equal(off.status, 200);
+    const user = await h.db.user.findUniqueOrThrow({ where: { id: d.userId } });
+    assert.equal(user.active, true, 'акаунтът живее във фирма B');
+    const left = await h.db.membership.findMany({ where: { userId: d.userId } });
+    assert.deepEqual(
+      left.map((m) => m.companyId),
+      [B.id],
+      'членството DRIVER в А е махнато',
+    );
+    const trips = await call(h, 'GET', '/api/driver/v1/trips', { bearer: d.token });
+    assert.equal(trips.status, 401);
+  });
+
+  test('44: офисът не пуска с вдигнат флаг; махнато членство DRIVER отписва устройствата', async () => {
+    await h.db.user.update({
+      where: { id: A.users.VIEWER.id },
+      data: { mustChangePassword: true },
+    });
+    const web = await call(h, 'POST', '/api/v1/auth/login', {
+      body: { email: A.users.VIEWER.email, password: A.users.VIEWER.password },
+    });
+    await h.db.user.update({
+      where: { id: A.users.VIEWER.id },
+      data: { mustChangePassword: false },
+    });
+    assert.equal(web.status, 403);
+    assert.equal(web.json.error, 'PASSWORD_CHANGE_REQUIRED');
+
+    const d = await driverWith('rimosso@alfa.test');
+    const m = await h.db.membership.findUniqueOrThrow({
+      where: { userId_companyId: { userId: d.userId, companyId: A.id } },
+    });
+    const del = await call(h, 'DELETE', `/api/v1/members/${m.id}`, { cookie: admin });
+    assert.equal(del.status, 200);
+    const trips = await call(h, 'GET', '/api/driver/v1/trips', { bearer: d.token });
+    assert.equal(trips.status, 401, 'устройството излиза заедно с членството');
+  });
+
+  test('45: двадесет паралелни грешни опита заключват акаунта', async () => {
+    const d = await driverWith('parallelo@alfa.test');
+    await Promise.all(
+      Array.from({ length: 20 }, () => appLogin('parallelo@alfa.test', 'password-sbagliata')),
+    );
+    const ok = await appLogin('parallelo@alfa.test', d.password);
+    assert.equal(ok.status, 401, 'заключен — нито един опит не се е изгубил');
+    const u = await h.db.user.findUniqueOrThrow({ where: { id: d.userId } });
+    assert.ok(u.lockedUntil && u.lockedUntil > new Date());
+  });
+
+  test('46: смяна на паролата, паралелна с нулиране, не отменя нулирането', async () => {
+    for (let i = 0; i < 6; i++) {
+      const d = await driverWith(`gara${i}@alfa.test`);
+      const [, r] = await Promise.all([
+        call(h, 'POST', '/api/driver/v1/password', {
+          bearer: d.token,
+          body: { currentPassword: d.password, newPassword: `del-ladro-${i}-lunga` },
+          origin: null,
+        }),
+        reset(d.id),
+      ]);
+      assert.equal(r.status, 200);
+      const temp = (r.json.account as Account).tempPassword;
+      const after = await appLogin(`gara${i}@alfa.test`, temp);
+      assert.equal(after.status, 200, `опит ${i}: паролата на офиса важи`);
+      assert.equal(after.json.mustChangePassword, true);
+    }
+  });
+
+  test('46: вход, паралелен с нулиране, не оставя живо устройство със старата парола', async () => {
+    for (let i = 0; i < 6; i++) {
+      const d = await driverWith(`entra${i}@alfa.test`);
+      await call(h, 'POST', '/api/driver/v1/logout', { bearer: d.token });
+      const [l] = await Promise.all([appLogin(`entra${i}@alfa.test`, d.password), reset(d.id)]);
+      const live = await h.db.device.count({
+        where: { driverId: d.id, revokedAt: null },
+      });
+      assert.equal(live, 0, `опит ${i}: вход ${l.status}, живи устройства ${live}`);
+    }
+  });
+
+  test('46: два паралелни акаунта към един шофьор — само един, без сирак', async () => {
+    const drv = await h.db.driver.create({
+      data: { companyId: A.id, firstName: 'Doppio', lastName: 'Clic' },
+    });
+    const [a, b] = await Promise.all(
+      ['primo@alfa.test', 'secondo@alfa.test'].map((email) =>
+        call(h, 'POST', `/api/v1/drivers/${drv.id}/account`, { cookie: manager, body: { email } }),
+      ),
+    );
+    assert.deepEqual([a!.status, b!.status].sort(), [201, 409]);
+    const orphans = await h.db.user.count({
+      where: { email: { in: ['primo@alfa.test', 'secondo@alfa.test'] }, driver: null },
+    });
+    assert.equal(orphans, 0);
+  });
+
+  test('46: временна парола и токени не се кешират', async () => {
+    const r = await call(h, 'POST', '/api/v1/drivers', {
+      cookie: manager,
+      body: { firstName: 'Cache', lastName: 'No', email: 'cache@alfa.test' },
+    });
+    assert.match(r.headers.get('cache-control') ?? '', /no-store/);
+    const l = await appLogin('cache@alfa.test', (r.json.account as Account).tempPassword);
+    assert.match(l.headers.get('cache-control') ?? '', /no-store/);
+    const rr = await reset(String((r.json.driver as { id: string }).id));
+    assert.match(rr.headers.get('cache-control') ?? '', /no-store/);
+  });
+});

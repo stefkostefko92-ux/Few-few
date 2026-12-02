@@ -10,6 +10,6 @@ sealed interface ApiResult<out T> {
     /** No usable device session: not activated or revoked (android/SPEC inv. 4). */
     data object Unauthorized : ApiResult<Nothing>
 
-    /** No network or a timeout: try again later. */
+    /** No network, a timeout, or the server waits for the password change (android/SPEC inv. 30): try again later. */
     data object Offline : ApiResult<Nothing>
 }

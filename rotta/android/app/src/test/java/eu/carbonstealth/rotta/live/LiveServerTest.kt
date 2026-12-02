@@ -67,7 +67,9 @@ class LiveServerTest {
         assertEquals("wrong password", DeviceSession.Login.InvalidCredentials, device.login(email, "not-the-password", "Robolectric"))
         assertEquals("login", DeviceSession.Login.Ok, device.login(email, tempPassword, "Robolectric"))
         assertTrue("change required", state.mustChangePassword.value)
-        assertEquals("server refuses the trips", ApiResult.Failure(403, "PASSWORD_CHANGE_REQUIRED"), api.trips())
+        state.setMustChangePassword(false)
+        assertEquals("server holds the trips back: later, never rejected", ApiResult.Offline, api.trips())
+        assertTrue("and the flag is back", state.mustChangePassword.value)
 
         assertEquals(DeviceSession.PasswordChange.WrongCurrent, device.changePassword("not-the-password", "strada-del-po-2026"))
         assertEquals("phone still signed in", "Mario Rossi", state.identity.value?.driverName)
