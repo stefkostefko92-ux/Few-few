@@ -40,6 +40,9 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     val profile = graph.state.profile
     val clockWrong = graph.state.clockWrong
     val demo = graph.state.demo
+    val theme = graph.state.theme
+
+    fun setTheme(mode: eu.carbonstealth.rotta.ui.theme.ThemeMode) = graph.state.setTheme(mode)
 
     val trip: StateFlow<TripEntity?> = combine(graph.trips.trips(), graph.tracking.openSession()) { trips, session ->
         pickTrip(trips, session?.tripId)

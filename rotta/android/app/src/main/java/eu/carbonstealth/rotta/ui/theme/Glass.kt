@@ -77,7 +77,7 @@ fun Modifier.glass(shape: Shape, backdrop: HazeState?, sheen: Boolean = false, s
         .background(if (haze != null) g.fill else g.opaque)
         .border(1.dp, g.rim, shape)
         .drawWithContent {
-            drawContent()
+            // The sheen is part of the glass, under the content: drawn over it, it washed out dark text on light glass.
             if (sheen) {
                 drawRect(
                     Brush.radialGradient(
@@ -87,6 +87,7 @@ fun Modifier.glass(shape: Shape, backdrop: HazeState?, sheen: Boolean = false, s
                     ),
                 )
             }
+            drawContent()
             drawLine(
                 Brush.horizontalGradient(
                     listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.55f), Color.Transparent),

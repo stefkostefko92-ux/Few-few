@@ -52,7 +52,6 @@ import eu.carbonstealth.rotta.ui.theme.RottaType
 /** Text fields of the sign-in screens: a label above, a dark well with an icon, large touch targets (inv. 26). */
 
 private val WellShape = RoundedCornerShape(18.dp)
-private val Well = Color(0x66040C14)
 
 @Composable
 private fun FieldFrame(
@@ -65,8 +64,8 @@ private fun FieldFrame(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = RottaType.Label.copy(color = Palette.TextMid), modifier = Modifier.padding(horizontal = 4.dp))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(WellShape).background(Well)
-                .border(1.dp, Color.White.copy(alpha = 0.14f), WellShape).padding(start = 14.dp, end = if (trailing == null) 14.dp else 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(WellShape).background(Palette.Well)
+                .border(1.dp, Palette.Hairline, WellShape).padding(start = 14.dp, end = if (trailing == null) 14.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

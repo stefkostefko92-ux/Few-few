@@ -89,8 +89,8 @@ fun KindChip(kind: String) {
 @Composable
 private fun Figure(value: String, caption: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(Color(0x47040C14))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(20.dp)).background(Palette.WellSoft)
+            .border(1.dp, Palette.Hairline, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(value, style = RottaType.Figure)

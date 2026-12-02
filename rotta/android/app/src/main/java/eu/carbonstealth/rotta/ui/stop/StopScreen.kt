@@ -130,8 +130,8 @@ private fun ParcelsCard(stop: StopView, parcels: List<ParcelEntity>) {
             }
             val progress = pluralStringResource(R.plurals.parcels_progress, parcels.size, scanned, parcels.size)
             Box(
-                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x66040C14))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(5.dp)).semantics { contentDescription = progress },
+                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Palette.Well)
+                    .border(1.dp, Palette.Hairline, RoundedCornerShape(5.dp)).semantics { contentDescription = progress },
             ) {
                 Box(
                     Modifier.fillMaxWidth(scanned.toFloat() / parcels.size).height(10.dp).clip(RoundedCornerShape(5.dp))

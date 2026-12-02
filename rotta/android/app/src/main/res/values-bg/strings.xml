@@ -250,4 +250,10 @@
     <string name="pw_err_rejected">Паролата не е приета: поне 12 знака.</string>
     <string name="pw_err_failed">Не успяхме да запазим. Опитай пак след малко.</string>
     <string name="pw_logout">Изход</string>
+
+    <!-- Светла и тъмна тема (android/SPEC инв. 32). -->
+    <string name="theme_title">Изглед</string>
+    <string name="theme_light">Светъл</string>
+    <string name="theme_dark">Тъмен</string>
+    <string name="theme_system">Като телефона</string>
 </resources>

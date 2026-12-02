@@ -264,4 +264,10 @@
     <string name="pw_err_rejected">Contraseña no aceptada: al menos 12 caracteres.</string>
     <string name="pw_err_failed">No se pudo guardar. Vuelve a intentarlo en un rato.</string>
     <string name="pw_logout">Salir</string>
+
+    <!-- Светла и тъмна тема (android/SPEC инв. 32). -->
+    <string name="theme_title">Apariencia</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_system">Como el teléfono</string>
 </resources>

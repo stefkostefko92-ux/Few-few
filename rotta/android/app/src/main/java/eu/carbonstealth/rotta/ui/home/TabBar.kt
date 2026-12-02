@@ -51,7 +51,7 @@ fun TabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier)
             val on = tab == current
             Column(
                 Modifier.weight(1f).heightIn(min = 54.dp).clip(RoundedCornerShape(27.dp))
-                    .background(if (on) Color.White.copy(alpha = 0.20f) else Color.Transparent)
+                    .background(if (on) Palette.Selected else Color.Transparent)
                     .clickable(role = Role.Tab) { onSelect(tab) }
                     .semantics { selected = on }
                     .padding(vertical = 4.dp),

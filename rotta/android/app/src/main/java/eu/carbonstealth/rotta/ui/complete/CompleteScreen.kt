@@ -164,8 +164,8 @@ private fun OutcomeOption(o: Outcome, pickup: Boolean, selected: Boolean, onClic
     val shape = RoundedCornerShape(20.dp)
     Row(
         modifier.heightIn(min = 56.dp).clip(shape)
-            .background(if (selected) Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky)) else SolidColor(Color(0x4D040C14)))
-            .border(1.dp, Color.White.copy(alpha = if (selected) 0.6f else 0.16f), shape)
+            .background(if (selected) Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky)) else SolidColor(Palette.WellSoft))
+            .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else Palette.Hairline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -206,8 +206,8 @@ private fun Field(
     val shape = RoundedCornerShape(18.dp)
     val errorText = stringResource(R.string.cod_invalid)
     Row(
-        modifier.heightIn(min = 52.dp).clip(shape).background(Color(0x66040C14))
-            .border(1.dp, if (error) Palette.Danger else Color.White.copy(alpha = 0.22f), shape).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.heightIn(min = 52.dp).clip(shape).background(Palette.Well)
+            .border(1.dp, if (error) Palette.Danger else Palette.Hairline, shape).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (prefix != null) {
@@ -234,7 +234,7 @@ private fun Clear(onClick: () -> Unit) {
     Text(
         stringResource(R.string.clear),
         style = RottaType.Caption.copy(color = Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.12f))
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Selected)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="night">#FF0C1923</color>
+    <!-- The window before the first frame: the light theme is the default (android/SPEC inv. 32). -->
+    <color name="day">#FFEEF2F5</color>
 </resources>

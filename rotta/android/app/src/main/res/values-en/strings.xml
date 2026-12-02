@@ -250,4 +250,10 @@
     <string name="pw_err_rejected">Password not accepted: at least 12 characters.</string>
     <string name="pw_err_failed">Could not save. Try again shortly.</string>
     <string name="pw_logout">Sign out</string>
+
+    <!-- Светла и тъмна тема (android/SPEC инв. 32). -->
+    <string name="theme_title">Appearance</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">Like the phone</string>
 </resources>

@@ -143,8 +143,7 @@ enum class ThemeMode {
  * `Palette.Text` as they always did.
  */
 object Palette {
-    // Dark until every screen reads its surfaces from the palette; the activity then picks ThemeMode (inv. 32).
-    var colors: RottaColors by mutableStateOf(DarkColors)
+    var colors: RottaColors by mutableStateOf(LightColors)
 
     val Night get() = colors.night
     val NightDeep get() = colors.nightDeep

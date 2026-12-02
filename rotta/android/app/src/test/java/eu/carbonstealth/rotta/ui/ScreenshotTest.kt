@@ -42,6 +42,11 @@ import eu.carbonstealth.rotta.ui.onboarding.DisclosureContent
 import eu.carbonstealth.rotta.ui.routes.mapStops
 import eu.carbonstealth.rotta.ui.stop.StopActions
 import eu.carbonstealth.rotta.ui.stop.StopContent
+import eu.carbonstealth.rotta.ui.theme.DarkColors
+import eu.carbonstealth.rotta.ui.theme.LightColors
+import eu.carbonstealth.rotta.ui.theme.Palette
+import eu.carbonstealth.rotta.ui.theme.ThemeMode
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,8 +61,13 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = android.app.Application::class, sdk = [36], qualifiers = "w393dp-h852dp-xxhdpi")
-abstract class ScreensBase(private val tag: String, private val demoBadge: Boolean = false) {
+abstract class ScreensBase(private val tag: String, private val demoBadge: Boolean = false, private val dark: Boolean = false) {
     @get:Rule val compose = createComposeRule()
+
+    /** Light is the default (android/SPEC inv. 32); the dark classes shoot the same screens at night. */
+    @Before fun theme() {
+        Palette.colors = if (dark) DarkColors else LightColors
+    }
 
     private val noop: () -> Unit = {}
     private val map = mapStops(Samples.stops)
@@ -102,7 +112,11 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
 
     @Test fun privacy() = shot("4_privacy", dim = 0.5f) {
         Box(Modifier.fillMaxSize()) {
-            PrivacyContent(PrivacyUi(Samples.profile, Samples.session, "Trasporti Esempio Srl"), PrivacyActions({}, {}, {}, noop, noop), Modifier.padding(bottom = 86.dp))
+            PrivacyContent(
+                PrivacyUi(Samples.profile, Samples.session, "Trasporti Esempio Srl", if (dark) ThemeMode.DARK else ThemeMode.LIGHT),
+                PrivacyActions({}, {}, {}, noop, noop),
+                Modifier.padding(bottom = 86.dp),
+            )
             TabBar(Tab.PRIVACY, {}, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
         }
     }
@@ -186,3 +200,10 @@ class ScreensDemo : ScreensBase("demo-it", demoBadge = true)
 /** A small phone with the driver's text at 150 % (android/SPEC inv. 26): nothing may break mid-word or clip. */
 @Config(qualifiers = "bg-w360dp-h740dp-xhdpi", fontScale = 1.5f)
 class ScreensLargeText : ScreensBase("bg-large")
+
+/** The night theme, chosen in „Aspetto“ (android/SPEC inv. 32). */
+@Config(qualifiers = "+it")
+class ScreensItalianDark : ScreensBase("it-dark", dark = true)
+
+@Config(qualifiers = "+bg")
+class ScreensBulgarianDark : ScreensBase("bg-dark", dark = true)

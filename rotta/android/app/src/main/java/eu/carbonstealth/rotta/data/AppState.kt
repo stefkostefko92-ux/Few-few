@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import eu.carbonstealth.rotta.net.ProfileDto
 import eu.carbonstealth.rotta.net.RottaJson
+import eu.carbonstealth.rotta.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +42,11 @@ class AppState(context: Context) {
 
     /** The temporary password from the office is still in use: only the change screen shows (inv. 30). */
     val mustChangePassword: StateFlow<Boolean> = _mustChangePassword.asStateFlow()
+
+    private val _theme = MutableStateFlow(ThemeMode.of(prefs.getString(K_THEME, null)))
+
+    /** „Aspetto“: light unless the driver chose otherwise; a phone setting, kept across sign-out (inv. 32). */
+    val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
     private val _clockWrong = MutableStateFlow(false)
     val clockWrong: StateFlow<Boolean> = _clockWrong.asStateFlow()
@@ -92,12 +98,21 @@ class AppState(context: Context) {
         _mustChangePassword.value = on
     }
 
+    fun setTheme(mode: ThemeMode) {
+        prefs.edit(commit = true) { putString(K_THEME, mode.name) }
+        _theme.value = mode
+    }
+
     fun setClockWrong(wrong: Boolean) {
         _clockWrong.value = wrong
     }
 
     fun clear() {
-        prefs.edit(commit = true) { clear() }
+        val theme = _theme.value
+        prefs.edit(commit = true) {
+            clear()
+            putString(K_THEME, theme.name)
+        }
         _demo.value = false
         _mustChangePassword.value = false
         _identity.value = null
@@ -141,5 +156,6 @@ class AppState(context: Context) {
         const val K_REVOKED_AT = "revokedAt"
         const val K_DEMO = "demo"
         const val K_MUST_CHANGE = "mustChangePassword"
+        const val K_THEME = "theme"
     }
 }

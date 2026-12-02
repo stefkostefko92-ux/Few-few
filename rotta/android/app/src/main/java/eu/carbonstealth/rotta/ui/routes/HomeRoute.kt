@@ -69,6 +69,7 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
     val proofs by app.proofsToday.collectAsStateWithLifecycle()
     val serviceAlive by TrackingService.running.collectAsStateWithLifecycle()
     val demo by app.demo.collectAsStateWithLifecycle()
+    val theme by app.theme.collectAsStateWithLifecycle()
 
     val startTrip: (String) -> Unit = { tripId ->
         when {
@@ -109,12 +110,13 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
                 Tab.STOPS -> StopsContent(stops, openStop)
                 Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name })
                 Tab.PRIVACY -> PrivacyContent(
-                    PrivacyUi(profile, session, identity?.companyName.orEmpty()),
+                    PrivacyUi(profile, session, identity?.companyName.orEmpty(), theme),
                     PrivacyActions(
                         pause = { app.pause(it) },
                         resume = { app.resume(it) },
                         endTrip = { app.end(it) },
                         openHistory = openHistory,
+                        pickTheme = { app.setTheme(it) },
                         disconnect = {
                             scope.launch {
                                 unsent = app.unsentCount()

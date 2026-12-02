@@ -264,4 +264,10 @@
     <string name="pw_err_rejected">Parola nu este acceptată: cel puțin 12 caractere.</string>
     <string name="pw_err_failed">Nu s-a putut salva. Încearcă din nou puțin mai târziu.</string>
     <string name="pw_logout">Ieși</string>
+
+    <!-- Светла и тъмна тема (android/SPEC инв. 32). -->
+    <string name="theme_title">Aspect</string>
+    <string name="theme_light">Luminos</string>
+    <string name="theme_dark">Întunecat</string>
+    <string name="theme_system">Ca telefonul</string>
 </resources>

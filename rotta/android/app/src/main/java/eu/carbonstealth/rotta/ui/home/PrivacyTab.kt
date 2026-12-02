@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.data.TrackSessionEntity
 import eu.carbonstealth.rotta.net.ProfileDto
 import eu.carbonstealth.rotta.ui.UiFormat
+import eu.carbonstealth.rotta.ui.components.ChoiceChip
 import eu.carbonstealth.rotta.ui.components.GlassButton
 import eu.carbonstealth.rotta.ui.components.LiveDot
 import eu.carbonstealth.rotta.ui.components.ResponsiveGroup
@@ -37,9 +39,15 @@ import eu.carbonstealth.rotta.ui.theme.Glyph
 import eu.carbonstealth.rotta.ui.theme.Icons
 import eu.carbonstealth.rotta.ui.theme.Palette
 import eu.carbonstealth.rotta.ui.theme.RottaType
+import eu.carbonstealth.rotta.ui.theme.ThemeMode
 
 @Immutable
-data class PrivacyUi(val profile: ProfileDto?, val session: TrackSessionEntity?, val companyName: String)
+data class PrivacyUi(
+    val profile: ProfileDto?,
+    val session: TrackSessionEntity?,
+    val companyName: String,
+    val theme: ThemeMode = ThemeMode.LIGHT,
+)
 
 class PrivacyActions(
     val pause: (String) -> Unit,
@@ -47,6 +55,7 @@ class PrivacyActions(
     val endTrip: (String) -> Unit,
     val openHistory: () -> Unit,
     val disconnect: () -> Unit,
+    val pickTheme: (ThemeMode) -> Unit = {},
 )
 
 /** Transparency for the driver (android/SPEC inv. 20): what is collected, on which basis, who sees it. */
@@ -73,6 +82,7 @@ fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = 
         if (ui.companyName.isNotBlank()) {
             Text(stringResource(R.string.controller, ui.companyName), style = RottaType.Caption, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
+        ThemeCard(ui.theme, actions.pickTheme)
         GlassButton(stringResource(R.string.disconnect), Icons.LinkOff, actions.disconnect, Modifier.fillMaxWidth(), iconTint = Palette.Danger)
         Spacer(Modifier.padding(bottom = 88.dp))
     }
@@ -171,6 +181,26 @@ private fun Rule(icon: String, title: String, text: String) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, style = RottaType.BodyStrong.copy(fontSize = RottaType.Label.fontSize))
             if (text.isNotEmpty()) Text(text, style = RottaType.Caption)
+        }
+    }
+}
+
+/** „Aspetto“ (android/SPEC inv. 32): light by default, dark, or like the phone. */
+@Composable
+private fun ThemeCard(current: ThemeMode, pick: (ThemeMode) -> Unit) {
+    val options = listOf(
+        Triple(ThemeMode.LIGHT, Icons.LightMode, R.string.theme_light),
+        Triple(ThemeMode.DARK, Icons.DarkMode, R.string.theme_dark),
+        Triple(ThemeMode.SYSTEM, Icons.BrightnessAuto, R.string.theme_system),
+    )
+    GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.theme_title), style = RottaType.Label.copy(color = Palette.TextMid), modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+            ResponsiveGroup(items = 3, minItemWidth = 104.dp, modifier = Modifier.selectableGroup()) { item, _ ->
+                options.forEach { (mode, icon, label) ->
+                    ChoiceChip(stringResource(label), icon, selected = mode == current, onClick = { pick(mode) }, modifier = item)
+                }
+            }
         }
     }
 }

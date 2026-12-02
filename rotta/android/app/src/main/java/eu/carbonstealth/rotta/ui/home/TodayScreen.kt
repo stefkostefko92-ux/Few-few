@@ -177,7 +177,7 @@ private fun TrackingCapsule(ui: TodayUi, actions: TodayActions) {
                 }
                 val toggle = stringResource(if (paused) R.string.action_resume else R.string.action_pause)
                 Row(
-                    Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+                    Modifier.size(44.dp).clip(CircleShape).background(Palette.Selected)
                         .clickable(role = Role.Button) { if (paused) actions.resume(s.localId) else actions.pause(s.localId) }
                         .semantics { contentDescription = toggle },
                     horizontalArrangement = Arrangement.Center,

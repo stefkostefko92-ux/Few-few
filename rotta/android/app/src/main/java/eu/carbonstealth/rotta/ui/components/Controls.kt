@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -96,8 +98,8 @@ fun TileButton(text: String, icon: String, onClick: () -> Unit, modifier: Modifi
         modifier
             .defaultMinSize(minHeight = if (horizontal) 56.dp else 64.dp)
             .clip(shape)
-            .background(Color(0x4D040C14))
-            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), shape)
+            .background(Palette.WellSoft)
+            .border(BorderStroke(1.dp, Palette.Hairline), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 10.dp, horizontal = if (horizontal) 16.dp else 8.dp),
         contentAlignment = if (horizontal) Alignment.CenterStart else Alignment.Center,
@@ -192,4 +194,23 @@ fun LiveDot(live: Boolean, modifier: Modifier = Modifier, size: Dp = 12.dp) {
             .clip(CircleShape)
             .background(if (live) Palette.Amber else Palette.Mute),
     )
+}
+
+/** One of a few exclusive options (theme, outcome): sky when chosen, a quiet well otherwise. */
+@Composable
+fun ChoiceChip(text: String, icon: String?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier.heightIn(min = 48.dp).clip(shape)
+            .background(if (selected) Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky)) else SolidColor(Palette.WellSoft))
+            .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else Palette.Hairline, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        val tint = if (selected) Palette.OnPrimary else Palette.Text
+        if (icon != null) Glyph(icon, size = 20.dp, tint = tint)
+        Text(text, style = RottaType.Label.copy(color = tint), maxLines = 2)
+    }
 }

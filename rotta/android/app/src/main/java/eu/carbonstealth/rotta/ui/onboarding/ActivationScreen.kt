@@ -161,8 +161,8 @@ private fun LanguageChip(name: String, tag: String, selected: Boolean, onClick: 
         name,
         style = RottaType.Label.copy(color = if (selected) Palette.OnPrimary else Palette.Text, localeList = LocaleList(tag)),
         modifier = Modifier.heightIn(min = 44.dp).clip(shape)
-            .background(if (selected) Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky)) else SolidColor(Color(0x52040C14)))
-            .border(1.dp, Color.White.copy(alpha = if (selected) 0.6f else 0.18f), shape)
+            .background(if (selected) Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky)) else SolidColor(Palette.WellSoft))
+            .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else Palette.Hairline, shape)
             .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
     )
 }
@@ -178,7 +178,7 @@ private fun CodeEntry(code: TextFieldState) {
                 inputTransformation = InputTransformation.maxLengthTrim(200),
                 textStyle = RottaType.Body.copy(color = Palette.Text),
                 cursorBrush = SolidColor(Palette.Focus),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x66040C14))
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Well)
                     .padding(12.dp).semantics { contentDescription = label },
             )
         }
