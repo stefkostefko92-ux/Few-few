@@ -234,6 +234,21 @@ enum EsitoIntervento {
   NON_RISOLVIBILE
 }
 
+/// В какво състояние е заварена уредбата (рапортът за интервенция, docs/spec/rapporto-intervento.md).
+enum StatoArrivoImpianto {
+  IN_SERVIZIO
+  CON_ANOMALIE
+  FERMO
+}
+
+/// В какво състояние се оставя — без него рапортът не се подписва.
+enum StatoPartenzaImpianto {
+  IN_SERVIZIO
+  DA_RICONTROLLARE
+  IN_ATTESA_RICAMBI
+  FERMO_PER_SICUREZZA
+}
+
 enum TipoDocumento {
   CARTELLO_CANTIERE
   VERBALE_CANTIERE
@@ -1494,11 +1509,45 @@ model Rapportino {
   firmatarioNome          String?
   firmatarioRuolo         String?
   firmatoAt               DateTime?
-  tenantId                String?   @db.Uuid
-  createdAt               DateTime  @default(now())
-  updatedAt               DateTime  @updatedAt
 
-  ordineLavoro OrdineLavoro @relation(fields: [ordineLavoroId], references: [id], onDelete: Cascade)
+  // ── Рапортът като в Rilievi (docs/spec/rapporto-intervento.md) ───────────
+  //
+  // Добавени — всички nullable: рапортите отпреди остават каквито са.
+  segnalato          String?                @db.VarChar(500)
+  statoArrivo        StatoArrivoImpianto?
+  /// „Lavori eseguiti“ — до 20 реда (част, действие, описание, количество); чете се с недоверие (`rapporto/lavori.ts`).
+  lavori             Json?
+  statoPartenza      StatoPartenzaImpianto?
+  proveFunzionamento Boolean?
+  /// „HH:MM“; нощно повикване минава през полунощ — редът не се проверява.
+  oraArrivo          String?                @db.VarChar(5)
+  oraFine            String?                @db.VarChar(5)
+  altriTecnici       String?                @db.VarChar(200)
+  noteCliente        String?                @db.VarChar(1000)
+  /// Подписът на техника (PNG от платното), както `firmaCliente`.
+  firmaTecnico       String?
+  firmaTecnicoNome   String?                @db.VarChar(120)
+  /// SHA-256 на нарисуваното (`rapporto/firma-pixel.ts`) — за отказа на повторен подпис, глобално.
+  firmaTecnicoHash   String?                @db.Char(64)
+  firmaClienteHash   String?                @db.Char(64)
+  /// Показаното при потвърждението (F2): страницата и PDF-ът рисуват само него след подписа.
+  istantanea         Json?
+  impronta           String?                @db.Char(64)
+  /// HMAC-SHA256 с CHIAVE_SIGILLO; `sigilloKid` — с кой ключ; етикетът — нов (v1) или отпреди (legacy).
+  sigillo            String?                @db.Char(64)
+  sigilloKid         String?                @db.Char(16)
+  etichettaSigillo   String?                @db.VarChar(40)
+  confermatoAt       DateTime?
+  confermatoDa       String?                @db.Uuid
+  /// Подписан преди печата и още незапечатан (F1). Миграцията го дава на подписаните ТОГАВА; печатът при старта
+  /// (`scripts/sigilla-storici.ts`) го сваля в същия UPDATE — запечатан отпреди не се запечатва втори път.
+  storicoDaSigillare Boolean                @default(false)
+  tenantId           String?                @db.Uuid
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  // RESTRICT (F6): ордин с рапорт не се трие — подписаният рапорт не изчезва с него, а материалите са движили склада.
+  ordineLavoro OrdineLavoro @relation(fields: [ordineLavoroId], references: [id], onDelete: Restrict)
   impianto     Impianto?    @relation(fields: [impiantoId], references: [id])
   tecnico      Dipendente?  @relation(fields: [tecnicoId], references: [id])
 
@@ -1506,6 +1555,8 @@ model Rapportino {
 
   @@unique([tenantId, numero])
   @@index([tenantId])
+  @@index([firmaTecnicoHash])
+  @@index([firmaClienteHash])
   @@index([ordineLavoroId])
   @@index([impiantoId])
   @@map("rapportini")

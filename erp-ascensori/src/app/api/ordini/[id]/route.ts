@@ -55,6 +55,16 @@ export const DELETE = gestito(async (_req, ctx) => {
     where: { id, ...filtroTenant(s) },
   });
   if (!prima) throw new ErroreHttp(404, "Ordine non trovato");
+  // Ордин с рапорт не се трие (docs/spec/rapporto-intervento.md, F6): подписаният рапорт не бива да изчезне с него,
+  // а материалите му са движили склада. Базата го пази и сама (`ON DELETE RESTRICT`); тук е обяснението за човека.
+  const rapportini = await prisma.rapportino.count({
+    where: { ordineLavoroId: id, ...filtroTenant(s) },
+  });
+  if (rapportini > 0)
+    throw new ErroreHttp(
+      409,
+      "L'ordine ha dei rapportini e non si può eliminare: annullalo.",
+    );
   await prisma.ordineLavoro.delete({ where: { id } });
   await scriviAudit({
     azione: "DELETE",

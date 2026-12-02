@@ -205,3 +205,34 @@ describe("рапорт от опашката на телефона (без дв�
     );
   });
 });
+
+// docs/spec/rapporto-intervento.md, F6: ордин с рапорт не се трие — подписаният рапорт не изчезва с него, а
+// материалите му са движили склада. Без рапорт — трие се както досега.
+describe("ordine con rapportini", () => {
+  test("non si elimina (409, annullalo); senza rapportini sì", async () => {
+    const o = await master.post<{ id: string }>("/api/ordini", {
+      oggetto: unico("OrdDel"),
+    });
+    assert.equal(o.status, 201);
+    const r = await tecnico.post<{ id: string }>(
+      `/api/ordini/${o.dati.id}/rapportini`,
+      { descrizione: "Controllo.", oreLavoro: "1", esito: "RISOLTO" },
+    );
+    assert.equal(r.status, 201, JSON.stringify(r.dati));
+    const vietato = await master.del(`/api/ordini/${o.dati.id}`);
+    assert.equal(vietato.status, 409);
+    assert.match(JSON.stringify(vietato.dati), /annull/i);
+    assert.equal(
+      (await master.get(`/api/rapportini/${r.dati.id}`)).status,
+      200,
+    );
+
+    const vuoto = await master.post<{ id: string }>("/api/ordini", {
+      oggetto: unico("OrdDel"),
+    });
+    assert.equal(
+      (await master.del(`/api/ordini/${vuoto.dati.id}`)).status,
+      200,
+    );
+  });
+});
