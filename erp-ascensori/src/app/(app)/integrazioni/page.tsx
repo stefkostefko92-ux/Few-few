@@ -5,6 +5,7 @@
 // Двете са на един екран, защото са една задача: „свържи счетоводния софтуер".
 // Ключът е за дърпане, webhook-ът — за бутане.
 
+import IntegrazioneRilievi from "@/components/IntegrazioneRilievi";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/fetch-client";
 import CodaNotifiche from "@/components/CodaNotifiche";
@@ -398,6 +399,8 @@ export default function Pagina() {
           въпросът „защо не стигна известието" е същият въпрос като „защо не
           стигна webhook-ът", и се задава на едно място. */}
       <CodaNotifiche />
+
+      <IntegrazioneRilievi />
     </div>
   );
 }

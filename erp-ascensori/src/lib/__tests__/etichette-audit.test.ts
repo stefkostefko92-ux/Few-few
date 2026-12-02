@@ -31,6 +31,7 @@ test("етикетът пада обратно на суровата стойн�
   assert.equal(etichetta(ENTITA_AUDIT, "users"), "Utente");
   assert.equal(etichetta(ENTITA_AUDIT, "sconosciuta"), "sconosciuta");
   assert.equal(etichetta(AZIONE_AUDIT, "LOGIN"), "Accesso");
+  assert.equal(etichetta(AZIONE_AUDIT, "EXPORT"), "Esportazione");
   assert.equal(etichetta(STATO_LABEL, "RIFIUTATA"), "Rifiutata dalla PA");
 });
 

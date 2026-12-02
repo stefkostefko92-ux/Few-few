@@ -43,13 +43,14 @@ function BottoneControllo() {
       automezziAggiornati: number;
       preventiviScaduti: number;
       fattureScadute: number;
+      prescrizioniInScadenza: number;
       error?: string;
     }>("/api/scadenze/check", { method: "POST" });
     setInCorso(false);
     const d = r.dati;
     setEsito(
       r.ok
-        ? `Avvisi generati: ${d.notificheScadenze} · automezzi aggiornati: ${d.automezziAggiornati} · preventivi scaduti: ${d.preventiviScaduti} · fatture scadute: ${d.fattureScadute}`
+        ? `Avvisi generati: ${d.notificheScadenze} · automezzi aggiornati: ${d.automezziAggiornati} · preventivi scaduti: ${d.preventiviScaduti} · fatture scadute: ${d.fattureScadute} · prescrizioni in scadenza o scadute: ${d.prescrizioniInScadenza}`
         : (d.error ?? "Errore"),
     );
   }

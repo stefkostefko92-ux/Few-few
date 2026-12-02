@@ -651,6 +651,21 @@
     "96bc61bb2c8bcd7da4ecb2afb8a556a1b6008f3c": [
       "kodadjiyata"
     ],
+    "61863428dc759174923ac5f027c30875c6ccf728": [
+      "kodadjiyata"
+    ],
+    "21f0dec13eeac385d1d006d8ca7bc80a6ef82094": [
+      "ai-djiyata",
+      "kodadjiyata"
+    ],
+    "e819be27665bae098398b73e157c64f06cb6f379": [
+      "ai-djiyata",
+      "kodadjiyata"
+    ],
+    "7665332fa3377ebc113ac4acf6424f437f4b25fb": [
+      "ai-djiyata",
+      "kodadjiyata"
+    ],
     "2498a9efaba481e585d967c0570157febd2bee0d": [
       "diskordjiyata",
       "kodadjiyata"
@@ -1657,22 +1672,6 @@
       "date": "2026-10-27"
     },
     {
-      "pr": 296,
-      "sha": "e2decf54d51e239c7a63b90d0f6b5681058f7e6d",
-      "agent": "kodadjiyata",
-      "verdict": "поправки",
-      "costUsd": 2.31,
-      "date": "2026-11-14"
-    },
-    {
-      "pr": 296,
-      "sha": "e2decf54d51e239c7a63b90d0f6b5681058f7e6d",
-      "agent": "prodavacha",
-      "verdict": "поправки",
-      "costUsd": 1.84,
-      "date": "2026-11-14"
-    },
-    {
       "pr": 387,
       "sha": "e880aac62e2670a3e3a6989c538d0037f5556f86",
       "agent": "kodadjiyata",
@@ -1687,6 +1686,22 @@
       "verdict": "чисто",
       "costUsd": 1.1,
       "date": "2026-11-15"
+    },
+    {
+      "pr": 296,
+      "sha": "e2decf54d51e239c7a63b90d0f6b5681058f7e6d",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 2.31,
+      "date": "2026-11-14"
+    },
+    {
+      "pr": 296,
+      "sha": "e2decf54d51e239c7a63b90d0f6b5681058f7e6d",
+      "agent": "prodavacha",
+      "verdict": "поправки",
+      "costUsd": 1.84,
+      "date": "2026-11-14"
     },
     {
       "pr": 434,
@@ -3271,6 +3286,62 @@
       "verdict": "поправки",
       "costUsd": 1.21,
       "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "61863428dc759174923ac5f027c30875c6ccf728",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.48,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "21f0dec13eeac385d1d006d8ca7bc80a6ef82094",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 1.61,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "21f0dec13eeac385d1d006d8ca7bc80a6ef82094",
+      "agent": "ai-djiyata",
+      "verdict": "чисто",
+      "costUsd": 0.88,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "e819be27665bae098398b73e157c64f06cb6f379",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 2.03,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "e819be27665bae098398b73e157c64f06cb6f379",
+      "agent": "ai-djiyata",
+      "verdict": "чисто",
+      "costUsd": 0.87,
+      "date": "2026-12-01"
+    },
+    {
+      "pr": 570,
+      "sha": "7665332fa3377ebc113ac4acf6424f437f4b25fb",
+      "agent": "kodadjiyata",
+      "verdict": "поправки",
+      "costUsd": 2.99,
+      "date": "2026-12-02"
+    },
+    {
+      "pr": 570,
+      "sha": "7665332fa3377ebc113ac4acf6424f437f4b25fb",
+      "agent": "ai-djiyata",
+      "verdict": "чисто",
+      "costUsd": 0.64,
+      "date": "2026-12-02"
     },
     {
       "pr": 561,

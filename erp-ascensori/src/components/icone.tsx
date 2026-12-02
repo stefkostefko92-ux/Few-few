@@ -25,6 +25,7 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowsHorizontal,
+  Barcode,
   CaretLeft,
   CaretRight,
   Check,
@@ -68,6 +69,9 @@ export const IcoQr = () => (
   <QrCode size={DIM.tabella} weight="bold" aria-hidden />
 );
 /** Изнасяне на файл (XML за SDI) — различно действие от печата. */
+export const IcoBarcode = () => (
+  <Barcode size={DIM.bottone} weight="bold" aria-hidden />
+);
 export const IcoEsporta = () => (
   <DownloadSimple size={DIM.tabella} weight="bold" aria-hidden />
 );

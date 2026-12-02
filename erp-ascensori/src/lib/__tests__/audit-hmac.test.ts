@@ -11,6 +11,7 @@ import {
   serializzaStabile,
   firmaAncora,
   verificaAncora,
+  dettagliPerFirma,
 } from "../audit-hmac";
 
 const CHIAVE = "test-chiave-hmac-abbastanza-lunga-32+";
@@ -244,4 +245,52 @@ test("котвата: подписът върви с фирмата, поред�
     verificaAncora("", 42n, "abc", "corta", { corrente: CHIAVE }),
     false,
   );
+});
+
+// ПОДПИСВА СЕ ТОВА, КОЕТО СЕ ЗАПИСВА. Ключ със стойност `undefined` (напр.
+// `{ da, dopo, nota }` без бележка) се подписваше като `"nota":null`, а jsonb
+// го записва БЕЗ ключа — проверката смяташе друг низ и законният ред излизаше
+// „подправен" (фалшива тревога, точно каквото коментарът на
+// `serializzaStabile` казва, че не бива да има). Видяно 2026-12-01: всяка смяна
+// на статус на ордин без бележка.
+test("dettagliPerFirma: undefined изчезва, датата става низ — като в jsonb", () => {
+  const d = new Date("2026-12-01T10:00:00.000Z");
+  assert.deepEqual(
+    dettagliPerFirma({
+      da: "EMESSO",
+      dopo: "CONFERMATO",
+      nota: undefined,
+      quando: d,
+    }),
+    { da: "EMESSO", dopo: "CONFERMATO", quando: "2026-12-01T10:00:00.000Z" },
+  );
+  assert.equal(dettagliPerFirma(undefined), null);
+  assert.equal(dettagliPerFirma(null), null);
+  assert.deepEqual(dettagliPerFirma([1, undefined]), [1, null]);
+});
+
+test("ред с бележка undefined се проверява след запис и прочитане", () => {
+  const chiave = "k".repeat(32);
+  const scritto = {
+    azione: "STATE_CHANGE",
+    entita: "ordini_lavoro",
+    entitaId: "x",
+    dettagli: dettagliPerFirma({
+      da: "EMESSO",
+      dopo: "CONFERMATO",
+      nota: undefined,
+    }),
+    ip: null,
+    userAgent: null,
+    utenteId: "u",
+    createdAt: new Date("2026-12-01T10:00:00.000Z"),
+    hmacPrecedente: null,
+  };
+  const firma = firmaAudit(scritto, chiave);
+  // Каквото връща jsonb: обектът без ключа `nota`.
+  const letto = {
+    ...scritto,
+    dettagli: JSON.parse(JSON.stringify(scritto.dettagli)),
+  };
+  assert.equal(firmaAudit(letto, chiave), firma);
 });

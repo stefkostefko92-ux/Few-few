@@ -4,6 +4,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
 
 /**
  * Идемпотентно създаване по НЕуникален критерий.
@@ -81,6 +82,8 @@ async function main() {
       email: "amministrazione@ascensoridemo.it",
       pec: "ascensoridemo@pec.it",
       iban: "IT60X0542811101000000123456",
+      // Кодът SIA за Ri.Ba. — измислен за демото, дава го банката.
+      codiceSia: "DEM01",
       rea: "MI-1234567",
       capitaleSociale: "50.000,00 €",
       notePiePagina:
@@ -177,6 +180,9 @@ async function main() {
       codiceFiscale: "97123456789",
       pec: "torreaurora@pec.it",
       unitaImmobiliari: 42,
+      // Банката на длъжника за Ri.Ba. (само ABI/CAB — сметката не трябва).
+      abiAppoggio: "03069",
+      cabAppoggio: "09400",
       amministratoreId: amministratori[0].id,
     },
     {
@@ -398,6 +404,8 @@ async function main() {
       sogliaMinima: 20,
       prezzoAcquisto: "12.50",
       prezzoVendita: "24.00",
+      // Баркодът на кутията — за търсенето от телефона в буса.
+      barcode: "8001234567890",
     },
     {
       codice: "OLIO-H68",
@@ -420,6 +428,138 @@ async function main() {
       },
     );
   }
+
+  // ── Il furgone del tecnico (docs/spec/magazzino-furgone.md) ───────────────
+  // Демо техникът Е служителят-шофьор на GA123BC (иначе „Il mio furgone“ е
+  // празно), а в буса има малко стока — заредена с трансфер: двете движения с
+  // общ ключ са следата, наличността не е написана на ръка.
+  await prisma.user.updateMany({
+    where: { email: "tecnico@erp-ascensori.local", dipendenteId: null },
+    data: { dipendenteId: dipendenti[0].id },
+  });
+  const furgoneDemo = await prisma.automezzo.findFirst({
+    where: { targa: "GA123BC", tenantId: null },
+  });
+  if (
+    furgoneDemo &&
+    (await prisma.giacenzaAutomezzo.count({
+      where: { automezzoId: furgoneDemo.id },
+    })) === 0
+  ) {
+    const carichi: [string, number, number | null][] = [
+      ["PULS-LED", 3, 2],
+      ["OLIO-H68", 5, null],
+    ];
+    for (const [codice, q, minimo] of carichi) {
+      const a = await prisma.articoloMagazzino.findFirst({
+        where: { codice, tenantId: null },
+      });
+      if (!a || a.quantita < q) continue;
+      const trasferimentoId = randomUUID();
+      const nota = `Carico furgone ${furgoneDemo.targa}`;
+      await prisma.$transaction([
+        prisma.articoloMagazzino.update({
+          where: { id: a.id },
+          data: { quantita: { decrement: q } },
+        }),
+        prisma.giacenzaAutomezzo.create({
+          data: {
+            automezzoId: furgoneDemo.id,
+            articoloId: a.id,
+            quantita: q,
+            sogliaMinima: minimo,
+          },
+        }),
+        prisma.movimentoMagazzino.createMany({
+          data: [
+            {
+              articoloId: a.id,
+              tipo: "USCITA",
+              quantita: q,
+              trasferimentoId,
+              nota,
+            },
+            {
+              articoloId: a.id,
+              tipo: "ENTRATA",
+              quantita: q,
+              trasferimentoId,
+              nota,
+              automezzoId: furgoneDemo.id,
+            },
+          ],
+        }),
+      ]);
+    }
+  }
+
+  // ── Доставчици и поръчка (docs/spec/ordini-fornitore.md) ──────────────────
+  // PULS-LED остава под минимума без поръчка — предложението има какво да
+  // покаже; за въжето има изпратена поръчка, която чака стоката.
+  const fornitoreRicambi = await creaSeMancante(
+    prisma.fornitore,
+    { ragioneSociale: "Ricambi Ascensori Nord S.r.l.", tenantId: null },
+    {
+      ragioneSociale: "Ricambi Ascensori Nord S.r.l.",
+      partitaIva: "09876543210",
+      email: "ordini@ricambinord.example",
+      telefono: "02 5550 1234",
+      indirizzo: "Via dell'Industria 4, 20090 Segrate (MI)",
+    },
+  );
+  const fornitoreOleodinamica = await creaSeMancante(
+    prisma.fornitore,
+    { ragioneSociale: "Oleodinamica Lombarda S.p.A.", tenantId: null },
+    {
+      ragioneSociale: "Oleodinamica Lombarda S.p.A.",
+      partitaIva: "01122334455",
+      email: "vendite@oleolombarda.example",
+    },
+  );
+  await prisma.articoloMagazzino.updateMany({
+    where: {
+      codice: { in: ["FUNE-D10", "PULS-LED"] },
+      tenantId: null,
+      fornitoreId: null,
+    },
+    data: { fornitoreId: fornitoreRicambi.id },
+  });
+  await prisma.articoloMagazzino.updateMany({
+    where: { codice: "OLIO-H68", tenantId: null, fornitoreId: null },
+    data: { fornitoreId: fornitoreOleodinamica.id },
+  });
+  const fune = await prisma.articoloMagazzino.findFirst({
+    where: { codice: "FUNE-D10", tenantId: null },
+  });
+  await creaSeMancante(
+    prisma.ordineFornitore,
+    { numero: "OF-2026-0001", tenantId: null },
+    {
+      numero: "OF-2026-0001",
+      fornitoreId: fornitoreRicambi.id,
+      stato: "INVIATO",
+      dataOrdine: fraGiorni(-4),
+      inviatoAt: fraGiorni(-3),
+      dataPrevista: fraGiorni(4),
+      totale: "445.00",
+      utenteId: master.id,
+      righe: {
+        create: [
+          {
+            articoloId: fune?.id ?? null,
+            descrizione: "FUNE-D10 — Fune d'acciaio Ø10 mm (metro)",
+            quantita: 100,
+            prezzoUnitario: "4.2000",
+          },
+          {
+            descrizione: "Trasporto",
+            quantita: 1,
+            prezzoUnitario: "25.0000",
+          },
+        ],
+      },
+    },
+  );
 
   // ── Preventivo с voci ────────────────────────────────────────────────────
   const preventivo = await creaSeMancante(
@@ -722,6 +862,136 @@ async function main() {
       },
     });
   }
+
+  // ── Reperibilità + chiamate (docs/spec/chiamate.md) ──────────────────────
+  // Дежурство без дупки: седмични смени от понеделник 08:00, двама техници на
+  // смени, от миналия понеделник 12 седмици напред — „кой е дежурен сега" има
+  // отговор по всяко време, в което някой отвори демото.
+  const tecniciDemo = dipendenti.filter((d) => d.tipo === "TECNICO");
+  if (
+    tecniciDemo.length >= 2 &&
+    (await prisma.turnoReperibilita.count({ where: { tenantId: null } })) === 0
+  ) {
+    const lunedi = new Date();
+    lunedi.setHours(8, 0, 0, 0);
+    lunedi.setDate(lunedi.getDate() - ((lunedi.getDay() + 6) % 7) - 7);
+    for (let s = 0; s < 13; s++) {
+      const inizio = new Date(lunedi.getTime() + s * 7 * 86_400_000);
+      await prisma.turnoReperibilita.create({
+        data: {
+          dipendenteId: tecniciDemo[s % 2].id,
+          inizio,
+          fine: new Date(inizio.getTime() + 7 * 86_400_000),
+          note: "Turno settimanale (demo)",
+        },
+      });
+    }
+  }
+  if ((await prisma.chiamata.count({ where: { tenantId: null } })) === 0) {
+    const anno = new Date().getFullYear();
+    const minutiFa = (m: number) => new Date(Date.now() - m * 60_000);
+    await prisma.chiamata.create({
+      data: {
+        numero: `CH-${anno}-0001`,
+        canale: "TELEFONO",
+        tipo: "GUASTO_FERMO",
+        ricevutaAt: minutiFa(25),
+        impiantoId: impianti[1].id,
+        descrizione:
+          "La cabina resta ferma al piano terra con le porte aperte.",
+        nomeChiamante: "Portineria",
+        telefonoChiamante: "+39 02 5550101",
+        registrataDa: "Demo",
+      },
+    });
+    await prisma.chiamata.create({
+      data: {
+        numero: `CH-${anno}-0002`,
+        canale: "QR",
+        tipo: "GUASTO_IN_SERVIZIO",
+        ricevutaAt: minutiFa(70),
+        impiantoId: impianti[0].id,
+        descrizione: "Rumore forte quando la cabina riparte dal terzo piano.",
+        // Код за статуса с фиксирана демо стойност — 22 знака, като истинския.
+        codicePubblico: "demoStatoSegnalazione1",
+      },
+    });
+    await prisma.chiamata.create({
+      data: {
+        numero: `CH-${anno}-0003`,
+        canale: "TELEFONO",
+        tipo: "ALTRO",
+        ricevutaAt: minutiFa(60 * 26),
+        impiantoId: impianti[2].id,
+        descrizione: "Richiesta di informazioni sulla prossima verifica.",
+        stato: "CHIUSA",
+        chiusaAt: minutiFa(60 * 25),
+        esito: "Informazione data al telefono",
+        registrataDa: "Demo",
+      },
+    });
+  }
+
+  // ── Guasti ricorrenti (docs/spec/guasti-ricorrenti.md) ───────────────────
+  // impianti[1] спира за трети път за 90 дни (заедно с CH-0001 отгоре):
+  // страницата и таблото имат какво да предупредят в демото.
+  const annoGuasti = new Date().getFullYear();
+  const giorniFa = (g: number, minuti = 0) =>
+    new Date(Date.now() - g * 86_400_000 + minuti * 60_000);
+  for (const g of [
+    { n: "0004", tipo: "GUASTO_FERMO" as const, giorni: 12 },
+    { n: "0005", tipo: "GUASTO_IN_SERVIZIO" as const, giorni: 41 },
+  ]) {
+    const numero = `CH-${annoGuasti}-${g.n}`;
+    if (await prisma.chiamata.findFirst({ where: { numero, tenantId: null } }))
+      continue;
+    await prisma.chiamata.create({
+      data: {
+        numero,
+        canale: "TELEFONO",
+        tipo: g.tipo,
+        ricevutaAt: giorniFa(g.giorni),
+        impiantoId: impianti[1].id,
+        descrizione:
+          g.tipo === "GUASTO_FERMO"
+            ? "Cabina ferma al secondo piano, porte chiuse."
+            : "Porte di piano che si riaprono più volte.",
+        stato: "CHIUSA",
+        chiusaAt: giorniFa(g.giorni, 180),
+        esito: "Ripristinato dal tecnico",
+        registrataDa: "Demo",
+      },
+    });
+  }
+
+  // ── Giri di manutenzione (docs/spec/giri.md) ─────────────────────────────
+  // Четири посещения в ТЕКУЩИЯ месец в две общини, три — още неразпределени:
+  // страницата с обиколките има какво да покаже и да разпредели в демото.
+  // Номерата са в отделна поредица (`ODL-<година>-09xx`), за да не се
+  // сблъскат с номерата, които приложението ще дава.
+  const ora = new Date();
+  const anno = ora.getFullYear();
+  const visiteDemo = [
+    { n: 901, imp: impianti[0], giorno: 8, tecnico: null },
+    { n: 902, imp: impianti[2], giorno: 8, tecnico: null },
+    { n: 903, imp: impianti[0], giorno: 22, tecnico: null },
+    { n: 904, imp: impianti[1], giorno: 15, tecnico: dipendenti[0] },
+  ];
+  for (const v of visiteDemo)
+    await creaSeMancante(
+      prisma.ordineLavoro,
+      { numero: `ODL-${anno}-0${v.n}`, tenantId: null },
+      {
+        numero: `ODL-${anno}-0${v.n}`,
+        stato: "EMESSO",
+        priorita: "ORDINARIA",
+        oggetto: `Manutenzione programmata — impianto ${v.imp.matricola}`,
+        descrizione: "Visita periodica (demo).",
+        dataInizio: new Date(anno, ora.getMonth(), v.giorno, 9),
+        impiantoId: v.imp.id,
+        tecnicoId: v.tecnico?.id,
+      },
+    );
 
   // Броячът трябва да е след издадения код: иначе следващата фактура получава
   // 00001 наново и SDI я отхвърля като дубликат.

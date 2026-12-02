@@ -77,6 +77,21 @@ const PAGINE = [
   ["31-amministrazione", "/amministrazione"],
   ["32-utente-sicurezza", "/utenti", { clicca: "Sicurezza" }],
   ["33-modello-documenti", "/impostazioni/documenti"],
+  ["34-chiamate", "/chiamate"],
+  ["35-reperibilita", "/reperibilita"],
+  ["38-giri", "/giri"],
+  ["39-prescrizioni", "/prescrizioni"],
+  ["40-guasti", "/guasti"],
+  ["41-verifiche-periodiche", "/verifiche-periodiche"],
+  ["42-emissione-fatture", "/fatture/emissione"],
+  ["43-adeguamento-istat", "/contratti/istat"],
+  ["44-fornitori", "/fornitori"],
+  ["45-ordini-fornitore", "/ordini-fornitore"],
+  ["46-ordine-fornitore-dettaglio", null, { primo: "/ordini-fornitore" }],
+  ["47-riba", "/incassi/riba"],
+  ["48-fattura-elettronica", "/fatture/sdi"],
+  ["49-furgoni", "/furgoni", { clicca: "GA123BC" }],
+  ["50-importa-dati", "/importa"],
 ];
 
 let server;
@@ -219,6 +234,9 @@ async function main() {
 
   // Входът се снима БЕЗ сесия — иначе се пренасочва.
   await scatta(page, "01-login", "/login");
+  // Сигналът от QR и статусът му — каквото вижда живущият, без вход.
+  await scatta(page, "36-segnalazione-qr", "/i/MI-2024-0158");
+  await scatta(page, "37-stato-segnalazione", "/s/demoStatoSegnalazione1");
   await entra(page);
   for (const [nome, percorso, opzioni] of PAGINE) {
     if (opzioni?.senzaSessione) continue;
@@ -236,11 +254,16 @@ async function main() {
     timezoneId: "Europe/Rome",
   });
   const tel = await mobile.newPage();
+  // Живущият сканира от телефон — снимката е без сесия, преди входа.
+  await scatta(tel, "m0-segnalazione-qr", "/i/MI-2024-0158");
   await entra(tel);
   // Потокът на техника от телефон: списък → детайл → срокове → документи.
   // Детайлите са там, където таблиците и формите се чупят първи на тясно.
   for (const [nome, percorso, opzioni] of [
     ["m1-dashboard", "/dashboard"],
+    ["m17-chiamate", "/chiamate"],
+    ["m18-prescrizioni", "/prescrizioni"],
+    ["m19-verifiche-periodiche", "/verifiche-periodiche"],
     ["m2-ordini", "/ordini"],
     ["m3-impianti", "/impianti"],
     ["m4-impianto-dettaglio", null, { primo: "/impianti" }],
@@ -292,6 +315,9 @@ async function main() {
     ["d08-integrazioni", "/integrazioni"],
     ["d09-amministrazione", "/amministrazione"],
     ["d10-utenti", "/utenti"],
+    ["d11-prescrizioni", "/prescrizioni"],
+    ["d12-guasti", "/guasti"],
+    ["d13-verifiche-periodiche", "/verifiche-periodiche"],
   ])
     await scatta(buio, nome, percorso, opzioni);
   await scuro.close();

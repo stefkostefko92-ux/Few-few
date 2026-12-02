@@ -45,6 +45,11 @@ const STILE_BADGE: Record<string, string> = {
   SCARTATA: "bg-danger-subtle text-danger-text border border-danger/30",
   ACCETTATA: "bg-success-subtle text-success-text",
   DECORSI_TERMINI: "bg-success-subtle text-success-text",
+  // StatoChiamata — „нова" е сигналът, който още НИКОЙ не е поел.
+  NUOVA: "bg-danger-subtle text-danger-text",
+  IN_GESTIONE: "bg-accent-subtle text-accent-text",
+  CHIUSA: "bg-success-subtle text-success-text",
+  ANNULLATA: "bg-surface-2 text-text-3 line-through",
   // StatoPagamentoFattura
   NON_PAGATA: "bg-surface-3 text-text-2",
   PARZIALE: "bg-warning-subtle text-warning-text",

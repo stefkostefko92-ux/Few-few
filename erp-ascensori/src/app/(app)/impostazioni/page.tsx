@@ -40,6 +40,12 @@ const CAMPI: {
     aiuto: "Codice del regime: RF01 ordinario, RF19 forfettario",
   },
   { name: "iban", label: "IBAN", aiuto: "Stampato in calce ai documenti" },
+  {
+    name: "codiceSia",
+    label: "Codice SIA (Ri.Ba.)",
+    aiuto:
+      "5 caratteri, lo fornisce la banca: serve per il file delle ricevute bancarie",
+  },
   { name: "rea", label: "Numero REA" },
   { name: "capitaleSociale", label: "Capitale sociale" },
   { name: "notePiePagina", label: "Nota a piè di pagina", largo: true },

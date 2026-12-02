@@ -14,7 +14,10 @@ type ModelloNumerato =
   | "fattura"
   | "ddt"
   | "contratto"
-  | "rapportino";
+  | "rapportino"
+  | "chiamata"
+  | "ordineFornitore"
+  | "distintaRiba";
 
 export const PREFISSI = {
   contratto: "CTR",
@@ -24,6 +27,9 @@ export const PREFISSI = {
   fatturaEmessa: "FT",
   fatturaRicevuta: "FR",
   ddt: "DDT",
+  chiamata: "CH",
+  ordineFornitore: "OF",
+  distintaRiba: "DR",
 } as const;
 
 export async function prossimoNumero(
@@ -53,10 +59,12 @@ export async function prossimoNumero(
  *
  * ГРАНИЦАТА Е ДЕТЕРМИНИРАНА, не статистическа: при N едновременни заявки във
  * всеки кръг поне една печели (записът, който се потвърди пръв), тоест
- * последната има нужда от най-много N опита. Пет покрива пет души, които
- * натискат „Salva" в един и същ миг — повече от реалното за една фирма.
+ * последната има нужда от най-много N опита. Пет не стигаше: автоматизмът на
+ * договорите + десет души в една секунда са 11 участници
+ * (`contratti.int.test.ts`), и пускът падаше под натоварване. Дванайсет
+ * покрива този сценарий с резерв; цената е само при истински сблъсък.
  */
-const TENTATIVI_NUMERO = 5;
+const TENTATIVI_NUMERO = 12;
 
 /** Изпълнява fn с ново numero; при дубликат (P2002) опитва отново. */
 export async function conNumero<T>(

@@ -350,6 +350,7 @@ describe("libretto d'impianto", () => {
       organismo: "Organismo Notificato 0407",
       numeroVerbale: "VP-2026-777",
       prescrizioni: "Ripristinare l'illuminazione di emergenza.",
+      scadenzaPrescrizioni: "2026-03-01",
     });
 
     const res = await fetch(`${BASE}/api/impianti/${i.id}/libretto`, {
