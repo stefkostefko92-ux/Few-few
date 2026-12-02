@@ -45,6 +45,37 @@ swell = 0.55 + 0.45 * np.sin(2 * np.pi * t / 24 - 1.2)
 for f, a in ((55, 0.10), (82.41, 0.05), (110, 0.05), (130.81, 0.025), (164.81, 0.02)):
     for ch, d in ((0, 0.997), (1, 1.003)):
         out[:, ch] += a * np.sin(2 * np.pi * f * d * t + ch) * swell * fade_in * fade_out * TL.get("drone", 1.0)
+# the score (only cuts that ask for it): a recorded take (tools/promo/music/, with its provenance record), cut to the
+#  scenes by `music.edit` — each segment copies [from, from+len) of the take to `at`, with equal-power fades of
+#  `in`/`out` seconds straddling its edges, an optional low-pass (`lowpass` Hz) and `gain`. Cuts land on the take's
+#  own bar grid, so the groove never stumbles. Decoded by ffmpeg (FFMPEG, else ffmpeg on PATH). Added after the
+#  other layers (below); with `musicOnly` it is the whole sound — no hits, rain, drone, chord or duck.
+def score_from_file(m, n):
+    import subprocess
+    exe = os.environ.get("FFMPEG") or "ffmpeg"
+    raw = subprocess.run([exe, "-v", "error", "-i", os.path.join(HERE, "music", m["file"]), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    take = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+    res = np.zeros((n, 2))
+    for sg in m["edit"]:
+        fi, fo = sg.get("in", 0.03), sg.get("out", 0.03)
+        a = sg["at"] - fi / 2                                   # placed from here …
+        src0 = sg["from"] - fi / 2                              # … reading the take from here
+        length = sg["len"] + fi / 2 + fo / 2
+        i0, s0, L = int(round(a * SR)), int(round(src0 * SR)), int(round(length * SR))
+        if s0 < 0: i0, L, s0 = i0 - s0, L + s0, 0
+        L = min(L, len(take) - s0, n - i0)
+        if L <= 0: continue
+        x = take[s0:s0 + L].copy()
+        if sg.get("lowpass"):
+            x = np.stack([band(x[:, c], 0, sg["lowpass"]) for c in range(2)], axis=1)
+        k = np.arange(L) / SR
+        env = np.ones(L)
+        if fi > 0: env *= np.sin(np.clip(k / fi, 0, 1) * np.pi / 2)
+        if fo > 0: env *= np.sin(np.clip((L / SR - k) / fo, 0, 1) * np.pi / 2)
+        res[i0:i0 + L] += x * (env * sg.get("gain", 1.0))[:, None]
+    return res
+
 # the end card: the chord opens up (in a loop it closes again before the seam)
 end = np.clip((t - TL["scenes"][-2]) / 2.0, 0, 1) * (np.clip((DUR - t) / 0.45, 0, 1) if TL.get("loop") else fade_out)
 for f in (220, 261.63, 329.63):
@@ -153,8 +184,12 @@ if bt:
                 out[ih:ih + Lh, 0] += hh * 0.8; out[ih:ih + Lh, 1] += hh * 1.2
             k += 1
 
-# the silence before a hit (everything ducks, then the slam lands on nothing)
-for dk in TL.get("ducks", []):
+if TL.get("music"):
+    score = score_from_file(TL["music"], N) * TL["music"].get("g", 1.0)
+    out = score if TL.get("musicOnly") else out + score
+
+# the silence before a hit (everything ducks, then the slam lands on nothing) — not under music alone
+for dk in ([] if TL.get("musicOnly") else TL.get("ducks", [])):
     a0, a1 = int(dk["from"] * SR), int(dk["to"] * SR)
     if a0 >= N: continue
     a1 = min(a1, N); ramp = int(SR * 0.03)
