@@ -1,0 +1,137 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { isUnauthorized } from '@/api/client';
+import { useMe } from '@/api/queries';
+import { I18nProvider, browserLocale } from '@/i18n/I18n';
+import { useLiveEvents } from '@/lib/live';
+import { Shell } from '@/app/Shell';
+import { SessionProvider } from '@/app/session';
+import { useTheme } from '@/app/theme';
+import { Login } from '@/pages/Login';
+import { Board } from '@/pages/Board';
+import { Planning } from '@/pages/Planning';
+import { Trips } from '@/pages/Trips';
+import { TripDetailPage } from '@/pages/TripDetail';
+import { TripEditor } from '@/pages/TripEditor';
+import { Drivers } from '@/pages/Drivers';
+import { Fleet } from '@/pages/Fleet';
+import { Customers } from '@/pages/Customers';
+import { Km } from '@/pages/Km';
+import { Settings } from '@/pages/Settings';
+import { Messages } from '@/pages/Messages';
+import { Deadlines } from '@/pages/Deadlines';
+import { Tacho } from '@/pages/Tacho';
+import { Invoices } from '@/pages/Invoices';
+import { InvoiceDetail } from '@/pages/InvoiceDetail';
+import { Margins } from '@/pages/Margins';
+import { MapPage } from '@/pages/MapPage';
+import { Notice } from '@/ui/Page';
+
+// Само за платформения админ и за поканата: обикновеният офис не тегли този код.
+const Master = lazy(() => import('@/pages/Master').then((m) => ({ default: m.Master })));
+const Subscription = lazy(() =>
+  import('@/pages/Subscription').then((m) => ({ default: m.Subscription })),
+);
+const InvitePage = lazy(() => import('@/pages/Invite').then((m) => ({ default: m.InvitePage })));
+const Loading = () => <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
+
+/** Поканата за собственика (SPEC инв. 65) е без сесия — преди всичко друго. */
+const INVITE = /^\/invito\/([A-Za-z0-9_-]{20,100})$/;
+
+export function App() {
+  const invite = INVITE.exec(window.location.pathname);
+  if (invite) {
+    return (
+      <I18nProvider locale={browserLocale()}>
+        <Suspense fallback={<Loading />}>
+          <InvitePage token={invite[1]!} />
+        </Suspense>
+      </I18nProvider>
+    );
+  }
+  return <Office />;
+}
+
+/** Без сесия → вход; със сесия → офисът на езика и с темата на потребителя (SPEC инв. 50). */
+function Office() {
+  const me = useMe();
+  const qc = useQueryClient();
+  // Събитията на живо са на фирмата: платформеният админ без фирма няма поток (SPEC инв. 47, 63).
+  const live = useLiveEvents(qc, me.isSuccess && Boolean(me.data?.company));
+  useTheme(me.data?.prefs.theme ?? 'light');
+
+  if (me.isPending) {
+    return <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
+  }
+  if (me.isError) {
+    return (
+      <I18nProvider locale={browserLocale()}>
+        {isUnauthorized(me.error) ? (
+          <Login />
+        ) : (
+          <div className="grid min-h-dvh place-items-center px-4">
+            <Notice tone="error">Rotta: {String(me.error.message)}</Notice>
+          </div>
+        )}
+      </I18nProvider>
+    );
+  }
+  return (
+    <I18nProvider locale={me.data.prefs.locale}>
+      <SessionProvider me={me.data}>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Shell live={live} />}>
+              {/* Платформеният админ без фирма отива направо в мастър панела. */}
+              <Route
+                index
+                element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
+              />
+              {/* От публичната страница „Accedi“ (SPEC инв. 76): след входа — таблото. */}
+              <Route path="accedi" element={<Navigate to="/" replace />} />
+              <Route
+                path="master"
+                element={
+                  <Suspense fallback={null}>
+                    <Master />
+                  </Suspense>
+                }
+              />
+              <Route path="piano" element={<Planning />} />
+              <Route path="viaggi" element={<Trips />} />
+              <Route path="viaggi/nuovo" element={<TripEditor />} />
+              <Route path="viaggi/:id" element={<TripDetailPage />} />
+              <Route path="viaggi/:id/modifica" element={<TripEditor />} />
+              <Route path="autisti" element={<Drivers />} />
+              <Route path="mezzi" element={<Fleet />} />
+              <Route path="clienti" element={<Customers />} />
+              <Route path="km" element={<Km />} />
+              <Route path="scadenze" element={<Deadlines />} />
+              <Route path="tachigrafo" element={<Tacho />} />
+              <Route path="fatture" element={<Invoices />} />
+              <Route path="fatture/:id" element={<InvoiceDetail />} />
+              <Route path="margini" element={<Margins />} />
+              <Route path="mappa" element={<MapPage />} />
+              <Route path="messaggi" element={<Messages />} />
+              <Route path="messaggi/:driverId" element={<Messages />} />
+              <Route path="impostazioni" element={<Settings />} />
+              <Route
+                path="abbonamento"
+                element={
+                  <Suspense fallback={null}>
+                    <Subscription />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="*"
+                element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
+              />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </SessionProvider>
+    </I18nProvider>
+  );
+}

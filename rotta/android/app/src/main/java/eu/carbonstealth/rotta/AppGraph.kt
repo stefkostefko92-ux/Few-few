@@ -1,0 +1,72 @@
+package eu.carbonstealth.rotta
+
+import android.content.Context
+import eu.carbonstealth.rotta.core.ServerClock
+import eu.carbonstealth.rotta.data.ActionRepository
+import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.BrandRepository
+import eu.carbonstealth.rotta.data.ChatRepository
+import eu.carbonstealth.rotta.data.DeviceSession
+import eu.carbonstealth.rotta.data.ProofRepository
+import eu.carbonstealth.rotta.data.RottaDatabase
+import eu.carbonstealth.rotta.data.TripRepository
+import eu.carbonstealth.rotta.demo.DemoBackend
+import eu.carbonstealth.rotta.net.AuthSession
+import eu.carbonstealth.rotta.net.DriverApi
+import eu.carbonstealth.rotta.net.HttpCore
+import eu.carbonstealth.rotta.notify.AndroidNotifier
+import eu.carbonstealth.rotta.push.PushChannel
+import eu.carbonstealth.rotta.route.RouteRepository
+import eu.carbonstealth.rotta.update.AndroidInstaller
+import eu.carbonstealth.rotta.update.AndroidSignerCheck
+import eu.carbonstealth.rotta.update.UpdateManager
+import eu.carbonstealth.rotta.push.PushChannels
+import eu.carbonstealth.rotta.security.KeystoreCipher
+import eu.carbonstealth.rotta.security.KeystoreVault
+import eu.carbonstealth.rotta.sync.SyncEngine
+import eu.carbonstealth.rotta.sync.SyncScheduler
+import eu.carbonstealth.rotta.tracking.TrackingRepository
+import eu.carbonstealth.rotta.tracking.TrackingService
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.io.File
+
+/** Manual dependency graph: one instance per process, shared by UI, WorkManager and the trip service. */
+class AppGraph(private val context: Context) {
+    val clock = ServerClock()
+    val state = AppState(context)
+    val db: RottaDatabase = RottaDatabase.open(context)
+    val demo = DemoBackend(File(context.filesDir, "demo.json"), enabled = { BuildConfig.DEMO_AVAILABLE && state.demo.value })
+    val api = DriverApi(HttpCore(BuildConfig.API_BASE_URL.toHttpUrl(), HttpCore.client(listOf(demo)), clock)).also {
+        it.onPasswordChangeRequired = { state.setMustChangePassword(true) }
+    }
+    val auth = AuthSession(
+        vault = KeystoreVault(context, KeystoreCipher()),
+        onRevoked = { device.onRevoked(clock.now()) },
+        refresher = { api.refreshTokens(it) },
+    ).also { api.auth = it }
+    val trips = TripRepository(db, api)
+    val actions = ActionRepository(db, clock)
+    val proofs = ProofRepository(context, db, clock)
+    val tracking = TrackingRepository(db, api, state, clock)
+    /** Firebase starts only with the server's details after sign-in (android/SPEC inv. 35). */
+    val push: PushChannel = PushChannels.create(context) { state.pushConfig }
+    val brand = BrandRepository(api, File(context.filesDir, "brand"), state)
+    val device: DeviceSession = DeviceSession(
+        db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push.forget() },
+        forgetBrand = brand::wipe,
+    )
+    val chat = ChatRepository(db, api, clock, state)
+    val routes = RouteRepository(api)
+    val installer = AndroidInstaller(context)
+    val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidSignerCheck(context), installer)
+    val notifier = AndroidNotifier(context)
+    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
+
+    fun kickSync() = SyncScheduler.kick(context)
+
+    /** Where a tapped notification wants to go ("chat" or "today"); the navigation consumes it. */
+    val openTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** The company switched tracking off: the service stops and the driver is told (inv. 18). */
+    fun onTrackingRevoked() = TrackingService.stop(context)
+}

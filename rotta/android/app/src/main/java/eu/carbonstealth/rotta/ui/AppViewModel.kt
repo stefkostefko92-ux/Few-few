@@ -1,0 +1,210 @@
+package eu.carbonstealth.rotta.ui
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import eu.carbonstealth.rotta.AppGraph
+import eu.carbonstealth.rotta.data.StopView
+import eu.carbonstealth.rotta.data.TrackSessionEntity
+import eu.carbonstealth.rotta.data.TripEntity
+import eu.carbonstealth.rotta.tracking.TrackingRepository
+import eu.carbonstealth.rotta.tracking.TrackingService
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** App-wide state for the home tabs; screens below it get plain values (stateless and screenshot-tested). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() {
+    private val scope = viewModelScope
+    private val eager = SharingStarted.WhileSubscribed(5_000)
+
+    val identity = graph.state.identity
+    val revocation = graph.state.revocation
+    val mustChangePassword = graph.state.mustChangePassword
+    val profile = graph.state.profile
+    val clockWrong = graph.state.clockWrong
+    val demo = graph.state.demo
+    val theme = graph.state.theme
+
+    /** Office messages newer than the last time the chat was open (android/SPEC inv. 33). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unread = graph.state.chatSeenAt.flatMapLatest { graph.chat.unread(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun setTheme(mode: eu.carbonstealth.rotta.ui.theme.ThemeMode) = graph.state.setTheme(mode)
+
+    /** The company's pre-trip check and the trips whose check waits in the queue (android/SPEC inv. 38). */
+    val checklist = graph.state.checklist
+    val brand = graph.state.brand
+
+    /** Where the checked logo with this SHA-256 lives (inv. 42). */
+    fun brandLogo(sha: String): java.io.File = graph.brand.logoFile(sha)
+    val checklistPending: StateFlow<List<String>> = graph.db.outbox().observeChecklistPending()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** An optional check the driver skipped, for this run of the app. */
+    val checklistSkipped = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+
+    fun skipChecklist(tripId: String) {
+        checklistSkipped.value = checklistSkipped.value + tripId
+    }
+
+    /** Km and time from here to the stop; null when routing is off or the stop has no address (inv. 39). */
+    suspend fun liveRoute(stopId: String, lat: Double, lng: Double) = graph.routes.live(stopId, lat, lng)
+
+    /** Odometer readings waiting in the queue; the skipped ones ("tripId:START") for this run of the app (inv. 40). */
+    val odometerPending: StateFlow<List<eu.carbonstealth.rotta.data.OutboxOp>> = graph.db.outbox().observeOdometer()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val odometerSkipped = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+
+    suspend fun recordOdometer(tripId: String, kind: eu.carbonstealth.rotta.data.OdometerKind, km: Int) =
+        graph.actions.recordOdometer(tripId, kind, km).also { if (it == eu.carbonstealth.rotta.data.ActionRepository.Result.Queued) graph.kickSync() }
+
+    /** "I miei viaggi": the last 90 days from the server (inv. 40). */
+    suspend fun tripHistory() = graph.api.tripHistory()
+
+    /** Updates from our server (android/SPEC inv. 41): state, the last attempt, and whether a download runs. */
+    val update = graph.updates.state
+    val updateOutcome = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.InstallOutcome?>(null)
+    val updating = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val upToDate = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+
+    fun checkUpdates() = scope.launch {
+        upToDate.value = graph.updates.check() == eu.carbonstealth.rotta.update.UpdateState.None
+    }
+
+    fun installUpdate(context: android.content.Context) = scope.launch {
+        if (updating.value) return@launch
+        updating.value = true
+        val outcome = graph.updates.install()
+        updating.value = false
+        updateOutcome.value = outcome
+        if (outcome == eu.carbonstealth.rotta.update.InstallOutcome.NeedsPermission) {
+            context.startActivity(graph.installer.permissionIntent())
+        }
+    }
+
+    /** "Inizia viaggio" went through the check first: Home continues the start for this trip. */
+    val startAfterChecklist = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    val notificationsAsked = graph.state.notificationsAsked
+
+    fun markNotificationsAsked() = graph.state.markNotificationsAsked()
+
+    val trip: StateFlow<TripEntity?> = combine(graph.trips.trips(), graph.tracking.openSession()) { trips, session ->
+        pickTrip(trips, session?.tripId)
+    }.stateIn(scope, eager, null)
+
+    val stops: StateFlow<List<StopView>> = trip
+        .flatMapLatest { t -> if (t == null) flowOf(emptyList()) else graph.trips.stops(t.id) }
+        .stateIn(scope, eager, emptyList())
+
+    val session: StateFlow<TrackSessionEntity?> = graph.tracking.openSession().stateIn(scope, eager, null)
+
+    val pending: StateFlow<Int> = graph.db.outbox().observePendingCount().stateIn(scope, eager, 0)
+
+    val proofsToday = graph.proofs.since(startOfToday()).stateIn(scope, eager, emptyList())
+
+    val online: StateFlow<Boolean> = callbackFlow {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                trySend(true)
+            }
+
+            override fun onLost(network: Network) {
+                trySend(false)
+            }
+        }
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        trySend(caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
+        cm.registerDefaultNetworkCallback(cb)
+        awaitClose { cm.unregisterNetworkCallback(cb) }
+    }.stateIn(scope, eager, true)
+
+    private val _message = MutableStateFlow<Int?>(null)
+    val message: StateFlow<Int?> = _message.asStateFlow()
+
+    fun say(res: Int?) {
+        _message.value = res
+    }
+
+    fun refresh() {
+        scope.launch {
+            graph.sync.run()
+            graph.device.purgeExpiredKept(graph.clock.now())
+        }
+    }
+
+    /** After the disclosure and the permission: queue START and start the service from this visible screen. */
+    fun beginTrip(context: Context, tripId: String, onNotAuthorized: () -> Unit) {
+        scope.launch {
+            when (val r = graph.tracking.begin(tripId)) {
+                is TrackingRepository.Begin.Started -> {
+                    TrackingService.start(context, r.localId)
+                    graph.kickSync()
+                }
+                TrackingRepository.Begin.NotAuthorized -> onNotAuthorized()
+            }
+        }
+    }
+
+    /** A run the system killed: only the driver's tap brings it back (android/SPEC inv. 12). */
+    fun resumeService(context: Context, localId: String) = TrackingService.start(context, localId)
+
+    fun pause(localId: String) = scope.launch {
+        graph.tracking.pause(localId)
+        graph.kickSync()
+    }
+
+    fun resume(localId: String) = scope.launch {
+        graph.tracking.resume(localId)
+        graph.kickSync()
+    }
+
+    fun end(localId: String) = scope.launch {
+        graph.tracking.end(localId)
+        graph.kickSync()
+    }
+
+    suspend fun unsentCount(): Int = graph.device.unsentCount()
+
+    fun logout(onDone: (Boolean) -> Unit) = scope.launch { onDone(graph.device.logout()) }
+
+    fun discardKept() = scope.launch { graph.device.discardKept() }
+
+    fun dismissConflict(stopId: String) = scope.launch { graph.db.trips().clearConflict(stopId) }
+
+    companion object {
+        /**
+         * The trip of the open run, else the one under way, else today's (even when just completed, so „Fine
+         * viaggio“ stays in reach), else the next planned one.
+         */
+        fun pickTrip(trips: List<TripEntity>, runTripId: String? = null): TripEntity? {
+            val today = LocalDate.now().toString()
+            return trips.firstOrNull { it.id == runTripId }
+                ?: trips.firstOrNull { it.status == "IN_PROGRESS" }
+                ?: trips.firstOrNull { it.date == today && it.status == "PLANNED" }
+                ?: trips.lastOrNull { it.date == today }
+                ?: trips.filter { it.status == "PLANNED" && it.date >= today }.minByOrNull { it.date }
+        }
+
+        fun startOfToday(): Long = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+}

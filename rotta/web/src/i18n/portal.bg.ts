@@ -1,0 +1,38 @@
+import type { portalIt } from './portal.it';
+
+export const portalBg: Record<keyof typeof portalIt, string> = {
+  'portal.action': 'Портал за клиента',
+  'portal.title': 'Портал на {name}',
+  'portal.lead':
+    'Таен линк, с който клиентът вижда състоянието на курсовете си и сваля доказателствата за доставка. Без шофьор, местоположение и цени.',
+  'portal.active': 'Линкът е активен до {until}.',
+  'portal.lastUsed': 'Последно отворен: {at}.',
+  'portal.none': 'Няма активен линк.',
+  'portal.copyNow': 'Копирайте линка сега: от съображения за сигурност няма да се покаже отново.',
+  'portal.url': 'Линк към портала',
+  'portal.create': 'Създай линка',
+  'portal.renew': 'Създай нов линк',
+  'portal.revoke': 'Отмени',
+  'import.action': 'Внос от CSV',
+  'import.title': 'Внос на поръчки от CSV',
+  'import.lead':
+    'Един ред на доставка; редовете с еднаква дата и референция стават един курс. Клиентът трябва вече да съществува със същото име.',
+  'import.template': 'Свали шаблона CSV',
+  'import.file': 'CSV файл (до 1 MB, 500 реда)',
+  'import.tooLarge': 'Файлът е над 1 MB.',
+  'import.errors': '{n} грешки: поправете файла и опитайте пак. Нищо не е внесено.',
+  'import.errorLine': 'Ред {line}, {field}: {code}',
+  'import.code.DATE': 'невалидна дата (ГГГГ-ММ-ДД или ДД/ММ/ГГГГ)',
+  'import.code.REQUIRED': 'задължително',
+  'import.code.NUMBER': 'невалидно число',
+  'import.code.AMOUNT': 'невалидна сума',
+  'import.code.UNKNOWN_COLUMN': 'непозната колона',
+  'import.code.TOO_MANY_ROWS': 'над 500 реда',
+  'import.code.CUSTOMER_NOT_FOUND': 'клиентът не е намерен',
+  'import.code.INVALID': 'невалидна стойност',
+  'import.code.EMPTY': 'празен файл',
+  'import.ready': 'Готови са {trips} курса с {stops} спирки.',
+  'import.stops': '{n} спирки',
+  'import.run': 'Внеси',
+  'import.done': 'Внесени са {trips} курса с {stops} спирки.',
+};

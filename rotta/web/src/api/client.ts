@@ -1,0 +1,96 @@
+import type { ZodType } from 'zod';
+
+/**
+ * Заявките към API-то на офиса. Същият адрес, бисквитката е httpOnly (никога в JS), Origin го праща браузърът —
+ * така минава проверката за CSRF на сървъра. Всеки отговор минава през zod схема: данните от мрежата са вход.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+const BASE = '/api/v1';
+
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+async function errorCode(res: Response): Promise<string> {
+  try {
+    const body: unknown = await res.json();
+    if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
+      return body.error;
+    }
+  } catch {
+    // тялото не е JSON — остава кодът по статуса
+  }
+  return `HTTP_${res.status}`;
+}
+
+export async function api<T>(
+  method: Method,
+  path: string,
+  schema: ZodType<T>,
+  body?: unknown,
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  const parsed = schema.safeParse(await res.json());
+  if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
+  return parsed.data;
+}
+
+/** Изпращане на файл (снимка на документ) като суров поток — сървърът проверява вида по байтовете. */
+export async function upload<T>(
+  path: string,
+  file: Blob,
+  schema: ZodType<T>,
+  method: 'POST' | 'PUT' = 'POST',
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  const parsed = schema.safeParse(await res.json());
+  if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
+  return parsed.data;
+}
+
+/** Сваляне на файл (износа) — отговорът е двоичен, не JSON. */
+export async function download(path: string, body: unknown): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  return res.blob();
+}
+
+export const isUnauthorized = (e: unknown): boolean => e instanceof ApiError && e.status === 401;

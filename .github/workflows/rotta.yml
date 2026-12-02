@@ -1,0 +1,134 @@
+name: rotta
+
+on:
+  push:
+    paths:
+      - 'rotta/**'
+      - '.github/workflows/rotta.yml'
+  pull_request:
+    paths:
+      - 'rotta/**'
+      - '.github/workflows/rotta.yml'
+
+concurrency:
+  group: rotta-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least-privilege: продуктовият гейт само чете кода.
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rotta
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rotta/package-lock.json
+      - run: npm ci
+      # prisma generate, prettier, типове, unit тестове, билд.
+      - run: npm run gate
+      # CRA: списък на компонентите (SBOM) на всяко пускане.
+      - run: npm run sbom > sbom.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rotta-sbom
+          path: rotta/sbom.cdx.json
+          retention-days: 30
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rotta
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rotta
+          POSTGRES_PASSWORD: rotta
+          POSTGRES_DB: rotta_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rotta"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Името завършва на _test: тестовете трият таблиците и отказват всяка друга база.
+      DATABASE_URL: postgresql://rotta:rotta@127.0.0.1:5432/rotta_test
+      TEST_DATABASE_URL: postgresql://rotta:rotta@127.0.0.1:5432/rotta_test
+      PDF_FONT_DIR: /usr/share/fonts/truetype/dejavu
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rotta/package-lock.json
+      # DejaVu Sans — шрифтът на POD PDF (в образа е fonts-dejavu-core).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-dejavu-core
+      - run: npm ci
+      - run: npx prisma generate && npx prisma migrate deploy
+      - run: npm run test:integration
+
+  # Етап 3: уебът за офиса (React 18 + Vite + Tailwind). Собствени зависимости в rotta/web.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: rotta/web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rotta/web/package-lock.json
+      - run: npm ci
+      # prettier, типове, Vitest + Testing Library, билд в ../dist/web.
+      - run: npm run gate
+
+  # Етап 2: приложението за шофьорите (Kotlin + Compose). Собствен Gradle toolchain в rotta/android.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rotta/android
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      # Compose 1.13 се компилира срещу API 37.1; приложението е с target 36.
+      - run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+      # Тестове (JVM + Robolectric), lint с warnings като грешки, debug и release (R8).
+      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+      # Екраните на петте езика — за преглед в PR.
+      - run: ./gradlew --no-daemon recordRoborazziDebug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rotta-android-screens
+          path: rotta/android/app/build/outputs/roborazzi
+          retention-days: 14

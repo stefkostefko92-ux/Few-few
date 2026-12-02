@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the private proofs folder is shared, and only with the camera app for one capture. -->
+<paths>
+    <files-path name="proofs" path="proofs/" />
+</paths>

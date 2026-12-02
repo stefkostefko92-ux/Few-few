@@ -1,0 +1,198 @@
+package eu.carbonstealth.rotta.sync
+
+import eu.carbonstealth.rotta.core.ServerClock
+import eu.carbonstealth.rotta.core.Times
+import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.BrandRepository
+import eu.carbonstealth.rotta.data.ChatRepository
+import eu.carbonstealth.rotta.data.ChecklistPayload
+import eu.carbonstealth.rotta.net.RottaJson
+import eu.carbonstealth.rotta.data.DelayReason
+import eu.carbonstealth.rotta.data.MessageEntity
+import eu.carbonstealth.rotta.data.OutboxOp
+import eu.carbonstealth.rotta.data.ProofRepository
+import eu.carbonstealth.rotta.data.RottaDatabase
+import eu.carbonstealth.rotta.data.TripRepository
+import eu.carbonstealth.rotta.net.ApiResult
+import eu.carbonstealth.rotta.net.DriverApi
+import eu.carbonstealth.rotta.net.OpResultDto
+import eu.carbonstealth.rotta.net.SyncOpDto
+import eu.carbonstealth.rotta.notify.AppVisibility
+import eu.carbonstealth.rotta.notify.NotificationPlanner
+import eu.carbonstealth.rotta.notify.Notifier
+import eu.carbonstealth.rotta.notify.TripSnapshot
+import eu.carbonstealth.rotta.push.PushChannel
+import eu.carbonstealth.rotta.sync.BatchSender.Answer
+import eu.carbonstealth.rotta.tracking.TrackingRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
+
+/**
+ * One full round: actions, chat, proofs, the tracking queue, then a fresh snapshot and the notices it brings
+ * (android/SPEC inv. 7–9, 17, 33–34).
+ */
+class SyncEngine(
+    private val db: RottaDatabase,
+    private val api: DriverApi,
+    private val trips: TripRepository,
+    private val proofs: ProofRepository,
+    private val tracking: TrackingRepository,
+    private val state: AppState,
+    private val clock: ServerClock,
+    private val chat: ChatRepository = ChatRepository(db, api, clock, state),
+    private val push: PushChannel? = null,
+    private val brand: BrandRepository? = null,
+    private val notifier: Notifier = Notifier { },
+) {
+    enum class Result { Done, RetryLater, TrackingRevoked }
+
+    /** The periodic and the on-demand work may overlap: one round at a time keeps the queues in order. */
+    private val lock = Mutex()
+
+    suspend fun run(): Result = lock.withLock { round() }
+
+    private suspend fun round(): Result {
+        // No call until the temporary password is changed: the server would answer 403 to all (inv. 30).
+        if (state.identity.value == null || state.mustChangePassword.value) return Result.Done
+        val before = db.trips().versions().associate { it.id to it.version }
+        val actions = pushOutbox()
+        val sent = chat.push()
+        // News first, uploads after: a push opens only a few seconds, and photos can take all of them.
+        // Pull and notice are not cancelled half-way: rows written without their notice would never be told.
+        val (pulled, fresh) = withContext(NonCancellable) {
+            val pulled = trips.pull() is ApiResult.Ok
+            val history = chat.neverPulled()
+            // A send without an answer may already be on the server: its copy waits for the answer (inv. 33).
+            val fresh = if (sent) chat.pull() else null
+            chat.purge(clock.now())
+            tell(before, pulled, if (history) emptyList() else fresh.orEmpty())
+            pulled to fresh
+        }
+        val files = proofs.upload(api)
+        val uplink = tracking.uplink()
+        refreshProfile()
+        refreshChecklist()
+        registerPush()
+        state.setClockWrong(clock.isWrong)
+        return when {
+            uplink == TrackingRepository.Uplink.NotAuthorized -> Result.TrackingRevoked
+            !actions || !sent || !files || uplink == TrackingRepository.Uplink.RetryLater || !pulled || fresh == null ->
+                Result.RetryLater
+            else -> Result.Done
+        }
+    }
+
+    /** New office messages and new or changed trips for today and tomorrow — only when the app is not on screen. */
+    private suspend fun tell(before: Map<String, Int>, pulled: Boolean, fresh: List<MessageEntity>) {
+        val first = !state.tripsSnapshotTaken
+        if (pulled) state.markTripsSnapshot()
+        if (AppVisibility.foreground) return
+        val after = if (pulled) {
+            db.trips().snapshots().map { TripSnapshot(it.id, it.date, it.version, it.stops, it.label, it.status) }
+        } else {
+            emptyList()
+        }
+        val today = LocalDate.now()
+        notifier.post(
+            NotificationPlanner.plan(before, after, fresh.map { it.body }, today.toString(), today.plusDays(1).toString(), first),
+        )
+    }
+
+    /**
+     * The push id reaches the server once per device and id (android/SPEC inv. 35). The registration is asked only
+     * here — for a signed-in driver — and renewed once a day, as Firebase advises when auto-init is off. Best
+     * effort: without push the periodic sync still works, so a failure only means "try on the next round".
+     */
+    private suspend fun registerPush() {
+        val channel = push ?: return
+        if (state.demo.value) return
+        val device = state.identity.value?.deviceId?.takeIf { it.isNotEmpty() } ?: return
+        val now = clock.now()
+        if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS) {
+            state.markPushAsked(now)
+            channel.register()
+        }
+        val id = state.pushId ?: return
+        if (state.pushSentFor(device, id)) return
+        if (api.pushToken(id) is ApiResult.Ok) state.markPushSent(device, id)
+    }
+
+    /** The company's pre-trip check; on any failure the last one stays (inv. 38). */
+    private suspend fun refreshChecklist() {
+        val r = api.checklist()
+        if (r is ApiResult.Ok) state.setChecklist(r.value.template)
+    }
+
+    suspend fun refreshProfile() {
+        val me = api.trackingMe()
+        if (me is ApiResult.Ok) {
+            state.setProfile(me.value.profile)
+            state.setPushConfig(me.value.push)
+            // Older servers send no company: the last mark stays (inv. 42).
+            me.value.company?.let { brand?.apply(it) }
+        }
+    }
+
+    /** True when every pending action got an answer. */
+    private suspend fun pushOutbox(): Boolean {
+        val pending = db.outbox().pending()
+        if (pending.isEmpty()) return true
+        val out = BatchSender.send(pending, maxBatch = MAX_OPS) { batch ->
+            when (val r = api.sync(batch.map { dto(it) })) {
+                is ApiResult.Ok -> {
+                    val byId = r.value.results.associateBy(OpResultDto::opId)
+                    apply(batch, byId)
+                    Answer.Accepted(batch.associateWith { byId[it.opId]?.status ?: "APPLIED" })
+                }
+                is ApiResult.Failure ->
+                    if (r.status in 400..499 && r.status != 401 && r.status != 429) Answer.BadRequest else Answer.Retry
+                ApiResult.Offline, ApiResult.Unauthorized -> Answer.Retry
+            }
+        }
+        if (out.rejected.isNotEmpty()) db.outbox().reject(out.rejected.map { it.opId })
+        return !out.stoppedEarly
+    }
+
+    private suspend fun apply(batch: List<OutboxOp>, results: Map<String, OpResultDto>) {
+        for (op in batch) {
+            val r = results[op.opId] ?: continue
+            val stop = r.stop
+            when (r.status) {
+                "CONFLICT" -> {
+                    db.trips().markConflict(op.stopId)
+                    if (stop != null) db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
+                }
+                "APPLIED" -> if (stop != null && op.type != "PARCEL_SCAN") {
+                    db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
+                }
+            }
+        }
+        db.outbox().delete(batch.filter { it.opId in results }.map { it.opId })
+    }
+
+    private suspend fun dto(op: OutboxOp): SyncOpDto = when (op.type) {
+        "STOP_COMPLETE" -> SyncOpDto.StopComplete(
+            op.opId, op.stopId, Times.format(op.at), op.outcomeCode, op.note, op.collectedCents,
+            proofCount = db.proofs().countForStop(op.stopId),
+        )
+        "ODOMETER" -> SyncOpDto.Odometer(op.opId, op.tripId.orEmpty(), op.outcomeCode.orEmpty(), op.km ?: 0, Times.format(op.at))
+        "CHECKLIST_SUBMIT" -> {
+            val p = RottaJson.decodeFromString(ChecklistPayload.serializer(), op.payload.orEmpty())
+            SyncOpDto.ChecklistSubmit(op.opId, op.tripId.orEmpty(), p.templateId, p.answers, Times.format(op.at))
+        }
+        "STOP_DELAY" -> SyncOpDto.StopDelay(
+            op.opId, op.stopId, op.outcomeCode ?: DelayReason.OTHER.name, op.minutes ?: DelayReason.MINUTES_RANGE.first, op.note,
+            Times.format(op.at),
+        )
+        "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
+        else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
+    }
+
+    private companion object {
+        const val MAX_OPS = 200
+        const val PUSH_RENEW_MS = 86_400_000L
+    }
+}

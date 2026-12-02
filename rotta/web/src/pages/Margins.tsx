@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { ApiError } from '@/api/client';
+import { marginCsvUrl, useMarginReport } from '@/api/costs';
+import { useI18n } from '@/i18n/I18n';
+import { money, todayIso } from '@/lib/format';
+import { TextField } from '@/ui/Field';
+import { Icon } from '@/ui/Icon';
+import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+
+/** Приходи, разходи и марж за период (SPEC инв. 72): по клиент и по курс; CSV за Excel. */
+const pct = (permille: number | null, tag: string) =>
+  permille === null
+    ? '—'
+    : `${(permille / 10).toLocaleString(tag, { maximumFractionDigits: 1 })} %`;
+
+export function Margins() {
+  const { t, tag } = useI18n();
+  const today = todayIso();
+  const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
+  const [to, setTo] = useState(today);
+  const report = useMarginReport(from, to);
+  const d = report.data;
+  const negative = (n: number | null) => (n !== null && n < 0 ? 'text-danger' : '');
+  const totalPermille =
+    d && d.totals.revenueCents > 0
+      ? Math.round((d.totals.marginCents * 1000) / d.totals.revenueCents)
+      : null;
+
+  return (
+    <>
+      <PageHeader title={t('margin.title')}>
+        <TextField
+          label={t('margin.from')}
+          type="date"
+          className="num"
+          value={from}
+          max={to}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <TextField
+          label={t('margin.to')}
+          type="date"
+          className="num"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+        />
+        <a
+          href={marginCsvUrl(from, to)}
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 font-semibold"
+        >
+          <Icon name="Download" size={18} />
+          {t('margin.csv')}
+        </a>
+      </PageHeader>
+      {report.error instanceof ApiError && report.error.code === 'RANGE' && (
+        <Notice tone="error">{t('margin.range')}</Notice>
+      )}
+      {d && (
+        <div className="flex flex-col gap-6">
+          <Panel className="grid grid-cols-2 gap-4 p-6 md:grid-cols-4">
+            {[
+              [t('margin.revenue'), money(d.totals.revenueCents, tag), ''],
+              [t('margin.costs'), money(d.totals.costCents, tag), ''],
+              [
+                t('margin.margin'),
+                money(d.totals.marginCents, tag),
+                negative(d.totals.marginCents),
+              ],
+              [t('margin.percent'), pct(totalPermille, tag), negative(totalPermille)],
+            ].map(([label, value, cls]) => (
+              <div key={label}>
+                <p className="text-[13px] text-ink-3">{label}</p>
+                <p className={`num text-2xl font-bold ${cls}`}>{value}</p>
+              </div>
+            ))}
+            <p className="col-span-2 text-[12px] text-ink-3 md:col-span-4">
+              {t('margin.vatNote')}
+              {d.totals.unpriced > 0 && ` ${t('margin.unpriced', { n: d.totals.unpriced })}`}
+              {d.truncated && ` ${t('margin.truncated')}`}
+            </p>
+          </Panel>
+          {d.rows.length === 0 ? (
+            <Panel>
+              <Empty icon="Payments" text={t('margin.none')} />
+            </Panel>
+          ) : (
+            <>
+              <Panel className="p-5">
+                <h2 className="mb-3 font-bold">{t('margin.byCustomer')}</h2>
+                <table className="num w-full text-[14px]">
+                  <thead className="text-left text-[12px] text-ink-3">
+                    <tr>
+                      <th className="py-1 font-semibold">{t('invoices.col.customer')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.trips')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.revenue')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.costs')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.margin')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {d.byCustomer.map((c) => (
+                      <tr key={c.customerId ?? '-'}>
+                        <td className="py-1.5">{c.name}</td>
+                        <td className="py-1.5 text-right">{c.trips}</td>
+                        <td className="py-1.5 text-right">{money(c.revenueCents, tag)}</td>
+                        <td className="py-1.5 text-right">{money(c.costCents, tag)}</td>
+                        <td
+                          className={`py-1.5 text-right font-semibold ${negative(c.marginCents)}`}
+                        >
+                          {money(c.marginCents, tag)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Panel>
+              <Panel className="overflow-x-auto p-5">
+                <h2 className="mb-3 font-bold">{t('margin.byTrip')}</h2>
+                <table className="num w-full min-w-[720px] text-[14px]">
+                  <thead className="text-left text-[12px] text-ink-3">
+                    <tr>
+                      <th className="py-1 font-semibold">{t('invoices.col.date')}</th>
+                      <th className="py-1 font-semibold">{t('invoices.col.customer')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.revenue')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.costs')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.margin')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.percent')}</th>
+                      <th className="py-1 text-right font-semibold">{t('margin.perKm')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {d.rows.map((r) => (
+                      <tr key={r.id}>
+                        <td className="py-1.5">
+                          <Link to={`/viaggi/${r.id}`} className="text-sky-ink hover:underline">
+                            {new Date(r.date).toLocaleDateString(tag, { timeZone: 'UTC' })}
+                            {r.reference ? ` · ${r.reference}` : ''}
+                          </Link>
+                        </td>
+                        <td className="py-1.5">{r.customer?.name ?? '—'}</td>
+                        <td className="py-1.5 text-right">
+                          {r.priceCents === null ? '—' : money(r.priceCents, tag)}
+                        </td>
+                        <td className="py-1.5 text-right">{money(r.totalCostCents, tag)}</td>
+                        <td
+                          className={`py-1.5 text-right font-semibold ${negative(r.marginCents)}`}
+                        >
+                          {r.marginCents === null ? '—' : money(r.marginCents, tag)}
+                        </td>
+                        <td className={`py-1.5 text-right ${negative(r.marginPermille)}`}>
+                          {pct(r.marginPermille, tag)}
+                        </td>
+                        <td className="py-1.5 text-right text-ink-2">
+                          {r.revenuePerKmCents === null ? '—' : money(r.revenuePerKmCents, tag)} ·{' '}
+                          {r.costPerKmCents === null ? '—' : money(r.costPerKmCents, tag)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Panel>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

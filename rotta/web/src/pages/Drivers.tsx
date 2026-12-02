@@ -1,0 +1,203 @@
+import { useState } from 'react';
+import {
+  useActivationCode,
+  useDeactivateDriver,
+  useDrivers,
+  useResetDriverPassword,
+} from '@/api/queries';
+import type { Driver, TempAccount } from '@/api/schemas';
+import { can, useSession } from '@/app/session';
+import {
+  AccountDialog,
+  NewDriverDialog,
+  QrDialog,
+  TempPasswordDialog,
+  accountError,
+} from '@/drivers/dialogs';
+import { useI18n } from '@/i18n/I18n';
+import { useActiveAssignments } from '@/api/assignments';
+import { todayIso } from '@/lib/format';
+import type { MessageKey } from '@/i18n/it';
+import { Button } from '@/ui/Button';
+import { Confirm } from '@/ui/Confirm';
+import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+
+const fullName = (d: Driver) => `${d.firstName} ${d.lastName}`;
+
+function AccountState({ d }: { d: Driver }) {
+  const { t } = useI18n();
+  if (!d.active) return <Chip tone="danger">{t('drivers.inactive')}</Chip>;
+  if (!d.account) return <Chip tone="muted">{t('drivers.account.qrOnly')}</Chip>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-[13px] text-ink-2">
+        {t('drivers.account.email', { email: d.account.email })}
+      </span>
+      {d.account.mustChangePassword && <Chip tone="live">{t('drivers.account.mustChange')}</Chip>}
+      {d.account.locked && <Chip tone="danger">{t('drivers.account.locked')}</Chip>}
+    </span>
+  );
+}
+
+/** Шофьорите: профил от офиса, вход с имейл и временна парола, QR за бързо свързване (SPEC инв. 39–40). */
+export function Drivers() {
+  const { t } = useI18n();
+  const active = useActiveAssignments(todayIso());
+  const me = useSession();
+  const manage = can(me, 'MANAGER');
+  const dispatch = can(me, 'DISPATCHER');
+  const drivers = useDrivers();
+  const reset = useResetDriverPassword();
+  const deactivate = useDeactivateDriver();
+  const activation = useActivationCode();
+  const [creating, setCreating] = useState(false);
+  const [temp, setTemp] = useState<TempAccount | null>(null);
+  const [accountFor, setAccountFor] = useState<{ id: string; name: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: 'reset' | 'deactivate'; d: Driver } | null>(null);
+  const [qr, setQr] = useState<{ code: string; name: string } | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
+
+  const runConfirm = () => {
+    if (!confirm) return;
+    const { kind, d } = confirm;
+    setError(null);
+    if (kind === 'reset') {
+      reset.mutate(d.id, {
+        onSuccess: (r) => {
+          setTemp(r.account);
+          reset.reset();
+        },
+        onError: (e) => setError(accountError(e)),
+        onSettled: () => setConfirm(null),
+      });
+    } else {
+      deactivate.mutate(d.id, {
+        onError: (e) => setError(accountError(e)),
+        onSettled: () => setConfirm(null),
+      });
+    }
+  };
+
+  return (
+    <>
+      <PageHeader title={t('drivers.title')}>
+        {manage && (
+          <Button variant="primary" icon="Add" onClick={() => setCreating(true)}>
+            {t('drivers.new')}
+          </Button>
+        )}
+      </PageHeader>
+      {error && (
+        <div className="mb-4">
+          <Notice tone="error">{t(error)}</Notice>
+        </div>
+      )}
+      {drivers.data && drivers.data.length === 0 && (
+        <Panel>
+          <Empty icon="IdCard" text={t('drivers.empty')} />
+        </Panel>
+      )}
+      {drivers.data && drivers.data.length > 0 && (
+        <Panel>
+          <ul className="divide-y divide-line">
+            {drivers.data.map((d) => (
+              <li
+                key={d.id}
+                className={`flex flex-wrap items-center gap-4 px-5 py-4 ${d.active ? '' : 'opacity-60'}`}
+              >
+                <div className="min-w-[220px] flex-1">
+                  <div className="font-bold">{fullName(d)}</div>
+                  <div className="num flex gap-3 text-[13px] text-ink-3">
+                    <span>{d.phone ?? '—'}</span>
+                    <span>{d.locale}</span>
+                  </div>
+                  {(() => {
+                    const plates = (active.data ?? [])
+                      .filter((a) => a.driverId === d.id)
+                      .map((a) => a.plate);
+                    return plates.length ? (
+                      <div className="num text-[13px] font-semibold text-ink-2">
+                        {t('assign.vehicles', { plates: plates.join(', ') })}
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+                <div className="min-w-[240px] flex-1">
+                  <AccountState d={d} />
+                </div>
+                {d.active && (
+                  <div className="flex flex-wrap gap-2">
+                    {dispatch && (
+                      <Button
+                        small
+                        icon="QrCode2"
+                        onClick={() =>
+                          activation.mutate(d.id, {
+                            onSuccess: (r) => setQr({ code: r.code, name: fullName(d) }),
+                            onError: (e) => setError(accountError(e)),
+                          })
+                        }
+                      >
+                        {t('drivers.qr')}
+                      </Button>
+                    )}
+                    {manage && !d.account && (
+                      <Button
+                        small
+                        icon="Key"
+                        onClick={() => setAccountFor({ id: d.id, name: fullName(d) })}
+                      >
+                        {t('drivers.createAccount')}
+                      </Button>
+                    )}
+                    {manage && d.account && (
+                      <Button
+                        small
+                        icon="LockReset"
+                        onClick={() => setConfirm({ kind: 'reset', d })}
+                      >
+                        {t('drivers.resetPassword')}
+                      </Button>
+                    )}
+                    {manage && (
+                      <Button
+                        small
+                        variant="danger"
+                        icon="PersonOff"
+                        onClick={() => setConfirm({ kind: 'deactivate', d })}
+                      >
+                        {t('drivers.deactivate')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {drivers.isPending && <p className="text-ink-3">{t('common.loading')}</p>}
+      <NewDriverDialog open={creating} onClose={() => setCreating(false)} onAccount={setTemp} />
+      <AccountDialog driver={accountFor} onClose={() => setAccountFor(null)} onAccount={setTemp} />
+      <TempPasswordDialog account={temp} onClose={() => setTemp(null)} />
+      <QrDialog code={qr?.code ?? null} name={qr?.name ?? ''} onClose={() => setQr(null)} />
+      <Confirm
+        open={confirm !== null}
+        title={confirm?.kind === 'reset' ? t('drivers.resetPassword') : t('drivers.deactivate')}
+        text={
+          confirm
+            ? t(confirm.kind === 'reset' ? 'drivers.resetConfirm' : 'drivers.deactivateConfirm', {
+                name: fullName(confirm.d),
+              })
+            : ''
+        }
+        action={confirm?.kind === 'reset' ? t('drivers.resetPassword') : t('drivers.deactivate')}
+        cancel={t('common.cancel')}
+        close={t('common.close')}
+        busy={reset.isPending || deactivate.isPending}
+        onClose={() => setConfirm(null)}
+        onConfirm={runConfirm}
+      />
+    </>
+  );
+}

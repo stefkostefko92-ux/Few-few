@@ -1,0 +1,145 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { COST_KINDS, marginCsv, marginReport, type MarginTrip } from '../../domain/margin.js';
+import { centsSchema } from '../../domain/money.js';
+import { historyRow, historySelect } from '../../services/odometer.js';
+import { audit } from '../../services/audit.js';
+import { badRequest, notFound, parse, uuidParam } from '../errors.js';
+import { companyOf, officeOf, requireRole } from '../guards.js';
+import type { AppDeps } from '../deps.js';
+
+/** Разходите по курс и маржът (SPEC инв. 72): MANAGER+; суми без ДДС в цели центове. */
+
+const CostBody = z.strictObject({
+  kind: z.enum(COST_KINDS),
+  amountCents: centsSchema,
+  note: z.string().trim().max(200).nullable().optional(),
+});
+const day = z.iso.date();
+const RangeQuery = z.object({ from: day, to: day, format: z.enum(['json', 'csv']).optional() });
+const MAX_RANGE_DAYS = 366;
+const MAX_ROWS = 5000;
+
+export function costRoutes(deps: AppDeps): Router {
+  const r = Router();
+  const MIN = requireRole('MANAGER');
+
+  r.get('/trips/:id/costs', MIN, async (req, res) => {
+    const companyId = companyOf(res);
+    const trip = await deps.db.trip.findFirst({
+      where: { id: uuidParam(req), companyId },
+      select: {
+        priceCents: true,
+        costs: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!trip) throw notFound();
+    const total = trip.costs.reduce((n, c) => n + c.amountCents, 0);
+    res.json({
+      costs: trip.costs.map((c) => ({
+        id: c.id,
+        kind: c.kind,
+        amountCents: c.amountCents,
+        note: c.note,
+        createdAt: c.createdAt.toISOString(),
+      })),
+      priceCents: trip.priceCents,
+      totalCostCents: total,
+      marginCents: trip.priceCents === null ? null : trip.priceCents - total,
+    });
+  });
+
+  r.post('/trips/:id/costs', MIN, async (req, res) => {
+    const companyId = companyOf(res);
+    const tripId = uuidParam(req);
+    const body = parse(CostBody, req.body);
+    const cost = await deps.db.$transaction(async (tx) => {
+      if (!(await tx.trip.findFirst({ where: { id: tripId, companyId }, select: { id: true } }))) {
+        throw notFound();
+      }
+      const c = await tx.tripCost.create({
+        data: {
+          ...body,
+          note: body.note || null,
+          tripId,
+          companyId,
+          createdById: officeOf(res).userId,
+        },
+      });
+      await audit(tx, {
+        companyId,
+        action: 'trip.cost.add',
+        entity: 'TripCost',
+        entityId: c.id,
+        actorUserId: officeOf(res).userId,
+        meta: { tripId, kind: c.kind, amountCents: c.amountCents },
+      });
+      return c;
+    });
+    res.status(201).json({ cost: { id: cost.id } });
+  });
+
+  r.delete('/trip-costs/:id', MIN, async (req, res) => {
+    const companyId = companyOf(res);
+    const id = uuidParam(req);
+    await deps.db.$transaction(async (tx) => {
+      const c = await tx.tripCost.findFirst({ where: { id, companyId } });
+      if (!c) throw notFound();
+      await tx.tripCost.delete({ where: { id } });
+      await audit(tx, {
+        companyId,
+        action: 'trip.cost.delete',
+        entity: 'TripCost',
+        entityId: id,
+        actorUserId: officeOf(res).userId,
+        meta: { tripId: c.tripId, kind: c.kind, amountCents: c.amountCents },
+      });
+    });
+    res.json({ ok: true });
+  });
+
+  r.get('/reports/margin', MIN, async (req, res) => {
+    const q = parse(RangeQuery, req.query);
+    const from = new Date(`${q.from}T00:00:00.000Z`);
+    const to = new Date(`${q.to}T00:00:00.000Z`);
+    const days = (to.getTime() - from.getTime()) / 86_400_000;
+    if (days < 0 || days + 1 > MAX_RANGE_DAYS) throw badRequest('RANGE');
+    const trips = await deps.db.trip.findMany({
+      where: { companyId: companyOf(res), date: { gte: from, lte: to } },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      take: MAX_ROWS + 1,
+      select: {
+        ...historySelect,
+        priceCents: true,
+        customer: { select: { id: true, name: true } },
+        costs: { select: { kind: true, amountCents: true } },
+      },
+    });
+    const input: MarginTrip[] = trips.slice(0, MAX_ROWS).map((t) => {
+      const h = historyRow(t);
+      return {
+        id: t.id,
+        date: h.date,
+        reference: t.reference,
+        status: t.status,
+        customer: t.customer,
+        priceCents: t.priceCents,
+        km: h.drivenKm ?? h.routeKm,
+        costs: t.costs,
+      };
+    });
+    const report = marginReport(input);
+    if (q.format === 'csv') {
+      // CSV-то не може да каже „отрязано“ — по-голям период е грешка, не тихо непълен сбор (ревюто от 02.12.2026).
+      if (trips.length > MAX_ROWS) throw badRequest('RANGE');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Content-Disposition', `attachment; filename="margini-${q.from}-${q.to}.csv"`);
+      // BOM — Excel чете UTF-8 правилно (имената на клиентите с акценти).
+      res.type('text/csv; charset=utf-8').send(`﻿${marginCsv(report)}\r\n`);
+      return;
+    }
+    res.json({ ...report, truncated: trips.length > MAX_ROWS });
+  });
+
+  return r;
+}
