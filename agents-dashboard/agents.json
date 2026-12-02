@@ -1289,7 +1289,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 905
+        "lessons": 906
       },
       "evolution": [
         {
@@ -2173,9 +2173,20 @@
           "date": "2026-12-02",
           "event": "v85.5 — учене",
           "detail": "Научи: В live-run worktree на PR 574 HEAD е sha-то на PR-а и git status показва само .claude/s… (+14 още)"
+        },
+        {
+          "version": "85.6.0",
+          "date": "2026-12-02",
+          "event": "v85.6 — учене",
+          "detail": "Научи: В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree на PR 582 папката erp-ascensori/ липсва в работното дърво, а main е…\""
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
