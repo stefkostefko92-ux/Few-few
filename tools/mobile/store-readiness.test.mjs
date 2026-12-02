@@ -61,3 +61,17 @@ test("Android: опасно разрешение без заявка по вре
   assert.ok(!ids(android(cam, g, "launcher.launch(Manifest.permission.CAMERA) // ActivityResultContracts.RequestPermission()")).has("android-runtime-permission"));
   assert.ok(!ids(android('<uses-permission android:name="android.permission.INTERNET"/>', g)).has("android-runtime-permission"), "INTERNET не е опасно");
 });
+
+// Прегледът на #578 (Кодаджията и AI-джията, ниски): Capacitor държи minSdk в variables.gradle; BLUETOOTH без
+// maxSdkVersion не е дефект (работи и на Android ≤ 11); devDependencies (sonarqube-scanner) не са употреба на камерата;
+// копираният уеб бъндъл (`public`) не е наш нативен код — `requestPermissions(` от @capacitor/core там не е доказателство.
+test("Capacitor: minSdk от variables.gradle; legacy BLUETOOTH без maxSdkVersion е наред; devDependencies и public не броят", () => {
+  const man = (extra = "") => `<manifest>${extra}<uses-permission android:name="android.permission.BLUETOOTH_SCAN"/></manifest>`;
+  assert.ok(ids({ "android/variables.gradle": "ext {\n  minSdkVersion = 23\n}", "android/app/build.gradle": "minSdkVersion rootProject.ext.minSdkVersion",
+    "android/app/src/main/AndroidManifest.xml": man() }).has("android-bt-legacy"));
+  assert.ok(!ids({ "android/app/build.gradle": "minSdk 26", "android/app/src/main/AndroidManifest.xml":
+    man('<uses-permission android:name="android.permission.BLUETOOTH"/><uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>') }).has("android-bt-legacy"));
+  assert.ok(!ids(ios("import SwiftUI", "", { "package.json": JSON.stringify({ devDependencies: { "sonarqube-scanner": "1" } }) })).has("missing-camera-usage"));
+  assert.ok(ids({ "android/app/src/main/AndroidManifest.xml": '<manifest><uses-permission android:name="android.permission.CAMERA"/></manifest>',
+    "android/app/src/main/assets/public/main.js": "Capacitor.Plugins.Camera.requestPermissions()" }).has("android-runtime-permission"));
+});

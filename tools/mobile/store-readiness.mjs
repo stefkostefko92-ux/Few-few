@@ -81,9 +81,11 @@ if (hasIOS && !hasPrivacyManifest) {
 // По реален символ в кода или по зависимост-плъгин, не по дума в произволен файл (01.12.2026, Тайният агент):
 // „nfc“ в README даваше находка. Ключовете — developer.apple.com/documentation/bundleresources/information-property-list.
 const read = (f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } };
-const code = files.filter((f) => /\.(swift|m|mm|kt|java|js|jsx|ts|tsx)$/.test(f)).map(read).join("\n");
+// Копираният уеб бъндъл (`public`, `assets/public`) не е нашият нативен код — `requestPermissions(` от @capacitor/core
+// там не доказва заявка (прегледът на #578). Зависимостта е употреба само в `dependencies`, не в devDependencies.
+const code = files.filter((f) => /\.(swift|m|mm|kt|java|js|jsx|ts|tsx)$/.test(f) && !/[\\/]public[\\/]/.test(f)).map(read).join("\n");
 const rootPkg = readJSON(join(root, "package.json")) || {};
-const depNames = Object.keys({ ...(rootPkg.dependencies || {}), ...(rootPkg.devDependencies || {}) }).join(" ");
+const depNames = Object.keys(rootPkg.dependencies || {}).join(" ");
 const IOS_USAGE = [
   ["missing-nfc-usage", /\b(?:NFCNDEFReaderSession|NFCTagReaderSession|NFCVASReaderSession|NFCReaderSession)\b/, /nfc/i, "NFCReaderUsageDescription", "NFC"],
   ["missing-faceid-usage", /\bLAContext\b|\bLAPolicy\w*|\bevaluatePolicy\b/, /biometric|face-?id/i, "NSFaceIDUsageDescription", "Face ID"],
@@ -102,7 +104,8 @@ for (const p of files.filter((f) => /Info\.plist$/.test(f))) {
 // разрешения; при minSdk < 31 се декларират и BLUETOOTH, BLUETOOTH_ADMIN с maxSdkVersion 30 (по-стари устройства).
 const DANGEROUS = new Set(["CAMERA", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "BLUETOOTH_SCAN",
   "BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_CONTACTS", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "NEARBY_WIFI_DEVICES"]);
-const sdkMins = files.filter((f) => /build\.gradle(?:\.kts)?$/.test(f))
+// Capacitor държи minSdk в android/variables.gradle (build.gradle го взима през rootProject.ext).
+const sdkMins = files.filter((f) => /(?:build|variables)\.gradle(?:\.kts)?$/.test(f))
   .map((g) => Number((read(g).match(/minSdk(?:Version)?\s*=?\s*(\d+)/) || [])[1])).filter(Number.isFinite);
 const minSdk = sdkMins.length ? Math.min(...sdkMins) : null;
 const runtimeAsk = /requestPermissions?\s*\(|RequestPermission|RequestMultiplePermissions|checkSelfPermission|rememberPermissionState|rememberMultiplePermissionsState|PermissionsAndroid\.request/;
@@ -112,8 +115,8 @@ for (const m of files.filter((f) => /AndroidManifest\.xml$/.test(f))) {
     .filter((p) => p.name);
   const has = (n, max) => perms.some((p) => p.name === n && (!max || p.max === max));
   if (perms.some((p) => /^BLUETOOTH_(?:SCAN|CONNECT|ADVERTISE)$/.test(p.name)) && minSdk !== null && minSdk < 31 &&
-    !(has("BLUETOOTH", "30") && has("BLUETOOTH_ADMIN", "30")))
-    add("MED", "android-bt-legacy", `minSdk ${minSdk} < 31 и BLUETOOTH_SCAN/CONNECT/ADVERTISE без BLUETOOTH и BLUETOOTH_ADMIN с android:maxSdkVersion="30" — Bluetooth не работи на Android ≤ 11. (${m})`);
+    !(has("BLUETOOTH") && has("BLUETOOTH_ADMIN")))
+    add("MED", "android-bt-legacy", `minSdk ${minSdk} < 31 и BLUETOOTH_SCAN/CONNECT/ADVERTISE без BLUETOOTH и BLUETOOTH_ADMIN (препоръчано с android:maxSdkVersion="30") — Bluetooth не работи на Android ≤ 11. (${m})`);
   const dangerous = perms.filter((p) => DANGEROUS.has(p.name) && !(p.max && minSdk !== null && Number(p.max) < minSdk)).map((p) => p.name);
   if (dangerous.length && !runtimeAsk.test(code))
     add(capCfg ? "INFO" : "MED", "android-runtime-permission",
