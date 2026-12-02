@@ -86,6 +86,8 @@ npm run test:e2e         # Chromium + axe (WCAG 2.1 AA) срещу работе�
                          # (MASTER акаунт); създава фирма, карти и покани — само локално/staging
 npm run dev              # локално на :4330, чете .env (README, „Локално“)
 npm run worker           # компресията на снимките и клиповете (иска ffmpeg/ffprobe; MEDIA_DIR=./media)
+npm run pdf:galleria     # документите от „Documenti“ с примерни данни → ../.tmp/galleria-pdf/rilievi (PDF + PNG) —
+                         # образецът за облика на PDF-ите в ERP Ascensori
 npm run build            # prisma generate + tsc + шрифтовете в public/fonts (scripts/fonts.mjs)
 npm run moduli:disegna   # чертае листовете на 2SG и AMI 100 Mono RTBS и картите им (assets/moduli) — после commit
 npm run moduli:dmg       # картите на двата формуляра на DMG от самите PDF-и (scripts/moduli/dmg.mjs) — после commit
