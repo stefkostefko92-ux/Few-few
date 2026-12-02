@@ -86,13 +86,22 @@ export function budgetPlan({ perRun = "5", concurrency = "5", total, jobs }) {
   return { errs, perRun: pr, concurrency: cc, total: worst };
 }
 
+/** Стойността на флаг; флаг без стойност (последен или следван от друг флаг) е грешка — иначе таванът изчезва тихо. */
+export function flagValue(argv, f, d) {
+  const i = argv.indexOf(f);
+  if (i < 0) return d;
+  const v = argv[i + 1];
+  if (v === undefined || v.startsWith("--")) throw new Error(`${f} иска стойност`);
+  return v;
+}
+
 export function knownAgents(root = ROOT) {
   return new Set(readdirSync(join(root, ".claude", "agents")).filter((f) => /^[a-z0-9-]+\.md$/.test(f) && f !== "README.md").map((f) => f.slice(0, -3)));
 }
 
 if (isMain(import.meta.url)) {
   const argv = process.argv.slice(2);
-  const val = (f, d) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : d; };
+  const val = (f, d) => flagValue(argv, f, d);
   try {
     const mk = readMirror(val("--mirror") || "");
     const plan = JSON.parse(readFileSync(val("--plan") || "", "utf8"));

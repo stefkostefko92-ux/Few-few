@@ -52,3 +52,12 @@ test("budgetPlan: числата са крайни и > 0; общият тава
   assert.match(budgetPlan({ perRun: "5", concurrency: "2", jobs: 3, total: "10" }).errs.join(" "), /15/);
   assert.deepEqual(budgetPlan({ perRun: "5", concurrency: "2", jobs: 3, total: "15" }).errs, []);
 });
+
+// Вторият кръг на прегледа на #574 (AI-джията, ниска): флаг без стойност (`--total` последен) изчезваше тихо.
+test("флаговете на study.mjs: флаг без стойност е грешка, не тихо подразбиране", async () => {
+  const { flagValue } = await import("./study.mjs");
+  assert.equal(flagValue(["--per-run", "3"], "--per-run", "5"), "3");
+  assert.equal(flagValue([], "--per-run", "5"), "5");
+  assert.throws(() => flagValue(["--total"], "--total"), /--total/);
+  assert.throws(() => flagValue(["--total", "--dry"], "--total"), /--total/);
+});

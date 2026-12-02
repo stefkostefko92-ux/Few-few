@@ -452,3 +452,32 @@ test("скрипт, пуснат докато папката е пазена (.c
     assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
   }
 });
+
+// Втори кръг pr-review на #574 (Кодаджията, High, регресия): `cd .claude $X` — празна `$X` изчезва при разгръщане, bash
+// влиза в `.claude`, а пазачът броеше два аргумента („грешка, не мести“). Същият клас: цел на cd, която пазачът не може
+// да изведе — `$( … )`, обратни кавички, глоб, непозната променлива. Глобовете се разгръщат по диска, стойностите на
+// `for X in …` се помнят, `$(git rev-parse --show-toplevel)` е коренът, `$(mktemp …)` е нова временна папка. Иначе
+// папката е „неизвестна“: команда, която не само чете, с относителна дума (или пренасочване) след нея → отказ.
+test("cd към цел, която пазачът не може да изведе, не го оставя в старата папка", () => {
+  for (const c of [
+    "cd .claude $X; echo x > settings.json",
+    "cd .security ${X}; cp /tmp/k pubkey.ed25519.pem",
+    "cd $X .claude/hooks; cp /tmp/e evil.mjs",
+    "cd .claude/hooks $(true); cp /tmp/e evil.mjs",
+    "cd $(echo .claude/hooks); cp /tmp/e evil.mjs",
+    "cd `echo .claude/hooks`; cp /tmp/e evil.mjs",
+    "cd .claude/hoo*; cp /tmp/e evil.mjs",
+    "cd .claude/hook?; cp /tmp/e evil.mjs",
+    "printf .claude/hooks > /tmp/d; cd $(cat /tmp/d); cp /tmp/e evil.mjs",
+    "cd $(cat /tmp/d) && echo x > evil.mjs",
+    "for d in linketto .claude/hooks; do cd $d && cp /tmp/e evil.mjs; done",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 2, `трябва да се спре: ${c}`);
+  for (const c of [
+    "for d in linketto fakturist; do (cd $d && npm test); done",
+    "for p in linketto rilievi; do cd \"$p\" && npm run lint; cd ..; done",
+    "cd $(git rev-parse --show-toplevel) && npm test",
+    "cd $(mktemp -d) && tar xzf /tmp/x.tgz",
+    "cd $(cat /tmp/d) && ls -la && cat x.txt",
+    "cd lin* && npm test",
+  ]) assert.equal(hook("guard-self.mjs", bash(c, { agent_type: "strazhata" })).status, 0, `трябва да мине: ${c}`);
+});

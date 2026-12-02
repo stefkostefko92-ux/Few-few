@@ -39,10 +39,10 @@
 //
 // Fail-closed: неразбираем payload или вътрешна грешка → отказ; срив/таймаут → `onFailure: "block"`.
 
-import { readFileSync, existsSync, readdirSync, realpathSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, realpathSync, globSync } from "node:fs";
 import { join, dirname, resolve, relative, isAbsolute, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { sanitize } from "./guard-secrets.mjs";
 import { shellWords, commandOf, execStrings, base } from "./guard-dangerous.mjs";
 import { ALLOW } from "./guard-allowlist.mjs";
@@ -210,14 +210,71 @@ function addAlts(state, cwds) {
   for (const c of cwds) if (c && c !== state.cwd) all.add(c);
   state.alts = [...all];
 }
+// Втори кръг pr-review на #574 (Кодаджията, High): цел на cd, която пазачът не може да изведе. `cd .claude $X` — празната
+// `$X` изчезва и bash влиза в `.claude`; `cd $(…)`, обратни кавички, глоб, непозната променлива. Разгръщаме каквото
+// можем (глоб по диска, `for X in …`, `$(git rev-parse --show-toplevel)`, `$(mktemp …)`); останалото е UNKNOWN —
+// възможна папка, за която всяка команда, която не само чете, с относителна дума или пренасочване се спира.
+const UNKNOWN = "\u0000неизвестна-папка";
+const EXPANDS = /[$`*?[]|^$/;
+function cdCandidates(words, bases, state) {
+  const vals = words.flatMap((w) => {
+    const lv = /^\$\{?([A-Za-z_]\w*)\}?$/.exec(w);
+    return lv && state.loops?.[lv[1]] ? state.loops[lv[1]].map((x) => expandVars(x, state.vars || {})) : [w];
+  });
+  const out = [];
+  for (const w of vals) {
+    if (/^\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)$/.test(w)) { out.push(ROOT); continue; }
+    if (/^\$\(\s*mktemp\b[^)]*\)$/.test(w)) { out.push(join(tmpdir(), "mktemp-нова")); continue; } // нова празна временна папка
+    for (const b of bases) {
+      if (!EXPANDS.test(w)) { out.push(b === UNKNOWN && !isAbsolute(expandHome(w)) ? UNKNOWN : resolve(b === UNKNOWN ? "/" : b, expandHome(w))); continue; }
+      if (/[$`]|^$/.test(w) || b === UNKNOWN) { out.push(UNKNOWN); continue; }
+      let m = [];
+      try { m = globSync(w, { cwd: b }); } catch { /* невалиден глоб */ }
+      out.push(...m.map((x) => (isAbsolute(x) ? x : resolve(b, x))));
+    }
+  }
+  return out;
+}
+/** Команда след cd към неизвестна папка: четене минава; запис с относителен път (или пренасочване) — отказ. */
+const GIT_LOOK = new Set(["status", "diff", "log", "show", "ls-files", "ls-tree", "grep", "blame", "rev-parse", "remote", "branch", "describe"]);
+function unknownVerdict(argv, state) {
+  const a = commandOf(argv).map((w) => expandVars(w, state.vars || {}));
+  if (!a.length || isDirCmd(argv)) return ["", ""];
+  const why = ["запис след cd към папка, която пазачът не може да изведе ($( … ), глоб, непозната променлива) — ползвай пълен път", "A"];
+  const rel = (w) => w !== "" && !/^[-/~]/.test(w) && !/^[A-Za-z_]\w*=/.test(w) && !/^[a-z][\w+.-]*:\/\//i.test(w) && !/^\d+$/.test(w);
+  for (let i = 1; i < a.length; i++) {
+    const r = /^(?:\d*|&)(?:>>?|>\|)(.*)$/.exec(a[i]);
+    if (r && rel(r[1] || a[i + 1] || "")) return why;
+  }
+  const n = base(a[0]);
+  if (READERS.has(n) || (n === "git" && GIT_LOOK.has(a.find((w, k) => k > 0 && !w.startsWith("-")) || ""))) return ["", ""];
+  return a.slice(1).some((w) => rel(w) && !/^(?:\d*|&)>/.test(w)) ? why : ["", ""];
+}
+
 function dirAll(name, args, state) {
+  const bases = [state.cwd, ...(state.alts || [])];
+  if (name === "cd" || (name === "pushd" && !args.includes("-n"))) {
+    const words = (args.includes("--") ? args.slice(args.indexOf("--") + 1) : args.filter((w) => !/^-[LPe@]+$/.test(w) && w !== "-" && !/^[+-]\d+$/.test(w)))
+      .map((w) => expandVars(w, state.vars || {}));
+    const oldpwd = words.length === 1 && /^\$(?:OLDPWD|\{OLDPWD\})$/.test(words[0]);
+    if (words.length && !oldpwd && words.some((w) => EXPANDS.test(w))) {
+      const c = [...new Set(cdCandidates(words, [state.cwd], state))];
+      // Една ясна цел (глоб с едно съвпадение, `$(mktemp)`, коренът) → обикновен cd; иначе всички стават възможни.
+      if (words.length === 1 && c.length === 1 && c[0] !== UNKNOWN && !(state.alts || []).length) args = ["--", c[0]];
+      else {
+        addAlts(state, cdCandidates(words, bases, state));
+        return (state.alts || []).length > MAX_ALTS ? ["твърде много възможни папки след cd — пазачът не може да съди пътищата", "A"] : ["", ""];
+      }
+    }
+  }
   const child = !!state.inSub;
   const from = child ? (state.sub ||= { dirs: [...(state.dirs || [])], oldpwd: state.oldpwd, dirsSeen: state.dirsSeen }) : state;
   const out = [];
-  for (const cwd of [state.cwd, ...(state.alts || [])]) {
+  for (const cwd of bases) {
     const f = { cwd, dirs: [...(from.dirs || [])], oldpwd: from.oldpwd, dirsSeen: from.dirsSeen };
     const v = dirVerdict(name, args, f);
     if (v[0]) return v;
+    if (String(f.cwd).includes(UNKNOWN)) f.cwd = UNKNOWN; // относителен cd от неизвестна папка остава неизвестен
     out.push(f);
   }
   const [first] = out;
@@ -753,6 +810,8 @@ function bashVerdictAt(command, state, set, depth) {
     return w;
   };
   for (const [k, argv] of parsed.cmds.entries()) {
+    // Стойностите на `for X in …` / `select X in …` — за `cd $X` в тялото.
+    if (/^(?:for|select)$/.test(argv[0]) && argv[2] === "in") state.loops = { ...(state.loops || {}), [argv[1]]: argv.slice(3) };
     const prevSep = k ? parsed.meta?.[k - 1]?.sep : "", cd = parsed.meta?.[k]?.cdepth ?? 0;
     // `;` в тялото на цикъл/условие след `cd x &&` е част от веригата — тя свършва едва на нивото, където е почнала.
     if (prevSep !== "&&" && prevSep !== "|" && cd <= (state.pendingDepth ?? Infinity)) releasePending(state);
@@ -767,7 +826,7 @@ function bashVerdictAt(command, state, set, depth) {
       if (at) return [`скрипт, пуснат в пазена папка (${at}) — съдържанието му не се вижда, а пише там`, "A"];
     }
     if (!isDirCmd(argv)) for (const cwd of alts) {
-      const w = argvVerdict(argv, { ...state, cwd, alts: [], vars: { ...(state.vars || {}) } }, set);
+      const w = cwd === UNKNOWN ? unknownVerdict(argv, state) : argvVerdict(argv, { ...state, cwd, alts: [], vars: { ...(state.vars || {}) } }, set);
       if (w[0]) return w;
     }
     for (const inner of execStrings(argv)) { const w = child(inner); if (w[0]) return w; }
@@ -778,7 +837,7 @@ function bashVerdictAt(command, state, set, depth) {
   // Данните в пайп се съдят преди обхождането (спрямо началната папка) — след `cd` се съдят и спрямо всяка достигната
   // (`cd .claude/hooks; echo guard-self.mjs | xargs rm`, Разбивача, ретест на #574).
   for (const cwd of new Set([state.cwd, ...(state.alts || [])])) {
-    if (cwd === start) continue;
+    if (cwd === start || cwd === UNKNOWN) continue;
     const w = pipeVerdict(src, { ...state, cwd }, set);
     if (w[0]) return w;
   }
@@ -793,7 +852,8 @@ function bashVerdictAt(command, state, set, depth) {
       const st = { ...state, cwd, alts: [], pending: [], vars: { ...(state.vars || {}) } };
       for (const argv of parsed.cmds) {
         if (isDirCmd(argv)) continue;
-        const w = argvVerdict(argv, st, set);
+        const w = cwd === UNKNOWN ? unknownVerdict(argv, state) : argvVerdict(argv, st, set);
+        if (cwd === UNKNOWN) { if (w[0]) return w; continue; }
         if (w[0]) return w;
         for (const inner of execStrings(argv)) { const x = bashVerdictAt(inner, forkState(st), set, depth + 1); if (x[0]) return x; }
       }
