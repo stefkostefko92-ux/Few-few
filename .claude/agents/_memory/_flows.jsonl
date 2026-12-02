@@ -1234,3 +1234,5 @@
 {"t":"start","ts":"2026-12-02T16:31:22.692Z","id":"r447553b1","flow":"авто","lead":"pravniyat-razbirach","auto":true}
 {"t":"handoff","ts":"2026-12-02T16:31:22.692Z","id":"r447553b1","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"7f7af9b0"}
 {"t":"handoff","ts":"2026-12-02T16:31:30.706Z","id":"r447553b1","from":"asansyorchika","to":"kodadjiyata","status":"има бележки","run":"cd8e1183"}
+{"t":"start","ts":"2026-12-02T17:44:51.638Z","id":"r01ff3573","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-02T17:44:51.638Z","id":"r01ff3573","from":"kodadjiyata","to":"друг","status":"има бележки","run":"4982e87a","toRaw":"Изпитателя"}
