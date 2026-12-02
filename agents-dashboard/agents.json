@@ -14838,7 +14838,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 438
+        "lessons": 439
       },
       "evolution": [
         {
@@ -15026,9 +15026,20 @@
           "date": "2026-12-02",
           "event": "v42.4 — учене",
           "detail": "Научи: execStrings в guard-dangerous.mjs се ползва и от guard-readonly.mjs (wordReason), затов… (+3 още)"
+        },
+        {
+          "version": "42.5.0",
+          "date": "2026-12-02",
+          "event": "v42.5 — учене",
+          "detail": "Научи: erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-02",
+          "type": "learning",
+          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh добавя липсващите ключове (riempi, вкл. CHIAVE_CIFRA…\""
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
