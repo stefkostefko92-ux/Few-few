@@ -15,6 +15,8 @@ data class TripEntity(
     val notes: String?,
     val vehiclePlate: String?,
     val trailerPlate: String?,
+    /** The server's version: a higher one after a pull means the office changed the trip (inv. 34). */
+    val version: Int = 0,
 )
 
 @Entity(tableName = "stop", indices = [Index("tripId")])
@@ -132,3 +134,32 @@ data class TrackSessionEntity(
         const val ENDED = "ENDED"
     }
 }
+
+/**
+ * One chat message with the office (android/SPEC inv. 33). A message the driver writes is PENDING with an opId
+ * until /sync answers with its server id; one that comes from a pull has [fromServer] set and orders the cursor.
+ */
+@Entity(
+    tableName = "message",
+    indices = [Index(value = ["serverId"], unique = true), Index(value = ["opId"], unique = true), Index("createdAt")],
+)
+data class MessageEntity(
+    @PrimaryKey(autoGenerate = true) val localId: Long = 0,
+    val serverId: String?,
+    val opId: String?,
+    val fromDriver: Boolean,
+    val body: String,
+    val createdAt: Long,
+    /** PENDING, SENT or FAILED (a 400 from the server); office messages are SENT. */
+    val state: String,
+    val readByOfficeAt: Long?,
+    /** Came from GET /chat: its createdAt is the server's and moves the `after` cursor. */
+    val fromServer: Boolean,
+) {
+    companion object {
+        const val PENDING = "PENDING"
+        const val SENT = "SENT"
+        const val FAILED = "FAILED"
+    }
+}
+

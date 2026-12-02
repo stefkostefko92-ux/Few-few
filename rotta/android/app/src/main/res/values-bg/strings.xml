@@ -256,4 +256,36 @@
     <string name="theme_light">Светъл</string>
     <string name="theme_dark">Тъмен</string>
     <string name="theme_system">Като телефона</string>
+
+    <!-- Чат с офиса и известия (android/SPEC инв. 33–34). -->
+    <string name="chat_title">Офис</string>
+    <string name="chat_open">Съобщения от офиса</string>
+    <string name="chat_empty">Няма съобщения. Пиши на офиса, ако трябва.</string>
+    <string name="chat_placeholder">Пиши на офиса</string>
+    <string name="chat_send">Изпрати</string>
+    <string name="chat_pending">Изпраща се</string>
+    <string name="chat_failed">Не е изпратено. Докосни, за да опиташ пак.</string>
+    <string name="chat_read">Прочетено</string>
+    <string name="chat_retention">Съобщенията се изтриват след 90 дни.</string>
+    <string name="chat_too_long">Най-много 2000 знака.</string>
+    <string name="notif_channel_messages">Съобщения от офиса</string>
+    <string name="notif_channel_trips">Курсове</string>
+    <string name="notif_message_title">Съобщение от офиса</string>
+    <string name="notif_message_public">Ново съобщение</string>
+    <string name="notif_trip_new">Нов курс за %1$s</string>
+    <string name="notif_trip_changed">Курсът за %1$s е променен</string>
+    <string name="notif_today">днес</string>
+    <string name="notif_tomorrow">утре</string>
+    <plurals name="notif_messages">
+        <item quantity="one">%d ново съобщение от офиса</item>
+        <item quantity="other">%d нови съобщения от офиса</item>
+    </plurals>
+    <plurals name="notif_stops">
+        <item quantity="one">%d спирка</item>
+        <item quantity="other">%d спирки</item>
+    </plurals>
+    <plurals name="chat_unread">
+        <item quantity="one">%d ново съобщение</item>
+        <item quantity="other">%d нови съобщения</item>
+    </plurals>
 </resources>

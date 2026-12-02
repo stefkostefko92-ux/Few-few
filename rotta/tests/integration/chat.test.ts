@@ -89,9 +89,13 @@ describe('чат с диспечера (М5)', { skip }, () => {
     const opId = randomUUID();
     const first = await send('Arrivo tra 10 minuti', opId);
     assert.equal(first.status, 200);
-    assert.equal((first.json.results as { status: string }[])[0]?.status, 'APPLIED');
+    const r1 = (first.json.results as { status: string; messageId: string }[])[0];
+    assert.equal(r1?.status, 'APPLIED');
+    assert.ok(r1?.messageId, 'id-то на съобщението за телефона');
     const again = await send('Arrivo tra 10 minuti', opId);
-    assert.equal((again.json.results as { status: string }[])[0]?.status, 'APPLIED');
+    const r2 = (again.json.results as { status: string; messageId: string }[])[0];
+    assert.equal(r2?.status, 'APPLIED');
+    assert.equal(r2?.messageId, r1?.messageId, 'повторът дава същото id');
     assert.equal(
       await h.db.message.count({ where: { body: 'Arrivo tra 10 minuti' } }),
       1,

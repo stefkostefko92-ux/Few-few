@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.ChatMessageDto
 import eu.carbonstealth.rotta.net.HistoryPositionDto
 import kotlinx.serialization.Serializable
 
@@ -18,4 +19,9 @@ data class DemoState(
     val sessionId: String? = null,
     val onBreak: Boolean = false,
     val positions: List<HistoryPositionDto> = emptyList(),
+    /** The chat as the demo "server" keeps it; the office's greeting is added once. */
+    val chat: List<ChatMessageDto> = emptyList(),
+    val chatGreeted: Boolean = false,
+    /** CHAT_SEND opId → message id, so a retried send gets the same id. */
+    val chatIds: Map<String, String> = emptyMap(),
 )

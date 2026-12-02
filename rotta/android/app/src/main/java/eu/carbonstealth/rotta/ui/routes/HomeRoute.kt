@@ -45,7 +45,13 @@ fun mapStops(stops: List<StopView>): List<MapStop> {
 }
 
 @Composable
-fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> Unit, openDisclosure: (String) -> Unit) {
+fun HomeRoute(
+    app: AppViewModel,
+    openStop: (String) -> Unit,
+    openHistory: () -> Unit,
+    openDisclosure: (String) -> Unit,
+    openChat: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
@@ -69,6 +75,7 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
     val proofs by app.proofsToday.collectAsStateWithLifecycle()
     val serviceAlive by TrackingService.running.collectAsStateWithLifecycle()
     val demo by app.demo.collectAsStateWithLifecycle()
+    val unread by app.unread.collectAsStateWithLifecycle()
     val theme by app.theme.collectAsStateWithLifecycle()
 
     val startTrip: (String) -> Unit = { tripId ->
@@ -96,6 +103,7 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
         endTrip = { app.end(it) },
         openPrivacy = { tab = Tab.PRIVACY },
         openStops = { tab = Tab.STOPS },
+        openChat = openChat,
     )
     val name = identity?.driverName.orEmpty()
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
@@ -104,7 +112,7 @@ fun HomeRoute(app: AppViewModel, openStop: (String) -> Unit, openHistory: () -> 
         Box(Modifier.fillMaxSize().padding(bottom = 86.dp)) {
             when (tab) {
                 Tab.TODAY -> TodayContent(
-                    TodayUi(now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo),
+                    TodayUi(now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread),
                     todayActions,
                 )
                 Tab.STOPS -> StopsContent(stops, openStop)

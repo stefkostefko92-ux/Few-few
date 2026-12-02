@@ -22,6 +22,8 @@ class Fixtures(val server: TestServer = TestServer()) : AutoCloseable {
     var revokedCalls = 0
     val api: DriverApi = server.api(vault, clock) { revokedCalls++ }.also {
         it.onPasswordChangeRequired = { state.setMustChangePassword(true) }
+        // An empty chat unless a test says otherwise: every sync round pulls it (android/SPEC inv. 33).
+        server.always("GET /chat", eu.carbonstealth.rotta.net.TestServer.json(200, "{\"messages\":[]}"))
     }
     val trips = TripRepository(db, api)
     val actions = ActionRepository(db, clock)

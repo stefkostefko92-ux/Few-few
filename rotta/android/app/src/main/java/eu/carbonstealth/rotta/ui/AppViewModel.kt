@@ -42,6 +42,11 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     val demo = graph.state.demo
     val theme = graph.state.theme
 
+    /** Office messages newer than the last time the chat was open (android/SPEC inv. 33). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unread = graph.state.chatSeenAt.flatMapLatest { graph.chat.unread(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     fun setTheme(mode: eu.carbonstealth.rotta.ui.theme.ThemeMode) = graph.state.setTheme(mode)
 
     val trip: StateFlow<TripEntity?> = combine(graph.trips.trips(), graph.tracking.openSession()) { trips, session ->

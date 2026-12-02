@@ -270,4 +270,39 @@
     <string name="theme_light">Luminos</string>
     <string name="theme_dark">Întunecat</string>
     <string name="theme_system">Ca telefonul</string>
+
+    <!-- Чат с офиса и известия (android/SPEC инв. 33–34). -->
+    <string name="chat_title">Birou</string>
+    <string name="chat_open">Mesaje de la birou</string>
+    <string name="chat_empty">Niciun mesaj. Scrie biroului dacă e nevoie.</string>
+    <string name="chat_placeholder">Scrie biroului</string>
+    <string name="chat_send">Trimite</string>
+    <string name="chat_pending">Se trimite</string>
+    <string name="chat_failed">Netrimis. Atinge pentru a reîncerca.</string>
+    <string name="chat_read">Citit</string>
+    <string name="chat_retention">Mesajele se șterg după 90 de zile.</string>
+    <string name="chat_too_long">Cel mult 2000 de caractere.</string>
+    <string name="notif_channel_messages">Mesaje de la birou</string>
+    <string name="notif_channel_trips">Curse</string>
+    <string name="notif_message_title">Mesaj de la birou</string>
+    <string name="notif_message_public">Mesaj nou</string>
+    <string name="notif_trip_new">Cursă nouă pentru %1$s</string>
+    <string name="notif_trip_changed">Cursa de %1$s a fost actualizată</string>
+    <string name="notif_today">azi</string>
+    <string name="notif_tomorrow">mâine</string>
+    <plurals name="notif_messages">
+        <item quantity="one">%d mesaj nou de la birou</item>
+        <item quantity="few">%d mesaje noi de la birou</item>
+        <item quantity="other">%d de mesaje noi de la birou</item>
+    </plurals>
+    <plurals name="notif_stops">
+        <item quantity="one">%d oprire</item>
+        <item quantity="few">%d opriri</item>
+        <item quantity="other">%d de opriri</item>
+    </plurals>
+    <plurals name="chat_unread">
+        <item quantity="one">%d mesaj nou</item>
+        <item quantity="few">%d mesaje noi</item>
+        <item quantity="other">%d de mesaje noi</item>
+    </plurals>
 </resources>

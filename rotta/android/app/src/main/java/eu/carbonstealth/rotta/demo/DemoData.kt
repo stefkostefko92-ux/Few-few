@@ -15,6 +15,9 @@ import java.time.ZoneId
  * phone's "today", so the demo always looks current.
  */
 object DemoData {
+    /** The office's first message in the demo chat. */
+    const val OFFICE_GREETING = "Buongiorno Mario! A Magazzini Reno chiedi di Franco al cancello 3."
+
     const val TRIP_ID = "00000000-0000-4000-8000-00000000d001"
     const val COMPANY = "Trasporti Esempio Srl"
     const val DRIVER_FIRST = "Mario"

@@ -256,4 +256,36 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">Like the phone</string>
+
+    <!-- Чат с офиса и известия (android/SPEC инв. 33–34). -->
+    <string name="chat_title">Office</string>
+    <string name="chat_open">Messages from the office</string>
+    <string name="chat_empty">No messages. Write to the office if needed.</string>
+    <string name="chat_placeholder">Write to the office</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_pending">Sending</string>
+    <string name="chat_failed">Not sent. Tap to try again.</string>
+    <string name="chat_read">Read</string>
+    <string name="chat_retention">Messages are deleted after 90 days.</string>
+    <string name="chat_too_long">At most 2000 characters.</string>
+    <string name="notif_channel_messages">Messages from the office</string>
+    <string name="notif_channel_trips">Trips</string>
+    <string name="notif_message_title">Message from the office</string>
+    <string name="notif_message_public">New message</string>
+    <string name="notif_trip_new">New trip for %1$s</string>
+    <string name="notif_trip_changed">%1$s\'s trip updated</string>
+    <string name="notif_today">today</string>
+    <string name="notif_tomorrow">tomorrow</string>
+    <plurals name="notif_messages">
+        <item quantity="one">%d new message from the office</item>
+        <item quantity="other">%d new messages from the office</item>
+    </plurals>
+    <plurals name="notif_stops">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+    <plurals name="chat_unread">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
 </resources>

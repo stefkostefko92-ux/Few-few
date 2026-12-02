@@ -51,6 +51,16 @@ data class StopView(
 
 @Dao
 interface TripDao {
+    /** id → version before a pull, to tell new and changed trips apart (inv. 34). */
+    @Query("SELECT id, version FROM trip")
+    suspend fun versions(): List<TripVersion>
+
+    @Query(
+        "SELECT t.id AS id, t.date AS date, t.version AS version, COALESCE(t.vehiclePlate, t.reference) AS label, " +
+            "(SELECT COUNT(*) FROM stop s WHERE s.tripId = t.id) AS stops FROM trip t",
+    )
+    suspend fun snapshots(): List<TripRow>
+
     @Query("SELECT * FROM trip ORDER BY date, id")
     fun observeTrips(): Flow<List<TripEntity>>
 
@@ -247,3 +257,51 @@ interface TrackDao {
 }
 
 data class SessionIds(val localId: String, val serverId: String)
+
+@Dao
+interface ChatDao {
+    @Query("SELECT * FROM message ORDER BY createdAt, localId")
+    fun observeAll(): Flow<List<MessageEntity>>
+
+    /** Office messages newer than the last time the driver had the chat open. */
+    @Query("SELECT COUNT(*) FROM message WHERE fromDriver = 0 AND createdAt > :seenAt")
+    fun observeUnread(seenAt: Long): Flow<Int>
+
+    @Query("SELECT * FROM message WHERE state = 'PENDING' ORDER BY localId")
+    suspend fun pending(): List<MessageEntity>
+
+    @Insert
+    suspend fun insert(message: MessageEntity): Long
+
+    @Query("UPDATE message SET state = 'SENT', serverId = :serverId WHERE opId = :opId")
+    suspend fun markSent(opId: String, serverId: String?)
+
+    @Query("UPDATE message SET state = 'FAILED' WHERE opId IN (:opIds)")
+    suspend fun markFailed(opIds: List<String>)
+
+    @Query("UPDATE message SET state = 'PENDING' WHERE localId = :localId AND state = 'FAILED'")
+    suspend fun retry(localId: Long)
+
+    @Query("SELECT * FROM message WHERE serverId = :serverId")
+    suspend fun byServerId(serverId: String): MessageEntity?
+
+    @Query(
+        "UPDATE message SET createdAt = :createdAt, readByOfficeAt = :readByOfficeAt, fromServer = 1, state = 'SENT' " +
+            "WHERE serverId = :serverId",
+    )
+    suspend fun refresh(serverId: String, createdAt: Long, readByOfficeAt: Long?)
+
+    @Query("SELECT MAX(createdAt) FROM message WHERE fromServer = 1")
+    suspend fun cursor(): Long?
+
+    @Query("DELETE FROM message WHERE createdAt < :before")
+    suspend fun purgeBefore(before: Long)
+
+    @Query("DELETE FROM message")
+    suspend fun clear()
+}
+
+data class TripVersion(val id: String, val version: Int)
+
+data class TripRow(val id: String, val date: String, val version: Int, val label: String?, val stops: Int)
+

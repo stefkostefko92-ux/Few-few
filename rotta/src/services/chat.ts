@@ -58,7 +58,7 @@ export async function postFromDriver(
   tx: Tx,
   input: { companyId: string; driverId: string; deviceId: string; body: string },
   now: Date,
-): Promise<void> {
+): Promise<string> {
   const m = await tx.message.create({
     data: {
       companyId: input.companyId,
@@ -79,6 +79,7 @@ export async function postFromDriver(
     actorDeviceId: input.deviceId,
     subjectDriverId: input.driverId,
   });
+  return m.id;
 }
 
 /** Списъкът за офиса: шофьорите с последното съобщение и непрочетените от тях. */

@@ -77,6 +77,13 @@ android {
         localeFilters += listOf("it", "bg", "en", "ro", "b+es+419")
     }
 
+    // The driver picks the language inside the app (and notifications follow it), so a bundle must carry all five.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

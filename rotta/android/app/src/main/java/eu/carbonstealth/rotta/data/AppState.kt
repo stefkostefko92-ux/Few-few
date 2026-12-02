@@ -48,6 +48,14 @@ class AppState(context: Context) {
     /** „Aspetto“: light unless the driver chose otherwise; a phone setting, kept across sign-out (inv. 32). */
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
+    private val _chatSeenAt = MutableStateFlow(prefs.getLong(K_CHAT_SEEN, 0L))
+
+    /** When the driver last had the chat open: newer office messages are "new" (inv. 33). */
+    val chatSeenAt: StateFlow<Long> = _chatSeenAt.asStateFlow()
+
+    /** The first trip snapshot after sign-in is not news: no "new trip" notifications for it (inv. 34). */
+    val tripsSnapshotTaken: Boolean get() = prefs.getBoolean(K_SNAPSHOT, false)
+
     private val _clockWrong = MutableStateFlow(false)
     val clockWrong: StateFlow<Boolean> = _clockWrong.asStateFlow()
 
@@ -103,6 +111,16 @@ class AppState(context: Context) {
         _theme.value = mode
     }
 
+    fun setChatSeen(at: Long) {
+        if (at <= _chatSeenAt.value) return
+        prefs.edit { putLong(K_CHAT_SEEN, at) }
+        _chatSeenAt.value = at
+    }
+
+    fun markTripsSnapshot() {
+        if (!tripsSnapshotTaken) prefs.edit { putBoolean(K_SNAPSHOT, true) }
+    }
+
     fun setClockWrong(wrong: Boolean) {
         _clockWrong.value = wrong
     }
@@ -115,6 +133,7 @@ class AppState(context: Context) {
         }
         _demo.value = false
         _mustChangePassword.value = false
+        _chatSeenAt.value = 0L
         _identity.value = null
         _profile.value = null
         _revocation.value = null
@@ -157,5 +176,7 @@ class AppState(context: Context) {
         const val K_DEMO = "demo"
         const val K_MUST_CHANGE = "mustChangePassword"
         const val K_THEME = "theme"
+        const val K_CHAT_SEEN = "chatSeenAt"
+        const val K_SNAPSHOT = "tripsSnapshot"
     }
 }

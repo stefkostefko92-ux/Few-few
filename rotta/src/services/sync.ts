@@ -61,6 +61,8 @@ export type OpResult = {
   opId: string;
   status: 'APPLIED' | 'CONFLICT' | 'NOT_FOUND';
   stop?: StopState;
+  /** CHAT_SEND: id-то на съобщението — телефонът не дублира своето копие при следващото дърпане. */
+  messageId?: string;
 };
 
 const stopSelect = {
@@ -103,12 +105,12 @@ async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void>
 async function applyOp(tx: Tx, dev: DeviceContext, op: SyncOp, now: Date): Promise<OpResult> {
   // Съобщение до офиса: часът е на сървъра — подредбата в разговора не зависи от часовника на телефона.
   if (op.type === 'CHAT_SEND') {
-    await postFromDriver(
+    const messageId = await postFromDriver(
       tx,
       { companyId: dev.companyId, driverId: dev.driverId, deviceId: dev.deviceId, body: op.body },
       now,
     );
-    return { opId: op.opId, status: 'APPLIED' };
+    return { opId: op.opId, status: 'APPLIED', messageId };
   }
   const stop = await ownStop(tx, dev, op.stopId);
   if (!stop) return { opId: op.opId, status: 'NOT_FOUND' };

@@ -2,6 +2,8 @@ package eu.carbonstealth.rotta.demo
 
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.net.HistoryPositionDto
+import eu.carbonstealth.rotta.net.ChatMessageDto
+import eu.carbonstealth.rotta.net.ChatResponse
 import eu.carbonstealth.rotta.net.HistoryResponse
 import eu.carbonstealth.rotta.net.OpResultDto
 import eu.carbonstealth.rotta.net.PositionsBody
@@ -89,6 +91,7 @@ class DemoBackend(
             TrackingMeResponse.serializer(),
             TrackingMeResponse(DemoData.profile, SessionStateDto(open = state.sessionId != null, tripId = DemoData.TRIP_ID.takeIf { state.sessionId != null }, onBreak = state.onBreak)),
         )
+        "GET chat" -> chat(req)
         "GET tracking/history" -> ok(req, HistoryResponse.serializer(), HistoryResponse(state.positions.asReversed()))
         "POST attachments" -> reply(req, 201, """{"id":"${UUID.randomUUID()}"}""")
         "POST logout" -> {
@@ -101,6 +104,7 @@ class DemoBackend(
 
     /** First closing wins, a retried op gets its first answer: the rules of server src/services/sync.ts. */
     private fun apply(op: SyncOpDto): OpResultDto {
+        if (op is SyncOpDto.ChatSend) return chatSend(op)
         state.applied[op.opId]?.let { return result(op, it) }
         val known = (1..7).any { DemoData.stopId(it) == stopOf(op) }
         val status = when {
@@ -143,6 +147,31 @@ class DemoBackend(
         is SyncOpDto.StopComplete -> op.stopId
         is SyncOpDto.StopFail -> op.stopId
         is SyncOpDto.ParcelScan -> op.stopId
+        is SyncOpDto.ChatSend -> ""
+    }
+
+    /** The driver's message, kept like the server keeps it; a retry gets the same id (server inv. 53). */
+    private fun chatSend(op: SyncOpDto.ChatSend): OpResultDto {
+        val known = state.chatIds[op.opId]
+        if (known != null) return OpResultDto(op.opId, "APPLIED", messageId = known)
+        val id = UUID.randomUUID().toString()
+        save(
+            state.copy(
+                chat = state.chat + ChatMessageDto(id, op.body, fromDriver = true, createdAt = Times.format(now())),
+                chatIds = state.chatIds + (op.opId to id),
+            ),
+        )
+        return OpResultDto(op.opId, "APPLIED", messageId = id)
+    }
+
+    private fun chat(req: Request): Response {
+        if (!state.chatGreeted) {
+            val hello = ChatMessageDto(UUID.randomUUID().toString(), DemoData.OFFICE_GREETING, fromDriver = false, createdAt = Times.format(now()))
+            save(state.copy(chat = state.chat + hello, chatGreeted = true))
+        }
+        val after = req.url.queryParameter("after")?.let { Times.parse(it) }
+        val list = state.chat.filter { after == null || (Times.parse(it.createdAt) ?: 0L) > after }
+        return ok(req, ChatResponse.serializer(), ChatResponse(list))
     }
 
     private fun command(req: Request, command: String, body: String): Response {

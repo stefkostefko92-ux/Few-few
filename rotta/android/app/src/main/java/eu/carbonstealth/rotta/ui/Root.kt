@@ -19,6 +19,7 @@ import eu.carbonstealth.rotta.AppGraph
 import eu.carbonstealth.rotta.ui.components.MapScreen
 import eu.carbonstealth.rotta.ui.onboarding.RevokedContent
 import eu.carbonstealth.rotta.ui.routes.ActivationRoute
+import eu.carbonstealth.rotta.ui.routes.ChatRoute
 import eu.carbonstealth.rotta.ui.routes.CompleteRoute
 import eu.carbonstealth.rotta.ui.routes.DisclosureRoute
 import eu.carbonstealth.rotta.ui.routes.HistoryRoute
@@ -35,6 +36,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class CompleteDest(val stopId: String, val problem: Boolean)
 
 @Serializable object HistoryDest
+
+@Serializable object ChatDest
 
 @Serializable data class DisclosureDest(val tripId: String)
 
@@ -70,9 +73,24 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         app.refresh()
         onPauseOrDispose { }
     }
+    // A tapped notification: open the chat or come back to the day (android/SPEC inv. 34).
+    val target by graph.openTarget.collectAsStateWithLifecycle()
+    LaunchedEffect(target) {
+        when (target) {
+            "chat" -> nav.navigate(ChatDest) { launchSingleTop = true }
+            "today" -> nav.popBackStack(HomeDest, inclusive = false)
+        }
+        if (target != null) graph.openTarget.value = null
+    }
     NavHost(nav, startDestination = HomeDest) {
         composable<HomeDest> {
-            HomeRoute(app, openStop = { nav.navigate(StopDest(it)) }, openHistory = { nav.navigate(HistoryDest) }, openDisclosure = { nav.navigate(DisclosureDest(it)) })
+            HomeRoute(
+                app,
+                openStop = { nav.navigate(StopDest(it)) },
+                openHistory = { nav.navigate(HistoryDest) },
+                openDisclosure = { nav.navigate(DisclosureDest(it)) },
+                openChat = { nav.navigate(ChatDest) },
+            )
         }
         composable<StopDest> { entry ->
             val dest = entry.toRoute<StopDest>()
@@ -81,6 +99,9 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         composable<CompleteDest> { entry ->
             val dest = entry.toRoute<CompleteDest>()
             CompleteRoute(graph, app, dest.stopId, dest.problem, back = { nav.popBackStack() }, done = { nav.popBackStack(HomeDest, inclusive = false) })
+        }
+        composable<ChatDest> {
+            ChatRoute(graph, back = { nav.popBackStack() })
         }
         composable<HistoryDest> {
             val stops by app.stops.collectAsStateWithLifecycle()

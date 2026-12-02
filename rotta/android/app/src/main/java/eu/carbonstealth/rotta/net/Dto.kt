@@ -118,6 +118,15 @@ sealed interface SyncOpDto {
         val note: String? = null,
     ) : SyncOpDto
 
+    /** A message to the office, queued like any other action (android/SPEC inv. 33). */
+    @Serializable
+    @SerialName("CHAT_SEND")
+    data class ChatSend(
+        override val opId: String,
+        val body: String,
+        val sentAt: String,
+    ) : SyncOpDto
+
     @Serializable
     @SerialName("PARCEL_SCAN")
     data class ParcelScan(
@@ -139,7 +148,25 @@ data class StopStateDto(
     val outcomeCode: String? = null,
 )
 
-@Serializable data class OpResultDto(val opId: String, val status: String, val stop: StopStateDto? = null)
+@Serializable
+data class OpResultDto(
+    val opId: String,
+    val status: String,
+    val stop: StopStateDto? = null,
+    /** CHAT_SEND: the server's id of the message, so the next pull does not duplicate it. */
+    val messageId: String? = null,
+)
+
+@Serializable
+data class ChatMessageDto(
+    val id: String,
+    val body: String,
+    val fromDriver: Boolean,
+    val createdAt: String,
+    val readByOfficeAt: String? = null,
+)
+
+@Serializable data class ChatResponse(val messages: List<ChatMessageDto>)
 
 @Serializable data class SyncResponse(val results: List<OpResultDto>)
 

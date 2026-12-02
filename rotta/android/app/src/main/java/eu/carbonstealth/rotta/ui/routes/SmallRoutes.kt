@@ -25,6 +25,9 @@ import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.tracking.LocationPermission
 import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.Intents
+import eu.carbonstealth.rotta.ui.chat.ChatActions
+import eu.carbonstealth.rotta.ui.chat.ChatContent
+import eu.carbonstealth.rotta.ui.chat.ChatViewModel
 import eu.carbonstealth.rotta.ui.components.MapScreen
 import eu.carbonstealth.rotta.ui.onboarding.ActivationActions
 import eu.carbonstealth.rotta.ui.onboarding.ActivationContent
@@ -68,6 +71,17 @@ fun ActivationRoute(graph: AppGraph) {
                 demo = if (BuildConfig.DEMO_AVAILABLE) vm::startDemo else null,
             ),
         )
+    }
+}
+
+/** The chat with the office (android/SPEC inv. 33). */
+@Composable
+fun ChatRoute(graph: AppGraph, back: () -> Unit) {
+    val vm: ChatViewModel = viewModel { ChatViewModel(graph.chat, graph.state, graph::kickSync) }
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    // Reading comes first here: the map stays a faint texture behind the bubbles.
+    MapScreen(emptyList(), seed = 9, dim = 0.85f) {
+        ChatContent(ui, vm.text, ChatActions(back = back, send = vm::send, retry = vm::retry))
     }
 }
 

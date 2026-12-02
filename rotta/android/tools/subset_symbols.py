@@ -12,13 +12,13 @@ from fontTools.varLib import instancer
 
 ICONS = [
     "add_a_photo", "arrow_back", "auto_delete", "barcode_scanner", "block", "brightness_auto", "call", "check",
-    "check_circle", "dark_mode",
+    "check_circle", "dark_mode", "done_all", "forum",
     "chevron_right", "close", "cloud_done", "cloud_off", "cloud_sync", "delete", "description",
     "document_scanner", "draw", "error", "expand_less", "expand_more", "flag", "folder_open", "group", "history",
     "info", "inventory_2", "keyboard", "language", "light_mode", "link_off", "local_shipping", "location_off", "lock",
     "lock_reset", "logout", "mail", "move_to_inbox", "navigation", "outbox", "pause", "pause_circle", "payments", "person_off", "photo_camera",
     "password", "pin_drop", "play_arrow", "qr_code_2", "qr_code_scanner", "radio_button_unchecked", "report", "route",
-    "rule", "schedule", "shield_person", "sms", "sync", "task_alt", "timer", "today", "verified", "visibility",
+    "rule", "schedule", "send", "shield_person", "sms", "sync", "task_alt", "timer", "today", "verified", "visibility",
     "visibility_off", "warning",
 ]
 

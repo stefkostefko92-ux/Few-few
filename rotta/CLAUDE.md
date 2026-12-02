@@ -85,8 +85,9 @@ android/               приложението за шофьора (Kotlin · C
     core/              чиста логика: ActivationCode · Money (центове) · ServerClock · Times
     net/               OkHttp клиент · AuthSession (един refresh) · DTO-та на /api/driver/v1
     security/          Keystore шифър за refresh токена
-    data/              Room · TripRepository · ActionRepository (outbox) · ProofRepository · DeviceSession
+    data/              Room · TripRepository · ActionRepository (outbox) · ProofRepository · ChatRepository · DeviceSession
     sync/              BatchSender (дели при 400) · SyncEngine · SyncWorker (WorkManager)
+    notify/            NotificationPlanner (какво е ново спрямо снимката преди синхронизацията) · AndroidNotifier
     tracking/          UplinkPlanner/Policy (редът) · TrackingRepository · TrackingService (FGS location)
     ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните
   app/src/test/        JVM + Robolectric + MockWebServer + Roborazzi (снимките на екраните)
@@ -113,6 +114,9 @@ android/               приложението за шофьора (Kotlin · C
 - **Android — тема:** светла по подразбиране, тъмна и „както телефона“ в Privacy → „Aspetto“ (`android/SPEC.md`
   инв. 32). Цветовете идват само от `Palette` (`LightColors`/`DarkColors`, еднакви ключове); твърди `Color(0x…)` в
   екраните няма. `ThemeContrastTest` пази WCAG AA и в двете теми.
+- **Android — известия:** телефонът сам решава какво да покаже след синхронизация (нов или променен курс, ново
+  съобщение) — сървърът праща само сигнал без съдържание (`android/SPEC.md` инв. 33–35). На заключен екран се вижда
+  само „Nuovo messaggio“; при отворено приложение известие няма.
 - **Android:** стъклото е `Modifier.glass` (Haze blur на API 31+, плътна плочка под 31); екраните са без състояние
   (`*Content`) и се снимат с Roborazzi; всеки низ е в 5 езика с еднакви ключове (`StringsParityTest`); групите
   бутони са `ResponsiveGroup` — на тесен екран и голям текст се подреждат един под друг.

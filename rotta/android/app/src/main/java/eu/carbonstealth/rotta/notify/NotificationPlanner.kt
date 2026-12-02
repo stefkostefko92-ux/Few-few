@@ -1,0 +1,46 @@
+package eu.carbonstealth.rotta.notify
+
+/**
+ * What to tell the driver after a sync (android/SPEC inv. 34). Pure: the data before and after the pull in,
+ * the notices out. Each office message and each trip version is told once; the first snapshot after sign-in
+ * is not news.
+ */
+data class TripSnapshot(val id: String, val date: String, val version: Int, val stops: Int, val label: String?)
+
+sealed interface Notice {
+    data class Messages(val count: Int, val latest: String) : Notice
+    data class TripNew(val id: String, val today: Boolean, val stops: Int, val label: String?) : Notice
+    data class TripChanged(val id: String, val today: Boolean, val label: String?) : Notice
+}
+
+object NotificationPlanner {
+    fun plan(
+        before: Map<String, Int>,
+        after: List<TripSnapshot>,
+        newOfficeMessages: List<String>,
+        today: String,
+        tomorrow: String,
+        firstSnapshot: Boolean,
+    ): List<Notice> = buildList {
+        if (newOfficeMessages.isNotEmpty()) add(Notice.Messages(newOfficeMessages.size, newOfficeMessages.last()))
+        if (firstSnapshot) return@buildList
+        for (t in after) {
+            if (t.date != today && t.date != tomorrow) continue
+            val old = before[t.id]
+            when {
+                old == null -> add(Notice.TripNew(t.id, t.date == today, t.stops, t.label))
+                t.version > old -> add(Notice.TripChanged(t.id, t.date == today, t.label))
+            }
+        }
+    }
+}
+
+/** Posts the notices; the app in the foreground shows the change itself (inv. 34). */
+fun interface Notifier {
+    fun post(notices: List<Notice>)
+}
+
+/** Whether an activity of the app is started: set by MainActivity, read by the sync. */
+object AppVisibility {
+    @Volatile var foreground: Boolean = false
+}

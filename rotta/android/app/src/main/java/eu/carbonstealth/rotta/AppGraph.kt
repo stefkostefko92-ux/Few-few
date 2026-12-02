@@ -4,6 +4,7 @@ import android.content.Context
 import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.data.ActionRepository
 import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.DeviceSession
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
@@ -12,6 +13,7 @@ import eu.carbonstealth.rotta.demo.DemoBackend
 import eu.carbonstealth.rotta.net.AuthSession
 import eu.carbonstealth.rotta.net.DriverApi
 import eu.carbonstealth.rotta.net.HttpCore
+import eu.carbonstealth.rotta.notify.AndroidNotifier
 import eu.carbonstealth.rotta.security.KeystoreCipher
 import eu.carbonstealth.rotta.security.KeystoreVault
 import eu.carbonstealth.rotta.sync.SyncEngine
@@ -40,9 +42,14 @@ class AppGraph(private val context: Context) {
     val proofs = ProofRepository(context, db, clock)
     val tracking = TrackingRepository(db, api, state, clock)
     val device: DeviceSession = DeviceSession(db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset)
-    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock)
+    val chat = ChatRepository(db, api, clock)
+    val notifier = AndroidNotifier(context)
+    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, notifier)
 
     fun kickSync() = SyncScheduler.kick(context)
+
+    /** Where a tapped notification wants to go ("chat" or "today"); the navigation consumes it. */
+    val openTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     /** The company switched tracking off: the service stops and the driver is told (inv. 18). */
     fun onTrackingRevoked() = TrackingService.stop(context)

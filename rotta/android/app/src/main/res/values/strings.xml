@@ -284,4 +284,39 @@
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
     <string name="theme_system">Come il telefono</string>
+
+    <!-- Чат с офиса и известия (android/SPEC инв. 33–34). -->
+    <string name="chat_title">Ufficio</string>
+    <string name="chat_open">Messaggi dall\'ufficio</string>
+    <string name="chat_empty">Nessun messaggio. Scrivi all\'ufficio se serve.</string>
+    <string name="chat_placeholder">Scrivi all\'ufficio</string>
+    <string name="chat_send">Invia</string>
+    <string name="chat_pending">In invio</string>
+    <string name="chat_failed">Non inviato. Tocca per riprovare.</string>
+    <string name="chat_read">Letto</string>
+    <string name="chat_retention">I messaggi si cancellano dopo 90 giorni.</string>
+    <string name="chat_too_long">Al massimo 2000 caratteri.</string>
+    <string name="notif_channel_messages">Messaggi dall\'ufficio</string>
+    <string name="notif_channel_trips">Viaggi</string>
+    <string name="notif_message_title">Messaggio dall\'ufficio</string>
+    <string name="notif_message_public">Nuovo messaggio</string>
+    <string name="notif_trip_new">Nuovo viaggio per %1$s</string>
+    <string name="notif_trip_changed">Viaggio di %1$s aggiornato</string>
+    <string name="notif_today">oggi</string>
+    <string name="notif_tomorrow">domani</string>
+    <plurals name="notif_messages">
+        <item quantity="one">%d nuovo messaggio dall\'ufficio</item>
+        <item quantity="many">%d nuovi messaggi dall\'ufficio</item>
+        <item quantity="other">%d nuovi messaggi dall\'ufficio</item>
+    </plurals>
+    <plurals name="notif_stops">
+        <item quantity="one">%d fermata</item>
+        <item quantity="many">%d fermate</item>
+        <item quantity="other">%d fermate</item>
+    </plurals>
+    <plurals name="chat_unread">
+        <item quantity="one">%d messaggio nuovo</item>
+        <item quantity="many">%d messaggi nuovi</item>
+        <item quantity="other">%d messaggi nuovi</item>
+    </plurals>
 </resources>

@@ -172,6 +172,7 @@ class DeviceSession(
 
     private suspend fun wipeData() {
         db.outbox().clear()
+        db.chat().clear()
         db.proofs().clear()
         proofs.wipeFiles()
         tracking.wipe()

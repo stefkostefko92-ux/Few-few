@@ -15,6 +15,10 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.core.PasswordRules
 import eu.carbonstealth.rotta.data.Outcome
+import eu.carbonstealth.rotta.ui.chat.ChatActions
+import eu.carbonstealth.rotta.ui.chat.ChatBubble
+import eu.carbonstealth.rotta.ui.chat.ChatContent
+import eu.carbonstealth.rotta.ui.chat.ChatUi
 import eu.carbonstealth.rotta.ui.complete.CompleteActions
 import eu.carbonstealth.rotta.ui.complete.CompleteContent
 import eu.carbonstealth.rotta.ui.complete.CompleteForm
@@ -86,7 +90,7 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
     @Test fun today() = shot("1_oggi") {
         Box(Modifier.fillMaxSize()) {
             TodayContent(
-                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge),
+                TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2),
                 today,
                 Modifier.padding(bottom = 86.dp),
             )
@@ -169,6 +173,24 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
             fields,
             save = noop,
             logout = noop,
+        )
+    }
+
+    @Test fun chat() = shot("8_ufficio", dim = 0.85f) {
+        ChatContent(
+            ChatUi(
+                listOf(
+                    ChatBubble(1, fromDriver = false, body = "Buongiorno Mario! A Magazzini Reno chiedi di Franco al cancello 3.", time = "07:12", state = "SENT", readByOffice = false),
+                    ChatBubble(2, fromDriver = true, body = "Ok, ci sono tra 20 minuti.", time = "07:15", state = "SENT", readByOffice = true),
+                    ChatBubble(3, fromDriver = false, body = "Perfetto. Il cliente paga in contrassegno.", time = "07:16", state = "SENT", readByOffice = false),
+                    ChatBubble(4, fromDriver = true, body = "Ricevuto.", time = "07:18", state = "PENDING", readByOffice = false),
+                    ChatBubble(5, fromDriver = true, body = "Traffico in A14, 10 minuti di ritardo.", time = "07:40", state = "FAILED", readByOffice = false),
+                ),
+                companyName = "Trasporti Esempio Srl",
+                tooLong = false,
+            ),
+            TextFieldState(""),
+            ChatActions({}, {}, {}),
         )
     }
 

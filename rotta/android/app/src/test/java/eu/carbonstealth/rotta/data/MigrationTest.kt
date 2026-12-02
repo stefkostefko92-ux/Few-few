@@ -48,7 +48,7 @@ class MigrationTest {
     @Test fun `1 to 2 keeps the open run and the queue`() = runTest {
         createV1("migrate.db")
         val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate.db")
-            .addMigrations(RottaDatabase.MIGRATION_1_2)
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         val run = room.track().session("L1")
@@ -57,4 +57,25 @@ class MigrationTest {
         assertEquals(1, room.track().positionCount())
         room.close()
     }
+
+    @Test fun `2 to 3 adds the chat and the trip version, keeping the trips`() = runTest {
+        createV1("migrate3.db")
+        // The 1 → 2 step by hand: a phone that is already on version 2.
+        val raw = context.openOrCreateDatabase("migrate3.db", Context.MODE_PRIVATE, null)
+        raw.execSQL("ALTER TABLE track_session ADD COLUMN notBefore INTEGER")
+        raw.execSQL("INSERT INTO trip (id, reference, date, status, notes, vehiclePlate, trailerPlate) VALUES ('T1', NULL, '2026-12-02', 'PLANNED', NULL, 'FX391EY', NULL)")
+        raw.version = 2
+        raw.close()
+        val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate3.db")
+            .addMigrations(RottaDatabase.MIGRATION_1_2, RottaDatabase.MIGRATION_2_3)
+            .allowMainThreadQueries()
+            .build()
+        assertEquals(listOf(TripVersion("T1", 0)), room.trips().versions())
+        room.chat().insert(
+            MessageEntity(serverId = "m1", opId = null, fromDriver = false, body = "Ciao", createdAt = 1L, state = MessageEntity.SENT, readByOfficeAt = null, fromServer = true),
+        )
+        assertEquals("Ciao", room.chat().byServerId("m1")?.body)
+        room.close()
+    }
 }
+

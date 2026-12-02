@@ -46,6 +46,7 @@ class TripRepository(private val db: RottaDatabase, private val api: DriverApi) 
         reference = t.reference,
         date = Times.day(t.date),
         status = t.status,
+        version = t.version,
         notes = t.notes,
         vehiclePlate = t.vehicle?.plate,
         trailerPlate = t.trailer?.plate,

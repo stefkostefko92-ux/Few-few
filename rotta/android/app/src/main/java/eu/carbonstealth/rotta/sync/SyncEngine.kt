@@ -3,6 +3,8 @@ package eu.carbonstealth.rotta.sync
 import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.ChatRepository
+import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
@@ -11,12 +13,20 @@ import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.DriverApi
 import eu.carbonstealth.rotta.net.OpResultDto
 import eu.carbonstealth.rotta.net.SyncOpDto
+import eu.carbonstealth.rotta.notify.AppVisibility
+import eu.carbonstealth.rotta.notify.NotificationPlanner
+import eu.carbonstealth.rotta.notify.Notifier
+import eu.carbonstealth.rotta.notify.TripSnapshot
 import eu.carbonstealth.rotta.sync.BatchSender.Answer
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
 
-/** One full round: actions, proofs, the tracking queue, then a fresh snapshot (android/SPEC inv. 7–9, 17). */
+/**
+ * One full round: actions, chat, proofs, the tracking queue, then a fresh snapshot and the notices it brings
+ * (android/SPEC inv. 7–9, 17, 33–34).
+ */
 class SyncEngine(
     private val db: RottaDatabase,
     private val api: DriverApi,
@@ -25,6 +35,8 @@ class SyncEngine(
     private val tracking: TrackingRepository,
     private val state: AppState,
     private val clock: ServerClock,
+    private val chat: ChatRepository = ChatRepository(db, api, clock),
+    private val notifier: Notifier = Notifier { },
 ) {
     enum class Result { Done, RetryLater, TrackingRevoked }
 
@@ -36,17 +48,39 @@ class SyncEngine(
     private suspend fun round(): Result {
         // No call until the temporary password is changed: the server would answer 403 to all (inv. 30).
         if (state.identity.value == null || state.mustChangePassword.value) return Result.Done
+        val before = db.trips().versions().associate { it.id to it.version }
         val actions = pushOutbox()
+        val sent = chat.push()
         val files = proofs.upload(api)
         val uplink = tracking.uplink()
         val pulled = trips.pull() is ApiResult.Ok
+        val fresh = chat.pull()
+        chat.purge(clock.now())
+        tell(before, pulled, fresh.orEmpty())
         refreshProfile()
         state.setClockWrong(clock.isWrong)
         return when {
             uplink == TrackingRepository.Uplink.NotAuthorized -> Result.TrackingRevoked
-            !actions || !files || uplink == TrackingRepository.Uplink.RetryLater || !pulled -> Result.RetryLater
+            !actions || !sent || !files || uplink == TrackingRepository.Uplink.RetryLater || !pulled || fresh == null ->
+                Result.RetryLater
             else -> Result.Done
         }
+    }
+
+    /** New office messages and new or changed trips for today and tomorrow — only when the app is not on screen. */
+    private suspend fun tell(before: Map<String, Int>, pulled: Boolean, fresh: List<MessageEntity>) {
+        val first = !state.tripsSnapshotTaken
+        if (pulled) state.markTripsSnapshot()
+        if (AppVisibility.foreground) return
+        val after = if (pulled) {
+            db.trips().snapshots().map { TripSnapshot(it.id, it.date, it.version, it.stops, it.label) }
+        } else {
+            emptyList()
+        }
+        val today = LocalDate.now()
+        notifier.post(
+            NotificationPlanner.plan(before, after, fresh.map { it.body }, today.toString(), today.plusDays(1).toString(), first),
+        )
     }
 
     suspend fun refreshProfile() {

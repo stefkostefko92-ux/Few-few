@@ -26,7 +26,8 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     private fun post(path: String, body: RequestBody, query: Map<String, String> = emptyMap()) =
         Request.Builder().url(http.url(path, query)).header("User-Agent", userAgent).post(body)
 
-    private fun get(path: String) = Request.Builder().url(http.url(path)).header("User-Agent", userAgent).get()
+    private fun get(path: String, query: Map<String, String> = emptyMap()) =
+        Request.Builder().url(http.url(path, query)).header("User-Agent", userAgent).get()
 
     private val empty: RequestBody get() = "{}".toRequestBody(jsonType)
 
@@ -58,6 +59,10 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     }
 
     suspend fun trips(): ApiResult<TripsResponse> = authed(get("trips"), decoder(TripsResponse.serializer()))
+
+    /** The chat with the office since [after] (server inv. 53). */
+    suspend fun chat(after: String?): ApiResult<ChatResponse> =
+        authed(get("chat", after?.let { mapOf("after" to it) } ?: emptyMap()), decoder(ChatResponse.serializer()))
 
     suspend fun sync(ops: List<SyncOpDto>): ApiResult<SyncResponse> =
         authed(post("sync", body(SyncBody.serializer(), SyncBody(ops))), decoder(SyncResponse.serializer()))

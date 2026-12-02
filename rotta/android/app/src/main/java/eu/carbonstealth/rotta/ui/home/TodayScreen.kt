@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -65,6 +67,8 @@ data class TodayUi(
     val online: Boolean,
     val clockWrong: Boolean,
     val demo: Boolean = false,
+    /** Office messages not seen yet (android/SPEC inv. 33). */
+    val unread: Int = 0,
 )
 
 class TodayActions(
@@ -77,6 +81,7 @@ class TodayActions(
     val endTrip: (String) -> Unit,
     val openPrivacy: () -> Unit,
     val openStops: () -> Unit,
+    val openChat: () -> Unit = {},
 )
 
 @Composable
@@ -89,7 +94,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Header(ui, locale, actions.openPrivacy)
+                Header(ui, locale, actions.openPrivacy, actions.openChat)
                 if (ui.clockWrong) Notice(stringResource(R.string.clock_wrong), Icons.Schedule)
                 TrackingCapsule(ui, actions)
             }
@@ -110,7 +115,7 @@ fun TodayContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun Header(ui: TodayUi, locale: java.util.Locale, openPrivacy: () -> Unit) {
+private fun Header(ui: TodayUi, locale: java.util.Locale, openPrivacy: () -> Unit, openChat: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
         CircleGlassButton(icon = null, text = ui.initials, label = stringResource(R.string.privacy_title), onClick = openPrivacy)
         Spacer(Modifier.width(10.dp))
@@ -118,9 +123,12 @@ private fun Header(ui: TodayUi, locale: java.util.Locale, openPrivacy: () -> Uni
             Text(UiFormat.dayTitle(ui.nowMs, locale), style = RottaType.Caption)
             val label = ui.trip?.let { it.vehiclePlate ?: it.reference }
             if (label != null) {
-                Text(stringResource(R.string.today_trip, label), style = RottaType.Headline, modifier = Modifier.semantics { heading() })
+                // A plate never breaks in the middle: "FX 391 EY" stays on one line.
+                Text(stringResource(R.string.today_trip, label.replace(' ', '\u00A0')), style = RottaType.Headline, modifier = Modifier.semantics { heading() })
             }
         }
+        ChatButton(ui.unread, openChat)
+        Spacer(Modifier.width(8.dp))
         // In the demo there is no server to sync with: the badge takes the sync pill's place.
         if (ui.demo) AmberChip(stringResource(R.string.demo_badge), Icons.Info) else SyncPill(ui.pending, ui.online)
     }
@@ -128,10 +136,19 @@ private fun Header(ui: TodayUi, locale: java.util.Locale, openPrivacy: () -> Uni
 
 @Composable
 private fun SyncPill(pending: Int, online: Boolean) {
-    val (icon, text) = when {
-        !online -> Icons.CloudOff to stringResource(R.string.sync_offline)
-        pending > 0 -> Icons.CloudSync to pluralStringResource(R.plurals.sync_pending, pending, pending)
-        else -> Icons.CloudDone to stringResource(R.string.sync_ok)
+    // All sent: a quiet glass dot, so the trip keeps the room. Offline or waiting: the words that need reading.
+    if (online && pending == 0) {
+        val ok = stringResource(R.string.sync_ok)
+        Box(
+            Modifier.size(40.dp).glass(CircleShape, LocalBackdrop.current, shadow = 8.dp).semantics { contentDescription = ok },
+            contentAlignment = Alignment.Center,
+        ) { Glyph(Icons.CloudDone, size = 20.dp, tint = Palette.Ice) }
+        return
+    }
+    val (icon, text) = if (!online) {
+        Icons.CloudOff to stringResource(R.string.sync_offline)
+    } else {
+        Icons.CloudSync to pluralStringResource(R.plurals.sync_pending, pending, pending)
     }
     Row(
         Modifier.heightIn(min = 40.dp).glass(RoundedCornerShape(20.dp), LocalBackdrop.current, shadow = 8.dp).padding(start = 10.dp, end = 14.dp),
@@ -245,3 +262,25 @@ internal fun EmptySlab(title: String, text: String, icon: String) {
 @Composable
 internal fun NavigateButton(stop: StopView, navigate: (StopView) -> Unit, modifier: Modifier = Modifier) =
     GlassButton(stringResource(R.string.navigate), Icons.Navigation, { navigate(stop) }, modifier)
+
+/** The way to the office chat, with the count of messages not seen yet (android/SPEC inv. 33). */
+@Composable
+private fun ChatButton(unread: Int, open: () -> Unit) {
+    val label = if (unread > 0) {
+        stringResource(R.string.chat_open) + ", " + pluralStringResource(R.plurals.chat_unread, unread, unread)
+    } else {
+        stringResource(R.string.chat_open)
+    }
+    Box {
+        CircleGlassButton(icon = Icons.Forum, label = label, onClick = open)
+        if (unread > 0) {
+            Text(
+                if (unread > 9) "9+" else unread.toString(),
+                style = RottaType.Caption.copy(color = Palette.OnPrimary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                modifier = Modifier.align(Alignment.TopEnd).clip(CircleShape).background(Palette.Amber).padding(horizontal = 6.dp, vertical = 1.dp)
+                    .clearAndSetSemantics { },
+            )
+        }
+    }
+}
+
