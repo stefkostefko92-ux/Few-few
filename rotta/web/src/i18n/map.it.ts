@@ -14,7 +14,9 @@ export const mapIt = {
   'map.missing.retry': 'Cerca di nuovo gli indirizzi',
   'map.missing.queued':
     '{n} indirizzi in ricerca: la mappa si aggiorna tra poco. Se una tappa resta senza punto, correggi l’indirizzo nel viaggio.',
-  'map.missing.already': 'La ricerca di questi indirizzi è già in corso.',
+  'map.missing.range': 'Si possono cercare di nuovo solo i viaggi entro 31 giorni da oggi.',
+  'map.missing.already':
+    'Questi indirizzi sono stati cercati nelle ultime 24 ore. Se non vengono trovati, correggili nel viaggio.',
   'map.missing.off':
     'La ricerca degli indirizzi non è attiva sul server: serve la chiave OpenCage nel pannello master.',
   'map.live.title': 'Autisti in viaggio',

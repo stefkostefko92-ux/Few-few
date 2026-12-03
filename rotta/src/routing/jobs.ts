@@ -51,15 +51,22 @@ async function enqueueOnce(
   return true;
 }
 
+/** Спирка, търсена в последните 24 ч, не се търси наново — ключът на OpenCage е общ за всички фирми (инв. 80). */
+export const REGEOCODE_PAUSE_MS = 24 * 3_600_000;
+/** Датата е до 31 дни назад или напред от днес (Рим): старата история не се обхожда. */
+export const REGEOCODE_MAX_DAYS = 31;
+
 /**
  * Повторно геокодиране от „Mappa“ (SPEC инв. 80): всяка спирка без координати на курсовете на фирмата от датата,
- * каквото и да е състоянието ѝ (адресът е известен). Карфиците имат координати и не влизат. Без геокодер — null.
+ * каквото и да е състоянието ѝ (адресът е известен), без търсените в последните 24 ч. Карфиците имат координати
+ * и не влизат. Без геокодер — null.
  */
 export async function regeocodeDay(
   db: PrismaClient,
   routing: RoutingSettings,
   companyId: string,
   date: string,
+  now: Date,
 ): Promise<number | null> {
   if (!routing.geocoder) return null;
   const missing = await db.stop.findMany({
@@ -70,8 +77,25 @@ export async function regeocodeDay(
     },
     select: { id: true },
   });
+  if (!missing.length) return 0;
+  const recent = await db.job.findMany({
+    where: {
+      kind: 'GEOCODE_STOP',
+      createdAt: { gt: new Date(now.getTime() - REGEOCODE_PAUSE_MS) },
+      OR: missing.map((s) => ({ payload: { path: ['stopId'], equals: s.id } })),
+    },
+    select: { payload: true },
+  });
+  const tried = new Set(
+    recent.flatMap((j) =>
+      typeof j.payload === 'object' && j.payload !== null && 'stopId' in j.payload
+        ? [String(j.payload.stopId)]
+        : [],
+    ),
+  );
   let queued = 0;
   for (const s of missing) {
+    if (tried.has(s.id)) continue;
     if (await enqueueOnce(db, 'GEOCODE_STOP', 'stopId', s.id)) queued += 1;
   }
   return queued;

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { loadProfile, seesPositions } from '../../services/tracking.js';
-import { regeocodeDay } from '../../routing/jobs.js';
+import { REGEOCODE_MAX_DAYS, regeocodeDay } from '../../routing/jobs.js';
+import { daysBetween, romeDate } from '../../domain/deadlines.js';
 import { badRequest, conflict, parse } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { settingsOf, type AppDeps } from '../deps.js';
+import { nowOf, settingsOf, type AppDeps } from '../deps.js';
 
 /**
  * Таблото на деня за офиса (SPEC инв. 48): курсовете със спирките, без координати. Дали шофьорът е в курс или в
@@ -141,11 +142,16 @@ export function boardRoutes(deps: AppDeps): Router {
   /** Спирките без координати на деня — геокодиране наново (SPEC инв. 80). */
   r.post('/map/geocode', requireRole('DISPATCHER'), async (req, res) => {
     const { date } = parse(GeocodeBody, req.body);
+    const now = nowOf(deps);
+    if (Math.abs(daysBetween(romeDate(now), date)) > REGEOCODE_MAX_DAYS) {
+      throw badRequest('DATE_RANGE');
+    }
     const queued = await regeocodeDay(
       deps.db,
       await settingsOf(deps).routing(),
       companyOf(res),
       date,
+      now,
     );
     if (queued === null) throw conflict('GEOCODER_OFF');
     res.json({ queued });

@@ -12,11 +12,14 @@ import {
   type Harness,
   type SeedCompany,
 } from './harness.js';
+import { addDays, romeDate } from '../../src/domain/deadlines.js';
 
 /** Позициите в уеба: правото в /me, /live за картата, спирките без координати (SPEC инв. 80). */
 
 const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
 const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
+/** Повторното геокодиране приема дати до 31 дни от днес — тестът върви по днешната дата. */
+const today = romeDate(new Date());
 
 interface Tracking {
   active: boolean;
@@ -133,8 +136,8 @@ describe('позициите в уеба', { skip }, () => {
     assert.equal((await call(h, 'GET', '/api/v1/live', { cookie: viewerA })).status, 403);
   });
 
-  test('80: повторното геокодиране без геокодер — 409; права и вход', async () => {
-    const body = { date: '2026-12-02' };
+  test('80: повторното геокодиране без геокодер — 409; права, вход и обхват на датата', async () => {
+    const body = { date: today };
     const off = await call(h, 'POST', '/api/v1/map/geocode', { cookie: dispA, body });
     assert.equal(off.status, 409);
     assert.equal(off.json.error, 'GEOCODER_OFF');
@@ -156,6 +159,11 @@ describe('позициите в уеба', { skip }, () => {
       ).status,
       400,
     );
+    for (const date of [addDays(today, 32), addDays(today, -32)]) {
+      const far = await call(h, 'POST', '/api/v1/map/geocode', { cookie: dispA, body: { date } });
+      assert.equal(far.status, 400, date);
+      assert.equal(far.json.error, 'DATE_RANGE');
+    }
     assert.ok(B.id, 'другата фирма е там');
   });
 });
@@ -195,7 +203,7 @@ describe('повторното геокодиране на спирките бе
     const other = await call(h, 'POST', '/api/v1/trips', {
       cookie: dispA,
       body: {
-        date: '2026-12-03',
+        date: addDays(today, 1),
         driverId: A.drivers[1]!.id,
         stops: [{ kind: 'DELIVERY', name: 'Altro giorno', address: 'Via X 1', city: 'Imola' }],
       },
@@ -203,8 +211,13 @@ describe('повторното геокодиране на спирките бе
     assert.equal(other.status, 201);
     const dispB = await login(h, B.users.DISPATCHER);
     const tB = await createTrip(h, dispB, B.drivers[0]!.id, 2);
-    // Първото геокодиране е минало (адресът не е намерен): задачите са приключили.
-    await h.db.job.updateMany({ data: { doneAt: new Date() } });
+    await h.db.trip.updateMany({
+      where: { id: { in: [t1.tripId, tB.tripId] } },
+      data: { date: new Date(`${today}T00:00:00Z`) },
+    });
+    // Първото геокодиране е минало преди повече от ден (адресът не е намерен): задачите са приключили.
+    const dayAgo = new Date(Date.now() - 25 * 3_600_000);
+    await h.db.job.updateMany({ data: { doneAt: dayAgo, createdAt: dayAgo } });
 
     const [done, pin, pending] = t1.stopIds as [string, string, string];
     await h.db.stop.update({ where: { id: done }, data: { status: 'DONE' } });
@@ -215,7 +228,7 @@ describe('повторното геокодиране на спирките бе
 
     const r = await call(h, 'POST', '/api/v1/map/geocode', {
       cookie: dispA,
-      body: { date: '2026-12-02' },
+      body: { date: today },
     });
     assert.equal(r.status, 200);
     assert.equal(r.json.queued, 2);
@@ -228,9 +241,23 @@ describe('повторното геокодиране на спирките бе
 
     const again = await call(h, 'POST', '/api/v1/map/geocode', {
       cookie: dispA,
-      body: { date: '2026-12-02' },
+      body: { date: today },
     });
     assert.equal(again.json.queued, 0, 'без дубли');
     assert.equal(await waiting(pending), 1);
+
+    // Работникът е минал и пак не е намерил адреса: в следващите 24 ч бутонът не харчи квотата наново.
+    await h.db.job.updateMany({ where: { doneAt: null }, data: { doneAt: new Date() } });
+    const soon = await call(h, 'POST', '/api/v1/map/geocode', {
+      cookie: dispA,
+      body: { date: today },
+    });
+    assert.equal(soon.json.queued, 0, 'търсени преди по-малко от 24 ч');
+    await h.db.job.updateMany({ data: { createdAt: dayAgo } });
+    const later = await call(h, 'POST', '/api/v1/map/geocode', {
+      cookie: dispA,
+      body: { date: today },
+    });
+    assert.equal(later.json.queued, 2, 'след 24 ч — пак');
   });
 });

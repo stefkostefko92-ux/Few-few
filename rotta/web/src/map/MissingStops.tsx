@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
@@ -18,6 +19,8 @@ export function MissingStops({ trips, date }: { trips: MapTrip[]; date: string }
   const me = useSession();
   const qc = useQueryClient();
   const geocode = useGeocodeDay();
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const missing = trips.flatMap((trip) =>
     trip.stops.filter((s) => s.lat === null || s.lng === null).map((stop) => ({ trip, stop })),
   );
@@ -27,12 +30,19 @@ export function MissingStops({ trips, date }: { trips: MapTrip[]; date: string }
     geocode.mutate(date, {
       onSuccess: ({ queued }) => {
         if (!queued) return;
-        for (const ms of REREAD_MS) {
-          setTimeout(() => void qc.invalidateQueries({ queryKey: ['map', date] }), ms);
-        }
+        timers.current.forEach(clearTimeout);
+        timers.current = REREAD_MS.map((ms) =>
+          setTimeout(() => void qc.invalidateQueries({ queryKey: ['map', date] }), ms),
+        );
       },
     });
-  const off = geocode.error instanceof ApiError && geocode.error.code === 'GEOCODER_OFF';
+  const code = geocode.error instanceof ApiError ? geocode.error.code : null;
+  const failure =
+    code === 'GEOCODER_OFF'
+      ? 'map.missing.off'
+      : code === 'DATE_RANGE'
+        ? 'map.missing.range'
+        : 'error.generic';
 
   return (
     <details className="mb-3 rounded-2xl border border-line bg-panel px-4 py-3">
@@ -68,9 +78,7 @@ export function MissingStops({ trips, date }: { trips: MapTrip[]; date: string }
                 : t('map.missing.already')}
             </Notice>
           )}
-          {geocode.isError && (
-            <Notice tone="error">{t(off ? 'map.missing.off' : 'error.generic')}</Notice>
-          )}
+          {geocode.isError && <Notice tone="error">{t(failure)}</Notice>}
         </div>
       )}
     </details>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import type { Feature, LineString, Point } from 'geojson';
 import { useI18n } from '@/i18n/I18n';
@@ -75,6 +75,25 @@ export default function TrackMap({
     });
   }, [map]);
 
+  // Детайлът на курса се прерисува при всеки сигнал на живо: спирките следват съдържанието си, не масива, а
+  // изгледът се мести само при нови проби — мащабът и местенето на потребителя остават.
+  const stopsKey = stops.map((s) => `${s.seq}:${s.status}:${s.lat}:${s.lng}`).join('|');
+  const latestStops = useRef(stops);
+  latestStops.current = stops;
+
+  useEffect(() => {
+    if (!map) return;
+    const marks: Feature<Point>[] = latestStops.current.map((s) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
+      properties: { seq: String(s.seq), fill: STATUS[s.status] },
+    }));
+    (map.getSource('stops') as GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features: marks,
+    });
+  }, [map, stopsKey]);
+
   useEffect(() => {
     if (!map) return;
     const coords = points.map((p) => [p.lng, p.lat]);
@@ -96,11 +115,6 @@ export default function TrackMap({
         // Началото е празно, краят — плътен.
         properties: { fill: i === 0 ? '#FFFFFF' : LINE },
       }));
-    const marks: Feature<Point>[] = stops.map((s) => ({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
-      properties: { seq: String(s.seq), fill: STATUS[s.status] },
-    }));
     (map.getSource('track') as GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
       features: line,
@@ -109,16 +123,12 @@ export default function TrackMap({
       type: 'FeatureCollection',
       features: ends,
     });
-    (map.getSource('stops') as GeoJSONSource | undefined)?.setData({
-      type: 'FeatureCollection',
-      features: marks,
-    });
-    const all = [...coords, ...marks.map((m) => m.geometry.coordinates)];
+    const all = [...coords, ...latestStops.current.map((s) => [s.lng, s.lat])];
     if (!all.length) return;
     const b = new maplibregl.LngLatBounds();
     for (const c of all) b.extend(c as [number, number]);
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
-  }, [map, points, stops]);
+  }, [map, points]);
 
   return (
     <MapFrame

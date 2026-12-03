@@ -26,14 +26,14 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
   useEffect(() => {
     if (!enabled || typeof EventSource === 'undefined') return;
     const source = new EventSource('/api/v1/events');
-    let lastLive = 0;
     let liveTimer: ReturnType<typeof setTimeout> | undefined;
     const refreshLive = (): void => {
       if (liveTimer) return;
-      const wait = Math.max(0, lastLive + LIVE_THROTTLE_MS - Date.now());
+      // Последното четене е времето на самата заявка — броят се и първото четене на картата.
+      const last = client.getQueryState(['live'])?.dataUpdatedAt ?? 0;
+      const wait = Math.max(0, last + LIVE_THROTTLE_MS - Date.now());
       liveTimer = setTimeout(() => {
         liveTimer = undefined;
-        lastLive = Date.now();
         void client.invalidateQueries({ queryKey: ['live'] });
       }, wait);
     };
@@ -58,6 +58,8 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         refreshLive();
         return;
       }
+      // Пауза, продължаване и край на сесията не пращат позиция — списъкът на живо научава за тях оттук.
+      if (data.type === 'session') refreshLive();
       // Свършена спирка може да е доставка — броячът в „Consegne“ се опреснява (инв. 78).
       if (data.type === 'stop') void client.invalidateQueries({ queryKey: ['deliveries'] });
       void client.invalidateQueries({ queryKey: ['board'] });
