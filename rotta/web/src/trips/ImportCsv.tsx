@@ -1,24 +1,80 @@
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
-import { checkImport, IMPORT_TEMPLATE, useImportTrips, type DryRun } from '@/api/portal';
+import { checkImport, IMPORT_TEMPLATE, useImportTrips, type ImportError } from '@/api/portal';
 import { useI18n } from '@/i18n/I18n';
+import type { MessageKey } from '@/i18n/it';
 import { readCsvFile } from '@/lib/csvFile';
 import { money } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { Notice } from '@/ui/Page';
 
-/** Вносът на поръчки от CSV (SPEC инв. 74): първо проверка, после всичко наведнъж. */
+/** Вносът от CSV (SPEC инв. 74 и 84): първо проверка, после всичко наведнъж. */
 const fileInput =
   'block text-[14px] text-ink-2 file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-panel file:px-4 file:font-semibold file:text-ink hover:file:bg-road';
 
+/** Проверката на файла, обща за курсовете и commesse: колко, грешките и първите редове. */
+export interface CsvCheck {
+  count: number;
+  stops: number;
+  errors: ImportError[];
+  preview: {
+    date: string;
+    reference: string | null;
+    customerName: string | null;
+    priceCents: number | null;
+    stops: number;
+  }[];
+}
+export interface CsvDone {
+  count: number;
+  stops: number;
+}
+
+export interface CsvImportProps {
+  onClose: () => void;
+  texts: { title: MessageKey; lead: MessageKey; ready: MessageKey; done: MessageKey };
+  check: (text: string) => Promise<CsvCheck>;
+  run: { mutateAsync: (text: string) => Promise<CsvDone>; isPending: boolean };
+  fileName: string;
+}
+
+/** Вносът на курсове от поръчки в CSV (SPEC инв. 74). */
 export function ImportCsv({ onClose }: { onClose: () => void }) {
-  const { t, tag } = useI18n();
   const run = useImportTrips();
+  return (
+    <CsvImportDialog
+      onClose={onClose}
+      texts={{
+        title: 'import.title',
+        lead: 'import.lead',
+        ready: 'import.ready',
+        done: 'import.done',
+      }}
+      check={(text) =>
+        checkImport(text).then((r) => ({ ...r, count: r.trips, preview: r.preview }))
+      }
+      run={{
+        mutateAsync: (text) => run.mutateAsync(text).then((r) => ({ ...r, count: r.trips })),
+        isPending: run.isPending,
+      }}
+      fileName="rotta-import.csv"
+    />
+  );
+}
+
+export function CsvImportDialog({
+  onClose,
+  texts,
+  check: checkFile,
+  run,
+  fileName,
+}: CsvImportProps) {
+  const { t, tag } = useI18n();
   const [text, setText] = useState<string | null>(null);
-  const [check, setCheck] = useState<DryRun | null>(null);
+  const [check, setCheck] = useState<CsvCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ trips: number; stops: number } | null>(null);
+  const [done, setDone] = useState<CsvDone | null>(null);
   const template = `data:text/csv;charset=utf-8,${encodeURIComponent(IMPORT_TEMPLATE)}`;
 
   async function pick(file: File | undefined) {
@@ -29,7 +85,7 @@ export function ImportCsv({ onClose }: { onClose: () => void }) {
     const body = await readCsvFile(file);
     setText(body);
     try {
-      setCheck(await checkImport(body));
+      setCheck(await checkFile(body));
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === 'TOO_LARGE' ? t('import.tooLarge') : t('error.generic'),
@@ -38,12 +94,12 @@ export function ImportCsv({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog open title={t('import.title')} onClose={onClose} closeLabel={t('common.close')} wide>
+    <Dialog open title={t(texts.title)} onClose={onClose} closeLabel={t('common.close')} wide>
       <div className="flex flex-col gap-4">
-        <p className="text-[14px] text-ink-2">{t('import.lead')}</p>
+        <p className="text-[14px] text-ink-2">{t(texts.lead)}</p>
         <a
           href={template}
-          download="rotta-import.csv"
+          download={fileName}
           className="font-semibold text-sky-ink hover:underline"
         >
           {t('import.template')}
@@ -83,7 +139,7 @@ export function ImportCsv({ onClose }: { onClose: () => void }) {
         {check && check.errors.length === 0 && (
           <>
             <Notice tone="ok">
-              {t('import.ready', { trips: check.trips, stops: check.stops })}
+              {t(texts.ready, { count: check.count, trips: check.count, stops: check.stops })}
             </Notice>
             <ul className="divide-y divide-line rounded-xl border border-line text-[14px]">
               {check.preview.map((p, i) => (
@@ -104,7 +160,9 @@ export function ImportCsv({ onClose }: { onClose: () => void }) {
           </>
         )}
         {done && (
-          <Notice tone="ok">{t('import.done', { trips: done.trips, stops: done.stops })}</Notice>
+          <Notice tone="ok">
+            {t(texts.done, { count: done.count, trips: done.count, stops: done.stops })}
+          </Notice>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>

@@ -13,7 +13,7 @@ export const portalIt = {
   'portal.renew': 'Crea un nuovo link',
   'portal.revoke': 'Revoca',
   'import.action': 'Importa CSV',
-  'import.title': 'Importa ordini da CSV',
+  'import.title': 'Importa viaggi da CSV',
   'import.lead':
     'Una riga per consegna; le righe con stessa data e riferimento diventano un unico viaggio. Il cliente deve esistere già con lo stesso nome.',
   'import.template': 'Scarica il modello CSV',

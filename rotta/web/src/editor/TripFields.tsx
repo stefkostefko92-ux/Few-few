@@ -1,0 +1,135 @@
+import { useActiveAssignments } from '@/api/assignments';
+import { useCustomers, useDrivers, useFleet } from '@/api/queries';
+import { useI18n } from '@/i18n/I18n';
+import { isIsoDate, todayIso } from '@/lib/format';
+import { SelectField, TextArea, TextField } from '@/ui/Field';
+import { Panel } from '@/ui/Page';
+
+/** Полетата на курса в редактора: денят, шофьорът и камионът му, възложителят и цената. */
+export interface TripHead {
+  date: string;
+  reference: string;
+  driverId: string;
+  vehicleId: string;
+  /** Камионът е попълнен сам от разпределението (SPEC инв. 77). */
+  autoVehicle: boolean;
+  trailerId: string;
+  notes: string;
+  billTo: string;
+  price: string;
+}
+
+export function TripFields({
+  head,
+  onChange,
+  prefilled,
+}: {
+  head: TripHead;
+  onChange: (next: TripHead) => void;
+  /** Възложителят и цената са предложени от commesse (SPEC инв. 84). */
+  prefilled: boolean;
+}) {
+  const { t } = useI18n();
+  const drivers = useDrivers();
+  const vehicles = useFleet('vehicles');
+  const trailers = useFleet('trailers');
+  const customers = useCustomers();
+  const assigned = useActiveAssignments(isIsoDate(head.date) ? head.date : todayIso());
+  const set = <K extends keyof TripHead>(k: K, v: TripHead[K]) => onChange({ ...head, [k]: v });
+
+  return (
+    <Panel className="mb-6 p-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+        <TextField
+          label={t('editor.date')}
+          type="date"
+          required
+          value={head.date}
+          onChange={(e) => set('date', e.target.value)}
+        />
+        <TextField
+          label={t('editor.reference')}
+          value={head.reference}
+          maxLength={64}
+          onChange={(e) => set('reference', e.target.value)}
+        />
+        <SelectField
+          label={t('editor.driver')}
+          value={head.driverId}
+          onChange={(e) => {
+            const next = e.target.value;
+            // Камионът на шофьора за деня се попълва сам, ако още не е избран (SPEC инв. 77).
+            const own = (assigned.data ?? []).find((a) => a.driverId === next);
+            onChange(
+              own && !head.vehicleId
+                ? { ...head, driverId: next, vehicleId: own.vehicleId, autoVehicle: true }
+                : { ...head, driverId: next },
+            );
+          }}
+        >
+          <option value="">{t('board.noDriver')}</option>
+          {(drivers.data ?? [])
+            .filter((d) => d.active)
+            .map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.firstName} {d.lastName}
+              </option>
+            ))}
+        </SelectField>
+        <SelectField
+          label={t('editor.vehicle')}
+          value={head.vehicleId}
+          hint={head.autoVehicle ? t('editor.vehicleAuto') : undefined}
+          onChange={(e) => onChange({ ...head, vehicleId: e.target.value, autoVehicle: false })}
+        >
+          <option value="">{t('common.none')}</option>
+          {(vehicles.data ?? []).map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.plate}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t('editor.trailer')}
+          value={head.trailerId}
+          onChange={(e) => set('trailerId', e.target.value)}
+        >
+          <option value="">{t('common.none')}</option>
+          {(trailers.data ?? []).map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.plate}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={t('editor.billTo')}
+          className="md:col-span-2"
+          value={head.billTo}
+          hint={prefilled ? t('cm.prefilled') : undefined}
+          onChange={(e) => set('billTo', e.target.value)}
+        >
+          <option value="">{t('common.none')}</option>
+          {(customers.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label={t('editor.price')}
+          inputMode="decimal"
+          className="num"
+          value={head.price}
+          onChange={(e) => set('price', e.target.value)}
+        />
+        <TextArea
+          label={t('editor.notes')}
+          className="md:col-span-5"
+          value={head.notes}
+          maxLength={1000}
+          onChange={(e) => set('notes', e.target.value)}
+        />
+      </div>
+    </Panel>
+  );
+}

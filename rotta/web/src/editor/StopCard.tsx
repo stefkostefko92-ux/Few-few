@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n/I18n';
 import { IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Segmented, SelectField, TextField } from '@/ui/Field';
+import { Chip } from '@/ui/Page';
 import type { DraftErrors, StopDraft } from './model';
 
 /** Една спирка в редактора. Приключена от телефона — само за четене (SPEC инв. 11). */
@@ -54,6 +55,7 @@ export function StopCard({
               { value: 'DELIVERY', label: t('stop.kind.DELIVERY') },
             ]}
           />
+          {draft.commessa && <Chip tone="sky">{t('cm.badge', { code: draft.commessa })}</Chip>}
         </div>
         {!disabled && (
           <div className="flex items-center">

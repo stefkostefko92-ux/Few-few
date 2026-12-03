@@ -1,5 +1,5 @@
 import type { StopInput } from '@/api/queries';
-import type { Stop } from '@/api/schemas';
+import type { Stop, StopStatus } from '@/api/schemas';
 import {
   centsToInput,
   gramsToKgInput,
@@ -36,7 +36,42 @@ export interface StopDraft {
   marks: string;
   weightKg: string;
   dangerousGoods: string;
+  /** „7/2026“ — спирката е дошла от commessa и се маха само с нея (SPEC инв. 84). */
+  commessa?: string;
 }
+
+/** Полетата за планиране, общи за спирката на курса и шаблона на commessa-та. */
+export type PlanStop = Pick<
+  Stop,
+  | 'kind'
+  | 'customerId'
+  | 'name'
+  | 'address'
+  | 'city'
+  | 'postalCode'
+  | 'province'
+  | 'requiredAt'
+  | 'windowFrom'
+  | 'windowTo'
+  | 'goodsDescription'
+  | 'packageCount'
+  | 'expectedCents'
+  | 'notes'
+  | 'consignorName'
+  | 'consignorAddress'
+  | 'consigneeName'
+  | 'packaging'
+  | 'marks'
+  | 'grossWeightGrams'
+  | 'dangerousGoods'
+> & {
+  id?: string;
+  status?: StopStatus;
+  commessa?: { number: number; year: number } | null;
+};
+
+export const commessaCode = (c: { number: number; year: number }): string =>
+  `${c.number}/${c.year}`;
 
 let seq = 0;
 export const newKey = (): string => `s${++seq}`;
@@ -69,11 +104,11 @@ export function emptyStop(kind: StopDraft['kind'] = 'DELIVERY'): StopDraft {
   };
 }
 
-export function draftOf(s: Stop): StopDraft {
+export function draftOf(s: PlanStop): StopDraft {
   return {
     key: newKey(),
     id: s.id,
-    locked: s.status !== 'PENDING',
+    locked: s.status !== undefined && s.status !== 'PENDING',
     kind: s.kind,
     customerId: s.customerId ?? '',
     name: s.name,
@@ -95,7 +130,19 @@ export function draftOf(s: Stop): StopDraft {
     marks: s.marks ?? '',
     weightKg: gramsToKgInput(s.grossWeightGrams ?? null),
     dangerousGoods: s.dangerousGoods ?? '',
+    ...(s.commessa ? { commessa: commessaCode(s.commessa) } : {}),
   };
+}
+
+/**
+ * Спирките след промяна на commesse в курса: местните чернови остават (с поправките им), изтритите на сървъра
+ * излизат, новите от сървъра влизат накрая — там ги слага и сървърът.
+ */
+export function mergeStops(local: readonly StopDraft[], server: readonly Stop[]): StopDraft[] {
+  const ids = new Set(server.map((s) => s.id));
+  const kept = local.filter((d) => !d.id || ids.has(d.id));
+  const known = new Set(kept.map((d) => d.id));
+  return [...kept, ...server.filter((s) => !known.has(s.id)).map(draftOf)];
 }
 
 export type DraftErrors = Partial<

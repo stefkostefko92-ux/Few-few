@@ -180,11 +180,14 @@ export function useSaveTrip() {
       id?: string;
       trip: TripInput;
       stops: StopInput[];
+      /** Commesse за новия курс — спирките им влизат след ръчните (SPEC инв. 84). */
+      commessaIds?: string[];
     }): Promise<string> => {
       if (!v.id) {
         const created = await api('POST', '/trips', TripAnswer, {
           ...v.trip,
           stops: v.stops.map(({ id: _drop, ...s }) => s),
+          ...(v.commessaIds?.length ? { commessaIds: v.commessaIds } : {}),
         });
         return created.trip.id;
       }
@@ -194,6 +197,7 @@ export function useSaveTrip() {
     onSuccess: (id) => {
       void qc.invalidateQueries({ queryKey: ['board'] });
       void qc.invalidateQueries({ queryKey: ['trips'] });
+      void qc.invalidateQueries({ queryKey: ['commesse'] });
       void qc.invalidateQueries({ queryKey: keys.trip(id) });
     },
   });

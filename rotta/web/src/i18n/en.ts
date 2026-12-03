@@ -13,6 +13,7 @@ import { deliveriesEn } from './deliveries.en';
 import { reportsEn } from './reports.en';
 import { registryImportEn } from './registry-import.en';
 import { routeEn } from './route.en';
+import { commesseEn } from './commesse.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -526,4 +527,5 @@ export const en: Messages = {
   ...reportsEn,
   ...registryImportEn,
   ...routeEn,
+  ...commesseEn,
 };

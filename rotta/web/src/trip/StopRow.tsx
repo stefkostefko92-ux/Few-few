@@ -9,6 +9,7 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Chip } from '@/ui/Page';
 import { DelayNote } from '@/board/DelayNote';
+import { commessaCode } from '@/editor/model';
 
 /** Спирката в детайла на курса: адрес, часове, резултат, доказателства, POD и товарителница. */
 const OUTCOMES = ['DONE', 'PARTIAL', 'REFUSED', 'ABSENT'];
@@ -78,6 +79,9 @@ export function StopRow({
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-bold">{stop.name}</h3>
           <Chip tone="muted">{t(`stop.kind.${stop.kind}`)}</Chip>
+          {stop.commessa && (
+            <Chip tone="sky">{t('cm.badge', { code: commessaCode(stop.commessa) })}</Chip>
+          )}
           <Chip tone={stop.status === 'DONE' ? 'ok' : stop.status === 'FAILED' ? 'danger' : 'sky'}>
             {t(`stop.status.${stop.status}`)}
           </Chip>

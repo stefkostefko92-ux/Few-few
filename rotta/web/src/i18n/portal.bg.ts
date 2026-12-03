@@ -14,7 +14,7 @@ export const portalBg: Record<keyof typeof portalIt, string> = {
   'portal.renew': 'Създай нов линк',
   'portal.revoke': 'Отмени',
   'import.action': 'Внос от CSV',
-  'import.title': 'Внос на поръчки от CSV',
+  'import.title': 'Внос на курсове от CSV',
   'import.lead':
     'Един ред на доставка; редовете с еднаква дата и референция стават един курс. Клиентът трябва вече да съществува със същото име.',
   'import.template': 'Свали шаблона CSV',

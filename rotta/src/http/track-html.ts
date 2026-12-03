@@ -13,6 +13,7 @@ export const TRACK_REFRESH_SECONDS = 60;
 export const TRACK_TEXT = {
   it: {
     title: 'Stato della spedizione',
+    stops: 'Le tappe',
     lead: 'Vedi solo lo stato e l’orario previsto, arrotondato al quarto d’ora. La pagina si aggiorna da sola ogni minuto.',
     eta: 'Arrivo previsto',
     delayed: 'in ritardo',
@@ -22,6 +23,7 @@ export const TRACK_TEXT = {
   },
   en: {
     title: 'Shipment status',
+    stops: 'The stops',
     lead: 'You see only the status and the expected time, rounded to the quarter hour. The page refreshes itself every minute.',
     eta: 'Expected arrival',
     delayed: 'delayed',
@@ -31,6 +33,7 @@ export const TRACK_TEXT = {
   },
   bg: {
     title: 'Състояние на пратката',
+    stops: 'Спирките',
     lead: 'Виждате само състоянието и очаквания час, закръглен до четвърт час. Страницата се опреснява сама всяка минута.',
     eta: 'Очаквано пристигане',
     delayed: 'със закъснение',
@@ -92,7 +95,7 @@ export function renderTrackHtml(
 <body>
 <header><nav class="langs" aria-label="${p.languages}">${langs}</nav><h1>${t.title}</h1><p>${esc(o.company)}</p></header>
 <main>
-<section class="trip"><h2>${t.title}<span class="badge">${p.trip[view.status]}</span></h2>
+<section class="trip"><h2>${t.stops}<span class="badge">${p.trip[view.status]}</span></h2>
 <ol>${stops}</ol></section>
 <p>${t.lead}</p>
 </main>

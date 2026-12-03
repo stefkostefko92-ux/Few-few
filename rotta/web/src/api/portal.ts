@@ -36,7 +36,7 @@ export function useRevokePortalLink(customerId: string) {
   });
 }
 
-const ImportError = z.object({ line: z.number(), field: z.string(), code: z.string() });
+export const ImportError = z.object({ line: z.number(), field: z.string(), code: z.string() });
 export type ImportError = z.infer<typeof ImportError>;
 const DryRun = z.object({
   dryRun: z.literal(true),

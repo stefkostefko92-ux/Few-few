@@ -14,7 +14,7 @@ export const portalEn: Record<keyof typeof portalIt, string> = {
   'portal.renew': 'Create a new link',
   'portal.revoke': 'Revoke',
   'import.action': 'Import CSV',
-  'import.title': 'Import orders from CSV',
+  'import.title': 'Import trips from CSV',
   'import.lead':
     'One row per delivery; rows with the same date and reference become one trip. The customer must already exist with the same name.',
   'import.template': 'Download the CSV template',

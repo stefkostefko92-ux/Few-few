@@ -83,6 +83,20 @@ export const Attachment = z.object({
   createdAt: z.string(),
   sizeBytes: z.number(),
 });
+/** Commessa в курса — номерът и референцията на клиента (SPEC инв. 84). */
+export const CommessaRef = z.object({
+  id,
+  number: z.number(),
+  year: z.number(),
+  reference: z.string().nullable(),
+});
+export type CommessaRef = z.infer<typeof CommessaRef>;
+export const TripCommessa = CommessaRef.extend({
+  priceCents: z.number().nullable(),
+  customer: z.object({ id, name: z.string() }),
+});
+export type TripCommessa = z.infer<typeof TripCommessa>;
+
 export const Stop = z.object({
   id,
   seq: z.number(),
@@ -127,12 +141,15 @@ export const Stop = z.object({
   legDurationS: z.number().nullable().optional(),
   parcels: z.array(z.object({ barcode: z.string(), scannedAt: when })),
   attachments: z.array(Attachment),
+  /** Commessa-та, от която е дошла спирката (SPEC инв. 84). */
+  commessa: CommessaRef.nullable().optional(),
 });
 export type Stop = z.infer<typeof Stop>;
 export const TripDetail = z.object({
   trip: TripRow.omit({ _count: true }).extend({
     trailer: Plate.nullable(),
     stops: z.array(Stop),
+    commesse: z.array(TripCommessa).optional(),
   }),
 });
 export type TripDetail = z.infer<typeof TripDetail>['trip'];

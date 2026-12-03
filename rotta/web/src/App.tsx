@@ -12,6 +12,8 @@ import { Login } from '@/pages/Login';
 import { Board } from '@/pages/Board';
 import { Planning } from '@/pages/Planning';
 import { Trips } from '@/pages/Trips';
+import { Commesse } from '@/pages/Commesse';
+import { CommessaEditor } from '@/commesse/CommessaEditor';
 import { TripDetailPage } from '@/pages/TripDetail';
 import { TripEditor } from '@/pages/TripEditor';
 import { Drivers } from '@/pages/Drivers';
@@ -100,6 +102,9 @@ function Office() {
                 }
               />
               <Route path="piano" element={<Planning />} />
+              <Route path="commesse" element={<Commesse />} />
+              <Route path="commesse/nuova" element={<CommessaEditor />} />
+              <Route path="commesse/:id" element={<CommessaEditor />} />
               <Route path="viaggi" element={<Trips />} />
               <Route path="viaggi/nuovo" element={<TripEditor />} />
               <Route path="viaggi/:id" element={<TripDetailPage />} />

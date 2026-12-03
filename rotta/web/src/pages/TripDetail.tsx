@@ -14,6 +14,7 @@ import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
+import { commessaCode } from '@/editor/model';
 
 /** Чеклистът преди тръгване на този курс (SPEC инв. 58): отговорите, „не“-тата отгоре. */
 function ChecklistPanel({ tripId }: { tripId: string }) {
@@ -118,6 +119,22 @@ export function TripDetailPage() {
               <dd className="num">{x.trailer?.plate ?? '—'}</dd>
               <dt className="text-ink-3">{t('trips.col.reference')}</dt>
               <dd>{x.reference ?? '—'}</dd>
+              {x.commesse && x.commesse.length > 0 && (
+                <>
+                  <dt className="text-ink-3">{t('cm.section')}</dt>
+                  <dd className="flex flex-wrap gap-x-3">
+                    {x.commesse.map((c) => (
+                      <Link
+                        key={c.id}
+                        to={`/commesse/${c.id}`}
+                        className="num font-semibold text-sky-ink hover:underline"
+                      >
+                        {commessaCode(c)}
+                      </Link>
+                    ))}
+                  </dd>
+                </>
+              )}
             </dl>
             {x.notes && <p className="mt-3 rounded-xl bg-road p-3 text-[14px]">{x.notes}</p>}
           </Panel>
