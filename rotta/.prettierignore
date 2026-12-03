@@ -6,3 +6,5 @@ media
 *.md
 # The Android app has its own toolchain and lint (android/).
 android/
+# Замразените версии на договора — един блок на ред, генерирани от историята (src/contract/archive/index.ts).
+src/contract/archive/v*.ts

@@ -72,6 +72,10 @@ object Samples {
         retentionDays = 30,
         maxSessionHours = 14,
         liveViewRoles = listOf("MANAGER", "DISPATCHER"),
+        routeView = true,
+        routeReconstruction = true,
+        accessPurposes = listOf("OPERATIONS", "CUSTOMER_CLAIM"),
+        disciplinaryUse = false,
     )
 
     val proofs = listOf(

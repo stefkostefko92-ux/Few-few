@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Role } from './session-schemas';
+import { AccessPurpose, Role } from './session-schemas';
 
 /** Формата на отговорите на /api/v1 (сървър src/http/routes). Непознатите полета се изпускат. */
 
@@ -223,6 +223,12 @@ export const Profile = z.object({
   retentionDays: z.number(),
   maxSessionHours: z.number(),
   liveViewRoles: z.array(z.string()),
+  /** Пътят на шофьора (SPEC инв. 83). */
+  accessPurposes: z.array(AccessPurpose).default([]),
+  routeView: z.boolean().default(false),
+  routeClause: z.string().nullable().default(null),
+  routeReconstruction: z.boolean().default(false),
+  disciplinaryUse: z.boolean().default(false),
 });
 export type Profile = z.infer<typeof Profile>;
 export const ExportStatus = z.object({

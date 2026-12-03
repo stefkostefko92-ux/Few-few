@@ -368,6 +368,18 @@
     отваряне на приложението (отменено устройство, сървър без потока). Във фонов режим остават FCM и
     периодичната синхронизация; демото не отваря поток. Потокът се строи само в `AppGraph` и се чете само в
     `sync/LiveChannel.kt` (`SourceRulesTest`). `A`
+45. **Шофьорът вижда какво офисът може да прави с пътя му** (сървър: инв. 83). В Privacy → „Cosa vede
+    l'azienda“, след срока и кой гледа, от `tracking/me`:
+    - „Percorso del viaggio“: „Non visibile all'ufficio“, „Visibile: solo i punti rilevati“ или „Visibile: punti
+      rilevati e percorso ricostruito su strada (stima)“;
+    - „Motivi di consultazione“: целите от профила, на езика на приложението; непозната цел (по-нов сървър) —
+      веднъж „altro motivo: chiedi all'azienda“, никога изпусната; без цели — „Nessuno: l'ufficio non può
+      consultare le posizioni“;
+    - „Uso disciplinare“: „No“ или „Solo per le posizioni raccolte dopo che l'informativa lo prevede; contano i
+      punti rilevati, non la ricostruzione“.
+    Всеки ред се показва само ако сървърът е пратил полето: стар сървър (или профил в кеша отпреди него) не
+    праща нито едно → приложението не казва нищо за пътя, вместо „не“, което сървърът не е казал (`ProfileDto`:
+    полетата са `null` по подразбиране). 5 езика, снимки с Roborazzi. `R`
 
 ### Логове
 

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { SmtpConfig } from './mail/smtp.js';
 import { VIES_URL } from './billing/vies.js';
 import type { GeocoderConfig } from './routing/geocode.js';
+import { isInternalUrl } from './routing/internal-url.js';
 
 const base64Key = z
   .string()
@@ -50,7 +51,9 @@ const EnvSchema = z
     MAIL_FROM: blank(z.email().optional()),
     MAIL_FROM_NAME: blank(z.string().trim().min(1).max(80).default('Rotta')),
     /** Км и време (SPEC инв. 59): собственият OSRM и геокодирането; без тях — изключено. */
-    OSRM_URL: blank(z.url().optional()),
+    OSRM_URL: blank(
+      z.url().refine(isInternalUrl, 'OSRM_URL — само вътрешен адрес (SPEC инв. 83)').optional(),
+    ),
     OPENCAGE_API_KEY: blank(z.string().min(16).optional()),
     OPENCAGE_URL: blank(z.url().default('https://api.opencagedata.com/geocode/v1/json')),
     /** Изданието на приложението за обновяване от самото него (SPEC инв. 61). */

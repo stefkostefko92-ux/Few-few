@@ -32,8 +32,14 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
     let liveTimer: ReturnType<typeof setTimeout> | undefined;
     const refreshLive = (): void => {
       if (liveTimer) return;
-      // Последното четене е времето на самата заявка — броят се и първото четене на картата.
-      const last = client.getQueryState(['live'])?.dataUpdatedAt ?? 0;
+      // Последното четене е времето на самата заявка — броят се и първото четене на картата (с всяка цел).
+      const last = Math.max(
+        0,
+        ...client
+          .getQueryCache()
+          .findAll({ queryKey: ['live'] })
+          .map((q) => q.state.dataUpdatedAt),
+      );
       const wait = Math.max(0, last + LIVE_THROTTLE_MS - Date.now());
       liveTimer = setTimeout(() => {
         liveTimer = undefined;

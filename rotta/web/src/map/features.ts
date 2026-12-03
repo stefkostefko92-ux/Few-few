@@ -12,6 +12,8 @@ export const COLORS = [
   '#1C71D8',
   '#5E5C64',
 ];
+/** Цветът на пътя на курса и на легендата му (SPEC инв. 80, 83). */
+export const TRACK_COLOR = COLORS[0]!;
 export const STATUS = { PENDING: '#FFFFFF', DONE: '#26A269', FAILED: '#C01C28' } as const;
 
 export function featuresOf(trips: MapTrip[]) {

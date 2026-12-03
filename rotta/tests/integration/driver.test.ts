@@ -232,6 +232,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
       retentionDays: 30,
       maxSessionHours: 14,
       liveViewRoles: ['MANAGER', 'DISPATCHER'],
+      accessPurposes: ['OPERATIONS'],
     };
     assert.equal(
       (await call(h, 'PUT', '/api/v1/compliance-profile', { cookie: admin, body })).status,
@@ -412,11 +413,16 @@ describe('шофьор: устройство, синхронизация, GPS, �
       },
     });
     const viewer = await login(h, A.users.VIEWER);
-    assert.equal((await call(h, 'GET', '/api/v1/live', { cookie: viewer })).status, 403);
-    const live = await call(h, 'GET', '/api/v1/live', { cookie: dispA });
+    assert.equal(
+      (await call(h, 'GET', '/api/v1/live?purpose=OPERATIONS', { cookie: viewer })).status,
+      403,
+    );
+    const live = await call(h, 'GET', '/api/v1/live?purpose=OPERATIONS', { cookie: dispA });
     assert.equal(live.status, 200);
     assert.ok(JSON.stringify(live.json).includes(drv.id));
-    const hist = await call(h, 'GET', `/api/v1/trips/${t.tripId}/positions`, { cookie: dispA });
+    const hist = await call(h, 'GET', `/api/v1/trips/${t.tripId}/positions?purpose=OPERATIONS`, {
+      cookie: dispA,
+    });
     assert.equal(hist.status, 200);
     assert.equal((hist.json.positions as unknown[]).length, 1);
     for (const action of ['positions.live', 'positions.history']) {
@@ -426,7 +432,11 @@ describe('шофьор: устройство, синхронизация, GPS, �
       assert.ok(a, `одит ${action}`);
     }
     assert.equal(
-      (await call(h, 'GET', `/api/v1/trips/${t.tripId}/positions`, { cookie: dispB })).status,
+      (
+        await call(h, 'GET', `/api/v1/trips/${t.tripId}/positions?purpose=OPERATIONS`, {
+          cookie: dispB,
+        })
+      ).status,
       404,
     );
   });
@@ -531,6 +541,7 @@ describe('шофьор: устройство, синхронизация, GPS, �
         retentionDays: 30,
         maxSessionHours: 14,
         liveViewRoles: ['MANAGER'],
+        accessPurposes: ['OPERATIONS'],
         password: A.users.OWNER.password,
         totpCode: currentTotp(A.users.OWNER),
       },

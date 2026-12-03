@@ -94,9 +94,10 @@ export function TripDetailPage() {
         </Panel>
         <div className="flex flex-col gap-4">
           <ChecklistPanel tripId={x.id} />
-          {me.tracking?.live && (
+          {me.tracking?.route && (
             <TripTrack
               tripId={x.id}
+              purposes={me.tracking.purposes}
               stops={x.stops.flatMap((s): TrackStop[] =>
                 s.lat != null && s.lng != null
                   ? [{ seq: s.seq, status: s.status, lat: s.lat, lng: s.lng }]

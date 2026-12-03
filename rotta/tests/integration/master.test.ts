@@ -232,6 +232,16 @@ describe('мастър панел — интеграции (П1)', { skip }, () 
     assert.match(geo.seen.at(-1)!.query.get('q') ?? '', /Bologna/);
 
     assert.equal((await put('osrm', { url: 'ftp://osrm' })).status, 400);
+    // Само вътрешен адрес (SPEC инв. 83): координатите не излизат към трета страна.
+    for (const url of [
+      'https://router.project-osrm.org',
+      'http://8.8.8.8:5000',
+      'http://osrm.example.com',
+    ]) {
+      const pub = await put('osrm', { url });
+      assert.equal(pub.status, 400, url);
+      assert.equal(pub.json.error, 'OSRM_NOT_INTERNAL', url);
+    }
     assert.equal((await put('osrm', { url: osrm.url })).status, 200);
     const r = await call(h, 'POST', '/api/v1/master/settings/osrm/test', { cookie: masterCookie });
     assert.deepEqual(r.json, { ok: true, error: null });

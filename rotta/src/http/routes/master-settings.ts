@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { audit } from '../../services/audit.js';
+import { isInternalUrl } from '../../routing/internal-url.js';
 import { probe } from '../../settings/probe.js';
 import { isSettingKey, Reauth, VALUE_SCHEMAS, type SettingKey } from '../../settings/schema.js';
 import { badRequest, parse } from '../errors.js';
@@ -34,6 +35,8 @@ export function masterSettingsRoutes(deps: AppDeps): Router {
       req.body,
     ) as Record<string, unknown> & { secret?: string; password?: string; totpCode?: string };
     const { secret, password, totpCode, ...value } = body;
+    // OSRM получава координатите на шофьорите — само във вътрешната мрежа (SPEC инв. 83).
+    if (key === 'osrm' && !isInternalUrl(String(value.url))) throw badRequest('OSRM_NOT_INTERNAL');
     const o = officeOf(res);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, password, totpCode, nowOf(deps));
     await settings.put(key, value, secret, o.userId);

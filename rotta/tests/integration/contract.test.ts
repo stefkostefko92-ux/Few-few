@@ -98,10 +98,23 @@ describe('договорът (П6)', { skip }, () => {
       assert.equal(r.headers.get('content-type'), 'application/pdf');
       assert.equal(r.body.subarray(0, 5).toString(), '%PDF-');
     }
+    // Приетите по-стари версии остават достъпни (чл. 10, ал. 3 Дир. 2000/31; т. 1.3 от условията).
+    for (const version of ['2026-12', '2026-12.2']) {
+      for (const name of ['condizioni-abbonamento', 'accordo-art28']) {
+        const r = await call(h, 'GET', `/legale/${name}-${version}.pdf`, { origin: null });
+        assert.equal(r.status, 200, `${name} ${version}`);
+        assert.equal(r.body.subarray(0, 5).toString(), '%PDF-');
+      }
+    }
     assert.equal(
       (await call(h, 'GET', '/legale/condizioni-abbonamento-1999-01.pdf', { origin: null })).status,
       404,
-      'само текущата версия',
+      'непозната версия',
+    );
+    assert.equal(
+      (await call(h, 'GET', '/legale/constructor', { origin: null })).status,
+      404,
+      'името не е ключ на обект',
     );
     const cfg = await call(h, 'GET', '/api/v1/master/billing/config', { cookie });
     assert.deepEqual(cfg.json.builtInTerms, {

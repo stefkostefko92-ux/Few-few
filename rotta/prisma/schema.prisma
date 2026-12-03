@@ -43,6 +43,14 @@ enum LegalBasis {
   INL_AUTHORIZATION
 }
 
+/// Защо офисът чете позиции (SPEC инв. 83): целите от споразумението или разрешението (чл. 4, ал. 1 L. 300/1970).
+enum AccessPurpose {
+  OPERATIONS
+  SAFETY
+  ASSET
+  CUSTOMER_CLAIM
+}
+
 enum AttachmentKind {
   PHOTO
   SCAN
@@ -859,20 +867,33 @@ model SyncOp {
 }
 
 model ComplianceProfile {
-  companyId             String      @id @db.Uuid
-  active                Boolean     @default(false)
+  companyId             String          @id @db.Uuid
+  active                Boolean         @default(false)
   legalBasis            LegalBasis?
   legalReference        String?
-  legalDate             DateTime?   @db.Date
-  legalDocumentId       String?     @db.Uuid
-  samplingSeconds       Int         @default(300)
+  legalDate             DateTime?       @db.Date
+  legalDocumentId       String?         @db.Uuid
+  samplingSeconds       Int             @default(300)
   /// Задължителна при честота под 300 s (DPIA; Garante docweb 9023246).
   samplingJustification String?
-  retentionDays         Int         @default(30)
-  maxSessionHours       Int         @default(14)
-  liveViewRoles         Role[]      @default([MANAGER, DISPATCHER])
-  updatedAt             DateTime    @updatedAt
-  updatedById           String?     @db.Uuid
+  retentionDays         Int             @default(30)
+  maxSessionHours       Int             @default(14)
+  /// Никой по подразбиране (privacy by default; SPEC инв. 18).
+  liveViewRoles         Role[]          @default([])
+  /// Целите, за които позициите се четат (SPEC инв. 83).
+  accessPurposes        AccessPurpose[] @default([])
+  /// Пътят на курса изобщо се показва — изключен по подразбиране (Garante docweb 9023246).
+  routeView             Boolean         @default(false)
+  /// Клаузата от споразумението/разрешението, която покрива показването на пътищата.
+  routeClause           String?
+  /// Линията по пътищата (OSRM) — оценка, само с routeView.
+  routeReconstruction   Boolean         @default(false)
+  /// OWNER декларира, че информацията описва дисциплинарната употреба (чл. 4, ал. 3 L. 300/1970).
+  disciplinaryUse       Boolean         @default(false)
+  /// От кога важи disciplinaryUse — пробите отпреди нея не са годни за дисциплинарна употреба.
+  disciplinarySince     DateTime?
+  updatedAt             DateTime        @updatedAt
+  updatedById           String?         @db.Uuid
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }

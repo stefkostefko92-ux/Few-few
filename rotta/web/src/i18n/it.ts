@@ -11,6 +11,7 @@ import { assignIt } from './assign.it';
 import { deliveriesIt } from './deliveries.it';
 import { reportsIt } from './reports.it';
 import { registryImportIt } from './registry-import.it';
+import { routeIt } from './route.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -532,6 +533,7 @@ export const it = {
   ...deliveriesIt,
   ...reportsIt,
   ...registryImportIt,
+  ...routeIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

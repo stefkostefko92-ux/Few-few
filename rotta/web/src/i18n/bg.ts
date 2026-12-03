@@ -12,6 +12,7 @@ import { assignBg } from './assign.bg';
 import { deliveriesBg } from './deliveries.bg';
 import { reportsBg } from './reports.bg';
 import { registryImportBg } from './registry-import.bg';
+import { routeBg } from './route.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -522,4 +523,5 @@ export const bg: Messages = {
   ...deliveriesBg,
   ...reportsBg,
   ...registryImportBg,
+  ...routeBg,
 };

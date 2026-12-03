@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { Members } from '@/settings/Members';
-import { GpsEditor } from '@/settings/Gps';
+import { GpsEditor, GpsSummary } from '@/settings/Gps';
 import type { Me, Profile } from '@/api/schemas';
 import { ME, mockServer, renderWithQuery } from './helpers';
 
@@ -78,6 +78,11 @@ test('the GPS rules ask for a reason below 300 s and go out with password and co
     retentionDays: 30,
     maxSessionHours: 14,
     liveViewRoles: ['MANAGER', 'DISPATCHER'],
+    accessPurposes: ['OPERATIONS'],
+    routeView: false,
+    routeClause: null,
+    routeReconstruction: false,
+    disciplinaryUse: false,
   };
   const user = userEvent.setup();
   renderWithQuery(
@@ -105,4 +110,96 @@ test('the GPS rules ask for a reason below 300 s and go out with password and co
     password: 'la-mia-password',
     totpCode: '123456',
   });
+});
+
+const ROUTE_PROFILE: Profile = {
+  active: true,
+  legalBasis: 'UNION_AGREEMENT',
+  legalReference: 'RSU-2026',
+  legalDate: '2026-10-01T00:00:00.000Z',
+  legalDocumentId: 'doc-1',
+  samplingSeconds: 300,
+  samplingJustification: null,
+  retentionDays: 30,
+  maxSessionHours: 14,
+  liveViewRoles: ['DISPATCHER'],
+  accessPurposes: ['OPERATIONS'],
+  routeView: false,
+  routeClause: null,
+  routeReconstruction: false,
+  disciplinaryUse: false,
+};
+
+test('83: the route rules — reasons, route with its clause, rebuilding only with the route', async () => {
+  const { calls } = mockServer({
+    'PUT /compliance-profile': [
+      () => ({ status: 400, json: { error: 'ROUTE_CLAUSE_REQUIRED' } }),
+      () => ({ status: 200, json: { profile: ROUTE_PROFILE } }),
+    ],
+  });
+  const user = userEvent.setup();
+  renderWithQuery(
+    wrap(
+      { ...(ME as Me), role: 'OWNER' },
+      <GpsEditor p={ROUTE_PROFILE} onDone={() => undefined} />,
+    ),
+  );
+  const rebuild = screen.getByLabelText(/Ricostruisci il percorso su strada/);
+  expect(rebuild, 'rebuilding needs the route').toBeDisabled();
+  expect(screen.queryByLabelText(/Clausola/)).not.toBeInTheDocument();
+
+  await user.click(screen.getByLabelText('Reclamo di un cliente su una consegna'));
+  await user.click(screen.getByLabelText("Mostra all'ufficio il percorso dei viaggi"));
+  expect(rebuild).toBeEnabled();
+  await user.click(rebuild);
+  await user.type(screen.getByLabelText('Password attuale'), 'la-mia-password');
+  await user.type(screen.getByLabelText('Codice'), '123456');
+  await user.click(screen.getByRole('button', { name: 'Salva le regole' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/serve la clausola/);
+
+  await user.type(screen.getByLabelText(/Clausola/), 'Accordo RSU 2026, art. 3');
+  await user.click(screen.getByLabelText(/uso disciplinare/));
+  await user.type(screen.getByLabelText('Password attuale'), 'la-mia-password');
+  await user.type(screen.getByLabelText('Codice'), '654321');
+  await user.click(screen.getByRole('button', { name: 'Salva le regole' }));
+  expect(await screen.findByText(/Regole salvate/)).toBeInTheDocument();
+  const sent = calls.filter((c) => c.key === 'PUT /compliance-profile').at(-1)?.body;
+  expect(sent).toMatchObject({
+    accessPurposes: ['OPERATIONS', 'CUSTOMER_CLAIM'],
+    routeView: true,
+    routeClause: 'Accordo RSU 2026, art. 3',
+    routeReconstruction: true,
+    disciplinaryUse: true,
+  });
+
+  await user.click(screen.getByLabelText("Mostra all'ufficio il percorso dei viaggi"));
+  expect(rebuild, 'turning the route off turns rebuilding off').not.toBeChecked();
+  expect(rebuild).toBeDisabled();
+});
+
+test('83: the summary says which reasons are allowed and whether the route is shown', () => {
+  renderWithQuery(
+    wrap(
+      ME as Me,
+      <GpsSummary
+        p={{
+          ...ROUTE_PROFILE,
+          accessPurposes: ['OPERATIONS', 'SAFETY'],
+          routeView: true,
+          routeClause: 'Accordo RSU 2026, art. 3',
+          routeReconstruction: true,
+        }}
+      />,
+    ),
+  );
+  expect(
+    screen.getByText(
+      "Motivi ammessi: Organizzazione del servizio, Sicurezza dell'autista o emergenza.",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(/Percorso dei viaggi visibile \(Accordo RSU 2026, art. 3\)/),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/ricostruito su strada come stima/)).toBeInTheDocument();
+  expect(screen.getByText(/Non utilizzabile a fini disciplinari/)).toBeInTheDocument();
 });

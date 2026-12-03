@@ -46,3 +46,15 @@ test('SMTP от средата: на Brevo, порт 2525 по подразби�
   assert.throws(() => loadConfig({ ...env, ...smtp, SMTP_PORT: '25' }));
   assert.throws(() => loadConfig({ ...env, SMTP_USER: 'u@smtp-brevo.com' }));
 });
+
+test('OSRM само на вътрешен адрес (SPEC инв. 83): публичен адрес спира процеса', () => {
+  for (const url of [
+    'http://osrm:5000',
+    'http://localhost:5000',
+    'http://10.0.0.7:5000',
+    'http://osrm.internal:5000',
+  ])
+    assert.equal(loadConfig({ ...env, OSRM_URL: url }).routing.osrmUrl, url);
+  for (const url of ['https://router.project-osrm.org', 'http://93.184.216.34:5000'])
+    assert.throws(() => loadConfig({ ...env, OSRM_URL: url }), url);
+});

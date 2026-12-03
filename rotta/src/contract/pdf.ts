@@ -13,7 +13,11 @@ const BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
 const INK = '#16181d';
 const MUTED = '#5b6270';
 
-export async function contractPdf(blocks: Block[], title = 'Contratto Rotta'): Promise<Buffer> {
+export async function contractPdf(
+  blocks: Block[],
+  title = 'Contratto Rotta',
+  version = CONTRACT_VERSION,
+): Promise<Buffer> {
   if (!existsSync(REGULAR)) throw new Error('липсва шрифтът DejaVu Sans (PDF_FONT_DIR)');
   const doc = new PDFDocument({
     size: 'A4',
@@ -93,7 +97,7 @@ export async function contractPdf(blocks: Block[], title = 'Contratto Rotta'): P
       .fontSize(8)
       .fillColor(MUTED)
       .text(
-        `Rotta — Carbon Stealth VCC — versione ${CONTRACT_VERSION} — pagina ${i + 1} di ${range.count}`,
+        `Rotta — Carbon Stealth VCC — versione ${version} — pagina ${i + 1} di ${range.count}`,
         doc.page.margins.left,
         bottom,
         { width, align: 'center', lineBreak: false },

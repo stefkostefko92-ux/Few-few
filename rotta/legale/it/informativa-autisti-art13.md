@@ -11,7 +11,8 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 - dati del telefono: nome del dispositivo, ultimo collegamento [token per le notifiche: fase 2];
 - dati di lavoro: viaggi, fermate, esiti, note, codici scansionati, foto e scansioni (i metadati, compresa la posizione, vengono rimossi), firme dei destinatari, importi in contrassegno incassati;
 - posizione, solo durante il viaggio (punto 4);
-- registro di chi ha consultato le tue posizioni.
+- se il Titolare l'ha attivato, il percorso del viaggio costruito con le stesse posizioni (punto 4-bis): nessun dato in più;
+- registro di chi ha consultato le tue posizioni, quando e per quale motivo.
 
 La velocità non viene raccolta.
 
@@ -22,19 +23,39 @@ La velocità non viene raccolta.
 - La sessione si chiude da sola dopo [14] ore.
 - Frequenza: una posizione ogni [___] secondi. Senza segnale, le posizioni vengono inviate quando il segnale torna.
 - Base del tracciamento: [accordo sindacale / autorizzazione INL n. ___ del ___] (art. 4 L. 300/1970).
+- Mentre la posizione viene raccolta, il telefono mostra una notifica fissa di Rotta che non si può chiudere: se non la vedi, la posizione non viene raccolta.
+- Puoi interrompere la raccolta durante il viaggio [quando: es. pause, soste personali — da definire secondo l'accordo]. Se la interrompi in altri momenti: [conseguenze — da definire con il legale].
+
+## 4-bis. Il percorso del viaggio
+- Visibile all'ufficio: [sì/no]. Se sì, in base a [clausola dell'accordo sindacale / dell'autorizzazione INL n. ___ del ___].
+- Il percorso unisce le posizioni registrate. La linea si interrompe nelle pause, tra due sessioni e dove mancano posizioni: non viene mai disegnato nulla per i momenti in cui la posizione non è raccolta.
+- Ricostruzione su strada: [attiva/non attiva]. Se attiva, tra due posizioni il sistema calcola il tragitto stradale più probabile con un servizio di calcolo dei percorsi che gira sui server del Responsabile nell'UE; le posizioni non vengono inviate a terzi. È una **stima, non una misura**: il tratto che non è plausibile resta una linea retta.
+- La ricostruzione si calcola solo al momento della consultazione: non viene conservata, non entra nelle esportazioni e non viene usata per stipendi o fatture.
+- La frequenza delle posizioni (punto 4) resta la stessa: il percorso non aumenta i dati raccolti.
 
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
 | --- | --- |
 | Organizzare ed eseguire i trasporti, prove di consegna | esecuzione del rapporto di lavoro (art. 6(1)(b)) |
 | Obblighi di legge [specificare: documenti di trasporto, contabilità] | obbligo legale (art. 6(1)(c)) |
-| Geolocalizzazione per [finalità] | [da verificare con il legale] e art. 4 L. 300/1970 |
+| Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |
+| Geolocalizzazione — sicurezza dell'autista o emergenza | [da verificare con il legale] e art. 4 L. 300/1970 |
+| Geolocalizzazione — tutela del mezzo e del carico | [da verificare con il legale] e art. 4 L. 300/1970 |
+| Geolocalizzazione — reclamo di un cliente su una consegna | [da verificare con il legale] e art. 4 L. 300/1970 |
+
+[Tenere nella tabella solo i motivi ammessi dal Titolare.]
 | Sicurezza del sistema e audit | [art. 6(1)(c) / (f) — da verificare] |
 
-Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970): [indicare se e come; es. «le posizioni non sono usate per valutare la prestazione»]. Nessuna decisione automatizzata ai sensi dell'art. 22.
+Le posizioni dal vivo e il percorso si consultano solo per i motivi ammessi dal Titolare in base a [accordo / autorizzazione]: [scegliere tra: organizzazione del servizio; sicurezza dell'autista o emergenza; tutela del mezzo e del carico; reclamo di un cliente su una consegna]. Chi consulta sceglie il motivo ogni volta, e il motivo resta nel registro.
+
+Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970): [scegliere una delle due]
+- [Non previsto] Le posizioni e il percorso non vengono usati a fini disciplinari. Nell'app per l'ufficio il percorso porta la scritta «Non utilizzabile a fini disciplinari».
+- [Previsto] Le posizioni possono essere usate per fini connessi al rapporto di lavoro, compresi quelli disciplinari, alle condizioni seguenti: [___]. Vale solo per le posizioni raccolte dopo la consegna di questa informativa: Rotta registra la data in cui il Titolare lo dichiara e non lo applica alle posizioni precedenti. Contano solo le posizioni registrate, mai la ricostruzione su strada.
+
+Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione.
 
 ## 6. Chi vede i dati
-- **Posizione dal vivo:** solo i ruoli [___]. **Storico:** [___]. Ogni consultazione dello storico e ogni esportazione vengono registrate con il tuo nome.
+- **Posizione dal vivo e percorso del viaggio:** solo i ruoli [___], e ogni volta per uno dei motivi ammessi (punto 5). Ogni consultazione viene registrata con il tuo nome e con il motivo; ogni esportazione con il tuo nome, la data e chi l'ha fatta.
 - **Clienti:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 minuti; mai la tua posizione, il tuo nome o la targa.
 - **Carbon Stealth:** solo per assistenza, con autorizzazione temporanea (massimo 72 ore) del Titolare; le posizioni solo se incluse espressamente.
 - **Autorità:** quando previsto dalla legge.
@@ -48,7 +69,7 @@ Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970)
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app vedi se il tracciamento è attivo, quali regole si applicano e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
+Nell'app (Privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
 
 ## 9. Obbligatorietà

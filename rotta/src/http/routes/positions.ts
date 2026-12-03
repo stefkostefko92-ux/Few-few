@@ -1,33 +1,44 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
 import { randomToken, sha256Hex } from '../../auth/crypto.js';
 import { linkExpiry } from '../../domain/public-view.js';
+import { ACCESS_PURPOSES, evidenceUsable, type AccessPurpose } from '../../domain/track.js';
 import { audit } from '../../services/audit.js';
+import { buildTrackView } from '../../services/track-view.js';
 import { loadProfile, seesPositions, type ProfileView } from '../../services/tracking.js';
-import { forbidden, notFound, uuidParam } from '../errors.js';
+import { badRequest, forbidden, HttpError, notFound, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { nowOf, type AppDeps } from '../deps.js';
+import { nowOf, settingsOf, type AppDeps } from '../deps.js';
 
 /**
  * Позиции за офиса: само ролите от профила (инв. 18), поддръжката — само с изрично разрешение (M2), всяко
- * четене е в одита по шофьор (инв. 19).
+ * четене е в одита по шофьор (инв. 19) и иска цел от профила (инв. 83).
  */
+const PurposeQuery = z.object({ purpose: z.enum(ACCESS_PURPOSES) });
+
 async function assertLiveView(
   deps: AppDeps,
+  req: Request,
   res: Response,
-): Promise<{ companyId: string; profile: ProfileView }> {
+): Promise<{ companyId: string; profile: ProfileView; purpose: AccessPurpose }> {
   const companyId = companyOf(res);
   const o = officeOf(res);
   const profile = await loadProfile(deps.db, companyId);
-  if (seesPositions(profile, o)) return { companyId, profile };
   // Поддръжката без позиции не научава, че ги има (M2).
-  throw o.support ? notFound() : forbidden();
+  if (!seesPositions(profile, o)) throw o.support ? notFound() : forbidden();
+  const q = PurposeQuery.safeParse(req.query);
+  if (!q.success) throw badRequest('PURPOSE_REQUIRED');
+  if (!profile.accessPurposes.includes(q.data.purpose)) {
+    throw new HttpError(403, 'PURPOSE_NOT_ALLOWED');
+  }
+  return { companyId, profile, purpose: q.data.purpose };
 }
 
 export function positionRoutes(deps: AppDeps): Router {
   const r = Router();
 
-  r.get('/live', requireRole('VIEWER'), async (_req, res) => {
-    const { companyId, profile } = await assertLiveView(deps, res);
+  r.get('/live', requireRole('VIEWER'), async (req, res) => {
+    const { companyId, profile, purpose } = await assertLiveView(deps, req, res);
     const sessions = await deps.db.trackingSession.findMany({
       where: { companyId, endedAt: null },
       include: {
@@ -50,6 +61,7 @@ export function positionRoutes(deps: AppDeps): Router {
         entityId: s.id,
         actorUserId: userId,
         subjectDriverId: s.driverId,
+        meta: { purpose },
       });
     }
     // Честотата е за „стара позиция“ в уеба (инв. 80): 2 × samplingSeconds + 2 мин, както в телефона.
@@ -75,12 +87,41 @@ export function positionRoutes(deps: AppDeps): Router {
       select: { id: true },
     });
     if (!trip) throw notFound();
-    await assertLiveView(deps, res);
+    const { profile, purpose } = await assertLiveView(deps, req, res);
+    // Пътят е изключен по подразбиране (инв. 83; Garante docweb 9023246).
+    if (!profile.routeView) throw new HttpError(403, 'ROUTE_VIEW_OFF');
     const positions = await deps.db.positionSample.findMany({
       where: { companyId, tripId: trip.id },
       orderBy: { recordedAt: 'asc' },
-      select: { recordedAt: true, lat: true, lng: true, accuracyM: true, driverId: true },
+      select: {
+        recordedAt: true,
+        lat: true,
+        lng: true,
+        accuracyM: true,
+        driverId: true,
+        sessionId: true,
+      },
       take: 5000,
+    });
+    const sessionIds = [...new Set(positions.map((p) => p.sessionId))];
+    const breaks = sessionIds.length
+      ? await deps.db.trackingBreak.findMany({
+          where: { sessionId: { in: sessionIds }, session: { companyId } },
+          select: { sessionId: true, startedAt: true, endedAt: true },
+        })
+      : [];
+    // Клиентът затвори връзката → реконструкцията спира (SPEC инв. 83: общ срок, без излишни заявки към OSRM).
+    const closed = new AbortController();
+    res.on('close', () => closed.abort());
+    const track = await buildTrackView({
+      signal: closed.signal,
+      samples: positions,
+      breaks,
+      samplingSeconds: profile.samplingSeconds,
+      reconstruct: profile.routeReconstruction,
+      osrmUrl: profile.routeReconstruction
+        ? (await settingsOf(deps).current()).routing.osrmUrl
+        : null,
     });
     const drivers = new Set(positions.map((p) => p.driverId));
     for (const driverId of drivers) {
@@ -91,11 +132,20 @@ export function positionRoutes(deps: AppDeps): Router {
         entityId: trip.id,
         actorUserId: officeOf(res).userId,
         subjectDriverId: driverId,
-        meta: { count: positions.filter((p) => p.driverId === driverId).length },
+        meta: {
+          count: positions.filter((p) => p.driverId === driverId).length,
+          purpose,
+          reconstructed: track.reconstruction === 'ok',
+        },
       });
     }
     res.json({
-      positions: positions.map(({ driverId: _d, ...p }) => p),
+      positions: positions.map(({ driverId: _d, sessionId: _s, ...p }) => p),
+      segments: track.segments,
+      km: track.km,
+      reconstruction: track.reconstruction,
+      // Годни за дисциплинарна употреба само ако е обявена преди първата проба на курса (инв. 83).
+      disciplinary: profile.disciplinaryUse && evidenceUsable(positions, profile.disciplinarySince),
     });
   });
 

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import type { Feature, LineString, Point } from 'geojson';
+import type { TrackSegment } from '@/api/map';
 import { useI18n } from '@/i18n/I18n';
-import { COLORS, STATUS } from './features';
+import { STATUS, TRACK_COLOR } from './features';
 import type { TrackPoint } from './live';
 import { LABEL_FONT, MapFrame } from './MapFrame';
 
 /**
- * Пътят на курса (SPEC инв. 80): линия по пробите на телефона, първата и последната проба и спирките с
- * координати на адреса. Зарежда се само след изрично искане (TripTrack).
+ * Пътят на курса (SPEC инв. 80, 83): отсечките от сървъра — по улиците плътно (оценка), правите между пробите на
+ * пунктир, прекъснати при пауза, сесия и празнина; пробите са точки, първата и последната — по-големи; спирките
+ * с координати на адреса. Зарежда се само след изрично искане (TripTrack).
  */
 export interface TrackStop {
   seq: number;
@@ -17,15 +19,17 @@ export interface TrackStop {
   lng: number;
 }
 
-const LINE = COLORS[0]!;
+const LINE = TRACK_COLOR;
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
 
 export default function TrackMap({
   points,
+  segments,
   stops,
   dark,
 }: {
   points: TrackPoint[];
+  segments: TrackSegment[];
   stops: TrackStop[];
   dark: boolean;
 }) {
@@ -35,14 +39,39 @@ export default function TrackMap({
   useEffect(() => {
     if (!map) return;
     map.addSource('track', { type: 'geojson', data: EMPTY });
+    map.addSource('samples', { type: 'geojson', data: EMPTY });
     map.addSource('ends', { type: 'geojson', data: EMPTY });
     map.addSource('stops', { type: 'geojson', data: EMPTY });
     map.addLayer({
-      id: 'track',
+      id: 'road',
       type: 'line',
       source: 'track',
+      filter: ['==', ['get', 'kind'], 'road'],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': LINE, 'line-width': 4, 'line-opacity': 0.85 },
+    });
+    map.addLayer({
+      id: 'straight',
+      type: 'line',
+      source: 'track',
+      filter: ['==', ['get', 'kind'], 'straight'],
+      paint: {
+        'line-color': LINE,
+        'line-width': 3,
+        'line-opacity': 0.85,
+        'line-dasharray': [2, 2],
+      },
+    });
+    map.addLayer({
+      id: 'samples',
+      type: 'circle',
+      source: 'samples',
+      paint: {
+        'circle-radius': 3.5,
+        'circle-color': LINE,
+        'circle-stroke-color': '#FFFFFF',
+        'circle-stroke-width': 1,
+      },
     });
     map.addLayer({
       id: 'stops',
@@ -96,17 +125,18 @@ export default function TrackMap({
 
   useEffect(() => {
     if (!map) return;
-    const coords = points.map((p) => [p.lng, p.lat]);
-    const line: Feature<LineString>[] =
-      coords.length > 1
-        ? [
-            {
-              type: 'Feature',
-              geometry: { type: 'LineString', coordinates: coords },
-              properties: {},
-            },
-          ]
-        : [];
+    const lines: Feature<LineString>[] = segments
+      .filter((g) => g.coords.length > 1)
+      .map((g) => ({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: g.coords },
+        properties: { kind: g.kind },
+      }));
+    const samples: Feature<Point>[] = points.map((p) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
+      properties: {},
+    }));
     const ends: Feature<Point>[] = [points[0], points.at(-1)]
       .filter((p): p is TrackPoint => !!p)
       .map((p, i) => ({
@@ -115,20 +145,24 @@ export default function TrackMap({
         // Началото е празно, краят — плътен.
         properties: { fill: i === 0 ? '#FFFFFF' : LINE },
       }));
-    (map.getSource('track') as GeoJSONSource | undefined)?.setData({
-      type: 'FeatureCollection',
-      features: line,
-    });
-    (map.getSource('ends') as GeoJSONSource | undefined)?.setData({
-      type: 'FeatureCollection',
-      features: ends,
-    });
-    const all = [...coords, ...latestStops.current.map((s) => [s.lng, s.lat])];
+    const set = (id: string, features: Feature[]) =>
+      (map.getSource(id) as GeoJSONSource | undefined)?.setData({
+        type: 'FeatureCollection',
+        features,
+      });
+    set('track', lines);
+    set('samples', samples);
+    set('ends', ends);
+    const all = [
+      ...segments.flatMap((g) => g.coords),
+      ...points.map((p): [number, number] => [p.lng, p.lat]),
+      ...latestStops.current.map((s): [number, number] => [s.lng, s.lat]),
+    ];
     if (!all.length) return;
     const b = new maplibregl.LngLatBounds();
-    for (const c of all) b.extend(c as [number, number]);
+    for (const c of all) b.extend(c);
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
-  }, [map, points]);
+  }, [map, points, segments]);
 
   return (
     <MapFrame

@@ -36,8 +36,6 @@ export const mapEn: Record<keyof typeof mapIt, string> = {
   'track.lead':
     'The positions the phone recorded during the trip. Every look is kept in the activity log.',
   'track.show': 'Show the GPS track',
-  'track.summary':
-    '{n} positions from {from} to {to}, about {km} km in straight lines between positions.',
   'track.empty':
     'No positions: GPS was not on during the trip, or the positions were already deleted after the days set in the rules.',
   'track.refresh': 'Refresh',

@@ -316,6 +316,14 @@ data class ProfileDto(
     val retentionDays: Int = 30,
     val maxSessionHours: Int = 14,
     val liveViewRoles: List<String> = emptyList(),
+    /**
+     * Server inv. 83: the route rules. null = a server (or a profile cached) from before them: the app then states
+     * nothing about the route, the reasons or disciplinary use, instead of a "no" the server never said.
+     */
+    val routeView: Boolean? = null,
+    val routeReconstruction: Boolean? = null,
+    val accessPurposes: List<String>? = null,
+    val disciplinaryUse: Boolean? = null,
 )
 
 @Serializable
