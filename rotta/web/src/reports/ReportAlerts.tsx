@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { ApiError } from '@/api/client';
 import { useReports, useTakeReport } from '@/api/driverReports';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { notifyDesktop, playAlert, useSoundLeader } from '@/lib/alertSound';
 import { onReportSignal } from '@/lib/reportSignals';
 import { Button } from '@/ui/Button';
+import { Notice } from '@/ui/Page';
 import { ReportBody } from './ReportBody';
 
 /**
@@ -25,17 +27,13 @@ export function ReportAlerts() {
   const [arrived, setArrived] = useState<string[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const announced = useRef(new Set<string>());
+  const [failed, setFailed] = useState<string | null>(null);
   const byId = new Map((open.data?.pages ?? []).flatMap((p) => p.reports).map((r) => [r.id, r]));
-  // Сигнал за сигнал, който вече е в списъка, е поемане или промяна — не е нов и не звъни.
-  const known = useRef<ReadonlyMap<string, unknown>>(byId);
-  known.current = byId;
 
+  // Поемането идва със `taken` и не стига дотук (lib/live.ts) — тук са само новите.
   useEffect(() => {
     if (!enabled) return;
-    return onReportSignal((id) => {
-      if (known.current.has(id)) return;
-      setArrived((a) => (a.includes(id) ? a : [id, ...a]));
-    });
+    return onReportSignal((id) => setArrived((a) => (a.includes(id) ? a : [id, ...a])));
   }, [enabled]);
 
   const visible = arrived.flatMap((id) => {
@@ -67,13 +65,25 @@ export function ReportAlerts() {
           className="rounded-2xl border border-line-strong bg-panel p-4 shadow-[0_8px_30px_rgba(0,0,0,0.18)]"
         >
           <ReportBody report={r} />
+          {failed === r.id && (
+            <div className="mt-2">
+              <Notice tone="error">{t('reports.takeFailed')}</Notice>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
               small
               variant="primary"
               icon="Check"
               disabled={take.isPending}
-              onClick={() => take.mutate(r.id)}
+              onClick={() => {
+                setFailed(null);
+                // 409 не е грешка за показване: друг го е поел и прозорецът изчезва с новия списък.
+                take.mutate(r.id, {
+                  onError: (e) =>
+                    setFailed(e instanceof ApiError && e.code === 'ALREADY_TAKEN' ? null : r.id),
+                });
+              }}
             >
               {t('reports.take')}
             </Button>

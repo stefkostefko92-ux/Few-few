@@ -11,7 +11,7 @@ export type OfficeEvent =
   | { type: 'position'; tripId: string }
   | { type: 'chat'; driverId: string }
   | { type: 'deliveries'; driverId: string }
-  | { type: 'report'; reportId: string };
+  | { type: 'report'; reportId: string; taken?: true };
 
 export type OfficeListener = (event: OfficeEvent) => void;
 

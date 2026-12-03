@@ -22,6 +22,8 @@ export const reportsIt = {
   'reports.more': 'Altre segnalazioni aperte: {n}',
   'reports.taken': 'Presa in carico da {name}, {when}',
   'reports.takenNoName': 'Presa in carico, {when}',
+  'reports.takeFailed':
+    'Non è stato possibile prenderla in carico. Riprova o apri la pagina delle segnalazioni.',
   'reports.alreadyTaken': 'Qualcun altro l’ha già presa in carico.',
   'reports.empty.open': 'Nessuna segnalazione aperta.',
   'reports.empty.taken': 'Nessuna segnalazione presa in carico.',

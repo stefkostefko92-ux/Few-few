@@ -10,7 +10,7 @@ type Signal =
   | { type: 'trip' | 'stop' | 'session' | 'position'; tripId: string; stopId?: string }
   | { type: 'chat'; driverId: string }
   | { type: 'deliveries'; driverId: string }
-  | { type: 'report'; reportId: string };
+  | { type: 'report'; reportId: string; taken?: boolean };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
@@ -53,10 +53,10 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['chat', data.driverId] });
         return;
       }
-      // Сигнал от шофьор — нов или поет (инв. 81): списъкът и броячът се четат наново, прозорецът решава сам.
+      // Сигнал от шофьор (инв. 81): списъкът и броячът се четат наново; само новият отваря прозорец и звъни.
       if (data.type === 'report') {
         void client.invalidateQueries({ queryKey: ['reports'] });
-        emitReportSignal(data.reportId);
+        if (data.taken !== true) emitReportSignal(data.reportId);
         return;
       }
       if (data.type === 'deliveries') {

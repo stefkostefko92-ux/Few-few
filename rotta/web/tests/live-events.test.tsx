@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { LIVE_THROTTLE_MS, useLiveEvents } from '@/lib/live';
+import { onReportSignal } from '@/lib/reportSignals';
 
 /**
  * Live signals refresh the positions at most once every 15 s; a break or the end of a session also refreshes them,
@@ -64,4 +65,19 @@ test('the map’s own first read counts: the next refresh waits until 15 s after
   expect(liveCalls(spy)).toBe(0);
   vi.advanceTimersByTime(1);
   expect(liveCalls(spy), 'one read for both signals').toBe(1);
+});
+
+test('a new driver report opens the popup; a take (taken: true) only refreshes the list', () => {
+  const client = new QueryClient();
+  const spy = vi.spyOn(client, 'invalidateQueries');
+  const popped: string[] = [];
+  const off = onReportSignal((id) => popped.push(id));
+  renderHook(() => useLiveEvents(client, true));
+  FakeSource.last!.send('report', { type: 'report', reportId: 'r1' });
+  FakeSource.last!.send('report', { type: 'report', reportId: 'r2', taken: true });
+  off();
+  expect(popped).toEqual(['r1']);
+  expect(
+    spy.mock.calls.filter((c) => JSON.stringify(c[0]) === '{"queryKey":["reports"]}'),
+  ).toHaveLength(2);
 });

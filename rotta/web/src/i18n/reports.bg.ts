@@ -24,6 +24,7 @@ export const reportsBg: Record<keyof typeof reportsIt, string> = {
   'reports.more': 'Още отворени сигнали: {n}',
   'reports.taken': 'Поет от {name}, {when}',
   'reports.takenNoName': 'Поет, {when}',
+  'reports.takeFailed': 'Сигналът не беше поет. Опитай отново или отвори страницата със сигналите.',
   'reports.alreadyTaken': 'Някой друг вече го пое.',
   'reports.empty.open': 'Няма отворени сигнали.',
   'reports.empty.taken': 'Няма поети сигнали.',

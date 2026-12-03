@@ -238,6 +238,8 @@ describe('сигналите в офиса (М18)', { skip }, () => {
     await waitFor(() =>
       events.slice(before).some((e) => e.type === 'report' && e.data.reportId === id),
     );
+    const takeEvent = events.slice(before).find((e) => e.data.reportId === id)!;
+    assert.equal(takeEvent.data.taken, true, 'поемането не е нов сигнал');
 
     const opened = await list(disp);
     assert.equal(opened.reports.length, 2);

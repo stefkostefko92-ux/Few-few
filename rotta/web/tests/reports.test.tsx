@@ -188,9 +188,10 @@ test('a new report pops up once with one sound; “Hide” removes it, “Take�
   expect(sound.play).toHaveBeenCalledTimes(1);
 });
 
-test('a signal for a report already in the list (someone took it) neither pops up nor rings', async () => {
-  const server = mockServer({
-    'GET /reports': [() => page([report({})]), () => page([])],
+test('a refused take (expired subscription) says so in the popup', async () => {
+  mockServer({
+    'GET /reports': [() => page([]), () => page([report({})])],
+    'POST /reports/r1/take': () => ({ status: 402, json: { error: 'SUBSCRIPTION_EXPIRED' } }),
   });
   const { queryClient } = withClient(DISPATCHER);
   await loaded(queryClient);
@@ -198,9 +199,11 @@ test('a signal for a report already in the list (someone took it) neither pops u
     emitReportSignal('r1');
     void queryClient.invalidateQueries({ queryKey: ['reports'] });
   });
-  await vi.waitFor(() => expect(server.calls.length).toBe(2));
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(sound.play).not.toHaveBeenCalled();
+  const card = await screen.findByRole('alert');
+  await userEvent.click(within(card).getByRole('button', { name: 'Prendo in carico' }));
+  expect(
+    await within(card).findByText(/Non è stato possibile prenderla in carico/),
+  ).toBeInTheDocument();
 });
 
 test('muted: the popup still shows, without sound', async () => {

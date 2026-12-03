@@ -35,8 +35,9 @@ export function driverReportRoutes(deps: AppDeps): Router {
     const out = await takeReport(deps.db, companyId, id, officeOf(res).userId, nowOf(deps));
     if (out === 'NOT_FOUND') throw notFound();
     if (out === 'ALREADY_TAKEN') throw new HttpError(409, 'ALREADY_TAKEN');
-    // Изскачащият прозорец изчезва във всички раздели на офиса (инв. 47 — само сигнал).
-    events.emit(companyId, { type: 'report', reportId: id });
+    // Изскачащият прозорец изчезва във всички раздели на офиса (инв. 47 — само сигнал). `taken` казва, че не е нов:
+    // по реда на четенията клиентът не може да го познае надеждно (ревюто на Кодаджията, 03.12.2026).
+    events.emit(companyId, { type: 'report', reportId: id, taken: true });
     res.json({ ok: true });
   });
 

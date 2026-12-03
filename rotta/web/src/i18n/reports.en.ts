@@ -24,6 +24,7 @@ export const reportsEn: Record<keyof typeof reportsIt, string> = {
   'reports.more': 'More open reports: {n}',
   'reports.taken': 'Taken on by {name}, {when}',
   'reports.takenNoName': 'Taken on, {when}',
+  'reports.takeFailed': 'Couldn’t take it. Try again or open the reports page.',
   'reports.alreadyTaken': 'Someone else has already taken it on.',
   'reports.empty.open': 'No open reports.',
   'reports.empty.taken': 'No reports taken on.',
