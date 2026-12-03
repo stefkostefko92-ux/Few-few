@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/api/client';
 import { LoginAnswer, Ok } from '@/api/schemas';
 import { keys } from '@/api/queries';
-import { useI18n } from '@/i18n/I18n';
+import { LocaleSwitch, useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
@@ -70,6 +70,9 @@ export function Login() {
         <div className="mb-8 flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-amber" />
           <span className="text-2xl font-extrabold tracking-tight">Rotta</span>
+          <span className="ml-auto">
+            <LocaleSwitch />
+          </span>
         </div>
         {step.kind === 'password' ? (
           <>

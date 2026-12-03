@@ -17,9 +17,11 @@ import {
 import { useI18n } from '@/i18n/I18n';
 import { useActiveAssignments } from '@/api/assignments';
 import { todayIso } from '@/lib/format';
+import { matches } from '@/lib/search';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
+import { SearchField } from '@/ui/SearchField';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 
 const fullName = (d: Driver) => `${d.firstName} ${d.lastName}`;
@@ -56,6 +58,12 @@ export function Drivers() {
   const [confirm, setConfirm] = useState<{ kind: 'reset' | 'deactivate'; d: Driver } | null>(null);
   const [qr, setQr] = useState<{ code: string; name: string } | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
+  const [query, setQuery] = useState('');
+  const platesOf = (id: string) =>
+    (active.data ?? []).filter((a) => a.driverId === id).map((a) => a.plate);
+  const rows = (drivers.data ?? []).filter((d) =>
+    matches(query, fullName(d), d.phone, d.account?.email, ...platesOf(d.id)),
+  );
 
   const runConfirm = () => {
     if (!confirm) return;
@@ -81,6 +89,7 @@ export function Drivers() {
   return (
     <>
       <PageHeader title={t('drivers.title')}>
+        <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         {manage && (
           <Button variant="primary" icon="Add" onClick={() => setCreating(true)}>
             {t('drivers.new')}
@@ -97,10 +106,15 @@ export function Drivers() {
           <Empty icon="IdCard" text={t('drivers.empty')} />
         </Panel>
       )}
-      {drivers.data && drivers.data.length > 0 && (
+      {drivers.data && drivers.data.length > 0 && rows.length === 0 && (
+        <Panel>
+          <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
+        </Panel>
+      )}
+      {rows.length > 0 && (
         <Panel>
           <ul className="divide-y divide-line">
-            {drivers.data.map((d) => (
+            {rows.map((d) => (
               <li
                 key={d.id}
                 className={`flex flex-wrap items-center gap-4 px-5 py-4 ${d.active ? '' : 'opacity-60'}`}
@@ -112,9 +126,7 @@ export function Drivers() {
                     <span>{d.locale}</span>
                   </div>
                   {(() => {
-                    const plates = (active.data ?? [])
-                      .filter((a) => a.driverId === d.id)
-                      .map((a) => a.plate);
+                    const plates = platesOf(d.id);
                     return plates.length ? (
                       <div className="num text-[13px] font-semibold text-ink-2">
                         {t('assign.vehicles', { plates: plates.join(', ') })}

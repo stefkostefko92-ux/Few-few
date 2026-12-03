@@ -11,9 +11,11 @@ import { can, useSession } from '@/app/session';
 import { DeadlineDialog } from '@/deadlines/DeadlineDialog';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
+import { matches } from '@/lib/search';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Segmented } from '@/ui/Field';
+import { SearchField } from '@/ui/SearchField';
 import { Chip, Empty, PageHeader, Panel } from '@/ui/Page';
 
 /** Сроковете (SPEC инв. 68): изтекли, до 30 дни, по-нататък; напомнянията тръгват по имейл сами. */
@@ -89,13 +91,23 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
 }
 
 export function Deadlines() {
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const me = useSession();
   const editable = can(me, 'MANAGER');
   const list = useDeadlines();
   const [filter, setFilter] = useState<Filter>('all');
   const [adding, setAdding] = useState(false);
-  const items = (list.data ?? []).filter((d) => filter === 'all' || d.subject.type === filter);
+  const [query, setQuery] = useState('');
+  const ofType = (list.data ?? []).filter((d) => filter === 'all' || d.subject.type === filter);
+  const items = ofType.filter((d) =>
+    matches(
+      query,
+      t(`dl.kind.${d.kind}` as MessageKey),
+      d.subject.label,
+      d.label,
+      new Date(`${d.dueOn}T12:00:00Z`).toLocaleDateString(tag),
+    ),
+  );
   const groups: [MessageKey, Deadline[]][] = [
     ['dl.group.overdue', items.filter((d) => d.daysLeft < 0)],
     ['dl.group.soon', items.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 30)],
@@ -104,6 +116,7 @@ export function Deadlines() {
   return (
     <>
       <PageHeader title={t('dl.title')}>
+        <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         <Segmented<Filter>
           label={t('dl.title')}
           value={filter}
@@ -121,7 +134,11 @@ export function Deadlines() {
       </PageHeader>
       {list.data && items.length === 0 ? (
         <Panel>
-          <Empty icon="Schedule" text={t('dl.empty')} />
+          {ofType.length > 0 ? (
+            <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
+          ) : (
+            <Empty icon="Schedule" text={t('dl.empty')} />
+          )}
         </Panel>
       ) : (
         <div className="flex flex-col gap-6">

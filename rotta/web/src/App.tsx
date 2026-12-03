@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { isUnauthorized } from '@/api/client';
 import { useMe } from '@/api/queries';
-import { I18nProvider, browserLocale } from '@/i18n/I18n';
+import { EntryI18n, I18nProvider } from '@/i18n/I18n';
 import { useLiveEvents } from '@/lib/live';
 import { Shell } from '@/app/Shell';
 import { SessionProvider } from '@/app/session';
@@ -43,11 +43,11 @@ export function App() {
   const invite = INVITE.exec(window.location.pathname);
   if (invite) {
     return (
-      <I18nProvider locale={browserLocale()}>
+      <EntryI18n>
         <Suspense fallback={<Loading />}>
           <InvitePage token={invite[1]!} />
         </Suspense>
-      </I18nProvider>
+      </EntryI18n>
     );
   }
   return <Office />;
@@ -66,7 +66,7 @@ function Office() {
   }
   if (me.isError) {
     return (
-      <I18nProvider locale={browserLocale()}>
+      <EntryI18n>
         {isUnauthorized(me.error) ? (
           <Login />
         ) : (
@@ -74,7 +74,7 @@ function Office() {
             <Notice tone="error">Rotta: {String(me.error.message)}</Notice>
           </div>
         )}
-      </I18nProvider>
+      </EntryI18n>
     );
   }
   return (

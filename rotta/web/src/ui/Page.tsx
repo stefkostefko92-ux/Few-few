@@ -6,7 +6,8 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{title}</h1>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {/* По долния ръб: полетата с етикет (дати, година) и бутоните са на една линия. */}
+      {children && <div className="flex flex-wrap items-end gap-2">{children}</div>}
     </div>
   );
 }

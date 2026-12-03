@@ -26,7 +26,8 @@ for c in curl tar python3 sha256sum; do command -v "$c" >/dev/null || fail "ли
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# 1. go-pmtiles: архивът за тази машина и проверка по checksums от същото издание (без проверка — стоп).
+# 1. go-pmtiles: архивът за тази машина, проверен по sha256 (без проверка — стоп). От v1.31 изданието няма
+#    checksums файл: сумата е в `digest` на актива в API-то на GitHub; checksums файлът остава резерва.
 case "$(uname -m)" in
   x86_64) ARCH=x86_64 ;;
   aarch64 | arm64) ARCH=arm64 ;;
@@ -35,22 +36,29 @@ esac
 REL="https://api.github.com/repos/protomaps/go-pmtiles/releases/latest"
 [ -n "${PMTILES_VERSION:-}" ] && REL="https://api.github.com/repos/protomaps/go-pmtiles/releases/tags/v${PMTILES_VERSION#v}"
 curl -fsSL "$REL" -o "$tmp/release.json"
-read -r ASSET_URL ASSET_NAME SUMS_URL < <(python3 - "$tmp/release.json" "$ARCH" <<'PY'
-import json, sys
+read -r ASSET_URL ASSET_NAME ASSET_SHA SUMS_URL < <(python3 - "$tmp/release.json" "$ARCH" <<'PY'
+import json, re, sys
 rel = json.load(open(sys.argv[1]))
 arch = sys.argv[2]
 assets = rel.get("assets", [])
 pkg = next((a for a in assets if a["name"].endswith(f"Linux_{arch}.tar.gz")), None)
+if not pkg:
+    sys.exit("няма архив за Linux_" + arch + " в изданието " + rel.get("tag_name", "?"))
+m = re.fullmatch(r"sha256:([0-9a-f]{64})", pkg.get("digest") or "")
 sums = next((a for a in assets if "checksums" in a["name"]), None)
-if not pkg or not sums:
-    sys.exit("няма архив за Linux или checksums в изданието " + rel.get("tag_name", "?"))
-print(pkg["browser_download_url"], pkg["name"], sums["browser_download_url"])
+if not m and not sums:
+    sys.exit("няма контролна сума (digest или checksums) за " + pkg["name"])
+print(pkg["browser_download_url"], pkg["name"], m.group(1) if m else "-", sums["browser_download_url"] if sums else "-")
 PY
 )
 log "go-pmtiles: $ASSET_NAME"
 curl -fsSL "$ASSET_URL" -o "$tmp/$ASSET_NAME"
-curl -fsSL "$SUMS_URL" -o "$tmp/checksums.txt"
-(cd "$tmp" && grep " ${ASSET_NAME}\$" checksums.txt | sha256sum -c -) || fail "контролната сума на $ASSET_NAME не съвпада"
+if [ "$ASSET_SHA" = "-" ]; then
+  curl -fsSL "$SUMS_URL" -o "$tmp/checksums.txt"
+  ASSET_SHA="$(awk -v n="$ASSET_NAME" '$2 == n { print $1 }' "$tmp/checksums.txt")"
+fi
+[[ "$ASSET_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "няма контролна сума за $ASSET_NAME"
+echo "$ASSET_SHA  $tmp/$ASSET_NAME" | sha256sum -c - >/dev/null || fail "контролната сума на $ASSET_NAME не съвпада"
 tar -xzf "$tmp/$ASSET_NAME" -C "$tmp" pmtiles
 PMTILES="$tmp/pmtiles"
 

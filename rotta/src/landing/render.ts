@@ -227,7 +227,7 @@ ${alternates}
     <a href="#flusso">${esc(t.nav.flow)}</a><a href="#regole">${esc(t.nav.rules)}</a><a href="#prezzi">${esc(t.nav.pricing)}</a><a href="#domande">${esc(t.nav.faq)}</a>
   </nav>
   <div class="langs" aria-label="${esc(t.footer.languages)}">${langLinks}</div>
-  <a class="btn ghost" href="/accedi">${esc(t.nav.login)}</a>
+  <a class="btn ghost" href="/accedi?lang=${lang}">${esc(t.nav.login)}</a>
 </header>
 <main id="main">
 <section class="hero">
@@ -235,7 +235,7 @@ ${alternates}
   <div class="hero-text">
     <h1>${esc(t.hero.h1)}</h1>
     <p id="lead" class="lead">${esc(t.hero.lead)}</p>
-    <p class="cta"><a class="btn" href="${mail}">${esc(t.hero.demo)}</a><a class="btn ghost" href="/accedi">${esc(t.hero.login)}</a></p>
+    <p class="cta"><a class="btn" href="${mail}">${esc(t.hero.demo)}</a><a class="btn ghost" href="/accedi?lang=${lang}">${esc(t.hero.login)}</a></p>
     <ul class="trust">${t.hero.trust.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
   </div>
   <figure class="phone"><img src="/landing/app-oggi.webp" alt="${esc(t.hero.phoneAlt)}" width="390" height="845" fetchpriority="high"></figure>

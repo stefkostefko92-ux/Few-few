@@ -25,8 +25,11 @@ install -d -m 755 "$DATA"
 work="$(mktemp -d "$DATA/.build-XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
-log "сваляне на $PBF_URL"
-curl -fsSL "$PBF_URL" -o "$work/italy-latest.osm.pbf"
+log "сваляне на $PBF_URL (~2 GB; в терминал се вижда напредъкът)"
+# В терминал — лента с напредъка: иначе ~2 GB минават мълчаливо и изглежда, че скриптът е увиснал.
+progress=-s
+[ -t 2 ] && progress=--progress-bar
+curl -fSL "$progress" "$PBF_URL" -o "$work/italy-latest.osm.pbf"
 curl -fsSL "$PBF_URL.md5" -o "$work/italy-latest.osm.pbf.md5"
 (cd "$work" && md5sum -c italy-latest.osm.pbf.md5) || fail "md5 не съвпада"
 

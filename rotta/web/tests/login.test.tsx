@@ -61,3 +61,51 @@ test('a driver account is told to use the app', async () => {
   await user.click(screen.getByRole('button', { name: 'Accedi' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("l'app Rotta"));
 });
+
+// The public page passes its language on the sign-in link (/accedi?lang=…); before sign-in there is no
+// stored preference (SPEC inv. 50: never localStorage), so the address and the browser are the only sources.
+function at(path: string) {
+  window.history.replaceState(null, '', path);
+}
+const signedOut = () =>
+  mockServer({ 'GET /me': () => ({ status: 401, json: { error: 'UNAUTHORIZED' } }) });
+
+test('the sign-in page speaks the language the public page passed (?lang=en)', async () => {
+  at('/accedi?lang=en');
+  signedOut();
+  renderWithQuery(<App />);
+  expect(await screen.findByRole('heading', { name: 'Sign in to the office' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  expect(document.documentElement.lang).toBe('en');
+  at('/');
+});
+
+test('without ?lang the browser decides; the switch changes the language and the address, not storage', async () => {
+  at('/accedi');
+  Object.defineProperty(window.navigator, 'language', { value: 'bg-BG', configurable: true });
+  const setItem = vi.spyOn(Storage.prototype, 'setItem');
+  signedOut();
+  const user = userEvent.setup();
+  try {
+    renderWithQuery(<App />);
+    expect(await screen.findByRole('heading', { name: 'Вход в офиса' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'IT' }));
+    expect(await screen.findByRole('heading', { name: "Accedi all'ufficio" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'IT' })).toHaveAttribute('aria-pressed', 'true');
+    expect(window.location.search).toBe('?lang=it');
+    expect(document.documentElement.lang).toBe('it');
+    expect(setItem).not.toHaveBeenCalled();
+  } finally {
+    Object.defineProperty(window.navigator, 'language', { value: 'it-IT', configurable: true });
+    setItem.mockRestore();
+    at('/');
+  }
+});
+
+test('an unknown ?lang falls back to the browser language', async () => {
+  at('/accedi?lang=de');
+  signedOut();
+  renderWithQuery(<App />);
+  expect(await screen.findByRole('heading', { name: "Accedi all'ufficio" })).toBeInTheDocument();
+  at('/');
+});

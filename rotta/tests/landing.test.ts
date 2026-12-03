@@ -57,3 +57,12 @@ test('76: ключът за IndexNow в уеба (за autodeploy) е същия
   assert.equal(file.trim(), INDEXNOW_KEY);
   assert.match(INDEXNOW_KEY, /^[0-9a-f]{32}$/);
 });
+
+test('76: „Вход“ води към входа на същия език (/accedi?lang=…) — без това входът беше на езика на браузъра', () => {
+  for (const lang of ['it', 'en', 'bg'] as const) {
+    const html = renderLanding(lang, [], 'https://rotta.carbonstealth.eu');
+    const links = html.match(/href="\/accedi[^"]*"/g) ?? [];
+    assert.ok(links.length >= 2, lang);
+    for (const l of links) assert.equal(l, `href="/accedi?lang=${lang}"`, lang);
+  }
+});
