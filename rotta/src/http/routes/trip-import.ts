@@ -1,5 +1,5 @@
 import express, { Router } from 'express';
-import { mapRows, parseCsv, type ImportError } from '../../domain/csv-import.js';
+import { mapRows, parseCsvLines, type ImportError } from '../../domain/csv-import.js';
 import { centsSchema } from '../../domain/money.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
@@ -20,7 +20,8 @@ export function tripImportRoutes(deps: AppDeps): Router {
     if (typeof req.body !== 'string' || !req.body.trim()) throw badRequest('EMPTY_BODY');
     const dryRun = req.query.dryRun === '1';
     const companyId = companyOf(res);
-    const { trips, errors } = mapRows(parseCsv(req.body));
+    const csv = parseCsvLines(req.body);
+    const { trips, errors } = mapRows(csv.rows, csv.lines);
 
     const customers = await deps.db.customer.findMany({
       where: { companyId },

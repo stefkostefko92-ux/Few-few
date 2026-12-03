@@ -60,7 +60,8 @@ src/
   logger.ts            pino + redact (координати, имейли, токени), safeIssues за zod
   domain/              чиста логика с unit тестове: roles · tracking (правилата на Garante) · money · public-view ·
                        margin (марж по курс, CSV) · portal-view (порталът на клиента) · csv-import (вносът) ·
-                       registry-import + registry-schemas (пренасянето на регистрите от друг софтуер, инв. 82)
+                       registry-import · registry-fields · registry-match · registry-schemas (пренасянето от
+                       друг софтуер, инв. 82)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·

@@ -9,6 +9,8 @@ import {
   type Harness,
   type SeedCompany,
 } from './harness.js';
+import { runRegistryImport } from '../../src/services/registry-import.js';
+import { HttpError } from '../../src/http/errors.js';
 
 /** Пренасянето от друг софтуер (SPEC инв. 82): шофьори, камиони, ремаркета, клиенти. */
 
@@ -208,6 +210,24 @@ describe('пренасяне от друг софтуер (М19)', { skip }, () 
     assert.equal((await send(disp, 'vehicles', '', '?dryRun=1')).status, 400);
     const b = await check(mgrB, 'vehicles', 'targa\nGH 456 JK\n');
     assert.deepEqual([b.create, b.existing], [1, 0], 'камионът на A не е „вече има“ за B');
+  });
+
+  test('82: номер, записан ръчно междувременно → 409 CONFLICT, нищо не се записва', async () => {
+    // Ръчното създаване не чака заключването на вноса: записът се появява след „вече има“, преди createMany.
+    await h.db.vehicle.create({ data: { companyId: A.id, plate: 'RACE 01' } });
+    const mapping = {
+      columns: [],
+      errors: [],
+      records: [
+        { line: 2, data: { plate: 'RACE 02' }, identity: { name: 'RACE02', vat: null, cf: null } },
+        { line: 3, data: { plate: 'RACE 01' }, identity: { name: 'OTHER', vat: null, cf: null } },
+      ],
+    };
+    await assert.rejects(
+      runRegistryImport(h.db, A.id, 'vehicles', mapping, A.users.DISPATCHER.id, new Date()),
+      (e: unknown) => e instanceof HttpError && e.status === 409 && e.code === 'CONFLICT',
+    );
+    assert.equal(await h.db.vehicle.count({ where: { companyId: A.id, plate: 'RACE 02' } }), 0);
   });
 
   test('82: изтекъл абонамент → 402, нищо не се записва', async () => {

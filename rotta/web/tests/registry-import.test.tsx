@@ -114,6 +114,82 @@ test('one field, one column: choosing it moves it away from the column that had 
   expect(server.calls[1]!.search).toBe('?dryRun=1&columns=%2Cplate');
 });
 
+test('quick choices build on each other; a late answer for an older choice is dropped', async () => {
+  const cols = (plate: boolean, description: boolean) => [
+    { header: 'Codice', field: null },
+    { header: 'Mezzo', field: plate ? 'plate' : null },
+    { header: 'Note', field: description ? 'description' : null },
+  ];
+  const answer = (o: object) =>
+    new Response(JSON.stringify(dryRun(o).json), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  const pending: ((r: Response) => void)[] = [];
+  const searches: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      searches.push(new URL(String(input), 'http://localhost').search);
+      return new Promise<Response>((resolve) => pending.push(resolve));
+    }),
+  );
+  dialog('vehicles');
+  await userEvent.upload(
+    screen.getByLabelText('File CSV'),
+    csvFile('Codice;Mezzo;Note\nT9;AB 123 CD;centinato\n'),
+  );
+  await vi.waitFor(() => expect(pending).toHaveLength(1));
+  pending[0]!(
+    answer({
+      columns: cols(false, false),
+      errors: [{ line: 0, field: 'plate', code: 'MISSING_COLUMN' }],
+    }),
+  );
+  await userEvent.selectOptions(
+    await screen.findByRole('combobox', { name: 'Campo in Rotta: Mezzo' }),
+    'plate',
+  );
+  await userEvent.selectOptions(
+    screen.getByRole('combobox', { name: 'Campo in Rotta: Note' }),
+    'description',
+  );
+  await vi.waitFor(() => expect(pending).toHaveLength(3));
+  expect(searches[2]).toBe('?dryRun=1&columns=%2Cplate%2Cdescription');
+  expect(screen.getByRole('button', { name: 'Importa' })).toBeDisabled();
+
+  pending[2]!(answer({ columns: cols(true, true), create: 2 }));
+  expect(
+    await screen.findByText('Da importare: 2. Già presenti, non vengono modificati: 0.'),
+  ).toBeInTheDocument();
+  pending[1]!(answer({ columns: cols(true, false), create: 1 }));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.queryByText(/Da importare: 1\./)).not.toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Campo in Rotta: Note' })).toHaveValue('description');
+  expect(screen.getByRole('button', { name: 'Importa' })).toBeEnabled();
+});
+
+test('if the server finds errors or new records at import time, the file is checked again', async () => {
+  const ok = () => dryRun({ columns: [{ header: 'targa', field: 'plate' }], create: 1 });
+  const server = mockServer({
+    'POST /import/vehicles': [
+      ok,
+      () => ({ status: 409, json: { error: 'CONFLICT' } }),
+      () => dryRun({ columns: [{ header: 'targa', field: 'plate' }], existing: 1 }),
+    ],
+  });
+  dialog('vehicles');
+  await userEvent.upload(screen.getByLabelText('File CSV'), csvFile('targa\nAB 123 CD\n'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Importa' }));
+  expect(
+    await screen.findByText(/Nel frattempo qualcuno ha aggiunto gli stessi dati/),
+  ).toBeInTheDocument();
+  expect(
+    await screen.findByText('Da importare: 0. Già presenti, non vengono modificati: 1.'),
+  ).toBeInTheDocument();
+  expect(server.calls.map((c) => c.search)).toEqual(['?dryRun=1', '', '?dryRun=1']);
+});
+
 test('errors by row and field in plain words; the plan’s driver limit is a file error', async () => {
   mockServer({
     'POST /import/drivers': () =>

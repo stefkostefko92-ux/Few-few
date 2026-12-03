@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IMPORT_TEMPLATE, mapRows, parseCsv } from '../src/domain/csv-import.js';
+import { IMPORT_TEMPLATE, mapRows, parseCsv, parseCsvLines } from '../src/domain/csv-import.js';
 
 /** Вносът на поръчки от CSV (SPEC инв. 74): парсер, заглавия, групиране, грешки по ред. */
 
@@ -14,6 +14,21 @@ test('74: парсерът — кавички, „;“ или „,“, CRLF, BOM
     ['a', 'b'],
     ['multi\nline', '2'],
   ]);
+});
+
+test('74: номерът на реда е редът във файла — празните редове и клетките на няколко реда се броят', () => {
+  const r = parseCsvLines('a;b\r\n\r\n1;2\n"x\ny";3\n\n4;5');
+  assert.deepEqual(r.rows, [
+    ['a', 'b'],
+    ['1', '2'],
+    ['x\ny', '3'],
+    ['4', '5'],
+  ]);
+  assert.deepEqual(r.lines, [1, 3, 4, 7]);
+  const t = parseCsvLines(`${IMPORT_TEMPLATE}\n31/02/2026;;;;;;;;Rossi;Via Roma 1;Modena;;;;;;;;;`);
+  const errors = mapRows(t.rows, t.lines).errors;
+  assert.ok(errors.length > 0);
+  assert.deepEqual([...new Set(errors.map((e) => e.line))], [3], 'празният ред 2 се брои');
 });
 
 test('74: шаблонът се чете сам; италиански и английски заглавия; групиране по дата + референция', () => {

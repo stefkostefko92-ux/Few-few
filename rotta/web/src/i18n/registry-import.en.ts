@@ -27,6 +27,8 @@ export const registryImportEn: Record<keyof typeof registryImportIt, string> = {
   'reg.run': 'Import',
   'reg.done': 'Imported: {created}. Already there: {existing}.',
   'reg.tooLarge': 'The file is over 1 MB: split it into several files.',
+  'reg.conflict':
+    'Someone added the same records in the meantime: the file has been checked again, review it and import again.',
   'reg.code.REQUIRED': 'required',
   'reg.code.INVALID': 'invalid value',
   'reg.code.DUPLICATE_IN_FILE': 'repeated in the file',

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCsv } from '../src/domain/csv-import.js';
+import { parseCsv, parseCsvLines } from '../src/domain/csv-import.js';
 import {
   REGISTRY_FIELDS,
   REGISTRY_KINDS,
@@ -165,6 +165,37 @@ test('82: дубликат в същия файл — номерът без ин
     parseCsv('nome;cognome\nMario;Rossi\nMARIO; rossi \nMaria;Rossi'),
   );
   assert.deepEqual(d.errors, [{ line: 3, field: 'lastName', code: 'DUPLICATE_IN_FILE' }]);
+});
+
+test('82: грешките и прегледът носят реда във файла, не поредния номер на записа', () => {
+  const f = parseCsvLines('targa;descrizione\n\nAB 123 CD;"Iveco\nS-Way"\nab-123-cd;\n');
+  const r = mapRegistryRows('vehicles', f.rows, undefined, f.lines);
+  assert.deepEqual(r.errors, [{ line: 5, field: 'plate', code: 'DUPLICATE_IN_FILE' }]);
+  assert.deepEqual(
+    r.records.map((x) => x.line),
+    [3],
+  );
+});
+
+test('82: codice fiscale от 11 цифри на фирма е нейният ДДС номер — същият клиент', () => {
+  const f = parseCsv(
+    'ragione_sociale;partita_iva;codice_fiscale\nAlfa Srl;IT01234567890;\nAlfa Trasporti;;01234567890\n',
+  );
+  assert.deepEqual(mapRegistryRows('customers', f).errors, [
+    { line: 3, field: 'name', code: 'DUPLICATE_IN_FILE' },
+  ]);
+  const m = createMatcher('customers', [
+    { vatNumber: null, taxCode: '02345678901', name: 'Beta' },
+    { vatNumber: '03456789012', taxCode: null, name: 'Gamma' },
+  ]);
+  const rec = (vat: string, cf: string) =>
+    mapRegistryRows(
+      'customers',
+      parseCsv(`ragione_sociale;partita_iva;codice_fiscale\nAltro nome;${vat};${cf}`),
+    ).records[0]!;
+  assert.equal(m.has(rec('IT02345678901', '')), true, 'ДДС = записания CF');
+  assert.equal(m.has(rec('', '03456789012')), true, 'CF = записания ДДС');
+  assert.equal(m.has(rec('', 'RSSMRA80A01H501U')), false, 'CF на лице не е ДДС');
 });
 
 test('82: вече съществуващите — по същото правило като в файла', () => {

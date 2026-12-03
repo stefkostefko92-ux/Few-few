@@ -27,6 +27,8 @@ export const registryImportBg: Record<keyof typeof registryImportIt, string> = {
   'reg.run': 'Внеси',
   'reg.done': 'Внесени: {created}. Вече ги имаше: {existing}.',
   'reg.tooLarge': 'Файлът е над 1 MB: разделете го на няколко.',
+  'reg.conflict':
+    'Междувременно някой добави същите записи: файлът е проверен отново, прегледайте го и внесете пак.',
   'reg.code.REQUIRED': 'задължително',
   'reg.code.INVALID': 'невалидна стойност',
   'reg.code.DUPLICATE_IN_FILE': 'повтаря се във файла',

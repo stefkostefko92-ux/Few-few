@@ -1,6 +1,6 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { parseCsv } from '../../domain/csv-import.js';
+import { parseCsvLines } from '../../domain/csv-import.js';
 import {
   REGISTRY_KINDS,
   columnsFromParam,
@@ -36,14 +36,14 @@ export function registryImportRoutes(deps: AppDeps): Router {
     r.post(`/import/${kind}`, requireRole(MIN_ROLE[kind]), text, async (req, res) => {
       const q = parse(Query, req.query);
       if (typeof req.body !== 'string' || !req.body.trim()) throw badRequest('EMPTY_BODY');
-      const rows = parseCsv(req.body);
+      const { rows, lines } = parseCsvLines(req.body);
       let override: (string | null)[] | undefined;
       if (q.columns !== undefined) {
         const columns = columnsFromParam(kind, q.columns, rows[0]?.length ?? 0);
         if (!columns) throw badRequest('BAD_COLUMNS');
         override = columns;
       }
-      const mapping = mapRegistryRows(kind, rows, override);
+      const mapping = mapRegistryRows(kind, rows, override, lines);
       const companyId = companyOf(res);
       const now = nowOf(deps);
       if (q.dryRun) {

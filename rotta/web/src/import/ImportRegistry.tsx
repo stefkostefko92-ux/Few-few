@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiError } from '@/api/client';
 import {
   checkRegistryImport,
@@ -17,7 +17,8 @@ import { REGISTRY_FIELDS, REGISTRY_TEMPLATES, type RegistryKind } from './templa
 
 /**
  * Пренасянето от друг софтуер (SPEC инв. 82): файл → колоните, познати по заглавието, с избор на полето за
- * всяка → проверка → внос. Всяка промяна на съответствието пита сървъра наново: проверката е само там.
+ * всяка → проверка → внос. Всяка промяна на съответствието пита сървъра наново: проверката е само там. Важи само
+ * отговорът на последната заявка — закъснял отговор за по-стар избор не описва избраните колони.
  */
 const fileInput =
   'block text-[14px] text-ink-2 file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-panel file:px-4 file:font-semibold file:text-ink hover:file:bg-road';
@@ -35,12 +36,14 @@ const isCode = (c: string): c is (typeof CODES)[number] => (CODES as readonly st
 
 export function ImportRegistry({ kind, onClose }: { kind: RegistryKind; onClose: () => void }) {
   const { t } = useI18n();
-  const run = useRegistryImport(kind);
+  const importRun = useRegistryImport(kind);
   const [text, setText] = useState<string | null>(null);
   const [check, setCheck] = useState<RegistryDryRun | null>(null);
   const [columns, setColumns] = useState<(string | null)[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<RegistryResult | null>(null);
+  const [checking, setChecking] = useState(false);
+  const latest = useRef(0);
   const fields: readonly string[] = REGISTRY_FIELDS[kind];
   const fieldLabel = (f: string) =>
     fields.includes(f) ? t(`reg.field.${f}` as MessageKey) : f || t('reg.file.whole');
@@ -54,33 +57,57 @@ export function ImportRegistry({ kind, onClose }: { kind: RegistryKind; onClose:
     );
 
   async function verify(body: string, cols: (string | null)[] | null) {
+    const id = ++latest.current;
     setError(null);
     setDone(null);
+    setChecking(true);
     try {
-      setCheck(await checkRegistryImport(kind, body, cols));
+      const result = await checkRegistryImport(kind, body, cols);
+      if (id === latest.current) setCheck(result);
     } catch (e) {
+      if (id !== latest.current) return;
       setCheck(null);
       failure(e);
+    } finally {
+      if (id === latest.current) setChecking(false);
     }
   }
 
   async function pick(file: File | undefined) {
+    latest.current++;
     setCheck(null);
     setColumns(null);
+    setText(null);
     if (!file) return;
     const body = await readCsvFile(file);
     setText(body);
     await verify(body, null);
   }
 
-  /** Едно поле — една колона: избраното се маха от колоната, която го е имала. */
+  /** Едно поле — една колона: избраното се маха от колоната, която го е имала. Основата е последният избор. */
   function choose(index: number, field: string | null) {
     if (!check || text === null) return;
-    const next = check.columns.map((c, i) =>
-      i === index ? field : field !== null && c.field === field ? null : c.field,
+    const base = columns ?? check.columns.map((c) => c.field);
+    const next = base.map((f, i) =>
+      i === index ? field : field !== null && f === field ? null : f,
     );
     setColumns(next);
     void verify(text, next);
+  }
+
+  /** Сървърът намери грешки или нови записи при самия внос: файлът се проверява наново. */
+  async function run() {
+    if (text === null) return;
+    try {
+      setDone(await importRun.mutateAsync({ text, columns }));
+    } catch (e) {
+      if (!(e instanceof ApiError) || (e.code !== 'IMPORT_ERRORS' && e.code !== 'CONFLICT')) {
+        failure(e);
+        return;
+      }
+      await verify(text, columns);
+      if (e.code === 'CONFLICT') setError(t('reg.conflict'));
+    }
   }
 
   const describe = (e: RegistryImportError) => {
@@ -203,18 +230,14 @@ export function ImportRegistry({ kind, onClose }: { kind: RegistryKind; onClose:
             icon="Upload"
             disabled={
               !check ||
+              checking ||
               check.errors.length > 0 ||
               check.create === 0 ||
               !text ||
-              run.isPending ||
+              importRun.isPending ||
               Boolean(done)
             }
-            onClick={() =>
-              void run
-                .mutateAsync({ text: text ?? '', columns })
-                .then(setDone)
-                .catch(failure)
-            }
+            onClick={() => void run()}
           >
             {t('reg.run')}
           </Button>

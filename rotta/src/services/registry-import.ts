@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { driverCap } from '../billing/cap.js';
 import type { ImportError } from '../domain/csv-import.js';
 import { CustomerBody, DriverBody, VehicleBody } from '../domain/registry-schemas.js';
@@ -10,7 +10,7 @@ import {
   type RegistryRecord,
 } from '../domain/registry-import.js';
 import type { Tx } from '../http/deps.js';
-import { HttpError } from '../http/errors.js';
+import { conflict, HttpError } from '../http/errors.js';
 import { audit } from './audit.js';
 
 /**
@@ -133,23 +133,31 @@ export async function runRegistryImport<K extends RegistryKind>(
   if (mapping.errors.length) {
     throw new HttpError(422, 'IMPORT_ERRORS', { errors: mapping.errors.slice(0, MAX_ERRORS) });
   }
-  return db.$transaction(
-    async (tx) => {
-      // Редът на фирмата се заключва: проверката „вече има“ и лимитът виждат записаното от паралелен внос.
-      await tx.$executeRaw`SELECT 1 FROM "Company" WHERE "id" = ${companyId}::uuid FOR UPDATE`;
-      const { fresh, existing } = await split(tx, companyId, kind, mapping.records);
-      const created = await insert(tx, companyId, kind, fresh, now);
-      await audit(tx, {
-        companyId,
-        action: `import.${kind}`,
-        entity: ENTITY[kind],
-        actorUserId,
-        meta: { created, existing: existing.size },
-      });
-      return { created, existing: existing.size };
-    },
-    { timeout: 60_000 },
-  );
+  // Ръчното създаване не чака заключването на вноса: същият номер, записан междувременно, прекъсва целия внос.
+  return db
+    .$transaction(
+      async (tx) => {
+        // Редът на фирмата се заключва: проверката „вече има“ и лимитът виждат записаното от паралелен внос.
+        await tx.$executeRaw`SELECT 1 FROM "Company" WHERE "id" = ${companyId}::uuid FOR UPDATE`;
+        const { fresh, existing } = await split(tx, companyId, kind, mapping.records);
+        const created = await insert(tx, companyId, kind, fresh, now);
+        await audit(tx, {
+          companyId,
+          action: `import.${kind}`,
+          entity: ENTITY[kind],
+          actorUserId,
+          meta: { created, existing: existing.size },
+        });
+        return { created, existing: existing.size };
+      },
+      { timeout: 60_000 },
+    )
+    .catch((e: unknown) => {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw conflict('CONFLICT');
+      }
+      throw e;
+    });
 }
 
 const ENTITY: { [K in RegistryKind]: string } = {

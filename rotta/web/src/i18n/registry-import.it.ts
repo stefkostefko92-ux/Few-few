@@ -26,6 +26,8 @@ export const registryImportIt = {
   'reg.run': 'Importa',
   'reg.done': 'Importati: {created}. Già presenti: {existing}.',
   'reg.tooLarge': 'Il file supera 1 MB: dividilo in più file.',
+  'reg.conflict':
+    'Nel frattempo qualcuno ha aggiunto gli stessi dati: il file è stato ricontrollato, verifica e importa di nuovo.',
   'reg.code.REQUIRED': 'obbligatorio',
   'reg.code.INVALID': 'valore non valido',
   'reg.code.DUPLICATE_IN_FILE': 'ripetuto nel file',
