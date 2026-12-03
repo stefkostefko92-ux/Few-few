@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google、Bing、DuckDuckGo の各検索結果の横に、そのサイトが平均的なページで読み込むトラッカーの数を表示します（WhoTracks.me のデータ）。この端末内で動作し、何も送信しません。"
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify ウェブプレーヤーの広告"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Spotify のウェブプレーヤーで、音声広告をミュートしてスキップし、バナー広告を非表示にします。音楽が再生されないときはオフにしてください。"
   }
 }

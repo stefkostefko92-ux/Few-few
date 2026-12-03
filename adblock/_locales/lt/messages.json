@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Prie kiekvieno Google, Bing ir DuckDuckGo rezultato rodo, kiek sekimo elementų ta svetainė įkelia vidutiniame puslapyje (WhoTracks.me duomenys). Veikia šiame įrenginyje; niekas nesiunčiama."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify žiniatinklio grotuvo reklama"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Nutildo ir praleidžia garso reklamas bei paslepia reklamjuostes Spotify žiniatinklio grotuve. Išjunkite, jei ten negroja muzika."
   }
 }

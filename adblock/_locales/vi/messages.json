@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Hiển thị cạnh mỗi kết quả trên Google, Bing và DuckDuckGo số trình theo dõi mà trang web đó tải trên một trang trung bình (dữ liệu WhoTracks.me). Hoạt động trên thiết bị này; không gửi đi bất cứ thứ gì."
+  },
+  "opt_spotify_ads": {
+    "message": "Quảng cáo trên trình phát web Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Tắt tiếng và bỏ qua quảng cáo âm thanh, ẩn quảng cáo biểu ngữ trong trình phát web Spotify. Hãy tắt nếu nhạc không phát ở đó."
   }
 }

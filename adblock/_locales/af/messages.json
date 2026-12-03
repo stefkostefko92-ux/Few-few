@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Wys langs elke resultaat in Google, Bing en DuckDuckGo hoeveel spoorsnyers daardie werf op ’n gemiddelde bladsy laai (WhoTracks.me-data). Dit werk op hierdie toestel; niks word gestuur nie."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify-webspeler-advertensies"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Demp en slaan oudio-advertensies oor en versteek die banieradvertensies in die Spotify-webspeler. Skakel af as musiek nie daar speel nie."
   }
 }

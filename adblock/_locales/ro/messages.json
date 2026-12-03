@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Afișează lângă fiecare rezultat din Google, Bing și DuckDuckGo câte trackere încarcă site-ul respectiv pe o pagină medie (date WhoTracks.me). Funcționează pe acest dispozitiv; nu se trimite nimic."
+  },
+  "opt_spotify_ads": {
+    "message": "Reclame în playerul web Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Dezactivează sunetul și sare peste reclamele audio și ascunde bannerele din playerul web Spotify. Dezactivați dacă muzica nu rulează acolo."
   }
 }

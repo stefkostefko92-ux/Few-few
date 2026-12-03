@@ -35,6 +35,7 @@
         "privacy": { "type": "boolean" },
         "gpc": { "type": "boolean" },
         "twitch": { "type": "boolean" },
+        "spotify": { "type": "boolean" },
         "searchTrackers": { "type": "boolean" }
       }
     },

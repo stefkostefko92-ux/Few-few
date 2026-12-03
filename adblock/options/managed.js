@@ -7,7 +7,7 @@
   const note = () => L("managedNote", "Set by your organization");
   const FEATURES = { cookies: "featCookies", antiAdblock: "featAab", meta: "featMeta", youtube: "featYoutube", smart: "featSmart",
     removeparam: "featRemoveparam", malware: "featMalware", topics: "featTopics", privacy: "featPrivacy", gpc: "featGpc",
-    searchTrackers: "featSearchTrackers" };
+    spotify: "featSpotify", searchTrackers: "featSearchTrackers" };
   const covered = (host, list) => list.some((d) => host === d || host.endsWith("." + d));
   function lock(el) {
     if (!el || el.disabled) return;

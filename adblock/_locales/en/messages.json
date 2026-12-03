@@ -965,5 +965,13 @@
   "opt_search_trackers_sub": {
     "message": "Shows next to each Google, Bing and DuckDuckGo result how many trackers that site loads on an average page (WhoTracks.me data). It works on this device; nothing is sent.",
     "description": "Settings: what the toggle does. Google, Bing, DuckDuckGo and WhoTracks.me are names, do not translate them."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify web player ads",
+    "description": "Settings: toggle title — the ads in the Spotify web player. Spotify is a name, do not translate it."
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Silences and skips the audio ads and hides the banner ads in the Spotify web player. Turn off if music will not play there.",
+    "description": "Settings: what the toggle does and when to turn it off. Spotify is a name, do not translate it."
   }
 }

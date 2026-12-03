@@ -60,6 +60,7 @@ function load() {
     $("featPrivacy").checked = res.features.privacy !== false;
     $("featGpc").checked = res.features.gpc !== false;
     $("featSearchTrackers").checked = res.features.searchTrackers !== false;
+    $("featSpotify").checked = res.features.spotify !== false; // the service worker fills in the default (SPOTIFY_DEFAULT)
     renderMode(res.mode || "standard");
     renderDays(res.daily || {});
     $("smartCount").textContent = (res.smartBlocked || 0).toLocaleString(UI_LANG);
@@ -444,6 +445,7 @@ function saveFeatures() {
       privacy: $("featPrivacy").checked,
       gpc: $("featGpc").checked,
       searchTrackers: $("featSearchTrackers").checked,
+      spotify: $("featSpotify").checked,
     },
   });
 }
@@ -479,6 +481,7 @@ $("featTopics").addEventListener("change", saveFeatures);
 $("featPrivacy").addEventListener("change", saveFeatures);
 $("featGpc").addEventListener("change", saveFeatures);
 $("featSearchTrackers").addEventListener("change", saveFeatures);
+$("featSpotify").addEventListener("change", saveFeatures);
 
 $("autoUpdate").addEventListener("change", () =>
   chrome.runtime.sendMessage({ type: "setAutoUpdate", on: $("autoUpdate").checked })

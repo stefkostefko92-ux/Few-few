@@ -1,0 +1,13 @@
+/* Spotify web player (open.spotify.com): the ad boxes. Registered by the service worker (sa-spotify-css, 6.3) as an
+   extension stylesheet — not in document.styleSheets — together with spotify_main.js, and off with it
+   (features.spotify: false / an allowed site / a pause). Only stable hooks: the player's class names are hashed.
+   - the leaderboard banner: <iframe id="leaderboard-ad-element"> (src open.spotifycdn.com/cdn/templates/leaderboard.html;
+     the network rule already stops the frame, this takes the empty box);
+   - the ad card in the scroll/NPV view: <section aria-label="Advertisement" data-testid="scroll-card-ad">;
+   - the same two hooks the public lists use for the sponsored box and the ad row (aria-label is English only). */
+iframe#leaderboard-ad-element,
+[data-testid="scroll-card-ad"],
+div[aria-label="Advertisement"],
+a[data-context-item-type="ad"] {
+  display: none !important;
+}

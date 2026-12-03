@@ -1,0 +1,21 @@
+{
+  "source": "open.spotifycdn.com/cdn/build/web-player/web-player.43d8a89b.js + vendor~web-player.e50dfde7.js (public, read 2026-12-01). Only facts (names, attributes, URLs, shapes), no code.",
+  "music": {
+    "loading": "MediaSource: the media element gets `src = URL.createObjectURL(mediaSource)` (vendor chunk, position ~161295) — a blob: URL",
+    "contentClasses": ["AudioManifestMSEContent", "DirectorManifestMSEContent"]
+  },
+  "ad": {
+    "contentClass": "AdManifestContent",
+    "loadingApproach": "src",
+    "manifestShape": { "manifest": { "audio_files": [{ "url": "https://ads.example/a.mp3", "type": "audio/mp3", "bitrate": 128 }], "video_files": [], "tracking_events": {}, "product": "audio" } },
+    "playerItem": { "type": "ad", "uriScheme": "spotify:ad:", "metadata": { "is_advertisement": "true", "ad_id": "x" } },
+    "otherSrcContent": ["URLContent (MP3 with url / GENERIC_MEDIA)", "StorageURLContent (MP3 with fileId, approach source)"]
+  },
+  "dom": {
+    "playerBarAd": ["context-item-info-ad-title", "context-item-info-ad-subtitle", "ad-countdown-timer"],
+    "adCard": { "tag": "section", "dataTestid": "scroll-card-ad", "ariaLabelIsLocalised": true },
+    "leaderboard": { "iframeId": "leaderboard-ad-element", "frameSrc": "https://open.spotifycdn.com/cdn/templates/leaderboard.html", "wrapper": "div[aria-hidden=true]", "viewedMessage": "sax-ad-rendered", "htmlMessage": "sax-ad-html" }
+  },
+  "slots": ["embedded-npv", "embedded-playlist-leavebehind", "embedded-playlist", "hpto", "leaderboard", "podcast-creator-sponsorship-1", "podcast-creator-sponsorship-2", "podcast-midroll-1", "podcast-postroll", "podcast-preroll", "preroll", "stream"],
+  "notInTheBundle": ["the ad-server URL (the ads core is an Esperanto service; the endpoint is set at run time: updateAdServerEndpoint)", "the ad CDN host (it comes in the ad manifest)", "any /ad-logic/ or /ads/v path"]
+}

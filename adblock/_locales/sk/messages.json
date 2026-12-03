@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Vo výsledkoch Google, Bing a DuckDuckGo ukazuje pri každom webe, koľko sledovačov načíta na priemernej stránke (údaje WhoTracks.me). Funguje v tomto zariadení; nič sa neodosiela."
+  },
+  "opt_spotify_ads": {
+    "message": "Reklamy vo webovom prehrávači Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Stlmí a preskočí zvukové reklamy a skryje bannery vo webovom prehrávači Spotify. Vypnite, ak sa tam hudba neprehráva."
   }
 }

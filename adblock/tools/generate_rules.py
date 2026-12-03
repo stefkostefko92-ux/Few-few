@@ -1,4 +1,4 @@
-# Generates rules/ad_rules.json and rules/youtube_rules.json — the hand-curated
+# Generates rules/ad_rules.json, rules/youtube_rules.json and rules/spotify_rules.json — the hand-curated
 # static rulesets (the public lists are built by tools/build_filters.mjs).
 #
 #   python3 tools/generate_rules.py [--out DIR]     # default: <adblock>/rules
@@ -224,3 +224,38 @@ for yid, p in YT_ALLOW:
 
 write("youtube_rules.json", yt, indent=2, newline=False)
 print("youtube_rules.json: %d rules" % len(yt))
+
+# ---- Spotify web player (6.3): ads that arrive as a plain media element ----
+# Source: the player's own code (open.spotifycdn.com/cdn/build/web-player, vendor chunk). Music goes through
+# MediaSource (`player.src = URL.createObjectURL(mediaSource)`, a blob: the network never sees), while an
+# advertisement is AdManifestContent / URLContent with `getLoadingApproach() = {approach: "src"}`: the ad file is
+# the media element's own `src` — so it is a request of type `media` to the ad host, which a rule can answer with
+# one second of silence (the element then ends by itself and the player moves on). The hosts are the ad CDNs only
+# (never the audio CDNs `audio-*.scdn.co` / `*.spotifycdn.com/audio/` / akamaized: a legacy MP3 track or an episode
+# can reach the page there too — the player script, spotify_main.js, handles an ad that arrives that way).
+# Only `media`, only from open.spotify.com, so an XHR/fetch to the same host is never touched. The leaderboard
+# banner is an <iframe src=open.spotifycdn.com/cdn/templates/leaderboard.html> whose ad HTML the page posts into
+# it ("sax-ad-html") — without the frame there is no banner and no "sax-ad-rendered" view event.
+# Own ruleset: it follows features.spotify (applyState), and an allowed site / a pause is above it (priority 5).
+# Ids are fixed (a removed id is never reused).
+SPOTIFY_INITIATOR = ["open.spotify.com"]
+SPOTIFY_MEDIA = [
+    (1, "||adstudio-assets.scdn.co/"),
+    (2, "||creativeservice-production.scdn.co/mp3-ad/"),
+    (3, "||media-us.amillionads.com/"),
+    (4, "||cf.adxcel.com/"),
+]
+spotify = []
+for sid, p in SPOTIFY_MEDIA:
+    spotify.append({
+        "id": sid, "priority": 5,
+        "action": {"type": "redirect", "redirect": {"extensionPath": "/resources/noop-1s.mp3"}},
+        "condition": {"urlFilter": p, "initiatorDomains": SPOTIFY_INITIATOR, "resourceTypes": ["media"]}
+    })
+spotify.append({
+    "id": 5, "priority": 5,
+    "action": {"type": "block"},
+    "condition": {"urlFilter": "||open.spotifycdn.com/cdn/templates/leaderboard.html", "initiatorDomains": SPOTIFY_INITIATOR, "resourceTypes": ["sub_frame"]}
+})
+write("spotify_rules.json", spotify, indent=2, newline=False)
+print("spotify_rules.json: %d rules" % len(spotify))

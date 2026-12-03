@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ibonisa eduze komphumela ngamunye we-Google, Bing ne-DuckDuckGo ukuthi leyo sayithi ilayisha abalandeleli abangaki ekhasini elijwayelekile (idatha ye-WhoTracks.me). Isebenza kule divayisi; akukho okuthunyelwayo."
+  },
+  "opt_spotify_ads": {
+    "message": "Izikhangiso ze-Spotify web player"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Ithulisa futhi weqe izikhangiso zomsindo bese ifihla izikhangiso zebhanela ku-Spotify web player. Yivale uma umculo ungadlali lapho."
   }
 }

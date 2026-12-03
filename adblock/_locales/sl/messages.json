@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ob vsakem rezultatu v Google, Bing in DuckDuckGo pokaže, koliko sledilnikov to spletno mesto naloži na povprečni strani (podatki WhoTracks.me). Deluje v tej napravi; nič se ne pošlje."
+  },
+  "opt_spotify_ads": {
+    "message": "Oglasi v spletnem predvajalniku Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Utiša in preskoči zvočne oglase ter skrije pasice v spletnem predvajalniku Spotify. Izklopite, če se glasba tam ne predvaja."
   }
 }

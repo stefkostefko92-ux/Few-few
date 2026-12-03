@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Näyttää jokaisen Google-, Bing- ja DuckDuckGo-tuloksen vieressä, montako seurainta sivusto lataa keskimääräisellä sivulla (WhoTracks.me-tiedot). Toimii tällä laitteella; mitään ei lähetetä."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotifyn verkkosoittimen mainokset"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Mykistää ja ohittaa äänimainokset ja piilottaa bannerit Spotifyn verkkosoittimessa. Poista käytöstä, jos musiikki ei toistu siellä."
   }
 }

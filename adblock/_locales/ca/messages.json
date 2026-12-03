@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra al costat de cada resultat de Google, Bing i DuckDuckGo quants rastrejadors carrega aquest lloc en una pàgina mitjana (dades de WhoTracks.me). Funciona en aquest dispositiu; no s’envia res."
+  },
+  "opt_spotify_ads": {
+    "message": "Anuncis del reproductor web de Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Silencia i omet els anuncis d'àudio i amaga els bàners al reproductor web de Spotify. Desactiveu-ho si la música no s'hi reprodueix."
   }
 }

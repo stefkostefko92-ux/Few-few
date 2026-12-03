@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Mostra ao lado de cada resultado do Google, Bing e DuckDuckGo quantos rastreadores esse site carrega em uma página média (dados do WhoTracks.me). Funciona neste dispositivo; nada é enviado."
+  },
+  "opt_spotify_ads": {
+    "message": "Anúncios do player web do Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Silencia e pula os anúncios de áudio e oculta os banners no player web do Spotify. Desative se a música não tocar lá."
   }
 }

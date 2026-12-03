@@ -1608,6 +1608,11 @@
         "path": "rules/youtube_rules.json"
       },
       {
+        "id": "spotify_rules",
+        "enabled": true,
+        "path": "rules/spotify_rules.json"
+      },
+      {
         "id": "easylist",
         "enabled": true,
         "path": "rules/easylist.json"

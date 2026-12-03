@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Pokraj svakog rezultata na Google, Bing i DuckDuckGo prikazuje koliko tragača ta web-lokacija učitava na prosječnoj stranici (podaci WhoTracks.me). Radi na ovom uređaju; ništa se ne šalje."
+  },
+  "opt_spotify_ads": {
+    "message": "Reklame u Spotify web playeru"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Utišava i preskače audio reklame te skriva baner reklame u Spotify web playeru. Isključite ako se glazba tamo ne reproducira."
   }
 }

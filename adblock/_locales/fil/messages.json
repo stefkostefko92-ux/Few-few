@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Ipinapakita sa tabi ng bawat resulta sa Google, Bing, at DuckDuckGo kung ilang tracker ang nilo-load ng site na iyon sa karaniwang page (data ng WhoTracks.me). Gumagana ito sa device na ito; walang ipinapadala."
+  },
+  "opt_spotify_ads": {
+    "message": "Mga ad sa web player ng Spotify"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Pinapatahimik at nilalaktawan ang mga audio ad at itinatago ang mga banner ad sa web player ng Spotify. I-off kung hindi tumutugtog ang musika roon."
   }
 }

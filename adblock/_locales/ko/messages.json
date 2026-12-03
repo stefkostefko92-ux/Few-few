@@ -923,5 +923,11 @@
   },
   "opt_search_trackers_sub": {
     "message": "Google, Bing, DuckDuckGo의 각 검색 결과 옆에 해당 사이트가 평균적인 페이지에서 불러오는 추적기 수를 표시합니다(WhoTracks.me 데이터). 이 기기에서만 작동하며 아무것도 전송하지 않습니다."
+  },
+  "opt_spotify_ads": {
+    "message": "Spotify 웹 플레이어 광고"
+  },
+  "opt_spotify_ads_sub": {
+    "message": "Spotify 웹 플레이어에서 오디오 광고를 음소거하고 건너뛰며 배너 광고를 숨깁니다. 음악이 재생되지 않으면 끄세요."
   }
 }

@@ -35,6 +35,7 @@ youtube_main.js         MAIN world (регистриран от SW) — маха
 youtube_skip.js         auto-skip + enforcement fallback (видеото винаги зарежда)
 youtube.css             (manifest) само backdrop/scroll на enforcement диалога — остава и при bypass
 youtube_ads.css         рекламните UI елементи на YouTube — регистрира го SW заедно с youtube_main (sa-youtube-css)
+spotify_main.js · spotify_ads.css · rules/spotify_rules.json   6.3 Spotify уеб плейър (open.spotify.com) — виж инварианта „Spotify“
 twitch_main.js          MAIN world (регистриран от SW, sa-twitch) — обвива Worker-а на плейъра; вшитите реклами в HLS →
                         чист поток от друг тип плейър, иначе рекламните сегменти се махат
 rules/                  DNR статични правила: ad_rules + youtube_rules +
@@ -286,7 +287,23 @@ bash tools/package.sh                         # билд + самопровер�
   DATERANGE, PREFETCH; MEDIA-SEQUENCE остава верен). Заявки САМО към Twitch. Наш код, който хвърли, не спира плейъра
   (`try` около него в blob-а). Изключване: разрешен twitch.tv / пауза / `features.twitch: false`. Гейт:
   `tests/twitch.test.mjs` (истинският blob срещу фалшив Twitch) + `tests/browser/twitch.browser.mjs`.
-- `rules/ad_rules.json` и `rules/youtube_rules.json` идват **само** от `tools/generate_rules.py` — правило се
+- **Spotify (6.3, уеб плейърът на open.spotify.com; приложенията са извън обсега).** Собствен превключвател `features.spotify`
+  (Настройки + политика; подразбиране — ЕДНА константа `SPOTIFY_DEFAULT` в `background.js`), като Twitch: изключва се само за
+  разрешен сайт / пауза / `false`, не от Basic. Три слоя, всички изкл. заедно: (1) `rules/spotify_rules.json` (статичен рулсет,
+  ГЕНЕРИРА се от `generate_rules.py`, id 1–5 фиксирани; `applyState` го пуска по превключвателя): `media` от рекламните CDN
+  хостове, само от open.spotify.com → `resources/noop-1s.mp3`; + блок на рамката `…/cdn/templates/leaderboard.html`;
+  (2) `spotify_ads.css` (регистриран от SW като `sa-spotify-css`, само стабилни куки: data-testid/id/aria — класовете са хеширани);
+  (3) `spotify_main.js` (`sa-spotify`, MAIN, само горната рамка): реклама-файл с http(s) `src`, докато плейър лентата казва
+  „реклама“ → прескок до края, ако е ≤ 65 s (аудио рекламите са 15–30 s); иначе заглушаване, което се маха, щом лентата спре да казва „реклама“ или източникът стане музика (песен никога не се прескача). **Основата от кода на плейъра:** музика/епизоди = MediaSource (`blob:`),
+  реклама = `AdManifestContent`/`URLContent` с `approach: "src"` — затова: редиректът е САМО `media` (никога XHR/fetch/other),
+  НЕ се редиректват аудио CDN-ите (`audio-*.scdn.co`, `spotifycdn.com/audio`, akamaized: стар MP3 (`StorageURLContent`) и
+  епизод могат да дойдат оттам) и `blob:`/`srcObject` никога не се пипа. Единствената обвивка е `HTMLMediaElement.prototype.play`
+  (Proxy + маскиран toString; нищо не се пише по страницата). НЕ режем отговорите на ads core и НЕ блокираме `ad-logic`/`spclient`:
+  адресът на рекламния сървър не е в бандъла (Esperanto услуга, задава се при изпълнение) и не е доказано без акаунт, че музиката
+  не зависи от него. **Spotify не се споменава в листинга, на сайта и в docs/STORE_LISTING.md** (решение на собственика) —
+  гейтва се в `tests/spotify.test.mjs`. Гейт: `tests/spotify.test.mjs` + `tests/browser/spotify.browser.mjs`; фактите от плейъра —
+  `tests/fixtures/spotify-player-facts.json`.
+- `rules/ad_rules.json`, `rules/youtube_rules.json` и `rules/spotify_rules.json` идват **само** от `tools/generate_rules.py` — правило се
   добавя там, не в JSON-а. Id-тата са фиксирани (изваден id не се ползва повторно: YouTube 1001/1003);
   `tests/generate_rules.test.mjs` ребилдва във временна папка и сравнява байт по байт.
 - Всички `chrome.*.on*.addListener` се регистрират **синхронно на top level** в
