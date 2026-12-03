@@ -283,7 +283,8 @@
     <string name="chat_retention">Mesajele se șterg după 90 de zile.</string>
     <string name="chat_too_long">Cel mult 2000 de caractere.</string>
     <string name="notif_channel_messages">Mesaje de la birou</string>
-    <string name="notif_channel_trips">Curse</string>
+    <string name="notif_channel_trips">Curse modificate</string>
+    <string name="notif_channel_new_trips">Curse noi</string>
     <string name="notif_message_title">Mesaj de la birou</string>
     <string name="notif_message_public">Mesaj nou</string>
     <string name="notif_trip_new">Cursă nouă pentru %1$s</string>

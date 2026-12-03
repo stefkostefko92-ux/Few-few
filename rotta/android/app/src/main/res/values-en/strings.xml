@@ -269,7 +269,8 @@
     <string name="chat_retention">Messages are deleted after 90 days.</string>
     <string name="chat_too_long">At most 2000 characters.</string>
     <string name="notif_channel_messages">Messages from the office</string>
-    <string name="notif_channel_trips">Trips</string>
+    <string name="notif_channel_trips">Trip changes</string>
+    <string name="notif_channel_new_trips">New trips</string>
     <string name="notif_message_title">Message from the office</string>
     <string name="notif_message_public">New message</string>
     <string name="notif_trip_new">New trip for %1$s</string>

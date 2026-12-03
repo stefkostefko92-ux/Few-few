@@ -283,7 +283,8 @@
     <string name="chat_retention">Los mensajes se borran a los 90 días.</string>
     <string name="chat_too_long">Máximo 2000 caracteres.</string>
     <string name="notif_channel_messages">Mensajes de la oficina</string>
-    <string name="notif_channel_trips">Viajes</string>
+    <string name="notif_channel_trips">Viajes modificados</string>
+    <string name="notif_channel_new_trips">Viajes nuevos</string>
     <string name="notif_message_title">Mensaje de la oficina</string>
     <string name="notif_message_public">Mensaje nuevo</string>
     <string name="notif_trip_new">Nuevo viaje para %1$s</string>

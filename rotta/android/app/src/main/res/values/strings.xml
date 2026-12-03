@@ -297,7 +297,8 @@
     <string name="chat_retention">I messaggi si cancellano dopo 90 giorni.</string>
     <string name="chat_too_long">Al massimo 2000 caratteri.</string>
     <string name="notif_channel_messages">Messaggi dall\'ufficio</string>
-    <string name="notif_channel_trips">Viaggi</string>
+    <string name="notif_channel_trips">Viaggi modificati</string>
+    <string name="notif_channel_new_trips">Nuovi viaggi</string>
     <string name="notif_message_title">Messaggio dall\'ufficio</string>
     <string name="notif_message_public">Nuovo messaggio</string>
     <string name="notif_trip_new">Nuovo viaggio per %1$s</string>

@@ -4,12 +4,16 @@ package eu.carbonstealth.rotta.notify
  * What to tell the driver after a sync (android/SPEC inv. 34). Pure: the data before and after the pull in,
  * the notices out. Each office message and each trip version is told once; the first snapshot after sign-in
  * is not news, and neither is the chat history of the first pull (the caller passes no messages then).
+ * Every new open trip is told, whatever its date and even on screen; changes only for today and tomorrow.
  */
 data class TripSnapshot(val id: String, val date: String, val version: Int, val stops: Int, val label: String?, val status: String)
 
+/** How the notice names the trip's day: "oggi", "domani" or the date itself. */
+enum class TripDay { TODAY, TOMORROW, OTHER }
+
 sealed interface Notice {
     data class Messages(val count: Int, val latest: String) : Notice
-    data class TripNew(val id: String, val today: Boolean, val stops: Int, val label: String?) : Notice
+    data class TripNew(val id: String, val date: String, val day: TripDay, val stops: Int, val label: String?) : Notice
     data class TripChanged(val id: String, val today: Boolean, val label: String?) : Notice
 }
 
@@ -21,18 +25,29 @@ object NotificationPlanner {
         today: String,
         tomorrow: String,
         firstSnapshot: Boolean,
+        foreground: Boolean = false,
     ): List<Notice> = buildList {
-        if (newOfficeMessages.isNotEmpty()) add(Notice.Messages(newOfficeMessages.size, newOfficeMessages.last()))
+        // On screen the chat and the trip list update themselves; a new trip is told anyway (the driver may be driving).
+        if (!foreground && newOfficeMessages.isNotEmpty()) add(Notice.Messages(newOfficeMessages.size, newOfficeMessages.last()))
         if (firstSnapshot) return@buildList
         for (t in after) {
-            if (t.date != today && t.date != tomorrow) continue
             val old = before[t.id]
+            val near = t.date == today || t.date == tomorrow
             when {
-                old == null -> add(Notice.TripNew(t.id, t.date == today, t.stops, t.label))
+                old == null -> if (t.status in OPEN) add(Notice.TripNew(t.id, t.date, dayOf(t.date, today, tomorrow), t.stops, t.label))
                 // A finished trip was finished by this driver: the server closes it after the last stop.
-                t.version > old && t.status != "COMPLETED" -> add(Notice.TripChanged(t.id, t.date == today, t.label))
+                !foreground && near && t.version > old && t.status != "COMPLETED" ->
+                    add(Notice.TripChanged(t.id, t.date == today, t.label))
             }
         }
+    }
+
+    private val OPEN = setOf("PLANNED", "IN_PROGRESS")
+
+    private fun dayOf(date: String, today: String, tomorrow: String): TripDay = when (date) {
+        today -> TripDay.TODAY
+        tomorrow -> TripDay.TOMORROW
+        else -> TripDay.OTHER
     }
 }
 
@@ -41,7 +56,7 @@ object NotificationAsk {
     fun shouldOffer(sdk: Int, granted: Boolean, asked: Boolean): Boolean = sdk >= 33 && !granted && !asked
 }
 
-/** Posts the notices; the app in the foreground shows the change itself (inv. 34). */
+/** Posts the notices; on screen the planner leaves only a new trip (inv. 34). */
 fun interface Notifier {
     fun post(notices: List<Notice>)
 }
