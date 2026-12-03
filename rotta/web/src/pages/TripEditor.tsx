@@ -18,7 +18,14 @@ import {
 import { StopCard } from '@/editor/StopCard';
 import { TripFields, type TripHead } from '@/editor/TripFields';
 import { useI18n } from '@/i18n/I18n';
-import { centsToInput, isIsoDate, parseEuroToCents, todayIso } from '@/lib/format';
+import {
+  centsToInput,
+  clockOf,
+  isIsoDate,
+  minuteOf,
+  parseEuroToCents,
+  todayIso,
+} from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Notice, PageHeader } from '@/ui/Page';
 
@@ -44,6 +51,7 @@ export function TripEditor() {
   const qd = params.get('d') ?? '';
   const [head, setHead] = useState<TripHead>(() => ({
     date: isIsoDate(qd) ? qd : todayIso(),
+    start: minuteOf(params.get('t') ?? '') === null ? '' : (params.get('t') ?? ''),
     reference: '',
     driverId: params.get('driver') ?? '',
     vehicleId: '',
@@ -70,6 +78,7 @@ export function TripEditor() {
     if (!id || !trip || loaded) return;
     setHead({
       date: trip.date.slice(0, 10),
+      start: trip.startMinute == null ? '' : clockOf(trip.startMinute),
       reference: trip.reference ?? '',
       driverId: trip.driverId ?? '',
       vehicleId: trip.vehicleId ?? '',
@@ -131,6 +140,7 @@ export function TripEditor() {
         ...(id ? { id } : {}),
         trip: {
           date: head.date,
+          startMinute: minuteOf(head.start),
           reference: head.reference.trim() || null,
           driverId: head.driverId || null,
           vehicleId: head.vehicleId || null,

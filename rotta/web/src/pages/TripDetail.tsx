@@ -6,7 +6,7 @@ import { TripCosts } from '@/costs/TripCosts';
 import { useMoveTrip, useTrackingLink, useTrip } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
-import { dayLabel, timeOf } from '@/lib/format';
+import { clockOf, dayLabel, timeOf } from '@/lib/format';
 import { TripTrack } from '@/map/TripTrack';
 import type { TrackStop } from '@/map/TrackMap';
 import { StopRow } from '@/trip/StopRow';
@@ -111,6 +111,12 @@ export function TripDetailPage() {
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
               <dt className="text-ink-3">{t('trips.col.status')}</dt>
               <dd>{t(`trip.status.${x.status}`)}</dd>
+              {x.startMinute != null && (
+                <>
+                  <dt className="text-ink-3">{t('trip.start')}</dt>
+                  <dd className="num">{clockOf(x.startMinute)}</dd>
+                </>
+              )}
               <dt className="text-ink-3">{t('trips.col.driver')}</dt>
               <dd>{x.driver ? `${x.driver.firstName} ${x.driver.lastName}` : '—'}</dd>
               <dt className="text-ink-3">{t('editor.vehicle')}</dt>

@@ -72,6 +72,11 @@ export const TripRow = z.object({
   priceCents: z.number().nullable().optional(),
   driver: Person.nullable(),
   vehicle: Plate.nullable(),
+  /** Началото по план (минута от деня) и сметнатата продължителност (SPEC инв. 85). */
+  startMinute: z.number().nullable().optional(),
+  durationS: z.number().optional(),
+  /** Номерата на commesse в курса — планът назовава курс без референция по тях. */
+  commesse: z.array(z.object({ number: z.number(), year: z.number() })).optional(),
   _count: z.object({ stops: z.number() }),
 });
 export type TripRow = z.infer<typeof TripRow>;
@@ -146,7 +151,7 @@ export const Stop = z.object({
 });
 export type Stop = z.infer<typeof Stop>;
 export const TripDetail = z.object({
-  trip: TripRow.omit({ _count: true }).extend({
+  trip: TripRow.omit({ _count: true, durationS: true, commesse: true }).extend({
     trailer: Plate.nullable(),
     stops: z.array(Stop),
     commesse: z.array(TripCommessa).optional(),

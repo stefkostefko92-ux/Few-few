@@ -1,24 +1,22 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { COMMESSA_STATES, romeYear } from '../../domain/commessa.js';
-import { mapRows, parseCsvLines, type ImportError } from '../../domain/csv-import.js';
 import { centsSchema } from '../../domain/money.js';
 import { audit, diff } from '../../services/audit.js';
 import {
   commessaInclude,
   commessaView,
+  commessaStopRows as stopRows,
   reserveNumbers,
-  stopFields,
 } from '../../services/commesse.js';
-import { customerIndex, importCommesse } from '../../services/order-import.js';
-import { badRequest, conflict, HttpError, notFound, parse, uuidParam } from '../errors.js';
+import { badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { nowOf, type AppDeps, type Tx } from '../deps.js';
+import { eventsOf, nowOf, type AppDeps, type Tx } from '../deps.js';
 import { StopBody, assertCustomer, dateOnly, optText } from './trip-schema.js';
 
 /**
  * Commesse — поръчките на клиентите, въведени от офиса (SPEC инв. 84). Четене VIEWER+, запис DISPATCHER+;
- * в курса влизат през `trip-commesse.ts`. Състоянието се смята при всяко четене.
+ * в курса влизат през `trip-commesse.ts`, вносът е в `commesse-import.ts`. Състоянието се смята при всяко четене.
  */
 
 const CommessaBody = z.strictObject({
@@ -51,12 +49,13 @@ async function assertCustomers(tx: Tx, companyId: string, b: CommessaInput): Pro
   for (const s of b.stops) await assertCustomer(tx, companyId, s.customerId);
 }
 
-const stopRows = (companyId: string, stops: CommessaInput['stops']) =>
-  stops.map((s, i) => ({ ...stopFields(s), seq: i + 1, companyId }));
+/** След успешна транзакция: офисът опреснява списъците с commesse (само сигнал, без данни; инв. 85). */
+export const commesseChanged = (deps: AppDeps, companyId: string): void =>
+  eventsOf(deps).emit(companyId, { type: 'commesse' });
 
 export function commesseRoutes(deps: AppDeps): Router {
   const r = Router();
-  const text = express.text({ type: () => true, limit: '1mb' });
+  const changed = (companyId: string): void => commesseChanged(deps, companyId);
 
   r.get('/commesse', requireRole('VIEWER'), async (req, res) => {
     const q = ListQuery.safeParse(req.query);
@@ -141,6 +140,7 @@ export function commesseRoutes(deps: AppDeps): Router {
       });
       return made;
     });
+    changed(companyId);
     res.status(201).json({ commessa: commessaView(c) });
   });
 
@@ -175,6 +175,7 @@ export function commesseRoutes(deps: AppDeps): Router {
       });
       return tx.commessa.findUniqueOrThrow({ where: { id }, include: commessaInclude });
     });
+    changed(companyId);
     res.json({ commessa: commessaView(c) });
   });
 
@@ -199,6 +200,7 @@ export function commesseRoutes(deps: AppDeps): Router {
       });
       return tx.commessa.findUniqueOrThrow({ where: { id }, include: commessaInclude });
     });
+    changed(companyId);
     res.json({ commessa: commessaView(c) });
   });
 
@@ -222,77 +224,8 @@ export function commesseRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
       });
     });
+    changed(companyId);
     res.status(204).end();
-  });
-
-  r.post('/commesse/import', requireRole('DISPATCHER'), text, async (req, res) => {
-    if (typeof req.body !== 'string' || !req.body.trim()) throw badRequest('EMPTY_BODY');
-    const dryRun = req.query.dryRun === '1';
-    const companyId = companyOf(res);
-    const csv = parseCsvLines(req.body);
-    const parsed = mapRows(csv.rows, csv.lines);
-    const customers = await deps.db.customer.findMany({
-      where: { companyId },
-      select: { id: true, name: true },
-    });
-    const { commesse, errors } = importCommesse(parsed.trips, customerIndex(customers));
-    const sorted: ImportError[] = [...parsed.errors, ...errors]
-      .sort((a, b) => a.line - b.line)
-      .slice(0, 200);
-    const stopCount = commesse.reduce((n, c) => n + c.stops.length, 0);
-
-    if (dryRun) {
-      res.json({
-        dryRun: true,
-        commesse: sorted.length ? 0 : commesse.length,
-        stops: sorted.length ? 0 : stopCount,
-        errors: sorted,
-        preview: sorted.length
-          ? []
-          : commesse.slice(0, 20).map((c) => ({
-              loadDate: c.loadDate,
-              reference: c.reference,
-              customerName: c.customerName,
-              priceCents: c.priceCents,
-              stops: c.stops.length,
-            })),
-      });
-      return;
-    }
-    if (sorted.length) throw new HttpError(422, 'IMPORT_ERRORS', { errors: sorted });
-
-    const year = romeYear(nowOf(deps));
-    await deps.db.$transaction(
-      async (tx) => {
-        let number = await reserveNumbers(tx, companyId, year, commesse.length);
-        for (const c of commesse) {
-          if (!c.customerId) throw badRequest('IMPORT_ERRORS');
-          await tx.commessa.create({
-            data: {
-              companyId,
-              customerId: c.customerId,
-              number: number++,
-              year,
-              reference: c.reference,
-              loadDate: new Date(`${c.loadDate}T00:00:00Z`),
-              priceCents: c.priceCents,
-              createdById: officeOf(res).userId,
-              stops: { create: stopRows(companyId, c.stops) },
-            },
-            select: { id: true },
-          });
-        }
-        await audit(tx, {
-          companyId,
-          action: 'commessa.import',
-          entity: 'Commessa',
-          actorUserId: officeOf(res).userId,
-          meta: { commesse: commesse.length, stops: stopCount },
-        });
-      },
-      { timeout: 60_000 },
-    );
-    res.status(201).json({ commesse: commesse.length, stops: stopCount });
   });
 
   return r;

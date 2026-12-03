@@ -160,6 +160,7 @@ export interface StopInput {
 
 export interface TripInput {
   date: string;
+  startMinute: number | null;
   reference: string | null;
   driverId: string | null;
   vehicleId: string | null;
@@ -203,11 +204,18 @@ export function useSaveTrip() {
   });
 }
 
-/** Планирането: курсът сменя шофьора и/или деня. */
+/** Планирането: курсът сменя шофьора, деня или часа (SPEC инв. 85). */
 export function useMoveTrip() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; date?: string; driverId?: string | null; status?: string }) => {
+    mutationFn: (v: {
+      id: string;
+      date?: string;
+      driverId?: string | null;
+      vehicleId?: string | null;
+      startMinute?: number | null;
+      status?: string;
+    }) => {
       const { id, ...patch } = v;
       return api('PATCH', `/trips/${id}`, TripAnswer, patch);
     },

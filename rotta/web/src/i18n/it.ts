@@ -13,6 +13,7 @@ import { reportsIt } from './reports.it';
 import { registryImportIt } from './registry-import.it';
 import { routeIt } from './route.it';
 import { commesseIt } from './commesse.it';
+import { planningIt } from './planning.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -120,9 +121,10 @@ export const it = {
   'outcome.REFUSED': 'Rifiutato',
   'outcome.ABSENT': 'Destinatario assente',
 
-  'plan.title': 'Piano della settimana',
+  'plan.title': 'Piano dei viaggi',
   'plan.unassigned': 'Da assegnare',
-  'plan.hint': 'Trascina un viaggio su un altro autista o un altro giorno.',
+  'plan.hint':
+    'Trascina un viaggio su un’altra ora, un altro autista o un giorno della settimana. Le commesse a destra vanno su un autista e un’ora.',
   'plan.moved': 'Viaggio spostato.',
   'plan.stops': '{n} fermate',
 
@@ -536,6 +538,7 @@ export const it = {
   ...registryImportIt,
   ...routeIt,
   ...commesseIt,
+  ...planningIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

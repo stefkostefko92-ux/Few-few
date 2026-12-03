@@ -64,6 +64,10 @@ export function stopFields(s: ImportedStop) {
   return rest;
 }
 
+/** Спирките на нова commessa: полетата и поредният номер, както са подадени. */
+export const commessaStopRows = (companyId: string, stops: readonly ImportedStop[]) =>
+  stops.map((s, i) => ({ ...stopFields(s), seq: i + 1, companyId }));
+
 type CopyableStop = Prisma.CommessaStopGetPayload<object>;
 
 function tripStopData(s: CopyableStop) {

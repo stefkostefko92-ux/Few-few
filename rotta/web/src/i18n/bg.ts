@@ -14,6 +14,7 @@ import { reportsBg } from './reports.bg';
 import { registryImportBg } from './registry-import.bg';
 import { routeBg } from './route.bg';
 import { commesseBg } from './commesse.bg';
+import { planningBg } from './planning.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -118,9 +119,10 @@ export const bg: Messages = {
   'outcome.REFUSED': 'Отказано',
   'outcome.ABSENT': 'Няма получател',
 
-  'plan.title': 'План за седмицата',
+  'plan.title': 'План на курсовете',
   'plan.unassigned': 'Неразпределени',
-  'plan.hint': 'Плъзни курс към друг шофьор или друг ден.',
+  'plan.hint':
+    'Плъзнете курс към друг час, друг шофьор или ден от седмицата. Поръчките вдясно се пускат върху шофьор и час.',
   'plan.moved': 'Курсът е преместен.',
   'plan.stops': '{n} спирки',
 
@@ -526,4 +528,5 @@ export const bg: Messages = {
   ...registryImportBg,
   ...routeBg,
   ...commesseBg,
+  ...planningBg,
 };

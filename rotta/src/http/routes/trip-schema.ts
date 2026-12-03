@@ -40,8 +40,12 @@ export const StopFields = {
 export const StopBody = z.strictObject(StopFields);
 export const StopPatch = z.strictObject(StopFields).partial();
 
+/** Началото по план — минутата от деня, Europe/Rome (SPEC инв. 85; CHECK в базата). */
+export const startMinute = z.number().int().min(0).max(1439).nullable();
+
 export const TripFields = {
   date: dateOnly,
+  startMinute: startMinute.optional(),
   reference: optText(64),
   driverId: z.uuid().nullable().optional(),
   vehicleId: z.uuid().nullable().optional(),

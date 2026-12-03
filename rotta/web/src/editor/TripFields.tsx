@@ -8,6 +8,8 @@ import { Panel } from '@/ui/Page';
 /** Полетата на курса в редактора: денят, шофьорът и камионът му, възложителят и цената. */
 export interface TripHead {
   date: string;
+  /** Часът на тръгване по план, `HH:MM` или празно (SPEC инв. 85). */
+  start: string;
   reference: string;
   driverId: string;
   vehicleId: string;
@@ -46,6 +48,13 @@ export function TripFields({
           required
           value={head.date}
           onChange={(e) => set('date', e.target.value)}
+        />
+        <TextField
+          label={t('editor.start')}
+          type="time"
+          step={60}
+          value={head.start}
+          onChange={(e) => set('start', e.target.value)}
         />
         <TextField
           label={t('editor.reference')}

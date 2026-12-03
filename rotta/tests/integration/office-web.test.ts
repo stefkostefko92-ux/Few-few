@@ -150,6 +150,31 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
     assert.equal(other.events.length, 0, 'фирма B не вижда нищо от A');
   });
 
+  test('85: нова commessa стига до офиса като сигнал без данни — панелът в Piano се опреснява', async () => {
+    const mine = await open(disp);
+    const other = await open(dispB);
+    const customer = (
+      await call(h, 'POST', '/api/v1/customers', {
+        cookie: disp,
+        body: { name: 'Ceramiche', address: 'x' },
+      })
+    ).json.customer as { id: string };
+    const r = await call(h, 'POST', '/api/v1/commesse', {
+      cookie: disp,
+      body: {
+        customerId: customer.id,
+        loadDate: '2026-12-04',
+        stops: [{ kind: 'DELIVERY', name: 'Rossi', address: 'Via Roma 1' }],
+      },
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    assert.ok(await until(() => mine.events.some((e) => e.type === 'commesse')));
+    const e = mine.events.find((x) => x.type === 'commesse');
+    assert.deepEqual(e?.data, { type: 'commesse' }, 'само сигнал — без номер, клиент и цена');
+    await new Promise((res) => setTimeout(res, 150));
+    assert.ok(!other.events.some((x) => x.type === 'commesse'), 'чужда фирма не го вижда');
+  });
+
   test('47: позициите стигат само до ролите от liveViewRoles', async () => {
     const dispatcher = await open(disp);
     const onlyViewer = await open(viewer);

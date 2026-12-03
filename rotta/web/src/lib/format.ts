@@ -132,3 +132,19 @@ export function gramsToKgInput(grams: number | null): string {
     .replace(/0+$/, '');
   return frac ? `${Math.floor(grams / 1000)},${frac}` : String(Math.floor(grams / 1000));
 }
+
+/** Минутата от деня като часовник `HH:MM` (1440 е краят на деня — `24:00`). */
+export const clockOf = (minute: number): string =>
+  `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
+
+/** `HH:MM` → минутата от деня (0–1439); друго → null (SPEC инв. 85). */
+export function minuteOf(clock: string): number | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clock);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** Сегашната минута от деня в зоната на фирмата. */
+export function nowMinute(now: Date = new Date()): number {
+  const p = partsIn(now.getTime(), COMPANY_TZ);
+  return p.hour! * 60 + p.minute!;
+}

@@ -11,7 +11,9 @@ export type OfficeEvent =
   | { type: 'position'; tripId: string }
   | { type: 'chat'; driverId: string }
   | { type: 'deliveries'; driverId: string }
-  | { type: 'report'; reportId: string; taken?: true };
+  | { type: 'report'; reportId: string; taken?: true }
+  /** Commessa е създадена, сменена, отказана, изтрита или внесена (инв. 85: панелът в „Piano“). */
+  | { type: 'commesse' };
 
 export type OfficeListener = (event: OfficeEvent) => void;
 

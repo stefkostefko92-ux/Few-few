@@ -14,6 +14,7 @@ import { reportsEn } from './reports.en';
 import { registryImportEn } from './registry-import.en';
 import { routeEn } from './route.en';
 import { commesseEn } from './commesse.en';
+import { planningEn } from './planning.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -118,9 +119,10 @@ export const en: Messages = {
   'outcome.REFUSED': 'Refused',
   'outcome.ABSENT': 'Recipient absent',
 
-  'plan.title': 'Plan of the week',
+  'plan.title': 'Trip plan',
   'plan.unassigned': 'Unassigned',
-  'plan.hint': 'Drag a trip to another driver or another day.',
+  'plan.hint':
+    'Drag a trip to another hour, another driver or a day of the week. Drop the orders on the right onto a driver and an hour.',
   'plan.moved': 'Trip moved.',
   'plan.stops': '{n} stops',
 
@@ -528,4 +530,5 @@ export const en: Messages = {
   ...registryImportEn,
   ...routeEn,
   ...commesseEn,
+  ...planningEn,
 };

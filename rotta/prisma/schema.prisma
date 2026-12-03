@@ -624,6 +624,8 @@ model Trip {
   companyId       String     @db.Uuid
   reference       String?
   date            DateTime   @db.Date
+  /// Началото по план: минутата от деня (0–1439, Europe/Rome); краят се смята (SPEC инв. 85, CHECK).
+  startMinute     Int?
   driverId        String?    @db.Uuid
   vehicleId       String?    @db.Uuid
   trailerId       String?    @db.Uuid

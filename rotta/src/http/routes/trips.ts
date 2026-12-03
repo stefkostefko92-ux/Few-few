@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { tripSpanS } from '../../domain/plan.js';
 import { audit, diff } from '../../services/audit.js';
 import { attachCommesse, releaseCommesse } from '../../services/commesse.js';
 import { signalDrivers, syncDriver } from '../../services/driver-events.js';
@@ -48,11 +49,17 @@ export function tripRoutes(deps: AppDeps): Router {
         driver: { select: { id: true, firstName: true, lastName: true } },
         vehicle: { select: { id: true, plate: true } },
         _count: { select: { stops: true } },
+        stops: { select: { legDurationS: true }, orderBy: { seq: 'asc' } },
+        commesse: {
+          select: { number: true, year: true },
+          orderBy: [{ year: 'asc' }, { number: 'asc' }],
+        },
       },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: 500,
     });
-    res.json({ trips });
+    // Краят по план се смята от спирките, не се пази (SPEC инв. 85).
+    res.json({ trips: trips.map(({ stops, ...t }) => ({ ...t, durationS: tripSpanS(stops) })) });
   });
 
   r.post('/trips', requireRole('DISPATCHER'), async (req, res) => {
@@ -66,6 +73,7 @@ export function tripRoutes(deps: AppDeps): Router {
         data: {
           companyId,
           date: body.date,
+          startMinute: body.startMinute ?? null,
           reference: body.reference ?? null,
           driverId: body.driverId ?? null,
           vehicleId: body.vehicleId ?? null,
