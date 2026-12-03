@@ -24,6 +24,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { isMain } from "../lib/is-main.mjs";
 
 const RED = "\x1b[31m",
   YEL = "\x1b[33m",
@@ -164,7 +165,7 @@ async function main() {
 
 // Само при пряко извикване: файлът се внася и от теста (`audit-deps.test.mjs`),
 // а тогава не бива да тръгва одит и да вика `process.exit`.
-if (import.meta.url === `file://${process.argv[1]}`)
+if (isMain(import.meta.url))
   main().then(
     (c) => process.exit(c),
     (e) => {

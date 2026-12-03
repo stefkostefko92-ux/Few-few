@@ -13,4 +13,14 @@ if ! node tools/security/secret-scan.mjs $files; then
   echo "  Премести тайната в .env (извън git) или коригирай. За заобикаляне (не се препоръчва): git commit --no-verify" >&2
   exit 1
 fi
+
+# Сорс файл, изключен от .gitignore (rotta, 03.12.2026: `media/` изключи src/media/image.ts и деплоят падна).
+# Само в продуктите на staged файловете — чужд продукт не спира този commit.
+products=$(printf '%s\n' $files | cut -d/ -f1 | sort -u)
+# shellcheck disable=SC2086
+if ! node tools/security/ignored-sources.mjs $products; then
+  echo "" >&2
+  echo "✘ pre-commit блокиран: сорс файл е изключен от .gitignore — архивът от git няма да го съдържа (виж горе)." >&2
+  exit 1
+fi
 exit 0
