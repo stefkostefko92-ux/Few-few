@@ -131,7 +131,11 @@ Rotta е TMS в облака за италиански превозвачи (con
 28. Линкът за проследяване:
     - 128-битов токен, отменим, изтича 24 ч след последната доставка;
     - показва само статус и ETA, закръглен до 15 мин, само преди доставката;
-    - не показва координати, име на шофьор и номер на превозно средство.
+    - не показва координати, име на шофьор и номер на превозно средство;
+    - в браузъра е страница, рендирана на сървъра (it по подразбиране, en и bg по `?lang=`, без JavaScript, CSP с
+      nonce, `noindex`), с името на превозвача; опреснява се сама на 60 s. `Accept: application/json` (и всичко
+      без изрично `text/html`) получава JSON-а. Невалиден линк в браузъра → страница „Link non valido“ с 404; до 60
+      заявки в минута от адрес.
 
 ### Операции
 29. `/health` връща 200, когато базата отговаря, и 503, когато не отговаря.
@@ -913,6 +917,67 @@ Rotta е TMS в облака за италиански превозвачи (con
     - Не се прави: по-честа проба заради пътя, сигнал при отклонение, оценка на шофьора по пътя, реконструкцията
       като доказателство.
 
+### Поръчките на клиентите — Commesse (М22)
+
+84. **Commessa е поръчката на клиент, въведена от офиса; в курса влиза цялата, със спирките си, и само в един курс.**
+    - **Моделът.** `Commessa`:
+      - клиентът е задължителен — от същата фирма, иначе 404;
+      - `reference` (номерът на поръчката при клиента) е до 64 знака;
+      - `loadDate` е денят на товарене, а `deliveryDate` не е по-ранен от него → иначе 400 `DATES` + CHECK;
+      - `priceCents` е по `centsSchema` + CHECK;
+      - `notes` е до 1000 знака;
+      - `status` е `OPEN` или `CANCELLED`;
+      - `tripId` е курсът, в който е.
+
+      Номерът `N/ГГГГ` е пореден по фирма и година на създаване (Europe/Rome). Взима се от `CommessaCounter` в
+      транзакцията на записа (`FOR UPDATE`, както фактурите), уникален е и не се преизползва. Спирките
+      (`CommessaStop`, 1–50, поне една `DELIVERY` → иначе 400 `DELIVERY_REQUIRED`) са със същите полета за
+      планиране и същата zod схема като спирките на курса (`StopFields`). Статус и доказателства нямат.
+    - **Състоянието се смята, не се пази** (`domain/commessa.ts`):
+
+      | Състояние | Кога |
+      |---|---|
+      | `ANNULLATA` | `CANCELLED` |
+      | `DA_PIANIFICARE` | без курс |
+      | `CHIUSA` | всичките ѝ спирки в курса са приключени (DONE или FAILED) |
+      | `IN_CORSO` | курсът е IN_PROGRESS или вече има приключена спирка |
+      | `PIANIFICATA` | всичко останало |
+    - **Достъпът** е като при курсовете: четене VIEWER+, запис DISPATCHER+. Чужда commessa → 404. Входът е
+      `z.strictObject`. Пътищата:
+      - `GET /commesse?state=&from=&to=&customerId=&q=` (до 500 реда);
+      - `GET /commesse/:id`;
+      - `POST /commesse`;
+      - `PUT /commesse/:id` — commessa в курс → 409 `COMMESSA_IN_TRIP`, отказана → 409 `COMMESSA_CANCELLED`;
+      - `POST /commesse/:id/cancel` — само без курс;
+      - `DELETE /commesse/:id` — само ако никога не е била в курс (нито `tripId`, нито спирка със `commessaId`),
+        иначе 409 `COMMESSA_LINKED`.
+
+      Всеки запис пише одит: `commessa.create`, `update`, `cancel`, `delete`, `import`.
+    - **Вносът** `POST /commesse/import` следва правилата на инв. 74: същият шаблон и парсер, всичко или нищо, до
+      1 MB и 500 реда, `?dryRun=1`. Редовете с еднаква дата и референция са една commessa. Датата е `loadDate`,
+      а цената е сборът. Колоната `cliente` е задължителна: празна → `REQUIRED`, непознат клиент →
+      `CUSTOMER_NOT_FOUND`.
+    - **В курса.** Commesse влизат в курса чрез:
+      - `POST /trips { …, commessaIds }`;
+      - `POST /trips/:id/commesse { commessaIds }` — 1–50 различни id, иначе 400.
+
+      Курсът трябва да е PLANNED, иначе 409 `TRIP_STARTED`. Commessa-та се заема с условен запис („свободна и
+      OPEN“), така че от две едновременни заявки само едната успява. Другата получава 409 `COMMESSA_TAKEN`
+      (отказана → 409 `COMMESSA_CANCELLED`) и нищо не е записано. Спирките се копират след тези, които курсът
+      вече има — commesse в подадения ред, спирките във вътрешния им ред, със `Stop.commessaId`. Минават
+      `placeData` и маршрутизацията (инв. 59). Одит: `trip.commesse.add`.
+    - **Махане от курса.** `DELETE /trips/:id/commesse/:commessaId`: курсът е PLANNED, а всичките ѝ спирки в
+      курса са PENDING (иначе 409 `STOP_CLOSED`). Спирките ѝ се трият и commessa-та е свободна. Одит:
+      `trip.commesse.remove`.
+    - **Отказан курс** (`PATCH` със статус `CANCELLED`) освобождава commesse, чиито спирки в него са все PENDING.
+      Спирките остават в отказания курс като история.
+    - Всяка промяна по курса сигнализира офиса и телефона на шофьора, както в инв. 79.
+    - **Телефонът** (`GET /api/driver/v1/trips`, изричен списък с полетата) получава при всяка спирка
+      `commessa: { id, number, year, reference }`. Клиентът и цената на commessa-та не отиват (както в инв. 71).
+    - **Фактурата остава по курс** (инв. 71). Уебът само предлага възложителя и сбора на цените, когато всички
+      избрани commesse са на един клиент.
+    - Commesse влизат в износа по Data Act (инв. 27) и се трият с фирмата.
+
 Към инв. 13–14: `tracking/break` и `resume` връщат `{ ok, at }`, където `at` е сървърното време на паузата или
 продължаването. Телефонът не праща точки преди него (`android/SPEC.md` инв. 17).
 
@@ -927,7 +992,7 @@ Rotta е TMS в облака за италиански превозвачи (con
 | Наематели | `Company`, `User`, `Membership`, `SupportGrant` |
 | Вход | полетата за заключване в `User` (`failedLogins`, `lockouts`, `lockedUntil`); rate limit по IP в паметта |
 | Регистри | `Driver` (`userId` → акаунт за входа с парола), `Vehicle`, `Trailer`, `Customer` |
-| Курсове | `Trip`, `Stop` (товарни данни, съвместими с LVe/eFTI), `Parcel` |
+| Курсове | `Trip`, `Stop` (товарни данни, съвместими с LVe/eFTI), `Parcel`; поръчките: `Commessa`, `CommessaStop`, `CommessaCounter` |
 | Устройства | `Device` (`userId`, ако е влязло с парола), `ActivationCode`, `RefreshToken`, `SyncOp` |
 | GPS | `ComplianceProfile`, `TrackingSession`, `TrackingBreak`, `PositionSample` |
 | Файлове | `Attachment` |
@@ -942,7 +1007,8 @@ Rotta е TMS в облака за италиански превозвачи (con
   - `members`, `support-grants`;
   - `drivers` (+ `/:id/activation-code`, `/:id/deactivate`, `/:id/account`, `/:id/password-reset`), `vehicles`,
     `trailers`, `customers`;
-  - `trips` (+ `/:id/stops`, `/:id/positions`, `/:id/tracking-link`), `stops/:id`;
+  - `trips` (+ `/:id/stops`, `/:id/positions`, `/:id/tracking-link`, `/:id/commesse`), `stops/:id`,
+    `commesse` (+ `/import`, `/:id/cancel`);
   - `live`, `map` (+ `map/geocode`), `compliance-profile`, `attachments/:id`, `stops/:id/pod.pdf`, `exports`, `audit`.
 - **Устройство** (`/api/driver/v1`, Bearer):
   - `activate`, `login`, `password`, `token/refresh`, `logout`;

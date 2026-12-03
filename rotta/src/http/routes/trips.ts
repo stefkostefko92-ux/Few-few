@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { audit, diff } from '../../services/audit.js';
+import { attachCommesse, releaseCommesse } from '../../services/commesse.js';
 import { signalDrivers, syncDriver } from '../../services/driver-events.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
@@ -56,12 +57,12 @@ export function tripRoutes(deps: AppDeps): Router {
 
   r.post('/trips', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
-    const body = parse(TripBody, req.body);
+    const { commessaIds, ...body } = parse(TripBody, req.body);
     const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       await assertOwned(tx, companyId, body);
       for (const s of body.stops ?? []) await assertCustomer(tx, companyId, s.customerId);
-      const t = await tx.trip.create({
+      const created = await tx.trip.create({
         data: {
           companyId,
           date: body.date,
@@ -81,6 +82,23 @@ export function tripRoutes(deps: AppDeps): Router {
             })),
           },
         },
+        include: { stops: { select: { seq: true } } },
+      });
+      // Спирките на commesse — след ръчните, в подадения ред (инв. 84).
+      if (commessaIds) {
+        const last = Math.max(0, ...created.stops.map((s) => s.seq));
+        await attachCommesse(tx, companyId, created.id, commessaIds, last);
+        await audit(tx, {
+          companyId,
+          action: 'trip.commesse.add',
+          entity: 'Trip',
+          entityId: created.id,
+          actorUserId: officeOf(res).userId,
+          meta: { commesse: commessaIds },
+        });
+      }
+      const t = await tx.trip.findUniqueOrThrow({
+        where: { id: created.id },
         include: tripInclude,
       });
       await audit(tx, {
@@ -132,6 +150,20 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: diff(before, body) ?? {},
       });
+      // Отказан курс връща свободни commesse, чиито спирки в него не са пипнати (инв. 84).
+      if (body.status === 'CANCELLED' && before.status !== 'CANCELLED') {
+        const released = await releaseCommesse(tx, companyId, id);
+        if (released.length) {
+          await audit(tx, {
+            companyId,
+            action: 'trip.commesse.release',
+            entity: 'Trip',
+            entityId: id,
+            actorUserId: officeOf(res).userId,
+            meta: { commesse: released },
+          });
+        }
+      }
       await syncDriver(tx, before.driverId, drivers);
       await syncDriver(tx, t.driverId, drivers);
       return t;

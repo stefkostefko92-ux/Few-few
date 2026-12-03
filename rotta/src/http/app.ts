@@ -40,6 +40,8 @@ import { invoiceRoutes } from './routes/invoices.js';
 import { costRoutes } from './routes/costs.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
+import { commesseRoutes } from './routes/commesse.js';
+import { tripCommesseRoutes } from './routes/trip-commesse.js';
 import { registryImportRoutes } from './routes/registry-import.js';
 import { portalOfficeRoutes, portalPublicRoutes } from './routes/portal.js';
 import { landingRoutes } from './routes/landing.js';
@@ -159,6 +161,8 @@ export function createApp(input: AppDeps): express.Express {
   office.use(deliveryRoutes(deps));
   office.use(portalOfficeRoutes(deps));
   office.use(tripImportRoutes(deps));
+  office.use(commesseRoutes(deps));
+  office.use(tripCommesseRoutes(deps));
   office.use(registryImportRoutes(deps));
   office.use(tripRoutes(deps));
   office.use(tripSaveRoutes(deps));

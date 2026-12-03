@@ -5,8 +5,8 @@ import type { Tx } from '../deps.js';
 
 /** Схемите и проверките на курса и спирките — общи за промяната по полета и за записа наведнъж (инв. 55). */
 
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
-const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
+export const optText = (max: number) => z.string().trim().max(max).nullable().optional();
+export const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const instant = z.iso.datetime({ offset: true }).transform((d) => new Date(d));
 
 /** Полетата за планиране — пише ги само офисът (SPEC инв. 11). „collectedCents“ не е тук. */
@@ -54,6 +54,13 @@ export const TripFields = {
 export const TripBody = z.strictObject({
   ...TripFields,
   stops: z.array(StopBody).max(200).optional(),
+  /** Commesse, чиито спирки влизат след ръчните (SPEC инв. 84): 1–50 различни. */
+  commessaIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'DUPLICATE' })
+    .optional(),
 });
 export const TripPatch = z
   .strictObject({
@@ -112,7 +119,20 @@ export const tripInclude = {
     include: {
       parcels: true,
       attachments: { select: { id: true, kind: true, createdAt: true, sizeBytes: true } },
+      commessa: { select: { id: true, number: true, year: true, reference: true } },
     },
+  },
+  /** Commesse в курса (SPEC инв. 84) — за редактора; цената и клиентът са за офиса, не за телефона. */
+  commesse: {
+    select: {
+      id: true,
+      number: true,
+      year: true,
+      reference: true,
+      priceCents: true,
+      customer: { select: { id: true, name: true } },
+    },
+    orderBy: [{ year: 'asc' as const }, { number: 'asc' as const }],
   },
   driver: { select: { id: true, firstName: true, lastName: true } },
   vehicle: { select: { id: true, plate: true } },

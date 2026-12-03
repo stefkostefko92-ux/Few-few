@@ -32,6 +32,12 @@ enum StopKind {
   DELIVERY
 }
 
+/// Поръчката на клиента (SPEC инв. 84): отворена или отказана; „в курс“ и „приключена“ се смятат.
+enum CommessaStatus {
+  OPEN
+  CANCELLED
+}
+
 enum StopStatus {
   PENDING
   DONE
@@ -119,6 +125,9 @@ model Company {
   vehicleAssignments VehicleAssignment[]
   deliveryChecks     DeliveryCheck[]
   reports            Report[]
+  commesse           Commessa[]
+  commessaStops      CommessaStop[]
+  commessaCounters   CommessaCounter[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -599,11 +608,13 @@ model Customer {
   country    String   @default("IT")
   createdAt  DateTime @default(now())
 
-  company     Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  stops       Stop[]
-  trips       Trip[]
-  invoices    Invoice[]
-  portalLinks CustomerPortalLink[]
+  company       Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stops         Stop[]
+  trips         Trip[]
+  invoices      Invoice[]
+  portalLinks   CustomerPortalLink[]
+  commesse      Commessa[]
+  commessaStops CommessaStop[]
 
   @@index([companyId, name])
 }
@@ -640,6 +651,7 @@ model Trip {
   links        TrackingLink[]
   reports      Report[]
   checklistRun ChecklistRun?
+  commesse     Commessa[]
 
   @@index([companyId, date])
   @@index([driverId, date])
@@ -706,6 +718,8 @@ model Stop {
   completedByDeviceId String?    @db.Uuid
   /// Проверката от офиса, която е отчела тази доставка (SPEC инв. 78); null — още непроверена.
   deliveryCheckId     String?    @db.Uuid
+  /// Commessa-та, от която е копирана спирката (SPEC инв. 84); null — въведена в курса.
+  commessaId          String?    @db.Uuid
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
 
@@ -713,6 +727,7 @@ model Stop {
   trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
   customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
   deliveryCheck DeliveryCheck? @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
+  commessa      Commessa?      @relation(fields: [commessaId], references: [id], onDelete: SetNull)
   parcels       Parcel[]
   attachments   Attachment[]
   reports       Report[]
@@ -721,6 +736,7 @@ model Stop {
   @@index([companyId, completedAt])
   @@index([customerId])
   @@index([deliveryCheckId])
+  @@index([commessaId])
 }
 
 /// Проверка на доставките на шофьор от офиса (SPEC инв. 78): само добавяне; отчетените спирки сочат към нея.
@@ -1270,4 +1286,90 @@ model CustomerPortalLink {
 
   @@index([companyId])
   @@index([customerId])
+}
+
+/// Поръчката на клиент, въведена от офиса (SPEC инв. 84). Номерът „N/ГГГГ“ е пореден по фирма и година.
+/// В курса влиза цялата: спирките ѝ се копират със `Stop.commessaId`; състоянието се смята (domain/commessa.ts).
+model Commessa {
+  id           String         @id @default(uuid()) @db.Uuid
+  companyId    String         @db.Uuid
+  customerId   String         @db.Uuid
+  number       Int
+  year         Int
+  /// Номерът на поръчката при клиента.
+  reference    String?
+  loadDate     DateTime       @db.Date
+  deliveryDate DateTime?      @db.Date
+  /// Цената без ДДС в евроцентове (centsSchema + CHECK).
+  priceCents   Int?
+  notes        String?
+  status       CommessaStatus @default(OPEN)
+  /// Курсът, в който е; null — свободна.
+  tripId       String?        @db.Uuid
+  createdById  String?        @db.Uuid
+  version      Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  company   Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer  Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  trip      Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  stops     CommessaStop[]
+  tripStops Stop[]
+
+  @@unique([companyId, year, number])
+  @@index([companyId, status, loadDate])
+  @@index([tripId])
+  @@index([customerId])
+}
+
+/// Спирка на commessa: полетата за планиране на `Stop` (същата zod схема), без статус и доказателства.
+model CommessaStop {
+  id               String    @id @default(uuid()) @db.Uuid
+  companyId        String    @db.Uuid
+  commessaId       String    @db.Uuid
+  seq              Int
+  kind             StopKind
+  customerId       String?   @db.Uuid
+  name             String
+  address          String
+  city             String?
+  postalCode       String?
+  province         String?
+  country          String    @default("IT")
+  lat              Float?
+  lng              Float?
+  windowFrom       DateTime?
+  windowTo         DateTime?
+  requiredAt       DateTime?
+  notes            String?
+  consignorName    String?
+  consigneeName    String?
+  goodsDescription String?
+  packageCount     Int?
+  grossWeightGrams Int?
+  consignorAddress String?
+  packaging        String?
+  marks            String?
+  dangerousGoods   String?
+  expectedCents    Int?
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  commessa Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([commessaId, seq])
+  @@index([companyId])
+  @@index([customerId])
+}
+
+/// Броячът на номерата на commesse по фирма и година (както InvoiceCounter).
+model CommessaCounter {
+  companyId String @db.Uuid
+  year      Int
+  last      Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, year])
 }
