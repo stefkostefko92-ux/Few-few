@@ -140,7 +140,7 @@ export function driverRoutes(deps: AppDeps): Router {
   r.post('/sync', auth, json, async (req, res) => {
     const body = parse(SyncBody, req.body);
     const dev = deviceOf(res);
-    const results = await runSync(deps.db, dev, body.ops, nowOf(deps), {
+    const { results, reports } = await runSync(deps.db, dev, body.ops, nowOf(deps), {
       podEmail: (await settingsOf(deps).current()).smtp !== null,
     });
     const applied = new Set(results.filter((x) => x.status === 'APPLIED').map((x) => x.opId));
@@ -156,6 +156,7 @@ export function driverRoutes(deps: AppDeps): Router {
     if (done.some((op) => op.type === 'CHAT_SEND')) {
       events.emit(dev.companyId, { type: 'chat', driverId: dev.driverId });
     }
+    for (const reportId of reports) events.emit(dev.companyId, { type: 'report', reportId });
     res.json({ results });
   });
 

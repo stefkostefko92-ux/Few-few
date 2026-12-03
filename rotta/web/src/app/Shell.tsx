@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useBrand } from '@/api/brand';
 import { useDeadlineSummary } from '@/api/deadlines';
+import { useReportSummary } from '@/api/driverReports';
 import { useChats, useLogout, useSwitchCompany } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
+import { ReportAlerts } from '@/reports/ReportAlerts';
 import { BrandMark } from '@/ui/BrandMark';
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
@@ -24,6 +27,7 @@ const NAV: {
   { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
   { to: '/mappa', icon: 'Map', label: 'nav.map' },
   { to: '/messaggi', icon: 'Forum', label: 'nav.messages' },
+  { to: '/segnalazioni', icon: 'Report', label: 'nav.reports' },
   { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
   { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
   { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
@@ -37,6 +41,9 @@ const NAV: {
   { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
 ];
 
+/** Заглавието от index.html; броят на отворените сигнали стои пред него. */
+const TITLE = 'Rotta — Ufficio';
+
 /** Рамката: тясна лента вляво (иконка над името), горе — фирмата, връзката на живо, изходът. */
 export function Shell({ live }: { live: boolean }) {
   const { t } = useI18n();
@@ -48,6 +55,12 @@ export function Shell({ live }: { live: boolean }) {
   const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
   const dues = useDeadlineSummary(Boolean(me.company) && can(me, 'DISPATCHER'));
   const due = dues.data ? dues.data.overdue + dues.data.soon : 0;
+  const reports = useReportSummary(Boolean(me.company));
+  const open = reports.data ?? 0;
+  // Броят на отворените сигнали стои и в заглавието на раздела — вижда се и когато разделът не е отпред.
+  useEffect(() => {
+    document.title = open > 0 ? `(${open}) ${TITLE}` : TITLE;
+  }, [open]);
   return (
     <div className="flex min-h-dvh">
       <nav
@@ -84,6 +97,14 @@ export function Shell({ live }: { live: boolean }) {
                   aria-label={t('dl.badge', { n: due })}
                 >
                   {due}
+                </span>
+              )}
+              {n.to === '/segnalazioni' && open > 0 && (
+                <span
+                  className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-panel"
+                  aria-label={t('reports.badge', { n: open })}
+                >
+                  {open}
                 </span>
               )}
               {n.to === '/messaggi' && unread > 0 && (
@@ -145,6 +166,7 @@ export function Shell({ live }: { live: boolean }) {
         <main className="min-w-0 flex-1 px-6 py-6">
           <Outlet />
         </main>
+        <ReportAlerts />
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import { portalIt } from './portal.it';
 import { mapIt } from './map.it';
 import { assignIt } from './assign.it';
 import { deliveriesIt } from './deliveries.it';
+import { reportsIt } from './reports.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -521,6 +522,7 @@ export const it = {
   ...mapIt,
   ...assignIt,
   ...deliveriesIt,
+  ...reportsIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

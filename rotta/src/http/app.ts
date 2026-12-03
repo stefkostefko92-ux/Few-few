@@ -3,7 +3,9 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { errorHandler } from './errors.js';
 import { officeSession, sameOrigin } from './guards.js';
-import { authRoutes, meRoute } from './routes/auth.js';
+import { authRoutes } from './routes/auth.js';
+import { meRoute } from './routes/me.js';
+import { driverReportRoutes } from './routes/driver-reports.js';
 import { memberRoutes } from './routes/members.js';
 import { registryRoutes } from './routes/registry.js';
 import { driverOfficeRoutes } from './routes/drivers.js';
@@ -160,6 +162,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(tripSaveRoutes(deps));
   office.use(podEmailRoutes(deps));
   office.use(checklistRoutes(deps));
+  office.use(driverReportRoutes(deps));
   office.use(reportRoutes(deps));
   office.use(positionRoutes(deps));
   office.use(fileRoutes(deps));

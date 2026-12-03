@@ -10,6 +10,7 @@ import { portalEn } from './portal.en';
 import { mapEn } from './map.en';
 import { assignEn } from './assign.en';
 import { deliveriesEn } from './deliveries.en';
+import { reportsEn } from './reports.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -514,4 +515,5 @@ export const en: Messages = {
   ...mapEn,
   ...assignEn,
   ...deliveriesEn,
+  ...reportsEn,
 };

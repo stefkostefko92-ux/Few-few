@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
+import { emitReportSignal } from './reportSignals';
 
 /**
  * Събитията на живо (SPEC инв. 47): сървърът праща само сигнал „опресни“ — данните се четат наново през API-то,
@@ -8,11 +9,13 @@ import type { QueryClient } from '@tanstack/react-query';
 type Signal =
   | { type: 'trip' | 'stop' | 'session' | 'position'; tripId: string; stopId?: string }
   | { type: 'chat'; driverId: string }
-  | { type: 'deliveries'; driverId: string };
+  | { type: 'deliveries'; driverId: string }
+  | { type: 'report'; reportId: string };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
   const o = v as Record<string, unknown>;
+  if (o.type === 'report') return typeof o.reportId === 'string';
   return o.type === 'chat' || o.type === 'deliveries'
     ? typeof o.driverId === 'string'
     : typeof o.tripId === 'string';
@@ -50,6 +53,12 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['chat', data.driverId] });
         return;
       }
+      // Сигнал от шофьор — нов или поет (инв. 81): списъкът и броячът се четат наново, прозорецът решава сам.
+      if (data.type === 'report') {
+        void client.invalidateQueries({ queryKey: ['reports'] });
+        emitReportSignal(data.reportId);
+        return;
+      }
       if (data.type === 'deliveries') {
         void client.invalidateQueries({ queryKey: ['deliveries', data.driverId] });
         return;
@@ -66,7 +75,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
       void client.invalidateQueries({ queryKey: ['trips'] });
       void client.invalidateQueries({ queryKey: ['trip', data.tripId] });
     };
-    for (const type of ['trip', 'stop', 'session', 'position', 'chat', 'deliveries']) {
+    for (const type of ['trip', 'stop', 'session', 'position', 'chat', 'deliveries', 'report']) {
       source.addEventListener(type, onSignal as EventListener);
     }
     source.onopen = () => setConnected(true);

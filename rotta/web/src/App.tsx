@@ -26,6 +26,7 @@ import { Invoices } from '@/pages/Invoices';
 import { InvoiceDetail } from '@/pages/InvoiceDetail';
 import { Margins } from '@/pages/Margins';
 import { MapPage } from '@/pages/MapPage';
+import { Reports } from '@/pages/Reports';
 import { Notice } from '@/ui/Page';
 
 // Само за платформения админ и за поканата: обикновеният офис не тегли този код.
@@ -115,6 +116,7 @@ function Office() {
               <Route path="mappa" element={<MapPage />} />
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />
+              <Route path="segnalazioni" element={<Reports />} />
               <Route path="impostazioni" element={<Settings />} />
               <Route
                 path="abbonamento"

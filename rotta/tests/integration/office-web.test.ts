@@ -300,7 +300,7 @@ describe('предпочитанията на офиса (М3, инв. 50)', { s
 
   test('50: езикът и темата са на потребителя; светла и италиански по подразбиране', async () => {
     const me = await call(h, 'GET', '/api/v1/me', { cookie: disp });
-    assert.deepEqual(me.json.prefs, { locale: 'it', theme: 'light' });
+    assert.deepEqual(me.json.prefs, { locale: 'it', theme: 'light', alertSound: true });
     assert.deepEqual(
       (me.json.companies as { id: string }[]).map((c) => c.id),
       [A.id],
@@ -311,7 +311,7 @@ describe('предпочитанията на офиса (М3, инв. 50)', { s
     });
     assert.equal(p.status, 200);
     const again = await call(h, 'GET', '/api/v1/me', { cookie: disp });
-    assert.deepEqual(again.json.prefs, { locale: 'bg', theme: 'dark' });
+    assert.deepEqual(again.json.prefs, { locale: 'bg', theme: 'dark', alertSound: true });
     const bad = await call(h, 'PATCH', '/api/v1/me', { cookie: disp, body: { theme: 'neon' } });
     assert.equal(bad.status, 400);
     const extra = await call(h, 'PATCH', '/api/v1/me', { cookie: disp, body: { email: 'x@y.it' } });

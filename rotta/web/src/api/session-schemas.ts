@@ -1,0 +1,49 @@
+import { z } from 'zod';
+
+/** Входът и сесията в /api/v1: ролята, езикът, темата и /me (сървър src/http/routes/auth.ts и me.ts). */
+
+const id = z.string();
+
+export const ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'] as const;
+export const Role = z.enum(ROLES);
+export type Role = z.infer<typeof Role>;
+
+export const Locale = z.enum(['it', 'en', 'bg']);
+export type Locale = z.infer<typeof Locale>;
+export const Theme = z.enum(['light', 'dark', 'system']);
+export type Theme = z.infer<typeof Theme>;
+
+export const Company = z.object({
+  id,
+  name: z.string(),
+  /** Абонаментът (SPEC инв. 65) — само за активната фирма в /me. */
+  subscription: z
+    .object({
+      kind: z.enum(['unlimited', 'trial', 'active', 'expired']),
+      until: z.string().nullable(),
+      maxDrivers: z.number().nullable(),
+      drivers: z.number(),
+    })
+    .optional(),
+});
+export const Me = z.object({
+  user: z.object({ id, name: z.string(), email: z.string() }),
+  company: Company.nullable(),
+  companies: z.array(Company),
+  role: Role.nullable(),
+  platformAdmin: z.boolean(),
+  support: z.object({ includePositions: z.boolean(), includeFiles: z.boolean() }).nullable(),
+  /** GPS на фирмата (SPEC инв. 80): включен ли е и вижда ли този вход позициите. */
+  tracking: z.object({ active: z.boolean(), live: z.boolean() }).nullable().optional(),
+  /** alertSound — звукът при сигнал от шофьор (SPEC инв. 81); стар сървър без полето → със звук. */
+  prefs: z.object({ locale: Locale, theme: Theme, alertSound: z.boolean().optional() }),
+});
+export type Me = z.infer<typeof Me>;
+
+export const LoginAnswer = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('OK') }),
+  z.object({ status: z.literal('TOTP_REQUIRED'), challenge: z.string() }),
+  z.object({ status: z.literal('TOTP_SETUP'), challenge: z.string(), otpauthUri: z.string() }),
+]);
+export type LoginAnswer = z.infer<typeof LoginAnswer>;
+export const Ok = z.object({ ok: z.literal(true) }).or(z.object({ status: z.literal('OK') }));

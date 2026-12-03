@@ -1,0 +1,40 @@
+import type { reportsIt } from './reports.it';
+
+/** Сигналите на шофьорите в офиса (SPEC инв. 81) — български. */
+export const reportsBg: Record<keyof typeof reportsIt, string> = {
+  'nav.reports': 'Сигнали',
+  'reports.title': 'Сигнали',
+  'reports.lead':
+    'Закъснения, проверки на камиона с отговор „не“ и неуспешни спирки, изпратени от шофьорите. Остават отворени, докато някой от офиса не ги поеме.',
+  'reports.tab.open': 'Отворени',
+  'reports.tab.taken': 'Поети',
+  'reports.kind.DELAY': 'Закъснение',
+  'reports.kind.CHECKLIST': 'Проверка на камиона',
+  'reports.kind.STOP_FAILED': 'Неуспешна спирка',
+  'reports.delay': '{reason}, около {minutes} мин',
+  'reports.checklist': 'Отговори „не“: {issues}, за безопасността: {critical}',
+  'reports.critical': 'Безопасност',
+  'reports.failed': 'Изход: {outcome}',
+  'reports.trip': 'Курс {ref}',
+  'reports.tripOpen': 'Отвори курса',
+  'reports.when': '{day}, {time}',
+  'reports.take': 'Поемам',
+  'reports.open': 'Отвори',
+  'reports.dismiss': 'Скрий',
+  'reports.more': 'Още отворени сигнали: {n}',
+  'reports.taken': 'Поет от {name}, {when}',
+  'reports.takenNoName': 'Поет, {when}',
+  'reports.alreadyTaken': 'Някой друг вече го пое.',
+  'reports.empty.open': 'Няма отворени сигнали.',
+  'reports.empty.taken': 'Няма поети сигнали.',
+  'reports.loadMore': 'Покажи още',
+  'reports.sound': 'Звук при нов сигнал',
+  'reports.sound.hint':
+    'Звъни веднъж, дори с няколко отворени раздела. Браузърът може да го спре, докато не щракнете в страницата.',
+  'reports.desktop.enable': 'Известие и на работния плот',
+  'reports.desktop.on': 'Известията на работния плот са включени, когато разделът не е отпред.',
+  'reports.desktop.blocked': 'Известията на работния плот са спрени в настройките на браузъра.',
+  'reports.notify': 'Нов сигнал',
+  'reports.popup': 'Нови сигнали',
+  'reports.badge': 'Отворени сигнали: {n}',
+};

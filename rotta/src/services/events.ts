@@ -10,7 +10,8 @@ export type OfficeEvent =
   | { type: 'session'; tripId: string }
   | { type: 'position'; tripId: string }
   | { type: 'chat'; driverId: string }
-  | { type: 'deliveries'; driverId: string };
+  | { type: 'deliveries'; driverId: string }
+  | { type: 'report'; reportId: string };
 
 export type OfficeListener = (event: OfficeEvent) => void;
 

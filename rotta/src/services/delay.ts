@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { audit } from './audit.js';
+import { recordReport } from './driver-reports.js';
 
 /** Сигнал „закъснение“ от шофьора (SPEC инв. 57). */
 
@@ -25,21 +26,24 @@ export async function applyDelay(
   dev: DeviceContext,
   op: StopDelayOp,
   now: Date,
+  /** Новите сигнали към офиса (SPEC инв. 81) — маршрутът ги праща по SSE след транзакцията. */
+  reports: string[] = [],
 ): Promise<DelayResult> {
   const stop = await tx.stop.findFirst({
     where: { id: op.stopId, companyId: dev.companyId, trip: { driverId: dev.driverId } },
-    select: { id: true, status: true },
+    select: { id: true, status: true, tripId: true },
   });
   if (!stop) return 'NOT_FOUND';
   // Часът на телефона не може да е в бъдещето.
   const at = op.reportedAt > now ? now : op.reportedAt;
+  const etaAt = new Date(at.getTime() + op.minutes * 60_000);
   const done = await tx.stop.updateMany({
     where: { id: stop.id, status: 'PENDING' },
     data: {
       delayReason: op.reason,
       delayNote: op.note || null,
       delayAt: at,
-      delayEtaAt: new Date(at.getTime() + op.minutes * 60_000),
+      delayEtaAt: etaAt,
     },
   });
   if (done.count !== 1) return 'CONFLICT';
@@ -52,5 +56,17 @@ export async function applyDelay(
     subjectDriverId: dev.driverId,
     meta: { reason: op.reason, minutes: op.minutes },
   });
+  const reportId = await recordReport(tx, {
+    companyId: dev.companyId,
+    driverId: dev.driverId,
+    tripId: stop.tripId,
+    stopId: stop.id,
+    kind: 'DELAY',
+    sourceKey: `DELAY:${dev.deviceId}:${op.opId}`,
+    meta: { reason: op.reason, minutes: op.minutes, etaAt: etaAt.toISOString() },
+    note: op.note ?? null,
+    reportedAt: at,
+  });
+  if (reportId) reports.push(reportId);
   return 'APPLIED';
 }
