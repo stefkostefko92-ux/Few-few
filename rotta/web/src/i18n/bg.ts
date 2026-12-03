@@ -15,6 +15,7 @@ import { registryImportBg } from './registry-import.bg';
 import { routeBg } from './route.bg';
 import { commesseBg } from './commesse.bg';
 import { planningBg } from './planning.bg';
+import { stopDetailBg } from './stop-detail.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -529,4 +530,5 @@ export const bg: Messages = {
   ...routeBg,
   ...commesseBg,
   ...planningBg,
+  ...stopDetailBg,
 };

@@ -11,6 +11,7 @@ import { applyChecklist, ChecklistSubmitOp } from './checklist.js';
 import { applyOdometer, OdometerOp } from './odometer.js';
 import { postFromDriver } from './chat.js';
 import { recordReport } from './driver-reports.js';
+import { applyStopRead, StopReadOp } from './stop-read.js';
 
 /**
  * Синхронизацията (SPEC инв. 10–11). Ключът за идемпотентност е (deviceId, opId); всяка операция е скоупната
@@ -56,6 +57,7 @@ export const SyncOp = z.discriminatedUnion('type', [
   StopDelayOp,
   ChecklistSubmitOp,
   OdometerOp,
+  StopReadOp,
 ]);
 export type SyncOp = z.infer<typeof SyncOp>;
 export const SyncBody = z.strictObject({ ops: z.array(SyncOp).max(200) });
@@ -143,6 +145,12 @@ async function applyOp(
   }
   if (op.type === 'CHECKLIST_SUBMIT') {
     return { opId: op.opId, status: await applyChecklist(tx, dev, op, now, reports) };
+  }
+  if (op.type === 'STOP_READ') {
+    const status = await applyStopRead(tx, dev, op, now);
+    if (status === 'NOT_FOUND') return { opId: op.opId, status };
+    const s = await tx.stop.findUniqueOrThrow({ where: { id: op.stopId }, select: stopSelect });
+    return { opId: op.opId, status, stop: stateOf(s) };
   }
   if (op.type === 'STOP_DELAY') {
     const status = await applyDelay(tx, dev, op, now, reports);

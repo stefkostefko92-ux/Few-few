@@ -89,7 +89,13 @@ export function TripDetailPage() {
         <Panel className="p-6">
           <ol>
             {x.stops.map((s) => (
-              <StopRow key={s.id} stop={s} tripId={x.id} editable={editable} />
+              <StopRow
+                key={s.id}
+                stop={s}
+                tripId={x.id}
+                editable={editable}
+                hasDriver={x.driverId !== null}
+              />
             ))}
           </ol>
         </Panel>

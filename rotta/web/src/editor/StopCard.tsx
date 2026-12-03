@@ -5,6 +5,7 @@ import { Icon } from '@/ui/Icon';
 import { Segmented, SelectField, TextField } from '@/ui/Field';
 import { Chip } from '@/ui/Page';
 import type { DraftErrors, StopDraft } from './model';
+import { NeedsField } from './NeedsField';
 
 /** Една спирка в редактора. Приключена от телефона — само за четене (SPEC инв. 11). */
 export function StopCard({
@@ -165,6 +166,19 @@ export function StopCard({
           value={draft.cod}
           error={errors.cod ? t('error.validation') : null}
           onChange={(e) => set('cod', e.target.value)}
+        />
+        <TextField
+          label={t('editor.loadingM')}
+          inputMode="decimal"
+          className="num"
+          value={draft.loadingM}
+          error={errors.loading ? t('error.validation') : null}
+          onChange={(e) => set('loadingM', e.target.value)}
+        />
+        <NeedsField
+          className="md:col-span-5"
+          value={draft.needs}
+          onChange={(v) => set('needs', v)}
         />
         <TextField
           label={t('editor.stopNotes')}

@@ -10,6 +10,8 @@ import { Icon } from '@/ui/Icon';
 import { Chip } from '@/ui/Page';
 import { DelayNote } from '@/board/DelayNote';
 import { commessaCode } from '@/editor/model';
+import { needsOf } from '@/editor/needs';
+import { readStateOf, type ReadState } from './read';
 
 /** Спирката в детайла на курса: адрес, часове, резултат, доказателства, POD и товарителница. */
 const OUTCOMES = ['DONE', 'PARTIAL', 'REFUSED', 'ABSENT'];
@@ -47,16 +49,32 @@ function PodEmail({ stop, tripId, editable }: { stop: Stop; tripId: string; edit
   );
 }
 
+/** „Letta 08:12“ — видял ли е шофьорът последната версия на спирката (SPEC инв. 86). */
+function ReadChip({ state }: { state: NonNullable<ReadState> }) {
+  const { t, tag } = useI18n();
+  if (state.kind === 'unread') return <Chip tone="muted">{t('stop.unread')}</Chip>;
+  const time = timeOf(state.at, tag);
+  return state.kind === 'read' ? (
+    <Chip tone="ok">{t('stop.read', { time })}</Chip>
+  ) : (
+    <Chip tone="live">{t('stop.readOld', { time })}</Chip>
+  );
+}
+
 export function StopRow({
   stop,
   tripId,
   editable,
+  hasDriver,
 }: {
   stop: Stop;
   tripId: string;
   editable: boolean;
+  hasDriver: boolean;
 }) {
   const { t, tag } = useI18n();
+  const read = readStateOf(stop, hasDriver);
+  const needs = needsOf(stop.needs ?? []);
   const outcome =
     stop.outcomeCode && OUTCOMES.includes(stop.outcomeCode)
       ? (`outcome.${stop.outcomeCode}` as MessageKey)
@@ -86,12 +104,29 @@ export function StopRow({
             {t(`stop.status.${stop.status}`)}
           </Chip>
           {outcome && <span className="text-[14px] font-semibold">{t(outcome)}</span>}
+          {read && <ReadChip state={read} />}
         </div>
         <p className="text-[14px] text-ink-2">
           {stop.address}
           {stop.city ? `, ${stop.city}` : ''}
           {stop.province ? ` (${stop.province})` : ''}
         </p>
+        {(needs.length > 0 || stop.loadingDm != null) && (
+          <ul className="mt-1 flex flex-wrap gap-1.5 text-[13px]">
+            {stop.loadingDm != null && (
+              <li className="num rounded-full bg-road px-2.5 py-0.5 font-semibold">
+                {t('stop.loading', {
+                  m: (stop.loadingDm / 10).toLocaleString(tag, { maximumFractionDigits: 1 }),
+                })}
+              </li>
+            )}
+            {needs.map((n) => (
+              <li key={n} className="rounded-full bg-road px-2.5 py-0.5 text-ink-2">
+                {t(`needs.${n}`)}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="num mt-1 flex flex-wrap gap-x-4 text-[13px] text-ink-2">
           {stop.requiredAt && <span>{t('stop.by', { time: timeOf(stop.requiredAt, tag) })}</span>}
           {stop.windowFrom && stop.windowTo && (

@@ -125,8 +125,17 @@ export function driverRoutes(deps: AppDeps): Router {
             parcels: { select: { barcode: true, scannedAt: true } },
             // Само името и телефона — за бутона „Chiama“ (инв. 38); имейл и ДДС номер не отиват на телефона.
             customer: { select: { name: true, phone: true } },
-            // Номерът и референцията на commessa-та (инв. 84); клиентът и цената ѝ не отиват (инв. 71).
-            commessa: { select: { id: true, number: true, year: true, reference: true } },
+            // Номерът и референцията на commessa-та (инв. 84) и само името на клиента ѝ — „Per conto di“
+            // (инв. 86). Цената и останалото за клиента не отиват (инв. 71).
+            commessa: {
+              select: {
+                id: true,
+                number: true,
+                year: true,
+                reference: true,
+                customer: { select: { name: true } },
+              },
+            },
           },
         },
       },

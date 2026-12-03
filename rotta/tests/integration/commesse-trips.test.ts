@@ -286,7 +286,7 @@ describe('commesse в курса (М22)', { skip }, () => {
     assert.equal(cancel.json.error, 'COMMESSA_IN_TRIP');
   });
 
-  test('84: телефонът вижда номера и референцията на commessa-та, но не клиента и цената', async () => {
+  test('84, 86: телефонът вижда номера, референцията и името на клиента на commessa-та, но не цената', async () => {
     const c = await newCommessa('Telefono', { reference: 'ORD-TEL', priceCents: 99_900 });
     const trip = (await newTrip({ commessaIds: [c.id] })).json.trip as TripJson;
     const dev = await activateDevice(h, disp, A.drivers[0]!.id);
@@ -304,10 +304,11 @@ describe('commesse в курса (М22)', { skip }, () => {
       number: c.number,
       year: c.year,
       reference: 'ORD-TEL',
+      customer: { name: 'Ceramiche' },
     });
     const text = JSON.stringify(r.json);
     assert.ok(!text.includes('99900'), 'цената на commessa-та');
-    assert.ok(!text.includes(cA), 'клиентът на commessa-та');
+    assert.ok(!text.includes(cA), 'id-то на клиента на commessa-та');
   });
 
   test('84: commesse влизат в износа по Data Act', async () => {

@@ -156,6 +156,9 @@ export interface StopInput {
   marks: string | null;
   dangerousGoods: string | null;
   grossWeightGrams: number | null;
+  /** SPEC инв. 86. */
+  needs: string[];
+  loadingDm: number | null;
 }
 
 export interface TripInput {

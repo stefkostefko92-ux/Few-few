@@ -32,6 +32,15 @@ enum StopKind {
   DELIVERY
 }
 
+/// Какво трябва на мястото на спирката (SPEC инв. 86) — затворен списък, еднакъв за офиса, вноса и телефона.
+enum StopNeed {
+  TAIL_LIFT
+  PALLET_JACK
+  CRANE
+  FORKLIFT
+  REFRIGERATED
+}
+
 /// Поръчката на клиента (SPEC инв. 84): отворена или отказана; „в курс“ и „приключена“ се смятат.
 enum CommessaStatus {
   OPEN
@@ -695,6 +704,9 @@ model Stop {
   packaging        String?
   marks            String?
   dangerousGoods   String?
+  /// Изискванията на мястото и метрите от пода в десети, 1–136 (SPEC инв. 86; CHECK в миграцията).
+  needs            StopNeed[] @default([])
+  loadingDm        Int?
 
   /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
   expectedCents  Int?
@@ -722,6 +734,9 @@ model Stop {
   deliveryCheckId     String?    @db.Uuid
   /// Commessa-та, от която е копирана спирката (SPEC инв. 84); null — въведена в курса.
   commessaId          String?    @db.Uuid
+  /// „Letta“ (SPEC инв. 86): коя версия е видял шофьорът и кога. Двете са заедно null или заедно не.
+  readAt              DateTime?
+  readVersion         Int?
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
 
@@ -1355,6 +1370,8 @@ model CommessaStop {
   marks            String?
   dangerousGoods   String?
   expectedCents    Int?
+  needs            StopNeed[] @default([])
+  loadingDm        Int?
 
   company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   commessa Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)

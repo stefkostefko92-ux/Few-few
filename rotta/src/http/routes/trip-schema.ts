@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
+import { MAX_LOADING_DM, STOP_NEEDS, normalizeNeeds } from '../../domain/stop-needs.js';
 import { conflict, notFound } from '../errors.js';
 import type { Tx } from '../deps.js';
 
@@ -36,6 +37,9 @@ export const StopFields = {
   marks: optText(300),
   dangerousGoods: optText(300),
   expectedCents: centsSchema.nullable().optional(),
+  /** Caratteristiche и метрите от пода в десети (SPEC инв. 86). */
+  needs: z.array(z.enum(STOP_NEEDS)).max(20).transform(normalizeNeeds).optional(),
+  loadingDm: z.number().int().min(1).max(MAX_LOADING_DM).nullable().optional(),
 };
 export const StopBody = z.strictObject(StopFields);
 export const StopPatch = z.strictObject(StopFields).partial();

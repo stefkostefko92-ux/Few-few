@@ -1,3 +1,5 @@
+import { loadingDmOf, parseNeeds, type StopNeed } from './stop-needs.js';
+
 /**
  * Вносът на поръчки от CSV (SPEC инв. 74). Чиста логика: парсер по RFC 4180 (кавички, „;“ или „,“), заглавия
  * на италиански или английски, ред = доставка (с натоварване по желание); редовете с еднаква дата и референция
@@ -5,7 +7,7 @@
  */
 
 export const MAX_ROWS = 500;
-/** Шаблонът има 20 колони; над 64 е грешка, не работа за сървъра (ревюто от 02.12.2026). */
+/** Шаблонът има 22 колони; над 64 е грешка, не работа за сървъра (ревюто от 02.12.2026). */
 export const MAX_COLUMNS = 64;
 
 const FIELDS = {
@@ -29,6 +31,9 @@ const FIELDS = {
   contrassegno: ['cod'],
   prezzo: ['price'],
   note: ['notes'],
+  /** SPEC инв. 86 — накрая, за да не местят колоните на заварените файлове. */
+  metri_pianale: ['loading_meters'],
+  caratteristiche: ['needs'],
 } as const;
 type Field = keyof typeof FIELDS;
 const ALIAS = new Map<string, Field>();
@@ -109,6 +114,8 @@ export interface ImportStop {
   grossWeightGrams?: number;
   expectedCents?: number;
   notes?: string;
+  needs?: StopNeed[];
+  loadingDm?: number;
 }
 export interface ImportTrip {
   line: number;
@@ -202,6 +209,10 @@ export function mapRows(
     const grams = num('peso_kg', 3, 'NUMBER');
     const cod = num('contrassegno', 2, 'AMOUNT');
     const price = num('prezzo', 2, 'AMOUNT');
+    const loadingDm = get('metri_pianale') ? loadingDmOf(get('metri_pianale')) : undefined;
+    if (loadingDm === null) err('metri_pianale', 'LOADING');
+    const needs = get('caratteristiche') ? parseNeeds(get('caratteristiche')) : undefined;
+    if (needs === null) err('caratteristiche', 'NEEDS');
     const hasPickup = [
       'ritiro_nome',
       'ritiro_indirizzo',
@@ -237,6 +248,8 @@ export function mapRows(
       grossWeightGrams: grams,
       expectedCents: cod,
       notes: opt('note'),
+      needs: needs ?? undefined,
+      loadingDm: loadingDm ?? undefined,
     });
     const reference = get('riferimento') || null;
     const key = reference ? `${date}|${reference}` : null;

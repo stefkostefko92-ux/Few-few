@@ -2,12 +2,15 @@ import type { StopInput } from '@/api/queries';
 import type { Stop, StopStatus } from '@/api/schemas';
 import {
   centsToInput,
+  dmToMetersInput,
   gramsToKgInput,
   hhmmOf,
   localInstant,
   parseEuroToCents,
   parseKgToGrams,
+  parseMetersToDm,
 } from '@/lib/format';
+import { needsOf, type StopNeed } from './needs';
 
 /** Формата на една спирка в редактора: всичко е текст, докато не се запази. */
 export interface StopDraft {
@@ -36,6 +39,9 @@ export interface StopDraft {
   marks: string;
   weightKg: string;
   dangerousGoods: string;
+  /** Изискванията на мястото и метрите от пода като текст „6,5“ (SPEC инв. 86). */
+  needs: StopNeed[];
+  loadingM: string;
   /** „7/2026“ — спирката е дошла от commessa и се маха само с нея (SPEC инв. 84). */
   commessa?: string;
 }
@@ -64,6 +70,8 @@ export type PlanStop = Pick<
   | 'marks'
   | 'grossWeightGrams'
   | 'dangerousGoods'
+  | 'needs'
+  | 'loadingDm'
 > & {
   id?: string;
   status?: StopStatus;
@@ -101,6 +109,8 @@ export function emptyStop(kind: StopDraft['kind'] = 'DELIVERY'): StopDraft {
     marks: '',
     weightKg: '',
     dangerousGoods: '',
+    needs: [],
+    loadingM: '',
   };
 }
 
@@ -130,6 +140,8 @@ export function draftOf(s: PlanStop): StopDraft {
     marks: s.marks ?? '',
     weightKg: gramsToKgInput(s.grossWeightGrams ?? null),
     dangerousGoods: s.dangerousGoods ?? '',
+    needs: needsOf(s.needs ?? []),
+    loadingM: dmToMetersInput(s.loadingDm ?? null),
     ...(s.commessa ? { commessa: commessaCode(s.commessa) } : {}),
   };
 }
@@ -146,7 +158,7 @@ export function mergeStops(local: readonly StopDraft[], server: readonly Stop[])
 }
 
 export type DraftErrors = Partial<
-  Record<'name' | 'address' | 'cod' | 'packages' | 'window' | 'weight', true>
+  Record<'name' | 'address' | 'cod' | 'packages' | 'window' | 'weight' | 'loading', true>
 >;
 
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
@@ -160,6 +172,7 @@ export function validate(d: StopDraft): DraftErrors {
   if (d.packages.trim() && !/^\d{1,6}$/.test(d.packages.trim())) e.packages = true;
   if (d.windowFrom && d.windowTo && d.windowFrom > d.windowTo) e.window = true;
   if (d.weightKg.trim() && parseKgToGrams(d.weightKg) === null) e.weight = true;
+  if (d.loadingM.trim() && parseMetersToDm(d.loadingM) === null) e.loading = true;
   return e;
 }
 
@@ -188,5 +201,7 @@ export function toInput(d: StopDraft, date: string, seq: number): StopInput {
     marks: orNull(d.marks),
     grossWeightGrams: d.weightKg.trim() ? parseKgToGrams(d.weightKg) : null,
     dangerousGoods: orNull(d.dangerousGoods),
+    needs: needsOf(d.needs),
+    loadingDm: d.loadingM.trim() ? parseMetersToDm(d.loadingM) : null,
   };
 }

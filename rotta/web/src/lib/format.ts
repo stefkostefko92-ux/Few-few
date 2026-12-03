@@ -148,3 +148,20 @@ export function nowMinute(now: Date = new Date()): number {
   const p = partsIn(now.getTime(), COMPANY_TZ);
   return p.hour! * 60 + p.minute!;
 }
+
+/** Най-много метри от пода на един камион — 13,6 м (SPEC инв. 86). */
+export const MAX_LOADING_DM = 136;
+
+/** Метри от пода „6,5“ → десети от метъра (65), както на сървъра; невалидно или извън 0,1–13,6 → null. */
+export function parseMetersToDm(input: string): number | null {
+  const m = /^(\d{1,2})(?:[.,](\d))?$/.exec(input.trim());
+  if (!m) return null;
+  const dm = Number(m[1]) * 10 + Number(m[2] ?? '0');
+  return dm >= 1 && dm <= MAX_LOADING_DM ? dm : null;
+}
+
+/** 65 → „6,5“; 60 → „6“. */
+export function dmToMetersInput(dm: number | null): string {
+  if (dm === null) return '';
+  return dm % 10 ? `${Math.floor(dm / 10)},${dm % 10}` : String(dm / 10);
+}

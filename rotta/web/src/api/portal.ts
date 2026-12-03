@@ -71,4 +71,4 @@ export function useImportTrips() {
 export const IMPORT_TEMPLATE =
   'data;riferimento;cliente;ritiro_nome;ritiro_indirizzo;ritiro_citta;ritiro_cap;ritiro_provincia;' +
   'consegna_nome;consegna_indirizzo;consegna_citta;consegna_cap;consegna_provincia;consegna_paese;' +
-  'merce;colli;peso_kg;contrassegno;prezzo;note\n';
+  'merce;colli;peso_kg;contrassegno;prezzo;note;metri_pianale;caratteristiche\n';

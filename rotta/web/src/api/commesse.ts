@@ -47,6 +47,9 @@ export const CommessaStop = z.object({
   dangerousGoods: opt,
   grossWeightGrams: z.number().nullable().optional(),
   expectedCents: z.number().nullable(),
+  /** Изискванията на мястото и метрите от пода (SPEC инв. 86). */
+  needs: z.array(z.string()).optional(),
+  loadingDm: z.number().nullable().optional(),
 });
 export type CommessaStop = z.infer<typeof CommessaStop>;
 

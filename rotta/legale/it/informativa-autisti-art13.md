@@ -12,7 +12,8 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 - dati di lavoro: viaggi, fermate, esiti, note, codici scansionati, foto e scansioni (i metadati, compresa la posizione, vengono rimossi), firme dei destinatari, importi in contrassegno incassati;
 - posizione, solo durante il viaggio (punto 4);
 - se il Titolare l'ha attivato, il percorso del viaggio costruito con le stesse posizioni (punto 4-bis): nessun dato in più;
-- registro di chi ha consultato le tue posizioni, quando e per quale motivo.
+- registro di chi ha consultato le tue posizioni, quando e per quale motivo;
+- la conferma di lettura delle fermate: l'ora in cui hai aperto il dettaglio di una fermata e quale versione hai visto (punto 4-ter).
 
 La velocità non viene raccolta.
 
@@ -33,11 +34,19 @@ La velocità non viene raccolta.
 - La ricostruzione si calcola solo al momento della consultazione: non viene conservata, non entra nelle esportazioni e non viene usata per stipendi o fatture.
 - La frequenza delle posizioni (punto 4) resta la stessa: il percorso non aumenta i dati raccolti.
 
+## 4-ter. La conferma di lettura delle fermate
+- Quando apri il dettaglio di una fermata ancora da fare, l'app comunica all'ufficio l'ora e la versione della fermata che hai visto.
+- L'ufficio vede «Letta 08:12». Se la fermata è stata modificata dopo, vede «Letta 08:12, prima della modifica»; se non l'hai ancora aperta, «Non ancora letta».
+- Serve solo a sapere se hai visto la fermata e le sue modifiche. Non contiene la posizione, non conta quante volte apri la fermata e non misura i tempi di lavoro.
+- Si conserva solo l'ultima lettura di ogni fermata, insieme alla fermata. Se il viaggio passa a un altro autista, viene cancellata.
+- Nell'app la trovi descritta in Opzioni → Privacy.
+
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
 | --- | --- |
 | Organizzare ed eseguire i trasporti, prove di consegna | esecuzione del rapporto di lavoro (art. 6(1)(b)) |
 | Obblighi di legge [specificare: documenti di trasporto, contabilità] | obbligo legale (art. 6(1)(c)) |
+| Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: esecuzione del rapporto di lavoro (art. 6(1)(b)); valutare se rientra negli strumenti di lavoro dell'art. 4, c. 2, L. 300/1970] |
 | Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — sicurezza dell'autista o emergenza | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — tutela del mezzo e del carico | [da verificare con il legale] e art. 4 L. 300/1970 |
