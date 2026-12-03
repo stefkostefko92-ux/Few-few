@@ -35,7 +35,7 @@ La velocità non viene raccolta.
 - La frequenza delle posizioni (punto 4) resta la stessa: il percorso non aumenta i dati raccolti.
 
 ## 4-ter. La conferma di lettura delle fermate
-- È disattivata finché il Titolare non la attiva. L'app mostra in Opzioni → Privacy se è attiva e da quale informativa.
+- È disattivata finché il Titolare non la attiva. L'app mostra in Opzioni → Posizione e privacy se è attiva e da quale informativa.
 - Quando è attiva e apri il dettaglio di una fermata ancora da fare, l'app comunica all'ufficio quale versione della fermata hai visto. Non comunica l'ora, la posizione né quante volte apri la fermata.
 - L'ufficio vede «Letta». Se la fermata è stata modificata dopo, vede «Letta, prima della modifica»; se non l'hai ancora aperta, «Non ancora letta».
 - Finalità: assicurare che tu abbia ricevuto le istruzioni aggiornate della fermata (indirizzo, orari, caratteristiche del luogo). La conferma di lettura non viene usata per valutarti né a fini disciplinari. [Oppure, solo se previsto dall'accordo o dall'autorizzazione: alle condizioni seguenti: ___]
@@ -82,7 +82,7 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app (Opzioni → Privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
+Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
 **Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR), compresa la conferma di lettura delle fermate, scrivendo a [contatto].
 
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).

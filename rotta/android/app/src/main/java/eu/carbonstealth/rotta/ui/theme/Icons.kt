@@ -9,6 +9,7 @@ object Icons {
     const val BarcodeScanner = "\ue70c"
     const val Block = "\uf08c"
     const val BrightnessAuto = "\ue1ab"
+    const val Business = "\ue7ee"
     const val Call = "\uf0d4"
     const val Check = "\ue668"
     const val CheckCircle = "\uf0be"
@@ -64,6 +65,7 @@ object Icons {
     const val Rule = "\uf1c2"
     const val Schedule = "\uefd6"
     const val Send = "\ue163"
+    const val Settings = "\ue8b8"
     const val Speed = "\ue9e4"
     const val SystemUpdate = "\uf2cd"
     const val ShieldPerson = "\uf650"
@@ -75,5 +77,6 @@ object Icons {
     const val Verified = "\uef76"
     const val Visibility = "\ue8f4"
     const val VisibilityOff = "\ue8f5"
+    const val Warehouse = "\uebb8"
     const val Warning = "\uf083"
 }

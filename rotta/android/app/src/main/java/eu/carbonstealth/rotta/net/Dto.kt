@@ -1,6 +1,5 @@
 package eu.carbonstealth.rotta.net
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** The JSON of /api/driver/v1 (server src/http/routes/driver.ts). Unknown fields are ignored on read. */
@@ -47,6 +46,18 @@ data class LoginResponse(
 
 @Serializable data class CustomerDto(val name: String, val phone: String? = null)
 
+@Serializable data class NameDto(val name: String)
+
+/** The order the stop came from (server inv. 84) and, only, its customer's name — „Per conto di“ (inv. 86). */
+@Serializable
+data class CommessaRefDto(
+    val id: String,
+    val number: Int,
+    val year: Int,
+    val reference: String? = null,
+    val customer: NameDto? = null,
+)
+
 @Serializable
 data class StopDto(
     val id: String,
@@ -82,6 +93,12 @@ data class StopDto(
     val legDurationS: Int? = null,
     val parcels: List<ParcelDto> = emptyList(),
     val customer: CustomerDto? = null,
+    val commessa: CommessaRefDto? = null,
+    /** What the place needs (TAIL_LIFT, PALLET_JACK, …) and the loading metres in tenths (server inv. 86). */
+    val needs: List<String> = emptyList(),
+    val loadingDm: Int? = null,
+    /** The version the office knows this phone has seen (server inv. 86). */
+    val readVersion: Int? = null,
 )
 
 @Serializable
@@ -176,104 +193,6 @@ data class ChecklistTemplateDto(val id: String, val required: Boolean, val items
 
 @Serializable data class TripsResponse(val trips: List<TripDto>)
 
-/** Sync operations: `type` is the discriminator; absent optional fields are omitted (server uses strictObject). */
-@Serializable
-sealed interface SyncOpDto {
-    val opId: String
-
-    @Serializable
-    @SerialName("STOP_COMPLETE")
-    data class StopComplete(
-        override val opId: String,
-        val stopId: String,
-        val completedAt: String,
-        val outcomeCode: String? = null,
-        val note: String? = null,
-        val collectedCents: Long? = null,
-        /** How many proofs the stop has on the phone (server inv. 56). */
-        val proofCount: Int? = null,
-    ) : SyncOpDto
-
-    @Serializable
-    @SerialName("STOP_DELAY")
-    data class StopDelay(
-        override val opId: String,
-        val stopId: String,
-        val reason: String,
-        val minutes: Int,
-        val note: String? = null,
-        val reportedAt: String,
-    ) : SyncOpDto
-
-    @Serializable
-    @SerialName("CHECKLIST_SUBMIT")
-    data class ChecklistSubmit(
-        override val opId: String,
-        val tripId: String,
-        val templateId: String,
-        val answers: List<ChecklistAnswerDto>,
-        val submittedAt: String,
-    ) : SyncOpDto
-
-    @Serializable
-    @SerialName("ODOMETER")
-    data class Odometer(
-        override val opId: String,
-        val tripId: String,
-        val kind: String,
-        val km: Int,
-        val readAt: String,
-    ) : SyncOpDto
-
-    @Serializable
-    @SerialName("STOP_FAIL")
-    data class StopFail(
-        override val opId: String,
-        val stopId: String,
-        val completedAt: String,
-        val outcomeCode: String,
-        val note: String? = null,
-    ) : SyncOpDto
-
-    /** A message to the office, queued like any other action (android/SPEC inv. 33). */
-    @Serializable
-    @SerialName("CHAT_SEND")
-    data class ChatSend(
-        override val opId: String,
-        val body: String,
-        val sentAt: String,
-    ) : SyncOpDto
-
-    @Serializable
-    @SerialName("PARCEL_SCAN")
-    data class ParcelScan(
-        override val opId: String,
-        val stopId: String,
-        val barcode: String,
-        val scannedAt: String,
-    ) : SyncOpDto
-}
-
-@Serializable data class SyncBody(val ops: List<SyncOpDto>)
-
-@Serializable
-data class StopStateDto(
-    val id: String,
-    val status: String,
-    val version: Int,
-    val completedAt: String? = null,
-    val outcomeCode: String? = null,
-)
-
-@Serializable
-data class OpResultDto(
-    val opId: String,
-    val status: String,
-    val stop: StopStateDto? = null,
-    /** CHAT_SEND: the server's id of the message, so the next pull does not duplicate it. */
-    val messageId: String? = null,
-)
-
 @Serializable
 data class ChatMessageDto(
     val id: String,
@@ -285,8 +204,6 @@ data class ChatMessageDto(
 
 /** [cursor]: the server's own clock for the next `after` (server inv. 53); null from older servers and the demo. */
 @Serializable data class ChatResponse(val messages: List<ChatMessageDto>, val cursor: String? = null)
-
-@Serializable data class SyncResponse(val results: List<OpResultDto>)
 
 @Serializable data class StartBody(val tripId: String)
 
@@ -324,7 +241,11 @@ data class ProfileDto(
     val routeReconstruction: Boolean? = null,
     val accessPurposes: List<String>? = null,
     val disciplinaryUse: Boolean? = null,
+    /** Server inv. 86: „Letta“ is on (with the notice date) or off (null) — STOP_READ goes out only when on. */
+    val readReceipts: ReadReceiptsDto? = null,
 )
+
+@Serializable data class ReadReceiptsDto(val noticeDate: String)
 
 @Serializable
 data class SessionStateDto(

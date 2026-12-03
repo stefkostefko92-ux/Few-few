@@ -238,6 +238,15 @@ class DataLayerTest {
         assertEquals(3, f.server.sent("POST /sync").size)
     }
 
+    @Test fun `a queued read is not unsent work when signing out`() = runTest {
+        pull(stopJson("S1", 1))
+        val stop = f.trips.stops("T1").first().single()
+        assertTrue(f.actions.markRead(stop, enabled = true))
+        assertEquals("„Letta“ is not the driver's own action (android/SPEC inv. 47)", 0, f.device.unsentCount())
+        f.actions.closeStop("S1", Outcome.DONE, null, null)
+        assertEquals(1, f.device.unsentCount())
+    }
+
     @Test fun `revocation keeps unsent work for the same driver and wipes it for another`() = runTest {
         f.identify("drv-1")
         pull(stopJson("S1", 1))

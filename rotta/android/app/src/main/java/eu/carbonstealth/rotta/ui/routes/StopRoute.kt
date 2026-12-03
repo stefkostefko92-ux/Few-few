@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.clearText
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,8 +25,10 @@ import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.Intents
 import eu.carbonstealth.rotta.ui.components.MapScreen
+import eu.carbonstealth.rotta.ui.Orders
 import eu.carbonstealth.rotta.ui.stop.StopActions
 import eu.carbonstealth.rotta.ui.stop.StopContent
+import eu.carbonstealth.rotta.ui.stop.StopDetailUi
 import kotlinx.coroutines.launch
 
 @Composable
@@ -36,6 +39,12 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
     val parcels by remember(stopId) { graph.trips.parcels(stopId) }.collectAsStateWithLifecycle(emptyList())
     val stop = stops.firstOrNull { it.id == stopId }
     val session by app.session.collectAsStateWithLifecycle()
+    val profile by app.profile.collectAsStateWithLifecycle()
+    val readReceipts = profile?.readReceipts != null
+    // „Letta“ (server inv. 86): opening the detail reads this version — again when the office changes the stop.
+    LaunchedEffect(stop?.id, stop?.version, readReceipts) {
+        if (stop != null && graph.actions.markRead(stop, readReceipts)) graph.kickSync()
+    }
     var delayOpen by rememberSaveable { mutableStateOf(false) }
     var delayChoice by remember { mutableStateOf(DelayChoice()) }
     val delayNote = rememberTextFieldState()
@@ -47,6 +56,7 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
             position = stops.indexOf(stop) + 1,
             total = stops.size,
             parcels = parcels,
+            detail = remember(stop, stops, readReceipts) { StopDetailUi(readReceipts, Orders.originOf(stop, stops)) },
             actions = StopActions(
                 back = back,
                 navigate = { Intents.navigate(ctx, it) },

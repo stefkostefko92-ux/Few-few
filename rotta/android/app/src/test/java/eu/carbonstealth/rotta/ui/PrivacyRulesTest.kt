@@ -5,9 +5,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import eu.carbonstealth.rotta.net.ProfileDto
-import eu.carbonstealth.rotta.ui.home.PrivacyActions
-import eu.carbonstealth.rotta.ui.home.PrivacyContent
-import eu.carbonstealth.rotta.ui.home.PrivacyUi
+import eu.carbonstealth.rotta.net.ReadReceiptsDto
+import eu.carbonstealth.rotta.ui.home.OptionsActions
+import eu.carbonstealth.rotta.ui.home.OptionsContent
+import eu.carbonstealth.rotta.ui.home.OptionsUi
 import kotlinx.serialization.json.Json
 import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Assert.assertEquals
@@ -21,6 +22,7 @@ import org.robolectric.annotation.Config
 /**
  * android/SPEC inv. 45: the driver sees what the office may do with the route — whether it is shown, whether it is
  * rebuilt on roads, for which reasons positions are read and whether disciplinary use is stated (server inv. 83).
+ * They are the first section of „Opzioni“ (inv. 46), with the read receipts of the stops (inv. 47, server inv. 86).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class, sdk = [36], qualifiers = "+it")
@@ -31,10 +33,11 @@ class PrivacyRulesTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun show(profile: ProfileDto) = compose.setContent {
-        PrivacyContent(PrivacyUi(profile, null, "Trasporti Esempio Srl"), PrivacyActions({}, {}, {}, noop, noop))
+        OptionsContent(OptionsUi(profile, null, "Trasporti Esempio Srl"), OptionsActions({}, {}, {}, noop, noop))
     }
 
-    private fun seen(text: String) = compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    private fun seen(text: String, substring: Boolean = false) =
+        compose.onNodeWithText(text, substring = substring).performScrollTo().assertIsDisplayed()
 
     private fun absent(text: String, substring: Boolean = false) =
         assertEquals(text, 0, compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().size)
@@ -95,5 +98,37 @@ class PrivacyRulesTest {
         show(Samples.profile.copy(routeView = true, routeReconstruction = false, accessPurposes = listOf("SAFETY")))
         seen("Visibile: solo i punti rilevati")
         seen("Sicurezza dell'autista o emergenza")
+    }
+
+    @Test fun `read receipts off — the driver is told the office does not see the stops opened`() {
+        show(Samples.profile.copy(readReceipts = null))
+        seen("Conferma di lettura: spenta")
+        seen("L'ufficio non vede se hai aperto le fermate.")
+        absent("Conferma di lettura: attiva")
+    }
+
+    @Test fun `read receipts on — without the time, cleared when the stop closes, with the date of the notice`() {
+        show(Samples.profile.copy(readReceipts = ReadReceiptsDto("2026-12-01")))
+        seen("Conferma di lettura: attiva")
+        seen("senza l'ora", substring = true)
+        seen("Si cancella quando la fermata si chiude", substring = true)
+        absent("2026-12-01", substring = true)
+        absent("Conferma di lettura: spenta")
+    }
+
+    @Test fun `read receipts on shows the notice date in the language's format`() {
+        show(Samples.profile.copy(readReceipts = ReadReceiptsDto("2026-12-01")))
+        val day = java.time.LocalDate.parse("2026-12-01").atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        seen(UiFormat.date(day, java.util.Locale.ITALIAN), substring = true)
+    }
+
+    @Test fun `an unparsable notice date is shown as it came`() {
+        show(Samples.profile.copy(readReceipts = ReadReceiptsDto("1 dicembre")))
+        seen("1 dicembre", substring = true)
+    }
+
+    @Test fun `the read receipts line is there without a location basis too`() {
+        show(Samples.profile.copy(active = false, readReceipts = ReadReceiptsDto("2026-12-01")))
+        seen("Conferma di lettura: attiva")
     }
 }

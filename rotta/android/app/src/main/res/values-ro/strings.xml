@@ -42,10 +42,10 @@
     <string name="rev_keep_note">Dacă te reconectezi cu același nume, pleacă singure. Altfel se șterg după 7 zile.</string>
     <string name="rev_reactivate">Conectează din nou</string>
     <string name="rev_delete">Șterge datele</string>
-    <string name="tab_today">Azi</string>
     <string name="tab_stops">Opriri</string>
     <string name="tab_documents">Documente</string>
-    <string name="tab_privacy">Poziție</string>
+    <string name="tab_commesse">Comenzi</string>
+    <string name="tab_options">Setări</string>
     <string name="tabs_label">Secțiuni</string>
     <string name="today_trip">Cursa %s</string>
     <string name="today_no_trip_title">Nicio cursă azi</string>
@@ -441,5 +441,43 @@
         <item quantity="one">Nelivrată: %d (nu se numără)</item>
         <item quantity="few">Nelivrate: %d (nu se numără)</item>
         <item quantity="other">Nelivrate: %d (nu se numără)</item>
+    </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">Istoric</string>
+    <string name="upcoming_title">Azi și zilele următoare</string>
+    <string name="upcoming_empty_title">Nicio cursă planificată</string>
+    <string name="upcoming_empty_text">Cursele pe care biroul ți le dă pentru azi și zilele următoare apar aici.</string>
+    <string name="day_today">Azi</string>
+    <string name="day_tomorrow">Mâine</string>
+    <string name="commessa_code">Comanda %1$s</string>
+    <string name="commessa_ref">ref. %1$s</string>
+    <string name="on_behalf">În numele %1$s</string>
+    <string name="on_behalf_title">În numele</string>
+    <string name="options_app">Aplicație</string>
+    <string name="rule_reads_on_title">Confirmare de citire: activă</string>
+    <string name="rule_reads_on_text">Când deschizi o oprire, biroul vede „Citită” pentru versiunea pe care ai văzut-o, fără oră. Se șterge când oprirea se închide. Informare din %1$s.</string>
+    <string name="rule_reads_off_title">Confirmare de citire: oprită</string>
+    <string name="rule_reads_off_text">Biroul nu vede dacă ai deschis opririle.</string>
+    <string name="read_badge">Citită</string>
+    <string name="place_unload">Locul de descărcare</string>
+    <string name="place_load">Locul de încărcare</string>
+    <string name="times_title">Ore</string>
+    <string name="needs_title">Cerințele locului</string>
+    <string name="need_TAIL_LIFT">Platformă hidraulică</string>
+    <string name="need_PALLET_JACK">Transpalet</string>
+    <string name="need_CRANE">Macara</string>
+    <string name="need_FORKLIFT">Stivuitor</string>
+    <string name="need_REFRIGERATED">Temperatură controlată</string>
+    <string name="loading_m">%1$s m de podea</string>
+    <string name="origin_title">De unde vine încărcătura</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d din %2$d oprire făcută</item>
+        <item quantity="few">%1$d din %2$d opriri făcute</item>
+        <item quantity="other">%1$d din %2$d de opriri făcute</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d oprire fără comandă</item>
+        <item quantity="few">%d opriri fără comandă</item>
+        <item quantity="other">%d de opriri fără comandă</item>
     </plurals>
 </resources>

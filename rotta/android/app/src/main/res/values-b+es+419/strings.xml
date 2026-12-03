@@ -42,10 +42,10 @@
     <string name="rev_keep_note">Si te vuelves a conectar con el mismo nombre, se envían solas. Si no, se borran en 7 días.</string>
     <string name="rev_reactivate">Conectar de nuevo</string>
     <string name="rev_delete">Borrar los datos</string>
-    <string name="tab_today">Hoy</string>
     <string name="tab_stops">Paradas</string>
     <string name="tab_documents">Documentos</string>
-    <string name="tab_privacy">Privacidad</string>
+    <string name="tab_commesse">Pedidos</string>
+    <string name="tab_options">Configuración</string>
     <string name="tabs_label">Secciones</string>
     <string name="today_trip">Viaje %s</string>
     <string name="today_no_trip_title">Hoy no tienes viajes</string>
@@ -441,5 +441,43 @@
         <item quantity="one">No entregada: %d (no cuenta)</item>
         <item quantity="many">No entregadas: %d (no cuentan)</item>
         <item quantity="other">No entregadas: %d (no cuentan)</item>
+    </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">Historial</string>
+    <string name="upcoming_title">Hoy y los próximos días</string>
+    <string name="upcoming_empty_title">No hay viajes planificados</string>
+    <string name="upcoming_empty_text">Los viajes que la oficina te asigna para hoy y los próximos días aparecen aquí.</string>
+    <string name="day_today">Hoy</string>
+    <string name="day_tomorrow">Mañana</string>
+    <string name="commessa_code">Pedido %1$s</string>
+    <string name="commessa_ref">ref. %1$s</string>
+    <string name="on_behalf">Por cuenta de %1$s</string>
+    <string name="on_behalf_title">Por cuenta de</string>
+    <string name="options_app">App</string>
+    <string name="rule_reads_on_title">Confirmación de lectura: activa</string>
+    <string name="rule_reads_on_text">Cuando abres una parada, la oficina ve «Leída» para la versión que viste, sin la hora. Se borra cuando la parada se cierra. Aviso del %1$s.</string>
+    <string name="rule_reads_off_title">Confirmación de lectura: desactivada</string>
+    <string name="rule_reads_off_text">La oficina no ve si abriste las paradas.</string>
+    <string name="read_badge">Leída</string>
+    <string name="place_unload">Lugar de descarga</string>
+    <string name="place_load">Lugar de carga</string>
+    <string name="times_title">Horarios</string>
+    <string name="needs_title">Requisitos del lugar</string>
+    <string name="need_TAIL_LIFT">Plataforma elevadora</string>
+    <string name="need_PALLET_JACK">Transpaleta</string>
+    <string name="need_CRANE">Grúa</string>
+    <string name="need_FORKLIFT">Montacargas</string>
+    <string name="need_REFRIGERATED">Temperatura controlada</string>
+    <string name="loading_m">%1$s m de piso de carga</string>
+    <string name="origin_title">Origen de la carga</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d de %2$d parada hecha</item>
+        <item quantity="many">%1$d de %2$d paradas hechas</item>
+        <item quantity="other">%1$d de %2$d paradas hechas</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d parada sin pedido</item>
+        <item quantity="many">%d paradas sin pedido</item>
+        <item quantity="other">%d paradas sin pedido</item>
     </plurals>
 </resources>

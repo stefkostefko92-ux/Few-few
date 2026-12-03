@@ -12,6 +12,7 @@ import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
+import eu.carbonstealth.rotta.data.STOP_READ
 import eu.carbonstealth.rotta.data.TripRepository
 import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.DriverApi
@@ -138,7 +139,7 @@ class SyncEngine(
 
     /** True when every pending action got an answer. */
     private suspend fun pushOutbox(): Boolean {
-        val pending = db.outbox().pending()
+        val pending = dropReadsWhenOff(db.outbox().pending())
         if (pending.isEmpty()) return true
         val out = BatchSender.send(pending, maxBatch = MAX_OPS) { batch ->
             when (val r = api.sync(batch.map { dto(it) })) {
@@ -156,6 +157,17 @@ class SyncEngine(
         return !out.stoppedEarly
     }
 
+    /**
+     * The company turned „Letta“ off after a read was queued: the read never leaves the phone (android/SPEC inv. 47).
+     * The last profile known decides; the server writes nothing in that case either (server inv. 86).
+     */
+    private suspend fun dropReadsWhenOff(pending: List<OutboxOp>): List<OutboxOp> {
+        if (state.profile.value?.readReceipts != null) return pending
+        val (reads, rest) = pending.partition { it.type == STOP_READ }
+        if (reads.isNotEmpty()) db.outbox().delete(reads.map { it.opId })
+        return rest
+    }
+
     private suspend fun apply(batch: List<OutboxOp>, results: Map<String, OpResultDto>) {
         for (op in batch) {
             val r = results[op.opId] ?: continue
@@ -165,8 +177,9 @@ class SyncEngine(
                     db.trips().markConflict(op.stopId)
                     if (stop != null) db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
                 }
-                "APPLIED" -> if (stop != null && op.type != "PARCEL_SCAN") {
-                    db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
+                "APPLIED" -> {
+                    if (stop != null && op.type != "PARCEL_SCAN") db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
+                    if (op.type == STOP_READ) op.version?.let { db.trips().markRead(op.stopId, it) }
                 }
             }
         }
@@ -188,6 +201,7 @@ class SyncEngine(
             Times.format(op.at),
         )
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
+        STOP_READ -> SyncOpDto.StopRead(op.opId, op.stopId, op.version ?: 0)
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
     }
 

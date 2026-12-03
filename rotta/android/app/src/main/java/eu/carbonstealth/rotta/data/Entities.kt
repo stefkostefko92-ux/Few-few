@@ -57,6 +57,20 @@ data class StopEntity(
     /** The planned leg from the previous stop (server inv. 59). */
     val legDistanceM: Int? = null,
     val legDurationS: Int? = null,
+    /** The server's version of the stop: what a STOP_READ says the driver saw (server inv. 86). */
+    val version: Int = 0,
+    /** The version the server already has as read, or null. */
+    val readVersion: Int? = null,
+    /** The order the stop came from (server inv. 84) and its customer's name — „Per conto di“ (inv. 86). */
+    val commessaId: String? = null,
+    val commessaNumber: Int? = null,
+    val commessaYear: Int? = null,
+    val commessaRef: String? = null,
+    val commessaCustomer: String? = null,
+    /** What the place needs, comma-separated in the server's order (TAIL_LIFT,PALLET_JACK); "" = nothing. */
+    val needs: String = "",
+    /** Loading metres in tenths: 65 = 6,5 m. */
+    val loadingDm: Int? = null,
 )
 
 @Entity(tableName = "parcel", primaryKeys = ["stopId", "barcode"], indices = [Index("stopId")])
@@ -71,7 +85,7 @@ data class ParcelEntity(
 data class OutboxOp(
     @PrimaryKey(autoGenerate = true) val seq: Long = 0,
     val opId: String,
-    /** STOP_COMPLETE, STOP_FAIL, PARCEL_SCAN or STOP_DELAY. */
+    /** STOP_COMPLETE, STOP_FAIL, PARCEL_SCAN, STOP_DELAY, STOP_READ, CHECKLIST_SUBMIT or ODOMETER. */
     val type: String,
     val stopId: String,
     /** The outcome of a closing, or the reason of a STOP_DELAY. */
@@ -91,6 +105,8 @@ data class OutboxOp(
     val km: Int? = null,
     /** CHECKLIST_SUBMIT: the template and the answers, as JSON (server inv. 58). */
     val payload: String? = null,
+    /** STOP_READ: the version of the stop the driver saw (server inv. 86). */
+    val version: Int? = null,
 ) {
     companion object {
         const val PENDING = "PENDING"

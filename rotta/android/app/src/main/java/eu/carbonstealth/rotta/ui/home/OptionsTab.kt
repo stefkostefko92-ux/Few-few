@@ -43,7 +43,7 @@ import eu.carbonstealth.rotta.ui.theme.RottaType
 import eu.carbonstealth.rotta.ui.theme.ThemeMode
 
 @Immutable
-data class PrivacyUi(
+data class OptionsUi(
     val profile: ProfileDto?,
     val session: TrackSessionEntity?,
     val companyName: String,
@@ -55,7 +55,7 @@ data class PrivacyUi(
     val upToDate: Boolean? = null,
 )
 
-class PrivacyActions(
+class OptionsActions(
     val pause: (String) -> Unit,
     val resume: (String) -> Unit,
     val endTrip: (String) -> Unit,
@@ -63,57 +63,28 @@ class PrivacyActions(
     val disconnect: () -> Unit,
     val pickTheme: (ThemeMode) -> Unit = {},
     val openNotificationSettings: () -> Unit = {},
-    val openTrips: () -> Unit = {},
-    val openDeliveries: () -> Unit = {},
     val checkUpdates: () -> Unit = {},
 )
 
-/** Transparency for the driver (android/SPEC inv. 20): what is collected, on which basis, who sees it. */
+/**
+ * „Opzioni“ (android/SPEC inv. 46). First „Posizione e privacy“ — the transparency of inv. 20 and 45 stays one tap
+ * from the tab bar: what is collected, on which basis, who sees it — then the app's own settings.
+ */
 @Composable
-fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = Modifier) {
+fun OptionsContent(ui: OptionsUi, actions: OptionsActions, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(stringResource(R.string.privacy_title), style = RottaType.Title, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp).semantics { heading() })
+        Text(stringResource(R.string.tab_options), style = RottaType.Title, modifier = Modifier.padding(start = 8.dp, top = 8.dp).semantics { heading() })
+        SectionTitle(stringResource(R.string.privacy_title))
         StateCard(ui.session, actions)
         RulesCard(ui.profile)
-        GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.openHistory), corner = 28.dp) {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Icons.History, size = 26.dp, tint = Palette.AmberSoft)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.my_positions), style = RottaType.BodyStrong)
-                    Text(stringResource(R.string.my_positions_text), style = RottaType.Caption)
-                }
-                Glyph(Icons.ChevronRight, size = 24.dp, tint = Palette.TextDim)
-            }
-        }
+        NavCard(Icons.History, Palette.AmberSoft, stringResource(R.string.my_positions), stringResource(R.string.my_positions_text), actions.openHistory)
         if (ui.companyName.isNotBlank()) {
             Text(stringResource(R.string.controller, ui.companyName), style = RottaType.Caption, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
-        GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.openTrips), corner = 28.dp) {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Icons.Route, size = 26.dp, tint = Palette.AmberSoft)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.trips_title), style = RottaType.BodyStrong)
-                    Text(stringResource(R.string.trips_sub), style = RottaType.Caption)
-                }
-                Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
-            }
-        }
-        GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.openDeliveries), corner = 28.dp) {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Icons.DoneAll, size = 26.dp, tint = Palette.Ice)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.deliveries_title), style = RottaType.BodyStrong)
-                    Text(stringResource(R.string.deliveries_sub), style = RottaType.Caption)
-                }
-                Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
-            }
-        }
+        SectionTitle(stringResource(R.string.options_app))
         AlertsCard(ui.notificationsOn, actions.openNotificationSettings)
         ThemeCard(ui.theme, actions.pickTheme)
         InfoCard(ui.versionName, ui.upToDate, actions.checkUpdates)
@@ -123,7 +94,7 @@ fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = 
 }
 
 @Composable
-private fun StateCard(session: TrackSessionEntity?, actions: PrivacyActions) {
+private fun StateCard(session: TrackSessionEntity?, actions: OptionsActions) {
     GlassPanel(Modifier.fillMaxWidth(), corner = 32.dp, sheen = true) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val paused = session?.state == TrackSessionEntity.PAUSED
@@ -169,6 +140,7 @@ private fun RulesCard(profile: ProfileDto?) {
             Text(stringResource(R.string.what_company_sees), style = RottaType.Headline, modifier = Modifier.semantics { heading() })
             if (profile == null || !profile.active) {
                 Rule(Icons.LocationOff, stringResource(R.string.rule_no_basis), stringResource(R.string.rule_no_basis_text))
+                ReadsRule(profile)
                 return@Column
             }
             val minutes = (profile.samplingSeconds + 59) / 60
@@ -183,8 +155,27 @@ private fun RulesCard(profile: ProfileDto?) {
                 val date = Times.parse(profile.legalDate)?.let { UiFormat.date(it, locale) }
                 Rule(Icons.Verified, basis, date?.let { stringResource(R.string.basis_date, it) }.orEmpty())
             }
+            ReadsRule(profile)
         }
     }
+}
+
+/**
+ * „Letta“ (server inv. 86): on only once the company turned it on, with the date the driver got the notice. Shown
+ * whatever the location basis — it is not about the position.
+ */
+@Composable
+private fun ReadsRule(profile: ProfileDto?) {
+    val locale = LocalConfiguration.current.locales[0]
+    val reads = profile?.readReceipts
+    if (reads == null) {
+        Rule(Icons.VisibilityOff, stringResource(R.string.rule_reads_off_title), stringResource(R.string.rule_reads_off_text))
+        return
+    }
+    val date = runCatching { java.time.LocalDate.parse(reads.noticeDate) }.getOrNull()
+        ?.let { UiFormat.date(it.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), locale) }
+        ?: reads.noticeDate
+    Rule(Icons.DoneAll, stringResource(R.string.rule_reads_on_title), stringResource(R.string.rule_reads_on_text, date))
 }
 
 /**

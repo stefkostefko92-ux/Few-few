@@ -31,4 +31,6 @@ data class DemoState(
     val checklistIssues: Int = 0,
     /** The odometer of the demo trip, START and END. */
     val odometer: Map<String, Int> = emptyMap(),
+    /** stopId → the version the driver read („Letta“, server inv. 86): the version only, never a time. */
+    val reads: Map<String, Int> = emptyMap(),
 )

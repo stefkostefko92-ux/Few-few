@@ -40,10 +40,10 @@
     <string name="rev_keep_note">Ако се свържеш отново със същото име, тръгват сами. Иначе се изтриват след 7 дни.</string>
     <string name="rev_reactivate">Свържи отново</string>
     <string name="rev_delete">Изтрий данните</string>
-    <string name="tab_today">Днес</string>
     <string name="tab_stops">Спирки</string>
     <string name="tab_documents">Документи</string>
-    <string name="tab_privacy">Позиция</string>
+    <string name="tab_commesse">Поръчки</string>
+    <string name="tab_options">Опции</string>
     <string name="tabs_label">Раздели</string>
     <string name="today_trip">Курс %s</string>
     <string name="today_no_trip_title">Днес нямаш курс</string>
@@ -418,5 +418,41 @@
     <plurals name="deliveries_failed">
         <item quantity="one">Неизвършена: %d (не се брои)</item>
         <item quantity="other">Неизвършени: %d (не се броят)</item>
+    </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">История</string>
+    <string name="upcoming_title">Днес и следващите дни</string>
+    <string name="upcoming_empty_title">Няма планирани курсове</string>
+    <string name="upcoming_empty_text">Курсовете, които офисът ти дава за днес и следващите дни, се появяват тук.</string>
+    <string name="day_today">Днес</string>
+    <string name="day_tomorrow">Утре</string>
+    <string name="commessa_code">Поръчка %1$s</string>
+    <string name="commessa_ref">реф. %1$s</string>
+    <string name="on_behalf">От името на %1$s</string>
+    <string name="on_behalf_title">От името на</string>
+    <string name="options_app">Приложение</string>
+    <string name="rule_reads_on_title">Потвърждение за прочитане: включено</string>
+    <string name="rule_reads_on_text">Когато отвориш спирка, офисът вижда „Прочетена“ за версията, която си видял, без часа. Изтрива се, когато спирката приключи. Информация от %1$s.</string>
+    <string name="rule_reads_off_title">Потвърждение за прочитане: изключено</string>
+    <string name="rule_reads_off_text">Офисът не вижда дали си отворил спирките.</string>
+    <string name="read_badge">Прочетена</string>
+    <string name="place_unload">Място на разтоварване</string>
+    <string name="place_load">Място на товарене</string>
+    <string name="times_title">Часове</string>
+    <string name="needs_title">Изисквания на мястото</string>
+    <string name="need_TAIL_LIFT">Падащ борд</string>
+    <string name="need_PALLET_JACK">Транспалетна количка</string>
+    <string name="need_CRANE">Кран</string>
+    <string name="need_FORKLIFT">Мотокар</string>
+    <string name="need_REFRIGERATED">Контролирана температура</string>
+    <string name="loading_m">%1$s м от пода</string>
+    <string name="origin_title">Откъде е товарът</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d от %2$d спирка приключена</item>
+        <item quantity="other">%1$d от %2$d спирки приключени</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d спирка без поръчка</item>
+        <item quantity="other">%d спирки без поръчка</item>
     </plurals>
 </resources>

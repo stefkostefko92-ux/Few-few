@@ -45,18 +45,34 @@ object Samples {
         cod, null, status, if (status == "DONE") "DONE" else null, name, phone, false, null, null, parcels, scanned,
     )
 
+    private fun StopView.order(id: String, number: Int, ref: String?, customer: String) =
+        copy(commessaId = id, commessaNumber = number, commessaYear = 2026, commessaRef = ref, commessaCustomer = customer)
+
     val stops = listOf(
-        stop("S1", 1, "PICKUP", "Ceramiche Valsamoggia", "Via Lunga 14", "40053", "Valsamoggia", "BO", 44.507, 11.13, status = "DONE", parcels = 12, scanned = 12),
+        stop("S1", 1, "PICKUP", "Ceramiche Valsamoggia", "Via Lunga 14", "40053", "Valsamoggia", "BO", 44.507, 11.13, status = "DONE", parcels = 12, scanned = 12, goods = "Piastrelle in gres, 4 bancali")
+            .order("C41", 41, "ORD-7781", "Ceramiche Valsamoggia Spa"),
         stop(
             "S2", 2, "DELIVERY", "Magazzini Reno", "Via I. Barozzi 8", "40050", "Monteveglio", "BO", 44.469, 11.096,
             requiredAt = at(8, 0), cod = 125_000, parcels = 12, scanned = 8,
             notes = "Scarico alla rampa 3. In accettazione chiedono il DDT firmato in due copie.", goods = "Piastrelle in gres, 4 bancali",
-        ),
+        ).order("C41", 41, "ORD-7781", "Ceramiche Valsamoggia Spa").copy(needs = "TAIL_LIFT,PALLET_JACK", loadingDm = 48, version = 2, readVersion = 2),
         stop("S3", 3, "DELIVERY", "Ferramenta Corticella", "Via di Corticella 181", "40128", "Bologna", "BO", 44.53, 11.35, from = at(10, 0), to = at(12, 0), parcels = 3),
         stop("S4", 4, "DELIVERY", "Edil Santerno", "Via Emilia 302", "40026", "Imola", "BO", 44.35, 11.71, parcels = 5),
-        stop("S5", 5, "PICKUP", "Vetreria del Rubicone", "Via del Lavoro 9", "47039", "Savignano sul Rubicone", "FC", 44.09, 12.40),
-        stop("S6", 6, "DELIVERY", "Casa & Cantiere", "Via Tolemaide 4", "47822", "Santarcangelo di Romagna", "RN", 44.06, 12.45, to = at(17, 0), parcels = 2),
-        stop("S7", 7, "DELIVERY", "Arredi Marecchia", "Via Marecchiese 77", "47923", "Rimini", "RN", 44.04, 12.52, parcels = 1),
+        stop("S5", 5, "PICKUP", "Vetreria del Rubicone", "Via del Lavoro 9", "47039", "Savignano sul Rubicone", "FC", 44.09, 12.40, goods = "Vetrate, 2 casse")
+            .order("C42", 42, null, "Vetreria del Rubicone Srl"),
+        stop("S6", 6, "DELIVERY", "Casa & Cantiere", "Via Tolemaide 4", "47822", "Santarcangelo di Romagna", "RN", 44.06, 12.45, to = at(17, 0), parcels = 2)
+            .order("C42", 42, null, "Vetreria del Rubicone Srl"),
+        stop("S7", 7, "DELIVERY", "Arredi Marecchia", "Via Marecchiese 77", "47923", "Rimini", "RN", 44.04, 12.52, parcels = 1)
+            .order("C42", 42, null, "Vetreria del Rubicone Srl").copy(needs = "CRANE", loadingDm = 20),
+    )
+
+    /** Tomorrow's trip, for „Commesse“: one order from Modena to Parma. */
+    val tomorrow = TripEntity("T2", "VG-2026-1203", day.plusDays(1).toString(), "PLANNED", null, "FX 391 EY", null)
+    val tomorrowStops = listOf(
+        stop("S8", 1, "PICKUP", "Salumificio Secchia", "Via Emilia Est 1200", "41122", "Modena", "MO", 44.64, 10.96, goods = "Salumi, 6 bancali")
+            .order("C43", 43, "PO 2026/118", "Salumificio Secchia Srl").copy(tripId = "T2", needs = "REFRIGERATED"),
+        stop("S9", 2, "DELIVERY", "Gastronomia Ducale", "Strada Farini 40", "43121", "Parma", "PR", 44.80, 10.33)
+            .order("C43", 43, "PO 2026/118", "Salumificio Secchia Srl").copy(tripId = "T2", needs = "REFRIGERATED,TAIL_LIFT", loadingDm = 72),
     )
 
     val parcels = (7..18).map { n -> ParcelEntity("S2", "CL 0458 2210 %02d".format(n), if (n <= 14) at(7, 40) else null) }
@@ -76,6 +92,7 @@ object Samples {
         routeReconstruction = true,
         accessPurposes = listOf("OPERATIONS", "CUSTOMER_CLAIM"),
         disciplinaryUse = false,
+        readReceipts = eu.carbonstealth.rotta.net.ReadReceiptsDto(noticeDate = "2026-12-01"),
     )
 
     val proofs = listOf(

@@ -2,8 +2,7 @@ package eu.carbonstealth.rotta.ui.routes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -18,9 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.components.GlassButton
+import eu.carbonstealth.rotta.ui.components.Modal
 import eu.carbonstealth.rotta.ui.components.PrimaryButton
 import eu.carbonstealth.rotta.ui.theme.GlassPanel
 import eu.carbonstealth.rotta.ui.theme.Glyph
@@ -62,24 +63,31 @@ fun BoxScope.MessageOverlay(app: AppViewModel) {
     }
 }
 
-/** In-tree dialog: a scrim over the map and a glass card; Back closes it. */
+/**
+ * In-tree dialog: a scrim over the map and a glass card; Back or a tap on the scrim closes it. It is drawn in the
+ * screen's [Modal] layer, so TalkBack reaches only the dialog while it is open (android/SPEC inv. 26). The scrim and
+ * the card take taps without being buttons: TalkBack finds no empty control there.
+ */
 @Composable
 fun GlassDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     BackHandler(onBack = onDismiss)
-    Box(
-        Modifier.fillMaxSize().background(Palette.NightDeep.copy(alpha = 0.72f))
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
-        contentAlignment = Alignment.Center,
-    ) {
-        GlassPanel(
-            Modifier.padding(20.dp).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null) { }
-                .semantics { paneTitle = title },
-            corner = 32.dp,
-            sheen = true,
+    val dismiss by rememberUpdatedState(onDismiss)
+    Modal {
+        Box(
+            Modifier.fillMaxSize().background(Palette.NightDeep.copy(alpha = 0.72f))
+                .pointerInput(Unit) { detectTapGestures { dismiss() } },
+            contentAlignment = Alignment.Center,
         ) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(title, style = RottaType.Title, modifier = Modifier.semantics { heading() })
-                content()
+            GlassPanel(
+                Modifier.padding(20.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }
+                    .semantics { paneTitle = title },
+                corner = 32.dp,
+                sheen = true,
+            ) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(title, style = RottaType.Title, modifier = Modifier.semantics { heading() })
+                    content()
+                }
             }
         }
     }

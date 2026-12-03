@@ -1,6 +1,5 @@
 package eu.carbonstealth.rotta.ui.routes
 
-import eu.carbonstealth.rotta.BuildConfig
 import eu.carbonstealth.rotta.update.UpdateState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -42,15 +41,12 @@ import eu.carbonstealth.rotta.tracking.TrackingService
 import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.Intents
 import eu.carbonstealth.rotta.ui.components.MapScreen
+import eu.carbonstealth.rotta.ui.home.CommesseContent
 import eu.carbonstealth.rotta.ui.home.DocumentsContent
-import eu.carbonstealth.rotta.ui.home.PrivacyActions
-import eu.carbonstealth.rotta.ui.home.PrivacyContent
-import eu.carbonstealth.rotta.ui.home.PrivacyUi
-import eu.carbonstealth.rotta.ui.home.StopsContent
+import eu.carbonstealth.rotta.ui.home.StopsHomeContent
 import eu.carbonstealth.rotta.ui.home.Tab
 import eu.carbonstealth.rotta.ui.home.TabBar
 import eu.carbonstealth.rotta.ui.home.TodayActions
-import eu.carbonstealth.rotta.ui.home.TodayContent
 import eu.carbonstealth.rotta.ui.home.TodayUi
 import eu.carbonstealth.rotta.ui.theme.MapStop
 import kotlinx.coroutines.delay
@@ -74,7 +70,7 @@ fun HomeRoute(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
+    var tab by rememberSaveable { mutableStateOf(Tab.START) }
     var confirmDisconnect by rememberSaveable { mutableStateOf(false) }
     var unsent by remember { mutableIntStateOf(0) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -96,7 +92,7 @@ fun HomeRoute(
     val serviceAlive by TrackingService.running.collectAsStateWithLifecycle()
     val demo by app.demo.collectAsStateWithLifecycle()
     val unread by app.unread.collectAsStateWithLifecycle()
-    val theme by app.theme.collectAsStateWithLifecycle()
+    val upcoming by app.upcoming.collectAsStateWithLifecycle()
     val notificationsAsked by app.notificationsAsked.collectAsStateWithLifecycle()
     // Read again on every return: the driver may have changed it in the phone's settings.
     var notificationsOn by remember { mutableStateOf(AndroidNotifier.granted(ctx)) }
@@ -119,7 +115,6 @@ fun HomeRoute(
     val update by app.update.collectAsStateWithLifecycle()
     val updating by app.updating.collectAsStateWithLifecycle()
     val updateOutcome by app.updateOutcome.collectAsStateWithLifecycle()
-    val upToDate by app.upToDate.collectAsStateWithLifecycle()
     val odoPending by app.odometerPending.collectAsStateWithLifecycle()
     val odoSkipped by app.odometerSkipped.collectAsStateWithLifecycle()
     val reading: (OdometerKind) -> Int? = { kind ->
@@ -162,8 +157,7 @@ fun HomeRoute(
             }
         },
         endTrip = endTrip,
-        openPrivacy = { tab = Tab.PRIVACY },
-        openStops = { tab = Tab.STOPS },
+        openOptions = { tab = Tab.OPTIONS },
         openChat = openChat,
         enableNotifications = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -191,10 +185,10 @@ fun HomeRoute(
     val name = identity?.driverName.orEmpty()
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
 
-    MapScreen(mapStops(stops), seed = trip?.id?.hashCode() ?: 7, dim = if (tab == Tab.TODAY) 0f else 0.5f) {
+    MapScreen(mapStops(stops), seed = trip?.id?.hashCode() ?: 7, dim = if (tab == Tab.STOPS) 0f else 0.5f) {
         Box(Modifier.fillMaxSize().padding(bottom = 86.dp)) {
             when (tab) {
-                Tab.TODAY -> TodayContent(
+                Tab.STOPS -> StopsHomeContent(
                     TodayUi(
                         now, initials, trip, stops, session, serviceAlive, profile?.active == true, pending, online || demo, clockWrong, demo, unread,
                         askNotifications = NotificationAsk.shouldOffer(Build.VERSION.SDK_INT, notificationsOn, notificationsAsked),
@@ -208,32 +202,14 @@ fun HomeRoute(
                     ),
                     todayActions,
                 )
-                Tab.STOPS -> StopsContent(stops, openStop)
+                Tab.COMMESSE -> CommesseContent(upcoming, openTrips, openDeliveries)
                 Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name })
-                Tab.PRIVACY -> PrivacyContent(
-                    PrivacyUi(
-                        profile, session, identity?.companyName.orEmpty(), theme, notificationsOn,
-                        versionName = BuildConfig.VERSION_NAME,
-                        upToDate = upToDate,
-                    ),
-                    PrivacyActions(
-                        pause = { app.pause(it) },
-                        resume = { app.resume(it) },
-                        endTrip = endTrip,
-                        openHistory = openHistory,
-                        pickTheme = { app.setTheme(it) },
-                        openNotificationSettings = { Intents.notificationSettings(ctx) },
-                        openTrips = openTrips,
-                        openDeliveries = openDeliveries,
-                        checkUpdates = { app.checkUpdates() },
-                        disconnect = {
-                            scope.launch {
-                                unsent = app.unsentCount()
-                                confirmDisconnect = true
-                            }
-                        },
-                    ),
-                )
+                Tab.OPTIONS -> OptionsRoute(app, profile, session, identity?.companyName.orEmpty(), notificationsOn, endTrip, openHistory) {
+                    scope.launch {
+                        unsent = app.unsentCount()
+                        confirmDisconnect = true
+                    }
+                }
             }
         }
         TabBar(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))

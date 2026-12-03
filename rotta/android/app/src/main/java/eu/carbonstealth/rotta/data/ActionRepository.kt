@@ -23,6 +23,8 @@ data class ChecklistAnswer(val itemId: String, val ok: Boolean, val note: String
 data class ChecklistPayload(val templateId: String, val answers: List<ChecklistAnswerDto>)
 
 /** Driver actions: written to the outbox first, so the screen shows them at once (android/SPEC inv. 7). */
+const val STOP_READ = "STOP_READ"
+
 class ActionRepository(private val db: RottaDatabase, private val clock: ServerClock) {
     sealed interface Result {
         data object Queued : Result
@@ -50,6 +52,32 @@ class ActionRepository(private val db: RottaDatabase, private val clock: ServerC
             )
             db.trips().clearConflict(stopId)
             Result.Queued
+        }
+    }
+
+    /**
+     * „Letta“ (android/SPEC inv. 47): the driver opened a stop still to do. Only when the company turned it on
+     * (`enabled`, from the profile); one STOP_READ per version, without the time — nothing when the server or the
+     * queue already has it. True when one was queued.
+     */
+    suspend fun markRead(stop: StopView, enabled: Boolean): Boolean {
+        if (!enabled || stop.effectiveStatus != "PENDING" || stop.readCurrent) return false
+        return db.withTransaction {
+            if ((db.outbox().pendingReadVersion(stop.id) ?: -1) >= stop.version) return@withTransaction false
+            db.outbox().insert(
+                OutboxOp(
+                    opId = UUID.randomUUID().toString(),
+                    type = STOP_READ,
+                    stopId = stop.id,
+                    outcomeCode = null,
+                    note = null,
+                    collectedCents = null,
+                    barcode = null,
+                    at = clock.now(),
+                    version = stop.version,
+                ),
+            )
+            true
         }
     }
 

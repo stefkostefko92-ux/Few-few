@@ -13,6 +13,9 @@ class TripRepository(private val db: RottaDatabase, private val api: DriverApi) 
 
     fun stops(tripId: String): Flow<List<StopView>> = db.trips().observeStops(tripId)
 
+    /** Every stop of every trip on the phone, for „Commesse“ (android/SPEC inv. 46). */
+    fun allStops(): Flow<List<StopView>> = db.trips().observeAllStops()
+
     fun parcels(stopId: String): Flow<List<ParcelEntity>> = db.trips().observeParcels(stopId)
 
     suspend fun pull(): ApiResult<Unit> = when (val r = api.trips()) {
@@ -84,5 +87,14 @@ class TripRepository(private val db: RottaDatabase, private val api: DriverApi) 
         delayEtaAt = Times.parse(s.delayEtaAt),
         legDistanceM = s.legDistanceM,
         legDurationS = s.legDurationS,
+        version = s.version,
+        readVersion = s.readVersion,
+        commessaId = s.commessa?.id,
+        commessaNumber = s.commessa?.number,
+        commessaYear = s.commessa?.year,
+        commessaRef = s.commessa?.reference,
+        commessaCustomer = s.commessa?.customer?.name,
+        needs = StopNeeds.encode(s.needs),
+        loadingDm = s.loadingDm,
     )
 }

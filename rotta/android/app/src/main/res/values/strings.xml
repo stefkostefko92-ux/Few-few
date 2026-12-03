@@ -48,10 +48,10 @@
     <string name="rev_reactivate">Collega di nuovo</string>
     <string name="rev_delete">Elimina i dati</string>
 
-    <string name="tab_today">Oggi</string>
     <string name="tab_stops">Fermate</string>
     <string name="tab_documents">Documenti</string>
-    <string name="tab_privacy">Privacy</string>
+    <string name="tab_commesse">Commesse</string>
+    <string name="tab_options">Opzioni</string>
     <string name="tabs_label">Sezioni</string>
 
     <string name="today_trip">Viaggio %s</string>
@@ -455,5 +455,43 @@
         <item quantity="one">Non consegnata: %d (non conta)</item>
         <item quantity="many">Non consegnate: %d (non contano)</item>
         <item quantity="other">Non consegnate: %d (non contano)</item>
+    </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">Cronologia</string>
+    <string name="upcoming_title">Oggi e prossimi giorni</string>
+    <string name="upcoming_empty_title">Nessun viaggio in programma</string>
+    <string name="upcoming_empty_text">I viaggi che l\'ufficio ti assegna per oggi e i prossimi giorni compaiono qui.</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_tomorrow">Domani</string>
+    <string name="commessa_code">Commessa %1$s</string>
+    <string name="commessa_ref">rif. %1$s</string>
+    <string name="on_behalf">Per conto di %1$s</string>
+    <string name="on_behalf_title">Per conto di</string>
+    <string name="options_app">App</string>
+    <string name="rule_reads_on_title">Conferma di lettura: attiva</string>
+    <string name="rule_reads_on_text">Quando apri una fermata, l\'ufficio vede «Letta» per la versione che hai visto, senza l\'ora. Si cancella quando la fermata si chiude. Informativa del %1$s.</string>
+    <string name="rule_reads_off_title">Conferma di lettura: spenta</string>
+    <string name="rule_reads_off_text">L\'ufficio non vede se hai aperto le fermate.</string>
+    <string name="read_badge">Letta</string>
+    <string name="place_unload">Luogo di scarico</string>
+    <string name="place_load">Luogo di carico</string>
+    <string name="times_title">Orari</string>
+    <string name="needs_title">Caratteristiche</string>
+    <string name="need_TAIL_LIFT">Sponda idraulica</string>
+    <string name="need_PALLET_JACK">Transpallet</string>
+    <string name="need_CRANE">Gru</string>
+    <string name="need_FORKLIFT">Muletto</string>
+    <string name="need_REFRIGERATED">Temperatura controllata</string>
+    <string name="loading_m">%1$s m di pianale</string>
+    <string name="origin_title">Origine del carico</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d di %2$d fermata fatta</item>
+        <item quantity="many">%1$d di %2$d fermate fatte</item>
+        <item quantity="other">%1$d di %2$d fermate fatte</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d fermata senza commessa</item>
+        <item quantity="many">%d fermate senza commessa</item>
+        <item quantity="other">%d fermate senza commessa</item>
     </plurals>
 </resources>
