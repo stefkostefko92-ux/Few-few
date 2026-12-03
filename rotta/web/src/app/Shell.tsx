@@ -52,9 +52,12 @@ export function Shell({ live }: { live: boolean }) {
     <div className="flex min-h-dvh">
       <nav
         aria-label="Rotta"
-        className="sticky top-0 flex h-dvh w-[84px] shrink-0 flex-col items-stretch gap-1 overflow-y-auto border-r border-line bg-panel px-2 py-4"
+        className="sticky top-0 flex h-dvh w-[92px] shrink-0 flex-col items-stretch gap-1 overflow-x-hidden overflow-y-auto border-r border-line bg-panel px-2 py-4 md:w-56 md:px-3"
       >
-        <div className="mb-4 flex items-center justify-center gap-1.5" title="Rotta">
+        <div
+          className="mb-4 flex items-center justify-center gap-1.5 md:justify-start md:px-3"
+          title="Rotta"
+        >
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
           <span className="text-[17px] font-extrabold tracking-tight">Rotta</span>
         </div>
@@ -68,7 +71,7 @@ export function Shell({ live }: { live: boolean }) {
             to={n.to}
             end={n.to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold ${
+              `flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-left md:text-[14px] ${
                 isActive ? 'bg-road text-ink' : 'text-ink-3 hover:bg-road hover:text-ink'
               }`
             }
@@ -92,13 +95,13 @@ export function Shell({ live }: { live: boolean }) {
                 </span>
               )}
             </span>
-            <span>{t(n.label)}</span>
+            <span className="max-w-full break-words hyphens-auto">{t(n.label)}</span>
           </NavLink>
         ))}
         <button
           type="button"
           onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign('/') })}
-          className="mt-auto flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11.5px] font-semibold text-ink-3 hover:bg-road hover:text-ink"
+          className="mt-auto flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11.5px] font-semibold text-ink-3 hover:bg-road hover:text-ink md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-[14px]"
         >
           <Icon name="Logout" size={22} />
           <span>{t('nav.logout')}</span>

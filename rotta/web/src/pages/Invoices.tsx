@@ -4,9 +4,11 @@ import { useCustomers } from '@/api/queries';
 import { useBillableTrips, useCreateInvoice, useInvoices, type Invoice } from '@/api/invoices';
 import { useI18n } from '@/i18n/I18n';
 import { money } from '@/lib/format';
+import { matches } from '@/lib/search';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { SelectField } from '@/ui/Field';
+import { SearchField } from '@/ui/SearchField';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 
 /** Фактурите по година (SPEC инв. 71); нова — от курсовете на един възложител. */
@@ -116,10 +118,21 @@ export function Invoices() {
   const [year, setYear] = useState(thisYear);
   const list = useInvoices(year);
   const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const rows = (list.data ?? []).filter((i) =>
+    matches(
+      query,
+      i.number,
+      i.customer.name,
+      t(`invoices.status.${invoiceState(i)}`),
+      new Date(i.issueDate).toLocaleDateString(tag, { timeZone: 'UTC' }),
+    ),
+  );
 
   return (
     <>
       <PageHeader title={t('invoices.title')}>
+        <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         <SelectField
           label={t('invoices.year')}
           value={String(year)}
@@ -139,7 +152,10 @@ export function Invoices() {
         {list.data && list.data.length === 0 && (
           <Empty icon="Description" text={t('invoices.empty')} />
         )}
-        {list.data && list.data.length > 0 && (
+        {list.data && list.data.length > 0 && rows.length === 0 && (
+          <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
+        )}
+        {rows.length > 0 && (
           <table className="w-full text-[14px]">
             <thead>
               <tr className="text-left text-[13px] text-ink-3">
@@ -151,7 +167,7 @@ export function Invoices() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {list.data.map((i) => {
+              {rows.map((i) => {
                 const st = invoiceState(i);
                 return (
                   <tr key={i.id}>

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Terms } from '@/api/billing';
 import { api, ApiError } from '@/api/client';
 import { TermsCheck } from '@/billing/TermsCheck';
-import { useI18n } from '@/i18n/I18n';
+import { LocaleSwitch, useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
@@ -57,7 +57,12 @@ export function InvitePage({ token }: { token: string }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-road px-4 py-10">
       <Panel className="w-full max-w-md p-8">
-        <h1 className="mb-1 text-2xl font-extrabold">Rotta</h1>
+        <div className="mb-1 flex items-center">
+          <h1 className="text-2xl font-extrabold">Rotta</h1>
+          <span className="ml-auto">
+            <LocaleSwitch />
+          </span>
+        </div>
         {fatal && <Notice tone="error">{t(fatal)}</Notice>}
         {info && !done && (
           <form onSubmit={submit} className="flex flex-col gap-4">

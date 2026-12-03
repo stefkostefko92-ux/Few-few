@@ -4,12 +4,14 @@ import { useActiveAssignments } from '@/api/assignments';
 import { useDrivers, useFleet, useSaveFleet, type FleetKind } from '@/api/queries';
 import { Assignments } from '@/fleet/Assignments';
 import { todayIso } from '@/lib/format';
+import { matches } from '@/lib/search';
 import type { Vehicle } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { Segmented, TextField } from '@/ui/Field';
+import { SearchField } from '@/ui/SearchField';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 
 /** Влекачи и ремаркета: регистрационен номер и описание. */
@@ -31,6 +33,15 @@ export function Fleet() {
     const d = (drivers.data ?? []).find((x) => x.id === id);
     return d ? `${d.firstName} ${d.lastName}` : '';
   };
+  const driversOf = (vehicleId: string) =>
+    (active.data ?? [])
+      .filter((a) => a.vehicleId === vehicleId)
+      .map((a) => nameOf(a.driverId))
+      .filter(Boolean);
+  const [query, setQuery] = useState('');
+  const rows = (items.data ?? []).filter((v) =>
+    matches(query, v.plate, v.description, ...(kind === 'vehicles' ? driversOf(v.id) : [])),
+  );
 
   const open = (v: Partial<Vehicle>) => {
     setEditing(v);
@@ -59,6 +70,7 @@ export function Fleet() {
   return (
     <>
       <PageHeader title={t('fleet.title')}>
+        <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         <Segmented
           label={t('fleet.title')}
           value={kind}
@@ -79,10 +91,15 @@ export function Fleet() {
           <Empty icon="LocalShipping" text={t('fleet.empty')} />
         </Panel>
       )}
-      {items.data && items.data.length > 0 && (
+      {items.data && items.data.length > 0 && rows.length === 0 && (
+        <Panel>
+          <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
+        </Panel>
+      )}
+      {rows.length > 0 && (
         <Panel>
           <ul className="divide-y divide-line">
-            {items.data.map((v) => (
+            {rows.map((v) => (
               <li key={v.id} className="flex items-center gap-4 px-5 py-3">
                 <span className="num w-32 font-bold tracking-wide">{v.plate}</span>
                 <span className="flex-1 text-ink-2">
@@ -90,10 +107,7 @@ export function Fleet() {
                   {kind === 'vehicles' && (
                     <span className="block text-[13px] text-ink-3">
                       {(() => {
-                        const names = (active.data ?? [])
-                          .filter((a) => a.vehicleId === v.id)
-                          .map((a) => nameOf(a.driverId))
-                          .filter(Boolean);
+                        const names = driversOf(v.id);
                         return names.length
                           ? t('assign.current', { names: names.join(', ') })
                           : t('assign.none');

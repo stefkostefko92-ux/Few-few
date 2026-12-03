@@ -4,9 +4,11 @@ import { useTrips } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { addDays, dayLabel, todayIso } from '@/lib/format';
+import { matches } from '@/lib/search';
 import { Icon } from '@/ui/Icon';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 import { Button } from '@/ui/Button';
+import { SearchField } from '@/ui/SearchField';
 import { ImportCsv } from '@/trips/ImportCsv';
 
 /** Курсовете от седмица назад до седмица напред (сървърът дава до 31 дни — SPEC инв. 48). */
@@ -16,10 +18,22 @@ export function Trips() {
   const today = todayIso();
   const trips = useTrips(addDays(today, -7), addDays(today, 14));
   const [importing, setImporting] = useState(false);
+  const [query, setQuery] = useState('');
+  const rows = (trips.data ?? []).filter((trip) =>
+    matches(
+      query,
+      dayLabel(trip.date.slice(0, 10), tag, { month: 'short' }),
+      trip.reference,
+      trip.driver && `${trip.driver.firstName} ${trip.driver.lastName}`,
+      trip.vehicle?.plate,
+      t(`trip.status.${trip.status}`),
+    ),
+  );
   return (
     <>
       {importing && <ImportCsv onClose={() => setImporting(false)} />}
       <PageHeader title={t('trips.title')}>
+        <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         {can(me, 'DISPATCHER') && (
           <Button icon="Upload" onClick={() => setImporting(true)}>
             {t('import.action')}
@@ -41,7 +55,15 @@ export function Trips() {
           <Empty icon="Route" text={t('trips.empty')} />
         </Panel>
       )}
-      {trips.data && trips.data.length > 0 && (
+      {trips.data && trips.data.length > 0 && rows.length === 0 && (
+        <Panel>
+          <Empty
+            icon="Search"
+            text={`${t('common.noMatches', { q: query.trim() })} ${t('trips.searchScope')}`}
+          />
+        </Panel>
+      )}
+      {rows.length > 0 && (
         <Panel className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[14px]">
             <thead className="text-[13px] text-ink-3">
@@ -60,7 +82,7 @@ export function Trips() {
               </tr>
             </thead>
             <tbody>
-              {trips.data.map((trip) => (
+              {rows.map((trip) => (
                 <tr key={trip.id} className="border-b border-line last:border-0 hover:bg-panel-2">
                   <td className="px-5 py-3 first-letter:uppercase">
                     <Link to={`/viaggi/${trip.id}`} className="font-semibold hover:underline">
