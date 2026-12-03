@@ -34,6 +34,7 @@ private fun outcomeText(outcome: InstallOutcome?): String? = when (outcome) {
     InstallOutcome.NeedsPermission -> stringResource(R.string.update_permission)
     InstallOutcome.Offline -> stringResource(R.string.update_offline)
     InstallOutcome.BadChecksum, InstallOutcome.BadSigner -> stringResource(R.string.update_bad)
+    InstallOutcome.WrongVersion -> stringResource(R.string.update_wrong_version)
     else -> null
 }
 

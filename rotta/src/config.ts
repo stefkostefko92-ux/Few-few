@@ -115,6 +115,8 @@ export interface AppConfig {
   appReleaseDir: string | null;
   /** Таванът на APK, качен от мастър панела (SPEC инв. 64). */
   maxApkBytes: number;
+  /** applicationId на приложението за клиентите (`android/app/build.gradle.kts`); демото и debug — не. */
+  appPackage: string;
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -162,6 +164,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     appReleaseDir: e.APP_RELEASE_DIR ? resolve(e.APP_RELEASE_DIR) : null,
     maxApkBytes: 150 * 1024 * 1024,
+    appPackage: 'eu.carbonstealth.rotta',
     opencageUrl: e.OPENCAGE_URL,
     fcmTokenUrl: 'https://oauth2.googleapis.com/token',
     fcmApiUrl: 'https://fcm.googleapis.com/v1',

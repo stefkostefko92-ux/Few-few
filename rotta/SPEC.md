@@ -419,14 +419,20 @@ Rotta е TMS в облака за италиански превозвачи (con
 
 64. **Мастърът качва и публикува APK от панела; телефонът проверява подписа както досега** (инв. 61, android
     инв. 41).
-    - `POST /api/v1/master/releases?versionCode=&versionName=&minSupported=` — суров APK до 150 MB, само мастър.
-      Потокът се пише във временен файл в `APP_RELEASE_DIR`, SHA-256 се смята в движение. Над тавана → 413.
-    - Приема се само ZIP (`PK\x03\x04`) с `AndroidManifest.xml`, иначе 415 `NOT_APK`. `versionCode` е уникален
-      (иначе 409 `VERSION_EXISTS`) и `minSupported` ≤ `versionCode` (иначе 400). Каченото още не е публикувано. Одит
+    - `POST /api/v1/master/releases?minSupported=` — суров APK до 150 MB, само мастър. Потокът се пише във
+      временен файл в `APP_RELEASE_DIR`, SHA-256 се смята в движение. Над тавана → 413.
+    - Пакетът, `versionCode` и `versionName` се четат от двоичния `AndroidManifest.xml` на APK-то (ZIP → AXML,
+      манифест до 1 MB след разархивиране) — **никога от ръчно въведено число**: ръчен код, различен от файла,
+      праща телефоните в безкрайно обновяване към същата версия (случаят от 03.12.2026). Не е ZIP, няма манифест
+      или не се чете → 415 `NOT_APK`; пакет, различен от `eu.carbonstealth.rotta` (демо, debug, чуждо) → 422
+      `WRONG_APP`. `versionCode` е уникален (иначе 409 `VERSION_EXISTS`); `minSupported` по подразбиране е
+      `versionCode` и не е над него (иначе 400 `MIN_SUPPORTED`). Каченото още не е публикувано. Одит
       `master.release.upload`.
     - `GET /api/v1/master/releases` — всички издания: SHA-256, размер, кой и кога, кое е публикувано.
-    - `POST /api/v1/master/releases/:id/publish` иска парола и TOTP. Записва `release.json` атомарно (временен файл
-      + rename) и от следващата заявка телефоните виждат това издание. Връщане назад: по-старо издание се публикува
+    - `POST /api/v1/master/releases/:id/publish` иска парола и TOTP. Файлът на изданието се чете отново: пакет или
+      `versionCode`, различни от записа (издание от времето на ръчния код) → 409 `VERSION_MISMATCH`, нищо не се
+      публикува. Записва `release.json` атомарно (временен файл + rename) и от следващата заявка телефоните виждат
+      това издание. Връщане назад: по-старо издание се публикува
       по същия начин. Одит `master.release.publish`.
     - Без `APP_RELEASE_DIR` → 409 `RELEASES_OFF`.
 

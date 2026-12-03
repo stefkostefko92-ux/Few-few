@@ -377,6 +377,7 @@
     <string name="update_permission">Разреши на Rotta да инсталира обновяването, после докосни „Обнови“ отново.</string>
     <string name="update_offline">Без мрежа: опитай, когато се върне сигналът.</string>
     <string name="update_bad">Сваленият файл не е валиден: не се инсталира.</string>
+    <string name="update_wrong_version">Файлът на сървъра не е обявената версия: не се инсталира. Обади се в офиса.</string>
     <string name="info_title">Информация</string>
     <string name="info_version">Версия %1$s</string>
     <string name="info_check">Провери за обновявания</string>

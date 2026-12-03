@@ -12,6 +12,7 @@ import { ReauthDialog } from './Reauth';
 
 const UPLOAD_ERRORS: Record<string, MessageKey> = {
   NOT_APK: 'master.app.err.NOT_APK',
+  WRONG_APP: 'master.app.err.WRONG_APP',
   VERSION_EXISTS: 'master.app.err.VERSION_EXISTS',
   MIN_SUPPORTED: 'master.app.err.MIN_SUPPORTED',
   TOO_LARGE: 'master.app.err.TOO_LARGE',
@@ -25,33 +26,30 @@ function UploadForm() {
   const { t } = useI18n();
   const upload = useUploadRelease();
   const [file, setFile] = useState<File | null>(null);
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
   const [min, setMin] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<{ name: string; code: number } | null>(null);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!file) return;
     setError(null);
-    setDone(false);
+    setDone(null);
     try {
-      await upload.mutateAsync({
+      const { release } = await upload.mutateAsync({
         file,
-        versionCode: Number(code),
-        versionName: name.trim(),
-        minSupported: Number(min || code),
+        minSupported: min ? Number(min) : null,
       });
-      setDone(true);
+      setDone({ name: release.versionName, code: release.versionCode });
       setFile(null);
+      setMin('');
     } catch (err) {
       const key = err instanceof ApiError ? UPLOAD_ERRORS[err.code] : undefined;
       setError(t(key ?? 'error.validation'));
     }
   }
   return (
-    <form onSubmit={submit} className="grid grid-cols-1 gap-4 md:grid-cols-4">
-      <div className="md:col-span-4">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr_auto]">
+      <div className="md:col-span-3">
         <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="apk-file">
           {t('master.app.file')}
         </label>
@@ -64,21 +62,6 @@ function UploadForm() {
         />
       </div>
       <TextField
-        label={t('master.app.versionCode')}
-        inputMode="numeric"
-        required
-        className="num"
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-      />
-      <TextField
-        label={t('master.app.versionName')}
-        required
-        placeholder="1.4.0"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <TextField
         label={t('master.app.minSupported')}
         inputMode="numeric"
         className="num"
@@ -87,23 +70,20 @@ function UploadForm() {
         onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))}
       />
       <div className="flex items-end">
-        <Button
-          type="submit"
-          variant="primary"
-          icon="Upload"
-          disabled={!file || !code || !name || upload.isPending}
-        >
+        <Button type="submit" variant="primary" icon="Upload" disabled={!file || upload.isPending}>
           {upload.isPending ? t('master.app.uploading') : t('master.app.upload')}
         </Button>
       </div>
       {error && (
-        <div className="md:col-span-4">
+        <div className="md:col-span-3">
           <Notice tone="error">{error}</Notice>
         </div>
       )}
       {done && (
-        <div className="md:col-span-4">
-          <Notice tone="ok">{t('master.app.uploaded')}</Notice>
+        <div className="md:col-span-3">
+          <Notice tone="ok">
+            {t('master.app.uploaded', { name: done.name, code: String(done.code) })}
+          </Notice>
         </div>
       )}
     </form>
@@ -123,11 +103,14 @@ export function Releases() {
       await publish.mutateAsync({ id: asking, ...r });
       setAsking(null);
     } catch (e) {
+      const code = e instanceof ApiError ? e.code : '';
       setError(
         t(
-          e instanceof ApiError && e.code === 'REAUTH_FAILED'
+          code === 'REAUTH_FAILED'
             ? 'master.err.REAUTH_FAILED'
-            : 'error.validation',
+            : code === 'VERSION_MISMATCH'
+              ? 'master.app.err.VERSION_MISMATCH'
+              : 'error.validation',
         ),
       );
     }

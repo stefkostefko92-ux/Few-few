@@ -399,6 +399,7 @@
     <string name="update_permission">Permite que Rotta instale la actualización y toca «Actualizar» otra vez.</string>
     <string name="update_offline">Sin red: vuelve a intentarlo cuando regrese la señal.</string>
     <string name="update_bad">El archivo descargado no es válido: no se instala.</string>
+    <string name="update_wrong_version">El archivo del servidor no es la versión anunciada: no se instala. Avisa a la oficina.</string>
     <string name="info_title">Información</string>
     <string name="info_version">Versión %1$s</string>
     <string name="info_check">Buscar actualizaciones</string>

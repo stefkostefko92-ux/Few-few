@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.security.MessageDigest
 
-/** The app updates itself only from our server, with the same checksum and the same signer (android/SPEC inv. 41). */
+/** The app updates itself only from our server, with the same checksum, version and signer (android/SPEC inv. 41). */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class)
 class UpdateManagerTest {
@@ -28,7 +28,12 @@ class UpdateManagerTest {
     private val dir = File(f.context.cacheDir, "updates-test").also { it.deleteRecursively() }
     private val installer = FakeInstaller()
     private var sameSigner = true
-    private val updates = UpdateManager(f.api, dir, currentCode = 10, signer = { sameSigner }, installer = installer)
+    private var fileCode: Long? = 12
+    private val check = object : ApkCheck {
+        override fun sameSigner(apk: File) = sameSigner
+        override fun versionCode(apk: File) = fileCode
+    }
+    private val updates = UpdateManager(f.api, dir, currentCode = 10, check = check, installer = installer)
 
     @After fun close() {
         dir.deleteRecursively()
@@ -68,6 +73,23 @@ class UpdateManagerTest {
         assertEquals(InstallOutcome.BadSigner, updates.install())
         assertTrue(installer.installed.isEmpty())
         assertFalse(dir.listFiles().orEmpty().any { it.extension == "apk" })
+    }
+
+    @Test fun `a file that is not the announced version is never installed, so the app cannot loop on its own update`() = runTest {
+        // 03.12.2026: the release said 123, the file was versionCode 1 (the installed one).
+        f.identify()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.always("GET /app/latest", json(200, release(12, 11)))
+        f.server.always("GET /app/apk", MockResponse.Builder().code(200).body(Buffer().write(apk)).build())
+        assertTrue(updates.check() is UpdateState.Required)
+        fileCode = 10
+        assertEquals(InstallOutcome.WrongVersion, updates.install())
+        fileCode = null
+        assertEquals(InstallOutcome.WrongVersion, updates.install())
+        assertTrue(installer.installed.isEmpty())
+        assertFalse(dir.listFiles().orEmpty().any { it.extension == "apk" })
+        fileCode = 12
+        assertEquals(InstallOutcome.Started, updates.install())
     }
 
     @Test fun `without the permission to install, the phone is asked first`() = runTest {

@@ -377,6 +377,7 @@
     <string name="update_permission">Allow Rotta to install the update, then tap “Update” again.</string>
     <string name="update_offline">No network: try again when the signal is back.</string>
     <string name="update_bad">The downloaded file is not valid: it is not installed.</string>
+    <string name="update_wrong_version">The file on the server is not the announced version: it is not installed. Tell the office.</string>
     <string name="info_title">About</string>
     <string name="info_version">Version %1$s</string>
     <string name="info_check">Check for updates</string>

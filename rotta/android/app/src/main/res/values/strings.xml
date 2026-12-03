@@ -413,6 +413,7 @@
     <string name="update_permission">Consenti a Rotta di installare l\'aggiornamento, poi tocca di nuovo «Aggiorna».</string>
     <string name="update_offline">Senza rete: riprova quando torna il segnale.</string>
     <string name="update_bad">Il file scaricato non è valido: non viene installato.</string>
+    <string name="update_wrong_version">Il file sul server non è la versione annunciata: non viene installato. Avvisa l\'ufficio.</string>
     <string name="info_title">Informazioni</string>
     <string name="info_version">Versione %1$s</string>
     <string name="info_check">Verifica aggiornamenti</string>

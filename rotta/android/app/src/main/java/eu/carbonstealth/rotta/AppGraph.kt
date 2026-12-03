@@ -18,7 +18,7 @@ import eu.carbonstealth.rotta.notify.AndroidNotifier
 import eu.carbonstealth.rotta.push.PushChannel
 import eu.carbonstealth.rotta.route.RouteRepository
 import eu.carbonstealth.rotta.update.AndroidInstaller
-import eu.carbonstealth.rotta.update.AndroidSignerCheck
+import eu.carbonstealth.rotta.update.AndroidApkCheck
 import eu.carbonstealth.rotta.update.UpdateManager
 import eu.carbonstealth.rotta.push.PushChannels
 import eu.carbonstealth.rotta.security.KeystoreCipher
@@ -64,7 +64,7 @@ class AppGraph(private val context: Context) {
     val chat = ChatRepository(db, api, clock, state)
     val routes = RouteRepository(api)
     val installer = AndroidInstaller(context)
-    val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidSignerCheck(context), installer)
+    val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidApkCheck(context), installer)
     val notifier = AndroidNotifier(context)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
 

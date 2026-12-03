@@ -12,18 +12,22 @@ import android.content.pm.Signature
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.IntentCompat
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import java.io.File
 import java.security.MessageDigest
 
-/** The signers of an APK and of the installed app, compared as SHA-256 of the certificates. */
-class AndroidSignerCheck(private val context: Context) : SignerCheck {
+/** The signers of an APK and of the installed app (SHA-256 of the certificates) and the APK's versionCode. */
+class AndroidApkCheck(private val context: Context) : ApkCheck {
     override fun sameSigner(apk: File): Boolean {
         val pm = context.packageManager
         val theirs = pm.getPackageArchiveInfo(apk.path, flags())?.let(::signers).orEmpty()
         val ours = pm.getPackageInfo(context.packageName, flags()).let(::signers)
         return theirs.isNotEmpty() && theirs == ours
     }
+
+    override fun versionCode(apk: File): Long? =
+        context.packageManager.getPackageArchiveInfo(apk.path, 0)?.let(PackageInfoCompat::getLongVersionCode)
 
     @Suppress("DEPRECATION") // GET_SIGNATURES only below API 28, where nothing else exists
     private fun flags(): Int =

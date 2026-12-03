@@ -399,6 +399,7 @@
     <string name="update_permission">Permite-i lui Rotta să instaleze actualizarea, apoi atinge din nou „Actualizează”.</string>
     <string name="update_offline">Fără rețea: încearcă din nou când revine semnalul.</string>
     <string name="update_bad">Fișierul descărcat nu e valid: nu se instalează.</string>
+    <string name="update_wrong_version">Fișierul de pe server nu e versiunea anunțată: nu se instalează. Anunță biroul.</string>
     <string name="info_title">Informații</string>
     <string name="info_version">Versiunea %1$s</string>
     <string name="info_check">Caută actualizări</string>
