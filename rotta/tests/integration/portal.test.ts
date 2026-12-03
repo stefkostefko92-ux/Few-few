@@ -134,14 +134,16 @@ describe('портал и внос (М14)', { skip }, () => {
     assert.equal(json.status, 200);
     const body = json.body.toString('utf8');
     assert.ok(!/priceCents|driver|45000|lat|lng/.test(body), body);
+    // Браузър на български — порталът пак е на италиански: езикът е само от ?lang=.
     const html = await fetch(h.base + path, {
-      headers: { accept: 'text/html', 'accept-language': 'en' },
+      headers: { accept: 'text/html', 'accept-language': 'bg-BG,bg;q=0.9' },
     });
     const page = await html.text();
     assert.equal(html.status, 200);
     assert.match(html.headers.get('content-security-policy') ?? '', /style-src 'nonce-/);
-    assert.match(page, /<html lang="en">/);
-    assert.match(page, /Your shipments/);
+    assert.match(page, /<html lang="it">/, 'италиански по подразбиране');
+    const en = await fetch(`${h.base}${path}?lang=en`, { headers: { accept: 'text/html' } });
+    assert.match(await en.text(), /Your shipments/);
     assert.match(page, /Magazzino &lt;Rossi&gt;/, 'екраниран');
     assert.doesNotMatch(page, /<script/);
     assert.equal(html.headers.get('cache-control'), 'no-store');
@@ -151,7 +153,7 @@ describe('портал и внос (М14)', { skip }, () => {
       headers: { accept: 'text/html', 'accept-language': 'en' },
     });
     const bgPage = await bg.text();
-    assert.match(bgPage, /<html lang="bg">/, '?lang= пред Accept-Language');
+    assert.match(bgPage, /<html lang="bg">/, '?lang=bg');
     assert.match(bgPage, /Вашите пратки/);
     const gone = await fetch(`${h.base}/c/${'x'.repeat(43)}`, {
       headers: { accept: 'text/html', 'accept-language': 'en' },
@@ -159,7 +161,11 @@ describe('портал и внос (М14)', { skip }, () => {
     assert.equal(gone.status, 404);
     assert.match(gone.headers.get('content-type') ?? '', /text\/html/);
     assert.match(gone.headers.get('content-security-policy') ?? '', /default-src 'none'/);
-    assert.match(await gone.text(), /Link not valid/);
+    assert.match(await gone.text(), /<html lang="it">/, 'и страницата за грешка — на италиански');
+    const goneEn = await fetch(`${h.base}/c/${'x'.repeat(43)}?lang=en`, {
+      headers: { accept: 'text/html' },
+    });
+    assert.match(await goneEn.text(), /Link not valid/);
   });
 
   test('73: POD — само доставена доставка на този клиент; другият клиент вижда само своята спирка', async () => {

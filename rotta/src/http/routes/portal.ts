@@ -17,7 +17,7 @@ import { portalLang } from '../portal-text.js';
  * на доставените си доставки.
  */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const langOf = (req: Request) => portalLang(req.query, req.headers['accept-language']);
+const langOf = (req: Request) => portalLang(req.query);
 
 /** В браузъра — страница на езика на клиента, без подробности защо; иначе JSON (SPEC инв. 73). */
 function sendPortalError(req: Request, res: Response, status: 404 | 429): void {
@@ -149,7 +149,7 @@ export function portalPublicRoutes(deps: AppDeps): Router {
     ) {
       throw notFound();
     }
-    const lang = portalLang(req.query, undefined);
+    const lang = portalLang(req.query);
     const pdf = await renderPod(deps.db, deps.config, link.companyId, stopId, lang);
     if (!pdf) throw notFound();
     await audit(deps.db, {
