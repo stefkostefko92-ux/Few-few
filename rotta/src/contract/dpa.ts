@@ -1,4 +1,5 @@
 import type { Block, Ctx } from './document.js';
+import { SAMPLING_SECONDS } from '../domain/tracking.js';
 import { SUPPLIER } from './supplier.js';
 
 /**
@@ -162,7 +163,7 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Geolocalizzazione:',
-    'posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 60–900 secondi; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.',
+    `posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza ${SAMPLING_SECONDS.min}–${SAMPLING_SECONDS.max} secondi, sotto 300 secondi solo con motivazione scritta registrata; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.`,
   );
   li(
     'Audit:',

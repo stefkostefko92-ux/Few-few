@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { isValidLiveViewRoles, ROLES } from '../../domain/roles.js';
+import { SAMPLING_SECONDS } from '../../domain/tracking.js';
 import { audit } from '../../services/audit.js';
 import { closeSessions } from '../../services/devices.js';
 import { loadProfile, profileView } from '../../services/tracking.js';
@@ -19,7 +20,7 @@ const ProfileBody = z.strictObject({
   legalReference: z.string().trim().min(1).max(120).optional(),
   legalDate: z.iso.date().optional(),
   legalDocumentId: z.uuid().optional(),
-  samplingSeconds: z.number().int().min(120).max(900),
+  samplingSeconds: z.number().int().min(SAMPLING_SECONDS.min).max(SAMPLING_SECONDS.max),
   samplingJustification: z.string().trim().min(10).max(500).optional(),
   retentionDays: z.number().int().min(1).max(90),
   maxSessionHours: z.number().int().min(1).max(24),

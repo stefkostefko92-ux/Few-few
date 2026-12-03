@@ -2,7 +2,7 @@
 
 # Accordo sul trattamento dei dati personali
 
-_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.2_
+_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.3_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -83,7 +83,7 @@ Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati pre
 - **Sessioni ufficio:** cookie httpOnly, Secure, SameSite=Strict, 12 ore; chiuse al logout e al cambio password; il ruolo è riletto dal database a ogni richiesta.
 - **Dispositivi:** attivazione con QR monouso (15 minuti, conservato come hash); token di accesso di 15 minuti; token di rinnovo ruotato a ogni uso (il riuso disattiva il dispositivo); dispositivo revocabile.
 - **File:** solo immagini fino a 15 MB, ricodificate senza metadati (compresa la posizione EXIF) e cifrate AES-256-GCM con chiave per azienda.
-- **Geolocalizzazione:** posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 60–900 secondi; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.
+- **Geolocalizzazione:** posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 120–900 secondi, sotto 300 secondi solo con motivazione scritta registrata; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.
 - **Audit:** il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura dello storico posizioni e ogni esportazione sono registrate.
 - **Log:** mai coordinate, email, token o valori di input non validi.
 - **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.
