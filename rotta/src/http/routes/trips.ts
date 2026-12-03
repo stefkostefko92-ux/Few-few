@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { audit, diff } from '../../services/audit.js';
-import { enqueue } from '../../jobs/queue.js';
+import { signalDrivers, syncDriver } from '../../services/driver-events.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
+import { driverEventsOf, eventsOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
 import {
   RangeQuery,
   StopBody,
@@ -20,8 +20,11 @@ import {
 export function tripRoutes(deps: AppDeps): Router {
   const r = Router();
 
-  const tripChanged = (companyId: string, tripId: string): void =>
+  /** След успешната транзакция: офисът опреснява курса, а телефоните на шофьорите синхронизират (инв. 79). */
+  const tripChanged = (companyId: string, tripId: string, drivers: Set<string>): void => {
     eventsOf(deps).emit(companyId, { type: 'trip', tripId });
+    signalDrivers(driverEventsOf(deps), companyId, drivers);
+  };
 
   r.get('/trips', requireRole('VIEWER'), async (req, res) => {
     const companyId = companyOf(res);
@@ -54,6 +57,7 @@ export function tripRoutes(deps: AppDeps): Router {
   r.post('/trips', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const body = parse(TripBody, req.body);
+    const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       await assertOwned(tx, companyId, body);
       for (const s of body.stops ?? []) await assertCustomer(tx, companyId, s.customerId);
@@ -87,11 +91,11 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { stops: t.stops.length },
       });
-      if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
+      await syncDriver(tx, t.driverId, drivers);
       await scheduleRouting(tx, await settingsOf(deps).routing(), t.id);
       return t;
     });
-    tripChanged(companyId, trip.id);
+    tripChanged(companyId, trip.id, drivers);
     res.status(201).json({ trip });
   });
 
@@ -108,6 +112,7 @@ export function tripRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const id = uuidParam(req);
     const body = parse(TripPatch, req.body);
+    const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       const before = await tx.trip.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
@@ -127,12 +132,11 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: diff(before, body) ?? {},
       });
-      for (const driverId of new Set([before.driverId, t.driverId])) {
-        if (driverId) await enqueue(tx, 'PUSH_SYNC', { driverId });
-      }
+      await syncDriver(tx, before.driverId, drivers);
+      await syncDriver(tx, t.driverId, drivers);
       return t;
     });
-    tripChanged(companyId, id);
+    tripChanged(companyId, id, drivers);
     res.json({ trip });
   });
 
@@ -140,19 +144,20 @@ export function tripRoutes(deps: AppDeps): Router {
    * A stop changed by the office is a change of the trip for the phone: the version moves (so the driver is
    * told "trip changed") and the driver gets the sync signal (SPEC inv. 54).
    */
-  async function tripTouched(tx: Tx, tripId: string): Promise<void> {
+  async function tripTouched(tx: Tx, tripId: string, drivers: Set<string>): Promise<void> {
     const t = await tx.trip.update({
       where: { id: tripId },
       data: { version: { increment: 1 } },
       select: { driverId: true },
     });
-    if (t.driverId) await enqueue(tx, 'PUSH_SYNC', { driverId: t.driverId });
+    await syncDriver(tx, t.driverId, drivers);
   }
 
   r.post('/trips/:id/stops', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const tripId = uuidParam(req);
     const body = parse(StopBody, req.body);
+    const drivers = new Set<string>();
     const stop = await deps.db.$transaction(async (tx) => {
       const trip = await tx.trip.findFirst({ where: { id: tripId, companyId } });
       if (!trip) throw notFound();
@@ -174,11 +179,11 @@ export function tripRoutes(deps: AppDeps): Router {
         entityId: s.id,
         actorUserId: officeOf(res).userId,
       });
-      await tripTouched(tx, tripId);
+      await tripTouched(tx, tripId, drivers);
       await scheduleRouting(tx, await settingsOf(deps).routing(), tripId);
       return s;
     });
-    tripChanged(companyId, tripId);
+    tripChanged(companyId, tripId, drivers);
     res.status(201).json({ stop });
   });
 
@@ -187,6 +192,7 @@ export function tripRoutes(deps: AppDeps): Router {
     const id = uuidParam(req);
     const body = parse(StopPatch, req.body);
     if (!Object.keys(body).length) throw badRequest('EMPTY_PATCH');
+    const drivers = new Set<string>();
     const stop = await deps.db.$transaction(async (tx) => {
       const before = await tx.stop.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
@@ -203,11 +209,11 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: diff(before, body) ?? {},
       });
-      await tripTouched(tx, s.tripId);
+      await tripTouched(tx, s.tripId, drivers);
       await scheduleRouting(tx, await settingsOf(deps).routing(), s.tripId);
       return s;
     });
-    tripChanged(companyId, stop.tripId);
+    tripChanged(companyId, stop.tripId, drivers);
     res.json({ stop });
   });
 

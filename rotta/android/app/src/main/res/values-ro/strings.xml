@@ -403,4 +403,27 @@
     <string name="info_version">Versiunea %1$s</string>
     <string name="info_check">Caută actualizări</string>
     <string name="info_uptodate">Este ultima versiune.</string>
+
+    <!-- "Le mie consegne" (android/SPEC inv. 43) -->
+    <string name="deliveries_title">Livrările mele</string>
+    <string name="deliveries_sub">Luna calendaristică și verificarea biroului</string>
+    <string name="deliveries_loading">Se încarcă livrările…</string>
+    <string name="deliveries_prev">Luna precedentă</string>
+    <string name="deliveries_next">Luna următoare</string>
+    <string name="deliveries_offline">Fără rețea: livrările apar când revine semnalul.</string>
+    <string name="deliveries_saved">Fără rețea: date încărcate la %1$s.</string>
+    <string name="deliveries_total">Livrări efectuate în lună</string>
+    <string name="deliveries_pending">De verificat: %1$d</string>
+    <string name="deliveries_last_check">Ultima verificare a biroului: %1$s</string>
+    <string name="deliveries_never_checked">Biroul nu a verificat încă.</string>
+    <string name="deliveries_empty">Nicio livrare în această lună.</string>
+    <string name="deliveries_trip">Cursa %1$s</string>
+    <string name="deliveries_checked">verificată</string>
+    <string name="deliveries_unchecked">de verificat</string>
+    <string name="deliveries_truncated">Lună prea lungă: se văd doar primele rânduri.</string>
+    <plurals name="deliveries_failed">
+        <item quantity="one">Nelivrată: %d (nu se numără)</item>
+        <item quantity="few">Nelivrate: %d (nu se numără)</item>
+        <item quantity="other">Nelivrate: %d (nu se numără)</item>
+    </plurals>
 </resources>

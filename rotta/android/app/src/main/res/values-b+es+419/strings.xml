@@ -403,4 +403,27 @@
     <string name="info_version">Versión %1$s</string>
     <string name="info_check">Buscar actualizaciones</string>
     <string name="info_uptodate">Es la última versión.</string>
+
+    <!-- "Le mie consegne" (android/SPEC inv. 43) -->
+    <string name="deliveries_title">Mis entregas</string>
+    <string name="deliveries_sub">El mes calendario y la verificación de la oficina</string>
+    <string name="deliveries_loading">Cargando las entregas…</string>
+    <string name="deliveries_prev">Mes anterior</string>
+    <string name="deliveries_next">Mes siguiente</string>
+    <string name="deliveries_offline">Sin red: las entregas se ven cuando vuelve la señal.</string>
+    <string name="deliveries_saved">Sin red: datos cargados a las %1$s.</string>
+    <string name="deliveries_total">Entregas realizadas en el mes</string>
+    <string name="deliveries_pending">Por verificar: %1$d</string>
+    <string name="deliveries_last_check">Última verificación de la oficina: %1$s</string>
+    <string name="deliveries_never_checked">La oficina todavía no verificó.</string>
+    <string name="deliveries_empty">No hay entregas en este mes.</string>
+    <string name="deliveries_trip">Viaje %1$s</string>
+    <string name="deliveries_checked">verificada</string>
+    <string name="deliveries_unchecked">por verificar</string>
+    <string name="deliveries_truncated">Mes demasiado largo: solo se ven las primeras filas.</string>
+    <plurals name="deliveries_failed">
+        <item quantity="one">No entregada: %d (no cuenta)</item>
+        <item quantity="many">No entregadas: %d (no cuentan)</item>
+        <item quantity="other">No entregadas: %d (no cuentan)</item>
+    </plurals>
 </resources>

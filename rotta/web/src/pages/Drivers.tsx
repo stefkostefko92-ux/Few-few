@@ -17,6 +17,7 @@ import {
 import { useI18n } from '@/i18n/I18n';
 import { useActiveAssignments } from '@/api/assignments';
 import { Assignments } from '@/fleet/Assignments';
+import { Deliveries } from '@/drivers/Deliveries';
 import { todayIso } from '@/lib/format';
 import { matches } from '@/lib/search';
 import type { MessageKey } from '@/i18n/it';
@@ -61,6 +62,7 @@ export function Drivers() {
   const [error, setError] = useState<MessageKey | null>(null);
   const [query, setQuery] = useState('');
   const [vehicle, setVehicle] = useState<{ id: string; plate: string } | null>(null);
+  const [deliveriesOf, setDeliveriesOf] = useState<{ id: string; name: string } | null>(null);
   const vehiclesOf = (id: string) =>
     (active.data ?? [])
       .filter((a) => a.driverId === id)
@@ -153,6 +155,16 @@ export function Drivers() {
                 <div className="min-w-[240px] flex-1">
                   <AccountState d={d} />
                 </div>
+                {manage && (
+                  // И за неактивен шофьор: последният му месец още се проверява (SPEC инв. 78).
+                  <Button
+                    small
+                    icon="DoneAll"
+                    onClick={() => setDeliveriesOf({ id: d.id, name: fullName(d) })}
+                  >
+                    {t('deliveries.action')}
+                  </Button>
+                )}
                 {d.active && (
                   <div className="flex flex-wrap gap-2">
                     {dispatch && (
@@ -206,6 +218,7 @@ export function Drivers() {
       )}
       {drivers.isPending && <p className="text-ink-3">{t('common.loading')}</p>}
       {vehicle && <Assignments vehicle={vehicle} onClose={() => setVehicle(null)} />}
+      {deliveriesOf && <Deliveries driver={deliveriesOf} onClose={() => setDeliveriesOf(null)} />}
       <NewDriverDialog open={creating} onClose={() => setCreating(false)} onAccount={setTemp} />
       <AccountDialog driver={accountFor} onClose={() => setAccountFor(null)} onAccount={setTemp} />
       <TempPasswordDialog account={temp} onClose={() => setTemp(null)} />

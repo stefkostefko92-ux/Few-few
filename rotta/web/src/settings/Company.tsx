@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError } from '@/api/client';
 import {
   useCompanyProfile,
   useSaveCompanyProfile,
@@ -50,6 +51,19 @@ const draftOf = (p: CompanyProfile): Draft => ({
 });
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
 
+/** Какво да поправи човек, по поле; PEC е имейл. Непознато поле → общото съобщение. */
+const FIX: Partial<Record<Field, MessageKey>> = {
+  taxCode: 'company.err.taxCode',
+  iban: 'company.err.iban',
+  province: 'company.err.province',
+  postalCode: 'company.err.postalCode',
+  country: 'company.err.country',
+  email: 'company.err.email',
+  pec: 'company.err.email',
+  reaOffice: 'company.err.reaOffice',
+};
+const isField = (f: string): f is Field => FIELDS.some((x) => x.key === f);
+
 export function CompanySettings() {
   const { t } = useI18n();
   const me = useSession();
@@ -58,6 +72,15 @@ export function CompanySettings() {
   const save = useSaveCompanyProfile();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState(false);
+  // Полетата, които сървърът отказа (инв. 70): оцветени, с обяснение; първото получава фокуса.
+  const [invalid, setInvalid] = useState<ReadonlySet<Field>>(new Set());
+  const form = useRef<HTMLFormElement>(null);
+  // Само след отказано запазване — не при всяка поправка, иначе фокусът скача, докато човек пише.
+  const [rejected, setRejected] = useState(0);
+  useEffect(() => {
+    if (rejected > 0)
+      form.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
+  }, [rejected]);
   useEffect(() => {
     if (profile.data) setDraft(draftOf(profile.data));
   }, [profile.data]);
@@ -68,6 +91,7 @@ export function CompanySettings() {
     e.preventDefault();
     if (!draft) return;
     setError(false);
+    setInvalid(new Set());
     save.reset();
     try {
       await save.mutateAsync({
@@ -86,13 +110,16 @@ export function CompanySettings() {
         reaOffice: orNull(draft.reaOffice)?.toUpperCase() ?? null,
         reaNumber: orNull(draft.reaNumber),
       });
-    } catch {
+    } catch (e) {
       setError(true);
+      if (e instanceof ApiError) setInvalid(new Set(e.fields.filter(isField)));
+      setRejected((n) => n + 1);
     }
   }
+  const wrong = FIELDS.filter((f) => invalid.has(f.key));
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <p className="text-[14px] text-ink-2">{t('company.lead')}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
         <dt className="text-ink-3">{t('company.name')}</dt>
@@ -110,11 +137,21 @@ export function CompanySettings() {
             maxLength={f.max}
             type={f.key === 'email' || f.key === 'pec' ? 'email' : 'text'}
             value={draft[f.key]}
-            onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+            error={invalid.has(f.key) ? t(FIX[f.key] ?? 'company.err.other') : null}
+            onChange={(e) => {
+              setDraft({ ...draft, [f.key]: e.target.value });
+              if (invalid.has(f.key)) setInvalid(new Set([...invalid].filter((k) => k !== f.key)));
+            }}
           />
         ))}
       </fieldset>
-      {error && <Notice tone="error">{t('error.validation')}</Notice>}
+      {error && (
+        <Notice tone="error">
+          {wrong.length > 0
+            ? t('company.invalid', { fields: wrong.map((f) => t(f.label)).join(', ') })
+            : t('error.validation')}
+        </Notice>
+      )}
       {save.isSuccess && <Notice tone="ok">{t('company.saved')}</Notice>}
       {editable && (
         <div>

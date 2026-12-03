@@ -19,6 +19,17 @@ export const documentsEn: Record<keyof typeof documentsIt, string> = {
   'company.alboNumber': 'Road haulage register number (Albo)',
   'company.save': 'Save company details',
   'company.saved': 'Company details saved.',
+  'company.invalid': 'Check the highlighted fields: {fields}.',
+  'company.err.taxCode':
+    'Invalid tax code: 11 digits for a company, 16 characters for a person. Check the last character too.',
+  'company.err.iban':
+    'Invalid IBAN: check the digits (Italian IBANs have 27 characters, e.g. IT60 X054 …).',
+  'company.err.province': 'Write the province code, e.g. MI.',
+  'company.err.postalCode': 'An Italian postcode has 5 digits.',
+  'company.err.country': 'Two letters, e.g. IT.',
+  'company.err.email': 'Invalid email address.',
+  'company.err.reaOffice': 'Province code of the Chamber of Commerce, e.g. MI.',
+  'company.err.other': 'Invalid value.',
   'editor.cmr': 'Consignment note / CMR details',
   'editor.cmrHint':
     'If left empty, the sender is the trip’s previous pickup and the consignee is this stop. Empty boxes are filled in by hand on paper.',

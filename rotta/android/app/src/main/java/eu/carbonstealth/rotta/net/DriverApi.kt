@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
@@ -75,6 +76,14 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
 
     /** This driver's trips of the last 90 days, with the km (server inv. 60). */
     suspend fun tripHistory(): ApiResult<TripHistoryResponse> = authed(get("trip-history"), decoder(TripHistoryResponse.serializer()))
+
+    /** This driver's deliveries in [month] (YYYY-MM, Rome) and the counter the office resets (server inv. 78). */
+    suspend fun deliveries(month: String): ApiResult<DeliveriesResponse> =
+        authed(get("deliveries", mapOf("month" to month)), decoder(DeliveriesResponse.serializer()))
+
+    /** The live "sync" signal while the app is in front (server inv. 79); the caller reads and closes the body. */
+    suspend fun openEvents(): ApiResult<Response> =
+        withAuth(get("events").header("Accept", "text/event-stream")) { http.stream(it) }
 
     /** The company's pre-trip check, or none (server inv. 58). */
     suspend fun checklist(): ApiResult<ChecklistResponse> = authed(get("checklist"), decoder(ChecklistResponse.serializer()))

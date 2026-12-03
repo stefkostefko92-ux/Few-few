@@ -86,6 +86,29 @@ class DriverApiTest {
         assertTrue(clock.isWrong)
     }
 
+    @Test fun `deliveries ask for the month and read the server's month (server inv 78)`() = runTest {
+        s.on("POST /token/refresh", json(200, pair))
+        s.on(
+            "GET /deliveries",
+            json(
+                200,
+                """{"month":"2026-12","total":2,"failedCount":1,"pending":1,"lastCheckAt":"2026-12-01T17:00:00.000Z",
+                   "items":[{"stopId":"s2","tripId":"t","reference":"BO-1","completedAt":"2026-12-02T09:05:00.000Z","name":"A","city":null,"outcomeCode":null,"checked":false},
+                            {"stopId":"s1","tripId":"t","reference":null,"completedAt":"2026-12-01T08:30:00.000Z","name":"B","city":"Bologna","outcomeCode":"DONE","checked":true}],
+                   "failed":[{"stopId":"s3","tripId":"t","reference":null,"completedAt":"2026-12-02T10:40:00.000Z","name":"C","city":null,"outcomeCode":"ABSENT","checked":false}],
+                   "checks":[{"id":"c1","checkedAt":"2026-12-01T17:00:00.000Z","deliveries":1}],"truncated":false}""",
+            ),
+        )
+        val r = s.api(MemoryVault()).deliveries("2026-12")
+        assertTrue(r is ApiResult.Ok)
+        val m = (r as ApiResult.Ok).value
+        assertEquals(2, m.total)
+        assertEquals(1, m.pending)
+        assertEquals(listOf(false, true), m.items.map { it.checked })
+        assertEquals("ABSENT", m.failed.single().outcomeCode)
+        assertEquals("2026-12", s.sent("GET /deliveries").single().url.queryParameter("month"))
+    }
+
     @Test fun `no network is Offline, not an exception`() = runTest {
         val api = s.api(MemoryVault())
         s.close()

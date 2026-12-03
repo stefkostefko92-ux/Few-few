@@ -64,6 +64,7 @@ class PrivacyActions(
     val pickTheme: (ThemeMode) -> Unit = {},
     val openNotificationSettings: () -> Unit = {},
     val openTrips: () -> Unit = {},
+    val openDeliveries: () -> Unit = {},
     val checkUpdates: () -> Unit = {},
 )
 
@@ -98,6 +99,17 @@ fun PrivacyContent(ui: PrivacyUi, actions: PrivacyActions, modifier: Modifier = 
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.trips_title), style = RottaType.BodyStrong)
                     Text(stringResource(R.string.trips_sub), style = RottaType.Caption)
+                }
+                Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
+            }
+        }
+        GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.openDeliveries), corner = 28.dp) {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.DoneAll, size = 26.dp, tint = Palette.Ice)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.deliveries_title), style = RottaType.BodyStrong)
+                    Text(stringResource(R.string.deliveries_sub), style = RottaType.Caption)
                 }
                 Glyph(Icons.ChevronRight, size = 22.dp, tint = Palette.TextDim)
             }

@@ -2,6 +2,7 @@ package eu.carbonstealth.rotta.demo
 
 import eu.carbonstealth.rotta.net.AppLatestResponse
 import eu.carbonstealth.rotta.net.TripHistoryResponse
+import eu.carbonstealth.rotta.net.DeliveriesResponse
 import eu.carbonstealth.rotta.net.RouteDto
 import eu.carbonstealth.rotta.net.RouteBody
 import eu.carbonstealth.rotta.net.ChecklistResponse
@@ -105,6 +106,11 @@ class DemoBackend(
         "GET checklist" -> ok(req, ChecklistResponse.serializer(), ChecklistResponse(DemoData.CHECKLIST))
         "GET app/latest" -> ok(req, AppLatestResponse.serializer(), AppLatestResponse(null))
         "GET trip-history" -> ok(req, TripHistoryResponse.serializer(), TripHistoryResponse(listOf(DemoData.history(DemoData.trip(today(), zone, state)))))
+        "GET deliveries" -> ok(
+            req,
+            DeliveriesResponse.serializer(),
+            DemoData.deliveries(DemoData.trip(today(), zone, state), req.url.queryParameter("month").orEmpty(), today()),
+        )
         "POST route" -> {
             val where = parse(RouteBody.serializer(), body)
             val to = DemoData.coordsOf(where.stopId)

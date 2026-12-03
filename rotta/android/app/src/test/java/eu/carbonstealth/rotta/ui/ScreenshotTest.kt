@@ -7,6 +7,11 @@ import eu.carbonstealth.rotta.net.HistoryStopsDto
 import eu.carbonstealth.rotta.net.HistoryTripDto
 import eu.carbonstealth.rotta.ui.history.TripHistoryUi
 import eu.carbonstealth.rotta.ui.history.TripHistoryContent
+import eu.carbonstealth.rotta.ui.deliveries.DeliveriesContent
+import eu.carbonstealth.rotta.ui.deliveries.DeliveriesUi
+import eu.carbonstealth.rotta.net.DeliveriesResponse
+import eu.carbonstealth.rotta.net.DeliveryRowDto
+import java.time.YearMonth
 import eu.carbonstealth.rotta.ui.odometer.OdometerDialog
 import eu.carbonstealth.rotta.data.OdometerKind
 import eu.carbonstealth.rotta.route.RouteEstimate
@@ -265,6 +270,32 @@ abstract class ScreensBase(private val tag: String, private val demoBadge: Boole
             ),
             noop,
         )
+    }
+
+    @Test fun deliveries() = shot("4_consegne", dim = 0.6f) {
+        fun row(id: String, at: String, name: String, city: String, checked: Boolean, outcome: String? = null) =
+            DeliveryRowDto(id, "T1", "DEMO-02", at, name, city, outcome, checked)
+        DeliveriesContent(
+            DeliveriesUi(
+                YearMonth.of(2026, 12),
+                YearMonth.of(2026, 12),
+                DeliveriesResponse(
+                    month = "2026-12",
+                    total = 3,
+                    failedCount = 1,
+                    pending = 2,
+                    lastCheckAt = "2026-12-01T17:00:00Z",
+                    items = listOf(
+                        row("s3", "2026-12-02T14:10:00Z", "Casa & Cantiere", "Santarcangelo di Romagna", false),
+                        row("s2", "2026-12-02T09:05:00Z", "Ferramenta Corticella", "Bologna", false),
+                        row("s1", "2026-12-01T08:30:00Z", "Magazzini Reno", "Monteveglio", true),
+                    ),
+                    failed = listOf(row("s4", "2026-12-02T10:40:00Z", "Edil Santerno", "Imola", false, "ABSENT")),
+                ),
+                offline = false,
+            ),
+            noop,
+        ) {}
     }
 
     @Test fun updateRequired() = shot("0_aggiornamento", dim = 0.6f) {

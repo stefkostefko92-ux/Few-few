@@ -75,7 +75,7 @@ describe('документи (М11)', { skip }, () => {
     const viewer = await login(h, A.users.VIEWER);
     const body = {
       legalName: 'Trasporti Alfa S.r.l.',
-      taxCode: '01234567890',
+      taxCode: '01234567897',
       address: 'Via Emilia 10',
       postalCode: '40100',
       city: 'Bologna',
@@ -110,6 +110,32 @@ describe('документи (М11)', { skip }, () => {
       ).status,
       400,
     );
+    // Контролни знаци: всички полета с грешка наведнъж, за да ги оцвети уебът (инв. 70).
+    const wrong = await call(h, 'PUT', '/api/v1/company-profile', {
+      cookie: admin,
+      body: {
+        ...body,
+        taxCode: '0202020202',
+        province: 'Milano',
+        postalCode: '2009',
+        iban: 'IT02 0202 0202 0202 0202 0',
+      },
+    });
+    assert.equal(wrong.status, 400);
+    assert.deepEqual(
+      [...new Set((wrong.json.issues as string[]).map((i) => i.split(':')[0]))].sort(),
+      ['iban', 'postalCode', 'province', 'taxCode'],
+    );
+    assert.equal(
+      (
+        await call(h, 'PUT', '/api/v1/company-profile', {
+          cookie: admin,
+          body: { ...body, iban: 'IT60 X054 2811 1010 0000 0123 456' },
+        })
+      ).status,
+      200,
+      'IBAN с интервали е валиден',
+    );
     const ok = await call(h, 'PUT', '/api/v1/company-profile', { cookie: admin, body });
     assert.equal(ok.status, 200, JSON.stringify(ok.json));
     const got = await call(h, 'GET', '/api/v1/company-profile', { cookie: viewer });
@@ -117,9 +143,11 @@ describe('документи (М11)', { skip }, () => {
     assert.equal(p.province, 'BO');
     assert.equal(p.country, 'IT');
     assert.equal(p.name, 'Trasporti alfa');
+    assert.equal(p.iban, 'IT60X0542811101000000123456', 'IBAN без интервалите');
+    // Два успешни записа (IBAN-ът и целият профил); отказаните не пишат в одита.
     assert.equal(
       await h.db.auditLog.count({ where: { companyId: A.id, action: 'company.profile' } }),
-      1,
+      2,
     );
   });
 

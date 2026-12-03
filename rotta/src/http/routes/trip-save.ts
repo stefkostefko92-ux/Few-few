@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { enqueue } from '../../jobs/queue.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
+import { signalDrivers, syncDriver } from '../../services/driver-events.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 import {
   StopFields,
   TripFields,
@@ -33,6 +33,7 @@ export function tripSaveRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const id = uuidParam(req);
     const { stops, ...fields } = parse(SaveBody, req.body);
+    const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       const before = await tx.trip.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
@@ -68,13 +69,13 @@ export function tripSaveRoutes(deps: AppDeps): Router {
         meta: { created, updated },
       });
       const t = await tx.trip.findUniqueOrThrow({ where: { id }, include: tripInclude });
-      for (const driverId of new Set([before.driverId, t.driverId])) {
-        if (driverId) await enqueue(tx, 'PUSH_SYNC', { driverId });
-      }
+      await syncDriver(tx, before.driverId, drivers);
+      await syncDriver(tx, t.driverId, drivers);
       await scheduleRouting(tx, await settingsOf(deps).routing(), id);
       return t;
     });
     eventsOf(deps).emit(companyId, { type: 'trip', tripId: id });
+    signalDrivers(driverEventsOf(deps), companyId, drivers);
     res.json({ trip, savedAt: nowOf(deps) });
   });
 

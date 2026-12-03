@@ -109,6 +109,7 @@ model Company {
   tripCosts          TripCost[]
   portalLinks        CustomerPortalLink[]
   vehicleAssignments VehicleAssignment[]
+  deliveryChecks     DeliveryCheck[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -399,6 +400,7 @@ model Driver {
   tachoFiles         TachoFile[]
   tachoActivities    TachoActivity[]
   vehicleAssignments VehicleAssignment[]
+  deliveryChecks     DeliveryCheck[]
   devices            Device[]
   activations        ActivationCode[]
   sessions           TrackingSession[]
@@ -688,18 +690,40 @@ model Stop {
   outcomeNote         String?
   completedAt         DateTime?
   completedByDeviceId String?    @db.Uuid
+  /// Проверката от офиса, която е отчела тази доставка (SPEC инв. 78); null — още непроверена.
+  deliveryCheckId     String?    @db.Uuid
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
 
-  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trip        Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  parcels     Parcel[]
-  attachments Attachment[]
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  deliveryCheck DeliveryCheck? @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
+  parcels       Parcel[]
+  attachments   Attachment[]
 
   @@index([tripId, seq])
-  @@index([companyId])
+  @@index([companyId, completedAt])
   @@index([customerId])
+  @@index([deliveryCheckId])
+}
+
+/// Проверка на доставките на шофьор от офиса (SPEC инв. 78): само добавяне; отчетените спирки сочат към нея.
+model DeliveryCheck {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  driverId    String   @db.Uuid
+  checkedAt   DateTime @default(now())
+  /// Колко доставки е отчела — видяното от офиса в момента на проверката.
+  deliveries  Int
+  checkedById String?  @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  stops   Stop[]
+
+  @@index([companyId, driverId, checkedAt])
+  @@index([driverId])
 }
 
 model Parcel {

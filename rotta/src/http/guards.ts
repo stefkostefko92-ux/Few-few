@@ -143,43 +143,60 @@ export function requireExactly(...roles: Role[]) {
 }
 
 /**
- * Bearer токен на устройството. `passwordPending` пуска само маршрутите, нужни за смяната на временната парола
- * (инв. 42): `password` и `logout`.
+ * Устройството зад Bearer токена, проверено наново в базата: отписване, активен шофьор и акаунт, същата фирма
+ * (H2). `null` — невалидно. Ползва го и потокът към телефона при всяка повторна проверка (инв. 79).
  */
-export function deviceSession(deps: AppDeps, opts: { passwordPending?: boolean } = {}) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const auth = req.get('authorization') ?? '';
-    const m = /^Bearer (\S+)$/.exec(auth);
-    if (!m?.[1]) throw unauthorized();
-    const claims = await verifyDevice(m[1], deps.config.deviceJwtSecret);
-    if (!claims) throw unauthorized();
-    const device = await deps.db.device.findUnique({
-      where: { id: claims.deviceId },
-      include: {
-        driver: { select: { active: true } },
-        user: { select: { active: true, mustChangePassword: true } },
-      },
-    });
-    // Всяка заявка проверява отписването и активността на шофьора и на акаунта му (H2).
-    if (
-      !device ||
-      device.revokedAt ||
-      !device.driver.active ||
-      (device.user !== null && !device.user.active) ||
-      device.companyId !== claims.companyId ||
-      device.driverId !== claims.driverId
-    ) {
-      throw unauthorized();
-    }
-    if (device.user?.mustChangePassword && !opts.passwordPending) {
-      throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED');
-    }
-    res.locals.device = {
+export async function resolveDevice(
+  deps: AppDeps,
+  token: string,
+): Promise<{ device: DeviceContext; mustChangePassword: boolean } | null> {
+  if (!token) return null;
+  const claims = await verifyDevice(token, deps.config.deviceJwtSecret);
+  if (!claims) return null;
+  const device = await deps.db.device.findUnique({
+    where: { id: claims.deviceId },
+    include: {
+      driver: { select: { active: true } },
+      user: { select: { active: true, mustChangePassword: true } },
+    },
+  });
+  if (
+    !device ||
+    device.revokedAt ||
+    !device.driver.active ||
+    (device.user !== null && !device.user.active) ||
+    device.companyId !== claims.companyId ||
+    device.driverId !== claims.driverId
+  ) {
+    return null;
+  }
+  return {
+    device: {
       deviceId: device.id,
       companyId: device.companyId,
       driverId: device.driverId,
       userId: device.userId,
-    } satisfies DeviceContext;
+    },
+    mustChangePassword: device.user?.mustChangePassword ?? false,
+  };
+}
+
+/** Bearer токенът от заглавката или празен низ. */
+export const bearerOf = (req: Request): string =>
+  /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1] ?? '';
+
+/**
+ * Bearer токен на устройството при всяка заявка. `passwordPending` пуска само маршрутите, нужни за смяната на
+ * временната парола (инв. 42): `password` и `logout`.
+ */
+export function deviceSession(deps: AppDeps, opts: { passwordPending?: boolean } = {}) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const found = await resolveDevice(deps, bearerOf(req));
+    if (!found) throw unauthorized();
+    if (found.mustChangePassword && !opts.passwordPending) {
+      throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED');
+    }
+    res.locals.device = found.device;
     next();
   };
 }

@@ -381,4 +381,26 @@
     <string name="info_version">Version %1$s</string>
     <string name="info_check">Check for updates</string>
     <string name="info_uptodate">This is the latest version.</string>
+
+    <!-- "Le mie consegne" (android/SPEC inv. 43) -->
+    <string name="deliveries_title">My deliveries</string>
+    <string name="deliveries_sub">The calendar month and the office\'s check</string>
+    <string name="deliveries_loading">Loading the deliveries…</string>
+    <string name="deliveries_prev">Previous month</string>
+    <string name="deliveries_next">Next month</string>
+    <string name="deliveries_offline">No network: the deliveries show when the signal is back.</string>
+    <string name="deliveries_saved">No network: data loaded at %1$s.</string>
+    <string name="deliveries_total">Deliveries made this month</string>
+    <string name="deliveries_pending">To check: %1$d</string>
+    <string name="deliveries_last_check">Last office check: %1$s</string>
+    <string name="deliveries_never_checked">The office has not checked yet.</string>
+    <string name="deliveries_empty">No deliveries this month.</string>
+    <string name="deliveries_trip">Trip %1$s</string>
+    <string name="deliveries_checked">checked</string>
+    <string name="deliveries_unchecked">to check</string>
+    <string name="deliveries_truncated">Month too long: only the first rows are shown.</string>
+    <plurals name="deliveries_failed">
+        <item quantity="one">Not delivered: %d (not counted)</item>
+        <item quantity="other">Not delivered: %d (not counted)</item>
+    </plurals>
 </resources>

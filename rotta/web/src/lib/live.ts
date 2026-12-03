@@ -7,12 +7,15 @@ import type { QueryClient } from '@tanstack/react-query';
  */
 type Signal =
   | { type: 'trip' | 'stop' | 'session' | 'position'; tripId: string; stopId?: string }
-  | { type: 'chat'; driverId: string };
+  | { type: 'chat'; driverId: string }
+  | { type: 'deliveries'; driverId: string };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
   const o = v as Record<string, unknown>;
-  return o.type === 'chat' ? typeof o.driverId === 'string' : typeof o.tripId === 'string';
+  return o.type === 'chat' || o.type === 'deliveries'
+    ? typeof o.driverId === 'string'
+    : typeof o.tripId === 'string';
 }
 
 export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
@@ -33,15 +36,21 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['chat', data.driverId] });
         return;
       }
+      if (data.type === 'deliveries') {
+        void client.invalidateQueries({ queryKey: ['deliveries', data.driverId] });
+        return;
+      }
       if (data.type === 'position') {
         void client.invalidateQueries({ queryKey: ['live'] });
         return;
       }
+      // Свършена спирка може да е доставка — броячът в „Consegne“ се опреснява (инв. 78).
+      if (data.type === 'stop') void client.invalidateQueries({ queryKey: ['deliveries'] });
       void client.invalidateQueries({ queryKey: ['board'] });
       void client.invalidateQueries({ queryKey: ['trips'] });
       void client.invalidateQueries({ queryKey: ['trip', data.tripId] });
     };
-    for (const type of ['trip', 'stop', 'session', 'position', 'chat']) {
+    for (const type of ['trip', 'stop', 'session', 'position', 'chat', 'deliveries']) {
       source.addEventListener(type, onSignal as EventListener);
     }
     source.onopen = () => setConnected(true);
