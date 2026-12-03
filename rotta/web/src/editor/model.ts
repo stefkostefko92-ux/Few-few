@@ -44,6 +44,8 @@ export interface StopDraft {
   loadingM: string;
   /** „7/2026“ — спирката е дошла от commessa и се маха само с нея (SPEC инв. 84). */
   commessa?: string;
+  /** Записаните стойности: непипнато поле се връща както е дошло и версията не мърда (SPEC инв. 86). */
+  saved?: Pick<PlanStop, 'province' | 'requiredAt' | 'windowFrom' | 'windowTo'>;
 }
 
 /** Полетата за планиране, общи за спирката на курса и шаблона на commessa-та. */
@@ -143,6 +145,12 @@ export function draftOf(s: PlanStop): StopDraft {
     needs: needsOf(s.needs ?? []),
     loadingM: dmToMetersInput(s.loadingDm ?? null),
     ...(s.commessa ? { commessa: commessaCode(s.commessa) } : {}),
+    saved: {
+      province: s.province,
+      requiredAt: s.requiredAt,
+      windowFrom: s.windowFrom,
+      windowTo: s.windowTo,
+    },
   };
 }
 
@@ -162,6 +170,19 @@ export type DraftErrors = Partial<
 >;
 
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
+
+/** Провинцията с главни букви; записаната остава, ако е същата без значение от регистъра. */
+function provinceOf(input: string, saved: string | null | undefined): string | null {
+  const v = orNull(input)?.toUpperCase() ?? null;
+  return v !== null && saved?.toUpperCase() === v ? saved : v;
+}
+
+/** Часът на датата на курса; записаният миг остава (със секундите), ако е същата минута. */
+function instantOf(date: string, hhmm: string, saved: string | null | undefined): string | null {
+  const v = hhmm ? localInstant(date, hhmm) : null;
+  const minute = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
+  return v !== null && saved && minute(saved) === minute(v) ? saved : v;
+}
 
 /** Проверката преди запис; сървърът проверява пак (zod на всеки вход). */
 export function validate(d: StopDraft): DraftErrors {
@@ -186,10 +207,10 @@ export function toInput(d: StopDraft, date: string, seq: number): StopInput {
     address: d.address.trim(),
     city: orNull(d.city),
     postalCode: orNull(d.postalCode),
-    province: orNull(d.province)?.toUpperCase() ?? null,
-    requiredAt: d.requiredAt ? localInstant(date, d.requiredAt) : null,
-    windowFrom: d.windowFrom ? localInstant(date, d.windowFrom) : null,
-    windowTo: d.windowTo ? localInstant(date, d.windowTo) : null,
+    province: provinceOf(d.province, d.saved?.province),
+    requiredAt: instantOf(date, d.requiredAt, d.saved?.requiredAt),
+    windowFrom: instantOf(date, d.windowFrom, d.saved?.windowFrom),
+    windowTo: instantOf(date, d.windowTo, d.saved?.windowTo),
     goodsDescription: orNull(d.goods),
     packageCount: d.packages.trim() ? Number(d.packages.trim()) : null,
     expectedCents: d.cod.trim() ? parseEuroToCents(d.cod) : null,

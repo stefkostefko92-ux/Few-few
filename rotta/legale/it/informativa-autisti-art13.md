@@ -13,7 +13,7 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 - posizione, solo durante il viaggio (punto 4);
 - se il Titolare l'ha attivato, il percorso del viaggio costruito con le stesse posizioni (punto 4-bis): nessun dato in più;
 - registro di chi ha consultato le tue posizioni, quando e per quale motivo;
-- la conferma di lettura delle fermate: l'ora in cui hai aperto il dettaglio di una fermata e quale versione hai visto (punto 4-ter).
+- se il Titolare l'ha attivata, la conferma di lettura delle fermate: quale versione di una fermata ancora da fare hai visto, senza l'ora (punto 4-ter).
 
 La velocità non viene raccolta.
 
@@ -35,18 +35,20 @@ La velocità non viene raccolta.
 - La frequenza delle posizioni (punto 4) resta la stessa: il percorso non aumenta i dati raccolti.
 
 ## 4-ter. La conferma di lettura delle fermate
-- Quando apri il dettaglio di una fermata ancora da fare, l'app comunica all'ufficio l'ora e la versione della fermata che hai visto.
-- L'ufficio vede «Letta 08:12». Se la fermata è stata modificata dopo, vede «Letta 08:12, prima della modifica»; se non l'hai ancora aperta, «Non ancora letta».
-- Serve solo a sapere se hai visto la fermata e le sue modifiche. Non contiene la posizione, non conta quante volte apri la fermata e non misura i tempi di lavoro.
-- Si conserva solo l'ultima lettura di ogni fermata, insieme alla fermata. Se il viaggio passa a un altro autista, viene cancellata.
-- Nell'app la trovi descritta in Opzioni → Privacy.
+- È disattivata finché il Titolare non la attiva. L'app mostra in Opzioni → Privacy se è attiva e da quale informativa.
+- Quando è attiva e apri il dettaglio di una fermata ancora da fare, l'app comunica all'ufficio quale versione della fermata hai visto. Non comunica l'ora, la posizione né quante volte apri la fermata.
+- L'ufficio vede «Letta». Se la fermata è stata modificata dopo, vede «Letta, prima della modifica»; se non l'hai ancora aperta, «Non ancora letta».
+- Finalità: assicurare che tu abbia ricevuto le istruzioni aggiornate della fermata (indirizzo, orari, caratteristiche del luogo). La conferma di lettura non viene usata per valutarti né a fini disciplinari. [Oppure, solo se previsto dall'accordo o dall'autorizzazione: alle condizioni seguenti: ___]
+- Art. 4 L. 300/1970: [strumento di lavoro, comma 2 — valutazione del Titolare del ___] / [accordo sindacale / autorizzazione INL n. ___ del ___, comma 1] [da verificare con il legale].
+- Vale solo per le fermate aperte dopo la consegna di questa informativa: Rotta registra la data di consegna che il Titolare dichiara quando la attiva.
+- Si conserva solo finché la fermata è da fare: quando la fermata viene chiusa, quando il viaggio passa a un altro autista o quando il Titolare la disattiva, viene cancellata.
 
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
 | --- | --- |
 | Organizzare ed eseguire i trasporti, prove di consegna | esecuzione del rapporto di lavoro (art. 6(1)(b)) |
 | Obblighi di legge [specificare: documenti di trasporto, contabilità] | obbligo legale (art. 6(1)(c)) |
-| Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: esecuzione del rapporto di lavoro (art. 6(1)(b)); valutare se rientra negli strumenti di lavoro dell'art. 4, c. 2, L. 300/1970] |
+| Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: legittimo interesse del Titolare a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; art. 4 L. 300/1970 — comma 2 / comma 1: accordo o autorizzazione n. ___] |
 | Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — sicurezza dell'autista o emergenza | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — tutela del mezzo e del carico | [da verificare con il legale] e art. 4 L. 300/1970 |
@@ -61,10 +63,11 @@ Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970)
 - [Non previsto] Le posizioni e il percorso non vengono usati a fini disciplinari. Nell'app per l'ufficio il percorso porta la scritta «Non utilizzabile a fini disciplinari».
 - [Previsto] Le posizioni possono essere usate per fini connessi al rapporto di lavoro, compresi quelli disciplinari, alle condizioni seguenti: [___]. Vale solo per le posizioni raccolte dopo la consegna di questa informativa: Rotta registra la data in cui il Titolare lo dichiara e non lo applica alle posizioni precedenti. Contano solo le posizioni registrate, mai la ricostruzione su strada.
 
-Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione.
+Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione. Il sistema non valuta l'autista nemmeno in base alle conferme di lettura.
 
 ## 6. Chi vede i dati
 - **Posizione dal vivo e percorso del viaggio:** solo i ruoli [___], e ogni volta per uno dei motivi ammessi (punto 5). Ogni consultazione viene registrata con il tuo nome e con il motivo; ogni esportazione con il tuo nome, la data e chi l'ha fatta.
+- **Conferma di lettura delle fermate:** solo i ruoli dell'ufficio che vedono il viaggio [___]; mai i clienti né il link di tracciamento, e non viene esportata verso i clienti.
 - **Clienti:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 minuti; mai la tua posizione, il tuo nome o la targa.
 - **Carbon Stealth:** solo per assistenza, con autorizzazione temporanea (massimo 72 ore) del Titolare; le posizioni solo se incluse espressamente.
 - **Autorità:** quando previsto dalla legge.
@@ -72,13 +75,16 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 
 ## 7. Per quanto tempo
 - Posizioni: [___] giorni (tra 1 e 90), poi cancellazione automatica.
+- Conferma di lettura: fino alla chiusura della fermata, al cambio dell'autista o alla disattivazione, poi cancellazione automatica.
 - Altri dati: [per categoria].
 - Registro di audit (chi ha consultato le tue posizioni): finché dura il contratto tra il Titolare e Carbon Stealth; alla cessazione viene cancellato con gli altri dati.
 - Dopo la cessazione del rapporto: [___].
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app (Privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
+Nell'app (Opzioni → Privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
+**Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR), compresa la conferma di lettura delle fermate, scrivendo a [contatto].
+
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
 
 ## 9. Obbligatorietà

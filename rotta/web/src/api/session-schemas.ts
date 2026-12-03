@@ -30,6 +30,8 @@ export const Company = z.object({
       drivers: z.number(),
     })
     .optional(),
+  /** „Letta“ (SPEC инв. 86): знаците в курса се показват само при включена настройка. */
+  readReceipts: z.boolean().optional(),
 });
 export const Me = z.object({
   user: z.object({ id, name: z.string(), email: z.string() }),

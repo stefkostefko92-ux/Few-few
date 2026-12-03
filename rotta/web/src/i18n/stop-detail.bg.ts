@@ -10,7 +10,7 @@ export const stopDetailBg: Record<keyof typeof stopDetailIt, string> = {
   'editor.needs': 'Изисквания на мястото',
   'editor.loadingM': 'Метри от пода',
   'stop.loading': '{m} м от пода',
-  'stop.read': 'Прочетена {time}',
-  'stop.readOld': 'Прочетена {time}, преди промяната',
+  'stop.read': 'Прочетена',
+  'stop.readOld': 'Прочетена, преди промяната',
   'stop.unread': 'Още непрочетена',
 };

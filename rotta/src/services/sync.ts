@@ -130,6 +130,7 @@ async function applyOp(
   now: Date,
   opts: SyncOptions,
   reports: string[],
+  quiet: string[],
 ): Promise<OpResult> {
   // Съобщение до офиса: часът е на сървъра — подредбата в разговора не зависи от часовника на телефона.
   if (op.type === 'CHAT_SEND') {
@@ -147,8 +148,9 @@ async function applyOp(
     return { opId: op.opId, status: await applyChecklist(tx, dev, op, now, reports) };
   }
   if (op.type === 'STOP_READ') {
-    const status = await applyStopRead(tx, dev, op, now);
+    const { status, written } = await applyStopRead(tx, dev, op);
     if (status === 'NOT_FOUND') return { opId: op.opId, status };
+    if (!written) quiet.push(op.opId);
     const s = await tx.stop.findUniqueOrThrow({ where: { id: op.stopId }, select: stopSelect });
     return { opId: op.opId, status, stop: stateOf(s) };
   }
@@ -192,6 +194,8 @@ async function applyOp(
       outcomeNote: op.note ?? null,
       completedByDeviceId: dev.deviceId,
       version: { increment: 1 },
+      // „Letta“ важи само докато спирката е за изпълнение (инв. 86): после не служи за нищо.
+      readVersion: null,
       ...(op.type === 'STOP_COMPLETE' && op.collectedCents !== undefined
         ? { collectedCents: op.collectedCents }
         : {}),
@@ -246,6 +250,8 @@ export interface SyncOutcome {
   results: OpResult[];
   /** Новите сигнали към офиса (SPEC инв. 81): сигналът по SSE тръгва след транзакцията. */
   reports: string[];
+  /** Приложени операции, които не са променили нищо за офиса (STOP_READ без запис) — без сигнал по SSE. */
+  quiet: string[];
 }
 
 export async function runSync(
@@ -258,6 +264,7 @@ export async function runSync(
   return db.$transaction(async (tx) => {
     const results: OpResult[] = [];
     const reports: string[] = [];
+    const quiet: string[] = [];
     for (const op of ops) {
       const seen = await tx.syncOp.findUnique({
         where: { deviceId_opId: { deviceId: dev.deviceId, opId: op.opId } },
@@ -266,7 +273,7 @@ export async function runSync(
         results.push(seen.result as unknown as OpResult);
         continue;
       }
-      const result = await applyOp(tx, dev, op, now, opts, reports);
+      const result = await applyOp(tx, dev, op, now, opts, reports, quiet);
       await tx.syncOp.create({
         data: {
           deviceId: dev.deviceId,
@@ -277,6 +284,6 @@ export async function runSync(
       });
       results.push(result);
     }
-    return { results, reports };
+    return { results, reports, quiet };
   });
 }

@@ -8,6 +8,7 @@ import {
   login,
   call,
   activateDevice,
+  enableReadReceipts,
   type DeviceTokens,
   type Harness,
   type SeedCompany,
@@ -25,7 +26,6 @@ interface StopJson {
   version: number;
   needs: string[];
   loadingDm: number | null;
-  readAt: string | null;
   readVersion: number | null;
 }
 interface TripJson {
@@ -59,13 +59,12 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     d: DeviceTokens,
     stopId: string,
     version: number,
-    readAt = new Date().toISOString(),
     opId: string = randomUUID(),
   ) => {
     const r = await call(h, 'POST', '/api/driver/v1/sync', {
       bearer: d.accessToken,
       origin: null,
-      body: { ops: [{ opId, type: 'STOP_READ', stopId, version, readAt }] },
+      body: { ops: [{ opId, type: 'STOP_READ', stopId, version }] },
     });
     assert.equal(r.status, 200, JSON.stringify(r.json));
     return (r.json.results as { status: string }[])[0]!.status;
@@ -87,6 +86,7 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     ).id;
     dev = await activateDevice(h, disp, A.drivers[0]!.id);
     other = await activateDevice(h, disp, A.drivers[1]!.id);
+    await enableReadReceipts(h, A.id);
   });
   after(async () => {
     await h?.close();
@@ -204,21 +204,32 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     assert.ok(!text.includes('Via Emilia 9'), 'адресът на клиента');
   });
 
-  test('86: STOP_READ пише видяната версия — не в бъдещето, не назад, не над текущата; без одит', async () => {
+  test('86: STOP_READ пише видяната версия — без час, не назад, не над текущата; без одит', async () => {
     const t = (await newTrip([delivery('Uno'), delivery('Due')])).json.trip as TripJson;
     const [s1, s2] = t.stops;
-    assert.equal(s1!.readAt, null);
     assert.equal(s1!.readVersion, null);
+    assert.equal('readAt' in s1!, false, 'часът на прочитане не се пази');
 
     const opId = randomUUID();
-    const future = new Date(Date.now() + 3_600_000).toISOString();
-    assert.equal(await read(dev, s1!.id, 0, future, opId), 'APPLIED');
-    let row = await stopRow(s1!.id);
-    assert.equal(row.readVersion, 0);
-    assert.ok(row.readAt && row.readAt.getTime() <= Date.now(), 'часът не е в бъдещето');
-    const firstAt = row.readAt.getTime();
-    assert.equal(await read(dev, s1!.id, 0, future, opId), 'APPLIED', 'същата операция');
-    assert.equal((await stopRow(s1!.id)).readAt?.getTime(), firstAt);
+    assert.equal(await read(dev, s1!.id, 0, opId), 'APPLIED');
+    assert.equal((await stopRow(s1!.id)).readVersion, 0);
+    assert.equal(await read(dev, s1!.id, 0, opId), 'APPLIED', 'същата операция');
+    const withTime = await call(h, 'POST', '/api/driver/v1/sync', {
+      bearer: dev.accessToken,
+      origin: null,
+      body: {
+        ops: [
+          {
+            opId: randomUUID(),
+            type: 'STOP_READ',
+            stopId: s1!.id,
+            version: 0,
+            readAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    assert.equal(withTime.status, 400, 'телефонът не праща час');
 
     const edit = await call(h, 'PATCH', `/api/v1/stops/${s1!.id}`, {
       cookie: disp,
@@ -232,17 +243,10 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     assert.equal(await read(dev, s1!.id, 5), 'APPLIED');
     assert.equal((await stopRow(s1!.id)).readVersion, 0, 'версия над текущата не се пише');
 
-    const at = '2026-12-01T07:12:00.000Z';
-    assert.equal(await read(dev, s1!.id, 1, at), 'APPLIED');
-    row = await stopRow(s1!.id);
-    assert.equal(row.readVersion, 1);
-    assert.equal(row.readAt?.toISOString(), at);
-    assert.equal(await read(dev, s1!.id, 0, '2026-12-02T09:00:00.000Z'), 'APPLIED');
-    assert.equal(
-      (await stopRow(s1!.id)).readAt?.toISOString(),
-      at,
-      'по-стара версия не връща назад',
-    );
+    assert.equal(await read(dev, s1!.id, 1), 'APPLIED');
+    assert.equal((await stopRow(s1!.id)).readVersion, 1);
+    assert.equal(await read(dev, s1!.id, 0), 'APPLIED');
+    assert.equal((await stopRow(s1!.id)).readVersion, 1, 'по-стара версия не връща назад');
     office = (await tripOf(t.id)).stops[0]!;
     assert.equal(office.readVersion, office.version);
 
@@ -264,7 +268,7 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     });
     assert.equal(done.status, 200);
     assert.equal(await read(dev, s2!.id, 1), 'APPLIED');
-    assert.equal((await stopRow(s2!.id)).readAt, null, 'приключена спирка не се пипа');
+    assert.equal((await stopRow(s2!.id)).readVersion, null, 'приключена спирка не се пипа');
 
     assert.equal(
       await h.db.auditLog.count({
@@ -318,8 +322,7 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     });
     assert.equal(moved.status, 200, JSON.stringify(moved.json));
     let row = await stopRow(s1.id);
-    assert.equal(row.readAt, null, 'PATCH с нов шофьор');
-    assert.equal(row.readVersion, null);
+    assert.equal(row.readVersion, null, 'PATCH с нов шофьор');
     assert.equal(await read(dev, s1.id, 0), 'NOT_FOUND', 'предишният шофьор вече не е в курса');
 
     assert.equal(await read(other, s1.id, 0), 'APPLIED');
@@ -340,7 +343,7 @@ describe('детайлът на спирката (М22)', { skip }, () => {
     });
     assert.equal(back.status, 200, JSON.stringify(back.json));
     row = await stopRow(s1.id);
-    assert.equal(row.readAt, null, 'PUT с нов шофьор');
+    assert.equal(row.readVersion, null, 'PUT с нов шофьор');
     assert.equal(row.version, 0, 'спирката не е сменена');
   });
 });

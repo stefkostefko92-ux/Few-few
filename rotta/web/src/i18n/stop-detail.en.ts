@@ -10,7 +10,7 @@ export const stopDetailEn: Record<keyof typeof stopDetailIt, string> = {
   'editor.needs': 'Requirements',
   'editor.loadingM': 'Loading metres',
   'stop.loading': '{m} loading metres',
-  'stop.read': 'Read {time}',
-  'stop.readOld': 'Read {time}, before the change',
+  'stop.read': 'Read',
+  'stop.readOld': 'Read, before the change',
   'stop.unread': 'Not read yet',
 };

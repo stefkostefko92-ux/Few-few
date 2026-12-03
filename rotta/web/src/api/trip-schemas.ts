@@ -145,10 +145,9 @@ export const Stop = z.object({
   attachments: z.array(Attachment),
   /** Commessa-та, от която е дошла спирката (SPEC инв. 84). */
   commessa: CommessaRef.nullable().optional(),
-  /** Изискванията на мястото, метрите от пода в десети и прочитането от шофьора (SPEC инв. 86). */
+  /** Изискванията на мястото, метрите от пода в десети и видяната версия (SPEC инв. 86, без час). */
   needs: z.array(z.string()).optional(),
   loadingDm: z.number().nullable().optional(),
-  readAt: when.optional(),
   readVersion: z.number().nullable().optional(),
   version: z.number().optional(),
 });

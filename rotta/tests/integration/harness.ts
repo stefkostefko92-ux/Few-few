@@ -315,6 +315,14 @@ export async function enableTracking(
   });
 }
 
+/** „Letta“ включена за фирмата (SPEC инв. 86), без повторен вход — само за тестовете. */
+export async function enableReadReceipts(h: Harness, companyId: string): Promise<void> {
+  await h.db.company.update({
+    where: { id: companyId },
+    data: { readReceiptsSince: new Date(), readReceiptsNoticeDate: new Date('2026-12-01') },
+  });
+}
+
 /** Само правото да се четат позиции, без да се включва проследяването (профилът остава какъвто е). */
 export async function allowPositions(
   h: Harness,

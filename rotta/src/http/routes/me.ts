@@ -35,6 +35,7 @@ export function meRoute(deps: AppDeps): Router {
             trialUntil: true,
             paidUntil: true,
             maxDrivers: true,
+            readReceiptsSince: true,
             _count: { select: { drivers: { where: { active: true } } } },
           },
         })
@@ -49,6 +50,8 @@ export function meRoute(deps: AppDeps): Router {
             maxDrivers: await driverCap(deps.db, row.id, nowOf(deps)),
             drivers: row._count.drivers,
           },
+          // „Letta“ (инв. 86): офисът показва знаците само при включена настройка.
+          readReceipts: row.readReceiptsSince !== null,
         }
       : null;
     const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);

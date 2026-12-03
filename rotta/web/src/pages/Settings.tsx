@@ -14,6 +14,7 @@ import { CompanySettings } from '@/settings/Company';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
 import { Members } from '@/settings/Members';
+import { ReadReceipts } from '@/settings/ReadReceipts';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -155,6 +156,11 @@ export function Settings() {
                 )}
               </>
             )}
+          </Section>
+        )}
+        {me.company && can(me, 'MANAGER') && (
+          <Section title={t('reads.title')}>
+            <ReadReceipts />
           </Section>
         )}
         {can(me, 'DISPATCHER') && (

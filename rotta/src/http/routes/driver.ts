@@ -1,14 +1,7 @@
-import { brandForDevice } from '../../services/brand.js';
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { SyncBody, runSync } from '../../services/sync.js';
-import {
-  ingestPositions,
-  loadProfile,
-  setBreak,
-  startSession,
-  stopSession,
-} from '../../services/tracking.js';
+import { ingestPositions, setBreak, startSession, stopSession } from '../../services/tracking.js';
 import { storeImage } from '../../services/attachments.js';
 import { HttpError, notFound, parse } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
@@ -151,10 +144,14 @@ export function driverRoutes(deps: AppDeps): Router {
   r.post('/sync', auth, json, async (req, res) => {
     const body = parse(SyncBody, req.body);
     const dev = deviceOf(res);
-    const { results, reports } = await runSync(deps.db, dev, body.ops, nowOf(deps), {
+    const { results, reports, quiet } = await runSync(deps.db, dev, body.ops, nowOf(deps), {
       podEmail: (await settingsOf(deps).current()).smtp !== null,
     });
-    const applied = new Set(results.filter((x) => x.status === 'APPLIED').map((x) => x.opId));
+    // Без сигнал за операция, която не е сменила нищо за офиса (прочитане на вече прочетена версия).
+    const silent = new Set(quiet);
+    const applied = new Set(
+      results.filter((x) => x.status === 'APPLIED' && !silent.has(x.opId)).map((x) => x.opId),
+    );
     const done = body.ops.filter((op) => applied.has(op.opId));
     await stopsChanged(
       dev.companyId,
@@ -203,51 +200,6 @@ export function driverRoutes(deps: AppDeps): Router {
     const out = await ingestPositions(deps.db, dev, body.sessionId, body.samples, nowOf(deps));
     if (out.accepted > 0) await positionsArrived(dev.companyId, body.sessionId);
     res.json(out);
-  });
-
-  /** Прозрачност за шофьора (инв. 20): какво се следи, по какво право и докога се пази. */
-  r.get('/tracking/me', auth, async (_req, res) => {
-    const dev = deviceOf(res);
-    const profile = await loadProfile(deps.db, dev.companyId);
-    const session = await deps.db.trackingSession.findFirst({
-      where: { deviceId: dev.deviceId, endedAt: null },
-      include: { breaks: { where: { endedAt: null }, select: { id: true } } },
-    });
-    const { liveViewRoles, ...rest } = profile;
-    res.json({
-      profile: { ...rest, liveViewRoles },
-      // Брандът на фирмата (инв. 62) — тук, за да не е още една заявка във всеки кръг на синхронизацията.
-      company: await brandForDevice(deps.db, dev.companyId),
-      // Публичните данни на Firebase от мастър панела (SPEC инв. 63) — телефонът ги ползва без нов APK.
-      push: (await settingsOf(deps).current()).firebase?.app ?? null,
-      session: session
-        ? {
-            open: true,
-            tripId: session.tripId,
-            startedAt: session.startedAt,
-            onBreak: session.breaks.length > 0,
-          }
-        : { open: false },
-    });
-  });
-
-  /** Правото на достъп (чл. 15 GDPR) от самото приложение: собствените позиции, нищо чуждо (инв. 33). */
-  r.get('/tracking/history', auth, async (_req, res) => {
-    const dev = deviceOf(res);
-    const positions = await deps.db.positionSample.findMany({
-      where: { companyId: dev.companyId, driverId: dev.driverId },
-      orderBy: { recordedAt: 'desc' },
-      select: {
-        recordedAt: true,
-        lat: true,
-        lng: true,
-        accuracyM: true,
-        tripId: true,
-        purgeAt: true,
-      },
-      take: 5000,
-    });
-    res.json({ positions });
   });
 
   /**

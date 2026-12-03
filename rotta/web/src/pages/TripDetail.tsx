@@ -95,6 +95,7 @@ export function TripDetailPage() {
                 tripId={x.id}
                 editable={editable}
                 hasDriver={x.driverId !== null}
+                readReceipts={me.company?.readReceipts === true}
               />
             ))}
           </ol>

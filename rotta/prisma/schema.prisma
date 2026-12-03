@@ -81,46 +81,50 @@ enum ExportStatus {
 }
 
 model Company {
-  id                   String    @id @default(uuid()) @db.Uuid
-  name                 String
-  vatNumber            String?   @unique
-  createdAt            DateTime  @default(now())
+  id                     String    @id @default(uuid()) @db.Uuid
+  name                   String
+  vatNumber              String?   @unique
+  createdAt              DateTime  @default(now())
   /// Край на договора (SPEC инв. 31): кога е поискано и кога ще се изтрие всичко (60 дни: преход и изтегляне).
-  closureRequestedAt   DateTime?
-  closureScheduledFor  DateTime?
-  closureRequestedById String?   @db.Uuid
+  closureRequestedAt     DateTime?
+  closureScheduledFor    DateTime?
+  closureRequestedById   String?   @db.Uuid
   /// Последната отмяна — автоматичното закриване изчаква 30 дни след нея (време за плащане, инв. 65).
-  closureCancelledAt   DateTime?
+  closureCancelledAt     DateTime?
   /// За кое автоматично закриване е пратено писмото 30 дни преди него (инв. 65) — пак само при нова дата.
-  expiryNoticeFor      DateTime?
+  expiryNoticeFor        DateTime?
   /// Данните на клиента в договора от мастър панела (SPEC инв. 67) — за следващото генериране.
-  contractParty        Json?
+  contractParty          Json?
   /// Цветът на марката (SPEC инв. 62): #RRGGBB с главни букви (CHECK) — само за украса, никога за текст.
-  brandColor           String?
+  brandColor             String?
   /// Абонаментът (SPEC инв. 65): без двете дати фирмата е без срок; иначе е активна до по-късната.
-  trialUntil           DateTime?
-  paidUntil            DateTime?
+  trialUntil             DateTime?
+  paidUntil              DateTime?
   /// Най-много активни шофьори по плана; null — без лимит.
-  maxDrivers           Int?
+  maxDrivers             Int?
   /// Данните на превозвача за документите (SPEC инв. 70): товарителница/CMR, по-късно фактурите.
-  legalName            String?
-  taxCode              String?
-  address              String?
-  postalCode           String?
-  city                 String?
-  province             String?
-  country              String    @default("IT")
-  phone                String?
-  email                String?
-  pec                  String?
+  legalName              String?
+  taxCode                String?
+  address                String?
+  postalCode             String?
+  city                   String?
+  province               String?
+  country                String    @default("IT")
+  phone                  String?
+  email                  String?
+  pec                    String?
   /// Номерът в Albo nazionale degli autotrasportatori.
-  alboNumber           String?
+  alboNumber             String?
   /// За фактурите (SPEC инв. 71): данъчният режим, IBAN за плащане, REA; последният ProgressivoInvio.
-  regimeFiscale        String    @default("RF01")
-  iban                 String?
-  reaOffice            String?
-  reaNumber            String?
-  sdiSeq               Int       @default(0)
+  regimeFiscale          String    @default("RF01")
+  iban                   String?
+  reaOffice              String?
+  reaNumber              String?
+  sdiSeq                 Int       @default(0)
+  /// „Letta“ (SPEC инв. 86): изключена при null. Включва я OWNER; двете са заедно null или заедно не (CHECK).
+  readReceiptsSince      DateTime?
+  /// Датата, на която шофьорите са получили информацията за прочитането (т. 4-ter).
+  readReceiptsNoticeDate DateTime? @db.Date
 
   logo               CompanyLogo?
   invites            OwnerInvite[]
@@ -734,8 +738,7 @@ model Stop {
   deliveryCheckId     String?    @db.Uuid
   /// Commessa-та, от която е копирана спирката (SPEC инв. 84); null — въведена в курса.
   commessaId          String?    @db.Uuid
-  /// „Letta“ (SPEC инв. 86): коя версия е видял шофьорът и кога. Двете са заедно null или заедно не.
-  readAt              DateTime?
+  /// „Letta“ (SPEC инв. 86): само коя версия е видял шофьорът, без час. Трие се при приключване.
   readVersion         Int?
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
@@ -1342,18 +1345,18 @@ model Commessa {
 
 /// Спирка на commessa: полетата за планиране на `Stop` (същата zod схема), без статус и доказателства.
 model CommessaStop {
-  id               String    @id @default(uuid()) @db.Uuid
-  companyId        String    @db.Uuid
-  commessaId       String    @db.Uuid
+  id               String     @id @default(uuid()) @db.Uuid
+  companyId        String     @db.Uuid
+  commessaId       String     @db.Uuid
   seq              Int
   kind             StopKind
-  customerId       String?   @db.Uuid
+  customerId       String?    @db.Uuid
   name             String
   address          String
   city             String?
   postalCode       String?
   province         String?
-  country          String    @default("IT")
+  country          String     @default("IT")
   lat              Float?
   lng              Float?
   windowFrom       DateTime?

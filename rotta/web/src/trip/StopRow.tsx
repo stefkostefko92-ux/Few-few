@@ -49,15 +49,14 @@ function PodEmail({ stop, tripId, editable }: { stop: Stop; tripId: string; edit
   );
 }
 
-/** „Letta 08:12“ — видял ли е шофьорът последната версия на спирката (SPEC инв. 86). */
+/** „Letta“ — видял ли е шофьорът последната версия на спирката (SPEC инв. 86); часът не се пази. */
 function ReadChip({ state }: { state: NonNullable<ReadState> }) {
-  const { t, tag } = useI18n();
-  if (state.kind === 'unread') return <Chip tone="muted">{t('stop.unread')}</Chip>;
-  const time = timeOf(state.at, tag);
-  return state.kind === 'read' ? (
-    <Chip tone="ok">{t('stop.read', { time })}</Chip>
+  const { t } = useI18n();
+  if (state === 'unread') return <Chip tone="muted">{t('stop.unread')}</Chip>;
+  return state === 'read' ? (
+    <Chip tone="ok">{t('stop.read')}</Chip>
   ) : (
-    <Chip tone="live">{t('stop.readOld', { time })}</Chip>
+    <Chip tone="live">{t('stop.readOld')}</Chip>
   );
 }
 
@@ -66,14 +65,17 @@ export function StopRow({
   tripId,
   editable,
   hasDriver,
+  readReceipts,
 }: {
   stop: Stop;
   tripId: string;
   editable: boolean;
   hasDriver: boolean;
+  /** Включена ли е „Letta“ на фирмата (`/me`). */
+  readReceipts: boolean;
 }) {
   const { t, tag } = useI18n();
-  const read = readStateOf(stop, hasDriver);
+  const read = readStateOf(stop, hasDriver, readReceipts);
   const needs = needsOf(stop.needs ?? []);
   const outcome =
     stop.outcomeCode && OUTCOMES.includes(stop.outcomeCode)

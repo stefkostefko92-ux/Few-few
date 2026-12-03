@@ -1,17 +1,19 @@
 import { z } from 'zod';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
+import { lockTrip } from './trip-lock.js';
 
 /**
- * „Letta“ (SPEC инв. 86): шофьорът е отворил детайла на спирката и е видял версия `version`. Пише се само по-нова
- * версия, не над текущата, само за PENDING спирка на този шофьор. Одит няма — четенето не променя данни.
+ * „Letta“ (SPEC инв. 86): шофьорът е отворил детайла на спирката и е видял версия `version`. Пази се само
+ * версията, без час. Пише се само при включена настройка на фирмата, само по-нова версия, не над текущата,
+ * само за PENDING спирка на този шофьор. Одит няма — четенето не променя данни. `written` е false, когато
+ * нищо не е записано: тогава офисът не получава сигнал.
  */
 export const StopReadOp = z.strictObject({
   opId: z.uuid(),
   type: z.literal('STOP_READ'),
   stopId: z.uuid(),
-  version: z.number().int().min(0),
-  readAt: z.iso.datetime({ offset: true }).transform((d) => new Date(d)),
+  version: z.number().int().min(0).max(2_147_483_647),
 });
 export type StopReadOp = z.infer<typeof StopReadOp>;
 
@@ -19,24 +21,33 @@ export async function applyStopRead(
   tx: Tx,
   dev: DeviceContext,
   op: StopReadOp,
-  now: Date,
-): Promise<'APPLIED' | 'NOT_FOUND'> {
+): Promise<{ status: 'APPLIED' | 'NOT_FOUND'; written: boolean }> {
+  const own = await tx.stop.findFirst({
+    where: { id: op.stopId, companyId: dev.companyId },
+    select: { id: true, tripId: true, company: { select: { readReceiptsSince: true } } },
+  });
+  if (!own) return { status: 'NOT_FOUND', written: false };
+  // Изключена настройка: отговорът е същият, но нищо не се пази (privacy by default, чл. 25(2) GDPR).
+  if (!own.company.readReceiptsSince) return { status: 'APPLIED', written: false };
+  // Смяната на шофьора заключва курса: прочитането я изчаква и проверява шофьора след нея, иначе
+  // прочитане на предишния шофьор би останало след forgetReadsOnDriverChange.
+  await lockTrip(tx, own.tripId, dev.companyId);
   const stop = await tx.stop.findFirst({
-    where: { id: op.stopId, companyId: dev.companyId, trip: { driverId: dev.driverId } },
+    where: { id: own.id, trip: { driverId: dev.driverId } },
     select: { id: true },
   });
-  if (!stop) return 'NOT_FOUND';
+  if (!stop) return { status: 'NOT_FOUND', written: false };
   // Условен запис: две четения едно след друго не връщат по-новото назад.
-  await tx.stop.updateMany({
+  const r = await tx.stop.updateMany({
     where: {
       id: stop.id,
       status: 'PENDING',
       version: { gte: op.version },
       OR: [{ readVersion: null }, { readVersion: { lt: op.version } }],
     },
-    data: { readAt: op.readAt > now ? now : op.readAt, readVersion: op.version },
+    data: { readVersion: op.version },
   });
-  return 'APPLIED';
+  return { status: 'APPLIED', written: r.count === 1 };
 }
 
 /**
@@ -51,7 +62,7 @@ export async function forgetReadsOnDriverChange(
 ): Promise<void> {
   if (before === after) return;
   await tx.stop.updateMany({
-    where: { tripId, readAt: { not: null } },
-    data: { readAt: null, readVersion: null },
+    where: { tripId, readVersion: { not: null } },
+    data: { readVersion: null },
   });
 }

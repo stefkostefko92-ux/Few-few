@@ -66,6 +66,27 @@ test('the draft keeps requirements in list order and drops unknown ones; metres 
   expect(empty.loadingDm).toBeNull();
 });
 
+test('an untouched stop goes back as it came: province case and seconds stay, so its version does not move', () => {
+  const saved = plan({
+    province: 'fc',
+    requiredAt: '2026-12-08T07:30:45.000Z',
+    windowFrom: '2026-12-08T07:00:00.000Z',
+    windowTo: null,
+  });
+  const d = draftOf(saved);
+  const same = toInput(d, '2026-12-08', 1);
+  expect(same.province).toBe('fc');
+  expect(same.requiredAt).toBe('2026-12-08T07:30:45.000Z');
+  expect(same.windowFrom).toBe('2026-12-08T07:00:00.000Z');
+  expect(same.windowTo).toBeNull();
+
+  const edited = toInput({ ...d, province: 'bo', requiredAt: '09:15' }, '2026-12-08', 1);
+  expect(edited.province).toBe('BO');
+  expect(edited.requiredAt).not.toBe(saved.requiredAt);
+  const moved = toInput(d, '2026-12-09', 1);
+  expect(moved.requiredAt?.startsWith('2026-12-09')).toBe(true);
+});
+
 test('a wrong number of metres is a field error before saving', () => {
   const d = { ...emptyStop(), name: 'X', address: 'Y' };
   expect(validate({ ...d, loadingM: '14' }).loading).toBe(true);
@@ -73,14 +94,14 @@ test('a wrong number of metres is a field error before saving', () => {
   expect(validate({ ...d, loadingM: '' }).loading).toBeUndefined();
 });
 
-test('read state: only on a pending stop; an unread one only when the trip has a driver', () => {
-  const at = '2026-12-08T07:12:00.000Z';
-  const s = { status: 'PENDING' as const, readAt: at, readVersion: 2, version: 2 };
-  expect(readStateOf(s, true)).toEqual({ kind: 'read', at });
-  expect(readStateOf({ ...s, version: 3 }, true)).toEqual({ kind: 'readOld', at });
-  expect(readStateOf({ ...s, readAt: null, readVersion: null }, true)).toEqual({ kind: 'unread' });
-  expect(readStateOf({ ...s, readAt: null, readVersion: null }, false)).toBeNull();
-  expect(readStateOf({ ...s, status: 'DONE' as const, version: 3 }, true)).toBeNull();
+test('read state: only when the company turned it on, only on a pending stop, never a time', () => {
+  const s = { status: 'PENDING' as const, readVersion: 2, version: 2 };
+  expect(readStateOf(s, true, true)).toBe('read');
+  expect(readStateOf({ ...s, version: 3 }, true, true)).toBe('readOld');
+  expect(readStateOf({ ...s, readVersion: null }, true, true)).toBe('unread');
+  expect(readStateOf({ ...s, readVersion: null }, false, true)).toBeNull();
+  expect(readStateOf({ ...s, status: 'DONE' as const, version: 3 }, true, true)).toBeNull();
+  expect(readStateOf(s, true, false)).toBeNull();
 });
 
 function Card({ onDraft }: { onDraft: (d: StopDraft) => void }) {
@@ -151,7 +172,6 @@ const stop = (id: string, seq: number, over: Record<string, unknown> = {}) => ({
   attachments: [],
   needs: [],
   loadingDm: null,
-  readAt: null,
   readVersion: null,
   version: 0,
   ...over,
@@ -175,21 +195,21 @@ const trip = {
       stop('s1', 1, {
         needs: ['PALLET_JACK', 'TAIL_LIFT'],
         loadingDm: 65,
-        readAt: '2026-12-08T07:12:00.000Z',
         readVersion: 1,
         version: 1,
       }),
-      stop('s2', 2, { readAt: '2026-12-08T07:13:00.000Z', readVersion: 0, version: 1 }),
+      stop('s2', 2, { readVersion: 0, version: 1 }),
       stop('s3', 3),
     ],
   },
 };
 
-test('the trip page shows requirements, metres and whether the driver read the latest version', async () => {
+const tripPage = (readReceipts: boolean) => {
   mockServer({ 'GET /trips/t1': () => ({ status: 200, json: trip }) });
+  const me = { ...ME, company: { ...ME.company, readReceipts } } as Me;
   renderWithQuery(
     <I18nProvider locale="it">
-      <SessionProvider me={ME as Me}>
+      <SessionProvider me={me}>
         <MemoryRouter initialEntries={['/viaggi/t1']}>
           <Routes>
             <Route path="/viaggi/:id" element={<TripDetailPage />} />
@@ -198,8 +218,12 @@ test('the trip page shows requirements, metres and whether the driver read the l
       </SessionProvider>
     </I18nProvider>,
   );
+};
+
+test('the trip page shows requirements, metres and whether the driver read the latest version', async () => {
+  tripPage(true);
   const first = (await screen.findByRole('heading', { name: 'Fermata 1' })).closest('li')!;
-  expect(within(first).getByText('Letta 08:12')).toBeInTheDocument();
+  expect(within(first).getByText('Letta')).toBeInTheDocument();
   expect(within(first).getByText('6,5 m di pianale')).toBeInTheDocument();
   const needs = within(first)
     .getAllByRole('listitem')
@@ -207,7 +231,14 @@ test('the trip page shows requirements, metres and whether the driver read the l
   expect(needs).toEqual(['6,5 m di pianale', 'Sponda idraulica', 'Transpallet']);
 
   const second = screen.getByRole('heading', { name: 'Fermata 2' }).closest('li')!;
-  expect(within(second).getByText('Letta 08:13, prima della modifica')).toBeInTheDocument();
+  expect(within(second).getByText('Letta, prima della modifica')).toBeInTheDocument();
   const third = screen.getByRole('heading', { name: 'Fermata 3' }).closest('li')!;
   expect(within(third).getByText('Non ancora letta')).toBeInTheDocument();
+});
+
+test('with read receipts off the office sees no read labels at all', async () => {
+  tripPage(false);
+  await screen.findByRole('heading', { name: 'Fermata 1' });
+  expect(screen.queryByText(/Letta/)).not.toBeInTheDocument();
+  expect(screen.getByText('6,5 m di pianale')).toBeInTheDocument();
 });

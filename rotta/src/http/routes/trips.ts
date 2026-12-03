@@ -4,6 +4,7 @@ import { audit, diff } from '../../services/audit.js';
 import { attachCommesse, releaseCommesse } from '../../services/commesse.js';
 import { signalDrivers, syncDriver } from '../../services/driver-events.js';
 import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
+import { lockTrip } from '../../services/trip-lock.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
@@ -238,6 +239,8 @@ export function tripRoutes(deps: AppDeps): Router {
     const stop = await deps.db.$transaction(async (tx) => {
       const before = await tx.stop.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
+      // Курсът преди спирката — същият ред като STOP_READ и PUT, без взаимно блокиране.
+      await lockTrip(tx, before.tripId, companyId);
       await assertCustomer(tx, companyId, body.customerId);
       const s = await tx.stop.update({
         where: { id },

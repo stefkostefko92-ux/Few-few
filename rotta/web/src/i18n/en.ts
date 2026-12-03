@@ -16,6 +16,7 @@ import { routeEn } from './route.en';
 import { commesseEn } from './commesse.en';
 import { planningEn } from './planning.en';
 import { stopDetailEn } from './stop-detail.en';
+import { readReceiptsEn } from './read-receipts.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -533,4 +534,5 @@ export const en: Messages = {
   ...commesseEn,
   ...planningEn,
   ...stopDetailEn,
+  ...readReceiptsEn,
 };

@@ -16,6 +16,7 @@ import { routeBg } from './route.bg';
 import { commesseBg } from './commesse.bg';
 import { planningBg } from './planning.bg';
 import { stopDetailBg } from './stop-detail.bg';
+import { readReceiptsBg } from './read-receipts.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -531,4 +532,5 @@ export const bg: Messages = {
   ...commesseBg,
   ...planningBg,
   ...stopDetailBg,
+  ...readReceiptsBg,
 };

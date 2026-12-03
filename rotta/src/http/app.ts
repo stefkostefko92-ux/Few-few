@@ -13,9 +13,11 @@ import { tripRoutes } from './routes/trips.js';
 import { positionRoutes } from './routes/positions.js';
 import { fileRoutes } from './routes/files.js';
 import { complianceRoutes } from './routes/compliance.js';
+import { readReceiptRoutes } from './routes/read-receipts.js';
 import { exportRoutes } from './routes/exports.js';
 import { closureRoutes } from './routes/closure.js';
 import { driverRoutes } from './routes/driver.js';
+import { driverPrivacyRoutes } from './routes/driver-privacy.js';
 import { driverAuthRoutes } from './routes/driver-auth.js';
 import { publicRoutes } from './routes/public.js';
 import { boardRoutes } from './routes/board.js';
@@ -130,6 +132,7 @@ export function createApp(input: AppDeps): express.Express {
   app.use('/api', revolutWebhookRoutes(deps));
   app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
+  app.use('/api/driver/v1', driverPrivacyRoutes(deps));
   app.use('/api/driver/v1', driverChatRoutes(deps));
   app.use('/api/driver/v1', driverChecklistRoutes(deps));
   app.use('/api/driver/v1', driverRouteRoutes(deps));
@@ -183,6 +186,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterContractRoutes(deps));
   office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
+  office.use(readReceiptRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));
   office.use(closureRoutes(deps));

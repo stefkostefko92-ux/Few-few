@@ -8,7 +8,7 @@ export const stopDetailIt = {
   'editor.needs': 'Caratteristiche',
   'editor.loadingM': 'Metri di pianale',
   'stop.loading': '{m} m di pianale',
-  'stop.read': 'Letta {time}',
-  'stop.readOld': 'Letta {time}, prima della modifica',
+  'stop.read': 'Letta',
+  'stop.readOld': 'Letta, prima della modifica',
   'stop.unread': 'Non ancora letta',
 };
