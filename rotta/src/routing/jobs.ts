@@ -39,9 +39,42 @@ export function placeData(input: PlaceInput, before?: PlaceBefore): PlaceData {
 }
 
 /** Нова задача, освен ако една още чака — задача в ход или паднала 5 пъти не замества новото планиране. */
-async function enqueueOnce(db: PrismaClient | Tx, kind: JobKind, key: string, value: string) {
+async function enqueueOnce(
+  db: PrismaClient | Tx,
+  kind: JobKind,
+  key: string,
+  value: string,
+): Promise<boolean> {
   const pending = await db.job.count({ where: waitingJob(kind, key, value) });
-  if (!pending) await enqueue(db, kind, { [key]: value });
+  if (pending) return false;
+  await enqueue(db, kind, { [key]: value });
+  return true;
+}
+
+/**
+ * Повторно геокодиране от „Mappa“ (SPEC инв. 80): всяка спирка без координати на курсовете на фирмата от датата,
+ * каквото и да е състоянието ѝ (адресът е известен). Карфиците имат координати и не влизат. Без геокодер — null.
+ */
+export async function regeocodeDay(
+  db: PrismaClient,
+  routing: RoutingSettings,
+  companyId: string,
+  date: string,
+): Promise<number | null> {
+  if (!routing.geocoder) return null;
+  const missing = await db.stop.findMany({
+    where: {
+      companyId,
+      lat: null,
+      trip: { companyId, date: new Date(`${date}T00:00:00Z`) },
+    },
+    select: { id: true },
+  });
+  let queued = 0;
+  for (const s of missing) {
+    if (await enqueueOnce(db, 'GEOCODE_STOP', 'stopId', s.id)) queued += 1;
+  }
+  return queued;
 }
 
 /** След запис на курс или спирка: геокодиране за спирките без точка и нови отсечки. */

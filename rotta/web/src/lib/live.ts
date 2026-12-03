@@ -18,11 +18,25 @@ function isSignal(v: unknown): v is Signal {
     : typeof o.tripId === 'string';
 }
 
+/** Позициите на живо се четат най-много веднъж на 15 s — всяко четене е ред в одита (SPEC инв. 80). */
+export const LIVE_THROTTLE_MS = 15_000;
+
 export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!enabled || typeof EventSource === 'undefined') return;
     const source = new EventSource('/api/v1/events');
+    let lastLive = 0;
+    let liveTimer: ReturnType<typeof setTimeout> | undefined;
+    const refreshLive = (): void => {
+      if (liveTimer) return;
+      const wait = Math.max(0, lastLive + LIVE_THROTTLE_MS - Date.now());
+      liveTimer = setTimeout(() => {
+        liveTimer = undefined;
+        lastLive = Date.now();
+        void client.invalidateQueries({ queryKey: ['live'] });
+      }, wait);
+    };
     const onSignal = (e: MessageEvent<string>): void => {
       let data: unknown;
       try {
@@ -41,7 +55,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         return;
       }
       if (data.type === 'position') {
-        void client.invalidateQueries({ queryKey: ['live'] });
+        refreshLive();
         return;
       }
       // Свършена спирка може да е доставка — броячът в „Consegne“ се опреснява (инв. 78).
@@ -60,6 +74,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['me'] });
     };
     return () => {
+      clearTimeout(liveTimer);
       source.close();
       setConnected(false);
     };

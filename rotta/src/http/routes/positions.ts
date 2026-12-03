@@ -2,7 +2,7 @@ import { Router, type Response } from 'express';
 import { randomToken, sha256Hex } from '../../auth/crypto.js';
 import { linkExpiry } from '../../domain/public-view.js';
 import { audit } from '../../services/audit.js';
-import { loadProfile } from '../../services/tracking.js';
+import { loadProfile, seesPositions, type ProfileView } from '../../services/tracking.js';
 import { forbidden, notFound, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
@@ -11,27 +11,28 @@ import { nowOf, type AppDeps } from '../deps.js';
  * Позиции за офиса: само ролите от профила (инв. 18), поддръжката — само с изрично разрешение (M2), всяко
  * четене е в одита по шофьор (инв. 19).
  */
-async function assertLiveView(deps: AppDeps, res: Response): Promise<string> {
+async function assertLiveView(
+  deps: AppDeps,
+  res: Response,
+): Promise<{ companyId: string; profile: ProfileView }> {
   const companyId = companyOf(res);
   const o = officeOf(res);
-  if (o.support) {
-    if (!o.support.includePositions) throw notFound();
-    return companyId;
-  }
   const profile = await loadProfile(deps.db, companyId);
-  if (!o.role || !profile.liveViewRoles.includes(o.role)) throw forbidden();
-  return companyId;
+  if (seesPositions(profile, o)) return { companyId, profile };
+  // Поддръжката без позиции не научава, че ги има (M2).
+  throw o.support ? notFound() : forbidden();
 }
 
 export function positionRoutes(deps: AppDeps): Router {
   const r = Router();
 
   r.get('/live', requireRole('VIEWER'), async (_req, res) => {
-    const companyId = await assertLiveView(deps, res);
+    const { companyId, profile } = await assertLiveView(deps, res);
     const sessions = await deps.db.trackingSession.findMany({
       where: { companyId, endedAt: null },
       include: {
         driver: { select: { id: true, firstName: true, lastName: true } },
+        trip: { select: { reference: true, vehicle: { select: { plate: true } } } },
         breaks: { where: { endedAt: null }, select: { id: true } },
         positions: {
           orderBy: { recordedAt: 'desc' },
@@ -51,10 +52,14 @@ export function positionRoutes(deps: AppDeps): Router {
         subjectDriverId: s.driverId,
       });
     }
+    // Честотата е за „стара позиция“ в уеба (инв. 80): 2 × samplingSeconds + 2 мин, както в телефона.
     res.json({
+      samplingSeconds: profile.samplingSeconds,
       live: sessions.map((s) => ({
         sessionId: s.id,
         tripId: s.tripId,
+        reference: s.trip.reference,
+        plate: s.trip.vehicle?.plate ?? null,
         driver: s.driver,
         onBreak: s.breaks.length > 0,
         startedAt: s.startedAt,

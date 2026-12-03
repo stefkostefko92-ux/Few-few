@@ -15,6 +15,7 @@ import {
 } from '../../auth/tokens.js';
 import { canUseOffice, isRole, type Role } from '../../domain/roles.js';
 import { audit } from '../../services/audit.js';
+import { loadProfile, seesPositions } from '../../services/tracking.js';
 import { recordFailedLogin } from '../../services/accounts.js';
 import { HttpError, notFound, parse, unauthorized } from '../errors.js';
 import { SESSION_COOKIE, officeOf, officeSession } from '../guards.js';
@@ -270,6 +271,9 @@ export function meRoute(deps: AppDeps): Router {
         }
       : null;
     const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);
+    // GPS за уеба (инв. 80): включен ли е профилът и вижда ли този вход позициите; сървърът проверява пак при четене.
+    const profile = o.companyId ? await loadProfile(deps.db, o.companyId) : null;
+    const tracking = profile ? { active: profile.active, live: seesPositions(profile, o) } : null;
     const { locale, theme, ...who } = user;
     res.json({
       user: who,
@@ -278,6 +282,7 @@ export function meRoute(deps: AppDeps): Router {
       role: o.role,
       platformAdmin: o.platformAdmin,
       support: o.support,
+      tracking,
       prefs: { locale, theme },
     });
   });

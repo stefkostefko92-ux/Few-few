@@ -1,5 +1,5 @@
 import { Router, type Response } from 'express';
-import { loadProfile } from '../../services/tracking.js';
+import { loadProfile, seesPositions } from '../../services/tracking.js';
 import type { OfficeEvent } from '../../services/events.js';
 import { HttpError } from '../errors.js';
 import {
@@ -25,9 +25,7 @@ const RECHECK_ON_EVENT_MS = 5_000;
 const MAX_BUFFER = 64 * 1024;
 
 async function seesLive(deps: AppDeps, o: OfficeContext, companyId: string): Promise<boolean> {
-  if (o.support) return o.support.includePositions;
-  const profile = await loadProfile(deps.db, companyId);
-  return o.role !== null && profile.liveViewRoles.includes(o.role);
+  return seesPositions(await loadProfile(deps.db, companyId), o);
 }
 
 export function eventRoutes(deps: AppDeps): Router {

@@ -34,6 +34,8 @@ export const Me = z.object({
   role: Role.nullable(),
   platformAdmin: z.boolean(),
   support: z.object({ includePositions: z.boolean(), includeFiles: z.boolean() }).nullable(),
+  /** GPS на фирмата (SPEC инв. 80): включен ли е и вижда ли този вход позициите. */
+  tracking: z.object({ active: z.boolean(), live: z.boolean() }).nullable().optional(),
   prefs: z.object({ locale: Locale, theme: Theme }),
 });
 export type Me = z.infer<typeof Me>;
@@ -129,6 +131,9 @@ export const Stop = z.object({
   name: z.string(),
   address: z.string(),
   city: z.string().nullable(),
+  /** Координатите на адреса — за пътя на курса на картата (SPEC инв. 80). */
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
   postalCode: z.string().nullable(),
   province: z.string().nullable(),
   country: z.string(),
@@ -269,11 +274,15 @@ export const ExportStatus = z.object({
 export type ExportStatus = z.infer<typeof ExportStatus>;
 export const ProfileAnswer = z.object({ profile: Profile });
 
+/** Позициите на живо (SPEC инв. 18, 80): само за ролите от правилата на GPS, всяко четене е в одита. */
 export const Live = z.object({
+  samplingSeconds: z.number(),
   live: z.array(
     z.object({
       sessionId: id,
       tripId: id,
+      reference: z.string().nullable(),
+      plate: z.string().nullable(),
       driver: Person,
       onBreak: z.boolean(),
       startedAt: z.string(),
@@ -288,6 +297,7 @@ export const Live = z.object({
     }),
   ),
 });
+export type LiveItem = z.infer<typeof Live>['live'][number];
 export const TrackingLink = z.object({ id, token: z.string(), url: z.string() });
 
 export const ChatRow = z.object({

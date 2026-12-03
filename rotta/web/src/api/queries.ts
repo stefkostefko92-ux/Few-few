@@ -365,7 +365,12 @@ export function useSaveProfile() {
     gcTime: 0,
     mutationFn: (body: Record<string, unknown>) =>
       api('PUT', '/compliance-profile', ProfileAnswer, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.profile }),
+    // /me носи дали GPS е включен и кой вижда позициите (SPEC инв. 80).
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.profile }),
+        qc.invalidateQueries({ queryKey: ['me'] }),
+      ]),
   });
 }
 

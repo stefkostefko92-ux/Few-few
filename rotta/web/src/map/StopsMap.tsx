@@ -1,169 +1,128 @@
 import { useEffect, useRef, useState } from 'react';
-import maplibregl, { type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
-import { Protocol } from 'pmtiles';
-import { layers, namedFlavor } from '@protomaps/basemaps';
+import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
+import type { Feature, Point } from 'geojson';
 import type { MapTrip } from '@/api/map';
-import { featuresOf } from './features';
 import { useI18n } from '@/i18n/I18n';
+import { featuresOf } from './features';
+import { LABEL_FONT, MapFrame } from './MapFrame';
 
 /**
- * Картата на деня (SPEC инв. 75): спирките с координати по курс, в реда им. Плочките, шрифтовете и спрайтовете
- * са на нашия сървър (/tiles, PMTiles) — никакви външни заявки. Без SVG: MapLibre рисува в WebGL canvas,
- * бутоните са наши (вградените контроли на MapLibre ползват SVG), CSS-ът на MapLibre не се зарежда.
+ * Картата на деня (SPEC инв. 75, 80): спирките с координати по курс, в реда им, и — само за ролите с право —
+ * последната позиция на всеки шофьор в курс. Данните на шофьорите идват готови (map/live.ts).
  */
-const TILES = '/tiles/italy.pmtiles';
-
-let protocol: Protocol | null = null;
-function ensureProtocol(): void {
-  if (protocol) return;
-  protocol = new Protocol();
-  maplibregl.addProtocol('pmtiles', protocol.tile);
+export interface Focus {
+  at: [number, number];
+  key: number;
 }
 
-function styleFor(dark: boolean, lang: string): StyleSpecification {
-  const origin = window.location.origin;
-  const flavor = dark ? 'dark' : 'light';
-  return {
-    version: 8,
-    glyphs: `${origin}/tiles/fonts/{fontstack}/{range}.pbf`,
-    sprite: `${origin}/tiles/sprites/v4/${flavor}`,
-    sources: {
-      protomaps: { type: 'vector', url: `pmtiles://${origin}${TILES}` },
-    },
-    layers: layers('protomaps', namedFlavor(flavor), { lang }),
-  };
-}
+const EMPTY = { type: 'FeatureCollection' as const, features: [] };
 
-export default function StopsMap({ trips, dark }: { trips: MapTrip[]; dark: boolean }) {
-  const { t, locale } = useI18n();
-  const box = useRef<HTMLDivElement>(null);
-  const map = useRef<maplibregl.Map | null>(null);
-  const [tiles, setTiles] = useState<'checking' | 'ok' | 'missing'>('checking');
-  const [ready, setReady] = useState(false);
+export default function StopsMap({
+  trips,
+  drivers = [],
+  focus = null,
+  dark,
+}: {
+  trips: MapTrip[];
+  drivers?: Feature<Point>[];
+  focus?: Focus | null;
+  dark: boolean;
+}) {
+  const { t } = useI18n();
+  const [map, setMap] = useState<maplibregl.Map | null>(null);
+  const fitted = useRef('');
 
   useEffect(() => {
-    let alive = true;
-    void fetch(TILES, { method: 'HEAD' })
-      .then((r) => alive && setTiles(r.ok ? 'ok' : 'missing'))
-      .catch(() => alive && setTiles('missing'));
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (tiles !== 'ok' || !box.current) return;
-    ensureProtocol();
-    const m = new maplibregl.Map({
-      container: box.current,
-      style: styleFor(dark, locale),
-      center: [12.5, 42.5],
-      zoom: 5,
-      attributionControl: false,
+    if (!map) return;
+    fitted.current = '';
+    map.addSource('lines', { type: 'geojson', data: EMPTY });
+    map.addSource('stops', { type: 'geojson', data: EMPTY });
+    map.addSource('drivers', { type: 'geojson', data: EMPTY });
+    map.addLayer({
+      id: 'lines',
+      type: 'line',
+      source: 'lines',
+      paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': 0.8 },
     });
-    m.on('load', () => {
-      m.addSource('lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({
-        id: 'lines',
-        type: 'line',
-        source: 'lines',
-        paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': 0.8 },
-      });
-      m.addLayer({
-        id: 'stops',
-        type: 'circle',
-        source: 'stops',
-        paint: {
-          'circle-radius': 9,
-          'circle-color': ['get', 'fill'],
-          'circle-stroke-color': ['get', 'color'],
-          'circle-stroke-width': 3,
-        },
-      });
-      m.addLayer({
-        id: 'seq',
-        type: 'symbol',
-        source: 'stops',
-        layout: {
-          'text-field': ['get', 'seq'],
-          'text-font': ['Noto Sans Medium'],
-          'text-size': 11,
-        },
-        paint: { 'text-color': '#111111' },
-      });
-      map.current = m;
-      setReady(true);
+    map.addLayer({
+      id: 'stops',
+      type: 'circle',
+      source: 'stops',
+      paint: {
+        'circle-radius': 9,
+        'circle-color': ['get', 'fill'],
+        'circle-stroke-color': ['get', 'color'],
+        'circle-stroke-width': 3,
+      },
     });
-    return () => {
-      setReady(false);
-      map.current = null;
-      m.remove();
-    };
-  }, [tiles, dark, locale]);
+    map.addLayer({
+      id: 'seq',
+      type: 'symbol',
+      source: 'stops',
+      layout: { 'text-field': ['get', 'seq'], 'text-font': LABEL_FONT, 'text-size': 11 },
+      paint: { 'text-color': '#111111' },
+    });
+    // Шофьорът е по-голям от спирката: дебел пръстен в цвета на курса, сива сърцевина, ако позицията е стара.
+    map.addLayer({
+      id: 'drivers',
+      type: 'circle',
+      source: 'drivers',
+      paint: {
+        'circle-radius': 12,
+        'circle-color': ['get', 'fill'],
+        'circle-stroke-color': ['get', 'color'],
+        'circle-stroke-width': 5,
+      },
+    });
+    map.addLayer({
+      id: 'driver-names',
+      type: 'symbol',
+      source: 'drivers',
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': LABEL_FONT,
+        'text-size': 13,
+        'text-offset': [0, 1.6],
+        'text-anchor': 'top',
+      },
+      paint: {
+        'text-color': dark ? '#FFFFFF' : '#111111',
+        'text-halo-color': dark ? '#111111' : '#FFFFFF',
+        'text-halo-width': 2,
+      },
+    });
+    // Смяна на темата създава нова карта (MapFrame), затова `dark` тук е винаги на текущата.
+  }, [map]);
 
   useEffect(() => {
-    const m = map.current;
-    if (!ready || !m) return;
+    if (!map) return;
     const { points, lines } = featuresOf(trips);
-    (m.getSource('stops') as GeoJSONSource | undefined)?.setData({
+    (map.getSource('stops') as GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
       features: points,
     });
-    (m.getSource('lines') as GeoJSONSource | undefined)?.setData({
+    (map.getSource('lines') as GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
       features: lines,
     });
-    if (points.length) {
-      const b = new maplibregl.LngLatBounds();
-      for (const p of points) b.extend(p.geometry.coordinates as [number, number]);
-      m.fitBounds(b, { padding: 48, maxZoom: 12, duration: 0 });
-    }
-  }, [trips, ready]);
+    (map.getSource('drivers') as GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features: drivers,
+    });
+    // Рамкира се при нов ден и когато шофьорите се появят — не на всяка нова позиция, за да не бяга картата.
+    const key = `${trips.map((x) => x.id).join()}|${drivers.length > 0}`;
+    const all = [...points, ...drivers];
+    if (key === fitted.current || !all.length) return;
+    fitted.current = key;
+    const b = new maplibregl.LngLatBounds();
+    for (const p of all) b.extend(p.geometry.coordinates as [number, number]);
+    map.fitBounds(b, { padding: 48, maxZoom: 12, duration: 0 });
+  }, [map, trips, drivers]);
 
-  if (tiles === 'missing') {
-    return (
-      <p className="rounded-2xl bg-road px-4 py-3 text-[14px] text-ink-2">{t('map.noTiles')}</p>
-    );
-  }
-  return (
-    <div className="relative h-[70vh] min-h-[360px] overflow-hidden rounded-2xl border border-line">
-      <div
-        ref={box}
-        className="rotta-map absolute inset-0"
-        aria-label={t('map.title')}
-        role="region"
-      />
-      <div className="absolute top-3 right-3 flex flex-col overflow-hidden rounded-xl border border-line bg-panel shadow">
-        <button
-          type="button"
-          className="h-9 w-9 text-lg font-bold"
-          aria-label={t('map.zoomIn')}
-          onClick={() => map.current?.zoomIn()}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="h-9 w-9 border-t border-line text-lg font-bold"
-          aria-label={t('map.zoomOut')}
-          onClick={() => map.current?.zoomOut()}
-        >
-          −
-        </button>
-      </div>
-      <p className="absolute right-2 bottom-1 rounded bg-panel/80 px-1.5 text-[11px] text-ink-2">
-        ©{' '}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noopener"
-          className="underline"
-        >
-          OpenStreetMap
-        </a>{' '}
-        · Protomaps
-      </p>
-    </div>
-  );
+  useEffect(() => {
+    if (!map || !focus) return;
+    map.flyTo({ center: focus.at, zoom: Math.max(map.getZoom(), 11) });
+  }, [map, focus]);
+
+  return <MapFrame dark={dark} label={t('map.title')} onReady={setMap} />;
 }

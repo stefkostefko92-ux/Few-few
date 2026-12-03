@@ -1,7 +1,7 @@
 import type { ComplianceProfile, PrismaClient } from '@prisma/client';
 import { decideSample, type RejectReason, type SampleInput } from '../domain/tracking.js';
 import { conflict, notFound } from '../http/errors.js';
-import type { DeviceContext } from '../http/guards.js';
+import type { DeviceContext, OfficeContext } from '../http/guards.js';
 import { audit } from './audit.js';
 import { closeSessions } from './devices.js';
 
@@ -48,6 +48,18 @@ export function profileView(p: ComplianceProfile | null): ProfileView {
 
 export async function loadProfile(db: PrismaClient, companyId: string): Promise<ProfileView> {
   return profileView(await db.complianceProfile.findUnique({ where: { companyId } }));
+}
+
+/**
+ * Вижда ли този вход позициите (инв. 18, 80): ролята е в `liveViewRoles`; поддръжката — само ако OWNER е включил
+ * позициите в разрешението. Едно правило за /live, пътя на курса, таблото, събитията и /me.
+ */
+export function seesPositions(
+  profile: Pick<ProfileView, 'liveViewRoles'>,
+  office: Pick<OfficeContext, 'role' | 'support'>,
+): boolean {
+  if (office.support) return office.support.includePositions;
+  return office.role !== null && profile.liveViewRoles.includes(office.role);
 }
 
 const notAuthorized = () => conflict('TRACKING_NOT_AUTHORIZED');
