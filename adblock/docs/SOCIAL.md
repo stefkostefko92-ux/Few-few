@@ -25,8 +25,8 @@
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut social
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs              # 16:9
 PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools/promo/render.mjs --cut youtube # 16:9, YouTube
-# музиката на youtube cut-а (tools/promo/music.py) се свири от записани инструменти: apt-get install fluidsynth
-# musescore-general-soundfont (MIT; струнните — VSCO 2 CE, CC0; пианото — public domain); друг soundfont: SOUNDFONT=…
+# youtube cut-ът: звукът е само музиката — тейк от ACE-Step 1.5 в tools/promo/music/ (MIT; seed, prompt и хеш в .json),
+# монтиран от audio.py по timeline.json (musicOnly: без удари, дъжд и дрон) — трябва само ffmpeg (FFMPEG=…)
 # преглед, без видео: --only-frames --every 6 (всеки 6-и кадър в dist/promo/frames-social/)
 ```
 
@@ -41,8 +41,10 @@ PW_ROOT=$(npm root -g) PYTHONPATH=<numpy> FFMPEG=$(command -v ffmpeg) node tools
   (колоната с бутоните). Числата са от рекламни шаблони, а не официални за органични постове.
   Преди първото публикуване провери с чернова в самото приложение.
 - **Мълниите** са на ≥ 2 s една от друга (WCAG 2.3.1), гейт в `tests/store.test.mjs`.
-- **Етикет за AI не е нужен**: анимация от код, без синтетично лице или глас. В описанието може
-  да пише „animation“. Правилата се сменят, затова провери при публикуване.
+- **Етикет за AI:** картината е анимация от код, без синтетично лице или глас. **Музиката на YouTube клипа
+  (6.2.2) е генерирана с AI** (ACE-Step 1.5) — в описанието: „Music: generated with ACE-Step 1.5“. Дали YouTube
+  иска отметката „Altered or synthetic content“ за фонова AI музика — провери в YouTube Studio при качване;
+  при съмнение я отметни. Правилата се сменят.
 - **Линкът** е в bio, в закачен коментар или в първия reply. В клипа пише „Search the name.“,
   защото URL в клипа не се кликва.
 - **Качване:** нативно във всяка платформа (без watermark на друга). Draft-first: човек одобрява и насрочва.
