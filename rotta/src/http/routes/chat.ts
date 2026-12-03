@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { chatList, messageSelect, MessageText, postFromOffice } from '../../services/chat.js';
 import { notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, nowOf, type AppDeps } from '../deps.js';
+import { signalDrivers } from '../../services/driver-events.js';
+import { driverEventsOf, eventsOf, nowOf, type AppDeps } from '../deps.js';
 
 /** Чатът в офиса (SPEC инв. 52): чете VIEWER и нагоре, пише DISPATCHER и нагоре; поддръжката само чете. */
 
@@ -52,6 +53,7 @@ export function chatRoutes(deps: AppDeps): Router {
     const driverId = uuidParam(req, 'driverId');
     const body = parse(SendBody, req.body);
     const now = nowOf(deps);
+    const drivers = new Set<string>();
     const message = await deps.db.$transaction(async (tx) => {
       const driver = await tx.driver.findFirst({
         where: { id: driverId, companyId, active: true },
@@ -61,9 +63,11 @@ export function chatRoutes(deps: AppDeps): Router {
         tx,
         { companyId, driverId, userId: officeOf(res).userId, body: body.body },
         now,
+        drivers,
       );
     });
     eventsOf(deps).emit(companyId, { type: 'chat', driverId });
+    signalDrivers(driverEventsOf(deps), companyId, drivers);
     res.status(201).json({ message });
   });
 

@@ -6,7 +6,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { audit } from '../../services/audit.js';
-import { isApk, publishReleaseJson, receiveFile } from '../../services/apk-upload.js';
+import { readApkManifest } from '../../services/apk-manifest.js';
+import { publishReleaseJson, receiveFile } from '../../services/apk-upload.js';
 import { Reauth } from '../../settings/schema.js';
 import { badRequest, conflict, HttpError, notFound, parse, uuidParam } from '../errors.js';
 import { officeOf, requirePlatformAdmin } from '../guards.js';
@@ -14,14 +15,15 @@ import { nowOf, type AppDeps } from '../deps.js';
 
 /**
  * Изданията на приложението от мастър панела (SPEC инв. 64): качване (не публикува), списък, публикуване с
- * повторен вход — и връщане назад към по-старо издание по същия начин.
+ * повторен вход — и връщане назад към по-старо издание по същия начин. Пакетът и версията идват от
+ * манифеста на APK-то, никога от ръчно въведено число.
  */
 
+/** Само минимумът се избира; празен — тази версия. Други полета (стар клиент) се пренебрегват. */
 const UploadQuery = z.object({
-  versionCode: z.coerce.number().int().min(1).max(2_100_000_000),
-  versionName: z.string().regex(/^[0-9][0-9A-Za-z.+-]{0,30}$/),
-  minSupported: z.coerce.number().int().min(1),
+  minSupported: z.coerce.number().int().min(1).max(2_100_000_000).optional(),
 });
+const VersionName = z.string().regex(/^[0-9][0-9A-Za-z.+-]{0,30}$/);
 
 const select = {
   id: true,
@@ -56,33 +58,40 @@ export function masterReleaseRoutes(deps: AppDeps): Router {
   r.post('/master/releases', async (req, res) => {
     const dir = dirOf();
     const q = parse(UploadQuery, req.query);
-    if (q.minSupported > q.versionCode) throw badRequest('MIN_SUPPORTED');
-    if (await deps.db.appRelease.findUnique({ where: { versionCode: q.versionCode } })) {
-      req.resume();
-      throw conflict('VERSION_EXISTS');
-    }
     const part = join(dir, `${randomUUID()}.part`);
     const got = await receiveFile(req, part, deps.config.maxApkBytes);
-    if (!(await isApk(part))) {
-      await rm(part, { force: true });
-      throw new HttpError(415, 'NOT_APK');
-    }
-    const file = `rotta-${q.versionCode}.apk`;
-    const o = officeOf(res);
     try {
+      const m = await readApkManifest(part);
+      if (!m || !VersionName.safeParse(m.versionName).success) throw new HttpError(415, 'NOT_APK');
+      if (m.package !== deps.config.appPackage) throw new HttpError(422, 'WRONG_APP');
+      const minSupported = q.minSupported ?? m.versionCode;
+      if (minSupported > m.versionCode) throw badRequest('MIN_SUPPORTED');
+      if (await deps.db.appRelease.findUnique({ where: { versionCode: m.versionCode } })) {
+        throw conflict('VERSION_EXISTS');
+      }
+      const name = `rotta-${m.versionCode}.apk`;
+      const o = officeOf(res);
       const created = await deps.db.$transaction(async (tx) => {
         const row = await tx.appRelease.create({
-          data: { ...q, file, sha256: got.sha256, sizeBytes: got.sizeBytes, createdById: o.userId },
+          data: {
+            versionCode: m.versionCode,
+            versionName: m.versionName,
+            minSupported,
+            file: name,
+            sha256: got.sha256,
+            sizeBytes: got.sizeBytes,
+            createdById: o.userId,
+          },
           select,
         });
-        await rename(part, join(dir, file));
+        await rename(part, join(dir, name));
         await audit(tx, {
           companyId: null,
           action: 'master.release.upload',
           entity: 'AppRelease',
           entityId: row.id,
           actorUserId: o.userId,
-          meta: { versionCode: q.versionCode, sha256: got.sha256 },
+          meta: { versionCode: m.versionCode, sha256: got.sha256 },
         });
         return row;
       });
@@ -105,6 +114,12 @@ export function masterReleaseRoutes(deps: AppDeps): Router {
     const id = uuidParam(req);
     const rel = await deps.db.appRelease.findUnique({ where: { id } });
     if (!rel) throw notFound();
+    // Издание от времето на ръчния versionCode може да сочи файл с друга версия: такова не стига до
+    // телефоните (обновяват се безкрай към себе си).
+    const m = await readApkManifest(join(dir, rel.file));
+    if (!m || m.package !== deps.config.appPackage || m.versionCode !== rel.versionCode) {
+      throw conflict('VERSION_MISMATCH');
+    }
     await deps.db.$transaction(async (tx) => {
       await tx.appRelease.updateMany({ where: { active: true }, data: { active: false } });
       await tx.appRelease.update({ where: { id }, data: { active: true, publishedAt: now } });

@@ -1,8 +1,8 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import type { Tx } from '../http/deps.js';
-import { enqueue } from '../jobs/queue.js';
 import { audit } from './audit.js';
+import { syncDriver } from './driver-events.js';
 
 /**
  * Чатът офис ↔ шофьор (SPEC инв. 51–53). Текстът се пази 90 дни и никога не влиза в логовете и одита — одитът
@@ -23,11 +23,15 @@ export const messageSelect = {
 
 const purgeAt = (now: Date): Date => new Date(now.getTime() + CHAT_DAYS * 86_400_000);
 
-/** От офиса към шофьора: съобщение, одит и сигнал за push в една транзакция. */
+/**
+ * От офиса към шофьора: съобщение, одит и сигнал за push в една транзакция; шофьорът влиза в `drivers` за
+ * сигнала на живо след нея (инв. 79).
+ */
 export async function postFromOffice(
   tx: Tx,
   input: { companyId: string; driverId: string; userId: string; body: string },
   now: Date,
+  drivers: Set<string>,
 ): Promise<{ id: string }> {
   const m = await tx.message.create({
     data: {
@@ -49,7 +53,7 @@ export async function postFromOffice(
     actorUserId: input.userId,
     subjectDriverId: input.driverId,
   });
-  await enqueue(tx, 'PUSH_SYNC', { driverId: input.driverId });
+  await syncDriver(tx, input.driverId, drivers);
   return m;
 }
 

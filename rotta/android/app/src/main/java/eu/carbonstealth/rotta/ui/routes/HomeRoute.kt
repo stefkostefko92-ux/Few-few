@@ -67,6 +67,7 @@ fun HomeRoute(
     openStop: (String) -> Unit,
     openHistory: () -> Unit,
     openTrips: () -> Unit = {},
+    openDeliveries: () -> Unit = {},
     openDisclosure: (String) -> Unit,
     openChat: () -> Unit = {},
     openChecklist: (tripId: String, thenStart: Boolean) -> Unit = { _, _ -> },
@@ -223,6 +224,7 @@ fun HomeRoute(
                         pickTheme = { app.setTheme(it) },
                         openNotificationSettings = { Intents.notificationSettings(ctx) },
                         openTrips = openTrips,
+                        openDeliveries = openDeliveries,
                         checkUpdates = { app.checkUpdates() },
                         disconnect = {
                             scope.launch {

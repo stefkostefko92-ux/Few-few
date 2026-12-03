@@ -9,6 +9,7 @@ import { marginBg } from './margin.bg';
 import { portalBg } from './portal.bg';
 import { mapBg } from './map.bg';
 import { assignBg } from './assign.bg';
+import { deliveriesBg } from './deliveries.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -327,22 +328,26 @@ export const bg: Messages = {
   'master.tab.releases': 'Версии на приложението',
   'master.app.new': 'Нова версия',
   'master.app.what':
-    'Качи подписаното APK: телефоните го инсталират само ако подписът е същият като на инсталираното. Качено не значи публикувано.',
+    'Качи подписаното APK: версията и кодът се четат от файла. Телефоните го инсталират само ако подписът е същият като на инсталираното. Качено не значи публикувано.',
   'master.app.file': 'APK файл',
-  'master.app.versionCode': 'Код на версията',
   'master.app.versionName': 'Версия',
   'master.app.minSupported': 'Най-ниска поддържана',
   'master.app.minHint': 'Под нея приложението спира, докато не се обнови; празно = тази.',
   'master.app.upload': 'Качи',
   'master.app.uploading': 'Качва се…',
-  'master.app.uploaded': 'Качено. Публикувай го, когато решиш.',
+  'master.app.uploaded': 'Качена е {name} (код {code}). Публикувай я, когато решиш.',
   'master.app.publish': 'Публикувай',
   'master.app.live': 'Публикувана',
   'master.app.none': 'Няма качена версия.',
   'master.app.off': 'Сървърът няма папка за версиите (APP_RELEASE_DIR).',
   'master.app.err.NOT_APK': 'Файлът не е APK.',
-  'master.app.err.VERSION_EXISTS': 'Този код на версията вече съществува.',
-  'master.app.err.MIN_SUPPORTED': 'Най-ниската поддържана не може да е над кода на версията.',
+  'master.app.err.VERSION_EXISTS': 'Този код на версията вече е качен: трябва APK с по-висок код.',
+  'master.app.err.WRONG_APP':
+    'Това APK не е приложението Rotta за клиентите: демо или тестов билд е.',
+  'master.app.err.VERSION_MISMATCH':
+    'Файлът на тази версия е с друг код: не се публикува. Качи APK-то отново.',
+  'master.app.err.MIN_SUPPORTED':
+    'Най-ниската поддържана не може да е над кода на версията на APK-то.',
   'master.app.err.TOO_LARGE': 'APK-то е над 150 MB.',
   'master.tab.companies': 'Фирми',
   'master.co.new': 'Нова фирма',
@@ -506,4 +511,5 @@ export const bg: Messages = {
   ...portalBg,
   ...mapBg,
   ...assignBg,
+  ...deliveriesBg,
 };

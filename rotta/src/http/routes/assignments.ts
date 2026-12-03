@@ -210,8 +210,9 @@ export function assignmentRoutes(deps: AppDeps): Router {
     await deps.db.$transaction(async (tx) => {
       const a = await tx.vehicleAssignment.findFirst({ where: { id, companyId } });
       if (!a) throw notFound();
-      // Започнатото е история — само се приключва (PATCH toDate).
-      if (iso(a.fromDate)! <= romeDate(new Date())) throw conflict('ASSIGNMENT_STARTED');
+      // Започнатото преди днес е история — само се приключва (PATCH toDate). Днешното и бъдещото още нямат
+      // изминал ден (дадено по грешка) — трие се, а одитът пази какво е било.
+      if (iso(a.fromDate)! < romeDate(new Date())) throw conflict('ASSIGNMENT_STARTED');
       await tx.vehicleAssignment.delete({ where: { id } });
       await audit(tx, {
         companyId,
@@ -220,6 +221,7 @@ export function assignmentRoutes(deps: AppDeps): Router {
         entityId: id,
         actorUserId: officeOf(res).userId,
         subjectDriverId: a.driverId,
+        meta: { vehicleId: a.vehicleId, fromDate: iso(a.fromDate), toDate: iso(a.toDate) },
       });
     });
     res.json({ ok: true });

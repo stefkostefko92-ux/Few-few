@@ -19,6 +19,17 @@ export const documentsBg: Record<keyof typeof documentsIt, string> = {
   'company.alboNumber': 'Номер в Albo autotrasportatori',
   'company.save': 'Запази данните на фирмата',
   'company.saved': 'Данните на фирмата са запазени.',
+  'company.invalid': 'Провери отбелязаните полета: {fields}.',
+  'company.err.taxCode':
+    'Невалиден данъчен код: 11 цифри за фирма, 16 знака за лице. Провери и последния знак.',
+  'company.err.iban':
+    'Невалиден IBAN: провери цифрите (италианският е 27 знака, напр. IT60 X054 …).',
+  'company.err.province': 'Напиши съкращението на провинцията, напр. MI.',
+  'company.err.postalCode': 'Италианският пощенски код е 5 цифри.',
+  'company.err.country': 'Две букви, напр. IT.',
+  'company.err.email': 'Невалиден имейл адрес.',
+  'company.err.reaOffice': 'Съкращението на провинцията на търговската камара, напр. MI.',
+  'company.err.other': 'Невалидна стойност.',
   'editor.cmr': 'Данни за товарителницата / CMR',
   'editor.cmrHint':
     'Ако са празни, изпращачът е предишното натоварване в курса, а получателят е тази спирка. Празните полета се попълват на ръка на листа.',

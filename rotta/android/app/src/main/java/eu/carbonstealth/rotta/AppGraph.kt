@@ -18,15 +18,21 @@ import eu.carbonstealth.rotta.notify.AndroidNotifier
 import eu.carbonstealth.rotta.push.PushChannel
 import eu.carbonstealth.rotta.route.RouteRepository
 import eu.carbonstealth.rotta.update.AndroidInstaller
-import eu.carbonstealth.rotta.update.AndroidSignerCheck
+import eu.carbonstealth.rotta.update.AndroidApkCheck
 import eu.carbonstealth.rotta.update.UpdateManager
 import eu.carbonstealth.rotta.push.PushChannels
 import eu.carbonstealth.rotta.security.KeystoreCipher
 import eu.carbonstealth.rotta.security.KeystoreVault
+import eu.carbonstealth.rotta.sync.LiveChannel
 import eu.carbonstealth.rotta.sync.SyncEngine
 import eu.carbonstealth.rotta.sync.SyncScheduler
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 import eu.carbonstealth.rotta.tracking.TrackingService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.File
 
@@ -58,14 +64,27 @@ class AppGraph(private val context: Context) {
     val chat = ChatRepository(db, api, clock, state)
     val routes = RouteRepository(api)
     val installer = AndroidInstaller(context)
-    val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidSignerCheck(context), installer)
+    val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidApkCheck(context), installer)
     val notifier = AndroidNotifier(context)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
 
     fun kickSync() = SyncScheduler.kick(context)
 
+    /** Counts the live signals: screens read straight from the server ("Le mie consegne") reload on each one. */
+    val liveSignals = MutableStateFlow(0L)
+
+    /** The office's changes while the app is in front, without Firebase (android/SPEC inv. 44). */
+    val live = LiveChannel(
+        open = { api.openEvents() },
+        onSignal = {
+            liveSignals.update { it + 1 }
+            kickSync()
+        },
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    )
+
     /** Where a tapped notification wants to go ("chat" or "today"); the navigation consumes it. */
-    val openTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val openTarget = MutableStateFlow<String?>(null)
 
     /** The company switched tracking off: the service stops and the driver is told (inv. 18). */
     fun onTrackingRevoked() = TrackingService.stop(context)

@@ -116,7 +116,7 @@ describe('камиони и шофьори (М16)', { skip }, () => {
     assert.deepEqual(past.json.assignments, [], 'преди първото разпределение — нищо');
   });
 
-  test('77: приключване, история по камион и по шофьор; започнатото не се трие, бъдещото — да', async () => {
+  test('77: приключване, история по камион и по шофьор; започнатото преди днес не се трие, днешното и бъдещото — да', async () => {
     const [d1, d2] = A.drivers;
     const list = await call(h, 'GET', `/api/v1/vehicles/${A.vehicleId}/assignments`, {
       cookie: disp,
@@ -147,6 +147,27 @@ describe('камиони и шофьори (М16)', { skip }, () => {
       ),
       'приключеното не е активно днес',
     );
+    // Дадено днес по грешка: още няма ден история — изтрива се, а одитът пази какво е било.
+    const todays = await assign(A.vehicleId, {
+      driverId: d1!.id,
+      fromDate: day(0),
+      toDate: day(20),
+    });
+    assert.equal(todays.status, 201, JSON.stringify(todays.json));
+    const todaysId = (todays.json.assignment as { id: string }).id;
+    assert.equal(
+      (await call(h, 'DELETE', `/api/v1/vehicle-assignments/${todaysId}`, { cookie: disp })).status,
+      200,
+      'започнатото днес — може да се изтрие',
+    );
+    const gone = await h.db.auditLog.findFirst({
+      where: { entityId: todaysId, action: 'vehicle.assign.delete' },
+    });
+    assert.deepEqual(gone?.meta, {
+      vehicleId: A.vehicleId,
+      fromDate: day(0),
+      toDate: day(20),
+    });
     const later = await assign(A.vehicleId, { driverId: d1!.id, fromDate: day(30) });
     assert.equal(later.status, 201, 'след края може отново');
     const laterId = (later.json.assignment as { id: string }).id;

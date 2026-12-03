@@ -8,6 +8,7 @@ import { marginIt } from './margin.it';
 import { portalIt } from './portal.it';
 import { mapIt } from './map.it';
 import { assignIt } from './assign.it';
+import { deliveriesIt } from './deliveries.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -331,22 +332,27 @@ export const it = {
   'master.tab.releases': 'Versioni app',
   'master.app.new': 'Nuova versione',
   'master.app.what':
-    "Carica l'APK firmato: i telefoni lo installano solo se la firma è la stessa dell'app installata. Caricato non vuol dire pubblicato.",
+    "Carica l'APK firmato: versione e codice si leggono dal file. I telefoni lo installano solo se la firma è la stessa dell'app installata. Caricato non vuol dire pubblicato.",
   'master.app.file': 'File APK',
-  'master.app.versionCode': 'Codice versione',
   'master.app.versionName': 'Versione',
   'master.app.minSupported': 'Minima supportata',
   'master.app.minHint': "Sotto questa l'app si ferma finché non si aggiorna; vuoto = questa.",
   'master.app.upload': 'Carica',
   'master.app.uploading': 'Caricamento…',
-  'master.app.uploaded': 'Caricata. Pubblicala quando vuoi.',
+  'master.app.uploaded': 'Caricata la {name} (codice {code}). Pubblicala quando vuoi.',
   'master.app.publish': 'Pubblica',
   'master.app.live': 'Pubblicata',
   'master.app.none': 'Nessuna versione caricata.',
   'master.app.off': 'Manca la cartella delle versioni sul server (APP_RELEASE_DIR).',
   'master.app.err.NOT_APK': 'Il file non è un APK.',
-  'master.app.err.VERSION_EXISTS': 'Questo codice versione esiste già.',
-  'master.app.err.MIN_SUPPORTED': 'La minima supportata non può superare il codice versione.',
+  'master.app.err.VERSION_EXISTS':
+    'Questo codice versione è già caricato: serve un APK con un codice più alto.',
+  'master.app.err.WRONG_APP':
+    "Questo APK non è l'app Rotta per i clienti: è la demo o una build di prova.",
+  'master.app.err.VERSION_MISMATCH':
+    "Il file di questa versione ha un codice diverso: non viene pubblicato. Carica di nuovo l'APK.",
+  'master.app.err.MIN_SUPPORTED':
+    "La minima supportata non può superare il codice versione dell'APK.",
   'master.app.err.TOO_LARGE': "L'APK supera 150 MB.",
   'master.tab.companies': 'Aziende',
   'master.co.new': 'Nuova azienda',
@@ -514,6 +520,7 @@ export const it = {
   ...portalIt,
   ...mapIt,
   ...assignIt,
+  ...deliveriesIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

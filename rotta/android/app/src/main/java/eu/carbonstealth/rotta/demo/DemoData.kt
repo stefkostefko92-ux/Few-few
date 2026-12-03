@@ -1,5 +1,7 @@
 package eu.carbonstealth.rotta.demo
 
+import eu.carbonstealth.rotta.net.DeliveriesResponse
+import eu.carbonstealth.rotta.net.DeliveryRowDto
 import eu.carbonstealth.rotta.net.HistoryTripDto
 import eu.carbonstealth.rotta.net.HistoryStopsDto
 import eu.carbonstealth.rotta.net.ChecklistTemplateDto
@@ -11,6 +13,7 @@ import eu.carbonstealth.rotta.net.PlateDto
 import eu.carbonstealth.rotta.net.ProfileDto
 import eu.carbonstealth.rotta.net.StopDto
 import eu.carbonstealth.rotta.net.TripDto
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -123,6 +126,26 @@ object DemoData {
             routeKm = if (legs.isEmpty()) null else Math.round(legs.sum() / 100.0) / 10.0,
             checklistIssues = t.checklist?.issues,
         )
+    }
+
+    /**
+     * "Le mie consegne" of the demo (server inv. 78): today's finished delivery stops, nothing in other months.
+     * The demo has no office, so nothing is ever checked.
+     */
+    fun deliveries(t: TripDto, month: String, today: LocalDate): DeliveriesResponse {
+        val rows = if (month == today.toString().take(7)) t.stops.filter { it.kind == "DELIVERY" } else emptyList()
+        fun row(s: StopDto) = DeliveryRowDto(
+            stopId = s.id,
+            tripId = t.id,
+            reference = t.reference,
+            completedAt = s.completedAt ?: Instant.now().toString(),
+            name = s.name,
+            city = s.city,
+            outcomeCode = s.outcomeCode,
+        )
+        val done = rows.filter { it.status == "DONE" }.map(::row).sortedByDescending { it.completedAt }
+        val failed = rows.filter { it.status == "FAILED" }.map(::row).sortedByDescending { it.completedAt }
+        return DeliveriesResponse(month, done.size, failed.size, pending = done.size, items = done, failed = failed)
     }
 
     fun coordsOf(stopId: String): Pair<Double, Double>? =

@@ -413,8 +413,32 @@
     <string name="update_permission">Consenti a Rotta di installare l\'aggiornamento, poi tocca di nuovo «Aggiorna».</string>
     <string name="update_offline">Senza rete: riprova quando torna il segnale.</string>
     <string name="update_bad">Il file scaricato non è valido: non viene installato.</string>
+    <string name="update_wrong_version">Il file sul server non è la versione annunciata: non viene installato. Avvisa l\'ufficio.</string>
     <string name="info_title">Informazioni</string>
     <string name="info_version">Versione %1$s</string>
     <string name="info_check">Verifica aggiornamenti</string>
     <string name="info_uptodate">È l\'ultima versione.</string>
+
+    <!-- "Le mie consegne" (android/SPEC inv. 43) -->
+    <string name="deliveries_title">Le mie consegne</string>
+    <string name="deliveries_sub">Il mese solare e la verifica dell\'ufficio</string>
+    <string name="deliveries_loading">Carico le consegne…</string>
+    <string name="deliveries_prev">Mese precedente</string>
+    <string name="deliveries_next">Mese successivo</string>
+    <string name="deliveries_offline">Senza rete: le consegne si vedono quando torna il segnale.</string>
+    <string name="deliveries_saved">Senza rete: dati caricati alle %1$s.</string>
+    <string name="deliveries_total">Consegne effettuate nel mese</string>
+    <string name="deliveries_pending">Da verificare: %1$d</string>
+    <string name="deliveries_last_check">Ultima verifica dell\'ufficio: %1$s</string>
+    <string name="deliveries_never_checked">L\'ufficio non ha ancora verificato.</string>
+    <string name="deliveries_empty">Nessuna consegna in questo mese.</string>
+    <string name="deliveries_trip">Viaggio %1$s</string>
+    <string name="deliveries_checked">verificata</string>
+    <string name="deliveries_unchecked">da verificare</string>
+    <string name="deliveries_truncated">Mese troppo lungo: si vedono solo le prime righe.</string>
+    <plurals name="deliveries_failed">
+        <item quantity="one">Non consegnata: %d (non conta)</item>
+        <item quantity="many">Non consegnate: %d (non contano)</item>
+        <item quantity="other">Non consegnate: %d (non contano)</item>
+    </plurals>
 </resources>

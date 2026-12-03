@@ -80,18 +80,12 @@ export const useReleases = () =>
 export function useUploadRelease() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: {
-      file: Blob;
-      versionCode: number;
-      versionName: string;
-      minSupported: number;
-    }) =>
+    // Версията и кодът се четат от самото APK на сървъра (SPEC инв. 64) — тук само минимумът.
+    mutationFn: (v: { file: Blob; minSupported: number | null }) =>
       upload(
-        `/master/releases?${new URLSearchParams({
-          versionCode: String(v.versionCode),
-          versionName: v.versionName,
-          minSupported: String(v.minSupported),
-        }).toString()}`,
+        v.minSupported === null
+          ? '/master/releases'
+          : `/master/releases?${new URLSearchParams({ minSupported: String(v.minSupported) }).toString()}`,
         v.file.type
           ? v.file
           : new Blob([v.file], { type: 'application/vnd.android.package-archive' }),

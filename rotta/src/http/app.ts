@@ -46,7 +46,10 @@ import { subscriptionGuard } from './subscription.js';
 import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
 import { eventRoutes } from './routes/events.js';
+import { driverEventRoutes } from './routes/driver-events.js';
+import { driverDeliveryRoutes, deliveryRoutes } from './routes/deliveries.js';
 import { webRoutes } from './routes/web.js';
+import { DriverEvents } from '../services/driver-events.js';
 import { OfficeEvents } from '../services/events.js';
 import { settingsOf, type AppDeps } from './deps.js';
 
@@ -61,6 +64,7 @@ export function createApp(input: AppDeps): express.Express {
   const deps: AppDeps = {
     ...input,
     events: input.events ?? new OfficeEvents(),
+    driverEvents: input.driverEvents ?? new DriverEvents(),
     settings: settingsOf(input),
   };
   const { config } = deps;
@@ -123,6 +127,8 @@ export function createApp(input: AppDeps): express.Express {
   app.use('/api/driver/v1', driverChecklistRoutes(deps));
   app.use('/api/driver/v1', driverRouteRoutes(deps));
   app.use('/api/driver/v1', driverHistoryRoutes(deps));
+  app.use('/api/driver/v1', driverDeliveryRoutes(deps));
+  app.use('/api/driver/v1', driverEventRoutes(deps));
   app.use('/api/driver/v1', appUpdateRoutes(deps));
   app.use('/api/driver/v1', driverBrandRoutes(deps));
 
@@ -147,6 +153,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(invoiceRoutes(deps));
   office.use(costRoutes(deps));
   office.use(assignmentRoutes(deps));
+  office.use(deliveryRoutes(deps));
   office.use(portalOfficeRoutes(deps));
   office.use(tripImportRoutes(deps));
   office.use(tripRoutes(deps));

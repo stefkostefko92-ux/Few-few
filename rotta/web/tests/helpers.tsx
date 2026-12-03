@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 export type Route = (body: unknown) => { status: number; json: unknown };
 
 export function mockServer(routes: Record<string, Route | Route[]>) {
-  const calls: { key: string; body: unknown }[] = [];
+  const calls: { key: string; body: unknown; search: string }[] = [];
   const queues = new Map<string, Route[]>(
     Object.entries(routes).map(([k, v]) => [k, Array.isArray(v) ? [...v] : [v]]),
   );
@@ -15,7 +15,7 @@ export function mockServer(routes: Record<string, Route | Route[]>) {
     const url = new URL(String(input), 'http://localhost');
     const key = `${init?.method ?? 'GET'} ${url.pathname.replace('/api/v1', '')}`;
     const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-    calls.push({ key, body });
+    calls.push({ key, body, search: url.search });
     const q = queues.get(key);
     const route = q && (q.length > 1 ? q.shift() : q[0]);
     const out = route ? route(body) : { status: 404, json: { error: 'NOT_FOUND' } };

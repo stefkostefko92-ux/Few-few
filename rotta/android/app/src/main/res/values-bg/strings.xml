@@ -377,8 +377,31 @@
     <string name="update_permission">Разреши на Rotta да инсталира обновяването, после докосни „Обнови“ отново.</string>
     <string name="update_offline">Без мрежа: опитай, когато се върне сигналът.</string>
     <string name="update_bad">Сваленият файл не е валиден: не се инсталира.</string>
+    <string name="update_wrong_version">Файлът на сървъра не е обявената версия: не се инсталира. Обади се в офиса.</string>
     <string name="info_title">Информация</string>
     <string name="info_version">Версия %1$s</string>
     <string name="info_check">Провери за обновявания</string>
     <string name="info_uptodate">Това е последната версия.</string>
+
+    <!-- "Le mie consegne" (android/SPEC inv. 43) -->
+    <string name="deliveries_title">Моите доставки</string>
+    <string name="deliveries_sub">Календарният месец и проверката от офиса</string>
+    <string name="deliveries_loading">Зареждам доставките…</string>
+    <string name="deliveries_prev">Предишен месец</string>
+    <string name="deliveries_next">Следващ месец</string>
+    <string name="deliveries_offline">Без мрежа: доставките се виждат, когато се върне сигналът.</string>
+    <string name="deliveries_saved">Без мрежа: данните са от %1$s.</string>
+    <string name="deliveries_total">Извършени доставки за месеца</string>
+    <string name="deliveries_pending">За проверка: %1$d</string>
+    <string name="deliveries_last_check">Последна проверка от офиса: %1$s</string>
+    <string name="deliveries_never_checked">Офисът още не е проверявал.</string>
+    <string name="deliveries_empty">Няма доставки през този месец.</string>
+    <string name="deliveries_trip">Курс %1$s</string>
+    <string name="deliveries_checked">проверена</string>
+    <string name="deliveries_unchecked">за проверка</string>
+    <string name="deliveries_truncated">Месецът е твърде дълъг: виждат се само първите редове.</string>
+    <plurals name="deliveries_failed">
+        <item quantity="one">Неизвършена: %d (не се брои)</item>
+        <item quantity="other">Неизвършени: %d (не се броят)</item>
+    </plurals>
 </resources>

@@ -4,7 +4,7 @@ export const assignEn: Record<keyof typeof assignIt, string> = {
   'assign.action': 'Drivers',
   'assign.title': 'Drivers of {plate}',
   'assign.lead':
-    'Who drives this vehicle and since when. History stays: a started assignment is closed, not deleted.',
+    'Who drives this vehicle and since when. History stays: an assignment started before today is closed with a last day; one starting today or later is deleted.',
   'assign.current': 'Assigned to: {names}',
   'assign.none': 'No driver assigned.',
   'assign.driver': 'Driver',
@@ -13,11 +13,15 @@ export const assignEn: Record<keyof typeof assignIt, string> = {
   'assign.note': 'Note',
   'assign.add': 'Assign',
   'assign.open': 'ongoing',
-  'assign.end': 'End yesterday',
-  'assign.remove': 'Remove (not started yet)',
+  'assign.end': 'End',
+  'assign.lastDay': 'Last day',
+  'assign.lastDayHint': 'From the next day the vehicle is no longer assigned to the driver.',
+  'assign.endConfirm': 'Confirm',
+  'assign.remove': 'Delete',
   'assign.history': 'History',
   'assign.err.ASSIGNMENT_OVERLAP': 'This driver already has this vehicle on those dates.',
-  'assign.err.ASSIGNMENT_STARTED': 'A started assignment is closed with an end date.',
-  'assign.vehicles': 'Vehicles: {plates}',
+  'assign.err.ASSIGNMENT_STARTED':
+    'An assignment started before today is closed with a last day, not deleted.',
+  'assign.vehiclesLabel': 'Vehicles:',
   'editor.vehicleAuto': 'Vehicle assigned to this driver',
 };

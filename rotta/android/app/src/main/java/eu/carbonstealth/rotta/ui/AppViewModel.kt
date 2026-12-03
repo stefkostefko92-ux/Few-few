@@ -79,6 +79,22 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     /** "I miei viaggi": the last 90 days from the server (inv. 40). */
     suspend fun tripHistory() = graph.api.tripHistory()
 
+    /** A month of "Le mie consegne"; [fresh] false = the server did not answer and this is the earlier copy. */
+    data class Deliveries(val data: eu.carbonstealth.rotta.net.DeliveriesResponse, val loadedAt: Long, val fresh: Boolean)
+
+    /** Kept only in memory for this run of the app — nothing about the driver's work is stored on the phone. */
+    private val deliveriesSeen = java.util.concurrent.ConcurrentHashMap<String, Deliveries>()
+
+    /** "Le mie consegne" for [month] (YYYY-MM): the server's answer, else the copy from earlier, else null (inv. 43). */
+    suspend fun deliveries(month: String): Deliveries? {
+        // Per device: after a sign-out another driver on this phone never sees the earlier copy.
+        val key = "${graph.state.identity.value?.deviceId}:$month"
+        return when (val r = graph.api.deliveries(month)) {
+            is eu.carbonstealth.rotta.net.ApiResult.Ok -> Deliveries(r.value, graph.clock.now(), fresh = true).also { deliveriesSeen[key] = it }
+            else -> deliveriesSeen[key]?.copy(fresh = false)
+        }
+    }
+
     /** Updates from our server (android/SPEC inv. 41): state, the last attempt, and whether a download runs. */
     val update = graph.updates.state
     val updateOutcome = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.InstallOutcome?>(null)

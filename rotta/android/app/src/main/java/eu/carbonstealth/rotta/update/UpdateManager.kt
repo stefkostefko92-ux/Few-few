@@ -19,7 +19,7 @@ sealed interface UpdateState {
     data class Required(val release: AppReleaseDto) : UpdateState
 }
 
-enum class InstallOutcome { Started, NeedsPermission, Offline, BadChecksum, BadSigner, Nothing }
+enum class InstallOutcome { Started, NeedsPermission, Offline, BadChecksum, BadSigner, WrongVersion, Nothing }
 
 object UpdatePolicy {
     fun decide(current: Int, latest: AppReleaseDto?): UpdateState = when {
@@ -29,9 +29,13 @@ object UpdatePolicy {
     }
 }
 
-/** Same signing certificate as the installed app: an APK signed by anyone else is never offered to the system. */
-fun interface SignerCheck {
+/** What the system reads from a downloaded APK before it goes anywhere near the installer. */
+interface ApkCheck {
+    /** Same signing certificate as the installed app: an APK signed by anyone else is never offered to the system. */
     fun sameSigner(apk: File): Boolean
+
+    /** The versionCode inside the file; null when the system cannot read it. */
+    fun versionCode(apk: File): Long?
 }
 
 interface ApkInstaller {
@@ -43,13 +47,15 @@ interface ApkInstaller {
 
 /**
  * Check, download, verify, install (android/SPEC inv. 41). The APK comes only from our server, its SHA-256 must
- * match the release, and its signer must be ours; anything else is deleted, never installed.
+ * match the release, its versionCode must be the one announced, and its signer must be ours; anything else is
+ * deleted, never installed. A file with the installed version would install, restart the app and ask again:
+ * the driver would be stuck in that loop.
  */
 class UpdateManager(
     private val api: DriverApi,
     private val dir: File,
     private val currentCode: Int,
-    private val signer: SignerCheck,
+    private val check: ApkCheck,
     private val installer: ApkInstaller,
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.None)
@@ -87,7 +93,11 @@ class UpdateManager(
             apk.delete()
             return InstallOutcome.BadChecksum
         }
-        if (!signer.sameSigner(apk)) {
+        if (check.versionCode(apk) != release.versionCode.toLong()) {
+            apk.delete()
+            return InstallOutcome.WrongVersion
+        }
+        if (!check.sameSigner(apk)) {
             apk.delete()
             return InstallOutcome.BadSigner
         }

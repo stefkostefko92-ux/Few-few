@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -25,6 +26,7 @@ import eu.carbonstealth.rotta.ui.routes.ChatRoute
 import eu.carbonstealth.rotta.ui.routes.CompleteRoute
 import eu.carbonstealth.rotta.ui.routes.ChecklistRoute
 import eu.carbonstealth.rotta.ui.routes.TripHistoryRoute
+import eu.carbonstealth.rotta.ui.routes.DeliveriesRoute
 import eu.carbonstealth.rotta.ui.routes.DisclosureRoute
 import eu.carbonstealth.rotta.ui.routes.HistoryRoute
 import eu.carbonstealth.rotta.ui.routes.HomeRoute
@@ -42,6 +44,8 @@ import kotlinx.serialization.Serializable
 @Serializable object HistoryDest
 
 @Serializable object TripHistoryDest
+
+@Serializable object DeliveriesDest
 
 @Serializable object ChatDest
 
@@ -91,6 +95,12 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         app.refresh()
         onPauseOrDispose { }
     }
+    // While the app is on screen the office's changes arrive at once; in the background FCM and the periodic sync
+    // take over (android/SPEC inv. 44). The demo has no server to listen to.
+    LifecycleStartEffect(Unit) {
+        if (!graph.state.demo.value) graph.live.start()
+        onStopOrDispose { graph.live.stop() }
+    }
     // A tapped notification: open the chat or come back to the day (android/SPEC inv. 34).
     val target by graph.openTarget.collectAsStateWithLifecycle()
     LaunchedEffect(target) {
@@ -107,6 +117,7 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
                 openStop = { nav.navigate(StopDest(it)) },
                 openHistory = { nav.navigate(HistoryDest) },
                 openTrips = { nav.navigate(TripHistoryDest) },
+                openDeliveries = { nav.navigate(DeliveriesDest) },
                 openDisclosure = { nav.navigate(DisclosureDest(it)) },
                 openChat = { nav.navigate(ChatDest) },
                 openChecklist = { tripId, thenStart -> nav.navigate(ChecklistDest(tripId, thenStart)) },
@@ -125,6 +136,9 @@ private fun MainNav(graph: AppGraph, app: AppViewModel) {
         }
         composable<TripHistoryDest> {
             TripHistoryRoute(app, back = { nav.popBackStack() })
+        }
+        composable<DeliveriesDest> {
+            DeliveriesRoute(app, graph.liveSignals, back = { nav.popBackStack() })
         }
         composable<HistoryDest> {
             val stops by app.stops.collectAsStateWithLifecycle()

@@ -124,6 +124,36 @@ data class HistoryTripDto(
 
 @Serializable data class ChecklistRunDto(val submittedAt: String, val issues: Int)
 
+/** One finished delivery or failed stop of this driver in the month (server inv. 78). */
+@Serializable
+data class DeliveryRowDto(
+    val stopId: String,
+    val tripId: String,
+    val reference: String? = null,
+    val completedAt: String,
+    val name: String,
+    val city: String? = null,
+    val outcomeCode: String? = null,
+    /** Already counted by an office check. */
+    val checked: Boolean = false,
+)
+
+@Serializable data class DeliveryCheckDto(val id: String, val checkedAt: String, val deliveries: Int)
+
+/** The calendar month in Rome: the total, what the office has not checked yet, and the checks (server inv. 78). */
+@Serializable
+data class DeliveriesResponse(
+    val month: String,
+    val total: Int,
+    val failedCount: Int,
+    val pending: Int,
+    val lastCheckAt: String? = null,
+    val items: List<DeliveryRowDto> = emptyList(),
+    val failed: List<DeliveryRowDto> = emptyList(),
+    val checks: List<DeliveryCheckDto> = emptyList(),
+    val truncated: Boolean = false,
+)
+
 @Serializable data class RouteBody(val stopId: String, val lat: Double, val lng: Double)
 
 /** The app release on our server (server inv. 61). */

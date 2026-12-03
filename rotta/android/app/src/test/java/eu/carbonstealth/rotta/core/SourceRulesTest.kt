@@ -41,6 +41,15 @@ class SourceRulesTest {
         assertTrue(service.contains("""android:exported="false""""))
     }
 
+    @Test fun `the live stream is opened and read only by the sync package (inv 44)`() {
+        val files = File(main, "java").walkTopDown().filter { it.extension == "kt" }.toList()
+        val readers = files.filter { it.readText().contains("LiveChannel(") }.map { it.name }.sorted()
+        // Built once in the graph, defined in sync/ — no screen parses the stream itself.
+        assertEquals(listOf("AppGraph.kt", "LiveChannel.kt"), readers)
+        val parsers = files.filter { it.readText().contains("event:") }.map { "${it.parentFile?.name}/${it.name}" }
+        assertEquals(listOf("sync/LiveChannel.kt"), parsers)
+    }
+
     @Test fun `no SVG or vector drawables anywhere (repo rule)`() {
         val res = File(main, "res").walkTopDown().filter { it.isFile }.toList()
         assertTrue(res.none { it.extension.equals("svg", true) })

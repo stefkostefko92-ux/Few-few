@@ -8,6 +8,12 @@ import { consignmentPdf, type SignatureImage } from '../../documents/pdf.js';
 import { loadImage } from '../../services/attachments.js';
 import { audit } from '../../services/audit.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import {
+  isIban,
+  isItalianPostalCode,
+  isItalianTaxCode,
+  isProvinceCode,
+} from '../../domain/italy.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 import { assertFiles } from './files.js';
@@ -18,46 +24,56 @@ import { assertFiles } from './files.js';
  */
 
 const optText = (max: number) => z.string().trim().max(max).nullable().optional();
-const ProfileBody = z.strictObject({
-  legalName: optText(200),
-  taxCode: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{11,16}$/)
-    .nullable()
-    .optional(),
-  address: optText(300),
-  postalCode: optText(16),
-  city: optText(120),
-  province: z.string().trim().toUpperCase().max(8).nullable().optional(),
-  country: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}$/)
-    .optional(),
-  phone: optText(32),
-  email: z.email().max(254).nullable().optional(),
-  pec: z.email().max(254).nullable().optional(),
-  alboNumber: optText(32),
-  // За фактурите (SPEC инв. 71).
-  iban: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/)
-    .nullable()
-    .optional(),
-  reaOffice: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}$/)
-    .nullable()
-    .optional(),
-  reaNumber: optText(20),
-});
+const code = (max: number) => z.string().trim().toUpperCase().max(max).nullable().optional();
+const ProfileBody = z
+  .strictObject({
+    legalName: optText(200),
+    taxCode: code(16),
+    address: optText(300),
+    postalCode: optText(16),
+    city: optText(120),
+    province: code(8),
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
+    phone: optText(32),
+    email: z.email().max(254).nullable().optional(),
+    pec: z.email().max(254).nullable().optional(),
+    alboNumber: optText(32),
+    // За фактурите (SPEC инв. 71); интервалите не са част от IBAN.
+    iban: z
+      .string()
+      .transform((v) => v.replace(/\s/g, '').toUpperCase())
+      .pipe(z.string().max(34))
+      .nullable()
+      .optional(),
+    reaOffice: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
+    reaNumber: optText(20),
+  })
+  // Контролните знаци хващат грешка при писане тук, не във фактурата (domain/italy.ts). Всички полета с грешка
+  // се връщат наведнъж — уебът ги оцветява.
+  .superRefine((b, ctx) => {
+    const bad = (path: string): void => {
+      ctx.addIssue({ code: 'custom', path: [path], message: 'invalid' });
+    };
+    if (b.iban && !isIban(b.iban)) bad('iban');
+    if ((b.country ?? 'IT') === 'IT') {
+      if (b.taxCode && !isItalianTaxCode(b.taxCode)) bad('taxCode');
+      if (b.province && !isProvinceCode(b.province)) bad('province');
+      if (b.postalCode && !isItalianPostalCode(b.postalCode)) bad('postalCode');
+    } else if (b.taxCode && !/^[A-Z0-9]{8,16}$/.test(b.taxCode)) {
+      bad('taxCode');
+    }
+  });
 
 const PROFILE = {
   name: true,

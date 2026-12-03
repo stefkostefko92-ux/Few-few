@@ -16,6 +16,8 @@ import {
 } from '@/drivers/dialogs';
 import { useI18n } from '@/i18n/I18n';
 import { useActiveAssignments } from '@/api/assignments';
+import { Assignments } from '@/fleet/Assignments';
+import { Deliveries } from '@/drivers/Deliveries';
 import { todayIso } from '@/lib/format';
 import { matches } from '@/lib/search';
 import type { MessageKey } from '@/i18n/it';
@@ -59,10 +61,14 @@ export function Drivers() {
   const [qr, setQr] = useState<{ code: string; name: string } | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [query, setQuery] = useState('');
-  const platesOf = (id: string) =>
-    (active.data ?? []).filter((a) => a.driverId === id).map((a) => a.plate);
+  const [vehicle, setVehicle] = useState<{ id: string; plate: string } | null>(null);
+  const [deliveriesOf, setDeliveriesOf] = useState<{ id: string; name: string } | null>(null);
+  const vehiclesOf = (id: string) =>
+    (active.data ?? [])
+      .filter((a) => a.driverId === id)
+      .map((a) => ({ id: a.vehicleId, plate: a.plate }));
   const rows = (drivers.data ?? []).filter((d) =>
-    matches(query, fullName(d), d.phone, d.account?.email, ...platesOf(d.id)),
+    matches(query, fullName(d), d.phone, d.account?.email, ...vehiclesOf(d.id).map((v) => v.plate)),
   );
 
   const runConfirm = () => {
@@ -126,10 +132,22 @@ export function Drivers() {
                     <span>{d.locale}</span>
                   </div>
                   {(() => {
-                    const plates = platesOf(d.id);
-                    return plates.length ? (
-                      <div className="num text-[13px] font-semibold text-ink-2">
-                        {t('assign.vehicles', { plates: plates.join(', ') })}
+                    // Камионът е бутон: отваря разпределенията му (приключване, история).
+                    const vehicles = vehiclesOf(d.id);
+                    return vehicles.length ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-1 text-[13px] text-ink-2">
+                        <span>{t('assign.vehiclesLabel')}</span>
+                        {vehicles.map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            aria-label={t('assign.title', { plate: v.plate })}
+                            onClick={() => setVehicle(v)}
+                            className="num rounded-full bg-road px-2 py-0.5 font-semibold text-ink hover:underline"
+                          >
+                            {v.plate}
+                          </button>
+                        ))}
                       </div>
                     ) : null;
                   })()}
@@ -137,6 +155,16 @@ export function Drivers() {
                 <div className="min-w-[240px] flex-1">
                   <AccountState d={d} />
                 </div>
+                {manage && (
+                  // И за неактивен шофьор: последният му месец още се проверява (SPEC инв. 78).
+                  <Button
+                    small
+                    icon="DoneAll"
+                    onClick={() => setDeliveriesOf({ id: d.id, name: fullName(d) })}
+                  >
+                    {t('deliveries.action')}
+                  </Button>
+                )}
                 {d.active && (
                   <div className="flex flex-wrap gap-2">
                     {dispatch && (
@@ -189,6 +217,8 @@ export function Drivers() {
         </Panel>
       )}
       {drivers.isPending && <p className="text-ink-3">{t('common.loading')}</p>}
+      {vehicle && <Assignments vehicle={vehicle} onClose={() => setVehicle(null)} />}
+      {deliveriesOf && <Deliveries driver={deliveriesOf} onClose={() => setDeliveriesOf(null)} />}
       <NewDriverDialog open={creating} onClose={() => setCreating(false)} onAccount={setTemp} />
       <AccountDialog driver={accountFor} onClose={() => setAccountFor(null)} onAccount={setTemp} />
       <TempPasswordDialog account={temp} onClose={() => setTemp(null)} />

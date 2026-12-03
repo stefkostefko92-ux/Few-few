@@ -150,12 +150,16 @@ test('a new APK is uploaded, then published with password and code', async () =>
     await screen.findByLabelText('File APK'),
     new File(['PK'], 'rotta.apk', { type: 'application/vnd.android.package-archive' }),
   );
-  await userEvent.type(screen.getByLabelText('Codice versione'), '14');
-  await userEvent.type(screen.getByLabelText('Versione'), '1.4.0');
+  // Version and code come from the APK itself: no field to type them in (SPEC inv. 64).
+  expect(screen.queryByLabelText('Codice versione')).toBeNull();
   await userEvent.type(screen.getByLabelText(/Minima supportata/), '9');
   await userEvent.click(screen.getByRole('button', { name: /Carica/ }));
-  expect(await screen.findByText(/Caricata\./)).toBeInTheDocument();
-  expect(server.calls.some((c) => c.key === 'POST /master/releases')).toBe(true);
+  expect(
+    await screen.findByText('Caricata la 1.4.0 (codice 14). Pubblicala quando vuoi.'),
+  ).toBeInTheDocument();
+  expect(server.calls.find((c) => c.key === 'POST /master/releases')?.search).toBe(
+    '?minSupported=9',
+  );
 
   await userEvent.click(await screen.findByRole('button', { name: /Pubblica/ }));
   const dialog = await screen.findByRole('dialog');
@@ -167,4 +171,23 @@ test('a new APK is uploaded, then published with password and code', async () =>
     password: 'pw',
     totpCode: '123456',
   });
+});
+
+test('an APK that is not the customer app is refused with the reason; an empty minimum is not sent', async () => {
+  const server = mockServer({
+    'GET /master/releases': () => ({ status: 200, json: { releases: [], enabled: true } }),
+    'POST /master/releases': () => ({ status: 422, json: { error: 'WRONG_APP' } }),
+  });
+  renderWithQuery(wrap(MASTER, <Releases />));
+  await userEvent.upload(
+    await screen.findByLabelText('File APK'),
+    new File(['PK'], 'rotta-demo.apk', { type: 'application/vnd.android.package-archive' }),
+  );
+  await userEvent.click(screen.getByRole('button', { name: /Carica/ }));
+  expect(
+    await screen.findByText(
+      "Questo APK non è l'app Rotta per i clienti: è la demo o una build di prova.",
+    ),
+  ).toBeInTheDocument();
+  expect(server.calls.find((c) => c.key === 'POST /master/releases')?.search).toBe('');
 });

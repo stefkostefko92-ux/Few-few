@@ -8,6 +8,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** При 400 VALIDATION: полетата с грешка, както ги назовава сървърът („taxCode“, „stops.0.name“). */
+    readonly fields: readonly string[] = [],
   ) {
     super(code);
   }
@@ -17,16 +19,23 @@ const BASE = '/api/v1';
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-async function errorCode(res: Response): Promise<string> {
+/** Кодът на грешката и полетата от `issues` („път:код“) — всичко друго в тялото се пренебрегва. */
+async function errorOf(res: Response): Promise<ApiError> {
   try {
     const body: unknown = await res.json();
     if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
-      return body.error;
+      const issues =
+        'issues' in body && Array.isArray(body.issues) ? (body.issues as unknown[]) : [];
+      const fields = issues
+        .filter((i): i is string => typeof i === 'string')
+        .map((i) => i.slice(0, Math.max(0, i.lastIndexOf(':'))))
+        .filter((f) => f.length > 0);
+      return new ApiError(res.status, body.error, [...new Set(fields)]);
     }
   } catch {
     // тялото не е JSON — остава кодът по статуса
   }
-  return `HTTP_${res.status}`;
+  return new ApiError(res.status, `HTTP_${res.status}`);
 }
 
 export async function api<T>(
@@ -46,7 +55,7 @@ export async function api<T>(
   } catch {
     throw new ApiError(0, 'OFFLINE');
   }
-  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  if (!res.ok) throw await errorOf(res);
   const parsed = schema.safeParse(await res.json());
   if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
   return parsed.data;
@@ -70,7 +79,7 @@ export async function upload<T>(
   } catch {
     throw new ApiError(0, 'OFFLINE');
   }
-  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  if (!res.ok) throw await errorOf(res);
   const parsed = schema.safeParse(await res.json());
   if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
   return parsed.data;
@@ -89,7 +98,7 @@ export async function download(path: string, body: unknown): Promise<Blob> {
   } catch {
     throw new ApiError(0, 'OFFLINE');
   }
-  if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+  if (!res.ok) throw await errorOf(res);
   return res.blob();
 }
 

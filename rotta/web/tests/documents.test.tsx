@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
@@ -69,6 +69,36 @@ test('admins save the carrier details; empty fields are sent as null', async () 
     reaNumber: null,
   });
   expect(screen.getByText('IT01234567890')).toBeInTheDocument();
+});
+
+test('a rejected save marks each wrong field, says how to fix it and focuses the first one', async () => {
+  mockServer({
+    'GET /company-profile': () => ({ status: 200, json: { profile } }),
+    'PUT /company-profile': () => ({
+      status: 400,
+      json: { error: 'VALIDATION', issues: ['iban:custom', 'taxCode:custom', 'province:custom'] },
+    }),
+  });
+  page({ ...ME, role: 'ADMIN' } as Me);
+  await userEvent.click(await screen.findByRole('button', { name: 'Salva i dati aziendali' }));
+  const tax = screen.getByLabelText('Codice fiscale');
+  await waitFor(() => expect(tax).toHaveAttribute('aria-invalid', 'true'));
+  expect(tax).toHaveFocus();
+  expect(tax).toHaveAccessibleDescription(/11 cifre per una società/);
+  expect(screen.getByLabelText('Provincia')).toHaveAccessibleDescription(
+    'Scrivi la sigla della provincia, es. MI.',
+  );
+  expect(screen.getByLabelText('IBAN per i pagamenti')).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByLabelText('Comune')).not.toHaveAttribute('aria-invalid');
+  expect(
+    screen.getByText(
+      'Controlla i campi evidenziati: Codice fiscale, Provincia, IBAN per i pagamenti.',
+    ),
+  ).toBeInTheDocument();
+  // Editing a field clears its own mark only.
+  await userEvent.type(screen.getByLabelText('Provincia'), 'MI');
+  expect(screen.getByLabelText('Provincia')).not.toHaveAttribute('aria-invalid');
+  expect(tax).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('managers only read the carrier details', async () => {

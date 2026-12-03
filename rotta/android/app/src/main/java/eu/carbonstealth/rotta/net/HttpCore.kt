@@ -87,6 +87,31 @@ class HttpCore(
         }
     }
 
+    /** A long-lived stream (server-sent events): no call timeout; a connection silent for 70 s is dropped. */
+    private val streams: OkHttpClient by lazy {
+        client.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(70, TimeUnit.SECONDS).build()
+    }
+
+    /** The open response, for the caller to read and close; any other status is read and closed here. */
+    suspend fun stream(request: Request): ApiResult<Response> {
+        val sentAt = System.currentTimeMillis()
+        val response = try {
+            streams.newCall(request).await()
+        } catch (_: IOException) {
+            return ApiResult.Offline
+        }
+        response.headers.getDate("Date")?.let { clock.observe(it.time, sentAt, System.currentTimeMillis()) }
+        if (response.isSuccessful) return ApiResult.Ok(response)
+        return response.use { r ->
+            val body = try {
+                r.body.string()
+            } catch (_: IOException) {
+                ""
+            }
+            ApiResult.Failure(r.code, errorCode(body))
+        }
+    }
+
     private fun errorCode(body: String): String? = try {
         RottaJson.decodeFromString(ErrorBody.serializer(), body).error
     } catch (_: SerializationException) {
