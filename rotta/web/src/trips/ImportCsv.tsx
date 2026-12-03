@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ApiError } from '@/api/client';
 import { checkImport, IMPORT_TEMPLATE, useImportTrips, type DryRun } from '@/api/portal';
 import { useI18n } from '@/i18n/I18n';
+import { readCsvFile } from '@/lib/csvFile';
 import { money } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -25,7 +26,7 @@ export function ImportCsv({ onClose }: { onClose: () => void }) {
     setError(null);
     setDone(null);
     if (!file) return;
-    const body = await file.text();
+    const body = await readCsvFile(file);
     setText(body);
     try {
       setCheck(await checkImport(body));

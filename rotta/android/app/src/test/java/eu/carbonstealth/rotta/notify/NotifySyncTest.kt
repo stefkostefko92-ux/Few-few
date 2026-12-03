@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** A sync round tells the driver about office messages and changed trips — once, and only off screen (inv. 34). */
+/** A sync round tells the driver about office messages and trips — once; on screen only a new trip (inv. 34). */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class)
 class NotifySyncTest {
@@ -65,7 +65,22 @@ class NotifySyncTest {
         assertEquals("the same versions and message are not told again", emptyList<Notice>(), posted)
     }
 
-    @Test fun `on screen, the app shows the change itself`() = runTest {
+    @Test fun `on screen, a new trip is still told, a message and a change are not`() = runTest {
+        f.identify()
+        AppVisibility.foreground = true
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.server.on("GET /trips", trips("T1" to 0))
+        f.server.on("GET /chat", json(200, """{"messages":[],"cursor":"2026-12-02T06:59:50.000Z"}"""))
+        sync.run()
+        f.server.on("GET /trips", trips("T1" to 1, "T2" to 0))
+        f.server.on("GET /chat", json(200, """{"messages":[{"id":"m1","body":"Ciao Mario","fromDriver":false,"createdAt":"2026-12-02T07:00:00.000Z"}],"cursor":"2026-12-02T07:00:50.000Z"}"""))
+        sync.run()
+        assertEquals(1, posted.size)
+        assertTrue(posted.single() is Notice.TripNew && (posted.single() as Notice.TripNew).id == "T2")
+    }
+
+    @Test fun `on screen, the first sync tells nothing`() = runTest {
         f.identify()
         AppVisibility.foreground = true
         f.server.always("POST /token/refresh", json(200, PAIR))

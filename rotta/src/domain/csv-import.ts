@@ -41,37 +41,59 @@ for (const [k, aliases] of Object.entries(FIELDS) as [Field, readonly string[]][
 export const IMPORT_TEMPLATE = `${Object.keys(FIELDS).join(';')}\n`;
 
 export function parseCsv(input: string): string[][] {
-  const text = input.replace(/^﻿/, '');
+  return parseCsvLines(input).rows;
+}
+
+/**
+ * Редовете на файла и физическият ред, на който почва всеки (от 1): празните редове се пропускат, а клетка в
+ * кавички може да заеме няколко реда — грешката трябва да сочи реда, който човек вижда в Excel.
+ */
+export function parseCsvLines(input: string): { rows: string[][]; lines: number[] } {
+  const text = input.replace(/^\uFEFF/, '');
   const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
   const delim =
     (firstLine.match(/;/g) ?? []).length >= (firstLine.match(/,/g) ?? []).length ? ';' : ',';
   const rows: string[][] = [];
+  const lines: number[] = [];
   let row: string[] = [];
   let cell = '';
   let quoted = false;
+  let line = 1;
+  let start = 1;
+  const end = () => {
+    row.push(cell);
+    if (row.some((c) => c.trim() !== '')) {
+      rows.push(row);
+      lines.push(start);
+    }
+    row = [];
+    cell = '';
+  };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
+    const newline = ch === '\n' || (ch === '\r' && text[i + 1] !== '\n');
     if (quoted) {
       if (ch === '"' && text[i + 1] === '"') {
         cell += '"';
         i++;
       } else if (ch === '"') quoted = false;
-      else cell += ch;
+      else {
+        cell += ch;
+        if (newline) line++;
+      }
     } else if (ch === '"' && cell === '') quoted = true;
     else if (ch === delim) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(cell);
-      cell = '';
-      if (row.some((c) => c.trim() !== '')) rows.push(row);
-      row = [];
+      end();
+      line++;
+      start = line;
     } else cell += ch;
   }
-  row.push(cell);
-  if (row.some((c) => c.trim() !== '')) rows.push(row);
-  return rows;
+  end();
+  return { rows, lines };
 }
 
 export interface ImportStop {
@@ -129,7 +151,11 @@ function decimal(v: string, decimals: number): number | null {
   return Number(m[1]) * 10 ** decimals + Number((m[2] ?? '').padEnd(decimals, '0'));
 }
 
-export function mapRows(rows: string[][]): { trips: ImportTrip[]; errors: ImportError[] } {
+/** `lines` — физическият ред на всеки от `rows` (parseCsvLines); без него ред N е N-ият запис. */
+export function mapRows(
+  rows: string[][],
+  lines?: readonly number[],
+): { trips: ImportTrip[]; errors: ImportError[] } {
   const [header, ...data] = rows;
   if (!header) return { trips: [], errors: [{ line: 0, field: '', code: 'EMPTY' }] };
   if (header.length > MAX_COLUMNS) {
@@ -152,7 +178,7 @@ export function mapRows(rows: string[][]): { trips: ImportTrip[]; errors: Import
   const trips: ImportTrip[] = [];
   const groups = new Map<string, ImportTrip>();
   data.forEach((cells, idx) => {
-    const line = idx + 2;
+    const line = lines?.[idx + 1] ?? idx + 2;
     const get = (f: Field): string => {
       const i = index.get(f);
       return i === undefined ? '' : (cells[i] ?? '').trim();

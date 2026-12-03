@@ -1,15 +1,18 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { loadProfile } from '../../services/tracking.js';
-import { badRequest } from '../errors.js';
+import { loadProfile, seesPositions } from '../../services/tracking.js';
+import { REGEOCODE_MAX_DAYS, regeocodeDay } from '../../routing/jobs.js';
+import { daysBetween, romeDate } from '../../domain/deadlines.js';
+import { badRequest, conflict, parse } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import type { AppDeps } from '../deps.js';
+import { nowOf, settingsOf, type AppDeps } from '../deps.js';
 
 /**
  * Таблото на деня за офиса (SPEC инв. 48): курсовете със спирките, без координати. Дали шофьорът е в курс или в
  * пауза виждат само ролите от liveViewRoles (инв. 18).
  */
 const DateQuery = z.object({ date: z.iso.date() });
+const GeocodeBody = z.strictObject({ date: z.iso.date() });
 
 export function boardRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -20,9 +23,7 @@ export function boardRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const o = officeOf(res);
     const profile = await loadProfile(deps.db, companyId);
-    const live = o.support
-      ? o.support.includePositions
-      : o.role !== null && profile.liveViewRoles.includes(o.role);
+    const live = seesPositions(profile, o);
     const trips = await deps.db.trip.findMany({
       where: { companyId, date: new Date(`${q.data.date}T00:00:00Z`) },
       orderBy: [{ createdAt: 'asc' }],
@@ -127,6 +128,7 @@ export function boardRoutes(deps: AppDeps): Router {
             seq: true,
             kind: true,
             name: true,
+            city: true,
             status: true,
             lat: true,
             lng: true,
@@ -135,6 +137,24 @@ export function boardRoutes(deps: AppDeps): Router {
       },
     });
     res.json({ trips });
+  });
+
+  /** Спирките без координати на деня — геокодиране наново (SPEC инв. 80). */
+  r.post('/map/geocode', requireRole('DISPATCHER'), async (req, res) => {
+    const { date } = parse(GeocodeBody, req.body);
+    const now = nowOf(deps);
+    if (Math.abs(daysBetween(romeDate(now), date)) > REGEOCODE_MAX_DAYS) {
+      throw badRequest('DATE_RANGE');
+    }
+    const queued = await regeocodeDay(
+      deps.db,
+      await settingsOf(deps).routing(),
+      companyOf(res),
+      date,
+      now,
+    );
+    if (queued === null) throw conflict('GEOCODER_OFF');
+    res.json({ queued });
   });
 
   return r;

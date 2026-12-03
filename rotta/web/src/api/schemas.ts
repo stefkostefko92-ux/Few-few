@@ -1,50 +1,12 @@
 import { z } from 'zod';
+import { Role } from './session-schemas';
 
 /** Формата на отговорите на /api/v1 (сървър src/http/routes). Непознатите полета се изпускат. */
 
-export const ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'] as const;
-export const Role = z.enum(ROLES);
-export type Role = z.infer<typeof Role>;
-
-export const Locale = z.enum(['it', 'en', 'bg']);
-export type Locale = z.infer<typeof Locale>;
-export const Theme = z.enum(['light', 'dark', 'system']);
-export type Theme = z.infer<typeof Theme>;
+export * from './session-schemas';
 
 const id = z.string();
 const when = z.string().nullable();
-
-export const Company = z.object({
-  id,
-  name: z.string(),
-  /** Абонаментът (SPEC инв. 65) — само за активната фирма в /me. */
-  subscription: z
-    .object({
-      kind: z.enum(['unlimited', 'trial', 'active', 'expired']),
-      until: z.string().nullable(),
-      maxDrivers: z.number().nullable(),
-      drivers: z.number(),
-    })
-    .optional(),
-});
-export const Me = z.object({
-  user: z.object({ id, name: z.string(), email: z.string() }),
-  company: Company.nullable(),
-  companies: z.array(Company),
-  role: Role.nullable(),
-  platformAdmin: z.boolean(),
-  support: z.object({ includePositions: z.boolean(), includeFiles: z.boolean() }).nullable(),
-  prefs: z.object({ locale: Locale, theme: Theme }),
-});
-export type Me = z.infer<typeof Me>;
-
-export const LoginAnswer = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('OK') }),
-  z.object({ status: z.literal('TOTP_REQUIRED'), challenge: z.string() }),
-  z.object({ status: z.literal('TOTP_SETUP'), challenge: z.string(), otpauthUri: z.string() }),
-]);
-export type LoginAnswer = z.infer<typeof LoginAnswer>;
-export const Ok = z.object({ ok: z.literal(true) }).or(z.object({ status: z.literal('OK') }));
 
 const Person = z.object({ id, firstName: z.string(), lastName: z.string() });
 const Plate = z.object({ id, plate: z.string() });
@@ -129,6 +91,9 @@ export const Stop = z.object({
   name: z.string(),
   address: z.string(),
   city: z.string().nullable(),
+  /** Координатите на адреса — за пътя на курса на картата (SPEC инв. 80). */
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
   postalCode: z.string().nullable(),
   province: z.string().nullable(),
   country: z.string(),
@@ -269,11 +234,15 @@ export const ExportStatus = z.object({
 export type ExportStatus = z.infer<typeof ExportStatus>;
 export const ProfileAnswer = z.object({ profile: Profile });
 
+/** Позициите на живо (SPEC инв. 18, 80): само за ролите от правилата на GPS, всяко четене е в одита. */
 export const Live = z.object({
+  samplingSeconds: z.number(),
   live: z.array(
     z.object({
       sessionId: id,
       tripId: id,
+      reference: z.string().nullable(),
+      plate: z.string().nullable(),
       driver: Person,
       onBreak: z.boolean(),
       startedAt: z.string(),
@@ -288,6 +257,7 @@ export const Live = z.object({
     }),
   ),
 });
+export type LiveItem = z.infer<typeof Live>['live'][number];
 export const TrackingLink = z.object({ id, token: z.string(), url: z.string() });
 
 export const ChatRow = z.object({

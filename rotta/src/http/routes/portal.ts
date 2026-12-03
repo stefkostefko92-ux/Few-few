@@ -1,14 +1,15 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { randomBytes } from 'node:crypto';
 import { randomToken, sha256Hex } from '../../auth/crypto.js';
 import { portalView } from '../../domain/portal-view.js';
 import { audit } from '../../services/audit.js';
 import { renderPod } from '../../services/pod.js';
-import { notFound, uuidParam } from '../errors.js';
+import { HttpError, notFound, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
-import { pickLang, renderPortalHtml } from '../portal-html.js';
+import { renderPortalError, renderPortalHtml } from '../portal-html.js';
+import { portalLang } from '../portal-text.js';
 
 /**
  * Порталът на възложителя (SPEC инв. 73): таен линк по клиент, само хешът е в базата; един активен линк;
@@ -16,6 +17,26 @@ import { pickLang, renderPortalHtml } from '../portal-html.js';
  * на доставените си доставки.
  */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const langOf = (req: Request) => portalLang(req.query, req.headers['accept-language']);
+
+/** В браузъра — страница на езика на клиента, без подробности защо; иначе JSON (SPEC инв. 73). */
+function sendPortalError(req: Request, res: Response, status: 404 | 429): void {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  if (req.accepts(['json', 'html']) !== 'html') {
+    res.status(status).json({ error: status === 404 ? 'NOT_FOUND' : 'TOO_MANY_REQUESTS' });
+    return;
+  }
+  const nonce = randomBytes(16).toString('base64');
+  res.setHeader(
+    'Content-Security-Policy',
+    `default-src 'none'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  );
+  res
+    .status(status)
+    .type('html')
+    .send(renderPortalError(langOf(req), status === 404 ? 'notFound' : 'tooMany', nonce));
+}
 const LINK_DAYS = 365;
 const DAY = 86_400_000;
 
@@ -23,7 +44,13 @@ export function portalPublicRoutes(deps: AppDeps): Router {
   const r = Router();
   r.use(
     '/c',
-    rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false }),
+    rateLimit({
+      windowMs: 60_000,
+      limit: 60,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: (req, res) => sendPortalError(req, res, 429),
+    }),
   );
 
   async function linkOf(token: string | undefined) {
@@ -99,7 +126,7 @@ export function portalPublicRoutes(deps: AppDeps): Router {
     );
     res.type('html').send(
       renderPortalHtml(view, {
-        lang: pickLang(req.headers['accept-language']),
+        lang: langOf(req),
         nonce,
         token: req.params.token ?? '',
         company: link.company.name,
@@ -122,7 +149,8 @@ export function portalPublicRoutes(deps: AppDeps): Router {
     ) {
       throw notFound();
     }
-    const pdf = await renderPod(deps.db, deps.config, link.companyId, stopId);
+    const lang = portalLang(req.query, undefined);
+    const pdf = await renderPod(deps.db, deps.config, link.companyId, stopId, lang);
     if (!pdf) throw notFound();
     await audit(deps.db, {
       companyId: link.companyId,
@@ -134,6 +162,11 @@ export function portalPublicRoutes(deps: AppDeps): Router {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.type('application/pdf').send(pdf);
+  });
+
+  r.use('/c', (err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof HttpError && err.status === 404) sendPortalError(req, res, 404);
+    else next(err);
   });
 
   return r;

@@ -1,53 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
+import { CustomerBody, VehicleBody } from '../../domain/registry-schemas.js';
 import { audit, diff } from '../../services/audit.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
-
-const text = (max: number) => z.string().trim().min(1).max(max);
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
-const plate = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .regex(/^[A-Z0-9 -]{2,15}$/);
-
-const VehicleBody = z.strictObject({ plate, description: optText(200) });
-const CustomerBody = z.strictObject({
-  name: text(200),
-  vatNumber: optText(32),
-  email: z.email().max(254).nullable().optional(),
-  phone: optText(32),
-  address: optText(300),
-  podEmail: z.boolean().optional(),
-  // За фактурите (SPEC инв. 71).
-  taxCode: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{11,16}$/)
-    .nullable()
-    .optional(),
-  sdiCode: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{6,7}$/)
-    .nullable()
-    .optional(),
-  pec: z.email().max(254).nullable().optional(),
-  postalCode: optText(16),
-  city: optText(120),
-  province: z.string().trim().toUpperCase().max(8).nullable().optional(),
-  country: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}$/)
-    .optional(),
-});
 
 const isUnique = (e: unknown): boolean =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';

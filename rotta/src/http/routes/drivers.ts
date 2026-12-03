@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { randomToken, sha256Hex } from '../../auth/crypto.js';
 import { driverCap } from '../../billing/cap.js';
+import { DriverBody } from '../../domain/registry-schemas.js';
 import { audit, diff } from '../../services/audit.js';
 import { revokeDriverDevices } from '../../services/devices.js';
 import {
@@ -18,20 +19,11 @@ import { nowOf, type AppDeps } from '../deps.js';
 /** Шофьорите в офиса: регистър, акаунт за входа с парола (инв. 39–40) и код за QR активиране (инв. 8). */
 
 const ACTIVATION_MINUTES = 15;
-const LOCALES = ['it', 'bg', 'en', 'ro', 'es-419'] as const;
-const text = (max: number) => z.string().trim().min(1).max(max);
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 const email = z
   .email()
   .max(254)
   .transform((v) => v.toLowerCase());
 
-const DriverBody = z.strictObject({
-  firstName: text(80),
-  lastName: text(80),
-  phone: optText(32),
-  locale: z.enum(LOCALES).optional(),
-});
 const CreateBody = DriverBody.extend({ email: email.optional() });
 const AccountBody = z.strictObject({ email });
 

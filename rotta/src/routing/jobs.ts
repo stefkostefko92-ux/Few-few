@@ -39,9 +39,66 @@ export function placeData(input: PlaceInput, before?: PlaceBefore): PlaceData {
 }
 
 /** Нова задача, освен ако една още чака — задача в ход или паднала 5 пъти не замества новото планиране. */
-async function enqueueOnce(db: PrismaClient | Tx, kind: JobKind, key: string, value: string) {
+async function enqueueOnce(
+  db: PrismaClient | Tx,
+  kind: JobKind,
+  key: string,
+  value: string,
+): Promise<boolean> {
   const pending = await db.job.count({ where: waitingJob(kind, key, value) });
-  if (!pending) await enqueue(db, kind, { [key]: value });
+  if (pending) return false;
+  await enqueue(db, kind, { [key]: value });
+  return true;
+}
+
+/** Спирка, търсена в последните 24 ч, не се търси наново — ключът на OpenCage е общ за всички фирми (инв. 80). */
+export const REGEOCODE_PAUSE_MS = 24 * 3_600_000;
+/** Датата е до 31 дни назад или напред от днес (Рим): старата история не се обхожда. */
+export const REGEOCODE_MAX_DAYS = 31;
+
+/**
+ * Повторно геокодиране от „Mappa“ (SPEC инв. 80): всяка спирка без координати на курсовете на фирмата от датата,
+ * каквото и да е състоянието ѝ (адресът е известен), без търсените в последните 24 ч. Карфиците имат координати
+ * и не влизат. Без геокодер — null.
+ */
+export async function regeocodeDay(
+  db: PrismaClient,
+  routing: RoutingSettings,
+  companyId: string,
+  date: string,
+  now: Date,
+): Promise<number | null> {
+  if (!routing.geocoder) return null;
+  const missing = await db.stop.findMany({
+    where: {
+      companyId,
+      lat: null,
+      trip: { companyId, date: new Date(`${date}T00:00:00Z`) },
+    },
+    select: { id: true },
+  });
+  if (!missing.length) return 0;
+  const recent = await db.job.findMany({
+    where: {
+      kind: 'GEOCODE_STOP',
+      createdAt: { gt: new Date(now.getTime() - REGEOCODE_PAUSE_MS) },
+      OR: missing.map((s) => ({ payload: { path: ['stopId'], equals: s.id } })),
+    },
+    select: { payload: true },
+  });
+  const tried = new Set(
+    recent.flatMap((j) =>
+      typeof j.payload === 'object' && j.payload !== null && 'stopId' in j.payload
+        ? [String(j.payload.stopId)]
+        : [],
+    ),
+  );
+  let queued = 0;
+  for (const s of missing) {
+    if (tried.has(s.id)) continue;
+    if (await enqueueOnce(db, 'GEOCODE_STOP', 'stopId', s.id)) queued += 1;
+  }
+  return queued;
 }
 
 /** След запис на курс или спирка: геокодиране за спирките без точка и нови отсечки. */

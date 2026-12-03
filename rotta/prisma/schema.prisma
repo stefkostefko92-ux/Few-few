@@ -110,6 +110,7 @@ model Company {
   portalLinks        CustomerPortalLink[]
   vehicleAssignments VehicleAssignment[]
   deliveryChecks     DeliveryCheck[]
+  reports            Report[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -332,13 +333,16 @@ model User {
   locale             String    @default("it")
   /// Темата на уеба: light (по подразбиране), dark, system (SPEC инв. 50).
   theme              String    @default("light")
+  /// Звукът при сигнал от шофьор (SPEC инв. 81); изборът е в базата (инв. 50).
+  alertSound         Boolean   @default(true)
   createdAt          DateTime  @default(now())
 
-  memberships Membership[]
-  grantsGiven SupportGrant[] @relation("grantedBy")
-  grantsHeld  SupportGrant[] @relation("grantee")
-  driver      Driver?
-  devices     Device[]
+  memberships  Membership[]
+  reportsTaken Report[]       @relation("ReportTakenBy")
+  grantsGiven  SupportGrant[] @relation("grantedBy")
+  grantsHeld   SupportGrant[] @relation("grantee")
+  driver       Driver?
+  devices      Device[]
 }
 
 model Membership {
@@ -401,6 +405,7 @@ model Driver {
   tachoActivities    TachoActivity[]
   vehicleAssignments VehicleAssignment[]
   deliveryChecks     DeliveryCheck[]
+  reports            Report[]
   devices            Device[]
   activations        ActivationCode[]
   sessions           TrackingSession[]
@@ -625,6 +630,7 @@ model Trip {
   costs        TripCost[]
   sessions     TrackingSession[]
   links        TrackingLink[]
+  reports      Report[]
   checklistRun ChecklistRun?
 
   @@index([companyId, date])
@@ -701,6 +707,7 @@ model Stop {
   deliveryCheck DeliveryCheck? @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
   parcels       Parcel[]
   attachments   Attachment[]
+  reports       Report[]
 
   @@index([tripId, seq])
   @@index([companyId, completedAt])
@@ -724,6 +731,45 @@ model DeliveryCheck {
 
   @@index([companyId, driverId, checkedAt])
   @@index([driverId])
+}
+
+enum ReportKind {
+  DELAY
+  CHECKLIST
+  STOP_FAILED
+}
+
+/// Сигнал от шофьора към офиса (SPEC инв. 81): записва го синхронизацията; отворен, докато някой от офиса не
+/// го поеме. Само кодове и числа в `meta` плюс бележката на шофьора — имената се четат при показване.
+model Report {
+  id         String     @id @default(uuid()) @db.Uuid
+  companyId  String     @db.Uuid
+  driverId   String     @db.Uuid
+  tripId     String     @db.Uuid
+  stopId     String?    @db.Uuid
+  kind       ReportKind
+  /// Източникът — пази от двоен запис: DELAY:<устройство>:<opId>, CHECKLIST:<попълване>, STOP_FAILED:<спирка>.
+  sourceKey  String
+  meta       Json
+  note       String?
+  /// Часът от телефона (не по-късно от сървъра).
+  reportedAt DateTime
+  createdAt  DateTime   @default(now())
+  takenAt    DateTime?
+  takenById  String?    @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stop    Stop?   @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  takenBy User?   @relation("ReportTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, sourceKey])
+  @@index([companyId, takenAt, createdAt])
+  @@index([driverId])
+  @@index([tripId])
+  @@index([stopId])
+  @@index([takenById])
 }
 
 model Parcel {

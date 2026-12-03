@@ -10,6 +10,7 @@ import { applyDelay, StopDelayOp } from './delay.js';
 import { applyChecklist, ChecklistSubmitOp } from './checklist.js';
 import { applyOdometer, OdometerOp } from './odometer.js';
 import { postFromDriver } from './chat.js';
+import { recordReport } from './driver-reports.js';
 
 /**
  * Синхронизацията (SPEC инв. 10–11). Ключът за идемпотентност е (deviceId, opId); всяка операция е скоупната
@@ -126,6 +127,7 @@ async function applyOp(
   op: SyncOp,
   now: Date,
   opts: SyncOptions,
+  reports: string[],
 ): Promise<OpResult> {
   // Съобщение до офиса: часът е на сървъра — подредбата в разговора не зависи от часовника на телефона.
   if (op.type === 'CHAT_SEND') {
@@ -140,10 +142,10 @@ async function applyOp(
     return { opId: op.opId, status: await applyOdometer(tx, dev, op, now) };
   }
   if (op.type === 'CHECKLIST_SUBMIT') {
-    return { opId: op.opId, status: await applyChecklist(tx, dev, op, now) };
+    return { opId: op.opId, status: await applyChecklist(tx, dev, op, now, reports) };
   }
   if (op.type === 'STOP_DELAY') {
-    const status = await applyDelay(tx, dev, op, now);
+    const status = await applyDelay(tx, dev, op, now, reports);
     if (status === 'NOT_FOUND') return { opId: op.opId, status };
     const s = await tx.stop.findUniqueOrThrow({ where: { id: op.stopId }, select: stopSelect });
     return { opId: op.opId, status, stop: stateOf(s) };
@@ -207,6 +209,20 @@ async function applyOp(
     },
   });
   await afterStopClosed(tx, stop.tripId, now);
+  if (op.type === 'STOP_FAIL') {
+    const reportId = await recordReport(tx, {
+      companyId: dev.companyId,
+      driverId: dev.driverId,
+      tripId: stop.tripId,
+      stopId: stop.id,
+      kind: 'STOP_FAILED',
+      sourceKey: `STOP_FAILED:${stop.id}`,
+      meta: { outcomeCode: op.outcomeCode },
+      note: op.note ?? null,
+      reportedAt: completedAt,
+    });
+    if (reportId) reports.push(reportId);
+  }
   if (op.type === 'STOP_COMPLETE' && opts.podEmail && stop.customerId) {
     await enqueue(
       tx,
@@ -218,15 +234,22 @@ async function applyOp(
   return { opId: op.opId, status: 'APPLIED', stop: stateOf(fresh) };
 }
 
+export interface SyncOutcome {
+  results: OpResult[];
+  /** Новите сигнали към офиса (SPEC инв. 81): сигналът по SSE тръгва след транзакцията. */
+  reports: string[];
+}
+
 export async function runSync(
   db: PrismaClient,
   dev: DeviceContext,
   ops: SyncOp[],
   now: Date,
   opts: SyncOptions = { podEmail: false },
-): Promise<OpResult[]> {
+): Promise<SyncOutcome> {
   return db.$transaction(async (tx) => {
     const results: OpResult[] = [];
+    const reports: string[] = [];
     for (const op of ops) {
       const seen = await tx.syncOp.findUnique({
         where: { deviceId_opId: { deviceId: dev.deviceId, opId: op.opId } },
@@ -235,7 +258,7 @@ export async function runSync(
         results.push(seen.result as unknown as OpResult);
         continue;
       }
-      const result = await applyOp(tx, dev, op, now, opts);
+      const result = await applyOp(tx, dev, op, now, opts, reports);
       await tx.syncOp.create({
         data: {
           deviceId: dev.deviceId,
@@ -246,6 +269,6 @@ export async function runSync(
       });
       results.push(result);
     }
-    return results;
+    return { results, reports };
   });
 }

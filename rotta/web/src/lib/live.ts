@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
+import { emitReportSignal } from './reportSignals';
 
 /**
  * Събитията на живо (SPEC инв. 47): сървърът праща само сигнал „опресни“ — данните се четат наново през API-то,
@@ -8,21 +9,37 @@ import type { QueryClient } from '@tanstack/react-query';
 type Signal =
   | { type: 'trip' | 'stop' | 'session' | 'position'; tripId: string; stopId?: string }
   | { type: 'chat'; driverId: string }
-  | { type: 'deliveries'; driverId: string };
+  | { type: 'deliveries'; driverId: string }
+  | { type: 'report'; reportId: string; taken?: boolean };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
   const o = v as Record<string, unknown>;
+  if (o.type === 'report') return typeof o.reportId === 'string';
   return o.type === 'chat' || o.type === 'deliveries'
     ? typeof o.driverId === 'string'
     : typeof o.tripId === 'string';
 }
+
+/** Позициите на живо се четат най-много веднъж на 15 s — всяко четене е ред в одита (SPEC инв. 80). */
+export const LIVE_THROTTLE_MS = 15_000;
 
 export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!enabled || typeof EventSource === 'undefined') return;
     const source = new EventSource('/api/v1/events');
+    let liveTimer: ReturnType<typeof setTimeout> | undefined;
+    const refreshLive = (): void => {
+      if (liveTimer) return;
+      // Последното четене е времето на самата заявка — броят се и първото четене на картата.
+      const last = client.getQueryState(['live'])?.dataUpdatedAt ?? 0;
+      const wait = Math.max(0, last + LIVE_THROTTLE_MS - Date.now());
+      liveTimer = setTimeout(() => {
+        liveTimer = undefined;
+        void client.invalidateQueries({ queryKey: ['live'] });
+      }, wait);
+    };
     const onSignal = (e: MessageEvent<string>): void => {
       let data: unknown;
       try {
@@ -36,21 +53,29 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['chat', data.driverId] });
         return;
       }
+      // Сигнал от шофьор (инв. 81): списъкът и броячът се четат наново; само новият отваря прозорец и звъни.
+      if (data.type === 'report') {
+        void client.invalidateQueries({ queryKey: ['reports'] });
+        if (data.taken !== true) emitReportSignal(data.reportId);
+        return;
+      }
       if (data.type === 'deliveries') {
         void client.invalidateQueries({ queryKey: ['deliveries', data.driverId] });
         return;
       }
       if (data.type === 'position') {
-        void client.invalidateQueries({ queryKey: ['live'] });
+        refreshLive();
         return;
       }
+      // Пауза, продължаване и край на сесията не пращат позиция — списъкът на живо научава за тях оттук.
+      if (data.type === 'session') refreshLive();
       // Свършена спирка може да е доставка — броячът в „Consegne“ се опреснява (инв. 78).
       if (data.type === 'stop') void client.invalidateQueries({ queryKey: ['deliveries'] });
       void client.invalidateQueries({ queryKey: ['board'] });
       void client.invalidateQueries({ queryKey: ['trips'] });
       void client.invalidateQueries({ queryKey: ['trip', data.tripId] });
     };
-    for (const type of ['trip', 'stop', 'session', 'position', 'chat', 'deliveries']) {
+    for (const type of ['trip', 'stop', 'session', 'position', 'chat', 'deliveries', 'report']) {
       source.addEventListener(type, onSignal as EventListener);
     }
     source.onopen = () => setConnected(true);
@@ -60,6 +85,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['me'] });
     };
     return () => {
+      clearTimeout(liveTimer);
       source.close();
       setConnected(false);
     };

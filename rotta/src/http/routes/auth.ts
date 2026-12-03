@@ -1,7 +1,5 @@
 import { Router, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
-import { driverCap } from '../../billing/cap.js';
-import { subscriptionOf } from '../../domain/subscription.js';
 import { z } from 'zod';
 import type { User } from '@prisma/client';
 import { dummyVerify, hashPassword, passwordSchema, verifyPassword } from '../../auth/password.js';
@@ -35,7 +33,7 @@ const PasswordBody = z.strictObject({
 });
 const CompanyBody = z.strictObject({ companyId: z.uuid() });
 
-async function officeMemberships(deps: AppDeps, userId: string) {
+export async function officeMemberships(deps: AppDeps, userId: string) {
   const all = await deps.db.membership.findMany({
     where: { userId },
     include: { company: { select: { id: true, name: true } } },
@@ -225,72 +223,5 @@ export function authRoutes(deps: AppDeps): Router {
     res.json({ ok: true });
   });
 
-  return r;
-}
-
-const PrefsBody = z
-  .strictObject({
-    locale: z.enum(['it', 'en', 'bg']),
-    theme: z.enum(['light', 'dark', 'system']),
-  })
-  .partial();
-
-/** Кой е влязъл, къде и с какви предпочитания (SPEC инв. 50): езикът и темата са в базата. */
-export function meRoute(deps: AppDeps): Router {
-  const r = Router();
-  r.get('/me', async (_req, res) => {
-    const o = officeOf(res);
-    const user = await deps.db.user.findUniqueOrThrow({
-      where: { id: o.userId },
-      select: { id: true, name: true, email: true, locale: true, theme: true },
-    });
-    const row = o.companyId
-      ? await deps.db.company.findUnique({
-          where: { id: o.companyId },
-          select: {
-            id: true,
-            name: true,
-            trialUntil: true,
-            paidUntil: true,
-            maxDrivers: true,
-            _count: { select: { drivers: { where: { active: true } } } },
-          },
-        })
-      : null;
-    // Абонаментът за лентата в уеба (SPEC инв. 65).
-    const company = row
-      ? {
-          id: row.id,
-          name: row.name,
-          subscription: {
-            ...subscriptionOf(row, nowOf(deps)),
-            maxDrivers: await driverCap(deps.db, row.id, nowOf(deps)),
-            drivers: row._count.drivers,
-          },
-        }
-      : null;
-    const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);
-    const { locale, theme, ...who } = user;
-    res.json({
-      user: who,
-      company,
-      companies,
-      role: o.role,
-      platformAdmin: o.platformAdmin,
-      support: o.support,
-      prefs: { locale, theme },
-    });
-  });
-
-  r.patch('/me', async (req, res) => {
-    const body = parse(PrefsBody, req.body);
-    const o = officeOf(res);
-    const prefs = await deps.db.user.update({
-      where: { id: o.userId },
-      data: body,
-      select: { locale: true, theme: true },
-    });
-    res.json({ prefs });
-  });
   return r;
 }

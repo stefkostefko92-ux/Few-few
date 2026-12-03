@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (79 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (82 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -59,7 +59,9 @@ src/
   config.ts            zod на средата (процесът не тръгва с полуготова конфигурация)
   logger.ts            pino + redact (координати, имейли, токени), safeIssues за zod
   domain/              чиста логика с unit тестове: roles · tracking (правилата на Garante) · money · public-view ·
-                       margin (марж по курс, CSV) · portal-view (порталът на клиента) · csv-import (вносът)
+                       margin (марж по курс, CSV) · portal-view (порталът на клиента) · csv-import (вносът) ·
+                       registry-import · registry-fields · registry-match · registry-schemas (пренасянето от
+                       друг софтуер, инв. 82)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
@@ -94,7 +96,8 @@ src/
                        billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло) ·
                        master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
                        portal (линкът на клиента, /c/:token) · trip-import (CSV) · landing (/, robots, sitemap) ·
-                       assignments (камионите по шофьори, с история)
+                       assignments (камионите по шофьори, с история) · driver-reports (сигналите, инв. 81) ·
+                       registry-import (пренасянето от друг софтуер, инв. 82)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -107,6 +110,8 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/map/             картата (SPEC инв. 75): MapLibre + PMTiles, само на „Mappa“, без SVG
   src/board/           таблото „Oggi“: курсът е лента, спирките — възли по линията на маршрута
   src/billing/         избор на план, форма за плащане (сумата е от сървъра, изходът — само към Revolut), отметка за условията
+  src/import/          пренасянето от друг софтуер: диалогът с колоните, шаблоните (инв. 82)
+  src/reports/         сигналите на шофьорите: изскачащият прозорец и звукът (инв. 81)
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
                        Customers · Settings · Subscription („Abbonamento“) · Master · Invite
@@ -149,7 +154,8 @@ android/               приложението за шофьора (Kotlin · C
   екраните няма. `ThemeContrastTest` пази WCAG AA и в двете теми.
 - **Android — известия:** телефонът сам решава какво да покаже след синхронизация (нов или променен курс, ново
   съобщение) — сървърът праща само сигнал без съдържание (`android/SPEC.md` инв. 33–35). На заключен екран се вижда
-  само „Nuovo messaggio“; при отворено приложение известие няма.
+  само „Nuovo messaggio“. Нов курс се известява за всяка дата и при отворено приложение (канал „Nuovi viaggi“, висок
+  приоритет); съобщения и промени при отворено приложение — не.
 - **Android:** стъклото е `Modifier.glass` (Haze blur на API 31+, плътна плочка под 31); екраните са без състояние
   (`*Content`) и се снимат с Roborazzi; всеки низ е в 5 езика с еднакви ключове (`StringsParityTest`); групите
   бутони са `ResponsiveGroup` — на тесен екран и голям текст се подреждат един под друг.

@@ -85,11 +85,11 @@ class SyncEngine(
         }
     }
 
-    /** New office messages and new or changed trips for today and tomorrow — only when the app is not on screen. */
+    /** New office messages, new trips and changed trips for today and tomorrow; on screen only new trips (inv. 34). */
     private suspend fun tell(before: Map<String, Int>, pulled: Boolean, fresh: List<MessageEntity>) {
         val first = !state.tripsSnapshotTaken
         if (pulled) state.markTripsSnapshot()
-        if (AppVisibility.foreground) return
+        val foreground = AppVisibility.foreground
         val after = if (pulled) {
             db.trips().snapshots().map { TripSnapshot(it.id, it.date, it.version, it.stops, it.label, it.status) }
         } else {
@@ -97,7 +97,7 @@ class SyncEngine(
         }
         val today = LocalDate.now()
         notifier.post(
-            NotificationPlanner.plan(before, after, fresh.map { it.body }, today.toString(), today.plusDays(1).toString(), first),
+            NotificationPlanner.plan(before, after, fresh.map { it.body }, today.toString(), today.plusDays(1).toString(), first, foreground),
         )
     }
 
