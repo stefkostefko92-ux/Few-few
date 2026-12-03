@@ -21,6 +21,7 @@ import { Deliveries } from '@/drivers/Deliveries';
 import { todayIso } from '@/lib/format';
 import { matches } from '@/lib/search';
 import type { MessageKey } from '@/i18n/it';
+import { ImportRegistry } from '@/import/ImportRegistry';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { SearchField } from '@/ui/SearchField';
@@ -55,6 +56,7 @@ export function Drivers() {
   const deactivate = useDeactivateDriver();
   const activation = useActivationCode();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [temp, setTemp] = useState<TempAccount | null>(null);
   const [accountFor, setAccountFor] = useState<{ id: string; name: string } | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'reset' | 'deactivate'; d: Driver } | null>(null);
@@ -97,11 +99,17 @@ export function Drivers() {
       <PageHeader title={t('drivers.title')}>
         <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         {manage && (
+          <Button icon="Upload" onClick={() => setImporting(true)}>
+            {t('reg.action')}
+          </Button>
+        )}
+        {manage && (
           <Button variant="primary" icon="Add" onClick={() => setCreating(true)}>
             {t('drivers.new')}
           </Button>
         )}
       </PageHeader>
+      {importing && <ImportRegistry kind="drivers" onClose={() => setImporting(false)} />}
       {error && (
         <div className="mb-4">
           <Notice tone="error">{t(error)}</Notice>

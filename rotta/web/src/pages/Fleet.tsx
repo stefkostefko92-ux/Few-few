@@ -13,6 +13,7 @@ import { Dialog } from '@/ui/Dialog';
 import { Segmented, TextField } from '@/ui/Field';
 import { SearchField } from '@/ui/SearchField';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { ImportRegistry } from '@/import/ImportRegistry';
 
 /** Влекачи и ремаркета: регистрационен номер и описание. */
 export function Fleet() {
@@ -20,6 +21,7 @@ export function Fleet() {
   const me = useSession();
   const editable = can(me, 'DISPATCHER');
   const [kind, setKind] = useState<FleetKind>('vehicles');
+  const [importing, setImporting] = useState(false);
   const items = useFleet(kind);
   const save = useSaveFleet(kind);
   const [editing, setEditing] = useState<Partial<Vehicle> | null>(null);
@@ -81,11 +83,17 @@ export function Fleet() {
           ]}
         />
         {editable && (
+          <Button icon="Upload" onClick={() => setImporting(true)}>
+            {t('reg.action')}
+          </Button>
+        )}
+        {editable && (
           <Button variant="primary" icon="Add" onClick={() => open({})}>
             {t('fleet.new')}
           </Button>
         )}
       </PageHeader>
+      {importing && <ImportRegistry kind={kind} onClose={() => setImporting(false)} />}
       {items.data && items.data.length === 0 && (
         <Panel>
           <Empty icon="LocalShipping" text={t('fleet.empty')} />

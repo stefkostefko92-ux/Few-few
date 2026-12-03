@@ -9,6 +9,7 @@ import { Dialog } from '@/ui/Dialog';
 import { PortalLink } from '@/customers/PortalLink';
 import { TextField } from '@/ui/Field';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { ImportRegistry } from '@/import/ImportRegistry';
 
 type Form = {
   name: string;
@@ -60,6 +61,7 @@ export function Customers() {
   const customers = useCustomers();
   const save = useSaveCustomer();
   const [query, setQuery] = useState('');
+  const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<{ id?: string } | null>(null);
   const [f, setF] = useState<Form>(blank);
   const [error, setError] = useState(false);
@@ -133,11 +135,17 @@ export function Customers() {
           className="h-10 w-64 rounded-full border border-line-strong bg-panel px-4"
         />
         {editable && (
+          <Button icon="Upload" onClick={() => setImporting(true)}>
+            {t('reg.action')}
+          </Button>
+        )}
+        {editable && (
           <Button variant="primary" icon="Add" onClick={() => open()}>
             {t('customers.new')}
           </Button>
         )}
       </PageHeader>
+      {importing && <ImportRegistry kind="customers" onClose={() => setImporting(false)} />}
       {customers.data && customers.data.length === 0 && (
         <Panel>
           <Empty icon="Storefront" text={t('customers.empty')} />
