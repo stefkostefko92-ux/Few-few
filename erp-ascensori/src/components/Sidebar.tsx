@@ -69,6 +69,7 @@ import {
 import { DIM } from "@/components/icone";
 import { haPermesso, type Ruolo, RUOLO_LABEL, isRuolo } from "@/lib/roles";
 import { apiFetch } from "@/lib/fetch-client";
+import { statoDispositivo } from "@/lib/pwa-browser";
 
 interface Voce {
   href: string;
@@ -384,6 +385,9 @@ export default function Sidebar() {
     null,
   );
   const [scuro, setScuro] = useState(false);
+  // „Installa l'app“ — само докато приложението не е отворено като инсталирано.
+  const [daInstallare, setDaInstallare] = useState(false);
+  useEffect(() => setDaInstallare(!statoDispositivo().installata), []);
   /** Само под `lg`: отворено ли е чекмеджето. Над `lg` менюто е винаги видимо. */
   const [aperto, setAperto] = useState(false);
   const bottoneMenu = useRef<HTMLButtonElement>(null);
@@ -595,6 +599,15 @@ export default function Sidebar() {
               <SignOut size={DIM.bottone} /> Esci
             </button>
           </div>
+          {daInstallare && (
+            <Link
+              href="/installa"
+              className="btn-ghost mt-2 h-8 w-full text-xs"
+              onClick={() => setAperto(false)}
+            >
+              Installa l&apos;app
+            </Link>
+          )}
         </div>
       </aside>
     </>

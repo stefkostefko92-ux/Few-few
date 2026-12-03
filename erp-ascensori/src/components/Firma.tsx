@@ -13,9 +13,12 @@ export default function Firma({
   onCambia,
   larghezza = 600,
   altezza = 200,
+  etichetta = "Spazio per la firma",
 }: {
   /** Подписът като PNG data URL, или `null`, ако платното е празно. */
   onCambia: (dataUrl: string | null) => void;
+  /** Името на платното за екранния четец — два подписа на една страница се различават по него. */
+  etichetta?: string;
   larghezza?: number;
   altezza?: number;
 }) {
@@ -94,7 +97,7 @@ export default function Firma({
           onPointerMove={muovi}
           onPointerUp={fine}
           onPointerCancel={fine}
-          aria-label="Spazio per la firma"
+          aria-label={etichetta}
           role="img"
         />
         {vuoto && (

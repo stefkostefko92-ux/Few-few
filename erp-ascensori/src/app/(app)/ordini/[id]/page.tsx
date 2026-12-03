@@ -27,7 +27,11 @@ interface Ordine {
   noteCommittente: string | null;
   dataInizio: string | null;
   dataFine: string | null;
-  impianto: { matricola: string; indirizzo: string | null } | null;
+  impianto: {
+    matricola: string;
+    indirizzo: string | null;
+    comune: string | null;
+  } | null;
   tecnico: { nome: string; cognome: string } | null;
   cottimista: { ragioneSociale: string } | null;
   squadra: { nome: string } | null;
@@ -309,7 +313,14 @@ export default function Pagina() {
 
           <TempiIntervento ordineId={id} />
 
-          <Rapportini ordineId={id} />
+          <Rapportini
+            ordineId={id}
+            ordine={{
+              numero: o.numero,
+              oggetto: o.oggetto,
+              impianto: o.impianto,
+            }}
+          />
         </div>
 
         <div className="card h-fit p-5">

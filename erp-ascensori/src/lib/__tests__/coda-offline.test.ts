@@ -9,6 +9,7 @@ import {
   ATTESA_MAX_MS,
   ATTESA_MIN_MS,
   daInviare,
+  firmaDaRifare,
   type VoceCoda,
 } from "../coda-offline";
 
@@ -40,9 +41,18 @@ describe("отговорът на сървъра", () => {
     for (const s of [400, 403, 404, 409, 422])
       assert.equal(esitoRisposta(s), "rifiutato", String(s));
   });
-  test("подпис с 409 („вече подписан“) е готово", () => {
-    assert.equal(esitoRisposta(409, "firma"), "fatto");
-    assert.equal(esitoRisposta(409, "rapportino"), "rifiutato");
+  // docs/spec/rapporto-intervento.md, т. 10 (F3 на Разбивача): повторът след загубен отговор получава 200 от
+  // сървъра. 409 значи „потвърден с ДРУГИ подписи“, 422 — „друг отпечатък“ или „firma già usata“: подписът не е
+  // минал и не бива да изчезне от телефона като „готово“.
+  test("подпис: 2xx — готово; 409 и 422 — отказ, подписът остава при човека", () => {
+    for (const [stato, atteso] of [
+      [200, "fatto"],
+      [409, "rifiutato"],
+      [422, "rifiutato"],
+      [410, "rifiutato"],
+      [0, "riprova"],
+    ] as const)
+      assert.equal(esitoRisposta(stato), atteso, String(stato));
   });
 });
 
@@ -79,5 +89,28 @@ describe("какво се праща сега", () => {
   });
   test("без влязъл потребител — нищо", () => {
     assert.deepEqual(daInviare([voce({})], null, ora), []);
+  });
+});
+
+describe("le firme salvate prima di «Firma e conferma»", () => {
+  test("senza impronta o senza la firma del tecnico: da rifare, con il motivo", () => {
+    const base = {
+      firmaCliente: "data:image/png;base64,x",
+      firmatarioNome: "Anna",
+      firmatarioRuolo: null,
+    };
+    assert.match(String(firmaDaRifare(base)), /Firma e conferma/);
+    assert.ok(
+      firmaDaRifare({ ...base, impronta: "a".repeat(64), firmaTecnico: "x" }),
+    );
+    assert.equal(
+      firmaDaRifare({
+        ...base,
+        impronta: "a".repeat(64),
+        firmaTecnico: "data:image/png;base64,y",
+        firmaTecnicoNome: "Luca",
+      }),
+      null,
+    );
   });
 });

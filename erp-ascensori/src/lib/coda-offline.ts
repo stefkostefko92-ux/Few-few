@@ -2,10 +2,24 @@
 // (docs/spec/rapportino-offline.md). Съхранението (IndexedDB) е в
 // `coda-offline-idb.ts`; тук няма браузър и няма часовник по подразбиране.
 
+/**
+ * „Firma e conferma“ на телефона (docs/spec/rapporto-intervento.md, т. 10): двата подписа и отпечатъкът на
+ * показаното. Записите отпреди Фаза 3а нямат отпечатък — сървърът вече не ги приема (`firmaDaRifare`).
+ */
 export interface FirmaInCoda {
+  firmaTecnico?: string;
+  firmaTecnicoNome?: string;
+  impronta?: string;
   firmaCliente: string;
   firmatarioNome: string;
   firmatarioRuolo: string | null;
+}
+
+/** Стар подпис в опашката (без отпечатък): отказ с причината, подписва се наново онлайн (F1). */
+export function firmaDaRifare(f: FirmaInCoda): string | null {
+  return f.impronta && f.firmaTecnico && f.firmaTecnicoNome
+    ? null
+    : "Firma salvata con la versione precedente: firmare di nuovo con «Firma e conferma»";
 }
 
 export interface VoceCoda {
@@ -35,16 +49,13 @@ export interface VoceCoda {
 export type Esito = "fatto" | "riprova" | "accesso" | "rifiutato";
 
 /**
- * Какво значи отговорът (т. 7). `0` е паднала мрежа (`apiFetch`).
- * Подпис с 409 значи „вече подписан" — тоест предишният опит е минал, а
- * отговорът се е загубил по пътя.
+ * Какво значи отговорът (т. 7). `0` е паднала мрежа (`apiFetch`). Еднакво за рапорта и за подписа: повторът на
+ * подпис след загубен отговор получава 200 от сървъра (записаните подписи и отпечатък са същите), а 409 — „потвърден
+ * с ДРУГИ подписи“ — и 422 — „друг отпечатък“, „firma già usata“ — са отказ: подписът остава при човека с причината,
+ * не изчезва от телефона като „готово“ (docs/spec/rapporto-intervento.md, т. 10 — F3 на Разбивача).
  */
-export function esitoRisposta(
-  stato: number,
-  passo: "rapportino" | "firma" = "rapportino",
-): Esito {
+export function esitoRisposta(stato: number): Esito {
   if (stato >= 200 && stato < 300) return "fatto";
-  if (stato === 409 && passo === "firma") return "fatto";
   if (stato === 401) return "accesso";
   if (stato === 0 || stato >= 500 || stato === 408 || stato === 429)
     return "riprova";

@@ -27,7 +27,6 @@ import {
   pagamentoSchema,
   notificaSdiSchema,
   rapportinoSchema,
-  firmaSchema,
   verificaImpiantoSchema,
   preventivoSchema,
   ordineSchema,
@@ -458,8 +457,8 @@ describe("правилата, които не са очевидни", () => {
   });
 
   test("административното спиране НЕ се вдига от падащото меню", () => {
-    // Чл. 14, ал. 2 D.P.R. 162/1999: вдига се само с нова положителна
-    // проверка. Ако менюто може да го махне, състоянието не значи нищо.
+    // Чл. 14, ал. 1 D.P.R. 162/1999: вдига се само с извънредна проверка с
+    // благоприятен изход. Ако менюто може да го махне, състоянието не значи нищо.
     const v = impianti.vincoloModifica!;
     assert.match(
       String(v({ stato: "FERMO_AMMINISTRATIVO" }, { stato: "ATTIVO" })),
@@ -582,13 +581,60 @@ describe("отчетът за намесата", () => {
     ko(rapportinoSchema, { ...minimo, vFuni: "si" });
   });
 
-  test("подписът иска име на подписващия", () => {
-    ko(firmaSchema, { firmaCliente: "data:image/png;base64,AAAA" });
-    ok(firmaSchema, {
-      firmaCliente: "data:image/png;base64,AAAA",
-      firmatarioNome: "Sig. Bianchi",
-    });
+  test("полетата като в Rilievi (docs/spec/rapporto-intervento.md)", () => {
+    const pieno = {
+      ...minimo,
+      segnalato: "  Cabina ferma al piano 3 ",
+      statoArrivo: "FERMO",
+      lavori: [
+        {
+          parte: "portePiano",
+          azione: "sostituzione",
+          descrizione: "Serratura\npiano 3",
+          quantita: "1",
+        },
+      ],
+      statoPartenza: "IN_SERVIZIO",
+      proveFunzionamento: true,
+      oraArrivo: "09:10",
+      oraFine: "23:59",
+      altriTecnici: "Marco Verdi",
+      noteCliente: "Consigliata la sostituzione.",
+    };
+    const r = ok(rapportinoSchema, pieno) as Record<string, unknown>;
+    assert.equal(r.segnalato, "Cabina ferma al piano 3");
+    assert.deepEqual(
+      (r.lavori as { descrizione: string }[])[0].descrizione,
+      "Serratura piano 3",
+    );
+    // Празното значи „без стойност“ — не празен низ в базата.
+    const v = ok(rapportinoSchema, {
+      ...minimo,
+      statoArrivo: null,
+      oraArrivo: null,
+      proveFunzionamento: null,
+    }) as Record<string, unknown>;
+    assert.equal(v.statoArrivo, null);
+    for (const [campo, valore] of [
+      ["oraArrivo", "24:00"],
+      ["oraFine", "9:10"],
+      ["statoArrivo", "ROTTO"],
+      ["statoPartenza", "FERMO"],
+      ["segnalato", "x".repeat(501)],
+      ["altriTecnici", "x".repeat(201)],
+      ["noteCliente", "x".repeat(1001)],
+      ["lavori", [{ parte: "inventata", azione: "verifica" }]],
+      [
+        "lavori",
+        Array.from({ length: 21 }, () => ({
+          parte: "cabina",
+          azione: "verifica",
+        })),
+      ],
+    ] as const)
+      ko(rapportinoSchema, { ...minimo, [campo]: valore });
   });
+
 });
 
 describe("законовата проверка", () => {

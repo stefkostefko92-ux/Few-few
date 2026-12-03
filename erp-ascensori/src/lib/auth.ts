@@ -119,6 +119,8 @@ export class ErroreHttp extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Машинен код за клиента (напр. `impronta_diversa`), когато статусът не стига. */
+    public codice?: string,
   ) {
     super(message);
   }

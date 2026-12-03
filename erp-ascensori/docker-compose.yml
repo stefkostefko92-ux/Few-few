@@ -59,6 +59,9 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET липсва в .env}
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?AUDIT_HMAC_KEY липсва в .env}
       AUDIT_HMAC_KEY_PRECEDENTE: ${AUDIT_HMAC_KEY_PRECEDENTE:-}
+      # Печатът на рапортите: без него подписването е изключено (не пада стартът) — `/api/readyz` го казва.
+      CHIAVE_SIGILLO: ${CHIAVE_SIGILLO:-}
+      CHIAVE_SIGILLO_PRECEDENTE: ${CHIAVE_SIGILLO_PRECEDENTE:-}
       # Шифроването на тайните на фирмата в базата (ключът за API на Rilievi,
       # docs/spec/rilievi.md). Празно = връзката с Rilievi е изключена.
       CHIAVE_CIFRATURA: ${CHIAVE_CIFRATURA:-}

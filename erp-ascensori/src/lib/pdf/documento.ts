@@ -104,6 +104,10 @@ export interface DocumentoPdf {
     nome: string;
     ruolo?: string | null;
     data: Date;
+    /** Подписът на техника — до този на клиента (рапортът, docs/spec/rapporto-intervento.md, т. 11). */
+    tecnico?: { immagine: string; nome: string } | null;
+    /** Редът на печата под подписите: кога, от кого, отпечатъкът. */
+    sigillo?: string | null;
   } | null;
   /** Свободен текст преди таблицата (описание на намесата). */
   corpo?: string | null;
@@ -489,29 +493,35 @@ function accettazione(c: Contesto): void {
   foglio.y += h + 8;
 }
 
-/** Подписът на клиента — доказателството, че работата е приета. */
-function firma(c: Contesto, fi: NonNullable<DocumentoPdf["firma"]>): void {
+/** Един подпис в рамка с името отгоре. */
+function riquadroFirma(
+  c: Contesto,
+  x: number,
+  y: number,
+  larghezza: number,
+  h: number,
+  prefisso: string,
+  nome: string,
+  immagine: string,
+): void {
   const { foglio } = c;
-  const { pdf, m, f } = foglio;
-  const larghezza = 240;
-  const h = 60;
-  // Блокът отива цял на нова страница: подпис, разделен от името си, не върши работа.
-  foglio.spazio(h + 34);
-  const prefisso = "Firma del cliente: ";
+  const { pdf, f } = foglio;
   pdf.font(f.normale).fontSize(8).fillColor(MUTED);
   const largoPrefisso = pdf.widthOfString(prefisso);
-  pdf.text(prefisso, m, foglio.y, { lineBreak: false });
+  pdf.text(prefisso, x, y, { lineBreak: false });
   pdf.font(f.grassetto).fillColor(INK);
   pdf.text(
-    unaRiga(pdf, fi.nome, larghezza - largoPrefisso),
-    m + largoPrefisso,
-    foglio.y,
-    { lineBreak: false },
+    unaRiga(pdf, nome, larghezza - largoPrefisso),
+    x + largoPrefisso,
+    y,
+    {
+      lineBreak: false,
+    },
   );
-  const alto = foglio.y + 12;
-  foglio.rect(m, alto, larghezza, h);
+  const alto = y + 12;
+  foglio.rect(x, alto, larghezza, h);
   try {
-    pdf.image(fi.immagine, m + 4, alto + 4, {
+    pdf.image(immagine, x + 4, alto + 4, {
       fit: [larghezza - 8, h - 8],
       align: "center",
       valign: "center",
@@ -522,21 +532,73 @@ function firma(c: Contesto, fi: NonNullable<DocumentoPdf["firma"]>): void {
       .font(f.corsivo)
       .fontSize(8)
       .fillColor(MUTED)
-      .text("(firma non disponibile)", m + 6, alto + h / 2 - 4, {
+      .text("(firma non disponibile)", x + 6, alto + h / 2 - 4, {
         lineBreak: false,
       });
   }
+}
+
+/** Подписите — доказателството, че работата е приета; при рапорта — двата една до друга и печатът под тях. */
+function firma(c: Contesto, fi: NonNullable<DocumentoPdf["firma"]>): void {
+  const { foglio } = c;
+  const { pdf, m, w, f } = foglio;
+  const h = 60;
+  const larghezza = fi.tecnico ? (w - 16) / 2 : 240;
+  // Блокът отива цял на нова страница: подпис, разделен от името си, не върши работа.
+  foglio.spazio(h + (fi.sigillo ? 48 : 34));
+  const y = foglio.y;
+  if (fi.tecnico) {
+    riquadroFirma(
+      c,
+      m,
+      y,
+      larghezza,
+      h,
+      "Il tecnico: ",
+      fi.tecnico.nome,
+      fi.tecnico.immagine,
+    );
+    riquadroFirma(
+      c,
+      m + larghezza + 16,
+      y,
+      larghezza,
+      h,
+      "Per il cliente: ",
+      fi.nome,
+      fi.immagine,
+    );
+  } else
+    riquadroFirma(
+      c,
+      m,
+      y,
+      larghezza,
+      h,
+      "Firma del cliente: ",
+      fi.nome,
+      fi.immagine,
+    );
+  const x = fi.tecnico ? m + larghezza + 16 : m;
   pdf
     .font(f.normale)
     .fontSize(7)
     .fillColor(MUTED)
     .text(
       [fi.ruolo, `firmato il ${dataIt(fi.data)}`].filter(Boolean).join(" · "),
-      m,
-      alto + h + 3,
+      x,
+      y + 12 + h + 3,
       { width: larghezza },
     );
-  foglio.y = alto + h + 18;
+  foglio.y = y + 12 + h + 18;
+  if (fi.sigillo) {
+    pdf
+      .font(f.normale)
+      .fontSize(7)
+      .fillColor(INK)
+      .text(fi.sigillo, m, foglio.y, { width: w });
+    foglio.y += 14;
+  }
 }
 
 /**

@@ -1,6 +1,6 @@
 // Общи помощници за E2E.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export const PASSWORD = "Ascensori!2026";
 export const UTENTI = {
@@ -31,4 +31,22 @@ let contatore = 0;
 export function unico(prefisso = "E2E"): string {
   contatore += 1;
   return `${prefisso}-${Date.now().toString(36)}-${contatore}`;
+}
+
+/** Подпис с мишката върху платното; `seme` прави всеки подпис различен (повторен подпис се отказва). */
+export async function firmaSu(
+  page: Page,
+  tela: Locator,
+  seme = Math.floor(Math.random() * 1000),
+): Promise<void> {
+  await tela.scrollIntoViewIfNeeded();
+  const box = (await tela.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++)
+    await page.mouse.move(
+      box.x + 20 + i * 15 + (seme % 7),
+      box.y + box.height / 2 + (i % 2 ? 12 : -12) + ((seme >> i) % 5),
+    );
+  await page.mouse.up();
 }

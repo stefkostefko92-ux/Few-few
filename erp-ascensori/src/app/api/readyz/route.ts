@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { rlsAttiva, unicitaAttiva } from "@/lib/rls";
 import { archivioScrivibile } from "@/lib/allegati/archivio";
 import { log, descriviErrore } from "@/lib/log";
+import { firmaDisattivata } from "@/lib/rapporto/conferma-db";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,6 +43,10 @@ interface Esito {
    *  това издание" не са един и същ въпрос. */
   archivio: boolean;
   archivioMotivo?: string;
+  /** Подписването на рапорти (docs/spec/rapporto-intervento.md, т. 6): ключът на печата е зададен и познава
+   *  печатите в базата. Не спира трафика — без него само „Firma e conferma“ е изключено. */
+  firma: boolean;
+  firmaMotivo?: string;
   /** Всичко от `pronto` ПЛЮС нещата, които ново издание няма право да чупи:
    *  хранилището и активната RLS. Гейт на деплоя, не на трафика. */
   rilascio: boolean;
@@ -65,6 +70,7 @@ async function controlla(): Promise<Esito> {
     rls: false,
     unicita: false,
     archivio: false,
+    firma: false,
     rilascio: false,
   };
   try {
@@ -79,6 +85,9 @@ async function controlla(): Promise<Esito> {
     const u = await unicitaAttiva();
     esito.unicita = u.attiva;
     if (u.motivo) esito.unicitaMotivo = u.motivo;
+    const f = await firmaDisattivata();
+    esito.firma = !f;
+    if (f) esito.firmaMotivo = f;
   } catch (e) {
     log.warn("readyz: controllo fallito", descriviErrore(e));
   }
@@ -88,6 +97,10 @@ async function controlla(): Promise<Esito> {
   if (!esito.archivio)
     log.warn(
       `readyz: archivio allegati non scrivibile — ${esito.archivioMotivo ?? "?"}`,
+    );
+  if (!esito.firma)
+    log.warn(
+      `readyz: firma dei rapportini disattivata — ${esito.firmaMotivo ?? "?"}`,
     );
   if (!esito.rls)
     log.warn(`readyz: RLS non attiva — ${esito.rlsMotivo ?? "motivo ignoto"}`);

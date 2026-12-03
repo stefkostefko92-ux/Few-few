@@ -21,6 +21,8 @@ const env = {
   DATABASE_URL: DB_URL,
   SESSION_SECRET: "e2e_test_session_secret_32_chars_minimum",
   AUDIT_HMAC_KEY: "e2e_test_audit_hmac_key_32_chars_minimum",
+  // Печатът на рапортите (docs/spec/rapporto-intervento.md, т. 6) — различен от другите два ключа.
+  CHIAVE_SIGILLO: "e2e_test_chiave_sigillo_rapporti_32_chars_min",
   HEALTH_TOKEN: "e2e_test_health_token",
   APP_URL: BASE,
   // Връзката с Rilievi (docs/spec/rilievi.md): фалшивият сървър на тестовете

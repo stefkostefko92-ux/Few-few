@@ -7,6 +7,7 @@ import {
   aggiungiMesi,
   prossimaVerifica,
   statoDopoVerifica,
+  richiedeDataProssima,
   riavviabileDaOperatore,
   valutaControlli,
   problemiRapportino,
@@ -15,6 +16,8 @@ import {
   CONTROLLI_ART15,
   MESI_VERIFICA_PERIODICA,
   MESI_VERIFICA_SEMESTRALE,
+  MESI_CONTROLLI_MONTACARICHI,
+  mesiControlliManutenzione,
   GIORNI_COMUNICAZIONE_COMUNE,
 } from "../normativa/verifiche";
 import {
@@ -83,29 +86,73 @@ describe("срокове", () => {
 describe("административно спиране", () => {
   test("отрицателната проверка спира уредбата ПО ЗАКОН", () => {
     assert.equal(statoDopoVerifica("NEGATIVO"), "FERMO_AMMINISTRATIVO");
+    assert.equal(
+      statoDopoVerifica("NEGATIVO", "ATTIVO", "STRAORDINARIA"),
+      "FERMO_AMMINISTRATIVO",
+    );
   });
 
   test("положителната НЕ пуска сама уредба, спряна по друга причина", () => {
     assert.equal(statoDopoVerifica("POSITIVO", "FERMO"), null);
     assert.equal(statoDopoVerifica("CON_PRESCRIZIONI", "MANUTENZIONE"), null);
     assert.equal(statoDopoVerifica("POSITIVO"), null);
+    assert.equal(statoDopoVerifica("POSITIVO", "FERMO", "STRAORDINARIA"), null);
   });
 
-  test("положителната ВДИГА административното спиране — иначе то е вечно", () => {
+  test("само ИЗВЪНРЕДНАТА с благоприятен изход вдига административното спиране (чл. 14, ал. 1)", () => {
     // Спирането се налага само от отрицателна проверка, а вдигането му е
     // отказано на обикновената промяна: без този случай уредбата няма изход.
     assert.equal(
-      statoDopoVerifica("POSITIVO", "FERMO_AMMINISTRATIVO"),
+      statoDopoVerifica("POSITIVO", "FERMO_AMMINISTRATIVO", "STRAORDINARIA"),
       "ATTIVO",
     );
+    // „Con prescrizioni“ остава благоприятен изход, както досега — решението
+    // дали е такъв е на органа и на инженера (отворен въпрос към собственика).
     assert.equal(
-      statoDopoVerifica("CON_PRESCRIZIONI", "FERMO_AMMINISTRATIVO"),
+      statoDopoVerifica(
+        "CON_PRESCRIZIONI",
+        "FERMO_AMMINISTRATIVO",
+        "STRAORDINARIA",
+      ),
       "ATTIVO",
     );
     // Отрицателната си остава отрицателна.
     assert.equal(
-      statoDopoVerifica("NEGATIVO", "FERMO_AMMINISTRATIVO"),
+      statoDopoVerifica("NEGATIVO", "FERMO_AMMINISTRATIVO", "STRAORDINARIA"),
       "FERMO_AMMINISTRATIVO",
+    );
+  });
+
+  test("периодичната, проверката за активиране и липсващият вид НЕ вдигат спирането", () => {
+    // Законът иска извънредна проверка (чл. 14, ал. 1); периодична проверка
+    // върху спряна уредба не е правното събитие, което я пуска.
+    for (const tipo of ["PERIODICA", "MESSA_IN_SERVIZIO", undefined] as const)
+      for (const esito of ["POSITIVO", "CON_PRESCRIZIONI"] as const)
+        assert.equal(
+          statoDopoVerifica(esito, "FERMO_AMMINISTRATIVO", tipo),
+          null,
+          `${esito} ${tipo}`,
+        );
+  });
+
+  test("вдигането иска датата на следващата периодична от протокола", () => {
+    // От кога тече двугодишният срок след извънредна проверка, законът не
+    // казва: датата я дава органът, ние не я гадаем.
+    assert.equal(
+      richiedeDataProssima("POSITIVO", "FERMO_AMMINISTRATIVO", "STRAORDINARIA"),
+      true,
+    );
+    assert.equal(
+      richiedeDataProssima("POSITIVO", "ATTIVO", "STRAORDINARIA"),
+      false,
+    );
+    assert.equal(
+      richiedeDataProssima("NEGATIVO", "FERMO_AMMINISTRATIVO", "STRAORDINARIA"),
+      false,
+    );
+    assert.equal(
+      richiedeDataProssima("POSITIVO", "FERMO_AMMINISTRATIVO", "PERIODICA"),
+      false,
     );
   });
 
@@ -141,7 +188,9 @@ describe("проверките по чл. 15, ал. 4", () => {
       esito: "RISOLTO",
       controlli: { vFuni: true },
     });
-    assert.ok(p.some((x) => /art\. 15 c\.4/.test(x)));
+    // Вратите са по ал. 3, аварийното осветление и алармата — по техническите
+    // норми: текстът не бива да ги приписва на ал. 4.
+    assert.ok(p.some((x) => /art\. 15 c\.3–4 .*norme tecniche/.test(x)));
   });
 
   test("обикновеният ремонт не иска пълния списък", () => {
@@ -270,13 +319,28 @@ describe("етикетите на уредбата", () => {
 });
 
 test("нормативните срокове са тези от закона, не кръгли числа", () => {
-  // 24 месеца за периодичната проверка (чл. 13 D.P.R. 162/1999), 6 месеца за
-  // проверката от поддържащия (чл. 15, ал. 4) и 10 дни за съобщението до
-  // Общината от декларацията за съответствие (чл. 12). Числата решават кога
-  // уредбата става незаконна — затова се заковават тук, а не се помнят.
+  // Действащият текст на D.P.R. 162/1999 (сверен с Normattiva на 2026-12-02):
+  // 24 месеца за периодичната проверка (чл. 13, ал. 1); 6 месеца за проверките
+  // на поддържащия при асансьорите и 12 при товарните (чл. 15, ал. 4); 60 дни
+  // за съобщението до Общината от декларацията за съответствие (чл. 12, ал. 2,
+  // от DPR 23/2017 — преди бяха 10). Числата решават кога уредбата става
+  // незаконна — затова се заковават тук, а не се помнят.
   assert.equal(MESI_VERIFICA_PERIODICA, 24);
   assert.equal(MESI_VERIFICA_SEMESTRALE, 6);
-  assert.equal(GIORNI_COMUNICAZIONE_COMUNE, 10);
+  assert.equal(MESI_CONTROLLI_MONTACARICHI, 12);
+  assert.equal(GIORNI_COMUNICAZIONE_COMUNE, 60);
+});
+
+test("проверките на поддържащия: 12 месеца за товарния асансьор, 6 за другите (чл. 15, ал. 4)", () => {
+  assert.equal(mesiControlliManutenzione("MONTACARICHI"), 12);
+  for (const t of [
+    "ASCENSORE",
+    "PIATTAFORMA_ELEVATRICE",
+    "MONTASCALE",
+    null,
+    undefined,
+  ])
+    assert.equal(mesiControlliManutenzione(t), 6, String(t));
 });
 
 test("липсващата дата на съобщението до Общината се обявява", () => {
@@ -294,6 +358,12 @@ test("липсващата дата на съобщението до Общин�
     p.some((x) => /comunicazione al Comune/i.test(x)),
     p.join(" | "),
   );
+  // Срокът в текста е действащият (60 дни), заедно с последицата от
+  // закъснението (чл. 12, ал. 2-bis): старият текст казваше 10.
+  const testo = p.find((x) => /comunicazione al Comune/i.test(x)) ?? "";
+  assert.match(testo, /entro 60 giorni/);
+  assert.match(testo, /2-bis/);
+  assert.doesNotMatch(testo, /10 giorni/);
   // А когато е налице — това оплакване го няма.
   const q = problemiConformita({
     matricolaComune: "MI-12345",

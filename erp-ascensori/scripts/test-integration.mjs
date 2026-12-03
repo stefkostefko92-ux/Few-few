@@ -34,6 +34,8 @@ const env = {
   DATABASE_URL: DB_URL,
   SESSION_SECRET: "integration_test_session_secret_32_chars_min",
   AUDIT_HMAC_KEY: "integration_test_audit_hmac_key_32_chars_min",
+  // Печатът на рапортите (docs/spec/rapporto-intervento.md, т. 6) — различен от другите два ключа.
+  CHIAVE_SIGILLO: "integration_test_chiave_sigillo_rapporti_32_chars_min",
   // Метриките са зад токен — пакетът трябва да има с какво да ги поиска.
   HEALTH_TOKEN: "integration_test_health_token",
   // QR етикетите отказват да се генерират без публичен адрес — нарочно.

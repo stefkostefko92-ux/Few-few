@@ -65,56 +65,23 @@ describe("rapportino di intervento", () => {
     assert.equal(r.status, 400);
   });
 
-  test("подписът заключва отчета", async () => {
+  // Подписът и заключването — през „Firma e conferma“ (tests/integration/rapporto.int.test.ts).
+  test("старото подписване отговаря 410 и нищо не записва (F1)", async () => {
     const r = await creaRapportino();
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: firmaValida,
-      firmatarioNome: "Mario Rossi",
-      firmatarioRuolo: "Amministratore",
-    });
-    assert.equal(f.status, 200, JSON.stringify(f.dati));
-
-    // Подписаното не се променя — иначе подписът не доказва нищо.
-    const mod = await tecnico.put(`/api/rapportini/${r.dati.id}`, {
-      descrizione: "Testo cambiato dopo la firma",
-    });
-    assert.equal(mod.status, 409);
-  });
-
-  test("вторият подпис се отказва", async () => {
-    const r = await creaRapportino();
-    const corpo = {
-      firmaCliente: firmaValida,
-      firmatarioNome: "Mario Rossi",
-    };
-    assert.equal(
-      (await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, corpo)).status,
-      200,
-    );
-    const secondo = await tecnico.post(
+    const f = await tecnico.post<{ error?: string }>(
       `/api/rapportini/${r.dati.id}/firma`,
-      corpo,
+      {
+        firmaCliente: firmaValida,
+        firmatarioNome: "Mario Rossi",
+        firmatarioRuolo: "Amministratore",
+      },
     );
-    assert.equal(secondo.status, 409);
-  });
-
-  test("подпис, който не е PNG, се отказва", async () => {
-    const r = await creaRapportino();
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
-      firmatarioNome: "Mario Rossi",
-    });
-    assert.equal(f.status, 400);
-  });
-
-  test("PNG по обявление, но не по съдържание, се отказва", async () => {
-    const r = await creaRapportino();
-    const finto = `data:image/png;base64,${Buffer.from("x".repeat(400)).toString("base64")}`;
-    const f = await tecnico.post(`/api/rapportini/${r.dati.id}/firma`, {
-      firmaCliente: finto,
-      firmatarioNome: "Mario Rossi",
-    });
-    assert.equal(f.status, 400);
+    assert.equal(f.status, 410, JSON.stringify(f.dati));
+    assert.match(String(f.dati.error), /Firma e conferma/);
+    const g = await tecnico.get<{ firmatoAt: string | null }>(
+      `/api/rapportini/${r.dati.id}`,
+    );
+    assert.equal(g.dati.firmatoAt, null);
   });
 
   test("PDF-ът се генерира и е валиден файл", async () => {
@@ -202,6 +169,37 @@ describe("рапорт от опашката на телефона (без дв�
     assert.equal(
       (await creaRapportino(tecnico, { chiaveClient: "non-un-uuid" })).status,
       400,
+    );
+  });
+});
+
+// docs/spec/rapporto-intervento.md, F6: ордин с рапорт не се трие — подписаният рапорт не изчезва с него, а
+// материалите му са движили склада. Без рапорт — трие се както досега.
+describe("ordine con rapportini", () => {
+  test("non si elimina (409, annullalo); senza rapportini sì", async () => {
+    const o = await master.post<{ id: string }>("/api/ordini", {
+      oggetto: unico("OrdDel"),
+    });
+    assert.equal(o.status, 201);
+    const r = await tecnico.post<{ id: string }>(
+      `/api/ordini/${o.dati.id}/rapportini`,
+      { descrizione: "Controllo.", oreLavoro: "1", esito: "RISOLTO" },
+    );
+    assert.equal(r.status, 201, JSON.stringify(r.dati));
+    const vietato = await master.del(`/api/ordini/${o.dati.id}`);
+    assert.equal(vietato.status, 409);
+    assert.match(JSON.stringify(vietato.dati), /annull/i);
+    assert.equal(
+      (await master.get(`/api/rapportini/${r.dati.id}`)).status,
+      200,
+    );
+
+    const vuoto = await master.post<{ id: string }>("/api/ordini", {
+      oggetto: unico("OrdDel"),
+    });
+    assert.equal(
+      (await master.del(`/api/ordini/${vuoto.dati.id}`)).status,
+      200,
     );
   });
 });

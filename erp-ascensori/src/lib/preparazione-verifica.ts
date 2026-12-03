@@ -1,14 +1,19 @@
 // Подготовка за периодичната проверка (docs/spec/verifica-periodica.md) —
-// шестте точки, чисто. Разпоредбите са по текста на D.P.R. 162/1999 от 1999 г.
-// (нормативната основа от Асансьорчика); продуктът не твърди повече от тях.
+// шестте точки, чисто. Разпоредбите са по действащия текст на D.P.R. 162/1999
+// (с DPR 8/2015 и DPR 23/2017), сверен с Normattiva на 2026-12-02 от
+// Асансьорчика; продуктът не твърди повече от тях.
 
 import { giorniAllaScadenza } from "@/lib/prescrizioni";
+import {
+  MESI_VERIFICA_SEMESTRALE,
+  mesiControlliManutenzione,
+} from "@/lib/normativa/verifiche";
 
 /** Колко дни напред гледа списъкът „Verifiche periodiche". */
 export const GIORNI_ORIZZONTE = 90;
 
-/** Чл. 15, ал. 4: проверките на поддържащата фирма — поне на 6 месеца. */
-export const MESI_SEMESTRALE = 6;
+/** Чл. 15, ал. 4: проверките на поддържащата фирма — на 6 месеца (товарните: 12). */
+export const MESI_SEMESTRALE = MESI_VERIFICA_SEMESTRALE;
 
 /** Контролите по чл. 15, ал. 4 — полетата на рапорта и името им за човека. */
 export const CONTROLLI_ART15 = [
@@ -36,6 +41,8 @@ export interface VocePreparazione {
 }
 
 export interface DatiPreparazione {
+  /** Видът уредба: товарният асансьор се проверява на 12 месеца, не на 6. */
+  tipoImpianto?: string | null;
   prossimaVerifica: Date | null;
   /** Изходът на `problemiConformita` — една истина за липсващите данни. */
   conformita: readonly string[];
@@ -151,16 +158,18 @@ export function vociPreparazione(
         },
   );
 
-  // 5. 6-месечните проверки.
+  // 5. Проверките на поддържащия: на 6 месеца, на 12 при товарния асансьор.
   const s = d.ultimaSemestrale;
   const riferimento = d.prossimaVerifica ?? oggi;
+  const mesi = mesiControlliManutenzione(d.tipoImpianto);
+  const titolo = mesi === 12 ? "Controlli annuali" : "Controlli semestrali";
   if (!s)
     voci.push({
       chiave: "semestrale",
-      titolo: "Controlli semestrali",
+      titolo,
       riferimento: "art. 15 c.4",
       esito: "MANCA",
-      dettaglio: "Nessun controllo semestrale registrato",
+      dettaglio: `Nessun controllo ${mesi === 12 ? "annuale" : "semestrale"} registrato`,
     });
   else {
     const anomalie = CONTROLLI_ART15.filter(
@@ -169,11 +178,11 @@ export function vociPreparazione(
     const mancanti = CONTROLLI_ART15.filter(
       (c) => s.controlli[c.campo] == null,
     );
-    const vecchio = s.data < mesiPrima(riferimento, MESI_SEMESTRALE);
+    const vecchio = s.data < mesiPrima(riferimento, mesi);
     const quando = `Ultimo controllo il ${dataRoma(s.data)}`;
     voci.push({
       chiave: "semestrale",
-      titolo: "Controlli semestrali",
+      titolo,
       riferimento: "art. 15 c.4",
       esito: anomalie.length
         ? "MANCA"
@@ -183,7 +192,7 @@ export function vociPreparazione(
       dettaglio: anomalie.length
         ? `${quando}: anomalia su ${anomalie.map((c) => c.etichetta.toLowerCase()).join(", ")}`
         : vecchio
-          ? `${quando}: oltre ${MESI_SEMESTRALE} mesi prima della verifica`
+          ? `${quando}: oltre ${mesi} mesi prima della verifica`
           : mancanti.length
             ? `${quando}: non registrato ${mancanti.map((c) => c.etichetta.toLowerCase()).join(", ")}`
             : `${quando}: tutti i controlli eseguiti`,

@@ -29,6 +29,8 @@ export const GET = gestito(async () => {
   const totpAttivo = Boolean(u?.totpAttivo);
   return ok({
     id: s.sub,
+    /** Фирмата на сесията — влиза в отпечатъка на рапорта, сметнат на телефона (docs/spec/rapporto-intervento.md, т. 10). */
+    tenantId: s.tenantId ?? null,
     nome: s.nome,
     ruolo,
     totpAttivo,

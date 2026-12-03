@@ -164,7 +164,7 @@ export const MODULI_AI: Record<string, ModuloAi> = {
         nome: "organismoNotificato",
         etichetta: "Organismo di verifica",
         suggerimento:
-          "Organismo notificato, ASL o ARPA incaricato delle verifiche biennali",
+          "ASL, ARPA, organismo notificato o organismo di ispezione di tipo A incaricato delle verifiche biennali",
       },
       {
         nome: "tipo",

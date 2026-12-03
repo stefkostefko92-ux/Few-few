@@ -61,9 +61,11 @@ ragione sociale, indirizzo, telefono, e-mail, PEC), dati fiscali (codice
 fiscale, partita IVA), dati di rapporto di lavoro strettamente necessari
 all'assegnazione degli interventi (qualifica, costo orario, assegnazioni
 impianto), credenziali di accesso in forma di hash, dati di utilizzo del
-Servizio (log di accesso, registro delle operazioni), firma grafometrica
-semplice del referente in calce al rapportino di intervento, immagini e
-documenti caricati dal Titolare come allegati.
+Servizio (log di accesso, registro delle operazioni), immagine della firma
+tracciata sullo schermo da chi firma per il cliente in calce al rapportino di
+intervento (solo il tratto, senza dati dinamici come pressione o velocità: non
+è una firma grafometrica né un dato biometrico), immagini e documenti caricati
+dal Titolare come allegati.
 
 2.4 **Categorie particolari (art. 9) e dati giudiziari (art. 10): NON previsti.**
 Il Servizio non è progettato per trattarli e il Titolare si obbliga a non

@@ -389,8 +389,9 @@ export default function Pagina() {
             <span>
               <strong>Impianto in fermo amministrativo.</strong> A seguito di
               verifica con esito negativo l&apos;impianto è stato messo fuori
-              servizio (art. 14 c.2 D.P.R. 162/1999). Può tornare in servizio
-              solo registrando una nuova verifica con esito positivo.
+              servizio dal Comune (art. 14 c.1 D.P.R. 162/1999). Può tornare in
+              servizio solo registrando una verifica straordinaria con esito
+              favorevole.
             </span>
           </p>
         )}
@@ -781,6 +782,7 @@ export default function Pagina() {
       {modaleVerifica && (
         <FormVerifica
           impiantoId={imp.id}
+          fermoAmministrativo={imp.stato === "FERMO_AMMINISTRATIVO"}
           onChiudi={() => setModaleVerifica(false)}
           onSalvato={() => {
             setModaleVerifica(false);
@@ -800,24 +802,34 @@ export default function Pagina() {
  */
 function FormVerifica({
   impiantoId,
+  fermoAmministrativo,
   onChiudi,
   onSalvato,
 }: {
   impiantoId: string;
+  fermoAmministrativo: boolean;
   onChiudi: () => void;
   onSalvato: () => void;
 }) {
   const oggi = new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({
-    tipo: "PERIODICA",
+    // Спряната уредба се пуска само с извънредна проверка (чл. 14, ал. 1).
+    tipo: fermoAmministrativo ? "STRAORDINARIA" : "PERIODICA",
     data: oggi,
     esito: "POSITIVO",
     organismo: "",
     numeroVerbale: "",
     prescrizioni: "",
     scadenzaPrescrizioni: "",
+    prossimaVerifica: "",
     note: "",
   });
+  // Същото правило като на сървъра (`richiedeDataProssima`): извънредната с
+  // благоприятен изход пуска уредбата и носи датата от протокола.
+  const sblocca =
+    fermoAmministrativo &&
+    form.tipo === "STRAORDINARIA" &&
+    form.esito !== "NEGATIVO";
   const [errore, setErrore] = useState<string | null>(null);
   const [salvataggio, setSalvataggio] = useState(false);
 
@@ -838,6 +850,7 @@ function FormVerifica({
             numeroVerbale: form.numeroVerbale || null,
             prescrizioni: form.prescrizioni || null,
             scadenzaPrescrizioni: form.scadenzaPrescrizioni || null,
+            prossimaVerifica: (sblocca && form.prossimaVerifica) || null,
             note: form.note || null,
           }),
         },
@@ -939,10 +952,34 @@ function FormVerifica({
             </select>
             <p id="v-esito-aiuto" className="mt-1 text-xs text-text-3">
               {form.esito === "NEGATIVO"
-                ? "L'impianto sarà messo in fermo amministrativo: potrà tornare in servizio solo con una nuova verifica positiva (art. 14 c.2 D.P.R. 162/1999)."
-                : "La prossima verifica sarà fissata a due anni dalla data indicata."}
+                ? "Il Comune dispone il fermo dell'impianto: potrà tornare in servizio solo dopo una verifica straordinaria con esito favorevole (art. 14 c.1 D.P.R. 162/1999)."
+                : sblocca
+                  ? "La verifica straordinaria rimette in servizio l'impianto: indicare la data della prossima verifica periodica riportata nel verbale."
+                  : fermoAmministrativo
+                    ? "L'impianto resta in fermo amministrativo: lo rimette in servizio solo una verifica straordinaria con esito favorevole (art. 14 c.1)."
+                    : form.tipo === "PERIODICA"
+                      ? "La prossima verifica sarà fissata a due anni dalla data indicata."
+                      : "La scadenza della verifica periodica non cambia."}
             </p>
           </div>
+          {sblocca && (
+            <div>
+              <label className="label" htmlFor="v-prossima">
+                Prossima verifica periodica
+              </label>
+              <input
+                id="v-prossima"
+                type="date"
+                className="input"
+                required
+                min={form.data}
+                value={form.prossimaVerifica}
+                onChange={(e) =>
+                  setForm({ ...form, prossimaVerifica: e.target.value })
+                }
+              />
+            </div>
+          )}
           <div>
             <label className="label" htmlFor="v-organismo">
               Organismo verificatore
@@ -950,7 +987,7 @@ function FormVerifica({
             <input
               id="v-organismo"
               className="input"
-              placeholder="Organismo notificato, ASL, ARPA…"
+              placeholder="ASL, ARPA, organismo notificato o di tipo A…"
               value={form.organismo}
               onChange={(e) => setForm({ ...form, organismo: e.target.value })}
             />

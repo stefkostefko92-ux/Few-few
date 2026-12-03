@@ -309,6 +309,34 @@ describe("i blocchi", () => {
     assert.match(t, /Amministratrice · firmato il 15\/09\/2026/);
   });
 
+  test("il rapportino confermato: le due firme affiancate con i nomi e il sigillo sotto", async () => {
+    const t = testo(
+      await generaPdf(
+        esempio("rapportino", {
+          avvertenza: null,
+          firma: {
+            immagine: "data:image/png;base64,AAAA",
+            nome: "Anna Bianchi",
+            ruolo: "Amministratrice",
+            data: new Date(Date.UTC(2026, 8, 15, 10)),
+            tecnico: {
+              immagine: "data:image/png;base64,AAAA",
+              nome: "Luca Verdi",
+            },
+            sigillo:
+              "Firmato e confermato il 15/09/2026 12:00 · impronta 0123456789abcdef",
+          },
+        }),
+      ),
+    );
+    assert.match(t, /Il tecnico: Luca Verdi/);
+    assert.match(t, /Per il cliente: Anna Bianchi/);
+    assert.match(
+      t,
+      /Firmato e confermato il 15\/09\/2026 12:00 · impronta 0123456789abcdef/,
+    );
+  });
+
   test("testi del modello e campi: compilati prima e dopo la tabella", async () => {
     const m = leggiModello({
       ...MODELLO_PREDEFINITO,
