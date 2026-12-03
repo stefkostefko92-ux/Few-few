@@ -14,37 +14,81 @@ import { can, useSession } from './session';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import type { Role } from '@/api/schemas';
 
-/** `company` — само във фирма; `master` — само за платформения админ, не в поддръжка (SPEC инв. 63). */
-const NAV: {
+interface NavItem {
   to: string;
   icon: IconName;
   label: MessageKey;
   min?: Role;
+  /** `master` — само за платформения админ, не в поддръжка (SPEC инв. 63); `any` — и без фирма. */
   scope?: 'master' | 'any';
-}[] = [
-  { to: '/', icon: 'Today', label: 'nav.today' },
-  { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
-  { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
-  { to: '/mappa', icon: 'Map', label: 'nav.map' },
-  { to: '/messaggi', icon: 'Forum', label: 'nav.messages' },
-  { to: '/segnalazioni', icon: 'Report', label: 'nav.reports' },
-  { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
-  { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
-  { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
-  { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
-  { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
-  { to: '/tachigrafo', icon: 'History', label: 'nav.tacho', min: 'MANAGER' },
-  { to: '/fatture', icon: 'Description', label: 'nav.invoices', min: 'MANAGER' },
-  { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
-  { to: '/abbonamento', icon: 'Payments', label: 'nav.billing', min: 'ADMIN' },
-  { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
-  { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
+}
+
+/** Менюто на групи по това, което офисът прави; група без видима страница не се показва. */
+const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
+  {
+    id: 'work',
+    label: 'nav.group.work',
+    items: [
+      { to: '/', icon: 'Today', label: 'nav.today' },
+      { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
+      { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
+      { to: '/mappa', icon: 'Map', label: 'nav.map' },
+    ],
+  },
+  {
+    id: 'talk',
+    label: 'nav.group.talk',
+    items: [
+      { to: '/messaggi', icon: 'Forum', label: 'nav.messages' },
+      { to: '/segnalazioni', icon: 'Report', label: 'nav.reports' },
+    ],
+  },
+  {
+    id: 'records',
+    label: 'nav.group.records',
+    items: [
+      { to: '/autisti', icon: 'IdCard', label: 'nav.drivers' },
+      { to: '/mezzi', icon: 'LocalShipping', label: 'nav.fleet' },
+      { to: '/clienti', icon: 'Storefront', label: 'nav.customers' },
+    ],
+  },
+  {
+    id: 'checks',
+    label: 'nav.group.checks',
+    items: [
+      { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
+      { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
+      { to: '/tachigrafo', icon: 'History', label: 'nav.tacho', min: 'MANAGER' },
+    ],
+  },
+  {
+    id: 'admin',
+    label: 'nav.group.admin',
+    items: [
+      { to: '/fatture', icon: 'ReceiptLong', label: 'nav.invoices', min: 'MANAGER' },
+      { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
+    ],
+  },
+  {
+    id: 'account',
+    label: 'nav.group.account',
+    items: [
+      { to: '/abbonamento', icon: 'CardMembership', label: 'nav.billing', min: 'ADMIN' },
+      { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
+      { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
+    ],
+  },
 ];
+
+const ITEM =
+  'flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-1.5 md:text-left md:text-[14px]';
+const BADGE =
+  'num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-panel';
 
 /** Заглавието от index.html; броят на отворените сигнали стои пред него. */
 const TITLE = 'Rotta — Ufficio';
 
-/** Рамката: тясна лента вляво (иконка над името), горе — фирмата, връзката на живо, изходът. */
+/** Рамката: лента вляво на групи (на тясно — иконка над името), горе — фирмата и връзката на живо. */
 export function Shell({ live }: { live: boolean }) {
   const { t } = useI18n();
   const me = useSession();
@@ -57,6 +101,13 @@ export function Shell({ live }: { live: boolean }) {
   const due = dues.data ? dues.data.overdue + dues.data.soon : 0;
   const reports = useReportSummary(Boolean(me.company));
   const open = reports.data ?? 0;
+  const visible = (n: NavItem) =>
+    n.scope === 'master'
+      ? me.platformAdmin && !me.support
+      : n.scope === 'any' || (Boolean(me.company) && (!n.min || can(me, n.min)));
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter(visible) })).filter(
+    (g) => g.items.length > 0,
+  );
   // Броят на отворените сигнали стои и в заглавието на раздела — вижда се и когато разделът не е отпред.
   useEffect(() => {
     document.title = open > 0 ? `(${open}) ${TITLE}` : TITLE;
@@ -65,7 +116,7 @@ export function Shell({ live }: { live: boolean }) {
     <div className="flex min-h-dvh">
       <nav
         aria-label="Rotta"
-        className="sticky top-0 flex h-dvh w-[92px] shrink-0 flex-col items-stretch gap-1 overflow-x-hidden overflow-y-auto border-r border-line bg-panel px-2 py-4 md:w-56 md:px-3"
+        className="sticky top-0 flex h-dvh w-[92px] shrink-0 flex-col items-stretch overflow-x-hidden overflow-y-auto border-r border-line bg-panel px-2 py-4 md:w-56 md:px-3"
       >
         <div
           className="mb-4 flex items-center justify-center gap-1.5 md:justify-start md:px-3"
@@ -74,59 +125,72 @@ export function Shell({ live }: { live: boolean }) {
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
           <span className="text-[17px] font-extrabold tracking-tight">Rotta</span>
         </div>
-        {NAV.filter((n) =>
-          n.scope === 'master'
-            ? me.platformAdmin && !me.support
-            : n.scope === 'any' || (Boolean(me.company) && (!n.min || can(me, n.min))),
-        ).map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.to === '/'}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-left md:text-[14px] ${
-                isActive ? 'bg-road text-ink' : 'text-ink-3 hover:bg-road hover:text-ink'
-              }`
-            }
+        {groups.map((g, i) => (
+          <div
+            key={g.id}
+            role="group"
+            aria-labelledby={`nav-${g.id}`}
+            // На тясна лента групите дели линия, на широка — заглавие; „Account“ стои долу, с изхода.
+            className={`flex flex-col gap-0.5 ${i > 0 ? 'border-t border-line pt-2 md:border-t-0 md:pt-0' : ''} ${
+              g.id === 'account' ? 'mt-auto' : i > 0 ? 'mt-2 md:mt-3' : ''
+            }`}
           >
-            <span className="relative">
-              <Icon name={n.icon} size={22} />
-              {n.to === '/scadenze' && due > 0 && (
-                <span
-                  className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-panel"
-                  aria-label={t('dl.badge', { n: due })}
-                >
-                  {due}
+            <p
+              id={`nav-${g.id}`}
+              className="sr-only md:not-sr-only md:px-3 md:pb-1 md:text-[12px] md:font-semibold md:text-ink-3"
+            >
+              {t(g.label)}
+            </p>
+            {g.items.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.to === '/'}
+                className={({ isActive }) =>
+                  `${ITEM} ${isActive ? 'bg-road text-ink' : 'text-ink-3 hover:bg-road hover:text-ink'}`
+                }
+              >
+                <span className="relative">
+                  <Icon name={n.icon} size={22} />
+                  {n.to === '/scadenze' && due > 0 && (
+                    <span className={`${BADGE} bg-danger`} aria-label={t('dl.badge', { n: due })}>
+                      {due}
+                    </span>
+                  )}
+                  {n.to === '/segnalazioni' && open > 0 && (
+                    <span
+                      className={`${BADGE} bg-danger`}
+                      aria-label={t('reports.badge', { n: open })}
+                    >
+                      {open}
+                    </span>
+                  )}
+                  {n.to === '/messaggi' && unread > 0 && (
+                    <span
+                      className={`${BADGE} bg-amber`}
+                      aria-label={t('chat.unread', { n: unread })}
+                    >
+                      {unread}
+                    </span>
+                  )}
                 </span>
-              )}
-              {n.to === '/segnalazioni' && open > 0 && (
-                <span
-                  className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-panel"
-                  aria-label={t('reports.badge', { n: open })}
-                >
-                  {open}
-                </span>
-              )}
-              {n.to === '/messaggi' && unread > 0 && (
-                <span
-                  className="num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber px-1 text-[10px] font-bold text-panel"
-                  aria-label={t('chat.unread', { n: unread })}
-                >
-                  {unread}
-                </span>
-              )}
-            </span>
-            <span className="max-w-full break-words hyphens-auto">{t(n.label)}</span>
-          </NavLink>
+                <span className="max-w-full break-words hyphens-auto">{t(n.label)}</span>
+              </NavLink>
+            ))}
+            {g.id === 'account' && (
+              <button
+                type="button"
+                onClick={() =>
+                  logout.mutate(undefined, { onSettled: () => window.location.assign('/') })
+                }
+                className={`${ITEM} text-ink-3 hover:bg-road hover:text-ink`}
+              >
+                <Icon name="Logout" size={22} />
+                <span>{t('nav.logout')}</span>
+              </button>
+            )}
+          </div>
         ))}
-        <button
-          type="button"
-          onClick={() => logout.mutate(undefined, { onSettled: () => window.location.assign('/') })}
-          className="mt-auto flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11.5px] font-semibold text-ink-3 hover:bg-road hover:text-ink md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-[14px]"
-        >
-          <Icon name="Logout" size={22} />
-          <span>{t('nav.logout')}</span>
-        </button>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between gap-4 border-b border-line bg-panel/80 px-6 backdrop-blur">

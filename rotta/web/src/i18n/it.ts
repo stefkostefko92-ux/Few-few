@@ -64,6 +64,13 @@ export const it = {
   'nav.customers': 'Clienti',
   'nav.settings': 'Impostazioni',
   'nav.logout': 'Esci',
+  // Групите на страничното меню (Shell.tsx).
+  'nav.group.work': 'Operativo',
+  'nav.group.talk': 'Comunicazioni',
+  'nav.group.records': 'Anagrafiche',
+  'nav.group.checks': 'Controlli',
+  'nav.group.admin': 'Amministrazione',
+  'nav.group.account': 'Account',
   'live.on': 'Dal vivo',
   'live.off': 'Riconnessione…',
   'company.switch': 'Cambia azienda',
