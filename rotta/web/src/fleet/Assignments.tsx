@@ -10,7 +10,7 @@ import { useDrivers } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { addDays, todayIso } from '@/lib/format';
+import { todayIso } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { SelectField, TextField } from '@/ui/Field';
@@ -43,6 +43,8 @@ export function Assignments({
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Кое разпределение се приключва в момента и с кой последен ден (по подразбиране днес).
+  const [ending, setEnding] = useState<{ id: string; day: string } | null>(null);
   const fmt = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(tag, { timeZone: 'UTC' });
 
@@ -141,6 +143,9 @@ export function Assignments({
             {(list.data ?? []).map((a) => {
               const open = !a.toDate || a.toDate >= today;
               const started = a.fromDate <= today;
+              // Започнатото преди днес се приключва с последен ден; днешното и бъдещото се трият (SPEC инв. 77).
+              const endable = open && a.fromDate < today;
+              const deletable = a.fromDate >= today;
               return (
                 <li key={a.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
                   <span className="min-w-40 flex-1 font-semibold">
@@ -153,20 +158,17 @@ export function Assignments({
                     {fmt(a.fromDate)} – {a.toDate ? fmt(a.toDate) : '…'}
                   </span>
                   {open && started && <Chip tone="ok">{t('assign.open')}</Chip>}
-                  {editable && open && started && (
+                  {editable && endable && ending?.id !== a.id && (
                     <Button
                       small
                       variant="ghost"
                       icon="Check"
-                      disabled={end.isPending || addDays(today, -1) < a.fromDate}
-                      onClick={() =>
-                        void run(() => end.mutateAsync({ id: a.id, toDate: addDays(today, -1) }))
-                      }
+                      onClick={() => setEnding({ id: a.id, day: today })}
                     >
                       {t('assign.end')}
                     </Button>
                   )}
-                  {editable && !started && (
+                  {editable && deletable && (
                     <Button
                       small
                       variant="ghost"
@@ -176,6 +178,43 @@ export function Assignments({
                     >
                       {t('assign.remove')}
                     </Button>
+                  )}
+                  {editable && endable && ending?.id === a.id && (
+                    <form
+                      className="flex w-full flex-wrap items-end gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const day = ending.day;
+                        if (day < a.fromDate || (a.toDate && day > a.toDate)) return;
+                        void run(async () => {
+                          await end.mutateAsync({ id: a.id, toDate: day });
+                          setEnding(null);
+                        });
+                      }}
+                    >
+                      <TextField
+                        label={t('assign.lastDay')}
+                        hint={t('assign.lastDayHint')}
+                        type="date"
+                        className="num"
+                        required
+                        min={a.fromDate}
+                        max={a.toDate ?? undefined}
+                        value={ending.day}
+                        onChange={(e) => setEnding({ id: a.id, day: e.target.value })}
+                      />
+                      <Button
+                        type="submit"
+                        small
+                        variant="primary"
+                        disabled={end.isPending || !ending.day}
+                      >
+                        {t('assign.endConfirm')}
+                      </Button>
+                      <Button small variant="ghost" onClick={() => setEnding(null)}>
+                        {t('common.cancel')}
+                      </Button>
+                    </form>
                   )}
                 </li>
               );
