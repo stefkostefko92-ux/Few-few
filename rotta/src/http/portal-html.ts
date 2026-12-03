@@ -3,7 +3,7 @@ import { PORTAL_LANGS, PORTAL_TEXT, type PortalLang } from './portal-text.js';
 
 /**
  * Страницата на портала за възложителя (SPEC инв. 73), рендирана на сървъра: без JavaScript, стилът е с nonce
- * (CSP), всеки текст е екраниран. Езикът е от portalLang (`?lang=`, Accept-Language, it), с превключвател.
+ * (CSP), всеки текст е екраниран. Езикът е от portalLang (`?lang=`, иначе it), с превключвател.
  */
 const esc = (s: string): string =>
   s

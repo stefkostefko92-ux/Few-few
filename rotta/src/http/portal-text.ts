@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Текстовете на портала за възложителя (SPEC инв. 73) в трите езика — един речник, еднакви ключове (тест).
- * Езикът: `?lang=`, иначе Accept-Language, иначе it.
+ * Езикът: италиански по подразбиране, другият само по `?lang=` (езикът на браузъра не се гледа).
  */
 export const PORTAL_LANGS = ['it', 'en', 'bg'] as const;
 export type PortalLang = (typeof PORTAL_LANGS)[number];
@@ -99,14 +99,8 @@ export const PORTAL_TEXT = {
 
 const LangQuery = z.object({ lang: z.enum(PORTAL_LANGS) });
 
-/** `?lang=` има предимство; непознат или повторен се пренебрегва и решава Accept-Language. */
-export function portalLang(query: unknown, acceptLanguage: string | undefined): PortalLang {
+/** Клиентите са италиански фирми: без `?lang=` (или с непознат, повторен) — италиански (SPEC инв. 73). */
+export function portalLang(query: unknown): PortalLang {
   const q = LangQuery.safeParse(query);
-  if (q.success) return q.data.lang;
-  for (const part of (acceptLanguage ?? '').toLowerCase().split(',')) {
-    const code = part.trim().slice(0, 2);
-    const known = PORTAL_LANGS.find((l) => l === code);
-    if (known) return known;
-  }
-  return 'it';
+  return q.success ? q.data.lang : 'it';
 }

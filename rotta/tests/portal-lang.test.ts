@@ -25,12 +25,13 @@ test('73: всеки текст на портала и на POD-а е в три�
   }
 });
 
-test('73: езикът — ?lang= пред Accept-Language, после it; непознатият се пренебрегва', () => {
-  assert.equal(portalLang({ lang: 'bg' }, 'en-GB,en;q=0.9'), 'bg');
-  assert.equal(portalLang({}, 'en-GB,en;q=0.9'), 'en');
-  assert.equal(portalLang({ lang: 'fr' }, 'bg-BG'), 'bg');
-  assert.equal(portalLang({ lang: ['en', 'bg'] }, undefined), 'it');
-  assert.equal(portalLang({}, 'de-DE,fr'), 'it');
+test('73: езикът — италиански по подразбиране, другият само по ?lang=; непознатият → it', () => {
+  assert.equal(portalLang({ lang: 'bg' }), 'bg');
+  assert.equal(portalLang({ lang: 'en' }), 'en');
+  assert.equal(portalLang({}), 'it');
+  assert.equal(portalLang({ lang: 'fr' }), 'it');
+  assert.equal(portalLang({ lang: ['en', 'bg'] }), 'it');
+  assert.equal(portalLang(undefined), 'it');
 });
 
 test('73: превключвателят — трите езика, текущият е отбелязан; линкът към POD носи езика', () => {
