@@ -146,6 +146,20 @@ describe('портал и внос (М14)', { skip }, () => {
     assert.doesNotMatch(page, /<script/);
     assert.equal(html.headers.get('cache-control'), 'no-store');
     assert.equal((await call(h, 'GET', '/c/short', { origin: null })).status, 404);
+
+    const bg = await fetch(`${h.base}${path}?lang=bg`, {
+      headers: { accept: 'text/html', 'accept-language': 'en' },
+    });
+    const bgPage = await bg.text();
+    assert.match(bgPage, /<html lang="bg">/, '?lang= пред Accept-Language');
+    assert.match(bgPage, /Вашите пратки/);
+    const gone = await fetch(`${h.base}/c/${'x'.repeat(43)}`, {
+      headers: { accept: 'text/html', 'accept-language': 'en' },
+    });
+    assert.equal(gone.status, 404);
+    assert.match(gone.headers.get('content-type') ?? '', /text\/html/);
+    assert.match(gone.headers.get('content-security-policy') ?? '', /default-src 'none'/);
+    assert.match(await gone.text(), /Link not valid/);
   });
 
   test('73: POD — само доставена доставка на този клиент; другият клиент вижда само своята спирка', async () => {
@@ -165,6 +179,9 @@ describe('портал и внос (М14)', { skip }, () => {
     const pod = await call(h, 'GET', `${path}/pod/${delivery.id}`, { origin: null });
     assert.equal(pod.status, 200);
     assert.equal(pod.body.subarray(0, 5).toString(), '%PDF-');
+    assert.ok(pod.body.includes('Prova di consegna'), 'по подразбиране — италиански');
+    const en = await call(h, 'GET', `${path}/pod/${delivery.id}?lang=en`, { origin: null });
+    assert.ok(en.body.includes('Proof of delivery'), 'на езика на портала');
 
     const disp = await login(h, A.users.DISPATCHER);
     const l2 = await call(h, 'POST', `/api/v1/customers/${c2}/portal-link`, { cookie: disp });
