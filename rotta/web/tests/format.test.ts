@@ -21,6 +21,8 @@ test('euro amounts become integer cents, whatever the separators', () => {
   expect(parseEuroToCents('-5')).toBeNull();
   expect(parseEuroToCents('50000,01'), 'над 50 000 € (SPEC инв. 25)').toBeNull();
   expect(parseEuroToCents('50.000,00')).toBe(5_000_000);
+  expect(parseEuroToCents('75.000,00', 10_000_000), 'плановете — до 100 000 €').toBe(7_500_000);
+  expect(parseEuroToCents('100000,01', 10_000_000)).toBeNull();
   expect(parseEuroToCents('1,2,3'), 'групите за хиляди са по 3 цифри').toBeNull();
   expect(parseEuroToCents('12.5')).toBe(1250);
   expect(parseEuroToCents('1.250'), '„1.250“ в Италия е хиляда двеста и петдесет').toBe(125000);

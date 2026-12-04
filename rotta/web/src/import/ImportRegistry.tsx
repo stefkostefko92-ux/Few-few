@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import {
   checkRegistryImport,
   useRegistryImport,
@@ -34,6 +35,14 @@ const CODES = [
 ] as const;
 const isCode = (c: string): c is (typeof CODES)[number] => (CODES as readonly string[]).includes(c);
 
+/** What the server can refuse a whole file for; a row's problems come back as a list instead. */
+const FAILURE: Record<string, MessageKey> = {
+  TOO_LARGE: 'reg.tooLarge',
+  DRIVER_LIMIT: 'reg.code.DRIVER_LIMIT',
+  EMPTY_BODY: 'reg.code.EMPTY',
+  BAD_COLUMNS: 'reg.badColumns',
+};
+
 export function ImportRegistry({ kind, onClose }: { kind: RegistryKind; onClose: () => void }) {
   const { t } = useI18n();
   const importRun = useRegistryImport(kind);
@@ -48,13 +57,7 @@ export function ImportRegistry({ kind, onClose }: { kind: RegistryKind; onClose:
   const fieldLabel = (f: string) =>
     fields.includes(f) ? t(`reg.field.${f}` as MessageKey) : f || t('reg.file.whole');
   const failure = (e: unknown) =>
-    setError(
-      e instanceof ApiError && e.code === 'TOO_LARGE'
-        ? t('reg.tooLarge')
-        : e instanceof ApiError && e.code === 'DRIVER_LIMIT'
-          ? t('reg.code.DRIVER_LIMIT')
-          : t('error.generic'),
-    );
+    setError(t((e instanceof ApiError ? FAILURE[e.code] : undefined) ?? errorKey(e)));
 
   async function verify(body: string, cols: (string | null)[] | null) {
     const id = ++latest.current;
@@ -79,7 +82,13 @@ export function ImportRegistry({ kind, onClose }: { kind: RegistryKind; onClose:
     setColumns(null);
     setText(null);
     if (!file) return;
-    const body = await readCsvFile(file);
+    let body: string;
+    try {
+      body = await readCsvFile(file);
+    } catch {
+      setError(t('reg.unreadable'));
+      return;
+    }
     setText(body);
     await verify(body, null);
   }

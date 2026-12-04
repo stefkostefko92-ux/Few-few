@@ -18,6 +18,16 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'invoices.pickCustomer': 'Customer to invoice',
   'invoices.billable': 'Trips to invoice (with agreed price)',
   'invoices.noBillable': 'No priced, uninvoiced trips for this customer.',
+  'invoices.picked': '{n} picked, at most {max}',
+  'invoices.pickAll': 'Pick all',
+  'invoices.pickNone': 'Clear the selection',
+  'invoices.max': 'One invoice holds at most {max} trips: create a second invoice for the rest.',
+  'invoices.err.TRIP_INVOICED':
+    'One of the trips is already on another invoice. The list is updated: check the selection.',
+  'invoices.err.TRIP_NO_PRICE':
+    'One of the trips no longer has a price: set it on the trip, then try again.',
+  'invoices.err.TRIP_CUSTOMER':
+    'One of the trips no longer belongs to this customer. The list is updated: check the selection.',
   'invoices.createDraft': 'Create the draft',
   'invoice.draftTitle': 'Draft invoice',
   'invoice.title': 'Invoice {number}',
@@ -74,6 +84,10 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'invoice.err.FUTURE_DATE': 'The invoice date cannot be in the future.',
   'invoice.err.INVOICE_DATA': 'Required details are missing.',
   'invoice.err.NOT_DRAFT': 'The invoice has already been issued.',
+  'invoice.err.description': 'Enter the description.',
+  'invoice.err.quantity': 'A whole number from 1 to 100,000.',
+  'invoice.err.price': 'An amount up to €50,000, for example 450.50.',
+  'invoice.err.lines': 'Check the highlighted lines.',
   'customers.invoicing': 'E-invoicing details',
   'customers.taxCode': 'Tax code',
   'customers.sdiCode': 'SDI recipient code',
@@ -82,6 +96,10 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'customers.city': 'Town',
   'customers.province': 'Province',
   'customers.country': 'Country (ISO)',
+  'customers.err.vatNumber':
+    'Invalid VAT number: in Italy 11 digits (IT in front is optional); check the last digit too.',
+  'customers.err.postalCode': 'For Italy the postal code has 5 digits.',
+  'customers.err.sdiCode': 'The recipient code has 7 characters (6 for public bodies).',
   'customers.sdiHint':
     'Without a code or PEC the invoice lands in the customer’s reserved area. For foreign customers the code is XXXXXXX.',
   'editor.billTo': 'Bill to',

@@ -21,6 +21,7 @@ export const assignIt = {
   'assign.err.ASSIGNMENT_OVERLAP': 'Questo autista ha già questo mezzo in quelle date.',
   'assign.err.ASSIGNMENT_STARTED':
     'Un’assegnazione iniziata prima di oggi si chiude con l’ultimo giorno, non si elimina.',
+  'assign.loadFailed': 'Non riesco a caricare i mezzi assegnati. Riprova tra poco.',
   'assign.vehiclesLabel': 'Mezzi:',
   'editor.vehicleAuto': 'Mezzo assegnato a questo autista',
 };

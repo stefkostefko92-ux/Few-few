@@ -1,12 +1,28 @@
-import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import { sha256Hex } from '../../auth/crypto.js';
 import { publicTripView } from '../../domain/public-view.js';
-import { notFound } from '../errors.js';
+import { portalLang } from '../portal-text.js';
+import { renderTrackHtml } from '../track-html.js';
+import { HttpError, notFound } from '../errors.js';
 import { nowOf, type AppDeps } from '../deps.js';
+import { sendPortalError } from './portal.js';
 
 /** Публичното: линкът за клиента (само статус и ETA — инв. 28) и security.txt (CRA, координирано разкриване). */
 export function publicRoutes(deps: AppDeps): Router {
   const r = Router();
+
+  r.use(
+    '/t',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 60,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: (req, res) => sendPortalError(req, res, 429),
+    }),
+  );
 
   r.get('/t/:token', async (req, res) => {
     const token = req.params.token ?? '';
@@ -18,6 +34,8 @@ export function publicRoutes(deps: AppDeps): Router {
         trip: {
           select: {
             status: true,
+            // Името и цветът на превозвача — за да знае клиентът чия е страницата; нищо за шофьора и камиона.
+            company: { select: { name: true, brandColor: true } },
             stops: {
               orderBy: { seq: 'asc' },
               select: {
@@ -38,7 +56,32 @@ export function publicRoutes(deps: AppDeps): Router {
     if (!link || link.revokedAt || (link.expiresAt && link.expiresAt <= now)) throw notFound();
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.json(publicTripView(link.trip, now));
+    const view = publicTripView(link.trip, now);
+    // Браузърът иска text/html изрично; всичко друго (*/*, application/json) получава JSON (както порталът).
+    if (req.accepts(['json', 'html']) === 'json') {
+      res.json(view);
+      return;
+    }
+    const nonce = randomBytes(16).toString('base64');
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'none'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    );
+    res.type('html').send(
+      renderTrackHtml(view, {
+        lang: portalLang(req.query),
+        nonce,
+        token,
+        company: link.trip.company.name,
+        color: link.trip.company.brandColor,
+        now,
+      }),
+    );
+  });
+
+  r.use('/t', (err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof HttpError && err.status === 404) sendPortalError(req, res, 404);
+    else next(err);
   });
 
   r.get('/.well-known/security.txt', (_req, res) => {

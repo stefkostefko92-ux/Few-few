@@ -57,6 +57,26 @@ export function useRemoveSetting(key: SettingKey) {
 export const useTestSetting = (key: SettingKey) =>
   useMutation({ mutationFn: () => api('POST', `/master/settings/${key}/test`, Probe) });
 
+/** Дали push стига до телефоните (SPEC инв. 63, 87): само броеве и кодът на последната грешка. */
+const PushHealth = z.object({
+  enabled: z.boolean(),
+  appConfigured: z.boolean(),
+  devices: z.object({
+    active: z.number().int().nonnegative(),
+    withPush: z.number().int().nonnegative(),
+    okLast24h: z.number().int().nonnegative(),
+  }),
+  lastError: z.object({ code: z.string().regex(/^[A-Z0-9_]{1,40}$/), at: z.string() }).nullable(),
+});
+export type PushHealth = z.infer<typeof PushHealth>;
+
+export const usePushHealth = () =>
+  useQuery({
+    queryKey: [...KEY, 'firebase', 'health'],
+    queryFn: () => api('GET', '/master/settings/firebase/health', PushHealth),
+    retry: false,
+  });
+
 /** Изданията на приложението (SPEC инв. 64). */
 const Release = z.object({
   id: z.string(),

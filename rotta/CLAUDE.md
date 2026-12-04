@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (82 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (88 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -61,7 +61,8 @@ src/
   domain/              чиста логика с unit тестове: roles · tracking (правилата на Garante) · money · public-view ·
                        margin (марж по курс, CSV) · portal-view (порталът на клиента) · csv-import (вносът) ·
                        registry-import · registry-fields · registry-match · registry-schemas (пренасянето от
-                       друг софтуер, инв. 82)
+                       друг софтуер, инв. 82) · commessa (състоянието на commessa, инв. 84) · plan (краят на курса,
+                       курсът на деня, предложението за фактурата, инв. 85)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
@@ -97,7 +98,8 @@ src/
                        master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
                        portal (линкът на клиента, /c/:token) · trip-import (CSV) · landing (/, robots, sitemap) ·
                        assignments (камионите по шофьори, с история) · driver-reports (сигналите, инв. 81) ·
-                       registry-import (пренасянето от друг софтуер, инв. 82)
+                       registry-import (пренасянето от друг софтуер, инв. 82) · commesse · commesse-import ·
+                       trip-commesse (commesse и курсът, инв. 84) · planning (commessa върху шофьор и час, инв. 85)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -112,6 +114,9 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/billing/         избор на план, форма за плащане (сумата е от сървъра, изходът — само към Revolut), отметка за условията
   src/import/          пренасянето от друг софтуер: диалогът с колоните, шаблоните (инв. 82)
   src/reports/         сигналите на шофьорите: изскачащият прозорец и звукът (инв. 81)
+  src/planning/        „Piano“ по часове (инв. 85): лентата на седмицата, шофьори × 00–23, панелът с commesse,
+                       влаченето и диалогът „Pianifica“
+  src/commesse/        редакторът на commessa (инв. 84)
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
                        Customers · Settings · Subscription („Abbonamento“) · Master · Invite
@@ -149,7 +154,7 @@ android/               приложението за шофьора (Kotlin · C
   картата е Canvas, иконата на приложението е PNG; в уеба иконите са същият шрифт (woff2), QR кодовете — canvas.
 - **Уеб:** предпочитанията (език, тема) са в базата (`PATCH /me`), никога в `localStorage` (SPEC инв. 50). Събитията
   на живо (SSE) са само сигнал „опресни“ — данните се четат през API-то с проверката на ролята (инв. 47).
-- **Android — тема:** светла по подразбиране, тъмна и „както телефона“ в Privacy → „Aspetto“ (`android/SPEC.md`
+- **Android — тема:** светла по подразбиране, тъмна и „както телефона“ в Opzioni → „Aspetto“ (`android/SPEC.md`
   инв. 32). Цветовете идват само от `Palette` (`LightColors`/`DarkColors`, еднакви ключове); твърди `Color(0x…)` в
   екраните няма. `ThemeContrastTest` пази WCAG AA и в двете теми.
 - **Android — известия:** телефонът сам решава какво да покаже след синхронизация (нов или променен курс, ново

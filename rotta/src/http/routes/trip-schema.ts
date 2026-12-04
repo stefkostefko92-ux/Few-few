@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
+import { MAX_LOADING_DM, STOP_NEEDS, normalizeNeeds } from '../../domain/stop-needs.js';
 import { conflict, notFound } from '../errors.js';
 import type { Tx } from '../deps.js';
 
 /** Схемите и проверките на курса и спирките — общи за промяната по полета и за записа наведнъж (инв. 55). */
 
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
-const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
+export const optText = (max: number) => z.string().trim().max(max).nullable().optional();
+export const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const instant = z.iso.datetime({ offset: true }).transform((d) => new Date(d));
 
 /** Полетата за планиране — пише ги само офисът (SPEC инв. 11). „collectedCents“ не е тук. */
@@ -36,12 +37,19 @@ export const StopFields = {
   marks: optText(300),
   dangerousGoods: optText(300),
   expectedCents: centsSchema.nullable().optional(),
+  /** Caratteristiche и метрите от пода в десети (SPEC инв. 86). */
+  needs: z.array(z.enum(STOP_NEEDS)).max(20).transform(normalizeNeeds).optional(),
+  loadingDm: z.number().int().min(1).max(MAX_LOADING_DM).nullable().optional(),
 };
 export const StopBody = z.strictObject(StopFields);
 export const StopPatch = z.strictObject(StopFields).partial();
 
+/** Началото по план — минутата от деня, Europe/Rome (SPEC инв. 85; CHECK в базата). */
+export const startMinute = z.number().int().min(0).max(1439).nullable();
+
 export const TripFields = {
   date: dateOnly,
+  startMinute: startMinute.optional(),
   reference: optText(64),
   driverId: z.uuid().nullable().optional(),
   vehicleId: z.uuid().nullable().optional(),
@@ -54,6 +62,13 @@ export const TripFields = {
 export const TripBody = z.strictObject({
   ...TripFields,
   stops: z.array(StopBody).max(200).optional(),
+  /** Commesse, чиито спирки влизат след ръчните (SPEC инв. 84): 1–50 различни. */
+  commessaIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'DUPLICATE' })
+    .optional(),
 });
 export const TripPatch = z
   .strictObject({
@@ -112,7 +127,20 @@ export const tripInclude = {
     include: {
       parcels: true,
       attachments: { select: { id: true, kind: true, createdAt: true, sizeBytes: true } },
+      commessa: { select: { id: true, number: true, year: true, reference: true } },
     },
+  },
+  /** Commesse в курса (SPEC инв. 84) — за редактора; цената и клиентът са за офиса, не за телефона. */
+  commesse: {
+    select: {
+      id: true,
+      number: true,
+      year: true,
+      reference: true,
+      priceCents: true,
+      customer: { select: { id: true, name: true } },
+    },
+    orderBy: [{ year: 'asc' as const }, { number: 'asc' as const }],
   },
   driver: { select: { id: true, firstName: true, lastName: true } },
   vehicle: { select: { id: true, plate: true } },

@@ -13,6 +13,11 @@ export type Locale = z.infer<typeof Locale>;
 export const Theme = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof Theme>;
 
+/** Защо офисът чете позиции — затвореният списък (SPEC инв. 83); OWNER избира позволените в правилата. */
+export const ACCESS_PURPOSES = ['OPERATIONS', 'SAFETY', 'ASSET', 'CUSTOMER_CLAIM'] as const;
+export const AccessPurpose = z.enum(ACCESS_PURPOSES);
+export type AccessPurpose = z.infer<typeof AccessPurpose>;
+
 export const Company = z.object({
   id,
   name: z.string(),
@@ -25,6 +30,8 @@ export const Company = z.object({
       drivers: z.number(),
     })
     .optional(),
+  /** „Letta“ (SPEC инв. 86): знаците в курса се показват само при включена настройка. */
+  readReceipts: z.boolean().optional(),
 });
 export const Me = z.object({
   user: z.object({ id, name: z.string(), email: z.string() }),
@@ -33,8 +40,21 @@ export const Me = z.object({
   role: Role.nullable(),
   platformAdmin: z.boolean(),
   support: z.object({ includePositions: z.boolean(), includeFiles: z.boolean() }).nullable(),
-  /** GPS на фирмата (SPEC инв. 80): включен ли е и вижда ли този вход позициите. */
-  tracking: z.object({ active: z.boolean(), live: z.boolean() }).nullable().optional(),
+  /**
+   * GPS на фирмата (SPEC инв. 80, 83): включен ли е, вижда ли този вход позициите и пътя, с какви цели. Липсващо
+   * поле от стар сървър → затворено (без път, без цели).
+   */
+  tracking: z
+    .object({
+      active: z.boolean(),
+      live: z.boolean(),
+      route: z.boolean().default(false),
+      reconstruction: z.boolean().default(false),
+      purposes: z.array(AccessPurpose).default([]),
+      disciplinaryUse: z.boolean().default(false),
+    })
+    .nullable()
+    .optional(),
   /** alertSound — звукът при сигнал от шофьор (SPEC инв. 81); стар сървър без полето → със звук. */
   prefs: z.object({ locale: Locale, theme: Theme, alertSound: z.boolean().optional() }),
 });

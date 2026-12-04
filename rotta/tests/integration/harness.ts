@@ -34,7 +34,7 @@ export interface Harness {
 
 export async function startHarness(
   over: Partial<AppConfig> = {},
-  extra: Pick<AppDeps, 'mailerFactory'> = {},
+  extra: Pick<AppDeps, 'mailerFactory' | 'push' | 'now'> = {},
 ): Promise<Harness> {
   const db = new PrismaClient({ datasourceUrl: DB_URL });
   const tables = await db.$queryRaw<{ tablename: string }[]>`
@@ -267,10 +267,35 @@ export async function activateDevice(
 }
 
 /** Активен GPS профил направо в базата — самият PUT се проверява в tracking.test.ts. */
+/**
+ * Кой вижда позициите и защо (SPEC инв. 18, 83). Новият профил е без роли и без път (privacy by default), затова
+ * тестовете, които четат позиции, ги дават изрично: MANAGER и DISPATCHER, цел OPERATIONS, пътят по пробите.
+ */
+export interface PositionAccess {
+  liveViewRoles?: ('OWNER' | 'ADMIN' | 'MANAGER' | 'DISPATCHER')[];
+  accessPurposes?: ('OPERATIONS' | 'SAFETY' | 'ASSET' | 'CUSTOMER_CLAIM')[];
+  routeView?: boolean;
+  routeReconstruction?: boolean;
+  disciplinaryUse?: boolean;
+}
+
+function accessData(over: PositionAccess) {
+  const routeView = over.routeView ?? true;
+  return {
+    liveViewRoles: over.liveViewRoles ?? ['MANAGER', 'DISPATCHER'],
+    accessPurposes: over.accessPurposes ?? ['OPERATIONS'],
+    routeView,
+    routeClause: routeView ? 'Accordo RSU 2026, art. 3' : null,
+    routeReconstruction: over.routeReconstruction ?? false,
+    disciplinaryUse: over.disciplinaryUse ?? false,
+    disciplinarySince: over.disciplinaryUse ? new Date('2026-01-01T00:00:00Z') : null,
+  };
+}
+
 export async function enableTracking(
   h: Harness,
   companyId: string,
-  over: { samplingSeconds?: number; retentionDays?: number } = {},
+  over: { samplingSeconds?: number; retentionDays?: number } & PositionAccess = {},
 ): Promise<void> {
   const data = {
     active: true,
@@ -281,7 +306,30 @@ export async function enableTracking(
     samplingJustification:
       (over.samplingSeconds ?? 300) < 300 ? 'Test: consegne con finestre strette' : null,
     retentionDays: over.retentionDays ?? 30,
+    ...accessData(over),
   };
+  await h.db.complianceProfile.upsert({
+    where: { companyId },
+    create: { companyId, ...data },
+    update: data,
+  });
+}
+
+/** „Letta“ включена за фирмата (SPEC инв. 86), без повторен вход — само за тестовете. */
+export async function enableReadReceipts(h: Harness, companyId: string): Promise<void> {
+  await h.db.company.update({
+    where: { id: companyId },
+    data: { readReceiptsSince: new Date(), readReceiptsNoticeDate: new Date('2026-12-01') },
+  });
+}
+
+/** Само правото да се четат позиции, без да се включва проследяването (профилът остава какъвто е). */
+export async function allowPositions(
+  h: Harness,
+  companyId: string,
+  over: PositionAccess = {},
+): Promise<void> {
+  const data = accessData(over);
   await h.db.complianceProfile.upsert({
     where: { companyId },
     create: { companyId, ...data },

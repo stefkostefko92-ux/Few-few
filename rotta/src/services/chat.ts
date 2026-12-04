@@ -53,7 +53,8 @@ export async function postFromOffice(
     actorUserId: input.userId,
     subjectDriverId: input.driverId,
   });
-  await syncDriver(tx, input.driverId, drivers);
+  // Съобщението от офиса телефонът го известява: спешен сигнал (инв. 87).
+  await syncDriver(tx, input.driverId, drivers, true);
   return m;
 }
 

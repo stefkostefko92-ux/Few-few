@@ -2,7 +2,7 @@
 
 # Accordo sul trattamento dei dati personali
 
-_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.2_
+_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.3_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -16,13 +16,14 @@ _Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.2_
 
 ## 2. Natura e finalità
 
-Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, se attivata dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.
+Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.
 
 ## 3. Interessati e categorie di dati
 
 - **Autisti:** nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito).
-- **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.
-- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (senza indirizzo IP).
+- **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.
+- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).
+- **Tutti gli utenti del servizio (ufficio, autisti, portale):** indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP fino alla rotazione periodica dei log.
 Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.
 
 ## 4. Obblighi del Responsabile (art. 28, par. 3)
@@ -50,6 +51,7 @@ Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.
 - **netcup GmbH (Germania, UE):** hosting di server, database e backup.
 - **Sendinblue SAS — Brevo (Francia, UE):** invio delle email del servizio (prove di consegna ai clienti del Titolare, inviti, avvisi): indirizzo del destinatario e contenuto dell’email.
 - **OpenCage GmbH (Germania, UE):** conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).
+- **Register S.p.A. — Register.it (Italia, UE):** casella email del Responsabile: richieste degli interessati e comunicazioni con il Titolare.
 - **Google — Firebase Cloud Messaging:** solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).
 ## 7. Trasferimenti extra SEE
 
@@ -73,7 +75,7 @@ Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell�
 
 ## 11. Disposizioni finali
 
-Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, foro esclusivo di Sofia).
+Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, competenza esclusiva dei giudici territorialmente competenti per la città di Sofia).
 
 ## 12. Misure tecniche e organizzative (art. 32 GDPR)
 
@@ -83,10 +85,11 @@ Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati pre
 - **Sessioni ufficio:** cookie httpOnly, Secure, SameSite=Strict, 12 ore; chiuse al logout e al cambio password; il ruolo è riletto dal database a ogni richiesta.
 - **Dispositivi:** attivazione con QR monouso (15 minuti, conservato come hash); token di accesso di 15 minuti; token di rinnovo ruotato a ogni uso (il riuso disattiva il dispositivo); dispositivo revocabile.
 - **File:** solo immagini fino a 15 MB, ricodificate senza metadati (compresa la posizione EXIF) e cifrate AES-256-GCM con chiave per azienda.
-- **Geolocalizzazione:** posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 60–900 secondi; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.
-- **Audit:** il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura dello storico posizioni e ogni esportazione sono registrate.
+- **Geolocalizzazione:** posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 120–900 secondi, sotto 300 secondi solo con motivazione scritta registrata; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.
+- **Posizioni dal vivo e percorso del viaggio:** nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato.
+- **Audit:** il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.
 - **Log:** mai coordinate, email, token o valori di input non validi.
-- **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.
+- **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.
 - **Hosting e backup:** UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.
 - **Notifiche push:** disattivate per impostazione predefinita; se attive, senza contenuto.
 - **Sviluppo:** elenco dei componenti (SBOM CycloneDX), controllo delle dipendenze vulnerabili e ricerca di segreti a ogni modifica; procedura di risposta agli incidenti con l’avviso dell’art. 8.

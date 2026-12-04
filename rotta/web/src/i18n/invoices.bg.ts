@@ -18,6 +18,15 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'invoices.pickCustomer': 'Клиент за фактуриране',
   'invoices.billable': 'Курсове за фактуриране (с уговорена цена)',
   'invoices.noBillable': 'Няма курсове с цена и без фактура за този клиент.',
+  'invoices.picked': 'Избрани {n} от най-много {max}',
+  'invoices.pickAll': 'Избери всички',
+  'invoices.pickNone': 'Махни избора',
+  'invoices.max': 'Една фактура събира най-много {max} курса: за останалите създай втора фактура.',
+  'invoices.err.TRIP_INVOICED':
+    'Един от курсовете вече е в друга фактура. Списъкът е обновен: провери избора.',
+  'invoices.err.TRIP_NO_PRICE': 'Един от курсовете вече няма цена: въведи я в курса и опитай пак.',
+  'invoices.err.TRIP_CUSTOMER':
+    'Един от курсовете вече не е на този клиент. Списъкът е обновен: провери избора.',
   'invoices.createDraft': 'Създай черновата',
   'invoice.draftTitle': 'Чернова на фактура',
   'invoice.title': 'Фактура {number}',
@@ -74,6 +83,10 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'invoice.err.FUTURE_DATE': 'Датата на фактурата не може да е в бъдещето.',
   'invoice.err.INVOICE_DATA': 'Липсват задължителни данни.',
   'invoice.err.NOT_DRAFT': 'Фактурата вече е издадена.',
+  'invoice.err.description': 'Въведете описание.',
+  'invoice.err.quantity': 'Цяло число от 1 до 100 000.',
+  'invoice.err.price': 'Сума до 50 000 €, например 450,50.',
+  'invoice.err.lines': 'Проверете отбелязаните редове.',
   'customers.invoicing': 'Данни за електронната фактура',
   'customers.taxCode': 'Codice fiscale',
   'customers.sdiCode': 'Код на получателя в SDI',
@@ -82,6 +95,10 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'customers.city': 'Населено място',
   'customers.province': 'Провинция',
   'customers.country': 'Държава (ISO)',
+  'customers.err.vatNumber':
+    'Невалиден ДДС номер: в Италия 11 цифри (IT отпред по избор); проверете и последната цифра.',
+  'customers.err.postalCode': 'За Италия пощенският код е от 5 цифри.',
+  'customers.err.sdiCode': 'Кодът на получателя е 7 знака (6 за публична администрация).',
   'customers.sdiHint':
     'Без код и без PEC фактурата отива в личната зона на клиента. За чужбина кодът е XXXXXXX.',
   'editor.billTo': 'Възложител (фактура)',

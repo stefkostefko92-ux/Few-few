@@ -11,6 +11,11 @@ import { assignIt } from './assign.it';
 import { deliveriesIt } from './deliveries.it';
 import { reportsIt } from './reports.it';
 import { registryImportIt } from './registry-import.it';
+import { routeIt } from './route.it';
+import { commesseIt } from './commesse.it';
+import { planningIt } from './planning.it';
+import { stopDetailIt } from './stop-detail.it';
+import { readReceiptsIt } from './read-receipts.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -24,6 +29,7 @@ export const it = {
   'common.edit': 'Modifica',
   'common.copy': 'Copia',
   'common.copied': 'Copiato',
+  'common.copyFailed': 'Copia non riuscita: seleziona il link e copialo a mano.',
   'common.done': 'Fatto',
   'common.none': 'Nessuno',
   'common.optional': 'facoltativo',
@@ -34,6 +40,8 @@ export const it = {
   'error.forbidden': 'Il tuo ruolo non può fare questa operazione.',
   'error.notFound': 'Non trovato: forse è stato tolto da un collega.',
   'error.validation': 'Controlla i campi evidenziati.',
+  'error.expired': 'Abbonamento scaduto: i dati si possono leggere, non modificare.',
+  'error.rateLimited': 'Troppi tentativi. Aspetta un minuto e riprova.',
 
   'login.title': "Accedi all'ufficio",
   'login.lead': 'Pianifica i viaggi e segui le consegne del giorno.',
@@ -54,6 +62,8 @@ export const it = {
     "Inquadra il codice con l'app di autenticazione (per esempio Google Authenticator), poi scrivi il codice che compare.",
   'totp.code': 'Codice',
   'totp.submit': 'Verifica',
+  'totp.manualKey': 'Non riesci a inquadrare il codice? Inserisci questa chiave nell’app:',
+  'totp.back': 'Torna indietro',
   'totp.err': 'Codice non valido o già usato. Aspetta il prossimo e riprova.',
 
   'nav.today': 'Oggi',
@@ -104,6 +114,12 @@ export const it = {
   'stop.status.FAILED': 'Non riuscito',
   'stop.late': 'In ritardo',
   'stop.next': 'Prossima',
+  'stop.dt.by': 'Orario richiesto',
+  'stop.dt.window': 'Finestra di consegna',
+  'stop.dt.closed': 'Chiusa',
+  'stop.dt.parcels': 'Colli',
+  'stop.dt.cod': 'Contrassegno',
+  'stop.dt.proofs': 'Prove di consegna',
   'stop.by': 'Entro le {time}',
   'stop.window': 'Dalle {from} alle {to}',
   'stop.closedAt': 'Chiusa alle {time}',
@@ -118,16 +134,21 @@ export const it = {
   'outcome.REFUSED': 'Rifiutato',
   'outcome.ABSENT': 'Destinatario assente',
 
-  'plan.title': 'Piano della settimana',
+  'plan.title': 'Piano dei viaggi',
   'plan.unassigned': 'Da assegnare',
-  'plan.hint': 'Trascina un viaggio su un altro autista o un altro giorno.',
+  'plan.hint':
+    'Trascina un viaggio su un’altra ora, un altro autista o un giorno della settimana. Le commesse a destra vanno su un autista e un’ora.',
   'plan.moved': 'Viaggio spostato.',
   'plan.stops': '{n} fermate',
 
   'trips.title': 'Viaggi',
   'trips.new': 'Nuovo viaggio',
-  'trips.empty': 'Ancora nessun viaggio. Crea il primo.',
-  'trips.searchScope': 'La ricerca copre i viaggi da 7 giorni fa a 14 giorni avanti.',
+  'trips.searchScope': 'La ricerca copre i viaggi del periodo scelto.',
+  'trips.from': 'Dal',
+  'trips.to': 'Al',
+  'trips.emptyPeriod': 'Nessun viaggio dal {from} al {to}.',
+  'trips.err.period': 'Indica le due date del periodo.',
+  'trips.err.span': 'Scegli un periodo di {n} giorni al massimo.',
   'trips.col.date': 'Data',
   'trips.col.reference': 'Riferimento',
   'trips.col.driver': 'Autista',
@@ -154,6 +175,7 @@ export const it = {
   'editor.address': 'Indirizzo',
   'editor.city': 'Città',
   'editor.postalCode': 'CAP',
+  'editor.country': 'Paese',
   'editor.province': 'Prov.',
   'editor.requiredAt': 'Entro le',
   'editor.windowFrom': 'Dalle',
@@ -165,6 +187,10 @@ export const it = {
   'editor.save': 'Salva viaggio',
   'editor.saved': 'Viaggio salvato.',
   'editor.noStops': 'Aggiungi almeno una fermata, oppure salva e aggiungile dopo.',
+  'editor.err.date': 'Indica la data del viaggio.',
+  'editor.err.price': 'Un importo fino a 50.000 €, per esempio 450,50.',
+  'editor.err.tripStarted': 'Il viaggio è già partito: data e autista non si cambiano più.',
+  'editor.startedLock': 'Il viaggio è partito: data e autista restano questi.',
   'editor.lockedStop': 'Fermata già chiusa dal telefono: non si modifica.',
 
   'detail.title': 'Viaggio del {date}',
@@ -206,6 +232,10 @@ export const it = {
     "Dilla di persona all'autista: non la mostriamo più e non la mandiamo per email. Al primo accesso la cambierà.",
   'drivers.qrTitle': 'Collega il telefono di {name}',
   'drivers.qrLead': "Inquadra il codice con l'app Rotta. Vale 15 minuti e una sola volta.",
+  'drivers.edit': 'Modifica autista',
+  'drivers.copyFailed': 'Copia non riuscita: seleziona la password e copiala a mano.',
+  'drivers.err.DRIVER_LIMIT':
+    'Hai raggiunto il numero di autisti del tuo piano. Cambia piano in Abbonamento o disattiva un autista.',
   'drivers.err.EMAIL_TAKEN': "Questa email ha già un account Rotta. Usane un'altra.",
   'drivers.err.HAS_ACCOUNT': 'Questo autista ha già un accesso.',
   'drivers.err.ACCOUNT_SHARED':
@@ -219,6 +249,8 @@ export const it = {
   'fleet.description': 'Descrizione',
   'fleet.new': 'Aggiungi mezzo',
   'fleet.empty': 'Ancora nessun mezzo.',
+  'fleet.plateHint': 'Da 2 a 15 caratteri: lettere, numeri, spazi o trattini.',
+  'fleet.err.plate': 'Targa non valida: usa da 2 a 15 lettere, numeri, spazi o trattini.',
   'fleet.err.PLATE_EXISTS': 'Questa targa è già registrata.',
 
   'customers.title': 'Clienti',
@@ -319,6 +351,26 @@ export const it = {
   'master.testOk': 'Funziona.',
   'master.backToEnv': 'Torna alle impostazioni del server',
   'master.saved': 'Salvato. Vale entro 15 secondi, senza riavvio.',
+  'master.err.days': 'Da 1 a 3660 giorni.',
+  'master.err.maxDrivers': 'Da 1 a 10.000 autisti, oppure vuoto per nessun limite.',
+  'master.err.reason': 'Scrivi il motivo: da 3 a 200 caratteri.',
+  'master.err.name': 'Da 2 a 120 caratteri.',
+  'master.err.vat':
+    'Partita IVA non valida: prefisso del paese e da 2 a 13 cifre o lettere, per esempio IT12345678901.',
+  'master.err.trial': 'Da 0 a 90 giorni.',
+  'master.fix.host': 'Nome del server: da 3 a 253 lettere, cifre, punti o trattini.',
+  'master.fix.required': 'Campo obbligatorio.',
+  'master.fix.url': 'Indirizzo completo con http:// o https://.',
+  'master.fix.projectId':
+    'Da 5 a 30 caratteri: minuscole, cifre o trattini, inizia con una lettera.',
+  'master.fix.appId': 'Nel formato 1:123456789:android:abc123… (dalla console Firebase).',
+  'master.fix.apiKey': 'Inizia con AIza: copiala dalla console Firebase.',
+  'master.fix.senderId': 'Da 6 a 20 cifre.',
+  'master.err.OSRM_NOT_INTERNAL':
+    'Il server OSRM deve stare nella rete interna (per esempio http://osrm:5000): riceve le posizioni degli autisti.',
+  'master.err.months': 'Da 1 a 36 mesi.',
+  'master.err.price': 'Da 1 € a 100.000 €.',
+  'master.pay.priceHint': 'Per tutto il periodo, per esempio 990,00.',
   'master.err.REAUTH_FAILED': 'Password o codice non corretti.',
   'master.err.SECRET_REQUIRED': 'Inserisci la chiave: non ce n’è una salvata.',
   'master.err.BAD_SECRET': 'La chiave non ha un formato valido.',
@@ -337,6 +389,25 @@ export const it = {
   'master.err.OSRM_EMPTY': 'OSRM risponde senza percorso: mancano i dati dell’Italia?',
   'master.err.OSRM_UNREACHABLE': 'Il server OSRM non risponde.',
   'master.err.FIREBASE_AUTH': 'Google ha rifiutato il service account.',
+  'master.push.title': 'Stato delle notifiche',
+  'master.push.refresh': 'Aggiorna',
+  'master.push.unavailable': 'Stato delle notifiche non disponibile.',
+  'master.push.off':
+    'Firebase non è configurato: i telefoni si aggiornano solo ad app aperta o ogni 15 minuti.',
+  'master.push.noApp':
+    "Mancano i dati dell'app (App ID, chiave API, Sender ID): senza questi i telefoni non si registrano per le notifiche.",
+  'master.push.active': 'Telefoni attivi',
+  'master.push.registered': 'Registrati per le notifiche',
+  'master.push.reached': 'Raggiunti nelle ultime 24 ore',
+  'master.push.lastError': 'Ultimo errore il {at}: {reason} ({code})',
+  'master.push.err.dead':
+    'un telefono non era più registrato; si registra di nuovo da solo al prossimo aggiornamento.',
+  'master.push.err.sender':
+    'un telefono era registrato con un altro progetto Firebase; si registra di nuovo da solo.',
+  'master.push.err.quota': 'superata la quota di Google; il server riprova da solo.',
+  'master.push.err.auth': 'Google ha rifiutato il service account: caricalo di nuovo.',
+  'master.push.err.down': 'Google non rispondeva; il server riprova da solo.',
+  'master.push.err.other': 'errore di Google non previsto',
   'master.tab.integrations': 'Integrazioni',
   'master.tab.releases': 'Versioni app',
   'master.app.new': 'Nuova versione',
@@ -360,6 +431,7 @@ export const it = {
     "Questo APK non è l'app Rotta per i clienti: è la demo o una build di prova.",
   'master.app.err.VERSION_MISMATCH':
     "Il file di questa versione ha un codice diverso: non viene pubblicato. Carica di nuovo l'APK.",
+  'master.app.err.minZero': 'Il minimo parte da 1 (versionCode); vuoto = questa versione.',
   'master.app.err.MIN_SUPPORTED':
     "La minima supportata non può superare il codice versione dell'APK.",
   'master.app.err.TOO_LARGE': "L'APK supera 150 MB.",
@@ -371,6 +443,8 @@ export const it = {
   'master.co.vat': 'Partita IVA (facoltativa)',
   'master.co.ownerName': 'Nome del titolare',
   'master.co.ownerEmail': 'Email del titolare',
+  'master.co.vatHint': 'Con il prefisso del paese: IT, BG, DE…',
+  'master.co.trialHint': 'Da 0 a 90 giorni; la prova parte dall’invito.',
   'master.co.trialDays': 'Giorni di prova',
   'master.co.create': 'Crea e invita',
   'master.co.inviteSent': 'Invito inviato per email.',
@@ -418,6 +492,7 @@ export const it = {
   'km.from': 'Dal',
   'km.to': 'Al',
   'km.range': 'Scegli un periodo di 92 giorni al massimo.',
+  'km.reversed': 'La data finale viene prima di quella iniziale.',
   'km.truncated':
     'Il periodo ha più di 5000 viaggi: ne vedi i primi 5000. Scegli un periodo più breve.',
   'km.empty': 'Nessun viaggio nel periodo.',
@@ -451,6 +526,8 @@ export const it = {
   'settings.gpsWho': 'La vedono: {roles}.',
   'settings.gpsOwner': 'Le regole le cambia solo il titolare, con password e codice di verifica.',
   'settings.members': 'Persone in ufficio',
+  'settings.passwordHint': 'Almeno 12 caratteri.',
+  'settings.auditEmpty': 'Ancora nessuna attività registrata.',
   'settings.audit': 'Registro delle attività',
   'role.OWNER': 'Titolare',
   'role.ADMIN': 'Amministratore',
@@ -519,6 +596,7 @@ export const it = {
   'chat.unread': '{n} da leggere',
   'chat.open': "Scrivi all'autista",
   'chat.sendFailed': 'Messaggio non inviato. Riprova.',
+  'chat.keys': 'Invio manda il messaggio, Maiusc+Invio va a capo.',
   ...billingIt,
   ...contractIt,
   ...deadlinesIt,
@@ -532,6 +610,11 @@ export const it = {
   ...deliveriesIt,
   ...reportsIt,
   ...registryImportIt,
+  ...routeIt,
+  ...commesseIt,
+  ...planningIt,
+  ...stopDetailIt,
+  ...readReceiptsIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

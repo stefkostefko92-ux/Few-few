@@ -12,15 +12,19 @@ import eu.carbonstealth.rotta.data.TrackSessionEntity
 import eu.carbonstealth.rotta.data.TripEntity
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 import eu.carbonstealth.rotta.tracking.TrackingService
+import eu.carbonstealth.rotta.ui.home.CommesseUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -99,10 +103,15 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     val update = graph.updates.state
     val updateOutcome = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.InstallOutcome?>(null)
     val updating = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val upToDate = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+    val updateCheck = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.UpdateCheck?>(null)
 
+    /** A failed check never reads as "this is the latest version". */
     fun checkUpdates() = scope.launch {
-        upToDate.value = graph.updates.check() == eu.carbonstealth.rotta.update.UpdateState.None
+        updateCheck.value = when (graph.updates.check()) {
+            null -> eu.carbonstealth.rotta.update.UpdateCheck.Failed
+            eu.carbonstealth.rotta.update.UpdateState.None -> eu.carbonstealth.rotta.update.UpdateCheck.UpToDate
+            else -> eu.carbonstealth.rotta.update.UpdateCheck.Newer
+        }
     }
 
     fun installUpdate(context: android.content.Context) = scope.launch {
@@ -132,6 +141,19 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
         .stateIn(scope, eager, emptyList())
 
     val session: StateFlow<TrackSessionEntity?> = graph.tracking.openSession().stateIn(scope, eager, null)
+
+    /** Today, checked every minute: at midnight „Oggi“ moves on without a restart. */
+    private val today = flow {
+        while (true) {
+            emit(LocalDate.now())
+            delay(TODAY_TICK_MS)
+        }
+    }.distinctUntilChanged()
+
+    /** „Commesse“: today's and the next days' trips with their orders (android/SPEC inv. 46). */
+    val upcoming: StateFlow<CommesseUi> = combine(graph.trips.trips(), graph.trips.allStops(), today) { trips, all, day ->
+        CommesseUi(Orders.upcoming(trips, all, day.toString()), day)
+    }.stateIn(scope, eager, CommesseUi(emptyList(), LocalDate.now()))
 
     val pending: StateFlow<Int> = graph.db.outbox().observePendingCount().stateIn(scope, eager, 0)
 
@@ -208,6 +230,8 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     fun dismissConflict(stopId: String) = scope.launch { graph.db.trips().clearConflict(stopId) }
 
     companion object {
+        private const val TODAY_TICK_MS = 60_000L
+
         /**
          * The trip of the open run, else the one under way, else today's (even when just completed, so „Fine
          * viaggio“ stays in reach), else the next planned one.

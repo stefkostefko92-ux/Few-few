@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { Terms } from '@/api/billing';
 import { api, ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { TermsCheck } from '@/billing/TermsCheck';
 import { LocaleSwitch, useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -25,21 +26,34 @@ export function InvitePage({ token }: { token: string }) {
   const [fatal, setFatal] = useState<MessageKey | null>(null);
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
+  // A failed read that is not „invalid invite“ (offline, too many tries) can be asked again.
+  const [attempt, setAttempt] = useState(0);
+  const [retry, setRetry] = useState(false);
+  const [tried, setTried] = useState(false);
+  // Said at the field as soon as the repeat is as long as the password, or after a try.
+  const mismatch =
+    repeat !== password && (tried || (repeat.length > 0 && repeat.length >= password.length));
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   useEffect(() => {
+    setFatal(null);
+    setRetry(false);
     api('GET', `/invite/${encodeURIComponent(token)}`, Info)
       .then(setInfo)
-      .catch((e: unknown) =>
-        setFatal(ERR[e instanceof ApiError ? e.code : ''] ?? 'invite.err.NOT_FOUND'),
-      );
-  }, [token]);
+      .catch((e: unknown) => {
+        const known = e instanceof ApiError ? ERR[e.code] : undefined;
+        const invalid = e instanceof ApiError && e.status === 404;
+        setFatal(known ?? (invalid ? 'invite.err.NOT_FOUND' : errorKey(e)));
+        setRetry(!known && !invalid);
+      });
+  }, [token, attempt]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (password !== repeat) return setError(t('invite.mismatch'));
+    setTried(true);
+    if (password !== repeat) return;
     setBusy(true);
     try {
       await api('POST', `/invite/${encodeURIComponent(token)}`, z.object({ ok: z.literal(true) }), {
@@ -48,8 +62,9 @@ export function InvitePage({ token }: { token: string }) {
       });
       setDone(true);
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : '';
-      setError(t(ERR[code] ?? 'invite.weak'));
+      const known = err instanceof ApiError ? ERR[err.code] : undefined;
+      const weak = err instanceof ApiError && err.code === 'VALIDATION' ? 'invite.weak' : undefined;
+      setError(known ?? weak ?? errorKey(err));
     } finally {
       setBusy(false);
     }
@@ -64,6 +79,16 @@ export function InvitePage({ token }: { token: string }) {
           </span>
         </div>
         {fatal && <Notice tone="error">{t(fatal)}</Notice>}
+        {fatal && retry && (
+          <Button className="mt-4" onClick={() => setAttempt((n) => n + 1)}>
+            {t('common.retry')}
+          </Button>
+        )}
+        {!info && !fatal && (
+          <p role="status" className="text-ink-3">
+            {t('common.loading')}
+          </p>
+        )}
         {info && !done && (
           <form onSubmit={submit} className="flex flex-col gap-4">
             <p className="text-ink-2">{t('invite.lead', { company: info.company })}</p>
@@ -73,6 +98,7 @@ export function InvitePage({ token }: { token: string }) {
               type="password"
               autoComplete="new-password"
               minLength={12}
+              maxLength={256}
               required
               hint={t('invite.rules')}
               value={password}
@@ -83,13 +109,15 @@ export function InvitePage({ token }: { token: string }) {
               type="password"
               autoComplete="new-password"
               required
+              maxLength={256}
+              error={mismatch ? t('invite.mismatch') : null}
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
             />
             {info.terms && (
               <TermsCheck terms={info.terms} checked={accepted} onChange={setAccepted} />
             )}
-            {error && <Notice tone="error">{error}</Notice>}
+            {error && <Notice tone="error">{t(error)}</Notice>}
             <Button
               type="submit"
               variant="primary"

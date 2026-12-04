@@ -52,6 +52,36 @@ class PushTokenTest {
         assertEquals(2, f.server.sent("POST /push-token").size)
     }
 
+    @Test fun `when the server lost the id it is sent again in the same round`() = runTest {
+        f.server.always("POST /push-token", json(200, """{"ok":true}"""))
+        val sync = engine(channel)
+        sync.run()
+        assertEquals(1, f.server.sent("POST /push-token").size)
+
+        // An hour later the server dropped the id after an error from FCM (server inv. 87).
+        f.state.markPushAsked(System.currentTimeMillis() - 2 * HOUR)
+        f.server.on("GET /tracking/me", me(registered = false))
+        assertEquals(SyncEngine.Result.Done, sync.run())
+        assertEquals(2, f.server.sent("POST /push-token").size)
+        assertEquals("registration asked again: the old id may be dead", 2, channel.registered)
+
+        f.server.on("GET /tracking/me", me(registered = true))
+        sync.run()
+        assertEquals(2, f.server.sent("POST /push-token").size)
+    }
+
+    @Test fun `a server that keeps dropping the id is re-registered at most once an hour`() = runTest {
+        f.server.always("POST /push-token", json(200, """{"ok":true}"""))
+        val sync = engine(channel)
+        sync.run()
+        f.state.markPushAsked(System.currentTimeMillis() - 2 * HOUR)
+        f.server.on("GET /tracking/me", me(registered = false), me(registered = false))
+        sync.run()
+        sync.run()
+        assertEquals(3, f.server.sent("POST /push-token").size)
+        assertEquals(2, channel.registered)
+    }
+
     @Test fun `registration is asked at most once a day`() = runTest {
         f.server.always("POST /push-token", json(200, """{"ok":true}"""))
         val sync = engine(channel)
@@ -78,6 +108,21 @@ class PushTokenTest {
         assertEquals(2, f.server.sent("POST /push-token").size)
     }
 
+    @Test fun `without the server's Firebase details the registration waits for them, then starts at once`() = runTest {
+        f.server.always("POST /push-token", json(200, """{"ok":true}"""))
+        channel.ready = false
+        val sync = engine(channel)
+        sync.run()
+        sync.run()
+        assertEquals("asked each round, but nothing started", 2, channel.asked)
+        channel.ready = true // the owner saved Firebase in the master panel
+        sync.run()
+        assertEquals(1, channel.registered)
+        assertEquals(1, f.server.sent("POST /push-token").size)
+        sync.run()
+        assertEquals(1, channel.registered)
+    }
+
     @Test fun `without Firebase in the build, or in the demo, nothing is registered or sent`() = runTest {
         engine(null).run()
         f.state.setDemo(true)
@@ -95,13 +140,21 @@ class PushTokenTest {
         assertNull(f.state.pushId)
     }
 
+    private fun me(registered: Boolean) =
+        json(200, """{"profile":{"active":false},"session":{"open":false},"pushRegistered":$registered}""")
+
     /** Stands for Firebase: register() ends in onRegistered(fid), which the service writes to AppState. */
     private class FakeChannel(private val state: AppState) : PushChannel {
         var registered = 0
+        var asked = 0
         var forgotten = 0
-        override fun register() {
+        var ready = true
+        override fun register(): Boolean {
+            asked++
+            if (!ready) return false
             registered++
             state.setPushId(FID_A)
+            return true
         }
         override fun forget() {
             forgotten++
@@ -111,5 +164,6 @@ class PushTokenTest {
     private companion object {
         const val FID_A = "cX9f2kQ1TeyW8bVd0aB3zA"
         const val FID_B = "dY0g3lR2UfzX9cWe1bC4aB"
+        const val HOUR = 3_600_000L
     }
 }

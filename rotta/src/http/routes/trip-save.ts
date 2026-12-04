@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { changedKeys } from '../../domain/changes.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
-import { signalDrivers, syncDriver } from '../../services/driver-events.js';
+import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
+import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
@@ -50,9 +52,12 @@ export function tripSaveRoutes(deps: AppDeps): Router {
           });
           if (!existing) throw notFound();
           if (existing.status !== 'PENDING') throw conflict('STOP_CLOSED');
+          const data = { ...stop, ...placeData(stop, existing) };
+          // Непроменена спирка остава със същата версия — „Letta“ важи и след записа (инв. 86).
+          if (changedKeys(existing, data).length === 0) continue;
           await tx.stop.update({
             where: { id: stopId },
-            data: { ...stop, ...placeData(stop, existing), version: { increment: 1 } },
+            data: { ...data, version: { increment: 1 } },
           });
           updated++;
         } else {
@@ -68,9 +73,21 @@ export function tripSaveRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { created, updated },
       });
+      const driverAfter = fields.driverId === undefined ? before.driverId : fields.driverId;
+      await forgetReadsOnDriverChange(tx, id, before.driverId, driverAfter);
       const t = await tx.trip.findUniqueOrThrow({ where: { id }, include: tripInclude });
-      await syncDriver(tx, before.driverId, drivers);
-      await syncDriver(tx, t.driverId, drivers);
+      await syncTripDrivers(
+        tx,
+        {
+          created: false,
+          beforeDriverId: before.driverId,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       await scheduleRouting(tx, await settingsOf(deps).routing(), id);
       return t;
     });

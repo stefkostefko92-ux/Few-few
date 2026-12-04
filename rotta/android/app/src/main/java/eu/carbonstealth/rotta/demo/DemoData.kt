@@ -4,13 +4,16 @@ import eu.carbonstealth.rotta.net.DeliveriesResponse
 import eu.carbonstealth.rotta.net.DeliveryRowDto
 import eu.carbonstealth.rotta.net.HistoryTripDto
 import eu.carbonstealth.rotta.net.HistoryStopsDto
+import eu.carbonstealth.rotta.net.NameDto
 import eu.carbonstealth.rotta.net.ChecklistTemplateDto
 import eu.carbonstealth.rotta.net.ChecklistRunDto
 import eu.carbonstealth.rotta.net.ChecklistItemDto
+import eu.carbonstealth.rotta.net.CommessaRefDto
 import eu.carbonstealth.rotta.net.CustomerDto
 import eu.carbonstealth.rotta.net.ParcelDto
 import eu.carbonstealth.rotta.net.PlateDto
 import eu.carbonstealth.rotta.net.ProfileDto
+import eu.carbonstealth.rotta.net.ReadReceiptsDto
 import eu.carbonstealth.rotta.net.StopDto
 import eu.carbonstealth.rotta.net.TripDto
 import java.time.Instant
@@ -38,6 +41,9 @@ object DemoData {
     )
 
     const val TRIP_ID = "00000000-0000-4000-8000-00000000d001"
+
+    /** Tomorrow's trip: only to look at in „Commesse“ (android/SPEC inv. 46); today's trip stays the one driven. */
+    const val TOMORROW_ID = "00000000-0000-4000-8000-00000000d002"
     const val COMPANY = "Trasporti Esempio Srl"
 
     /** The demo company's colour; no logo — the initials show (android/SPEC inv. 42). */
@@ -67,21 +73,55 @@ object DemoData {
         val goods: String? = null,
         val notes: String? = null,
         val phone: String? = null,
+        /** The number of the order the stop came from (server inv. 84), and what the place needs (inv. 86). */
+        val order: Int? = null,
+        val needs: List<String> = emptyList(),
+        val loadingDm: Int? = null,
     )
 
+    /** The demo's orders: number → (the customer's reference, on whose behalf). */
+    private val orders = mapOf(
+        41 to ("ORD-7781" to "Ceramiche Valsamoggia Spa"),
+        42 to (null to "Vetreria del Rubicone Srl"),
+        43 to ("PO 2026/118" to "Salumificio Secchia Srl"),
+    )
+
+    private fun orderRef(n: Int, year: Int) = orders.getValue(n).let { (ref, customer) ->
+        CommessaRefDto("00000000-0000-4000-8000-00000000c0%02d".format(n), n, year, ref, NameDto(customer))
+    }
+
     private val seeds = listOf(
-        Seed("PICKUP", "Ceramiche Valsamoggia", "Via Lunga 14", "40053", "Valsamoggia", "BO", 44.5072, 11.1301, from = LocalTime.of(6, 30), to = LocalTime.of(7, 0), parcels = 12, goods = "Piastrelle in gres, 4 bancali", phone = "+39 051 555 0101"),
+        Seed("PICKUP", "Ceramiche Valsamoggia", "Via Lunga 14", "40053", "Valsamoggia", "BO", 44.5072, 11.1301, from = LocalTime.of(6, 30), to = LocalTime.of(7, 0), parcels = 12, goods = "Piastrelle in gres, 4 bancali", phone = "+39 051 555 0101", order = 41),
         Seed(
             "DELIVERY", "Magazzini Reno", "Via I. Barozzi 8", "40050", "Monteveglio", "BO", 44.4694, 11.0962,
             by = LocalTime.of(8, 0), codCents = 125_000, parcels = 12, goods = "Piastrelle in gres, 4 bancali",
             notes = "Scarico alla rampa 3. In accettazione chiedono il DDT firmato in due copie.", phone = "+39 051 555 0102",
+            order = 41, needs = listOf("TAIL_LIFT", "PALLET_JACK"), loadingDm = 48,
         ),
         Seed("DELIVERY", "Ferramenta Corticella", "Via di Corticella 181", "40128", "Bologna", "BO", 44.5302, 11.3504, from = LocalTime.of(10, 0), to = LocalTime.of(12, 0), parcels = 3, goods = "Minuteria e utensili", phone = "+39 051 555 0103"),
         Seed("DELIVERY", "Edil Santerno", "Via Emilia 302", "40026", "Imola", "BO", 44.3531, 11.7140, parcels = 5, goods = "Sacchi di malta, 1 bancale"),
-        Seed("PICKUP", "Vetreria del Rubicone", "Via del Lavoro 9", "47039", "Savignano sul Rubicone", "FC", 44.0921, 12.3990, from = LocalTime.of(14, 0), to = LocalTime.of(16, 0), notes = "Vetri fragili: cinghie e angolari a bordo."),
+        Seed("PICKUP", "Vetreria del Rubicone", "Via del Lavoro 9", "47039", "Savignano sul Rubicone", "FC", 44.0921, 12.3990, from = LocalTime.of(14, 0), to = LocalTime.of(16, 0), notes = "Vetri fragili: cinghie e angolari a bordo.", order = 42),
         Seed("DELIVERY", "Casa & Cantiere", "Via Tolemaide 4", "47822", "Santarcangelo di Romagna", "RN", 44.0631, 12.4469, to = LocalTime.of(17, 0), codCents = 38_450, parcels = 2, phone = "+39 0541 555 0106"),
-        Seed("DELIVERY", "Arredi Marecchia", "Via Marecchiese 77", "47923", "Rimini", "RN", 44.0418, 12.5189, parcels = 1, goods = "Vetrata, 1 cassa"),
+        Seed("DELIVERY", "Arredi Marecchia", "Via Marecchiese 77", "47923", "Rimini", "RN", 44.0418, 12.5189, parcels = 1, goods = "Vetrata, 1 cassa", order = 42, needs = listOf("CRANE"), loadingDm = 20),
     )
+
+    /** Tomorrow: cold goods from Modena to Parma, one order. */
+    private val tomorrowSeeds = listOf(
+        Seed(
+            "PICKUP", "Salumificio Secchia", "Via Emilia Est 1220", "41126", "Modena", "MO", 44.6303, 10.9706,
+            from = LocalTime.of(6, 0), to = LocalTime.of(7, 0), goods = "Salumi stagionati, 6 bancali", order = 43, needs = listOf("REFRIGERATED"),
+        ),
+        Seed(
+            "DELIVERY", "Gastronomia Ducale", "Via Mantova 93", "43122", "Parma", "PR", 44.8158, 10.3455,
+            by = LocalTime.of(10, 0), goods = "Salumi stagionati, 6 bancali", order = 43, needs = listOf("REFRIGERATED", "TAIL_LIFT"), loadingDm = 72,
+        ),
+    )
+
+    /** The stops of tomorrow's trip; the demo's ops on them are answered like today's (DemoBackend). */
+    fun tomorrowStopId(seq: Int) = id(20 + seq)
+
+    fun knownStop(stopId: String): Boolean =
+        seeds.indices.any { stopId(it + 1) == stopId } || tomorrowSeeds.indices.any { tomorrowStopId(it + 1) == stopId }
 
     val profile = ProfileDto(
         active = true,
@@ -92,6 +132,11 @@ object DemoData {
         retentionDays = 30,
         maxSessionHours = 14,
         liveViewRoles = listOf("MANAGER", "DISPATCHER"),
+        routeView = true,
+        routeReconstruction = true,
+        accessPurposes = listOf("OPERATIONS", "CUSTOMER_CLAIM"),
+        disciplinaryUse = false,
+        readReceipts = ReadReceiptsDto(noticeDate = "2026-12-01"),
     )
 
     /**
@@ -154,14 +199,15 @@ object DemoData {
     /** The barcodes of a stop: CL 0458 2210 07, 08 … */
     fun barcodes(seq: Int): List<String> = (1..seeds[seq - 1].parcels).map { "CL 0458 22%02d %02d".format(seq * 10, it + 6) }
 
-    fun trip(day: LocalDate, zone: ZoneId, state: DemoState): TripDto {
+    private fun stops(tripId: String, list: List<Seed>, ids: (Int) -> String, day: LocalDate, zone: ZoneId, state: DemoState): List<StopDto> {
         fun at(t: LocalTime?) = t?.let { day.atTime(it).atZone(zone).toInstant().toString() }
-        val stops = seeds.mapIndexed { i, s ->
+        return list.mapIndexed { i, s ->
             val seq = i + 1
-            val sid = stopId(seq)
+            val sid = ids(seq)
+            val prev = list.getOrNull(i - 1)
             StopDto(
                 id = sid,
-                tripId = TRIP_ID,
+                tripId = tripId,
                 seq = seq,
                 kind = s.kind,
                 name = s.name,
@@ -182,12 +228,20 @@ object DemoData {
                 status = state.status[sid] ?: "PENDING",
                 outcomeCode = state.outcome[sid],
                 delayEtaAt = state.delays[sid],
-                legDistanceM = seeds.getOrNull(i - 1)?.let { p -> estimate(p.lat, p.lng, s.lat, s.lng).first },
-                legDurationS = seeds.getOrNull(i - 1)?.let { p -> estimate(p.lat, p.lng, s.lat, s.lng).second },
-                parcels = barcodes(seq).map { b -> ParcelDto(b, state.scanned[sid]?.get(b)) },
+                readVersion = state.reads[sid],
+                legDistanceM = prev?.let { p -> estimate(p.lat, p.lng, s.lat, s.lng).first },
+                legDurationS = prev?.let { p -> estimate(p.lat, p.lng, s.lat, s.lng).second },
+                parcels = if (list === seeds) barcodes(seq).map { b -> ParcelDto(b, state.scanned[sid]?.get(b)) } else emptyList(),
                 customer = CustomerDto(s.name, s.phone),
+                commessa = s.order?.let { orderRef(it, day.year) },
+                needs = s.needs,
+                loadingDm = s.loadingDm,
             )
         }
+    }
+
+    fun trip(day: LocalDate, zone: ZoneId, state: DemoState): TripDto {
+        val stops = stops(TRIP_ID, seeds, ::stopId, day, zone, state)
         val open = stops.any { it.status == "PENDING" }
         val status = when {
             !open -> "COMPLETED"
@@ -204,6 +258,19 @@ object DemoData {
             checklist = state.checklistAt?.let { ChecklistRunDto(it, state.checklistIssues) },
             odometerStartKm = state.odometer["START"],
             odometerEndKm = state.odometer["END"],
+        )
+    }
+
+    /** Tomorrow's trip, planned; the demo never starts it. */
+    fun tomorrow(today: LocalDate, zone: ZoneId, state: DemoState): TripDto {
+        val day = today.plusDays(1)
+        return TripDto(
+            id = TOMORROW_ID,
+            reference = "DEMO-${day.dayOfMonth.toString().padStart(2, '0')}",
+            date = "${day}T00:00:00.000Z",
+            status = "PLANNED",
+            vehicle = PlateDto("FX 391 EY"),
+            stops = stops(TOMORROW_ID, tomorrowSeeds, ::tomorrowStopId, day, zone, state),
         )
     }
 }

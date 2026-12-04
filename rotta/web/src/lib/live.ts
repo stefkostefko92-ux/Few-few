@@ -10,12 +10,14 @@ type Signal =
   | { type: 'trip' | 'stop' | 'session' | 'position'; tripId: string; stopId?: string }
   | { type: 'chat'; driverId: string }
   | { type: 'deliveries'; driverId: string }
-  | { type: 'report'; reportId: string; taken?: boolean };
+  | { type: 'report'; reportId: string; taken?: boolean }
+  | { type: 'commesse' };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
   const o = v as Record<string, unknown>;
   if (o.type === 'report') return typeof o.reportId === 'string';
+  if (o.type === 'commesse') return true;
   return o.type === 'chat' || o.type === 'deliveries'
     ? typeof o.driverId === 'string'
     : typeof o.tripId === 'string';
@@ -32,8 +34,14 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
     let liveTimer: ReturnType<typeof setTimeout> | undefined;
     const refreshLive = (): void => {
       if (liveTimer) return;
-      // Последното четене е времето на самата заявка — броят се и първото четене на картата.
-      const last = client.getQueryState(['live'])?.dataUpdatedAt ?? 0;
+      // Последното четене е времето на самата заявка — броят се и първото четене на картата (с всяка цел).
+      const last = Math.max(
+        0,
+        ...client
+          .getQueryCache()
+          .findAll({ queryKey: ['live'] })
+          .map((q) => q.state.dataUpdatedAt),
+      );
       const wait = Math.max(0, last + LIVE_THROTTLE_MS - Date.now());
       liveTimer = setTimeout(() => {
         liveTimer = undefined;
@@ -59,6 +67,11 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         if (data.taken !== true) emitReportSignal(data.reportId);
         return;
       }
+      // Commessa е създадена, сменена или внесена — списъците и панелът в „Piano“ (инв. 85).
+      if (data.type === 'commesse') {
+        void client.invalidateQueries({ queryKey: ['commesse'] });
+        return;
+      }
       if (data.type === 'deliveries') {
         void client.invalidateQueries({ queryKey: ['deliveries', data.driverId] });
         return;
@@ -69,13 +82,24 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
       }
       // Пауза, продължаване и край на сесията не пращат позиция — списъкът на живо научава за тях оттук.
       if (data.type === 'session') refreshLive();
+      // Курсът взима или връща commesse — състоянието им се смята от него (инв. 84).
+      if (data.type === 'trip') void client.invalidateQueries({ queryKey: ['commesse'] });
       // Свършена спирка може да е доставка — броячът в „Consegne“ се опреснява (инв. 78).
       if (data.type === 'stop') void client.invalidateQueries({ queryKey: ['deliveries'] });
       void client.invalidateQueries({ queryKey: ['board'] });
       void client.invalidateQueries({ queryKey: ['trips'] });
       void client.invalidateQueries({ queryKey: ['trip', data.tripId] });
     };
-    for (const type of ['trip', 'stop', 'session', 'position', 'chat', 'deliveries', 'report']) {
+    for (const type of [
+      'trip',
+      'stop',
+      'session',
+      'position',
+      'chat',
+      'deliveries',
+      'report',
+      'commesse',
+    ]) {
       source.addEventListener(type, onSignal as EventListener);
     }
     source.onopen = () => setConnected(true);

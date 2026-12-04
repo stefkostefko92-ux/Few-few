@@ -77,10 +77,10 @@ export function money(cents: number, tag: string): string {
 
 /**
  * „1.250,00“, „1250,5“, „1 250.00 €“ → 125000 центове. Последният разделител с 1–2 цифри след него е
- * десетичният; хилядите са групи от точно 3 цифри („1,2,3“ не е сума). Невалидно или над 50 000 €
- * (SPEC инв. 25) → null.
+ * десетичният; хилядите са групи от точно 3 цифри („1,2,3“ не е сума). Невалидно или над `max` → null;
+ * по подразбиране 50 000 € (SPEC инв. 25), плановете на абонамента стигат до 100 000 € (CHECK в базата).
  */
-export function parseEuroToCents(input: string): number | null {
+export function parseEuroToCents(input: string, max = 5_000_000): number | null {
   const s = input
     .replace(/[€\u00a0]/g, ' ')
     .trim()
@@ -91,7 +91,7 @@ export function parseEuroToCents(input: string): number | null {
   if (!/^(\d{1,3}([., ]\d{3})*|\d+)$/.test(whole)) return null;
   const frac = m ? m[2]!.padEnd(2, '0') : '00';
   const cents = Number(whole.replace(/[., ]/g, '')) * 100 + Number(frac);
-  return Number.isSafeInteger(cents) && cents <= 5_000_000 ? cents : null;
+  return Number.isSafeInteger(cents) && cents <= max ? cents : null;
 }
 
 export function centsToInput(cents: number | null): string {
@@ -118,11 +118,15 @@ export function hhmmOf(instant: string | null): string {
   return `${pad(p.hour!)}:${pad(p.minute!)}`;
 }
 
-/** Килограми „8450,5“ → цели грамове (до 3 знака, без float); невалидно → null. */
+/** The server's bound for gross weight (`trip-schema.ts`): 100 000 kg. */
+export const MAX_GRAMS = 100_000_000;
+
+/** Килограми „8450,5“ → цели грамове (до 3 знака, без float); невалидно или над 100 000 кг → null. */
 export function parseKgToGrams(input: string): number | null {
   const m = /^(\d{1,6})(?:[.,](\d{1,3}))?$/.exec(input.trim());
   if (!m) return null;
-  return Number(m[1]) * 1000 + Number((m[2] ?? '').padEnd(3, '0'));
+  const grams = Number(m[1]) * 1000 + Number((m[2] ?? '').padEnd(3, '0'));
+  return grams <= MAX_GRAMS ? grams : null;
 }
 
 export function gramsToKgInput(grams: number | null): string {
@@ -131,4 +135,37 @@ export function gramsToKgInput(grams: number | null): string {
     .padStart(3, '0')
     .replace(/0+$/, '');
   return frac ? `${Math.floor(grams / 1000)},${frac}` : String(Math.floor(grams / 1000));
+}
+
+/** Минутата от деня като часовник `HH:MM` (1440 е краят на деня — `24:00`). */
+export const clockOf = (minute: number): string =>
+  `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
+
+/** `HH:MM` → минутата от деня (0–1439); друго → null (SPEC инв. 85). */
+export function minuteOf(clock: string): number | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clock);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** Сегашната минута от деня в зоната на фирмата. */
+export function nowMinute(now: Date = new Date()): number {
+  const p = partsIn(now.getTime(), COMPANY_TZ);
+  return p.hour! * 60 + p.minute!;
+}
+
+/** Най-много метри от пода на един камион — 13,6 м (SPEC инв. 86). */
+export const MAX_LOADING_DM = 136;
+
+/** Метри от пода „6,5“ → десети от метъра (65), както на сървъра; невалидно или извън 0,1–13,6 → null. */
+export function parseMetersToDm(input: string): number | null {
+  const m = /^(\d{1,2})(?:[.,](\d))?$/.exec(input.trim());
+  if (!m) return null;
+  const dm = Number(m[1]) * 10 + Number(m[2] ?? '0');
+  return dm >= 1 && dm <= MAX_LOADING_DM ? dm : null;
+}
+
+/** 65 → „6,5“; 60 → „6“. */
+export function dmToMetersInput(dm: number | null): string {
+  if (dm === null) return '';
+  return dm % 10 ? `${Math.floor(dm / 10)},${dm % 10}` : String(dm / 10);
 }

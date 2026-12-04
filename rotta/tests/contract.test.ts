@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { CONTRACT_VERSION, contractDocument, ContractParty } from '../src/contract/document.js';
 import { contractMarkdown } from '../src/contract/markdown.js';
 import { contractPdf } from '../src/contract/pdf.js';
+import { ARCHIVED_CONTRACTS } from '../src/contract/archive/index.js';
 import { SUPPLIER } from '../src/contract/supplier.js';
+import { SAMPLING_SECONDS } from '../src/domain/tracking.js';
 
 /** Готовият договор от мастър панела (SPEC инв. 67): нашите данни са вътре, клиентът попълва своите. */
 
@@ -77,4 +79,41 @@ test('67: копието за юриста в legale/it е същият текс
       file,
     );
   }
+});
+
+test('67, 12: Allegato A описва честотата, която сървърът приема — един източник с API-то и CHECK-а', () => {
+  assert.deepEqual(
+    SAMPLING_SECONDS,
+    { min: 120, max: 900 },
+    'миграцията closure_sampling: 120–900',
+  );
+  const dpa = text(contractDocument({ kind: 'dpa', party: null, date: new Date() }));
+  assert.ok(
+    dpa.includes(`frequenza ${SAMPLING_SECONDS.min}–${SAMPLING_SECONDS.max} secondi`),
+    'обхватът в договора е обхватът в кода',
+  );
+  assert.match(dpa, /sotto 300 secondi solo con motivazione scritta/);
+  assert.doesNotMatch(dpa, /frequenza 60–/);
+});
+
+test('67: приетите по-стари версии са замразени такива, каквито са били приети', () => {
+  assert.deepEqual(Object.keys(ARCHIVED_CONTRACTS).sort(), ['2026-12', '2026-12.2']);
+  assert.ok(
+    !(CONTRACT_VERSION in ARCHIVED_CONTRACTS),
+    'текущата версия идва от кода, не от архива',
+  );
+  for (const [version, docs] of Object.entries(ARCHIVED_CONTRACTS)) {
+    assert.match(text(docs.conditions), new RegExp(`versione ${version.replace('.', '\\.')}\\b`));
+    assert.match(text(docs.dpa), new RegExp(`versione ${version.replace('.', '\\.')}\\b`));
+    // Текстът не се „поправя“ със задна дата: приетото Приложение A казваше 60–900.
+    assert.match(text(docs.dpa), /frequenza 60–900 secondi/, version);
+  }
+});
+
+test('67, 83: чл. 12 описва правилата на пътя — изключен по подразбиране, цел, реконструкцията не се пази', () => {
+  const dpa = text(contractDocument({ kind: 'dpa', party: null, date: new Date() }));
+  assert.match(dpa, /percorso spento per impostazione predefinita/);
+  assert.match(dpa, /ogni lettura richiede un motivo/);
+  assert.match(dpa, /non conservata, non esportata, non registrata nei log/);
+  assert.match(dpa, /registrata con il motivo, ogni esportazione con data e autore/);
 });

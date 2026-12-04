@@ -1,0 +1,209 @@
+import type { Block } from '../../contract/document.js';
+import { SUPPLIER } from '../../contract/supplier.js';
+import { SAMPLING_SECONDS } from '../../domain/tracking.js';
+import { TRANSLATED_VERSION, supplierLineEn } from './common.js';
+
+/**
+ * Courtesy translation of the Art. 28 GDPR agreement (`src/contract/dpa.ts`, public version). Same blocks and
+ * numbering as the Italian; the Italian text prevails. Must be reviewed by a human before launch (not done yet).
+ */
+export function dpaEn(): Block[] {
+  const b: Block[] = [];
+  const h = (text: string) => b.push({ k: 'h2', text });
+  const p = (lead: string, text: string) => b.push({ k: 'p', lead, text });
+  const li = (lead: string, text: string) => b.push({ k: 'li', lead, text });
+
+  b.push({ k: 'title', text: 'Data processing agreement' });
+  b.push({
+    k: 'subtitle',
+    text: `Art. 28 of Regulation (EU) 2016/679 (GDPR), version ${TRANSLATED_VERSION}`,
+  });
+  b.push({ k: 'p', lead: 'Supplier:', text: `${supplierLineEn()} (the “Supplier”).`, left: true });
+  b.push({
+    k: 'p',
+    lead: 'Customer:',
+    text: 'the business that accepts these terms online on the “Subscription” page or when activating the account, identified by the VAT number or EIK it provides (the “Customer”).',
+  });
+
+  h('1. Subject matter and duration');
+  p(
+    '1.1',
+    'The Supplier (the “Processor”) processes personal data on behalf of the Customer (the “Controller”) only to provide Rotta, as described in the Contract.',
+  );
+  p(
+    '1.2',
+    'This agreement lasts as long as the Contract, plus the time needed for return and deletion (art. 10).',
+  );
+
+  h('2. Nature and purposes');
+  p(
+    '',
+    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; transport documents (consignment note, CMR); electronic invoices and trip costs; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
+  );
+
+  h('3. Data subjects and categories of data');
+  li(
+    'Drivers:',
+    'first name, surname, phone, sign-in email, app language; device (label, push token, last connection); assigned trips and stops, outcomes, notes, odometer readings, vehicle checks; cash on delivery collected; messages with the office (deleted after 90 days); tracking sessions, breaks, positions (latitude and longitude). Speed is not collected. If the Controller uploads them: driver card number, activities recorded on the card (driving, work, availability, rest) and the original card file, kept 395 days; expiry dates of driving licence, CPC, driver card, ADR and medical check (the date only, never the result).',
+  );
+  li(
+    'Controller’s staff (office users):',
+    'name, email, password hash, encrypted TOTP secret, role, sign-in attempts, audit log.',
+  );
+  li(
+    'End customers, senders, consignees:',
+    'company or personal name, VAT number, tax code, recipient code or PEC, email, phone, address; signature of receipt (image); photos and scans of documents; data of invoices issued by the Controller; date of last access to the portal (the IP address is not stored with the access).',
+  );
+  li(
+    'All users of the service (office, drivers, portal):',
+    'IP address, used in memory only to limit repeated requests (the application forgets it 15 minutes after the last attempt; the web server’s table is overwritten by new requests and cleared on restart); the server error log records only critical errors and, if one concerns a request, may contain its IP address until periodic log rotation.',
+  );
+  p(
+    '',
+    'The service does not require special categories of data (art. 9 GDPR) or criminal-offence data (art. 10 GDPR); the Controller undertakes not to upload them.',
+  );
+
+  h('4. Obligations of the Processor (art. 28(3))');
+  li(
+    'a)',
+    'process the data only on documented instructions from the Controller (the Contract, this agreement and the settings made in the service), including for transfers, and inform the Controller if an instruction appears to infringe data protection law;',
+  );
+  li('b)', 'ensure that authorised persons are bound by confidentiality;');
+  li('c)', 'take the art. 32 measures listed in art. 12;');
+  li('d)', 'engage sub-processors only under the conditions of art. 6;');
+  li(
+    'e)',
+    'assist the Controller with data subject requests: the service offers viewing and export; requests received directly are forwarded to the Controller within 5 working days, without answering on the merits;',
+  );
+  li(
+    'f)',
+    'assist the Controller with the obligations of arts. 32–36 (security, breaches, impact assessment, prior consultation) by providing the technical description of the processing and a draft impact assessment on geolocation;',
+  );
+  li('g)', 'at the end, return and delete the data as set out in art. 10;');
+  li(
+    'h)',
+    'make available the necessary information and allow audits with 30 days’ notice, at most once a year unless there is a breach; audit costs are borne by the Controller, unless the audit reveals a serious breach by the Processor.',
+  );
+  p('', 'The Processor keeps the record required by art. 30(2) GDPR.');
+
+  h('5. Access by the Processor’s staff');
+  p(
+    '5.1',
+    'The Processor’s staff access the Controller’s data only with an authorisation granted by the account holder within the service: at most 72 hours, read-only, revocable; positions and files excluded unless expressly included. Without authorisation the system denies access.',
+  );
+  p(
+    '5.2',
+    'In an infrastructure emergency (restoring the service, security incident) technical staff may access the database without authorisation, only for the time and to the extent necessary; the intervention is logged and the Controller is informed within 72 hours.',
+  );
+
+  h('6. Sub-processors');
+  p(
+    '6.1',
+    'The Controller gives general authorisation for the sub-processors listed. Changes are notified 30 days in advance; the Controller may object on reasonable grounds and, if the objection is not resolved, withdraw with a pro rata refund of the unused Period. Each sub-processor is bound by the same obligations (art. 28(4) GDPR).',
+  );
+  li('netcup GmbH (Germany, EU):', 'hosting of servers, database and backups.');
+  li(
+    'Sendinblue SAS — Brevo (France, EU):',
+    'sending the service’s emails (proofs of delivery to the Controller’s customers, invitations, notices): recipient address and email content.',
+  );
+  li(
+    'OpenCage GmbH (Germany, EU):',
+    'converting stop addresses into coordinates: the address only (street, city, postcode, province, country).',
+  );
+  li(
+    'Register S.p.A. — Register.it (Italy, EU):',
+    'the Processor’s mailbox: data subject requests and communications with the Controller.',
+  );
+  li(
+    'Google — Firebase Cloud Messaging:',
+    'only if push notifications are enabled: the app’s push token and a synchronisation signal with no content (no name, address or position). Possible transfer to the USA (art. 7).',
+  );
+
+  h('7. Transfers outside the EEA');
+  p(
+    '',
+    'Service data stays in the EEA. The only possible exception is the push token in art. 6, if notifications are enabled: the transfer relies on Google LLC’s participation in the EU-US Data Privacy Framework (art. 45 GDPR) and concerns only the token and a signal with no content.',
+  );
+
+  h('8. Personal data breaches');
+  p(
+    '',
+    `The Processor informs the Controller without undue delay and in any case within 48 hours of becoming aware, by email to the account holder. It provides the information in art. 33(3) GDPR, in phases if needed, and cooperates on notifications to the supervisory authority (art. 33) and to data subjects (art. 34), which remain the Controller’s responsibility. Processor’s contact: ${SUPPLIER.privacyEmail}.`,
+  );
+
+  h('9. Impact assessment and data subject rights');
+  p(
+    '',
+    'The Processor provides the technical description of the processing, the art. 12 measures and the draft impact assessment on geolocation. The assessment and the decision are for the Controller.',
+  );
+
+  h('10. Return and deletion');
+  p(
+    '10.1',
+    'Before termination the account holder can generate the full export (tar.gz archive with JSON data and decrypted files, downloadable once through a link valid for 24 hours).',
+  );
+  p(
+    '10.2',
+    'From the termination request there are 60 days (up to 30 of transition to another provider and at least 30 for data retrieval, art. 25(2) of Regulation (EU) 2023/2854); then the system deletes all of the Controller’s data, including the audit log, the files and the office user accounts not linked to other companies, and keeps only a deletion record without personal data. Encrypted backups expire within 14 days of deletion. Retention obligations under EU or national law are unaffected.',
+  );
+  p('10.3', 'On request, the Processor confirms the deletion in writing.');
+
+  h('11. Final provisions');
+  p(
+    '',
+    'Liability: art. 82 GDPR and the Contract. In data protection matters this agreement prevails. Governing law and jurisdiction as in the Contract (art. 10: Bulgarian law, exclusive jurisdiction of the courts having territorial jurisdiction over the city of Sofia).',
+  );
+
+  h('12. Technical and organisational measures (art. 32 GDPR)');
+  li(
+    'Customer separation:',
+    'every request is limited to the company of the session or device; other companies’ resources appear not to exist.',
+  );
+  li(
+    'Access:',
+    'argon2id passwords, at least 12 characters; lock after 5 wrong attempts (15 minutes, then doubled up to 24 hours); attempt limit per IP address.',
+  );
+  li(
+    'Two-step verification (TOTP):',
+    'mandatory for owner, administrators and platform administrators; codes cannot be reused; secret encrypted with AES-256-GCM.',
+  );
+  li(
+    'Office sessions:',
+    'httpOnly, Secure, SameSite=Strict cookie, 12 hours; closed at sign-out and on password change; the role is re-read from the database on every request.',
+  );
+  li(
+    'Devices:',
+    'activation with a single-use QR code (15 minutes, stored as a hash); 15-minute access tokens; refresh token rotated on every use (reuse disables the device); device can be revoked.',
+  );
+  li(
+    'Files:',
+    'images only, up to 15 MB, re-encoded without metadata (including EXIF location) and encrypted with AES-256-GCM using a per-company key.',
+  );
+  li(
+    'Geolocation:',
+    `positions accepted only with an active compliance profile (union agreement or Labour Inspectorate authorisation recorded); session opened and closed only by the app; breaks; frequency ${SAMPLING_SECONDS.min}–${SAMPLING_SECONDS.max} seconds, below 300 seconds only with a recorded written reason; retention 1–90 days with automatic deletion; speed not accepted.`,
+  );
+  li(
+    'Live positions and trip path:',
+    'no role sees positions until the Controller chooses so; every lookup requires a reason chosen from the list allowed by the Controller; path off by default, can be switched on only by the account holder with password and TOTP code and with the clause of the agreement or authorisation stated; the line is broken during breaks, between two sessions and where positions are missing; optional road reconstruction, computed at viewing time by a routing engine on the Processor’s servers (internal address mandatory), not stored, not exported, not logged, shown as an estimate; disciplinary use shown only for positions collected after the Controller declared it.',
+  );
+  li(
+    'Audit:',
+    'the log accepts additions only (changes and deletions are refused by the database); every lookup of live and historical positions is logged with the reason, every export with date and author.',
+  );
+  li('Logs:', 'never coordinates, emails, tokens or invalid input values.');
+  li(
+    'Network:',
+    'HTTPS with HSTS, Content-Security-Policy, nosniff; the service pages (private area, customer portal and links) are not indexed.',
+  );
+  li(
+    'Hosting and backup:',
+    'EU (Germany); nightly backup of database and files, encrypted (GPG AES-256) with a separate key, kept 14 days.',
+  );
+  li('Push notifications:', 'off by default; when on, without content.');
+  li(
+    'Development:',
+    'list of components (CycloneDX SBOM), check for vulnerable dependencies and secret scanning on every change; incident response procedure with the notice in art. 8.',
+  );
+  return b;
+}

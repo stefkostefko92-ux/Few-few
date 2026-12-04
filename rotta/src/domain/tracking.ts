@@ -4,6 +4,12 @@
  * телефона и затова е ограничено от тях.
  */
 
+/**
+ * Честотата на пробите, която профилът приема (SPEC инв. 12): един източник за API-то и текста на Allegato A;
+ * CHECK-ът в базата (миграцията closure_sampling) пази същия обхват.
+ */
+export const SAMPLING_SECONDS = { min: 120, max: 900 } as const;
+
 const CLOCK_SKEW_MS = 2 * 60_000;
 const DAY_MS = 86_400_000;
 

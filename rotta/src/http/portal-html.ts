@@ -5,7 +5,7 @@ import { PORTAL_LANGS, PORTAL_TEXT, type PortalLang } from './portal-text.js';
  * Страницата на портала за възложителя (SPEC инв. 73), рендирана на сървъра: без JavaScript, стилът е с nonce
  * (CSP), всеки текст е екраниран. Езикът е от portalLang (`?lang=`, иначе it), с превключвател.
  */
-const esc = (s: string): string =>
+export const esc = (s: string): string =>
   s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -13,8 +13,8 @@ const esc = (s: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const HEX = /^#[0-9A-F]{6}$/;
-const DEFAULT_ACCENT = '#1A5FB4';
+export const HEX = /^#[0-9A-F]{6}$/;
+export const DEFAULT_ACCENT = '#1A5FB4';
 
 const STYLE = `
 :root{--ink:#14202b;--ink2:#4a5868;--line:#dde3ea;--bg:#f4f6f8;--panel:#fff;--ok:#1d7a46;--bad:#b3261e}
@@ -34,13 +34,20 @@ ol{list-style:none;margin:0;padding:0}.stop{padding:8px 0;border-top:1px solid v
 footer{max-width:760px;margin:0 auto;padding:8px 16px 32px;color:var(--ink2);font-size:13px}
 `;
 
-function head(lang: PortalLang, nonce: string, title: string, accent: string): string {
+/** `extra` — още редове в <head> (напр. самоопресняването на линка за клиента). */
+export function head(
+  lang: PortalLang,
+  nonce: string,
+  title: string,
+  accent: string,
+  extra = '',
+): string {
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex, nofollow">${extra}
 <title>${esc(title)}</title>
 <style nonce="${esc(nonce)}">
 :root{--a:${accent}}${STYLE}

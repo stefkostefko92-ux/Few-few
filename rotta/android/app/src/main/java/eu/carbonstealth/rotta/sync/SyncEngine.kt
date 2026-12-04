@@ -12,6 +12,7 @@ import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
+import eu.carbonstealth.rotta.data.STOP_READ
 import eu.carbonstealth.rotta.data.TripRepository
 import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.DriverApi
@@ -105,19 +106,27 @@ class SyncEngine(
      * The push id reaches the server once per device and id (android/SPEC inv. 35). The registration is asked only
      * here — for a signed-in driver — and renewed once a day, as Firebase advises when auto-init is off. Best
      * effort: without push the periodic sync still works, so a failure only means "try on the next round".
+     *
+     * A server that dropped the id after an error from FCM says so (`pushRegistered: false`, server inv. 87): the
+     * id goes again in this round, and the registration is asked again — at most once an hour — since FCM may have
+     * dropped the id itself.
      */
     private suspend fun registerPush() {
         val channel = push ?: return
         if (state.demo.value) return
         val device = state.identity.value?.deviceId?.takeIf { it.isNotEmpty() } ?: return
         val now = clock.now()
-        if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS) {
-            state.markPushAsked(now)
-            channel.register()
+        val lost = serverHasPush == false && state.pushId?.let { state.pushSentFor(device, it) } == true
+        if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS || (lost && now - state.pushAskedAt > PUSH_REASK_MS)) {
+            // Marked only when Firebase could start: details saved later in the master panel register at once.
+            if (channel.register()) state.markPushAsked(now)
         }
         val id = state.pushId ?: return
-        if (state.pushSentFor(device, id)) return
-        if (api.pushToken(id) is ApiResult.Ok) state.markPushSent(device, id)
+        if (state.pushSentFor(device, id) && serverHasPush != false) return
+        if (api.pushToken(id) is ApiResult.Ok) {
+            state.markPushSent(device, id)
+            serverHasPush = true
+        }
     }
 
     /** The company's pre-trip check; on any failure the last one stays (inv. 38). */
@@ -126,9 +135,13 @@ class SyncEngine(
         if (r is ApiResult.Ok) state.setChecklist(r.value.template)
     }
 
+    /** What the last `tracking/me` said about this device's push id; null — unknown or an older server. */
+    @Volatile private var serverHasPush: Boolean? = null
+
     suspend fun refreshProfile() {
         val me = api.trackingMe()
         if (me is ApiResult.Ok) {
+            serverHasPush = me.value.pushRegistered
             state.setProfile(me.value.profile)
             state.setPushConfig(me.value.push)
             // Older servers send no company: the last mark stays (inv. 42).
@@ -138,7 +151,7 @@ class SyncEngine(
 
     /** True when every pending action got an answer. */
     private suspend fun pushOutbox(): Boolean {
-        val pending = db.outbox().pending()
+        val pending = dropReadsWhenOff(db.outbox().pending())
         if (pending.isEmpty()) return true
         val out = BatchSender.send(pending, maxBatch = MAX_OPS) { batch ->
             when (val r = api.sync(batch.map { dto(it) })) {
@@ -147,13 +160,25 @@ class SyncEngine(
                     apply(batch, byId)
                     Answer.Accepted(batch.associateWith { byId[it.opId]?.status ?: "APPLIED" })
                 }
-                is ApiResult.Failure ->
-                    if (r.status in 400..499 && r.status != 401 && r.status != 429) Answer.BadRequest else Answer.Retry
+                // Only a 400 (or a body too large) speaks about the operations; any other answer — 403, 404, 408,
+                // 409, a proxy page — says nothing about them, so they stay queued (android/SPEC inv. 8).
+                is ApiResult.Failure -> if (r.status == 400 || r.status == 413) Answer.BadRequest else Answer.Retry
                 ApiResult.Offline, ApiResult.Unauthorized -> Answer.Retry
             }
         }
         if (out.rejected.isNotEmpty()) db.outbox().reject(out.rejected.map { it.opId })
         return !out.stoppedEarly
+    }
+
+    /**
+     * The company turned „Letta“ off after a read was queued: the read never leaves the phone (android/SPEC inv. 47).
+     * The last profile known decides; the server writes nothing in that case either (server inv. 86).
+     */
+    private suspend fun dropReadsWhenOff(pending: List<OutboxOp>): List<OutboxOp> {
+        if (state.profile.value?.readReceipts != null) return pending
+        val (reads, rest) = pending.partition { it.type == STOP_READ }
+        if (reads.isNotEmpty()) db.outbox().delete(reads.map { it.opId })
+        return rest
     }
 
     private suspend fun apply(batch: List<OutboxOp>, results: Map<String, OpResultDto>) {
@@ -165,8 +190,9 @@ class SyncEngine(
                     db.trips().markConflict(op.stopId)
                     if (stop != null) db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
                 }
-                "APPLIED" -> if (stop != null && op.type != "PARCEL_SCAN") {
-                    db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
+                "APPLIED" -> {
+                    if (stop != null && op.type != "PARCEL_SCAN") db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
+                    if (op.type == STOP_READ) op.version?.let { db.trips().markRead(op.stopId, it) }
                 }
             }
         }
@@ -188,11 +214,13 @@ class SyncEngine(
             Times.format(op.at),
         )
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
+        STOP_READ -> SyncOpDto.StopRead(op.opId, op.stopId, op.version ?: 0)
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
     }
 
     private companion object {
         const val MAX_OPS = 200
         const val PUSH_RENEW_MS = 86_400_000L
+        const val PUSH_REASK_MS = 3_600_000L
     }
 }

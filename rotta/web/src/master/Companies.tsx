@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import {
   useCompanies,
   useExtendCompany,
@@ -9,11 +10,13 @@ import {
   type Reauth,
 } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
+import { COMPANY_TZ } from '@/lib/format';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/Field';
 import { Chip, Notice, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 import { CompanyForm } from './CompanyForm';
 import { ContractDialog } from './ContractDialog';
 import { InviteResult } from './InviteResult';
@@ -22,6 +25,13 @@ import { ReauthDialog } from './Reauth';
 /** Фирмите от мастър панела (SPEC инв. 65): абонамент, покана, удължаване. */
 
 const TONE = { unlimited: 'muted', trial: 'sky', active: 'ok', expired: 'danger' } as const;
+
+/** A whole number in [min, max], or null: the server's bounds (`master-companies.ts`), checked before Reauth. */
+const within = (v: string, min: number, max: number): boolean =>
+  /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max;
+/** The reason that came back from a refused confirmation: the password or code, otherwise what the server said. */
+const reauthError = (e: unknown): MessageKey =>
+  e instanceof ApiError && e.code === 'REAUTH_FAILED' ? 'master.err.REAUTH_FAILED' : errorKey(e);
 
 function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () => void }) {
   const { t } = useI18n();
@@ -32,9 +42,17 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
   const [reason, setReason] = useState('');
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const bad = {
+    days: !forever && !within(days, 1, 3660),
+    max: max !== '' && !within(max, 1, 10_000),
+    reason: reason.trim().length < 3,
+  };
   function next(e: FormEvent) {
     e.preventDefault();
+    setTried(true);
     setError(null);
+    if (bad.days || bad.max || bad.reason) return;
     setAsking(true);
   }
   async function confirm(r: Reauth) {
@@ -48,13 +66,7 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
       });
       onClose();
     } catch (err) {
-      setError(
-        t(
-          err instanceof ApiError && err.code === 'REAUTH_FAILED'
-            ? 'master.err.REAUTH_FAILED'
-            : 'error.validation',
-        ),
-      );
+      setError(t(reauthError(err)));
     }
   }
   return (
@@ -65,7 +77,7 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
         onClose={onClose}
         closeLabel={t('common.close')}
       >
-        <form onSubmit={next} className="flex flex-col gap-4">
+        <form onSubmit={next} noValidate className="flex flex-col gap-4">
           <label className="flex items-center gap-2 text-[14px]">
             <input
               type="checkbox"
@@ -80,6 +92,7 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
               inputMode="numeric"
               required
               className="num"
+              error={tried && bad.days ? t('master.err.days') : null}
               value={days}
               onChange={(e) => setDays(e.target.value.replace(/\D/g, '').slice(0, 4))}
             />
@@ -89,6 +102,7 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
             inputMode="numeric"
             className="num"
             hint={t('master.co.maxDriversHint')}
+            error={tried && bad.max ? t('master.err.maxDrivers') : null}
             value={max}
             onChange={(e) => setMax(e.target.value.replace(/\D/g, '').slice(0, 5))}
           />
@@ -96,7 +110,9 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
             label={t('master.co.reason')}
             required
             minLength={3}
+            maxLength={200}
             placeholder={t('master.co.reasonHint')}
+            error={tried && bad.reason ? t('master.err.reason') : null}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -123,7 +139,9 @@ export function Companies() {
   const [extending, setExtending] = useState<CompanyRow | null>(null);
   const [contract, setContract] = useState<{ company: CompanyRow | null } | null>(null);
   const [invite, setInvite] = useState<{ id: string; invite: Invite } | null>(null);
-  const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(tag) : '—');
+  const [resendFailed, setResendFailed] = useState<{ id: string; key: MessageKey } | null>(null);
+  const day = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(tag, { timeZone: COMPANY_TZ }) : '—';
   return (
     <div className="flex flex-col gap-6">
       <Panel className="p-6">
@@ -182,11 +200,13 @@ export function Companies() {
                       small
                       icon="Mail"
                       disabled={resend.isPending}
-                      onClick={() =>
-                        void resend
-                          .mutateAsync(c.id)
-                          .then((i) => setInvite({ id: c.id, invite: i }))
-                      }
+                      onClick={() => {
+                        setResendFailed(null);
+                        resend.mutate(c.id, {
+                          onSuccess: (i) => setInvite({ id: c.id, invite: i }),
+                          onError: (e) => setResendFailed({ id: c.id, key: errorKey(e) }),
+                        });
+                      }}
                     >
                       {t('master.co.resend')}
                     </Button>
@@ -197,6 +217,11 @@ export function Companies() {
                       {t('contract.button')}
                     </Button>
                   </div>
+                  {resendFailed?.id === c.id && (
+                    <div className="mt-2 text-left">
+                      <Notice tone="error">{t(resendFailed.key)}</Notice>
+                    </div>
+                  )}
                   {invite?.id === c.id && (
                     <div className="mt-2 text-left">
                       <InviteResult invite={invite.invite} />
@@ -207,7 +232,7 @@ export function Companies() {
             ))}
           </tbody>
         </table>
-        {list.isError && <Notice tone="error">{t('error.validation')}</Notice>}
+        <QueryState query={list} className="mt-4" />
       </Panel>
       {extending && <ExtendDialog company={extending} onClose={() => setExtending(null)} />}
       {contract && <ContractDialog company={contract.company} onClose={() => setContract(null)} />}

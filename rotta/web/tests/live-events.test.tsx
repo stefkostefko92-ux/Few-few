@@ -81,3 +81,17 @@ test('a new driver report opens the popup; a take (taken: true) only refreshes t
     spy.mock.calls.filter((c) => JSON.stringify(c[0]) === '{"queryKey":["reports"]}'),
   ).toHaveLength(2);
 });
+
+test('85: a commessa written by another dispatcher, or a trip that takes one, refreshes the commesse lists', () => {
+  const client = new QueryClient();
+  const spy = vi.spyOn(client, 'invalidateQueries');
+  renderHook(() => useLiveEvents(client, true));
+  const commesse = () =>
+    spy.mock.calls.filter((c) => JSON.stringify(c[0]) === '{"queryKey":["commesse"]}').length;
+  FakeSource.last!.send('commesse', { type: 'commesse' });
+  expect(commesse()).toBe(1);
+  FakeSource.last!.send('trip', { type: 'trip', tripId: 't1' });
+  expect(commesse()).toBe(2);
+  FakeSource.last!.send('stop', { type: 'stop', tripId: 't1', stopId: 's1' });
+  expect(commesse(), 'a stop alone does not change which commesse are free').toBe(2);
+});

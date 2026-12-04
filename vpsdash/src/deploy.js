@@ -10,7 +10,7 @@ const PROJECT_RX = /^[\w-]+$/;
 // Сверява се с `case "$p" in` в deploy/autodeploy.sh (test/deployfiles.test.js).
 // Изостаналият списък криеше panev, piuma и korpora: от панела не можеше да се
 // деплойне само един от тях — оставаше „всички" или SSH. Втори и трети път
-// (fakturist/linketto, после chatchat и erp-ascensori): нов продукт влизаше само в
+// (fakturist/linketto, после chatchat и erp-ascensori, после rotta): нов продукт влизаше само в
 // autodeploy.sh, а CI-ят на панела не тръгваше — затова пътят му вече е във
 // филтъра на .github/workflows/vpsdash.yml. chatchat-staging е само изричен и в
 // autodeploy.sh: „нищо избрано = всички" не го включва, отметнат — да.
@@ -37,6 +37,7 @@ export const KNOWN_PROJECTS = [
   'chatchat',
   'chatchat-staging',
   'erp-ascensori',
+  'rotta',
   'vpsdashboard',
 ];
 

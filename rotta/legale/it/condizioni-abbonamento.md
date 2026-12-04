@@ -2,7 +2,7 @@
 
 # Contratto di abbonamento a Rotta
 
-_Condizioni generali, versione 2026-12.2_
+_Condizioni generali, versione 2026-12.3_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -88,12 +88,12 @@ _Condizioni generali, versione 2026-12.2_
 
 **9.1** Il trattamento dei dati per conto del Cliente è regolato dall’accordo art. 28 GDPR (Allegato A).
 
-**9.2** Per i dati dell’impresa e delle persone di contatto (titolare dell’account, legale rappresentante: nome, email, ruolo) il Fornitore è titolare del trattamento. Finalità: esecuzione del Contratto, fatturazione e obblighi fiscali; base giuridica: art. 6, par. 1, lett. b) e c) GDPR. Destinatari: Revolut Bank UAB (pagamenti), Sendinblue SAS (invio delle email), consulenti contabili e fiscali del Fornitore. Conservazione: per la durata del Contratto e poi per il periodo richiesto dalla legge fiscale e contabile bulgara (art. 121, c. 1 ZDDS). Gli interessati hanno i diritti degli artt. 15–22 GDPR e possono presentare reclamo al Garante per la protezione dei dati personali o alla Commissione bulgara per la protezione dei dati personali. Contatto: privacy@carbonstealth.eu.
+**9.2** Per i dati dell’impresa e delle persone di contatto (titolare dell’account, legale rappresentante: nome, email, ruolo, forniti dal Cliente) il Fornitore è titolare del trattamento. Finalità: esecuzione del Contratto, fatturazione e obblighi fiscali. Basi giuridiche: legittimo interesse del Fornitore a gestire il rapporto con il Cliente (art. 6, par. 1, lett. f GDPR); se il Cliente è un imprenditore individuale, esecuzione del Contratto di cui è parte (lett. b); per la fatturazione e la conservazione dei documenti, obbligo di legge (lett. c). Destinatari: Revolut Bank UAB (pagamenti, come titolare autonomo), Sendinblue SAS — Brevo (invio delle email), Register S.p.A. — Register.it (casella email del Fornitore), consulenti contabili e fiscali del Fornitore e, quando la legge lo impone, le autorità fiscali. Conservazione: dati delle fatture e dei documenti contabili per il periodo richiesto dalla legge fiscale e contabile bulgara (art. 121, c. 1 ZDDS); gli altri dati delle persone di contatto per la durata del Contratto e poi per 5 anni, per la tutela dei diritti (prescrizione generale, art. 110 ZZD). Gli interessati hanno i diritti degli artt. 15–22 GDPR, compresa l’opposizione al trattamento basato sul legittimo interesse (art. 21), e possono presentare reclamo al Garante per la protezione dei dati personali o alla Commissione bulgara per la protezione dei dati personali. Contatto: privacy@carbonstealth.eu.
 
 ## 10. Legge applicabile e foro
 
 **10.1** Il Contratto è regolato dalla legge bulgara, salve le norme imperative del diritto dell’Unione (incluso il Reg. (UE) 2023/2854).
 
-**10.2** Per ogni controversia è competente in via esclusiva il giudice di Sofia, Bulgaria (art. 25 Reg. (UE) n. 1215/2012).
+**10.2** La competenza esclusiva per ogni controversia spetta ai giudici territorialmente competenti per la città di Sofia (Sofia-grad), Bulgaria (art. 25 Reg. (UE) n. 1215/2012).
 
 **10.3** Documenti del Contratto: le presenti condizioni e l’Allegato A. Per la protezione dei dati prevale l’Allegato A.

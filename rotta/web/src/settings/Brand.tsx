@@ -93,7 +93,7 @@ export function BrandSettings() {
               </Button>
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="brand-logo">
               {t('brand.logo')}
             </label>
@@ -101,6 +101,7 @@ export function BrandSettings() {
               id="brand-logo"
               type="file"
               accept="image/png,image/jpeg,image/webp"
+              className="block w-full max-w-full text-[14px] text-ink-2 file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-panel file:px-4 file:font-semibold file:text-ink hover:file:bg-road"
               disabled={uploadLogo.isPending}
               onChange={(e) => {
                 const file = e.target.files?.[0];

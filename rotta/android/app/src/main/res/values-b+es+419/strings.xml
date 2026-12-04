@@ -42,10 +42,10 @@
     <string name="rev_keep_note">Si te vuelves a conectar con el mismo nombre, se envían solas. Si no, se borran en 7 días.</string>
     <string name="rev_reactivate">Conectar de nuevo</string>
     <string name="rev_delete">Borrar los datos</string>
-    <string name="tab_today">Hoy</string>
     <string name="tab_stops">Paradas</string>
     <string name="tab_documents">Documentos</string>
-    <string name="tab_privacy">Privacidad</string>
+    <string name="tab_commesse">Pedidos</string>
+    <string name="tab_options">Configuración</string>
     <string name="tabs_label">Secciones</string>
     <string name="today_trip">Viaje %s</string>
     <string name="today_no_trip_title">Hoy no tienes viajes</string>
@@ -181,6 +181,20 @@
     <string name="rule_retention_text">Automáticamente, ubicación por ubicación</string>
     <string name="rule_viewers">La ven: %s</string>
     <string name="rule_viewers_text">Cada consulta queda registrada</string>
+    <string name="rule_route">Recorrido del viaje</string>
+    <string name="rule_route_off">No visible para la oficina</string>
+    <string name="rule_route_points">Visible: solo los puntos registrados</string>
+    <string name="rule_route_rebuilt">Visible: puntos registrados y recorrido reconstruido por carretera (estimación)</string>
+    <string name="rule_purposes">Motivos de consulta</string>
+    <string name="rule_purposes_none">Ninguno: la oficina no puede consultar las ubicaciones</string>
+    <string name="purpose_OPERATIONS">organización del servicio</string>
+    <string name="purpose_SAFETY">seguridad del conductor o emergencia</string>
+    <string name="purpose_ASSET">protección del vehículo y de la carga</string>
+    <string name="purpose_CUSTOMER_CLAIM">reclamo de un cliente sobre una entrega</string>
+    <string name="purpose_other">otro motivo: pregunta a la empresa</string>
+    <string name="rule_disciplinary">Uso disciplinario</string>
+    <string name="rule_disciplinary_no">No</string>
+    <string name="rule_disciplinary_yes">Solo para las ubicaciones registradas después de que la información lo prevea; cuentan los puntos registrados, no la reconstrucción</string>
     <string name="role_OWNER">el titular</string>
     <string name="role_ADMIN">los administradores</string>
     <string name="role_MANAGER">los responsables</string>
@@ -285,6 +299,8 @@
     <string name="notif_channel_messages">Mensajes de la oficina</string>
     <string name="notif_channel_trips">Viajes modificados</string>
     <string name="notif_channel_new_trips">Viajes nuevos</string>
+    <string name="sync_channel">Sincronización</string>
+    <string name="sync_notice">Actualizando viajes…</string>
     <string name="notif_message_title">Mensaje de la oficina</string>
     <string name="notif_message_public">Mensaje nuevo</string>
     <string name="notif_trip_new">Nuevo viaje para %1$s</string>
@@ -428,4 +444,54 @@
         <item quantity="many">No entregadas: %d (no cuentan)</item>
         <item quantity="other">No entregadas: %d (no cuentan)</item>
     </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">Historial</string>
+    <string name="upcoming_title">Hoy y los próximos días</string>
+    <string name="upcoming_empty_title">No hay viajes planificados</string>
+    <string name="upcoming_empty_text">Los viajes que la oficina te asigna para hoy y los próximos días aparecen aquí.</string>
+    <string name="day_today">Hoy</string>
+    <string name="day_tomorrow">Mañana</string>
+    <string name="commessa_code">Pedido %1$s</string>
+    <string name="commessa_ref">ref. %1$s</string>
+    <string name="on_behalf">Por cuenta de %1$s</string>
+    <string name="on_behalf_title">Por cuenta de</string>
+    <string name="options_app">App</string>
+    <string name="rule_reads_on_title">Confirmación de lectura: activa</string>
+    <string name="rule_reads_on_text">Cuando abres una parada, la oficina ve «Leída» para la versión que viste, sin la hora. Se borra cuando la parada se cierra. Aviso del %1$s.</string>
+    <string name="rule_reads_off_title">Confirmación de lectura: desactivada</string>
+    <string name="rule_reads_off_text">La oficina no ve si abriste las paradas.</string>
+    <string name="read_badge">Leída</string>
+    <string name="place_unload">Lugar de descarga</string>
+    <string name="place_load">Lugar de carga</string>
+    <string name="times_title">Horarios</string>
+    <string name="needs_title">Requisitos del lugar</string>
+    <string name="need_TAIL_LIFT">Plataforma elevadora</string>
+    <string name="need_PALLET_JACK">Transpaleta</string>
+    <string name="need_CRANE">Grúa</string>
+    <string name="need_FORKLIFT">Montacargas</string>
+    <string name="need_REFRIGERATED">Temperatura controlada</string>
+    <string name="loading_m">%1$s m de piso de carga</string>
+    <string name="origin_title">Origen de la carga</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d de %2$d parada hecha</item>
+        <item quantity="many">%1$d de %2$d paradas hechas</item>
+        <item quantity="other">%1$d de %2$d paradas hechas</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d parada sin pedido</item>
+        <item quantity="many">%d paradas sin pedido</item>
+        <item quantity="other">%d paradas sin pedido</item>
+    </plurals>
+    <string name="info_check_failed">No se pudo verificar. Inténtalo más tarde.</string>
+    <string name="rev_delete_title">¿Borrar los datos sin enviar?</string>
+    <string name="barcode_too_long">El código es demasiado largo y no se guardó.</string>
+    <string name="stop_gone">Esta parada ya no está: la oficina la quitó del viaje.</string>
+    <string name="odo_already">Los kilómetros ya están registrados: el nuevo valor no se guardó.</string>
+    <string name="delay_invalid">Retraso no válido: elige de 5 a 600 minutos, una nota de hasta 500 caracteres.</string>
+    <string name="rule_met">cumplida</string>
+    <string name="rule_unmet">todavía no</string>
+    <string name="chat_sent">Enviado</string>
+    <string name="history_loading">Cargando las posiciones…</string>
+    <string name="state_expanded">abierto</string>
+    <string name="state_collapsed">cerrado</string>
 </resources>

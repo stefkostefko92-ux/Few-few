@@ -1,12 +1,11 @@
 import express, { Router } from 'express';
 import { mapRows, parseCsvLines, type ImportError } from '../../domain/csv-import.js';
-import { centsSchema } from '../../domain/money.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
+import { customerIndex, matchOrders } from '../../services/order-import.js';
 import { badRequest, HttpError } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { eventsOf, settingsOf, type AppDeps } from '../deps.js';
-import { StopBody } from './trip-schema.js';
 
 /**
  * Вносът на поръчки от CSV (SPEC инв. 74): DISPATCHER+, до 1 MB и 500 реда. `?dryRun=1` само проверява;
@@ -27,27 +26,11 @@ export function tripImportRoutes(deps: AppDeps): Router {
       where: { companyId },
       select: { id: true, name: true },
     });
-    const byName = new Map(customers.map((c) => [c.name.trim().toLowerCase(), c.id]));
-    const ready = trips.map((t) => {
-      const customerId = t.customerName ? byName.get(t.customerName.toLowerCase()) : undefined;
-      if (t.customerName && !customerId) {
-        errors.push({ line: t.line, field: 'cliente', code: 'CUSTOMER_NOT_FOUND' });
-      }
-      if (t.priceCents !== null && !centsSchema.safeParse(t.priceCents).success) {
-        errors.push({ line: t.line, field: 'prezzo', code: 'AMOUNT' });
-      }
-      const stops = t.stops.map((s, i) => {
-        const p = StopBody.safeParse({ ...s, seq: i + 1 });
-        if (!p.success) {
-          for (const issue of p.error.issues) {
-            errors.push({ line: t.line, field: issue.path.join('.'), code: 'INVALID' });
-          }
-        }
-        return p.success ? p.data : null;
-      });
-      return { ...t, customerId: customerId ?? null, stops };
-    });
-    const sorted: ImportError[] = errors.sort((a, b) => a.line - b.line).slice(0, 200);
+    const matched = matchOrders(trips, customerIndex(customers), { customerRequired: false });
+    const ready = matched.orders;
+    const sorted: ImportError[] = [...errors, ...matched.errors]
+      .sort((a, b) => a.line - b.line)
+      .slice(0, 200);
     const stopCount = ready.reduce((n, t) => n + t.stops.length, 0);
 
     if (dryRun) {

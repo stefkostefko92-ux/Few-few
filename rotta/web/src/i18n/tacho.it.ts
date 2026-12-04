@@ -15,6 +15,9 @@ export const tachoIt = {
   'tacho.err.NOT_DRIVER_CARD':
     'Questo non è un file di carta del conducente (forse è del veicolo o di un altro tipo).',
   'tacho.err.CARD_FILE': 'Il file della carta è incompleto o danneggiato. Scaricalo di nuovo.',
+  'tacho.err.TOO_LARGE': 'Il file supera 2 MB: non è un file della carta del conducente.',
+  'tacho.err.span': 'Periodo massimo: {n} giorni.',
+  'tacho.pickDriver': 'Scegli prima l’autista: il file si collega alla sua carta.',
   'tacho.err.ALREADY_IMPORTED': 'Questo file è già stato caricato.',
   'tacho.none': 'Nessun dato per questo periodo. Carica il file della carta dell’autista.',
   'tacho.lastImport': 'Ultimo caricamento: {at}',

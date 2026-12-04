@@ -1,18 +1,19 @@
-import { Router, type Response } from 'express';
-import { LANDING_LANGS, LANDING_PATH, type LandingLang } from '../../landing/content.js';
-import { LANDING, LANDING_UPDATED, renderLanding, type LandingPlan } from '../../landing/render.js';
+import { Router, type Request, type Response } from 'express';
+import { INDEXNOW_KEY, llmsTxt, robotsTxt, sitemapXml } from '../../landing/discovery.js';
+import { renderNotFound } from '../../landing/notfound.js';
+import { renderPage } from '../../landing/pages.js';
+import type { LandingPlan } from '../../landing/render.js';
+import { pageAt, SITE_PREFIXES } from '../../landing/site.js';
 import { SESSION_COOKIE } from '../guards.js';
-import { builtInTerms } from './legal.js';
 import type { AppDeps } from '../deps.js';
 
 /**
- * Публичната страница на Rotta (SPEC инв. 76): `/` без сесия, `/en/`, `/bg/`. Със сесия `/` е приложението
- * (адресите на приложението, поканите и Revolut не се сменят). Само тези страници и техните файлове са за
- * търсачките — всичко останало е `noindex` (инв. 30).
+ * Публичният сайт на Rotta (SPEC инв. 76, 88): страниците от регистъра в `landing/site.ts` на it, en и bg.
+ * Със сесия `/` е приложението (адресите на приложението, поканите и Revolut не се сменят). Само тези страници и
+ * техните файлове са за търсачките — всичко останало е `noindex` (инв. 30).
  */
 
-/** Ключът за IndexNow — публичен по протокола (https://www.indexnow.org/documentation). */
-export const INDEXNOW_KEY = '75812b45f292e5fc1072e60368bd60ae';
+export { INDEXNOW_KEY };
 const PLAN_TTL_MS = 60_000;
 
 function indexable(res: Response): void {
@@ -23,6 +24,14 @@ function indexable(res: Response): void {
 
 const hasSession = (cookie: string | undefined): boolean =>
   (cookie ?? '').split(';').some((c) => c.trim().startsWith(`${SESSION_COOKIE}=`));
+
+/** Другата форма на адреса (с или без „/“ в края), ако тя е страница от регистъра. */
+function canonicalOf(path: string): string | null {
+  if (path === '/it' || path === '/it/') return '/';
+  if (path === '/') return null;
+  const other = path.endsWith('/') ? path.slice(0, -1) : `${path}/`;
+  return pageAt(other) ? other : null;
+}
 
 export function landingRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -41,105 +50,45 @@ export function landingRoutes(deps: AppDeps): Router {
     return rows;
   }
 
-  const page = (lang: LandingLang) => async (_req: unknown, res: Response) => {
-    indexable(res);
-    res.type('html').send(renderLanding(lang, await plans(), origin));
-  };
-
-  // Без наклонена черта в края → с нея (един адрес на страница); /it → / (италианският е по подразбиране).
-  r.get(['/en', '/bg', '/it'], (req, res, next) => {
-    if (req.path.startsWith('/it')) return res.redirect(301, '/');
-    if (!req.path.endsWith('/')) return res.redirect(301, `${req.path}/`);
-    next();
-  });
-  r.get('/', async (req, res, next) => {
-    // Влязлият потребител отива направо в приложението (SPA fallback след нас).
-    if (hasSession(req.headers.cookie)) return next();
-    await page('it')(req, res);
-  });
-  r.get('/en/', page('en'));
-  r.get('/bg/', page('bg'));
-
   r.get('/robots.txt', (_req, res) => {
     indexable(res);
-    res
-      .type('text/plain')
-      .send(
-        [
-          'User-agent: *',
-          'Allow: /$',
-          ...LANDING_LANGS.filter((l) => l !== 'it').map((l) => `Allow: ${LANDING_PATH[l]}`),
-          'Allow: /landing/',
-          'Allow: /fonts/',
-          'Allow: /legale/',
-          'Allow: /llms.txt',
-          'Disallow: /',
-          '',
-          `Sitemap: ${origin}/sitemap.xml`,
-          '',
-        ].join('\n'),
-      );
+    res.type('text/plain').send(robotsTxt(origin));
   });
-
   r.get('/sitemap.xml', (_req, res) => {
     indexable(res);
-    const alternates =
-      LANDING_LANGS.map(
-        (l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${origin}${LANDING_PATH[l]}"/>`,
-      ).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/"/>`;
-    const urls = LANDING_LANGS.map(
-      (l) =>
-        `<url><loc>${origin}${LANDING_PATH[l]}</loc><lastmod>${LANDING_UPDATED}</lastmod>` +
-        `<changefreq>monthly</changefreq><priority>${l === 'it' ? '1.0' : '0.8'}</priority>${alternates}</url>`,
-    ).join('');
-    res
-      .type('application/xml')
-      .send(
-        '<?xml version="1.0" encoding="UTF-8"?>\n' +
-          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
-          `${urls}</urlset>\n`,
-      );
+    res.type('application/xml').send(sitemapXml(origin));
   });
-
   r.get('/llms.txt', (_req, res) => {
     indexable(res);
-    const it = LANDING.it;
-    res
-      .type('text/plain')
-      .send(
-        [
-          '# Rotta',
-          '',
-          `> ${LANDING.en.description}`,
-          '',
-          'Rotta is a cloud TMS for Italian road hauliers (conto terzi) with an Android app for drivers, made by Carbon Stealth VCC (EU).',
-          '',
-          '## Pages',
-          `- [Rotta (italiano)](${origin}/): ${it.description}`,
-          `- [Rotta (English)](${origin}/en/): ${LANDING.en.description}`,
-          `- [Rotta (български)](${origin}/bg/): ${LANDING.bg.description}`,
-          '',
-          '## What it does',
-          ...LANDING.en.rules.items.map((x) => `- ${x.title}: ${x.text}`),
-          '',
-          '## Facts',
-          ...LANDING.en.faq.items.map((x) => `- ${x.q} ${x.a}`),
-          '',
-          '## Legal',
-          `- [Subscription terms (Italian, PDF)](${builtInTerms(origin).conditionsUrl})`,
-          `- [Data processing agreement, art. 28 GDPR (Italian, PDF)](${builtInTerms(origin).dpaUrl})`,
-          `- Publisher: Carbon Stealth VCC, https://carbonstealth.eu`,
-          '',
-        ].join('\n'),
-      );
+    res.type('text/plain').send(llmsTxt(origin));
   });
 
-  const key = (_req: unknown, res: Response) => {
+  const key = (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.type('text/plain').send(INDEXNOW_KEY);
   };
   r.get('/indexnow-key.txt', key);
   r.get(`/${INDEXNOW_KEY}.txt`, key);
+
+  // Всяка страница от регистъра — точно на каноничния си адрес; другата форма → 301; непознат адрес под
+  // /funzionalita/, /en/, /bg/ → 404 на езика му. Останалото отива към приложението (SPA fallback след нас).
+  r.use(async (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const path = req.path;
+    const hit = pageAt(path);
+    if (hit) {
+      // Влязлият потребител отива направо в приложението.
+      if (hit.id === 'home' && hit.lang === 'it' && hasSession(req.headers.cookie)) return next();
+      indexable(res);
+      const ctx = { origin, plans: hit.id === 'home' ? await plans() : [] };
+      return res.type('html').send(renderPage(hit.id, hit.lang, ctx));
+    }
+    const canonical = canonicalOf(path);
+    if (canonical) return res.redirect(301, canonical);
+    const site = SITE_PREFIXES.find((s) => path.startsWith(s.prefix));
+    if (site) return res.status(404).type('html').send(renderNotFound(site.lang, origin));
+    next();
+  });
 
   return r;
 }

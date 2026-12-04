@@ -16,6 +16,9 @@ export const tachoEn: Record<keyof typeof tachoIt, string> = {
   'tacho.err.NOT_DRIVER_CARD':
     'This is not a driver card file (it may be a vehicle file or another type).',
   'tacho.err.CARD_FILE': 'The card file is incomplete or damaged. Download it again.',
+  'tacho.err.TOO_LARGE': 'The file is over 2 MB: it is not a driver card file.',
+  'tacho.err.span': 'Maximum period: {n} days.',
+  'tacho.pickDriver': 'Choose the driver first: the file is linked to their card.',
   'tacho.err.ALREADY_IMPORTED': 'This file has already been uploaded.',
   'tacho.none': 'No data for this period. Upload the driver’s card file.',
   'tacho.lastImport': 'Last upload: {at}',

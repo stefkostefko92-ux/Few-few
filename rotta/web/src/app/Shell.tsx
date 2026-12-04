@@ -31,6 +31,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/', icon: 'Today', label: 'nav.today' },
       { to: '/piano', icon: 'CalendarMonth', label: 'nav.plan' },
+      { to: '/commesse', icon: 'Inventory2', label: 'nav.commesse' },
       { to: '/viaggi', icon: 'Route', label: 'nav.trips' },
       { to: '/mappa', icon: 'Map', label: 'nav.map' },
     ],

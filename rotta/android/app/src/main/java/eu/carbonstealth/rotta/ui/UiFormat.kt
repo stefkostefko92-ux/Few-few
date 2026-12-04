@@ -32,6 +32,10 @@ object UiFormat {
         else -> String.format(locale, "%d km", Math.round(distanceM / 1000.0))
     }
 
+    /** Loading metres from tenths: „6,5“, „6“ — as the office types them (server inv. 86). */
+    fun metres(dm: Int, locale: Locale): String =
+        if (dm % 10 == 0) (dm / 10).toString() else String.format(locale, "%.1f", dm / 10.0)
+
     fun duration(res: Resources, ms: Long): String {
         val minutes = (ms / 60_000).coerceAtLeast(0)
         return if (minutes >= 60) {

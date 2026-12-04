@@ -24,6 +24,10 @@ const today = romeDate(new Date());
 interface Tracking {
   active: boolean;
   live: boolean;
+  route: boolean;
+  reconstruction: boolean;
+  purposes: string[];
+  disciplinaryUse: boolean;
 }
 interface LiveItem {
   tripId: string;
@@ -57,29 +61,40 @@ describe('позициите в уеба', { skip }, () => {
     return me.json.tracking as Tracking | null;
   };
 
-  test('80: /me казва дали профилът е включен и дали потребителят вижда позициите', async () => {
-    assert.deepEqual(await trackingOf(dispA), { active: false, live: true });
-    assert.deepEqual(await trackingOf(viewerA), { active: false, live: false });
+  test('80, 83: /me казва дали профилът е включен, кой вижда позициите и пътя и с каква цел', async () => {
+    const off = {
+      active: false,
+      live: false,
+      route: false,
+      reconstruction: false,
+      purposes: [],
+      disciplinaryUse: false,
+    };
+    assert.deepEqual(await trackingOf(dispA), off, 'нов профил — никой (privacy by default)');
+    assert.deepEqual(await trackingOf(viewerA), off);
     const owner = await login(h, A.users.OWNER);
-    assert.deepEqual(await trackingOf(owner), { active: false, live: false }, 'по подразбиране');
+    assert.deepEqual(await trackingOf(owner), off);
 
     await enableTracking(h, A.id);
-    assert.deepEqual(await trackingOf(dispA), { active: true, live: true });
+    const on = { ...off, active: true, live: true, route: true, purposes: ['OPERATIONS'] };
+    assert.deepEqual(await trackingOf(dispA), on);
+    assert.deepEqual(await trackingOf(viewerA), { ...on, live: false, route: false });
     await h.db.complianceProfile.update({
       where: { companyId: A.id },
-      data: { liveViewRoles: ['OWNER'] },
+      data: { liveViewRoles: ['OWNER'], routeView: false, routeClause: null },
     });
-    assert.deepEqual(await trackingOf(owner), { active: true, live: true });
-    assert.deepEqual(await trackingOf(dispA), { active: true, live: false }, 'ролята е махната');
+    assert.deepEqual(await trackingOf(owner), { ...on, route: false });
+    assert.deepEqual(
+      await trackingOf(dispA),
+      { ...on, live: false, route: false },
+      'ролята е махната',
+    );
     assert.equal(
-      (await call(h, 'GET', '/api/v1/live', { cookie: dispA })).status,
+      (await call(h, 'GET', '/api/v1/live?purpose=OPERATIONS', { cookie: dispA })).status,
       403,
       'сървърът проверява наново',
     );
-    await h.db.complianceProfile.update({
-      where: { companyId: A.id },
-      data: { liveViewRoles: ['MANAGER', 'DISPATCHER'] },
-    });
+    await enableTracking(h, A.id);
   });
 
   test('80: /live носи честотата, курса и камиона; /map остава без позиции', async () => {
@@ -105,7 +120,7 @@ describe('позициите в уеба', { skip }, () => {
     });
     assert.equal(p.json.accepted, 1);
 
-    const live = await call(h, 'GET', '/api/v1/live', { cookie: dispA });
+    const live = await call(h, 'GET', '/api/v1/live?purpose=OPERATIONS', { cookie: dispA });
     assert.equal(live.status, 200);
     assert.equal(live.json.samplingSeconds, 600);
     const item = (live.json.live as LiveItem[]).find((x) => x.tripId === t.tripId);
@@ -133,7 +148,10 @@ describe('позициите в уеба', { skip }, () => {
       'градът — за списъка без координати',
     );
 
-    assert.equal((await call(h, 'GET', '/api/v1/live', { cookie: viewerA })).status, 403);
+    assert.equal(
+      (await call(h, 'GET', '/api/v1/live?purpose=OPERATIONS', { cookie: viewerA })).status,
+      403,
+    );
   });
 
   test('80: повторното геокодиране без геокодер — 409; права, вход и обхват на датата', async () => {

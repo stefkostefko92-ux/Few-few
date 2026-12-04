@@ -1,141 +1,13 @@
 import { z } from 'zod';
-import { Role } from './session-schemas';
+import { AccessPurpose, Role } from './session-schemas';
 
 /** Формата на отговорите на /api/v1 (сървър src/http/routes). Непознатите полета се изпускат. */
 
 export * from './session-schemas';
+export * from './trip-schemas';
 
 const id = z.string();
-const when = z.string().nullable();
-
 const Person = z.object({ id, firstName: z.string(), lastName: z.string() });
-const Plate = z.object({ id, plate: z.string() });
-export const TripStatus = z.enum(['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']);
-export type TripStatus = z.infer<typeof TripStatus>;
-export const StopStatus = z.enum(['PENDING', 'DONE', 'FAILED']);
-export type StopStatus = z.infer<typeof StopStatus>;
-export const StopKind = z.enum(['PICKUP', 'DELIVERY']);
-export type StopKind = z.infer<typeof StopKind>;
-
-export const BoardStop = z.object({
-  id,
-  seq: z.number(),
-  kind: StopKind,
-  name: z.string(),
-  city: z.string().nullable(),
-  province: z.string().nullable(),
-  status: StopStatus,
-  windowFrom: when,
-  windowTo: when,
-  requiredAt: when,
-  completedAt: when,
-  outcomeCode: z.string().nullable(),
-  expectedCents: z.number().nullable(),
-  collectedCents: z.number().nullable(),
-  parcels: z.object({ total: z.number(), scanned: z.number() }),
-  proofs: z.number(),
-  /** Сигналът „закъснение“ от шофьора (SPEC инв. 57), само на чакаща спирка. */
-  delay: z
-    .object({ reason: z.string(), note: z.string().nullable(), at: z.string(), etaAt: z.string() })
-    .nullable(),
-});
-export type BoardStop = z.infer<typeof BoardStop>;
-export const BoardTrip = z.object({
-  id,
-  reference: z.string().nullable(),
-  status: TripStatus,
-  notes: z.string().nullable(),
-  driver: Person.nullable(),
-  vehicle: Plate.nullable(),
-  trailer: Plate.nullable(),
-  stops: z.array(BoardStop),
-  session: z.object({ startedAt: when, onBreak: z.boolean() }).nullable(),
-  /** Чеклистът преди тръгване (SPEC инв. 58): попълнен ли е и колко „не“ има. */
-  checklist: z.object({ submittedAt: z.string(), issues: z.number() }).nullable(),
-});
-export type BoardTrip = z.infer<typeof BoardTrip>;
-export const Board = z.object({ date: z.string(), live: z.boolean(), trips: z.array(BoardTrip) });
-export type Board = z.infer<typeof Board>;
-
-export const TripRow = z.object({
-  id,
-  date: z.string(),
-  reference: z.string().nullable(),
-  status: TripStatus,
-  driverId: z.string().nullable(),
-  vehicleId: z.string().nullable(),
-  trailerId: z.string().nullable(),
-  notes: z.string().nullable(),
-  version: z.number(),
-  /** Възложителят и цената без ДДС (SPEC инв. 71). */
-  customerId: z.string().nullable().optional(),
-  priceCents: z.number().nullable().optional(),
-  driver: Person.nullable(),
-  vehicle: Plate.nullable(),
-  _count: z.object({ stops: z.number() }),
-});
-export type TripRow = z.infer<typeof TripRow>;
-export const TripList = z.object({ trips: z.array(TripRow) });
-
-export const Attachment = z.object({
-  id,
-  kind: z.enum(['PHOTO', 'SCAN', 'SIGNATURE', 'LEGAL_BASIS']),
-  createdAt: z.string(),
-  sizeBytes: z.number(),
-});
-export const Stop = z.object({
-  id,
-  seq: z.number(),
-  kind: StopKind,
-  customerId: z.string().nullable(),
-  name: z.string(),
-  address: z.string(),
-  city: z.string().nullable(),
-  /** Координатите на адреса — за пътя на курса на картата (SPEC инв. 80). */
-  lat: z.number().nullable().optional(),
-  lng: z.number().nullable().optional(),
-  postalCode: z.string().nullable(),
-  province: z.string().nullable(),
-  country: z.string(),
-  windowFrom: when,
-  windowTo: when,
-  requiredAt: when,
-  notes: z.string().nullable(),
-  goodsDescription: z.string().nullable(),
-  packageCount: z.number().nullable(),
-  /** Товарителницата (SPEC инв. 70). */
-  consignorName: z.string().nullable().optional(),
-  consignorAddress: z.string().nullable().optional(),
-  consigneeName: z.string().nullable().optional(),
-  packaging: z.string().nullable().optional(),
-  marks: z.string().nullable().optional(),
-  dangerousGoods: z.string().nullable().optional(),
-  grossWeightGrams: z.number().nullable().optional(),
-  expectedCents: z.number().nullable(),
-  collectedCents: z.number().nullable(),
-  status: StopStatus,
-  outcomeCode: z.string().nullable(),
-  outcomeNote: z.string().nullable(),
-  completedAt: when,
-  podEmailedAt: when,
-  delayReason: z.string().nullable(),
-  delayNote: z.string().nullable(),
-  delayAt: when,
-  delayEtaAt: when,
-  /** Планираната отсечка от предишната спирка (SPEC инв. 59). */
-  legDistanceM: z.number().nullable().optional(),
-  legDurationS: z.number().nullable().optional(),
-  parcels: z.array(z.object({ barcode: z.string(), scannedAt: when })),
-  attachments: z.array(Attachment),
-});
-export type Stop = z.infer<typeof Stop>;
-export const TripDetail = z.object({
-  trip: TripRow.omit({ _count: true }).extend({
-    trailer: Plate.nullable(),
-    stops: z.array(Stop),
-  }),
-});
-export type TripDetail = z.infer<typeof TripDetail>['trip'];
 
 export const Account = z.object({
   email: z.string(),
@@ -223,6 +95,12 @@ export const Profile = z.object({
   retentionDays: z.number(),
   maxSessionHours: z.number(),
   liveViewRoles: z.array(z.string()),
+  /** Пътят на шофьора (SPEC инв. 83). */
+  accessPurposes: z.array(AccessPurpose).default([]),
+  routeView: z.boolean().default(false),
+  routeClause: z.string().nullable().default(null),
+  routeReconstruction: z.boolean().default(false),
+  disciplinaryUse: z.boolean().default(false),
 });
 export type Profile = z.infer<typeof Profile>;
 export const ExportStatus = z.object({

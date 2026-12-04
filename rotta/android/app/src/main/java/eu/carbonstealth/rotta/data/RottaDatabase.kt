@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TripEntity::class, StopEntity::class, ParcelEntity::class, OutboxOp::class, ProofEntity::class,
         TrackEntity::class, TrackSessionEntity::class, MessageEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class RottaDatabase : RoomDatabase() {
@@ -80,9 +80,29 @@ abstract class RottaDatabase : RoomDatabase() {
             }
         }
 
+        /** 7 → 8: the stop detail — the order, what the place needs, the loading metres and „Letta“ (inv. 47). */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE stop ADD COLUMN version INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE stop ADD COLUMN readVersion INTEGER")
+                db.execSQL("ALTER TABLE stop ADD COLUMN commessaId TEXT")
+                db.execSQL("ALTER TABLE stop ADD COLUMN commessaNumber INTEGER")
+                db.execSQL("ALTER TABLE stop ADD COLUMN commessaYear INTEGER")
+                db.execSQL("ALTER TABLE stop ADD COLUMN commessaRef TEXT")
+                db.execSQL("ALTER TABLE stop ADD COLUMN commessaCustomer TEXT")
+                db.execSQL("ALTER TABLE stop ADD COLUMN needs TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE stop ADD COLUMN loadingDm INTEGER")
+                db.execSQL("ALTER TABLE outbox ADD COLUMN version INTEGER")
+            }
+        }
+
+        val MIGRATIONS = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+        )
+
         fun open(context: Context): RottaDatabase =
             Room.databaseBuilder(context, RottaDatabase::class.java, "rotta.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(*MIGRATIONS)
                 .build()
     }
 }

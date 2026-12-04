@@ -1,4 +1,5 @@
 import type { Block, Ctx } from './document.js';
+import { SAMPLING_SECONDS } from '../domain/tracking.js';
 import { SUPPLIER } from './supplier.js';
 
 /**
@@ -27,7 +28,7 @@ export function dpa(c: Ctx): Block[] {
   h('2. Natura e finalità');
   p(
     '',
-    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, se attivata dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
+    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
   );
 
   h('3. Interessati e categorie di dati');
@@ -37,11 +38,15 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Personale del Titolare (utenti ufficio):',
-    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.',
+    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.',
   );
   li(
     'Clienti finali, mittenti, destinatari:',
-    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (senza indirizzo IP).',
+    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).',
+  );
+  li(
+    'Tutti gli utenti del servizio (ufficio, autisti, portale):',
+    'indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP fino alla rotazione periodica dei log.',
   );
   p(
     '',
@@ -96,6 +101,10 @@ export function dpa(c: Ctx): Block[] {
     'conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).',
   );
   li(
+    'Register S.p.A. — Register.it (Italia, UE):',
+    'casella email del Responsabile: richieste degli interessati e comunicazioni con il Titolare.',
+  );
+  li(
     'Google — Firebase Cloud Messaging:',
     'solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).',
   );
@@ -132,7 +141,7 @@ export function dpa(c: Ctx): Block[] {
   h('11. Disposizioni finali');
   p(
     '',
-    'Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, foro esclusivo di Sofia).',
+    'Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, competenza esclusiva dei giudici territorialmente competenti per la città di Sofia).',
   );
 
   h('12. Misure tecniche e organizzative (art. 32 GDPR)');
@@ -162,14 +171,21 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Geolocalizzazione:',
-    'posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 60–900 secondi; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.',
+    `posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza ${SAMPLING_SECONDS.min}–${SAMPLING_SECONDS.max} secondi, sotto 300 secondi solo con motivazione scritta registrata; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.`,
+  );
+  li(
+    'Posizioni dal vivo e percorso del viaggio:',
+    'nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato.',
   );
   li(
     'Audit:',
-    'il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura dello storico posizioni e ogni esportazione sono registrate.',
+    'il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.',
   );
   li('Log:', 'mai coordinate, email, token o valori di input non validi.');
-  li('Rete:', 'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.');
+  li(
+    'Rete:',
+    'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.',
+  );
   li(
     'Hosting e backup:',
     'UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.',

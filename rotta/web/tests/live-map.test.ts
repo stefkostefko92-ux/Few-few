@@ -59,8 +59,8 @@ test('each driver takes the colour of their trip; a trip from another day is gre
   expect(f[2]!.properties).toMatchObject({ color: COLORS[2], fill: GREY });
 });
 
-test('the track summary counts samples, first and last time and straight-line km', () => {
-  expect(trackSummary([])).toEqual({ count: 0, from: null, to: null, km: 0 });
+test('the track summary counts samples, first and last time', () => {
+  expect(trackSummary([])).toEqual({ count: 0, from: null, to: null });
   const s = trackSummary([
     { recordedAt: ago(1200), lat: 44.0, lng: 11.0, accuracyM: 10 },
     { recordedAt: ago(600), lat: 44.0, lng: 11.1, accuracyM: 10 },
@@ -69,7 +69,4 @@ test('the track summary counts samples, first and last time and straight-line km
   expect(s.count).toBe(3);
   expect(s.from).toBe(ago(1200));
   expect(s.to).toBe(ago(0));
-  // 0.1° of longitude at 44° N ≈ 8.0 km, 0.1° of latitude ≈ 11.1 km.
-  expect(s.km).toBeGreaterThan(18.8);
-  expect(s.km).toBeLessThan(19.5);
 });

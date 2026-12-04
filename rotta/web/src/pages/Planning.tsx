@@ -1,58 +1,75 @@
 import { useState, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { TripRow } from '@/api/schemas';
-import { useDrivers, useMoveTrip, useTrips } from '@/api/queries';
+import { useCommesse, type Commessa } from '@/api/commesse';
+import { errorKey } from '@/api/errors';
+import { useDrivers, useTrips } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
-import { addDays, dayLabel, isIsoDate, todayIso, weekStart } from '@/lib/format';
+import { addDays, isIsoDate, todayIso, weekStart } from '@/lib/format';
+import { CommessePanel } from '@/planning/CommessePanel';
+import { DayStrip } from '@/planning/DayStrip';
+import { PlanDialog } from '@/planning/PlanDialog';
+import { Timeline, type PlanRow } from '@/planning/Timeline';
+import { COMMESSA_TYPE, TRIP_TYPE, usePlanner } from '@/planning/usePlanner';
 import { Button, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Notice, PageHeader } from '@/ui/Page';
 
-const NONE = 'none';
-const STATUS_BAR: Record<TripRow['status'], string> = {
-  PLANNED: 'bg-line-strong',
-  IN_PROGRESS: 'bg-amber',
-  COMPLETED: 'bg-sky',
-  CANCELLED: 'bg-danger',
-};
-
-/** Планът на седмицата: шофьор × ден. Курсът се влачи към друг шофьор или ден; приключените не мърдат. */
+/**
+ * Планът на деня по часове (SPEC инв. 85): шофьорите по редове, 00–23 по колони, лента със седмицата отгоре и
+ * свободните commesse вдясно. Commessa, пусната върху шофьор и час, влиза в курса му за деня или в нов курс.
+ */
 export function Planning() {
-  const { t, tag } = useI18n();
+  const { t } = useI18n();
   const me = useSession();
   const editable = can(me, 'DISPATCHER');
   const [params, setParams] = useSearchParams();
-  const raw = params.get('w') ?? '';
-  const from = weekStart(isIsoDate(raw) ? raw : todayIso());
+  // `?w=` е старият адрес на седмицата — денят е нейният понеделник.
+  const raw = params.get('d') ?? params.get('w') ?? '';
+  const day = isIsoDate(raw) ? raw : todayIso();
+  const from = weekStart(day);
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-  const to = days[6]!;
-  const trips = useTrips(from, to);
+  const trips = useTrips(from, days[6]!);
   const drivers = useDrivers();
-  const move = useMoveTrip();
-  const [over, setOver] = useState<string | null>(null);
+  const free = useCommesse({ state: 'DA_PIANIFICARE' });
+  const planner = usePlanner(day);
+  const [picking, setPicking] = useState<Commessa | null>(null);
 
-  const rows = [
-    ...(drivers.data ?? [])
-      .filter((d) => d.active)
-      .map((d) => ({ id: d.id, name: `${d.firstName} ${d.lastName}` })),
-    { id: NONE, name: t('plan.unassigned') },
+  const all = trips.data ?? [];
+  const counts = new Map(days.map((d) => [d, all.filter((x) => x.date.slice(0, 10) === d).length]));
+  const dayTrips = all.filter((x) => x.date.slice(0, 10) === day);
+  const active: PlanRow[] = (drivers.data ?? [])
+    .filter((d) => d.active)
+    .map((d) => ({ driverId: d.id, name: `${d.firstName} ${d.lastName}` }));
+  // A trip of a driver deactivated since then keeps a row, so the day shows every trip it counts.
+  const former = new Map<string, string>();
+  for (const x of dayTrips) {
+    if (x.driver && !active.some((r) => r.driverId === x.driver!.id)) {
+      former.set(x.driver.id, `${x.driver.firstName} ${x.driver.lastName}`);
+    }
+  }
+  const unassigned: PlanRow = { driverId: null, name: t('plan.unassigned') };
+  const rows: PlanRow[] = [
+    ...active,
+    ...[...former].map(([driverId, name]) => ({ driverId, name })),
+    unassigned,
   ];
-  const cell = (driverId: string, day: string) =>
-    (trips.data ?? []).filter(
-      (x) => (x.driverId ?? NONE) === driverId && x.date.slice(0, 10) === day,
-    );
+  const failed = trips.error ?? drivers.error ?? free.error;
+  const setDay = (d: string) => setParams(d === todayIso() ? {} : { d });
 
-  const onDrop = (e: DragEvent, driverId: string, day: string) => {
-    e.preventDefault();
-    setOver(null);
-    const id = e.dataTransfer.getData('text/rotta-trip');
-    const trip = trips.data?.find((x) => x.id === id);
-    // Курс в ход, приключен или отменен не сменя деня и шофьора (инв. 55; сървърът също отказва).
-    if (!trip || trip.status !== 'PLANNED') return;
-    const newDriver = driverId === NONE ? null : driverId;
-    if (trip.driverId === newDriver && trip.date.slice(0, 10) === day) return;
-    move.mutate({ id, date: day, driverId: newDriver });
+  const onDropLane = (driverId: string | null, startMinute: number | null, e: DragEvent) => {
+    const commessaId = e.dataTransfer.getData(COMMESSA_TYPE);
+    if (commessaId) {
+      const c = free.data?.find((x) => x.id === commessaId);
+      if (c) planner.placeCommessa(c, driverId, startMinute);
+      return;
+    }
+    const trip = all.find((x) => x.id === e.dataTransfer.getData(TRIP_TYPE));
+    if (trip) planner.moveTrip(trip, { date: day, driverId, startMinute });
+  };
+  const onDropDay = (d: string, e: DragEvent) => {
+    const trip = all.find((x) => x.id === e.dataTransfer.getData(TRIP_TYPE));
+    if (trip) planner.moveTrip(trip, { date: d });
   };
 
   return (
@@ -61,98 +78,70 @@ export function Planning() {
         <IconButton
           icon="ChevronLeft"
           label={t('date.weekPrev')}
-          onClick={() => setParams({ w: addDays(from, -7) })}
+          onClick={() => setDay(addDays(day, -7))}
         />
         <Button small variant="ghost" onClick={() => setParams({})}>
-          {t('date.thisWeek')}
+          {t('date.today')}
         </Button>
         <IconButton
           icon="ChevronRight"
           label={t('date.weekNext')}
-          onClick={() => setParams({ w: addDays(from, 7) })}
+          onClick={() => setDay(addDays(day, 7))}
         />
+        {editable && (
+          <Link
+            to={`/viaggi/nuovo?d=${day}`}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-sky px-4 font-semibold text-on-sky"
+          >
+            <Icon name="Add" size={18} />
+            {t('trips.new')}
+          </Link>
+        )}
       </PageHeader>
       {editable && <p className="-mt-3 mb-4 text-[13px] text-ink-3">{t('plan.hint')}</p>}
-      {move.isError && <Notice tone="error">{t('error.generic')}</Notice>}
-      <div className="overflow-x-auto rounded-3xl border border-line bg-panel shadow-panel">
-        <table className="w-full min-w-[980px] table-fixed border-collapse text-[13px]">
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                className="w-44 border-b border-line px-4 py-3 text-left font-semibold text-ink-3"
-              />
-              {days.map((d) => (
-                <th
-                  key={d}
-                  scope="col"
-                  className={`border-b border-line px-2 py-3 text-left font-semibold first-letter:uppercase ${
-                    d === todayIso() ? 'text-amber' : 'text-ink-2'
-                  }`}
-                >
-                  {dayLabel(d, tag, { month: 'short' })}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="align-top">
-                <th scope="row" className="border-b border-line px-4 py-3 text-left font-semibold">
-                  {r.name}
-                </th>
-                {days.map((d) => {
-                  const key = `${r.id}:${d}`;
-                  return (
-                    <td
-                      key={d}
-                      onDragOver={(e) => {
-                        if (!editable) return;
-                        e.preventDefault();
-                        setOver(key);
-                      }}
-                      onDragLeave={() => setOver((o) => (o === key ? null : o))}
-                      onDrop={(e) => onDrop(e, r.id, d)}
-                      className={`h-24 border-b border-l border-line p-1.5 ${over === key ? 'bg-road' : ''}`}
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        {cell(r.id, d).map((trip) => (
-                          <Link
-                            key={trip.id}
-                            to={`/viaggi/${trip.id}`}
-                            draggable={editable && trip.status === 'PLANNED'}
-                            onDragStart={(e) => e.dataTransfer.setData('text/rotta-trip', trip.id)}
-                            className="group flex overflow-hidden rounded-xl border border-line bg-panel-2 hover:border-ink-3"
-                          >
-                            <span className={`w-1 shrink-0 ${STATUS_BAR[trip.status]}`} />
-                            <span className="min-w-0 px-2 py-1.5">
-                              <span className="num block truncate font-semibold">
-                                {trip.vehicle?.plate ?? trip.reference ?? '—'}
-                              </span>
-                              <span className="block truncate text-ink-3">
-                                {t('plan.stops', { n: trip._count.stops })}
-                              </span>
-                            </span>
-                          </Link>
-                        ))}
-                        {editable && (
-                          <Link
-                            to={`/viaggi/nuovo?d=${d}${r.id === NONE ? '' : `&driver=${r.id}`}`}
-                            aria-label={`${t('trips.new')} — ${r.name}, ${d}`}
-                            className="grid h-7 place-items-center rounded-xl text-ink-3 opacity-0 hover:bg-road focus:opacity-100 [td:hover_&]:opacity-100"
-                          >
-                            <Icon name="Add" size={18} />
-                          </Link>
-                        )}
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <DayStrip
+        days={days}
+        day={day}
+        counts={counts}
+        editable={editable}
+        onPick={setDay}
+        onDropTrip={onDropDay}
+      />
+      <div aria-live="polite" className="empty:hidden mb-4">
+        {planner.status && (
+          <Notice tone={planner.status.tone === 'ok' ? 'ok' : 'error'}>
+            {planner.status.text}
+          </Notice>
+        )}
       </div>
+      {failed && <Notice tone="error">{t(errorKey(failed))}</Notice>}
+      {(trips.isPending || drivers.isPending) && (
+        <p role="status" className="mb-2 text-ink-3">
+          {t('common.loading')}
+        </p>
+      )}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Timeline day={day} rows={rows} trips={dayTrips} editable={editable} onDrop={onDropLane} />
+        <CommessePanel
+          list={free.data ?? []}
+          loading={free.isPending}
+          day={day}
+          editable={editable}
+          onPlan={setPicking}
+        />
+      </div>
+      {picking && (
+        <PlanDialog
+          commessa={picking}
+          day={day}
+          rows={[...active, unassigned]}
+          busy={planner.planning}
+          onClose={() => setPicking(null)}
+          onSubmit={(driverId, minute) =>
+            planner.placeCommessa(picking, driverId, minute, () => setPicking(null))
+          }
+        />
+      )}
     </>
   );
 }

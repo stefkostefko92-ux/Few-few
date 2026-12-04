@@ -11,6 +11,7 @@ import { ME, mockServer, renderWithQuery } from './helpers';
 afterEach(() => vi.unstubAllGlobals());
 
 const MANAGER = ME as Me;
+const V1 = '7d0e8a52-3f4b-4c6e-9a1d-2b5c8e7f0a13';
 const DISPATCHER = { ...ME, role: 'DISPATCHER' } as Me;
 const item = (o: object) => ({
   id: 'd1',
@@ -113,4 +114,48 @@ test('a new deadline: the type list follows the subject, tachograph downloads re
       repeatDays: 28,
     }),
   );
+});
+
+test('a date the server refuses goes back to the saved one and says why (M24)', async () => {
+  mockServer({
+    'GET /deadlines': () => ({ status: 200, json: { items: [item({})] } }),
+    'PATCH /deadlines/d1': () => ({ status: 403, json: { error: 'FORBIDDEN' } }),
+  });
+  page(MANAGER);
+  const field = await screen.findByLabelText('Nuova data', { selector: 'input' });
+  expect(field).toHaveValue('2026-12-20');
+  await userEvent.clear(field);
+  await userEvent.type(field, '2027-01-15');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Il tuo ruolo non può');
+  expect(field).toHaveValue('2026-12-20');
+});
+
+test('a list that does not load says so instead of looking empty (M24)', async () => {
+  mockServer({ 'GET /deadlines': () => ({ status: 500, json: { error: 'INTERNAL' } }) });
+  page(MANAGER);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Qualcosa non ha funzionato');
+  expect(screen.queryByText(/Rotta ti avvisa per email/)).not.toBeInTheDocument();
+});
+
+test('a repeat outside 1–3650 days is caught before it is sent (M24)', async () => {
+  const server = mockServer({
+    'GET /deadlines': () => ({ status: 200, json: { items: [] } }),
+    'GET /vehicles': () => ({
+      status: 200,
+      json: {
+        items: [{ id: V1, plate: 'AB123CD', description: null, active: true }],
+      },
+    }),
+    'GET /trailers': () => ({ status: 200, json: { items: [] } }),
+    'GET /drivers': () => ({ status: 200, json: { drivers: [] } }),
+  });
+  page(MANAGER);
+  await userEvent.click(await screen.findByRole('button', { name: /Nuova scadenza/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Nuova scadenza' });
+  await userEvent.selectOptions(within(dialog).getByLabelText('Mezzo, rimorchio o autista'), V1);
+  const repeat = within(dialog).getByLabelText('Si ripete ogni (giorni)');
+  await userEvent.type(repeat, '0');
+  expect(repeat).toHaveAttribute('aria-invalid', 'true');
+  await userEvent.click(within(dialog).getByRole('button', { name: /Nuova scadenza/ }));
+  expect(server.calls.some((c) => c.key === 'POST /deadlines')).toBe(false);
 });

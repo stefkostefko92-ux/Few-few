@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import {
   useCompanyProfile,
   useSaveCompanyProfile,
@@ -12,6 +13,7 @@ import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 
 /** Данните на превозвача (SPEC инв. 70): виждат ги всички, пише ги ADMIN+. */
 type Field = keyof ProfileInput;
@@ -72,6 +74,7 @@ export function CompanySettings() {
   const save = useSaveCompanyProfile();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState(false);
+  const [failure, setFailure] = useState<MessageKey>('error.validation');
   // Полетата, които сървърът отказа (инв. 70): оцветени, с обяснение; първото получава фокуса.
   const [invalid, setInvalid] = useState<ReadonlySet<Field>>(new Set());
   const form = useRef<HTMLFormElement>(null);
@@ -84,7 +87,7 @@ export function CompanySettings() {
   useEffect(() => {
     if (profile.data) setDraft(draftOf(profile.data));
   }, [profile.data]);
-  if (!profile.data || !draft) return null;
+  if (!profile.data || !draft) return <QueryState query={profile} />;
   const p = profile.data;
 
   async function submit(e: FormEvent) {
@@ -112,6 +115,7 @@ export function CompanySettings() {
       });
     } catch (e) {
       setError(true);
+      setFailure(errorKey(e));
       if (e instanceof ApiError) setInvalid(new Set(e.fields.filter(isField)));
       setRejected((n) => n + 1);
     }
@@ -135,7 +139,9 @@ export function CompanySettings() {
             label={t(f.label)}
             className={f.span}
             maxLength={f.max}
-            type={f.key === 'email' || f.key === 'pec' ? 'email' : 'text'}
+            type={
+              f.key === 'email' || f.key === 'pec' ? 'email' : f.key === 'phone' ? 'tel' : 'text'
+            }
             value={draft[f.key]}
             error={invalid.has(f.key) ? t(FIX[f.key] ?? 'company.err.other') : null}
             onChange={(e) => {
@@ -149,7 +155,7 @@ export function CompanySettings() {
         <Notice tone="error">
           {wrong.length > 0
             ? t('company.invalid', { fields: wrong.map((f) => t(f.label)).join(', ') })
-            : t('error.validation')}
+            : t(failure)}
         </Notice>
       )}
       {save.isSuccess && <Notice tone="ok">{t('company.saved')}</Notice>}

@@ -40,10 +40,10 @@
     <string name="rev_keep_note">Ако се свържеш отново със същото име, тръгват сами. Иначе се изтриват след 7 дни.</string>
     <string name="rev_reactivate">Свържи отново</string>
     <string name="rev_delete">Изтрий данните</string>
-    <string name="tab_today">Днес</string>
     <string name="tab_stops">Спирки</string>
     <string name="tab_documents">Документи</string>
-    <string name="tab_privacy">Позиция</string>
+    <string name="tab_commesse">Поръчки</string>
+    <string name="tab_options">Опции</string>
     <string name="tabs_label">Раздели</string>
     <string name="today_trip">Курс %s</string>
     <string name="today_no_trip_title">Днес нямаш курс</string>
@@ -171,6 +171,20 @@
     <string name="rule_retention_text">Автоматично, позиция по позиция</string>
     <string name="rule_viewers">Виждат я: %s</string>
     <string name="rule_viewers_text">Всяка справка се записва</string>
+    <string name="rule_route">Пътят на курса</string>
+    <string name="rule_route_off">Не се вижда от офиса</string>
+    <string name="rule_route_points">Вижда се: само записаните точки</string>
+    <string name="rule_route_rebuilt">Вижда се: записаните точки и път, възстановен по пътищата (оценка)</string>
+    <string name="rule_purposes">Цели на справките</string>
+    <string name="rule_purposes_none">Няма: офисът не може да преглежда позициите</string>
+    <string name="purpose_OPERATIONS">организация на услугата</string>
+    <string name="purpose_SAFETY">безопасност на шофьора или авария</string>
+    <string name="purpose_ASSET">защита на превозното средство и товара</string>
+    <string name="purpose_CUSTOMER_CLAIM">оплакване на клиент за доставка</string>
+    <string name="purpose_other">друга цел: попитай фирмата</string>
+    <string name="rule_disciplinary">Дисциплинарна употреба</string>
+    <string name="rule_disciplinary_no">Не</string>
+    <string name="rule_disciplinary_yes">Само за позициите, събрани след като информацията я предвижда; броят се записаните точки, не възстановеният път</string>
     <string name="role_OWNER">собственикът</string>
     <string name="role_ADMIN">администраторите</string>
     <string name="role_MANAGER">мениджърите</string>
@@ -271,6 +285,8 @@
     <string name="notif_channel_messages">Съобщения от офиса</string>
     <string name="notif_channel_trips">Променени курсове</string>
     <string name="notif_channel_new_trips">Нови курсове</string>
+    <string name="sync_channel">Синхронизация</string>
+    <string name="sync_notice">Обновяване на курсовете…</string>
     <string name="notif_message_title">Съобщение от офиса</string>
     <string name="notif_message_public">Ново съобщение</string>
     <string name="notif_trip_new">Нов курс за %1$s</string>
@@ -405,4 +421,52 @@
         <item quantity="one">Неизвършена: %d (не се брои)</item>
         <item quantity="other">Неизвършени: %d (не се броят)</item>
     </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">История</string>
+    <string name="upcoming_title">Днес и следващите дни</string>
+    <string name="upcoming_empty_title">Няма планирани курсове</string>
+    <string name="upcoming_empty_text">Курсовете, които офисът ти дава за днес и следващите дни, се появяват тук.</string>
+    <string name="day_today">Днес</string>
+    <string name="day_tomorrow">Утре</string>
+    <string name="commessa_code">Поръчка %1$s</string>
+    <string name="commessa_ref">реф. %1$s</string>
+    <string name="on_behalf">От името на %1$s</string>
+    <string name="on_behalf_title">От името на</string>
+    <string name="options_app">Приложение</string>
+    <string name="rule_reads_on_title">Потвърждение за прочитане: включено</string>
+    <string name="rule_reads_on_text">Когато отвориш спирка, офисът вижда „Прочетена“ за версията, която си видял, без часа. Изтрива се, когато спирката приключи. Информация от %1$s.</string>
+    <string name="rule_reads_off_title">Потвърждение за прочитане: изключено</string>
+    <string name="rule_reads_off_text">Офисът не вижда дали си отворил спирките.</string>
+    <string name="read_badge">Прочетена</string>
+    <string name="place_unload">Място на разтоварване</string>
+    <string name="place_load">Място на товарене</string>
+    <string name="times_title">Часове</string>
+    <string name="needs_title">Изисквания на мястото</string>
+    <string name="need_TAIL_LIFT">Падащ борд</string>
+    <string name="need_PALLET_JACK">Транспалетна количка</string>
+    <string name="need_CRANE">Кран</string>
+    <string name="need_FORKLIFT">Мотокар</string>
+    <string name="need_REFRIGERATED">Контролирана температура</string>
+    <string name="loading_m">%1$s м от пода</string>
+    <string name="origin_title">Откъде е товарът</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d от %2$d спирка приключена</item>
+        <item quantity="other">%1$d от %2$d спирки приключени</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d спирка без поръчка</item>
+        <item quantity="other">%d спирки без поръчка</item>
+    </plurals>
+    <string name="info_check_failed">Проверката не мина. Опитай пак по-късно.</string>
+    <string name="rev_delete_title">Да изтрия ли неизпратените данни?</string>
+    <string name="barcode_too_long">Кодът е твърде дълъг и не е записан.</string>
+    <string name="stop_gone">Тази спирка вече я няма: офисът я е махнал от курса.</string>
+    <string name="odo_already">Километрите вече са записани: новата стойност не е запазена.</string>
+    <string name="delay_invalid">Невалидно закъснение: избери от 5 до 600 минути, бележка до 500 знака.</string>
+    <string name="rule_met">изпълнено</string>
+    <string name="rule_unmet">още не</string>
+    <string name="chat_sent">Изпратено</string>
+    <string name="history_loading">Зареждам позициите…</string>
+    <string name="state_expanded">разгънато</string>
+    <string name="state_collapsed">свито</string>
 </resources>

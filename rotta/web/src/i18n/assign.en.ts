@@ -22,6 +22,7 @@ export const assignEn: Record<keyof typeof assignIt, string> = {
   'assign.err.ASSIGNMENT_OVERLAP': 'This driver already has this vehicle on those dates.',
   'assign.err.ASSIGNMENT_STARTED':
     'An assignment started before today is closed with a last day, not deleted.',
+  'assign.loadFailed': 'The assigned vehicles could not be loaded. Try again shortly.',
   'assign.vehiclesLabel': 'Vehicles:',
   'editor.vehicleAuto': 'Vehicle assigned to this driver',
 };

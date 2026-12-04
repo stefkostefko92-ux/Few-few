@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router';
 import { useTripChecklist } from '@/api/checklist';
 import { consignmentsJsonUrl } from '@/api/documents';
 import { TripCosts } from '@/costs/TripCosts';
+import { errorKey } from '@/api/errors';
 import { useMoveTrip, useTrackingLink, useTrip } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
-import { dayLabel, timeOf } from '@/lib/format';
+import { clockOf, dayLabel, timeOf } from '@/lib/format';
 import { TripTrack } from '@/map/TripTrack';
 import type { TrackStop } from '@/map/TrackMap';
 import { StopRow } from '@/trip/StopRow';
@@ -14,6 +15,7 @@ import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
+import { commessaCode } from '@/editor/model';
 
 /** Чеклистът преди тръгване на този курс (SPEC инв. 58): отговорите, „не“-тата отгоре. */
 function ChecklistPanel({ tripId }: { tripId: string }) {
@@ -57,12 +59,18 @@ export function TripDetailPage() {
   const trip = useTrip(id);
   const link = useTrackingLink();
   const move = useMoveTrip();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const editable = can(me, 'DISPATCHER');
 
-  if (trip.isError) return <Notice tone="error">{t('error.notFound')}</Notice>;
-  if (!trip.data) return <p className="text-ink-3">{t('common.loading')}</p>;
+  if (trip.isError) return <Notice tone="error">{t(errorKey(trip.error))}</Notice>;
+  if (!trip.data) {
+    return (
+      <p role="status" className="text-ink-3">
+        {t('common.loading')}
+      </p>
+    );
+  }
   const x = trip.data;
   const title = t('detail.title', { date: dayLabel(x.date.slice(0, 10), tag) });
 
@@ -88,15 +96,23 @@ export function TripDetailPage() {
         <Panel className="p-6">
           <ol>
             {x.stops.map((s) => (
-              <StopRow key={s.id} stop={s} tripId={x.id} editable={editable} />
+              <StopRow
+                key={s.id}
+                stop={s}
+                tripId={x.id}
+                editable={editable}
+                hasDriver={x.driverId !== null}
+                readReceipts={me.company?.readReceipts === true}
+              />
             ))}
           </ol>
         </Panel>
         <div className="flex flex-col gap-4">
           <ChecklistPanel tripId={x.id} />
-          {me.tracking?.live && (
+          {me.tracking?.route && (
             <TripTrack
               tripId={x.id}
+              purposes={me.tracking.purposes}
               stops={x.stops.flatMap((s): TrackStop[] =>
                 s.lat != null && s.lng != null
                   ? [{ seq: s.seq, status: s.status, lat: s.lat, lng: s.lng }]
@@ -109,6 +125,12 @@ export function TripDetailPage() {
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
               <dt className="text-ink-3">{t('trips.col.status')}</dt>
               <dd>{t(`trip.status.${x.status}`)}</dd>
+              {x.startMinute != null && (
+                <>
+                  <dt className="text-ink-3">{t('trip.start')}</dt>
+                  <dd className="num">{clockOf(x.startMinute)}</dd>
+                </>
+              )}
               <dt className="text-ink-3">{t('trips.col.driver')}</dt>
               <dd>{x.driver ? `${x.driver.firstName} ${x.driver.lastName}` : '—'}</dd>
               <dt className="text-ink-3">{t('editor.vehicle')}</dt>
@@ -117,6 +139,22 @@ export function TripDetailPage() {
               <dd className="num">{x.trailer?.plate ?? '—'}</dd>
               <dt className="text-ink-3">{t('trips.col.reference')}</dt>
               <dd>{x.reference ?? '—'}</dd>
+              {x.commesse && x.commesse.length > 0 && (
+                <>
+                  <dt className="text-ink-3">{t('cm.section')}</dt>
+                  <dd className="flex flex-wrap gap-x-3">
+                    {x.commesse.map((c) => (
+                      <Link
+                        key={c.id}
+                        to={`/commesse/${c.id}`}
+                        className="num font-semibold text-sky-ink hover:underline"
+                      >
+                        {commessaCode(c)}
+                      </Link>
+                    ))}
+                  </dd>
+                </>
+              )}
             </dl>
             {x.notes && <p className="mt-3 rounded-xl bg-road p-3 text-[14px]">{x.notes}</p>}
           </Panel>
@@ -150,12 +188,16 @@ export function TripDetailPage() {
                     small
                     icon="ContentCopy"
                     onClick={() => {
-                      void navigator.clipboard
-                        ?.writeText(link.data.url)
-                        .then(() => setCopied(true));
+                      // Without clipboard access (plain HTTP, refused permission) the field stays selectable.
+                      const done = navigator.clipboard?.writeText(link.data.url);
+                      if (!done) return setCopied('failed');
+                      void done.then(
+                        () => setCopied('ok'),
+                        () => setCopied('failed'),
+                      );
                     }}
                   >
-                    {copied ? t('common.copied') : t('common.copy')}
+                    {copied === 'ok' ? t('common.copied') : t('common.copy')}
                   </Button>
                 </div>
               ) : (
@@ -163,6 +205,12 @@ export function TripDetailPage() {
                   {t('detail.createLink')}
                 </Button>
               )}
+              {copied === 'failed' && (
+                <p role="status" className="mt-2 text-[13px] text-ink-2">
+                  {t('common.copyFailed')}
+                </p>
+              )}
+              {link.error && <Notice tone="error">{t(errorKey(link.error))}</Notice>}
             </Panel>
           )}
         </div>
@@ -175,9 +223,13 @@ export function TripDetailPage() {
         cancel={t('common.cancel')}
         close={t('common.close')}
         busy={move.isPending}
-        onClose={() => setConfirming(false)}
+        error={move.error ? t(errorKey(move.error)) : null}
+        onClose={() => {
+          setConfirming(false);
+          move.reset();
+        }}
         onConfirm={() =>
-          move.mutate({ id: x.id, status: 'CANCELLED' }, { onSettled: () => setConfirming(false) })
+          move.mutate({ id: x.id, status: 'CANCELLED' }, { onSuccess: () => setConfirming(false) })
         }
       />
     </>

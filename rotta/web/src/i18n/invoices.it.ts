@@ -17,6 +17,17 @@ export const invoicesIt = {
   'invoices.pickCustomer': 'Cliente da fatturare',
   'invoices.billable': 'Viaggi da fatturare (con prezzo concordato)',
   'invoices.noBillable': 'Nessun viaggio con prezzo e senza fattura per questo cliente.',
+  'invoices.picked': 'Scelti {n} di massimo {max}',
+  'invoices.pickAll': 'Scegli tutti',
+  'invoices.pickNone': 'Togli la scelta',
+  'invoices.max':
+    'Una fattura raccoglie al massimo {max} viaggi: per gli altri crea una seconda fattura.',
+  'invoices.err.TRIP_INVOICED':
+    'Uno dei viaggi è già in un’altra fattura. L’elenco è aggiornato: controlla la scelta.',
+  'invoices.err.TRIP_NO_PRICE':
+    'Uno dei viaggi non ha più un prezzo: indicalo nel viaggio, poi riprova.',
+  'invoices.err.TRIP_CUSTOMER':
+    'Uno dei viaggi non è più di questo cliente. L’elenco è aggiornato: controlla la scelta.',
   'invoices.createDraft': 'Crea la bozza',
   'invoice.draftTitle': 'Bozza di fattura',
   'invoice.title': 'Fattura {number}',
@@ -73,6 +84,10 @@ export const invoicesIt = {
   'invoice.err.FUTURE_DATE': 'La data della fattura non può essere futura.',
   'invoice.err.INVOICE_DATA': 'Mancano dati obbligatori.',
   'invoice.err.NOT_DRAFT': 'La fattura è già emessa.',
+  'invoice.err.description': 'Scrivi la descrizione.',
+  'invoice.err.quantity': 'Un numero intero da 1 a 100.000.',
+  'invoice.err.price': 'Un importo fino a 50.000 €, per esempio 450,50.',
+  'invoice.err.lines': 'Controlla le righe evidenziate.',
   'customers.invoicing': 'Dati per la fattura elettronica',
   'customers.taxCode': 'Codice fiscale',
   'customers.sdiCode': 'Codice destinatario SDI',
@@ -81,6 +96,10 @@ export const invoicesIt = {
   'customers.city': 'Comune',
   'customers.province': 'Provincia',
   'customers.country': 'Paese (ISO)',
+  'customers.err.vatNumber':
+    'Partita IVA non valida: in Italia 11 cifre (IT davanti facoltativo); controlla anche l’ultima cifra.',
+  'customers.err.postalCode': 'Per l’Italia il CAP ha 5 cifre.',
+  'customers.err.sdiCode': 'Il codice destinatario ha 7 caratteri (6 per la PA).',
   'customers.sdiHint':
     'Senza codice né PEC la fattura arriva nell’area riservata del cliente. Per l’estero il codice è XXXXXXX.',
   'editor.billTo': 'Committente (fattura)',

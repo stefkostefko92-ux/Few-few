@@ -26,6 +26,8 @@ export const registryImportEn: Record<keyof typeof registryImportIt, string> = {
   'reg.existing': 'Already there',
   'reg.run': 'Import',
   'reg.done': 'Imported: {created}. Already there: {existing}.',
+  'reg.unreadable': 'The file cannot be read: save it as CSV (UTF-8) and try again.',
+  'reg.badColumns': 'The chosen columns do not match the file: choose them again.',
   'reg.tooLarge': 'The file is over 1 MB: split it into several files.',
   'reg.conflict':
     'Someone added the same records in the meantime: the file has been checked again, review it and import again.',

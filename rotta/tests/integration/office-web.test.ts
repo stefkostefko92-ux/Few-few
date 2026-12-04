@@ -17,65 +17,11 @@ import {
   type Harness,
   type SeedCompany,
 } from './harness.js';
+import { openStream, until, type Stream } from './office-stream.js';
 
 /** Уебът за офиса: събития на живо, таблото, сервирането на файловете (SPEC инв. 47–49). */
 
 const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
-
-interface Stream {
-  status: number;
-  events: { type: string; data: Record<string, unknown> }[];
-  closed: () => boolean;
-  close: () => void;
-}
-
-async function openStream(h: Harness, cookie?: string): Promise<Stream> {
-  const ac = new AbortController();
-  const res = await fetch(`${h.base}/api/v1/events`, {
-    headers: { origin: ORIGIN, ...(cookie ? { cookie } : {}) },
-    signal: ac.signal,
-  });
-  const events: Stream['events'] = [];
-  let closed = res.status !== 200;
-  if (res.status === 200 && res.body) {
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = '';
-    void (async () => {
-      try {
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buf += decoder.decode(value, { stream: true });
-          let i: number;
-          while ((i = buf.indexOf('\n\n')) >= 0) {
-            const chunk = buf.slice(0, i);
-            buf = buf.slice(i + 2);
-            const type = /^event: (.+)$/m.exec(chunk)?.[1];
-            const data = /^data: (.+)$/m.exec(chunk)?.[1];
-            if (type && data)
-              events.push({ type, data: JSON.parse(data) as Record<string, unknown> });
-          }
-        }
-      } catch {
-        // abort
-      }
-      closed = true;
-    })();
-  } else {
-    await res.arrayBuffer().catch(() => undefined);
-  }
-  return { status: res.status, events, closed: () => closed, close: () => ac.abort() };
-}
-
-async function until(cond: () => boolean, ms = 3000): Promise<boolean> {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (cond()) return true;
-    await new Promise((r) => setTimeout(r, 25));
-  }
-  return cond();
-}
 
 const iso = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
 
@@ -96,6 +42,9 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
       '<!doctype html><title>Rotta</title><div id="root"></div>',
     );
     await writeFile(join(web, 'assets', 'app-3f9a1c.js'), 'console.info(1)');
+    await mkdir(join(web, 'landing'));
+    await writeFile(join(web, 'landing', 'app-oggi.webp'), 'RIFF');
+    await writeFile(join(web, 'landing', 'hero.js'), 'void 0');
     h = await startHarness({ webDir: web });
     A = await seedCompany(h, 'alfa');
     B = await seedCompany(h, 'beta');
@@ -148,6 +97,31 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
     assert.ok(mine.events.some((x) => x.type === 'trip' && x.data.tripId === tripId));
     await new Promise((res) => setTimeout(res, 150));
     assert.equal(other.events.length, 0, 'фирма B не вижда нищо от A');
+  });
+
+  test('85: нова commessa стига до офиса като сигнал без данни — панелът в Piano се опреснява', async () => {
+    const mine = await open(disp);
+    const other = await open(dispB);
+    const customer = (
+      await call(h, 'POST', '/api/v1/customers', {
+        cookie: disp,
+        body: { name: 'Ceramiche', address: 'x' },
+      })
+    ).json.customer as { id: string };
+    const r = await call(h, 'POST', '/api/v1/commesse', {
+      cookie: disp,
+      body: {
+        customerId: customer.id,
+        loadDate: '2026-12-04',
+        stops: [{ kind: 'DELIVERY', name: 'Rossi', address: 'Via Roma 1' }],
+      },
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    assert.ok(await until(() => mine.events.some((e) => e.type === 'commesse')));
+    const e = mine.events.find((x) => x.type === 'commesse');
+    assert.deepEqual(e?.data, { type: 'commesse' }, 'само сигнал — без номер, клиент и цена');
+    await new Promise((res) => setTimeout(res, 150));
+    assert.ok(!other.events.some((x) => x.type === 'commesse'), 'чужда фирма не го вижда');
   });
 
   test('47: позициите стигат само до ролите от liveViewRoles', async () => {
@@ -281,6 +255,18 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
     assert.match(await wk.text(), /Contact:/);
     const missingAsset = await fetch(`${h.base}/assets/nope.js`);
     assert.equal(missingAsset.status, 404, 'липсващ файл не е index.html');
+  });
+
+  test('88: снимките на сайта се индексират, скриптовете и приложението — не', async () => {
+    const shot = await fetch(`${h.base}/landing/app-oggi.webp`);
+    assert.equal(shot.status, 200);
+    assert.equal(shot.headers.get('x-robots-tag'), null, 'снимката е за Google Images');
+    assert.equal(shot.headers.get('cache-control'), 'public, max-age=604800', 'седмица кеш');
+    const script = await fetch(`${h.base}/landing/hero.js`);
+    assert.match(script.headers.get('x-robots-tag') ?? '', /noindex/);
+    assert.equal(script.headers.get('cache-control'), 'no-cache', 'новият скрипт стига веднага');
+    const asset = await fetch(`${h.base}/assets/app-3f9a1c.js`);
+    assert.match(asset.headers.get('x-robots-tag') ?? '', /noindex/);
   });
 });
 

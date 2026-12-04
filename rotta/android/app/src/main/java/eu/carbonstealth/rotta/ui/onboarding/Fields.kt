@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -147,7 +148,13 @@ fun SecretField(
 /** One live rule under the new password: a check when it holds, an empty circle when not. */
 @Composable
 fun RuleRow(text: String, ok: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+    // The icon is hidden from TalkBack, so the state is said in words: "At least 12 characters, met".
+    val state = stringResource(if (ok) R.string.rule_met else R.string.rule_unmet)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) { stateDescription = state },
+    ) {
         Glyph(if (ok) Icons.CheckCircle else Icons.RadioButtonUnchecked, size = 18.dp, tint = if (ok) Palette.Ok else Palette.TextDim)
         Text(text, style = RottaType.Caption.copy(color = if (ok) Palette.Text else Palette.TextMid))
     }

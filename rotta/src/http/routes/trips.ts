@@ -1,10 +1,14 @@
 import { Router } from 'express';
+import { tripSpanS } from '../../domain/plan.js';
 import { audit, diff } from '../../services/audit.js';
-import { signalDrivers, syncDriver } from '../../services/driver-events.js';
+import { attachCommesse, releaseCommesse } from '../../services/commesse.js';
+import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
+import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
+import { lockTrip } from '../../services/trip-lock.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { driverEventsOf, eventsOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
 import {
   RangeQuery,
   StopBody,
@@ -47,24 +51,31 @@ export function tripRoutes(deps: AppDeps): Router {
         driver: { select: { id: true, firstName: true, lastName: true } },
         vehicle: { select: { id: true, plate: true } },
         _count: { select: { stops: true } },
+        stops: { select: { legDurationS: true }, orderBy: { seq: 'asc' } },
+        commesse: {
+          select: { number: true, year: true },
+          orderBy: [{ year: 'asc' }, { number: 'asc' }],
+        },
       },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: 500,
     });
-    res.json({ trips });
+    // Краят по план се смята от спирките, не се пази (SPEC инв. 85).
+    res.json({ trips: trips.map(({ stops, ...t }) => ({ ...t, durationS: tripSpanS(stops) })) });
   });
 
   r.post('/trips', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
-    const body = parse(TripBody, req.body);
+    const { commessaIds, ...body } = parse(TripBody, req.body);
     const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       await assertOwned(tx, companyId, body);
       for (const s of body.stops ?? []) await assertCustomer(tx, companyId, s.customerId);
-      const t = await tx.trip.create({
+      const created = await tx.trip.create({
         data: {
           companyId,
           date: body.date,
+          startMinute: body.startMinute ?? null,
           reference: body.reference ?? null,
           driverId: body.driverId ?? null,
           vehicleId: body.vehicleId ?? null,
@@ -81,6 +92,23 @@ export function tripRoutes(deps: AppDeps): Router {
             })),
           },
         },
+        include: { stops: { select: { seq: true } } },
+      });
+      // Спирките на commesse — след ръчните, в подадения ред (инв. 84).
+      if (commessaIds) {
+        const last = Math.max(0, ...created.stops.map((s) => s.seq));
+        await attachCommesse(tx, companyId, created.id, commessaIds, last);
+        await audit(tx, {
+          companyId,
+          action: 'trip.commesse.add',
+          entity: 'Trip',
+          entityId: created.id,
+          actorUserId: officeOf(res).userId,
+          meta: { commesse: commessaIds },
+        });
+      }
+      const t = await tx.trip.findUniqueOrThrow({
+        where: { id: created.id },
         include: tripInclude,
       });
       await audit(tx, {
@@ -91,7 +119,18 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { stops: t.stops.length },
       });
-      await syncDriver(tx, t.driverId, drivers);
+      await syncTripDrivers(
+        tx,
+        {
+          created: true,
+          beforeDriverId: null,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       await scheduleRouting(tx, await settingsOf(deps).routing(), t.id);
       return t;
     });
@@ -132,8 +171,33 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: diff(before, body) ?? {},
       });
-      await syncDriver(tx, before.driverId, drivers);
-      await syncDriver(tx, t.driverId, drivers);
+      // Отказан курс връща свободни commesse, чиито спирки в него не са пипнати (инв. 84).
+      if (body.status === 'CANCELLED' && before.status !== 'CANCELLED') {
+        const released = await releaseCommesse(tx, companyId, id);
+        if (released.length) {
+          await audit(tx, {
+            companyId,
+            action: 'trip.commesse.release',
+            entity: 'Trip',
+            entityId: id,
+            actorUserId: officeOf(res).userId,
+            meta: { commesse: released },
+          });
+        }
+      }
+      await forgetReadsOnDriverChange(tx, id, before.driverId, t.driverId);
+      await syncTripDrivers(
+        tx,
+        {
+          created: false,
+          beforeDriverId: before.driverId,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       return t;
     });
     tripChanged(companyId, id, drivers);
@@ -148,9 +212,20 @@ export function tripRoutes(deps: AppDeps): Router {
     const t = await tx.trip.update({
       where: { id: tripId },
       data: { version: { increment: 1 } },
-      select: { driverId: true },
+      select: { driverId: true, date: true, status: true },
     });
-    await syncDriver(tx, t.driverId, drivers);
+    await syncTripDrivers(
+      tx,
+      {
+        created: false,
+        beforeDriverId: t.driverId,
+        afterDriverId: t.driverId,
+        date: t.date,
+        status: t.status,
+      },
+      drivers,
+      nowOf(deps),
+    );
   }
 
   r.post('/trips/:id/stops', requireRole('DISPATCHER'), async (req, res) => {
@@ -196,6 +271,8 @@ export function tripRoutes(deps: AppDeps): Router {
     const stop = await deps.db.$transaction(async (tx) => {
       const before = await tx.stop.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
+      // Курсът преди спирката — същият ред като STOP_READ и PUT, без взаимно блокиране.
+      await lockTrip(tx, before.tripId, companyId);
       await assertCustomer(tx, companyId, body.customerId);
       const s = await tx.stop.update({
         where: { id },

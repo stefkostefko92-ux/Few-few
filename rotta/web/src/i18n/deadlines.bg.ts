@@ -45,4 +45,6 @@ export const deadlinesBg: Record<keyof typeof deadlinesIt, string> = {
   'dl.inactive': 'неактивен',
   'dl.badge': '{n} срока за проверка',
   'dl.err.KIND_SUBJECT': 'Този вид срок не е за избрания превоз или шофьор.',
+  'dl.err.repeat': 'Повторение: от 1 до 3650 дни.',
+  'dl.err.date': 'Въведете датата на изтичане.',
 };

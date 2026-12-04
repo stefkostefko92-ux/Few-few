@@ -93,6 +93,8 @@ function Form({ config, webhookUrl }: { config: Config; webhookUrl: string }) {
           type="password"
           autoComplete="off"
           spellCheck={false}
+          minLength={10}
+          maxLength={500}
           hint={config.keySet ? t('master.pay.secretKeep') : undefined}
           value={secret}
           onChange={(e) => setSecret(e.target.value)}

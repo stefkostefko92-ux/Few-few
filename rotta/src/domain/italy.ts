@@ -112,3 +112,16 @@ export function isItalianTaxCode(value: string): boolean {
 
 export const isProvinceCode = (v: string): boolean => /^[A-Z]{2}$/.test(v);
 export const isItalianPostalCode = (v: string): boolean => /^[0-9]{5}$/.test(v);
+
+/**
+ * P.IVA на клиент спрямо държавата му (M24): в Италия 11 цифри с контролна цифра, „IT“ отпред по избор;
+ * в чужбина — само формата на ДДС номер в ЕС (дали съществува казва VIES, не ние).
+ */
+export function isVatNumber(value: string, country: string): boolean {
+  const v = value.replace(/[\s.-]/g, '').toUpperCase();
+  if (country === 'IT') {
+    const code = v.startsWith('IT') ? v.slice(2) : v;
+    return /^[0-9]{11}$/.test(code) && numericCheck(code);
+  }
+  return /^[A-Z0-9]{2,16}$/.test(v);
+}

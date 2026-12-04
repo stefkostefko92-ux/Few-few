@@ -5,6 +5,7 @@ import type { MailerFactory } from '../mail/smtp.js';
 import { DriverEvents } from '../services/driver-events.js';
 import { OfficeEvents } from '../services/events.js';
 import { Settings } from '../settings/service.js';
+import type { PushProvider } from '../push/provider.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -19,6 +20,8 @@ export interface AppDeps {
   settings?: Settings;
   /** SMTP по подразбиране; тестовете подават свой. */
   mailerFactory?: MailerFactory;
+  /** Push веднага след записа (SPEC инв. 87): по подразбиране от мастър панела; тестовете подават свой. */
+  push?: PushProvider;
 }
 
 export type Tx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];

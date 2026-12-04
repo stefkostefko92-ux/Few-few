@@ -35,6 +35,7 @@ export function meRoute(deps: AppDeps): Router {
             trialUntil: true,
             paidUntil: true,
             maxDrivers: true,
+            readReceiptsSince: true,
             _count: { select: { drivers: { where: { active: true } } } },
           },
         })
@@ -49,12 +50,25 @@ export function meRoute(deps: AppDeps): Router {
             maxDrivers: await driverCap(deps.db, row.id, nowOf(deps)),
             drivers: row._count.drivers,
           },
+          // „Letta“ (инв. 86): офисът показва знаците само при включена настройка.
+          readReceipts: row.readReceiptsSince !== null,
         }
       : null;
     const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);
-    // GPS за уеба (инв. 80): включен ли е профилът и вижда ли този вход позициите; сървърът проверява пак при четене.
+    // GPS за уеба (инв. 80, 83): включен ли е профилът, вижда ли този вход позициите и пътя, с какви цели;
+    // сървърът проверява пак при всяко четене.
     const profile = o.companyId ? await loadProfile(deps.db, o.companyId) : null;
-    const tracking = profile ? { active: profile.active, live: seesPositions(profile, o) } : null;
+    const live = profile ? seesPositions(profile, o) : false;
+    const tracking = profile
+      ? {
+          active: profile.active,
+          live,
+          route: live && profile.routeView,
+          reconstruction: profile.routeReconstruction,
+          purposes: profile.accessPurposes,
+          disciplinaryUse: profile.disciplinaryUse,
+        }
+      : null;
     const { locale, theme, alertSound, ...who } = user;
     res.json({
       user: who,

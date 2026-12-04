@@ -48,10 +48,10 @@
     <string name="rev_reactivate">Collega di nuovo</string>
     <string name="rev_delete">Elimina i dati</string>
 
-    <string name="tab_today">Oggi</string>
     <string name="tab_stops">Fermate</string>
     <string name="tab_documents">Documenti</string>
-    <string name="tab_privacy">Privacy</string>
+    <string name="tab_commesse">Commesse</string>
+    <string name="tab_options">Opzioni</string>
     <string name="tabs_label">Sezioni</string>
 
     <string name="today_trip">Viaggio %s</string>
@@ -193,6 +193,20 @@
     <string name="rule_retention_text">Automaticamente, posizione per posizione</string>
     <string name="rule_viewers">La vedono: %s</string>
     <string name="rule_viewers_text">Ogni consultazione resta registrata</string>
+    <string name="rule_route">Percorso del viaggio</string>
+    <string name="rule_route_off">Non visibile all\'ufficio</string>
+    <string name="rule_route_points">Visibile: solo i punti rilevati</string>
+    <string name="rule_route_rebuilt">Visibile: punti rilevati e percorso ricostruito su strada (stima)</string>
+    <string name="rule_purposes">Motivi di consultazione</string>
+    <string name="rule_purposes_none">Nessuno: l\'ufficio non può consultare le posizioni</string>
+    <string name="purpose_OPERATIONS">organizzazione del servizio</string>
+    <string name="purpose_SAFETY">sicurezza dell\'autista o emergenza</string>
+    <string name="purpose_ASSET">tutela del mezzo e del carico</string>
+    <string name="purpose_CUSTOMER_CLAIM">reclamo di un cliente su una consegna</string>
+    <string name="purpose_other">altro motivo: chiedi all\'azienda</string>
+    <string name="rule_disciplinary">Uso disciplinare</string>
+    <string name="rule_disciplinary_no">No</string>
+    <string name="rule_disciplinary_yes">Solo per le posizioni raccolte dopo che l\'informativa lo prevede; contano i punti rilevati, non la ricostruzione</string>
     <string name="role_OWNER">titolare</string>
     <string name="role_ADMIN">amministratori</string>
     <string name="role_MANAGER">responsabili</string>
@@ -299,6 +313,8 @@
     <string name="notif_channel_messages">Messaggi dall\'ufficio</string>
     <string name="notif_channel_trips">Viaggi modificati</string>
     <string name="notif_channel_new_trips">Nuovi viaggi</string>
+    <string name="sync_channel">Sincronizzazione</string>
+    <string name="sync_notice">Aggiornamento dei viaggi…</string>
     <string name="notif_message_title">Messaggio dall\'ufficio</string>
     <string name="notif_message_public">Nuovo messaggio</string>
     <string name="notif_trip_new">Nuovo viaggio per %1$s</string>
@@ -442,4 +458,54 @@
         <item quantity="many">Non consegnate: %d (non contano)</item>
         <item quantity="other">Non consegnate: %d (non contano)</item>
     </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">Cronologia</string>
+    <string name="upcoming_title">Oggi e prossimi giorni</string>
+    <string name="upcoming_empty_title">Nessun viaggio in programma</string>
+    <string name="upcoming_empty_text">I viaggi che l\'ufficio ti assegna per oggi e i prossimi giorni compaiono qui.</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_tomorrow">Domani</string>
+    <string name="commessa_code">Commessa %1$s</string>
+    <string name="commessa_ref">rif. %1$s</string>
+    <string name="on_behalf">Per conto di %1$s</string>
+    <string name="on_behalf_title">Per conto di</string>
+    <string name="options_app">App</string>
+    <string name="rule_reads_on_title">Conferma di lettura: attiva</string>
+    <string name="rule_reads_on_text">Quando apri una fermata, l\'ufficio vede «Letta» per la versione che hai visto, senza l\'ora. Si cancella quando la fermata si chiude. Informativa del %1$s.</string>
+    <string name="rule_reads_off_title">Conferma di lettura: spenta</string>
+    <string name="rule_reads_off_text">L\'ufficio non vede se hai aperto le fermate.</string>
+    <string name="read_badge">Letta</string>
+    <string name="place_unload">Luogo di scarico</string>
+    <string name="place_load">Luogo di carico</string>
+    <string name="times_title">Orari</string>
+    <string name="needs_title">Caratteristiche</string>
+    <string name="need_TAIL_LIFT">Sponda idraulica</string>
+    <string name="need_PALLET_JACK">Transpallet</string>
+    <string name="need_CRANE">Gru</string>
+    <string name="need_FORKLIFT">Muletto</string>
+    <string name="need_REFRIGERATED">Temperatura controllata</string>
+    <string name="loading_m">%1$s m di pianale</string>
+    <string name="origin_title">Origine del carico</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d di %2$d fermata fatta</item>
+        <item quantity="many">%1$d di %2$d fermate fatte</item>
+        <item quantity="other">%1$d di %2$d fermate fatte</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d fermata senza commessa</item>
+        <item quantity="many">%d fermate senza commessa</item>
+        <item quantity="other">%d fermate senza commessa</item>
+    </plurals>
+    <string name="info_check_failed">Verifica non riuscita. Riprova più tardi.</string>
+    <string name="rev_delete_title">Eliminare i dati non inviati?</string>
+    <string name="barcode_too_long">Codice troppo lungo: non è stato salvato.</string>
+    <string name="stop_gone">Questa fermata non c\'è più: l\'ufficio l\'ha tolta dal viaggio.</string>
+    <string name="odo_already">Chilometri già registrati: il nuovo valore non è stato salvato.</string>
+    <string name="delay_invalid">Ritardo non valido: scegli da 5 a 600 minuti, nota fino a 500 caratteri.</string>
+    <string name="rule_met">rispettata</string>
+    <string name="rule_unmet">non ancora</string>
+    <string name="chat_sent">Inviato</string>
+    <string name="history_loading">Carico le posizioni…</string>
+    <string name="state_expanded">aperto</string>
+    <string name="state_collapsed">chiuso</string>
 </resources>

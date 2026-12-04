@@ -3,7 +3,9 @@ import { useI18n } from '@/i18n/I18n';
 import { IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Segmented, SelectField, TextField } from '@/ui/Field';
+import { Chip } from '@/ui/Page';
 import type { DraftErrors, StopDraft } from './model';
+import { NeedsField } from './NeedsField';
 
 /** Една спирка в редактора. Приключена от телефона — само за четене (SPEC инв. 11). */
 export function StopCard({
@@ -54,6 +56,7 @@ export function StopCard({
               { value: 'DELIVERY', label: t('stop.kind.DELIVERY') },
             ]}
           />
+          {draft.commessa && <Chip tone="sky">{t('cm.badge', { code: draft.commessa })}</Chip>}
         </div>
         {!disabled && (
           <div className="flex items-center">
@@ -94,6 +97,8 @@ export function StopCard({
           label={t('editor.name')}
           className="md:col-span-4"
           required
+          maxLength={200}
+          autoComplete="off"
           value={draft.name}
           error={errors.name ? t('error.validation') : null}
           onChange={(e) => set('name', e.target.value)}
@@ -102,6 +107,8 @@ export function StopCard({
           label={t('editor.address')}
           className="md:col-span-3"
           required
+          maxLength={300}
+          autoComplete="off"
           value={draft.address}
           error={errors.address ? t('error.validation') : null}
           onChange={(e) => set('address', e.target.value)}
@@ -109,14 +116,26 @@ export function StopCard({
         <TextField
           label={t('editor.city')}
           className="md:col-span-1"
+          maxLength={120}
+          autoComplete="off"
           value={draft.city}
           onChange={(e) => set('city', e.target.value)}
         />
         <TextField
           label={t('editor.postalCode')}
-          inputMode="numeric"
+          maxLength={16}
+          autoComplete="off"
           value={draft.postalCode}
           onChange={(e) => set('postalCode', e.target.value)}
+        />
+        <TextField
+          label={t('editor.country')}
+          maxLength={2}
+          autoComplete="off"
+          className="uppercase"
+          value={draft.country}
+          error={errors.country ? t('company.err.country') : null}
+          onChange={(e) => set('country', e.target.value)}
         />
         <TextField
           label={t('editor.province')}
@@ -146,6 +165,7 @@ export function StopCard({
         <TextField
           label={t('editor.goods')}
           className="md:col-span-1"
+          maxLength={500}
           value={draft.goods}
           onChange={(e) => set('goods', e.target.value)}
         />
@@ -165,8 +185,22 @@ export function StopCard({
           onChange={(e) => set('cod', e.target.value)}
         />
         <TextField
+          label={t('editor.loadingM')}
+          inputMode="decimal"
+          className="num"
+          value={draft.loadingM}
+          error={errors.loading ? t('error.validation') : null}
+          onChange={(e) => set('loadingM', e.target.value)}
+        />
+        <NeedsField
+          className="md:col-span-5"
+          value={draft.needs}
+          onChange={(v) => set('needs', v)}
+        />
+        <TextField
           label={t('editor.stopNotes')}
           className="md:col-span-6"
+          maxLength={1000}
           value={draft.notes}
           onChange={(e) => set('notes', e.target.value)}
         />

@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.sync
 
+import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.MemoryVault
 import eu.carbonstealth.rotta.net.TestServer
 import eu.carbonstealth.rotta.net.TestServer.Companion.json
@@ -11,7 +12,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
+import okhttp3.MediaType
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody
 import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,4 +137,36 @@ class LiveChannelTest {
     }
 
     private class StopTest : RuntimeException()
+
+    @Test fun `a close that throws under the read does not take the app down`() = runBlocking {
+        // okio throws "Unbalanced enter/exit" when stop() closes the response while the read closes it too.
+        var opened = 0
+        val signals = AtomicInteger()
+        val channel = LiveChannel(
+            open = { if (opened++ == 0) ApiResult.Ok(throwingOnClose()) else ApiResult.Unauthorized },
+            onSignal = { signals.incrementAndGet() },
+            scope = scope,
+            sleep = {},
+        )
+        withTimeout(5_000) { channel.run() }
+        assertEquals(1, signals.get())
+    }
+
+    private fun throwingOnClose(): Response {
+        val body = object : ResponseBody() {
+            private val source = object : ForwardingSource(Buffer().writeUtf8("event: sync\ndata: {}\n\n")) {
+                override fun close() = throw IllegalStateException("Unbalanced enter/exit")
+            }.buffer()
+            override fun contentType(): MediaType? = null
+            override fun contentLength(): Long = -1
+            override fun source(): BufferedSource = source
+        }
+        return Response.Builder()
+            .request(Request.Builder().url("http://127.0.0.1/api/driver/v1/events").build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .body(body)
+            .build()
+    }
 }

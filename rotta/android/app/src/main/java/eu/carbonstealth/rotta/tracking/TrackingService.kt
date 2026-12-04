@@ -179,7 +179,8 @@ class TrackingService : LifecycleService() {
         val kept = graph.tracking.record(id, location.time, location.latitude, location.longitude, accuracy)
         if (kept && SystemClock.elapsedRealtime() - lastKick > KICK_EVERY_MS) {
             lastKick = SystemClock.elapsedRealtime()
-            graph.kickSync()
+            // Positions are not urgent: they must not spend the expedited quota or demote a waiting expedited round.
+            graph.nudgeSync()
         }
         checkLimits()
     }

@@ -12,6 +12,11 @@ import { assignBg } from './assign.bg';
 import { deliveriesBg } from './deliveries.bg';
 import { reportsBg } from './reports.bg';
 import { registryImportBg } from './registry-import.bg';
+import { routeBg } from './route.bg';
+import { commesseBg } from './commesse.bg';
+import { planningBg } from './planning.bg';
+import { stopDetailBg } from './stop-detail.bg';
+import { readReceiptsBg } from './read-receipts.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -24,6 +29,7 @@ export const bg: Messages = {
   'common.edit': 'Промени',
   'common.copy': 'Копирай',
   'common.copied': 'Копирано',
+  'common.copyFailed': 'Копирането не стана: маркирайте линка и го копирайте ръчно.',
   'common.done': 'Готово',
   'common.none': 'Няма',
   'common.optional': 'по желание',
@@ -34,6 +40,8 @@ export const bg: Messages = {
   'error.forbidden': 'Ролята ти не позволява това.',
   'error.notFound': 'Не е намерено: може колега да го е махнал.',
   'error.validation': 'Провери отбелязаните полета.',
+  'error.expired': 'Абонаментът е изтекъл: данните се четат, но не се променят.',
+  'error.rateLimited': 'Твърде много опити. Изчакай минута и опитай пак.',
 
   'login.title': 'Вход в офиса',
   'login.lead': 'Планирай курсовете и следи доставките за деня.',
@@ -53,6 +61,8 @@ export const bg: Messages = {
     'Сканирай кода с приложение за удостоверяване (например Google Authenticator) и въведи кода, който се появи.',
   'totp.code': 'Код',
   'totp.submit': 'Потвърди',
+  'totp.manualKey': 'Не можеш да сканираш кода? Въведи този ключ в приложението:',
+  'totp.back': 'Назад',
   'totp.err': 'Невалиден или вече ползван код. Изчакай следващия и опитай пак.',
 
   'nav.today': 'Днес',
@@ -102,6 +112,12 @@ export const bg: Messages = {
   'stop.status.FAILED': 'Неуспешна',
   'stop.late': 'Закъснява',
   'stop.next': 'Следваща',
+  'stop.dt.by': 'Нужен час',
+  'stop.dt.window': 'Прозорец за доставка',
+  'stop.dt.closed': 'Приключена',
+  'stop.dt.parcels': 'Колети',
+  'stop.dt.cod': 'Наложен платеж',
+  'stop.dt.proofs': 'Доказателства',
   'stop.by': 'До {time}',
   'stop.window': 'От {from} до {to}',
   'stop.closedAt': 'Приключена в {time}',
@@ -116,16 +132,21 @@ export const bg: Messages = {
   'outcome.REFUSED': 'Отказано',
   'outcome.ABSENT': 'Няма получател',
 
-  'plan.title': 'План за седмицата',
+  'plan.title': 'План на курсовете',
   'plan.unassigned': 'Неразпределени',
-  'plan.hint': 'Плъзни курс към друг шофьор или друг ден.',
+  'plan.hint':
+    'Плъзнете курс към друг час, друг шофьор или ден от седмицата. Поръчките вдясно се пускат върху шофьор и час.',
   'plan.moved': 'Курсът е преместен.',
   'plan.stops': '{n} спирки',
 
   'trips.title': 'Курсове',
   'trips.new': 'Нов курс',
-  'trips.empty': 'Още няма курсове. Създай първия.',
-  'trips.searchScope': 'Търсенето обхваща курсовете от 7 дни назад до 14 дни напред.',
+  'trips.searchScope': 'Търсенето обхваща курсовете в избрания период.',
+  'trips.from': 'От',
+  'trips.to': 'До',
+  'trips.emptyPeriod': 'Няма курсове от {from} до {to}.',
+  'trips.err.period': 'Въведете двете дати на периода.',
+  'trips.err.span': 'Изберете период до {n} дни.',
   'trips.col.date': 'Дата',
   'trips.col.reference': 'Референция',
   'trips.col.driver': 'Шофьор',
@@ -152,6 +173,7 @@ export const bg: Messages = {
   'editor.address': 'Адрес',
   'editor.city': 'Град',
   'editor.postalCode': 'Пощ. код',
+  'editor.country': 'Държава',
   'editor.province': 'Обл.',
   'editor.requiredAt': 'До',
   'editor.windowFrom': 'От',
@@ -163,6 +185,10 @@ export const bg: Messages = {
   'editor.save': 'Запази курса',
   'editor.saved': 'Курсът е запазен.',
   'editor.noStops': 'Добави поне една спирка или запази и ги добави после.',
+  'editor.err.date': 'Въведете датата на курса.',
+  'editor.err.price': 'Сума до 50 000 €, например 450,50.',
+  'editor.err.tripStarted': 'Курсът вече е тръгнал: датата и шофьорът не се сменят.',
+  'editor.startedLock': 'Курсът е тръгнал: датата и шофьорът остават същите.',
   'editor.lockedStop': 'Спирката е приключена от телефона: не се променя.',
 
   'detail.title': 'Курс от {date}',
@@ -203,6 +229,10 @@ export const bg: Messages = {
     'Кажи я на шофьора лично: не я показваме втори път и не я пращаме по имейл. При първия вход ще я смени.',
   'drivers.qrTitle': 'Свържи телефона на {name}',
   'drivers.qrLead': 'Сканирай кода с приложението Rotta. Важи 15 минути и веднъж.',
+  'drivers.edit': 'Промяна на шофьора',
+  'drivers.copyFailed': 'Копирането не стана: маркирай паролата и я копирай ръчно.',
+  'drivers.err.DRIVER_LIMIT':
+    'Достигна броя шофьори в плана си. Смени плана от „Абонамент“ или деактивирай шофьор.',
   'drivers.err.EMAIL_TAKEN': 'Този имейл вече има акаунт в Rotta. Ползвай друг.',
   'drivers.err.HAS_ACCOUNT': 'Този шофьор вече има вход.',
   'drivers.err.ACCOUNT_SHARED': 'Акаунтът се ползва и в друга фирма: обърни се към поддръжката.',
@@ -215,6 +245,8 @@ export const bg: Messages = {
   'fleet.description': 'Описание',
   'fleet.new': 'Добави превозно средство',
   'fleet.empty': 'Още няма превозни средства.',
+  'fleet.plateHint': 'От 2 до 15 знака: латински букви, цифри, интервали или тирета.',
+  'fleet.err.plate': 'Невалиден номер: от 2 до 15 латински букви, цифри, интервали или тирета.',
   'fleet.err.PLATE_EXISTS': 'Този номер вече е регистриран.',
 
   'customers.title': 'Клиенти',
@@ -315,6 +347,26 @@ export const bg: Messages = {
   'master.testOk': 'Работи.',
   'master.backToEnv': 'Върни настройката от сървъра',
   'master.saved': 'Запазено. Важи до 15 секунди, без рестарт.',
+  'master.err.days': 'От 1 до 3660 дни.',
+  'master.err.maxDrivers': 'От 1 до 10 000 шофьори или празно за без ограничение.',
+  'master.err.reason': 'Напиши причината: от 3 до 200 знака.',
+  'master.err.name': 'От 2 до 120 знака.',
+  'master.err.vat':
+    'Невалиден ДДС номер: код на държавата и от 2 до 13 цифри или букви, например IT12345678901.',
+  'master.err.trial': 'От 0 до 90 дни.',
+  'master.fix.host': 'Име на сървъра: от 3 до 253 латински букви, цифри, точки или тирета.',
+  'master.fix.required': 'Задължително поле.',
+  'master.fix.url': 'Пълен адрес с http:// или https://.',
+  'master.fix.projectId':
+    'От 5 до 30 знака: малки латински букви, цифри или тирета, започва с буква.',
+  'master.fix.appId': 'Във вида 1:123456789:android:abc123… (от конзолата на Firebase).',
+  'master.fix.apiKey': 'Започва с AIza: копирай го от конзолата на Firebase.',
+  'master.fix.senderId': 'От 6 до 20 цифри.',
+  'master.err.OSRM_NOT_INTERNAL':
+    'OSRM сървърът трябва да е във вътрешната мрежа (например http://osrm:5000): получава позициите на шофьорите.',
+  'master.err.months': 'От 1 до 36 месеца.',
+  'master.err.price': 'От 1 € до 100 000 €.',
+  'master.pay.priceHint': 'За целия период, например 990,00.',
   'master.err.REAUTH_FAILED': 'Грешна парола или код.',
   'master.err.SECRET_REQUIRED': 'Въведи ключа: още няма запазен.',
   'master.err.BAD_SECRET': 'Ключът не е във валиден формат.',
@@ -332,6 +384,25 @@ export const bg: Messages = {
   'master.err.OSRM_EMPTY': 'OSRM отговаря без маршрут: заредени ли са данните за Италия?',
   'master.err.OSRM_UNREACHABLE': 'OSRM сървърът не отговаря.',
   'master.err.FIREBASE_AUTH': 'Google отказа service account-а.',
+  'master.push.title': 'Състояние на известията',
+  'master.push.refresh': 'Опресни',
+  'master.push.unavailable': 'Състоянието на известията не е налично.',
+  'master.push.off':
+    'Firebase не е настроен: телефоните се обновяват само при отворено приложение или на 15 минути.',
+  'master.push.noApp':
+    'Липсват данните на приложението (App ID, API ключ, Sender ID): без тях телефоните не се регистрират за известия.',
+  'master.push.active': 'Активни телефони',
+  'master.push.registered': 'Регистрирани за известия',
+  'master.push.reached': 'Получили сигнал през последните 24 часа',
+  'master.push.lastError': 'Последна грешка на {at}: {reason} ({code})',
+  'master.push.err.dead':
+    'телефон вече не беше регистриран; регистрира се отново сам при следващото обновяване.',
+  'master.push.err.sender':
+    'телефон беше регистриран с друг Firebase проект; регистрира се отново сам.',
+  'master.push.err.quota': 'надвишена квота на Google; сървърът опитва отново сам.',
+  'master.push.err.auth': 'Google отказа service account-а: качете го отново.',
+  'master.push.err.down': 'Google не отговаряше; сървърът опитва отново сам.',
+  'master.push.err.other': 'неочаквана грешка от Google',
   'master.tab.integrations': 'Интеграции',
   'master.tab.releases': 'Версии на приложението',
   'master.app.new': 'Нова версия',
@@ -354,6 +425,7 @@ export const bg: Messages = {
     'Това APK не е приложението Rotta за клиентите: демо или тестов билд е.',
   'master.app.err.VERSION_MISMATCH':
     'Файлът на тази версия е с друг код: не се публикува. Качи APK-то отново.',
+  'master.app.err.minZero': 'Минимумът е от 1 (versionCode); празно = тази версия.',
   'master.app.err.MIN_SUPPORTED':
     'Най-ниската поддържана не може да е над кода на версията на APK-то.',
   'master.app.err.TOO_LARGE': 'APK-то е над 150 MB.',
@@ -365,6 +437,8 @@ export const bg: Messages = {
   'master.co.vat': 'ДДС номер (по избор)',
   'master.co.ownerName': 'Име на собственика',
   'master.co.ownerEmail': 'Имейл на собственика',
+  'master.co.vatHint': 'С кода на държавата: IT, BG, DE…',
+  'master.co.trialHint': 'От 0 до 90 дни; пробата тече от поканата.',
   'master.co.trialDays': 'Дни проба',
   'master.co.create': 'Създай и покани',
   'master.co.inviteSent': 'Поканата е пратена по имейл.',
@@ -411,6 +485,7 @@ export const bg: Messages = {
   'km.from': 'От',
   'km.to': 'До',
   'km.range': 'Избери период до 92 дни.',
+  'km.reversed': 'Крайната дата е преди началната.',
   'km.truncated': 'Периодът има над 5000 курса: виждаш първите 5000. Избери по-кратък период.',
   'km.empty': 'Няма курсове в периода.',
   'km.day': 'Ден',
@@ -443,6 +518,8 @@ export const bg: Messages = {
   'settings.gpsWho': 'Виждат я: {roles}.',
   'settings.gpsOwner': 'Правилата сменя само собственикът, с парола и код за потвърждение.',
   'settings.members': 'Хора в офиса',
+  'settings.passwordHint': 'Поне 12 знака.',
+  'settings.auditEmpty': 'Още няма записани действия.',
   'settings.audit': 'Дневник на действията',
   'role.OWNER': 'Собственик',
   'role.ADMIN': 'Администратор',
@@ -509,6 +586,7 @@ export const bg: Messages = {
   'chat.unread': '{n} непрочетени',
   'chat.open': 'Пиши на шофьора',
   'chat.sendFailed': 'Съобщението не е изпратено. Опитай пак.',
+  'chat.keys': 'Enter изпраща съобщението, Shift+Enter минава на нов ред.',
   ...billingBg,
   ...contractBg,
   ...deadlinesBg,
@@ -522,4 +600,9 @@ export const bg: Messages = {
   ...deliveriesBg,
   ...reportsBg,
   ...registryImportBg,
+  ...routeBg,
+  ...commesseBg,
+  ...planningBg,
+  ...stopDetailBg,
+  ...readReceiptsBg,
 };

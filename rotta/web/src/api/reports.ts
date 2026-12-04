@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { isIsoDate } from '@/lib/format';
 import { api } from './client';
 
 /** Отчет за км по курс (SPEC инв. 60): показанията, по таблото и по маршрута. */
@@ -27,7 +28,8 @@ export const useKmReport = (from: string, to: string) =>
   useQuery({
     queryKey: ['reports', 'km', from, to],
     queryFn: () => api('GET', `/reports/km?from=${from}&to=${to}`, KmReport),
-    enabled: Boolean(from && to),
+    // A reversed or half-typed period is said on the page, not asked of the server.
+    enabled: isIsoDate(from) && isIsoDate(to) && from <= to,
   });
 
 export interface KmTotal {

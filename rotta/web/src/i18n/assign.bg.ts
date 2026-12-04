@@ -22,6 +22,7 @@ export const assignBg: Record<keyof typeof assignIt, string> = {
   'assign.err.ASSIGNMENT_OVERLAP': 'Този шофьор вече има този камион в тези дати.',
   'assign.err.ASSIGNMENT_STARTED':
     'Разпределение, започнало преди днес, се приключва с последен ден, не се трие.',
+  'assign.loadFailed': 'Камионите по шофьори не се заредиха. Опитай пак след малко.',
   'assign.vehiclesLabel': 'Камиони:',
   'editor.vehicleAuto': 'Камионът, даден на този шофьор',
 };

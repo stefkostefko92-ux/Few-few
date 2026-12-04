@@ -58,6 +58,7 @@ export function StopDialog({
               <>
                 <dt className="text-ink-3">
                   <Icon name="Schedule" size={16} />
+                  <span className="sr-only">{t('stop.dt.by')}</span>
                 </dt>
                 <dd className="num">{t('stop.by', { time: timeOf(s.requiredAt, tag) })}</dd>
               </>
@@ -66,6 +67,7 @@ export function StopDialog({
               <>
                 <dt className="text-ink-3">
                   <Icon name="Schedule" size={16} />
+                  <span className="sr-only">{t('stop.dt.window')}</span>
                 </dt>
                 <dd className="num">
                   {t('stop.window', {
@@ -79,6 +81,7 @@ export function StopDialog({
               <>
                 <dt className="text-ink-3">
                   <Icon name="CheckCircle" size={16} />
+                  <span className="sr-only">{t('stop.dt.closed')}</span>
                 </dt>
                 <dd className="num">{t('stop.closedAt', { time: timeOf(s.completedAt, tag) })}</dd>
               </>
@@ -87,6 +90,7 @@ export function StopDialog({
               <>
                 <dt className="text-ink-3">
                   <Icon name="Inventory2" size={16} />
+                  <span className="sr-only">{t('stop.dt.parcels')}</span>
                 </dt>
                 <dd className="num">
                   {t('stop.parcels', { scanned: s.parcels.scanned, total: s.parcels.total })}
@@ -97,6 +101,7 @@ export function StopDialog({
               <>
                 <dt className="text-ink-3">
                   <Icon name="Payments" size={16} />
+                  <span className="sr-only">{t('stop.dt.cod')}</span>
                 </dt>
                 <dd className="num">
                   {t('stop.cod', { amount: money(s.expectedCents, tag) })}
@@ -112,6 +117,7 @@ export function StopDialog({
               <>
                 <dt className="text-ink-3">
                   <Icon name="PhotoCamera" size={16} />
+                  <span className="sr-only">{t('stop.dt.proofs')}</span>
                 </dt>
                 <dd>{t('stop.proofs', { n: s.proofs })}</dd>
               </>

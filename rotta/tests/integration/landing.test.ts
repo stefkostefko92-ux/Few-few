@@ -2,6 +2,7 @@ import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { enabled, startHarness, seedCompany, login, call, type Harness } from './harness.js';
 import { INDEXNOW_KEY } from '../../src/http/routes/landing.js';
+import { PAGE_IDS, pathOf } from '../../src/landing/site.js';
 
 /** Публичната страница, robots, sitemap, llms.txt (SPEC инв. 76). */
 
@@ -53,7 +54,7 @@ describe('landing (инв. 76)', { skip }, () => {
     assert.match(robots, /Disallow: \/\n/);
     assert.match(robots, /Sitemap: https:\/\/rotta.test\/sitemap.xml/);
     const map = (await call(h, 'GET', '/sitemap.xml', { origin: null })).body.toString('utf8');
-    assert.equal((map.match(/<loc>/g) ?? []).length, 3);
+    assert.equal((map.match(/<loc>/g) ?? []).length, PAGE_IDS.length * 3);
     assert.match(map, /hreflang="x-default"/);
     const llms = await call(h, 'GET', '/llms.txt', { origin: null });
     assert.match(llms.body.toString('utf8'), /^# Rotta/);
@@ -63,5 +64,45 @@ describe('landing (инв. 76)', { skip }, () => {
     );
     const api = await call(h, 'GET', '/health', { origin: null });
     assert.match(api.headers.get('x-robots-tag') ?? '', /noindex/);
+  });
+
+  test('88: всяка страница от регистъра е 200 и индексируема; другата форма на адреса → 301', async () => {
+    for (const id of PAGE_IDS) {
+      for (const l of ['it', 'en', 'bg'] as const) {
+        const path = pathOf(id, l);
+        const r = await call(h, 'GET', path, { origin: null });
+        assert.equal(r.status, 200, path);
+        assert.match(r.headers.get('content-type') ?? '', /text\/html/, path);
+        assert.equal(r.headers.get('x-robots-tag'), null, path);
+        assert.match(r.body.toString('utf8'), new RegExp(`<html lang="${l}">`), path);
+        if (path === '/') continue;
+        const other = path.endsWith('/') ? path.slice(0, -1) : `${path}/`;
+        const moved = await fetch(`${h.base}${other}`, { redirect: 'manual' });
+        assert.equal(moved.status, 301, other);
+        assert.equal(moved.headers.get('location'), path, other);
+      }
+    }
+  });
+
+  test('88: непознат адрес под /funzionalita/, /en/, /bg/ → 404 на езика му; адресите на приложението остават', async () => {
+    for (const [path, lang] of [
+      ['/funzionalita/nope', 'it'],
+      ['/en/nope', 'en'],
+      ['/bg/funktsii/nope', 'bg'],
+    ] as const) {
+      const r = await call(h, 'GET', path, { origin: null });
+      assert.equal(r.status, 404, path);
+      const body = r.body.toString('utf8');
+      assert.match(body, new RegExp(`<html lang="${lang}">`), path);
+      assert.match(body, new RegExp(`href="${pathOf('home', lang)}"`), path);
+      assert.match(r.headers.get('x-robots-tag') ?? '', /noindex/, path);
+    }
+    // Адресите на приложението минават покрай сайта (в теста няма билд на уеба → общият 404 на API-то).
+    const app = await call(h, 'GET', '/viaggi', { origin: null });
+    assert.doesNotMatch(
+      app.body.toString('utf8'),
+      /<html/,
+      'адресът на приложението не е страница на сайта',
+    );
   });
 });

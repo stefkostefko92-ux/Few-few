@@ -1,6 +1,7 @@
 package eu.carbonstealth.rotta
 
 import android.content.Context
+import android.os.Build
 import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.data.ActionRepository
 import eu.carbonstealth.rotta.data.AppState
@@ -24,10 +25,12 @@ import eu.carbonstealth.rotta.push.PushChannels
 import eu.carbonstealth.rotta.security.KeystoreCipher
 import eu.carbonstealth.rotta.security.KeystoreVault
 import eu.carbonstealth.rotta.sync.LiveChannel
+import eu.carbonstealth.rotta.sync.RoundTrigger
 import eu.carbonstealth.rotta.sync.SyncEngine
 import eu.carbonstealth.rotta.sync.SyncScheduler
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 import eu.carbonstealth.rotta.tracking.TrackingService
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,7 +71,30 @@ class AppGraph(private val context: Context) {
     val notifier = AndroidNotifier(context)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
 
-    fun kickSync() = SyncScheduler.kick(context)
+    /**
+     * After a driver's action: expedited on Android 12+, where it needs no notice; on 8–11 expedited work would show
+     * one for every tap, so it stays normal there (android/SPEC inv. 35).
+     */
+    fun kickSync() = SyncScheduler.kick(context, expedited = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+
+    /** Background work that is not urgent: never replaces a waiting or running round, never spends the quota. */
+    fun nudgeSync() = SyncScheduler.nudge(context)
+
+    /**
+     * The live channel and its rounds. Last line of defence: a coroutine here that throws must not close the driver's
+     * app — the next signal, the periodic sync or the next return to the app does the work again.
+     */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, _ -> })
+
+    /** A live signal runs the round at once; on "try later" or an error WorkManager takes over (android/SPEC inv. 44). */
+    private val liveRound = RoundTrigger(appScope, round = { sync.run() }) { result ->
+        when (result) {
+            SyncEngine.Result.Done -> Unit
+            SyncEngine.Result.TrackingRevoked -> onTrackingRevoked()
+            // The app is in front and the round just failed: WorkManager's backoff, not another expedited run.
+            SyncEngine.Result.RetryLater, null -> nudgeSync()
+        }
+    }
 
     /** Counts the live signals: screens read straight from the server ("Le mie consegne") reload on each one. */
     val liveSignals = MutableStateFlow(0L)
@@ -78,9 +104,9 @@ class AppGraph(private val context: Context) {
         open = { api.openEvents() },
         onSignal = {
             liveSignals.update { it + 1 }
-            kickSync()
+            liveRound.fire()
         },
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        scope = appScope,
     )
 
     /** Where a tapped notification wants to go ("chat" or "today"); the navigation consumes it. */

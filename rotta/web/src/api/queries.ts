@@ -49,10 +49,11 @@ export const useMe = () =>
 export const useBoard = (date: string) =>
   useQuery({ queryKey: keys.board(date), queryFn: () => api('GET', `/board?date=${date}`, Board) });
 
-export const useTrips = (from: string, to: string) =>
+export const useTrips = (from: string, to: string, enabled = true) =>
   useQuery({
     queryKey: keys.trips(from, to),
     queryFn: () => api('GET', `/trips?from=${from}&to=${to}`, TripList).then((r) => r.trips),
+    enabled,
   });
 
 export const useTrip = (id: string, enabled = true) =>
@@ -142,6 +143,8 @@ export interface StopInput {
   city: string | null;
   postalCode: string | null;
   province: string | null;
+  /** ISO 3166-1 alpha-2; влиза в адреса на CMR/eFTI. */
+  country: string;
   requiredAt: string | null;
   windowFrom: string | null;
   windowTo: string | null;
@@ -156,10 +159,14 @@ export interface StopInput {
   marks: string | null;
   dangerousGoods: string | null;
   grossWeightGrams: number | null;
+  /** SPEC инв. 86. */
+  needs: string[];
+  loadingDm: number | null;
 }
 
 export interface TripInput {
   date: string;
+  startMinute: number | null;
   reference: string | null;
   driverId: string | null;
   vehicleId: string | null;
@@ -180,11 +187,14 @@ export function useSaveTrip() {
       id?: string;
       trip: TripInput;
       stops: StopInput[];
+      /** Commesse за новия курс — спирките им влизат след ръчните (SPEC инв. 84). */
+      commessaIds?: string[];
     }): Promise<string> => {
       if (!v.id) {
         const created = await api('POST', '/trips', TripAnswer, {
           ...v.trip,
           stops: v.stops.map(({ id: _drop, ...s }) => s),
+          ...(v.commessaIds?.length ? { commessaIds: v.commessaIds } : {}),
         });
         return created.trip.id;
       }
@@ -194,16 +204,24 @@ export function useSaveTrip() {
     onSuccess: (id) => {
       void qc.invalidateQueries({ queryKey: ['board'] });
       void qc.invalidateQueries({ queryKey: ['trips'] });
+      void qc.invalidateQueries({ queryKey: ['commesse'] });
       void qc.invalidateQueries({ queryKey: keys.trip(id) });
     },
   });
 }
 
-/** Планирането: курсът сменя шофьора и/или деня. */
+/** Планирането: курсът сменя шофьора, деня или часа (SPEC инв. 85). */
 export function useMoveTrip() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; date?: string; driverId?: string | null; status?: string }) => {
+    mutationFn: (v: {
+      id: string;
+      date?: string;
+      driverId?: string | null;
+      vehicleId?: string | null;
+      startMinute?: number | null;
+      status?: string;
+    }) => {
       const { id, ...patch } = v;
       return api('PATCH', `/trips/${id}`, TripAnswer, patch);
     },

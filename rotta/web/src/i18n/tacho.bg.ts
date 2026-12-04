@@ -16,6 +16,9 @@ export const tachoBg: Record<keyof typeof tachoIt, string> = {
   'tacho.err.NOT_DRIVER_CARD':
     'Това не е файл от карта на шофьор (може да е от превоза или от друг вид).',
   'tacho.err.CARD_FILE': 'Файлът от картата е непълен или повреден. Свалете го отново.',
+  'tacho.err.TOO_LARGE': 'Файлът е над 2 MB: не е файл от картата на водача.',
+  'tacho.err.span': 'Най-дълъг период: {n} дни.',
+  'tacho.pickDriver': 'Първо избери шофьора: файлът се свързва с неговата карта.',
   'tacho.err.ALREADY_IMPORTED': 'Този файл вече е качен.',
   'tacho.none': 'Няма данни за този период. Качете файла от картата на шофьора.',
   'tacho.lastImport': 'Последно качване: {at}',

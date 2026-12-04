@@ -78,8 +78,11 @@ class CompleteViewModel(private val graph: AppGraph, private val stopId: String,
         }
         _form.update { it.copy(busy = true) }
         viewModelScope.launch {
-            signature.toBitmap(strokePx)?.let { graph.proofs.addSignature(stopId, ImageNormalizer.signaturePng(it)) }
+            // Stored before the close so its proofCount counts it (android/SPEC inv. 36); taken back when the close
+            // does not go through, or a second tap would leave two signatures on the stop.
+            val signed = signature.toBitmap(strokePx)?.let { graph.proofs.addSignature(stopId, ImageNormalizer.signaturePng(it)) }
             val result = graph.actions.closeStop(stopId, f.outcome, note.text.toString(), cents)
+            if (result != ActionRepository.Result.Queued) signed?.let { graph.proofs.discard(it) }
             _form.update { it.copy(busy = false) }
             if (result == ActionRepository.Result.Queued) graph.kickSync()
             done(result)

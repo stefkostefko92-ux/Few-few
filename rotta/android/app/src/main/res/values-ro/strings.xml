@@ -42,10 +42,10 @@
     <string name="rev_keep_note">Dacă te reconectezi cu același nume, pleacă singure. Altfel se șterg după 7 zile.</string>
     <string name="rev_reactivate">Conectează din nou</string>
     <string name="rev_delete">Șterge datele</string>
-    <string name="tab_today">Azi</string>
     <string name="tab_stops">Opriri</string>
     <string name="tab_documents">Documente</string>
-    <string name="tab_privacy">Poziție</string>
+    <string name="tab_commesse">Comenzi</string>
+    <string name="tab_options">Setări</string>
     <string name="tabs_label">Secțiuni</string>
     <string name="today_trip">Cursa %s</string>
     <string name="today_no_trip_title">Nicio cursă azi</string>
@@ -181,6 +181,20 @@
     <string name="rule_retention_text">Automat, poziție cu poziție</string>
     <string name="rule_viewers">O văd: %s</string>
     <string name="rule_viewers_text">Fiecare consultare rămâne înregistrată</string>
+    <string name="rule_route">Traseul cursei</string>
+    <string name="rule_route_off">Nu este vizibil pentru birou</string>
+    <string name="rule_route_points">Vizibil: doar punctele înregistrate</string>
+    <string name="rule_route_rebuilt">Vizibil: punctele înregistrate și traseul reconstruit pe drumuri (estimare)</string>
+    <string name="rule_purposes">Motivele consultării</string>
+    <string name="rule_purposes_none">Niciunul: biroul nu poate consulta pozițiile</string>
+    <string name="purpose_OPERATIONS">organizarea serviciului</string>
+    <string name="purpose_SAFETY">siguranța șoferului sau urgență</string>
+    <string name="purpose_ASSET">protecția vehiculului și a încărcăturii</string>
+    <string name="purpose_CUSTOMER_CLAIM">reclamația unui client privind o livrare</string>
+    <string name="purpose_other">alt motiv: întreabă firma</string>
+    <string name="rule_disciplinary">Utilizare disciplinară</string>
+    <string name="rule_disciplinary_no">Nu</string>
+    <string name="rule_disciplinary_yes">Doar pentru pozițiile colectate după ce informarea o prevede; contează punctele înregistrate, nu reconstrucția</string>
     <string name="role_OWNER">titularul</string>
     <string name="role_ADMIN">administratorii</string>
     <string name="role_MANAGER">managerii</string>
@@ -285,6 +299,8 @@
     <string name="notif_channel_messages">Mesaje de la birou</string>
     <string name="notif_channel_trips">Curse modificate</string>
     <string name="notif_channel_new_trips">Curse noi</string>
+    <string name="sync_channel">Sincronizare</string>
+    <string name="sync_notice">Actualizare curse…</string>
     <string name="notif_message_title">Mesaj de la birou</string>
     <string name="notif_message_public">Mesaj nou</string>
     <string name="notif_trip_new">Cursă nouă pentru %1$s</string>
@@ -428,4 +444,54 @@
         <item quantity="few">Nelivrate: %d (nu se numără)</item>
         <item quantity="other">Nelivrate: %d (nu se numără)</item>
     </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">Istoric</string>
+    <string name="upcoming_title">Azi și zilele următoare</string>
+    <string name="upcoming_empty_title">Nicio cursă planificată</string>
+    <string name="upcoming_empty_text">Cursele pe care biroul ți le dă pentru azi și zilele următoare apar aici.</string>
+    <string name="day_today">Azi</string>
+    <string name="day_tomorrow">Mâine</string>
+    <string name="commessa_code">Comanda %1$s</string>
+    <string name="commessa_ref">ref. %1$s</string>
+    <string name="on_behalf">În numele %1$s</string>
+    <string name="on_behalf_title">În numele</string>
+    <string name="options_app">Aplicație</string>
+    <string name="rule_reads_on_title">Confirmare de citire: activă</string>
+    <string name="rule_reads_on_text">Când deschizi o oprire, biroul vede „Citită” pentru versiunea pe care ai văzut-o, fără oră. Se șterge când oprirea se închide. Informare din %1$s.</string>
+    <string name="rule_reads_off_title">Confirmare de citire: oprită</string>
+    <string name="rule_reads_off_text">Biroul nu vede dacă ai deschis opririle.</string>
+    <string name="read_badge">Citită</string>
+    <string name="place_unload">Locul de descărcare</string>
+    <string name="place_load">Locul de încărcare</string>
+    <string name="times_title">Ore</string>
+    <string name="needs_title">Cerințele locului</string>
+    <string name="need_TAIL_LIFT">Platformă hidraulică</string>
+    <string name="need_PALLET_JACK">Transpalet</string>
+    <string name="need_CRANE">Macara</string>
+    <string name="need_FORKLIFT">Stivuitor</string>
+    <string name="need_REFRIGERATED">Temperatură controlată</string>
+    <string name="loading_m">%1$s m de podea</string>
+    <string name="origin_title">De unde vine încărcătura</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d din %2$d oprire făcută</item>
+        <item quantity="few">%1$d din %2$d opriri făcute</item>
+        <item quantity="other">%1$d din %2$d de opriri făcute</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d oprire fără comandă</item>
+        <item quantity="few">%d opriri fără comandă</item>
+        <item quantity="other">%d de opriri fără comandă</item>
+    </plurals>
+    <string name="info_check_failed">Verificarea nu a reușit. Încearcă mai târziu.</string>
+    <string name="rev_delete_title">Ștergi datele netrimise?</string>
+    <string name="barcode_too_long">Codul este prea lung și nu a fost salvat.</string>
+    <string name="stop_gone">Această oprire nu mai există: biroul a scos-o din cursă.</string>
+    <string name="odo_already">Kilometrii sunt deja înregistrați: noua valoare nu a fost salvată.</string>
+    <string name="delay_invalid">Întârziere nevalidă: alege între 5 și 600 de minute, o notă de până la 500 de caractere.</string>
+    <string name="rule_met">îndeplinită</string>
+    <string name="rule_unmet">încă nu</string>
+    <string name="chat_sent">Trimis</string>
+    <string name="history_loading">Se încarcă pozițiile…</string>
+    <string name="state_expanded">extins</string>
+    <string name="state_collapsed">restrâns</string>
 </resources>

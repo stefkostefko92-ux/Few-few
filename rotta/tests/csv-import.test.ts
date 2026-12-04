@@ -142,3 +142,22 @@ test('74: ред с друг клиент в същата група е греш
   mapRows(parseCsv(huge));
   assert.ok(Date.now() - started < 1500, `бавно: ${Date.now() - started} ms`);
 });
+
+test('86: metri_pianale и caratteristiche — накрая на шаблона, на доставката; грешна стойност → грешка на реда', () => {
+  assert.ok(IMPORT_TEMPLATE.trim().endsWith(';metri_pianale;caratteristiche'));
+  const head = 'data;consegna_nome;consegna_indirizzo;metri_pianale;caratteristiche';
+  const ok = mapRows(parseCsv(`${head}\n2026-12-08;Rossi;Via Roma 1;6,5;"sponda,trespallet"`));
+  assert.deepEqual(ok.errors, []);
+  const stop = ok.trips[0]!.stops[0]!;
+  assert.equal(stop.loadingDm, 65);
+  assert.deepEqual(stop.needs, ['TAIL_LIFT', 'PALLET_JACK']);
+  const none = mapRows(parseCsv(`${head}\n2026-12-08;Rossi;Via Roma 1;;`));
+  assert.equal(none.trips[0]!.stops[0]!.loadingDm, undefined);
+  assert.equal(none.trips[0]!.stops[0]!.needs, undefined);
+  const bad = mapRows(parseCsv(`${head}\n2026-12-08;Rossi;Via Roma 1;14;elicottero`));
+  assert.deepEqual(bad.trips, []);
+  assert.deepEqual(bad.errors, [
+    { line: 2, field: 'metri_pianale', code: 'LOADING' },
+    { line: 2, field: 'caratteristiche', code: 'NEEDS' },
+  ]);
+});

@@ -10,6 +10,7 @@ import {
   activateDevice,
   createTrip,
   currentTotp,
+  allowPositions,
   type Harness,
   type SeedCompany,
   type SeedUser,
@@ -176,6 +177,8 @@ describe('офис: вход, роли, наематели (критерии 1�
   });
 
   test('3: матрица маршрут × роля', async () => {
+    // Позициите виждат ролите от профила (инв. 18, 83) — тук MANAGER и DISPATCHER, както в профила.
+    await allowPositions(h, A.id);
     const cookies: Record<string, string> = {};
     for (const role of ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'VIEWER'] as const) {
       cookies[role] = await login(h, A.users[role]);
@@ -193,7 +196,7 @@ describe('офис: вход, роли, наематели (критерии 1�
       ['POST', '/api/v1/drivers', { firstName: 'N', lastName: 'M' }, ['OWNER', 'ADMIN', 'MANAGER']],
       ['GET', '/api/v1/members', undefined, ['OWNER', 'ADMIN']],
       ['GET', '/api/v1/audit', undefined, ['OWNER', 'ADMIN']],
-      ['GET', '/api/v1/live', undefined, ['MANAGER', 'DISPATCHER']],
+      ['GET', '/api/v1/live?purpose=OPERATIONS', undefined, ['MANAGER', 'DISPATCHER']],
       ['POST', '/api/v1/exports', {}, ['OWNER']],
       ['GET', '/api/v1/compliance-profile', undefined, ['OWNER', 'ADMIN', 'MANAGER']],
     ];
@@ -251,13 +254,14 @@ describe('офис: вход, роли, наематели (критерии 1�
   });
 
   test('1: чужд курс → 404; companyId от входа не се приема', async () => {
+    await allowPositions(h, A.id);
     const dispA = await login(h, A.users.DISPATCHER);
     const dispB = await login(h, B.users.DISPATCHER);
     const { tripId, stopIds } = await createTrip(h, dispA, A.drivers[0]!.id);
     const routes = [
       ['GET', `/api/v1/trips/${tripId}`],
       ['PATCH', `/api/v1/trips/${tripId}`],
-      ['GET', `/api/v1/trips/${tripId}/positions`],
+      ['GET', `/api/v1/trips/${tripId}/positions?purpose=OPERATIONS`],
       ['PATCH', `/api/v1/stops/${stopIds[0]}`],
       ['GET', `/api/v1/stops/${stopIds[0]}/pod.pdf`],
       ['POST', `/api/v1/trips/${tripId}/tracking-link`],
@@ -324,7 +328,8 @@ describe('офис: вход, роли, наематели (критерии 1�
     assert.equal((await call(h, 'GET', '/api/v1/trips', { cookie: pc })).status, 200);
     const { tripId } = await createTrip(h, disp, A.drivers[0]!.id);
     assert.equal(
-      (await call(h, 'GET', `/api/v1/trips/${tripId}/positions`, { cookie: pc })).status,
+      (await call(h, 'GET', `/api/v1/trips/${tripId}/positions?purpose=OPERATIONS`, { cookie: pc }))
+        .status,
       404,
       'позициите не влизат по подразбиране',
     );

@@ -6,6 +6,7 @@ import type { SmtpConfig } from '../mail/smtp.js';
 import { FcmPush } from '../push/fcm.js';
 import { NoopPush, type PushProvider } from '../push/provider.js';
 import type { GeocoderConfig } from '../routing/geocode.js';
+import { isInternalUrl } from '../routing/internal-url.js';
 import {
   FirebaseValue,
   HAS_SECRET,
@@ -223,7 +224,8 @@ export class Settings {
 
   private osrmOf(row: Row | undefined): string | null {
     const v = row ? VALUE_SCHEMAS.osrm.safeParse(row.value) : null;
-    return v?.success ? v.data.url : null;
+    // Стар запис с публичен адрес не получава координати (SPEC инв. 83, fail closed).
+    return v?.success && isInternalUrl(v.data.url) ? v.data.url : null;
   }
 
   private firebaseOf(row: Row | undefined): FirebaseSettings | null {

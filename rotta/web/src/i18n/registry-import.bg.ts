@@ -26,6 +26,8 @@ export const registryImportBg: Record<keyof typeof registryImportIt, string> = {
   'reg.existing': 'Вече го има',
   'reg.run': 'Внеси',
   'reg.done': 'Внесени: {created}. Вече ги имаше: {existing}.',
+  'reg.unreadable': 'Файлът не може да се прочете: запази го като CSV (UTF-8) и опитай пак.',
+  'reg.badColumns': 'Избраните колони не съвпадат с файла: избери ги отново.',
   'reg.tooLarge': 'Файлът е над 1 MB: разделете го на няколко.',
   'reg.conflict':
     'Междувременно някой добави същите записи: файлът е проверен отново, прегледайте го и внесете пак.',

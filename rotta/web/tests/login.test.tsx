@@ -109,3 +109,26 @@ test('an unknown ?lang falls back to the browser language', async () => {
   expect(await screen.findByRole('heading', { name: "Accedi all'ufficio" })).toBeInTheDocument();
   at('/');
 });
+
+test('M24: from the code step there is a way back; a new setup shows the key to type', async () => {
+  mockServer({
+    'GET /me': () => ({ status: 401, json: { error: 'UNAUTHORIZED' } }),
+    'POST /auth/login': () => ({
+      status: 200,
+      json: {
+        status: 'TOTP_SETUP',
+        challenge: 'ch-2',
+        otpauthUri: 'otpauth://totp/Rotta:giulia?secret=JBSWY3DPEHPK3PXP&issuer=Rotta',
+      },
+    }),
+  });
+  const user = userEvent.setup();
+  renderWithQuery(<App />);
+  await user.type(await screen.findByLabelText('Email'), 'giulia@trasporti.it');
+  await user.type(screen.getByLabelText('Password'), 'una-password-lunga');
+  await user.click(screen.getByRole('button', { name: 'Accedi' }));
+  expect(await screen.findByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Torna indietro' }));
+  expect(await screen.findByLabelText('Email')).toHaveValue('giulia@trasporti.it');
+  expect(screen.getByLabelText('Password')).toHaveValue('');
+});

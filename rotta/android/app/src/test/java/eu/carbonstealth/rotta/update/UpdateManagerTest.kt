@@ -10,6 +10,7 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,6 +91,16 @@ class UpdateManagerTest {
         assertFalse(dir.listFiles().orEmpty().any { it.extension == "apk" })
         fileCode = 12
         assertEquals(InstallOutcome.Started, updates.install())
+    }
+
+    @Test fun `a check without an answer says so and keeps what was known`() = runTest {
+        f.identify()
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        f.server.on("GET /app/latest", json(200, release(12, 9)), json(503, """{"error":"DOWN"}"""))
+        assertTrue(updates.check() is UpdateState.Available)
+        // No answer is not "up to date": the screen must not say "this is the latest version".
+        assertNull(updates.check())
+        assertTrue(updates.state.value is UpdateState.Available)
     }
 
     @Test fun `without the permission to install, the phone is asked first`() = runTest {

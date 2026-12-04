@@ -37,8 +37,6 @@ export const mapIt = {
   'track.lead':
     'Le posizioni registrate dal telefono durante il viaggio. Ogni consultazione resta nel registro delle attività.',
   'track.show': 'Mostra il percorso GPS',
-  'track.summary':
-    '{n} posizioni dalle {from} alle {to}, circa {km} km in linea retta tra una posizione e l’altra.',
   'track.empty':
     'Nessuna posizione: il GPS non era attivo durante il viaggio, oppure le posizioni sono già state cancellate dopo i giorni previsti dalle regole.',
   'track.refresh': 'Aggiorna',

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -172,7 +173,8 @@ private fun DayHeader(day: LocalDate, locale: Locale) {
 private fun DeliveryRow(r: DeliveryRowDto, locale: Locale) {
     GlassPanel(Modifier.fillMaxWidth(), corner = 22.dp) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(time(Instant.parse(r.completedAt).toEpochMilli(), locale), style = RottaType.Label.copy(color = Palette.TextMid), modifier = Modifier.width(52.dp))
+            Text(time(Instant.parse(r.completedAt).toEpochMilli(), locale), style = RottaType.Label.copy(color = Palette.TextMid), modifier = Modifier.widthIn(min = 52.dp))
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(listOfNotNull(r.name, r.city).joinToString(" · "), style = RottaType.BodyStrong)
                 r.reference?.let { Text(stringResource(R.string.deliveries_trip, it), style = RottaType.Caption) }

@@ -13,9 +13,11 @@ import { tripRoutes } from './routes/trips.js';
 import { positionRoutes } from './routes/positions.js';
 import { fileRoutes } from './routes/files.js';
 import { complianceRoutes } from './routes/compliance.js';
+import { readReceiptRoutes } from './routes/read-receipts.js';
 import { exportRoutes } from './routes/exports.js';
 import { closureRoutes } from './routes/closure.js';
 import { driverRoutes } from './routes/driver.js';
+import { driverPrivacyRoutes } from './routes/driver-privacy.js';
 import { driverAuthRoutes } from './routes/driver-auth.js';
 import { publicRoutes } from './routes/public.js';
 import { boardRoutes } from './routes/board.js';
@@ -40,6 +42,10 @@ import { invoiceRoutes } from './routes/invoices.js';
 import { costRoutes } from './routes/costs.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
+import { commesseRoutes } from './routes/commesse.js';
+import { tripCommesseRoutes } from './routes/trip-commesse.js';
+import { planningRoutes } from './routes/planning.js';
+import { commesseImportRoutes } from './routes/commesse-import.js';
 import { registryImportRoutes } from './routes/registry-import.js';
 import { portalOfficeRoutes, portalPublicRoutes } from './routes/portal.js';
 import { landingRoutes } from './routes/landing.js';
@@ -54,9 +60,28 @@ import { driverDeliveryRoutes, deliveryRoutes } from './routes/deliveries.js';
 import { webRoutes } from './routes/web.js';
 import { DriverEvents } from '../services/driver-events.js';
 import { OfficeEvents } from '../services/events.js';
-import { settingsOf, type AppDeps } from './deps.js';
+import { nowOf, settingsOf, type AppDeps } from './deps.js';
+import { deliverNow } from '../push/deliver.js';
+import type { SignalHook } from '../services/driver-events.js';
 
 export type { AppDeps } from './deps.js';
+
+/**
+ * Push веднага след сигнала (SPEC инв. 87): извън заявката, с try/catch — грешка тук оставя задачата на worker-а
+ * и не стига до клиента.
+ */
+function pushNow(deps: AppDeps): SignalHook {
+  return (_companyId, driverIds, live) => {
+    void (async () => {
+      try {
+        const push = deps.push ?? (await settingsOf(deps).pushProvider());
+        await deliverNow(deps.db, push, driverIds, live, nowOf(deps));
+      } catch (e) {
+        deps.logger.error({ kind: e instanceof Error ? e.name : typeof e }, 'push веднага падна');
+      }
+    })();
+  };
+}
 
 /**
  * Редът на middleware-ите е част от сигурността: заглавки → health/публично → шофьорското API (Bearer, без
@@ -71,6 +96,7 @@ export function createApp(input: AppDeps): express.Express {
     settings: settingsOf(input),
   };
   const { config } = deps;
+  if (!input.driverEvents) deps.driverEvents?.onSignal(pushNow(deps));
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);
@@ -126,6 +152,7 @@ export function createApp(input: AppDeps): express.Express {
   app.use('/api', revolutWebhookRoutes(deps));
   app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
+  app.use('/api/driver/v1', driverPrivacyRoutes(deps));
   app.use('/api/driver/v1', driverChatRoutes(deps));
   app.use('/api/driver/v1', driverChecklistRoutes(deps));
   app.use('/api/driver/v1', driverRouteRoutes(deps));
@@ -159,6 +186,10 @@ export function createApp(input: AppDeps): express.Express {
   office.use(deliveryRoutes(deps));
   office.use(portalOfficeRoutes(deps));
   office.use(tripImportRoutes(deps));
+  office.use(commesseImportRoutes(deps));
+  office.use(commesseRoutes(deps));
+  office.use(tripCommesseRoutes(deps));
+  office.use(planningRoutes(deps));
   office.use(registryImportRoutes(deps));
   office.use(tripRoutes(deps));
   office.use(tripSaveRoutes(deps));
@@ -175,6 +206,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterContractRoutes(deps));
   office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
+  office.use(readReceiptRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));
   office.use(closureRoutes(deps));

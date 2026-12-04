@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { SignJWT, importPKCS8 } from 'jose';
 import { z } from 'zod';
-import type { PushBody, PushProvider, PushResult } from './provider.js';
+import { pushErrorCode } from '../domain/push.js';
+import type { PushBody, PushFailure, PushProvider, PushResult } from './provider.js';
 
 /**
  * Firebase Cloud Messaging (HTTP v1) със service account — ключът е файл само на сървъра (mode 600).
@@ -16,6 +17,49 @@ const FileAccount = z.object({
 });
 type Account = z.infer<typeof FileAccount>;
 const TokenResponse = z.object({ access_token: z.string(), expires_in: z.number() });
+
+const FcmErrorBody = z.object({
+  error: z.object({
+    status: z.string().optional(),
+    details: z
+      .array(
+        z.object({
+          '@type': z.string().optional(),
+          errorCode: z.string().optional(),
+          fieldViolations: z.array(z.object({ field: z.string().optional() })).optional(),
+        }),
+      )
+      .optional(),
+  }),
+});
+
+/** Идентификаторът е мъртъв: телефонът е отписан или е от друг Firebase проект. */
+const DEAD = new Set(['UNREGISTERED', 'SENDER_ID_MISMATCH']);
+const RETRY = new Set(['QUOTA_EXCEEDED', 'UNAVAILABLE', 'INTERNAL']);
+/** Полето с идентификатора на телефона в съобщението (FCM HTTP v1). */
+const TOKEN_FIELD = /^message\.(fid|token)$/;
+
+/**
+ * Отговорът на FCM с грешка (SPEC инв. 87): по `details[].errorCode`, иначе по `error.status`, иначе по HTTP
+ * статуса. `INVALID_ARGUMENT` е мъртъв идентификатор само когато FCM посочва полето с него; иначе грешката е в
+ * нашето съобщение и триенето би спряло push за всички телефони. 404 без код е `UNREGISTERED`.
+ */
+export function classifyFcmError(status: number, body: unknown): PushFailure {
+  const parsed = FcmErrorBody.safeParse(body);
+  const details = parsed.success ? (parsed.data.error.details ?? []) : [];
+  const fcm = details.find((d) => d.errorCode)?.errorCode;
+  const grpc = parsed.success ? parsed.data.error.status : undefined;
+  const code = pushErrorCode(fcm ?? grpc ?? `HTTP_${status}`);
+  const badToken = details.some((d) =>
+    (d.fieldViolations ?? []).some((v) => TOKEN_FIELD.test(v.field ?? '')),
+  );
+  if ((fcm && DEAD.has(fcm)) || (fcm === 'INVALID_ARGUMENT' && badToken)) {
+    return { kind: 'DEAD_TOKEN', code };
+  }
+  if ((fcm && RETRY.has(fcm)) || status === 429 || status >= 500) return { kind: 'RETRY', code };
+  if (status === 404) return { kind: 'DEAD_TOKEN', code };
+  return { kind: 'CONFIG', code };
+}
 
 /** Google OAuth и FCM HTTP v1; тестовете подават фалшиви. */
 export interface FcmUrls {
@@ -67,21 +111,33 @@ export class FcmPush implements PushProvider {
   }
 
   async send(_token: string, body: PushBody): Promise<PushResult> {
-    const res = await fetch(
-      `${this.urls.apiUrl}/projects/${encodeURIComponent(this.sa.project_id)}/messages:send`,
-      {
-        method: 'POST',
-        signal: AbortSignal.timeout(15_000),
-        headers: {
-          authorization: `Bearer ${await this.accessToken()}`,
-          'content-type': 'application/json',
+    let token: string;
+    try {
+      token = await this.accessToken();
+    } catch (e) {
+      // Google не даде токен: отказ (грешен ключ) е настройка, мрежа или 5xx — нов опит.
+      const m = e instanceof Error ? /OAuth (\d+)/.exec(e.message) : null;
+      const status = m ? Number(m[1]) : 0;
+      return status >= 400 && status < 500
+        ? { kind: 'CONFIG', code: `OAUTH_${status}` }
+        : { kind: 'RETRY', code: status ? `OAUTH_${status}` : 'NETWORK' };
+    }
+    let res: Response;
+    try {
+      res = await fetch(
+        `${this.urls.apiUrl}/projects/${encodeURIComponent(this.sa.project_id)}/messages:send`,
+        {
+          method: 'POST',
+          signal: AbortSignal.timeout(15_000),
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
         },
-        body: JSON.stringify(body),
-      },
-    );
-    // 404 UNREGISTERED / 400 INVALID_ARGUMENT — идентификаторът е мъртъв: махаме го.
-    if (res.status === 404 || res.status === 400) return 'INVALID_TOKEN';
-    if (!res.ok) throw new Error(`FCM ${res.status}`);
-    return undefined;
+      );
+    } catch {
+      return { kind: 'RETRY', code: 'NETWORK' };
+    }
+    if (res.ok) return undefined;
+    const json: unknown = await res.json().catch(() => null);
+    return classifyFcmError(res.status, json);
   }
 }

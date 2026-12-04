@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { Reauth } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';
@@ -23,6 +23,13 @@ export function ReauthDialog({
   const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [totpCode, setCode] = useState('');
+  // The password does not stay in memory after the dialog closes (success or cancel).
+  useEffect(() => {
+    if (!open) {
+      setPassword('');
+      setCode('');
+    }
+  }, [open]);
   function submit(e: FormEvent) {
     e.preventDefault();
     onConfirm({ password, totpCode: totpCode.trim() });
@@ -37,6 +44,7 @@ export function ReauthDialog({
           type="password"
           autoComplete="current-password"
           required
+          maxLength={256}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />

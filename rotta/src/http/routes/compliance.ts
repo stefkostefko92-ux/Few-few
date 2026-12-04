@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { isValidLiveViewRoles, ROLES } from '../../domain/roles.js';
+import { ACCESS_PURPOSES } from '../../domain/track.js';
+import { SAMPLING_SECONDS } from '../../domain/tracking.js';
 import { audit } from '../../services/audit.js';
 import { closeSessions } from '../../services/devices.js';
 import { loadProfile, profileView } from '../../services/tracking.js';
@@ -19,7 +21,7 @@ const ProfileBody = z.strictObject({
   legalReference: z.string().trim().min(1).max(120).optional(),
   legalDate: z.iso.date().optional(),
   legalDocumentId: z.uuid().optional(),
-  samplingSeconds: z.number().int().min(120).max(900),
+  samplingSeconds: z.number().int().min(SAMPLING_SECONDS.min).max(SAMPLING_SECONDS.max),
   samplingJustification: z.string().trim().min(10).max(500).optional(),
   retentionDays: z.number().int().min(1).max(90),
   maxSessionHours: z.number().int().min(1).max(24),
@@ -27,6 +29,16 @@ const ProfileBody = z.strictObject({
     .array(z.enum(ROLES))
     .max(4)
     .refine(isValidLiveViewRoles, 'само OWNER, ADMIN, MANAGER, DISPATCHER'),
+  // Инв. 83: целите на четенето, пътят и реконструкцията — изключени, ако не са изпратени.
+  accessPurposes: z
+    .array(z.enum(ACCESS_PURPOSES))
+    .max(ACCESS_PURPOSES.length)
+    .refine((a) => new Set(a).size === a.length, 'без повторения')
+    .default([]),
+  routeView: z.boolean().default(false),
+  routeClause: z.string().trim().min(1).max(120).optional(),
+  routeReconstruction: z.boolean().default(false),
+  disciplinaryUse: z.boolean().default(false),
   password: z.string().max(256).optional(),
   totpCode: z.string().max(10).optional(),
 });
@@ -59,6 +71,12 @@ export function complianceRoutes(deps: AppDeps): Router {
     if (body.samplingSeconds < 300 && !body.samplingJustification) {
       throw badRequest('SAMPLING_JUSTIFICATION_REQUIRED');
     }
+    // Пътят — само с клаузата, която го покрива; позициите изобщо — само с цел (инв. 83).
+    if (body.routeView && !body.routeClause) throw badRequest('ROUTE_CLAUSE_REQUIRED');
+    if (body.routeReconstruction && !body.routeView) throw badRequest('RECONSTRUCTION_NEEDS_ROUTE');
+    if ((body.routeView || body.liveViewRoles.length > 0) && body.accessPurposes.length === 0) {
+      throw badRequest('PURPOSES_REQUIRED');
+    }
     if (body.active) {
       if (!body.legalBasis || !body.legalReference || !body.legalDate) {
         throw badRequest('LEGAL_BASIS_REQUIRED');
@@ -85,14 +103,25 @@ export function complianceRoutes(deps: AppDeps): Router {
       retentionDays: body.retentionDays,
       maxSessionHours: body.maxSessionHours,
       liveViewRoles: body.liveViewRoles,
+      accessPurposes: body.accessPurposes,
+      routeView: body.routeView,
+      routeClause: body.routeView ? (body.routeClause ?? null) : null,
+      routeReconstruction: body.routeReconstruction,
+      disciplinaryUse: body.disciplinaryUse,
       updatedById: o.userId,
     };
     const saved = await deps.db.$transaction(async (tx) => {
       const before = await tx.complianceProfile.findUnique({ where: { companyId } });
+      // От кога важи дисциплинарната употреба: повторен запис не я мести, изключването я маха (инв. 83).
+      const disciplinarySince = body.disciplinaryUse
+        ? before?.disciplinaryUse && before.disciplinarySince
+          ? before.disciplinarySince
+          : now
+        : null;
       const p = await tx.complianceProfile.upsert({
         where: { companyId },
-        create: { companyId, ...data },
-        update: data,
+        create: { companyId, ...data, disciplinarySince },
+        update: { ...data, disciplinarySince },
       });
       const closed = body.active
         ? 0

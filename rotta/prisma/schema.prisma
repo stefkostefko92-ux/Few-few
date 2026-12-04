@@ -32,6 +32,21 @@ enum StopKind {
   DELIVERY
 }
 
+/// Какво трябва на мястото на спирката (SPEC инв. 86) — затворен списък, еднакъв за офиса, вноса и телефона.
+enum StopNeed {
+  TAIL_LIFT
+  PALLET_JACK
+  CRANE
+  FORKLIFT
+  REFRIGERATED
+}
+
+/// Поръчката на клиента (SPEC инв. 84): отворена или отказана; „в курс“ и „приключена“ се смятат.
+enum CommessaStatus {
+  OPEN
+  CANCELLED
+}
+
 enum StopStatus {
   PENDING
   DONE
@@ -41,6 +56,14 @@ enum StopStatus {
 enum LegalBasis {
   UNION_AGREEMENT
   INL_AUTHORIZATION
+}
+
+/// Защо офисът чете позиции (SPEC инв. 83): целите от споразумението или разрешението (чл. 4, ал. 1 L. 300/1970).
+enum AccessPurpose {
+  OPERATIONS
+  SAFETY
+  ASSET
+  CUSTOMER_CLAIM
 }
 
 enum AttachmentKind {
@@ -58,46 +81,50 @@ enum ExportStatus {
 }
 
 model Company {
-  id                   String    @id @default(uuid()) @db.Uuid
-  name                 String
-  vatNumber            String?   @unique
-  createdAt            DateTime  @default(now())
+  id                     String    @id @default(uuid()) @db.Uuid
+  name                   String
+  vatNumber              String?   @unique
+  createdAt              DateTime  @default(now())
   /// Край на договора (SPEC инв. 31): кога е поискано и кога ще се изтрие всичко (60 дни: преход и изтегляне).
-  closureRequestedAt   DateTime?
-  closureScheduledFor  DateTime?
-  closureRequestedById String?   @db.Uuid
+  closureRequestedAt     DateTime?
+  closureScheduledFor    DateTime?
+  closureRequestedById   String?   @db.Uuid
   /// Последната отмяна — автоматичното закриване изчаква 30 дни след нея (време за плащане, инв. 65).
-  closureCancelledAt   DateTime?
+  closureCancelledAt     DateTime?
   /// За кое автоматично закриване е пратено писмото 30 дни преди него (инв. 65) — пак само при нова дата.
-  expiryNoticeFor      DateTime?
+  expiryNoticeFor        DateTime?
   /// Данните на клиента в договора от мастър панела (SPEC инв. 67) — за следващото генериране.
-  contractParty        Json?
+  contractParty          Json?
   /// Цветът на марката (SPEC инв. 62): #RRGGBB с главни букви (CHECK) — само за украса, никога за текст.
-  brandColor           String?
+  brandColor             String?
   /// Абонаментът (SPEC инв. 65): без двете дати фирмата е без срок; иначе е активна до по-късната.
-  trialUntil           DateTime?
-  paidUntil            DateTime?
+  trialUntil             DateTime?
+  paidUntil              DateTime?
   /// Най-много активни шофьори по плана; null — без лимит.
-  maxDrivers           Int?
+  maxDrivers             Int?
   /// Данните на превозвача за документите (SPEC инв. 70): товарителница/CMR, по-късно фактурите.
-  legalName            String?
-  taxCode              String?
-  address              String?
-  postalCode           String?
-  city                 String?
-  province             String?
-  country              String    @default("IT")
-  phone                String?
-  email                String?
-  pec                  String?
+  legalName              String?
+  taxCode                String?
+  address                String?
+  postalCode             String?
+  city                   String?
+  province               String?
+  country                String    @default("IT")
+  phone                  String?
+  email                  String?
+  pec                    String?
   /// Номерът в Albo nazionale degli autotrasportatori.
-  alboNumber           String?
+  alboNumber             String?
   /// За фактурите (SPEC инв. 71): данъчният режим, IBAN за плащане, REA; последният ProgressivoInvio.
-  regimeFiscale        String    @default("RF01")
-  iban                 String?
-  reaOffice            String?
-  reaNumber            String?
-  sdiSeq               Int       @default(0)
+  regimeFiscale          String    @default("RF01")
+  iban                   String?
+  reaOffice              String?
+  reaNumber              String?
+  sdiSeq                 Int       @default(0)
+  /// „Letta“ (SPEC инв. 86): изключена при null. Включва я OWNER; двете са заедно null или заедно не (CHECK).
+  readReceiptsSince      DateTime?
+  /// Датата, на която шофьорите са получили информацията за прочитането (т. 4-ter).
+  readReceiptsNoticeDate DateTime? @db.Date
 
   logo               CompanyLogo?
   invites            OwnerInvite[]
@@ -111,6 +138,9 @@ model Company {
   vehicleAssignments VehicleAssignment[]
   deliveryChecks     DeliveryCheck[]
   reports            Report[]
+  commesse           Commessa[]
+  commessaStops      CommessaStop[]
+  commessaCounters   CommessaCounter[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -591,11 +621,13 @@ model Customer {
   country    String   @default("IT")
   createdAt  DateTime @default(now())
 
-  company     Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  stops       Stop[]
-  trips       Trip[]
-  invoices    Invoice[]
-  portalLinks CustomerPortalLink[]
+  company       Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stops         Stop[]
+  trips         Trip[]
+  invoices      Invoice[]
+  portalLinks   CustomerPortalLink[]
+  commesse      Commessa[]
+  commessaStops CommessaStop[]
 
   @@index([companyId, name])
 }
@@ -605,6 +637,8 @@ model Trip {
   companyId       String     @db.Uuid
   reference       String?
   date            DateTime   @db.Date
+  /// Началото по план: минутата от деня (0–1439, Europe/Rome); краят се смята (SPEC инв. 85, CHECK).
+  startMinute     Int?
   driverId        String?    @db.Uuid
   vehicleId       String?    @db.Uuid
   trailerId       String?    @db.Uuid
@@ -632,6 +666,7 @@ model Trip {
   links        TrackingLink[]
   reports      Report[]
   checklistRun ChecklistRun?
+  commesse     Commessa[]
 
   @@index([companyId, date])
   @@index([driverId, date])
@@ -673,6 +708,9 @@ model Stop {
   packaging        String?
   marks            String?
   dangerousGoods   String?
+  /// Изискванията на мястото и метрите от пода в десети, 1–136 (SPEC инв. 86; CHECK в миграцията).
+  needs            StopNeed[] @default([])
+  loadingDm        Int?
 
   /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
   expectedCents  Int?
@@ -698,6 +736,10 @@ model Stop {
   completedByDeviceId String?    @db.Uuid
   /// Проверката от офиса, която е отчела тази доставка (SPEC инв. 78); null — още непроверена.
   deliveryCheckId     String?    @db.Uuid
+  /// Commessa-та, от която е копирана спирката (SPEC инв. 84); null — въведена в курса.
+  commessaId          String?    @db.Uuid
+  /// „Letta“ (SPEC инв. 86): само коя версия е видял шофьорът, без час. Трие се при приключване.
+  readVersion         Int?
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
 
@@ -705,6 +747,7 @@ model Stop {
   trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
   customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
   deliveryCheck DeliveryCheck? @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
+  commessa      Commessa?      @relation(fields: [commessaId], references: [id], onDelete: SetNull)
   parcels       Parcel[]
   attachments   Attachment[]
   reports       Report[]
@@ -713,6 +756,7 @@ model Stop {
   @@index([companyId, completedAt])
   @@index([customerId])
   @@index([deliveryCheckId])
+  @@index([commessaId])
 }
 
 /// Проверка на доставките на шофьор от офиса (SPEC инв. 78): само добавяне; отчетените спирки сочат към нея.
@@ -787,16 +831,20 @@ model Parcel {
 }
 
 model Device {
-  id         String    @id @default(uuid()) @db.Uuid
-  companyId  String    @db.Uuid
-  driverId   String    @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String    @db.Uuid
+  driverId     String    @db.Uuid
   /// Акаунтът, с който устройството е влязло с парола; null — активирано с QR (SPEC инв. 41–43).
-  userId     String?   @db.Uuid
-  label      String?
-  pushToken  String?
-  createdAt  DateTime  @default(now())
-  lastSeenAt DateTime?
-  revokedAt  DateTime?
+  userId       String?   @db.Uuid
+  label        String?
+  pushToken    String?
+  /// Диагностиката на push (SPEC инв. 87): последното пращане, прието от FCM, последната грешка и кодът ѝ.
+  pushOkAt     DateTime?
+  pushFailedAt DateTime?
+  pushError    String?
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime?
+  revokedAt    DateTime?
 
   company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver   Driver            @relation(fields: [driverId], references: [id], onDelete: Cascade)
@@ -859,20 +907,33 @@ model SyncOp {
 }
 
 model ComplianceProfile {
-  companyId             String      @id @db.Uuid
-  active                Boolean     @default(false)
+  companyId             String          @id @db.Uuid
+  active                Boolean         @default(false)
   legalBasis            LegalBasis?
   legalReference        String?
-  legalDate             DateTime?   @db.Date
-  legalDocumentId       String?     @db.Uuid
-  samplingSeconds       Int         @default(300)
+  legalDate             DateTime?       @db.Date
+  legalDocumentId       String?         @db.Uuid
+  samplingSeconds       Int             @default(300)
   /// Задължителна при честота под 300 s (DPIA; Garante docweb 9023246).
   samplingJustification String?
-  retentionDays         Int         @default(30)
-  maxSessionHours       Int         @default(14)
-  liveViewRoles         Role[]      @default([MANAGER, DISPATCHER])
-  updatedAt             DateTime    @updatedAt
-  updatedById           String?     @db.Uuid
+  retentionDays         Int             @default(30)
+  maxSessionHours       Int             @default(14)
+  /// Никой по подразбиране (privacy by default; SPEC инв. 18).
+  liveViewRoles         Role[]          @default([])
+  /// Целите, за които позициите се четат (SPEC инв. 83).
+  accessPurposes        AccessPurpose[] @default([])
+  /// Пътят на курса изобщо се показва — изключен по подразбиране (Garante docweb 9023246).
+  routeView             Boolean         @default(false)
+  /// Клаузата от споразумението/разрешението, която покрива показването на пътищата.
+  routeClause           String?
+  /// Линията по пътищата (OSRM) — оценка, само с routeView.
+  routeReconstruction   Boolean         @default(false)
+  /// OWNER декларира, че информацията описва дисциплинарната употреба (чл. 4, ал. 3 L. 300/1970).
+  disciplinaryUse       Boolean         @default(false)
+  /// От кога важи disciplinaryUse — пробите отпреди нея не са годни за дисциплинарна употреба.
+  disciplinarySince     DateTime?
+  updatedAt             DateTime        @updatedAt
+  updatedById           String?         @db.Uuid
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
@@ -1249,4 +1310,92 @@ model CustomerPortalLink {
 
   @@index([companyId])
   @@index([customerId])
+}
+
+/// Поръчката на клиент, въведена от офиса (SPEC инв. 84). Номерът „N/ГГГГ“ е пореден по фирма и година.
+/// В курса влиза цялата: спирките ѝ се копират със `Stop.commessaId`; състоянието се смята (domain/commessa.ts).
+model Commessa {
+  id           String         @id @default(uuid()) @db.Uuid
+  companyId    String         @db.Uuid
+  customerId   String         @db.Uuid
+  number       Int
+  year         Int
+  /// Номерът на поръчката при клиента.
+  reference    String?
+  loadDate     DateTime       @db.Date
+  deliveryDate DateTime?      @db.Date
+  /// Цената без ДДС в евроцентове (centsSchema + CHECK).
+  priceCents   Int?
+  notes        String?
+  status       CommessaStatus @default(OPEN)
+  /// Курсът, в който е; null — свободна.
+  tripId       String?        @db.Uuid
+  createdById  String?        @db.Uuid
+  version      Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  company   Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer  Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  trip      Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  stops     CommessaStop[]
+  tripStops Stop[]
+
+  @@unique([companyId, year, number])
+  @@index([companyId, status, loadDate])
+  @@index([tripId])
+  @@index([customerId])
+}
+
+/// Спирка на commessa: полетата за планиране на `Stop` (същата zod схема), без статус и доказателства.
+model CommessaStop {
+  id               String     @id @default(uuid()) @db.Uuid
+  companyId        String     @db.Uuid
+  commessaId       String     @db.Uuid
+  seq              Int
+  kind             StopKind
+  customerId       String?    @db.Uuid
+  name             String
+  address          String
+  city             String?
+  postalCode       String?
+  province         String?
+  country          String     @default("IT")
+  lat              Float?
+  lng              Float?
+  windowFrom       DateTime?
+  windowTo         DateTime?
+  requiredAt       DateTime?
+  notes            String?
+  consignorName    String?
+  consigneeName    String?
+  goodsDescription String?
+  packageCount     Int?
+  grossWeightGrams Int?
+  consignorAddress String?
+  packaging        String?
+  marks            String?
+  dangerousGoods   String?
+  expectedCents    Int?
+  needs            StopNeed[] @default([])
+  loadingDm        Int?
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  commessa Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([commessaId, seq])
+  @@index([companyId])
+  @@index([customerId])
+}
+
+/// Броячът на номерата на commesse по фирма и година (както InvoiceCounter).
+model CommessaCounter {
+  companyId String @db.Uuid
+  year      Int
+  last      Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, year])
 }

@@ -12,6 +12,11 @@ import { assignEn } from './assign.en';
 import { deliveriesEn } from './deliveries.en';
 import { reportsEn } from './reports.en';
 import { registryImportEn } from './registry-import.en';
+import { routeEn } from './route.en';
+import { commesseEn } from './commesse.en';
+import { planningEn } from './planning.en';
+import { stopDetailEn } from './stop-detail.en';
+import { readReceiptsEn } from './read-receipts.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -24,6 +29,7 @@ export const en: Messages = {
   'common.edit': 'Edit',
   'common.copy': 'Copy',
   'common.copied': 'Copied',
+  'common.copyFailed': 'Could not copy: select the link and copy it by hand.',
   'common.done': 'Done',
   'common.none': 'None',
   'common.optional': 'optional',
@@ -34,6 +40,8 @@ export const en: Messages = {
   'error.forbidden': 'Your role cannot do this.',
   'error.notFound': 'Not found: a colleague may have removed it.',
   'error.validation': 'Check the highlighted fields.',
+  'error.expired': 'Subscription expired: data can be read, not changed.',
+  'error.rateLimited': 'Too many attempts. Wait a minute and try again.',
 
   'login.title': 'Sign in to the office',
   'login.lead': "Plan the trips and follow the day's deliveries.",
@@ -53,6 +61,8 @@ export const en: Messages = {
     'Scan the code with an authenticator app (for example Google Authenticator), then type the code it shows.',
   'totp.code': 'Code',
   'totp.submit': 'Verify',
+  'totp.manualKey': 'Cannot scan the code? Enter this key in the app:',
+  'totp.back': 'Go back',
   'totp.err': 'Invalid or already used code. Wait for the next one and try again.',
 
   'nav.today': 'Today',
@@ -102,6 +112,12 @@ export const en: Messages = {
   'stop.status.FAILED': 'Failed',
   'stop.late': 'Late',
   'stop.next': 'Next',
+  'stop.dt.by': 'Required time',
+  'stop.dt.window': 'Delivery window',
+  'stop.dt.closed': 'Closed',
+  'stop.dt.parcels': 'Packages',
+  'stop.dt.cod': 'Cash on delivery',
+  'stop.dt.proofs': 'Proof of delivery',
   'stop.by': 'By {time}',
   'stop.window': 'From {from} to {to}',
   'stop.closedAt': 'Closed at {time}',
@@ -116,16 +132,21 @@ export const en: Messages = {
   'outcome.REFUSED': 'Refused',
   'outcome.ABSENT': 'Recipient absent',
 
-  'plan.title': 'Plan of the week',
+  'plan.title': 'Trip plan',
   'plan.unassigned': 'Unassigned',
-  'plan.hint': 'Drag a trip to another driver or another day.',
+  'plan.hint':
+    'Drag a trip to another hour, another driver or a day of the week. Drop the orders on the right onto a driver and an hour.',
   'plan.moved': 'Trip moved.',
   'plan.stops': '{n} stops',
 
   'trips.title': 'Trips',
   'trips.new': 'New trip',
-  'trips.empty': 'No trips yet. Create the first one.',
-  'trips.searchScope': 'Search covers trips from 7 days ago to 14 days ahead.',
+  'trips.searchScope': 'Search covers the trips in the chosen period.',
+  'trips.from': 'From',
+  'trips.to': 'To',
+  'trips.emptyPeriod': 'No trips from {from} to {to}.',
+  'trips.err.period': 'Enter both dates of the period.',
+  'trips.err.span': 'Pick a period of {n} days at most.',
   'trips.col.date': 'Date',
   'trips.col.reference': 'Reference',
   'trips.col.driver': 'Driver',
@@ -152,6 +173,7 @@ export const en: Messages = {
   'editor.address': 'Address',
   'editor.city': 'City',
   'editor.postalCode': 'Postcode',
+  'editor.country': 'Country',
   'editor.province': 'Prov.',
   'editor.requiredAt': 'By',
   'editor.windowFrom': 'From',
@@ -163,6 +185,10 @@ export const en: Messages = {
   'editor.save': 'Save trip',
   'editor.saved': 'Trip saved.',
   'editor.noStops': 'Add at least one stop, or save and add them later.',
+  'editor.err.date': 'Enter the trip date.',
+  'editor.err.price': 'An amount up to €50,000, for example 450.50.',
+  'editor.err.tripStarted': 'The trip has already started: date and driver can no longer change.',
+  'editor.startedLock': 'The trip has started: date and driver stay as they are.',
   'editor.lockedStop': 'Stop already closed from the phone: it cannot be changed.',
 
   'detail.title': 'Trip of {date}',
@@ -203,6 +229,10 @@ export const en: Messages = {
     'Tell it to the driver in person: we never show it again or send it by email. They change it at the first sign-in.',
   'drivers.qrTitle': "Link {name}'s phone",
   'drivers.qrLead': 'Scan the code with the Rotta app. Valid for 15 minutes, once.',
+  'drivers.edit': 'Edit driver',
+  'drivers.copyFailed': 'Copy failed: select the password and copy it by hand.',
+  'drivers.err.DRIVER_LIMIT':
+    'You have reached the number of drivers in your plan. Change plan under Subscription or deactivate a driver.',
   'drivers.err.EMAIL_TAKEN': 'This email already has a Rotta account. Use another one.',
   'drivers.err.HAS_ACCOUNT': 'This driver already has a sign-in.',
   'drivers.err.ACCOUNT_SHARED': 'This account is also used in another company: ask support.',
@@ -215,6 +245,8 @@ export const en: Messages = {
   'fleet.description': 'Description',
   'fleet.new': 'Add vehicle',
   'fleet.empty': 'No vehicles yet.',
+  'fleet.plateHint': '2 to 15 characters: letters, digits, spaces or dashes.',
+  'fleet.err.plate': 'Invalid plate: use 2 to 15 letters, digits, spaces or dashes.',
   'fleet.err.PLATE_EXISTS': 'This plate is already registered.',
 
   'customers.title': 'Customers',
@@ -315,6 +347,26 @@ export const en: Messages = {
   'master.testOk': 'It works.',
   'master.backToEnv': 'Back to the server settings',
   'master.saved': 'Saved. It applies within 15 seconds, without a restart.',
+  'master.err.days': 'From 1 to 3660 days.',
+  'master.err.maxDrivers': 'From 1 to 10,000 drivers, or empty for no limit.',
+  'master.err.reason': 'Write the reason: 3 to 200 characters.',
+  'master.err.name': 'From 2 to 120 characters.',
+  'master.err.vat':
+    'Invalid VAT number: country prefix and 2 to 13 digits or letters, for example IT12345678901.',
+  'master.err.trial': 'From 0 to 90 days.',
+  'master.fix.host': 'Server name: 3 to 253 letters, digits, dots or dashes.',
+  'master.fix.required': 'Required field.',
+  'master.fix.url': 'Full address with http:// or https://.',
+  'master.fix.projectId':
+    '5 to 30 characters: lowercase, digits or dashes, starting with a letter.',
+  'master.fix.appId': 'In the form 1:123456789:android:abc123… (from the Firebase console).',
+  'master.fix.apiKey': 'Starts with AIza: copy it from the Firebase console.',
+  'master.fix.senderId': '6 to 20 digits.',
+  'master.err.OSRM_NOT_INTERNAL':
+    'The OSRM server must be on the internal network (for example http://osrm:5000): it receives the drivers’ positions.',
+  'master.err.months': 'From 1 to 36 months.',
+  'master.err.price': 'From €1 to €100,000.',
+  'master.pay.priceHint': 'For the whole period, for example 990.00.',
   'master.err.REAUTH_FAILED': 'Wrong password or code.',
   'master.err.SECRET_REQUIRED': 'Enter the key: none is saved yet.',
   'master.err.BAD_SECRET': 'The key is not in a valid format.',
@@ -332,6 +384,25 @@ export const en: Messages = {
   'master.err.OSRM_EMPTY': 'OSRM answers without a route: is the Italy data loaded?',
   'master.err.OSRM_UNREACHABLE': 'The OSRM server does not answer.',
   'master.err.FIREBASE_AUTH': 'Google refused the service account.',
+  'master.push.title': 'Notification status',
+  'master.push.refresh': 'Refresh',
+  'master.push.unavailable': 'Notification status is not available.',
+  'master.push.off':
+    'Firebase is not configured: phones update only while the app is open or every 15 minutes.',
+  'master.push.noApp':
+    'The app data is missing (App ID, API key, Sender ID): without it phones do not register for notifications.',
+  'master.push.active': 'Active phones',
+  'master.push.registered': 'Registered for notifications',
+  'master.push.reached': 'Reached in the last 24 hours',
+  'master.push.lastError': 'Last error on {at}: {reason} ({code})',
+  'master.push.err.dead':
+    'a phone was no longer registered; it registers again by itself at the next update.',
+  'master.push.err.sender':
+    'a phone was registered with another Firebase project; it registers again by itself.',
+  'master.push.err.quota': 'Google quota exceeded; the server retries by itself.',
+  'master.push.err.auth': 'Google refused the service account: upload it again.',
+  'master.push.err.down': 'Google did not respond; the server retries by itself.',
+  'master.push.err.other': 'unexpected error from Google',
   'master.tab.integrations': 'Integrations',
   'master.tab.releases': 'App versions',
   'master.app.new': 'New version',
@@ -355,6 +426,7 @@ export const en: Messages = {
     'This APK is not the Rotta app for customers: it is the demo or a test build.',
   'master.app.err.VERSION_MISMATCH':
     "This version's file has a different code: it is not published. Upload the APK again.",
+  'master.app.err.minZero': 'The minimum starts at 1 (versionCode); empty = this version.',
   'master.app.err.MIN_SUPPORTED': "The minimum supported cannot exceed the APK's version code.",
   'master.app.err.TOO_LARGE': 'The APK is over 150 MB.',
   'master.tab.companies': 'Companies',
@@ -365,6 +437,8 @@ export const en: Messages = {
   'master.co.vat': 'VAT number (optional)',
   'master.co.ownerName': 'Owner name',
   'master.co.ownerEmail': 'Owner email',
+  'master.co.vatHint': 'With the country prefix: IT, BG, DE…',
+  'master.co.trialHint': '0 to 90 days; the trial starts from the invitation.',
   'master.co.trialDays': 'Trial days',
   'master.co.create': 'Create and invite',
   'master.co.inviteSent': 'Invitation sent by email.',
@@ -411,6 +485,7 @@ export const en: Messages = {
   'km.from': 'From',
   'km.to': 'To',
   'km.range': 'Pick a period of 92 days at most.',
+  'km.reversed': 'The end date is before the start date.',
   'km.truncated':
     'The period has more than 5000 trips: you see the first 5000. Pick a shorter period.',
   'km.empty': 'No trips in the period.',
@@ -444,6 +519,8 @@ export const en: Messages = {
   'settings.gpsWho': 'Seen by: {roles}.',
   'settings.gpsOwner': 'Only the owner changes the rules, with password and verification code.',
   'settings.members': 'People in the office',
+  'settings.passwordHint': 'At least 12 characters.',
+  'settings.auditEmpty': 'No activity recorded yet.',
   'settings.audit': 'Activity log',
   'role.OWNER': 'Owner',
   'role.ADMIN': 'Administrator',
@@ -511,6 +588,7 @@ export const en: Messages = {
   'chat.unread': '{n} unread',
   'chat.open': 'Write to the driver',
   'chat.sendFailed': 'Message not sent. Try again.',
+  'chat.keys': 'Enter sends the message, Shift+Enter starts a new line.',
   ...billingEn,
   ...contractEn,
   ...deadlinesEn,
@@ -524,4 +602,9 @@ export const en: Messages = {
   ...deliveriesEn,
   ...reportsEn,
   ...registryImportEn,
+  ...routeEn,
+  ...commesseEn,
+  ...planningEn,
+  ...stopDetailEn,
+  ...readReceiptsEn,
 };

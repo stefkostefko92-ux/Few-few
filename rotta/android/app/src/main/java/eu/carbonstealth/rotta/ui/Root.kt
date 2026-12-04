@@ -28,6 +28,7 @@ import eu.carbonstealth.rotta.ui.routes.ChecklistRoute
 import eu.carbonstealth.rotta.ui.routes.TripHistoryRoute
 import eu.carbonstealth.rotta.ui.routes.DeliveriesRoute
 import eu.carbonstealth.rotta.ui.routes.DisclosureRoute
+import eu.carbonstealth.rotta.ui.routes.DiscardKeptDialog
 import eu.carbonstealth.rotta.ui.routes.HistoryRoute
 import eu.carbonstealth.rotta.ui.routes.HomeRoute
 import eu.carbonstealth.rotta.ui.routes.PasswordRoute
@@ -78,9 +79,16 @@ fun RottaRoot(graph: AppGraph) {
         identity != null -> MainNav(graph, app)
         revocation != null && !reactivating -> {
             var unsent by rememberSaveable { mutableIntStateOf(0) }
+            var confirmDelete by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(revocation) { unsent = app.unsentCount() }
             MapScreen(emptyList(), seed = 7, dim = 0.45f) {
-                RevokedContent(unsent, reactivate = { reactivating = true }, delete = { app.discardKept() })
+                RevokedContent(unsent, reactivate = { reactivating = true }, delete = { confirmDelete = true })
+                if (confirmDelete) {
+                    DiscardKeptDialog(unsent, onConfirm = {
+                        confirmDelete = false
+                        app.discardKept()
+                    }, onDismiss = { confirmDelete = false })
+                }
             }
         }
         else -> ActivationRoute(graph)

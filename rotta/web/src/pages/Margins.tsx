@@ -1,16 +1,26 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ApiError } from '@/api/client';
 import { marginCsvUrl, useMarginReport } from '@/api/costs';
 import { useI18n } from '@/i18n/I18n';
-import { money, todayIso } from '@/lib/format';
+import type { MessageKey } from '@/i18n/it';
+import { addDays, isIsoDate, money, todayIso } from '@/lib/format';
 import { matches } from '@/lib/search';
 import { TextField } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { SearchField } from '@/ui/SearchField';
-import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { Empty, PageHeader, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 
 /** Приходи, разходи и марж за период (SPEC инв. 72): по клиент и по курс; CSV за Excel. */
+/** The server's bound (`routes/costs.ts`): both ends count, so 366 days is `from + 365`. */
+const MAX_DAYS = 366;
+
+function periodError(from: string, to: string): MessageKey | null {
+  if (!isIsoDate(from) || !isIsoDate(to)) return 'trips.err.period';
+  if (from > to) return 'km.reversed';
+  return to > addDays(from, MAX_DAYS - 1) ? 'margin.range' : null;
+}
+
 const pct = (permille: number | null, tag: string) =>
   permille === null
     ? '—'
@@ -21,7 +31,8 @@ export function Margins() {
   const today = todayIso();
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
   const [to, setTo] = useState(today);
-  const report = useMarginReport(from, to);
+  const period = periodError(from, to);
+  const report = useMarginReport(from, to, period === null);
   const d = report.data;
   const [query, setQuery] = useState('');
   // Търсенето филтрира таблиците; сумите горе остават за целия период (идват от сървъра).
@@ -49,7 +60,7 @@ export function Margins() {
           type="date"
           className="num"
           value={from}
-          max={to}
+          max={to || undefined}
           onChange={(e) => setFrom(e.target.value)}
         />
         <TextField
@@ -57,20 +68,24 @@ export function Margins() {
           type="date"
           className="num"
           value={to}
+          min={from || undefined}
+          max={isIsoDate(from) ? addDays(from, MAX_DAYS - 1) : undefined}
+          error={period ? t(period) : null}
           onChange={(e) => setTo(e.target.value)}
         />
-        <a
-          href={marginCsvUrl(from, to)}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 font-semibold"
-        >
-          <Icon name="Download" size={18} />
-          {t('margin.csv')}
-        </a>
+        {/* Without a valid period the link would download the server's JSON error, not a CSV. */}
+        {period === null && (
+          <a
+            href={marginCsvUrl(from, to)}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 font-semibold"
+          >
+            <Icon name="Download" size={18} />
+            {t('margin.csv')}
+          </a>
+        )}
       </PageHeader>
-      {report.error instanceof ApiError && report.error.code === 'RANGE' && (
-        <Notice tone="error">{t('margin.range')}</Notice>
-      )}
-      {d && (
+      {period === null && <QueryState query={report} className="mb-4" />}
+      {d && period === null && (
         <div className="flex flex-col gap-6">
           <Panel className="grid grid-cols-2 gap-4 p-6 md:grid-cols-4">
             {[
@@ -105,9 +120,9 @@ export function Margins() {
           ) : (
             <>
               {customers.length > 0 && (
-                <Panel className="p-5">
+                <Panel className="overflow-x-auto p-5">
                   <h2 className="mb-3 font-bold">{t('margin.byCustomer')}</h2>
-                  <table className="num w-full text-[14px]">
+                  <table className="num w-full min-w-[520px] text-[14px]">
                     <thead className="text-left text-[12px] text-ink-3">
                       <tr>
                         <th className="py-1 font-semibold">{t('invoices.col.customer')}</th>

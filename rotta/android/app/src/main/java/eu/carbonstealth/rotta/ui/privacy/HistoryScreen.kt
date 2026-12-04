@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -101,7 +102,7 @@ fun HistoryContent(state: HistoryState, back: () -> Unit) {
             }
         }
         when (state) {
-            HistoryState.Loading -> Unit
+            HistoryState.Loading -> item { Message(stringResource(R.string.history_loading), Icons.History) }
             HistoryState.Offline -> item { Message(stringResource(R.string.history_offline), Icons.CloudOff) }
             is HistoryState.Ready -> {
                 if (state.days.isEmpty()) item { Message(stringResource(R.string.history_empty), Icons.History) }
@@ -114,7 +115,11 @@ fun HistoryContent(state: HistoryState, back: () -> Unit) {
 @Composable
 private fun DayCard(day: HistoryDay, locale: java.util.Locale) {
     var open by rememberSaveable(day.dayMs) { mutableStateOf(false) }
-    GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }, corner = 26.dp) {
+    val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
+    GlassPanel(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state },
+        corner = 26.dp,
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -128,7 +133,9 @@ private fun DayCard(day: HistoryDay, locale: java.util.Locale) {
                 day.points.forEach { p ->
                     val time = Times.parse(p.recordedAt)?.let { UiFormat.time(it) }.orEmpty()
                     val acc = p.accuracyM?.let { " ±$it m" }.orEmpty()
-                    Text("$time   ${p.lat}, ${p.lng}$acc", style = RottaType.Caption.copy(color = Palette.TextMid))
+                    // Five decimals (~1 m) with a dot in every language: a comma would mix with the separator.
+                    val at = String.format(java.util.Locale.ROOT, "%.5f, %.5f", p.lat, p.lng)
+                    Text("$time   $at$acc", style = RottaType.Caption.copy(color = Palette.TextMid))
                 }
             }
         }

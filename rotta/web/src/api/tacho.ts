@@ -47,11 +47,11 @@ const Imported = z.object({
 });
 export type Imported = z.infer<typeof Imported>;
 
-export const useTachoDriver = (id: string | null, from: string, to: string) =>
+export const useTachoDriver = (id: string | null, from: string, to: string, valid = true) =>
   useQuery({
     queryKey: ['tacho', id, from, to],
     queryFn: () => api('GET', `/tacho/drivers/${id}?from=${from}&to=${to}`, Driver),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && valid,
   });
 
 export function useUploadTacho() {

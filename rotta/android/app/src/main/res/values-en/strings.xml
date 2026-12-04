@@ -40,10 +40,10 @@
     <string name="rev_keep_note">If you reconnect under the same name, they go out by themselves. Otherwise they are deleted in 7 days.</string>
     <string name="rev_reactivate">Connect again</string>
     <string name="rev_delete">Delete the data</string>
-    <string name="tab_today">Today</string>
     <string name="tab_stops">Stops</string>
     <string name="tab_documents">Documents</string>
-    <string name="tab_privacy">Privacy</string>
+    <string name="tab_commesse">Orders</string>
+    <string name="tab_options">Settings</string>
     <string name="tabs_label">Sections</string>
     <string name="today_trip">Trip %s</string>
     <string name="today_no_trip_title">No trip today</string>
@@ -171,6 +171,20 @@
     <string name="rule_retention_text">Automatically, one location at a time</string>
     <string name="rule_viewers">Seen by: %s</string>
     <string name="rule_viewers_text">Every look is logged</string>
+    <string name="rule_route">Trip route</string>
+    <string name="rule_route_off">Not visible to the office</string>
+    <string name="rule_route_points">Visible: recorded points only</string>
+    <string name="rule_route_rebuilt">Visible: recorded points and route rebuilt on roads (estimate)</string>
+    <string name="rule_purposes">Reasons for viewing</string>
+    <string name="rule_purposes_none">None: the office cannot view positions</string>
+    <string name="purpose_OPERATIONS">organising the service</string>
+    <string name="purpose_SAFETY">driver safety or emergency</string>
+    <string name="purpose_ASSET">protecting the vehicle and the load</string>
+    <string name="purpose_CUSTOMER_CLAIM">customer complaint about a delivery</string>
+    <string name="purpose_other">another reason: ask the company</string>
+    <string name="rule_disciplinary">Disciplinary use</string>
+    <string name="rule_disciplinary_no">No</string>
+    <string name="rule_disciplinary_yes">Only for positions collected after the notice provides for it; the recorded points count, not the rebuilt route</string>
     <string name="role_OWNER">the owner</string>
     <string name="role_ADMIN">administrators</string>
     <string name="role_MANAGER">managers</string>
@@ -271,6 +285,8 @@
     <string name="notif_channel_messages">Messages from the office</string>
     <string name="notif_channel_trips">Trip changes</string>
     <string name="notif_channel_new_trips">New trips</string>
+    <string name="sync_channel">Sync</string>
+    <string name="sync_notice">Updating trips…</string>
     <string name="notif_message_title">Message from the office</string>
     <string name="notif_message_public">New message</string>
     <string name="notif_trip_new">New trip for %1$s</string>
@@ -405,4 +421,52 @@
         <item quantity="one">Not delivered: %d (not counted)</item>
         <item quantity="other">Not delivered: %d (not counted)</item>
     </plurals>
+    <!-- 0.2.4: Fermate · Commesse · Documenti · Opzioni, the stop detail (android/SPEC inv. 46–47) -->
+    <string name="chronology_title">History</string>
+    <string name="upcoming_title">Today and the next days</string>
+    <string name="upcoming_empty_title">No trips planned</string>
+    <string name="upcoming_empty_text">The trips the office gives you for today and the next days show here.</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="commessa_code">Order %1$s</string>
+    <string name="commessa_ref">ref. %1$s</string>
+    <string name="on_behalf">On behalf of %1$s</string>
+    <string name="on_behalf_title">On behalf of</string>
+    <string name="options_app">App</string>
+    <string name="rule_reads_on_title">Read receipts: on</string>
+    <string name="rule_reads_on_text">When you open a stop, the office sees “Read” for the version you saw, without the time. It is deleted when the stop closes. Notice of %1$s.</string>
+    <string name="rule_reads_off_title">Read receipts: off</string>
+    <string name="rule_reads_off_text">The office does not see whether you opened the stops.</string>
+    <string name="read_badge">Read</string>
+    <string name="place_unload">Unloading place</string>
+    <string name="place_load">Loading place</string>
+    <string name="times_title">Times</string>
+    <string name="needs_title">Requirements</string>
+    <string name="need_TAIL_LIFT">Tail lift</string>
+    <string name="need_PALLET_JACK">Pallet jack</string>
+    <string name="need_CRANE">Crane</string>
+    <string name="need_FORKLIFT">Forklift</string>
+    <string name="need_REFRIGERATED">Temperature-controlled</string>
+    <string name="loading_m">%1$s loading metres</string>
+    <string name="origin_title">Where the load comes from</string>
+    <plurals name="stops_progress">
+        <item quantity="one">%1$d of %2$d stop done</item>
+        <item quantity="other">%1$d of %2$d stops done</item>
+    </plurals>
+    <plurals name="loose_stops">
+        <item quantity="one">%d stop without an order</item>
+        <item quantity="other">%d stops without an order</item>
+    </plurals>
+    <string name="info_check_failed">Couldn\'t check. Try again later.</string>
+    <string name="rev_delete_title">Delete the unsent data?</string>
+    <string name="barcode_too_long">The code is too long and was not saved.</string>
+    <string name="stop_gone">This stop is no longer there: the office removed it from the trip.</string>
+    <string name="odo_already">Kilometres already recorded: the new figure was not saved.</string>
+    <string name="delay_invalid">Invalid delay: choose 5 to 600 minutes, a note up to 500 characters.</string>
+    <string name="rule_met">met</string>
+    <string name="rule_unmet">not yet</string>
+    <string name="chat_sent">Sent</string>
+    <string name="history_loading">Loading the positions…</string>
+    <string name="state_expanded">expanded</string>
+    <string name="state_collapsed">collapsed</string>
 </resources>

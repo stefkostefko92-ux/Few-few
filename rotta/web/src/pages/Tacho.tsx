@@ -1,22 +1,34 @@
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { useDrivers } from '@/api/queries';
 import { useTachoDriver, useUploadTacho, type Imported } from '@/api/tacho';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { addDays, todayIso } from '@/lib/format';
+import { addDays, COMPANY_TZ, isIsoDate, todayIso } from '@/lib/format';
 import { hm, KIND_CLASS, Timeline } from '@/tacho/Timeline';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
 import { SelectField, TextField } from '@/ui/Field';
+import { QueryState } from '@/ui/QueryState';
 
 /** Тахографът (SPEC инв. 69): внос на картата, времената по дни, възможните нарушения — ориентировъчно. */
 const ERR: Record<string, MessageKey> = {
   NOT_DRIVER_CARD: 'tacho.err.NOT_DRIVER_CARD',
   CARD_FILE: 'tacho.err.CARD_FILE',
   ALREADY_IMPORTED: 'tacho.err.ALREADY_IMPORTED',
+  TOO_LARGE: 'tacho.err.TOO_LARGE',
 };
+/** The server's limits (`routes/tacho.ts`): the file up to 2 MB, the period up to 62 days. */
+const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_DAYS = 62;
+
+function periodError(from: string, to: string): MessageKey | null {
+  if (!isIsoDate(from) || !isIsoDate(to)) return 'trips.err.period';
+  if (from > to) return 'km.reversed';
+  return to > addDays(from, MAX_DAYS) ? 'tacho.err.span' : null;
+}
 const fileInput =
-  'block text-[14px] text-ink-2 file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-panel file:px-4 file:font-semibold file:text-ink hover:file:bg-road';
+  'block w-full max-w-full text-[14px] text-ink-2 file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-panel file:px-4 file:font-semibold file:text-ink hover:file:bg-road';
 
 export function Tacho() {
   const { t, tag } = useI18n();
@@ -24,20 +36,23 @@ export function Tacho() {
   const [driverId, setDriver] = useState<string | null>(null);
   const [to, setTo] = useState(todayIso());
   const [from, setFrom] = useState(addDays(todayIso(), -27));
-  const data = useTachoDriver(driverId, from, to);
+  const period = periodError(from, to);
+  const data = useTachoDriver(driverId, from, to, period === null);
   const send = useUploadTacho();
   const [result, setResult] = useState<Imported | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(tag) : '—');
+  const [error, setError] = useState<MessageKey | null>(null);
+  const day = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString(tag, { timeZone: COMPANY_TZ }) : '—';
 
   async function upload(file: File | undefined) {
     if (!file || !driverId) return;
     setError(null);
     setResult(null);
+    if (file.size > MAX_BYTES) return setError('tacho.err.TOO_LARGE');
     try {
       setResult(await send.mutateAsync({ driverId, file }));
     } catch (e) {
-      setError(t((e instanceof ApiError ? ERR[e.code] : undefined) ?? 'error.generic'));
+      setError((e instanceof ApiError ? ERR[e.code] : undefined) ?? errorKey(e));
     }
   }
 
@@ -66,7 +81,7 @@ export function Tacho() {
             type="date"
             className="num"
             value={from}
-            max={to}
+            max={to || undefined}
             onChange={(e) => setFrom(e.target.value)}
           />
           <TextField
@@ -74,9 +89,12 @@ export function Tacho() {
             type="date"
             className="num"
             value={to}
+            min={from || undefined}
+            max={isIsoDate(from) ? addDays(from, MAX_DAYS) : undefined}
+            error={period ? t(period, { n: MAX_DAYS }) : null}
             onChange={(e) => setTo(e.target.value)}
           />
-          <div>
+          <div className="min-w-0">
             <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="tacho-file">
               {send.isPending ? t('tacho.uploading') : t('tacho.upload')}
             </label>
@@ -85,11 +103,19 @@ export function Tacho() {
               type="file"
               accept=".ddd,.DDD,.c1b,.C1B,.tgd,.TGD,.esm,.ESM,application/octet-stream"
               disabled={!driverId || send.isPending}
+              aria-describedby="tacho-file-d"
               className={fileInput}
-              onChange={(e) => void upload(e.target.files?.[0])}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                // The same file again must fire `change` after an error or a re-download.
+                e.target.value = '';
+                void upload(file);
+              }}
             />
           </div>
-          <p className="text-[13px] text-ink-3 md:col-span-4">{t('tacho.uploadHint')}</p>
+          <p id="tacho-file-d" className="text-[13px] text-ink-3 md:col-span-4">
+            {driverId ? t('tacho.uploadHint') : t('tacho.pickDriver')}
+          </p>
           {result && (
             <div className="flex flex-col gap-2 md:col-span-4">
               <Notice tone="ok">
@@ -106,10 +132,11 @@ export function Tacho() {
           )}
           {error && (
             <div className="md:col-span-4">
-              <Notice tone="error">{error}</Notice>
+              <Notice tone="error">{t(error)}</Notice>
             </div>
           )}
         </Panel>
+        {driverId && period === null && <QueryState query={data} />}
 
         {data.data && (
           <>

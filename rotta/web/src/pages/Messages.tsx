@@ -4,9 +4,11 @@ import { useChat, useChats, useSendChat } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { timeOf } from '@/lib/format';
+import { errorKey } from '@/api/errors';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 
 /** Чатът с шофьорите (SPEC инв. 51–52): текстът се показва като текст, никога като HTML. */
 export function Messages() {
@@ -16,20 +18,32 @@ export function Messages() {
   const chats = useChats();
   const thread = useChat(driverId);
   const send = useSendChat();
-  const [text, setText] = useState('');
+  // A draft per driver: what was typed to one driver never goes to the next one opened.
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  const text = driverId ? (drafts[driverId] ?? '') : '';
+  const setText = (value: string) => {
+    if (driverId) setDrafts((d) => ({ ...d, [driverId]: value }));
+  };
   const endRef = useRef<HTMLDivElement>(null);
   const writable = can(me, 'DISPATCHER');
   const current = chats.data?.find((c) => c.driverId === driverId) ?? null;
+  const { reset } = send;
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
   }, [thread.data?.length]);
+  // The error of a send to another driver does not belong here.
+  useEffect(() => reset(), [driverId, reset]);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
     const body = text.trim();
     if (!driverId || !body) return;
-    send.mutate({ driverId, body }, { onSuccess: () => setText('') });
+    const to = driverId;
+    send.mutate(
+      { driverId: to, body },
+      { onSuccess: () => setDrafts(({ [to]: _sent, ...rest }) => rest) },
+    );
   }
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -43,6 +57,7 @@ export function Messages() {
       <PageHeader title={t('chat.title')} />
       <div className="grid min-h-[60dvh] grid-cols-1 gap-4 lg:grid-cols-[300px_1fr]">
         <Panel className="overflow-hidden">
+          <QueryState query={chats} className="p-4" />
           {chats.data && chats.data.length === 0 && <Empty icon="Forum" text={t('chat.none')} />}
           <ul>
             {(chats.data ?? []).map((c) => (
@@ -64,11 +79,9 @@ export function Messages() {
                     </span>
                   </span>
                   {c.unread > 0 && (
-                    <span
-                      className="num grid h-6 min-w-6 place-items-center rounded-full bg-amber px-1.5 text-[12px] font-bold text-panel"
-                      aria-label={t('chat.unread', { n: c.unread })}
-                    >
-                      {c.unread}
+                    <span className="num grid h-6 min-w-6 place-items-center rounded-full bg-amber px-1.5 text-[12px] font-bold text-panel">
+                      <span aria-hidden="true">{c.unread}</span>
+                      <span className="sr-only">{t('chat.unread', { n: c.unread })}</span>
                     </span>
                   )}
                 </NavLink>
@@ -89,6 +102,7 @@ export function Messages() {
                 className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-4"
                 aria-live="polite"
               >
+                <QueryState query={thread} />
                 {thread.data && thread.data.length === 0 && (
                   <p className="m-auto text-ink-3">{t('chat.empty')}</p>
                 )}
@@ -139,6 +153,7 @@ export function Messages() {
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={onKey}
                     placeholder={t('chat.placeholder', { name: current?.name ?? '' })}
+                    aria-describedby="chat-keys"
                     className="min-h-12 flex-1 resize-none rounded-2xl border border-line-strong bg-panel px-3 py-2 focus:border-sky-ink focus:outline-none"
                   />
                   <Button
@@ -149,13 +164,19 @@ export function Messages() {
                   >
                     {t('chat.send')}
                   </Button>
+                  <span id="chat-keys" className="sr-only">
+                    {t('chat.keys')}
+                  </span>
                 </form>
               ) : (
                 <p className="px-5 pb-4 text-[13px] text-ink-3">{t('chat.readOnly')}</p>
               )}
               {send.isError && (
                 <div className="px-5 pb-3">
-                  <Notice tone="error">{t('chat.sendFailed')}</Notice>
+                  <Notice tone="error">
+                    {t('chat.sendFailed')}
+                    {errorKey(send.error) !== 'error.generic' && ` ${t(errorKey(send.error))}`}
+                  </Notice>
                 </div>
               )}
             </>

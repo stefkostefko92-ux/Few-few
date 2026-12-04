@@ -1,22 +1,40 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { errorKey } from '@/api/errors';
 import { useTrips } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
-import { addDays, dayLabel, todayIso } from '@/lib/format';
+import { addDays, dayLabel, isIsoDate, todayIso } from '@/lib/format';
 import { matches } from '@/lib/search';
 import { Icon } from '@/ui/Icon';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 import { Button } from '@/ui/Button';
+import { TextField } from '@/ui/Field';
 import { SearchField } from '@/ui/SearchField';
 import { ImportCsv } from '@/trips/ImportCsv';
 
-/** Курсовете от седмица назад до седмица напред (сървърът дава до 31 дни — SPEC инв. 48). */
+/** The server's widest period for the list (`RangeQuery` in `trip-schema.ts`). */
+const MAX_SPAN_DAYS = 30;
+
+/**
+ * Курсовете за избран период — по подразбиране от седмица назад до две напред; сървърът дава до 30 дни
+ * (SPEC инв. 48).
+ */
 export function Trips() {
   const { t, tag } = useI18n();
   const me = useSession();
   const today = todayIso();
-  const trips = useTrips(addDays(today, -7), addDays(today, 14));
+  const [from, setFrom] = useState(() => addDays(today, -7));
+  const [to, setTo] = useState(() => addDays(today, 14));
+  const periodError =
+    !isIsoDate(from) || !isIsoDate(to)
+      ? t('trips.err.period')
+      : from > to
+        ? t('km.reversed')
+        : to > addDays(from, MAX_SPAN_DAYS)
+          ? t('trips.err.span', { n: MAX_SPAN_DAYS })
+          : null;
+  const trips = useTrips(from, to, periodError === null);
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
   const rows = (trips.data ?? []).filter((trip) =>
@@ -49,10 +67,38 @@ export function Trips() {
           </Link>
         )}
       </PageHeader>
-      {trips.isError && <Notice tone="error">{t('error.generic')}</Notice>}
+      <div className="mb-4 flex flex-wrap items-start gap-3">
+        <TextField
+          label={t('trips.from')}
+          type="date"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <TextField
+          label={t('trips.to')}
+          type="date"
+          min={from || undefined}
+          max={isIsoDate(from) ? addDays(from, MAX_SPAN_DAYS) : undefined}
+          value={to}
+          error={periodError}
+          onChange={(e) => setTo(e.target.value)}
+        />
+      </div>
+      {trips.isError && <Notice tone="error">{t(errorKey(trips.error))}</Notice>}
+      {trips.isFetching && !trips.data && (
+        <p role="status" className="text-ink-3">
+          {t('common.loading')}
+        </p>
+      )}
       {trips.data && trips.data.length === 0 && (
         <Panel>
-          <Empty icon="Route" text={t('trips.empty')} />
+          <Empty
+            icon="Route"
+            text={t('trips.emptyPeriod', {
+              from: dayLabel(from, tag, { month: 'short' }),
+              to: dayLabel(to, tag, { month: 'short' }),
+            })}
+          />
         </Panel>
       )}
       {trips.data && trips.data.length > 0 && rows.length === 0 && (

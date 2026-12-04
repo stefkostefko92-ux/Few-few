@@ -39,7 +39,7 @@ function renderShell(me: Me) {
 test('the owner sees every page, grouped by what the office does with it', () => {
   const groups = renderShell({ ...(ME as Me), role: 'OWNER' });
   expect(groups).toEqual([
-    { name: 'Operativo', links: ['Oggi', 'Piano', 'Viaggi', 'Mappa'] },
+    { name: 'Operativo', links: ['Oggi', 'Piano', 'Commesse', 'Viaggi', 'Mappa'] },
     { name: 'Comunicazioni', links: ['Messaggi', 'Segnalazioni'] },
     { name: 'Anagrafiche', links: ['Autisti', 'Mezzi', 'Clienti'] },
     { name: 'Controlli', links: ['Km', 'Scadenze', 'Tachigrafo'] },

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { audit } from '../../services/audit.js';
+import { isInternalUrl } from '../../routing/internal-url.js';
 import { probe } from '../../settings/probe.js';
 import { isSettingKey, Reauth, VALUE_SCHEMAS, type SettingKey } from '../../settings/schema.js';
 import { badRequest, parse } from '../errors.js';
@@ -27,6 +28,39 @@ export function masterSettingsRoutes(deps: AppDeps): Router {
     res.json({ settings: await settings.status() });
   });
 
+  /**
+   * Дали push работи (SPEC инв. 63, 87): само броеве и кодове — без идентификатори, имена и фирми. Пътят
+   * `firebase/health` е по-специфичен от `:key` и е преди него.
+   */
+  r.get('/master/settings/firebase/health', async (_req, res) => {
+    const now = nowOf(deps);
+    const firebase = (await settings.current()).firebase;
+    const active = { revokedAt: null };
+    const [all, withPush, okLast24h, last] = await Promise.all([
+      deps.db.device.count({ where: active }),
+      deps.db.device.count({ where: { ...active, pushToken: { not: null } } }),
+      deps.db.device.count({
+        where: { ...active, pushOkAt: { gte: new Date(now.getTime() - 86_400_000) } },
+      }),
+      // Само грешка от последните 24 часа на активно устройство: стара грешка не е днешният проблем.
+      deps.db.device.findFirst({
+        where: { ...active, pushFailedAt: { gte: new Date(now.getTime() - 86_400_000) } },
+        orderBy: { pushFailedAt: 'desc' },
+        select: { pushFailedAt: true, pushError: true },
+      }),
+    ]);
+    res.json({
+      enabled: firebase !== null,
+      // Без данните на приложението телефоните не стартират Firebase и не се регистрират (инв. 63).
+      appConfigured: Boolean(firebase?.app),
+      devices: { active: all, withPush, okLast24h },
+      lastError:
+        last?.pushFailedAt && last.pushError
+          ? { code: last.pushError, at: last.pushFailedAt.toISOString() }
+          : null,
+    });
+  });
+
   r.put('/master/settings/:key', async (req, res) => {
     const key = keyOf(req.params.key);
     const body = parse(
@@ -34,6 +68,8 @@ export function masterSettingsRoutes(deps: AppDeps): Router {
       req.body,
     ) as Record<string, unknown> & { secret?: string; password?: string; totpCode?: string };
     const { secret, password, totpCode, ...value } = body;
+    // OSRM получава координатите на шофьорите — само във вътрешната мрежа (SPEC инв. 83).
+    if (key === 'osrm' && !isInternalUrl(String(value.url))) throw badRequest('OSRM_NOT_INTERNAL');
     const o = officeOf(res);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, password, totpCode, nowOf(deps));
     await settings.put(key, value, secret, o.userId);

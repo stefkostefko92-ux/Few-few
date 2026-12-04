@@ -11,6 +11,7 @@ import eu.carbonstealth.rotta.data.DeviceSession
 import eu.carbonstealth.rotta.data.Outcome
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
+import eu.carbonstealth.rotta.data.StopNeed
 import eu.carbonstealth.rotta.data.TripRepository
 import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.AuthSession
@@ -19,6 +20,7 @@ import eu.carbonstealth.rotta.net.HttpCore
 import eu.carbonstealth.rotta.net.MemoryVault
 import eu.carbonstealth.rotta.sync.SyncEngine
 import eu.carbonstealth.rotta.tracking.TrackingRepository
+import eu.carbonstealth.rotta.ui.Orders
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -64,7 +66,9 @@ class DemoFlowTest {
         assertEquals(DeviceSession.Activation.Ok, device.startDemo())
         assertTrue(state.demo.value)
         assertEquals(SyncEngine.Result.Done, sync.run())
-        val trip = trips.trips().first().single()
+        val all = trips.trips().first()
+        assertEquals(listOf(DemoData.TRIP_ID, DemoData.TOMORROW_ID), all.map { it.id })
+        val trip = all.first { it.id == DemoData.TRIP_ID }
         assertEquals("PLANNED", trip.status)
         val stops = trips.stops(trip.id).first()
         assertEquals(7, stops.size)
@@ -72,6 +76,29 @@ class DemoFlowTest {
         assertEquals(125_000L, stops[1].expectedCents)
         assertEquals(12, stops[1].parcelsTotal)
         assertTrue(state.profile.value?.active == true)
+    }
+
+    @Test fun `the demo shows orders, what the places need and tomorrow's trip`() = runTest {
+        device.startDemo()
+        sync.run()
+        val today = trips.stops(DemoData.TRIP_ID).first()
+        val year = java.time.LocalDate.now().year
+        assertEquals("41/$year", today[1].commessaCode)
+        assertEquals("Ceramiche Valsamoggia Spa", today[1].commessaCustomer)
+        assertEquals(listOf(StopNeed.TAIL_LIFT, StopNeed.PALLET_JACK), today[1].needList)
+        assertEquals(48, today[1].loadingDm)
+        assertNull("a loose stop has no order", today[2].commessaCode)
+        val tomorrow = trips.stops(DemoData.TOMORROW_ID).first()
+        assertEquals(listOf("Modena", "Parma"), tomorrow.map { it.city })
+        assertTrue(tomorrow.all { StopNeed.REFRIGERATED in it.needList })
+        val cards = Orders.upcoming(trips.trips().first(), trips.allStops().first(), java.time.LocalDate.now().toString())
+        assertEquals(listOf(DemoData.TRIP_ID, DemoData.TOMORROW_ID), cards.map { it.trip.id })
+        assertEquals(listOf("41/$year", "42/$year"), cards[0].lines.map { it.code })
+        // The demo company has „Letta“ on: the read goes out and comes back with the next pull.
+        assertTrue(actions.markRead(tomorrow[1], enabled = true))
+        assertEquals(SyncEngine.Result.Done, sync.run())
+        assertTrue(db.outbox().pending().isEmpty())
+        assertTrue(trips.stops(DemoData.TOMORROW_ID).first()[1].readCurrent)
     }
 
     @Test fun `closing a stop and scanning parcels reach the demo server and come back on pull`() = runTest {
@@ -97,7 +124,7 @@ class DemoFlowTest {
         tracking.resume(run.localId)
         assertEquals(TrackingRepository.Uplink.Done, tracking.uplink())
         sync.run()
-        assertEquals("IN_PROGRESS", trips.trips().first().single().status)
+        assertEquals("IN_PROGRESS", trips.trips().first().first { it.id == DemoData.TRIP_ID }.status)
         val history = api.history() as ApiResult.Ok
         assertEquals(44.4949, history.value.positions.single().lat, 0.0)
         tracking.end(run.localId)
@@ -126,7 +153,7 @@ class DemoFlowTest {
         val again = DemoBackend(file, enabled = { true })
         val api2 = DriverApi(HttpCore("https://rotta.invalid/".toHttpUrl(), HttpCore.client(listOf(again)), clock))
         api2.auth = AuthSession(MemoryVault("demo-refresh"), onRevoked = {}) { api2.refreshTokens(it) }
-        val trip = (api2.trips() as ApiResult.Ok).value.trips.single()
+        val trip = (api2.trips() as ApiResult.Ok).value.trips.first { it.id == DemoData.TRIP_ID }
         assertEquals("DONE", trip.stops.first { it.id == DemoData.stopId(2) }.status)
     }
 }

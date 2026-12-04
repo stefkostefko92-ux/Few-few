@@ -20,7 +20,7 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const langOf = (req: Request) => portalLang(req.query);
 
 /** В браузъра — страница на езика на клиента, без подробности защо; иначе JSON (SPEC инв. 73). */
-function sendPortalError(req: Request, res: Response, status: 404 | 429): void {
+export function sendPortalError(req: Request, res: Response, status: 404 | 429): void {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (req.accepts(['json', 'html']) !== 'html') {

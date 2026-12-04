@@ -7,6 +7,7 @@ import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { SelectField, TextArea, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
+import { GpsRouteFields, GpsRouteSummary, routeRulesBody, routeRulesOf } from './GpsRoute';
 
 const LIVE_ROLES: Role[] = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER'];
 const ERRORS: Record<string, MessageKey> = {
@@ -14,9 +15,12 @@ const ERRORS: Record<string, MessageKey> = {
   LEGAL_DOCUMENT_REQUIRED: 'gps.err.LEGAL_DOCUMENT_REQUIRED',
   SAMPLING_JUSTIFICATION_REQUIRED: 'gps.err.SAMPLING_JUSTIFICATION_REQUIRED',
   REAUTH_FAILED: 'gps.err.REAUTH_FAILED',
+  ROUTE_CLAUSE_REQUIRED: 'gps.err.ROUTE_CLAUSE_REQUIRED',
+  RECONSTRUCTION_NEEDS_ROUTE: 'gps.err.RECONSTRUCTION_NEEDS_ROUTE',
+  PURPOSES_REQUIRED: 'gps.err.PURPOSES_REQUIRED',
 };
 
-/** Какво се следи и кой го вижда — като го вижда и шофьорът (SPEC инв. 12–20). */
+/** Какво се следи, кой го вижда, с каква цел и пътят — като го вижда и шофьорът (SPEC инв. 12–20, 83). */
 export function GpsSummary({ p }: { p: Profile }) {
   const { t } = useI18n();
   return (
@@ -30,11 +34,16 @@ export function GpsSummary({ p }: { p: Profile }) {
           : t('settings.gpsOff')}
       </p>
       {p.active && (
-        <p>
-          {t('settings.gpsWho', {
-            roles: p.liveViewRoles.map((r) => t(`role.${r as Role}`)).join(', '),
-          })}
-        </p>
+        <>
+          <p>
+            {t('settings.gpsWho', {
+              roles: p.liveViewRoles.length
+                ? p.liveViewRoles.map((r) => t(`role.${r as Role}`)).join(', ')
+                : t('common.none'),
+            })}
+          </p>
+          <GpsRouteSummary p={p} />
+        </>
       )}
     </div>
   );
@@ -61,6 +70,7 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
     password: '',
     totpCode: '',
   });
+  const [route, setRoute] = useState(() => routeRulesOf(p));
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [saved, setSaved] = useState(false);
@@ -88,6 +98,7 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
         retentionDays: Number(f.retentionDays),
         maxSessionHours: Number(f.maxSessionHours),
         liveViewRoles: f.liveViewRoles,
+        ...routeRulesBody(route),
         password: f.password,
         totpCode: f.totpCode.trim(),
       });
@@ -204,6 +215,7 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
           ))}
         </div>
       </fieldset>
+      <GpsRouteFields value={route} onChange={setRoute} />
       <p className="font-semibold md:col-span-3">{t('gps.reauth')}</p>
       <TextField
         label={t('settings.currentPassword')}

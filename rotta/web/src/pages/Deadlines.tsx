@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { errorKey } from '@/api/errors';
 import {
   useDeadlines,
   useDeleteDeadline,
@@ -16,7 +17,8 @@ import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Segmented } from '@/ui/Field';
 import { SearchField } from '@/ui/SearchField';
-import { Chip, Empty, PageHeader, Panel } from '@/ui/Page';
+import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 
 /** Сроковете (SPEC инв. 68): изтекли, до 30 дни, по-нататък; напомнянията тръгват по имейл сами. */
 type Filter = 'all' | Subject;
@@ -35,6 +37,15 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
   const update = useUpdateDeadline();
   const remove = useDeleteDeadline();
   const [asking, setAsking] = useState(false);
+  // The field shows what the server holds: a refused change goes back to the saved date and says why.
+  const [due, setDue] = useState(d.dueOn);
+  useEffect(() => setDue(d.dueOn), [d.dueOn]);
+  const failed = update.error ?? done.error;
+  const change = (dueOn: string) => {
+    setDue(dueOn);
+    if (!dueOn) return;
+    update.mutate({ id: d.id, dueOn }, { onError: () => setDue(d.dueOn) });
+  };
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0">
@@ -64,8 +75,9 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
               type="date"
               className="num h-8 rounded-full border border-line-strong bg-panel px-3"
               aria-label={t('dl.change')}
-              defaultValue={d.dueOn}
-              onChange={(e) => e.target.value && update.mutate({ id: d.id, dueOn: e.target.value })}
+              value={due}
+              onChange={(e) => change(e.target.value)}
+              onBlur={() => !due && setDue(d.dueOn)}
             />
           </label>
         )}
@@ -75,6 +87,11 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
           </Button>
         )}
       </div>
+      {failed && (
+        <div className="w-full">
+          <Notice tone="error">{t(errorKey(failed))}</Notice>
+        </div>
+      )}
       <Confirm
         open={asking}
         title={t('dl.delete')}
@@ -83,8 +100,12 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
         cancel={t('common.cancel')}
         close={t('common.close')}
         busy={remove.isPending}
+        error={remove.error ? t(errorKey(remove.error)) : null}
         onConfirm={() => remove.mutate(d.id, { onSuccess: () => setAsking(false) })}
-        onClose={() => setAsking(false)}
+        onClose={() => {
+          setAsking(false);
+          remove.reset();
+        }}
       />
     </li>
   );
@@ -132,6 +153,7 @@ export function Deadlines() {
           </Button>
         )}
       </PageHeader>
+      <QueryState query={list} className="mb-4" />
       {list.data && items.length === 0 ? (
         <Panel>
           {ofType.length > 0 ? (

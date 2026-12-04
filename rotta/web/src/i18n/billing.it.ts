@@ -61,6 +61,11 @@ export const billingIt = {
     'Revolut non ha ancora confermato il pagamento. Lo controlliamo da soli ogni pochi minuti.',
   'bill.return.TO_REVIEW':
     'Pagamento ricevuto, lo stiamo verificando. Ti scriviamo se serve qualcosa.',
+  'bill.return.unchecked':
+    'Non riesco a verificare il pagamento adesso. Se hai pagato, lo stato si aggiorna da solo entro pochi minuti nello storico qui sotto.',
+  'bill.err.planGone':
+    'Questo piano non è più disponibile: ricarica la pagina e scegline un altro.',
+  'bill.pickPlan': 'Scegli prima un piano qui sopra.',
   'bill.return.failed': 'Il pagamento non è andato a buon fine. Puoi riprovare.',
   'bill.history': 'Pagamenti',
   'bill.noPayments': 'Nessun pagamento ancora.',

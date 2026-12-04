@@ -17,6 +17,13 @@ export interface ProfileView {
   retentionDays: number;
   maxSessionHours: number;
   liveViewRoles: string[];
+  /** Инв. 83: целите на четенето, пътят, реконструкцията и дисциплинарната употреба. */
+  accessPurposes: string[];
+  routeView: boolean;
+  routeClause: string | null;
+  routeReconstruction: boolean;
+  disciplinaryUse: boolean;
+  disciplinarySince: Date | null;
 }
 
 export const DEFAULT_PROFILE: ProfileView = {
@@ -28,7 +35,14 @@ export const DEFAULT_PROFILE: ProfileView = {
   samplingJustification: null,
   retentionDays: 30,
   maxSessionHours: 14,
-  liveViewRoles: ['MANAGER', 'DISPATCHER'],
+  // Privacy by default (инв. 18, 83): никой не вижда позиции и пътят е изключен, докато OWNER не реши.
+  liveViewRoles: [],
+  accessPurposes: [],
+  routeView: false,
+  routeClause: null,
+  routeReconstruction: false,
+  disciplinaryUse: false,
+  disciplinarySince: null,
 };
 
 export function profileView(p: ComplianceProfile | null): ProfileView {
@@ -43,6 +57,12 @@ export function profileView(p: ComplianceProfile | null): ProfileView {
     retentionDays: p.retentionDays,
     maxSessionHours: p.maxSessionHours,
     liveViewRoles: p.liveViewRoles,
+    accessPurposes: p.accessPurposes,
+    routeView: p.routeView,
+    routeClause: p.routeClause,
+    routeReconstruction: p.routeReconstruction,
+    disciplinaryUse: p.disciplinaryUse,
+    disciplinarySince: p.disciplinarySince,
   };
 }
 

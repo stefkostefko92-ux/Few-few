@@ -6,8 +6,9 @@ import { BuyForm } from '@/billing/BuyForm';
 import { PlanPicker } from '@/billing/PlanPicker';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { money } from '@/lib/format';
+import { COMPANY_TZ, money } from '@/lib/format';
 import { Chip, Notice, PageHeader, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 
 /** „Abbonamento“ (SPEC инв. 66): състоянието, плановете, плащането през Revolut и историята. */
 
@@ -22,7 +23,11 @@ const TONE: Record<PaymentStatus, 'ok' | 'danger' | 'muted' | 'sky' | 'live'> = 
   REFUNDED: 'muted',
 };
 
-function returnText(status: PaymentStatus): MessageKey {
+/** UNCHECKED: the check after Revolut failed (offline, limit); the server's reconciliation still settles it. */
+type Return = PaymentStatus | 'UNCHECKED';
+
+function returnText(status: Return): MessageKey {
+  if (status === 'UNCHECKED') return 'bill.return.unchecked';
   if (status === 'COMPLETED' || status === 'PENDING' || status === 'TO_REVIEW') {
     return `bill.return.${status}`;
   }
@@ -30,17 +35,21 @@ function returnText(status: PaymentStatus): MessageKey {
 }
 
 /** Връщането от Revolut: една сверка за плащането от адреса, после адресът се чисти. */
-function useReturn(): PaymentStatus | null {
+function useReturn(): Return | null {
   const [params, setParams] = useSearchParams();
   const check = useCheckPayment();
   const asked = useRef(false);
-  const [status, setStatus] = useState<PaymentStatus | null>(null);
+  const [status, setStatus] = useState<Return | null>(null);
   const id = params.get('pagamento');
   useEffect(() => {
     if (!id || asked.current) return;
     asked.current = true;
     setParams({}, { replace: true });
-    if (UUID.test(id)) check.mutate(id, { onSuccess: (r) => setStatus(r.status) });
+    if (UUID.test(id))
+      check.mutate(id, {
+        onSuccess: (r) => setStatus(r.status),
+        onError: () => setStatus('UNCHECKED'),
+      });
   }, [id, check, setParams]);
   return status;
 }
@@ -48,7 +57,7 @@ function useReturn(): PaymentStatus | null {
 function State({ b }: { b: Billing }) {
   const { t, tag } = useI18n();
   const s = b.subscription;
-  const at = s.until ? new Date(s.until).toLocaleDateString(tag) : '';
+  const at = s.until ? new Date(s.until).toLocaleDateString(tag, { timeZone: COMPANY_TZ }) : '';
   return (
     <Panel className="flex flex-wrap items-baseline justify-between gap-4 p-6">
       <p
@@ -131,7 +140,7 @@ export function Subscription() {
             tone={
               back === 'COMPLETED'
                 ? 'ok'
-                : back === 'PENDING' || back === 'TO_REVIEW'
+                : back === 'PENDING' || back === 'TO_REVIEW' || back === 'UNCHECKED'
                   ? 'info'
                   : 'error'
             }
@@ -139,7 +148,7 @@ export function Subscription() {
             {t(returnText(back))}
           </Notice>
         )}
-        {billing.isError && <Notice tone="error">{t('error.generic')}</Notice>}
+        <QueryState query={billing} />
         {b && (
           <>
             <State b={b} />
