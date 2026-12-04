@@ -238,6 +238,35 @@ class DataLayerTest {
         assertEquals(3, f.server.sent("POST /sync").size)
     }
 
+    @Test fun `only a 400 rejects - a 403, 404, 408 or 409 keeps the work queued for the next round`() = runTest {
+        f.identify()
+        pull(stopJson("S1", 1), stopJson("S2", 2))
+        f.actions.closeStop("S1", Outcome.DONE, null, null)
+        f.actions.closeStop("S2", Outcome.DONE, null, null)
+        f.server.always("GET /trips", json(200, tripsJson(stopJson("S1", 1), stopJson("S2", 2))))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        for (status in listOf(403, 404, 408, 409)) {
+            f.server.on("POST /sync", json(status, """{"error":"X"}"""))
+            f.sync.run()
+            assertEquals("after $status", 2, f.db.outbox().pendingCount())
+        }
+        // Nothing was bisected: every request carried both operations (OkHttp itself repeats a 408 once).
+        val sizes = f.server.sent("POST /sync").map {
+            Json.parseToJsonElement(it.body!!.utf8()).jsonObject.getValue("ops").jsonArray.size
+        }
+        assertTrue(sizes.toString(), sizes.isNotEmpty() && sizes.all { it == 2 })
+        val stops = f.trips.stops("T1").first()
+        assertTrue(stops.all { it.effectiveStatus == "DONE" })
+    }
+
+    @Test fun `a signature taken back leaves neither the row nor the file`() = runTest {
+        val id = f.proofs.addSignature("S1", byteArrayOf(1, 2, 3))
+        assertEquals(1, f.db.proofs().countForStop("S1"))
+        f.proofs.discard(id)
+        assertEquals(0, f.db.proofs().countForStop("S1"))
+        assertNull(f.db.proofs().byId(id))
+    }
+
     @Test fun `a queued read is not unsent work when signing out`() = runTest {
         pull(stopJson("S1", 1))
         val stop = f.trips.stops("T1").first().single()

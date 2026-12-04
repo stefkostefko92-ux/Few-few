@@ -37,13 +37,22 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
         return ok
     }
 
-    suspend fun addSignature(stopId: String, png: ByteArray) = store(stopId, "SIGNATURE", png, "png", "image/png")
+    /** The id of the stored signature, so a close that did not go through can take it back ([discard]). */
+    suspend fun addSignature(stopId: String, png: ByteArray): String = store(stopId, "SIGNATURE", png, "png", "image/png")
 
-    private suspend fun store(stopId: String, kind: String, bytes: ByteArray, ext: String, mime: String) {
+    /** Removes a proof that was never sent (the row and the file). */
+    suspend fun discard(id: String) {
+        val p = db.proofs().byId(id) ?: return
+        db.proofs().delete(id)
+        withContext(Dispatchers.IO) { File(dir, p.fileName).delete() }
+    }
+
+    private suspend fun store(stopId: String, kind: String, bytes: ByteArray, ext: String, mime: String): String {
         val id = UUID.randomUUID().toString()
         val name = "$id.$ext"
         withContext(Dispatchers.IO) { File(dir, name).writeBytes(bytes) }
         db.proofs().insert(ProofEntity(id, stopId, kind, name, mime, clock.now()))
+        return id
     }
 
     /** Sends the pending proofs; false when the network asks to stop and retry later. */

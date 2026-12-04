@@ -85,7 +85,8 @@ fun GlassButton(text: String, icon: String?, onClick: () -> Unit, modifier: Modi
             Glyph(icon, size = 22.dp, tint = iconTint)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = RottaType.Label.copy(fontSize = RottaType.Button.fontSize), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // The label is the only thing the button says: it wraps at 200 % text instead of losing words.
+        Text(text, style = RottaType.Label.copy(fontSize = RottaType.Button.fontSize), textAlign = TextAlign.Center)
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,8 +67,14 @@ fun CompleteRoute(graph: AppGraph, app: AppViewModel, stopId: String, problem: B
         scope.launch { vm.scanned(readAll(ctx, pages)) }
     }
 
+    // Seen once, then gone: the office took the stop off the trip while the form was open.
+    var seen by rememberSaveable(stopId) { mutableStateOf(false) }
+    LaunchedEffect(stop != null) { if (stop != null) seen = true }
     MapScreen(mapStops(stops), seed = stop?.tripId?.hashCode() ?: 7, dim = 0.55f) {
-        if (stop == null) return@MapScreen
+        if (stop == null) {
+            if (seen) StopGone(back)
+            return@MapScreen
+        }
         CompleteContent(
             stop,
             form,

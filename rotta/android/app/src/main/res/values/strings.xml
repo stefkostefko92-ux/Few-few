@@ -496,4 +496,16 @@
         <item quantity="many">%d fermate senza commessa</item>
         <item quantity="other">%d fermate senza commessa</item>
     </plurals>
+    <string name="info_check_failed">Verifica non riuscita. Riprova più tardi.</string>
+    <string name="rev_delete_title">Eliminare i dati non inviati?</string>
+    <string name="barcode_too_long">Codice troppo lungo: non è stato salvato.</string>
+    <string name="stop_gone">Questa fermata non c\'è più: l\'ufficio l\'ha tolta dal viaggio.</string>
+    <string name="odo_already">Chilometri già registrati: il nuovo valore non è stato salvato.</string>
+    <string name="delay_invalid">Ritardo non valido: scegli da 5 a 600 minuti, nota fino a 500 caratteri.</string>
+    <string name="rule_met">rispettata</string>
+    <string name="rule_unmet">non ancora</string>
+    <string name="chat_sent">Inviato</string>
+    <string name="history_loading">Carico le posizioni…</string>
+    <string name="state_expanded">aperto</string>
+    <string name="state_collapsed">chiuso</string>
 </resources>

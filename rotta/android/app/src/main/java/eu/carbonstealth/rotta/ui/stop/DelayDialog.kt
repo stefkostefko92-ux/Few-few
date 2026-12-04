@@ -50,7 +50,7 @@ fun DelayDialog(
     send: () -> Unit,
     dismiss: () -> Unit,
 ) {
-    GlassDialog(stringResource(R.string.delay_title), dismiss) {
+    GlassDialog(stringResource(R.string.delay_title), dismiss, dismissOnScrim = false) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.delay_lead), style = RottaType.Body)
             Text(stringResource(R.string.delay_why), style = RottaType.Label.copy(color = Palette.TextMid), modifier = Modifier.semantics { heading() })

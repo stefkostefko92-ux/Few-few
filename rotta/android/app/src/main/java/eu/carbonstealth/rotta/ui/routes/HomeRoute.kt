@@ -224,10 +224,11 @@ fun HomeRoute(
                     val km = odoField.text.toString().toIntOrNull()
                     if (t != null && km != null) {
                         scope.launch {
-                            when (app.recordOdometer(t.id, kind, km)) {
+                            when (val r = app.recordOdometer(t.id, kind, km)) {
                                 ActionRepository.Result.Invalid -> odoInvalid = true
                                 else -> {
-                                    app.say(R.string.odo_saved)
+                                    // Already recorded: the new figure was not kept, so do not say "saved".
+                                    app.say(if (r == ActionRepository.Result.Queued) R.string.odo_saved else R.string.odo_already)
                                     odoAsk = null
                                     odoInvalid = false
                                     odoField.clearText()
@@ -241,6 +242,7 @@ fun HomeRoute(
                     t?.let { app.odometerSkipped.value = app.odometerSkipped.value + "${it.id}:$kind" }
                     odoAsk = null
                     odoInvalid = false
+                    odoField.clearText()
                     then()
                 },
             )

@@ -21,6 +21,9 @@ sealed interface UpdateState {
 
 enum class InstallOutcome { Started, NeedsPermission, Offline, BadChecksum, BadSigner, WrongVersion, Nothing }
 
+/** What the manual "check for updates" found: up to date, a newer version (its banner shows), or no answer. */
+enum class UpdateCheck { UpToDate, Newer, Failed }
+
 object UpdatePolicy {
     fun decide(current: Int, latest: AppReleaseDto?): UpdateState = when {
         latest == null || latest.versionCode <= current -> UpdateState.None
@@ -70,9 +73,11 @@ class UpdateManager(
         check()
     }
 
-    suspend fun check(): UpdateState {
+    /** The server's answer; null when it could not be asked (no network or an error) — the state stays as it was. */
+    suspend fun check(): UpdateState? {
         val r = api.appLatest()
-        if (r is ApiResult.Ok) _state.value = UpdatePolicy.decide(currentCode, r.value.latest)
+        if (r !is ApiResult.Ok) return null
+        _state.value = UpdatePolicy.decide(currentCode, r.value.latest)
         return _state.value
     }
 

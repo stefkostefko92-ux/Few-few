@@ -3,6 +3,7 @@ package eu.carbonstealth.rotta.ui.routes
 import eu.carbonstealth.rotta.data.TrackSessionEntity
 import eu.carbonstealth.rotta.ui.stop.DelayDialog
 import eu.carbonstealth.rotta.ui.stop.DelayChoice
+import eu.carbonstealth.rotta.data.DelayReason
 import eu.carbonstealth.rotta.data.ActionRepository
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,10 +47,18 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
         if (stop != null && graph.actions.markRead(stop, readReceipts)) graph.kickSync()
     }
     var delayOpen by rememberSaveable { mutableStateOf(false) }
-    var delayChoice by remember { mutableStateOf(DelayChoice()) }
+    var delayReason by rememberSaveable { mutableStateOf<DelayReason?>(null) }
+    var delayMinutes by rememberSaveable { mutableStateOf<Int?>(null) }
+    val delayChoice = DelayChoice(delayReason, delayMinutes)
     val delayNote = rememberTextFieldState()
+    // Seen once, then gone: the office took the stop off the trip while it was open.
+    var seen by rememberSaveable(stopId) { mutableStateOf(false) }
+    LaunchedEffect(stop != null) { if (stop != null) seen = true }
     MapScreen(mapStops(stops), seed = stop?.tripId?.hashCode() ?: 7, dim = 0.42f) {
-        if (stop == null) return@MapScreen
+        if (stop == null) {
+            if (seen) StopGone(back)
+            return@MapScreen
+        }
         StopContent(
             stop,
             route = rememberRoute(app, stop, live = session?.state == TrackSessionEntity.ACTIVE),
@@ -62,7 +71,13 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
                 navigate = { Intents.navigate(ctx, it) },
                 call = { Intents.dial(ctx, it) },
                 scanParcels = {
-                    scanContinuously(ctx, onCode = { code -> scope.launch { graph.actions.scanParcel(stopId, code); graph.kickSync() } }) {
+                    scanContinuously(ctx, onCode = { code ->
+                        scope.launch {
+                            // A long QR or DataMatrix is over the server's limit (64): say so instead of losing it.
+                            if (graph.actions.scanParcel(stopId, code) == ActionRepository.Result.Queued) graph.kickSync()
+                            else app.say(R.string.barcode_too_long)
+                        }
+                    }) {
                         app.say(R.string.act_err_scanner)
                     }
                 },
@@ -75,19 +90,31 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
             DelayDialog(
                 choice = delayChoice,
                 note = delayNote,
-                pick = { delayChoice = it },
+                pick = {
+                    delayReason = it.reason
+                    delayMinutes = it.minutes
+                },
                 send = {
                     val reason = delayChoice.reason
                     val minutes = delayChoice.minutes
                     if (reason != null && minutes != null) {
                         scope.launch {
-                            val r = graph.actions.reportDelay(stopId, reason, minutes, delayNote.text.toString())
-                            if (r == ActionRepository.Result.Queued) {
-                                graph.kickSync()
-                                app.say(R.string.delay_sent)
+                            when (graph.actions.reportDelay(stopId, reason, minutes, delayNote.text.toString())) {
+                                ActionRepository.Result.Queued -> {
+                                    graph.kickSync()
+                                    app.say(R.string.delay_sent)
+                                }
+                                // Closed meanwhile: the delay no longer means anything — say it, never pretend it went.
+                                ActionRepository.Result.AlreadyClosed -> app.say(R.string.already_closed)
+                                // Out of the limits: the dialog stays with what was typed.
+                                ActionRepository.Result.Invalid -> {
+                                    app.say(R.string.delay_invalid)
+                                    return@launch
+                                }
                             }
                             delayOpen = false
-                            delayChoice = DelayChoice()
+                            delayReason = null
+                            delayMinutes = null
                             delayNote.clearText()
                         }
                     }

@@ -457,4 +457,16 @@
         <item quantity="one">%d спирка без поръчка</item>
         <item quantity="other">%d спирки без поръчка</item>
     </plurals>
+    <string name="info_check_failed">Проверката не мина. Опитай пак по-късно.</string>
+    <string name="rev_delete_title">Да изтрия ли неизпратените данни?</string>
+    <string name="barcode_too_long">Кодът е твърде дълъг и не е записан.</string>
+    <string name="stop_gone">Тази спирка вече я няма: офисът я е махнал от курса.</string>
+    <string name="odo_already">Километрите вече са записани: новата стойност не е запазена.</string>
+    <string name="delay_invalid">Невалидно закъснение: избери от 5 до 600 минути, бележка до 500 знака.</string>
+    <string name="rule_met">изпълнено</string>
+    <string name="rule_unmet">още не</string>
+    <string name="chat_sent">Изпратено</string>
+    <string name="history_loading">Зареждам позициите…</string>
+    <string name="state_expanded">разгънато</string>
+    <string name="state_collapsed">свито</string>
 </resources>

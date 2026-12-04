@@ -457,4 +457,16 @@
         <item quantity="one">%d stop without an order</item>
         <item quantity="other">%d stops without an order</item>
     </plurals>
+    <string name="info_check_failed">Couldn\'t check. Try again later.</string>
+    <string name="rev_delete_title">Delete the unsent data?</string>
+    <string name="barcode_too_long">The code is too long and was not saved.</string>
+    <string name="stop_gone">This stop is no longer there: the office removed it from the trip.</string>
+    <string name="odo_already">Kilometres already recorded: the new figure was not saved.</string>
+    <string name="delay_invalid">Invalid delay: choose 5 to 600 minutes, a note up to 500 characters.</string>
+    <string name="rule_met">met</string>
+    <string name="rule_unmet">not yet</string>
+    <string name="chat_sent">Sent</string>
+    <string name="history_loading">Loading the positions…</string>
+    <string name="state_expanded">expanded</string>
+    <string name="state_collapsed">collapsed</string>
 </resources>

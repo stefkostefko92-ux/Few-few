@@ -103,10 +103,15 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     val update = graph.updates.state
     val updateOutcome = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.InstallOutcome?>(null)
     val updating = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val upToDate = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+    val updateCheck = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.UpdateCheck?>(null)
 
+    /** A failed check never reads as "this is the latest version". */
     fun checkUpdates() = scope.launch {
-        upToDate.value = graph.updates.check() == eu.carbonstealth.rotta.update.UpdateState.None
+        updateCheck.value = when (graph.updates.check()) {
+            null -> eu.carbonstealth.rotta.update.UpdateCheck.Failed
+            eu.carbonstealth.rotta.update.UpdateState.None -> eu.carbonstealth.rotta.update.UpdateCheck.UpToDate
+            else -> eu.carbonstealth.rotta.update.UpdateCheck.Newer
+        }
     }
 
     fun installUpdate(context: android.content.Context) = scope.launch {

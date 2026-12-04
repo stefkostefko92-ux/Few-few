@@ -234,8 +234,8 @@ private fun Clear(onClick: () -> Unit) {
     Text(
         stringResource(R.string.clear),
         style = RottaType.Caption.copy(color = Palette.Text),
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Selected)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Selected)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp),
     )
 }
 

@@ -83,6 +83,9 @@ interface ProofDao {
     @Query("DELETE FROM proof WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("SELECT * FROM proof WHERE id = :id")
+    suspend fun byId(id: String): ProofEntity?
+
     @Query("DELETE FROM proof WHERE state != 'PENDING' AND createdAt < :before")
     suspend fun purgeSettled(before: Long)
 

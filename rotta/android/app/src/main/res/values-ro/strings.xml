@@ -482,4 +482,16 @@
         <item quantity="few">%d opriri fără comandă</item>
         <item quantity="other">%d de opriri fără comandă</item>
     </plurals>
+    <string name="info_check_failed">Verificarea nu a reușit. Încearcă mai târziu.</string>
+    <string name="rev_delete_title">Ștergi datele netrimise?</string>
+    <string name="barcode_too_long">Codul este prea lung și nu a fost salvat.</string>
+    <string name="stop_gone">Această oprire nu mai există: biroul a scos-o din cursă.</string>
+    <string name="odo_already">Kilometrii sunt deja înregistrați: noua valoare nu a fost salvată.</string>
+    <string name="delay_invalid">Întârziere nevalidă: alege între 5 și 600 de minute, o notă de până la 500 de caractere.</string>
+    <string name="rule_met">îndeplinită</string>
+    <string name="rule_unmet">încă nu</string>
+    <string name="chat_sent">Trimis</string>
+    <string name="history_loading">Se încarcă pozițiile…</string>
+    <string name="state_expanded">extins</string>
+    <string name="state_collapsed">restrâns</string>
 </resources>

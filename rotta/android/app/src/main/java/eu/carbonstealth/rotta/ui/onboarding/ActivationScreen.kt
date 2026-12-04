@@ -21,7 +21,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.verticalScroll
@@ -36,10 +39,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
@@ -135,7 +143,7 @@ private fun LoginForm(ui: ActivationUi, fields: LoginFields, actions: Activation
 
 @Composable
 private fun CodeForm(ui: ActivationUi, code: TextFieldState, actions: ActivationActions) {
-    CodeEntry(code)
+    CodeEntry(code, actions.submit)
     ui.error?.let { ErrorLine(it) }
     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph(Icons.Lock, size = 18.dp, tint = Palette.TextDim)
@@ -148,7 +156,12 @@ private fun CodeForm(ui: ActivationUi, code: TextFieldState, actions: Activation
 
 @Composable
 internal fun ErrorLine(text: Int) {
-    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Polite live region: TalkBack reads the error after "Accedi" while the focus stays on the button.
+    Row(
+        Modifier.padding(horizontal = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Glyph(Icons.Error, size = 18.dp, tint = Palette.Danger)
         Text(stringResource(text), style = RottaType.Caption.copy(color = Palette.Danger))
     }
@@ -160,7 +173,7 @@ private fun LanguageChip(name: String, tag: String, selected: Boolean, onClick: 
     Text(
         name,
         style = RottaType.Label.copy(color = if (selected) Palette.OnPrimary else Palette.Text, localeList = LocaleList(tag)),
-        modifier = Modifier.heightIn(min = 44.dp).clip(shape)
+        modifier = Modifier.heightIn(min = 48.dp).clip(shape)
             .background(if (selected) Brush.verticalGradient(listOf(Palette.SkyTop, Palette.Sky)) else SolidColor(Palette.WellSoft))
             .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else Palette.Hairline, shape)
             .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
@@ -168,7 +181,7 @@ private fun LanguageChip(name: String, tag: String, selected: Boolean, onClick: 
 }
 
 @Composable
-private fun CodeEntry(code: TextFieldState) {
+private fun CodeEntry(code: TextFieldState, submit: () -> Unit) {
     val label = stringResource(R.string.act_code_label)
     GlassPanel(Modifier.fillMaxWidth(), corner = 24.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,6 +191,15 @@ private fun CodeEntry(code: TextFieldState) {
                 inputTransformation = InputTransformation.maxLengthTrim(200),
                 textStyle = RottaType.Body.copy(color = Palette.Text),
                 cursorBrush = SolidColor(Palette.Focus),
+                // The code is a base64url secret: no capitals, no autocorrect, Done sends it.
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
+                    imeAction = ImeAction.Done,
+                ),
+                onKeyboardAction = KeyboardActionHandler { submit() },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Well)
                     .padding(12.dp).semantics { contentDescription = label },
             )

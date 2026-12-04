@@ -1,6 +1,7 @@
 package eu.carbonstealth.rotta.ui.home
 
 import eu.carbonstealth.rotta.ui.update.InfoCard
+import eu.carbonstealth.rotta.update.UpdateCheck
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ data class OptionsUi(
     val notificationsOn: Boolean = true,
     val versionName: String = "",
     /** After a manual check: true = this is the latest (inv. 41). */
-    val upToDate: Boolean? = null,
+    val updateCheck: UpdateCheck? = null,
 )
 
 class OptionsActions(
@@ -87,7 +88,7 @@ fun OptionsContent(ui: OptionsUi, actions: OptionsActions, modifier: Modifier = 
         SectionTitle(stringResource(R.string.options_app))
         AlertsCard(ui.notificationsOn, actions.openNotificationSettings)
         ThemeCard(ui.theme, actions.pickTheme)
-        InfoCard(ui.versionName, ui.upToDate, actions.checkUpdates)
+        InfoCard(ui.versionName, ui.updateCheck, actions.checkUpdates)
         GlassButton(stringResource(R.string.disconnect), Icons.LinkOff, actions.disconnect, Modifier.fillMaxWidth(), iconTint = Palette.Danger)
         Spacer(Modifier.padding(bottom = 88.dp))
     }

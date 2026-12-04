@@ -14,12 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.net.AppReleaseDto
 import eu.carbonstealth.rotta.update.InstallOutcome
+import eu.carbonstealth.rotta.update.UpdateCheck
 import eu.carbonstealth.rotta.ui.components.GlassButton
 import eu.carbonstealth.rotta.ui.components.PrimaryButton
 import eu.carbonstealth.rotta.ui.theme.GlassPanel
@@ -88,7 +91,7 @@ fun UpdateOffer(release: AppReleaseDto, busy: Boolean, outcome: InstallOutcome?,
 
 /** Privacy → "Informazioni": the version on the phone and a manual check. */
 @Composable
-fun InfoCard(versionName: String, upToDate: Boolean?, check: () -> Unit) {
+fun InfoCard(versionName: String, checked: UpdateCheck?, check: () -> Unit) {
     GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -99,7 +102,15 @@ fun InfoCard(versionName: String, upToDate: Boolean?, check: () -> Unit) {
                     Text(stringResource(R.string.info_version, versionName), style = RottaType.Caption)
                 }
             }
-            if (upToDate == true) Text(stringResource(R.string.info_uptodate), style = RottaType.Caption.copy(color = Palette.TextMid))
+            when (checked) {
+                UpdateCheck.UpToDate -> Text(stringResource(R.string.info_uptodate), style = RottaType.Caption.copy(color = Palette.TextMid))
+                UpdateCheck.Failed -> Text(
+                    stringResource(R.string.info_check_failed),
+                    style = RottaType.Caption.copy(color = Palette.Danger),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                UpdateCheck.Newer, null -> Unit
+            }
             GlassButton(stringResource(R.string.info_check), null, check, Modifier.fillMaxWidth(), height = 48.dp)
         }
     }

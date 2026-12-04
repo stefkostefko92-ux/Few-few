@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
@@ -44,7 +46,8 @@ private val Digits = InputTransformation { if (!asCharSequence().all(Char::isDig
 @Composable
 fun OdometerDialog(kind: OdometerKind, km: TextFieldState, invalid: Boolean, save: () -> Unit, skip: () -> Unit) {
     val title = stringResource(if (kind == OdometerKind.START) R.string.odo_title_start else R.string.odo_title_end)
-    GlassDialog(title, skip) {
+    // A stray tap on the map must not skip the reading: only "Non ora" or Back do (android/SPEC inv. 2).
+    GlassDialog(title, skip, dismissOnScrim = false) {
         Text(stringResource(R.string.odo_lead), style = RottaType.Body)
         val label = stringResource(R.string.odo_hint)
         val shape = RoundedCornerShape(18.dp)
@@ -58,7 +61,8 @@ fun OdometerDialog(kind: OdometerKind, km: TextFieldState, invalid: Boolean, sav
                 BasicTextField(
                     state = km,
                     inputTransformation = InputTransformation.maxLengthTrim(7).then(Digits),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    onKeyboardAction = KeyboardActionHandler { if (km.text.isNotEmpty()) save() },
                     textStyle = RottaType.Figure.copy(color = Palette.Text),
                     cursorBrush = SolidColor(Palette.Focus),
                     lineLimits = TextFieldLineLimits.SingleLine,

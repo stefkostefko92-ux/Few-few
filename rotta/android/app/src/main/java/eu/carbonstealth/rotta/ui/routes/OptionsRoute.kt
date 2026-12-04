@@ -27,9 +27,9 @@ fun OptionsRoute(
 ) {
     val ctx = LocalContext.current
     val theme by app.theme.collectAsStateWithLifecycle()
-    val upToDate by app.upToDate.collectAsStateWithLifecycle()
+    val updateCheck by app.updateCheck.collectAsStateWithLifecycle()
     OptionsContent(
-        OptionsUi(profile, session, companyName, theme, notificationsOn, versionName = BuildConfig.VERSION_NAME, upToDate = upToDate),
+        OptionsUi(profile, session, companyName, theme, notificationsOn, versionName = BuildConfig.VERSION_NAME, updateCheck = updateCheck),
         OptionsActions(
             pause = { app.pause(it) },
             resume = { app.resume(it) },

@@ -160,8 +160,9 @@ class SyncEngine(
                     apply(batch, byId)
                     Answer.Accepted(batch.associateWith { byId[it.opId]?.status ?: "APPLIED" })
                 }
-                is ApiResult.Failure ->
-                    if (r.status in 400..499 && r.status != 401 && r.status != 429) Answer.BadRequest else Answer.Retry
+                // Only a 400 (or a body too large) speaks about the operations; any other answer — 403, 404, 408,
+                // 409, a proxy page — says nothing about them, so they stay queued (android/SPEC inv. 8).
+                is ApiResult.Failure -> if (r.status == 400 || r.status == 413) Answer.BadRequest else Answer.Retry
                 ApiResult.Offline, ApiResult.Unauthorized -> Answer.Retry
             }
         }

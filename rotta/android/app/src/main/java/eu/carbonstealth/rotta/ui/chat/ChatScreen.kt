@@ -150,7 +150,11 @@ private fun Status(b: ChatBubble, retry: (Long) -> Unit) {
                 Glyph(Icons.DoneAll, size = 16.dp, tint = Palette.Ice)
                 Text(stringResource(R.string.chat_read), style = RottaType.Caption)
             }
-            else -> Glyph(Icons.Check, size = 16.dp, tint = Palette.TextDim)
+            // A word next to the tick: TalkBack reads the state, not a silent icon (android/SPEC inv. 26).
+            else -> {
+                Glyph(Icons.Check, size = 16.dp, tint = Palette.TextDim)
+                Text(stringResource(R.string.chat_sent), style = RottaType.Caption)
+            }
         }
     }
 }

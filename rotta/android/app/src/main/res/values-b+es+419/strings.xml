@@ -482,4 +482,16 @@
         <item quantity="many">%d paradas sin pedido</item>
         <item quantity="other">%d paradas sin pedido</item>
     </plurals>
+    <string name="info_check_failed">No se pudo verificar. Inténtalo más tarde.</string>
+    <string name="rev_delete_title">¿Borrar los datos sin enviar?</string>
+    <string name="barcode_too_long">El código es demasiado largo y no se guardó.</string>
+    <string name="stop_gone">Esta parada ya no está: la oficina la quitó del viaje.</string>
+    <string name="odo_already">Los kilómetros ya están registrados: el nuevo valor no se guardó.</string>
+    <string name="delay_invalid">Retraso no válido: elige de 5 a 600 minutos, una nota de hasta 500 caracteres.</string>
+    <string name="rule_met">cumplida</string>
+    <string name="rule_unmet">todavía no</string>
+    <string name="chat_sent">Enviado</string>
+    <string name="history_loading">Cargando las posiciones…</string>
+    <string name="state_expanded">abierto</string>
+    <string name="state_collapsed">cerrado</string>
 </resources>
