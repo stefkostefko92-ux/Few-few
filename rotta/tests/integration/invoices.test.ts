@@ -78,7 +78,7 @@ describe('фактури (М12)', { skip }, () => {
       cookie: disp,
       body: {
         name: 'Ceramiche Sassuolo S.p.A.',
-        vatNumber: 'IT09876543210',
+        vatNumber: 'IT09876543217',
         address: 'Via Radici in Piano 5',
         postalCode: '41049',
         city: 'Sassuolo',
@@ -130,6 +130,53 @@ describe('фактури (М12)', { skip }, () => {
     const got = await h.db.customer.findUniqueOrThrow({ where: { id: customerId } });
     assert.equal(got.sdiCode, 'M5UXCR1');
     assert.equal(got.province, 'MO');
+  });
+
+  test('M24: P.IVA и codice fiscale на клиента — контролната цифра се проверява спрямо държавата', async () => {
+    const disp = await login(h, A.users.DISPATCHER);
+    const post = (body: object) => call(h, 'POST', '/api/v1/customers', { cookie: disp, body });
+    const bad = await post({ name: 'Errata', vatNumber: 'IT09876543210' });
+    assert.equal(bad.status, 400);
+    assert.deepEqual(bad.json.issues, ['vatNumber:custom']);
+    assert.equal(
+      (await post({ name: 'CF', taxCode: 'RSSMRA85T10A562T' })).json.issues?.toString(),
+      'taxCode:custom',
+    );
+    assert.equal(
+      (await post({ name: 'Estera', vatNumber: 'DE123456789', country: 'DE' })).status,
+      201,
+    );
+    // Промяна само на телефона не пипа стар запис; смяната на номера се проверява.
+    const patch = (body: object) =>
+      call(h, 'PATCH', `/api/v1/customers/${customerId}`, { cookie: disp, body });
+    assert.equal((await patch({ vatNumber: '09876543211' })).status, 400);
+    assert.equal((await patch({ country: 'DE' })).status, 200, 'DE: само формата');
+    assert.equal((await patch({ country: 'IT', vatNumber: 'IT 09876543217' })).status, 200);
+    // A record from before M24 (or from the import) with a wrong number: the web form sends every field, so an
+    // unchanged number must not block a new phone; a changed one is checked.
+    const old = await h.db.customer.create({
+      data: {
+        companyId: A.id,
+        name: 'Vecchio',
+        vatNumber: 'DE123456789',
+        taxCode: 'RSSMRA85T10A562T',
+      },
+    });
+    const edit = (body: object) =>
+      call(h, 'PATCH', `/api/v1/customers/${old.id}`, { cookie: disp, body });
+    const form = {
+      name: 'Vecchio',
+      vatNumber: 'DE123456789',
+      taxCode: 'RSSMRA85T10A562T',
+      country: 'IT',
+    };
+    assert.equal((await edit({ ...form, phone: '+39 051 123456' })).status, 200);
+    assert.equal((await edit({ ...form, vatNumber: 'DE987654321' })).status, 400);
+    assert.equal(
+      (await edit({ ...form, country: 'FR' })).status,
+      200,
+      'FR: формата на ДДС е валиден',
+    );
   });
 
   test('71: цената и възложителят не отиват на телефона на шофьора', async () => {

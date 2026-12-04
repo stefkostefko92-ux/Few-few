@@ -43,6 +43,7 @@ const plan = (over: Partial<PlanStop> = {}): PlanStop => ({
   city: 'Forlì',
   postalCode: null,
   province: 'FC',
+  country: 'IT',
   requiredAt: null,
   windowFrom: null,
   windowTo: null,

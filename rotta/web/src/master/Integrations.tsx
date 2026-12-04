@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import {
   SETTING_KEYS,
   useMasterSettings,
@@ -11,38 +12,18 @@ import {
   type SettingStatus,
 } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
+import { COMPANY_TZ } from '@/lib/format';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Segmented, TextField } from '@/ui/Field';
 import { Chip, Notice, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
+import { FIELDS, fieldProblems } from './integration-fields';
 import { PushHealth } from './PushHealth';
 import { ReauthDialog } from './Reauth';
 
 /** Интеграциите от мастър панела (SPEC инв. 63): SMTP на Brevo, OpenCage, OSRM, Firebase. */
 
-interface Field {
-  name: string;
-  label: MessageKey;
-  type?: 'email' | 'url';
-  placeholder?: string;
-}
-
-const FIELDS: Record<SettingKey, Field[]> = {
-  smtp: [
-    { name: 'host', label: 'master.smtp.host', placeholder: 'smtp-relay.brevo.com' },
-    { name: 'user', label: 'master.smtp.user' },
-    { name: 'fromEmail', label: 'master.smtp.fromEmail', type: 'email' },
-    { name: 'fromName', label: 'master.smtp.fromName', placeholder: 'Rotta' },
-  ],
-  opencage: [],
-  osrm: [{ name: 'url', label: 'master.osrm.url', type: 'url', placeholder: 'http://osrm:5000' }],
-  firebase: [
-    { name: 'projectId', label: 'master.firebase.projectId' },
-    { name: 'appId', label: 'master.firebase.appId' },
-    { name: 'apiKey', label: 'master.firebase.apiKey' },
-    { name: 'senderId', label: 'master.firebase.senderId' },
-  ],
-};
 const SECRET_LABEL: Record<SettingKey, MessageKey | null> = {
   smtp: 'master.smtp.key',
   opencage: 'master.opencage.key',
@@ -67,13 +48,18 @@ const KNOWN = new Set([
   'OPENCAGE_UNREACHABLE',
   'OSRM_EMPTY',
   'OSRM_UNREACHABLE',
+  'OSRM_NOT_INTERNAL',
   'FIREBASE_AUTH',
 ]);
 
+/** A known code of ours by name; anything else by what kind of failure it was (offline, forbidden, …). */
 function useErrorText() {
   const { t } = useI18n();
-  return (code: string | null | undefined): string =>
-    code && KNOWN.has(code) ? t(`master.err.${code}` as MessageKey) : t('error.validation');
+  return (e: unknown): string => {
+    const code = e instanceof ApiError ? e.code : typeof e === 'string' ? e : null;
+    if (code && KNOWN.has(code)) return t(`master.err.${code}` as MessageKey);
+    return t(typeof e === 'string' ? 'error.generic' : errorKey(e));
+  };
 }
 
 /** Без настройка — стойностите на Brevo по подразбиране, за да не се запише празен сървър. */
@@ -98,7 +84,14 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
   const [asking, setAsking] = useState<'save' | 'remove' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [tried, setTried] = useState(false);
+  const problems = fieldProblems(k, draft);
   useEffect(() => setDraft(draftOf(k, status)), [k, status]);
+  const askSave = () => {
+    setSaved(false);
+    setTried(true);
+    if (problems.size === 0) setAsking('save');
+  };
 
   async function confirm(r: Reauth) {
     setError(null);
@@ -116,7 +109,7 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
       setAsking(null);
       setSaved(true);
     } catch (e) {
-      setError(errorText(e instanceof ApiError ? e.code : null));
+      setError(errorText(e));
     }
   }
 
@@ -137,7 +130,11 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
             key={f.name}
             label={t(f.label)}
             type={f.type ?? 'text'}
+            required
+            maxLength={f.max}
+            autoComplete="off"
             placeholder={f.placeholder}
+            error={tried && problems.has(f.name) ? t(f.fix) : null}
             value={draft[f.name] ?? ''}
             onChange={(e) => setDraft((d) => ({ ...d, [f.name]: e.target.value }))}
           />
@@ -195,13 +192,13 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
       {status.updatedAt && (
         <p className="mt-3 text-[13px] text-ink-3">
           {t('master.updated', {
-            at: new Date(status.updatedAt).toLocaleString(tag),
+            at: new Date(status.updatedAt).toLocaleString(tag, { timeZone: COMPANY_TZ }),
             by: status.updatedBy ?? '—',
           })}
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button variant="primary" icon="Check" onClick={() => (setSaved(false), setAsking('save'))}>
+        <Button variant="primary" icon="Check" onClick={askSave}>
           {t('common.save')}
         </Button>
         <Button icon="Send" disabled={probe.isPending} onClick={() => probe.mutate()}>
@@ -221,8 +218,13 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
       {probe.data && (
         <div className="mt-3">
           <Notice tone={probe.data.ok ? 'ok' : 'error'}>
-            {probe.data.ok ? t('master.testOk') : errorText(probe.data.error)}
+            {probe.data.ok ? t('master.testOk') : errorText(probe.data.error ?? '')}
           </Notice>
+        </div>
+      )}
+      {probe.error && (
+        <div className="mt-3">
+          <Notice tone="error">{errorText(probe.error)}</Notice>
         </div>
       )}
       {k === 'firebase' && <PushHealth />}
@@ -240,8 +242,7 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
 export function Integrations() {
   const { t } = useI18n();
   const settings = useMasterSettings();
-  if (settings.isError) return <Notice tone="error">{t('error.validation')}</Notice>;
-  if (!settings.data) return null;
+  if (!settings.data) return <QueryState query={settings} />;
   return (
     <div className="flex flex-col gap-6">
       <Notice>{t('master.notHere')}</Notice>

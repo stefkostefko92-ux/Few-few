@@ -27,7 +27,7 @@ export function PlanPicker({
         return (
           <label
             key={p.id}
-            className={`relative flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 transition-colors ${
+            className={`relative flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sky-ink ${
               small
                 ? 'cursor-not-allowed border-line opacity-60'
                 : on

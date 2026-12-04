@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import {
   REPEAT_DEFAULT,
   SUBJECT_KINDS,
@@ -30,6 +31,7 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
   const [label, setLabel] = useState('');
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
 
   const options =
     type === 'DRIVER'
@@ -52,9 +54,14 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
     setRepeat(REPEAT_DEFAULT[k] ? String(REPEAT_DEFAULT[k]) : '');
   };
 
+  const repeatDays = repeat ? Number(repeat) : null;
+  const repeatBad = repeatDays !== null && (repeatDays < 1 || repeatDays > 3650);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setTried(true);
+    if (!dueOn || repeatBad) return;
     const key = type === 'VEHICLE' ? 'vehicleId' : type === 'TRAILER' ? 'trailerId' : 'driverId';
     try {
       await create.mutateAsync({
@@ -62,7 +69,7 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
         [key]: subject,
         dueOn,
         label: label.trim() || null,
-        repeatDays: repeat ? Number(repeat) : null,
+        repeatDays,
       });
       onClose();
     } catch (err) {
@@ -70,7 +77,7 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
         t(
           err instanceof ApiError && err.code === 'KIND_SUBJECT'
             ? 'dl.err.KIND_SUBJECT'
-            : 'error.validation',
+            : errorKey(err),
         ),
       );
     }
@@ -120,6 +127,7 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
           required
           className="num"
           value={dueOn}
+          error={tried && !dueOn ? t('dl.err.date') : null}
           onChange={(e) => setDueOn(e.target.value)}
         />
         <TextField
@@ -134,6 +142,7 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
           hint={t('dl.repeatHint')}
           inputMode="numeric"
           className="num"
+          error={repeatBad ? t('dl.err.repeat') : null}
           value={repeat}
           onChange={(e) => setRepeat(e.target.value.replace(/\D/g, '').slice(0, 4))}
         />

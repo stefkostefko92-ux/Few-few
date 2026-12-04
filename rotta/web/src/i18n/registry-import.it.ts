@@ -25,6 +25,8 @@ export const registryImportIt = {
   'reg.existing': 'Già presente',
   'reg.run': 'Importa',
   'reg.done': 'Importati: {created}. Già presenti: {existing}.',
+  'reg.unreadable': 'Non riesco a leggere il file: salvalo come CSV (UTF-8) e riprova.',
+  'reg.badColumns': 'Le colonne scelte non corrispondono al file: sceglile di nuovo.',
   'reg.tooLarge': 'Il file supera 1 MB: dividilo in più file.',
   'reg.conflict':
     'Nel frattempo qualcuno ha aggiunto gli stessi dati: il file è stato ricontrollato, verifica e importa di nuovo.',

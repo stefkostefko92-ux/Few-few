@@ -45,4 +45,6 @@ export const deadlinesEn: Record<keyof typeof deadlinesIt, string> = {
   'dl.inactive': 'inactive',
   'dl.badge': '{n} deadlines to check',
   'dl.err.KIND_SUBJECT': 'This type of deadline does not apply to the chosen subject.',
+  'dl.err.repeat': 'Repeat every: 1 to 3650 days.',
+  'dl.err.date': 'Enter the due date.',
 };

@@ -6,6 +6,7 @@ export const commesseBg: Record<keyof typeof commesseIt, string> = {
   'cm.new': 'Нова поръчка',
   'cm.newTitle': 'Нова поръчка',
   'cm.editTitle': 'Поръчка {code}',
+  'cm.truncated': 'Показани са последните {n} поръчки: стеснете с датите, клиента или състоянието.',
   'cm.empty':
     'Още няма поръчки. Въведете поръчките на клиентите ръчно или ги внесете от CSV файл, после ги сложете в курс с шофьор и камион.',
   'cm.filter.state': 'Състояние',

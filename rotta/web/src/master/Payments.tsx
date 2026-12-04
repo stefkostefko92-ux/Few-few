@@ -10,9 +10,13 @@ import type { MessageKey } from '@/i18n/it';
 import { money } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Chip, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 import { InvoiceDialog, RefundDialog } from './PaymentDialogs';
 
-/** Плащанията (SPEC инв. 66): „Da fatturare“ със срока, всички плащания, връщане, спорове. */
+/**
+ * Плащанията (SPEC инв. 66): „Da fatturare“ със срока, всички плащания, връщане, спорове. Докато списъкът не е
+ * дошъл, никъде не пише „нищо“ — празно е само след отговор (M24).
+ */
 
 const TONE: Record<PaymentStatus, 'ok' | 'danger' | 'muted' | 'sky' | 'live'> = {
   PENDING: 'sky',
@@ -82,11 +86,11 @@ function Disputes() {
     <Panel className="p-6">
       <h2 className="mb-1 text-lg font-bold">{t('master.pay.disputes')}</h2>
       <p className="mb-4 text-[13px] text-ink-3">{t('master.pay.disputesWhat')}</p>
-      {(list.data ?? []).length === 0 ? (
-        <p className="text-ink-2">{t('master.pay.noDisputes')}</p>
-      ) : (
+      <QueryState query={list} />
+      {list.data?.length === 0 && <p className="text-ink-2">{t('master.pay.noDisputes')}</p>}
+      {list.data && list.data.length > 0 && (
         <ul className="divide-y divide-line">
-          {list.data!.map((d) => (
+          {list.data.map((d) => (
             <li key={d.id} className="num flex flex-wrap items-center gap-3 py-3 text-[14px]">
               <span className="font-semibold">{d.payment?.companyName ?? d.revolutDisputeId}</span>
               {d.amountCents !== null && <span>{money(d.amountCents, tag)}</span>}
@@ -115,10 +119,11 @@ export function Payments() {
   const day = (iso: string) => new Date(iso).toLocaleDateString(tag);
   return (
     <div className="flex flex-col gap-6">
-      <ToInvoice rows={rows} onPick={setInvoice} />
+      <QueryState query={list} />
+      {list.data && <ToInvoice rows={rows} onPick={setInvoice} />}
       <Panel className="overflow-x-auto p-6">
         <h2 className="mb-3 text-lg font-bold">{t('master.pay.all')}</h2>
-        {rows.length === 0 ? (
+        {!list.data ? null : rows.length === 0 ? (
           <p className="text-ink-2">{t('master.pay.none')}</p>
         ) : (
           <table className="num w-full min-w-[720px] text-[14px]">

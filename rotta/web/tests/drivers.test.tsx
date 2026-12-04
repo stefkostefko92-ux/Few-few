@@ -102,3 +102,64 @@ test('a dispatcher sees the QR button but cannot create or reset accounts', asyn
   expect(screen.queryByRole('button', { name: 'Nuovo autista' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Crea accesso' })).not.toBeInTheDocument();
 });
+
+const LUCA = {
+  id: 'd1',
+  firstName: 'Luca',
+  lastName: 'Verdi',
+  phone: '333 1234567',
+  locale: 'ro',
+  active: true,
+  account: null,
+};
+
+test('M24: the profile is edited with PATCH and the language shows by name', async () => {
+  const { calls } = mockServer({
+    'GET /drivers': () => ({ status: 200, json: { drivers: [LUCA] } }),
+    'GET /vehicle-assignments': () => ({ status: 200, json: { assignments: [] } }),
+    'PATCH /drivers/d1': () => ({ status: 200, json: { driver: { id: 'd1' } } }),
+  });
+  const user = userEvent.setup();
+  renderWithQuery(page());
+  const row = (await screen.findByText('Luca Verdi')).closest('li')!;
+  expect(within(row).getByText('Română')).toBeInTheDocument();
+  await user.click(within(row).getByRole('button', { name: 'Modifica' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Modifica autista' });
+  expect(within(dialog).queryByLabelText(/Email/)).not.toBeInTheDocument();
+  const phone = within(dialog).getByLabelText('Telefono');
+  expect(phone).toHaveAttribute('maxLength', '32');
+  await user.clear(phone);
+  await user.click(within(dialog).getByRole('button', { name: 'Salva' }));
+  await vi.waitFor(() =>
+    expect(calls.find((c) => c.key === 'PATCH /drivers/d1')?.body).toEqual({
+      firstName: 'Luca',
+      lastName: 'Verdi',
+      phone: null,
+      locale: 'ro',
+    }),
+  );
+});
+
+test('M24: the plan limit says what to do, not "something went wrong"', async () => {
+  mockServer({
+    'GET /drivers': () => ({ status: 200, json: { drivers: [] } }),
+    'GET /vehicle-assignments': () => ({ status: 200, json: { assignments: [] } }),
+    'POST /drivers': () => ({ status: 409, json: { error: 'DRIVER_LIMIT' } }),
+  });
+  const user = userEvent.setup();
+  renderWithQuery(page());
+  await user.click(await screen.findByRole('button', { name: 'Nuovo autista' }));
+  await user.type(screen.getByLabelText('Nome'), 'Anna');
+  await user.type(screen.getByLabelText('Cognome'), 'Neri');
+  await user.click(screen.getByRole('button', { name: 'Salva' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('numero di autisti del tuo piano');
+});
+
+test('M24: a failed list load is an alert, not an empty page', async () => {
+  mockServer({
+    'GET /drivers': () => ({ status: 500, json: { error: 'INTERNAL' } }),
+    'GET /vehicle-assignments': () => ({ status: 200, json: { assignments: [] } }),
+  });
+  renderWithQuery(page());
+  expect(await screen.findByRole('alert')).toHaveTextContent('Qualcosa non ha funzionato');
+});

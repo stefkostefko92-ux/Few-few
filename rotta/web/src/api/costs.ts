@@ -86,10 +86,11 @@ export const useDeleteCost = (tripId: string) =>
     api('DELETE', `/trip-costs/${id}`, z.object({ ok: z.literal(true) })),
   );
 
-export const useMarginReport = (from: string, to: string) =>
+export const useMarginReport = (from: string, to: string, valid = true) =>
   useQuery({
     queryKey: ['margin', from, to],
     queryFn: () => api('GET', `/reports/margin?from=${from}&to=${to}`, Report),
+    enabled: valid,
   });
 export const marginCsvUrl = (from: string, to: string) =>
   `/api/v1/reports/margin?from=${from}&to=${to}&format=csv`;

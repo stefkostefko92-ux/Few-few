@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { useCustomers, useSaveTrip, useTrip } from '@/api/queries';
 import type { TripCommessa, TripDetail } from '@/api/schemas';
 import { commessaError } from '@/commesse/form';
@@ -71,6 +72,7 @@ export function TripEditor() {
   );
   const [errors, setErrors] = useState<Record<string, DraftErrors>>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [headErrors, setHeadErrors] = useState<{ date?: string; price?: string }>({});
   const [loaded, setLoaded] = useState(!id);
 
   useEffect(() => {
@@ -128,10 +130,12 @@ export function TripEditor() {
     for (const s of stops) if (!s.locked) errs[s.key] = validate(s);
     setErrors(errs);
     const priceCents = head.price.trim() ? parseEuroToCents(head.price) : null;
-    if (
-      Object.values(errs).some((x) => Object.keys(x).length) ||
-      (head.price.trim() && priceCents === null)
-    ) {
+    const he = {
+      ...(isIsoDate(head.date) ? {} : { date: t('editor.err.date') }),
+      ...(head.price.trim() && priceCents === null ? { price: t('editor.err.price') } : {}),
+    };
+    setHeadErrors(he);
+    if (Object.values(errs).some((x) => Object.keys(x).length) || Object.keys(he).length) {
       setFailure(t('error.validation'));
       return;
     }
@@ -156,14 +160,22 @@ export function TripEditor() {
       void nav(`/viaggi/${saved}`);
     } catch (err) {
       setFailure(
-        err instanceof ApiError && err.status === 403
-          ? t('error.forbidden')
+        err instanceof ApiError && err.code === 'TRIP_STARTED'
+          ? t('editor.err.tripStarted')
           : commessaError(err, t),
       );
     }
   }
 
-  if (id && !loaded) return <p className="text-ink-3">{t('common.loading')}</p>;
+  if (id && existing.isError) return <Notice tone="error">{t(errorKey(existing.error))}</Notice>;
+  if (id && !loaded) {
+    return (
+      <p role="status" className="text-ink-3">
+        {t('common.loading')}
+      </p>
+    );
+  }
+  const started = Boolean(id) && Boolean(existing.data) && existing.data?.status !== 'PLANNED';
 
   return (
     <form onSubmit={submit} noValidate>
@@ -180,10 +192,16 @@ export function TripEditor() {
           <Notice tone="error">{failure}</Notice>
         </div>
       )}
-      <TripFields head={head} onChange={setHead} prefilled={prefilled} />
+      <TripFields
+        head={head}
+        onChange={setHead}
+        prefilled={prefilled}
+        started={started}
+        errors={headErrors}
+      />
       <CommesseSection
         {...(id ? { tripId: id } : {})}
-        locked={Boolean(id) && existing.data?.status !== 'PLANNED'}
+        locked={started}
         selectedIds={commessaIds}
         linked={linked}
         onSelect={setCommessaIds}

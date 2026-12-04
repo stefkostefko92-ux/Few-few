@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
-import { CustomerBody, VehicleBody } from '../../domain/registry-schemas.js';
+import { CustomerBody, CustomerIds, VehicleBody } from '../../domain/registry-schemas.js';
 import { audit, diff } from '../../services/audit.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
@@ -85,6 +85,7 @@ export function registryRoutes(deps: AppDeps): Router {
   r.post('/customers', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const body = parse(CustomerBody, req.body);
+    parse(CustomerIds, { ...body, country: body.country ?? 'IT' });
     const customer = await deps.db.customer.create({ data: { ...body, companyId } });
     await audit(deps.db, {
       companyId,
@@ -102,6 +103,20 @@ export function registryRoutes(deps: AppDeps): Router {
     const body = parse(CustomerBody.partial(), req.body);
     const found = await deps.db.customer.findFirst({ where: { id, companyId } });
     if (!found) throw notFound();
+    // Only what this change touches is checked: an older record with a typo does not block a new phone number.
+    // The web form sends every field, so "touched" means a value different from the stored one; a new country
+    // rechecks both numbers.
+    const country = body.country ?? found.country;
+    const recheck = country !== found.country;
+    const touched = (sent: string | null | undefined, stored: string | null) => {
+      const next = sent === undefined ? stored : sent;
+      return recheck || next !== stored ? next : null;
+    };
+    parse(CustomerIds, {
+      country,
+      vatNumber: touched(body.vatNumber, found.vatNumber),
+      taxCode: touched(body.taxCode, found.taxCode),
+    });
     const customer = await deps.db.customer.update({ where: { id }, data: body });
     await audit(deps.db, {
       companyId,

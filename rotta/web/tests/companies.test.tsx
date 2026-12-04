@@ -165,3 +165,25 @@ test('the banner: expired is an alert that data can still be exported; unlimited
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
+
+test('M24: an invitation that cannot be read now is not called invalid; it can be asked again', async () => {
+  let up = false;
+  mockServer({
+    'GET /invite/abcdefghijklmnopqrstuvwx': () =>
+      up
+        ? {
+            status: 200,
+            json: { company: 'Trasporti Neri', email: 'ada@neri.invalid', terms: null },
+          }
+        : { status: 429, json: { error: 'RATE_LIMITED' } },
+  });
+  renderWithQuery(
+    <I18nProvider locale="it">
+      <InvitePage token="abcdefghijklmnopqrstuvwx" />
+    </I18nProvider>,
+  );
+  expect(await screen.findByRole('alert')).not.toHaveTextContent('Invito non valido');
+  up = true;
+  await userEvent.click(screen.getByRole('button', { name: 'Riprova' }));
+  expect(await screen.findByText(/Trasporti Neri ti ha invitato/)).toBeInTheDocument();
+});

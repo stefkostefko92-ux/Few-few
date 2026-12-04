@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { isRevolutCheckout, useCheckout, useQuote, type Billing, type Quote } from '@/api/billing';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -57,7 +58,9 @@ export function BuyForm({
 
   const fail = (e: unknown) => {
     const code = e instanceof ApiError ? ERRORS[e.code] : undefined;
-    setError(t(code ?? 'error.validation'));
+    // 404: the plan was switched off meanwhile.
+    const gone = e instanceof ApiError && e.status === 404 ? 'bill.err.planGone' : undefined;
+    setError(t(code ?? gone ?? errorKey(e)));
   };
 
   async function price(e: FormEvent) {
@@ -95,6 +98,7 @@ export function BuyForm({
           required
           autoComplete="off"
           className="num"
+          minLength={4}
           maxLength={20}
           value={vatNumber}
           onChange={(e) => setVat(e.target.value.toUpperCase())}
@@ -120,9 +124,19 @@ export function BuyForm({
         />
       </div>
       <div>
-        <Button type="submit" icon="Payments" disabled={!planId || quote.isPending}>
+        <Button
+          type="submit"
+          icon="Payments"
+          disabled={!planId || quote.isPending}
+          aria-describedby={planId ? undefined : 'buy-pick-plan'}
+        >
           {t('bill.quote')}
         </Button>
+        {!planId && (
+          <p id="buy-pick-plan" className="mt-2 text-[13px] text-ink-3">
+            {t('bill.pickPlan')}
+          </p>
+        )}
       </div>
       {current && (
         <div className="rounded-2xl border border-line bg-road p-4" data-testid="quote">

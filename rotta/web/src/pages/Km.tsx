@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { totals, useKmReport, type KmTotal } from '@/api/reports';
 import { useI18n } from '@/i18n/I18n';
 import { dayLabel, todayIso } from '@/lib/format';
@@ -46,6 +47,7 @@ export function Km() {
   const [to, setTo] = useState(today);
   const report = useKmReport(from, to);
   const rows = report.data?.trips ?? [];
+  const reversed = Boolean(from && to) && from > to;
   const tooLong = report.error instanceof ApiError && report.error.status === 400;
   return (
     <>
@@ -60,11 +62,19 @@ export function Km() {
         <TextField
           label={t('km.to')}
           type="date"
+          min={from || undefined}
           value={to}
+          error={reversed ? t('km.reversed') : null}
           onChange={(e) => setTo(e.target.value)}
         />
       </div>
       {tooLong && <Notice tone="error">{t('km.range')}</Notice>}
+      {report.error && !tooLong && <Notice tone="error">{t(errorKey(report.error))}</Notice>}
+      {report.isFetching && !report.data && (
+        <p role="status" className="text-ink-3">
+          {t('common.loading')}
+        </p>
+      )}
       {report.data?.truncated && <Notice>{t('km.truncated')}</Notice>}
       {report.isSuccess && rows.length === 0 && <p className="text-ink-2">{t('km.empty')}</p>}
       {rows.length > 0 && (

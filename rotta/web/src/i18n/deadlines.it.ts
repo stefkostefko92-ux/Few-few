@@ -45,4 +45,6 @@ export const deadlinesIt = {
   'dl.inactive': 'non attivo',
   'dl.badge': '{n} scadenze da controllare',
   'dl.err.KIND_SUBJECT': 'Questo tipo di scadenza non vale per il soggetto scelto.',
+  'dl.err.repeat': 'Ripeti ogni: da 1 a 3650 giorni.',
+  'dl.err.date': 'Indica la data di scadenza.',
 } as const;

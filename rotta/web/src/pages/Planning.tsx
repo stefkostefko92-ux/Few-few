@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCommesse, type Commessa } from '@/api/commesse';
+import { errorKey } from '@/api/errors';
 import { useDrivers, useTrips } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
@@ -36,12 +37,24 @@ export function Planning() {
 
   const all = trips.data ?? [];
   const counts = new Map(days.map((d) => [d, all.filter((x) => x.date.slice(0, 10) === d).length]));
+  const dayTrips = all.filter((x) => x.date.slice(0, 10) === day);
+  const active: PlanRow[] = (drivers.data ?? [])
+    .filter((d) => d.active)
+    .map((d) => ({ driverId: d.id, name: `${d.firstName} ${d.lastName}` }));
+  // A trip of a driver deactivated since then keeps a row, so the day shows every trip it counts.
+  const former = new Map<string, string>();
+  for (const x of dayTrips) {
+    if (x.driver && !active.some((r) => r.driverId === x.driver!.id)) {
+      former.set(x.driver.id, `${x.driver.firstName} ${x.driver.lastName}`);
+    }
+  }
+  const unassigned: PlanRow = { driverId: null, name: t('plan.unassigned') };
   const rows: PlanRow[] = [
-    ...(drivers.data ?? [])
-      .filter((d) => d.active)
-      .map((d) => ({ driverId: d.id, name: `${d.firstName} ${d.lastName}` })),
-    { driverId: null, name: t('plan.unassigned') },
+    ...active,
+    ...[...former].map(([driverId, name]) => ({ driverId, name })),
+    unassigned,
   ];
+  const failed = trips.error ?? drivers.error ?? free.error;
   const setDay = (d: string) => setParams(d === todayIso() ? {} : { d });
 
   const onDropLane = (driverId: string | null, startMinute: number | null, e: DragEvent) => {
@@ -101,22 +114,27 @@ export function Planning() {
           </Notice>
         )}
       </div>
-      {trips.isError && <Notice tone="error">{t('error.generic')}</Notice>}
+      {failed && <Notice tone="error">{t(errorKey(failed))}</Notice>}
+      {(trips.isPending || drivers.isPending) && (
+        <p role="status" className="mb-2 text-ink-3">
+          {t('common.loading')}
+        </p>
+      )}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <Timeline
+        <Timeline day={day} rows={rows} trips={dayTrips} editable={editable} onDrop={onDropLane} />
+        <CommessePanel
+          list={free.data ?? []}
+          loading={free.isPending}
           day={day}
-          rows={rows}
-          trips={all.filter((x) => x.date.slice(0, 10) === day)}
           editable={editable}
-          onDrop={onDropLane}
+          onPlan={setPicking}
         />
-        <CommessePanel list={free.data ?? []} day={day} editable={editable} onPlan={setPicking} />
       </div>
       {picking && (
         <PlanDialog
           commessa={picking}
           day={day}
-          rows={rows}
+          rows={[...active, unassigned]}
           busy={planner.planning}
           onClose={() => setPicking(null)}
           onSubmit={(driverId, minute) =>

@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { usePublishRelease, useReleases, useUploadRelease, type Reauth } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
 import { Chip, Notice, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 import { ReauthDialog } from './Reauth';
 
 /** Изданията на приложението (SPEC инв. 64): качване, публикуване с повторен вход, връщане назад. */
@@ -29,9 +31,12 @@ function UploadForm() {
   const [min, setMin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ name: string; code: number } | null>(null);
+  // The input is remounted after an upload, so it shows no stale file name and the same file fires again.
+  const [inputKey, setInputKey] = useState(0);
+  const minBad = min !== '' && Number(min) < 1;
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (!file || minBad) return;
     setError(null);
     setDone(null);
     try {
@@ -42,9 +47,10 @@ function UploadForm() {
       setDone({ name: release.versionName, code: release.versionCode });
       setFile(null);
       setMin('');
+      setInputKey((n) => n + 1);
     } catch (err) {
       const key = err instanceof ApiError ? UPLOAD_ERRORS[err.code] : undefined;
-      setError(t(key ?? 'error.validation'));
+      setError(t(key ?? errorKey(err)));
     }
   }
   return (
@@ -54,6 +60,7 @@ function UploadForm() {
           {t('master.app.file')}
         </label>
         <input
+          key={inputKey}
           id="apk-file"
           type="file"
           accept=".apk,application/vnd.android.package-archive"
@@ -66,6 +73,8 @@ function UploadForm() {
         inputMode="numeric"
         className="num"
         hint={t('master.app.minHint')}
+        maxLength={10}
+        error={minBad ? t('master.app.err.minZero') : null}
         value={min}
         onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))}
       />
@@ -110,12 +119,12 @@ export function Releases() {
             ? 'master.err.REAUTH_FAILED'
             : code === 'VERSION_MISMATCH'
               ? 'master.app.err.VERSION_MISMATCH'
-              : 'error.validation',
+              : errorKey(e),
         ),
       );
     }
   }
-  if (!list.data) return null;
+  if (!list.data) return <QueryState query={list} />;
   if (!list.data.enabled) return <Notice>{t('master.app.off')}</Notice>;
   const mb = (n: number) => (n / 1024 / 1024).toLocaleString(tag, { maximumFractionDigits: 1 });
   return (

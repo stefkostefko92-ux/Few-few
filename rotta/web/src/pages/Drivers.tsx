@@ -7,13 +7,8 @@ import {
 } from '@/api/queries';
 import type { Driver, TempAccount } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
-import {
-  AccountDialog,
-  NewDriverDialog,
-  QrDialog,
-  TempPasswordDialog,
-  accountError,
-} from '@/drivers/dialogs';
+import { AccountDialog, DriverDialog, accountError, localeName } from '@/drivers/dialogs';
+import { QrDialog, TempPasswordDialog } from '@/drivers/handover';
 import { useI18n } from '@/i18n/I18n';
 import { useActiveAssignments } from '@/api/assignments';
 import { Assignments } from '@/fleet/Assignments';
@@ -24,6 +19,7 @@ import type { MessageKey } from '@/i18n/it';
 import { ImportRegistry } from '@/import/ImportRegistry';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
+import { QueryState } from '@/ui/QueryState';
 import { SearchField } from '@/ui/SearchField';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 
@@ -55,7 +51,7 @@ export function Drivers() {
   const reset = useResetDriverPassword();
   const deactivate = useDeactivateDriver();
   const activation = useActivationCode();
-  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<{ driver?: Driver } | null>(null);
   const [importing, setImporting] = useState(false);
   const [temp, setTemp] = useState<TempAccount | null>(null);
   const [accountFor, setAccountFor] = useState<{ id: string; name: string } | null>(null);
@@ -104,7 +100,7 @@ export function Drivers() {
           </Button>
         )}
         {manage && (
-          <Button variant="primary" icon="Add" onClick={() => setCreating(true)}>
+          <Button variant="primary" icon="Add" onClick={() => setEditing({})}>
             {t('drivers.new')}
           </Button>
         )}
@@ -113,6 +109,12 @@ export function Drivers() {
       {error && (
         <div className="mb-4">
           <Notice tone="error">{t(error)}</Notice>
+        </div>
+      )}
+      <QueryState query={drivers} className="mb-4" />
+      {active.isError && (
+        <div className="mb-4">
+          <Notice tone="error">{t('assign.loadFailed')}</Notice>
         </div>
       )}
       {drivers.data && drivers.data.length === 0 && (
@@ -137,7 +139,7 @@ export function Drivers() {
                   <div className="font-bold">{fullName(d)}</div>
                   <div className="num flex gap-3 text-[13px] text-ink-3">
                     <span>{d.phone ?? '—'}</span>
-                    <span>{d.locale}</span>
+                    <span lang={d.locale}>{localeName(d.locale)}</span>
                   </div>
                   {(() => {
                     // Камионът е бутон: отваря разпределенията му (приключване, история).
@@ -189,6 +191,11 @@ export function Drivers() {
                         {t('drivers.qr')}
                       </Button>
                     )}
+                    {manage && (
+                      <Button small icon="Edit" onClick={() => setEditing({ driver: d })}>
+                        {t('common.edit')}
+                      </Button>
+                    )}
                     {manage && !d.account && (
                       <Button
                         small
@@ -224,10 +231,16 @@ export function Drivers() {
           </ul>
         </Panel>
       )}
-      {drivers.isPending && <p className="text-ink-3">{t('common.loading')}</p>}
       {vehicle && <Assignments vehicle={vehicle} onClose={() => setVehicle(null)} />}
       {deliveriesOf && <Deliveries driver={deliveriesOf} onClose={() => setDeliveriesOf(null)} />}
-      <NewDriverDialog open={creating} onClose={() => setCreating(false)} onAccount={setTemp} />
+      {editing && (
+        <DriverDialog
+          key={editing.driver?.id ?? 'new'}
+          driver={editing.driver}
+          onClose={() => setEditing(null)}
+          onAccount={setTemp}
+        />
+      )}
       <AccountDialog driver={accountFor} onClose={() => setAccountFor(null)} onAccount={setTemp} />
       <TempPasswordDialog account={temp} onClose={() => setTemp(null)} />
       <QrDialog code={qr?.code ?? null} name={qr?.name ?? ''} onClose={() => setQr(null)} />

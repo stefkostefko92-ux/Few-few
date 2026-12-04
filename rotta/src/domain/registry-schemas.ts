@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isItalianTaxCode, isVatNumber } from './italy.js';
 
 /**
  * Схемите на регистрите — един източник за ръчното създаване (routes/registry, routes/drivers) и за пренасянето
@@ -57,3 +58,22 @@ export const CustomerBody = z.strictObject({
     .regex(/^[A-Z]{2}$/)
     .optional(),
 });
+
+/**
+ * Контролните знаци на номерата на клиента спрямо държавата му (M24) — грешка при писане се хваща във формата,
+ * не в SdI. Отделно от `CustomerBody`, защото при промяна държавата може да е от записа.
+ */
+export const CustomerIds = z
+  .object({
+    vatNumber: z.string().nullable().optional(),
+    taxCode: z.string().nullable().optional(),
+    country: z.string(),
+  })
+  .superRefine((b, ctx) => {
+    if (b.vatNumber && !isVatNumber(b.vatNumber, b.country)) {
+      ctx.addIssue({ code: 'custom', path: ['vatNumber'], message: 'invalid' });
+    }
+    if (b.taxCode && b.country === 'IT' && !isItalianTaxCode(b.taxCode)) {
+      ctx.addIssue({ code: 'custom', path: ['taxCode'], message: 'invalid' });
+    }
+  });

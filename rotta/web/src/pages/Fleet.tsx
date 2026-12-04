@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { useActiveAssignments } from '@/api/assignments';
 import { useDrivers, useFleet, useSaveFleet, type FleetKind } from '@/api/queries';
 import { Assignments } from '@/fleet/Assignments';
@@ -14,6 +15,11 @@ import { Segmented, TextField } from '@/ui/Field';
 import { SearchField } from '@/ui/SearchField';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 import { ImportRegistry } from '@/import/ImportRegistry';
+import type { MessageKey } from '@/i18n/it';
+import { QueryState } from '@/ui/QueryState';
+
+/** The server's rule (`registry-schemas.ts`): 2–15 letters, digits, spaces or dashes. */
+const PLATE = /^[A-Z0-9 -]{2,15}$/;
 
 /** Влекачи и ремаркета: регистрационен номер и описание. */
 export function Fleet() {
@@ -27,7 +33,9 @@ export function Fleet() {
   const [editing, setEditing] = useState<Partial<Vehicle> | null>(null);
   const [plate, setPlate] = useState('');
   const [description, setDescription] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const [tried, setTried] = useState(false);
+  const plateOk = PLATE.test(plate.trim());
   const [drivingOf, setDrivingOf] = useState<{ id: string; plate: string } | null>(null);
   const active = useActiveAssignments(todayIso());
   const drivers = useDrivers();
@@ -50,9 +58,13 @@ export function Fleet() {
     setPlate(v.plate ?? '');
     setDescription(v.description ?? '');
     setError(null);
+    setTried(false);
   };
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setTried(true);
+    setError(null);
+    if (!plateOk) return;
     try {
       await save.mutateAsync({
         ...(editing?.id ? { id: editing.id } : {}),
@@ -63,8 +75,8 @@ export function Fleet() {
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === 'PLATE_EXISTS'
-          ? t('fleet.err.PLATE_EXISTS')
-          : t('error.validation'),
+          ? 'fleet.err.PLATE_EXISTS'
+          : errorKey(err),
       );
     }
   }
@@ -94,6 +106,7 @@ export function Fleet() {
         )}
       </PageHeader>
       {importing && <ImportRegistry kind={kind} onClose={() => setImporting(false)} />}
+      <QueryState query={items} className="mb-4" />
       {items.data && items.data.length === 0 && (
         <Panel>
           <Empty icon="LocalShipping" text={t('fleet.empty')} />
@@ -108,9 +121,9 @@ export function Fleet() {
         <Panel>
           <ul className="divide-y divide-line">
             {rows.map((v) => (
-              <li key={v.id} className="flex items-center gap-4 px-5 py-3">
-                <span className="num w-32 font-bold tracking-wide">{v.plate}</span>
-                <span className="flex-1 text-ink-2">
+              <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                <span className="num w-32 shrink-0 font-bold tracking-wide">{v.plate}</span>
+                <span className="min-w-[160px] flex-1 text-ink-2">
                   {v.description ?? ''}
                   {kind === 'vehicles' && (
                     <span className="block text-[13px] text-ink-3">
@@ -150,12 +163,16 @@ export function Fleet() {
         onClose={() => setEditing(null)}
         closeLabel={t('common.close')}
       >
-        <form onSubmit={submit} className="flex flex-col gap-4">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <TextField
             label={t('fleet.plate')}
             required
             className="num"
+            minLength={2}
             maxLength={15}
+            autoComplete="off"
+            hint={t('fleet.plateHint')}
+            error={tried && !plateOk ? t('fleet.err.plate') : null}
             value={plate}
             onChange={(e) => setPlate(e.target.value.toUpperCase())}
           />
@@ -165,7 +182,7 @@ export function Fleet() {
             maxLength={200}
             onChange={(e) => setDescription(e.target.value)}
           />
-          {error && <Notice tone="error">{error}</Notice>}
+          {error && <Notice tone="error">{t(error)}</Notice>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setEditing(null)}>
               {t('common.cancel')}

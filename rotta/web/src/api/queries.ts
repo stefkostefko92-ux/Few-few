@@ -49,10 +49,11 @@ export const useMe = () =>
 export const useBoard = (date: string) =>
   useQuery({ queryKey: keys.board(date), queryFn: () => api('GET', `/board?date=${date}`, Board) });
 
-export const useTrips = (from: string, to: string) =>
+export const useTrips = (from: string, to: string, enabled = true) =>
   useQuery({
     queryKey: keys.trips(from, to),
     queryFn: () => api('GET', `/trips?from=${from}&to=${to}`, TripList).then((r) => r.trips),
+    enabled,
   });
 
 export const useTrip = (id: string, enabled = true) =>
@@ -142,6 +143,8 @@ export interface StopInput {
   city: string | null;
   postalCode: string | null;
   province: string | null;
+  /** ISO 3166-1 alpha-2; влиза в адреса на CMR/eFTI. */
+  country: string;
   requiredAt: string | null;
   windowFrom: string | null;
   windowTo: string | null;

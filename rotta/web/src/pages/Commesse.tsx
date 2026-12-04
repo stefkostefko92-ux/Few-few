@@ -18,7 +18,11 @@ import { Button } from '@/ui/Button';
 import { SelectField, TextField } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { Chip, Empty, Notice, PageHeader, Panel } from '@/ui/Page';
+import { QueryState } from '@/ui/QueryState';
 import { SearchField } from '@/ui/SearchField';
+
+/** The server returns at most this many (`routes/commesse.ts`, newest load date first). */
+const LIST_CAP = 500;
 
 /**
  * Commesse — поръчките на клиентите (SPEC инв. 84). Филтрите по състояние, клиент и дати отиват към сървъра,
@@ -140,7 +144,12 @@ export function Commesse() {
           </span>
         </div>
       )}
-      {list.isError && <Notice tone="error">{t('error.generic')}</Notice>}
+      <QueryState query={list} className="mb-4" />
+      {all.length >= LIST_CAP && (
+        <div className="mb-4">
+          <Notice>{t('cm.truncated', { n: LIST_CAP })}</Notice>
+        </div>
+      )}
       {list.data && all.length === 0 && (
         <Panel>
           <Empty icon="Inventory2" text={t('cm.empty')} />

@@ -25,11 +25,16 @@ export function TripFields({
   head,
   onChange,
   prefilled,
+  started = false,
+  errors = {},
 }: {
   head: TripHead;
   onChange: (next: TripHead) => void;
   /** Възложителят и цената са предложени от commesse (SPEC инв. 84). */
   prefilled: boolean;
+  /** Тръгнал курс: денят и шофьорът вече не се сменят (сървърът връща TRIP_STARTED). */
+  started?: boolean;
+  errors?: { date?: string | null; price?: string | null };
 }) {
   const { t } = useI18n();
   const drivers = useDrivers();
@@ -46,6 +51,9 @@ export function TripFields({
           label={t('editor.date')}
           type="date"
           required
+          disabled={started}
+          hint={started ? t('editor.startedLock') : undefined}
+          error={errors.date}
           value={head.date}
           onChange={(e) => set('date', e.target.value)}
         />
@@ -64,6 +72,7 @@ export function TripFields({
         />
         <SelectField
           label={t('editor.driver')}
+          disabled={started}
           value={head.driverId}
           onChange={(e) => {
             const next = e.target.value;
@@ -78,7 +87,8 @@ export function TripFields({
         >
           <option value="">{t('board.noDriver')}</option>
           {(drivers.data ?? [])
-            .filter((d) => d.active)
+            // A trip of a driver deactivated since then still shows that driver, not "no driver".
+            .filter((d) => d.active || d.id === head.driverId)
             .map((d) => (
               <option key={d.id} value={d.id}>
                 {d.firstName} {d.lastName}
@@ -127,7 +137,9 @@ export function TripFields({
         <TextField
           label={t('editor.price')}
           inputMode="decimal"
+          maxLength={14}
           className="num"
+          error={errors.price}
           value={head.price}
           onChange={(e) => set('price', e.target.value)}
         />

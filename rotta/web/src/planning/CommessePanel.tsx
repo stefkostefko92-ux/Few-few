@@ -18,11 +18,14 @@ const loadDay = (c: Commessa) => c.loadDate.slice(0, 10);
  */
 export function CommessePanel({
   list,
+  loading = false,
   day,
   editable,
   onPlan,
 }: {
   list: readonly Commessa[];
+  /** Still on its way: "nothing to plan" only after the answer. */
+  loading?: boolean;
   day: string;
   editable: boolean;
   onPlan: (c: Commessa) => void;
@@ -55,7 +58,11 @@ export function CommessePanel({
           <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         </div>
       )}
-      {list.length === 0 ? (
+      {loading ? (
+        <p role="status" className="text-[14px] text-ink-3">
+          {t('common.loading')}
+        </p>
+      ) : list.length === 0 ? (
         <p className="text-[14px] text-ink-3">{t('plan.cm.none')}</p>
       ) : (
         <ul className="flex flex-col gap-2">

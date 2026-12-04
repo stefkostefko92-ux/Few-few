@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import type { Commessa, CommessaInput } from '@/api/commesse';
 import type { Translate } from '@/i18n/I18n';
 import { centsToInput, isIsoDate, parseEuroToCents } from '@/lib/format';
@@ -98,12 +99,8 @@ const CODES: Record<string, Parameters<Translate>[0]> = {
   DATES: 'cm.err.dates',
 };
 
-/** Отговорът на сървъра с думи: конфликтите на commesse по кода, иначе общото съобщение. */
+/** Отговорът на сървъра с думи: конфликтите на commesse по кода, иначе общите думи (офлайн, 402, 404…). */
 export function commessaError(e: unknown, t: Translate): string {
-  if (e instanceof ApiError) {
-    const key = CODES[e.code];
-    if (key) return t(key);
-    if (e.status === 403) return t('error.forbidden');
-  }
-  return t('error.generic');
+  const key = e instanceof ApiError ? CODES[e.code] : undefined;
+  return t(key ?? errorKey(e));
 }

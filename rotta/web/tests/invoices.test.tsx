@@ -118,3 +118,46 @@ test('a draft is saved with whole cents and issued after confirmation', async ()
     '/api/v1/invoices/i1/fatturapa.xml',
   );
 });
+
+test('saving keeps the form: new line ids from the server do not wipe “Bozza salvata” (M24)', async () => {
+  const renumbered = { ...draft, lines: [{ ...draft.lines[0]!, id: 'l9' }] };
+  mockServer({
+    'GET /invoices/i1': [
+      () => ({ status: 200, json: { invoice: draft } }),
+      () => ({ status: 200, json: { invoice: renumbered } }),
+    ],
+    'PUT /invoices/i1': () => ({ status: 200, json: { invoice: renumbered } }),
+  });
+  page();
+  await userEvent.click(await screen.findByRole('button', { name: 'Salva la bozza' }));
+  expect(await screen.findByText('Bozza salvata.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Prezzo (IVA esclusa)')).toHaveValue('450,00');
+});
+
+test('an issue the server refuses after the save says why (M24)', async () => {
+  const renumbered = { ...draft, lines: [{ ...draft.lines[0]!, id: 'l9' }] };
+  mockServer({
+    'GET /invoices/i1': () => ({ status: 200, json: { invoice: renumbered } }),
+    'PUT /invoices/i1': () => ({ status: 200, json: { invoice: renumbered } }),
+    'POST /invoices/i1/issue': () => ({ status: 409, json: { error: 'FUTURE_DATE' } }),
+  });
+  page();
+  await userEvent.click(await screen.findByRole('button', { name: 'Emetti la fattura' }));
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Emetti la fattura' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('non può essere futura');
+});
+
+test('an incomplete line is marked and nothing is sent (M24)', async () => {
+  const server = mockServer({
+    'GET /invoices/i1': () => ({ status: 200, json: { invoice: draft } }),
+  });
+  page();
+  const price = await screen.findByLabelText('Prezzo (IVA esclusa)');
+  await userEvent.clear(price);
+  await userEvent.type(price, '450,5x');
+  await userEvent.click(screen.getByRole('button', { name: 'Salva la bozza' }));
+  expect(await screen.findByText(/Un importo fino a 50.000/)).toBeInTheDocument();
+  expect(price).toHaveAttribute('aria-invalid', 'true');
+  expect(server.calls.some((c) => c.key === 'PUT /invoices/i1')).toBe(false);
+});

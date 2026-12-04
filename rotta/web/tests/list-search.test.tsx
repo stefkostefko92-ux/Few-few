@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -96,9 +96,7 @@ test('trips: driver, plate and reference in any order and case; no match names t
   expect(screen.queryByText('MO-4')).not.toBeInTheDocument();
   await userEvent.clear(screen.getByRole('searchbox', { name: 'Cerca' }));
   await search('Verdi');
-  expect(screen.getByText(/Nessun risultato per «Verdi»/)).toHaveTextContent(
-    'da 7 giorni fa a 14 giorni avanti',
-  );
+  expect(screen.getByText(/Nessun risultato per «Verdi»/)).toHaveTextContent('periodo scelto');
   expect(server.calls.filter((c) => c.key === 'GET /trips')).toHaveLength(1);
 });
 
@@ -250,4 +248,29 @@ test('margins: the tables filter, the period totals stay', async () => {
   expect(screen.queryByText('Logistica')).not.toBeInTheDocument();
   expect(screen.getAllByText('Ceramiche')).toHaveLength(2);
   expect(screen.getByText(/300,00/)).toBeInTheDocument();
+});
+
+test('trips: the period can be chosen; a reversed or too long one is said and not asked (M24)', async () => {
+  const server = mockServer({ 'GET /trips': () => ({ status: 200, json: { trips: [] } }) });
+  renderWithQuery(
+    <I18nProvider locale="it">
+      <SessionProvider me={ME as Me}>
+        <MemoryRouter>
+          <Trips />
+        </MemoryRouter>
+      </SessionProvider>
+    </I18nProvider>,
+  );
+  expect(await screen.findByText(/Nessun viaggio dal/)).toBeInTheDocument();
+  const to = screen.getByLabelText('Al');
+  fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-01-10' } });
+  fireEvent.change(to, { target: { value: '2026-01-01' } });
+  expect(to).toHaveAttribute('aria-invalid', 'true');
+  fireEvent.change(to, { target: { value: '2026-03-01' } });
+  expect(screen.getByText('Scegli un periodo di 30 giorni al massimo.')).toBeInTheDocument();
+  fireEvent.change(to, { target: { value: '2026-02-05' } });
+  await vi.waitFor(() =>
+    expect(server.calls.some((c) => c.search === '?from=2026-01-10&to=2026-02-05')).toBe(true),
+  );
+  expect(server.calls.filter((c) => c.key === 'GET /trips')).toHaveLength(2);
 });

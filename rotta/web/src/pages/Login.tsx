@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import { LoginAnswer, Ok } from '@/api/schemas';
 import { keys } from '@/api/queries';
 import { LocaleSwitch, useI18n } from '@/i18n/I18n';
@@ -21,6 +22,16 @@ const ERRORS: Record<string, MessageKey> = {
   OFFLINE: 'error.offline',
 };
 
+/** The `secret` of an otpauth URI in groups of four, for an app that cannot scan (RFC 6238 key, base32). */
+export function manualKey(uri: string): string | null {
+  try {
+    const secret = new URL(uri).searchParams.get('secret');
+    return secret ? (secret.match(/.{1,4}/g) ?? []).join(' ') : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Входът: имейл и парола, после TOTP за OWNER и ADMIN (SPEC инв. 6). Бисквитката е httpOnly — JS не я вижда. */
 export function Login() {
   const { t } = useI18n();
@@ -33,7 +44,14 @@ export function Login() {
   const [error, setError] = useState<MessageKey | null>(null);
 
   const fail = (e: unknown) =>
-    setError(e instanceof ApiError ? (ERRORS[e.code] ?? 'error.generic') : 'error.generic');
+    setError((e instanceof ApiError ? ERRORS[e.code] : undefined) ?? errorKey(e));
+  // A challenge expires; the way out is a new login, not a reload.
+  const back = () => {
+    setStep({ kind: 'password' });
+    setCode('');
+    setError(null);
+  };
+  const key = step.kind === 'totp' && step.setupUri ? manualKey(step.setupUri) : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -84,6 +102,7 @@ export function Login() {
                 type="email"
                 autoComplete="username"
                 required
+                maxLength={254}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -92,6 +111,7 @@ export function Login() {
                 type="password"
                 autoComplete="current-password"
                 required
+                maxLength={256}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -106,8 +126,16 @@ export function Login() {
               {step.setupUri ? t('totp.setupLead') : t('totp.lead')}
             </p>
             {step.setupUri && (
-              <div className="mb-6 flex justify-center">
+              <div className="mb-6 flex flex-col items-center gap-3">
                 <QrCanvas text={step.setupUri} label={t('totp.setupTitle')} />
+                {key && (
+                  <p className="text-center text-[13px] text-ink-2">
+                    {t('totp.manualKey')}
+                    <code className="num mt-1 block text-[15px] font-semibold tracking-wider text-ink select-all">
+                      {key}
+                    </code>
+                  </p>
+                )}
               </div>
             )}
             <TextField
@@ -135,6 +163,11 @@ export function Login() {
               ? t('login.submit')
               : t('totp.submit')}
         </Button>
+        {step.kind === 'totp' && (
+          <Button variant="ghost" onClick={back} className="mt-2 w-full" icon="ArrowBack">
+            {t('totp.back')}
+          </Button>
+        )}
       </form>
     </div>
   );

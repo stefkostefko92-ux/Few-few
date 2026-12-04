@@ -24,6 +24,8 @@ export interface StopDraft {
   city: string;
   postalCode: string;
   province: string;
+  /** Две букви, „IT“ по подразбиране. */
+  country: string;
   requiredAt: string;
   windowFrom: string;
   windowTo: string;
@@ -58,6 +60,7 @@ export type PlanStop = Pick<
   | 'city'
   | 'postalCode'
   | 'province'
+  | 'country'
   | 'requiredAt'
   | 'windowFrom'
   | 'windowTo'
@@ -97,6 +100,7 @@ export function emptyStop(kind: StopDraft['kind'] = 'DELIVERY'): StopDraft {
     city: '',
     postalCode: '',
     province: '',
+    country: 'IT',
     requiredAt: '',
     windowFrom: '',
     windowTo: '',
@@ -128,6 +132,7 @@ export function draftOf(s: PlanStop): StopDraft {
     city: s.city ?? '',
     postalCode: s.postalCode ?? '',
     province: s.province ?? '',
+    country: s.country || 'IT',
     requiredAt: hhmmOf(s.requiredAt),
     windowFrom: hhmmOf(s.windowFrom),
     windowTo: hhmmOf(s.windowTo),
@@ -166,7 +171,10 @@ export function mergeStops(local: readonly StopDraft[], server: readonly Stop[])
 }
 
 export type DraftErrors = Partial<
-  Record<'name' | 'address' | 'cod' | 'packages' | 'window' | 'weight' | 'loading', true>
+  Record<
+    'name' | 'address' | 'country' | 'cod' | 'packages' | 'window' | 'weight' | 'loading',
+    true
+  >
 >;
 
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
@@ -189,8 +197,15 @@ export function validate(d: StopDraft): DraftErrors {
   const e: DraftErrors = {};
   if (!d.name.trim()) e.name = true;
   if (!d.address.trim()) e.address = true;
+  if (!/^[A-Za-z]{2}$/.test(d.country.trim())) e.country = true;
   if (d.cod.trim() && parseEuroToCents(d.cod) === null) e.cod = true;
-  if (d.packages.trim() && !/^\d{1,6}$/.test(d.packages.trim())) e.packages = true;
+  // The server takes up to 100 000 packages (`trip-schema.ts`).
+  if (
+    d.packages.trim() &&
+    !(/^\d{1,6}$/.test(d.packages.trim()) && Number(d.packages) <= 100_000)
+  ) {
+    e.packages = true;
+  }
   if (d.windowFrom && d.windowTo && d.windowFrom > d.windowTo) e.window = true;
   if (d.weightKg.trim() && parseKgToGrams(d.weightKg) === null) e.weight = true;
   if (d.loadingM.trim() && parseMetersToDm(d.loadingM) === null) e.loading = true;
@@ -207,6 +222,7 @@ export function toInput(d: StopDraft, date: string, seq: number): StopInput {
     address: d.address.trim(),
     city: orNull(d.city),
     postalCode: orNull(d.postalCode),
+    country: /^[A-Za-z]{2}$/.test(d.country.trim()) ? d.country.trim().toUpperCase() : 'IT',
     province: provinceOf(d.province, d.saved?.province),
     requiredAt: instantOf(date, d.requiredAt, d.saved?.requiredAt),
     windowFrom: instantOf(date, d.windowFrom, d.saved?.windowFrom),

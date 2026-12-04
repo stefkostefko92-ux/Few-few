@@ -5,6 +5,8 @@ export const commesseIt = {
   'cm.new': 'Nuova commessa',
   'cm.newTitle': 'Nuova commessa',
   'cm.editTitle': 'Commessa {code}',
+  'cm.truncated':
+    'Sono mostrate le {n} commesse più recenti: restringi con le date, il cliente o lo stato.',
   'cm.empty':
     'Nessuna commessa. Inserisci gli ordini dei clienti a mano o importali da un file CSV, poi mettili in un viaggio con autista e mezzo.',
   'cm.filter.state': 'Stato',

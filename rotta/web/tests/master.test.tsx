@@ -6,6 +6,7 @@ import { Shell } from '@/app/Shell';
 import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { Integrations } from '@/master/Integrations';
+import { Payments } from '@/master/Payments';
 import { Releases } from '@/master/Releases';
 import type { Me } from '@/api/schemas';
 import { ME, mockServer, renderWithQuery } from './helpers';
@@ -190,4 +191,34 @@ test('an APK that is not the customer app is refused with the reason; an empty m
     ),
   ).toBeInTheDocument();
   expect(server.calls.find((c) => c.key === 'POST /master/releases')?.search).toBe('');
+});
+
+test('payments that do not load never read as “nothing to invoice” or “no disputes” (M24)', async () => {
+  mockServer({
+    'GET /master/billing/payments': () => ({ status: 500, json: { error: 'INTERNAL' } }),
+    'GET /master/billing/disputes': () => ({ status: 500, json: { error: 'INTERNAL' } }),
+  });
+  renderWithQuery(
+    <I18nProvider locale="it">
+      <Payments />
+    </I18nProvider>,
+  );
+  await vi.waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+  expect(screen.queryByText('Niente da fatturare.')).not.toBeInTheDocument();
+  expect(screen.queryByText('Nessun pagamento ancora.')).not.toBeInTheDocument();
+  expect(screen.queryByText('Nessuna contestazione.')).not.toBeInTheDocument();
+});
+
+test('M24: a Firebase field in the wrong form is said before the password and code', async () => {
+  const server = mockServer({
+    'GET /master/settings': () => ({ status: 200, json: settings() }),
+    'GET /master/settings/firebase/health': () => ({ status: 404, json: { error: 'NOT_FOUND' } }),
+  });
+  renderWithQuery(wrap(MASTER, <Integrations />));
+  const card = (await screen.findByLabelText('Sender ID')).closest('section') as HTMLElement;
+  await userEvent.type(within(card).getByLabelText('Sender ID'), '12ab');
+  await userEvent.click(within(card).getByRole('button', { name: /Salva/ }));
+  expect(within(card).getByText('Da 6 a 20 cifre.')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(server.calls.some((c) => c.key === 'PUT /master/settings/firebase')).toBe(false);
 });

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useTripChecklist } from '@/api/checklist';
 import { consignmentsJsonUrl } from '@/api/documents';
 import { TripCosts } from '@/costs/TripCosts';
+import { errorKey } from '@/api/errors';
 import { useMoveTrip, useTrackingLink, useTrip } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
@@ -58,12 +59,18 @@ export function TripDetailPage() {
   const trip = useTrip(id);
   const link = useTrackingLink();
   const move = useMoveTrip();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const editable = can(me, 'DISPATCHER');
 
-  if (trip.isError) return <Notice tone="error">{t('error.notFound')}</Notice>;
-  if (!trip.data) return <p className="text-ink-3">{t('common.loading')}</p>;
+  if (trip.isError) return <Notice tone="error">{t(errorKey(trip.error))}</Notice>;
+  if (!trip.data) {
+    return (
+      <p role="status" className="text-ink-3">
+        {t('common.loading')}
+      </p>
+    );
+  }
   const x = trip.data;
   const title = t('detail.title', { date: dayLabel(x.date.slice(0, 10), tag) });
 
@@ -181,12 +188,16 @@ export function TripDetailPage() {
                     small
                     icon="ContentCopy"
                     onClick={() => {
-                      void navigator.clipboard
-                        ?.writeText(link.data.url)
-                        .then(() => setCopied(true));
+                      // Without clipboard access (plain HTTP, refused permission) the field stays selectable.
+                      const done = navigator.clipboard?.writeText(link.data.url);
+                      if (!done) return setCopied('failed');
+                      void done.then(
+                        () => setCopied('ok'),
+                        () => setCopied('failed'),
+                      );
                     }}
                   >
-                    {copied ? t('common.copied') : t('common.copy')}
+                    {copied === 'ok' ? t('common.copied') : t('common.copy')}
                   </Button>
                 </div>
               ) : (
@@ -194,6 +205,12 @@ export function TripDetailPage() {
                   {t('detail.createLink')}
                 </Button>
               )}
+              {copied === 'failed' && (
+                <p role="status" className="mt-2 text-[13px] text-ink-2">
+                  {t('common.copyFailed')}
+                </p>
+              )}
+              {link.error && <Notice tone="error">{t(errorKey(link.error))}</Notice>}
             </Panel>
           )}
         </div>
@@ -206,9 +223,13 @@ export function TripDetailPage() {
         cancel={t('common.cancel')}
         close={t('common.close')}
         busy={move.isPending}
-        onClose={() => setConfirming(false)}
+        error={move.error ? t(errorKey(move.error)) : null}
+        onClose={() => {
+          setConfirming(false);
+          move.reset();
+        }}
         onConfirm={() =>
-          move.mutate({ id: x.id, status: 'CANCELLED' }, { onSettled: () => setConfirming(false) })
+          move.mutate({ id: x.id, status: 'CANCELLED' }, { onSuccess: () => setConfirming(false) })
         }
       />
     </>

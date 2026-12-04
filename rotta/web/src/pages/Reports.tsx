@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
+import { errorKey } from '@/api/errors';
 import {
   useAlertSound,
   useReportSummary,
@@ -33,6 +34,10 @@ export function Reports() {
   const dispatcher = can(me, 'DISPATCHER') && !me.support;
   const reports = (list.data?.pages ?? []).flatMap((p) => p.reports);
   const taken = take.error instanceof ApiError && take.error.code === 'ALREADY_TAKEN';
+  const pick = (next: ReportStatus) => {
+    setTab(next);
+    take.reset();
+  };
 
   return (
     <>
@@ -45,8 +50,18 @@ export function Reports() {
             key={x.id}
             type="button"
             role="tab"
+            id={`reports-tab-${x.id}`}
             aria-selected={tab === x.id}
-            onClick={() => setTab(x.id)}
+            aria-controls="reports-panel"
+            tabIndex={tab === x.id ? 0 : -1}
+            onClick={() => pick(x.id)}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              e.preventDefault();
+              const other = TABS.find((o) => o.id !== x.id)!;
+              pick(other.id);
+              document.getElementById(`reports-tab-${other.id}`)?.focus();
+            }}
             className={`h-9 rounded-full px-4 text-[14px] font-semibold ${
               tab === x.id
                 ? 'bg-sky text-on-sky'
@@ -63,13 +78,22 @@ export function Reports() {
           <Notice tone="info">{t('reports.alreadyTaken')}</Notice>
         </div>
       )}
+      {take.error && !taken && (
+        <div className="mb-3">
+          <Notice tone="error">{t(errorKey(take.error))}</Notice>
+        </div>
+      )}
       <Panel className="p-2">
-        <div role="tabpanel">
+        <div role="tabpanel" id="reports-panel" aria-labelledby={`reports-tab-${tab}`}>
           {list.isError ? (
             <div className="p-4">
-              <Notice tone="error">{t('error.generic')}</Notice>
+              <Notice tone="error">{t(errorKey(list.error))}</Notice>
             </div>
-          ) : list.isPending ? null : reports.length === 0 ? (
+          ) : list.isPending ? (
+            <p role="status" className="p-4 text-ink-3">
+              {t('common.loading')}
+            </p>
+          ) : reports.length === 0 ? (
             <Empty
               icon="Report"
               text={t(tab === 'open' ? 'reports.empty.open' : 'reports.empty.taken')}

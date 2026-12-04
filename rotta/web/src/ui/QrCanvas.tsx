@@ -14,11 +14,13 @@ export function QrCanvas({
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current) return;
-    void QRCode.toCanvas(ref.current, text, {
+    QRCode.toCanvas(ref.current, text, {
       width: size,
       margin: 2,
       errorCorrectionLevel: 'M',
       color: { dark: '#0d1b2a', light: '#ffffff' },
+    }).catch(() => {
+      // No 2D context (a locked-down browser): the canvas stays blank instead of an unhandled rejection.
     });
   }, [text, size]);
   return (

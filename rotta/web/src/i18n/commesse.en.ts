@@ -6,6 +6,7 @@ export const commesseEn: Record<keyof typeof commesseIt, string> = {
   'cm.new': 'New order',
   'cm.newTitle': 'New order',
   'cm.editTitle': 'Order {code}',
+  'cm.truncated': 'Showing the {n} most recent orders: narrow down by dates, customer or state.',
   'cm.empty':
     'No orders yet. Enter your customers’ orders by hand or import them from a CSV file, then put them in a trip with a driver and a truck.',
   'cm.filter.state': 'Status',

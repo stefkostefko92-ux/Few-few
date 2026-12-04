@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { isIsoDate } from '@/lib/format';
 import { api } from './client';
 import { Live, type AccessPurpose } from './schemas';
 
@@ -26,6 +27,8 @@ export const useMapDay = (date: string) =>
     queryKey: ['map', date],
     queryFn: () =>
       api('GET', `/map?date=${date}`, z.object({ trips: z.array(MapTrip) })).then((r) => r.trips),
+    // A cleared date field asks nothing of the server (it would answer BAD_DATE).
+    enabled: isIsoDate(date),
   });
 
 /**

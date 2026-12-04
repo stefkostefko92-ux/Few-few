@@ -61,6 +61,10 @@ export const billingEn: Record<keyof typeof billingIt, string> = {
     'Revolut has not confirmed the payment yet. We check it ourselves every few minutes.',
   'bill.return.TO_REVIEW':
     'Payment received, we are checking it. We will write if we need anything.',
+  'bill.return.unchecked':
+    'The payment cannot be checked right now. If you paid, its state updates by itself within a few minutes in the history below.',
+  'bill.err.planGone': 'This plan is no longer available: reload the page and pick another.',
+  'bill.pickPlan': 'Pick a plan above first.',
   'bill.return.failed': 'The payment did not go through. You can try again.',
   'bill.history': 'Payments',
   'bill.noPayments': 'No payments yet.',
