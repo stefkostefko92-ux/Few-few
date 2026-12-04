@@ -27,7 +27,14 @@ class RoundTrigger(
                 } catch (_: Exception) {
                     null
                 }
-                after(result)
+                // A throwing fallback must not end the loop: later signals would do nothing until a restart.
+                try {
+                    after(result)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    Unit
+                }
             }
         }
     }

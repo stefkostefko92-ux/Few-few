@@ -108,6 +108,21 @@ class PushTokenTest {
         assertEquals(2, f.server.sent("POST /push-token").size)
     }
 
+    @Test fun `without the server's Firebase details the registration waits for them, then starts at once`() = runTest {
+        f.server.always("POST /push-token", json(200, """{"ok":true}"""))
+        channel.ready = false
+        val sync = engine(channel)
+        sync.run()
+        sync.run()
+        assertEquals("asked each round, but nothing started", 2, channel.asked)
+        channel.ready = true // the owner saved Firebase in the master panel
+        sync.run()
+        assertEquals(1, channel.registered)
+        assertEquals(1, f.server.sent("POST /push-token").size)
+        sync.run()
+        assertEquals(1, channel.registered)
+    }
+
     @Test fun `without Firebase in the build, or in the demo, nothing is registered or sent`() = runTest {
         engine(null).run()
         f.state.setDemo(true)
@@ -131,10 +146,15 @@ class PushTokenTest {
     /** Stands for Firebase: register() ends in onRegistered(fid), which the service writes to AppState. */
     private class FakeChannel(private val state: AppState) : PushChannel {
         var registered = 0
+        var asked = 0
         var forgotten = 0
-        override fun register() {
+        var ready = true
+        override fun register(): Boolean {
+            asked++
+            if (!ready) return false
             registered++
             state.setPushId(FID_A)
+            return true
         }
         override fun forget() {
             forgotten++

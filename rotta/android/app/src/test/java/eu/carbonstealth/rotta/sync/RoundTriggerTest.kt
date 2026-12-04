@@ -44,4 +44,16 @@ class RoundTriggerTest {
         assertEquals(2, results.size)
         trigger.close()
     }
+
+    @Test fun `a fallback that throws does not stop later signals`() = runTest {
+        val scope = TestScope(StandardTestDispatcher(testScheduler))
+        var rounds = 0
+        val trigger = RoundTrigger(scope, round = { rounds++; SyncEngine.Result.RetryLater }, after = { error("WorkManager not ready") })
+        trigger.fire()
+        scope.advanceUntilIdle()
+        trigger.fire()
+        scope.advanceUntilIdle()
+        assertEquals(2, rounds)
+        trigger.close()
+    }
 }

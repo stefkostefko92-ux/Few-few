@@ -36,9 +36,10 @@ internal class FcmChannel(private val context: Context, private val config: () -
     }
 
     /** Registration by Firebase Installation ID; ends in [RottaMessagingService.onRegistered]. */
-    override fun register() {
-        ensure() ?: return
+    override fun register(): Boolean {
+        ensure() ?: return false
         FirebaseMessaging.getInstance().register()
+        return true
     }
 
     /** After sign-out; a phone that never started Firebase has nothing to end. */

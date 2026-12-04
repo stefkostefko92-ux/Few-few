@@ -32,14 +32,24 @@ test('по подразбиране push е изключен', async () => {
   await p.send('x', syncMessage('x', 'NORMAL'));
 });
 
-const fcmError = (status: number, errorCode?: string, grpc = 'X'): unknown => ({
+const fcmError = (status: number, errorCode?: string, grpc = 'X', field?: string): unknown => ({
   error: {
     code: status,
     status: grpc,
     message: 'nope',
-    details: errorCode
-      ? [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode }]
-      : [],
+    details: [
+      ...(errorCode
+        ? [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode }]
+        : []),
+      ...(field
+        ? [
+            {
+              '@type': 'type.googleapis.com/google.rpc.BadRequest',
+              fieldViolations: [{ field, description: 'Invalid registration token' }],
+            },
+          ]
+        : []),
+    ],
   },
 });
 
@@ -48,10 +58,16 @@ test('87: мъртъв идентификатор — по кода на FCM, н
     kind: 'DEAD_TOKEN',
     code: 'UNREGISTERED',
   });
-  assert.deepEqual(classifyFcmError(400, fcmError(400, 'INVALID_ARGUMENT')), {
-    kind: 'DEAD_TOKEN',
-    code: 'INVALID_ARGUMENT',
-  });
+  // INVALID_ARGUMENT е мъртъв идентификатор само когато FCM посочва полето с него.
+  assert.deepEqual(
+    classifyFcmError(400, fcmError(400, 'INVALID_ARGUMENT', 'INVALID_ARGUMENT', 'message.fid')),
+    { kind: 'DEAD_TOKEN', code: 'INVALID_ARGUMENT' },
+  );
+  assert.equal(
+    classifyFcmError(400, fcmError(400, 'INVALID_ARGUMENT', 'INVALID_ARGUMENT', 'message.token'))
+      .kind,
+    'DEAD_TOKEN',
+  );
   // Идентификатор от друг Firebase проект: телефонът ще се регистрира наново в новия.
   assert.deepEqual(classifyFcmError(403, fcmError(403, 'SENDER_ID_MISMATCH')), {
     kind: 'DEAD_TOKEN',
@@ -74,9 +90,21 @@ test('87: претоварване и вътрешна грешка — нов �
   });
 });
 
-test('87: без тяло 404 пак е мъртъв идентификатор, а непознато 400 — също', () => {
+test('87: грешка в нашето съобщение не трие идентификаторите на всички телефони', () => {
+  // Невалиден параметър (напр. ttl) — грешка в настройката, не в телефона.
+  assert.deepEqual(
+    classifyFcmError(
+      400,
+      fcmError(400, 'INVALID_ARGUMENT', 'INVALID_ARGUMENT', 'message.android.ttl'),
+    ),
+    { kind: 'CONFIG', code: 'INVALID_ARGUMENT' },
+  );
+  assert.equal(classifyFcmError(400, fcmError(400, 'INVALID_ARGUMENT')).kind, 'CONFIG');
+  assert.equal(classifyFcmError(400, {}).kind, 'CONFIG');
+});
+
+test('87: 404 без тяло е мъртъв идентификатор (UNREGISTERED)', () => {
   assert.equal(classifyFcmError(404, null).kind, 'DEAD_TOKEN');
-  assert.equal(classifyFcmError(400, {}).kind, 'DEAD_TOKEN');
 });
 
 test('87: кодът е къс и без нищо от отговора освен името', () => {

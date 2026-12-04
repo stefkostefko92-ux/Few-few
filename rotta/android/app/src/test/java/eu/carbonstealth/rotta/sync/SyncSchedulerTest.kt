@@ -49,6 +49,24 @@ class SyncSchedulerTest {
         assertTrue(spec!!.expedited)
     }
 
+    @Test fun `a background nudge never replaces a waiting expedited round`() {
+        val wm = WorkManager.getInstance(context)
+        SyncScheduler.kick(context, expedited = true)
+        val first = wm.getWorkInfosForUniqueWork("rotta-sync").get().single().id
+        SyncScheduler.nudge(context)
+        val after = wm.getWorkInfosForUniqueWork("rotta-sync").get()
+        assertEquals(listOf(first), after.filter { !it.state.isFinished }.map { it.id })
+        val spec = WorkManagerImpl.getInstance(context).workDatabase.workSpecDao().getWorkSpec(first.toString())
+        assertTrue(spec!!.expedited)
+    }
+
+    @Test fun `a nudge with nothing waiting starts normal work`() {
+        SyncScheduler.nudge(context)
+        val info = WorkManager.getInstance(context).getWorkInfosForUniqueWork("rotta-sync").get().single()
+        val spec = WorkManagerImpl.getInstance(context).workDatabase.workSpecDao().getWorkSpec(info.id.toString())
+        assertFalse(spec!!.expedited)
+    }
+
     @Test fun `any other message is ignored`() {
         RottaMessagingService.onSignal(context, mapOf("t" to "other"))
         RottaMessagingService.onSignal(context, emptyMap())

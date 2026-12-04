@@ -41,8 +41,9 @@ export async function sendToDriver(
     } catch {
       result = { kind: 'RETRY', code: 'SEND_FAILED' };
     }
+    // updateMany: устройство, изтрито междувременно, не хвърля и не праща другите повторно.
     if (!result) {
-      await db.device.update({ where: { id: d.id }, data: { pushOkAt: now } });
+      await db.device.updateMany({ where: { id: d.id }, data: { pushOkAt: now } });
       continue;
     }
     const pushError = pushErrorCode(result.code);
@@ -54,8 +55,9 @@ export async function sendToDriver(
       });
       continue;
     }
-    retry = true;
-    await db.device.update({ where: { id: d.id }, data: { pushFailedAt: now, pushError } });
+    // Грешка в настройката не се повтаря: Google няма да приеме и петия опит (инв. 87).
+    if (result.kind === 'RETRY') retry = true;
+    await db.device.updateMany({ where: { id: d.id }, data: { pushFailedAt: now, pushError } });
   }
   return retry;
 }
@@ -93,6 +95,13 @@ export async function deliverNow(
     } catch (e) {
       error = e instanceof Error ? e.name : 'Error';
     }
-    for (const id of group.ids) await finish(db, id, error);
+    // Всяка група се приключва сама: грешка в една не оставя другите заключени за 10 минути.
+    for (const id of group.ids) {
+      try {
+        await finish(db, id, error);
+      } catch {
+        // Остава заключена; worker-ът я взима след срока на заключването.
+      }
+    }
   }
 }

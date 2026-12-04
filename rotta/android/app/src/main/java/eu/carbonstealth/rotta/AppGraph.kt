@@ -30,6 +30,7 @@ import eu.carbonstealth.rotta.sync.SyncEngine
 import eu.carbonstealth.rotta.sync.SyncScheduler
 import eu.carbonstealth.rotta.tracking.TrackingRepository
 import eu.carbonstealth.rotta.tracking.TrackingService
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,18 +73,26 @@ class AppGraph(private val context: Context) {
 
     /**
      * After a driver's action: expedited on Android 12+, where it needs no notice; on 8–11 expedited work would show
-     * one for every tap, so it stays normal there (android/SPEC inv. 35). Background kicks pass false.
+     * one for every tap, so it stays normal there (android/SPEC inv. 35).
      */
-    fun kickSync(expedited: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) = SyncScheduler.kick(context, expedited)
+    fun kickSync() = SyncScheduler.kick(context, expedited = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Background work that is not urgent: never replaces a waiting or running round, never spends the quota. */
+    fun nudgeSync() = SyncScheduler.nudge(context)
+
+    /**
+     * The live channel and its rounds. Last line of defence: a coroutine here that throws must not close the driver's
+     * app — the next signal, the periodic sync or the next return to the app does the work again.
+     */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, _ -> })
 
     /** A live signal runs the round at once; on "try later" or an error WorkManager takes over (android/SPEC inv. 44). */
     private val liveRound = RoundTrigger(appScope, round = { sync.run() }) { result ->
         when (result) {
             SyncEngine.Result.Done -> Unit
             SyncEngine.Result.TrackingRevoked -> onTrackingRevoked()
-            SyncEngine.Result.RetryLater, null -> kickSync()
+            // The app is in front and the round just failed: WorkManager's backoff, not another expedited run.
+            SyncEngine.Result.RetryLater, null -> nudgeSync()
         }
     }
 

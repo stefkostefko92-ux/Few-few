@@ -118,8 +118,8 @@ class SyncEngine(
         val now = clock.now()
         val lost = serverHasPush == false && state.pushId?.let { state.pushSentFor(device, it) } == true
         if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS || (lost && now - state.pushAskedAt > PUSH_REASK_MS)) {
-            state.markPushAsked(now)
-            channel.register()
+            // Marked only when Firebase could start: details saved later in the master panel register at once.
+            if (channel.register()) state.markPushAsked(now)
         }
         val id = state.pushId ?: return
         if (state.pushSentFor(device, id) && serverHasPush != false) return

@@ -251,6 +251,21 @@ describe('push в реално време (M23)', { skip }, () => {
     await register(dev, 'fid-driver-zero-0123456789');
   });
 
+  test('87: грешка в настройката не се повтаря — записва се, идентификаторът остава', async () => {
+    push.next = [{ kind: 'CONFIG', code: 'PERMISSION_DENIED' }];
+    await call(h, 'POST', `/api/v1/chats/${A.drivers[0]!.id}`, {
+      cookie: disp,
+      body: { body: 'Config?' },
+    });
+    assert.ok(await until(() => push.sent.length > 0));
+    await settle();
+    const job = await h.db.job.findFirstOrThrow({ where: { kind: 'PUSH_SYNC' } });
+    assert.ok(job.doneAt, 'без нов опит: Google няма да приеме и петия');
+    const d = await h.db.device.findUniqueOrThrow({ where: { id: dev.deviceId } });
+    assert.equal(d.pushToken, 'fid-driver-zero-0123456789');
+    assert.equal(d.pushError, 'PERMISSION_DENIED');
+  });
+
   test('87: worker-ът взима PUSH_SYNC преди по-старите задачи', async () => {
     await h.db.job.deleteMany({});
     await enqueue(h.db, 'GEOCODE_STOP', { stopId: '00000000-0000-4000-8000-000000000000' });
@@ -272,6 +287,17 @@ describe('push в реално време (M23)', { skip }, () => {
       platformAdmin: true,
     });
     const cookie = await login(h, master);
+    // Стара грешка (преди 2 дни) не се показва: панелът казва какво не работи сега.
+    await h.db.device.updateMany({
+      where: { pushFailedAt: { not: null } },
+      data: { pushFailedAt: new Date(Date.now() - 48 * 3_600_000) },
+    });
+    const stale = await call(h, 'GET', '/api/v1/master/settings/firebase/health', { cookie });
+    assert.equal((stale.json as { lastError: unknown }).lastError, null);
+    await h.db.device.updateMany({
+      where: { id: dev.deviceId },
+      data: { pushFailedAt: new Date(), pushError: 'QUOTA_EXCEEDED' },
+    });
     const r = await call(h, 'GET', '/api/v1/master/settings/firebase/health', { cookie });
     assert.equal(r.status, 200, JSON.stringify(r.json));
     const body = r.json as {
@@ -284,8 +310,7 @@ describe('push в реално време (M23)', { skip }, () => {
     assert.equal(body.devices.active, 2);
     assert.equal(body.devices.withPush, 2);
     assert.ok(body.devices.okLast24h >= 1);
-    // Последната грешка е от тестовете по-горе: недостъпен FCM или мъртъв идентификатор.
-    assert.ok(['UNREGISTERED', 'UNAVAILABLE'].includes(body.lastError?.code ?? ''));
+    assert.equal(body.lastError?.code, 'QUOTA_EXCEEDED');
     const text = JSON.stringify(r.json);
     for (const leak of ['fid-driver', A.id, A.drivers[0]!.id]) {
       assert.ok(!text.includes(leak), `в диагностиката: ${leak}`);

@@ -80,14 +80,28 @@ class LiveChannel(
             try {
                 awaitCancellation()
             } finally {
-                response.close()
+                closeQuietly(response)
             }
         }
         try {
             runInterruptible(Dispatchers.IO) { parse(response.body.source(), onSignal) }
         } finally {
             closer.cancel()
+            closeQuietly(response)
+        }
+    }
+
+    /**
+     * Two closes can meet (stop() under a running read): okio then throws "Unbalanced enter/exit". The stream is gone
+     * either way, and an exception here would end the coroutine as a failure — on a phone, a crash.
+     */
+    private fun closeQuietly(response: Response) {
+        try {
             response.close()
+        } catch (_: IllegalStateException) {
+            Unit
+        } catch (_: IOException) {
+            Unit
         }
     }
 

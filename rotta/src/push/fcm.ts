@@ -22,29 +22,42 @@ const FcmErrorBody = z.object({
   error: z.object({
     status: z.string().optional(),
     details: z
-      .array(z.object({ '@type': z.string().optional(), errorCode: z.string().optional() }))
+      .array(
+        z.object({
+          '@type': z.string().optional(),
+          errorCode: z.string().optional(),
+          fieldViolations: z.array(z.object({ field: z.string().optional() })).optional(),
+        }),
+      )
       .optional(),
   }),
 });
 
-/** Идентификаторът е мъртъв: телефонът е отписан, невалиден или от друг Firebase проект. */
-const DEAD = new Set(['UNREGISTERED', 'INVALID_ARGUMENT', 'SENDER_ID_MISMATCH']);
+/** Идентификаторът е мъртъв: телефонът е отписан или е от друг Firebase проект. */
+const DEAD = new Set(['UNREGISTERED', 'SENDER_ID_MISMATCH']);
 const RETRY = new Set(['QUOTA_EXCEEDED', 'UNAVAILABLE', 'INTERNAL']);
+/** Полето с идентификатора на телефона в съобщението (FCM HTTP v1). */
+const TOKEN_FIELD = /^message\.(fid|token)$/;
 
 /**
  * Отговорът на FCM с грешка (SPEC инв. 87): по `details[].errorCode`, иначе по `error.status`, иначе по HTTP
- * статуса. 400 и 404 без код остават мъртъв идентификатор, както преди.
+ * статуса. `INVALID_ARGUMENT` е мъртъв идентификатор само когато FCM посочва полето с него; иначе грешката е в
+ * нашето съобщение и триенето би спряло push за всички телефони. 404 без код е `UNREGISTERED`.
  */
 export function classifyFcmError(status: number, body: unknown): PushFailure {
   const parsed = FcmErrorBody.safeParse(body);
-  const fcm = parsed.success
-    ? parsed.data.error.details?.find((d) => d.errorCode)?.errorCode
-    : undefined;
+  const details = parsed.success ? (parsed.data.error.details ?? []) : [];
+  const fcm = details.find((d) => d.errorCode)?.errorCode;
   const grpc = parsed.success ? parsed.data.error.status : undefined;
   const code = pushErrorCode(fcm ?? grpc ?? `HTTP_${status}`);
-  if (fcm && DEAD.has(fcm)) return { kind: 'DEAD_TOKEN', code };
+  const badToken = details.some((d) =>
+    (d.fieldViolations ?? []).some((v) => TOKEN_FIELD.test(v.field ?? '')),
+  );
+  if ((fcm && DEAD.has(fcm)) || (fcm === 'INVALID_ARGUMENT' && badToken)) {
+    return { kind: 'DEAD_TOKEN', code };
+  }
   if ((fcm && RETRY.has(fcm)) || status === 429 || status >= 500) return { kind: 'RETRY', code };
-  if (status === 404 || status === 400) return { kind: 'DEAD_TOKEN', code };
+  if (status === 404) return { kind: 'DEAD_TOKEN', code };
   return { kind: 'CONFIG', code };
 }
 

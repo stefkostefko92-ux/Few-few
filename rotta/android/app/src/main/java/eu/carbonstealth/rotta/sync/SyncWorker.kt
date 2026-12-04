@@ -77,6 +77,15 @@ object SyncScheduler {
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request(expedited))
     }
 
+    /**
+     * Background work (positions during a trip, the live channel's fallback): normal work that never replaces a
+     * round already waiting or running — REPLACE would turn a waiting expedited round into a normal one, or restart
+     * the uploads of a running one. KEEP leaves it; the round picks the new work up.
+     */
+    fun nudge(context: Context) {
+        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request(expedited = false))
+    }
+
     /** With the quota spent the work still runs, as normal work — never dropped. */
     internal fun request(expedited: Boolean): OneTimeWorkRequest {
         val builder = OneTimeWorkRequestBuilder<SyncWorker>()

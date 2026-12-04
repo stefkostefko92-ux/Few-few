@@ -42,8 +42,9 @@ export function masterSettingsRoutes(deps: AppDeps): Router {
       deps.db.device.count({
         where: { ...active, pushOkAt: { gte: new Date(now.getTime() - 86_400_000) } },
       }),
+      // Само грешка от последните 24 часа на активно устройство: стара грешка не е днешният проблем.
       deps.db.device.findFirst({
-        where: { pushFailedAt: { not: null } },
+        where: { ...active, pushFailedAt: { gte: new Date(now.getTime() - 86_400_000) } },
         orderBy: { pushFailedAt: 'desc' },
         select: { pushFailedAt: true, pushError: true },
       }),

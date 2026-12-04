@@ -12,7 +12,8 @@ import { Notice } from '@/ui/Page';
 
 /** Кодът на FCM → обяснение с думи. Непознат код се показва като е (само главни букви и „_“). */
 function reasonOf(code: string): MessageKey {
-  if (code === 'UNREGISTERED' || code === 'INVALID_ARGUMENT') return 'master.push.err.dead';
+  // INVALID_ARGUMENT може да е и грешка в съобщението: показва се с кода (сървър инв. 87).
+  if (code === 'UNREGISTERED') return 'master.push.err.dead';
   if (code === 'SENDER_ID_MISMATCH') return 'master.push.err.sender';
   if (code === 'QUOTA_EXCEEDED') return 'master.push.err.quota';
   if (
