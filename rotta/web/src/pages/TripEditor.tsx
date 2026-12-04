@@ -184,7 +184,9 @@ export function TripEditor() {
       setFailure(
         err instanceof ApiError && err.code === 'TRIP_STARTED'
           ? t('editor.err.tripStarted')
-          : commessaError(err, t),
+          : err instanceof ApiError && err.code === 'TRIP_CLOSED'
+            ? t('editor.return.tripClosed')
+            : commessaError(err, t),
       );
     }
   }
@@ -256,6 +258,9 @@ export function TripEditor() {
         <ReturnRow
           depot={depot.data ?? null}
           saved={savedReturn}
+          tripClosed={
+            existing.data?.status === 'COMPLETED' || existing.data?.status === 'CANCELLED'
+          }
           on={wantReturn}
           onChange={setReturnOn}
         />

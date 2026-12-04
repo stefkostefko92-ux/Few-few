@@ -260,6 +260,43 @@ describe('Rientro in sede (М26)', { skip }, () => {
     assert.equal(closed.json.error, 'STOP_CLOSED');
   });
 
+  test('89: махнатата Rientro беше последната чакаща — курсът приключва', async () => {
+    const t = tripOf(await newTrip({ returnToBase: true }));
+    await h.db.stop.updateMany({
+      where: { tripId: t.id, kind: { not: 'RETURN' } },
+      data: { status: 'DONE' },
+    });
+    await h.db.trip.update({ where: { id: t.id }, data: { status: 'IN_PROGRESS' } });
+    const off = await call(h, 'PATCH', `/api/v1/trips/${t.id}`, {
+      cookie: disp,
+      body: { returnToBase: false },
+    });
+    assert.equal(off.status, 200, JSON.stringify(off.json));
+    assert.deepEqual(kinds(tripOf(off)), ['PICKUP', 'DELIVERY']);
+    assert.equal(tripOf(off).status, 'COMPLETED', 'няма какво да чака');
+
+    const open = tripOf(await newTrip({ returnToBase: true }));
+    const kept = await call(h, 'PATCH', `/api/v1/trips/${open.id}`, {
+      cookie: disp,
+      body: { returnToBase: false },
+    });
+    assert.equal(tripOf(kept).status, 'PLANNED', 'чакащи спирки — курсът остава');
+  });
+
+  test('89: затворен курс не получава Rientro', async () => {
+    const t = tripOf(await newTrip({ returnToBase: false }));
+    for (const status of ['COMPLETED', 'CANCELLED'] as const) {
+      await h.db.trip.update({ where: { id: t.id }, data: { status } });
+      const r = await call(h, 'PATCH', `/api/v1/trips/${t.id}`, {
+        cookie: disp,
+        body: { returnToBase: true },
+      });
+      assert.equal(r.status, 409, status);
+      assert.equal(r.json.error, 'TRIP_CLOSED');
+    }
+    assert.equal(await h.db.stop.count({ where: { tripId: t.id, kind: 'RETURN' } }), 0);
+  });
+
   test('89: Piano и CSV — новият курс завършва с Rientro; втора commessa не я удвоява', async () => {
     await setDepot({ ...depot, autoReturn: true });
     const driverId = A.drivers[1]!.id;

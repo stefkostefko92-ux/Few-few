@@ -20,4 +20,5 @@ export const depotBg: Record<keyof typeof depotIt, string> = {
   'editor.return.noDepot': 'Липсва адресът на базата: задай го, за да добавиш връщането.',
   'editor.return.done': 'Шофьорът вече се е върнал в базата.',
   'editor.return.settings': 'Задай базата',
+  'editor.return.tripClosed': 'Курсът е приключил: връщането в базата вече не се добавя.',
 };

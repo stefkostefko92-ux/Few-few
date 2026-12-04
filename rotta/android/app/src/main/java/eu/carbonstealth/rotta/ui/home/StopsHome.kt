@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,6 +69,8 @@ fun StopsHomeContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Mo
 @Composable
 private fun StopList(stops: List<StopView>, nextId: String?, route: RouteEstimate?, openStop: (String) -> Unit) {
     val res = LocalResources.current
+    // With large text the word would break inside a 76dp tile: the kind moves on top of the place, on its own line.
+    val largeText = LocalDensity.current.fontScale > LARGE_TEXT
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.tab_stops), style = RottaType.Title, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp).semantics { heading() })
         stops.forEachIndexed { index, stop ->
@@ -75,9 +78,12 @@ private fun StopList(stops: List<StopView>, nextId: String?, route: RouteEstimat
             GlassPanel(Modifier.fillMaxWidth().clickable(role = Role.Button) { openStop(stop.id) }, corner = 26.dp) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${index + 1}", style = RottaType.Figure.copy(color = Palette.TextDim), modifier = Modifier.width(28.dp))
-                    KindTile(stop.kind, Modifier.width(76.dp))
-                    Spacer(Modifier.width(10.dp))
+                    if (!largeText) {
+                        KindTile(stop.kind, Modifier.width(76.dp))
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (largeText) KindLine(stop.kind, Modifier.padding(bottom = 4.dp))
                         Text(stop.name, style = RottaType.BodyStrong)
                         Text(UiFormat.address(stop), style = RottaType.Caption)
                         Text(UiFormat.window(res, stop), style = RottaType.Caption.copy(color = Palette.AmberSoft))
@@ -95,6 +101,9 @@ private fun StopList(stops: List<StopView>, nextId: String?, route: RouteEstimat
         }
     }
 }
+
+/** Above this font scale the kind leaves its tile and takes a line of its own. */
+private const val LARGE_TEXT = 1.3f
 
 private fun stateOf(stop: StopView): Triple<String, Color, Int> = when {
     stop.pendingClose != null -> Triple(Icons.CloudSync, Palette.Ice, R.string.status_sending)

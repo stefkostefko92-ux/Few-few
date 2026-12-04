@@ -276,6 +276,26 @@ test('89: an arrived return stays and cannot be removed', async () => {
   ).toBeDisabled();
 });
 
+test('89: a closed trip gets no return: the switch is locked and says why', async () => {
+  const closed = tripWith([stop('s1', 1, { status: 'DONE' })]);
+  mockServer({
+    'GET /company-depot': () => ({ status: 200, json: { depot } }),
+    'GET /trips/t1': () => ({
+      status: 200,
+      json: { trip: { ...closed.trip, status: 'COMPLETED' } },
+    }),
+  });
+  editor('/viaggi/t1/modifica');
+  const toggle = await screen.findByRole('checkbox', {
+    name: 'Finisci il viaggio con il rientro in sede',
+  });
+  expect(toggle).toBeDisabled();
+  expect(toggle).not.toBeChecked();
+  expect(
+    screen.getByText('Il viaggio è chiuso: il rientro non si aggiunge più.'),
+  ).toBeInTheDocument();
+});
+
 test('89: the trip page names the return and offers no POD for it', async () => {
   mockServer({
     'GET /trips/t1': () => ({

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -67,5 +68,21 @@ fun KindTile(kind: String, modifier: Modifier = Modifier) {
             Glyph(k.icon, size = 24.dp, tint = k.tint)
         }
         Text(stringResource(k.label), style = RottaType.Caption.copy(color = Palette.Text), textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+/** The kind on a line of its own, for large text: the tinted icon and the word beside it, free to wrap. */
+@Composable
+fun KindLine(kind: String, modifier: Modifier = Modifier) {
+    val k = StopKind.of(kind)
+    val shape = RoundedCornerShape(10.dp)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(32.dp).clip(shape).background(k.tint.copy(alpha = 0.16f)).border(1.dp, k.tint.copy(alpha = 0.45f), shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(k.icon, size = 20.dp, tint = k.tint)
+        }
+        Text(stringResource(k.label), style = RottaType.Caption.copy(color = Palette.Text))
     }
 }

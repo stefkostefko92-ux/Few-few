@@ -18,4 +18,5 @@ export const depotIt = {
   'editor.return.noDepot': "Manca l'indirizzo della sede: impostalo per aggiungere il rientro.",
   'editor.return.done': 'L’autista è già rientrato in sede.',
   'editor.return.settings': 'Imposta la sede',
+  'editor.return.tripClosed': 'Il viaggio è chiuso: il rientro non si aggiunge più.',
 };

@@ -51,6 +51,8 @@ export function tripStopRoutes(deps: AppDeps): Router {
     const stop = await deps.db.$transaction(async (tx) => {
       const trip = await tx.trip.findFirst({ where: { id: tripId, companyId } });
       if (!trip) throw notFound();
+      // Редът на спирките е на курса: два паралелни записа не взимат едно и също `seq` (Rientro остава последна).
+      await lockTrip(tx, tripId, companyId);
       await assertCustomer(tx, companyId, body.customerId);
       const max = await tx.stop.aggregate({ where: { tripId }, _max: { seq: true } });
       const s = await tx.stop.create({

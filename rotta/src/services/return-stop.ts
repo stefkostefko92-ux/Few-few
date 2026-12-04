@@ -1,6 +1,7 @@
 import { changedKeys } from '../domain/changes.js';
 import { returnMove } from '../domain/return-stop.js';
 import { placeData } from '../routing/jobs.js';
+import { completeIfDone } from './trip-done.js';
 import { conflict, HttpError } from '../http/errors.js';
 import type { Tx } from '../http/deps.js';
 
@@ -92,20 +93,25 @@ export async function ensureReturn(
     return;
   }
   if (home.status === 'PENDING' && changedKeys(home, place).length) {
-    await tx.stop.update({
-      where: { id: home.id },
+    // Само чакащата: шофьорът може да я е затворил междувременно (синхронизацията не чака курса).
+    await tx.stop.updateMany({
+      where: { id: home.id, status: 'PENDING' },
       data: { ...place, ...placeData(place, home), version: { increment: 1 } },
     });
   }
   await keepReturnLast(tx, tripId);
 }
 
-/** Маха чакащата Rientro; затворена → 409 `STOP_CLOSED`. */
+/**
+ * Маха чакащата Rientro; затворена → 409 `STOP_CLOSED`, и когато шофьорът я затвори между четенето и триенето.
+ * Ако тя е чакала последна, курсът приключва — иначе би останал отворен без нищо за правене.
+ */
 export async function dropReturn(tx: Tx, tripId: string): Promise<void> {
   const home = await tx.stop.findFirst({ where: { tripId, kind: 'RETURN' } });
   if (!home) return;
-  if (home.status !== 'PENDING') throw conflict('STOP_CLOSED');
-  await tx.stop.delete({ where: { id: home.id } });
+  const gone = await tx.stop.deleteMany({ where: { id: home.id, status: 'PENDING' } });
+  if (gone.count !== 1) throw conflict('STOP_CLOSED');
+  await completeIfDone(tx, tripId);
 }
 
 /** `true` → добавя или опреснява, `false` → маха, `undefined` → нищо (записът от редактора и PATCH). */
@@ -117,6 +123,9 @@ export async function applyReturnFlag(
 ): Promise<void> {
   if (flag === undefined) return;
   if (flag === false) return dropReturn(tx, tripId);
+  // Приключен или отменен курс не получава нова чакаща спирка.
+  const trip = await tx.trip.findUniqueOrThrow({ where: { id: tripId }, select: { status: true } });
+  if (trip.status === 'COMPLETED' || trip.status === 'CANCELLED') throw conflict('TRIP_CLOSED');
   const depot = await depotOf(tx, companyId);
   if (!depot) throw new HttpError(422, 'DEPOT_MISSING');
   await ensureReturn(tx, companyId, tripId, depot);

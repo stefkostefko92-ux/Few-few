@@ -20,4 +20,5 @@ export const depotEn: Record<keyof typeof depotIt, string> = {
   'editor.return.noDepot': 'The base address is missing: set it to add the return.',
   'editor.return.done': 'The driver is already back at base.',
   'editor.return.settings': 'Set the base',
+  'editor.return.tripClosed': 'The trip is closed: the return can no longer be added.',
 };

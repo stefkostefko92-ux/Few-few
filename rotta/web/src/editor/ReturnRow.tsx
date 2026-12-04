@@ -12,6 +12,7 @@ import { Icon } from '@/ui/Icon';
 export function ReturnRow({
   depot,
   saved,
+  tripClosed,
   on,
   onChange,
 }: {
@@ -19,6 +20,8 @@ export function ReturnRow({
   depot: Depot | null;
   /** Спирката на курса, ако вече я има. */
   saved: Stop | undefined;
+  /** Приключен или отменен курс: нова Rientro не се добавя (сървърът връща TRIP_CLOSED). */
+  tripClosed: boolean;
   on: boolean;
   onChange: (on: boolean) => void;
 }) {
@@ -26,8 +29,8 @@ export function ReturnRow({
   const closed = saved !== undefined && saved.status !== 'PENDING';
   const hasDepot = Boolean(depot?.address);
   const line = saved ? depotLine(saved) : depot ? depotLine(depot) : '';
-  // Съществуващата спирка може да се махне и без адрес на базата; нова — само с него.
-  const disabled = closed || (!hasDepot && !saved);
+  // Съществуващата спирка може да се махне и без адрес на базата; нова — само с него и само в отворен курс.
+  const disabled = closed || (!saved && (tripClosed || !hasDepot));
 
   return (
     <section
@@ -53,6 +56,8 @@ export function ReturnRow({
         <p className="text-[13px] text-ink-3">
           {closed ? (
             t('editor.return.done')
+          ) : tripClosed && !saved ? (
+            t('editor.return.tripClosed')
           ) : !hasDepot && !saved ? (
             <>
               {depot ? t('editor.return.noDepot') : t('error.generic')}{' '}

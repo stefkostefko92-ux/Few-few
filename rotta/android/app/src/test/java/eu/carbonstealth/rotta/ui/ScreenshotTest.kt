@@ -155,3 +155,12 @@ class ScreensItalianDark : ScreensBase("it-dark", dark = true)
 
 @Config(qualifiers = "+bg")
 class ScreensBulgarianDark : ScreensBase("bg-dark", dark = true)
+
+/** Text at 200 % (android/SPEC inv. 26): the kind of each stop leaves its tile for a line of its own, whole words. */
+@Config(qualifiers = "bg-w360dp-h740dp-xhdpi", fontScale = 2.0f)
+class StopsHugeText : ShotBase("bg-huge") {
+    private val today = TodayActions({}, {}, {}, {}, {}, {}, noop)
+    private val day = TodayUi(Samples.now, "MR", Samples.trip, Samples.stops + Samples.homeStop, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = false, route = RouteEstimate(41_200, 2_760, live = true))
+
+    @Test fun stopsList() = shot("1_fermate_elenco", scrolls = 2) { StopsHomeContent(day, today) }
+}

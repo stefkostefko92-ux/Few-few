@@ -13,6 +13,8 @@ import { applyOdometer, OdometerOp } from './odometer.js';
 import { postFromDriver } from './chat.js';
 import { recordReport } from './driver-reports.js';
 import { applyStopRead, StopReadOp } from './stop-read.js';
+import { completeIfDone } from './trip-done.js';
+import { lockTrip } from './trip-lock.js';
 
 /**
  * Синхронизацията (SPEC инв. 10–11). Ключът за идемпотентност е (deviceId, opId); всяка операция е скоупната
@@ -113,12 +115,8 @@ async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void>
       data: { expiresAt: linkExpiry(now) },
     });
   }
-  if (pending.length > 0) return;
-  await tx.trip.updateMany({
-    where: { id: tripId, status: { in: ['PLANNED', 'IN_PROGRESS'] } },
-    // Без версия: шофьорът сам е затворил курса — не е промяна за телефона (инв. 54).
-    data: { status: 'COMPLETED' },
-  });
+  // Без версия: шофьорът сам е затворил курса — не е промяна за телефона (инв. 54).
+  if (pending.length === 0) await completeIfDone(tx, tripId);
 }
 
 export interface SyncOptions {
@@ -190,6 +188,8 @@ async function applyOp(
   // Времето на телефона не може да е в бъдещето.
   const completedAt = op.completedAt > now ? now : op.completedAt;
   const status = op.type === 'STOP_COMPLETE' ? 'DONE' : 'FAILED';
+  // Първо курсът, после спирката — в реда на офиса (PUT/PATCH на курса, махането на Rientro): без deadlock.
+  await lockTrip(tx, stop.tripId, dev.companyId);
   // Атомарно: само PENDING спирка се приключва — второто приключване е конфликт.
   const done = await tx.stop.updateMany({
     where: { id: stop.id, status: 'PENDING' },
