@@ -606,15 +606,15 @@
     <!-- Assenze (android/SPEC inv. 49) -->
     <string name="absences_title">Absențe</string>
     <string name="absences_none">Nicio absență în această lună.</string>
-    <string name="absence_request">Cere concediu sau învoire</string>
-    <string name="absence_notice">Anunță boală sau accidentare</string>
+    <string name="absence_request">Cere concediu sau timp liber</string>
+    <string name="absence_notice">Anunță boală sau accident de muncă</string>
     <string name="absence_request_lead">Decide biroul: răspunsul îl vezi aici.</string>
     <string name="absence_kind">Tip</string>
     <string name="absence_kind_ferie">Concediu de odihnă</string>
-    <string name="absence_kind_permesso">Învoire</string>
+    <string name="absence_kind_permesso">Timp liber</string>
     <string name="absence_kind_ex_festivita">Fostă sărbătoare legală</string>
     <string name="absence_kind_malattia">Boală</string>
-    <string name="absence_kind_infortunio">Accidentare</string>
+    <string name="absence_kind_infortunio">Accident de muncă</string>
     <string name="absence_kind_congedo">Concediu legal</string>
     <string name="absence_kind_altro">Altă absență</string>
     <string name="absence_kind_other">Absență</string>
@@ -650,7 +650,9 @@
     <string name="warn_absence_with_work">Absență și muncă în aceeași zi</string>
     <string name="totals_absence">Absențe</string>
     <string name="hi_absences_h">Absențe</string>
-    <string name="hi_absences">Dacă ceri concediu de odihnă sau învoiri, ori anunți o boală sau o accidentare, înregistrăm tipul absenței și zilele. Pentru boală și accidentare păstrăm doar numărul de protocol al certificatului, dacă îl indici, niciodată diagnosticul. Tipul absenței este criptat și îl văd doar titularul firmei, administratorii, consultantul de muncă și tu; cine organizează cursele vede doar „Absent”.</string>
+    <string name="hi_absences">Dacă ceri concediu de odihnă sau timp liber, ori anunți o boală sau un accident de muncă, înregistrăm tipul absenței și zilele; la fel și pentru absențele introduse de birou. Pentru boală și accident de muncă păstrăm doar numărul de protocol al certificatului, dacă îl indici, niciodată diagnosticul. Tipul absenței poate dezvălui date despre sănătate: îl prelucrăm pentru obligațiile firmei în domeniul dreptului muncii (art. 9 alin. (2) lit. b din GDPR). Este criptat și îl văd doar persoanele cu rolul de titular sau administrator în Rotta, consultantul de muncă și tu, inclusiv în fișierele pentru salarii; cine organizează cursele vede doar „Absent”.</string>
     <string name="absence_protocol_hint">Scrie doar numărul de protocol (litere, cifre și liniuțe). Nu scrie niciodată diagnosticul și nici alte date despre sănătate.</string>
-    <string name="absence_notice_reminder">Dacă poți, anunță cu cel puțin 4 ore înainte de începutul turei (CCNL Logistica, art. 63). Este doar un memento: aplicația nu blochează nimic.</string>
+    <string name="absence_notice_reminder">Boală: anunță firma cu cel puțin 4 ore înainte de începutul turei (CCNL Logistica, art. 63). Aplicația nu te oprește să trimiți, chiar dacă e târziu.</string>
+    <string name="absence_notice_reminder_injury">Accident de muncă: anunță firma imediat, chiar dacă e ușor (art. 52 DPR 1124/1965). Aplicația nu te oprește să trimiți.</string>
+    <string name="absence_notice_reminder_custom">Anunță firma cât mai repede, în termenele prevăzute de contractul tău. Aplicația nu te oprește să trimiți.</string>
 </resources>

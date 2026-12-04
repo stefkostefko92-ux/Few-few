@@ -4,6 +4,7 @@ import { cargoStops } from '../domain/return-stop.js';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
+import { lockPayrollSettings } from '../payroll/config.js';
 import { audit } from './audit.js';
 import { applyDelay } from './delay.js';
 import { applyChecklist } from './checklist.js';
@@ -232,6 +233,11 @@ export async function runSync(
     const results: OpResult[] = [];
     const reports: string[] = [];
     const quiet: string[] = [];
+    // Новото отсъствие заключва настройките преди шофьора, както офиса; иначе отметка или отмяна по-рано в
+    // същия пакет би обърнала реда на заключванията (SPEC инв. 92).
+    if (ops.some((o) => o.type === 'ABSENCE_REQUEST' || o.type === 'MALATTIA_NOTICE')) {
+      await lockPayrollSettings(tx, dev.companyId);
+    }
     for (const op of ops) {
       const seen = await tx.syncOp.findUnique({
         where: { deviceId_opId: { deviceId: dev.deviceId, opId: op.opId } },

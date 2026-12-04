@@ -108,8 +108,9 @@ class HoursDtoTest {
             "warnings":["ABSENCE_WITH_WORK"]}],"totals":{"absenceMin":468},
             "absences":[{"id":"a1","kind":"FERIE","fromDate":"2026-12-02","toDate":"2026-12-02","minutes":null,"status":"REQUESTED",
             "origin":"DRIVER","protocol":false},{"id":"a2","kind":"MATERNITA","fromDate":"2026-12-09","toDate":"2026-12-11","minutes":120,
-            "status":"SOSPESA","origin":"OFFICE","protocol":true}]}""",
+            "status":"SOSPESA","origin":"OFFICE","protocol":true}],"ccnl":"LOGISTICA_TRASPORTO_MERCI"}""",
         )
+        assertEquals("LOGISTICA_TRASPORTO_MERCI", r.ccnl)
         assertTrue(r.info!!.absences)
         assertEquals(468, r.days.single().absenceMin)
         assertEquals(468, r.totals?.absenceMin)
@@ -121,6 +122,7 @@ class HoursDtoTest {
         assertTrue(list[1].protocol)
         val old = parse("""{"enabled":true,"info":{"version":"v"},"days":[{"date":"2026-12-02"}]}""")
         assertNull("no absences: no card, no operations", old.absences)
+        assertNull("an older server says no contract: the general reminder", old.ccnl)
         assertFalse(old.info!!.absences)
         assertEquals(0, old.days.single().absenceMin)
     }

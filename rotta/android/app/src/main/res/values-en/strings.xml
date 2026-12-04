@@ -582,14 +582,14 @@
     <string name="absences_title">Absences</string>
     <string name="absences_none">No absences this month.</string>
     <string name="absence_request">Ask for leave or time off</string>
-    <string name="absence_notice">Report illness or injury</string>
+    <string name="absence_notice">Report illness or work injury</string>
     <string name="absence_request_lead">The office decides: you see the answer here.</string>
     <string name="absence_kind">Type</string>
-    <string name="absence_kind_ferie">Holiday leave</string>
+    <string name="absence_kind_ferie">Annual leave</string>
     <string name="absence_kind_permesso">Time off</string>
     <string name="absence_kind_ex_festivita">Former public holiday</string>
     <string name="absence_kind_malattia">Illness</string>
-    <string name="absence_kind_infortunio">Injury</string>
+    <string name="absence_kind_infortunio">Work injury</string>
     <string name="absence_kind_congedo">Statutory leave</string>
     <string name="absence_kind_altro">Other absence</string>
     <string name="absence_kind_other">Absence</string>
@@ -625,7 +625,9 @@
     <string name="warn_absence_with_work">Absence and work on the same day</string>
     <string name="totals_absence">Absences</string>
     <string name="hi_absences_h">Absences</string>
-    <string name="hi_absences">If you ask for annual leave or time off, or report an illness or an injury, we record the type of absence and the days. For illness and injury we keep only the protocol number of the certificate, if you provide it, never the diagnosis. The type of absence is encrypted and only the owner, administrators, the payroll consultant and you can see it; whoever plans the trips sees only “Absent”.</string>
+    <string name="hi_absences">If you ask for annual leave or time off, or report an illness or a work injury, we record the type of absence and the days; the same applies to absences entered by the office. For illness and injury we keep only the protocol number of the certificate, if you provide it, never the diagnosis. The type of absence may reveal health data: we process it for the company\'s obligations in the field of employment law (art. 9(2), point b, GDPR). It is encrypted and only people with the owner or administrator role in Rotta, the payroll consultant and you can see it, including in the payroll files; whoever plans the trips sees only “Absent”.</string>
     <string name="absence_protocol_hint">Write only the protocol number (letters, digits and hyphens). Never write the diagnosis or any other health data.</string>
-    <string name="absence_notice_reminder">If you can, report it at least 4 hours before your shift starts (CCNL Logistica, art. 63). It is only a reminder: the app does not block anything.</string>
+    <string name="absence_notice_reminder">Illness: tell the company at least 4 hours before your shift starts (CCNL Logistica, art. 63). The app does not stop you from sending it, even if it is late.</string>
+    <string name="absence_notice_reminder_injury">Work injury: tell the company immediately, even if it is minor (art. 52 DPR 1124/1965). The app does not stop you from sending it.</string>
+    <string name="absence_notice_reminder_custom">Tell the company as soon as you can, within the time limits set by your contract. The app does not stop you from sending it.</string>
 </resources>

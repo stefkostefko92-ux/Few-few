@@ -62,6 +62,14 @@ class AbsenceRulesTest {
         listOf("0,1", "10:30", "1:75", "abc", "", "-1").forEach { assertNull(it, AbsenceRules.partMinutes(it)) }
     }
 
+    @Test fun `the reminder follows the kind and the contract`() {
+        assertEquals(AbsenceRules.NoticeReminder.SICKNESS_LOGISTICA, AbsenceRules.noticeReminder(MALATTIA, logistica = true))
+        assertEquals("the 4 hours are CCNL Logistica's only", AbsenceRules.NoticeReminder.GENERIC, AbsenceRules.noticeReminder(MALATTIA, logistica = false))
+        assertEquals("an injury is told at once under any contract", AbsenceRules.NoticeReminder.INJURY, AbsenceRules.noticeReminder(INFORTUNIO, logistica = true))
+        assertEquals(AbsenceRules.NoticeReminder.INJURY, AbsenceRules.noticeReminder(INFORTUNIO, logistica = false))
+        assertEquals(AbsenceRules.NoticeReminder.GENERIC, AbsenceRules.noticeReminder(FERIE, logistica = true))
+    }
+
     @Test fun `the days move from 60 back to 366 ahead and the end follows the start`() {
         val today = LocalDate.of(2026, 12, 4)
         val start = AbsenceSpan.of(today)

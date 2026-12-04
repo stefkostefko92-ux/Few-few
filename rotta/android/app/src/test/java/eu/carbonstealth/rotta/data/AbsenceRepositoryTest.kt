@@ -51,11 +51,15 @@ class AbsenceRepositoryTest {
         assertTrue(hours.refresh(month))
     }
 
-    private suspend fun send(results: (List<OutboxOp>) -> String = { """{"results":[]}""" }): List<JsonObject> {
-        f.server.on("POST /sync", json(200, results(f.db.outbox().pending())))
+    private suspend fun send(
+        status: Int = 200,
+        hoursAnswer: mockwebserver3.MockResponse = answer(),
+        results: (List<OutboxOp>) -> String = { """{"results":[]}""" },
+    ): List<JsonObject> {
+        f.server.on("POST /sync", json(status, results(f.db.outbox().pending())))
         f.server.always("GET /trips", json(200, """{"trips":[]}"""))
         f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
-        f.server.always("GET /hours/$month", answer())
+        f.server.always("GET /hours/$month", hoursAnswer)
         assertEquals(SyncEngine.Result.Done, sync.run())
         return f.server.sent("POST /sync").flatMap { req ->
             Json.parseToJsonElement(req.body!!.utf8()).jsonObject.getValue("ops").jsonArray.map { it.jsonObject }
@@ -63,6 +67,11 @@ class AbsenceRepositoryTest {
     }
 
     private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+
+    /** Every row of the queue, whatever its state: what is still on the phone. */
+    private fun outboxRows(): Int = f.db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM outbox").use { it.moveToFirst(); it.getInt(0) }
+
+    private fun applied(ops: List<OutboxOp>) = ops.joinToString(",", "{\"results\":[", "]}") { """{"opId":"${it.opId}","status":"APPLIED"}""" }
 
     @Test fun `a company without absences gets no request and no notice`() = runTest {
         load(answer(list = null))
@@ -95,7 +104,7 @@ class AbsenceRepositoryTest {
         load(answer())
         assertEquals(Queued, absences.request(AbsenceKind.PERMESSO, day, day, 90))
         assertEquals(Queued, absences.request(AbsenceKind.FERIE, day.plusDays(2), day.plusDays(4), null))
-        val (part, full) = send { ops -> ops.joinToString(",", "{\"results\":[", "]}") { """{"opId":"${it.opId}","status":"APPLIED"}""" } }
+        val (part, full) = send(results = ::applied)
         assertEquals(setOf("type", "opId", "kind", "fromDate", "toDate", "minutes"), part.keys)
         assertEquals("ABSENCE_REQUEST", part.text("type"))
         assertEquals("PERMESSO", part.text("kind"))
@@ -146,5 +155,34 @@ class AbsenceRepositoryTest {
         assertTrue(f.db.outbox().pending().isEmpty())
         sync.run()
         assertEquals("no second attempt", 1, f.server.sent("POST /sync").size)
+    }
+
+    @Test fun `an absence the server cannot take leaves the phone with its kind and number, said once`() = runTest {
+        f.identify()
+        load(answer())
+        assertEquals(Queued, absences.notice(AbsenceKind.MALATTIA, day, day, "PUC-123456"))
+        send(status = 400)
+        assertEquals(HoursRejection.ABSENCE, f.state.hoursRejected.value)
+        assertEquals("not kept as rejected either", 0, outboxRows())
+    }
+
+    @Test fun `an unreadable absence never goes out and never stays`() = runTest {
+        f.identify()
+        load(answer())
+        f.db.outbox().insert(hours.op(ABSENCE_REQUEST, payload = "{not json"))
+        assertTrue(send().isEmpty())
+        assertTrue("nothing sent", f.server.sent("POST /sync").isEmpty())
+        assertEquals(HoursRejection.ABSENCE, f.state.hoursRejected.value)
+        assertEquals(0, outboxRows())
+    }
+
+    @Test fun `a withdrawn request shows as withdrawn even when the month cannot be read again`() = runTest {
+        f.identify()
+        val list = """[{"id":"a1","kind":"FERIE","fromDate":"$day","toDate":"$day","minutes":null,"status":"REQUESTED","origin":"DRIVER","protocol":false}]"""
+        load(answer(list = list))
+        assertEquals(Queued, absences.cancel(month, "a1"))
+        send(hoursAnswer = json(503, "{}"), results = ::applied)
+        assertEquals("CANCELLED", hours.cached(month)?.absences?.single()?.status)
+        assertEquals("no second withdrawal of the same request", NotAllowed, absences.cancel(month, "a1"))
     }
 }

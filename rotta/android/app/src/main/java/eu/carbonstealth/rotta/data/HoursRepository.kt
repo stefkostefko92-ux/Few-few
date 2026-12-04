@@ -114,6 +114,20 @@ class HoursRepository(
     /** The kept answer of [month]. */
     internal suspend fun cached(month: YearMonth): HoursResponse? = db.hours().get(month.toString())?.let(::decode)
 
+    /**
+     * The server took the withdrawal of [absenceId]: every kept month shows it withdrawn at once, so „Annulla
+     * richiesta“ does not come back while the month cannot be read again.
+     */
+    internal suspend fun markCancelled(absenceId: String) {
+        for (row in db.hours().all()) {
+            val r = decode(row) ?: continue
+            val list = r.absences ?: continue
+            if (list.none { it.id == absenceId && it.status == "REQUESTED" }) continue
+            val next = r.copy(absences = list.map { if (it.id == absenceId) it.copy(status = "CANCELLED") else it })
+            db.hours().put(row.copy(json = RottaJson.encodeToString(HoursResponse.serializer(), next)))
+        }
+    }
+
     /** „Ho letto“: the punches unlock at once, before the server has the answer. */
     suspend fun acknowledge(): Result {
         val info = latest()?.info?.version?.takeIf { it.isNotEmpty() } ?: return Result.Invalid

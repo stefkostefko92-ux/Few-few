@@ -140,6 +140,17 @@ describe('Assenze — месецът, износът и планът (М28)', { 
     assert.ok(body.includes(`;${w2};"MAL";7,80`), body);
     assert.ok(!body.includes('PERMESSO'));
     assert.ok(!body.includes('PUC-55501'), 'протоколът не е в износа');
+    const read = await h.db.auditLog.findMany({
+      where: { companyId: A.id, action: 'payroll.absence_read', subjectDriverId: d1 },
+      select: { meta: true },
+    });
+    assert.ok(
+      read.some((r) => {
+        const m = r.meta as { month?: string; format?: string } | null;
+        return m?.month === prev && m.format === 'csv';
+      }),
+      'файлът с вида се записва по шофьор',
+    );
     for (const f of ['csv', 'xlsx']) {
       const r = await call(h, 'GET', `/api/v1/payroll/months/${prev}/export.${f}`, { cookie: mgr });
       assert.equal(r.status, 403, `MANAGER и ${f}`);

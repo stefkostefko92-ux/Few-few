@@ -178,11 +178,14 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
         }
     }
 
-    /** „Comunica malattia o infortunio“: only the protocol number, never a diagnosis; the 4-hour reminder. */
+    /** „Comunica malattia o infortunio sul lavoro“: only the protocol number, never a diagnosis; CCNL Logistica's reminder. */
     @Test fun hoursAbsenceNotice() = shot("7_ore_malattia", dim = 0.5f) {
         Box(Modifier.fillMaxSize()) {
             Tabbed(Tab.HOURS) { }
-            NoticeDialog(java.time.LocalDate.of(2026, 12, 4), androidx.compose.ui.platform.LocalConfiguration.current.locales[0], {}, { _, _, _, _ -> })
+            NoticeDialog(
+                java.time.LocalDate.of(2026, 12, 4), androidx.compose.ui.platform.LocalConfiguration.current.locales[0], logistica = true, {},
+                { _, _, _, _ -> },
+            )
         }
     }
 

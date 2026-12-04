@@ -150,7 +150,7 @@ object HoursUiBuilder {
             today = if (shift) today else emptyList(),
             rejected = rejected,
             downloading = downloading,
-            absences = AbsencesUiBuilder.build(month, isCurrent, snapshot?.absences, pending, ack, nowMs),
+            absences = AbsencesUiBuilder.build(month, isCurrent, snapshot?.absences, pending, ack, nowMs, snapshot?.ccnl),
         )
     }
 

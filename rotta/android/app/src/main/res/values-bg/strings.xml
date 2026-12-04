@@ -582,14 +582,14 @@
     <string name="absences_title">Отсъствия</string>
     <string name="absences_none">Няма отсъствия този месец.</string>
     <string name="absence_request">Поискай отпуск или разрешение</string>
-    <string name="absence_notice">Съобщи за болест или злополука</string>
+    <string name="absence_notice">Съобщи за болест или трудова злополука</string>
     <string name="absence_request_lead">Решава офисът: отговора виждаш тук.</string>
     <string name="absence_kind">Вид</string>
     <string name="absence_kind_ferie">Отпуск</string>
     <string name="absence_kind_permesso">Разрешение</string>
     <string name="absence_kind_ex_festivita">Бивш празник</string>
     <string name="absence_kind_malattia">Болест</string>
-    <string name="absence_kind_infortunio">Злополука</string>
+    <string name="absence_kind_infortunio">Трудова злополука</string>
     <string name="absence_kind_congedo">Законов отпуск</string>
     <string name="absence_kind_altro">Друго отсъствие</string>
     <string name="absence_kind_other">Отсъствие</string>
@@ -625,7 +625,9 @@
     <string name="warn_absence_with_work">Отсъствие и работа в един и същи ден</string>
     <string name="totals_absence">Отсъствия</string>
     <string name="hi_absences_h">Отсъствия</string>
-    <string name="hi_absences">Ако поискаш отпуск или разрешение или съобщиш за болест или злополука, записваме вида на отсъствието и дните. При болест и злополука пазим само номера на протокола на удостоверението, ако го въведеш, никога диагнозата. Видът на отсъствието е шифрован и го виждат само собственикът, администраторите, консултантът по труда и ти; който организира курсовете, вижда само „Отсъства“.</string>
+    <string name="hi_absences">Ако поискаш отпуск или разрешение или съобщиш за болест или трудова злополука, записваме вида на отсъствието и дните; същото важи и за отсъствията, които въвежда офисът. При болест и трудова злополука пазим само номера на протокола на удостоверението, ако го въведеш, никога диагнозата. Видът на отсъствието може да разкрие данни за здравето: обработваме го за задълженията на фирмата в областта на трудовото право (чл. 9, пар. 2, б. „б“ от GDPR). Шифрован е и го виждат само хората с роля „собственик“ или „администратор“ в Rotta, консултантът по труда и ти, включително във файловете за заплатите; който организира курсовете, вижда само „Отсъства“.</string>
     <string name="absence_protocol_hint">Пиши само номера на протокола (букви, цифри и тирета). Никога не пиши диагнозата или други данни за здравето.</string>
-    <string name="absence_notice_reminder">Ако можеш, съобщи поне 4 часа преди началото на смяната (CCNL Logistica, чл. 63). Това е само напомняне: приложението не спира нищо.</string>
+    <string name="absence_notice_reminder">Болест: съобщи на фирмата поне 4 часа преди началото на смяната (CCNL Logistica, чл. 63). Приложението не спира изпращането, дори да е късно.</string>
+    <string name="absence_notice_reminder_injury">Трудова злополука: съобщи на фирмата веднага, дори да е лека (чл. 52 от DPR 1124/1965). Приложението не спира изпращането.</string>
+    <string name="absence_notice_reminder_custom">Съобщи на фирмата възможно най-скоро, в сроковете по твоя договор. Приложението не спира изпращането.</string>
 </resources>

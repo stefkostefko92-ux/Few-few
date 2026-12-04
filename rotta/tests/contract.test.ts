@@ -120,7 +120,16 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   assert.match(dpa, /il registro di audit non copia il motivo né i valori/);
   assert.match(dpa, /accettando la versione dell’accordo in vigore al momento dell’attivazione/);
   assert.match(dpa, /e la registrazione dell’orario dei lavoratori mobili/);
-  assert.match(dpa, /bozza di valutazione d’impatto sulla geolocalizzazione e sulle presenze/);
+  assert.match(
+    dpa,
+    /bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze e sulle assenze/,
+  );
+  // Не само здравето: синдикалният permesso може да разкрие членство (чл. 9, пар. 1).
+  assert.match(dpa, /un permesso sindacale può rivelare l’appartenenza sindacale/);
+  // Видът — отделен ключ, само ролите с право, всяко четене (и във файловете) — в одита по шофьор.
+  assert.match(dpa, /cifrati AES-256-GCM con una chiave distinta da quella dei file/);
+  assert.match(dpa, /vedono solo i giorni di assenza approvati, senza tipo, stato né origine/);
+  assert.match(dpa, /ogni lettura del tipo, anche nei file, è registrata per autista/);
   assert.match(dpa, /ai soggetti da lui incaricati, ad esempio il consulente del lavoro/);
   assert.match(dpa, /obbligatoria per titolare, amministratori, consulenti del lavoro/);
   assert.match(dpa, /le rettifiche, con il motivo, sono mostrate all’autista/);

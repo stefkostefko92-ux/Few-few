@@ -51,6 +51,20 @@ object AbsenceRules {
         return null
     }
 
+    /** The reminder above a notice: only a reminder, the notice is sent whenever it is sent (android/SPEC inv. 49). */
+    enum class NoticeReminder { SICKNESS_LOGISTICA, INJURY, GENERIC }
+
+    /**
+     * An injury at work is told to the company at once, whatever the contract (art. 52 DPR 1124/1965). The 4 hours
+     * before the shift for a sickness are CCNL Logistica's (art. 63): under another contract, or when an older
+     * server does not say which, only the general reminder.
+     */
+    fun noticeReminder(kind: AbsenceKind, logistica: Boolean): NoticeReminder = when {
+        kind == AbsenceKind.INFORTUNIO -> NoticeReminder.INJURY
+        kind == AbsenceKind.MALATTIA && logistica -> NoticeReminder.SICKNESS_LOGISTICA
+        else -> NoticeReminder.GENERIC
+    }
+
     /** „1,5“, „1.5“ or „1:30“ hours → minutes 15–600, like the office's form; anything else is null. */
     fun partMinutes(text: String): Int? {
         val s = text.trim()

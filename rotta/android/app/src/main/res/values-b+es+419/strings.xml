@@ -607,14 +607,14 @@
     <string name="absences_title">Ausencias</string>
     <string name="absences_none">No hay ausencias este mes.</string>
     <string name="absence_request">Pedir vacaciones o permiso</string>
-    <string name="absence_notice">Reportar enfermedad o accidente</string>
+    <string name="absence_notice">Reportar enfermedad o accidente de trabajo</string>
     <string name="absence_request_lead">Decide la oficina: la respuesta la ves aquí.</string>
     <string name="absence_kind">Tipo</string>
     <string name="absence_kind_ferie">Vacaciones</string>
     <string name="absence_kind_permesso">Permiso</string>
     <string name="absence_kind_ex_festivita">Antiguo feriado</string>
     <string name="absence_kind_malattia">Enfermedad</string>
-    <string name="absence_kind_infortunio">Accidente</string>
+    <string name="absence_kind_infortunio">Accidente de trabajo</string>
     <string name="absence_kind_congedo">Licencia legal</string>
     <string name="absence_kind_altro">Otra ausencia</string>
     <string name="absence_kind_other">Ausencia</string>
@@ -650,7 +650,9 @@
     <string name="warn_absence_with_work">Ausencia y trabajo el mismo día</string>
     <string name="totals_absence">Ausencias</string>
     <string name="hi_absences_h">Ausencias</string>
-    <string name="hi_absences">Si pides vacaciones o permisos, o reportas una enfermedad o un accidente, registramos el tipo de ausencia y los días. En caso de enfermedad o accidente guardamos solo el número de protocolo del certificado, si lo indicas, nunca el diagnóstico. El tipo de ausencia está cifrado y solo lo ven el titular de la empresa, los administradores, el asesor laboral y tú; quien organiza los viajes solo ve «Ausente».</string>
+    <string name="hi_absences">Si pides vacaciones o permisos, o reportas una enfermedad o un accidente de trabajo, registramos el tipo de ausencia y los días; lo mismo vale para las ausencias que registra la oficina. En caso de enfermedad o accidente de trabajo guardamos solo el número de protocolo del certificado, si lo indicas, nunca el diagnóstico. El tipo de ausencia puede revelar datos de salud: lo tratamos para las obligaciones de la empresa en materia laboral (art. 9, apdo. 2, letra b, RGPD). Está cifrado y solo lo ven las personas con el rol de titular o administrador en Rotta, el asesor laboral y tú, también en los archivos para la nómina; quien organiza los viajes solo ve «Ausente».</string>
     <string name="absence_protocol_hint">Escribe solo el número de protocolo (letras, números y guiones). Nunca escribas el diagnóstico ni otros datos de salud.</string>
-    <string name="absence_notice_reminder">Si puedes, comunícalo al menos 4 horas antes del inicio del turno (CCNL Logistica, art. 63). Es solo un recordatorio: la app no bloquea nada.</string>
+    <string name="absence_notice_reminder">Enfermedad: avisa a la empresa al menos 4 horas antes del inicio del turno (CCNL Logistica, art. 63). La app no te impide enviarlo, aunque sea tarde.</string>
+    <string name="absence_notice_reminder_injury">Accidente de trabajo: avisa a la empresa de inmediato, aunque sea leve (art. 52 DPR 1124/1965). La app no te impide enviarlo.</string>
+    <string name="absence_notice_reminder_custom">Avisa a la empresa lo antes posible, en los plazos que fija tu contrato. La app no te impide enviarlo.</string>
 </resources>

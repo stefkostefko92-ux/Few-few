@@ -62,7 +62,7 @@ export function Planning() {
   const planner = usePlanner(day, (driverId, date) =>
     absentOn(absences, date).has(driverId) ? (names.get(driverId) ?? null) : null,
   );
-  const failed = trips.error ?? drivers.error ?? free.error;
+  const failed = trips.error ?? drivers.error ?? free.error ?? calendar.error;
   const setDay = (d: string) => setParams(d === todayIso() ? {} : { d });
 
   const onDropLane = (driverId: string | null, startMinute: number | null, e: DragEvent) => {

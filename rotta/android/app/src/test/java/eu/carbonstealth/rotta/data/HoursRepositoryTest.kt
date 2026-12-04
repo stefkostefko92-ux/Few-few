@@ -153,7 +153,7 @@ class HoursRepositoryTest {
         assertEquals(HoursRepository.Result.NotAllowed, hours.punch(ShiftKind.BREAK_END))
         assertEquals(HoursRepository.Result.Queued, hours.punch(ShiftKind.BREAK_START))
         assertEquals(HoursRepository.Result.Queued, hours.punch(ShiftKind.BREAK_END))
-        assertEquals(listOf("START", "BREAK_START", "BREAK_END"), f.db.outbox().pendingPunchKinds())
+        assertEquals(listOf("START", "BREAK_START", "BREAK_END"), f.db.outbox().pending().filter { it.type == "SHIFT_PUNCH" }.map { it.outcomeCode })
     }
 
     @Test fun `a punch goes out with the kind and the time only, and never touches the run`() = runTest {

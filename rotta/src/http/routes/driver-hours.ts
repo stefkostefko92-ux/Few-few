@@ -112,6 +112,8 @@ export function driverHoursRoutes(deps: AppDeps): Router {
     res.json({
       enabled: true,
       punches,
+      // Договорът решава напомнянето за болничния (чл. 63 само при CCNL Logistica).
+      ccnl: settings.ccnl,
       info: { ...info, acknowledged: driver.hoursInfoVersion === info.version },
       month,
       status: m?.status ?? 'OPEN',

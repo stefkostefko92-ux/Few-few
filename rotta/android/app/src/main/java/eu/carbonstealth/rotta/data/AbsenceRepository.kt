@@ -48,7 +48,7 @@ class AbsenceRepository(private val db: RottaDatabase, private val hours: HoursR
         return queueNew(ABSENCE_REQUEST, AbsencePayload(kind.name, from.toString(), to.toString(), minutes = minutes))
     }
 
-    /** „Comunica malattia o infortunio“: the certificate number if given, trimmed; a blank one is left out. */
+    /** „Comunica malattia o infortunio sul lavoro“: the certificate number if given, trimmed; a blank one is left out. */
     suspend fun notice(kind: AbsenceKind, from: LocalDate, to: LocalDate, protocol: String?): HoursRepository.Result {
         val number = protocol?.trim()?.takeIf { it.isNotEmpty() }
         if (kind !in AbsenceKind.NOTICE || AbsenceRules.problem(kind, from, to, null, number) != null) return HoursRepository.Result.Invalid

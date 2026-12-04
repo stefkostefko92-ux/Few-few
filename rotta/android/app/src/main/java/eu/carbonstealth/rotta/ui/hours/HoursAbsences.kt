@@ -67,7 +67,7 @@ internal fun AbsenceSection(a: AbsencesUi, actions: HoursActions) {
             asking = null
             actions.requestAbsence(kind, from, to, minutes)
         }
-        NOTICE -> NoticeDialog(a.today, locale, dismiss = { asking = null }) { kind, from, to, protocol ->
+        NOTICE -> NoticeDialog(a.today, locale, a.logistica, dismiss = { asking = null }) { kind, from, to, protocol ->
             asking = null
             actions.noticeAbsence(kind, from, to, protocol)
         }
@@ -83,20 +83,23 @@ internal fun AbsenceSection(a: AbsencesUi, actions: HoursActions) {
 private const val REQUEST = "request"
 private const val NOTICE = "notice"
 
+/** One record is one stop for TalkBack; „Annulla richiesta“ stays a stop of its own. */
 @Composable
 private fun AbsenceLine(row: AbsenceRow, locale: Locale, cancel: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(kindLabel(row.kind)), style = RottaType.BodyStrong)
-        val length = row.minutes?.let { stringResource(R.string.absence_part, hoursMinutes(it)) } ?: stringResource(R.string.absence_full_day)
-        Text("${period(row, locale)} · $length", style = RottaType.Caption)
-        val (icon, tint, text) = stateOf(row.state)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Glyph(icon, size = 16.dp, tint = tint)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(text), style = RottaType.Caption.copy(color = tint))
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(kindLabel(row.kind)), style = RottaType.BodyStrong)
+            val length = row.minutes?.let { stringResource(R.string.absence_part, hoursMinutes(it)) } ?: stringResource(R.string.absence_full_day)
+            Text("${period(row, locale)} · $length", style = RottaType.Caption)
+            val (icon, tint, text) = stateOf(row.state)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(icon, size = 16.dp, tint = tint)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(text), style = RottaType.Caption.copy(color = tint))
+            }
+            if (row.protocol) Text(stringResource(R.string.absence_protocol_sent), style = RottaType.Caption)
+            if (row.cancelQueued) Text(stringResource(R.string.absence_cancel_queued), style = RottaType.Caption.copy(color = Palette.Ice))
         }
-        if (row.protocol) Text(stringResource(R.string.absence_protocol_sent), style = RottaType.Caption)
-        if (row.cancelQueued) Text(stringResource(R.string.absence_cancel_queued), style = RottaType.Caption.copy(color = Palette.Ice))
         val id = row.id
         if (row.cancellable && id != null) {
             GlassButton(stringResource(R.string.absence_cancel), Icons.Close, { cancel(id) }, Modifier.fillMaxWidth().padding(top = 4.dp), height = 48.dp)
@@ -133,5 +136,6 @@ private fun period(row: AbsenceRow, locale: Locale): String {
     return if (row.rawFrom == row.rawTo) from else "$from – $to"
 }
 
+/** „Mer 9 dic“: the short day of „Ore“, for absences and corrections alike. */
 internal fun dayLabel(day: LocalDate, locale: Locale): String =
     DateTimeFormatter.ofPattern("EEE d MMM", locale).format(day).replaceFirstChar { it.titlecase(locale) }

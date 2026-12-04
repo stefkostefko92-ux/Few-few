@@ -167,7 +167,7 @@ test('92: the manager sees only „Assente“ — no kind, protocol or actions �
   expect(within(section).queryByRole('button')).toBeNull();
   expect(
     within(section).getByText(
-      'Vedi solo le assenze approvate, senza il tipo: il tipo lo vedono titolare, amministratori e consulente.',
+      'Vedi solo le assenze approvate, senza il tipo: il tipo lo vedono i ruoli Titolare e Amministratore, il consulente e l’autista.',
     ),
   ).toBeInTheDocument();
 });

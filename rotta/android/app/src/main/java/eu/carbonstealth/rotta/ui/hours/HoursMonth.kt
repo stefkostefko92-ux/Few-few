@@ -218,7 +218,7 @@ private fun Corrections(list: List<CorrectionDto>, locale: Locale) {
                         c.minutes?.let { (if (it < 0) "−" else "+") + hoursMinutes(kotlin.math.abs(it)) },
                     )
                     Text((listOf(type) + what).joinToString(" · "), style = RottaType.BodyStrong)
-                    val day = runCatching { LocalDate.parse(c.date) }.getOrNull()?.let { DateTimeFormatter.ofPattern("EEE d MMM", locale).format(it) } ?: c.date
+                    val day = runCatching { LocalDate.parse(c.date) }.getOrNull()?.let { dayLabel(it, locale) } ?: c.date
                     val at = Times.parse(c.at)?.let { UiFormat.time(it) }
                     Text(listOfNotNull(day, at).joinToString(", "), style = RottaType.Caption)
                     if (c.reason.isNotBlank()) Text(stringResource(R.string.corr_reason, c.reason), style = RottaType.Caption.copy(color = Palette.Text))

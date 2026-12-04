@@ -621,14 +621,14 @@
     <string name="absences_title">Assenze</string>
     <string name="absences_none">Nessuna assenza in questo mese.</string>
     <string name="absence_request">Chiedi ferie o permesso</string>
-    <string name="absence_notice">Comunica malattia o infortunio</string>
+    <string name="absence_notice">Comunica malattia o infortunio sul lavoro</string>
     <string name="absence_request_lead">L\'ufficio decide: la risposta la vedi qui.</string>
     <string name="absence_kind">Tipo</string>
     <string name="absence_kind_ferie">Ferie</string>
     <string name="absence_kind_permesso">Permesso</string>
     <string name="absence_kind_ex_festivita">Ex festività</string>
     <string name="absence_kind_malattia">Malattia</string>
-    <string name="absence_kind_infortunio">Infortunio</string>
+    <string name="absence_kind_infortunio">Infortunio sul lavoro</string>
     <string name="absence_kind_congedo">Congedo</string>
     <string name="absence_kind_altro">Altra assenza</string>
     <string name="absence_kind_other">Assenza</string>
@@ -664,7 +664,9 @@
     <string name="warn_absence_with_work">Assenza e lavoro nello stesso giorno</string>
     <string name="totals_absence">Assenze</string>
     <string name="hi_absences_h">Assenze</string>
-    <string name="hi_absences">Se chiedi ferie o permessi, o comunichi una malattia o un infortunio, registriamo il tipo di assenza e i giorni. Per malattia e infortunio teniamo solo il numero di protocollo del certificato, se lo indichi, mai la diagnosi. Il tipo di assenza è cifrato e lo vedono solo il titolare, gli amministratori, il consulente del lavoro e tu; chi organizza i viaggi vede solo «Assente».</string>
+    <string name="hi_absences">Se chiedi ferie o permessi, o comunichi una malattia o un infortunio sul lavoro, registriamo il tipo di assenza e i giorni; lo stesso vale per le assenze inserite dall\'ufficio. Per malattia e infortunio teniamo solo il numero di protocollo del certificato, se lo indichi, mai la diagnosi. Il tipo di assenza può rivelare dati sulla salute: lo trattiamo per gli obblighi dell\'azienda in materia di lavoro (art. 9, par. 2, lett. b GDPR). È cifrato e lo vedono solo le persone con il ruolo di titolare o amministratore in Rotta, il consulente del lavoro e tu, anche nei file per le paghe; chi organizza i viaggi vede solo «Assente».</string>
     <string name="absence_protocol_hint">Scrivi solo il numero di protocollo (lettere, cifre e trattini). Non scrivere mai la diagnosi né altri dati sulla salute.</string>
-    <string name="absence_notice_reminder">Se puoi, comunicalo almeno 4 ore prima dell\'inizio del turno (CCNL Logistica, art. 63). È solo un promemoria: l\'app non blocca nulla.</string>
+    <string name="absence_notice_reminder">Malattia: avvisa l\'azienda almeno 4 ore prima dell\'inizio del servizio (CCNL Logistica, art. 63). L\'app non blocca l\'invio, anche se è tardi.</string>
+    <string name="absence_notice_reminder_injury">Infortunio sul lavoro: avvisa subito l\'azienda, anche se è lieve (art. 52 DPR 1124/1965). L\'app non blocca l\'invio.</string>
+    <string name="absence_notice_reminder_custom">Avvisa l\'azienda appena puoi, nei tempi previsti dal tuo contratto. L\'app non blocca l\'invio.</string>
 </resources>

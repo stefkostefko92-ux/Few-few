@@ -11,6 +11,7 @@ import { shiftMonth } from '../domain/month.js';
 import { dbDate, isoDate } from '../domain/worktime/time.js';
 import type { Tx } from '../http/deps.js';
 import { audit } from '../services/audit.js';
+import { loadPayrollSettings, lockPayrollSettings } from './config.js';
 import { lockDriver, lockMonth, purgeAtOf } from './data.js';
 
 /**
@@ -26,7 +27,8 @@ export type AbsenceRefusal =
   | 'ABSENCE_OVERLAP'
   | 'MONTH_CLOSED'
   | 'NOT_REQUESTED'
-  | 'NOT_ACTIVE';
+  | 'NOT_ACTIVE'
+  | 'ABSENCES_OFF';
 
 export interface NewAbsence {
   driverId: string;
@@ -73,6 +75,9 @@ export async function insertAbsence(
 ): Promise<Outcome> {
   const problem = absenceProblem(a);
   if (problem) return refuse(problem);
+  // Изключването държи същото заключване: записът след него вижда модула изключен (SPEC инв. 92).
+  await lockPayrollSettings(tx, companyId);
+  if (!(await loadPayrollSettings(tx, companyId)).absences) return refuse('ABSENCES_OFF');
   if (!(await lockDriver(tx, companyId, a.driverId))) return refuse('NOT_FOUND');
   const driver = await tx.driver.findUniqueOrThrow({
     where: { id: a.driverId },

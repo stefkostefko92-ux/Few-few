@@ -24,8 +24,8 @@ class AbsencesUiTest {
     private val now = Instant.parse("2026-12-05T07:00:00Z").toEpochMilli()
     private val info = HoursInfoDto(version = "v1", acknowledged = true, controller = "Trasporti Esempio Srl", absences = true)
 
-    private fun snapshot(list: List<AbsenceDto>?, read: Boolean = true) = HoursResponse(
-        enabled = true, punches = true, info = info.copy(acknowledged = read), month = "2026-12", status = "OPEN", absences = list,
+    private fun snapshot(list: List<AbsenceDto>?, read: Boolean = true, ccnl: String? = "LOGISTICA_TRASPORTO_MERCI") = HoursResponse(
+        enabled = true, punches = true, info = info.copy(acknowledged = read), month = "2026-12", status = "OPEN", absences = list, ccnl = ccnl,
     )
 
     private fun row(id: String, kind: String, status: String, origin: String = "DRIVER", from: String = "2026-12-09", to: String = from) =
@@ -86,6 +86,12 @@ class AbsencesUiTest {
         assertEquals(90, queuedRows.first().minutes)
         assertTrue("the protocol is said, never shown", queuedRows.last().protocol)
         assertTrue(queuedRows.none { it.cancellable })
+    }
+
+    @Test fun `the contract of the company picks the sickness reminder`() {
+        assertTrue(build(s = snapshot(emptyList()))!!.logistica)
+        assertFalse(build(s = snapshot(emptyList(), ccnl = "CUSTOM"))!!.logistica)
+        assertFalse("an older server says nothing: no CCNL article is quoted", build(s = snapshot(emptyList(), ccnl = null))!!.logistica)
     }
 
     @Test fun `new records only on the current month and after Ho letto`() {

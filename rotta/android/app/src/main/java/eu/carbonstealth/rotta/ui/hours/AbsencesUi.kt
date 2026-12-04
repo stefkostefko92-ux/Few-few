@@ -43,10 +43,16 @@ data class AbsencesUi(
     val canAdd: Boolean,
     /** Today in Rome: the day pickers start here. */
     val today: LocalDate,
+    /** The company is on CCNL Logistica: a sickness notice reminds of its 4 hours (art. 63). */
+    val logistica: Boolean = false,
 )
 
 internal object AbsencesUiBuilder {
-    fun build(month: YearMonth, isCurrent: Boolean, list: List<AbsenceDto>?, pending: List<OutboxOp>, infoRead: Boolean, nowMs: Long): AbsencesUi? {
+    const val LOGISTICA = "LOGISTICA_TRASPORTO_MERCI"
+
+    fun build(
+        month: YearMonth, isCurrent: Boolean, list: List<AbsenceDto>?, pending: List<OutboxOp>, infoRead: Boolean, nowMs: Long, ccnl: String?,
+    ): AbsencesUi? {
         if (list == null) return null
         val cancels = pending.filter { it.type == ABSENCE_CANCEL }.mapNotNull { AbsencePayload.of(it)?.absenceId }.toSet()
         val server = list.map { a ->
@@ -71,7 +77,10 @@ internal object AbsencesUiBuilder {
                 minutes = p.minutes, state = AbsenceState.QUEUED, protocol = p.protocol != null, cancellable = false, cancelQueued = false,
             )
         }
-        return AbsencesUi(server + queued, canAdd = isCurrent && infoRead, today = Instant.ofEpochMilli(nowMs).atZone(Times.ROME).toLocalDate())
+        return AbsencesUi(
+            server + queued, canAdd = isCurrent && infoRead, today = Instant.ofEpochMilli(nowMs).atZone(Times.ROME).toLocalDate(),
+            logistica = ccnl == LOGISTICA,
+        )
     }
 
     private fun stateOf(a: AbsenceDto): AbsenceState = when (a.status) {

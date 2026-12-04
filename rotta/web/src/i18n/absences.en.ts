@@ -4,7 +4,7 @@ import type { absencesIt } from './absences.it';
 export const absencesEn: Record<keyof typeof absencesIt, string> = {
   'abs.set.title': 'Absences',
   'abs.set.intro':
-    'Holidays, leave, sickness, work injury and other leave go into the month’s hours and into the files for the consultant. The kind of absence is special-category data (GDPR Art. 9): it is encrypted and only the owner, administrators and the payroll consultant see it. After it is turned on, drivers read the notice again in the app.',
+    'Annual leave, time off, sickness, work injury and statutory leave go into the month’s hours and into the files for the consultant. The kind of absence is special-category data (GDPR Art. 9): it is encrypted and only the Owner and Administrator roles, the payroll consultant and the driver concerned see it. Before turning it on, update the full notice for drivers and check the GDPR Art. 28 agreement with the payroll consultant. After it is turned on, drivers read the notice again in the app.',
   'abs.set.enabled': 'Absences on (agreement {v}).',
   'abs.set.disableHint':
     'When turned off, no new absences are recorded; those already recorded stay until they expire.',
@@ -15,8 +15,8 @@ export const absencesEn: Record<keyof typeof absencesIt, string> = {
   'abs.set.days5': '5 (Monday–Friday)',
   'abs.set.days6': '6 (Monday–Saturday)',
   'abs.set.codes': 'Absence codes',
-  'abs.kind.FERIE': 'Holiday',
-  'abs.kind.PERMESSO': 'Paid leave (hours)',
+  'abs.kind.FERIE': 'Annual leave',
+  'abs.kind.PERMESSO': 'Time off',
   'abs.kind.EX_FESTIVITA': 'Former public holiday',
   'abs.kind.MALATTIA': 'Sickness',
   'abs.kind.INFORTUNIO': 'Work injury',
@@ -25,7 +25,7 @@ export const absencesEn: Record<keyof typeof absencesIt, string> = {
   'abs.title': 'Absences this month',
   'abs.none': 'No absences this month.',
   'abs.managerNote':
-    'You only see approved absences, without the kind: the owner, administrators and the consultant see the kind.',
+    'You only see approved absences, without the kind: the Owner and Administrator roles, the consultant and the driver see the kind.',
   'abs.col.driver': 'Driver',
   'abs.col.period': 'Period',
   'abs.col.time': 'Duration',

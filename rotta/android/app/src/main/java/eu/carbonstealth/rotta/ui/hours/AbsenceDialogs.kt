@@ -78,11 +78,14 @@ internal fun RequestDialog(today: LocalDate, locale: Locale, dismiss: () -> Unit
 }
 
 /**
- * „Comunica malattia o infortunio“: the kind, the days and, if the driver has it, the certificate number — only the
- * number, said in so many words; the 4-hour reminder is a reminder and blocks nothing.
+ * „Comunica malattia o infortunio sul lavoro“: the kind, the days and, if the driver has it, the certificate number —
+ * only the number, said in so many words. The reminder follows the chosen kind and the company's contract
+ * ([AbsenceRules.noticeReminder]) and blocks nothing.
  */
 @Composable
-internal fun NoticeDialog(today: LocalDate, locale: Locale, dismiss: () -> Unit, send: (AbsenceKind, LocalDate, LocalDate, String?) -> Unit) {
+internal fun NoticeDialog(
+    today: LocalDate, locale: Locale, logistica: Boolean, dismiss: () -> Unit, send: (AbsenceKind, LocalDate, LocalDate, String?) -> Unit,
+) {
     var kind by rememberSaveable { mutableStateOf(AbsenceKind.MALATTIA) }
     var span by rememberSaveable(stateSaver = SpanSaver) { mutableStateOf(AbsenceSpan.of(today)) }
     val protocol = rememberTextFieldState()
@@ -90,7 +93,11 @@ internal fun NoticeDialog(today: LocalDate, locale: Locale, dismiss: () -> Unit,
     val protocolBad = number.isNotEmpty() && AbsenceRules.problem(kind, span.from, span.to, null, number) != null
     GlassDialog(stringResource(R.string.absence_notice), dismiss, dismissOnScrim = false) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.absence_notice_reminder), style = RottaType.Body)
+            Text(
+                stringResource(reminderText(AbsenceRules.noticeReminder(kind, logistica))),
+                style = RottaType.Body,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
             KindChoice(AbsenceKind.NOTICE, kind) { kind = it }
             Days(span, today, locale) { span = it }
             LabeledField(stringResource(R.string.absence_protocol), stringResource(R.string.absence_protocol_example), protocol, 30, KeyboardType.Ascii)
@@ -103,6 +110,12 @@ internal fun NoticeDialog(today: LocalDate, locale: Locale, dismiss: () -> Unit,
             GlassButton(stringResource(R.string.cancel), null, dismiss, Modifier.fillMaxWidth())
         }
     }
+}
+
+private fun reminderText(reminder: AbsenceRules.NoticeReminder): Int = when (reminder) {
+    AbsenceRules.NoticeReminder.SICKNESS_LOGISTICA -> R.string.absence_notice_reminder
+    AbsenceRules.NoticeReminder.INJURY -> R.string.absence_notice_reminder_injury
+    AbsenceRules.NoticeReminder.GENERIC -> R.string.absence_notice_reminder_custom
 }
 
 @Composable

@@ -29,6 +29,8 @@ data class HoursResponse(
     val corrections: List<CorrectionDto> = emptyList(),
     /** The driver's own absences touching the month (the current month: the next ones too); null — off, or an older server. */
     val absences: List<AbsenceDto>? = null,
+    /** The company's contract (`LOGISTICA_TRASPORTO_MERCI`, `CUSTOM`, a newer code); null — an older server. Picks the reminder of a notice. */
+    val ccnl: String? = null,
 )
 
 /** The information before the punches (art. 13 GDPR …): who, how long, and whether this version is read. */

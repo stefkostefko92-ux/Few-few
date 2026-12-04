@@ -165,7 +165,7 @@ class SyncEngine(
 
     /** True when every pending action got an answer. */
     private suspend fun pushOutbox(): Boolean {
-        val pending = dropReadsWhenOff(db.outbox().pending())
+        val pending = dropUnsendable(db.outbox().pending())
         if (pending.isEmpty()) return true
         val out = BatchSender.send(pending, maxBatch = MAX_OPS) { batch ->
             when (val r = api.sync(batch.map { dto(it) })) {
@@ -180,18 +180,28 @@ class SyncEngine(
                 ApiResult.Offline, ApiResult.Unauthorized -> Answer.Retry
             }
         }
-        if (out.rejected.isNotEmpty()) db.outbox().reject(out.rejected.map { it.opId })
+        // A refused absence keeps nothing on the phone — its kind and number are art. 9 data (inv. 49) — and is said once.
+        val (absences, others) = out.rejected.partition { it.type in ABSENCE_TYPES }
+        if (others.isNotEmpty()) db.outbox().reject(others.map { it.opId })
+        if (absences.isNotEmpty()) {
+            db.outbox().delete(absences.map { it.opId })
+            state.setHoursRejected(HoursRejection.ABSENCE)
+        }
         return !out.stoppedEarly
     }
 
     /**
-     * The company turned „Letta“ off after a read was queued: the read never leaves the phone (android/SPEC inv. 47).
-     * The last profile known decides; the server writes nothing in that case either (server inv. 86).
+     * What never leaves the phone: a read queued before the company turned „Letta“ off — the last profile known
+     * decides, the server writes nothing in that case either (android/SPEC inv. 47, server inv. 86) — and an absence
+     * this version cannot read, dropped rather than guessed and said once (inv. 49).
      */
-    private suspend fun dropReadsWhenOff(pending: List<OutboxOp>): List<OutboxOp> {
-        if (state.profile.value?.readReceipts != null) return pending
-        val (reads, rest) = pending.partition { it.type == STOP_READ }
-        if (reads.isNotEmpty()) db.outbox().delete(reads.map { it.opId })
+    private suspend fun dropUnsendable(pending: List<OutboxOp>): List<OutboxOp> {
+        val readsOff = state.profile.value?.readReceipts == null
+        val (drop, rest) = pending.partition {
+            (readsOff && it.type == STOP_READ) || (it.type in ABSENCE_TYPES && AbsencePayload.of(it) == null)
+        }
+        if (drop.isNotEmpty()) db.outbox().delete(drop.map { it.opId })
+        if (drop.any { it.type in ABSENCE_TYPES }) state.setHoursRejected(HoursRejection.ABSENCE)
         return rest
     }
 
@@ -218,6 +228,7 @@ class SyncEngine(
                 "APPLIED" -> {
                     if (stop != null && op.type != "PARCEL_SCAN") db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
                     if (op.type == STOP_READ) op.version?.let { db.trips().markRead(op.stopId, it) }
+                    if (op.type == ABSENCE_CANCEL) AbsencePayload.of(op)?.absenceId?.let { hours?.markCancelled(it) }
                 }
             }
         }
@@ -254,7 +265,7 @@ class SyncEngine(
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
     }
 
-    /** An unreadable payload goes out empty: the server's 400 isolates it, it never blocks the queue. */
+    /** An unreadable payload was dropped before ([dropUnsendable]); the empty one only satisfies the type. */
     private fun absenceDto(op: OutboxOp): SyncOpDto {
         val p = AbsencePayload.of(op) ?: AbsencePayload()
         return when (op.type) {

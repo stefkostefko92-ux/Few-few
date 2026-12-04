@@ -132,6 +132,7 @@ describe('Presenze на телефона — правните поправки (
     const r = (await hoursOf(h, dev, prev)).json;
     assert.equal(r.enabled, true);
     assert.equal(r.punches, false);
+    assert.equal(r.ccnl, 'LOGISTICA_TRASPORTO_MERCI', 'договорът решава напомнянето за болничния');
     assert.deepEqual(r.nextAllowed, []);
     assert.deepEqual(r.today, []);
     assert.equal(await punch('START', at(6, '06:00')), 'CONFLICT');
