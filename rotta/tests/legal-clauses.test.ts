@@ -182,23 +182,53 @@ test('88: поверителността — срок за запитвания�
   }
 });
 
-/** Срокът на дневника на грешките е числото, което ротацията изпълнява (deploy/logrotate.conf, retention-config.test.ts). */
-const ERROR_LOG_WORDS: Record<Lang, { days: string; old: string }> = {
-  it: { days: `entro ${ERROR_LOG_DAYS} giorni`, old: 'rotazione periodica' },
-  en: { days: `within ${ERROR_LOG_DAYS} days`, old: 'periodic log rotation' },
-  bg: { days: `в рамките на ${ERROR_LOG_DAYS} дни`, old: 'периодичната ротация' },
+/**
+ * Срокът на дневника на грешките е числото, което ротацията изпълнява (deploy/logrotate.conf, retention-config.test.ts).
+ * Запис за грешка при заявка носи и адреса ѝ — при връзките за клиентите с токена (nginx пише `request: "GET /t/…"`).
+ */
+const ERROR_LOG_WORDS: Record<
+  Lang,
+  { dpa: string; appLogs: string; privacy: string; old: string }
+> = {
+  it: {
+    dpa: `può contenerne l’indirizzo IP e l’indirizzo della pagina richiesta (per i collegamenti dei clienti comprende il token), che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni`,
+    appLogs: 'Log dell’applicazione:',
+    privacy: `può contenere l’indirizzo IP e l’indirizzo della pagina richiesta, che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni`,
+    old: 'rotazione periodica',
+  },
+  en: {
+    dpa: `may contain its IP address and the address of the requested page (for customer links this includes the token), which are deleted automatically within ${ERROR_LOG_DAYS} days`,
+    appLogs: 'Application logs:',
+    privacy: `it may contain the IP address and the address of the requested page, which are deleted automatically within ${ERROR_LOG_DAYS} days`,
+    old: 'periodic log rotation',
+  },
+  bg: {
+    dpa: `може да съдържа IP адреса ѝ и адреса на поисканата страница (при връзките за клиентите — с токена), които се изтриват автоматично в рамките на ${ERROR_LOG_DAYS} дни`,
+    appLogs: 'Логове на приложението:',
+    privacy: `може да съдържа IP адреса и адреса на поисканата страница, които се изтриват автоматично в рамките на ${ERROR_LOG_DAYS} дни`,
+    old: 'периодичната ротация',
+  },
 };
 
-test('67, 88: дневникът на грешките — изтрива се сам до ERROR_LOG_DAYS дни, в договора и в поверителността', () => {
+test('67, 88: дневникът на грешките — IP и адресът на заявката, изтриват се сами до ERROR_LOG_DAYS дни', () => {
   assert.equal(ERROR_LOG_DAYS, 15);
   for (const l of LANGS) {
     const w = ERROR_LOG_WORDS[l];
-    const all = docs(l).dpa.find((b) => 'lead' in b && b.lead === WORDS[l].allUsers);
-    assert.ok(all && 'text' in all, `${l}: ред за всички потребители`);
-    assert.ok(all.text.includes(w.days), `${l}: Приложение A — срокът`);
-    assert.ok(!text(docs(l).dpa).includes(w.old), `${l}: Приложение A — „до ротацията“ без срок`);
+    const dpa = docs(l).dpa;
+    const all = dpa.find((b) => 'lead' in b && b.lead === WORDS[l].allUsers);
+    assert.ok(
+      all && 'text' in all && all.text.includes(w.dpa),
+      `${l}: Приложение A — IP, адресът, срокът`,
+    );
+    assert.ok(!text(dpa).includes(w.old), `${l}: Приложение A — „до ротацията“ без срок`);
+    // „Никога токени“ важи за логовете на приложението; дневникът на грешките на nginx е описан горе.
+    const logs = dpa.find((b) => 'lead' in b && b.lead === w.appLogs);
+    assert.ok(logs, `${l}: мярката е за логовете на приложението`);
     const page = renderPage('privacy', l, { origin: 'https://rotta.example', plans: [] });
-    assert.ok(page.includes(w.days), `${l}: поверителността — срокът`);
+    assert.ok(
+      page.includes(w.privacy),
+      `${l}: поверителността — IP, адресът, срокът (подлогът са те)`,
+    );
     assert.ok(!page.includes(w.old), `${l}: поверителността — „с ротацията“ без срок`);
   }
 });
