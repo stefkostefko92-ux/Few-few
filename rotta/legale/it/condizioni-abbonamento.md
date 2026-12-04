@@ -2,7 +2,7 @@
 
 # Contratto di abbonamento a Rotta
 
-_Condizioni generali, versione 2026-12.3_
+_Condizioni generali, versione 2026-12.4_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 

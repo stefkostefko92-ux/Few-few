@@ -97,16 +97,24 @@ test('67, 12: Allegato A описва честотата, която сървъ�
 });
 
 test('67: приетите по-стари версии са замразени такива, каквито са били приети', () => {
-  assert.deepEqual(Object.keys(ARCHIVED_CONTRACTS).sort(), ['2026-12', '2026-12.2']);
+  assert.deepEqual(Object.keys(ARCHIVED_CONTRACTS).sort(), ['2026-12', '2026-12.2', '2026-12.3']);
+  assert.equal(CONTRACT_VERSION, '2026-12.4');
   assert.ok(
     !(CONTRACT_VERSION in ARCHIVED_CONTRACTS),
     'текущата версия идва от кода, не от архива',
   );
+  // Текстът не се „поправя“ със задна дата: всяка приета версия казва това, което е казвала.
+  const frozen: Record<string, RegExp[]> = {
+    '2026-12': [/frequenza 60–900 secondi/],
+    '2026-12.2': [/frequenza 60–900 secondi/],
+    '2026-12.3': [/frequenza 120–900 secondi/, /fino alla rotazione periodica dei log/],
+  };
   for (const [version, docs] of Object.entries(ARCHIVED_CONTRACTS)) {
     assert.match(text(docs.conditions), new RegExp(`versione ${version.replace('.', '\\.')}\\b`));
     assert.match(text(docs.dpa), new RegExp(`versione ${version.replace('.', '\\.')}\\b`));
-    // Текстът не се „поправя“ със задна дата: приетото Приложение A казваше 60–900.
-    assert.match(text(docs.dpa), /frequenza 60–900 secondi/, version);
+    const expected = frozen[version];
+    assert.ok(expected, `${version}: какво казва замразеният текст`);
+    for (const re of expected) assert.match(text(docs.dpa), re, version);
   }
 });
 

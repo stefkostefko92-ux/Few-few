@@ -1,4 +1,5 @@
 import type { Block } from '../../contract/document.js';
+import { ERROR_LOG_DAYS } from '../../contract/retention.js';
 import { SUPPLIER } from '../../contract/supplier.js';
 import { SAMPLING_SECONDS } from '../../domain/tracking.js';
 import { TRANSLATED_VERSION, supplierLineEn } from './common.js';
@@ -56,7 +57,7 @@ export function dpaEn(): Block[] {
   );
   li(
     'All users of the service (office, drivers, portal):',
-    'IP address, used in memory only to limit repeated requests (the application forgets it 15 minutes after the last attempt; the web server’s table is overwritten by new requests and cleared on restart); the server error log records only critical errors and, if one concerns a request, may contain its IP address until periodic log rotation.',
+    `IP address, used in memory only to limit repeated requests (the application forgets it 15 minutes after the last attempt; the web server’s table is overwritten by new requests and cleared on restart); the server error log records only critical errors and, if one concerns a request, may contain its IP address, which is deleted automatically within ${ERROR_LOG_DAYS} days.`,
   );
   p(
     '',

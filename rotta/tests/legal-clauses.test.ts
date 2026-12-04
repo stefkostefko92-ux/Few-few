@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { contractDocument, type Block } from '../src/contract/document.js';
 import { CONTRACT_TRANSLATIONS } from '../src/landing/legal/contract.js';
 import { renderPage } from '../src/landing/pages.js';
+import { ERROR_LOG_DAYS } from '../src/contract/retention.js';
 
 /**
- * Договорът 2026-12.3 и поверителността на трите езика (SPEC инв. 67, 88): решенията на собственика от 04.12.2026.
+ * Договорът 2026-12.4 и поверителността на трите езика (SPEC инв. 67, 88): решенията на собственика от 04.12.2026.
  * Преводът носи същата версия, затова тук се пазят самите клаузи, не само номерът на версията.
  */
 
@@ -178,5 +179,26 @@ test('88: поверителността — срок за запитвания�
     assert.ok(page.includes('Register S.p.A. — Register.it'), `${l}: името на Register`);
     assert.ok(!page.includes('Register.it S.p.A.'), `${l}: старото име на Register`);
     assert.ok(!page.includes(w.contradiction), `${l}: „никога на диск“ срещу дневника на грешките`);
+  }
+});
+
+/** Срокът на дневника на грешките е числото, което ротацията изпълнява (deploy/logrotate.conf, retention-config.test.ts). */
+const ERROR_LOG_WORDS: Record<Lang, { days: string; old: string }> = {
+  it: { days: `entro ${ERROR_LOG_DAYS} giorni`, old: 'rotazione periodica' },
+  en: { days: `within ${ERROR_LOG_DAYS} days`, old: 'periodic log rotation' },
+  bg: { days: `в рамките на ${ERROR_LOG_DAYS} дни`, old: 'периодичната ротация' },
+};
+
+test('67, 88: дневникът на грешките — изтрива се сам до ERROR_LOG_DAYS дни, в договора и в поверителността', () => {
+  assert.equal(ERROR_LOG_DAYS, 15);
+  for (const l of LANGS) {
+    const w = ERROR_LOG_WORDS[l];
+    const all = docs(l).dpa.find((b) => 'lead' in b && b.lead === WORDS[l].allUsers);
+    assert.ok(all && 'text' in all, `${l}: ред за всички потребители`);
+    assert.ok(all.text.includes(w.days), `${l}: Приложение A — срокът`);
+    assert.ok(!text(docs(l).dpa).includes(w.old), `${l}: Приложение A — „до ротацията“ без срок`);
+    const page = renderPage('privacy', l, { origin: 'https://rotta.example', plans: [] });
+    assert.ok(page.includes(w.days), `${l}: поверителността — срокът`);
+    assert.ok(!page.includes(w.old), `${l}: поверителността — „с ротацията“ без срок`);
   }
 });

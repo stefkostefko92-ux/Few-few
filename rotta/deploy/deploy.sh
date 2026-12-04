@@ -6,7 +6,7 @@
 #
 # Ред: тайните от стабилния път → проверка → портът е наш или свободен → build → бекъп на базата преди
 # миграцията → up (entrypoint-ът прилага `prisma migrate deploy`) → чака, докато на порта отговори именно
-# Rotta с жива база → vhost-ът от репото, щом има сертификат.
+# Rotta с жива база → vhost-ът от репото и ротацията на дневника му на грешките, щом има сертификат.
 #
 # Изход: 0 — жив; 3 — няма .env; 4 — контейнерите са сменени, но Rotta не отговаря (откат на кода);
 # 1 — спрян преди смяната (работещото не е пипано). ROTTA_SKIP_BACKUP=1 — без нов дъмп (при откат).
@@ -20,6 +20,8 @@ SHARED="${ROTTA_SHARED:-/opt/few-few/shared/rotta}"
 DOMAIN="${ROTTA_DOMAIN:-rotta.carbonstealth.eu}"
 NGINX_SITE="${ROTTA_NGINX_SITE:-/etc/nginx/sites-available/rotta}"
 NGINX_LINK="${ROTTA_NGINX_LINK:-/etc/nginx/sites-enabled/rotta}"
+NGINX_LOG_DIR="${ROTTA_NGINX_LOG_DIR:-/var/log/nginx/rotta}"
+LOGROTATE_FILE="${ROTTA_LOGROTATE_FILE:-/etc/logrotate.d/rotta}"
 LE_DIR="${ROTTA_LE_DIR:-/etc/letsencrypt}"
 HEALTH_WAIT="${ROTTA_HEALTH_WAIT:-120}"
 KEEP_BACKUPS="${ROTTA_KEEP_BACKUPS:-7}"
@@ -111,6 +113,17 @@ if command -v nginx >/dev/null 2>&1; then
     [ -f "$NGINX_SITE" ] && cp -f "$NGINX_SITE" "$NGINX_SITE.bak-$TS"
     sed "s/127\.0\.0\.1:4390/127.0.0.1:$PORT/g" "$conf" >"$NGINX_SITE"
     ln -sfn "$NGINX_SITE" "$NGINX_LINK"
+    # Дневникът на грешките: подпапка със собствена ротация (срокът е в договора, deploy/logrotate.conf).
+    # Симлинк не се следва като root (CWE-59) — отказ, човек проверява.
+    if [ -L "$NGINX_LOG_DIR" ]; then
+      warn "$NGINX_LOG_DIR е симлинк — не го пипам и не слагам ротацията (15-те дни НЕ са гарантирани); провери ръчно"
+    else
+      # `|| warn`: контейнерите вече са сменени — провал тук не бива да връща код „спрян преди смяната“.
+      install -d -o www-data -g adm -m 0755 "$NGINX_LOG_DIR" ||
+        warn "не мога да създам $NGINX_LOG_DIR — nginx -t ще падне и остава старият vhost"
+      install -m 0644 "$APP_DIR/deploy/logrotate.conf" "$LOGROTATE_FILE" ||
+        warn "не мога да сложа $LOGROTATE_FILE — обещаните 15 дни НЕ са гарантирани"
+    fi
     if nginx -t >/dev/null 2>&1; then
       systemctl reload nginx && ok "nginx: $DOMAIN"
     else
