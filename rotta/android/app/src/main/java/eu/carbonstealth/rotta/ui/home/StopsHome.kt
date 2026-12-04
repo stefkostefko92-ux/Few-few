@@ -69,7 +69,8 @@ fun StopsHomeContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Mo
 @Composable
 private fun StopList(stops: List<StopView>, nextId: String?, route: RouteEstimate?, openStop: (String) -> Unit) {
     val res = LocalResources.current
-    // With large text the word would break inside a 76dp tile: the kind moves on top of the place, on its own line.
+    // With large text the words would break in narrow columns: the kind goes on top and the state under the place,
+    // so the text has the whole width of the row (inv. 26).
     val largeText = LocalDensity.current.fontScale > LARGE_TEXT
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.tab_stops), style = RottaType.Title, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp).semantics { heading() })
@@ -90,11 +91,19 @@ private fun StopList(stops: List<StopView>, nextId: String?, route: RouteEstimat
                         stop.commessaCode?.let { Text(stringResource(R.string.commessa_code, it), style = RottaType.Caption) }
                         if (stop.conflict) Text(stringResource(R.string.conflict_note), style = RottaType.Caption.copy(color = Palette.Danger))
                         if (stop.id == nextId) route?.let { RouteLine(it, Modifier.padding(top = 4.dp)) }
+                        if (largeText) {
+                            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Glyph(icon, size = 20.dp, tint = tint)
+                                Text(stringResource(label), style = RottaType.Caption.copy(color = tint))
+                            }
+                        }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Glyph(icon, size = 24.dp, tint = tint)
-                        Text(stringResource(label), style = RottaType.Caption.copy(color = tint))
+                    if (!largeText) {
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Glyph(icon, size = 24.dp, tint = tint)
+                            Text(stringResource(label), style = RottaType.Caption.copy(color = tint))
+                        }
                     }
                 }
             }
