@@ -19,7 +19,7 @@ import { SESSION_COOKIE, officeOf, officeSession } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 const INVALID = (): HttpError => new HttpError(401, 'INVALID_CREDENTIALS');
-const TOTP_ROLES: Role[] = ['OWNER', 'ADMIN'];
+const TOTP_ROLES: Role[] = ['OWNER', 'ADMIN', 'PAYROLL'];
 
 const LoginBody = z.strictObject({
   email: z.string().trim().toLowerCase().max(254),

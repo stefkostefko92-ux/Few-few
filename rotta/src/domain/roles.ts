@@ -2,7 +2,15 @@
  * Ролите във фирмата (SPEC.md, раздел 2). Платформеният админ не е тук: той е флаг на потребителя и до данни
  * на фирма стига само през SupportGrant (C1).
  */
-export const ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'] as const;
+export const ROLES = [
+  'OWNER',
+  'ADMIN',
+  'MANAGER',
+  'DISPATCHER',
+  'DRIVER',
+  'VIEWER',
+  'PAYROLL',
+] as const;
 export type Role = (typeof ROLES)[number];
 
 const RANK: Record<Role, number> = {
@@ -12,6 +20,8 @@ const RANK: Record<Role, number> = {
   DISPATCHER: 3,
   DRIVER: 2,
   VIEWER: 1,
+  /** Консултантът по заплатите (SPEC инв. 91): ранг 0 — не минава нито една проверка `atLeast`. */
+  PAYROLL: 0,
 };
 
 export const isRole = (v: unknown): v is Role =>

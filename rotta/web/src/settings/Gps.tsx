@@ -18,6 +18,7 @@ const ERRORS: Record<string, MessageKey> = {
   ROUTE_CLAUSE_REQUIRED: 'gps.err.ROUTE_CLAUSE_REQUIRED',
   RECONSTRUCTION_NEEDS_ROUTE: 'gps.err.RECONSTRUCTION_NEEDS_ROUTE',
   PURPOSES_REQUIRED: 'gps.err.PURPOSES_REQUIRED',
+  CCNL_FORBIDS_DISCIPLINARY: 'gps.err.CCNL_FORBIDS_DISCIPLINARY',
 };
 
 /** Какво се следи, кой го вижда, с каква цел и пътят — като го вижда и шофьорът (SPEC инв. 12–20, 83). */

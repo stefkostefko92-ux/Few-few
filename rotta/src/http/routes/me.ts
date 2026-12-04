@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { driverCap } from '../../billing/cap.js';
 import { subscriptionOf } from '../../domain/subscription.js';
+import { loadPayrollSettings } from '../../payroll/config.js';
 import { loadProfile, seesPositions } from '../../services/tracking.js';
 import { parse } from '../errors.js';
 import { officeOf } from '../guards.js';
@@ -57,7 +58,9 @@ export function meRoute(deps: AppDeps): Router {
     const companies = (await officeMemberships(deps, o.userId)).map((m) => m.company);
     // GPS за уеба (инв. 80, 83): включен ли е профилът, вижда ли този вход позициите и пътя, с какви цели;
     // сървърът проверява пак при всяко четене.
-    const profile = o.companyId ? await loadProfile(deps.db, o.companyId) : null;
+    // Консултантът по заплатите не вижда нищо от GPS (инв. 91).
+    const profile =
+      o.companyId && o.role !== 'PAYROLL' ? await loadProfile(deps.db, o.companyId) : null;
     const live = profile ? seesPositions(profile, o) : false;
     const tracking = profile
       ? {
@@ -78,6 +81,10 @@ export function meRoute(deps: AppDeps): Router {
       platformAdmin: o.platformAdmin,
       support: o.support,
       tracking,
+      // Presenze (инв. 91): уебът показва страницата само при включен модул.
+      payroll: o.companyId
+        ? { enabled: (await loadPayrollSettings(deps.db, o.companyId)).enabled }
+        : null,
       prefs: { locale, theme, alertSound },
     });
   });

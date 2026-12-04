@@ -95,3 +95,11 @@ test('85: a commessa written by another dispatcher, or a trip that takes one, re
   FakeSource.last!.send('stop', { type: 'stop', tripId: 't1', stopId: 's1' });
   expect(commesse(), 'a stop alone does not change which commesse are free').toBe(2);
 });
+
+test('a payroll signal (punch, adjustment, month confirmed) refreshes only Presenze', () => {
+  const client = new QueryClient();
+  const spy = vi.spyOn(client, 'invalidateQueries');
+  renderHook(() => useLiveEvents(client, true));
+  FakeSource.last!.send('payroll', { type: 'payroll', driverId: 'd1' });
+  expect(spy.mock.calls.map((c) => c[0])).toEqual([{ queryKey: ['payroll'] }]);
+});

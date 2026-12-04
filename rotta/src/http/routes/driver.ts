@@ -161,6 +161,14 @@ export function driverRoutes(deps: AppDeps): Router {
       if (op.type === 'CHECKLIST_SUBMIT')
         events.emit(dev.companyId, { type: 'trip', tripId: op.tripId });
     }
+    if (
+      done.some(
+        (op) =>
+          op.type === 'SHIFT_PUNCH' || op.type === 'MONTH_CONFIRM' || op.type === 'MONTH_DISPUTE',
+      )
+    ) {
+      events.emit(dev.companyId, { type: 'payroll', driverId: dev.driverId });
+    }
     if (done.some((op) => op.type === 'CHAT_SEND')) {
       events.emit(dev.companyId, { type: 'chat', driverId: dev.driverId });
     }

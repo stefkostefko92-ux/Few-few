@@ -11,14 +11,15 @@ type Signal =
   | { type: 'chat'; driverId: string }
   | { type: 'deliveries'; driverId: string }
   | { type: 'report'; reportId: string; taken?: boolean }
-  | { type: 'commesse' };
+  | { type: 'commesse' }
+  | { type: 'payroll'; driverId: string };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
   const o = v as Record<string, unknown>;
   if (o.type === 'report') return typeof o.reportId === 'string';
   if (o.type === 'commesse') return true;
-  return o.type === 'chat' || o.type === 'deliveries'
+  return o.type === 'chat' || o.type === 'deliveries' || o.type === 'payroll'
     ? typeof o.driverId === 'string'
     : typeof o.tripId === 'string';
 }
@@ -72,6 +73,11 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['commesse'] });
         return;
       }
+      // Отметка, поправка или потвърждение на месеца (инв. 91): решетката и месецът се смятат наново.
+      if (data.type === 'payroll') {
+        void client.invalidateQueries({ queryKey: ['payroll'] });
+        return;
+      }
       if (data.type === 'deliveries') {
         void client.invalidateQueries({ queryKey: ['deliveries', data.driverId] });
         return;
@@ -99,6 +105,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
       'deliveries',
       'report',
       'commesse',
+      'payroll',
     ]) {
       source.addEventListener(type, onSignal as EventListener);
     }

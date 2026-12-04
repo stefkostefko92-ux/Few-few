@@ -39,13 +39,13 @@ export function dpaEn(): Block[] {
   h('2. Nature and purposes');
   p(
     '',
-    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; transport documents (consignment note, CMR); electronic invoices and trip costs; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
+    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of drivers’ working time, absences and business trips for payroll processing, if the Controller enables the “Presenze” module; transport documents (consignment note, CMR); electronic invoices and trip costs; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
   );
 
   h('3. Data subjects and categories of data');
   li(
     'Drivers:',
-    'first name, surname, phone, sign-in email, app language; device (label, push token, last connection); assigned trips and stops, outcomes, notes, odometer readings, vehicle checks; cash on delivery collected; messages with the office (deleted after 90 days); tracking sessions, breaks, positions (latitude and longitude). Speed is not collected. If the Controller uploads them: driver card number, activities recorded on the card (driving, work, availability, rest) and the original card file, kept 395 days; expiry dates of driving licence, CPC, driver card, ADR and medical check (the date only, never the result).',
+    'first name, surname, phone, sign-in email, app language; device (label, push token, last connection); assigned trips and stops, outcomes, notes, odometer readings, vehicle checks; cash on delivery collected; messages with the office (deleted after 90 days); tracking sessions, breaks, positions (latitude and longitude). Speed is not collected. If the Controller uploads them: driver card number, activities recorded on the card (driving, work, availability, rest) and the original card file, kept 395 days; expiry dates of driving licence, CPC, driver card, ADR and medical check (the date only, never the result). If the Controller enables the “Presenze” (attendance) module: payroll number and type of employment; start-of-shift, break and end-of-shift punches (phone time and time received, without position); office corrections with the reason; hours of each day by item (driving, other work, availability, break, ordinary, overtime, night, holiday); indicative warnings on working-time limits; confirmation or dispute of the month, with the answer about work done for other employers; absences (period, type with the payroll item code and, for sickness or injury, only the certificate protocol number, never the diagnosis); business trips (hours away from base, countries, overnight stays). These data are kept until 5 years after the end of the month they refer to.',
   );
   li(
     'Controller’s staff (office users):',
@@ -61,7 +61,7 @@ export function dpaEn(): Block[] {
   );
   p(
     '',
-    'The service does not require special categories of data (art. 9 GDPR) or criminal-offence data (art. 10 GDPR); the Controller undertakes not to upload them.',
+    'If the Controller enables the “Presenze” module, the service processes a single item of data concerning health (art. 9 GDPR): the fact that an absence is due to sickness or injury, with the certificate protocol number, for the Controller’s obligations in the field of employment law (art. 9(2)(b) GDPR); never diagnoses or medical documents. The service does not require other special categories of data or criminal-offence data (art. 10 GDPR); the Controller undertakes not to upload them, including in notes and reasons.',
   );
 
   h('4. Obligations of the Processor (art. 28(3))');
@@ -84,6 +84,10 @@ export function dpaEn(): Block[] {
   li(
     'h)',
     'make available the necessary information and allow audits with 30 days’ notice, at most once a year unless there is a breach; audit costs are borne by the Controller, unless the audit reveals a serious breach by the Processor.',
+  );
+  p(
+    '',
+    'The Controller may give its own processors, for example its payroll consultant, read-only access to attendance through the “Consulente del lavoro” (payroll consultant) role. The art. 28 GDPR agreement with them and the related instructions are the Controller’s responsibility; they are not sub-processors of the Processor (art. 6).',
   );
   p('', 'The Processor keeps the record required by art. 30(2) GDPR.');
 
@@ -186,7 +190,11 @@ export function dpaEn(): Block[] {
   );
   li(
     'Live positions and trip path:',
-    'no role sees positions until the Controller chooses so; every lookup requires a reason chosen from the list allowed by the Controller; path off by default, can be switched on only by the account holder with password and TOTP code and with the clause of the agreement or authorisation stated; the line is broken during breaks, between two sessions and where positions are missing; optional road reconstruction, computed at viewing time by a routing engine on the Processor’s servers (internal address mandatory), not stored, not exported, not logged, shown as an estimate; disciplinary use shown only for positions collected after the Controller declared it.',
+    'no role sees positions until the Controller chooses so; every lookup requires a reason chosen from the list allowed by the Controller; path off by default, can be switched on only by the account holder with password and TOTP code and with the clause of the agreement or authorisation stated; the line is broken during breaks, between two sessions and where positions are missing; optional road reconstruction, computed at viewing time by a routing engine on the Processor’s servers (internal address mandatory), not stored, not exported, not logged, shown as an estimate; disciplinary use shown only for positions collected after the Controller declared it; not available with the CCNL Logistica, Trasporto merci e Spedizione, which excludes disciplinary use of satellite devices (default setting).',
+  );
+  li(
+    'Presenze (attendance):',
+    'module off by default, can be switched on only by the account holder with password and TOTP code, accepting the version of this agreement that describes it; punches without position, separate from geolocation; punches and corrections are never deleted or changed: a correction is a new record with a reason and the cancellation stays recorded (the database refuses any other change); a closed month is a snapshot with a SHA-256 fingerprint that the database does not allow to be changed, and reopening produces a new version; the “Consulente del lavoro” role requires the TOTP code and sees only names, payroll numbers and attendance (no positions, trips, customers, messages or invoices); every read and export of attendance is logged; warnings on working-time limits are indicative and have no automatic effect; the absence type and the certificate protocol are encrypted with AES-256-GCM and visible only to the account holder, administrators, the payroll consultant and the driver concerned.',
   );
   li(
     'Audit:',

@@ -122,6 +122,39 @@ export function requireRole(min: Role) {
   };
 }
 
+/** Минимална роля или изрично изброените (например PAYROLL за четенето на Presenze, SPEC инв. 91). */
+export function requireRoleOr(min: Role, ...also: Role[]) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const o = officeOf(res);
+    companyOf(res);
+    if (!o.role || !(atLeast(o.role, min) || also.includes(o.role))) throw forbidden();
+    if (o.support && req.method !== 'GET') throw forbidden();
+    next();
+  };
+}
+
+/** Какво може консултантът по заплатите (SPEC инв. 91): `/me` (и своите предпочитания) и четенето на Presenze. */
+const PAYROLL_READ = [
+  /^\/me$/,
+  /^\/payroll\/drivers$/,
+  /^\/payroll\/months\/[^/]+$/,
+  /^\/payroll\/months\/[^/]+\/export\.(csv|xlsx)$/,
+  /^\/payroll\/drivers\/[^/]+\/months\/[^/]+$/,
+  /^\/payroll\/drivers\/[^/]+\/months\/[^/]+\/pdf$/,
+];
+
+/** Веднага след сесията: ролята PAYROLL стига само до списъка по-горе; всичко друго → 403 (allowlist). */
+export function payrollScope(req: Request, res: Response, next: NextFunction): void {
+  const o = officeOf(res);
+  if (o.role !== 'PAYROLL') return next();
+  const read =
+    (req.method === 'GET' || req.method === 'HEAD') && PAYROLL_READ.some((re) => re.test(req.path));
+  // Езикът и темата са негови предпочитания, не данни на фирмата.
+  const ok = read || (req.method === 'PATCH' && req.path === '/me');
+  if (!ok) throw forbidden();
+  next();
+}
+
 /**
  * Мастър панелът (SPEC инв. 63): само платформеният админ, и то не в сесия за поддръжка на фирма. Входът му
  * вече иска TOTP; промените искат и повторен вход.

@@ -40,3 +40,15 @@ export function assertXsd(xml: string): void {
   const errors = xsdErrors(xml);
   if (errors !== null) assert.fail(`XSD: ${errors}`);
 }
+
+/** Само добре оформен XML (без схема) — за частите на XLSX. */
+export function assertWellFormed(xml: string, name: string): void {
+  if (!hasXmllint()) return;
+  const file = join(mkdtempSync(join(tmpdir(), 'xml-')), 'f.xml');
+  writeFileSync(file, xml);
+  try {
+    execFileSync('xmllint', ['--noout', '--nonet', file], { stdio: 'pipe' });
+  } catch (e) {
+    assert.fail(`${name}: ${(e as { stderr?: Buffer }).stderr?.toString() ?? String(e)}`);
+  }
+}

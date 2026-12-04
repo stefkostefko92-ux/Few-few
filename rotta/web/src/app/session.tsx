@@ -9,7 +9,16 @@ const RANK: Record<Role, number> = {
   DISPATCHER: 3,
   DRIVER: 2,
   VIEWER: 1,
+  /** Консултантът по заплатите (SPEC инв. 91): под всяка стълба — вижда само Presenze. */
+  PAYROLL: 0,
 };
+
+/** Консултантът по заплатите: само Presenze, предпочитанията и паролата (сървърът — `payrollScope`). */
+export const isPayroll = (me: Me): boolean => me.role === 'PAYROLL' && !me.support;
+
+/** Presenze се вижда при включен модул от MANAGER нагоре и от консултанта (SPEC инв. 91). */
+export const seesPresenze = (me: Me): boolean =>
+  Boolean(me.company && me.payroll?.enabled) && (isPayroll(me) || can(me, 'MANAGER'));
 
 export function can(me: Me, min: Role): boolean {
   if (!me.role || me.support) return false;

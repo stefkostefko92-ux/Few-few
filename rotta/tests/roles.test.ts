@@ -11,7 +11,16 @@ import {
 } from '../src/domain/roles.js';
 
 test('стълбата: OWNER > ADMIN > MANAGER > DISPATCHER > DRIVER > VIEWER', () => {
-  assert.deepEqual(ROLES, ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER']);
+  // PAYROLL (инв. 91) е извън стълбата: ранг 0, само изрично позволените маршрути.
+  assert.deepEqual(ROLES, [
+    'OWNER',
+    'ADMIN',
+    'MANAGER',
+    'DISPATCHER',
+    'DRIVER',
+    'VIEWER',
+    'PAYROLL',
+  ]);
   assert.ok(atLeast('OWNER', 'ADMIN'));
   assert.ok(atLeast('DISPATCHER', 'DISPATCHER'));
   assert.ok(!atLeast('VIEWER', 'DISPATCHER'));
@@ -29,12 +38,13 @@ test('DRIVER няма вход в уеба; всички останали рол
 
 test('матрица „кой дава коя роля“ (M1)', () => {
   const expected: Record<Role, Role[]> = {
-    OWNER: ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'],
-    ADMIN: ['MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'],
+    OWNER: ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER', 'PAYROLL'],
+    ADMIN: ['MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER', 'PAYROLL'],
     MANAGER: [],
     DISPATCHER: [],
     DRIVER: [],
     VIEWER: [],
+    PAYROLL: [],
   };
   for (const actor of ROLES) {
     for (const target of ROLES) {
@@ -45,6 +55,10 @@ test('матрица „кой дава коя роля“ (M1)', () => {
       );
     }
   }
+});
+
+test('91: PAYROLL е под VIEWER — не минава нито една проверка по ранг', () => {
+  for (const r of ROLES) assert.equal(atLeast('PAYROLL', r), r === 'PAYROLL', r);
 });
 
 test('своята роля не се сменя; последният OWNER не се маха (M1)', () => {

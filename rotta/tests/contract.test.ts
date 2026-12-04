@@ -7,6 +7,8 @@ import { contractPdf } from '../src/contract/pdf.js';
 import { ARCHIVED_CONTRACTS } from '../src/contract/archive/index.js';
 import { SUPPLIER } from '../src/contract/supplier.js';
 import { SAMPLING_SECONDS } from '../src/domain/tracking.js';
+import { monthRange } from '../src/domain/month.js';
+import { purgeAtOf } from '../src/payroll/data.js';
 
 /** Готовият договор от мастър панела (SPEC инв. 67): нашите данни са вътре, клиентът попълва своите. */
 
@@ -96,9 +98,34 @@ test('67, 12: Allegato A описва честотата, която сървъ�
   assert.doesNotMatch(dpa, /frequenza 60–/);
 });
 
+test('67, 91: Presenze в договора — чл. 9 само с модула, без диагноза, консултантът е на Клиента, 5 години', () => {
+  const dpa = text(contractDocument({ kind: 'dpa', party: null, date: new Date() }));
+  assert.doesNotMatch(
+    dpa,
+    /Il servizio non richiede categorie particolari di dati \(art\. 9/,
+    'старото изречение',
+  );
+  assert.match(
+    dpa,
+    /Se il Titolare attiva il modulo «Presenze», il servizio tratta un solo dato relativo alla salute/,
+  );
+  assert.match(dpa, /art\. 9, par\. 2, lett\. b GDPR\); mai diagnosi né documenti sanitari/);
+  assert.match(dpa, /non sono sub-responsabili del Responsabile/);
+  assert.match(dpa, /timbrature senza posizione/);
+  assert.match(dpa, /non disponibile con il CCNL Logistica/);
+  // Срокът в договора е срокът в кода: краят на месеца + 5 години.
+  assert.match(dpa, /conservati fino a 5 anni dalla fine del mese/);
+  assert.equal(purgeAtOf('2026-11').getTime(), monthRange('2031-11').to.getTime());
+});
+
 test('67: приетите по-стари версии са замразени такива, каквито са били приети', () => {
-  assert.deepEqual(Object.keys(ARCHIVED_CONTRACTS).sort(), ['2026-12', '2026-12.2', '2026-12.3']);
-  assert.equal(CONTRACT_VERSION, '2026-12.4');
+  assert.deepEqual(Object.keys(ARCHIVED_CONTRACTS).sort(), [
+    '2026-12',
+    '2026-12.2',
+    '2026-12.3',
+    '2026-12.4',
+  ]);
+  assert.equal(CONTRACT_VERSION, '2026-12.5');
   assert.ok(
     !(CONTRACT_VERSION in ARCHIVED_CONTRACTS),
     'текущата версия идва от кода, не от архива',
@@ -108,6 +135,7 @@ test('67: приетите по-стари версии са замразени 
     '2026-12': [/frequenza 60–900 secondi/],
     '2026-12.2': [/frequenza 60–900 secondi/],
     '2026-12.3': [/frequenza 120–900 secondi/, /fino alla rotazione periodica dei log/],
+    '2026-12.4': [/entro 15 giorni/, /Il servizio non richiede categorie particolari di dati/],
   };
   for (const [version, docs] of Object.entries(ARCHIVED_CONTRACTS)) {
     assert.match(text(docs.conditions), new RegExp(`versione ${version.replace('.', '\\.')}\\b`));

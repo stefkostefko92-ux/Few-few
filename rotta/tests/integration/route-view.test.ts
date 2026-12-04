@@ -97,6 +97,8 @@ describe('пътят на курса (инв. 83)', { skip }, () => {
     h = await startHarness({ routing: { osrmUrl: osrm.url, geocoder: null } });
     A = await seedCompany(h, 'alfa');
     B = await seedCompany(h, 'beta');
+    // Дисциплинарната употреба е възможна само извън CCNL Logistica (SPEC инв. 91).
+    await h.db.payrollConfig.create({ data: { companyId: B.id, ccnl: 'CUSTOM', codes: {} } });
     disp = await login(h, A.users.DISPATCHER);
     viewer = await login(h, A.users.VIEWER);
     await enableTracking(h, A.id, {

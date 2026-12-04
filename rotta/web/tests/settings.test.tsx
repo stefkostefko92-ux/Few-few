@@ -51,7 +51,7 @@ test('an admin gives only the roles below admin and never changes their own', as
   const options = within(select)
     .getAllByRole('option')
     .map((o) => o.textContent);
-  expect(options).toEqual(['Responsabile', 'Dispatcher', 'Sola lettura']);
+  expect(options).toEqual(['Responsabile', 'Dispatcher', 'Sola lettura', 'Consulente del lavoro']);
   expect(
     screen.queryByRole('combobox', { name: 'Ruolo — Giulia Bianchi' }),
     'own role',

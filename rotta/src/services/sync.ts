@@ -13,6 +13,15 @@ import { applyOdometer, OdometerOp } from './odometer.js';
 import { postFromDriver } from './chat.js';
 import { recordReport } from './driver-reports.js';
 import { applyStopRead, StopReadOp } from './stop-read.js';
+import {
+  applyHoursInfoAck,
+  applyMonthAnswer,
+  applyShiftPunch,
+  HoursInfoAckOp,
+  MonthConfirmOp,
+  MonthDisputeOp,
+  ShiftPunchOp,
+} from './shift.js';
 import { completeIfDone } from './trip-done.js';
 import { lockTrip } from './trip-lock.js';
 
@@ -61,6 +70,11 @@ export const SyncOp = z.discriminatedUnion('type', [
   ChecklistSubmitOp,
   OdometerOp,
   StopReadOp,
+  // Часовете за заплатите (инв. 91).
+  ShiftPunchOp,
+  HoursInfoAckOp,
+  MonthConfirmOp,
+  MonthDisputeOp,
 ]);
 export type SyncOp = z.infer<typeof SyncOp>;
 export const SyncBody = z.strictObject({ ops: z.array(SyncOp).max(200) });
@@ -147,6 +161,13 @@ async function applyOp(
   }
   if (op.type === 'ODOMETER') {
     return { opId: op.opId, status: await applyOdometer(tx, dev, op, now) };
+  }
+  if (op.type === 'SHIFT_PUNCH')
+    return { opId: op.opId, status: await applyShiftPunch(tx, dev, op, now) };
+  if (op.type === 'HOURS_INFO_ACK')
+    return { opId: op.opId, status: await applyHoursInfoAck(tx, dev, op, now) };
+  if (op.type === 'MONTH_CONFIRM' || op.type === 'MONTH_DISPUTE') {
+    return { opId: op.opId, status: await applyMonthAnswer(tx, dev, op, now) };
   }
   if (op.type === 'CHECKLIST_SUBMIT') {
     return { opId: op.opId, status: await applyChecklist(tx, dev, op, now, reports) };

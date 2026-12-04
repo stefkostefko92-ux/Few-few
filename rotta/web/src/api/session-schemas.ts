@@ -4,7 +4,15 @@ import { z } from 'zod';
 
 const id = z.string();
 
-export const ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'] as const;
+export const ROLES = [
+  'OWNER',
+  'ADMIN',
+  'MANAGER',
+  'DISPATCHER',
+  'DRIVER',
+  'VIEWER',
+  'PAYROLL',
+] as const;
 export const Role = z.enum(ROLES);
 export type Role = z.infer<typeof Role>;
 
@@ -55,6 +63,8 @@ export const Me = z.object({
     })
     .nullable()
     .optional(),
+  /** Presenze (SPEC инв. 91): включен ли е модулът; стар сървър без полето → изключен. */
+  payroll: z.object({ enabled: z.boolean() }).nullable().optional(),
   /** alertSound — звукът при сигнал от шофьор (SPEC инв. 81); стар сървър без полето → със звук. */
   prefs: z.object({ locale: Locale, theme: Theme, alertSound: z.boolean().optional() }),
 });

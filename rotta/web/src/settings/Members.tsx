@@ -11,7 +11,7 @@ import { Dialog } from '@/ui/Dialog';
 import { SelectField, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 
-const OFFICE: Role[] = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'VIEWER'];
+const OFFICE: Role[] = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'VIEWER', 'PAYROLL'];
 const RANK: Record<Role, number> = {
   OWNER: 6,
   ADMIN: 5,
@@ -19,6 +19,7 @@ const RANK: Record<Role, number> = {
   DISPATCHER: 3,
   DRIVER: 2,
   VIEWER: 1,
+  PAYROLL: 0,
 };
 /** Като на сървъра (canAssignRole): OWNER дава всяка роля, ADMIN — само под своята. */
 const assignable = (actor: Role | null): Role[] =>

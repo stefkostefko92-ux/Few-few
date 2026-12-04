@@ -29,13 +29,13 @@ export function dpa(c: Ctx): Block[] {
   h('2. Natura e finalità');
   p(
     '',
-    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
+    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; rilevazione dell’orario di lavoro, delle assenze e delle trasferte degli autisti per l’elaborazione delle paghe, se il Titolare attiva il modulo «Presenze»; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
   );
 
   h('3. Interessati e categorie di dati');
   li(
     'Autisti:',
-    'nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito).',
+    'nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito). Se il Titolare attiva il modulo «Presenze»: matricola e tipo di rapporto; timbrature di inizio turno, pausa e fine turno (ora del telefono e ora di ricezione, senza posizione); rettifiche dell’ufficio con il motivo; ore di ogni giorno per voce (guida, altro lavoro, disponibilità, pausa, ordinarie, straordinarie, notturne, festive); segnalazioni indicative sui limiti dell’orario; conferma o contestazione del mese, con la risposta sul lavoro svolto per altri datori; assenze (periodo, tipo con il codice della voce paga e, per malattia o infortunio, il solo numero di protocollo del certificato, mai la diagnosi); trasferte (ore fuori sede, paesi, pernottamenti). Questi dati sono conservati fino a 5 anni dalla fine del mese a cui si riferiscono.',
   );
   li(
     'Personale del Titolare (utenti ufficio):',
@@ -51,7 +51,7 @@ export function dpa(c: Ctx): Block[] {
   );
   p(
     '',
-    'Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.',
+    'Se il Titolare attiva il modulo «Presenze», il servizio tratta un solo dato relativo alla salute (art. 9 GDPR): il fatto che un’assenza sia dovuta a malattia o infortunio, con il numero di protocollo del certificato, per gli obblighi del Titolare in materia di diritto del lavoro (art. 9, par. 2, lett. b GDPR); mai diagnosi né documenti sanitari. Il servizio non richiede altre categorie particolari di dati né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli, nemmeno nelle note e nei motivi.',
   );
 
   h('4. Obblighi del Responsabile (art. 28, par. 3)');
@@ -74,6 +74,10 @@ export function dpa(c: Ctx): Block[] {
   li(
     'h)',
     'mettere a disposizione le informazioni necessarie e consentire audit con preavviso di 30 giorni, al massimo una volta l’anno salvo violazione; i costi dell’audit sono a carico del Titolare, salvo che riveli una violazione grave del Responsabile.',
+  );
+  p(
+    '',
+    'Il Titolare può dare ai propri responsabili, ad esempio il consulente del lavoro, un accesso in sola lettura alle presenze con il ruolo «Consulente del lavoro». L’accordo dell’art. 28 GDPR con loro e le relative istruzioni spettano al Titolare; non sono sub-responsabili del Responsabile (art. 6).',
   );
   p('', 'Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.');
 
@@ -176,7 +180,11 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Posizioni dal vivo e percorso del viaggio:',
-    'nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato.',
+    'nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato; non disponibile con il CCNL Logistica, Trasporto merci e Spedizione, che esclude l’uso disciplinare degli strumenti satellitari (impostazione predefinita).',
+  );
+  li(
+    'Presenze:',
+    'modulo spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP, accettando la versione dell’accordo che lo descrive; timbrature senza posizione, separate dalla geolocalizzazione; timbrature e rettifiche non si cancellano né si modificano: una correzione è una nuova registrazione con motivo e l’annullamento resta registrato (il database rifiuta ogni altra modifica); il mese chiuso è un’istantanea con impronta SHA-256 che il database non consente di modificare e una riapertura produce una nuova versione; il ruolo «Consulente del lavoro» richiede il codice TOTP e vede solo nomi, matricole e presenze (nessuna posizione, viaggio, cliente, messaggio o fattura); ogni lettura ed esportazione delle presenze è registrata; le segnalazioni sui limiti dell’orario sono indicative e non producono effetti automatici; il tipo di assenza e il protocollo del certificato sono cifrati AES-256-GCM e li vedono solo titolare, amministratori, consulente del lavoro e l’autista interessato.',
   );
   li(
     'Audit:',

@@ -18,6 +18,8 @@ enum Role {
   DISPATCHER
   DRIVER
   VIEWER
+  /// Консултантът по заплатите (SPEC инв. 91): само Presenze и износът.
+  PAYROLL
 }
 
 enum TripStatus {
@@ -152,6 +154,10 @@ model Company {
   commessaStops      CommessaStop[]
   commessaCounters   CommessaCounter[]
   transportContracts TransportContract[]
+  payrollConfig      PayrollConfig?
+  shiftPunches       ShiftPunch[]
+  workAdjustments    WorkAdjustment[]
+  workMonths         WorkMonth[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -423,20 +429,26 @@ model SupportGrant {
 }
 
 model Driver {
-  id              String    @id @default(uuid()) @db.Uuid
-  companyId       String    @db.Uuid
-  firstName       String
-  lastName        String
-  phone           String?
+  id               String     @id @default(uuid()) @db.Uuid
+  companyId        String     @db.Uuid
+  firstName        String
+  lastName         String
+  phone            String?
   /// Език на приложението: it, bg, en, ro, es-419.
-  locale          String    @default("it")
-  active          Boolean   @default(true)
-  deactivatedAt   DateTime?
+  locale           String     @default("it")
+  active           Boolean    @default(true)
+  deactivatedAt    DateTime?
   /// Номерът на картата за тахограф — от първия внос на файл (SPEC инв. 69).
-  tachoCardNumber String?
+  tachoCardNumber  String?
   /// Акаунтът за входа с имейл и парола (SPEC инв. 39); без него — само QR.
-  userId          String?   @unique @db.Uuid
-  createdAt       DateTime  @default(now())
+  userId           String?    @unique @db.Uuid
+  createdAt        DateTime   @default(now())
+  /// Matricola за заплатите (SPEC инв. 91) — уникална във фирмата; null при повече шофьори е позволено.
+  payrollCode      String?
+  employment       Employment @default(EMPLOYEE)
+  /// Версията на информацията за часовете, която шофьорът е потвърдил (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970).
+  hoursInfoVersion String?
+  hoursInfoAt      DateTime?
 
   company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -455,6 +467,11 @@ model Driver {
   messages      Message[]
   checklistRuns ChecklistRun[]
 
+  shiftPunches    ShiftPunch[]
+  workAdjustments WorkAdjustment[]
+  workMonths      WorkMonth[]
+
+  @@unique([companyId, payrollCode])
   @@index([companyId, lastName])
 }
 
@@ -1475,4 +1492,165 @@ model FuelIncidence {
   updatedById String?   @db.Uuid
 
   @@unique([year, quarter, fuelClass])
+}
+
+// ── Часовете за заплатите — Presenze (SPEC инв. 91) ──
+
+enum Ccnl {
+  LOGISTICA_TRASPORTO_MERCI
+  CUSTOM
+}
+
+enum Employment {
+  EMPLOYEE
+  SELF_EMPLOYED
+  AGENCY
+}
+
+enum PunchKind {
+  START
+  BREAK_START
+  BREAK_END
+  END
+}
+
+enum PunchSource {
+  APP
+  OFFICE
+}
+
+enum WorkCategory {
+  WORK
+  AVAILABLE
+}
+
+enum WorkMonthStatus {
+  OPEN
+  CLOSED
+  CONFIRMED
+  DISPUTED
+}
+
+/// Настройките на фирмата за часовете. Модулът е изключен, докато OWNER не приеме договора (enabledAt).
+model PayrollConfig {
+  companyId       String    @id @db.Uuid
+  ccnl            Ccnl      @default(LOGISTICA_TRASPORTO_MERCI)
+  /// 39 ч по CCNL Logistica; 600–3600 (CHECK).
+  weeklyNormalMin Int       @default(2340)
+  nightFromMin    Int       @default(1320)
+  nightToMin      Int       @default(360)
+  /// Патронният празник „MM-DD“.
+  patronDay       String?
+  useTacho        Boolean   @default(true)
+  useApp          Boolean   @default(true)
+  csvSeparator    String    @default(";")
+  decimalComma    Boolean   @default(true)
+  /// Кодовете на перата за софтуера на консултанта: { ORDINARY, OVERTIME, NIGHT, HOLIDAY, SUNDAY, AVAILABLE }.
+  codes           Json
+  enabledAt       DateTime?
+  enabledById     String?   @db.Uuid
+  /// Версията на договора, приета при включването.
+  contractVersion String?
+  updatedAt       DateTime  @updatedAt
+  updatedById     String?   @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+/// Отметка на смяната. Не се трие и не се променя: поправката е нова отметка и анулиране с причина.
+model ShiftPunch {
+  id          String      @id @default(uuid()) @db.Uuid
+  companyId   String      @db.Uuid
+  driverId    String      @db.Uuid
+  kind        PunchKind
+  /// Часът на телефона (или въведеният от офиса).
+  at          DateTime
+  source      PunchSource
+  deviceId    String?     @db.Uuid
+  createdById String?     @db.Uuid
+  reason      String?
+  /// Сървърното време на записа.
+  receivedAt  DateTime    @default(now())
+  voidedAt    DateTime?
+  voidedById  String?     @db.Uuid
+  voidReason  String?
+  /// Краят на месеца + 5 години (решение на собственика от 04.12.2026).
+  purgeAt     DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, at])
+  @@index([driverId, at])
+  @@index([purgeAt])
+}
+
+/// Поправка на офиса към деня: минути в повече или в по-малко, винаги с причина.
+model WorkAdjustment {
+  id          String       @id @default(uuid()) @db.Uuid
+  companyId   String       @db.Uuid
+  driverId    String       @db.Uuid
+  date        DateTime     @db.Date
+  category    WorkCategory
+  minutes     Int
+  reason      String
+  createdById String       @db.Uuid
+  createdAt   DateTime     @default(now())
+  voidedAt    DateTime?
+  voidedById  String?      @db.Uuid
+  voidReason  String?
+  purgeAt     DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, date])
+  @@index([purgeAt])
+}
+
+/// Месецът на шофьора: OPEN → CLOSED → CONFIRMED или DISPUTED. Всяко затваряне е нова снимка.
+model WorkMonth {
+  id                String          @id @default(uuid()) @db.Uuid
+  companyId         String          @db.Uuid
+  driverId          String          @db.Uuid
+  /// YYYY-MM по Europe/Rome.
+  month             String
+  status            WorkMonthStatus @default(OPEN)
+  /// Версията на последната снимка; 0 — никога затварян.
+  version           Int             @default(0)
+  closedAt          DateTime?
+  closedById        String?         @db.Uuid
+  confirmedAt       DateTime?
+  confirmedDeviceId String?         @db.Uuid
+  /// Отговорът на шофьора: работил ли е при друг работодател (чл. 4, ал. 4 D.Lgs. 234/2007).
+  otherEmployer     Boolean?
+  disputedAt        DateTime?
+  disputeNote       String?
+  reopenedAt        DateTime?
+  reopenedById      String?         @db.Uuid
+  reopenReason      String?
+  purgeAt           DateTime
+
+  company Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver           @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  closes  WorkMonthClose[]
+
+  @@unique([driverId, month])
+  @@index([companyId, month])
+  @@index([purgeAt])
+}
+
+/// Снимката на затворения месец: детерминиран JSON и SHA-256. Не се променя (тригер).
+model WorkMonthClose {
+  id          String   @id @default(uuid()) @db.Uuid
+  workMonthId String   @db.Uuid
+  version     Int
+  json        String
+  sha256      String   @db.Char(64)
+  closedAt    DateTime
+  closedById  String   @db.Uuid
+
+  workMonth WorkMonth @relation(fields: [workMonthId], references: [id], onDelete: Cascade)
+
+  @@unique([workMonthId, version])
 }

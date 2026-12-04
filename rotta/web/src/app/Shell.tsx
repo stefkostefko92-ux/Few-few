@@ -10,7 +10,7 @@ import { ReportAlerts } from '@/reports/ReportAlerts';
 import { BrandMark } from '@/ui/BrandMark';
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
-import { can, useSession } from './session';
+import { can, isPayroll, seesPresenze, useSession } from './session';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import type { Role } from '@/api/schemas';
 
@@ -19,8 +19,11 @@ interface NavItem {
   icon: IconName;
   label: MessageKey;
   min?: Role;
-  /** `master` — само за платформения админ, не в поддръжка (SPEC инв. 63); `any` — и без фирма. */
-  scope?: 'master' | 'any';
+  /**
+   * `master` — само за платформения админ, не в поддръжка (SPEC инв. 63); `any` — и без фирма; `presenze` — при
+   * включен модул, от MANAGER нагоре и за консултанта (SPEC инв. 91).
+   */
+  scope?: 'master' | 'any' | 'presenze';
 }
 
 /** Менюто на групи по това, което офисът прави; група без видима страница не се показва. */
@@ -68,6 +71,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/fatture', icon: 'ReceiptLong', label: 'nav.invoices', min: 'MANAGER' },
       { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
+      { to: '/presenze', icon: 'Group', label: 'nav.presenze', scope: 'presenze' },
     ],
   },
   {
@@ -95,17 +99,21 @@ export function Shell({ live }: { live: boolean }) {
   const me = useSession();
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
-  const chats = useChats(Boolean(me.company));
-  const brand = useBrand(Boolean(me.company));
+  // Консултантът по заплатите стига само до Presenze: без чат, лого и сигнали (сървърът — 403).
+  const office = Boolean(me.company) && !isPayroll(me);
+  const chats = useChats(office);
+  const brand = useBrand(office);
   const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
   const dues = useDeadlineSummary(Boolean(me.company) && can(me, 'DISPATCHER'));
   const due = dues.data ? dues.data.overdue + dues.data.soon : 0;
-  const reports = useReportSummary(Boolean(me.company));
+  const reports = useReportSummary(office);
   const open = reports.data ?? 0;
   const visible = (n: NavItem) =>
     n.scope === 'master'
       ? me.platformAdmin && !me.support
-      : n.scope === 'any' || (Boolean(me.company) && (!n.min || can(me, n.min)));
+      : n.scope === 'presenze'
+        ? seesPresenze(me)
+        : n.scope === 'any' || (office && (!n.min || can(me, n.min)));
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter(visible) })).filter(
     (g) => g.items.length > 0,
   );
@@ -218,7 +226,7 @@ export function Shell({ live }: { live: boolean }) {
             {me.role && <span className="text-[13px] text-ink-3">{t(`role.${me.role}`)}</span>}
           </div>
           <div className="flex items-center gap-4 text-[13px]">
-            {me.company && (
+            {office && (
               <span className="flex items-center gap-2 text-ink-2" role="status">
                 <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
                 {live ? t('live.on') : t('live.off')}

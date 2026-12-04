@@ -6,7 +6,7 @@ import { useMe } from '@/api/queries';
 import { EntryI18n, I18nProvider } from '@/i18n/I18n';
 import { useLiveEvents } from '@/lib/live';
 import { Shell } from '@/app/Shell';
-import { SessionProvider } from '@/app/session';
+import { isPayroll, SessionProvider } from '@/app/session';
 import { useTheme } from '@/app/theme';
 import { Login } from '@/pages/Login';
 import { Board } from '@/pages/Board';
@@ -29,6 +29,7 @@ import { InvoiceDetail } from '@/pages/InvoiceDetail';
 import { Margins } from '@/pages/Margins';
 import { MapPage } from '@/pages/MapPage';
 import { Reports } from '@/pages/Reports';
+import { Presenze } from '@/pages/Presenze';
 import { Notice } from '@/ui/Page';
 
 // Само за платформения админ и за поканата: обикновеният офис не тегли този код.
@@ -60,8 +61,9 @@ export function App() {
 function Office() {
   const me = useMe();
   const qc = useQueryClient();
-  // Събитията на живо са на фирмата: платформеният админ без фирма няма поток (SPEC инв. 47, 63).
-  const live = useLiveEvents(qc, me.isSuccess && Boolean(me.data?.company));
+  // Събитията на живо са на фирмата: платформеният админ без фирма няма поток (SPEC инв. 47, 63), консултантът
+  // по заплатите — също (SPEC инв. 91).
+  const live = useLiveEvents(qc, me.isSuccess && Boolean(me.data?.company) && !isPayroll(me.data));
   useTheme(me.data?.prefs.theme ?? 'light');
 
   if (me.isPending) {
@@ -80,17 +82,21 @@ function Office() {
       </EntryI18n>
     );
   }
+  const home = !me.data.company ? (
+    <Navigate to="/master" replace />
+  ) : isPayroll(me.data) ? (
+    <Navigate to="/presenze" replace />
+  ) : (
+    <Board />
+  );
   return (
     <I18nProvider locale={me.data.prefs.locale}>
       <SessionProvider me={me.data}>
         <BrowserRouter>
           <Routes>
             <Route element={<Shell live={live} />}>
-              {/* Платформеният админ без фирма отива направо в мастър панела. */}
-              <Route
-                index
-                element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
-              />
+              {/* Платформеният админ без фирма отива направо в мастър панела; консултантът — в Presenze. */}
+              <Route index element={home} />
               {/* От публичната страница „Accedi“ (SPEC инв. 76): след входа — таблото. */}
               <Route path="accedi" element={<Navigate to="/" replace />} />
               <Route
@@ -122,6 +128,7 @@ function Office() {
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />
               <Route path="segnalazioni" element={<Reports />} />
+              <Route path="presenze" element={<Presenze />} />
               <Route path="impostazioni" element={<Settings />} />
               <Route
                 path="abbonamento"
@@ -131,10 +138,7 @@ function Office() {
                   </Suspense>
                 }
               />
-              <Route
-                path="*"
-                element={me.data.company ? <Board /> : <Navigate to="/master" replace />}
-              />
+              <Route path="*" element={home} />
             </Route>
           </Routes>
         </BrowserRouter>
