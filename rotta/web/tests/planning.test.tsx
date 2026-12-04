@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { Planning } from '@/pages/Planning';
+import { HOUR_PX, LANE_PX } from '@/planning/Timeline';
 import { blockOf, lanesOf } from '@/planning/timeline';
 import { clockOf, minuteOf } from '@/lib/format';
 import type { Me } from '@/api/schemas';
@@ -15,7 +16,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 const DISPATCHER = { ...ME, role: 'DISPATCHER' } as Me;
 const VIEWER = { ...ME, role: 'VIEWER' } as Me;
-const HOUR_PX = 56;
 
 test('85: the block runs from the start to the computed end, cut at midnight; overlaps go on lanes', () => {
   expect(blockOf({ startMinute: 480, durationS: 7200 })).toEqual({
@@ -269,6 +269,22 @@ test('85: commesse on the right — the day of loading first; „Pianifica“ pi
   expect(
     await screen.findByText('7/2026: aggiunta al viaggio di Mario Rossi.'),
   ).toBeInTheDocument();
+});
+
+test('85: big targets — an hour of at least 80 px, a row of at least 72 px; the hour under a dragged commessa shows', async () => {
+  expect(HOUR_PX).toBeGreaterThanOrEqual(80);
+  server();
+  at('/piano?d=2026-12-08');
+  await screen.findByRole('link', { name: 'AB123CD, 08:00–10:00, 2 fermate' });
+  expect(parseInt(laneOf('d2').style.height, 10)).toBeGreaterThanOrEqual(72);
+  expect(LANE_PX).toBeGreaterThanOrEqual(64);
+  fireEvent.dragOver(laneOf('d2'), {
+    clientX: 10 * HOUR_PX + 5,
+    ...transfer('text/rotta-commessa', 'k2'),
+  });
+  expect(within(laneOf('d2')).getByText('10:00')).toBeInTheDocument();
+  fireEvent.dragLeave(laneOf('d2'));
+  expect(within(laneOf('d2')).queryByText('10:00')).toBeNull();
 });
 
 test('85: a commessa dropped on a driver and an hour goes to the server with that hour', async () => {
