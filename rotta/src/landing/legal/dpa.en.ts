@@ -48,11 +48,15 @@ export function dpaEn(): Block[] {
   );
   li(
     'Controller’s staff (office users):',
-    'name, email, password hash, encrypted TOTP secret, role, sign-in attempts, audit log; IP address kept in memory only to limit attempts (at most 15 minutes), not written to logs.',
+    'name, email, password hash, encrypted TOTP secret, role, sign-in attempts, audit log.',
   );
   li(
     'End customers, senders, consignees:',
-    'company or personal name, VAT number, tax code, recipient code or PEC, email, phone, address; signature of receipt (image); photos and scans of documents; data of invoices issued by the Controller; date of last access to the portal (without IP address).',
+    'company or personal name, VAT number, tax code, recipient code or PEC, email, phone, address; signature of receipt (image); photos and scans of documents; data of invoices issued by the Controller; date of last access to the portal (the IP address is not stored with the access).',
+  );
+  li(
+    'All users of the service (office, drivers, portal):',
+    'IP address, used in memory only to limit repeated requests (the application forgets it 15 minutes after the last attempt; the web server’s table is overwritten by new requests and cleared on restart); the server error log records only critical errors and, if one concerns a request, may contain its IP address until periodic log rotation.',
   );
   p(
     '',
@@ -107,6 +111,10 @@ export function dpaEn(): Block[] {
     'converting stop addresses into coordinates: the address only (street, city, postcode, province, country).',
   );
   li(
+    'Register S.p.A. — Register.it (Italy, EU):',
+    'the Processor’s mailbox: data subject requests and communications with the Controller.',
+  );
+  li(
     'Google — Firebase Cloud Messaging:',
     'only if push notifications are enabled: the app’s push token and a synchronisation signal with no content (no name, address or position). Possible transfer to the USA (art. 7).',
   );
@@ -143,7 +151,7 @@ export function dpaEn(): Block[] {
   h('11. Final provisions');
   p(
     '',
-    'Liability: art. 82 GDPR and the Contract. In data protection matters this agreement prevails. Governing law and jurisdiction as in the Contract (art. 10: Bulgarian law, exclusive jurisdiction of Sofia).',
+    'Liability: art. 82 GDPR and the Contract. In data protection matters this agreement prevails. Governing law and jurisdiction as in the Contract (art. 10: Bulgarian law, exclusive jurisdiction of the courts having territorial jurisdiction over the city of Sofia).',
   );
 
   h('12. Technical and organisational measures (art. 32 GDPR)');
@@ -184,7 +192,10 @@ export function dpaEn(): Block[] {
     'the log accepts additions only (changes and deletions are refused by the database); every lookup of live and historical positions is logged with the reason, every export with date and author.',
   );
   li('Logs:', 'never coordinates, emails, tokens or invalid input values.');
-  li('Network:', 'HTTPS with HSTS, Content-Security-Policy, nosniff; the pages are not indexed.');
+  li(
+    'Network:',
+    'HTTPS with HSTS, Content-Security-Policy, nosniff; the service pages (private area, customer portal and links) are not indexed.',
+  );
   li(
     'Hosting and backup:',
     'EU (Germany); nightly backup of database and files, encrypted (GPG AES-256) with a separate key, kept 14 days.',

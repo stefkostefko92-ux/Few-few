@@ -38,11 +38,15 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Personale del Titolare (utenti ufficio):',
-    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.',
+    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.',
   );
   li(
     'Clienti finali, mittenti, destinatari:',
-    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (senza indirizzo IP).',
+    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).',
+  );
+  li(
+    'Tutti gli utenti del servizio (ufficio, autisti, portale):',
+    'indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP fino alla rotazione periodica dei log.',
   );
   p(
     '',
@@ -97,6 +101,10 @@ export function dpa(c: Ctx): Block[] {
     'conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).',
   );
   li(
+    'Register S.p.A. — Register.it (Italia, UE):',
+    'casella email del Responsabile: richieste degli interessati e comunicazioni con il Titolare.',
+  );
+  li(
     'Google — Firebase Cloud Messaging:',
     'solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).',
   );
@@ -133,7 +141,7 @@ export function dpa(c: Ctx): Block[] {
   h('11. Disposizioni finali');
   p(
     '',
-    'Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, foro esclusivo di Sofia).',
+    'Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, competenza esclusiva dei giudici territorialmente competenti per la città di Sofia).',
   );
 
   h('12. Misure tecniche e organizzative (art. 32 GDPR)');
@@ -174,7 +182,10 @@ export function dpa(c: Ctx): Block[] {
     'il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.',
   );
   li('Log:', 'mai coordinate, email, token o valori di input non validi.');
-  li('Rete:', 'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.');
+  li(
+    'Rete:',
+    'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.',
+  );
   li(
     'Hosting e backup:',
     'UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.',

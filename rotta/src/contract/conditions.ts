@@ -3,7 +3,8 @@ import { SUPPLIER } from './supplier.js';
 
 /**
  * Условията за абонамента (SPEC инв. 65–67) — италиански, готови за подпис. Решенията на собственика: българско
- * право и съд в София, ЕИК с 20 %, 60 дни до изтриването, 12 месеца само четене. Не е правен съвет.
+ * право и съдилищата с местна подсъдност за град София, ЕИК с 20 %, 60 дни до изтриването, 12 месеца само четене; основанието в чл. 9.2
+ * (04.12.2026). Не е правен съвет.
  */
 export function conditions(c: Ctx): Block[] {
   const b: Block[] = [];
@@ -160,7 +161,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '9.2',
-    `Per i dati dell’impresa e delle persone di contatto (titolare dell’account, legale rappresentante: nome, email, ruolo) il Fornitore è titolare del trattamento. Finalità: esecuzione del Contratto, fatturazione e obblighi fiscali; base giuridica: art. 6, par. 1, lett. b) e c) GDPR. Destinatari: Revolut Bank UAB (pagamenti), Sendinblue SAS (invio delle email), consulenti contabili e fiscali del Fornitore. Conservazione: per la durata del Contratto e poi per il periodo richiesto dalla legge fiscale e contabile bulgara (art. 121, c. 1 ZDDS). Gli interessati hanno i diritti degli artt. 15–22 GDPR e possono presentare reclamo al Garante per la protezione dei dati personali o alla Commissione bulgara per la protezione dei dati personali. Contatto: ${SUPPLIER.privacyEmail}.`,
+    `Per i dati dell’impresa e delle persone di contatto (titolare dell’account, legale rappresentante: nome, email, ruolo, forniti dal Cliente) il Fornitore è titolare del trattamento. Finalità: esecuzione del Contratto, fatturazione e obblighi fiscali. Basi giuridiche: legittimo interesse del Fornitore a gestire il rapporto con il Cliente (art. 6, par. 1, lett. f GDPR); se il Cliente è un imprenditore individuale, esecuzione del Contratto di cui è parte (lett. b); per la fatturazione e la conservazione dei documenti, obbligo di legge (lett. c). Destinatari: Revolut Bank UAB (pagamenti, come titolare autonomo), Sendinblue SAS — Brevo (invio delle email), Register S.p.A. — Register.it (casella email del Fornitore), consulenti contabili e fiscali del Fornitore e, quando la legge lo impone, le autorità fiscali. Conservazione: dati delle fatture e dei documenti contabili per il periodo richiesto dalla legge fiscale e contabile bulgara (art. 121, c. 1 ZDDS); gli altri dati delle persone di contatto per la durata del Contratto e poi per 5 anni, per la tutela dei diritti (prescrizione generale, art. 110 ZZD). Gli interessati hanno i diritti degli artt. 15–22 GDPR, compresa l’opposizione al trattamento basato sul legittimo interesse (art. 21), e possono presentare reclamo al Garante per la protezione dei dati personali o alla Commissione bulgara per la protezione dei dati personali. Contatto: ${SUPPLIER.privacyEmail}.`,
   );
 
   h('10. Legge applicabile e foro');
@@ -170,7 +171,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '10.2',
-    'Per ogni controversia è competente in via esclusiva il giudice di Sofia, Bulgaria (art. 25 Reg. (UE) n. 1215/2012).',
+    'La competenza esclusiva per ogni controversia spetta ai giudici territorialmente competenti per la città di Sofia (Sofia-grad), Bulgaria (art. 25 Reg. (UE) n. 1215/2012).',
   );
   p(
     '10.3',

@@ -6,7 +6,8 @@ import type { LegalText } from './types.js';
 /**
  * Поверителност и бисквитки на сайта и услугата (SPEC инв. 88). Само фактите от кода: nginx без дневник на
  * посещенията, IP само в паметта (лимитът на опитите в приложението — 15 мин.; таблицата на nginx — без срок, само
- * в паметта), една техническа бисквитка след вход, без статистика и без външни ресурси. Не е правен съвет — преглед от Правния Разбирач и от човек преди пускане.
+ * в паметта; единственото изключение е дневникът на грешките само `crit`), една техническа бисквитка след вход, без
+ * статистика и без външни ресурси; запитванията без договор — 12 месеца след последния контакт на лицето; без DPO. Не е правен съвет — преглед от Правния Разбирач и от човек преди пускане.
  */
 const P = SUPPLIER.privacyEmail;
 
@@ -30,14 +31,14 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Chi è il titolare del trattamento?',
         paras: [
-          `${SUPPLIER.name} (${SUPPLIER.nameBg}), ${SUPPLIER_ADDRESS.it}, EIK ${SUPPLIER.eik}. Per ogni domanda sulla privacy: ${P}.`,
+          `${SUPPLIER.name} (${SUPPLIER.nameBg}), ${SUPPLIER_ADDRESS.it}, EIK ${SUPPLIER.eik}. Non abbiamo designato un responsabile della protezione dei dati (DPO): per ogni domanda sulla privacy scrivi a ${P}.`,
         ],
       },
       {
         h2: 'Quali dati raccogliamo quando visiti il sito?',
         paras: [
           'Quasi nessuno. Le pagine pubbliche non usano cookie, strumenti di statistica o pubblicità, né servizi esterni: caratteri, immagini e script arrivano dal nostro server. Il server web non tiene un registro delle visite.',
-          'Per proteggere il servizio dalle richieste ripetute, l’indirizzo IP di chi visita il sito o usa il servizio è usato solo nella memoria del server e non viene mai scritto su disco: l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; il server web lo tiene in una tabella in memoria che viene sovrascritta dalle nuove richieste e svuotata al riavvio. Il registro degli errori del server annota solo gli errori critici: se uno riguarda una richiesta, può contenere l’indirizzo IP e si cancella automaticamente con la rotazione periodica dei log. Base giuridica: legittimo interesse alla sicurezza del servizio (art. 6, par. 1, lett. f GDPR).',
+          'Per proteggere il servizio dalle richieste ripetute, l’indirizzo IP di chi visita il sito o usa il servizio è tenuto solo nella memoria del server: l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; il server web lo tiene in una tabella che viene sovrascritta dalle nuove richieste e svuotata al riavvio. L’unica eccezione è il registro degli errori del server, che annota solo gli errori critici: se uno riguarda una richiesta, può contenere l’indirizzo IP e si cancella automaticamente con la rotazione periodica dei log. Base giuridica: legittimo interesse alla sicurezza del servizio (art. 6, par. 1, lett. f GDPR).',
         ],
       },
       {
@@ -50,7 +51,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Cosa succede se ci scrivi o ci chiami?',
         paras: [
-          'Usiamo il tuo nome, l’email o il telefono e il contenuto del messaggio solo per risponderti e, se lo chiedi, per preparare una prova o un’offerta per la tua azienda. Base giuridica: il nostro legittimo interesse a rispondere alle richieste delle aziende (art. 6, par. 1, lett. f GDPR); se scrivi come imprenditore individuale, le misure precontrattuali che chiedi (lett. b). Li conserviamo per il tempo necessario a seguire la richiesta; se nasce un contratto, vale quanto indicato nelle condizioni. Fornirli non è obbligatorio, ma senza non possiamo risponderti.',
+          'Usiamo il tuo nome, l’email o il telefono e il contenuto del messaggio solo per risponderti e, se lo chiedi, per preparare una prova o un’offerta per la tua azienda. Base giuridica: il nostro legittimo interesse a rispondere alle richieste delle aziende (art. 6, par. 1, lett. f GDPR); se scrivi come imprenditore individuale, le misure precontrattuali che chiedi (lett. b). Se non nasce un contratto, li cancelliamo 12 mesi dopo il tuo ultimo contatto con noi; se nasce, vale quanto indicato nelle condizioni. Fornirli non è obbligatorio, ma senza non possiamo risponderti.',
         ],
       },
       {
@@ -75,7 +76,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
         items: [
           'netcup GmbH (Germania): server, database e backup.',
           'Sendinblue SAS — Brevo (Francia): invio delle email del servizio.',
-          'Register.it S.p.A. (Italia): la casella email che riceve i messaggi che ci invii.',
+          'Register S.p.A. — Register.it (Italia): la casella email che riceve i messaggi che ci invii.',
           'OpenCage GmbH (Germania): conversione degli indirizzi delle fermate in coordinate, solo l’indirizzo.',
           'Revolut Bank UAB (Lituania): pagamento degli abbonamenti.',
           'Consulenti contabili e fiscali del fornitore (Bulgaria) e, quando la legge lo impone, le autorità fiscali: solo per i dati delle aziende abbonate.',
@@ -115,14 +116,14 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Who is the controller?',
         paras: [
-          `${SUPPLIER.name} (${SUPPLIER.nameBg}), ${SUPPLIER_ADDRESS.en}, EIK ${SUPPLIER.eik}. For any privacy question: ${P}.`,
+          `${SUPPLIER.name} (${SUPPLIER.nameBg}), ${SUPPLIER_ADDRESS.en}, EIK ${SUPPLIER.eik}. We have not appointed a data protection officer (DPO): for any privacy question, write to ${P}.`,
         ],
       },
       {
         h2: 'What data do we collect when you visit the website?',
         paras: [
           'Almost none. The public pages use no cookies, no analytics or advertising tools and no external services: fonts, images and scripts come from our own server. The web server keeps no log of visits.',
-          'To protect the service from repeated requests, the IP address of anyone who visits the website or uses the service is used only in the server’s memory and is never written to disk: the application forgets it 15 minutes after the last attempt; the web server keeps it in an in-memory table that is overwritten by new requests and cleared on restart. The server error log records only critical errors: if one concerns a request, it may contain the IP address and it is deleted automatically by periodic log rotation. Legal basis: legitimate interest in the security of the service (art. 6(1)(f) GDPR).',
+          'To protect the service from repeated requests, the IP address of anyone who visits the website or uses the service is kept only in the server’s memory: the application forgets it 15 minutes after the last attempt; the web server keeps it in a table that is overwritten by new requests and cleared on restart. The only exception is the server error log, which records only critical errors: if one concerns a request, it may contain the IP address and it is deleted automatically by periodic log rotation. Legal basis: legitimate interest in the security of the service (art. 6(1)(f) GDPR).',
         ],
       },
       {
@@ -135,7 +136,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'What happens if you write to us or call us?',
         paras: [
-          'We use your name, email or phone and the content of your message only to answer you and, if you ask, to prepare a trial or an offer for your company. Legal basis: our legitimate interest in answering business enquiries (art. 6(1)(f) GDPR); if you write as a sole trader, the pre-contractual steps you request (point (b)). We keep them as long as needed to follow up your request; if a contract follows, the terms apply. Providing them is not mandatory, but without them we cannot answer.',
+          'We use your name, email or phone and the content of your message only to answer you and, if you ask, to prepare a trial or an offer for your company. Legal basis: our legitimate interest in answering business enquiries (art. 6(1)(f) GDPR); if you write as a sole trader, the pre-contractual steps you request (point (b)). If no contract follows, we delete them 12 months after your last contact with us; if one does, the terms apply. Providing them is not mandatory, but without them we cannot answer.',
         ],
       },
       {
@@ -160,7 +161,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
         items: [
           'netcup GmbH (Germany): servers, database and backups.',
           'Sendinblue SAS — Brevo (France): sending the service’s emails.',
-          'Register.it S.p.A. (Italy): the mailbox that receives the messages you send us.',
+          'Register S.p.A. — Register.it (Italy): the mailbox that receives the messages you send us.',
           'OpenCage GmbH (Germany): converting stop addresses into coordinates, the address only.',
           'Revolut Bank UAB (Lithuania): subscription payments.',
           'The provider’s accounting and tax advisers (Bulgaria) and, where the law requires, the tax authorities: only for data about subscribing companies.',
@@ -200,14 +201,14 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Кой е администраторът?',
         paras: [
-          `${SUPPLIER.name} (${SUPPLIER.nameBg}), ${SUPPLIER_ADDRESS.bg}, ЕИК ${SUPPLIER.eik}. За всеки въпрос за поверителността: ${P}.`,
+          `${SUPPLIER.name} (${SUPPLIER.nameBg}), ${SUPPLIER_ADDRESS.bg}, ЕИК ${SUPPLIER.eik}. Не сме определили длъжностно лице по защита на данните (DPO): за всеки въпрос за поверителността пиши на ${P}.`,
         ],
       },
       {
         h2: 'Какви данни събираме, когато посещаваш сайта?',
         paras: [
           'Почти никакви. Публичните страници не ползват бисквитки, инструменти за статистика или реклама, нито външни услуги: шрифтовете, снимките и скриптовете идват от нашия сървър. Уеб сървърът не води дневник на посещенията.',
-          'За да пазим услугата от повторни заявки, IP адресът на всеки, който посещава сайта или ползва услугата, се ползва само в паметта на сървъра и никога не се записва на диск: приложението го забравя 15 минути след последния опит; уеб сървърът го държи в таблица в паметта, която се презаписва от новите заявки и се изчиства при рестарт. Дневникът на грешките на сървъра записва само критичните грешки: ако някоя засяга заявка, може да съдържа IP адреса и се изтрива автоматично с периодичната ротация на логовете. Правно основание: законен интерес от сигурността на услугата (чл. 6, пар. 1, буква е) GDPR).',
+          'За да пазим услугата от повторни заявки, IP адресът на всеки, който посещава сайта или ползва услугата, се пази само в паметта на сървъра: приложението го забравя 15 минути след последния опит; уеб сървърът го държи в таблица, която се презаписва от новите заявки и се изчиства при рестарт. Единственото изключение е дневникът на грешките на сървъра, който записва само критичните грешки: ако някоя засяга заявка, може да съдържа IP адреса и се изтрива автоматично с периодичната ротация на логовете. Правно основание: законен интерес от сигурността на услугата (чл. 6, пар. 1, буква е) GDPR).',
         ],
       },
       {
@@ -220,7 +221,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Какво става, ако ни пишеш или се обадиш?',
         paras: [
-          'Ползваме името, имейла или телефона ти и съдържанието на съобщението само за да ти отговорим и, ако поискаш, за да подготвим пробен период или оферта за фирмата ти. Правно основание: законният ни интерес да отговаряме на запитвания от фирми (чл. 6, пар. 1, буква е) GDPR); ако пишеш като едноличен търговец — преддоговорните стъпки, които поискаш (буква б). Пазим ги толкова, колкото е нужно, за да довършим запитването; ако последва договор, важат условията. Не е задължително да ги дадеш, но без тях не можем да ти отговорим.',
+          'Ползваме името, имейла или телефона ти и съдържанието на съобщението само за да ти отговорим и, ако поискаш, за да подготвим пробен период или оферта за фирмата ти. Правно основание: законният ни интерес да отговаряме на запитвания от фирми (чл. 6, пар. 1, буква е) GDPR); ако пишеш като едноличен търговец — преддоговорните стъпки, които поискаш (буква б). Ако не последва договор, ги изтриваме 12 месеца след последния ти контакт с нас; ако последва — важат условията. Не е задължително да ги дадеш, но без тях не можем да ти отговорим.',
         ],
       },
       {
@@ -245,7 +246,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
         items: [
           'netcup GmbH (Германия): сървъри, база данни и резервни копия.',
           'Sendinblue SAS — Brevo (Франция): изпращане на имейлите на услугата.',
-          'Register.it S.p.A. (Италия): пощенската кутия, която получава съобщенията ти до нас.',
+          'Register S.p.A. — Register.it (Италия): пощенската кутия, която получава съобщенията ти до нас.',
           'OpenCage GmbH (Германия): превръщане на адресите на спирките в координати, само адресът.',
           'Revolut Bank UAB (Литва): плащане на абонаментите.',
           'Счетоводните и данъчните консултанти на доставчика (България) и, когато законът изисква, данъчните органи: само за данните на абонираните фирми.',

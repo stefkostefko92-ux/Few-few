@@ -165,7 +165,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '9.2',
-    `For data about the business and its contact persons (account holder, legal representative: name, email, role) the Supplier is the controller. Purposes: performance of the Contract, invoicing and tax obligations; legal basis: art. 6(1)(b) and (c) GDPR. Recipients: Revolut Bank UAB (payments), Sendinblue SAS (sending emails), the Supplier’s accounting and tax advisers. Retention: for the term of the Contract and then for the period required by Bulgarian tax and accounting law (art. 121(1) ZDDS). Data subjects have the rights in arts. 15–22 GDPR and may lodge a complaint with the Italian Data Protection Authority (Garante per la protezione dei dati personali) or the Bulgarian Commission for Personal Data Protection. Contact: ${SUPPLIER.privacyEmail}.`,
+    `For data about the business and its contact persons (account holder, legal representative: name, email, role, provided by the Customer) the Supplier is the controller. Purposes: performance of the Contract, invoicing and tax obligations. Legal bases: the Supplier’s legitimate interest in managing the relationship with the Customer (art. 6(1)(f) GDPR); where the Customer is a sole trader, performance of the Contract to which they are party (point (b)); for invoicing and keeping records, a legal obligation (point (c)). Recipients: Revolut Bank UAB (payments, as an independent controller), Sendinblue SAS — Brevo (sending emails), Register S.p.A. — Register.it (the Supplier’s mailbox), the Supplier’s accounting and tax advisers and, where the law requires, the tax authorities. Retention: invoice and accounting data for the period required by Bulgarian tax and accounting law (art. 121(1) ZDDS); other contact-person data for the term of the Contract and then for 5 years to protect legal claims (general limitation period, art. 110 ZZD). Data subjects have the rights in arts. 15–22 GDPR, including the right to object to processing based on legitimate interest (art. 21), and may lodge a complaint with the Italian Data Protection Authority (Garante per la protezione dei dati personali) or the Bulgarian Commission for Personal Data Protection. Contact: ${SUPPLIER.privacyEmail}.`,
   );
 
   h('10. Governing law and jurisdiction');
@@ -175,7 +175,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '10.2',
-    'The courts of Sofia, Bulgaria, have exclusive jurisdiction over any dispute (art. 25 of Regulation (EU) No 1215/2012).',
+    'The courts having territorial jurisdiction over the city of Sofia (Sofia-grad), Bulgaria, have exclusive jurisdiction over any dispute (art. 25 of Regulation (EU) No 1215/2012).',
   );
   p(
     '10.3',

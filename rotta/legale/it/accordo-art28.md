@@ -21,8 +21,9 @@ Conservazione, organizzazione, consultazione, trasmissione, esportazione e cance
 ## 3. Interessati e categorie di dati
 
 - **Autisti:** nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito).
-- **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; indirizzo IP tenuto solo in memoria per limitare i tentativi (al massimo 15 minuti), non registrato nei log.
-- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (senza indirizzo IP).
+- **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.
+- **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).
+- **Tutti gli utenti del servizio (ufficio, autisti, portale):** indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP fino alla rotazione periodica dei log.
 Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.
 
 ## 4. Obblighi del Responsabile (art. 28, par. 3)
@@ -50,6 +51,7 @@ Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.
 - **netcup GmbH (Germania, UE):** hosting di server, database e backup.
 - **Sendinblue SAS — Brevo (Francia, UE):** invio delle email del servizio (prove di consegna ai clienti del Titolare, inviti, avvisi): indirizzo del destinatario e contenuto dell’email.
 - **OpenCage GmbH (Germania, UE):** conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).
+- **Register S.p.A. — Register.it (Italia, UE):** casella email del Responsabile: richieste degli interessati e comunicazioni con il Titolare.
 - **Google — Firebase Cloud Messaging:** solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).
 ## 7. Trasferimenti extra SEE
 
@@ -73,7 +75,7 @@ Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell�
 
 ## 11. Disposizioni finali
 
-Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, foro esclusivo di Sofia).
+Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, competenza esclusiva dei giudici territorialmente competenti per la città di Sofia).
 
 ## 12. Misure tecniche e organizzative (art. 32 GDPR)
 
@@ -87,7 +89,7 @@ Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati pre
 - **Posizioni dal vivo e percorso del viaggio:** nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato.
 - **Audit:** il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.
 - **Log:** mai coordinate, email, token o valori di input non validi.
-- **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine non sono indicizzate.
+- **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.
 - **Hosting e backup:** UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.
 - **Notifiche push:** disattivate per impostazione predefinita; se attive, senza contenuto.
 - **Sviluppo:** elenco dei componenti (SBOM CycloneDX), controllo delle dipendenze vulnerabili e ricerca di segreti a ogni modifica; procedura di risposta agli incidenti con l’avviso dell’art. 8.
