@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
-import { addDays } from '../domain/deadlines.js';
 import { MonthParam, romeMonth } from '../domain/month.js';
 import { nextAllowed } from '../domain/worktime/punches.js';
 import { PUNCH_KINDS } from '../domain/worktime/types.js';
 import { loadPayrollSettings } from '../payroll/config.js';
 import { lockDriver, lockMonth, purgeAtOf } from '../payroll/data.js';
-import { monthMondays } from '../domain/worktime/time.js';
+import { dbDate, monthMondays } from '../domain/worktime/time.js';
 import { loadDriverInfo } from '../payroll/info.js';
 import { WEEK_OTHER_MAX } from '../domain/worktime/limits.js';
 import { audit } from './audit.js';
@@ -169,15 +168,22 @@ export async function applyMonthAnswer(
       : { status: 'DISPUTED', disputedAt: now, disputeNote: op.note },
   });
   if (done.count !== 1) return 'CONFLICT';
-  for (const w of weeks) {
-    const monday = new Date(`${w.monday}T00:00:00Z`);
-    // Седмица през два месеца се пази до срока на по-късния.
-    const purgeAt = purgeAtOf(addDays(w.monday, 6).slice(0, 7));
-    const data = { minutes: w.minutes, deviceId: dev.deviceId, reportedAt: now, purgeAt };
-    await tx.otherEmployerWeek.upsert({
-      where: { driverId_monday: { driverId: dev.driverId, monday } },
-      create: { companyId: dev.companyId, driverId: dev.driverId, monday, ...data },
-      update: data,
+  if (confirm) {
+    // Отговорът е за седмиците на месеца (тези, които завършват в него): новото потвърждение след повторно
+    // отваряне ги заменя, а „нямам друг работодател“ маха обявеното преди.
+    await tx.otherEmployerWeek.deleteMany({
+      where: { driverId: dev.driverId, monday: { in: [...mondays].map(dbDate) } },
+    });
+    await tx.otherEmployerWeek.createMany({
+      data: weeks.map((w) => ({
+        companyId: dev.companyId,
+        driverId: dev.driverId,
+        monday: dbDate(w.monday),
+        minutes: w.minutes,
+        deviceId: dev.deviceId,
+        reportedAt: now,
+        purgeAt: purgeAtOf(op.month),
+      })),
     });
   }
   await audit(tx, {

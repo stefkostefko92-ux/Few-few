@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.data.HoursRejection
 import eu.carbonstealth.rotta.core.ShiftKind
 import eu.carbonstealth.rotta.ui.UiFormat
 import eu.carbonstealth.rotta.ui.components.GlassButton
@@ -68,7 +69,7 @@ fun HoursContent(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.tab_hours), style = RottaType.Title, modifier = Modifier.padding(start = 8.dp, top = 8.dp).semantics { heading() })
-        if (ui.rejected) RejectedNotice(actions.dismissRejected)
+        ui.rejected?.let { RejectedNotice(it, actions.dismissRejected) }
         val info = ui.info
         when {
             !ui.loaded -> EmptySlab(stringResource(R.string.hours_loading_title), stringResource(R.string.hours_loading_text), Icons.Schedule)
@@ -85,13 +86,17 @@ fun HoursContent(
 }
 
 @Composable
-private fun RejectedNotice(dismiss: () -> Unit) {
+private fun RejectedNotice(kind: HoursRejection, dismiss: () -> Unit) {
     GlassPanel(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, corner = 24.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Glyph(Icons.Warning, size = 24.dp, tint = Palette.Danger)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.punch_rejected), style = RottaType.BodyStrong, modifier = Modifier.weight(1f))
+                val text = when (kind) {
+                    HoursRejection.PUNCH -> R.string.punch_rejected
+                    HoursRejection.MONTH -> R.string.month_rejected
+                }
+                Text(stringResource(text), style = RottaType.BodyStrong, modifier = Modifier.weight(1f))
             }
             GlassButton(stringResource(R.string.hours_notice_close), null, dismiss, Modifier.fillMaxWidth(), height = 48.dp)
         }

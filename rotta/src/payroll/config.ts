@@ -174,15 +174,21 @@ export function disciplinaryOf(
   return { attendanceDisciplinary: on, attendanceDisciplinarySince: on ? (since ?? now) : null };
 }
 
-/** CCNL Logistica забранява дисциплинарната употреба (чл. 11 septies, ал. 3): без настройки важи Logistica. */
+/**
+ * CCNL Logistica забранява дисциплинарната употреба на сателитните уреди — GPS, `disciplinaryUse` (чл. 11 septies,
+ * ал. 3); без настройки важи Logistica. Отметките нямат позиция и не са такъв уред: тяхната дисциплинарна употреба
+ * (`attendanceDisciplinary`) е по чл. 4, ал. 3 L. 300/1970 и не се заключва (правният преглед от 04.12.2026).
+ */
 export const forbidsDisciplinary = (s: PayrollSettings): boolean =>
   s.ccnl === 'LOGISTICA_TRASPORTO_MERCI';
 
 /**
- * Смяната на CCNL и записът на `disciplinaryUse` минават един след друг за фирмата (транзакционно заключване):
- * иначе едновременни заявки биха оставили флага включен при CCNL Logistica.
+ * Настройките на Presenze за фирмата се пишат една след друга (транзакционно заключване, първият ред на
+ * транзакцията): смяната на CCNL и `disciplinaryUse` (иначе флагът би останал включен при CCNL Logistica),
+ * включването на модула и данните на фирмата, които дават контакта за правата (иначе модулът би останал включен без
+ * контакт). Един ключ и един ред на заключване — без взаимно блокиране.
  */
-export async function lockCcnlChange(tx: Tx, companyId: string): Promise<void> {
+export async function lockPayrollSettings(tx: Tx, companyId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ccnl:' + companyId}))`;
 }
 
@@ -192,7 +198,7 @@ export async function lockDisciplinary(
   companyId: string,
   actorUserId: string | null,
 ): Promise<boolean> {
-  await lockCcnlChange(tx, companyId);
+  await lockPayrollSettings(tx, companyId);
   const p = await tx.complianceProfile.findUnique({
     where: { companyId },
     select: { disciplinaryUse: true, disciplinarySince: true },

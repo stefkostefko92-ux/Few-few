@@ -131,6 +131,9 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
 
     private val december = YearMonth.of(2026, 12)
 
+    /** 12:00 in Rome on 4 December: the day of the sample punches. */
+    private val shotNow = java.time.Instant.parse("2026-12-04T11:00:00Z").toEpochMilli()
+
     private fun days(count: Int, source: (Int) -> String?) = (1..count).map {
         HoursDayDto(
             date = "2026-11-%02d".format(it), source = source(it), workMin = 470 + it * 3, ordinaryMin = 470, holiday = it == 1,
@@ -154,27 +157,27 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
 
     /** „Ore“ before the first punch: only the information and „Ho letto“ (inv. 48). */
     @Test fun hoursInfo() = shot("7_ore_informativa", dim = 0.5f) {
-        val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = false), emptyList(), false, false)
+        val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = false), emptyList(), null, false, shotNow)
         Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
     }
 
     /** The shift card: the punches of today, one still „da inviare“, and the next allowed ones. */
     @Test fun hoursShift() = shot("7_ore_turno", dim = 0.5f) {
         val queued = OutboxOp(opId = "p1", type = SHIFT_PUNCH, stopId = "", outcomeCode = "BREAK_END", note = null, collectedCents = null, barcode = null, at = java.time.Instant.parse("2026-12-04T10:30:00Z").toEpochMilli())
-        val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = true), listOf(queued), false, false)
+        val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = true), listOf(queued), null, false, shotNow)
         Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
     }
 
     /** A closed month waiting for the driver: „Da confermare“, the days, „Confermo“ and „Segnalo un errore“. */
     @Test fun hoursMonthToConfirm() = shot("7_ore_mese", dim = 0.5f) {
-        val ui = HoursUiBuilder.build(YearMonth.of(2026, 11), december, hoursSnapshot("CLOSED", read = true, month = "2026-11"), emptyList(), false, false)
+        val ui = HoursUiBuilder.build(YearMonth.of(2026, 11), december, hoursSnapshot("CLOSED", read = true, month = "2026-11"), emptyList(), null, false, shotNow)
         Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
     }
 
     /** „Confermo“ → „Sì“: the hours at other employers, week by week (art. 4 c. 4 D.Lgs. 234/2007). */
     @Test fun hoursConfirmWeeks() = shot("7_ore_conferma", dim = 0.5f) {
         val snapshot = hoursSnapshot("CLOSED", read = true, month = "2026-11")
-        val ui = HoursUiBuilder.build(YearMonth.of(2026, 11), december, snapshot, emptyList(), false, false)
+        val ui = HoursUiBuilder.build(YearMonth.of(2026, 11), december, snapshot, emptyList(), null, false, shotNow)
         Box(Modifier.fillMaxSize()) {
             Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
             ConfirmDialog(snapshot.weeks, androidx.compose.ui.platform.LocalConfiguration.current.locales[0], {}, { _, _ -> }, startOnWeeks = true)

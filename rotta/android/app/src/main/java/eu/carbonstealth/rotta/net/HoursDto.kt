@@ -19,7 +19,7 @@ data class HoursResponse(
     val confirmedAt: String? = null,
     val otherEmployer: Boolean? = null,
     val disputedAt: String? = null,
-    /** The weeks (Mondays) that touch the month: the hours for other employers are asked per week. */
+    /** The weeks (Mondays) that end in the month: the hours for other employers are asked per week, once each. */
     val weeks: List<HoursWeekDto> = emptyList(),
     val days: List<HoursDayDto> = emptyList(),
     val totals: HoursTotalsDto? = null,

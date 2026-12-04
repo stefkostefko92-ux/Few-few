@@ -142,14 +142,16 @@ class AppState(context: Context) {
         _hoursEnabled.value = on
     }
 
-    private val _punchRejected = MutableStateFlow(prefs.getBoolean(K_PUNCH_REJECTED, false))
+    private val _hoursRejected = MutableStateFlow(
+        prefs.getString(K_HOURS_REJECTED, null)?.let { name -> HoursRejection.entries.firstOrNull { it.name == name } },
+    )
 
-    /** The server answered CONFLICT to a punch: the driver is told once, and the punch is not tried again. */
-    val punchRejected: StateFlow<Boolean> = _punchRejected.asStateFlow()
+    /** The server answered CONFLICT to a punch or to the month's answer: told once, and not tried again. */
+    val hoursRejected: StateFlow<HoursRejection?> = _hoursRejected.asStateFlow()
 
-    fun setPunchRejected(on: Boolean) {
-        prefs.edit { putBoolean(K_PUNCH_REJECTED, on) }
-        _punchRejected.value = on
+    fun setHoursRejected(kind: HoursRejection?) {
+        prefs.edit { if (kind == null) remove(K_HOURS_REJECTED) else putString(K_HOURS_REJECTED, kind.name) }
+        _hoursRejected.value = kind
     }
 
     fun setProfile(profile: ProfileDto) {
@@ -230,7 +232,7 @@ class AppState(context: Context) {
         _notificationsAsked.value = false
         _checklist.value = null
         _hoursEnabled.value = false
-        _punchRejected.value = false
+        _hoursRejected.value = null
         _brand.value = null
         _identity.value = null
         _profile.value = null
@@ -290,6 +292,6 @@ class AppState(context: Context) {
         const val K_CHAT_SEEN = "chatSeenAt"
         const val K_SNAPSHOT = "tripsSnapshot"
         const val K_HOURS = "hoursEnabled"
-        const val K_PUNCH_REJECTED = "punchRejected"
+        const val K_HOURS_REJECTED = "hoursRejected"
     }
 }

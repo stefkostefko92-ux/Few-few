@@ -510,6 +510,7 @@
     <string name="punch_unknown">Pontaj</string>
     <string name="shift_pending">de trimis</string>
     <string name="punch_rejected">Pontajul nu a fost acceptat: cere biroului să îl corecteze</string>
+    <string name="month_rejected">Răspunsul pentru lună nu a fost acceptat: biroul a modificat-o, citește-o din nou și răspunde</string>
     <string name="hours_notice_close">Închide</string>
     <string name="month_prev">Luna anterioară</string>
     <string name="month_next">Luna următoare</string>

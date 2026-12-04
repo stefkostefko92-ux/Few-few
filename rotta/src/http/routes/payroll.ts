@@ -10,7 +10,7 @@ import {
   disciplinaryOf,
   forbidsDisciplinary,
   loadPayrollSettings,
-  lockCcnlChange,
+  lockPayrollSettings,
   lockDisciplinary,
   settingsOfRow,
 } from '../../payroll/config.js';
@@ -88,7 +88,7 @@ export function payrollRoutes(deps: AppDeps): Router {
     const saved = await deps.db.$transaction(async (tx) => {
       // Едновременните записи на настройките минават един след друг: датата на дисциплинарната употреба и
       // заключването по CCNL се смятат от състоянието, което никой друг не пипа в момента.
-      await lockCcnlChange(tx, companyId);
+      await lockPayrollSettings(tx, companyId);
       const beforeRow = await tx.payrollConfig.findUnique({ where: { companyId } });
       const data = {
         ...body,
@@ -132,6 +132,8 @@ export function payrollRoutes(deps: AppDeps): Router {
     const now = nowOf(deps);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, body.password, body.totpCode, now);
     await deps.db.$transaction(async (tx) => {
+      // Същото заключване като записа на настройките и на данните на фирмата, и пак първо.
+      await lockPayrollSettings(tx, companyId);
       const enabled = { enabledAt: now, enabledById: o.userId, contractVersion: CONTRACT_VERSION };
       const row = await tx.payrollConfig.upsert({
         where: { companyId },

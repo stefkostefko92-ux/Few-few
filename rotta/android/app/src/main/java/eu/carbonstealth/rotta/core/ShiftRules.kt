@@ -49,6 +49,12 @@ object ShiftRules {
 object HoursMonths {
     fun at(ms: Long): YearMonth = YearMonth.from(Instant.ofEpochMilli(ms).atZone(Times.ROME))
 
+    /** The punch at [iso] is of the same day in Rome as [nowMs]; an unreadable time never is. */
+    fun sameDay(iso: String?, nowMs: Long): Boolean {
+        val at = Times.parse(iso) ?: return false
+        return Instant.ofEpochMilli(at).atZone(Times.ROME).toLocalDate() == Instant.ofEpochMilli(nowMs).atZone(Times.ROME).toLocalDate()
+    }
+
     /** `YYYY-MM`, or null for anything else (a server value is never trusted into an address). */
     fun parse(text: String): YearMonth? = if (Regex("""\d{4}-(0[1-9]|1[0-2])""").matches(text)) YearMonth.parse(text) else null
 }

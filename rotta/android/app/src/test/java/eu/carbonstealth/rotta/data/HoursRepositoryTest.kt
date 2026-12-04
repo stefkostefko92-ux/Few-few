@@ -77,6 +77,11 @@ class HoursRepositoryTest {
         assertFalse(hours.refresh(month))
         assertTrue(f.state.hoursEnabled.value)
         assertEquals("OPEN", hours.observe(month).first()?.status)
+        // A 404 that is not ours (a proxy, a captive portal) says nothing about the section.
+        f.server.on("GET /hours/$month", json(404, "<html>Not Found</html>"))
+        assertFalse(hours.refresh(month))
+        assertTrue(f.state.hoursEnabled.value)
+        assertEquals("OPEN", hours.observe(month).first()?.status)
         f.server.on("GET /hours/$month", json(404, """{"error":"NOT_FOUND"}"""))
         assertFalse(hours.refresh(month))
         assertFalse(f.state.hoursEnabled.value)
@@ -181,7 +186,7 @@ class HoursRepositoryTest {
         f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
         f.server.always("GET /hours/$month", answer(acknowledged = true))
         assertEquals(SyncEngine.Result.Done, sync.run())
-        assertTrue(f.state.punchRejected.value)
+        assertEquals(HoursRejection.PUNCH, f.state.hoursRejected.value)
         assertTrue(f.db.outbox().pending().isEmpty())
         sync.run()
         assertEquals("no second attempt", 1, f.server.sent("POST /sync").size)
@@ -198,5 +203,28 @@ class HoursRepositoryTest {
         assertEquals(HoursRepository.Result.NotAllowed, hours.dispute(month, "Manca un giorno"))
         val op = f.db.outbox().pending().single { it.type == MONTH_CONFIRM }
         assertTrue(op.payload!!.contains("\"version\":4") && op.payload.contains("\"otherEmployer\":true"))
+    }
+
+    @Test fun `a refused month answer is said once, apart from a punch`() = runTest {
+        f.identify()
+        load(answer(status = "CLOSED", version = 4))
+        assertEquals(HoursRepository.Result.Queued, hours.confirm(month, otherEmployer = false))
+        val opId = f.db.outbox().pending().single().opId
+        f.server.on("POST /sync", json(200, """{"results":[{"opId":"$opId","status":"CONFLICT"}]}"""))
+        f.server.always("GET /trips", json(200, """{"trips":[]}"""))
+        f.server.always("GET /tracking/me", json(200, """{"profile":{"active":false},"session":{"open":false}}"""))
+        f.server.always("GET /hours/$month", answer(status = "CLOSED", version = 5))
+        assertEquals(SyncEngine.Result.Done, sync.run())
+        assertEquals(HoursRejection.MONTH, f.state.hoursRejected.value)
+        assertTrue(f.db.outbox().pending().isEmpty())
+    }
+
+    @Test fun `the hours flags go with the data when the phone starts clean`() = runTest {
+        load(answer())
+        f.state.setHoursRejected(HoursRejection.PUNCH)
+        f.device.discardKept()
+        assertFalse(f.state.hoursEnabled.value)
+        assertEquals(null, f.state.hoursRejected.value)
+        assertEquals(null, hours.observe(month).first())
     }
 }

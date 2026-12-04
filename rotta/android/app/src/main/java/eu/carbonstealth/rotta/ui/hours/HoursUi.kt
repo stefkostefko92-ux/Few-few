@@ -1,10 +1,12 @@
 package eu.carbonstealth.rotta.ui.hours
 
 import androidx.compose.runtime.Immutable
+import eu.carbonstealth.rotta.core.HoursMonths
 import eu.carbonstealth.rotta.core.ShiftKind
 import eu.carbonstealth.rotta.core.ShiftRules
 import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
+import eu.carbonstealth.rotta.data.HoursRejection
 import eu.carbonstealth.rotta.data.MONTH_CONFIRM
 import eu.carbonstealth.rotta.data.MONTH_DISPUTE
 import eu.carbonstealth.rotta.data.MonthPayload
@@ -46,7 +48,7 @@ data class MonthUi(
     val confirmedAtMs: Long?,
     val days: List<DayRow>,
     val totals: HoursTotalsDto?,
-    /** The weeks that touch the month, for the hours at other employers. */
+    /** The weeks that end in the month, for the hours at other employers (each week belongs to one month). */
     val weeks: List<HoursWeekDto>,
     /** What the office changed, each with its reason. */
     val corrections: List<CorrectionDto>,
@@ -71,8 +73,8 @@ data class HoursUi(
     val showShift: Boolean,
     val shiftButtons: List<ShiftKind>,
     val today: List<PunchRow>,
-    /** The server refused a punch: shown until the driver closes it. */
-    val rejected: Boolean,
+    /** The server refused a punch or the month's answer: shown until the driver closes it. */
+    val rejected: HoursRejection?,
     val downloading: Boolean,
 )
 
@@ -95,17 +97,20 @@ object HoursUiBuilder {
         current: YearMonth,
         snapshot: HoursResponse?,
         pending: List<OutboxOp>,
-        rejected: Boolean,
+        rejected: HoursRejection?,
         downloading: Boolean,
+        nowMs: Long,
     ): HoursUi {
         val isCurrent = month == current
         val info = snapshot?.info
-        val ack = snapshot != null && (info == null || info.acknowledged || pending.any { it.type == HOURS_INFO_ACK && it.payload == info.version })
+        // Like the server: no information, no punch (it answers CONFLICT without one).
+        val ack = info != null && (info.acknowledged || pending.any { it.type == HOURS_INFO_ACK && it.payload == info.version })
         val punchesOn = snapshot?.punches == true
-        val shift = isCurrent && punchesOn
+        val shift = isCurrent && punchesOn && info != null
         val punches = pending.filter { it.type == SHIFT_PUNCH }
         val answer = pending.any { (it.type == MONTH_CONFIRM || it.type == MONTH_DISPUTE) && monthOf(it) == month.toString() }
-        val today = (snapshot?.today.orEmpty().map { PunchRow(it.kind, Times.parse(it.at), false) } +
+        // The copy may be from before midnight in Rome: only the punches of today's date are today's.
+        val today = (snapshot?.today.orEmpty().filter { HoursMonths.sameDay(it.at, nowMs) }.map { PunchRow(it.kind, Times.parse(it.at), false) } +
             punches.map { PunchRow(it.outcomeCode.orEmpty(), it.at, true) }).sortedBy { it.atMs ?: Long.MAX_VALUE }
         val status = snapshot?.status.orEmpty()
         return HoursUi(

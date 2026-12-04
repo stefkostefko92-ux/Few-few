@@ -23,6 +23,9 @@ const val HOURS_INFO_ACK = "HOURS_INFO_ACK"
 const val MONTH_CONFIRM = "MONTH_CONFIRM"
 const val MONTH_DISPUTE = "MONTH_DISPUTE"
 
+/** What the server refused: a punch, or the answer about a month the office changed meanwhile. */
+enum class HoursRejection { PUNCH, MONTH }
+
 /** What MONTH_CONFIRM and MONTH_DISPUTE keep in the queue until they are sent. */
 @Serializable
 data class MonthPayload(
@@ -62,9 +65,13 @@ class HoursRepository(
     /** The month the company counts now. */
     fun currentMonth(): YearMonth = HoursMonths.at(clock.now())
 
+    /** The server's time now, for „today“ in Rome. */
+    fun now(): Long = clock.now()
+
     /**
-     * Reads [month] and keeps it. `enabled: false` or 404 (an older server) closes the section and drops the copies;
-     * a failure or no network keeps the last copy. True when the server answered.
+     * Reads [month] and keeps it. `enabled: false`, or our own 404 (`NOT_FOUND`: an older server without the route),
+     * closes the section and drops the copies; any other failure — a proxy's 404 too — or no network keeps the last
+     * copy. True when the server answered.
      */
     suspend fun refresh(month: YearMonth = currentMonth()): Boolean = when (val r = api.hours(month.toString())) {
         is ApiResult.Ok -> {
@@ -77,7 +84,7 @@ class HoursRepository(
             true
         }
         is ApiResult.Failure -> {
-            if (r.status == 404) close()
+            if (r.status == 404 && r.code == "NOT_FOUND") close()
             false
         }
         ApiResult.Offline, ApiResult.Unauthorized -> false

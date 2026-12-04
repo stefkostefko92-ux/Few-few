@@ -8,7 +8,7 @@ import { consignmentPdf, type SignatureImage } from '../../documents/pdf.js';
 import { loadImage } from '../../services/attachments.js';
 import { audit } from '../../services/audit.js';
 import { optText } from '../../domain/registry-schemas.js';
-import { loadPayrollSettings } from '../../payroll/config.js';
+import { loadPayrollSettings, lockPayrollSettings } from '../../payroll/config.js';
 import { requireInfoContact } from '../../payroll/info.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import {
@@ -166,6 +166,8 @@ export function documentRoutes(deps: AppDeps): Router {
     ) as typeof body;
     const companyId = companyOf(res);
     const profile = await deps.db.$transaction(async (tx) => {
+      // Едновременно включване на Presenze не вижда стария контакт: заключването на настройките е общо.
+      await lockPayrollSettings(tx, companyId);
       const saved = await tx.company.update({ where: { id: companyId }, data, select: PROFILE });
       // Имейлът или PEC-ът може да е единственият контакт за правата в информацията за Presenze (инв. 91).
       await requireInfoContact(tx, companyId, await loadPayrollSettings(tx, companyId));

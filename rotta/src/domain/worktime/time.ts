@@ -43,10 +43,14 @@ export function datesBetween(from: string, to: string): string[] {
 
 export const lastDayOf = (month: string): string => addDays(`${shiftMonth(month, 1)}-01`, -1);
 
-/** Понеделниците на седмиците, които пресичат месеца — само за тях шофьорът обявява часове. */
+/**
+ * Понеделниците на седмиците, които завършват в месеца (неделята е в него): за тях шофьорът обявява часовете при
+ * друг работодател. Всяка седмица принадлежи на един месец и е цяла, когато той се затвори.
+ */
 export function monthMondays(month: string): string[] {
   const out: string[] = [];
-  for (let d = mondayOf(`${month}-01`); d <= lastDayOf(month); d = addDays(d, 7)) out.push(d);
+  const last = lastDayOf(month);
+  for (let d = mondayOf(`${month}-01`); addDays(d, 6) <= last; d = addDays(d, 7)) out.push(d);
   return out;
 }
 

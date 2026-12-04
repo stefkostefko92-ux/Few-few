@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.carbonstealth.rotta.core.ShiftKind
 import eu.carbonstealth.rotta.data.AppState
+import eu.carbonstealth.rotta.data.HoursRejection
 import eu.carbonstealth.rotta.data.HoursRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,14 +30,14 @@ class HoursViewModel(
         selected,
         selected.flatMapLatest { repo.observe(it) },
         repo.observePending(),
-        state.punchRejected,
+        state.hoursRejected,
         downloading,
     ) { month, snapshot, pending, rejected, busy ->
-        HoursUiBuilder.build(month, repo.currentMonth(), snapshot, pending, rejected, busy)
+        HoursUiBuilder.build(month, repo.currentMonth(), snapshot, pending, rejected, busy, repo.now())
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
-        HoursUiBuilder.build(selected.value, selected.value, null, emptyList(), false, false),
+        HoursUiBuilder.build(selected.value, selected.value, null, emptyList(), null, false, repo.now()),
     )
 
     /** On opening the section and on every return to the month on screen. */
@@ -65,7 +66,7 @@ class HoursViewModel(
         viewModelScope.launch {
             // A new punch is a new try: the old refusal's notice goes.
             if (repo.punch(kind) == HoursRepository.Result.Queued) {
-                state.setPunchRejected(false)
+                state.setHoursRejected(null)
                 kick()
             }
         }
@@ -73,17 +74,23 @@ class HoursViewModel(
 
     fun confirm(otherEmployer: Boolean, weeks: List<eu.carbonstealth.rotta.net.OtherWeekDto>) {
         viewModelScope.launch {
-            if (repo.confirm(selected.value, otherEmployer, weeks) == HoursRepository.Result.Queued) kick()
+            if (repo.confirm(selected.value, otherEmployer, weeks) == HoursRepository.Result.Queued) answered()
         }
     }
 
     fun dispute(note: String) {
         viewModelScope.launch {
-            if (repo.dispute(selected.value, note) == HoursRepository.Result.Queued) kick()
+            if (repo.dispute(selected.value, note) == HoursRepository.Result.Queued) answered()
         }
     }
 
-    fun dismissRejected() = state.setPunchRejected(false)
+    /** A new answer about the month is a new try too. */
+    private fun answered() {
+        if (state.hoursRejected.value == HoursRejection.MONTH) state.setHoursRejected(null)
+        kick()
+    }
+
+    fun dismissRejected() = state.setHoursRejected(null)
 
     /** The sheet of the month on screen; one download at a time. Null while another runs. */
     suspend fun download(): HoursRepository.Pdf? {

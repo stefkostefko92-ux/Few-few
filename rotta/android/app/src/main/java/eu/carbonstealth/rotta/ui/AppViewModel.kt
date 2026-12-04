@@ -178,7 +178,8 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     ) { on, snapshot, pending, t ->
         on && snapshot?.punches == true && eu.carbonstealth.rotta.core.ShiftRules.reminderDue(
             tripUnderWay = t?.status == "IN_PROGRESS",
-            todayPunches = snapshot.today.size,
+            // The copy may be from before midnight in Rome: only today's punches count.
+            todayPunches = snapshot.today.count { eu.carbonstealth.rotta.core.HoursMonths.sameDay(it.at, graph.clock.now()) },
             lastServerKind = snapshot.lastPunch?.kind,
             pendingKinds = pending.filter { it.type == eu.carbonstealth.rotta.data.SHIFT_PUNCH }.mapNotNull { it.outcomeCode },
         )

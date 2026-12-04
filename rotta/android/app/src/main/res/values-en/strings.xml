@@ -486,6 +486,7 @@
     <string name="punch_unknown">Punch</string>
     <string name="shift_pending">to send</string>
     <string name="punch_rejected">Punch not accepted: ask the office to correct it</string>
+    <string name="month_rejected">Answer about the month not accepted: the office changed it, read it again and answer</string>
     <string name="hours_notice_close">Close</string>
     <string name="month_prev">Previous month</string>
     <string name="month_next">Next month</string>

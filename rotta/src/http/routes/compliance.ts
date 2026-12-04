@@ -4,7 +4,11 @@ import { requireReauth } from '../../auth/reauth.js';
 import { isValidLiveViewRoles, ROLES } from '../../domain/roles.js';
 import { ACCESS_PURPOSES } from '../../domain/track.js';
 import { SAMPLING_SECONDS } from '../../domain/tracking.js';
-import { forbidsDisciplinary, loadPayrollSettings, lockCcnlChange } from '../../payroll/config.js';
+import {
+  forbidsDisciplinary,
+  loadPayrollSettings,
+  lockPayrollSettings,
+} from '../../payroll/config.js';
 import { audit } from '../../services/audit.js';
 import { closeSessions } from '../../services/devices.js';
 import { loadProfile, profileView } from '../../services/tracking.js';
@@ -121,7 +125,7 @@ export function complianceRoutes(deps: AppDeps): Router {
     };
     const saved = await deps.db.$transaction(async (tx) => {
       // Същата проверка след заключването: CCNL може да е сменен междувременно (SPEC инв. 91).
-      await lockCcnlChange(tx, companyId);
+      await lockPayrollSettings(tx, companyId);
       if (body.disciplinaryUse && forbidsDisciplinary(await loadPayrollSettings(tx, companyId))) {
         throw badRequest('CCNL_FORBIDS_DISCIPLINARY');
       }

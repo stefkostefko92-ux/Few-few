@@ -510,6 +510,7 @@
     <string name="punch_unknown">Fichaje</string>
     <string name="shift_pending">por enviar</string>
     <string name="punch_rejected">Fichaje no aceptado: pide a la oficina que lo corrija</string>
+    <string name="month_rejected">Respuesta sobre el mes no aceptada: la oficina lo cambió, vuelve a leerlo y responde</string>
     <string name="hours_notice_close">Cerrar</string>
     <string name="month_prev">Mes anterior</string>
     <string name="month_next">Mes siguiente</string>

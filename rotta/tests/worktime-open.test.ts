@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeWorktime } from '../src/domain/worktime/compute.js';
+import { monthMondays } from '../src/domain/worktime/time.js';
 import { base, day, rome } from './worktime-fixture.js';
 
 /** Незатворената смяна (SPEC инв. 91): брои се до сега, но най-много 15 ч от START, и дава OPEN_SHIFT в деня на START. */
@@ -121,4 +122,26 @@ test('91: часовете при друг работодател влизат �
   assert.deepEqual(week(withOther)?.warnings, ['WEEK_OVER_60']);
   // Заплатата не се мени: обикновените и извънредните са само от Rotta.
   assert.deepEqual(withOther.totals, alone.totals);
+});
+
+/**
+ * Седмицата при друг работодател принадлежи на месеца, в който завършва (неделята): всяка седмица се обявява от
+ * един месец и е цяла, когато той се затвори; потвърждението на следващия месец не пипа предишния (SPEC инв. 91).
+ */
+test('91: седмиците на месеца — тези, които завършват в него; два съседни месеца не се застъпват', () => {
+  assert.deepEqual(monthMondays('2026-11'), [
+    '2026-10-26',
+    '2026-11-02',
+    '2026-11-09',
+    '2026-11-16',
+    '2026-11-23',
+  ]);
+  assert.deepEqual(monthMondays('2026-12'), [
+    '2026-11-30',
+    '2026-12-07',
+    '2026-12-14',
+    '2026-12-21',
+  ]);
+  // Месец, който завършва в неделя, взима и последната си седмица.
+  assert.deepEqual(monthMondays('2027-02').at(-1), '2027-02-22');
 });

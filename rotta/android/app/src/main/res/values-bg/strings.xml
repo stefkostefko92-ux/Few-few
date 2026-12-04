@@ -486,6 +486,7 @@
     <string name="punch_unknown">Отметка</string>
     <string name="shift_pending">за изпращане</string>
     <string name="punch_rejected">Отметката не е приета: поискай от офиса да я поправи</string>
+    <string name="month_rejected">Отговорът за месеца не е приет: офисът го е променил, прочети го и отговори отново</string>
     <string name="hours_notice_close">Затвори</string>
     <string name="month_prev">Предишен месец</string>
     <string name="month_next">Следващ месец</string>

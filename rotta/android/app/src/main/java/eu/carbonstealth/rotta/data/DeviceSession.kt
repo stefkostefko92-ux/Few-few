@@ -180,6 +180,9 @@ class DeviceSession(
         db.chat().clear()
         db.hours().clear()
         forgetHours()
+        // „Ore“ and its notice belong to the driver whose data goes: the next answer of the server opens it again.
+        state.setHoursEnabled(false)
+        state.setHoursRejected(null)
         // The chat goes with its cursor, or the next pull would start after messages the phone no longer has.
         state.setChatCursor(null)
         db.proofs().clear()

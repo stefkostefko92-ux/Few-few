@@ -9,6 +9,7 @@ import eu.carbonstealth.rotta.data.ChecklistPayload
 import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.data.DelayReason
 import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
+import eu.carbonstealth.rotta.data.HoursRejection
 import eu.carbonstealth.rotta.data.HoursRepository
 import eu.carbonstealth.rotta.data.MONTH_CONFIRM
 import eu.carbonstealth.rotta.data.MONTH_DISPUTE
@@ -195,11 +196,14 @@ class SyncEngine(
             val r = results[op.opId] ?: continue
             val stop = r.stop
             when (r.status) {
-                // A punch the server refused (wrong order, closed month, clock ahead): said once, never tried again.
+                // A punch the server refused (wrong order, closed month, clock ahead), or an answer about a month the
+                // office changed meanwhile: said once, never tried again; the next read shows the month as it is now.
                 "CONFLICT" -> if (op.type == SHIFT_PUNCH) {
-                    state.setPunchRejected(true)
+                    state.setHoursRejected(HoursRejection.PUNCH)
+                } else if (op.type == MONTH_CONFIRM || op.type == MONTH_DISPUTE) {
+                    state.setHoursRejected(HoursRejection.MONTH)
                 } else if (op.type in HOURS_TYPES) {
-                    // A month changed by the office meanwhile: the next read shows its new state.
+                    // An old „Ho letto“: the next read asks for the new version.
                 } else {
                     db.trips().markConflict(op.stopId)
                     if (stop != null) db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)

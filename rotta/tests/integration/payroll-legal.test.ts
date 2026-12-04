@@ -16,6 +16,7 @@ import {
   type SeedCompany,
 } from './harness.js';
 import {
+  PAYROLL_CONFIG,
   acknowledgeInfo,
   enablePresenze,
   hoursOf,
@@ -75,6 +76,8 @@ describe('Presenze — вторият правен преглед (М27)', { ski
     assert.equal((await config()).config.attendanceDisciplinarySince, null);
 
     const url = 'https://azienda.test/informativa-presenze';
+    // При CCNL Logistica: чл. 11 septies заключва само сателитните уреди (GPS), не отметките без позиция.
+    assert.equal(PAYROLL_CONFIG.ccnl, 'LOGISTICA_TRASPORTO_MERCI');
     const on = await putConfig(h, admin, { attendanceDisciplinary: true, infoNoticeUrl: url });
     assert.equal(on.status, 200, JSON.stringify(on.json));
     const since = (await config()).config.attendanceDisciplinarySince;

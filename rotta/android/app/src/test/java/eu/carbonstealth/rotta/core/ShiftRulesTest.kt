@@ -59,4 +59,11 @@ class ShiftRulesTest {
         assertEquals("7:05", hoursMinutes(425))
         assertEquals("0:00", hoursMinutes(-5))
     }
+
+    @Test fun `a punch is today's only on the same day in Rome`() {
+        val now = java.time.Instant.parse("2026-12-05T07:00:00Z").toEpochMilli()
+        assertTrue(HoursMonths.sameDay("2026-12-04T23:30:00.000Z", now))
+        assertFalse(HoursMonths.sameDay("2026-12-04T22:30:00.000Z", now))
+        assertFalse(HoursMonths.sameDay("not a time", now))
+    }
 }
