@@ -198,3 +198,11 @@ data class MessageEntity(
     }
 }
 
+
+/** The last answer of `GET /hours/{month}` as the server wrote it, for work without a network (android/SPEC inv. 48). */
+@Entity(tableName = "hours_cache")
+data class HoursCacheEntity(
+    @PrimaryKey val month: String,
+    val json: String,
+    val savedAt: Long,
+)

@@ -87,7 +87,46 @@ sealed interface SyncOpDto {
         val stopId: String,
         val version: Int,
     ) : SyncOpDto
+
+    /** A punch of the shift (server inv. 91): the kind and the phone's time corrected by the server clock; no position. */
+    @Serializable
+    @SerialName("SHIFT_PUNCH")
+    data class ShiftPunch(
+        override val opId: String,
+        val kind: String,
+        val at: String,
+    ) : SyncOpDto
+
+    /** „Ho letto“ on the information before the first punch (server inv. 91). */
+    @Serializable
+    @SerialName("HOURS_INFO_ACK")
+    data class HoursInfoAck(
+        override val opId: String,
+        val version: String,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("MONTH_CONFIRM")
+    data class MonthConfirm(
+        override val opId: String,
+        val month: String,
+        val version: Int,
+        val otherEmployer: Boolean,
+        /** Only with otherEmployer true: the hours for other employers, per week (art. 4 c. 4 D.Lgs. 234/2007). */
+        val otherWeeks: List<OtherWeekDto>? = null,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("MONTH_DISPUTE")
+    data class MonthDispute(
+        override val opId: String,
+        val month: String,
+        val version: Int,
+        val note: String,
+    ) : SyncOpDto
 }
+
+@Serializable data class OtherWeekDto(val monday: String, val minutes: Int)
 
 @Serializable data class SyncBody(val ops: List<SyncOpDto>)
 

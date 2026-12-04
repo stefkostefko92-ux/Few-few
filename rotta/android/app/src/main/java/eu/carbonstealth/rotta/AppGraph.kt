@@ -8,6 +8,7 @@ import eu.carbonstealth.rotta.data.AppState
 import eu.carbonstealth.rotta.data.BrandRepository
 import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.DeviceSession
+import eu.carbonstealth.rotta.data.HoursRepository
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
 import eu.carbonstealth.rotta.data.TripRepository
@@ -60,16 +61,17 @@ class AppGraph(private val context: Context) {
     /** Firebase starts only with the server's details after sign-in (android/SPEC inv. 35). */
     val push: PushChannel = PushChannels.create(context) { state.pushConfig }
     val brand = BrandRepository(api, File(context.filesDir, "brand"), state)
+    val hours = HoursRepository(db, api, state, clock, File(context.cacheDir, "hours"))
     val device: DeviceSession = DeviceSession(
         db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push.forget() },
-        forgetBrand = brand::wipe,
+        forgetBrand = brand::wipe, forgetHours = hours::wipeFiles,
     )
     val chat = ChatRepository(db, api, clock, state)
     val routes = RouteRepository(api)
     val installer = AndroidInstaller(context)
     val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidApkCheck(context), installer)
     val notifier = AndroidNotifier(context)
-    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
+    val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, hours, notifier)
 
     /**
      * After a driver's action: expedited on Android 12+, where it needs no notice; on 8–11 expedited work would show

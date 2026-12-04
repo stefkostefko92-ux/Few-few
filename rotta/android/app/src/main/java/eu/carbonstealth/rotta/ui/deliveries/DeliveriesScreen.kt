@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.net.DeliveriesResponse
 import eu.carbonstealth.rotta.net.DeliveryRowDto
 import eu.carbonstealth.rotta.ui.components.CircleGlassButton
@@ -38,13 +39,9 @@ import eu.carbonstealth.rotta.ui.theme.RottaType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-
-/** Days and times are Italian time, like the server's month (server inv. 78). */
-val ROME: ZoneId = ZoneId.of("Europe/Rome")
 
 /**
  * "Le mie consegne" (android/SPEC inv. 43). [data] null = loading, or offline with nothing loaded yet.
@@ -216,10 +213,10 @@ private fun outcome(code: String?): String = when (code) {
 
 /** The server sends the rows newest first; the days keep that order. */
 private fun byDay(rows: List<DeliveryRowDto>): List<Pair<LocalDate, List<DeliveryRowDto>>> =
-    rows.groupBy { Instant.parse(it.completedAt).atZone(ROME).toLocalDate() }.toList()
+    rows.groupBy { Instant.parse(it.completedAt).atZone(Times.ROME).toLocalDate() }.toList()
 
 private fun time(epochMs: Long, locale: Locale): String =
-    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochMilli(epochMs).atZone(ROME))
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochMilli(epochMs).atZone(Times.ROME))
 
 private fun dateTime(iso: String, locale: Locale): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(Instant.parse(iso).atZone(ROME))
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(Instant.parse(iso).atZone(Times.ROME))

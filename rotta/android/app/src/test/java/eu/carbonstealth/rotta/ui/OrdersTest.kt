@@ -12,7 +12,8 @@ class OrdersTest {
     private val all = Samples.stops + Samples.tomorrowStops
 
     @Test fun `the tabs are Fermate, Commesse, Documenti, Opzioni — in this order, Fermate first`() {
-        assertEquals(listOf(Tab.STOPS, Tab.COMMESSE, Tab.DOCUMENTS, Tab.OPTIONS), Tab.entries.toList())
+        // „Ore“ (inv. 48) sits between Commesse and Documenti; the bar draws it only when the server turned it on.
+        assertEquals(listOf(Tab.STOPS, Tab.COMMESSE, Tab.HOURS, Tab.DOCUMENTS, Tab.OPTIONS), Tab.entries.toList())
         assertEquals("the app opens on Fermate", Tab.STOPS, Tab.START)
     }
 

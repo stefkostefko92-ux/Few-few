@@ -7,11 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import eu.carbonstealth.rotta.core.Times
 import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.components.MapScreen
 import eu.carbonstealth.rotta.ui.deliveries.DeliveriesContent
 import eu.carbonstealth.rotta.ui.deliveries.DeliveriesUi
-import eu.carbonstealth.rotta.ui.deliveries.ROME
 import kotlinx.coroutines.flow.StateFlow
 import java.time.YearMonth
 
@@ -21,7 +21,7 @@ import java.time.YearMonth
  */
 @Composable
 fun DeliveriesRoute(app: AppViewModel, liveSignals: StateFlow<Long>, back: () -> Unit) {
-    val current = remember { YearMonth.now(ROME) }
+    val current = remember { YearMonth.now(Times.ROME) }
     var month by remember { mutableStateOf(current) }
     var ui by remember { mutableStateOf(DeliveriesUi(current, current, null, offline = false)) }
     val signal by liveSignals.collectAsStateWithLifecycle()

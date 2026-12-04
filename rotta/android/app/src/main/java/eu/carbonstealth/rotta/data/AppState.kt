@@ -10,6 +10,7 @@ import eu.carbonstealth.rotta.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 
 /** Who this phone belongs to and what the company allows; nothing secret (the token is in the vault). */
@@ -29,7 +30,7 @@ class AppState(context: Context) {
     private val _identity = MutableStateFlow(readIdentity())
     val identity: StateFlow<Identity?> = _identity.asStateFlow()
 
-    private val _profile = MutableStateFlow(readProfile())
+    private val _profile = MutableStateFlow(readJson(K_PROFILE, ProfileDto.serializer()))
     val profile: StateFlow<ProfileDto?> = _profile.asStateFlow()
 
     private val _revocation = MutableStateFlow(readRevocation())
@@ -110,54 +111,49 @@ class AppState(context: Context) {
         _revocation.value = null
     }
 
-    private val _brand = MutableStateFlow(readBrand())
+    private val _brand = MutableStateFlow(readJson(K_BRAND, Brand.serializer()))
 
     /** The company's mark after sign-in, as the last sync brought it (android/SPEC inv. 42). */
     val brand: StateFlow<Brand?> = _brand.asStateFlow()
 
     fun setBrand(brand: Brand?) {
-        prefs.edit {
-            if (brand == null) remove(K_BRAND) else putString(K_BRAND, RottaJson.encodeToString(Brand.serializer(), brand))
-        }
+        writeJson(K_BRAND, Brand.serializer(), brand)
         _brand.value = brand
     }
 
-    private fun readBrand(): Brand? {
-        val raw = prefs.getString(K_BRAND, null) ?: return null
-        return try {
-            RottaJson.decodeFromString(Brand.serializer(), raw)
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-
-    private val _checklist = MutableStateFlow(readChecklist())
+    private val _checklist = MutableStateFlow(readJson(K_CHECKLIST, ChecklistTemplateDto.serializer()))
 
     /** The company's pre-trip check as the last sync brought it; null without one (inv. 38). */
     val checklist: StateFlow<ChecklistTemplateDto?> = _checklist.asStateFlow()
 
     fun setChecklist(template: ChecklistTemplateDto?) {
-        prefs.edit {
-            if (template == null) remove(K_CHECKLIST) else putString(K_CHECKLIST, RottaJson.encodeToString(ChecklistTemplateDto.serializer(), template))
-        }
+        writeJson(K_CHECKLIST, ChecklistTemplateDto.serializer(), template)
         _checklist.value = template
     }
 
-    private fun readChecklist(): ChecklistTemplateDto? {
-        val raw = prefs.getString(K_CHECKLIST, null) ?: return null
-        return try {
-            RottaJson.decodeFromString(ChecklistTemplateDto.serializer(), raw)
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+    private val _hoursEnabled = MutableStateFlow(prefs.getBoolean(K_HOURS, false))
+
+    /** The last `GET /hours` said `enabled: true`: „Ore“ shows in the tab bar (android/SPEC inv. 48). */
+    val hoursEnabled: StateFlow<Boolean> = _hoursEnabled.asStateFlow()
+
+    fun setHoursEnabled(on: Boolean) {
+        if (_hoursEnabled.value == on) return
+        prefs.edit { putBoolean(K_HOURS, on) }
+        _hoursEnabled.value = on
+    }
+
+    private val _punchRejected = MutableStateFlow(prefs.getBoolean(K_PUNCH_REJECTED, false))
+
+    /** The server answered CONFLICT to a punch: the driver is told once, and the punch is not tried again. */
+    val punchRejected: StateFlow<Boolean> = _punchRejected.asStateFlow()
+
+    fun setPunchRejected(on: Boolean) {
+        prefs.edit { putBoolean(K_PUNCH_REJECTED, on) }
+        _punchRejected.value = on
     }
 
     fun setProfile(profile: ProfileDto) {
-        prefs.edit { putString(K_PROFILE, RottaJson.encodeToString(ProfileDto.serializer(), profile)) }
+        writeJson(K_PROFILE, ProfileDto.serializer(), profile)
         _profile.value = profile
     }
 
@@ -187,22 +183,9 @@ class AppState(context: Context) {
     }
 
     /** Firebase's public details from the server (inv. 35); null — the server has none, Firebase stays off. */
-    val pushConfig: PushConfigDto?
-        get() = prefs.getString(K_PUSH_CONFIG, null)?.let { raw ->
-            try {
-                RottaJson.decodeFromString(PushConfigDto.serializer(), raw)
-            } catch (_: SerializationException) {
-                null
-            } catch (_: IllegalArgumentException) {
-                null
-            }
-        }
+    val pushConfig: PushConfigDto? get() = readJson(K_PUSH_CONFIG, PushConfigDto.serializer())
 
-    fun setPushConfig(config: PushConfigDto?) {
-        prefs.edit {
-            if (config == null) remove(K_PUSH_CONFIG) else putString(K_PUSH_CONFIG, RottaJson.encodeToString(PushConfigDto.serializer(), config))
-        }
-    }
+    fun setPushConfig(config: PushConfigDto?) = writeJson(K_PUSH_CONFIG, PushConfigDto.serializer(), config)
 
     /** The phone's push id (Firebase Installation ID), as the messaging service last received it (inv. 35). */
     val pushId: String? get() = prefs.getString(K_PUSH_ID, null)
@@ -246,6 +229,8 @@ class AppState(context: Context) {
         _chatSeenAt.value = 0L
         _notificationsAsked.value = false
         _checklist.value = null
+        _hoursEnabled.value = false
+        _punchRejected.value = false
         _brand.value = null
         _identity.value = null
         _profile.value = null
@@ -262,15 +247,20 @@ class AppState(context: Context) {
         )
     }
 
-    private fun readProfile(): ProfileDto? {
-        val raw = prefs.getString(K_PROFILE, null) ?: return null
+    /** A stored copy that this version cannot read is treated as missing: the next sync writes it again. */
+    private fun <T> readJson(key: String, serializer: KSerializer<T>): T? {
+        val raw = prefs.getString(key, null) ?: return null
         return try {
-            RottaJson.decodeFromString(ProfileDto.serializer(), raw)
+            RottaJson.decodeFromString(serializer, raw)
         } catch (_: SerializationException) {
             null
         } catch (_: IllegalArgumentException) {
             null
         }
+    }
+
+    private fun <T : Any> writeJson(key: String, serializer: KSerializer<T>, value: T?) {
+        prefs.edit { if (value == null) remove(key) else putString(key, RottaJson.encodeToString(serializer, value)) }
     }
 
     private fun readRevocation(): Revocation? {
@@ -299,5 +289,7 @@ class AppState(context: Context) {
         const val K_THEME = "theme"
         const val K_CHAT_SEEN = "chatSeenAt"
         const val K_SNAPSHOT = "tripsSnapshot"
+        const val K_HOURS = "hoursEnabled"
+        const val K_PUNCH_REJECTED = "punchRejected"
     }
 }

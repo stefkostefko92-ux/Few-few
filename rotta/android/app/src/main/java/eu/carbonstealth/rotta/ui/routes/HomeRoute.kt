@@ -92,6 +92,10 @@ fun HomeRoute(
     val demo by app.demo.collectAsStateWithLifecycle()
     val unread by app.unread.collectAsStateWithLifecycle()
     val upcoming by app.upcoming.collectAsStateWithLifecycle()
+    val hoursOn by app.hoursEnabled.collectAsStateWithLifecycle()
+    val shiftReminder by app.shiftReminder.collectAsStateWithLifecycle()
+    // The section went away (the company turned it off, an older server): do not stay on an empty tab.
+    LaunchedEffect(hoursOn, tab) { if (!hoursOn && tab == Tab.HOURS) tab = Tab.START }
     val notificationsAsked by app.notificationsAsked.collectAsStateWithLifecycle()
     // Read again on every return: the driver may have changed it in the phone's settings.
     var notificationsOn by remember { mutableStateOf(AndroidNotifier.granted(ctx)) }
@@ -156,6 +160,7 @@ fun HomeRoute(
         },
         endTrip = endTrip,
         openOptions = { tab = Tab.OPTIONS },
+        openHours = { tab = Tab.HOURS },
         openChat = openChat,
         enableNotifications = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -197,12 +202,17 @@ fun HomeRoute(
                         updateOutcome = updateOutcome,
                         route = nextRoute,
                         brand = brand,
+                        shiftReminder = shiftReminder,
                     ),
                     todayActions,
                 )
                 Tab.COMMESSE -> CommesseContent(upcoming, openTrips, openDeliveries)
+                Tab.HOURS -> eu.carbonstealth.rotta.ui.hours.HoursRoute(app)
                 Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name })
-                Tab.OPTIONS -> OptionsRoute(app, profile, session, identity?.companyName.orEmpty(), notificationsOn, endTrip, openHistory) {
+                Tab.OPTIONS -> OptionsRoute(app, profile, session, identity?.companyName.orEmpty(), notificationsOn, endTrip, openHistory, openHoursInfo = {
+                    app.hoursInfoRequested.value = true
+                    tab = Tab.HOURS
+                }) {
                     scope.launch {
                         unsent = app.unsentCount()
                         confirmDisconnect = true
@@ -210,7 +220,7 @@ fun HomeRoute(
                 }
             }
         }
-        TabBar(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp))
+        TabBar(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp), hours = hoursOn)
         MessageOverlay(app)
         odoAsk?.let { (kind, then) ->
             val t = trip

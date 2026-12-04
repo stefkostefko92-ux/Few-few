@@ -8,6 +8,12 @@ import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.ChecklistPayload
 import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.data.DelayReason
+import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
+import eu.carbonstealth.rotta.data.HoursRepository
+import eu.carbonstealth.rotta.data.MONTH_CONFIRM
+import eu.carbonstealth.rotta.data.MONTH_DISPUTE
+import eu.carbonstealth.rotta.data.MonthPayload
+import eu.carbonstealth.rotta.data.SHIFT_PUNCH
 import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.ProofRepository
@@ -46,6 +52,7 @@ class SyncEngine(
     private val chat: ChatRepository = ChatRepository(db, api, clock, state),
     private val push: PushChannel? = null,
     private val brand: BrandRepository? = null,
+    private val hours: HoursRepository? = null,
     private val notifier: Notifier = Notifier { },
 ) {
     enum class Result { Done, RetryLater, TrackingRevoked }
@@ -65,6 +72,8 @@ class SyncEngine(
         // Pull and notice are not cancelled half-way: rows written without their notice would never be told.
         val (pulled, fresh) = withContext(NonCancellable) {
             val pulled = trips.pull() is ApiResult.Ok
+            // The hours at every round, so a punch that just left the queue shows as the server's (inv. 48).
+            if (!state.demo.value) hours?.refresh()
             val history = chat.neverPulled()
             // A send without an answer may already be on the server: its copy waits for the answer (inv. 33).
             val fresh = if (sent) chat.pull() else null
@@ -186,7 +195,12 @@ class SyncEngine(
             val r = results[op.opId] ?: continue
             val stop = r.stop
             when (r.status) {
-                "CONFLICT" -> {
+                // A punch the server refused (wrong order, closed month, clock ahead): said once, never tried again.
+                "CONFLICT" -> if (op.type == SHIFT_PUNCH) {
+                    state.setPunchRejected(true)
+                } else if (op.type in HOURS_TYPES) {
+                    // A month changed by the office meanwhile: the next read shows its new state.
+                } else {
                     db.trips().markConflict(op.stopId)
                     if (stop != null) db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
                 }
@@ -215,11 +229,22 @@ class SyncEngine(
         )
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
         STOP_READ -> SyncOpDto.StopRead(op.opId, op.stopId, op.version ?: 0)
+        SHIFT_PUNCH -> SyncOpDto.ShiftPunch(op.opId, op.outcomeCode.orEmpty(), Times.format(op.at))
+        HOURS_INFO_ACK -> SyncOpDto.HoursInfoAck(op.opId, op.payload.orEmpty())
+        MONTH_CONFIRM, MONTH_DISPUTE -> {
+            val p = RottaJson.decodeFromString(MonthPayload.serializer(), op.payload.orEmpty())
+            if (op.type == MONTH_CONFIRM) {
+                SyncOpDto.MonthConfirm(op.opId, p.month, p.version, p.otherEmployer ?: false, p.otherWeeks?.takeIf { p.otherEmployer == true })
+            } else {
+                SyncOpDto.MonthDispute(op.opId, p.month, p.version, p.note.orEmpty())
+            }
+        }
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
     }
 
     private companion object {
         const val MAX_OPS = 200
+        val HOURS_TYPES = setOf(HOURS_INFO_ACK, MONTH_CONFIRM, MONTH_DISPUTE)
         const val PUSH_RENEW_MS = 86_400_000L
         const val PUSH_REASK_MS = 3_600_000L
     }

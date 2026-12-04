@@ -20,6 +20,7 @@ class DeviceSession(
     private val demoReset: () -> Unit = {},
     private val forgetPush: () -> Unit = {},
     private val forgetBrand: () -> Unit = {},
+    private val forgetHours: () -> Unit = {},
 ) {
     sealed interface Activation {
         data object Ok : Activation
@@ -177,6 +178,8 @@ class DeviceSession(
     private suspend fun wipeData() {
         db.outbox().clear()
         db.chat().clear()
+        db.hours().clear()
+        forgetHours()
         // The chat goes with its cursor, or the next pull would start after messages the phone no longer has.
         state.setChatCursor(null)
         db.proofs().clear()

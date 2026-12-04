@@ -81,6 +81,13 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
     suspend fun deliveries(month: String): ApiResult<DeliveriesResponse> =
         authed(get("deliveries", mapOf("month" to month)), decoder(DeliveriesResponse.serializer()))
 
+    /** The month's hours for the payroll (server inv. 91); 404 from an older server means "no such section". */
+    suspend fun hours(month: String): ApiResult<HoursResponse> =
+        authed(get("hours/$month"), decoder(HoursResponse.serializer()))
+
+    /** The closed month's sheet into [to]; 409 NOT_CLOSED while the month is open. */
+    suspend fun hoursPdf(month: String, to: java.io.File): ApiResult<Unit> = withAuth(get("hours/$month/pdf")) { http.download(it, to) }
+
     /** The live "sync" signal while the app is in front (server inv. 79); the caller reads and closes the body. */
     suspend fun openEvents(): ApiResult<Response> =
         withAuth(get("events").header("Accept", "text/event-stream")) { http.stream(it) }

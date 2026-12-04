@@ -99,6 +99,15 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
         }
     }
 
+    /** „Ore“ shows in the tab bar only when the server said `enabled: true` (android/SPEC inv. 48). */
+    val hoursEnabled = graph.state.hoursEnabled
+
+    /** „Informativa“ asked from Opzioni: „Ore“ opens on it. */
+    val hoursInfoRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    fun hoursViewModel() = eu.carbonstealth.rotta.ui.hours.HoursViewModel(graph.hours, graph.state) { graph.kickSync() }
+
+
     /** Updates from our server (android/SPEC inv. 41): state, the last attempt, and whether a download runs. */
     val update = graph.updates.state
     val updateOutcome = kotlinx.coroutines.flow.MutableStateFlow<eu.carbonstealth.rotta.update.InstallOutcome?>(null)
@@ -156,6 +165,24 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     }.stateIn(scope, eager, CommesseUi(emptyList(), LocalDate.now()))
 
     val pending: StateFlow<Int> = graph.db.outbox().observePendingCount().stateIn(scope, eager, 0)
+
+    /**
+     * „Hai iniziato il turno?“ on „Fermate“: a trip is under way, and today has no punch, queued or on the server,
+     * and no shift left open (inv. 48). A reminder only — nothing stops.
+     */
+    val shiftReminder: StateFlow<Boolean> = combine(
+        graph.state.hoursEnabled,
+        today.flatMapLatest { graph.hours.observe(graph.hours.currentMonth()) },
+        graph.hours.observePending(),
+        trip,
+    ) { on, snapshot, pending, t ->
+        on && snapshot?.punches == true && eu.carbonstealth.rotta.core.ShiftRules.reminderDue(
+            tripUnderWay = t?.status == "IN_PROGRESS",
+            todayPunches = snapshot.today.size,
+            lastServerKind = snapshot.lastPunch?.kind,
+            pendingKinds = pending.filter { it.type == eu.carbonstealth.rotta.data.SHIFT_PUNCH }.mapNotNull { it.outcomeCode },
+        )
+    }.stateIn(scope, eager, false)
 
     val proofsToday = graph.proofs.since(startOfToday()).stateIn(scope, eager, emptyList())
 

@@ -23,13 +23,15 @@ fun OptionsRoute(
     notificationsOn: Boolean,
     endTrip: (String) -> Unit,
     openHistory: () -> Unit,
+    openHoursInfo: () -> Unit,
     disconnect: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val theme by app.theme.collectAsStateWithLifecycle()
     val updateCheck by app.updateCheck.collectAsStateWithLifecycle()
+    val hoursOn by app.hoursEnabled.collectAsStateWithLifecycle()
     OptionsContent(
-        OptionsUi(profile, session, companyName, theme, notificationsOn, versionName = BuildConfig.VERSION_NAME, updateCheck = updateCheck),
+        OptionsUi(profile, session, companyName, theme, notificationsOn, versionName = BuildConfig.VERSION_NAME, updateCheck = updateCheck, hoursInfo = hoursOn),
         OptionsActions(
             pause = { app.pause(it) },
             resume = { app.resume(it) },
@@ -39,6 +41,7 @@ fun OptionsRoute(
             pickTheme = { app.setTheme(it) },
             openNotificationSettings = { Intents.notificationSettings(ctx) },
             checkUpdates = { app.checkUpdates() },
+            openHoursInfo = openHoursInfo,
         ),
     )
 }
