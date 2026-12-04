@@ -5,7 +5,7 @@ import { TRANSLATED_VERSION, supplierLineEn } from './common.js';
 
 /**
  * Courtesy translation of the Art. 28 GDPR agreement (`src/contract/dpa.ts`, public version). Same blocks and
- * numbering as the Italian; the Italian text prevails. Reviewed by a human before launch.
+ * numbering as the Italian; the Italian text prevails. Must be reviewed by a human before launch (not done yet).
  */
 export function dpaEn(): Block[] {
   const b: Block[] = [];

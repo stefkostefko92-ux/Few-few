@@ -35,10 +35,10 @@ export const ACCESSIBILITY: Record<LandingLang, LegalText> = {
         h2: 'Cosa abbiamo già fatto?',
         paras: [],
         items: [
-          'Le funzioni dell’ufficio sono progettate per la tastiera, con il fuoco visibile; nel piano dei viaggi il pulsante «Pianifica» sostituisce il trascinamento.',
+          'Le funzioni dell’ufficio sono progettate per l’uso con la tastiera, con il fuoco visibile (verificato con prove manuali, non con un controllo completo); nel piano dei viaggi il pulsante «Pianifica» sostituisce il trascinamento.',
           'Contrasto dei colori verificato con test automatici nel tema chiaro e scuro dell’app.',
           'Testi che si adattano al carattere grande del telefono e pulsanti che vanno a capo sugli schermi stretti.',
-          'Finestre di dialogo dell’app annunciate correttamente da TalkBack.',
+          'Le finestre di dialogo dell’app sono segnalate ai lettori di schermo come finestre di dialogo (verificato con test automatici).',
           'Animazioni ridotte quando il sistema lo chiede; nessun contenuto lampeggiante.',
         ],
       },
@@ -54,7 +54,7 @@ export const ACCESSIBILITY: Record<LandingLang, LegalText> = {
       {
         h2: 'Come è stata preparata questa dichiarazione?',
         paras: [
-          `Con un’autovalutazione del fornitore, il ${DATE}, su test automatici e prove manuali. La aggiorniamo quando cambiano le funzioni o i limiti.`,
+          `Con un’autovalutazione del fornitore, il ${DATE}: test automatici sull’app Android (contrasto dei colori, finestre di dialogo) e prove manuali sul sito e sull’area dell’ufficio. Una verifica automatica completa del sito e dell’area dell’ufficio non è ancora stata fatta. La aggiorniamo quando cambiano le funzioni o i limiti.`,
         ],
       },
       {
@@ -91,10 +91,10 @@ export const ACCESSIBILITY: Record<LandingLang, LegalText> = {
         h2: 'What have we done already?',
         paras: [],
         items: [
-          'Office functions are designed for keyboard use, with visible focus; in the trip plan the “Plan” button replaces drag and drop.',
+          'Office functions are designed for keyboard use, with visible focus (checked manually, not with a full audit); in the trip plan the “Plan” button replaces drag and drop.',
           'Colour contrast checked by automated tests in the app’s light and dark themes.',
           'Text adapts to the phone’s large font size and buttons wrap on narrow screens.',
-          'App dialogs announced correctly by TalkBack.',
+          'App dialogs are reported to screen readers as dialogs (checked by automated tests).',
           'Reduced animation when the system asks for it; no flashing content.',
         ],
       },
@@ -110,7 +110,7 @@ export const ACCESSIBILITY: Record<LandingLang, LegalText> = {
       {
         h2: 'How was this statement prepared?',
         paras: [
-          `Through a self-assessment by the provider on ${DATE}, based on automated tests and manual checks. We update it when features or limits change.`,
+          `Through a self-assessment by the provider on ${DATE}: automated tests on the Android app (colour contrast, dialogs) and manual checks on the website and the office area. A full automated check of the website and the office area has not been done yet. We update it when features or limits change.`,
         ],
       },
       {
@@ -147,10 +147,10 @@ export const ACCESSIBILITY: Record<LandingLang, LegalText> = {
         h2: 'Какво вече сме направили?',
         paras: [],
         items: [
-          'Функциите в офиса са направени за ползване от клавиатурата, с видим фокус; в плана на курсовете бутонът „Планирай“ заменя влаченето.',
+          'Функциите в офиса са направени за ползване от клавиатурата, с видим фокус (проверено ръчно, не с пълна проверка); в плана на курсовете бутонът „Планирай“ заменя влаченето.',
           'Контрастът на цветовете се проверява с автоматични тестове в светлата и тъмната тема на приложението.',
           'Текстът се приспособява към едрия шрифт на телефона, а бутоните минават на нов ред на тесни екрани.',
-          'Диалозите в приложението се обявяват правилно от TalkBack.',
+          'Диалозите в приложението се обявяват на екранните четци като диалози (проверено с автоматични тестове).',
           'По-малко анимация, когато системата го поиска; без мигащо съдържание.',
         ],
       },
@@ -166,7 +166,7 @@ export const ACCESSIBILITY: Record<LandingLang, LegalText> = {
       {
         h2: 'Как е изготвена декларацията?',
         paras: [
-          `Със самооценка на доставчика на ${DATE}, въз основа на автоматични тестове и ръчни проверки. Обновяваме я, когато се променят функциите или ограниченията.`,
+          `Със самооценка на доставчика на ${DATE}: автоматични тестове на Android приложението (контраст, диалози) и ръчни проверки на сайта и частта за офиса. Пълна автоматична проверка на сайта и частта за офиса още не е правена. Обновяваме я, когато се променят функциите или ограниченията.`,
         ],
       },
       {

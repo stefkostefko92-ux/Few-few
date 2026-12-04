@@ -123,8 +123,7 @@ function textPage(
     })
     .join('\n');
   const main = `<article class="page legal">
-<header class="intro"><h1>${esc(t.h1)}</h1><p id="lead" class="lead">${esc(t.intro)}</p>
-${translationNote(id, lang)}</header>
+<header class="intro"><h1>${esc(t.h1)}</h1><p id="lead" class="lead">${esc(t.intro)}</p></header>
 <div class="body">${sections}</div>
 </article>`;
   return shell({

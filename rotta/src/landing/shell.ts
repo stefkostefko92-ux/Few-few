@@ -23,15 +23,28 @@ export const esc = (s: string): string =>
 export const ld = (v: unknown): string => JSON.stringify(v).replace(/</g, '\\u003c');
 
 export const ORG_ID = `${SUPPLIER.url}/#organization`;
+export const ITALY = { '@type': 'Country', name: 'Italy' } as const;
+/** Фирмата зад Rotta: само данните от `supplier.ts`. Пазарът на Rotta (Италия) е на контакта за продажби и на
+ *  офертата — не на цялата фирма, чийто възел се споделя с carbonstealth.eu. */
 export const ORGANIZATION = {
   '@type': 'Organization',
   '@id': ORG_ID,
   name: SUPPLIER.name,
+  legalName: SUPPLIER.name,
   alternateName: SUPPLIER.nameBg,
   url: SUPPLIER.url,
   email: SUPPLIER.email,
   telephone: SUPPLIER.phone.replace(/\s/g, ''),
   vatID: SUPPLIER.vat,
+  identifier: { '@type': 'PropertyValue', propertyID: 'EIK', value: SUPPLIER.eik },
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'sales',
+    email: SUPPLIER.email,
+    telephone: SUPPLIER.phone.replace(/\s/g, ''),
+    availableLanguage: ['it', 'en', 'bg'],
+    areaServed: ITALY,
+  },
   address: {
     '@type': 'PostalAddress',
     streetAddress: 'ul. Samuil 3',
@@ -61,6 +74,7 @@ export interface PageShell {
   graph?: object[];
   webPage?: Record<string, unknown>;
   ogImage?: string;
+  ogImageAlt?: string;
   /** Менюто на началната (котви към разделите); другите страници имат общото меню. */
   nav?: string;
   heroScript?: boolean;
@@ -148,10 +162,12 @@ export function shell(p: PageShell): string {
             dateModified: updated,
             isPartOf: { '@id': `${p.origin}/#website` },
             publisher: { '@id': ORG_ID },
+            breadcrumb: { '@id': `${url}#breadcrumb` },
             ...p.webPage,
           },
           {
             '@type': 'BreadcrumbList',
+            '@id': `${url}#breadcrumb`,
             itemListElement: p.crumbs.map((c, i) => ({
               '@type': 'ListItem',
               position: i + 1,
@@ -189,13 +205,18 @@ ${seo}
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
 ${url ? `<meta property="og:url" content="${url}">\n` : ''}<meta property="og:locale" content="${OG_LOCALE[p.lang]}">
+${LANDING_LANGS.filter((l) => l !== p.lang)
+  .map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`)
+  .join('\n')}
 <meta property="og:image" content="${image}">
+<meta property="og:image:alt" content="${esc(p.ogImageAlt ?? u.ogImageAlt)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(p.title)}">
 <meta name="twitter:description" content="${esc(p.description)}">
 <meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${esc(p.ogImageAlt ?? u.ogImageAlt)}">
 <link rel="icon" href="/landing/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/landing/icon-192.png">
 <link rel="preload" href="/fonts/golos.woff2" as="font" type="font/woff2" crossorigin>

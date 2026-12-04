@@ -13,6 +13,9 @@ import { FEATURE_IDS, PAGE_IDS, PAGES, pathOf, type LegalId } from './site.js';
  * robots.txt, sitemap.xml и llms.txt — всички от регистъра (SPEC инв. 88), за да не се разминават с маршрутите.
  */
 
+/** Ключът за IndexNow — публичен по протокола (https://www.indexnow.org/documentation). */
+export const INDEXNOW_KEY = '75812b45f292e5fc1072e60368bd60ae';
+
 /** Италианските адреси без префикс на езика: всеки точно (`$`), разделът — с всичко под него. */
 export function robotsTxt(origin: string): string {
   const exact = PAGE_IDS.map((id) => pathOf(id, 'it')).filter(
@@ -29,6 +32,10 @@ export function robotsTxt(origin: string): string {
     'Allow: /fonts/',
     'Allow: /legale/',
     'Allow: /llms.txt',
+    'Allow: /sitemap.xml',
+    'Allow: /indexnow-key.txt',
+    `Allow: /${INDEXNOW_KEY}.txt`,
+    'Allow: /.well-known/security.txt',
     'Disallow: /',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
@@ -67,10 +74,14 @@ const LEGAL_EN: Record<LegalId, { title: string; description: string }> = {
 
 const name = (title: string) => title.replace(/ — Rotta$/, '');
 
-/** llms.txt по https://llmstxt.org: кратко описание и връзки към английските страници. */
+/**
+ * llms.txt по https://llmstxt.org: описание и фактите преди първия H2, после списъци с връзки — английските
+ * страници, италианските (основният пазар) и правните под „Optional“ (могат да се пропуснат при кратък контекст).
+ */
 export function llmsTxt(origin: string): string {
   const en = LANDING.en;
-  const url = (id: Parameters<typeof pathOf>[0]) => `${origin}${pathOf(id, 'en')}`;
+  const url = (id: Parameters<typeof pathOf>[0], l: 'en' | 'it' = 'en') =>
+    `${origin}${pathOf(id, l)}`;
   const terms = builtInTerms(origin);
   return [
     '# Rotta',
@@ -79,10 +90,12 @@ export function llmsTxt(origin: string): string {
     '',
     'Rotta is a cloud TMS for Italian road hauliers (conto terzi) with an Android app for drivers, made by Carbon Stealth VCC (Bulgaria, EU). Servers in Germany. The office works in Italian, English or Bulgarian; the driver app also in Romanian and Spanish.',
     '',
+    ...en.faq.items.map((x) => `- ${x.q} ${x.a}`),
+    '',
     '## Pages',
     `- [Rotta](${url('home')}): ${en.description}`,
     `- [${name(HUB.en.title)}](${url('features')}): ${HUB.en.description}`,
-    `- [Rotta in Italian](${origin}${pathOf('home', 'it')}) · [Rotta in Bulgarian](${origin}${pathOf('home', 'bg')})`,
+    `- [Rotta in Bulgarian](${origin}${pathOf('home', 'bg')})`,
     '',
     '## Features',
     ...FEATURE_IDS.map((id) => {
@@ -90,10 +103,15 @@ export function llmsTxt(origin: string): string {
       return `- [${f.name}](${url(`feature:${id}`)}): ${f.description}`;
     }),
     '',
-    '## Facts',
-    ...en.faq.items.map((x) => `- ${x.q} ${x.a}`),
+    '## Italiano',
+    `- [Rotta](${url('home', 'it')}): ${LANDING.it.description}`,
+    `- [${name(HUB.it.title)}](${url('features', 'it')}): ${HUB.it.description}`,
+    ...FEATURE_IDS.map((id) => {
+      const f = FEATURES[id].it;
+      return `- [${f.name}](${url(`feature:${id}`, 'it')}): ${f.description}`;
+    }),
     '',
-    '## Legal',
+    '## Optional',
     ...(Object.keys(LEGAL_EN) as LegalId[]).map(
       (id) => `- [${name(LEGAL_EN[id].title)}](${url(id)}): ${LEGAL_EN[id].description}`,
     ),

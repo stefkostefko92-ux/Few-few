@@ -1,9 +1,10 @@
 import { SUPPLIER } from '../contract/supplier.js';
-import { type LandingLang, type LandingText } from './content.js';
+import { type LandingFeature, type LandingLang, type LandingText } from './content.js';
 import { landingBg } from './content.bg.js';
 import { landingEn } from './content.en.js';
 import { landingIt } from './content.it.js';
-import { esc, ORG_ID, shell } from './shell.js';
+import { FEATURES } from './features/index.js';
+import { esc, ITALY, ORG_ID, shell } from './shell.js';
 import { pathOf } from './site.js';
 import { SITE_UI } from './ui.js';
 
@@ -76,31 +77,41 @@ export function renderLanding(lang: LandingLang, plans: LandingPlan[], origin: s
   const url = `${origin}${pathOf('home', lang)}`;
   const mail = `mailto:${SUPPLIER.email}?subject=${encodeURIComponent(t.contact.subject)}`;
   const hub = pathOf('features', lang);
-  const linked = (title: string, feature: string | undefined) =>
-    feature
-      ? `<a href="${pathOf(`feature:${feature}` as 'feature:gps', lang)}">${esc(title)}</a>`
-      : esc(title);
+  // Анкорът е името на функцията, не глаголът на стъпката.
+  const featureLink = (f: LandingFeature, l: LandingLang) =>
+    `<a href="${pathOf(`feature:${f}`, l)}">${esc(FEATURES[f][l].name)}</a>`;
+  const linked = (title: string, feature: LandingFeature | undefined) =>
+    feature ? `<a href="${pathOf(`feature:${feature}`, lang)}">${esc(title)}</a>` : esc(title);
 
-  const prices = plans.map((p) => p.priceCents);
+  // Цената на месец — същата като в таблицата (`pricing`), без ДДС; един софтуер на трите езика.
+  const monthly = plans.map((p) => Math.round(p.priceCents / p.months));
+  const softwareId = `${origin}/#software`;
   const app = {
     '@type': 'SoftwareApplication',
+    '@id': softwareId,
     name: 'Rotta',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, Android 8.0+',
     description: t.description,
     url,
     inLanguage: lang,
-    areaServed: { '@type': 'Country', name: 'Italy' },
     image: `${origin}/landing/og.png`,
     publisher: { '@id': ORG_ID },
-    ...(prices.length
+    ...(monthly.length
       ? {
           offers: {
             '@type': 'AggregateOffer',
             priceCurrency: 'EUR',
-            lowPrice: (Math.min(...prices) / 100).toFixed(2),
-            highPrice: (Math.max(...prices) / 100).toFixed(2),
-            offerCount: prices.length,
+            lowPrice: (Math.min(...monthly) / 100).toFixed(2),
+            highPrice: (Math.max(...monthly) / 100).toFixed(2),
+            offerCount: monthly.length,
+            eligibleRegion: ITALY,
+            priceSpecification: {
+              '@type': 'UnitPriceSpecification',
+              priceCurrency: 'EUR',
+              unitCode: 'MON',
+              valueAddedTaxIncluded: false,
+            },
           },
         }
       : {}),
@@ -117,7 +128,8 @@ export function renderLanding(lang: LandingLang, plans: LandingPlan[], origin: s
   const steps = t.flow.steps
     .map(
       (s, i) =>
-        `<li class="step"><span class="node" aria-hidden="true">${i + 1}</span><h3>${linked(s.title, s.feature)}</h3><p>${esc(s.text)}</p>` +
+        `<li class="step"><span class="node" aria-hidden="true">${i + 1}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>` +
+        (s.feature ? `<p class="step-link">${featureLink(s.feature, lang)}</p>` : '') +
         (s.img
           ? `<img class="shot" src="${s.img.src}" alt="${esc(s.img.alt)}" width="360" height="780" loading="lazy" decoding="async">`
           : '') +
@@ -142,7 +154,7 @@ export function renderLanding(lang: LandingLang, plans: LandingPlan[], origin: s
     <p class="cta"><a class="btn" href="${mail}">${esc(t.hero.demo)}</a><a class="btn ghost" href="/accedi?lang=${lang}">${esc(t.hero.login)}</a></p>
     <ul class="trust">${t.hero.trust.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
   </div>
-  <figure class="phone"><img src="/landing/app-oggi.webp" alt="${esc(t.hero.phoneAlt)}" width="390" height="845" fetchpriority="high"></figure>
+  <figure class="phone"><img src="/landing/app-oggi.webp" srcset="/landing/app-oggi-480.webp 480w, /landing/app-oggi.webp 720w" sizes="(max-width: 960px) 260px, 320px" alt="${esc(t.hero.phoneAlt)}" width="390" height="845" fetchpriority="high"></figure>
 </section>
 <section id="flusso" class="flow">
   <h2>${esc(t.flow.h2)}</h2>
@@ -176,7 +188,10 @@ ${contactSection(lang)}`;
     crumbs: [{ name: 'Rotta', id: 'home' }],
     main,
     graph: [app, faqPage],
-    webPage: { speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#lead', '.faq'] } },
+    webPage: {
+      mainEntity: { '@id': softwareId },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#lead'] },
+    },
     nav: `<a href="${hub}">${esc(u.features)}</a><a href="#flusso">${esc(t.nav.flow)}</a><a href="#prezzi">${esc(t.nav.pricing)}</a><a href="#domande">${esc(t.nav.faq)}</a>`,
     heroScript: true,
   });

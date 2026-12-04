@@ -503,3 +503,9 @@ section h2 + .sub {
     padding-right: 16px;
   }
 }
+
+/* Връзката към страницата на функцията под стъпката на началната (SPEC инв. 88). */
+.step-link {
+  margin-top: 10px;
+  font-weight: 600;
+}

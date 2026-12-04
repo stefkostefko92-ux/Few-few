@@ -4,7 +4,7 @@ import { TRANSLATED_VERSION, supplierLineEn } from './common.js';
 
 /**
  * Courtesy translation of the subscription conditions (`src/contract/conditions.ts`, public version without client
- * data). Same blocks and numbering as the Italian; the Italian text prevails. Reviewed by a human before launch.
+ * data). Same blocks and numbering as the Italian; the Italian text prevails. Must be reviewed by a human before launch (not done yet).
  */
 export function conditionsEn(): Block[] {
   const b: Block[] = [];

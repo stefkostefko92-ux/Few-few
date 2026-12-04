@@ -16,7 +16,7 @@ export function renderNotFound(lang: LandingLang, origin: string): string {
     origin,
     title: n.title,
     description: n.text,
-    keywords: [],
+    keywords: n.keywords,
     crumbs: [],
     main,
   });

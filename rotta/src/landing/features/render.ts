@@ -26,8 +26,10 @@ export function renderHub(lang: LandingLang, origin: string): string {
     const f = FEATURES[id][lang];
     return `<li><h2><a href="${pathOf(`feature:${id}`, lang)}">${esc(f.name)}</a></h2><p>${esc(f.summary)}</p><p class="more" aria-hidden="true">${esc(h.more)}</p></li>`;
   }).join('');
+  const listId = `${origin}${pathOf('features', lang)}#list`;
   const list = {
     '@type': 'ItemList',
+    '@id': listId,
     name: h.h1,
     itemListElement: FEATURE_IDS.map((id, i) => ({
       '@type': 'ListItem',
@@ -54,6 +56,7 @@ ${contactSection(lang)}`;
     crumbs: [homeCrumb, hubCrumb(lang)],
     main,
     graph: [list],
+    webPage: { '@type': 'CollectionPage', mainEntity: { '@id': listId } },
   });
 }
 
@@ -141,7 +144,7 @@ ${contactSection(lang)}`;
     main,
     graph: [faqPage, howtoLd],
     webPage: {
-      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#lead', '.faq-list'] },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#lead'] },
       ...(f.img
         ? {
             primaryImageOfPage: {

@@ -26,7 +26,16 @@ export interface SiteUi {
   };
   translation: { note: string; link: string };
   pdf: string;
-  notFound: { title: string; h1: string; text: string; home: string; features: string };
+  /** Описанието на общата снимка за споделяне (og.png: италианският надпис и екранът на приложението). */
+  ogImageAlt: string;
+  notFound: {
+    title: string;
+    h1: string;
+    text: string;
+    home: string;
+    features: string;
+    keywords: string[];
+  };
 }
 
 export const SITE_UI: Record<LandingLang, SiteUi> = {
@@ -55,12 +64,22 @@ export const SITE_UI: Record<LandingLang, SiteUi> = {
     },
     translation: { note: '', link: '' },
     pdf: 'Scarica il PDF',
+    ogImageAlt:
+      'Il viaggio è una linea. Ogni tappa, una prova di consegna: l’app Rotta per l’autista con la fermata da scaricare.',
     notFound: {
       title: 'Pagina non trovata — Rotta',
       h1: 'Questa pagina non esiste',
       text: 'L’indirizzo è sbagliato o la pagina è stata spostata.',
       home: 'Vai alla pagina iniziale',
       features: 'Vedi le funzionalità',
+      keywords: [
+        'Rotta',
+        'pagina non trovata',
+        'software autotrasporto',
+        'TMS autotrasporto',
+        'app autisti',
+        'Carbon Stealth',
+      ],
     },
   },
   en: {
@@ -91,12 +110,22 @@ export const SITE_UI: Record<LandingLang, SiteUi> = {
       link: 'Read the Italian text',
     },
     pdf: 'Download the PDF (Italian)',
+    ogImageAlt:
+      'The Rotta driver app showing the next stop, beside the Italian line “Il viaggio è una linea. Ogni tappa, una prova di consegna.”',
     notFound: {
       title: 'Page not found — Rotta',
       h1: 'This page does not exist',
       text: 'The address is wrong or the page has moved.',
       home: 'Go to the home page',
       features: 'See the features',
+      keywords: [
+        'Rotta',
+        'page not found',
+        'haulage software',
+        'transport management system',
+        'driver app',
+        'Carbon Stealth',
+      ],
     },
   },
   bg: {
@@ -127,12 +156,22 @@ export const SITE_UI: Record<LandingLang, SiteUi> = {
       link: 'Прочети италианския текст',
     },
     pdf: 'Свали PDF (на италиански)',
+    ogImageAlt:
+      'Приложението Rotta за шофьора със следващата спирка до италианския надпис „Il viaggio è una linea. Ogni tappa, una prova di consegna.“',
     notFound: {
       title: 'Няма такава страница — Rotta',
       h1: 'Тази страница не съществува',
       text: 'Адресът е грешен или страницата е преместена.',
       home: 'Към началната страница',
       features: 'Виж функциите',
+      keywords: [
+        'Rotta',
+        'страницата не е намерена',
+        'софтуер за превозвачи',
+        'TMS система',
+        'приложение за шофьори',
+        'Carbon Stealth',
+      ],
     },
   },
 };

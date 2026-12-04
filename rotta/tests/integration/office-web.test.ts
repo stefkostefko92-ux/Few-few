@@ -42,6 +42,9 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
       '<!doctype html><title>Rotta</title><div id="root"></div>',
     );
     await writeFile(join(web, 'assets', 'app-3f9a1c.js'), 'console.info(1)');
+    await mkdir(join(web, 'landing'));
+    await writeFile(join(web, 'landing', 'app-oggi.webp'), 'RIFF');
+    await writeFile(join(web, 'landing', 'hero.js'), 'void 0');
     h = await startHarness({ webDir: web });
     A = await seedCompany(h, 'alfa');
     B = await seedCompany(h, 'beta');
@@ -252,6 +255,18 @@ describe('уебът за офиса — сървърът (М3, инв. 47–49)
     assert.match(await wk.text(), /Contact:/);
     const missingAsset = await fetch(`${h.base}/assets/nope.js`);
     assert.equal(missingAsset.status, 404, 'липсващ файл не е index.html');
+  });
+
+  test('88: снимките на сайта се индексират, скриптовете и приложението — не', async () => {
+    const shot = await fetch(`${h.base}/landing/app-oggi.webp`);
+    assert.equal(shot.status, 200);
+    assert.equal(shot.headers.get('x-robots-tag'), null, 'снимката е за Google Images');
+    assert.equal(shot.headers.get('cache-control'), 'public, max-age=604800', 'седмица кеш');
+    const script = await fetch(`${h.base}/landing/hero.js`);
+    assert.match(script.headers.get('x-robots-tag') ?? '', /noindex/);
+    assert.equal(script.headers.get('cache-control'), 'no-cache', 'новият скрипт стига веднага');
+    const asset = await fetch(`${h.base}/assets/app-3f9a1c.js`);
+    assert.match(asset.headers.get('x-robots-tag') ?? '', /noindex/);
   });
 });
 

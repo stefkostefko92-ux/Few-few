@@ -49,6 +49,12 @@ export const NOTICE: Record<LandingLang, LegalText> = {
         ],
       },
       {
+        h2: 'Punto di contatto (Reg. (UE) 2022/2065)',
+        paras: [
+          `Per le autorità degli Stati membri, la Commissione europea e gli utenti del servizio il punto di contatto unico è ${SUPPLIER.email}; lingue: italiano, inglese, bulgaro. Allo stesso indirizzo si possono segnalare contenuti illegali presenti nel servizio, indicando dove si trovano e perché sono illegali.`,
+        ],
+      },
+      {
         h2: 'Contenuti di questo sito',
         paras: [
           'Testi, immagini e marchio Rotta sono di Carbon Stealth VCC. Le pagine descrivono come funziona il software e non sono una consulenza legale, fiscale o del lavoro: le scelte su GPS, IVA, tachigrafo e documenti di trasporto restano all’azienda e ai suoi consulenti.',
@@ -99,6 +105,12 @@ export const NOTICE: Record<LandingLang, LegalText> = {
         h2: 'How do I report a security issue?',
         paras: [
           'Instructions and the contact are in the website’s security.txt file (/.well-known/security.txt).',
+        ],
+      },
+      {
+        h2: 'Point of contact (Regulation (EU) 2022/2065)',
+        paras: [
+          `The single point of contact for Member State authorities, the European Commission and users of the service is ${SUPPLIER.email}; languages: Italian, English, Bulgarian. Illegal content in the service can be reported to the same address, stating where it is and why it is illegal.`,
         ],
       },
       {
@@ -153,6 +165,12 @@ export const NOTICE: Record<LandingLang, LegalText> = {
         h2: 'Как да съобщя за проблем със сигурността?',
         paras: [
           'Указанията и контактът са във файла security.txt на сайта (/.well-known/security.txt).',
+        ],
+      },
+      {
+        h2: 'Точка за контакт (Регламент (ЕС) 2022/2065)',
+        paras: [
+          `Единната точка за контакт за органите на държавите членки, Европейската комисия и ползвателите на услугата е ${SUPPLIER.email}; езици: италиански, английски, български. На същия адрес може да се съобщи за незаконно съдържание в услугата, като се посочи къде е и защо е незаконно.`,
         ],
       },
       {

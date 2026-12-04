@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTRACT_VERSION, contractDocument } from '../src/contract/document.js';
 import { LANDING_LANGS } from '../src/landing/content.js';
-import { llmsTxt, robotsTxt, sitemapXml } from '../src/landing/discovery.js';
+import { INDEXNOW_KEY, llmsTxt, robotsTxt, sitemapXml } from '../src/landing/discovery.js';
+import { FEATURES } from '../src/landing/features/index.js';
+import { renderNotFound } from '../src/landing/notfound.js';
+import { LANDING } from '../src/landing/render.js';
 import { CONTRACT_TRANSLATIONS } from '../src/landing/legal/contract.js';
 import { renderPage } from '../src/landing/pages.js';
 import { PAGE_IDS, pageAt, pathOf, type PageId } from '../src/landing/site.js';
@@ -86,8 +89,10 @@ test('88: JSON-LD — общите типове, хлебните трохи с�
       const page = html(id, l);
       const graph = graphOf(page);
       const types = graph.map((g) => g['@type']);
-      for (const t of ['Organization', 'WebSite', 'WebPage', 'BreadcrumbList'])
+      for (const t of ['Organization', 'WebSite', 'BreadcrumbList'])
         assert.ok(types.includes(t), `${id}/${l}: ${t}`);
+      const pageType = id === 'features' ? 'CollectionPage' : 'WebPage';
+      assert.ok(types.includes(pageType), `${id}/${l}: ${pageType}`);
       if (id.startsWith('feature:')) {
         assert.ok(types.includes('FAQPage') && types.includes('HowTo'), `${id}/${l}`);
       }
@@ -148,12 +153,15 @@ test('88: условията и договорът по чл. 28 — итали�
     for (const b of it)
       if (b.k === 'h2') assert.ok(page.includes(escHtml(b.text)), `${kind}: ${b.text}`);
   }
-  for (const id of ['terms', 'dpa', 'privacy', 'legal-notice', 'accessibility'] as const) {
-    for (const l of ['en', 'bg'] as const) {
+  for (const l of ['en', 'bg'] as const) {
+    for (const id of ['terms', 'dpa'] as const) {
       const page = html(id, l);
       assert.match(page, /class="translation-note"/, `${id}/${l}: бележката за превода`);
       assert.ok(page.includes(`href="${pathOf(id, 'it')}"`), `${id}/${l}: връзка към италианския`);
     }
+    // Информацията по чл. 13 GDPR важи на езика на читателя — без „важи само италианският“.
+    for (const id of ['privacy', 'legal-notice', 'accessibility'] as const)
+      assert.doesNotMatch(html(id, l), /class="translation-note"/, `${id}/${l}`);
   }
 });
 
@@ -196,4 +204,90 @@ test('88: robots пуска само регистъра, sitemap има всек
   assert.match(llms, /^# Rotta/);
   for (const id of PAGE_IDS)
     assert.ok(llms.includes(`${origin}${pathOf(id, 'en')}`), `llms: ${id}`);
+});
+
+type Node = Record<string, unknown>;
+
+test('88: 404 — noindex без canonical, но и тя носи ≥ 5 ключови думи с „Carbon Stealth“', () => {
+  for (const l of LANDING_LANGS) {
+    const page = renderNotFound(l, origin);
+    const keywords = attr(page, /<meta name="keywords" content="(.*?)">/).split(', ');
+    assert.ok(keywords.length >= 5 && keywords.includes('Carbon Stealth'), l);
+    assert.match(page, /<meta name="robots" content="noindex">/);
+    assert.doesNotMatch(page, /rel="canonical"/);
+  }
+});
+
+test('88: JSON-LD е един свързан граф — уникални @id, трохите към страницата, контакт за Италия', () => {
+  for (const id of PAGE_IDS) {
+    for (const l of LANDING_LANGS) {
+      const where = `${id}/${l}`;
+      const graph = graphOf(html(id, l)) as unknown as Node[];
+      const ids = graph.map((g) => g['@id']).filter((x) => x !== undefined);
+      assert.equal(new Set(ids).size, ids.length, `${where}: повторен @id`);
+      const webPage = graph.find(
+        (g) => g['@type'] === 'WebPage' || g['@type'] === 'CollectionPage',
+      )!;
+      const crumbs = graph.find((g) => g['@type'] === 'BreadcrumbList')!;
+      assert.ok(crumbs['@id'], `${where}: @id на трохите`);
+      assert.deepEqual(webPage.breadcrumb, { '@id': crumbs['@id'] }, where);
+      const org = graph.find((g) => g['@type'] === 'Organization')!;
+      const contact = org.contactPoint as Node | undefined;
+      assert.equal(contact?.['@type'], 'ContactPoint', where);
+      assert.deepEqual(contact?.areaServed, { '@type': 'Country', name: 'Italy' }, where);
+      assert.equal(org.legalName, 'Carbon Stealth VCC', where);
+      const speakable = (webPage.speakable as Node | undefined)?.cssSelector;
+      if (speakable) assert.deepEqual(speakable, ['#lead'], `${where}: speakable само на увода`);
+    }
+  }
+});
+
+test('88: софтуерът — един @id на трите езика, цена на месец без ДДС, вързан за началната', () => {
+  const plans = [
+    { maxDrivers: 5, months: 12, priceCents: 118_800 },
+    { maxDrivers: null, months: 1, priceCents: 19_900 },
+  ];
+  for (const l of LANDING_LANGS) {
+    const graph = graphOf(renderPage('home', l, { origin, plans })) as unknown as Node[];
+    const app = graph.find((g) => g['@type'] === 'SoftwareApplication')!;
+    assert.equal(app['@id'], `${origin}/#software`, l);
+    assert.equal(app.areaServed, undefined, `${l}: areaServed не е свойство на софтуера`);
+    const offers = app.offers as Node;
+    assert.equal(offers.lowPrice, '99.00', `${l}: най-ниската цена на месец`);
+    assert.equal(offers.highPrice, '199.00', l);
+    assert.deepEqual(offers.eligibleRegion, { '@type': 'Country', name: 'Italy' });
+    assert.equal((offers.priceSpecification as Node).valueAddedTaxIncluded, false);
+    const webPage = graph.find((g) => g['@type'] === 'WebPage')!;
+    assert.deepEqual(webPage.mainEntity, { '@id': `${origin}/#software` }, l);
+  }
+});
+
+test('88: стъпките на началната водят към функциите с името на функцията', () => {
+  for (const l of LANDING_LANGS) {
+    const page = html('home', l);
+    for (const s of LANDING[l].flow.steps) {
+      if (!s.feature) continue;
+      const f = s.feature as keyof typeof FEATURES;
+      const anchor = `href="${pathOf(`feature:${f}`, l)}">${escHtml(FEATURES[f][l].name)}</a>`;
+      assert.ok(page.includes(anchor), `${l}: ${f}`);
+    }
+  }
+});
+
+test('88: robots пуска sitemap, ключа за IndexNow и security.txt; llms.txt има италианските страници', () => {
+  const robots = robotsTxt(origin).split('\n');
+  for (const p of [
+    '/sitemap.xml',
+    '/indexnow-key.txt',
+    `/${INDEXNOW_KEY}.txt`,
+    '/.well-known/security.txt',
+  ])
+    assert.ok(robots.includes(`Allow: ${p}`), `robots: ${p}`);
+  const llms = llmsTxt(origin);
+  for (const id of PAGE_IDS.filter(
+    (x) => x === 'home' || x === 'features' || x.startsWith('feature:'),
+  ))
+    assert.ok(llms.includes(`(${origin}${pathOf(id, 'it')})`), `llms: ${id}/it`);
+  assert.ok(llms.indexOf('## Optional') > llms.indexOf('## Features'), 'правните — в Optional');
+  assert.ok(llms.indexOf('## Optional') < llms.indexOf(`${pathOf('privacy', 'en')})`));
 });

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { llmsTxt, robotsTxt, sitemapXml } from '../../landing/discovery.js';
+import { INDEXNOW_KEY, llmsTxt, robotsTxt, sitemapXml } from '../../landing/discovery.js';
 import { renderNotFound } from '../../landing/notfound.js';
 import { renderPage } from '../../landing/pages.js';
 import type { LandingPlan } from '../../landing/render.js';
@@ -13,8 +13,7 @@ import type { AppDeps } from '../deps.js';
  * техните файлове са за търсачките — всичко останало е `noindex` (инв. 30).
  */
 
-/** Ключът за IndexNow — публичен по протокола (https://www.indexnow.org/documentation). */
-export const INDEXNOW_KEY = '75812b45f292e5fc1072e60368bd60ae';
+export { INDEXNOW_KEY };
 const PLAN_TTL_MS = 60_000;
 
 function indexable(res: Response): void {
