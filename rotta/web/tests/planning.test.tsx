@@ -287,6 +287,48 @@ test('85: big targets — an hour of at least 80 px, a row of at least 72 px; th
   expect(within(laneOf('d2')).queryByText('10:00')).toBeNull();
 });
 
+test('85: near the edge the lane scrolls first — the hour shown is the hour the commessa lands on', async () => {
+  const s = server({
+    'POST /planning/commesse': () => ({
+      status: 201,
+      json: {
+        trip: detail({
+          id: 't9',
+          driverId: 'd2',
+          driver: { id: 'd2', firstName: 'Luigi', lastName: 'Verdi' },
+          startMinute: 600,
+        }),
+        created: true,
+      },
+    }),
+  });
+  at('/piano?d=2026-12-08');
+  await screen.findByRole('link', { name: 'AB123CD, 08:00–10:00, 2 fermate' });
+  const lane = laneOf('d2');
+  const scroller = lane.closest('.overflow-x-auto') as HTMLElement;
+  // jsdom has no layout: an 800 px viewport over the hours, the lane moves left as the scroller scrolls.
+  let left = 0;
+  Object.defineProperty(scroller, 'scrollLeft', {
+    configurable: true,
+    get: () => left,
+    set: (v: number) => (left = Math.max(0, v)),
+  });
+  const box = (x: number, width: number) => ({ left: x, right: x + width, width }) as DOMRect;
+  scroller.getBoundingClientRect = () => box(0, 800);
+  lane.getBoundingClientRect = () => box(-left, 24 * HOUR_PX);
+  // 790 px is in the right edge zone: before the scroll it is 09:xx, after it 10:xx.
+  fireEvent.dragOver(lane, { clientX: 790, ...transfer('text/rotta-commessa', 'k2') });
+  expect(left).toBeGreaterThan(0);
+  expect(within(lane).getByText('10:00')).toBeInTheDocument();
+  fireEvent.drop(lane, { clientX: 790, ...transfer('text/rotta-commessa', 'k2') });
+  await waitFor(() =>
+    expect(s.calls.find((c) => c.key === 'POST /planning/commesse')?.body).toMatchObject({
+      driverId: 'd2',
+      startMinute: 600,
+    }),
+  );
+});
+
 test('85: a commessa dropped on a driver and an hour goes to the server with that hour', async () => {
   const s = server({
     'POST /planning/commesse': () => ({

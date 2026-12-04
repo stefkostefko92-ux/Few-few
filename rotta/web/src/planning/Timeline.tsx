@@ -135,7 +135,8 @@ export function Timeline({
   return (
     <div
       ref={scroller}
-      onDragOver={(e) => {
+      // Capture: the lane scrolls before the hour under the pointer is read, so the label and the drop agree.
+      onDragOverCapture={(e) => {
         if (editable && scroller.current) edgeScroll(scroller.current, e.clientX);
       }}
       className="overflow-x-auto rounded-3xl border border-line bg-panel shadow-panel"
@@ -222,7 +223,7 @@ export function Timeline({
                 {slot !== null && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-y-0 z-20 flex items-start justify-center rounded-lg border-2 border-dashed border-sky bg-road pt-1"
+                    className="pointer-events-none absolute inset-y-0 z-[15] flex items-start justify-center rounded-lg border-2 border-dashed border-sky bg-road pt-1"
                     style={{ left: slot * HOUR_PX, width: HOUR_PX }}
                   >
                     <span className="num rounded-full bg-sky px-2 text-[13px] font-bold text-on-sky">
