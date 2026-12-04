@@ -84,7 +84,6 @@ data class TodayUi(
 
 class TodayActions(
     val openStop: (String) -> Unit,
-    val navigate: (StopView) -> Unit,
     val startTrip: (String) -> Unit,
     val pause: (String) -> Unit,
     val resume: (String) -> Unit,

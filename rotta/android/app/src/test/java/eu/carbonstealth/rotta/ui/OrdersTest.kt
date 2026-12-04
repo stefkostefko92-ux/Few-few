@@ -35,6 +35,15 @@ class OrdersTest {
         assertEquals(0, cards[1].looseStops)
     }
 
+    @Test fun `the return to base counts as a stop of the trip, but neither as an order nor as a hand-added stop`() {
+        val day = Samples.stops + Samples.homeStop
+        val card = Orders.upcoming(listOf(Samples.trip), day, today).single()
+        assertEquals(listOf("41/2026", "42/2026"), card.lines.map { it.code })
+        assertEquals(2, card.looseStops)
+        assertEquals(1 to 8, card.done to card.total)
+        assertTrue(Orders.originOf(Samples.homeStop, day).isEmpty())
+    }
+
     @Test fun `past and cancelled trips stay out, but a trip still under way from yesterday stays in`() {
         val yesterday = Samples.day.minusDays(1).toString()
         val trips = listOf(

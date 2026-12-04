@@ -2,7 +2,7 @@
 
 # Contratto di abbonamento a Rotta
 
-_Condizioni generali, versione 2026-12.3_
+_Condizioni generali, versione 2026-12.4_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -72,7 +72,7 @@ _Condizioni generali, versione 2026-12.3_
 
 ## 7. Rimborsi, contestazioni, responsabilità
 
-**7.1** I Periodi pagati non sono rimborsabili, salvo: a) disponibilità del servizio inferiore al 99 % in un mese solare, escluse le manutenzioni annunciate con almeno 48 ore di anticipo; b) recesso del Cliente per modifica sfavorevole (art. 8.2); c) cessazione del servizio da parte del Fornitore. In tali casi si rimborsa la quota non goduta in proporzione ai giorni, sullo stesso mezzo di pagamento.
+**7.1** I Periodi pagati non sono rimborsabili, salvo: a) disponibilità del servizio inferiore al 99 % in un mese solare, escluse le manutenzioni annunciate con almeno 48 ore di anticipo; b) recesso del Cliente per modifica non accettata (art. 8.2) o per opposizione a un sub-responsabile (art. 6.1 dell’Allegato A); c) cessazione del servizio da parte del Fornitore. In tali casi si rimborsa la quota non goduta in proporzione ai giorni, sullo stesso mezzo di pagamento.
 
 **7.2** Se una contestazione del pagamento presso la banca si conclude con lo storno dell’importo al Cliente, il Fornitore può far cessare il Periodo pagato con quell’importo dalla data dello storno; il servizio passa in sola lettura (art. 6) e l’esportazione resta disponibile. Il Fornitore ne avvisa il titolare via email.
 
@@ -82,7 +82,7 @@ _Condizioni generali, versione 2026-12.3_
 
 **8.1** Le modifiche ai prezzi valgono per gli ordini successivi; i Periodi già pagati non cambiano.
 
-**8.2** Le modifiche a queste condizioni sono comunicate al titolare via email con 30 giorni di anticipo e richiedono una nuova accettazione al primo pagamento successivo. Se il Cliente non le accetta, può recedere entro la data di efficacia con rimborso in proporzione del Periodo non goduto. Le modifiche non toccano il Periodo in corso, salvo obblighi di legge.
+**8.2** Le modifiche a queste condizioni o all’Allegato A sono comunicate al titolare via email con 30 giorni di anticipo e richiedono una nuova accettazione al primo pagamento successivo. Se il Cliente non le accetta, può recedere entro la data di efficacia con rimborso in proporzione del Periodo non goduto. Le modifiche non toccano il Periodo in corso, salvo obblighi di legge. Per i sub-responsabili vale l’art. 6.1 dell’Allegato A.
 
 ## 9. Dati personali
 

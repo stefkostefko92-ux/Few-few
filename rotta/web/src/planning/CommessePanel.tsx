@@ -74,9 +74,9 @@ export function CommessePanel({
                 e.dataTransfer.setData(COMMESSA_TYPE, c.id);
                 e.dataTransfer.effectAllowed = 'move';
               }}
-              className={`rounded-2xl border bg-panel-2 p-3 text-[14px] ${
+              className={`rounded-2xl border bg-panel-2 px-3 py-2.5 text-[14px] ${
                 loadDay(c) === day ? 'border-amber' : 'border-line'
-              } ${editable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+              } ${editable ? 'cursor-grab active:cursor-grabbing hover:border-ink-3' : ''}`}
             >
               <div className="flex items-baseline justify-between gap-2">
                 <span className="flex items-center gap-1">
@@ -91,23 +91,26 @@ export function CommessePanel({
               </div>
               <p className="truncate font-semibold">{c.customer.name}</p>
               <p className="truncate text-[13px] text-ink-2">{routeOf(c.stops)}</p>
-              <p className="text-[12px] text-ink-3 first-letter:uppercase">
-                {t('plan.cm.load', {
-                  date: dayLabel(loadDay(c), tag, { weekday: 'short', month: 'short' }),
-                })}
-                {c.reference ? ` · ${c.reference}` : ''}
-              </p>
-              {editable && (
-                <Button
-                  small
-                  icon="Schedule"
-                  className="mt-2"
-                  aria-label={t('plan.scheduleCode', { code: c.code })}
-                  onClick={() => onPlan(c)}
-                >
-                  {t('plan.schedule')}
-                </Button>
-              )}
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 truncate text-[12px] text-ink-3 first-letter:uppercase">
+                  {t('plan.cm.load', {
+                    date: dayLabel(loadDay(c), tag, { weekday: 'short', month: 'short' }),
+                  })}
+                  {c.reference ? ` · ${c.reference}` : ''}
+                </p>
+                {editable && (
+                  <Button
+                    small
+                    variant="ghost"
+                    icon="Schedule"
+                    className="shrink-0"
+                    aria-label={t('plan.scheduleCode', { code: c.code })}
+                    onClick={() => onPlan(c)}
+                  >
+                    {t('plan.schedule')}
+                  </Button>
+                )}
+              </div>
             </li>
           ))}
         </ul>

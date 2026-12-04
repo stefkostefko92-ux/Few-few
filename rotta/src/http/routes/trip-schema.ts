@@ -58,6 +58,8 @@ export const TripFields = {
   /** Възложителят и цената без ДДС (SPEC инв. 71). */
   customerId: z.uuid().nullable().optional(),
   priceCents: centsSchema.nullable().optional(),
+  /** „Rientro in sede“ накрая (SPEC инв. 89): флаг, не вид на спирка — само сървърът пише `RETURN`. */
+  returnToBase: z.boolean().optional(),
 };
 export const TripBody = z.strictObject({
   ...TripFields,

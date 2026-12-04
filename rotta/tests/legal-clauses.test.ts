@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { contractDocument, type Block } from '../src/contract/document.js';
 import { CONTRACT_TRANSLATIONS } from '../src/landing/legal/contract.js';
 import { renderPage } from '../src/landing/pages.js';
+import { ERROR_LOG_DAYS } from '../src/contract/retention.js';
 
 /**
- * Договорът 2026-12.3 и поверителността на трите езика (SPEC инв. 67, 88): решенията на собственика от 04.12.2026.
+ * Договорът 2026-12.4 и поверителността на трите езика (SPEC инв. 67, 88): решенията на собственика от 04.12.2026.
  * Преводът носи същата версия, затова тук се пазят самите клаузи, не само номерът на версията.
  */
 
@@ -179,4 +180,89 @@ test('88: поверителността — срок за запитвания�
     assert.ok(!page.includes('Register.it S.p.A.'), `${l}: старото име на Register`);
     assert.ok(!page.includes(w.contradiction), `${l}: „никога на диск“ срещу дневника на грешките`);
   }
+});
+
+/**
+ * Срокът на дневника на грешките е числото, което ротацията изпълнява (deploy/logrotate.conf, retention-config.test.ts).
+ * Запис за грешка при заявка носи и адреса ѝ — при връзките за клиентите с токена (nginx пише `request: "GET /t/…"`).
+ */
+const ERROR_LOG_WORDS: Record<
+  Lang,
+  { dpa: string; appLogs: string; privacy: string; old: string }
+> = {
+  it: {
+    dpa: `può contenerne l’indirizzo IP e l’indirizzo della pagina richiesta (per i collegamenti dei clienti comprende il token), che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni`,
+    appLogs: 'Log dell’applicazione:',
+    privacy: `può contenere l’indirizzo IP e l’indirizzo della pagina richiesta, che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni`,
+    old: 'rotazione periodica',
+  },
+  en: {
+    dpa: `may contain its IP address and the address of the requested page (for customer links this includes the token), which are deleted automatically within ${ERROR_LOG_DAYS} days`,
+    appLogs: 'Application logs:',
+    privacy: `it may contain the IP address and the address of the requested page, which are deleted automatically within ${ERROR_LOG_DAYS} days`,
+    old: 'periodic log rotation',
+  },
+  bg: {
+    dpa: `може да съдържа IP адреса ѝ и адреса на поисканата страница (при връзките за клиентите — с токена), които се изтриват автоматично в рамките на ${ERROR_LOG_DAYS} дни`,
+    appLogs: 'Логове на приложението:',
+    privacy: `може да съдържа IP адреса и адреса на поисканата страница, които се изтриват автоматично в рамките на ${ERROR_LOG_DAYS} дни`,
+    old: 'периодичната ротация',
+  },
+};
+
+test('67, 88: дневникът на грешките — IP и адресът на заявката, изтриват се сами до ERROR_LOG_DAYS дни', () => {
+  assert.equal(ERROR_LOG_DAYS, 15);
+  for (const l of LANGS) {
+    const w = ERROR_LOG_WORDS[l];
+    const dpa = docs(l).dpa;
+    const all = dpa.find((b) => 'lead' in b && b.lead === WORDS[l].allUsers);
+    assert.ok(
+      all && 'text' in all && all.text.includes(w.dpa),
+      `${l}: Приложение A — IP, адресът, срокът`,
+    );
+    assert.ok(!text(dpa).includes(w.old), `${l}: Приложение A — „до ротацията“ без срок`);
+    // „Никога токени“ важи за логовете на приложението; дневникът на грешките на nginx е описан горе.
+    const logs = dpa.find((b) => 'lead' in b && b.lead === w.appLogs);
+    assert.ok(logs, `${l}: мярката е за логовете на приложението`);
+    const page = renderPage('privacy', l, { origin: 'https://rotta.example', plans: [] });
+    assert.ok(
+      page.includes(w.privacy),
+      `${l}: поверителността — IP, адресът, срокът (подлогът са те)`,
+    );
+    assert.ok(!page.includes(w.old), `${l}: поверителността — „с ротацията“ без срок`);
+  }
+});
+
+/** Решение на собственика (04.12.2026): промените в Приложение A минават по същия ред като условията. */
+const CHANGES: Record<Lang, { annex: string; subprocessors: string }> = {
+  it: {
+    annex: 'Le modifiche a queste condizioni o all’Allegato A sono comunicate',
+    subprocessors: 'Per i sub-responsabili vale l’art. 6.1 dell’Allegato A.',
+  },
+  en: {
+    annex: 'Changes to these terms or to Annex A are notified',
+    subprocessors: 'For sub-processors, art. 6.1 of Annex A applies.',
+  },
+  bg: {
+    annex: 'Промените в тези условия или в Приложение A се съобщават',
+    subprocessors: 'За подизпълнителите се прилага чл. 6.1 от Приложение A.',
+  },
+};
+
+test('67: чл. 8.2 — редът за промени важи и за Приложение A; подизпълнителите — по чл. 6.1 от него', () => {
+  for (const l of LANGS) {
+    const c = clause(docs(l).conditions, '8.2');
+    assert.ok(c.includes(CHANGES[l].annex), `${l}: Приложение A в чл. 8.2`);
+    assert.ok(c.includes(CHANGES[l].subprocessors), `${l}: препратка към чл. 6.1`);
+  }
+});
+
+const REFUND_B: Record<Lang, string> = {
+  it: 'b) recesso del Cliente per modifica non accettata (art. 8.2) o per opposizione a un sub-responsabile (art. 6.1 dell’Allegato A)',
+  en: 'b) withdrawal by the Customer because of a change it does not accept (art. 8.2) or an objection to a sub-processor (art. 6.1 of Annex A)',
+  bg: 'б) отказ на Клиента поради неприета промяна (чл. 8.2) или възражение срещу подизпълнител (чл. 6.1 от Приложение A)',
+};
+
+test('67: чл. 7.1 б) — връщането на пари следва чл. 8.2 и чл. 6.1 от Приложение A', () => {
+  for (const l of LANGS) assert.ok(clause(docs(l).conditions, '7.1').includes(REFUND_B[l]), l);
 });

@@ -66,6 +66,9 @@ object Samples {
             .order("C42", 42, null, "Vetreria del Rubicone Srl").copy(needs = "CRANE", loadingDm = 20),
     )
 
+    /** „Rientro in sede“ at the end of today's trip (server inv. 89): the company's base, without a customer. */
+    val homeStop = stop("S10", 8, "RETURN", "Trasporti Emilia Srl", "Via del Lavoro 8", "40056", "Valsamoggia", "BO", 44.50, 11.13, phone = null)
+
     /** Tomorrow's trip, for „Commesse“: one order from Modena to Parma. */
     val tomorrow = TripEntity("T2", "VG-2026-1203", day.plusDays(1).toString(), "PLANNED", null, "FX 391 EY", null)
     val tomorrowStops = listOf(

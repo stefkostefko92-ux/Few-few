@@ -76,6 +76,12 @@
     <string name="stop_of">Fermata %1$d di %2$d</string>
     <string name="kind_delivery">Scarico</string>
     <string name="kind_pickup">Carico</string>
+    <string name="kind_return">Rientro in sede</string>
+    <string name="arrived_at_base">Sono arrivato in sede</string>
+    <string name="arrive_confirm_title">Confermi il rientro in sede?</string>
+    <string name="arrive_confirm_text">Il rientro si chiude e non si può riaprire dal telefono.</string>
+    <string name="arrive_confirm_ok">Sì, sono in sede</string>
+    <string name="place_return">Sede dell\'azienda</string>
     <string name="window_by">entro le %s</string>
     <string name="window_from">dalle %s</string>
     <string name="window_between">%1$s–%2$s</string>
@@ -86,14 +92,7 @@
         <item quantity="many">%d colli</item>
         <item quantity="other">%d colli</item>
     </plurals>
-    <string name="cod_to_collect">contrassegno da incassare</string>
     <string name="navigate">Naviga</string>
-    <string name="open_stop">Apri fermata</string>
-    <plurals name="then_more">
-        <item quantity="one">Poi %2$s, %1$d fermata</item>
-        <item quantity="many">Poi %2$s, %1$d fermate</item>
-        <item quantity="other">Poi %2$s, %1$d fermate</item>
-    </plurals>
     <string name="all_done_title">Tutte le fermate sono chiuse</string>
     <string name="all_done_text">Quando hai finito, tocca Fine viaggio.</string>
     <string name="clock_wrong">L\'ora del telefono è sbagliata e le posizioni potrebbero essere scartate. Attiva l\'ora automatica.</string>
@@ -356,7 +355,6 @@
     <string name="delay_reported">In ritardo · arrivo ~%1$s</string>
     <string name="delay_change">Tocca per cambiarlo</string>
     <string name="delay_card_text">L\'ufficio e il cliente vedono il nuovo orario</string>
-    <string name="delay_figure_caption">arrivo previsto · richiesto %1$s</string>
     <string name="delay_reason_traffic">Traffico</string>
     <string name="delay_reason_loading">Attesa al carico o scarico</string>
     <string name="delay_reason_vehicle">Problema al mezzo</string>

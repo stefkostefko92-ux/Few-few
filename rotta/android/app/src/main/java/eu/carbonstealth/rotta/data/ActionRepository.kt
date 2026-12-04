@@ -25,6 +25,9 @@ data class ChecklistPayload(val templateId: String, val answers: List<ChecklistA
 /** Driver actions: written to the outbox first, so the screen shows them at once (android/SPEC inv. 7). */
 const val STOP_READ = "STOP_READ"
 
+/** The stop at the company's base that ends a trip (server inv. 89). */
+const val RETURN_KIND = "RETURN"
+
 class ActionRepository(private val db: RottaDatabase, private val clock: ServerClock) {
     sealed interface Result {
         data object Queued : Result
@@ -54,6 +57,13 @@ class ActionRepository(private val db: RottaDatabase, private val clock: ServerC
             Result.Queued
         }
     }
+
+    /**
+     * „Sono arrivato in sede“ (android/SPEC inv. 47, server inv. 89): the return to base closes as DONE with one tap,
+     * without a note, cash or proofs. Only the return; a delivery or a pickup goes through „Completa“.
+     */
+    suspend fun arriveAtBase(stop: StopView): Result =
+        if (stop.kind != RETURN_KIND) Result.Invalid else closeStop(stop.id, Outcome.DONE, null, null)
 
     /**
      * „Letta“ (android/SPEC inv. 47): the driver opened a stop still to do. Only when the company turned it on

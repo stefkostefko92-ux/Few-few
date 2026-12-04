@@ -66,6 +66,12 @@
     <string name="stop_of">Stop %1$d of %2$d</string>
     <string name="kind_delivery">Unloading</string>
     <string name="kind_pickup">Loading</string>
+    <string name="kind_return">Return to base</string>
+    <string name="arrived_at_base">I\'m back at base</string>
+    <string name="arrive_confirm_title">Confirm you\'re back at the base?</string>
+    <string name="arrive_confirm_text">The return closes and cannot be reopened from the phone.</string>
+    <string name="arrive_confirm_ok">Yes, I\'m at the base</string>
+    <string name="place_return">Company base</string>
     <string name="window_by">by %s</string>
     <string name="window_from">from %s</string>
     <string name="window_between">%1$s–%2$s</string>
@@ -75,13 +81,7 @@
         <item quantity="one">%d parcel</item>
         <item quantity="other">%d parcels</item>
     </plurals>
-    <string name="cod_to_collect">cash on delivery to collect</string>
     <string name="navigate">Navigate</string>
-    <string name="open_stop">Open stop</string>
-    <plurals name="then_more">
-        <item quantity="one">Then %2$s, %1$d stop</item>
-        <item quantity="other">Then %2$s, %1$d stops</item>
-    </plurals>
     <string name="all_done_title">All stops are closed</string>
     <string name="all_done_text">When you are done, tap End trip.</string>
     <string name="clock_wrong">The phone\'s clock is wrong, so locations may be discarded. Turn on automatic time.</string>
@@ -325,7 +325,6 @@
     <string name="delay_reported">Late · arriving ~%1$s</string>
     <string name="delay_change">Tap to change it</string>
     <string name="delay_card_text">The office and the customer see the new time</string>
-    <string name="delay_figure_caption">expected arrival · asked %1$s</string>
     <string name="delay_reason_traffic">Traffic</string>
     <string name="delay_reason_loading">Waiting at loading or unloading</string>
     <string name="delay_reason_vehicle">Vehicle problem</string>

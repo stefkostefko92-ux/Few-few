@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { centsSchema } from '../domain/money.js';
 import { linkExpiry } from '../domain/public-view.js';
+import { cargoStops } from '../domain/return-stop.js';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
@@ -12,6 +13,8 @@ import { applyOdometer, OdometerOp } from './odometer.js';
 import { postFromDriver } from './chat.js';
 import { recordReport } from './driver-reports.js';
 import { applyStopRead, StopReadOp } from './stop-read.js';
+import { completeIfDone } from './trip-done.js';
+import { lockTrip } from './trip-lock.js';
 
 /**
  * Синхронизацията (SPEC инв. 10–11). Ключът за идемпотентност е (deviceId, opId); всяка операция е скоупната
@@ -101,18 +104,19 @@ async function ownStop(tx: Tx, dev: DeviceContext, stopId: string) {
 }
 
 async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void> {
-  const pending = await tx.stop.count({ where: { tripId, status: 'PENDING' } });
-  if (pending > 0) return;
-  await tx.trip.updateMany({
-    where: { id: tripId, status: { in: ['PLANNED', 'IN_PROGRESS'] } },
-    // Без версия: шофьорът сам е затворил курса — не е промяна за телефона (инв. 54).
-    data: { status: 'COMPLETED' },
+  const pending = await tx.stop.findMany({
+    where: { tripId, status: 'PENDING' },
+    select: { kind: true },
   });
-  // Линкът за клиента изтича 24 ч след последната доставка (инв. 28).
-  await tx.trackingLink.updateMany({
-    where: { tripId, expiresAt: null, revokedAt: null },
-    data: { expiresAt: linkExpiry(now) },
-  });
+  // Линкът за клиента изтича 24 ч след последната доставка (инв. 28) — „Rientro in sede“ не е доставка (инв. 89).
+  if (cargoStops(pending).length === 0) {
+    await tx.trackingLink.updateMany({
+      where: { tripId, expiresAt: null, revokedAt: null },
+      data: { expiresAt: linkExpiry(now) },
+    });
+  }
+  // Без версия: шофьорът сам е затворил курса — не е промяна за телефона (инв. 54).
+  if (pending.length === 0) await completeIfDone(tx, tripId);
 }
 
 export interface SyncOptions {
@@ -184,6 +188,8 @@ async function applyOp(
   // Времето на телефона не може да е в бъдещето.
   const completedAt = op.completedAt > now ? now : op.completedAt;
   const status = op.type === 'STOP_COMPLETE' ? 'DONE' : 'FAILED';
+  // Първо курсът, после спирката — в реда на офиса (PUT/PATCH на курса, махането на Rientro): без deadlock.
+  await lockTrip(tx, stop.tripId, dev.companyId);
   // Атомарно: само PENDING спирка се приключва — второто приключване е конфликт.
   const done = await tx.stop.updateMany({
     where: { id: stop.id, status: 'PENDING' },

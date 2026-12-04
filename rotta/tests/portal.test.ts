@@ -91,3 +91,14 @@ test('73: изгледът — без чужди курсове, ETA само з
   const json = JSON.stringify(v);
   assert.ok(!/driver|lat|lng|position|price/i.test(json), 'без шофьор, координати и цена');
 });
+
+test('89: възложителят на курса не вижда „Rientro in sede“', () => {
+  const t = trip({
+    customerId: 'c1',
+    stops: [stop({ id: 'a', seq: 1 }), stop({ id: 'home', seq: 2, kind: 'RETURN' })],
+  });
+  assert.deepEqual(
+    visibleStops(t, 'c1').map((s) => s.id),
+    ['a'],
+  );
+});

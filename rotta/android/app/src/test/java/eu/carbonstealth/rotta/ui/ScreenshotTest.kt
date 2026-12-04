@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
 
 /** The four tabs (android/SPEC inv. 46) and a stop from opening to closing (inv. 47). */
 abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolean = false) : ShotBase(tag, demoBadge, dark) {
-    private val today = TodayActions({}, {}, {}, {}, {}, {}, {}, noop)
+    private val today = TodayActions({}, {}, {}, {}, {}, {}, noop)
     private val stopActions = StopActions(noop, {}, {}, noop, noop, noop)
 
     @Composable
@@ -52,7 +52,7 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
     private fun day(alerts: Boolean) = if (alerts) {
         TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, null, serviceAlive = false, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, askNotifications = true, checklistDue = 3, odometerDue = OdometerKind.START)
     } else {
-        TodayUi(Samples.now, "MR", Samples.trip, Samples.stops, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2, route = RouteEstimate(41_200, 2_760, live = true), brand = BrandUi("Trasporti Esempio Srl", BrandInk.parse("#0B6E4F"), null))
+        TodayUi(Samples.now, "MR", Samples.trip, Samples.stops + Samples.homeStop, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = demoBadge, unread = 2, route = RouteEstimate(41_200, 2_760, live = true), brand = BrandUi("Trasporti Esempio Srl", BrandInk.parse("#0B6E4F"), null))
     }
 
     @Test fun stopsHome() = shot("1_fermate") { Tabbed(Tab.STOPS) { StopsHomeContent(day(alerts = false), today, it) } }
@@ -60,6 +60,11 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
     @Test fun stopsHomeAlerts() = shot("1_fermate_avvisi") { Tabbed(Tab.STOPS) { StopsHomeContent(day(alerts = true), today, it) } }
 
     @Test fun stopsList() = shot("1_fermate_elenco", scrolls = 2) { Tabbed(Tab.STOPS) { StopsHomeContent(day(alerts = false), today, it) } }
+
+    /** „Rientro in sede“ (inv. 47, server inv. 89): only the place, „Naviga“ and „Sono arrivato in sede“. */
+    @Test fun returnToBase() = shot("2_rientro", dim = 0.42f) {
+        StopContent(Samples.homeStop, 8, 8, emptyList(), stopActions, route = RouteEstimate(52_400, 2_940, live = false))
+    }
 
     private val detail = StopDetailUi(readReceipts = true, origin = Orders.originOf(Samples.stops[1], Samples.stops))
 
@@ -150,3 +155,12 @@ class ScreensItalianDark : ScreensBase("it-dark", dark = true)
 
 @Config(qualifiers = "+bg")
 class ScreensBulgarianDark : ScreensBase("bg-dark", dark = true)
+
+/** Text at 200 % (android/SPEC inv. 26): the kind of each stop leaves its tile for a line of its own, whole words. */
+@Config(qualifiers = "bg-w360dp-h740dp-xhdpi", fontScale = 2.0f)
+class StopsHugeText : ShotBase("bg-huge") {
+    private val today = TodayActions({}, {}, {}, {}, {}, {}, noop)
+    private val day = TodayUi(Samples.now, "MR", Samples.trip, Samples.stops + Samples.homeStop, Samples.session, serviceAlive = true, trackingAllowed = true, pending = 0, online = true, clockWrong = false, demo = false, route = RouteEstimate(41_200, 2_760, live = true))
+
+    @Test fun stopsList() = shot("1_fermate_elenco", scrolls = 2) { StopsHomeContent(day, today) }
+}

@@ -1,5 +1,6 @@
 import type { Block, Ctx } from './document.js';
 import { SAMPLING_SECONDS } from '../domain/tracking.js';
+import { ERROR_LOG_DAYS } from './retention.js';
 import { SUPPLIER } from './supplier.js';
 
 /**
@@ -46,7 +47,7 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Tutti gli utenti del servizio (ufficio, autisti, portale):',
-    'indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP fino alla rotazione periodica dei log.',
+    `indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP e l’indirizzo della pagina richiesta (per i collegamenti dei clienti comprende il token), che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni.`,
   );
   p(
     '',
@@ -181,7 +182,7 @@ export function dpa(c: Ctx): Block[] {
     'Audit:',
     'il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.',
   );
-  li('Log:', 'mai coordinate, email, token o valori di input non validi.');
+  li('Log dell’applicazione:', 'mai coordinate, email, token o valori di input non validi.');
   li(
     'Rete:',
     'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.',

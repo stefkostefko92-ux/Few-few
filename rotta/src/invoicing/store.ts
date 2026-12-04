@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { romeDate } from '../domain/deadlines.js';
+import { routeLabel } from '../domain/return-stop.js';
 import { conflict, HttpError, notFound } from '../http/errors.js';
 import { audit } from '../services/audit.js';
 import {
@@ -156,7 +157,7 @@ export async function createFromTrips(
   const trips = await tx.trip.findMany({
     where: { id: { in: input.tripIds }, companyId: input.companyId },
     include: {
-      stops: { orderBy: { seq: 'asc' }, select: { city: true, name: true } },
+      stops: { orderBy: { seq: 'asc' }, select: { kind: true, city: true, name: true } },
       invoiceLine: true,
     },
     orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
@@ -170,9 +171,8 @@ export async function createFromTrips(
   const issueDate = input.issueDate ?? romeDate(new Date());
   const regime = regimeLine(defaultRegime(customer.country), issueDate);
   const lines = trips.map((t, i) => {
-    const first = t.stops[0];
-    const last = t.stops[t.stops.length - 1];
-    const route = first && last ? ` ${first.city ?? first.name} → ${last.city ?? last.name}` : '';
+    // Без „Rientro in sede“ (инв. 89): маршрутът е на стоката, не на връщането на камиона.
+    const route = routeLabel(t.stops);
     return {
       seq: i + 1,
       tripId: t.id,

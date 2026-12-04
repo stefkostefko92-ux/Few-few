@@ -16,6 +16,7 @@ import { commesseIt } from './commesse.it';
 import { planningIt } from './planning.it';
 import { stopDetailIt } from './stop-detail.it';
 import { readReceiptsIt } from './read-receipts.it';
+import { depotIt } from './depot.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -615,6 +616,7 @@ export const it = {
   ...planningIt,
   ...stopDetailIt,
   ...readReceiptsIt,
+  ...depotIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

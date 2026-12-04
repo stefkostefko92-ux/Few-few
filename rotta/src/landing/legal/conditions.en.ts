@@ -140,7 +140,7 @@ export function conditionsEn(): Block[] {
   h('7. Refunds, disputes, liability');
   p(
     '7.1',
-    'Paid Periods are not refundable, except for: a) service availability below 99 % in a calendar month, excluding maintenance announced at least 48 hours in advance; b) withdrawal by the Customer because of an unfavourable change (art. 8.2); c) discontinuation of the service by the Supplier. In these cases the unused share is refunded pro rata by days, to the same payment method.',
+    'Paid Periods are not refundable, except for: a) service availability below 99 % in a calendar month, excluding maintenance announced at least 48 hours in advance; b) withdrawal by the Customer because of a change it does not accept (art. 8.2) or an objection to a sub-processor (art. 6.1 of Annex A); c) discontinuation of the service by the Supplier. In these cases the unused share is refunded pro rata by days, to the same payment method.',
   );
   p(
     '7.2',
@@ -155,7 +155,7 @@ export function conditionsEn(): Block[] {
   p('8.1', 'Price changes apply to subsequent orders; Periods already paid do not change.');
   p(
     '8.2',
-    'Changes to these terms are notified to the account holder by email 30 days in advance and require new acceptance at the next payment. If the Customer does not accept them, it may withdraw before the effective date with a pro rata refund of the unused Period. Changes do not affect the current Period, unless required by law.',
+    'Changes to these terms or to Annex A are notified to the account holder by email 30 days in advance and require new acceptance at the next payment. If the Customer does not accept them, it may withdraw before the effective date with a pro rata refund of the unused Period. Changes do not affect the current Period, unless required by law. For sub-processors, art. 6.1 of Annex A applies.',
   );
 
   h('9. Personal data');

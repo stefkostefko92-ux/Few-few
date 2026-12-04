@@ -103,6 +103,8 @@ object DemoData {
         Seed("PICKUP", "Vetreria del Rubicone", "Via del Lavoro 9", "47039", "Savignano sul Rubicone", "FC", 44.0921, 12.3990, from = LocalTime.of(14, 0), to = LocalTime.of(16, 0), notes = "Vetri fragili: cinghie e angolari a bordo.", order = 42),
         Seed("DELIVERY", "Casa & Cantiere", "Via Tolemaide 4", "47822", "Santarcangelo di Romagna", "RN", 44.0631, 12.4469, to = LocalTime.of(17, 0), codCents = 38_450, parcels = 2, phone = "+39 0541 555 0106"),
         Seed("DELIVERY", "Arredi Marecchia", "Via Marecchiese 77", "47923", "Rimini", "RN", 44.0418, 12.5189, parcels = 1, goods = "Vetrata, 1 cassa", order = 42, needs = listOf("CRANE"), loadingDm = 20),
+        // „Rientro in sede“ (server inv. 89): the company's base at the end, so the demo shows all three kinds.
+        Seed("RETURN", COMPANY, "Via del Lavoro 8", "40056", "Valsamoggia", "BO", 44.5021, 11.1312),
     )
 
     /** Tomorrow: cold goods from Modena to Parma, one order. */

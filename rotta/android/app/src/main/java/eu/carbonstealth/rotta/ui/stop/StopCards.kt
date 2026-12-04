@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.data.RETURN_KIND
 import eu.carbonstealth.rotta.data.ParcelEntity
 import eu.carbonstealth.rotta.data.StopNeed
 import eu.carbonstealth.rotta.data.StopView
@@ -59,7 +60,11 @@ internal fun DetailCard(icon: String, title: String, tint: Color = Palette.Ice, 
 /** „Luogo di scarico“ / „Luogo di carico“: who and where. */
 @Composable
 internal fun PlaceCard(stop: StopView) {
-    val title = if (stop.kind == "PICKUP") R.string.place_load else R.string.place_unload
+    val title = when (stop.kind) {
+        "PICKUP" -> R.string.place_load
+        RETURN_KIND -> R.string.place_return
+        else -> R.string.place_unload
+    }
     DetailCard(Icons.PinDrop, stringResource(title)) {
         Text(stop.name, style = RottaType.BodyStrong)
         Text(UiFormat.address(stop), style = RottaType.Body.copy(color = Palette.Text))

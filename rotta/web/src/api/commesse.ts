@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api, upload } from './client';
-import type { StopInput } from './queries';
+import type { StopInput } from './trip-save';
 import { ImportError, IMPORT_TEMPLATE } from './portal';
-import { StopKind, TripDetail, TripStatus } from './schemas';
+import { CargoKind, TripDetail, TripStatus } from './schemas';
 
 /** Commesse — поръчките на клиентите (SPEC инв. 84): списък, запис, отказ, внос и влизане в курс. */
 
@@ -25,7 +25,7 @@ const opt = text.optional();
 export const CommessaStop = z.object({
   id: z.string(),
   seq: z.number(),
-  kind: StopKind,
+  kind: CargoKind,
   customerId: text,
   name: z.string(),
   address: z.string(),

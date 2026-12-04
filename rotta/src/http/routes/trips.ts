@@ -4,15 +4,13 @@ import { audit, diff } from '../../services/audit.js';
 import { attachCommesse, releaseCommesse } from '../../services/commesse.js';
 import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
-import { lockTrip } from '../../services/trip-lock.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
+import { applyReturnFlag, ensureReturn, returnFor } from '../../services/return-stop.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 import {
   RangeQuery,
-  StopBody,
-  StopPatch,
   TripBody,
   TripPatch,
   assertCustomer,
@@ -66,10 +64,11 @@ export function tripRoutes(deps: AppDeps): Router {
 
   r.post('/trips', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
-    const { commessaIds, ...body } = parse(TripBody, req.body);
+    const { commessaIds, returnToBase, ...body } = parse(TripBody, req.body);
     const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       await assertOwned(tx, companyId, body);
+      const depot = await returnFor(tx, companyId, returnToBase);
       for (const s of body.stops ?? []) await assertCustomer(tx, companyId, s.customerId);
       const created = await tx.trip.create({
         data: {
@@ -107,6 +106,8 @@ export function tripRoutes(deps: AppDeps): Router {
           meta: { commesse: commessaIds },
         });
       }
+      // „Rientro in sede“ — след всичко останало (инв. 89).
+      if (depot) await ensureReturn(tx, companyId, created.id, depot);
       const t = await tx.trip.findUniqueOrThrow({
         where: { id: created.id },
         include: tripInclude,
@@ -150,7 +151,7 @@ export function tripRoutes(deps: AppDeps): Router {
   r.patch('/trips/:id', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const id = uuidParam(req);
-    const body = parse(TripPatch, req.body);
+    const { returnToBase, ...body } = parse(TripPatch, req.body);
     const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       const before = await tx.trip.findFirst({ where: { id, companyId } });
@@ -158,18 +159,19 @@ export function tripRoutes(deps: AppDeps): Router {
       assertPlanned(before, body);
       await assertOwned(tx, companyId, body);
       // Статусът на курса НЕ отваря сесия за проследяване — само устройството я отваря (H4).
-      const t = await tx.trip.update({
-        where: { id },
-        data: { ...body, version: { increment: 1 } },
-        include: tripInclude,
-      });
+      await tx.trip.update({ where: { id }, data: { ...body, version: { increment: 1 } } });
+      if (returnToBase !== undefined) {
+        await applyReturnFlag(tx, companyId, id, returnToBase);
+        await scheduleRouting(tx, await settingsOf(deps).routing(), id);
+      }
+      const t = await tx.trip.findUniqueOrThrow({ where: { id }, include: tripInclude });
       await audit(tx, {
         companyId,
         action: 'trip.update',
         entity: 'Trip',
         entityId: id,
         actorUserId: officeOf(res).userId,
-        meta: diff(before, body) ?? {},
+        meta: { ...diff(before, body), ...(returnToBase === undefined ? {} : { returnToBase }) },
       });
       // Отказан курс връща свободни commesse, чиито спирки в него не са пипнати (инв. 84).
       if (body.status === 'CANCELLED' && before.status !== 'CANCELLED') {
@@ -202,96 +204,6 @@ export function tripRoutes(deps: AppDeps): Router {
     });
     tripChanged(companyId, id, drivers);
     res.json({ trip });
-  });
-
-  /**
-   * A stop changed by the office is a change of the trip for the phone: the version moves (so the driver is
-   * told "trip changed") and the driver gets the sync signal (SPEC inv. 54).
-   */
-  async function tripTouched(tx: Tx, tripId: string, drivers: Set<string>): Promise<void> {
-    const t = await tx.trip.update({
-      where: { id: tripId },
-      data: { version: { increment: 1 } },
-      select: { driverId: true, date: true, status: true },
-    });
-    await syncTripDrivers(
-      tx,
-      {
-        created: false,
-        beforeDriverId: t.driverId,
-        afterDriverId: t.driverId,
-        date: t.date,
-        status: t.status,
-      },
-      drivers,
-      nowOf(deps),
-    );
-  }
-
-  r.post('/trips/:id/stops', requireRole('DISPATCHER'), async (req, res) => {
-    const companyId = companyOf(res);
-    const tripId = uuidParam(req);
-    const body = parse(StopBody, req.body);
-    const drivers = new Set<string>();
-    const stop = await deps.db.$transaction(async (tx) => {
-      const trip = await tx.trip.findFirst({ where: { id: tripId, companyId } });
-      if (!trip) throw notFound();
-      await assertCustomer(tx, companyId, body.customerId);
-      const max = await tx.stop.aggregate({ where: { tripId }, _max: { seq: true } });
-      const s = await tx.stop.create({
-        data: {
-          ...body,
-          ...placeData(body),
-          seq: body.seq ?? (max._max.seq ?? 0) + 1,
-          tripId,
-          companyId,
-        },
-      });
-      await audit(tx, {
-        companyId,
-        action: 'stop.create',
-        entity: 'Stop',
-        entityId: s.id,
-        actorUserId: officeOf(res).userId,
-      });
-      await tripTouched(tx, tripId, drivers);
-      await scheduleRouting(tx, await settingsOf(deps).routing(), tripId);
-      return s;
-    });
-    tripChanged(companyId, tripId, drivers);
-    res.status(201).json({ stop });
-  });
-
-  r.patch('/stops/:id', requireRole('DISPATCHER'), async (req, res) => {
-    const companyId = companyOf(res);
-    const id = uuidParam(req);
-    const body = parse(StopPatch, req.body);
-    if (!Object.keys(body).length) throw badRequest('EMPTY_PATCH');
-    const drivers = new Set<string>();
-    const stop = await deps.db.$transaction(async (tx) => {
-      const before = await tx.stop.findFirst({ where: { id, companyId } });
-      if (!before) throw notFound();
-      // Курсът преди спирката — същият ред като STOP_READ и PUT, без взаимно блокиране.
-      await lockTrip(tx, before.tripId, companyId);
-      await assertCustomer(tx, companyId, body.customerId);
-      const s = await tx.stop.update({
-        where: { id },
-        data: { ...body, ...placeData(body, before), version: { increment: 1 } },
-      });
-      await audit(tx, {
-        companyId,
-        action: 'stop.update',
-        entity: 'Stop',
-        entityId: id,
-        actorUserId: officeOf(res).userId,
-        meta: diff(before, body) ?? {},
-      });
-      await tripTouched(tx, s.tripId, drivers);
-      await scheduleRouting(tx, await settingsOf(deps).routing(), s.tripId);
-      return s;
-    });
-    tripChanged(companyId, stop.tripId, drivers);
-    res.json({ stop });
   });
 
   return r;

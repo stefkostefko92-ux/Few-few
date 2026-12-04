@@ -2,7 +2,7 @@
 
 # Accordo sul trattamento dei dati personali
 
-_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.3_
+_Art. 28 del Regolamento (UE) 2016/679 (GDPR), versione 2026-12.4_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -23,7 +23,7 @@ Conservazione, organizzazione, consultazione, trasmissione, esportazione e cance
 - **Autisti:** nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito).
 - **Personale del Titolare (utenti ufficio):** nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.
 - **Clienti finali, mittenti, destinatari:** ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).
-- **Tutti gli utenti del servizio (ufficio, autisti, portale):** indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP fino alla rotazione periodica dei log.
+- **Tutti gli utenti del servizio (ufficio, autisti, portale):** indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP e l’indirizzo della pagina richiesta (per i collegamenti dei clienti comprende il token), che si cancellano automaticamente entro 15 giorni.
 Il servizio non richiede categorie particolari di dati (art. 9 GDPR) né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli.
 
 ## 4. Obblighi del Responsabile (art. 28, par. 3)
@@ -88,7 +88,7 @@ Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati pre
 - **Geolocalizzazione:** posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza 120–900 secondi, sotto 300 secondi solo con motivazione scritta registrata; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.
 - **Posizioni dal vivo e percorso del viaggio:** nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato.
 - **Audit:** il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.
-- **Log:** mai coordinate, email, token o valori di input non validi.
+- **Log dell’applicazione:** mai coordinate, email, token o valori di input non validi.
 - **Rete:** HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.
 - **Hosting e backup:** UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.
 - **Notifiche push:** disattivate per impostazione predefinita; se attive, senza contenuto.

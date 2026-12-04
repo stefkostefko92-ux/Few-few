@@ -1,5 +1,5 @@
-import type { StopInput } from '@/api/queries';
-import type { Stop, StopStatus } from '@/api/schemas';
+import type { StopInput } from '@/api/trip-save';
+import type { CargoKind, Stop, StopKind, StopStatus } from '@/api/schemas';
 import {
   centsToInput,
   dmToMetersInput,
@@ -17,7 +17,7 @@ export interface StopDraft {
   key: string;
   id?: string;
   locked: boolean;
-  kind: 'PICKUP' | 'DELIVERY';
+  kind: CargoKind;
   customerId: string;
   name: string;
   address: string;
@@ -53,7 +53,6 @@ export interface StopDraft {
 /** Полетата за планиране, общи за спирката на курса и шаблона на commessa-та. */
 export type PlanStop = Pick<
   Stop,
-  | 'kind'
   | 'customerId'
   | 'name'
   | 'address'
@@ -78,10 +77,16 @@ export type PlanStop = Pick<
   | 'needs'
   | 'loadingDm'
 > & {
+  /** Само спирка с товар: „Rientro in sede“ не влиза в редактора (SPEC инв. 89, `isCargo`). */
+  kind: CargoKind;
   id?: string;
   status?: StopStatus;
   commessa?: { number: number; year: number } | null;
 };
+
+/** Спирка с товар — без „Rientro in sede“, която редакторът показва отделно (SPEC инв. 89). */
+export const isCargo = <T extends { kind: StopKind }>(s: T): s is T & { kind: CargoKind } =>
+  s.kind !== 'RETURN';
 
 export const commessaCode = (c: { number: number; year: number }): string =>
   `${c.number}/${c.year}`;
@@ -167,7 +172,8 @@ export function mergeStops(local: readonly StopDraft[], server: readonly Stop[])
   const ids = new Set(server.map((s) => s.id));
   const kept = local.filter((d) => !d.id || ids.has(d.id));
   const known = new Set(kept.map((d) => d.id));
-  return [...kept, ...server.filter((s) => !known.has(s.id)).map(draftOf)];
+  const added = server.filter(isCargo).filter((s) => !known.has(s.id));
+  return [...kept, ...added.map(draftOf)];
 }
 
 export type DraftErrors = Partial<

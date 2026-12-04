@@ -21,7 +21,7 @@ export interface CarrierData {
 export interface StopData {
   id: string;
   seq: number;
-  kind: 'PICKUP' | 'DELIVERY';
+  kind: 'PICKUP' | 'DELIVERY' | 'RETURN';
   name: string;
   address: string;
   city: string | null;

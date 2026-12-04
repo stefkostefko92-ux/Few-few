@@ -7,8 +7,12 @@ import { Icon } from '@/ui/Icon';
 import { blockOf, lanesOf, type Block } from './timeline';
 import { TRIP_TYPE } from './usePlanner';
 
-export const HOUR_PX = 56;
-const LANE_PX = 46;
+/** Едри цели за влаченето (SPEC инв. 85): час поне 80 px, ред поне 72 px. */
+export const HOUR_PX = 80;
+export const LANE_PX = 64;
+/** Близо до ръба на часовете лентата се превърта сама, докато нещо се влачи. */
+const EDGE_PX = 64;
+const STEP_PX = 32;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const STATUS_BAR: Record<TripRow['status'], string> = {
   PLANNED: 'bg-line-strong',
@@ -26,8 +30,10 @@ export interface PlanRow {
 
 const keyOf = (driverId: string | null) => driverId ?? 'none';
 // Имената стоят закрепени винаги; „Senza ora“ — само на широк екран, на телефона би изяла лентата.
-const NAME_COL = 'sticky left-0 z-20 w-28 shrink-0 bg-panel sm:w-44';
-const NOTIME_COL = 'w-24 shrink-0 border-l border-line sm:w-28 lg:sticky lg:left-44 lg:z-20';
+const NAME_COL = 'sticky left-0 z-20 w-32 shrink-0 bg-panel sm:w-48';
+/** Надписът на лентата спира до закрепените колони (същите ширини като NAME_COL и NOTIME_COL). */
+const LABEL_PIN = 'sticky left-32 sm:left-48 lg:left-80';
+const NOTIME_COL = 'w-28 shrink-0 border-l border-line sm:w-32 lg:sticky lg:left-48 lg:z-20';
 
 /** „7/2026“ или „7/2026 +2“ — когато курсът няма камион и референция. */
 function commesseOf(x: TripRow): string | null {
@@ -36,16 +42,29 @@ function commesseOf(x: TripRow): string | null {
   return `${first.number}/${first.year}${rest.length ? ` +${rest.length}` : ''}`;
 }
 
+/** Ширината на закрепените колони (имената, на широк екран и „Senza ora“). */
+function pinnedWidth(scroller: HTMLElement): number {
+  return [...scroller.querySelectorAll<HTMLElement>('[data-pin]')]
+    .filter((x) => getComputedStyle(x).position === 'sticky')
+    .reduce((sum, x) => sum + x.offsetWidth, 0);
+}
+
 /** Превърта така, че часът `hour` да е първият видим вдясно от закрепените колони. */
 function scrollToHour(scroller: HTMLElement, hour: number): void {
   const content = scroller.firstElementChild;
   const cell = scroller.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
   if (!content || !cell) return;
-  const pinned = [...scroller.querySelectorAll<HTMLElement>('[data-pin]')]
-    .filter((x) => getComputedStyle(x).position === 'sticky')
-    .reduce((sum, x) => sum + x.offsetWidth, 0);
   const x = cell.getBoundingClientRect().left - content.getBoundingClientRect().left;
-  scroller.scrollLeft = Math.max(0, x - pinned);
+  scroller.scrollLeft = Math.max(0, x - pinnedWidth(scroller));
+}
+
+/** Показалецът до левия или десния ръб на видимите часове превърта лентата натам. */
+function edgeScroll(scroller: HTMLElement, clientX: number): void {
+  const box = scroller.getBoundingClientRect();
+  if (box.width === 0 || !Number.isFinite(clientX)) return;
+  const left = box.left + pinnedWidth(scroller);
+  if (clientX <= box.right && clientX > box.right - EDGE_PX) scroller.scrollLeft += STEP_PX;
+  else if (clientX >= left && clientX < left + EDGE_PX) scroller.scrollLeft -= STEP_PX;
 }
 
 /** Часът под показалеца в лентата на шофьора (0–23); без координати — null (не се гадае). */
@@ -116,21 +135,25 @@ export function Timeline({
   return (
     <div
       ref={scroller}
+      // Capture: the lane scrolls before the hour under the pointer is read, so the label and the drop agree.
+      onDragOverCapture={(e) => {
+        if (editable && scroller.current) edgeScroll(scroller.current, e.clientX);
+      }}
       className="overflow-x-auto rounded-3xl border border-line bg-panel shadow-panel"
     >
-      <div className="w-max text-[13px]">
+      <div className="w-max text-[14px]">
         <div className="flex border-b border-line text-ink-3">
-          <div data-pin className={`${NAME_COL} px-3 py-2 font-semibold sm:px-4`}>
+          <div data-pin className={`${NAME_COL} px-3 py-3 font-semibold sm:px-4`}>
             {t('plan.driver')}
           </div>
-          <div data-pin className={`${NOTIME_COL} bg-panel px-2 py-2 font-semibold`}>
+          <div data-pin className={`${NOTIME_COL} bg-panel px-2 py-3 font-semibold`}>
             {t('plan.noTime')}
           </div>
           {HOURS.map((h) => (
             <div
               key={h}
               data-hour={h}
-              className="num shrink-0 border-l border-line px-1.5 py-2 font-semibold"
+              className="num shrink-0 border-l border-line px-2 py-3 font-semibold"
               style={{ width: HOUR_PX }}
             >
               {String(h).padStart(2, '0')}
@@ -151,7 +174,7 @@ export function Timeline({
           return (
             <div key={key} className="flex border-b border-line last:border-0">
               <div
-                className={`${NAME_COL} flex items-start justify-between gap-1 px-3 py-2 sm:px-4`}
+                className={`${NAME_COL} flex items-start justify-between gap-1 px-3 py-3 sm:px-4`}
               >
                 <span className="min-w-0 font-semibold">{r.name}</span>
                 {editable && (
@@ -169,7 +192,7 @@ export function Timeline({
                 onDragOver={allow(`${key}:x`)}
                 onDragLeave={() => setOver(null)}
                 onDrop={drop(r.driverId, () => null)}
-                className={`${NOTIME_COL} flex flex-col gap-1 p-1.5 ${over === `${key}:x` ? 'bg-road' : 'bg-panel'}`}
+                className={`${NOTIME_COL} flex flex-col gap-1.5 p-2 ${over === `${key}:x` ? 'bg-road' : 'bg-panel'}`}
               >
                 {mine
                   .filter((x) => blockOf(x) === null)
@@ -182,7 +205,7 @@ export function Timeline({
                       className="flex overflow-hidden rounded-lg border border-line bg-panel-2 hover:border-ink-3"
                     >
                       <span className={`w-1 shrink-0 ${STATUS_BAR[x.status]}`} />
-                      <span className="num truncate px-1.5 py-1 font-semibold">{nameOf(x)}</span>
+                      <span className="num truncate px-2 py-1.5 font-semibold">{nameOf(x)}</span>
                     </Link>
                   ))}
               </div>
@@ -200,9 +223,13 @@ export function Timeline({
                 {slot !== null && (
                   <div
                     aria-hidden
-                    className="absolute inset-y-0 bg-road"
+                    className="pointer-events-none absolute inset-y-0 z-[15] flex items-start justify-center rounded-lg border-2 border-dashed border-sky bg-road pt-1"
                     style={{ left: slot * HOUR_PX, width: HOUR_PX }}
-                  />
+                  >
+                    <span className="num rounded-full bg-sky px-2 text-[13px] font-bold text-on-sky">
+                      {clockOf(slot * 60)}
+                    </span>
+                  </div>
                 )}
                 {today && (
                   <div
@@ -258,7 +285,7 @@ function TripBlock({
       {...drag}
       aria-label={label}
       title={label}
-      className={`absolute z-10 flex overflow-hidden rounded-xl border border-line bg-panel-2 shadow-sm hover:border-ink-3 ${
+      className={`absolute z-10 flex overflow-clip rounded-xl border border-line bg-panel-2 shadow-sm hover:border-ink-3 ${
         trip.status === 'CANCELLED' ? 'opacity-60' : ''
       } ${drag.draggable ? 'cursor-grab' : ''}`}
       style={{
@@ -269,9 +296,10 @@ function TripBlock({
       }}
     >
       <span className={`w-1 shrink-0 ${STATUS_BAR[trip.status]}`} />
-      <span className="min-w-0 px-2 py-1 leading-tight">
+      {/* Закрепен до имената: лента, започнала преди видимите часове, пак показва надписа си. */}
+      <span className={`${LABEL_PIN} min-w-0 px-2.5 py-1.5 leading-snug`}>
         <span className="num block truncate font-semibold">{name}</span>
-        <span className="num block truncate text-[12px] text-ink-3">
+        <span className="num block truncate text-[13px] text-ink-3">
           {clockOf(block.start)}–{clockOf(block.end)}
           {block.clipped ? ' →' : ''}
         </span>

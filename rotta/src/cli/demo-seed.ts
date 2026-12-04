@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { randomToken, sha256Hex } from '../auth/crypto.js';
 import { hashPassword } from '../auth/password.js';
 import { createDriverAccount, newTempPassword, resetDriverPassword } from '../services/accounts.js';
+import { DEMO_DEPOT, DEPOT_PIN, STOPS } from './demo-data.js';
 
 /**
  * Демо фирма за показване на приложението срещу истинския сървър: шофьор, превозно средство, клиенти, курс за
@@ -16,126 +17,6 @@ const Env = z.object({
   DEMO_COMPANY: z.string().trim().min(1).max(120).default('Trasporti Demo Srl'),
   DEMO_TZ: z.string().default('Europe/Rome'),
 });
-
-type StopSeed = {
-  kind: 'PICKUP' | 'DELIVERY';
-  name: string;
-  address: string;
-  postalCode: string;
-  city: string;
-  province: string;
-  lat: number;
-  lng: number;
-  by?: string;
-  from?: string;
-  to?: string;
-  expectedCents?: number;
-  parcels: number;
-  goods?: string;
-  notes?: string;
-  phone?: string;
-};
-
-const STOPS: StopSeed[] = [
-  {
-    kind: 'PICKUP',
-    name: 'Ceramiche Valsamoggia',
-    address: 'Via Lunga 14',
-    postalCode: '40053',
-    city: 'Valsamoggia',
-    province: 'BO',
-    lat: 44.5072,
-    lng: 11.1301,
-    from: '06:30',
-    to: '07:00',
-    parcels: 12,
-    goods: 'Piastrelle in gres, 4 bancali',
-    phone: '+39 051 555 0101',
-  },
-  {
-    kind: 'DELIVERY',
-    name: 'Magazzini Reno',
-    address: 'Via I. Barozzi 8',
-    postalCode: '40050',
-    city: 'Monteveglio',
-    province: 'BO',
-    lat: 44.4694,
-    lng: 11.0962,
-    by: '08:00',
-    expectedCents: 125_000,
-    parcels: 12,
-    goods: 'Piastrelle in gres, 4 bancali',
-    notes: 'Scarico alla rampa 3. In accettazione chiedono il DDT firmato in due copie.',
-    phone: '+39 051 555 0102',
-  },
-  {
-    kind: 'DELIVERY',
-    name: 'Ferramenta Corticella',
-    address: 'Via di Corticella 181',
-    postalCode: '40128',
-    city: 'Bologna',
-    province: 'BO',
-    lat: 44.5302,
-    lng: 11.3504,
-    from: '10:00',
-    to: '12:00',
-    parcels: 3,
-    goods: 'Minuteria e utensili',
-    phone: '+39 051 555 0103',
-  },
-  {
-    kind: 'DELIVERY',
-    name: 'Edil Santerno',
-    address: 'Via Emilia 302',
-    postalCode: '40026',
-    city: 'Imola',
-    province: 'BO',
-    lat: 44.3531,
-    lng: 11.714,
-    parcels: 5,
-    goods: 'Sacchi di malta, 1 bancale',
-  },
-  {
-    kind: 'PICKUP',
-    name: 'Vetreria del Rubicone',
-    address: 'Via del Lavoro 9',
-    postalCode: '47039',
-    city: 'Savignano sul Rubicone',
-    province: 'FC',
-    lat: 44.0921,
-    lng: 12.399,
-    from: '14:00',
-    to: '16:00',
-    parcels: 0,
-    notes: 'Vetri fragili: cinghie e angolari a bordo.',
-  },
-  {
-    kind: 'DELIVERY',
-    name: 'Casa & Cantiere',
-    address: 'Via Tolemaide 4',
-    postalCode: '47822',
-    city: 'Santarcangelo di Romagna',
-    province: 'RN',
-    lat: 44.0631,
-    lng: 12.4469,
-    to: '17:00',
-    expectedCents: 38_450,
-    parcels: 2,
-    phone: '+39 0541 555 0106',
-  },
-  {
-    kind: 'DELIVERY',
-    name: 'Arredi Marecchia',
-    address: 'Via Marecchiese 77',
-    postalCode: '47923',
-    city: 'Rimini',
-    province: 'RN',
-    lat: 44.0418,
-    lng: 12.5189,
-    parcels: 1,
-    goods: 'Vetrata, 1 cassa',
-  },
-];
 
 /** "HH:mm" днес в часовата зона на фирмата → момент. */
 function todayAt(hhmm: string | undefined, tz: string, now: Date): Date | null {
@@ -155,7 +36,7 @@ async function main(): Promise<void> {
     const out = await db.$transaction(async (tx) => {
       const company =
         (await tx.company.findFirst({ where: { name: env.DEMO_COMPANY } })) ??
-        (await tx.company.create({ data: { name: env.DEMO_COMPANY } }));
+        (await tx.company.create({ data: { name: env.DEMO_COMPANY, ...DEMO_DEPOT } }));
       await tx.complianceProfile.upsert({
         where: { companyId: company.id },
         create: {
@@ -270,6 +151,20 @@ async function main(): Promise<void> {
             await tx.parcel.create({ data: { companyId: company.id, stopId: stop.id, barcode } });
           }
         }
+        await tx.stop.create({
+          data: {
+            companyId: company.id,
+            tripId: trip.id,
+            seq: STOPS.length + 1,
+            kind: 'RETURN',
+            name: company.name,
+            address: DEMO_DEPOT.depotAddress,
+            postalCode: DEMO_DEPOT.depotPostalCode,
+            city: DEMO_DEPOT.depotCity,
+            province: DEMO_DEPOT.depotProvince,
+            ...DEPOT_PIN,
+          },
+        });
       }
       const secret = randomToken(16);
       const code = await tx.activationCode.create({

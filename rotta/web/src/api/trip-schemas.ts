@@ -11,8 +11,12 @@ export const TripStatus = z.enum(['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCEL
 export type TripStatus = z.infer<typeof TripStatus>;
 export const StopStatus = z.enum(['PENDING', 'DONE', 'FAILED']);
 export type StopStatus = z.infer<typeof StopStatus>;
-export const StopKind = z.enum(['PICKUP', 'DELIVERY']);
+/** „RETURN“ е връщането в базата (SPEC инв. 89): слага го само сървърът, винаги последна. */
+export const StopKind = z.enum(['PICKUP', 'DELIVERY', 'RETURN']);
 export type StopKind = z.infer<typeof StopKind>;
+/** Видът, който офисът пише в спирка и commessa. */
+export const CargoKind = z.enum(['PICKUP', 'DELIVERY']);
+export type CargoKind = z.infer<typeof CargoKind>;
 
 export const BoardStop = z.object({
   id,

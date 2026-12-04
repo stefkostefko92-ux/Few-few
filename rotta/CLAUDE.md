@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (88 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (89 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -78,7 +78,8 @@ src/
                        цели центове) · config (шифрован ключ, условия) · checkout · reconcile (правата само след GET на
                        поръчката) · cap (лимитът на шофьорите — на периода, който тече) · notify (писма: платено, спор)
   contract/            договорът (SPEC инв. 67): supplier (Carbon Stealth VCC) · conditions · dpa (Приложение A) ·
-                       document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it)
+                       document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it) ·
+                       retention (срокът на дневника на грешките) · archive (приетите по-стари версии)
   tacho/               тахографът (SPEC инв. 69): card (файлът от картата, TLV) · hos (Рег. 561/2006, ориентировъчно) ·
                        store (внос, шифрован оригинал, срокове)
   documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала)
@@ -104,7 +105,8 @@ src/
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
 tests/                 unit · integration/{harness,office,driver,data}.test.ts
-deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf · tiles/setup.sh (картата) ·
+deploy/                deploy.sh · setup-env.sh · nginx/rotta.carbonstealth.eu.conf · logrotate.conf (дневникът на
+                       грешките, обещан в договора) · tiles/setup.sh (картата) ·
                        osrm/setup.sh (маршрутите за Италия, профил osrm в compose)
 web/                   уебът за офиса: React 18 · react-router 7 · TanStack Query · zod на всеки отговор · Tailwind 4
   src/api/             client (fetch, бисквитката е httpOnly) · schemas (zod) · queries (кеш + промени)

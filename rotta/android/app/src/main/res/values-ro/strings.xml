@@ -69,6 +69,12 @@
     <string name="stop_of">Oprirea %1$d din %2$d</string>
     <string name="kind_delivery">Descărcare</string>
     <string name="kind_pickup">Încărcare</string>
+    <string name="kind_return">Întoarcere la bază</string>
+    <string name="arrived_at_base">Am ajuns la bază</string>
+    <string name="arrive_confirm_title">Confirmi întoarcerea la sediu?</string>
+    <string name="arrive_confirm_text">Întoarcerea se închide și nu mai poate fi redeschisă din telefon.</string>
+    <string name="arrive_confirm_ok">Da, sunt la sediu</string>
+    <string name="place_return">Baza firmei</string>
     <string name="window_by">până la %s</string>
     <string name="window_from">de la %s</string>
     <string name="window_between">%1$s–%2$s</string>
@@ -79,14 +85,7 @@
         <item quantity="few">%d colete</item>
         <item quantity="other">%d de colete</item>
     </plurals>
-    <string name="cod_to_collect">ramburs de încasat</string>
     <string name="navigate">Navighează</string>
-    <string name="open_stop">Deschide oprirea</string>
-    <plurals name="then_more">
-        <item quantity="one">Apoi %2$s, %1$d oprire</item>
-        <item quantity="few">Apoi %2$s, %1$d opriri</item>
-        <item quantity="other">Apoi %2$s, %1$d de opriri</item>
-    </plurals>
     <string name="all_done_title">Toate opririle sunt încheiate</string>
     <string name="all_done_text">Când ai terminat, atinge Încheie cursa.</string>
     <string name="clock_wrong">Ora telefonului este greșită și pozițiile pot fi respinse. Activează ora automată.</string>
@@ -342,7 +341,6 @@
     <string name="delay_reported">Întârziere · sosire ~%1$s</string>
     <string name="delay_change">Atinge pentru a o schimba</string>
     <string name="delay_card_text">Biroul și clientul văd noua oră</string>
-    <string name="delay_figure_caption">sosire estimată · cerut %1$s</string>
     <string name="delay_reason_traffic">Trafic</string>
     <string name="delay_reason_loading">Așteptare la încărcare sau descărcare</string>
     <string name="delay_reason_vehicle">Problemă la camion</string>

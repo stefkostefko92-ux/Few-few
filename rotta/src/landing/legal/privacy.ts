@@ -1,3 +1,4 @@
+import { ERROR_LOG_DAYS } from '../../contract/retention.js';
 import { SUPPLIER } from '../../contract/supplier.js';
 import type { LandingLang } from '../content.js';
 import { SUPPLIER_ADDRESS } from './common.js';
@@ -38,7 +39,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
         h2: 'Quali dati raccogliamo quando visiti il sito?',
         paras: [
           'Quasi nessuno. Le pagine pubbliche non usano cookie, strumenti di statistica o pubblicità, né servizi esterni: caratteri, immagini e script arrivano dal nostro server. Il server web non tiene un registro delle visite.',
-          'Per proteggere il servizio dalle richieste ripetute, l’indirizzo IP di chi visita il sito o usa il servizio è tenuto solo nella memoria del server: l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; il server web lo tiene in una tabella che viene sovrascritta dalle nuove richieste e svuotata al riavvio. L’unica eccezione è il registro degli errori del server, che annota solo gli errori critici: se uno riguarda una richiesta, può contenere l’indirizzo IP e si cancella automaticamente con la rotazione periodica dei log. Base giuridica: legittimo interesse alla sicurezza del servizio (art. 6, par. 1, lett. f GDPR).',
+          `Per proteggere il servizio dalle richieste ripetute, l’indirizzo IP di chi visita il sito o usa il servizio è tenuto solo nella memoria del server: l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; il server web lo tiene in una tabella che viene sovrascritta dalle nuove richieste e svuotata al riavvio. L’unica eccezione è il registro degli errori del server, che annota solo gli errori critici: se uno riguarda una richiesta, può contenere l’indirizzo IP e l’indirizzo della pagina richiesta, che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni. Base giuridica: legittimo interesse alla sicurezza del servizio (art. 6, par. 1, lett. f GDPR).`,
         ],
       },
       {
@@ -123,7 +124,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
         h2: 'What data do we collect when you visit the website?',
         paras: [
           'Almost none. The public pages use no cookies, no analytics or advertising tools and no external services: fonts, images and scripts come from our own server. The web server keeps no log of visits.',
-          'To protect the service from repeated requests, the IP address of anyone who visits the website or uses the service is kept only in the server’s memory: the application forgets it 15 minutes after the last attempt; the web server keeps it in a table that is overwritten by new requests and cleared on restart. The only exception is the server error log, which records only critical errors: if one concerns a request, it may contain the IP address and it is deleted automatically by periodic log rotation. Legal basis: legitimate interest in the security of the service (art. 6(1)(f) GDPR).',
+          `To protect the service from repeated requests, the IP address of anyone who visits the website or uses the service is kept only in the server’s memory: the application forgets it 15 minutes after the last attempt; the web server keeps it in a table that is overwritten by new requests and cleared on restart. The only exception is the server error log, which records only critical errors: if one concerns a request, it may contain the IP address and the address of the requested page, which are deleted automatically within ${ERROR_LOG_DAYS} days. Legal basis: legitimate interest in the security of the service (art. 6(1)(f) GDPR).`,
         ],
       },
       {
@@ -208,7 +209,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
         h2: 'Какви данни събираме, когато посещаваш сайта?',
         paras: [
           'Почти никакви. Публичните страници не ползват бисквитки, инструменти за статистика или реклама, нито външни услуги: шрифтовете, снимките и скриптовете идват от нашия сървър. Уеб сървърът не води дневник на посещенията.',
-          'За да пазим услугата от повторни заявки, IP адресът на всеки, който посещава сайта или ползва услугата, се пази само в паметта на сървъра: приложението го забравя 15 минути след последния опит; уеб сървърът го държи в таблица, която се презаписва от новите заявки и се изчиства при рестарт. Единственото изключение е дневникът на грешките на сървъра, който записва само критичните грешки: ако някоя засяга заявка, може да съдържа IP адреса и се изтрива автоматично с периодичната ротация на логовете. Правно основание: законен интерес от сигурността на услугата (чл. 6, пар. 1, буква е) GDPR).',
+          `За да пазим услугата от повторни заявки, IP адресът на всеки, който посещава сайта или ползва услугата, се пази само в паметта на сървъра: приложението го забравя 15 минути след последния опит; уеб сървърът го държи в таблица, която се презаписва от новите заявки и се изчиства при рестарт. Единственото изключение е дневникът на грешките на сървъра, който записва само критичните грешки: ако някоя засяга заявка, може да съдържа IP адреса и адреса на поисканата страница, които се изтриват автоматично в рамките на ${ERROR_LOG_DAYS} дни. Правно основание: законен интерес от сигурността на услугата (чл. 6, пар. 1, буква е) GDPR).`,
         ],
       },
       {

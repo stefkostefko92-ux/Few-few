@@ -46,6 +46,8 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
     LaunchedEffect(stop?.id, stop?.version, readReceipts) {
         if (stop != null && graph.actions.markRead(stop, readReceipts)) graph.kickSync()
     }
+    // One tap closes the return to base: a second one while it is queued is ignored, not reported as an error.
+    var arriving by remember(stopId) { mutableStateOf(false) }
     var delayOpen by rememberSaveable { mutableStateOf(false) }
     var delayReason by rememberSaveable { mutableStateOf<DelayReason?>(null) }
     var delayMinutes by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -84,6 +86,22 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
                 problem = { complete(true) },
                 complete = { complete(false) },
                 delay = { delayOpen = true },
+                arriveAtBase = arrive@{
+                    if (arriving) return@arrive
+                    arriving = true
+                    scope.launch {
+                        when (graph.actions.arriveAtBase(stop)) {
+                            // Back to „Fermate“: with nothing left, „Termina viaggio“ is there (inv. 47).
+                            ActionRepository.Result.Queued -> {
+                                graph.kickSync()
+                                back()
+                            }
+                            ActionRepository.Result.AlreadyClosed -> app.say(R.string.already_closed)
+                            // Not a return: this screen offers the button only on one.
+                            ActionRepository.Result.Invalid -> arriving = false
+                        }
+                    }
+                },
             ),
         )
         if (delayOpen) {

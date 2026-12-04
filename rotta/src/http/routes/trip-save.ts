@@ -4,6 +4,7 @@ import { changedKeys } from '../../domain/changes.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
+import { applyReturnFlag, keepReturnLast } from '../../services/return-stop.js';
 import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
@@ -34,7 +35,7 @@ export function tripSaveRoutes(deps: AppDeps): Router {
   r.put('/trips/:id', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const id = uuidParam(req);
-    const { stops, ...fields } = parse(SaveBody, req.body);
+    const { stops, returnToBase, ...fields } = parse(SaveBody, req.body);
     const drivers = new Set<string>();
     const trip = await deps.db.$transaction(async (tx) => {
       const before = await tx.trip.findFirst({ where: { id, companyId } });
@@ -52,6 +53,8 @@ export function tripSaveRoutes(deps: AppDeps): Router {
           });
           if (!existing) throw notFound();
           if (existing.status !== 'PENDING') throw conflict('STOP_CLOSED');
+          // Rientro се управлява само с флага (инв. 89) — редакторът не я праща като спирка.
+          if (existing.kind === 'RETURN') throw conflict('RETURN_FIXED');
           const data = { ...stop, ...placeData(stop, existing) };
           // Непроменена спирка остава със същата версия — „Letta“ важи и след записа (инв. 86).
           if (changedKeys(existing, data).length === 0) continue;
@@ -65,13 +68,15 @@ export function tripSaveRoutes(deps: AppDeps): Router {
           created++;
         }
       }
+      await applyReturnFlag(tx, companyId, id, returnToBase);
+      await keepReturnLast(tx, id);
       await audit(tx, {
         companyId,
         action: 'trip.save',
         entity: 'Trip',
         entityId: id,
         actorUserId: officeOf(res).userId,
-        meta: { created, updated },
+        meta: { created, updated, ...(returnToBase === undefined ? {} : { returnToBase }) },
       });
       const driverAfter = fields.driverId === undefined ? before.driverId : fields.driverId;
       await forgetReadsOnDriverChange(tx, id, before.driverId, driverAfter);

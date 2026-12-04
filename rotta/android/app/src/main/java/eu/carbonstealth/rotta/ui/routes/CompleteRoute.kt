@@ -29,6 +29,7 @@ import eu.carbonstealth.rotta.AppGraph
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.core.Money
 import eu.carbonstealth.rotta.data.ActionRepository
+import eu.carbonstealth.rotta.data.RETURN_KIND
 import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.complete.CompleteActions
 import eu.carbonstealth.rotta.ui.complete.CompleteContent
@@ -73,6 +74,11 @@ fun CompleteRoute(graph: AppGraph, app: AppViewModel, stopId: String, problem: B
     MapScreen(mapStops(stops), seed = stop?.tripId?.hashCode() ?: 7, dim = 0.55f) {
         if (stop == null) {
             if (seen) StopGone(back)
+            return@MapScreen
+        }
+        // The return to base closes only with „Sono arrivato in sede“ (inv. 47): never through this form.
+        if (stop.kind == RETURN_KIND) {
+            LaunchedEffect(stop.id) { back() }
             return@MapScreen
         }
         CompleteContent(
