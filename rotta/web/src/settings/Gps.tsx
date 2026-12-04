@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
-import { useSaveProfile, useUploadLegalDoc } from '@/api/queries';
+import { useSaveProfile, useUploadLegalDoc } from '@/api/office';
 import type { Profile, Role } from '@/api/schemas';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';

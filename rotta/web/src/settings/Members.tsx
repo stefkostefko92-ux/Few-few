@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
-import { useMemberActions, useMembers } from '@/api/queries';
+import { useMemberActions } from '@/api/office';
+import { useMembers } from '@/api/queries';
 import type { Member, Role } from '@/api/schemas';
 import { useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';

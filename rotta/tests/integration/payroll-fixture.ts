@@ -3,10 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { CONTRACT_VERSION } from '../../src/contract/document.js';
 import { romeInstant } from '../../src/domain/month.js';
 import {
+  activateDevice,
   call,
   createUser,
   currentTotp,
   login,
+  seedCompany,
   type DeviceTokens,
   type Harness,
   type SeedCompany,
@@ -62,7 +64,32 @@ export async function enablePresenze(
 export const putConfig = (h: Harness, admin: string, over: Record<string, unknown> = {}) =>
   call(h, 'PUT', '/api/v1/payroll/config', { cookie: admin, body: { ...PAYROLL_CONFIG, ...over } });
 
-/** Консултантът (PAYROLL) с TOTP, направо в базата — поканата се проверява в payroll.test.ts. */
+/**
+ * Състоянието след включването (payroll.test.ts): фирма А с Presenze и патронен празник 24.06, шофьор 0 със
+ * matricola „0042“ (EMPLOYEE) и телефон, шофьор 1 — SELF_EMPLOYED; фирма Б — без модула.
+ */
+export async function presenzeCompanies(h: Harness, tagA: string, tagB: string) {
+  const A = await seedCompany(h, tagA);
+  const B = await seedCompany(h, tagB);
+  const { owner, admin } = await enablePresenze(h, A, { patronDay: '06-24' });
+  const driverId = A.drivers[0]!.id;
+  const setDriver = (id: string, body: unknown) =>
+    call(h, 'PUT', `/api/v1/payroll/drivers/${id}`, { cookie: admin, body });
+  const main = await setDriver(driverId, { payrollCode: '0042', employment: 'EMPLOYEE' });
+  assert.equal(main.status, 200, JSON.stringify(main.json));
+  const other = await setDriver(A.drivers[1]!.id, {
+    payrollCode: null,
+    employment: 'SELF_EMPLOYED',
+  });
+  assert.equal(other.status, 200, JSON.stringify(other.json));
+  const mgr = await login(h, A.users.MANAGER);
+  const disp = await login(h, A.users.DISPATCHER);
+  const mgrB = await login(h, B.users.MANAGER);
+  const dev = await activateDevice(h, disp, driverId);
+  return { A, B, owner, admin, mgr, disp, mgrB, dev, driverId };
+}
+
+/** Консултантът (PAYROLL) с TOTP, направо в базата — поканата се проверява в payroll-close.test.ts. */
 export async function payrollMember(h: Harness, c: SeedCompany, tag: string): Promise<string> {
   const u = await createUser(h, `paghe-${tag}@studio.test`, { totp: true });
   await h.db.membership.create({ data: { userId: u.id, companyId: c.id, role: 'PAYROLL' } });

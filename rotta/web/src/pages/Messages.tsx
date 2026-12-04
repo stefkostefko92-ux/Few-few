@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { NavLink, useParams } from 'react-router';
-import { useChat, useChats, useSendChat } from '@/api/queries';
+import { useChat, useChats, useSendChat } from '@/api/chat';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import { timeOf } from '@/lib/format';

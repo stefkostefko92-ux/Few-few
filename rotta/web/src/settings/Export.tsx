@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { download } from '@/api/client';
-import { useExportStatus, useStartExport } from '@/api/queries';
+import { useExportStatus, useStartExport } from '@/api/office';
 import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';
 import { Notice } from '@/ui/Page';
