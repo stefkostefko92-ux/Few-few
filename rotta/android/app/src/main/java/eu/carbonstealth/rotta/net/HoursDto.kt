@@ -27,6 +27,8 @@ data class HoursResponse(
     val lastPunch: PunchDto? = null,
     val nextAllowed: List<String> = emptyList(),
     val corrections: List<CorrectionDto> = emptyList(),
+    /** The driver's own absences touching the month (the current month: the next ones too); null — off, or an older server. */
+    val absences: List<AbsenceDto>? = null,
 )
 
 /** The information before the punches (art. 13 GDPR …): who, how long, and whether this version is read. */
@@ -46,6 +48,8 @@ data class HoursInfoDto(
     val disciplinarySince: String? = null,
     val retentionYears: Int = 5,
     val noticeUrl: String? = null,
+    /** The company records absences: the information says what is kept of them (android/SPEC inv. 49). */
+    val absences: Boolean = false,
 )
 
 /** An older server without `sources` described both: the default keeps that text. */
@@ -84,6 +88,8 @@ data class HoursDayDto(
     val holidayMin: Int = 0,
     val sundayMin: Int = 0,
     val holiday: Boolean = false,
+    /** Minutes of an approved absence on the day; never its kind. */
+    val absenceMin: Int = 0,
     val warnings: List<String> = emptyList(),
 )
 
@@ -99,6 +105,25 @@ data class HoursTotalsDto(
     val nightMin: Int = 0,
     val holidayMin: Int = 0,
     val sundayMin: Int = 0,
+    val absenceMin: Int = 0,
+)
+
+/**
+ * An absence of the driver (server inv. 92). [kind] and [status] are plain text, as a newer server may add one;
+ * [protocol] only says a certificate number was given — the number itself never comes back.
+ */
+@Serializable
+data class AbsenceDto(
+    val id: String = "",
+    val kind: String = "",
+    val fromDate: String = "",
+    val toDate: String = "",
+    /** Part of one day; null — the whole day. */
+    val minutes: Int? = null,
+    val status: String = "",
+    /** DRIVER (from the phone) or OFFICE. */
+    val origin: String = "",
+    val protocol: Boolean = false,
 )
 
 /** One punch: `kind` is START, BREAK_START, BREAK_END or END; `source` (APP or OFFICE) only in the day's list. */

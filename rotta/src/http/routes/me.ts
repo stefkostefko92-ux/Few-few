@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { driverCap } from '../../billing/cap.js';
 import { subscriptionOf } from '../../domain/subscription.js';
-import { loadPayrollSettings } from '../../payroll/config.js';
+import { loadPayrollSettings, type PayrollSettings } from '../../payroll/config.js';
 import { loadProfile, seesPositions } from '../../services/tracking.js';
 import { parse } from '../errors.js';
 import { officeOf } from '../guards.js';
@@ -19,6 +19,8 @@ const PrefsBody = z
   .partial();
 
 /** Кой е влязъл, къде и с какви предпочитания (SPEC инв. 50): езикът, темата и звукът са в базата. */
+const payrollFlags = (s: PayrollSettings) => ({ enabled: s.enabled, absences: s.absences });
+
 export function meRoute(deps: AppDeps): Router {
   const r = Router();
   r.get('/me', async (_req, res) => {
@@ -81,10 +83,8 @@ export function meRoute(deps: AppDeps): Router {
       platformAdmin: o.platformAdmin,
       support: o.support,
       tracking,
-      // Presenze (инв. 91): уебът показва страницата само при включен модул.
-      payroll: o.companyId
-        ? { enabled: (await loadPayrollSettings(deps.db, o.companyId)).enabled }
-        : null,
+      // Presenze (инв. 91) и отсъствията (инв. 92): уебът показва страницата и таба само при включен модул.
+      payroll: o.companyId ? payrollFlags(await loadPayrollSettings(deps.db, o.companyId)) : null,
       prefs: { locale, theme, alertSound },
     });
   });

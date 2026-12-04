@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildZip } from '../src/export/zip.js';
 import { hoursText, payrollCsv, type PayrollExport } from '../src/payroll/export/csv.js';
 import { esc, payrollXlsx } from '../src/payroll/export/xlsx.js';
-import { CodesSchema } from '../src/payroll/config.js';
+import { CodesSchema, DEFAULT_CODES } from '../src/payroll/config.js';
 import type { DayRow } from '../src/domain/worktime/compute.js';
 import { assertWellFormed } from './xsd.js';
 import { readZip } from './zip-read.js';
@@ -25,12 +25,14 @@ const row = (date: string, over: Partial<DayRow> = {}): DayRow => ({
   nightMin: 0,
   holidayMin: 0,
   sundayMin: 0,
+  absenceMin: 0,
   holiday: false,
   warnings: [],
   ...over,
 });
 
 const CODES = {
+  ...DEFAULT_CODES,
   ORDINARY: 'ORD',
   OVERTIME: 'STR',
   NIGHT: 'NOT',
@@ -56,6 +58,7 @@ const data: PayrollExport = {
         }),
         row('2026-11-03'),
       ],
+      absences: [],
     },
     {
       payrollCode: null,
@@ -70,6 +73,7 @@ const data: PayrollExport = {
           holiday: true,
         }),
       ],
+      absences: [],
     },
   ],
 };

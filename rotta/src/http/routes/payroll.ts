@@ -32,12 +32,12 @@ import { nowOf, type AppDeps } from '../deps.js';
  * payroll-months.ts.
  */
 
-const EnableBody = z.strictObject({
+export const EnableBody = z.strictObject({
   acceptContractVersion: z.string().max(20),
   password: z.string().max(256).optional(),
   totpCode: z.string().max(10).optional(),
 });
-const DisableBody = z.strictObject({
+export const DisableBody = z.strictObject({
   password: z.string().max(256).optional(),
   totpCode: z.string().max(10).optional(),
 });
@@ -77,6 +77,8 @@ export function payrollRoutes(deps: AppDeps): Router {
       // null — липсва контакт за правата: шофьорът не получава информация и не отмечва (уебът го казва).
       hoursInfoVersion: info?.version ?? null,
       info,
+      // Отсъствията (инв. 92) — отделно включване със същата версия на договора.
+      absences: { enabled: s.absences, contractVersion: s.absencesContractVersion },
     });
   });
 
@@ -93,7 +95,8 @@ export function payrollRoutes(deps: AppDeps): Router {
       const data = {
         ...body,
         ...disciplinaryOf(body, settingsOfRow(beforeRow), now),
-        codes: { ...body.codes },
+        // Кодовете, които заявката не носи (видовете отсъствие при по-стар клиент), остават.
+        codes: { ...settingsOfRow(beforeRow).codes, ...body.codes },
         updatedById: o.userId,
       };
       const row = await tx.payrollConfig.upsert({
@@ -171,7 +174,15 @@ export function payrollRoutes(deps: AppDeps): Router {
     await deps.db.$transaction(async (tx) => {
       const done = await tx.payrollConfig.updateMany({
         where: { companyId, enabledAt: { not: null } },
-        data: { enabledAt: null, enabledById: null, contractVersion: null },
+        // Без Presenze няма и отсъствия: новото включване на модула не ги връща само.
+        data: {
+          enabledAt: null,
+          enabledById: null,
+          contractVersion: null,
+          absencesEnabledAt: null,
+          absencesEnabledById: null,
+          absencesContractVersion: null,
+        },
       });
       if (!done.count) throw conflict('PRESENZE_OFF');
       await audit(tx, {

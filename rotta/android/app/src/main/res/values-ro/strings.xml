@@ -603,4 +603,54 @@
         <item quantity="few">%d ani de la sfârșitul lunii la care se referă, apoi se șterg automat</item>
         <item quantity="other">%d de ani de la sfârșitul lunii la care se referă, apoi se șterg automat</item>
     </plurals>
+    <!-- Assenze (android/SPEC inv. 49) -->
+    <string name="absences_title">Absențe</string>
+    <string name="absences_none">Nicio absență în această lună.</string>
+    <string name="absence_request">Cere concediu sau învoire</string>
+    <string name="absence_notice">Anunță boală sau accidentare</string>
+    <string name="absence_request_lead">Decide biroul: răspunsul îl vezi aici.</string>
+    <string name="absence_kind">Tip</string>
+    <string name="absence_kind_ferie">Concediu de odihnă</string>
+    <string name="absence_kind_permesso">Învoire</string>
+    <string name="absence_kind_ex_festivita">Fostă sărbătoare legală</string>
+    <string name="absence_kind_malattia">Boală</string>
+    <string name="absence_kind_infortunio">Accidentare</string>
+    <string name="absence_kind_congedo">Concediu legal</string>
+    <string name="absence_kind_altro">Altă absență</string>
+    <string name="absence_kind_other">Absență</string>
+    <string name="absence_full_day">Zi întreagă</string>
+    <string name="absence_part">%1$s h</string>
+    <string name="absence_state_queued">De trimis</string>
+    <string name="absence_state_requested">În așteptare</string>
+    <string name="absence_state_approved">Aprobată</string>
+    <string name="absence_state_communicated">Anunțată</string>
+    <string name="absence_state_rejected">Respinsă</string>
+    <string name="absence_state_cancelled">Anulată</string>
+    <string name="absence_state_other">Stare actualizată</string>
+    <string name="absence_protocol_sent">Număr de protocol trimis</string>
+    <string name="absence_cancel">Anulează cererea</string>
+    <string name="absence_cancel_title">Anulezi cererea?</string>
+    <string name="absence_cancel_text">Cererea este retrasă și biroul nu mai trebuie să decidă asupra ei.</string>
+    <string name="absence_keep">Înapoi</string>
+    <string name="absence_cancel_queued">Anulare de trimis</string>
+    <string name="absence_from">De la</string>
+    <string name="absence_to">Până la</string>
+    <string name="absence_day_prev">%1$s: ziua dinainte</string>
+    <string name="absence_day_next">%1$s: ziua următoare</string>
+    <string name="absence_hours">Ore, dacă nu e o zi întreagă</string>
+    <string name="absence_hours_hint">1,5 sau 1:30 — gol = zi întreagă</string>
+    <string name="absence_hours_bad">Ore nevalide: de la 0,25 la 10.</string>
+    <string name="absence_send_request">Trimite cererea</string>
+    <string name="absence_send_notice">Trimite anunțul</string>
+    <string name="absence_protocol">Numărul de protocol al certificatului (opțional)</string>
+    <string name="absence_protocol_example">Ex. 123456789</string>
+    <string name="absence_protocol_bad">Numărul de protocol: 4–30 caractere — litere, cifre și liniuțe.</string>
+    <string name="absence_rejected">Absență neacceptată: verifică datele sau întreabă biroul</string>
+    <string name="day_absence">Absență %1$s</string>
+    <string name="warn_absence_with_work">Absență și muncă în aceeași zi</string>
+    <string name="totals_absence">Absențe</string>
+    <string name="hi_absences_h">Absențe</string>
+    <string name="hi_absences">Dacă ceri concediu de odihnă sau învoiri, ori anunți o boală sau o accidentare, înregistrăm tipul absenței și zilele. Pentru boală și accidentare păstrăm doar numărul de protocol al certificatului, dacă îl indici, niciodată diagnosticul. Tipul absenței este criptat și îl văd doar titularul firmei, administratorii, consultantul de muncă și tu; cine organizează cursele vede doar „Absent”.</string>
+    <string name="absence_protocol_hint">Scrie doar numărul de protocol (litere, cifre și liniuțe). Nu scrie niciodată diagnosticul și nici alte date despre sănătate.</string>
+    <string name="absence_notice_reminder">Dacă poți, anunță cu cel puțin 4 ore înainte de începutul turei (CCNL Logistica, art. 63). Este doar un memento: aplicația nu blochează nimic.</string>
 </resources>

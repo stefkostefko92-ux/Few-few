@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { billingOf, pickDayTrip, syncedBilling, tripSpanS } from '../../domain/plan.js';
+import { isoDate } from '../../domain/worktime/time.js';
+import { absentOn } from '../../payroll/absences.js';
+import { loadPayrollSettings } from '../../payroll/config.js';
 import { scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { attachCommesse } from '../../services/commesse.js';
@@ -162,7 +165,14 @@ export function planningRoutes(deps: AppDeps): Router {
     });
     eventsOf(deps).emit(companyId, { type: 'trip', tripId: result.trip.id });
     signalDrivers(driverEventsOf(deps), companyId, drivers);
-    res.status(result.created ? 201 : 200).json(result);
+    // Отсъстващ шофьор (инв. 92): само предупреждение — курсът остава, решава диспечерът.
+    const absent =
+      body.driverId !== null &&
+      (await loadPayrollSettings(deps.db, companyId)).absences &&
+      (await absentOn(deps.db, companyId, body.driverId, isoDate(body.date)));
+    res
+      .status(result.created ? 201 : 200)
+      .json({ ...result, warnings: absent ? ['DRIVER_ABSENT'] : [] });
   });
 
   return r;

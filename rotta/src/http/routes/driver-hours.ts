@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { romeDate } from '../../domain/deadlines.js';
-import { romeDayStart } from '../../domain/worktime/time.js';
+import { dbDate, isoDate, lastDayOf, romeDayStart } from '../../domain/worktime/time.js';
 import { nextAllowed } from '../../domain/worktime/punches.js';
 import { latestSnapshot } from '../../payroll/close.js';
 import { loadPayrollSettings } from '../../payroll/config.js';
@@ -8,6 +8,7 @@ import { computeWorktime } from '../../domain/worktime/compute.js';
 import { worktimeInputs } from '../../payroll/data.js';
 import { monthMondays } from '../../domain/worktime/time.js';
 import { monthCorrections, monthOtherWeeks } from '../../payroll/driver-month.js';
+import { kindOf, touching } from '../../payroll/absences.js';
 import { loadDriverInfo } from '../../payroll/info.js';
 import { monthSheet } from '../../payroll/sheet.js';
 import { notFound } from '../errors.js';
@@ -50,7 +51,7 @@ export function driverHoursRoutes(deps: AppDeps): Router {
     const punches = settings.useApp;
     const now = nowOf(deps);
     const today = romeDate(now);
-    const [m, last, todays, corrections, otherWeeks] = await Promise.all([
+    const [m, last, todays, corrections, otherWeeks, absences] = await Promise.all([
       deps.db.workMonth.findUnique({
         where: { driverId_month: { driverId: dev.driverId, month } },
         select: {
@@ -82,6 +83,20 @@ export function driverHoursRoutes(deps: AppDeps): Router {
         : [],
       monthCorrections(deps.db, dev.companyId, dev.driverId, month),
       monthOtherWeeks(deps.db, dev.companyId, dev.driverId, month),
+      // Своите отсъствия в месеца, във всяко състояние (SPEC инв. 92); протоколът — само „има“. Текущият месец
+      // носи и следващите: заявката за отпуск през следващ месец се вижда и се отменя още сега.
+      settings.absences
+        ? deps.db.absence.findMany({
+            where: {
+              companyId: dev.companyId,
+              driverId: dev.driverId,
+              ...(month >= today.slice(0, 7)
+                ? { toDate: { gte: dbDate(`${month}-01`) } }
+                : touching(`${month}-01`, lastDayOf(month))),
+            },
+            orderBy: [{ fromDate: 'asc' }, { createdAt: 'asc' }],
+          })
+        : null,
     ]);
     const closed =
       m && m.status !== 'OPEN'
@@ -114,13 +129,32 @@ export function driverHoursRoutes(deps: AppDeps): Router {
       lastPunch: last,
       nextAllowed: punches ? nextAllowed(last?.kind ?? null) : [],
       corrections,
+      absences:
+        absences?.map((a) => ({
+          id: a.id,
+          kind: kindOf(a, deps.config.mediaKey),
+          fromDate: isoDate(a.fromDate),
+          toDate: isoDate(a.toDate),
+          minutes: a.minutes,
+          status: a.status,
+          origin: a.origin,
+          protocol: a.protocolEnc !== null,
+        })) ?? null,
     });
   });
 
   r.get('/hours/:month/pdf', auth, async (req, res) => {
     const dev = deviceOf(res);
     const month = monthParam(req);
-    const pdf = await monthSheet(deps.db, dev.companyId, dev.driverId, month, nowOf(deps));
+    // Своите видове шофьорът ги знае: листът ги показва.
+    const pdf = await monthSheet(
+      deps.db,
+      dev.companyId,
+      dev.driverId,
+      month,
+      nowOf(deps),
+      deps.config.mediaKey,
+    );
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="ore-${month}-${pdf.version}.pdf"`);
     res.setHeader('Cache-Control', 'no-store');

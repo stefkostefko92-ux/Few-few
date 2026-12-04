@@ -17,19 +17,22 @@ import { notFound, uuidParam } from '../errors.js';
 import { companyOf, employeesOnly, officeOf, presenzeReaders } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import { monthParam, presenzeOn } from './payroll.js';
+import { payrollAbsenceRoutes } from './payroll-absences.js';
 import { payrollCloseRoutes } from './payroll-close.js';
 import { payrollEditRoutes } from './payroll-edit.js';
 import { payrollExportRoutes } from './payroll-export.js';
 
 /** Presenze — месеците: решетката и денят на шофьора (SPEC инв. 91); затварянето е в payroll-close. */
 
-type GridDay = Pick<DayRow, 'date' | 'workMin' | 'source'> & { warnings: number };
+type GridDay = Pick<DayRow, 'date' | 'workMin' | 'source' | 'absenceMin'> & { warnings: number };
 
 const gridDays = (r: WorktimeResult): GridDay[] =>
   r.days.map((d) => ({
     date: d.date,
     workMin: d.workMin,
     source: d.source,
+    // Минутите на отсъствието, без вида: решетката я виждат и MANAGER, и консултантът (инв. 92).
+    absenceMin: d.absenceMin,
     warnings: d.warnings.length,
   }));
 
@@ -236,5 +239,6 @@ export function payrollMonthRoutes(deps: AppDeps): Router {
   r.use(payrollCloseRoutes(deps, on));
   r.use(payrollEditRoutes(deps, on));
   r.use(payrollExportRoutes(deps, on));
+  r.use(payrollAbsenceRoutes(deps, on));
   return r;
 }

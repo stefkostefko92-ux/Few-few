@@ -2,7 +2,9 @@ package eu.carbonstealth.rotta.ui.hours
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.carbonstealth.rotta.core.AbsenceKind
 import eu.carbonstealth.rotta.core.ShiftKind
+import eu.carbonstealth.rotta.data.AbsenceRepository
 import eu.carbonstealth.rotta.data.AppState
 import eu.carbonstealth.rotta.data.HoursRejection
 import eu.carbonstealth.rotta.data.HoursRepository
@@ -14,12 +16,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** „Ore“ (android/SPEC inv. 48): the month on screen, the actions, and the sheet's download. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HoursViewModel(
     private val repo: HoursRepository,
+    private val absences: AbsenceRepository,
     private val state: AppState,
     private val kick: () -> Unit,
 ) : ViewModel() {
@@ -85,8 +89,29 @@ class HoursViewModel(
     }
 
     /** A new answer about the month is a new try too. */
-    private fun answered() {
-        if (state.hoursRejected.value == HoursRejection.MONTH) state.setHoursRejected(null)
+    private fun answered() = retried(HoursRejection.MONTH)
+
+    fun requestAbsence(kind: AbsenceKind, from: LocalDate, to: LocalDate, minutes: Int?) {
+        viewModelScope.launch {
+            if (absences.request(kind, from, to, minutes) == HoursRepository.Result.Queued) retried(HoursRejection.ABSENCE)
+        }
+    }
+
+    fun noticeAbsence(kind: AbsenceKind, from: LocalDate, to: LocalDate, protocol: String?) {
+        viewModelScope.launch {
+            if (absences.notice(kind, from, to, protocol) == HoursRepository.Result.Queued) retried(HoursRejection.ABSENCE)
+        }
+    }
+
+    fun cancelAbsence(absenceId: String) {
+        viewModelScope.launch {
+            if (absences.cancel(selected.value, absenceId) == HoursRepository.Result.Queued) retried(HoursRejection.ABSENCE)
+        }
+    }
+
+    /** A new try of the same kind takes the old refusal's notice away; a notice of another kind stays. */
+    private fun retried(kind: HoursRejection) {
+        if (state.hoursRejected.value == kind) state.setHoursRejected(null)
         kick()
     }
 

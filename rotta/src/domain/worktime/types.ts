@@ -20,6 +20,8 @@ export interface WorktimeConfig {
   patronDay: string | null;
   useTacho: boolean;
   useApp: boolean;
+  /** Работните дни в седмицата за отсъствията (SPEC инв. 92): 5 (пон.–пет.) или 6 (пон.–съб.). */
+  workDaysPerWeek: 5 | 6;
 }
 
 export const DEFAULT_WORKTIME: WorktimeConfig = {
@@ -29,6 +31,7 @@ export const DEFAULT_WORKTIME: WorktimeConfig = {
   patronDay: null,
   useTacho: true,
   useApp: true,
+  workDaysPerWeek: 5,
 };
 
 /** Сигналите — само „indicativo“, без автоматично действие (чл. 1-bis D.Lgs. 152/1997). */
@@ -42,6 +45,8 @@ export const WARNINGS = [
   'WEEK_OVER_60',
   'AVG_OVER_48',
   'OVERTIME_YEAR_165',
+  // Цял ден отсъствие и работа в същия ден (SPEC инв. 92).
+  'ABSENCE_WITH_WORK',
 ] as const;
 export type Warning = (typeof WARNINGS)[number];
 

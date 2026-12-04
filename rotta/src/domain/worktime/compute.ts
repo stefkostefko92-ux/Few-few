@@ -1,4 +1,5 @@
 import { addDays, romeDate } from '../deadlines.js';
+import { absenceDays, type ApprovedAbsence } from './absence.js';
 import { romeInstant } from '../month.js';
 import { isHoliday } from './holidays.js';
 import { OVERTIME_YEAR_MAX, dayWarnings, gapsOf, noBreakDates, weekLimits } from './limits.js';
@@ -37,6 +38,8 @@ export interface WorktimeInput {
   priorYearOvertimeMin: number;
   /** Часовете при друг работодател по седмици (понеделник → минути): само за лимитите (D.Lgs. 234/2007, чл. 4). */
   otherWeeks?: Readonly<Record<string, number>>;
+  /** Одобрените отсъствия (SPEC инв. 92), без вида. */
+  absences?: ReadonlyArray<ApprovedAbsence>;
 }
 
 export interface DayRow {
@@ -54,6 +57,8 @@ export interface DayRow {
   nightMin: number;
   holidayMin: number;
   sundayMin: number;
+  /** Минутите отсъствие в деня (SPEC инв. 92): цял работен ден или частта; не мени работното време. */
+  absenceMin: number;
   holiday: boolean;
   warnings: Warning[];
 }
@@ -69,6 +74,7 @@ const TOTAL_KEYS = [
   'nightMin',
   'holidayMin',
   'sundayMin',
+  'absenceMin',
 ] as const;
 type Totals = Record<(typeof TOTAL_KEYS)[number], number>;
 
@@ -80,6 +86,8 @@ export interface WorktimeResult {
   weeks: WeekRow[];
   totals: Totals;
   warnings: Warning[];
+  /** Дните на месеца с отсъствие: id на записа и минутите (видът не е тук — той е шифрован в записа). */
+  absences: { id: string; date: string; minutes: number }[];
 }
 
 /**
@@ -222,6 +230,7 @@ function dayRow(date: string, b: Bucket, c: WorktimeConfig, noBreak: Set<string>
     nightMin: Math.min(workMin, nightMinOf(date, work, c)),
     holidayMin: holiday ? workMin : 0,
     sundayMin: weekdayOf(date) === 0 ? workMin : 0,
+    absenceMin: 0,
     holiday,
     warnings: [...warnings].sort(),
   };
@@ -254,6 +263,19 @@ export function computeWorktime(input: WorktimeInput): WorktimeResult {
     left -= r.ordinaryMin;
   }
 
+  // Отсъствията: минутите в деня; цял ден и работа в него — сигнал, сметката на часовете остава.
+  const off = absenceDays(
+    input.absences ?? [],
+    rows.map((r) => r.date),
+    c,
+  );
+  for (const r of rows) {
+    const a = off.get(r.date);
+    if (!a) continue;
+    r.absenceMin = a.minutes;
+    if (a.full && r.workMin > 0) r.warnings = [...r.warnings, 'ABSENCE_WITH_WORK' as const].sort();
+  }
+
   const { weeks, avgOver } = weekLimits(rows, first, last, input.otherWeeks ?? {});
 
   const days = rows.filter((r) => r.date >= first);
@@ -266,5 +288,9 @@ export function computeWorktime(input: WorktimeInput): WorktimeResult {
   if (input.priorYearOvertimeMin + totals.overtimeMin > OVERTIME_YEAR_MAX)
     warnings.push('OVERTIME_YEAR_165');
 
-  return { month: input.month, days, weeks, totals, warnings };
+  const absences = days.flatMap((d) => {
+    const a = off.get(d.date);
+    return a ? [{ id: a.id, date: a.date, minutes: a.minutes }] : [];
+  });
+  return { month: input.month, days, weeks, totals, warnings, absences };
 }

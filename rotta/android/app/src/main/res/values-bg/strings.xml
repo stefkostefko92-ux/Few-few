@@ -578,4 +578,54 @@
         <item quantity="one">%d година от края на месеца, за който се отнасят, после се изтриват автоматично</item>
         <item quantity="other">%d години от края на месеца, за който се отнасят, после се изтриват автоматично</item>
     </plurals>
+    <!-- Assenze (android/SPEC inv. 49) -->
+    <string name="absences_title">Отсъствия</string>
+    <string name="absences_none">Няма отсъствия този месец.</string>
+    <string name="absence_request">Поискай отпуск или разрешение</string>
+    <string name="absence_notice">Съобщи за болест или злополука</string>
+    <string name="absence_request_lead">Решава офисът: отговора виждаш тук.</string>
+    <string name="absence_kind">Вид</string>
+    <string name="absence_kind_ferie">Отпуск</string>
+    <string name="absence_kind_permesso">Разрешение</string>
+    <string name="absence_kind_ex_festivita">Бивш празник</string>
+    <string name="absence_kind_malattia">Болест</string>
+    <string name="absence_kind_infortunio">Злополука</string>
+    <string name="absence_kind_congedo">Законов отпуск</string>
+    <string name="absence_kind_altro">Друго отсъствие</string>
+    <string name="absence_kind_other">Отсъствие</string>
+    <string name="absence_full_day">Цял ден</string>
+    <string name="absence_part">%1$s ч</string>
+    <string name="absence_state_queued">За изпращане</string>
+    <string name="absence_state_requested">Чака решение</string>
+    <string name="absence_state_approved">Одобрено</string>
+    <string name="absence_state_communicated">Съобщено</string>
+    <string name="absence_state_rejected">Отказано</string>
+    <string name="absence_state_cancelled">Отменено</string>
+    <string name="absence_state_other">Състоянието е променено</string>
+    <string name="absence_protocol_sent">Протоколът е изпратен</string>
+    <string name="absence_cancel">Отмени заявката</string>
+    <string name="absence_cancel_title">Да се отмени ли заявката?</string>
+    <string name="absence_cancel_text">Заявката се оттегля и офисът вече няма да решава по нея.</string>
+    <string name="absence_keep">Назад</string>
+    <string name="absence_cancel_queued">Отмяната чака изпращане</string>
+    <string name="absence_from">От</string>
+    <string name="absence_to">До</string>
+    <string name="absence_day_prev">%1$s: ден назад</string>
+    <string name="absence_day_next">%1$s: ден напред</string>
+    <string name="absence_hours">Часове, ако не е цял ден</string>
+    <string name="absence_hours_hint">1,5 или 1:30 — празно = цял ден</string>
+    <string name="absence_hours_bad">Невалидни часове: от 0,25 до 10.</string>
+    <string name="absence_send_request">Изпрати заявката</string>
+    <string name="absence_send_notice">Изпрати съобщението</string>
+    <string name="absence_protocol">Номер на протокола на удостоверението (по избор)</string>
+    <string name="absence_protocol_example">Напр. 123456789</string>
+    <string name="absence_protocol_bad">Протоколът: от 4 до 30 знака — букви, цифри и тирета.</string>
+    <string name="absence_rejected">Отсъствието не е прието: провери датите или питай офиса</string>
+    <string name="day_absence">Отсъствие %1$s</string>
+    <string name="warn_absence_with_work">Отсъствие и работа в един и същи ден</string>
+    <string name="totals_absence">Отсъствия</string>
+    <string name="hi_absences_h">Отсъствия</string>
+    <string name="hi_absences">Ако поискаш отпуск или разрешение или съобщиш за болест или злополука, записваме вида на отсъствието и дните. При болест и злополука пазим само номера на протокола на удостоверението, ако го въведеш, никога диагнозата. Видът на отсъствието е шифрован и го виждат само собственикът, администраторите, консултантът по труда и ти; който организира курсовете, вижда само „Отсъства“.</string>
+    <string name="absence_protocol_hint">Пиши само номера на протокола (букви, цифри и тирета). Никога не пиши диагнозата или други данни за здравето.</string>
+    <string name="absence_notice_reminder">Ако можеш, съобщи поне 4 часа преди началото на смяната (CCNL Logistica, чл. 63). Това е само напомняне: приложението не спира нищо.</string>
 </resources>

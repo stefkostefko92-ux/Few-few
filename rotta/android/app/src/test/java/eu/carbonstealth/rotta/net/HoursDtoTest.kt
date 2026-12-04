@@ -102,6 +102,47 @@ class HoursDtoTest {
         assertNull(r.info)
     }
 
+    @Test fun `the absences of the month, and an older server without them`() {
+        val r = parse(
+            """{"enabled":true,"info":{"version":"v","absences":true},"days":[{"date":"2026-12-02","workMin":0,"absenceMin":468,
+            "warnings":["ABSENCE_WITH_WORK"]}],"totals":{"absenceMin":468},
+            "absences":[{"id":"a1","kind":"FERIE","fromDate":"2026-12-02","toDate":"2026-12-02","minutes":null,"status":"REQUESTED",
+            "origin":"DRIVER","protocol":false},{"id":"a2","kind":"MATERNITA","fromDate":"2026-12-09","toDate":"2026-12-11","minutes":120,
+            "status":"SOSPESA","origin":"OFFICE","protocol":true}]}""",
+        )
+        assertTrue(r.info!!.absences)
+        assertEquals(468, r.days.single().absenceMin)
+        assertEquals(468, r.totals?.absenceMin)
+        val list = r.absences!!
+        assertEquals(listOf("a1", "a2"), list.map { it.id })
+        assertNull(list.first().minutes)
+        assertEquals("a kind and a state of a newer server parse as text", "MATERNITA", list[1].kind)
+        assertEquals("SOSPESA", list[1].status)
+        assertTrue(list[1].protocol)
+        val old = parse("""{"enabled":true,"info":{"version":"v"},"days":[{"date":"2026-12-02"}]}""")
+        assertNull("no absences: no card, no operations", old.absences)
+        assertFalse(old.info!!.absences)
+        assertEquals(0, old.days.single().absenceMin)
+    }
+
+    @Test fun `the absence operations carry exactly the fields the strict server reads`() {
+        val ops: List<SyncOpDto> = listOf(
+            SyncOpDto.AbsenceRequest("o1", "PERMESSO", "2026-12-09", "2026-12-09", 90),
+            SyncOpDto.AbsenceRequest("o2", "FERIE", "2026-12-09", "2026-12-11"),
+            SyncOpDto.MalattiaNotice("o3", "MALATTIA", "2026-12-09", "2026-12-10", "PUC-123456"),
+            SyncOpDto.MalattiaNotice("o4", "INFORTUNIO", "2026-12-09", "2026-12-09"),
+            SyncOpDto.AbsenceCancel("o5", "a1"),
+        )
+        assertEquals(
+            """{"ops":[{"type":"ABSENCE_REQUEST","opId":"o1","kind":"PERMESSO","fromDate":"2026-12-09","toDate":"2026-12-09","minutes":90},""" +
+                """{"type":"ABSENCE_REQUEST","opId":"o2","kind":"FERIE","fromDate":"2026-12-09","toDate":"2026-12-11"},""" +
+                """{"type":"MALATTIA_NOTICE","opId":"o3","kind":"MALATTIA","fromDate":"2026-12-09","toDate":"2026-12-10","protocol":"PUC-123456"},""" +
+                """{"type":"MALATTIA_NOTICE","opId":"o4","kind":"INFORTUNIO","fromDate":"2026-12-09","toDate":"2026-12-09"},""" +
+                """{"type":"ABSENCE_CANCEL","opId":"o5","absenceId":"a1"}]}""",
+            RottaJson.encodeToString(SyncBody.serializer(), SyncBody(ops)),
+        )
+    }
+
     @Test fun `the operations carry exactly the fields the strict server reads`() {
         val ops: List<SyncOpDto> = listOf(
             SyncOpDto.ShiftPunch("o1", "START", "2026-12-04T06:00:00Z"),

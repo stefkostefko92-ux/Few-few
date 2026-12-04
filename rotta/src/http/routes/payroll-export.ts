@@ -1,12 +1,19 @@
 import { Router, type RequestHandler, type Response } from 'express';
-import { loadPayrollSettings } from '../../payroll/config.js';
-import { currentClose, monthDrivers, parseSnapshot } from '../../payroll/data.js';
+import { kindsById } from '../../payroll/absences.js';
+import { loadPayrollSettings, type PayrollSettings } from '../../payroll/config.js';
+import { currentClose, monthDrivers, parseSnapshot, type Snapshot } from '../../payroll/data.js';
 import { payrollCsv, type PayrollExport } from '../../payroll/export/csv.js';
 import { payrollXlsx } from '../../payroll/export/xlsx.js';
 import { monthSheet } from '../../payroll/sheet.js';
 import { audit } from '../../services/audit.js';
-import { conflict, notFound, uuidParam } from '../errors.js';
-import { companyOf, employeesOnly, officeOf, presenzeReaders } from '../guards.js';
+import { conflict, forbidden, notFound, uuidParam } from '../errors.js';
+import {
+  companyOf,
+  employeesOnly,
+  officeOf,
+  presenzeReaders,
+  seesAbsenceKinds,
+} from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import { monthParam } from './payroll.js';
 
@@ -19,13 +26,18 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 /**
  * Последните снимки на месеца за всички служители. Служител с отворен (или повторно отворен) месец → 409
- * NOT_CLOSED: консултантът не получава файл без него.
+ * NOT_CLOSED: консултантът не получава файл без него. Кодът на перо на отсъствието издава вида му (SPEC инв. 92):
+ * който не вижда вида (MANAGER), не получава файла при включени отсъствия или отсъствие в месеца → 403.
  */
 async function closedMonth(
   deps: AppDeps,
-  companyId: string,
+  res: Response,
   month: string,
+  settings: PayrollSettings,
 ): Promise<PayrollExport> {
+  const companyId = companyOf(res);
+  const kinds = seesAbsenceKinds(res);
+  if (settings.absences && !kinds) throw forbidden();
   const [employees, months] = await Promise.all([
     monthDrivers(deps.db, companyId, month, true),
     deps.db.workMonth.findMany({
@@ -36,20 +48,28 @@ async function closedMonth(
   if (!employees.length || employees.some((e) => !months.some((m) => m.driverId === e.id))) {
     throw conflict('NOT_CLOSED');
   }
-  const drivers = [];
+  const snaps: Snapshot[] = [];
   for (const m of months) {
     const c = currentClose(m);
-    if (!c || !employees.some((e) => e.id === m.driverId)) continue;
-    const s = parseSnapshot(c.json);
-    drivers.push({
+    if (c && employees.some((e) => e.id === m.driverId)) snaps.push(parseSnapshot(c.json));
+  }
+  if (!snaps.length) throw conflict('NOT_CLOSED');
+  const ids = snaps.flatMap((s) => s.result.absences.map((a) => a.id));
+  if (ids.length && !kinds) throw forbidden();
+  const kindOf = await kindsById(deps.db, companyId, ids, deps.config.mediaKey);
+  return {
+    month,
+    drivers: snaps.map((s) => ({
       payrollCode: s.driver.payrollCode,
       lastName: s.driver.lastName,
       firstName: s.driver.firstName,
       days: s.result.days,
-    });
-  }
-  if (!drivers.length) throw conflict('NOT_CLOSED');
-  return { month, drivers };
+      absences: s.result.absences.flatMap((a) => {
+        const kind = kindOf.get(a.id);
+        return kind ? [{ date: a.date, minutes: a.minutes, kind }] : [];
+      }),
+    })),
+  };
 }
 
 const attachment = (res: Response, type: string, name: string): void => {
@@ -79,10 +99,8 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
   r.get('/payroll/months/:month/export.csv', presenzeReaders, on, async (req, res) => {
     const companyId = companyOf(res);
     const month = monthParam(req);
-    const [settings, data] = await Promise.all([
-      loadPayrollSettings(deps.db, companyId),
-      closedMonth(deps, companyId, month),
-    ]);
+    const settings = await loadPayrollSettings(deps.db, companyId);
+    const data = await closedMonth(deps, res, month, settings);
     await logged(res, 'csv', month, { drivers: data.drivers.length });
     attachment(res, 'text/csv; charset=utf-8', `presenze-${month}.csv`);
     // BOM — Excel на италиански отваря UTF-8 правилно.
@@ -92,10 +110,8 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
   r.get('/payroll/months/:month/export.xlsx', presenzeReaders, on, async (req, res) => {
     const companyId = companyOf(res);
     const month = monthParam(req);
-    const [settings, data] = await Promise.all([
-      loadPayrollSettings(deps.db, companyId),
-      closedMonth(deps, companyId, month),
-    ]);
+    const settings = await loadPayrollSettings(deps.db, companyId);
+    const data = await closedMonth(deps, res, month, settings);
     await logged(res, 'xlsx', month, { drivers: data.drivers.length });
     attachment(res, XLSX_TYPE, `presenze-${month}.xlsx`);
     res.send(payrollXlsx(data, settings.codes));
@@ -112,7 +128,14 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
       });
       if (d?.employment !== 'EMPLOYEE') throw notFound();
     }
-    const pdf = await monthSheet(deps.db, companyId, id, month, nowOf(deps));
+    const pdf = await monthSheet(
+      deps.db,
+      companyId,
+      id,
+      month,
+      nowOf(deps),
+      seesAbsenceKinds(res) ? deps.config.mediaKey : null,
+    );
     await logged(res, 'pdf', month, { driverId: id, version: pdf.version });
     attachment(res, 'application/pdf', `presenze-${month}-${pdf.version}.pdf`);
     res.send(pdf.body);

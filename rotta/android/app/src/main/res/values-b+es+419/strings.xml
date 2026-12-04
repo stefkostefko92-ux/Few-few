@@ -603,4 +603,54 @@
         <item quantity="many">%d años desde el fin del mes al que se refieren, luego se borran automáticamente</item>
         <item quantity="other">%d años desde el fin del mes al que se refieren, luego se borran automáticamente</item>
     </plurals>
+    <!-- Assenze (android/SPEC inv. 49) -->
+    <string name="absences_title">Ausencias</string>
+    <string name="absences_none">No hay ausencias este mes.</string>
+    <string name="absence_request">Pedir vacaciones o permiso</string>
+    <string name="absence_notice">Reportar enfermedad o accidente</string>
+    <string name="absence_request_lead">Decide la oficina: la respuesta la ves aquí.</string>
+    <string name="absence_kind">Tipo</string>
+    <string name="absence_kind_ferie">Vacaciones</string>
+    <string name="absence_kind_permesso">Permiso</string>
+    <string name="absence_kind_ex_festivita">Antiguo feriado</string>
+    <string name="absence_kind_malattia">Enfermedad</string>
+    <string name="absence_kind_infortunio">Accidente</string>
+    <string name="absence_kind_congedo">Licencia legal</string>
+    <string name="absence_kind_altro">Otra ausencia</string>
+    <string name="absence_kind_other">Ausencia</string>
+    <string name="absence_full_day">Día completo</string>
+    <string name="absence_part">%1$s h</string>
+    <string name="absence_state_queued">Por enviar</string>
+    <string name="absence_state_requested">En espera</string>
+    <string name="absence_state_approved">Aprobada</string>
+    <string name="absence_state_communicated">Reportada</string>
+    <string name="absence_state_rejected">Rechazada</string>
+    <string name="absence_state_cancelled">Anulada</string>
+    <string name="absence_state_other">Estado actualizado</string>
+    <string name="absence_protocol_sent">Número de protocolo enviado</string>
+    <string name="absence_cancel">Anular solicitud</string>
+    <string name="absence_cancel_title">¿Anular la solicitud?</string>
+    <string name="absence_cancel_text">La solicitud se retira y la oficina ya no tiene que decidirla.</string>
+    <string name="absence_keep">Volver</string>
+    <string name="absence_cancel_queued">Anulación por enviar</string>
+    <string name="absence_from">Desde</string>
+    <string name="absence_to">Hasta</string>
+    <string name="absence_day_prev">%1$s: día anterior</string>
+    <string name="absence_day_next">%1$s: día siguiente</string>
+    <string name="absence_hours">Horas, si no es un día completo</string>
+    <string name="absence_hours_hint">1,5 o 1:30 — vacío = día completo</string>
+    <string name="absence_hours_bad">Horas no válidas: de 0,25 a 10.</string>
+    <string name="absence_send_request">Enviar la solicitud</string>
+    <string name="absence_send_notice">Enviar el reporte</string>
+    <string name="absence_protocol">Número de protocolo del certificado (opcional)</string>
+    <string name="absence_protocol_example">Ej. 123456789</string>
+    <string name="absence_protocol_bad">El número de protocolo: de 4 a 30 caracteres entre letras, números y guiones.</string>
+    <string name="absence_rejected">Ausencia no aceptada: revisa las fechas o pregunta a la oficina</string>
+    <string name="day_absence">Ausencia %1$s</string>
+    <string name="warn_absence_with_work">Ausencia y trabajo el mismo día</string>
+    <string name="totals_absence">Ausencias</string>
+    <string name="hi_absences_h">Ausencias</string>
+    <string name="hi_absences">Si pides vacaciones o permisos, o reportas una enfermedad o un accidente, registramos el tipo de ausencia y los días. En caso de enfermedad o accidente guardamos solo el número de protocolo del certificado, si lo indicas, nunca el diagnóstico. El tipo de ausencia está cifrado y solo lo ven el titular de la empresa, los administradores, el asesor laboral y tú; quien organiza los viajes solo ve «Ausente».</string>
+    <string name="absence_protocol_hint">Escribe solo el número de protocolo (letras, números y guiones). Nunca escribas el diagnóstico ni otros datos de salud.</string>
+    <string name="absence_notice_reminder">Si puedes, comunícalo al menos 4 horas antes del inicio del turno (CCNL Logistica, art. 63). Es solo un recordatorio: la app no bloquea nada.</string>
 </resources>

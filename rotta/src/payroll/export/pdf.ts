@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import PDFDocument from 'pdfkit';
+import type { AbsenceKind } from '../../domain/worktime/absence.js';
 import type { Snapshot } from '../data.js';
 import type { Correction, OtherWeek } from '../driver-month.js';
 
@@ -27,6 +28,8 @@ interface MonthSheet {
   otherWeeks: OtherWeek[];
   /** Поправките на офиса с причината — шофьорът ги вижда, преди да потвърди. */
   corrections: Correction[];
+  /** Видът на отсъствието по ден (SPEC инв. 92); null — който чете, не вижда вида: само „Assenza“. */
+  absenceKinds: Map<string, AbsenceKind> | null;
   generatedAt: Date;
 }
 
@@ -73,6 +76,15 @@ const CORRECTION: Record<Correction['type'], string> = {
   ADJUSTMENT_VOIDED: 'Rettifica annullata',
 };
 const CATEGORY: Record<string, string> = { WORK: 'lavoro', AVAILABLE: 'disponibilità' };
+const ABSENCE: Record<AbsenceKind, string> = {
+  FERIE: 'Ferie',
+  PERMESSO: 'Permesso',
+  EX_FESTIVITA: 'Ex fest.',
+  MALATTIA: 'Malattia',
+  INFORTUNIO: 'Infortunio',
+  CONGEDO: 'Congedo',
+  ALTRO: 'Altro',
+};
 const signedHm = (min: number): string => `${min < 0 ? '−' : '+'}${hm(Math.abs(min)) || '0:00'}`;
 const hhmm = new Intl.DateTimeFormat('it-IT', {
   timeZone: 'Europe/Rome',
@@ -101,6 +113,7 @@ const COLS: { head: string; w: number }[] = [
   { head: 'Nott.', w: 42 },
   { head: 'Fest.', w: 42 },
   { head: 'Dom.', w: 42 },
+  { head: 'Assenza', w: 74 },
   { head: 'Segnalazioni (indicative)', w: 0 },
 ];
 
@@ -140,6 +153,11 @@ export async function monthSheetPdf(s: MonthSheet): Promise<Buffer> {
   doc.fontSize(7).fillColor('#444').text(`SHA-256 ${s.sha256}`).fillColor('black');
   doc.moveDown(0.5);
 
+  const absenceCell = (date: string, min: number): string => {
+    if (min <= 0) return '';
+    const kind = s.absenceKinds?.get(date);
+    return `${kind ? ABSENCE[kind] : 'Assenza'} ${hm(min)}`;
+  };
   const last = COLS[COLS.length - 1];
   if (last) last.w = W - COLS.slice(0, -1).reduce((a, c) => a + c.w, 0);
   const row = (cells: string[], y: number, bold = false): void => {
@@ -183,6 +201,7 @@ export async function monthSheetPdf(s: MonthSheet): Promise<Buffer> {
         hm(d.nightMin),
         hm(d.holidayMin),
         hm(d.sundayMin),
+        absenceCell(d.date, d.absenceMin),
         d.warnings.map((w) => WARNING[w] ?? w).join(', '),
       ],
       y,
@@ -210,6 +229,7 @@ export async function monthSheetPdf(s: MonthSheet): Promise<Buffer> {
       hm(t.nightMin),
       hm(t.holidayMin),
       hm(t.sundayMin),
+      hm(t.absenceMin),
       snap.result.warnings.map((w) => WARNING[w] ?? w).join(', '),
     ],
     y,

@@ -2,6 +2,7 @@ import type { PayrollConfig, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import type { Tx } from '../http/deps.js';
 import { badRequest } from '../http/errors.js';
+import { ABSENCE_KINDS } from '../domain/worktime/absence.js';
 import { DEFAULT_WORKTIME, type WorktimeConfig } from '../domain/worktime/types.js';
 import { audit } from '../services/audit.js';
 import { PAY_ITEMS, type PayCodes } from './items.js';
@@ -20,6 +21,14 @@ export const CodesSchema = z.strictObject({
   HOLIDAY: code,
   SUNDAY: code,
   AVAILABLE: code,
+  // Видовете отсъствие (SPEC инв. 92): без поле — кодът остава (по-стар клиент не трие нищо).
+  FERIE: code.optional(),
+  PERMESSO: code.optional(),
+  EX_FESTIVITA: code.optional(),
+  MALATTIA: code.optional(),
+  INFORTUNIO: code.optional(),
+  CONGEDO: code.optional(),
+  ALTRO: code.optional(),
 });
 
 /** Без поле — стойността остава (по-стар клиент не трие нищо); null — изчиства. */
@@ -44,6 +53,7 @@ export const ConfigBody = z
     patronDay: patronDay.nullable(),
     useTacho: z.boolean(),
     useApp: z.boolean(),
+    workDaysPerWeek: z.union([z.literal(5), z.literal(6)]).optional(),
     csvSeparator: z.enum([';', ',']),
     decimalComma: z.boolean(),
     codes: CodesSchema,
@@ -65,8 +75,28 @@ export const ConfigBody = z
   .refine((c) => !(c.csvSeparator === ',' && c.decimalComma), 'разделител и десетична запетая');
 export type ConfigBody = z.infer<typeof ConfigBody>;
 
-/** Кодовете по подразбиране са самите имена на перата — консултантът дава своите, никога по памет. */
-export const DEFAULT_CODES: PayCodes = Object.fromEntries(PAY_ITEMS.map((i) => [i, i])) as PayCodes;
+/**
+ * Кодовете по подразбиране са самите имена на перата — консултантът дава своите, никога по памет. Името над 10
+ * знака (EX_FESTIVITA) се съкращава: иначе не минава собствената схема.
+ */
+export const DEFAULT_CODES: PayCodes = Object.fromEntries(
+  [...PAY_ITEMS, ...ABSENCE_KINDS].map((i) => [i, i === 'EX_FESTIVITA' ? 'EX_FEST' : i]),
+) as PayCodes;
+
+/**
+ * Записаните кодове върху тези по подразбиране, ключ по ключ: старите настройки без видовете отсъствие пазят своите,
+ * а един невалиден ключ не връща всички останали към подразбиране.
+ */
+export const codesOf = (raw: unknown): PayCodes => {
+  const own: Partial<PayCodes> = {};
+  if (raw && typeof raw === 'object') {
+    for (const key of Object.keys(DEFAULT_CODES) as (keyof PayCodes)[]) {
+      const v = code.safeParse((raw as Record<string, unknown>)[key]);
+      if (v.success) own[key] = v.data;
+    }
+  }
+  return { ...DEFAULT_CODES, ...own };
+};
 
 export interface PayrollSettings extends WorktimeConfig {
   ccnl: CcnlName;
@@ -75,6 +105,9 @@ export interface PayrollSettings extends WorktimeConfig {
   codes: PayCodes;
   enabled: boolean;
   contractVersion: string | null;
+  /** Отсъствията (SPEC инв. 92): включени отделно и само заедно с Presenze. */
+  absences: boolean;
+  absencesContractVersion: string | null;
   infoContact: string | null;
   infoDpo: string | null;
   infoConsultant: string | null;
@@ -91,6 +124,8 @@ const DEFAULT_SETTINGS: PayrollSettings = {
   codes: DEFAULT_CODES,
   enabled: false,
   contractVersion: null,
+  absences: false,
+  absencesContractVersion: null,
   infoContact: null,
   infoDpo: null,
   infoConsultant: null,
@@ -101,7 +136,6 @@ const DEFAULT_SETTINGS: PayrollSettings = {
 
 export function settingsOfRow(row: PayrollConfig | null): PayrollSettings {
   if (!row) return { ...DEFAULT_SETTINGS };
-  const codes = CodesSchema.safeParse(row.codes);
   return {
     ccnl: row.ccnl,
     weeklyNormalMin: row.weeklyNormalMin,
@@ -110,11 +144,14 @@ export function settingsOfRow(row: PayrollConfig | null): PayrollSettings {
     patronDay: row.patronDay,
     useTacho: row.useTacho,
     useApp: row.useApp,
+    workDaysPerWeek: row.workDaysPerWeek === 6 ? 6 : 5,
     csvSeparator: row.csvSeparator === ',' ? ',' : ';',
     decimalComma: row.decimalComma,
-    codes: codes.success ? codes.data : DEFAULT_CODES,
+    codes: codesOf(row.codes),
     enabled: row.enabledAt !== null,
     contractVersion: row.contractVersion,
+    absences: row.enabledAt !== null && row.absencesEnabledAt !== null,
+    absencesContractVersion: row.absencesContractVersion,
     infoContact: row.infoContact,
     infoDpo: row.infoDpo,
     infoConsultant: row.infoConsultant,
@@ -136,6 +173,7 @@ export const worktimeConfigOf = (s: PayrollSettings): WorktimeConfig => ({
   patronDay: s.patronDay,
   useTacho: s.useTacho,
   useApp: s.useApp,
+  workDaysPerWeek: s.workDaysPerWeek,
 });
 
 export const configJson = (s: PayrollSettings): Prisma.InputJsonObject => ({
@@ -146,6 +184,7 @@ export const configJson = (s: PayrollSettings): Prisma.InputJsonObject => ({
   patronDay: s.patronDay,
   useTacho: s.useTacho,
   useApp: s.useApp,
+  workDaysPerWeek: s.workDaysPerWeek,
   csvSeparator: s.csvSeparator,
   decimalComma: s.decimalComma,
   codes: { ...s.codes },

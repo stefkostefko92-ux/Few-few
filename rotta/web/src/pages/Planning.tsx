@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { absentOn, useAbsenceCalendar } from '@/api/absences';
 import { useCommesse, type Commessa } from '@/api/commesse';
 import { errorKey } from '@/api/errors';
 import { useDrivers, useTrips } from '@/api/queries';
@@ -32,7 +33,10 @@ export function Planning() {
   const trips = useTrips(from, days[6]!);
   const drivers = useDrivers();
   const free = useCommesse({ state: 'DA_PIANIFICARE' });
-  const planner = usePlanner(day);
+  // Отсъствията (инв. 92): само периодът на одобрените — „Assente“ при шофьора, без вида.
+  const calendar = useAbsenceCalendar(from, days[6]!, editable && Boolean(me.payroll?.absences));
+  const absences = calendar.data ?? [];
+  const away = absentOn(absences, day);
   const [picking, setPicking] = useState<Commessa | null>(null);
 
   const all = trips.data ?? [];
@@ -40,7 +44,7 @@ export function Planning() {
   const dayTrips = all.filter((x) => x.date.slice(0, 10) === day);
   const active: PlanRow[] = (drivers.data ?? [])
     .filter((d) => d.active)
-    .map((d) => ({ driverId: d.id, name: `${d.firstName} ${d.lastName}` }));
+    .map((d) => ({ driverId: d.id, name: `${d.firstName} ${d.lastName}`, absent: away.has(d.id) }));
   // A trip of a driver deactivated since then keeps a row, so the day shows every trip it counts.
   const former = new Map<string, string>();
   for (const x of dayTrips) {
@@ -51,9 +55,13 @@ export function Planning() {
   const unassigned: PlanRow = { driverId: null, name: t('plan.unassigned') };
   const rows: PlanRow[] = [
     ...active,
-    ...[...former].map(([driverId, name]) => ({ driverId, name })),
+    ...[...former].map(([driverId, name]) => ({ driverId, name, absent: away.has(driverId) })),
     unassigned,
   ];
+  const names = new Map(rows.map((r) => [r.driverId, r.name]));
+  const planner = usePlanner(day, (driverId, date) =>
+    absentOn(absences, date).has(driverId) ? (names.get(driverId) ?? null) : null,
+  );
   const failed = trips.error ?? drivers.error ?? free.error;
   const setDay = (d: string) => setParams(d === todayIso() ? {} : { d });
 
@@ -112,6 +120,11 @@ export function Planning() {
           <Notice tone={planner.status.tone === 'ok' ? 'ok' : 'error'}>
             {planner.status.text}
           </Notice>
+        )}
+        {planner.status?.warn && (
+          <div className="mt-2">
+            <Notice tone="error">{planner.status.warn}</Notice>
+          </div>
         )}
       </div>
       {failed && <Notice tone="error">{t(errorKey(failed))}</Notice>}

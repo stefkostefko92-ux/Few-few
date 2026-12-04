@@ -8,7 +8,11 @@ import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.ChecklistPayload
 import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.data.DelayReason
+import eu.carbonstealth.rotta.data.ABSENCE_CANCEL
+import eu.carbonstealth.rotta.data.ABSENCE_REQUEST
+import eu.carbonstealth.rotta.data.AbsencePayload
 import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
+import eu.carbonstealth.rotta.data.MALATTIA_NOTICE
 import eu.carbonstealth.rotta.data.HoursRejection
 import eu.carbonstealth.rotta.data.HoursRepository
 import eu.carbonstealth.rotta.data.MONTH_CONFIRM
@@ -196,12 +200,15 @@ class SyncEngine(
             val r = results[op.opId] ?: continue
             val stop = r.stop
             when (r.status) {
-                // A punch the server refused (wrong order, closed month, clock ahead), or an answer about a month the
-                // office changed meanwhile: said once, never tried again; the next read shows the month as it is now.
+                // A punch the server refused (wrong order, closed month, clock ahead), an answer about a month the
+                // office changed meanwhile, or an absence (overlap, closed month, information changed, module off):
+                // said once, never tried again; the next read shows the month as it is now.
                 "CONFLICT" -> if (op.type == SHIFT_PUNCH) {
                     state.setHoursRejected(HoursRejection.PUNCH)
                 } else if (op.type == MONTH_CONFIRM || op.type == MONTH_DISPUTE) {
                     state.setHoursRejected(HoursRejection.MONTH)
+                } else if (op.type in ABSENCE_TYPES) {
+                    state.setHoursRejected(HoursRejection.ABSENCE)
                 } else if (op.type in HOURS_TYPES) {
                     // An old „Ho letto“: the next read asks for the new version.
                 } else {
@@ -243,11 +250,23 @@ class SyncEngine(
                 SyncOpDto.MonthDispute(op.opId, p.month, p.version, p.note.orEmpty())
             }
         }
+        ABSENCE_REQUEST, MALATTIA_NOTICE, ABSENCE_CANCEL -> absenceDto(op)
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
+    }
+
+    /** An unreadable payload goes out empty: the server's 400 isolates it, it never blocks the queue. */
+    private fun absenceDto(op: OutboxOp): SyncOpDto {
+        val p = AbsencePayload.of(op) ?: AbsencePayload()
+        return when (op.type) {
+            ABSENCE_REQUEST -> SyncOpDto.AbsenceRequest(op.opId, p.kind.orEmpty(), p.fromDate.orEmpty(), p.toDate.orEmpty(), p.minutes)
+            MALATTIA_NOTICE -> SyncOpDto.MalattiaNotice(op.opId, p.kind.orEmpty(), p.fromDate.orEmpty(), p.toDate.orEmpty(), p.protocol)
+            else -> SyncOpDto.AbsenceCancel(op.opId, p.absenceId.orEmpty())
+        }
     }
 
     private companion object {
         const val MAX_OPS = 200
+        val ABSENCE_TYPES = setOf(ABSENCE_REQUEST, MALATTIA_NOTICE, ABSENCE_CANCEL)
         val HOURS_TYPES = setOf(HOURS_INFO_ACK, MONTH_CONFIRM, MONTH_DISPUTE)
         const val PUSH_RENEW_MS = 86_400_000L
         const val PUSH_REASK_MS = 3_600_000L

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { ABSENCE_KINDS } from '@/api/absences';
 import { ApiError } from '@/api/client';
 import {
   CCNLS,
   PAY_ITEMS,
   useSavePayrollConfig,
   usePayrollConfig,
-  type PayItem,
   type PayrollConfig,
 } from '@/api/payroll';
 import { can, useSession } from '@/app/session';
@@ -18,7 +18,11 @@ import { SelectField, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
 import { PayrollInfoForm } from './PayrollInfo';
-import { PayrollSwitch } from './PayrollSwitch';
+import { AbsencesSwitch, PayrollSwitch } from './PayrollSwitch';
+
+/** Кодовете във формата: перата на часовете и видовете отсъствие (инв. 92). */
+const CODE_KEYS = [...PAY_ITEMS, ...ABSENCE_KINDS] as const;
+type CodeKey = (typeof CODE_KEYS)[number];
 
 interface Draft {
   ccnl: PayrollConfig['ccnl'];
@@ -28,9 +32,10 @@ interface Draft {
   patronDay: string;
   useTacho: boolean;
   useApp: boolean;
+  workDaysPerWeek: 5 | 6;
   csvSeparator: ';' | ',';
   decimalComma: boolean;
-  codes: Record<PayItem, string>;
+  codes: Record<CodeKey, string>;
 }
 
 const draftOf = (c: PayrollConfig): Draft => ({
@@ -41,9 +46,13 @@ const draftOf = (c: PayrollConfig): Draft => ({
   patronDay: c.patronDay ?? '',
   useTacho: c.useTacho,
   useApp: c.useApp,
+  workDaysPerWeek: c.workDaysPerWeek,
   csvSeparator: c.csvSeparator,
   decimalComma: c.decimalComma,
-  codes: Object.fromEntries(PAY_ITEMS.map((i) => [i, c.codes[i] ?? i])) as Record<PayItem, string>,
+  // Сървърът винаги връща всички кодове; резервата е като неговата (EX_FESTIVITA е над 10 знака).
+  codes: Object.fromEntries(
+    CODE_KEYS.map((i) => [i, c.codes[i] ?? (i === 'EX_FESTIVITA' ? 'EX_FEST' : i)]),
+  ) as Record<CodeKey, string>,
 });
 
 /** Часове „39“ или „39,5“ → цели минути (10–60 ч, като на сървъра); друго → null. */
@@ -67,12 +76,10 @@ function configOf(d: Draft): PayrollConfig | null {
     patronDay: d.patronDay.trim() || null,
     useTacho: d.useTacho,
     useApp: d.useApp,
+    workDaysPerWeek: d.workDaysPerWeek,
     csvSeparator: d.csvSeparator,
     decimalComma: d.decimalComma,
-    codes: Object.fromEntries(PAY_ITEMS.map((i) => [i, d.codes[i].trim()])) as Record<
-      PayItem,
-      string
-    >,
+    codes: Object.fromEntries(CODE_KEYS.map((i) => [i, d.codes[i].trim()])),
   };
 }
 
@@ -111,6 +118,19 @@ function ConfigForm({ config, editable }: { config: PayrollConfig; editable: boo
       />
       {t(label)}
     </label>
+  );
+
+  const codeField = (key: CodeKey, label: string) => (
+    <TextField
+      key={key}
+      label={label}
+      disabled={!editable}
+      required
+      maxLength={10}
+      pattern="[A-Za-z0-9_][A-Za-z0-9_\-]{0,9}"
+      value={d.codes[key]}
+      onChange={(e) => setD({ ...d, codes: { ...d.codes, [key]: e.target.value } })}
+    />
   );
 
   return (
@@ -167,6 +187,16 @@ function ConfigForm({ config, editable }: { config: PayrollConfig; editable: boo
         onChange={(e) => setD({ ...d, patronDay: e.target.value })}
       />
       <SelectField
+        label={t('abs.set.workDays')}
+        hint={t('abs.set.workDaysHint')}
+        disabled={!editable}
+        value={String(d.workDaysPerWeek)}
+        onChange={(e) => setD({ ...d, workDaysPerWeek: e.target.value === '6' ? 6 : 5 })}
+      >
+        <option value="5">{t('abs.set.days5')}</option>
+        <option value="6">{t('abs.set.days6')}</option>
+      </SelectField>
+      <SelectField
         label={t('pay.set.sep')}
         disabled={!editable}
         value={d.csvSeparator}
@@ -186,18 +216,11 @@ function ConfigForm({ config, editable }: { config: PayrollConfig; editable: boo
         <legend className="mb-1 text-[13px] font-semibold text-ink-2">{t('pay.set.codes')}</legend>
         <p className="mb-2 text-[13px] text-ink-3">{t('pay.set.codesHint')}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
-          {PAY_ITEMS.map((i) => (
-            <TextField
-              key={i}
-              label={t(`pay.item.${i}`)}
-              disabled={!editable}
-              required
-              maxLength={10}
-              pattern="[A-Za-z0-9_\-]{1,10}"
-              value={d.codes[i]}
-              onChange={(e) => setD({ ...d, codes: { ...d.codes, [i]: e.target.value } })}
-            />
-          ))}
+          {PAY_ITEMS.map((i) => codeField(i, t(`pay.item.${i}`)))}
+        </div>
+        <p className="mt-4 mb-2 text-[13px] font-semibold text-ink-2">{t('abs.set.codes')}</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {ABSENCE_KINDS.map((k) => codeField(k, t(`abs.kind.${k}`)))}
         </div>
       </fieldset>
       {error && (
@@ -229,6 +252,7 @@ export function PayrollSettings() {
     <div className="flex flex-col gap-6">
       <QueryState query={q} />
       {q.data && <PayrollSwitch answer={q.data} />}
+      {q.data && <AbsencesSwitch answer={q.data} />}
       {q.data && <ConfigForm config={q.data.config} editable={can(me, 'ADMIN')} />}
       {q.data && <PayrollInfoForm answer={q.data} editable={can(me, 'ADMIN')} />}
     </div>

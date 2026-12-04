@@ -6,6 +6,7 @@ import { decryptFile, encryptFile } from '../auth/crypto.js';
 import { buildTarGz, type TarFile } from '../export/tar.js';
 import { loadImage } from './attachments.js';
 import { readTachoFile } from '../tacho/store.js';
+import { kindOf, protocolOf } from '../payroll/absences.js';
 import { audit } from './audit.js';
 
 /**
@@ -68,6 +69,7 @@ export async function buildExport(
       workAdjustments,
       workMonths,
       otherEmployerWeeks,
+      absenceRows,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -137,7 +139,17 @@ export async function buildExport(
         include: { closes: { orderBy: { version: 'asc' } } },
       }),
       db.otherEmployerWeek.findMany({ where, orderBy: [{ driverId: 'asc' }, { monday: 'asc' }] }),
+      db.absence.findMany({ where, orderBy: [{ driverId: 'asc' }, { fromDate: 'asc' }] }),
     ]);
+    // Отсъствията с разчетените вид и протокол (SPEC инв. 92): износът е за администратора, шифърът не му трябва.
+    const absences = absenceRows.map((row) => {
+      const { kindEnc: _kind, protocolEnc: _protocol, ...rest } = row;
+      return {
+        ...rest,
+        kind: kindOf(row, config.mediaKey),
+        protocol: protocolOf(row, config.mediaKey),
+      };
+    });
     const data = {
       format: 'rotta-export',
       version: 1,
@@ -177,6 +189,7 @@ export async function buildExport(
       workAdjustments,
       workMonths,
       otherEmployerWeeks,
+      absences,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

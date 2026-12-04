@@ -136,6 +136,15 @@ function requireRoleOr(min: Role, ...also: Role[]) {
 /** Четенето на Presenze (SPEC инв. 91): от MANAGER нагоре и консултантът по заплатите. */
 export const presenzeReaders = requireRoleOr('MANAGER', 'PAYROLL');
 
+/**
+ * Видът на отсъствието (SPEC инв. 92, чл. 9 GDPR): само OWNER, ADMIN и консултантът — никога MANAGER, DISPATCHER
+ * или поддръжката на платформата.
+ */
+export const seesAbsenceKinds = (res: Response): boolean => {
+  const o = officeOf(res);
+  return !o.support && (o.role === 'OWNER' || o.role === 'ADMIN' || o.role === 'PAYROLL');
+};
+
 /** Консултантът вижда само служителите: самонаетите и тези от агенция не са в неговите заплати. */
 export const employeesOnly = (res: Response): boolean => officeOf(res).role === 'PAYROLL';
 
@@ -147,6 +156,7 @@ const PAYROLL_READ = [
   /^\/payroll\/months\/[^/]+\/export\.(csv|xlsx)$/,
   /^\/payroll\/drivers\/[^/]+\/months\/[^/]+$/,
   /^\/payroll\/drivers\/[^/]+\/months\/[^/]+\/pdf$/,
+  /^\/payroll\/absences$/,
 ];
 
 /** Веднага след сесията: ролята PAYROLL стига само до списъка по-горе; всичко друго → 403 (allowlist). */

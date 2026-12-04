@@ -102,3 +102,29 @@ export async function acknowledgeInfo(h: Harness, d: DeviceTokens, month: string
   );
   return info.version;
 }
+
+/** OWNER включва отсъствията (SPEC инв. 92): отделно от Presenze, с договора и повторен вход. */
+export async function enableAbsences(h: Harness, c: SeedCompany, owner: string): Promise<void> {
+  await h.db.user.update({ where: { id: c.users.OWNER.id }, data: { totpLastStep: null } });
+  const r = await call(h, 'POST', '/api/v1/payroll/absences/enable', {
+    cookie: owner,
+    body: {
+      acceptContractVersion: CONTRACT_VERSION,
+      password: c.users.OWNER.password,
+      totpCode: currentTotp(c.users.OWNER),
+    },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+}
+
+export interface AbsenceJson {
+  id: string;
+  driverId: string;
+  fromDate: string;
+  toDate: string;
+  minutes: number | null;
+  status: string;
+  origin: string;
+  kind?: string;
+  protocol?: string | boolean | null;
+}

@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
 import eu.carbonstealth.rotta.data.HoursRepository
@@ -119,8 +122,11 @@ internal fun ConfirmDialog(
 }
 
 @Composable
-private fun WeekField(label: String, state: androidx.compose.foundation.text.input.TextFieldState) {
-    val hint = stringResource(R.string.weeks_hint)
+private fun WeekField(label: String, state: TextFieldState) = LabeledField(label, stringResource(R.string.weeks_hint), state, 6, KeyboardType.Decimal)
+
+/** One line of text in a dialog of „Ore“: the label above, the hint inside until something is typed. */
+@Composable
+internal fun LabeledField(label: String, hint: String, state: TextFieldState, maxLength: Int, keyboard: KeyboardType) {
     val shape = RoundedCornerShape(18.dp)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = RottaType.Label.copy(color = Palette.TextMid))
@@ -128,11 +134,11 @@ private fun WeekField(label: String, state: androidx.compose.foundation.text.inp
             if (state.text.isEmpty()) Text(hint, style = RottaType.Body.copy(color = Palette.TextDim))
             BasicTextField(
                 state = state,
-                inputTransformation = InputTransformation.maxLengthTrim(6),
+                inputTransformation = InputTransformation.maxLengthTrim(maxLength),
                 textStyle = RottaType.Body.copy(color = Palette.Text),
                 cursorBrush = SolidColor(Palette.Focus),
                 lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$label, $hint" },
             )
         }

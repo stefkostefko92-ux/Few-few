@@ -19,6 +19,7 @@ import { readReceiptsIt } from './read-receipts.it';
 import { depotIt } from './depot.it';
 import { fuelIt } from './fuel.it';
 import { payrollIt } from './payroll.it';
+import { absencesIt } from './absences.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -621,6 +622,7 @@ export const it = {
   ...depotIt,
   ...fuelIt,
   ...payrollIt,
+  ...absencesIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

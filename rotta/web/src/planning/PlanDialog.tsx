@@ -51,7 +51,7 @@ export function PlanDialog({
           >
             {rows.map((r) => (
               <option key={r.driverId ?? ''} value={r.driverId ?? ''}>
-                {r.name}
+                {r.absent ? `${r.name} — ${t('plan.absent')}` : r.name}
               </option>
             ))}
           </SelectField>

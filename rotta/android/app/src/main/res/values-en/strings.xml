@@ -578,4 +578,54 @@
         <item quantity="one">%d year from the end of the month they refer to, then they are deleted automatically</item>
         <item quantity="other">%d years from the end of the month they refer to, then they are deleted automatically</item>
     </plurals>
+    <!-- Assenze (android/SPEC inv. 49) -->
+    <string name="absences_title">Absences</string>
+    <string name="absences_none">No absences this month.</string>
+    <string name="absence_request">Ask for leave or time off</string>
+    <string name="absence_notice">Report illness or injury</string>
+    <string name="absence_request_lead">The office decides: you see the answer here.</string>
+    <string name="absence_kind">Type</string>
+    <string name="absence_kind_ferie">Holiday leave</string>
+    <string name="absence_kind_permesso">Time off</string>
+    <string name="absence_kind_ex_festivita">Former public holiday</string>
+    <string name="absence_kind_malattia">Illness</string>
+    <string name="absence_kind_infortunio">Injury</string>
+    <string name="absence_kind_congedo">Statutory leave</string>
+    <string name="absence_kind_altro">Other absence</string>
+    <string name="absence_kind_other">Absence</string>
+    <string name="absence_full_day">Whole day</string>
+    <string name="absence_part">%1$s h</string>
+    <string name="absence_state_queued">To be sent</string>
+    <string name="absence_state_requested">Waiting</string>
+    <string name="absence_state_approved">Approved</string>
+    <string name="absence_state_communicated">Reported</string>
+    <string name="absence_state_rejected">Refused</string>
+    <string name="absence_state_cancelled">Cancelled</string>
+    <string name="absence_state_other">Status updated</string>
+    <string name="absence_protocol_sent">Protocol number sent</string>
+    <string name="absence_cancel">Cancel request</string>
+    <string name="absence_cancel_title">Cancel the request?</string>
+    <string name="absence_cancel_text">The request is withdrawn and the office no longer has to decide on it.</string>
+    <string name="absence_keep">Back</string>
+    <string name="absence_cancel_queued">Cancellation to be sent</string>
+    <string name="absence_from">From</string>
+    <string name="absence_to">To</string>
+    <string name="absence_day_prev">%1$s: day before</string>
+    <string name="absence_day_next">%1$s: day after</string>
+    <string name="absence_hours">Hours, if not a whole day</string>
+    <string name="absence_hours_hint">1.5 or 1:30 — empty = whole day</string>
+    <string name="absence_hours_bad">Invalid hours: from 0.25 to 10.</string>
+    <string name="absence_send_request">Send the request</string>
+    <string name="absence_send_notice">Send the report</string>
+    <string name="absence_protocol">Certificate protocol number (optional)</string>
+    <string name="absence_protocol_example">E.g. 123456789</string>
+    <string name="absence_protocol_bad">The protocol number: 4 to 30 letters, digits and hyphens.</string>
+    <string name="absence_rejected">Absence not accepted: check the dates or ask the office</string>
+    <string name="day_absence">Absence %1$s</string>
+    <string name="warn_absence_with_work">Absence and work on the same day</string>
+    <string name="totals_absence">Absences</string>
+    <string name="hi_absences_h">Absences</string>
+    <string name="hi_absences">If you ask for annual leave or time off, or report an illness or an injury, we record the type of absence and the days. For illness and injury we keep only the protocol number of the certificate, if you provide it, never the diagnosis. The type of absence is encrypted and only the owner, administrators, the payroll consultant and you can see it; whoever plans the trips sees only “Absent”.</string>
+    <string name="absence_protocol_hint">Write only the protocol number (letters, digits and hyphens). Never write the diagnosis or any other health data.</string>
+    <string name="absence_notice_reminder">If you can, report it at least 4 hours before your shift starts (CCNL Logistica, art. 63). It is only a reminder: the app does not block anything.</string>
 </resources>

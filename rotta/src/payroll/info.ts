@@ -26,6 +26,8 @@ interface DriverInfo {
   dpo: string | null;
   consultant: string | null;
   sources: { app: boolean; tacho: boolean };
+  /** Отсъствията (SPEC инв. 92) минават през приложението: включването им иска ново потвърждение. */
+  absences: boolean;
   disciplinary: boolean;
   /** Денят в Рим, от който отметките служат и за дисциплинарни цели; null — не служат. */
   disciplinarySince: string | null;
@@ -68,6 +70,7 @@ function driverInfo(c: InfoCompany, s: PayrollSettings): DriverInfo | null {
     dpo: s.infoDpo,
     consultant: s.infoConsultant,
     sources: { app: s.useApp, tacho: s.useTacho },
+    absences: s.absences,
     disciplinary: since !== null,
     disciplinarySince: since ? romeDate(since) : null,
     retentionYears: RETENTION_YEARS,

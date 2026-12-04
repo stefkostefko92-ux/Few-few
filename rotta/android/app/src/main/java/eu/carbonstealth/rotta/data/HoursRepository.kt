@@ -7,6 +7,7 @@ import eu.carbonstealth.rotta.core.ShiftKind
 import eu.carbonstealth.rotta.core.ShiftRules
 import eu.carbonstealth.rotta.net.ApiResult
 import eu.carbonstealth.rotta.net.DriverApi
+import eu.carbonstealth.rotta.net.HoursInfoDto
 import eu.carbonstealth.rotta.net.HoursResponse
 import eu.carbonstealth.rotta.net.OtherWeekDto
 import eu.carbonstealth.rotta.net.RottaJson
@@ -23,8 +24,8 @@ const val HOURS_INFO_ACK = "HOURS_INFO_ACK"
 const val MONTH_CONFIRM = "MONTH_CONFIRM"
 const val MONTH_DISPUTE = "MONTH_DISPUTE"
 
-/** What the server refused: a punch, or the answer about a month the office changed meanwhile. */
-enum class HoursRejection { PUNCH, MONTH }
+/** What the server refused: a punch, the answer about a month the office changed meanwhile, or an absence. */
+enum class HoursRejection { PUNCH, MONTH, ABSENCE }
 
 /** What MONTH_CONFIRM and MONTH_DISPUTE keep in the queue until they are sent. */
 @Serializable
@@ -108,7 +109,10 @@ class HoursRepository(
     }
 
     /** The newest answer of any month: its last punch and its information are what the server knows now. */
-    private suspend fun latest(): HoursResponse? = db.hours().latest()?.let(::decode)
+    internal suspend fun latest(): HoursResponse? = db.hours().latest()?.let(::decode)
+
+    /** The kept answer of [month]. */
+    internal suspend fun cached(month: YearMonth): HoursResponse? = db.hours().get(month.toString())?.let(::decode)
 
     /** „Ho letto“: the punches unlock at once, before the server has the answer. */
     suspend fun acknowledge(): Result {
@@ -127,8 +131,7 @@ class HoursRepository(
         val info = snapshot.info ?: return@withTransaction Result.NotAllowed
         if (!snapshot.punches) return@withTransaction Result.NotAllowed
         val pending = db.outbox().pendingHours()
-        val read = info.acknowledged || pending.any { it.type == HOURS_INFO_ACK && it.payload == info.version }
-        if (!read) return@withTransaction Result.NotAllowed
+        if (!infoRead(info, pending)) return@withTransaction Result.NotAllowed
         val queued = pending.filter { it.type == SHIFT_PUNCH }.mapNotNull { it.outcomeCode }
         if (kind !in ShiftRules.next(snapshot.lastPunch?.kind, queued)) return@withTransaction Result.NotAllowed
         db.outbox().insert(op(SHIFT_PUNCH, outcomeCode = kind.code))
@@ -154,7 +157,7 @@ class HoursRepository(
     }
 
     private suspend fun answerMonth(month: YearMonth, type: String, payload: (Int) -> MonthPayload): Result = db.withTransaction {
-        val snapshot = db.hours().get(month.toString())?.let(::decode) ?: return@withTransaction Result.NotAllowed
+        val snapshot = cached(month) ?: return@withTransaction Result.NotAllowed
         if (snapshot.status != "CLOSED" || snapshot.version < 1) return@withTransaction Result.NotAllowed
         val queued = db.outbox().pendingHours().any { (it.type == MONTH_CONFIRM || it.type == MONTH_DISPUTE) && monthOf(it) == month.toString() }
         if (queued) return@withTransaction Result.NotAllowed
@@ -188,7 +191,7 @@ class HoursRepository(
         }
     }
 
-    private fun op(type: String, outcomeCode: String? = null, payload: String? = null) = OutboxOp(
+    internal fun op(type: String, outcomeCode: String? = null, payload: String? = null) = OutboxOp(
         opId = UUID.randomUUID().toString(),
         type = type,
         stopId = "",
@@ -203,5 +206,9 @@ class HoursRepository(
     companion object {
         const val NOTE_MAX = 1000
         const val WEEK_MAX_MIN = 4200
+
+        /** „Ho letto“ is said for this version of the information: by the server, or queued here. */
+        fun infoRead(info: HoursInfoDto?, pending: List<OutboxOp>): Boolean =
+            info != null && (info.acknowledged || pending.any { it.type == HOURS_INFO_ACK && it.payload == info.version })
     }
 }

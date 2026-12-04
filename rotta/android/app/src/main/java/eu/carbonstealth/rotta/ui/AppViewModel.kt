@@ -105,7 +105,7 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     /** „Informativa“ asked from Opzioni: „Ore“ opens on it. */
     val hoursInfoRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
 
-    fun hoursViewModel() = eu.carbonstealth.rotta.ui.hours.HoursViewModel(graph.hours, graph.state) { graph.kickSync() }
+    fun hoursViewModel() = eu.carbonstealth.rotta.ui.hours.HoursViewModel(graph.hours, graph.absences, graph.state) { graph.kickSync() }
 
 
     /** Updates from our server (android/SPEC inv. 41): state, the last attempt, and whether a download runs. */

@@ -25,9 +25,18 @@ const COLS: { key: keyof Totals; label: MessageKey }[] = [
   { key: 'nightMin', label: 'pay.col.night' },
   { key: 'holidayMin', label: 'pay.col.holiday' },
 ];
+/** Отсъствието (инв. 92) — само времето; видът е в панела „Assenze“ за тези, които го виждат. */
+const ABSENCE_COL: { key: keyof Totals; label: MessageKey } = {
+  key: 'absenceMin',
+  label: 'pay.col.absence',
+};
 
 const hasData = (d: DayRow): boolean =>
-  d.workMin !== 0 || d.availableMin !== 0 || d.breakMin !== 0 || d.warnings.length > 0;
+  d.workMin !== 0 ||
+  d.availableMin !== 0 ||
+  d.breakMin !== 0 ||
+  d.absenceMin !== 0 ||
+  d.warnings.length > 0;
 
 /** Месецът на един шофьор (SPEC инв. 91): дните, отметките, поправките, потвърждението и PDF-ът. */
 export function DriverMonthDialog({
@@ -46,6 +55,7 @@ export function DriverMonthDialog({
   const [reopening, setReopening] = useState(false);
   const [reopenError, setReopenError] = useState<MessageKey | null>(null);
   const dm = q.data;
+  const cols = me.payroll?.absences ? [...COLS, ABSENCE_COL] : COLS;
   const at = (iso: string) => new Date(iso).toLocaleString(tag, { timeZone: COMPANY_TZ });
   const name = dm ? `${dm.driver.lastName} ${dm.driver.firstName}` : '';
   const editable = Boolean(dm && dm.status === 'OPEN' && can(me, 'MANAGER'));
@@ -148,7 +158,7 @@ export function DriverMonthDialog({
                     <th scope="col" className="py-1 pr-2 font-semibold">
                       {t('pay.col.source')}
                     </th>
-                    {COLS.map((c) => (
+                    {cols.map((c) => (
                       <th key={c.key} scope="col" className="py-1 pr-2 text-right font-semibold">
                         {t(c.label)}
                       </th>
@@ -168,7 +178,7 @@ export function DriverMonthDialog({
                       <td className="py-1 pr-2 text-ink-2">
                         {d.source ? t(`pay.source.${d.source}`) : ''}
                       </td>
-                      {COLS.map((c) => (
+                      {cols.map((c) => (
                         <td key={c.key} className="py-1 pr-2 text-right">
                           {hm(d[c.key])}
                         </td>
@@ -181,7 +191,7 @@ export function DriverMonthDialog({
                       {t('pay.col.total')}
                     </th>
                     <td />
-                    {COLS.map((c) => (
+                    {cols.map((c) => (
                       <td key={c.key} className="py-1.5 pr-2 text-right">
                         {hm(dm.result?.totals[c.key] ?? 0)}
                       </td>

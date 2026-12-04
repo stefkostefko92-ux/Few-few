@@ -20,6 +20,7 @@ import { readReceiptsEn } from './read-receipts.en';
 import { depotEn } from './depot.en';
 import { fuelEn } from './fuel.en';
 import { payrollEn } from './payroll.en';
+import { absencesEn } from './absences.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -613,4 +614,5 @@ export const en: Messages = {
   ...depotEn,
   ...fuelEn,
   ...payrollEn,
+  ...absencesEn,
 };

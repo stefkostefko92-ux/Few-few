@@ -12,6 +12,7 @@ import { CloseMonthDialog } from '@/payroll/CloseMonthDialog';
 import { DriverMonthDialog } from '@/payroll/DriverMonth';
 import { currentMonth, shiftMonth } from '@/lib/format';
 import { monthLabel, payErrorKey } from '@/payroll/format';
+import { Absences } from '@/payroll/Absences';
 import { PayrollGrid, SourceLegend } from '@/payroll/Grid';
 import { Matricole } from '@/payroll/Matricole';
 
@@ -26,6 +27,7 @@ export function Presenze() {
   const { t, tag } = useI18n();
   const me = useSession();
   const enabled = Boolean(me.company && me.payroll?.enabled);
+  const absences = enabled && Boolean(me.payroll?.absences);
   const [month, setMonth] = useState(() => currentMonth());
   const grid = usePayrollMonth(month, enabled);
   const close = useCloseMonth();
@@ -104,13 +106,18 @@ export function Presenze() {
         {!exportable && <p className="text-[13px] text-ink-3">{t('pay.exportBlocked')}</p>}
         <Panel className="p-4">
           <div className="mb-3">
-            <SourceLegend />
+            <SourceLegend absences={absences} />
           </div>
           <QueryState query={grid} />
           {g && g.drivers.length === 0 && <Empty icon="Group" text={t('pay.none')} />}
           {g && g.drivers.length > 0 && <PayrollGrid grid={g} onOpen={(row) => setOpen(row.id)} />}
         </Panel>
         <p className="text-[13px] text-ink-3">{t('pay.disclaimer')}</p>
+        {absences && g && (
+          <Panel className="p-6">
+            <Absences month={month} drivers={g.drivers} />
+          </Panel>
+        )}
         <Panel className="p-6">
           <h2 className="mb-2 text-lg font-bold">{t('pay.drivers.title')}</h2>
           <Matricole />

@@ -42,9 +42,12 @@ export const PayrollConfig = z.object({
   patronDay: z.string().nullable(),
   useTacho: z.boolean(),
   useApp: z.boolean(),
+  /** Работните дни в седмицата: делят седмичните часове на цял ден отсъствие (инв. 92). */
+  workDaysPerWeek: z.union([z.literal(5), z.literal(6)]).default(5),
   csvSeparator: z.enum([';', ',']),
   decimalComma: z.boolean(),
-  codes: z.record(z.enum(PAY_ITEMS), z.string()),
+  // Перата и видовете отсъствие; непознат ключ от по-нов сървър не чупи страницата.
+  codes: z.record(z.string(), z.string()),
 });
 export type PayrollConfig = z.infer<typeof PayrollConfig>;
 
@@ -67,6 +70,8 @@ const DriverInfo = z.object({
   dpo: z.string().nullable(),
   consultant: z.string().nullable(),
   sources: z.object({ app: z.boolean(), tacho: z.boolean() }),
+  /** Записват се и отсъствията (инв. 92). */
+  absences: z.boolean().default(false),
   disciplinary: z.boolean(),
   /** Денят в Рим, от който важи дисциплинарната употреба. */
   disciplinarySince: z.string().nullable(),
@@ -86,6 +91,10 @@ export const ConfigAnswer = z.object({
   hoursInfoVersion: z.string().nullable().optional(),
   /** null — липсва контакт за правата: шофьорът не вижда часовете и не отмечва, докато офисът не го въведе. */
   info: DriverInfo.nullable(),
+  /** Отсъствията (инв. 92) — отделно включване със същата версия на договора. */
+  absences: z
+    .object({ enabled: z.boolean(), contractVersion: z.string().nullable() })
+    .default({ enabled: false, contractVersion: null }),
 });
 export type ConfigAnswer = z.infer<typeof ConfigAnswer>;
 
@@ -111,6 +120,7 @@ const Totals = z.object({
   nightMin: z.number(),
   holidayMin: z.number(),
   sundayMin: z.number(),
+  absenceMin: z.number().default(0),
 });
 export type Totals = z.infer<typeof Totals>;
 
@@ -123,7 +133,13 @@ const GridRow = z.object({
   status: MonthStatus,
   version: z.number(),
   days: z.array(
-    z.object({ date: z.string(), workMin: z.number(), source: Source, warnings: z.number() }),
+    z.object({
+      date: z.string(),
+      workMin: z.number(),
+      source: Source,
+      absenceMin: z.number().default(0),
+      warnings: z.number(),
+    }),
   ),
   totals: Totals,
   warnings: z.array(WarningCode),
@@ -192,6 +208,10 @@ export const DriverMonth = z.object({
       ),
       totals: Totals,
       warnings: z.array(WarningCode),
+      /** Дните на отсъствие с минутите, без вида (инв. 92). */
+      absences: z
+        .array(z.object({ id: z.string(), date: z.string(), minutes: z.number() }))
+        .default([]),
     })
     .nullable(),
   punches: z.array(Punch),

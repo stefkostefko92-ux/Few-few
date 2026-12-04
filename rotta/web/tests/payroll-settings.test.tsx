@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { SessionProvider } from '@/app/session';
@@ -21,6 +21,7 @@ const BASE = {
   patronDay: null,
   useTacho: true,
   useApp: true,
+  workDaysPerWeek: 5,
   csvSeparator: ';',
   decimalComma: true,
   codes: {
@@ -30,6 +31,13 @@ const BASE = {
     HOLIDAY: 'HOLIDAY',
     SUNDAY: 'SUNDAY',
     AVAILABLE: 'AVAILABLE',
+    FERIE: 'FERIE',
+    PERMESSO: 'PERMESSO',
+    EX_FESTIVITA: 'EX_FEST',
+    MALATTIA: 'MALATTIA',
+    INFORTUNIO: 'INFORTUNIO',
+    CONGEDO: 'CONGEDO',
+    ALTRO: 'ALTRO',
   },
 };
 const INFO = {
@@ -87,6 +95,8 @@ test('the owner turns Presenze on only by accepting the agreement version, with 
   await user.type(screen.getByLabelText('Codice di verifica (TOTP)'), '123456');
   expect(enable, 'without accepting the version').toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: /Accetto la versione 2026-12\.5/ }));
+  // Absences come after Presenze: nothing to switch on while it is off.
+  expect(screen.queryByRole('button', { name: 'Attiva le assenze' })).toBeNull();
   await user.click(enable);
   expect(await screen.findByText('Password o codice non corretti.')).toBeInTheDocument();
   await user.click(enable);
@@ -225,4 +235,43 @@ test('the payroll consultant sees only appearance and password in Settings', () 
     'Password',
   ]);
   expect(calls).toEqual([]);
+});
+
+test('92: absences are switched on apart, only with Presenze on; the admin sets work days and codes', async () => {
+  const { calls } = mockServer({
+    'GET /payroll/config': () => ({ status: 200, json: { ...CONFIG, enabled: true } }),
+    'POST /payroll/absences/enable': () => ({ status: 200, json: { enabled: true } }),
+    'PUT /payroll/config': (body) => ({ status: 200, json: { config: body, enabled: true } }),
+  });
+  const user = userEvent.setup();
+  const owner = renderWithQuery(wrap({ ...(ME as Me), role: 'OWNER' }, <PayrollSettings />));
+  const box = (await screen.findByRole('heading', { name: 'Assenze' })).parentElement!;
+  await user.type(within(box).getByLabelText(/^Password/), 'segreta-lunga-123');
+  await user.click(within(box).getByRole('checkbox', { name: /Accetto la versione 2026-12\.5/ }));
+  await user.click(within(box).getByRole('button', { name: 'Attiva le assenze' }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.key === 'POST /payroll/absences/enable')?.body).toEqual({
+      acceptContractVersion: '2026-12.5',
+      password: 'segreta-lunga-123',
+    }),
+  );
+  owner.unmount();
+
+  renderWithQuery(wrap({ ...(ME as Me), role: 'ADMIN' }, <PayrollSettings />));
+  await user.selectOptions(
+    await screen.findByLabelText('Giorni lavorativi a settimana'),
+    '6 (lunedì–sabato)',
+  );
+  const ferie = screen.getByLabelText(/^Ferie/);
+  expect(screen.getByLabelText(/^Ex festività/)).toHaveValue('EX_FEST');
+  await user.clear(ferie);
+  await user.type(ferie, 'FER');
+  await user.click(screen.getByRole('button', { name: 'Salva le impostazioni' }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.key === 'PUT /payroll/config')?.body).toEqual({
+      ...BASE,
+      workDaysPerWeek: 6,
+      codes: { ...BASE.codes, FERIE: 'FER' },
+    }),
+  );
 });

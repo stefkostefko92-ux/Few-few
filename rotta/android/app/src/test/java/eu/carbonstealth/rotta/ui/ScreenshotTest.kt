@@ -19,6 +19,7 @@ import eu.carbonstealth.rotta.ui.complete.SignatureState
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.SHIFT_PUNCH
 import eu.carbonstealth.rotta.net.CorrectionDto
+import eu.carbonstealth.rotta.net.AbsenceDto
 import eu.carbonstealth.rotta.net.HoursDayDto
 import eu.carbonstealth.rotta.net.HoursInfoDto
 import eu.carbonstealth.rotta.net.HoursWeekDto
@@ -29,6 +30,8 @@ import eu.carbonstealth.rotta.net.PunchDto
 import eu.carbonstealth.rotta.ui.hours.HoursActions
 import eu.carbonstealth.rotta.ui.hours.HoursContent
 import eu.carbonstealth.rotta.ui.hours.HoursUiBuilder
+import eu.carbonstealth.rotta.ui.hours.NoticeDialog
+import eu.carbonstealth.rotta.ui.hours.RequestDialog
 import java.time.YearMonth
 import eu.carbonstealth.rotta.ui.home.BrandUi
 import eu.carbonstealth.rotta.ui.home.CommesseContent
@@ -145,7 +148,7 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
         enabled = true, punches = true, month = month, status = status, version = 3,
         info = HoursInfoDto(
             "2026-12:ab12cd34", read, "Trasporti Esempio Srl", "Via Roma 1, 20100 Milano (MI)", "privacy@esempio.example", "dpo@esempio.example",
-            "Studio Bianchi", disciplinary = false, retentionYears = 5, noticeUrl = "https://esempio.example/informativa",
+            "Studio Bianchi", disciplinary = false, retentionYears = 5, noticeUrl = "https://esempio.example/informativa", absences = true,
         ),
         weeks = listOf(HoursWeekDto("2026-11-23"), HoursWeekDto("2026-11-30")),
         corrections = listOf(CorrectionDto("PUNCH_ADDED", "2026-11-03", "2026-11-03T05:00:00.000Z", punchKind = "START", reason = "Telefono scarico")),
@@ -154,6 +157,34 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
         today = listOf(PunchDto("START", "2026-12-04T06:00:00.000Z", "APP"), PunchDto("BREAK_START", "2026-12-04T10:00:00.000Z", "APP")),
         lastPunch = PunchDto("BREAK_START", "2026-12-04T10:00:00.000Z"),
     )
+
+    private val absences = listOf(
+        AbsenceDto("a1", "FERIE", "2026-12-21", "2026-12-24", null, "REQUESTED", "DRIVER", false),
+        AbsenceDto("a2", "MALATTIA", "2026-12-01", "2026-12-02", null, "APPROVED", "DRIVER", true),
+        AbsenceDto("a3", "PERMESSO", "2026-12-03", "2026-12-03", 120, "APPROVED", "OFFICE", false),
+    )
+
+    /** „Assenze“ (inv. 49): the own records with their state; the request still waiting can be withdrawn. */
+    @Test fun hoursAbsences() = shot("7_ore_assenze", dim = 0.5f, scrollBy = 400.dp) {
+        val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = true).copy(absences = absences), emptyList(), null, false, shotNow)
+        Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
+    }
+
+    /** „Chiedi ferie o permesso“: the kind, the days by steps, the hours for one day. */
+    @Test fun hoursAbsenceRequest() = shot("7_ore_ferie", dim = 0.5f) {
+        Box(Modifier.fillMaxSize()) {
+            Tabbed(Tab.HOURS) { }
+            RequestDialog(java.time.LocalDate.of(2026, 12, 4), androidx.compose.ui.platform.LocalConfiguration.current.locales[0], {}, { _, _, _, _ -> })
+        }
+    }
+
+    /** „Comunica malattia o infortunio“: only the protocol number, never a diagnosis; the 4-hour reminder. */
+    @Test fun hoursAbsenceNotice() = shot("7_ore_malattia", dim = 0.5f) {
+        Box(Modifier.fillMaxSize()) {
+            Tabbed(Tab.HOURS) { }
+            NoticeDialog(java.time.LocalDate.of(2026, 12, 4), androidx.compose.ui.platform.LocalConfiguration.current.locales[0], {}, { _, _, _, _ -> })
+        }
+    }
 
     /** „Ore“ before the first punch: only the information and „Ho letto“ (inv. 48). */
     @Test fun hoursInfo() = shot("7_ore_informativa", dim = 0.5f) {

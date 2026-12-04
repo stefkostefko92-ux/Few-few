@@ -1,5 +1,6 @@
 import { DAY_SOURCES, type Grid as GridData, type GridRow } from '@/api/payroll';
 import { useI18n } from '@/i18n/I18n';
+import { Icon } from '@/ui/Icon';
 import { Chip } from '@/ui/Page';
 import { daysOf, hm, isSunday, shortDay, SOURCE_CLASS, STATUS_TONE } from './format';
 
@@ -69,10 +70,16 @@ export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: Gr
                 {days.map((date) => {
                   const d = byDate.get(date);
                   const source = d?.source ?? null;
+                  // Отсъствието (инв. 92) е само „Assenza“ и времето — видът не стига до решетката.
+                  const absence =
+                    d && d.absenceMin > 0 ? t('abs.cell', { h: hm(d.absenceMin) }) : null;
+                  const title = [source ? t(`pay.source.${source}`) : null, absence]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     <td
                       key={date}
-                      title={source ? t(`pay.source.${source}`) : undefined}
+                      title={title || undefined}
                       className="border-t border-line p-0.5 text-center"
                     >
                       {d && d.workMin !== 0 ? (
@@ -88,6 +95,19 @@ export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: Gr
                               className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-danger"
                             />
                           )}
+                          {absence && (
+                            <span
+                              aria-label={absence}
+                              className="absolute -bottom-0.5 -left-0.5 h-2 w-2 rounded-full bg-sky-ink"
+                            />
+                          )}
+                        </span>
+                      ) : absence ? (
+                        <span
+                          aria-label={absence}
+                          className="block rounded-md bg-road px-0.5 py-1 text-sky-ink"
+                        >
+                          <Icon name="PersonOff" size={14} />
                         </span>
                       ) : (
                         <span className="text-ink-3">·</span>
@@ -114,7 +134,7 @@ export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: Gr
 }
 
 /** Легендата на цветовете — същите имена като в подсказката на клетката. */
-export function SourceLegend() {
+export function SourceLegend({ absences = false }: { absences?: boolean }) {
   const { t } = useI18n();
   return (
     <ul className="flex flex-wrap gap-2 text-[12.5px]">
@@ -127,6 +147,12 @@ export function SourceLegend() {
         <span className="h-2 w-2 rounded-full bg-danger" />
         {t('pay.warnings')}
       </li>
+      {absences && (
+        <li className="flex items-center gap-1.5 px-1 text-ink-2">
+          <Icon name="PersonOff" size={14} className="text-sky-ink" />
+          {t('abs.absent')}
+        </li>
+      )}
     </ul>
   );
 }

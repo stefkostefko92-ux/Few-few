@@ -46,6 +46,9 @@ fun HoursRoute(app: AppViewModel, modifier: Modifier = Modifier) {
             }
         },
         dismissRejected = vm::dismissRejected,
+        requestAbsence = vm::requestAbsence,
+        noticeAbsence = vm::noticeAbsence,
+        cancelAbsence = vm::cancelAbsence,
         openNotice = { url -> openNotice(ctx, url) },
     )
     val infoRequested by app.hoursInfoRequested.collectAsStateWithLifecycle()

@@ -3,7 +3,11 @@ import { z } from 'zod';
 import { api } from './client';
 import { TripDetail } from './schemas';
 
-const PlanAnswer = TripDetail.extend({ created: z.boolean() });
+// `warnings` (инв. 92): DRIVER_ABSENT — шофьорът отсъства в деня; курсът е записан, без блокиране.
+const PlanAnswer = TripDetail.extend({
+  created: z.boolean(),
+  warnings: z.array(z.string()).default([]),
+});
 export type PlanAnswer = z.infer<typeof PlanAnswer>;
 
 export interface PlanInput {

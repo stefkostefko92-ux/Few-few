@@ -78,6 +78,7 @@ fun HoursContent(
             else -> {
                 if (info != null) NavCard(Icons.Info, Palette.Ice, stringResource(R.string.hours_info_link), stringResource(R.string.hours_info_link_text)) { viewInfo = true }
                 if (ui.showShift) ShiftCard(ui, actions)
+                ui.absences?.let { AbsenceSection(it, actions) }
                 MonthSection(ui, actions)
             }
         }
@@ -95,6 +96,7 @@ private fun RejectedNotice(kind: HoursRejection, dismiss: () -> Unit) {
                 val text = when (kind) {
                     HoursRejection.PUNCH -> R.string.punch_rejected
                     HoursRejection.MONTH -> R.string.month_rejected
+                    HoursRejection.ABSENCE -> R.string.absence_rejected
                 }
                 Text(stringResource(text), style = RottaType.BodyStrong, modifier = Modifier.weight(1f))
             }

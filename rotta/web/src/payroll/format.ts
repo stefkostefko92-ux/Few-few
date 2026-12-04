@@ -65,6 +65,16 @@ const ERRORS: Record<string, MessageKey> = {
   INFO_CONTACT_MISSING: 'pay.err.INFO_CONTACT_MISSING',
   CONTRACT_VERSION: 'pay.set.err.CONTRACT_VERSION',
   REAUTH_FAILED: 'pay.set.err.REAUTH_FAILED',
+  // Отсъствията (инв. 92).
+  ABSENCE_OVERLAP: 'abs.err.ABSENCE_OVERLAP',
+  NOT_EMPLOYEE: 'abs.err.NOT_EMPLOYEE',
+  INVALID_RANGE: 'abs.err.INVALID_RANGE',
+  MINUTES_NOT_ALLOWED: 'abs.err.MINUTES_NOT_ALLOWED',
+  PROTOCOL_NOT_ALLOWED: 'abs.err.PROTOCOL_NOT_ALLOWED',
+  INVALID_PROTOCOL: 'abs.err.INVALID_PROTOCOL',
+  NOT_REQUESTED: 'abs.err.NOT_REQUESTED',
+  NOT_ACTIVE: 'abs.err.NOT_ACTIVE',
+  ABSENCES_OFF: 'abs.err.ABSENCES_OFF',
 };
 
 export const payErrorKey = (e: unknown): MessageKey =>

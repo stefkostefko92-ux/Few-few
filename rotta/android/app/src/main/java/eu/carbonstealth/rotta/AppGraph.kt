@@ -8,6 +8,7 @@ import eu.carbonstealth.rotta.data.AppState
 import eu.carbonstealth.rotta.data.BrandRepository
 import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.DeviceSession
+import eu.carbonstealth.rotta.data.AbsenceRepository
 import eu.carbonstealth.rotta.data.HoursRepository
 import eu.carbonstealth.rotta.data.ProofRepository
 import eu.carbonstealth.rotta.data.RottaDatabase
@@ -62,6 +63,7 @@ class AppGraph(private val context: Context) {
     val push: PushChannel = PushChannels.create(context) { state.pushConfig }
     val brand = BrandRepository(api, File(context.filesDir, "brand"), state)
     val hours = HoursRepository(db, api, state, clock, File(context.cacheDir, "hours"))
+    val absences = AbsenceRepository(db, hours)
     val device: DeviceSession = DeviceSession(
         db, api, auth, state, proofs, tracking, { TrackingService.stop(context) }, demo::reset, forgetPush = { push.forget() },
         forgetBrand = brand::wipe, forgetHours = hours::wipeFiles,

@@ -3,7 +3,13 @@ import { z } from 'zod';
 import type { Tx } from '../http/deps.js';
 import { monthRange, shiftMonth } from '../domain/month.js';
 import { MAX_OPEN_MS, type WorktimeInput } from '../domain/worktime/compute.js';
-import { dbDatesUntilMonthEnd, isoDate, worktimeRange } from '../domain/worktime/time.js';
+import {
+  dbDate,
+  dbDatesUntilMonthEnd,
+  isoDate,
+  lastDayOf,
+  worktimeRange,
+} from '../domain/worktime/time.js';
 import { DAY_SOURCES, WARNINGS } from '../domain/worktime/types.js';
 import { worktimeConfigOf, type PayrollSettings } from './config.js';
 
@@ -28,7 +34,7 @@ export async function worktimeInputs(
 ): Promise<Map<string, WorktimeInput>> {
   const range = worktimeRange(month);
   const ids = [...driverIds];
-  const [tacho, punches, adjustments, prior, other] = await Promise.all([
+  const [tacho, punches, adjustments, prior, other, absences] = await Promise.all([
     db.tachoActivity.findMany({
       where: { companyId, driverId: { in: ids }, start: { lt: range.to }, end: { gt: range.from } },
       select: { driverId: true, start: true, end: true, kind: true },
@@ -67,6 +73,18 @@ export async function worktimeInputs(
       },
       select: { driverId: true, monday: true, minutes: true },
     }),
+    // Одобрените отсъствия (SPEC инв. 92) — без вида: сметката не го чете, той остава шифрован.
+    db.absence.findMany({
+      where: {
+        companyId,
+        driverId: { in: ids },
+        status: 'APPROVED',
+        fromDate: { lte: dbDate(lastDayOf(month)) },
+        toDate: { gte: dbDate(range.fromDate) },
+      },
+      select: { id: true, driverId: true, fromDate: true, toDate: true, minutes: true },
+      orderBy: { fromDate: 'asc' },
+    }),
   ]);
   const out = new Map<string, WorktimeInput>();
   for (const id of ids) {
@@ -83,6 +101,14 @@ export async function worktimeInputs(
       otherWeeks: Object.fromEntries(
         other.filter((w) => w.driverId === id).map((w) => [isoDate(w.monday), w.minutes]),
       ),
+      absences: absences
+        .filter((a) => a.driverId === id)
+        .map((a) => ({
+          id: a.id,
+          fromDate: isoDate(a.fromDate),
+          toDate: isoDate(a.toDate),
+          minutes: a.minutes,
+        })),
     });
   }
   return out;
@@ -105,6 +131,8 @@ const DayRowSchema = z.object({
   nightMin: z.number(),
   holidayMin: z.number(),
   sundayMin: z.number(),
+  // Снимките отпреди отсъствията (SPEC инв. 92): нула минути.
+  absenceMin: z.number().default(0),
   holiday: z.boolean(),
   warnings: z.array(z.enum(WARNINGS)),
 });
@@ -144,8 +172,12 @@ const SnapshotSchema = z.object({
       nightMin: z.number(),
       holidayMin: z.number(),
       sundayMin: z.number(),
+      absenceMin: z.number().default(0),
     }),
     warnings: z.array(z.enum(WARNINGS)),
+    absences: z
+      .array(z.object({ id: z.string(), date: z.string(), minutes: z.number() }))
+      .default([]),
   }),
 });
 export type Snapshot = z.infer<typeof SnapshotSchema>;

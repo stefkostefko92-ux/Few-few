@@ -1,7 +1,7 @@
 import { buildZip } from '../../export/zip.js';
 import { datesBetween, lastDayOf } from '../../domain/worktime/time.js';
-import { ITEM_FIELD, PAY_ITEMS, type PayCodes } from '../items.js';
-import { byName, type PayrollExport } from './csv.js';
+import type { PayCodes } from '../items.js';
+import { byName, vociOf, type PayrollExport } from './csv.js';
 
 /**
  * XLSX за консултанта (SPEC инв. 91): лист „Mese“ — шофьори × дни с работните часове; лист „Voci“ — същото като
@@ -117,19 +117,8 @@ export function payrollXlsx(data: PayrollExport, codes: PayCodes): Buffer {
 
   const voci: Cell[][] = [['Matricola', 'Cognome', 'Nome', 'Data', 'Codice', 'Ore']];
   for (const d of drivers) {
-    for (const day of [...d.days].sort((a, b) => a.date.localeCompare(b.date))) {
-      for (const item of PAY_ITEMS) {
-        const min = day[ITEM_FIELD[item]];
-        if (min > 0)
-          voci.push([
-            d.payrollCode ?? '',
-            d.lastName,
-            d.firstName,
-            day.date,
-            codes[item],
-            hours(min),
-          ]);
-      }
+    for (const v of vociOf(d, codes)) {
+      voci.push([d.payrollCode ?? '', d.lastName, d.firstName, v.date, v.code, hours(v.minutes)]);
     }
   }
 

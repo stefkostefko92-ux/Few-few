@@ -55,14 +55,14 @@ interface OutboxDao {
     @Query("DELETE FROM outbox")
     suspend fun clear()
 
-    /** Punches still in the queue, in order (android/SPEC inv. 48). */
-    @Query("SELECT * FROM outbox WHERE state = 'PENDING' AND type IN ('SHIFT_PUNCH','HOURS_INFO_ACK','MONTH_CONFIRM','MONTH_DISPUTE') ORDER BY seq")
+    /** The hours' operations still in the queue, in order: punches, answers, absences (android/SPEC inv. 48–49). */
+    @Query("SELECT * FROM outbox WHERE state = 'PENDING' AND type IN ('SHIFT_PUNCH','HOURS_INFO_ACK','MONTH_CONFIRM','MONTH_DISPUTE','ABSENCE_REQUEST','MALATTIA_NOTICE','ABSENCE_CANCEL') ORDER BY seq")
     fun observeHours(): Flow<List<OutboxOp>>
 
     @Query("SELECT outcomeCode FROM outbox WHERE state = 'PENDING' AND type = 'SHIFT_PUNCH' ORDER BY seq")
     suspend fun pendingPunchKinds(): List<String?>
 
-    @Query("SELECT * FROM outbox WHERE state = 'PENDING' AND type IN ('SHIFT_PUNCH','HOURS_INFO_ACK','MONTH_CONFIRM','MONTH_DISPUTE') ORDER BY seq")
+    @Query("SELECT * FROM outbox WHERE state = 'PENDING' AND type IN ('SHIFT_PUNCH','HOURS_INFO_ACK','MONTH_CONFIRM','MONTH_DISPUTE','ABSENCE_REQUEST','MALATTIA_NOTICE','ABSENCE_CANCEL') ORDER BY seq")
     suspend fun pendingHours(): List<OutboxOp>
 }
 

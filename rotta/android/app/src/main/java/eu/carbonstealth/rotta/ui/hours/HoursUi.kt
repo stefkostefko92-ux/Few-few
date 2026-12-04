@@ -1,12 +1,13 @@
 package eu.carbonstealth.rotta.ui.hours
 
 import androidx.compose.runtime.Immutable
+import eu.carbonstealth.rotta.core.AbsenceKind
 import eu.carbonstealth.rotta.core.HoursMonths
 import eu.carbonstealth.rotta.core.ShiftKind
 import eu.carbonstealth.rotta.core.ShiftRules
 import eu.carbonstealth.rotta.core.Times
-import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
 import eu.carbonstealth.rotta.data.HoursRejection
+import eu.carbonstealth.rotta.data.HoursRepository
 import eu.carbonstealth.rotta.data.MONTH_CONFIRM
 import eu.carbonstealth.rotta.data.MONTH_DISPUTE
 import eu.carbonstealth.rotta.data.MonthPayload
@@ -35,6 +36,8 @@ data class DayRow(
     val source: String?,
     val workMin: Int,
     val holiday: Boolean,
+    /** Minutes of an approved absence; never its kind. */
+    val absenceMin: Int,
     val warnings: List<String>,
 )
 
@@ -76,6 +79,8 @@ data class HoursUi(
     /** The server refused a punch or the month's answer: shown until the driver closes it. */
     val rejected: HoursRejection?,
     val downloading: Boolean,
+    /** Null: the company does not record absences (or an older server) — no card, no operation. */
+    val absences: AbsencesUi?,
 )
 
 class HoursActions(
@@ -89,6 +94,9 @@ class HoursActions(
     val dispute: (note: String) -> Unit = {},
     val download: () -> Unit = {},
     val dismissRejected: () -> Unit = {},
+    val requestAbsence: (AbsenceKind, LocalDate, LocalDate, minutes: Int?) -> Unit = { _, _, _, _ -> },
+    val noticeAbsence: (AbsenceKind, LocalDate, LocalDate, protocol: String?) -> Unit = { _, _, _, _ -> },
+    val cancelAbsence: (absenceId: String) -> Unit = {},
 )
 
 object HoursUiBuilder {
@@ -104,7 +112,7 @@ object HoursUiBuilder {
         val isCurrent = month == current
         val info = snapshot?.info
         // Like the server: no information, no punch (it answers CONFLICT without one).
-        val ack = info != null && (info.acknowledged || pending.any { it.type == HOURS_INFO_ACK && it.payload == info.version })
+        val ack = HoursRepository.infoRead(info, pending)
         val punchesOn = snapshot?.punches == true
         val shift = isCurrent && punchesOn && info != null
         val punches = pending.filter { it.type == SHIFT_PUNCH }
@@ -123,7 +131,7 @@ object HoursUiBuilder {
                 status = status,
                 confirmedAtMs = Times.parse(snapshot?.confirmedAt),
                 days = snapshot?.days.orEmpty().map {
-                    DayRow(runCatching { LocalDate.parse(it.date) }.getOrNull(), it.date, it.source, it.workMin, it.holiday, it.warnings)
+                    DayRow(runCatching { LocalDate.parse(it.date) }.getOrNull(), it.date, it.source, it.workMin, it.holiday, it.absenceMin, it.warnings)
                 },
                 totals = snapshot?.totals,
                 weeks = snapshot?.weeks.orEmpty(),
@@ -142,6 +150,7 @@ object HoursUiBuilder {
             today = if (shift) today else emptyList(),
             rejected = rejected,
             downloading = downloading,
+            absences = AbsencesUiBuilder.build(month, isCurrent, snapshot?.absences, pending, ack, nowMs),
         )
     }
 
@@ -149,7 +158,7 @@ object HoursUiBuilder {
     fun parseWeekHours(text: String): Int? {
         val hours = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
         val minutes = Math.round(hours * 60).toInt()
-        return minutes.takeIf { hours.isFinite() && it in 0..eu.carbonstealth.rotta.data.HoursRepository.WEEK_MAX_MIN }
+        return minutes.takeIf { hours.isFinite() && it in 0..HoursRepository.WEEK_MAX_MIN }
     }
 
     private fun monthOf(op: OutboxOp): String? = try {

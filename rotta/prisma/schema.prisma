@@ -159,6 +159,7 @@ model Company {
   workAdjustments    WorkAdjustment[]
   workMonths         WorkMonth[]
   otherEmployerWeeks OtherEmployerWeek[]
+  absences           Absence[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -472,6 +473,7 @@ model Driver {
   workAdjustments    WorkAdjustment[]
   workMonths         WorkMonth[]
   otherEmployerWeeks OtherEmployerWeek[]
+  absences           Absence[]
 
   @@unique([companyId, payrollCode])
   @@index([companyId, lastName])
@@ -1533,6 +1535,18 @@ enum WorkMonthStatus {
   DISPUTED
 }
 
+enum AbsenceStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AbsenceOrigin {
+  DRIVER
+  OFFICE
+}
+
 /// Настройките на фирмата за часовете. Модулът е изключен, докато OWNER не приеме договора (enabledAt).
 model PayrollConfig {
   companyId                   String    @id @db.Uuid
@@ -1545,6 +1559,8 @@ model PayrollConfig {
   patronDay                   String?
   useTacho                    Boolean   @default(true)
   useApp                      Boolean   @default(true)
+  /// Работните дни в седмицата за отсъствията (SPEC инв. 92): 5 или 6 (CHECK).
+  workDaysPerWeek             Int       @default(5)
   csvSeparator                String    @default(";")
   decimalComma                Boolean   @default(true)
   /// Кодовете на перата за софтуера на консултанта: { ORDINARY, OVERTIME, NIGHT, HOLIDAY, SUNDAY, AVAILABLE }.
@@ -1553,6 +1569,10 @@ model PayrollConfig {
   enabledById                 String?   @db.Uuid
   /// Версията на договора, приета при включването.
   contractVersion             String?
+  /// Отсъствията (SPEC инв. 92) се включват отделно, с действащата версия на договора; само при включен Presenze.
+  absencesEnabledAt           DateTime?
+  absencesEnabledById         String?   @db.Uuid
+  absencesContractVersion     String?
   /// Информацията за шофьора (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970): контакт за правата, ДЛЗД, консултантът,
   /// пълната информация на работодателя и дали присъствието служи и за дисциплинарни цели. Промяна → нова версия.
   infoContact                 String?
@@ -1669,6 +1689,41 @@ model WorkMonth {
 
   @@unique([driverId, month])
   @@index([companyId, month])
+  @@index([purgeAt])
+}
+
+/// Отсъствие на шофьора (SPEC инв. 92). Видът и протоколът са шифровани (чл. 9 GDPR); базата пуска само смяната на
+/// състоянието по реда — датите и видът не се променят, поправката е отказ и нов запис.
+model Absence {
+  id                String        @id @default(uuid()) @db.Uuid
+  companyId         String        @db.Uuid
+  driverId          String        @db.Uuid
+  /// AES-256-GCM, ключ по фирма, AAD = id: FERIE, PERMESSO, EX_FESTIVITA, MALATTIA, INFORTUNIO, CONGEDO, ALTRO.
+  kindEnc           String
+  /// Протоколът на удостоверението (PUC), шифрован; само при болничен и злополука. Никога диагноза.
+  protocolEnc       String?
+  fromDate          DateTime      @db.Date
+  toDate            DateTime      @db.Date
+  /// Част от един ден (15–600); null — цял ден.
+  minutes           Int?
+  status            AbsenceStatus
+  origin            AbsenceOrigin
+  deviceId          String?       @db.Uuid
+  createdById       String?       @db.Uuid
+  createdAt         DateTime      @default(now())
+  decidedAt         DateTime?
+  decidedById       String?       @db.Uuid
+  cancelledAt       DateTime?
+  cancelledById     String?       @db.Uuid
+  cancelledDeviceId String?       @db.Uuid
+  /// Краят на месеца на toDate + 5 години, като Presenze.
+  purgeAt           DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, fromDate])
+  @@index([driverId, fromDate])
   @@index([purgeAt])
 }
 

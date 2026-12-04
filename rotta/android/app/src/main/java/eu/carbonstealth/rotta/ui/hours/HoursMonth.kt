@@ -130,7 +130,7 @@ private fun Totals(t: eu.carbonstealth.rotta.net.HoursTotalsDto) {
             R.string.totals_night to t.nightMin,
             R.string.totals_holiday to t.holidayMin,
             R.string.totals_sunday to t.sundayMin,
-        ).forEach { (label, min) ->
+        ).plus(listOfNotNull((R.string.totals_absence to t.absenceMin).takeIf { t.absenceMin > 0 })).forEach { (label, min) ->
             Row {
                 Text(stringResource(label), style = RottaType.Caption, modifier = Modifier.weight(1f))
                 Duration(min, RottaType.Caption.copy(color = Palette.Text))
@@ -163,6 +163,14 @@ private fun DayLine(day: DayRow, locale: Locale) {
             }
             Duration(day.workMin, RottaType.BodyStrong)
         }
+        // The minutes of an approved absence, never its kind (android/SPEC inv. 49).
+        if (day.absenceMin > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.Today, size = 16.dp, tint = Palette.Ice)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.day_absence, hoursMinutes(day.absenceMin)), style = RottaType.Caption.copy(color = Palette.Ice))
+            }
+        }
         day.warnings.forEach { code ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Glyph(Icons.Warning, size = 16.dp, tint = Palette.AmberSoft)
@@ -183,6 +191,7 @@ private fun sourceLabel(source: String): Int = when (source) {
 
 private fun warningLabel(code: String): Int = when (code) {
     "NO_BREAK_6H" -> R.string.warn_no_break_6h
+    "ABSENCE_WITH_WORK" -> R.string.warn_absence_with_work
     else -> R.string.warn_other
 }
 

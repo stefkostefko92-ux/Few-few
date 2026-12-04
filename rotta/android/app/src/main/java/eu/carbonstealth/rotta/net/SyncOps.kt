@@ -124,6 +124,36 @@ sealed interface SyncOpDto {
         val version: Int,
         val note: String,
     ) : SyncOpDto
+
+    /** Leave asked for (server inv. 92): FERIE, PERMESSO or EX_FESTIVITA; [minutes] only for part of one day. */
+    @Serializable
+    @SerialName("ABSENCE_REQUEST")
+    data class AbsenceRequest(
+        override val opId: String,
+        val kind: String,
+        val fromDate: String,
+        val toDate: String,
+        val minutes: Int? = null,
+    ) : SyncOpDto
+
+    /** Sickness or injury told to the office: the days and, if given, the certificate number — never a diagnosis. */
+    @Serializable
+    @SerialName("MALATTIA_NOTICE")
+    data class MalattiaNotice(
+        override val opId: String,
+        val kind: String,
+        val fromDate: String,
+        val toDate: String,
+        val protocol: String? = null,
+    ) : SyncOpDto
+
+    /** The driver withdraws an own request the office has not decided yet. */
+    @Serializable
+    @SerialName("ABSENCE_CANCEL")
+    data class AbsenceCancel(
+        override val opId: String,
+        val absenceId: String,
+    ) : SyncOpDto
 }
 
 @Serializable data class OtherWeekDto(val monday: String, val minutes: Int)
