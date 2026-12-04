@@ -1,16 +1,18 @@
 import type { PayrollConfig, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import type { Tx } from '../http/deps.js';
+import { badRequest } from '../http/errors.js';
 import { DEFAULT_WORKTIME, type WorktimeConfig } from '../domain/worktime/types.js';
 import { audit } from '../services/audit.js';
-import { PAY_ITEMS, type PayCodes } from './export/csv.js';
+import { PAY_ITEMS, type PayCodes } from './items.js';
 
 /** Настройките на часовете за заплатите (SPEC инв. 91). Без ред в базата важат стойностите на CCNL Logistica. */
 
-export const CCNLS = ['LOGISTICA_TRASPORTO_MERCI', 'CUSTOM'] as const;
-export type CcnlName = (typeof CCNLS)[number];
+const CCNLS = ['LOGISTICA_TRASPORTO_MERCI', 'CUSTOM'] as const;
+type CcnlName = (typeof CCNLS)[number];
 
-const code = z.string().regex(/^[A-Za-z0-9_-]{1,10}$/);
+/** Кодът на перо за софтуера на консултанта; не започва с „-“ (в CSV щеше да излезе като „'-…“). */
+const code = z.string().regex(/^[A-Za-z0-9_][A-Za-z0-9_-]{0,9}$/);
 export const CodesSchema = z.strictObject({
   ORDINARY: code,
   OVERTIME: code,
@@ -19,6 +21,9 @@ export const CodesSchema = z.strictObject({
   SUNDAY: code,
   AVAILABLE: code,
 });
+
+/** Без поле — стойността остава (по-стар клиент не трие нищо); null — изчиства. */
+const infoText = z.string().trim().min(1).max(200).nullable().optional();
 
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const patronDay = z
@@ -42,6 +47,18 @@ export const ConfigBody = z
     csvSeparator: z.enum([';', ',']),
     decimalComma: z.boolean(),
     codes: CodesSchema,
+    // Информацията за шофьора (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970); промяна → шофьорът потвърждава отново.
+    infoContact: infoText,
+    infoDpo: infoText,
+    infoConsultant: infoText,
+    infoNoticeUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^https:\/\/\S+$/)
+      .nullable()
+      .optional(),
+    attendanceDisciplinary: z.boolean().optional(),
   })
   .refine((c) => c.useTacho || c.useApp, 'поне един източник')
   // Запетаята и като разделител, и като десетична — числата не се четат.
@@ -58,9 +75,15 @@ export interface PayrollSettings extends WorktimeConfig {
   codes: PayCodes;
   enabled: boolean;
   contractVersion: string | null;
+  infoContact: string | null;
+  infoDpo: string | null;
+  infoConsultant: string | null;
+  infoNoticeUrl: string | null;
+  attendanceDisciplinary: boolean;
+  attendanceDisciplinarySince: Date | null;
 }
 
-export const DEFAULT_SETTINGS: PayrollSettings = {
+const DEFAULT_SETTINGS: PayrollSettings = {
   ...DEFAULT_WORKTIME,
   ccnl: 'LOGISTICA_TRASPORTO_MERCI',
   csvSeparator: ';',
@@ -68,6 +91,12 @@ export const DEFAULT_SETTINGS: PayrollSettings = {
   codes: DEFAULT_CODES,
   enabled: false,
   contractVersion: null,
+  infoContact: null,
+  infoDpo: null,
+  infoConsultant: null,
+  infoNoticeUrl: null,
+  attendanceDisciplinary: false,
+  attendanceDisciplinarySince: null,
 };
 
 export function settingsOfRow(row: PayrollConfig | null): PayrollSettings {
@@ -86,6 +115,12 @@ export function settingsOfRow(row: PayrollConfig | null): PayrollSettings {
     codes: codes.success ? codes.data : DEFAULT_CODES,
     enabled: row.enabledAt !== null,
     contractVersion: row.contractVersion,
+    infoContact: row.infoContact,
+    infoDpo: row.infoDpo,
+    infoConsultant: row.infoConsultant,
+    infoNoticeUrl: row.infoNoticeUrl,
+    attendanceDisciplinary: row.attendanceDisciplinary,
+    attendanceDisciplinarySince: row.attendanceDisciplinarySince,
   };
 }
 
@@ -114,11 +149,42 @@ export const configJson = (s: PayrollSettings): Prisma.InputJsonObject => ({
   csvSeparator: s.csvSeparator,
   decimalComma: s.decimalComma,
   codes: { ...s.codes },
+  infoContact: s.infoContact,
+  infoDpo: s.infoDpo,
+  infoConsultant: s.infoConsultant,
+  infoNoticeUrl: s.infoNoticeUrl,
+  attendanceDisciplinary: s.attendanceDisciplinary,
+  attendanceDisciplinarySince: s.attendanceDisciplinarySince?.toISOString() ?? null,
 });
+
+/**
+ * Дисциплинарната употреба на присъствието (чл. 4, ал. 3 L. 300/1970) след записа: важи от момента на включването,
+ * който остава, докато не се изключи, и само с пълната информация на работодателя (адресът ѝ). Без поле в заявката —
+ * стойността остава (по-стар клиент не я пипа).
+ */
+export function disciplinaryOf(
+  body: Pick<ConfigBody, 'attendanceDisciplinary' | 'infoNoticeUrl'>,
+  before: PayrollSettings,
+  now: Date,
+): { attendanceDisciplinary: boolean; attendanceDisciplinarySince: Date | null } {
+  const on = body.attendanceDisciplinary ?? before.attendanceDisciplinary;
+  const url = body.infoNoticeUrl === undefined ? before.infoNoticeUrl : body.infoNoticeUrl;
+  if (on && !url) throw badRequest('NOTICE_URL_REQUIRED');
+  const since = before.attendanceDisciplinary ? before.attendanceDisciplinarySince : null;
+  return { attendanceDisciplinary: on, attendanceDisciplinarySince: on ? (since ?? now) : null };
+}
 
 /** CCNL Logistica забранява дисциплинарната употреба (чл. 11 septies, ал. 3): без настройки важи Logistica. */
 export const forbidsDisciplinary = (s: PayrollSettings): boolean =>
   s.ccnl === 'LOGISTICA_TRASPORTO_MERCI';
+
+/**
+ * Смяната на CCNL и записът на `disciplinaryUse` минават един след друг за фирмата (транзакционно заключване):
+ * иначе едновременни заявки биха оставили флага включен при CCNL Logistica.
+ */
+export async function lockCcnlChange(tx: Tx, companyId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ccnl:' + companyId}))`;
+}
 
 /** Изборът на Logistica изключва вече включения флаг и маха датата му — с одит (SPEC инв. 91). */
 export async function lockDisciplinary(
@@ -126,6 +192,7 @@ export async function lockDisciplinary(
   companyId: string,
   actorUserId: string | null,
 ): Promise<boolean> {
+  await lockCcnlChange(tx, companyId);
   const p = await tx.complianceProfile.findUnique({
     where: { companyId },
     select: { disciplinaryUse: true, disciplinarySince: true },

@@ -2,22 +2,20 @@ import type { WorkMonthStatus } from '@prisma/client';
 import { z } from 'zod';
 import type { Tx } from '../http/deps.js';
 import { monthRange, shiftMonth } from '../domain/month.js';
-import {
-  computeWorktime,
-  type WorktimeInput,
-  type WorktimeResult,
-} from '../domain/worktime/compute.js';
-import { lastDayOf, worktimeRange } from '../domain/worktime/time.js';
-import { WARNINGS } from '../domain/worktime/types.js';
+import { MAX_OPEN_MS, type WorktimeInput } from '../domain/worktime/compute.js';
+import { dbDatesUntilMonthEnd, isoDate, worktimeRange } from '../domain/worktime/time.js';
+import { DAY_SOURCES, WARNINGS } from '../domain/worktime/types.js';
 import { worktimeConfigOf, type PayrollSettings } from './config.js';
 
 /** Данните на месеца за сметката на часовете (SPEC инв. 91): тахограф, отметки, поправки, снимки. */
 
-/** Краят на месеца + 5 години (решение на собственика от 04.12.2026; D.Lgs. 234/2007 иска поне 2). */
-export const purgeAtOf = (month: string): Date => monthRange(shiftMonth(month, 60)).to;
+/** Срокът на записите за часовете (решение на собственика от 04.12.2026; D.Lgs. 234/2007 иска поне 2). */
+export const RETENTION_YEARS = 5;
+/** Краят на месеца + срока. */
+export const purgeAtOf = (month: string): Date =>
+  monthRange(shiftMonth(month, RETENTION_YEARS * 12)).to;
 
 const DAY_MS = 86_400_000;
-const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
 
 /** Входът на сметката за всеки шофьор; данните са само от фирмата (companyId във всяка заявка). */
 export async function worktimeInputs(
@@ -30,19 +28,23 @@ export async function worktimeInputs(
 ): Promise<Map<string, WorktimeInput>> {
   const range = worktimeRange(month);
   const ids = [...driverIds];
-  const [tacho, punches, adjustments, prior] = await Promise.all([
+  const [tacho, punches, adjustments, prior, other] = await Promise.all([
     db.tachoActivity.findMany({
       where: { companyId, driverId: { in: ids }, start: { lt: range.to }, end: { gt: range.from } },
       select: { driverId: true, start: true, end: true, kind: true },
       orderBy: { start: 'asc' },
     }),
-    // Ден по-рано: смяна, започнала преди обхвата, се реже, но редът на отметките остава верен.
+    // Ден по-рано: смяна, започнала преди обхвата, се реже, но редът на отметките остава верен. До тавана
+    // след края: END на смяна през полунощ на последния ден я затваря (иначе — фалшив OPEN_SHIFT).
     db.shiftPunch.findMany({
       where: {
         companyId,
         driverId: { in: ids },
         voidedAt: null,
-        at: { gte: new Date(range.from.getTime() - DAY_MS), lt: range.to },
+        at: {
+          gte: new Date(range.from.getTime() - DAY_MS),
+          lte: new Date(range.to.getTime() + MAX_OPEN_MS),
+        },
       },
       select: { driverId: true, kind: true, at: true },
       orderBy: [{ at: 'asc' }, { receivedAt: 'asc' }],
@@ -52,14 +54,19 @@ export async function worktimeInputs(
         companyId,
         driverId: { in: ids },
         voidedAt: null,
-        date: {
-          gte: new Date(`${range.fromDate}T00:00:00Z`),
-          lte: new Date(`${lastDayOf(month)}T00:00:00Z`),
-        },
+        date: dbDatesUntilMonthEnd(month, range.fromDate),
       },
       select: { driverId: true, date: true, category: true, minutes: true },
     }),
     priorYearOvertime(db, companyId, ids, month),
+    db.otherEmployerWeek.findMany({
+      where: {
+        companyId,
+        driverId: { in: ids },
+        monday: dbDatesUntilMonthEnd(month, range.fromDate),
+      },
+      select: { driverId: true, monday: true, minutes: true },
+    }),
   ]);
   const out = new Map<string, WorktimeInput>();
   for (const id of ids) {
@@ -73,6 +80,9 @@ export async function worktimeInputs(
         .map((a) => ({ date: isoDate(a.date), category: a.category, minutes: a.minutes })),
       now,
       priorYearOvertimeMin: prior.get(id) ?? 0,
+      otherWeeks: Object.fromEntries(
+        other.filter((w) => w.driverId === id).map((w) => [isoDate(w.monday), w.minutes]),
+      ),
     });
   }
   return out;
@@ -82,7 +92,7 @@ export async function worktimeInputs(
 
 const DayRowSchema = z.object({
   date: z.string(),
-  source: z.enum(['TACHO', 'APP', 'MIXED', 'OFFICE']).nullable(),
+  source: z.enum(DAY_SOURCES).nullable(),
   drivingMin: z.number(),
   otherWorkMin: z.number(),
   availableMin: z.number(),
@@ -99,7 +109,7 @@ const DayRowSchema = z.object({
   warnings: z.array(z.enum(WARNINGS)),
 });
 
-export const SnapshotSchema = z.object({
+const SnapshotSchema = z.object({
   schema: z.literal(1),
   month: z.string(),
   version: z.number().int(),
@@ -115,7 +125,13 @@ export const SnapshotSchema = z.object({
     month: z.string(),
     days: z.array(DayRowSchema),
     weeks: z.array(
-      z.object({ monday: z.string(), workMin: z.number(), warnings: z.array(z.enum(WARNINGS)) }),
+      z.object({
+        monday: z.string(),
+        workMin: z.number(),
+        // Снимките отпреди полето: без часове при друг работодател.
+        otherMin: z.number().default(0),
+        warnings: z.array(z.enum(WARNINGS)),
+      }),
     ),
     totals: z.object({
       drivingMin: z.number(),
@@ -138,6 +154,12 @@ export function parseSnapshot(json: string): Snapshot {
   return SnapshotSchema.parse(JSON.parse(json));
 }
 
+/** Снимката на текущата версия на месеца; по-старите версии остават в историята. */
+export const currentClose = <C extends { version: number }>(m: {
+  version: number;
+  closes: C[];
+}): C | undefined => m.closes.find((c) => c.version === m.version);
+
 /** Извънредният от затворените месеци на същата година преди този — от снимките, не наново. */
 async function priorYearOvertime(
   db: Tx,
@@ -157,7 +179,7 @@ async function priorYearOvertime(
     select: { driverId: true, version: true, closes: { select: { version: true, json: true } } },
   });
   for (const m of months) {
-    const last = m.closes.find((c) => c.version === m.version);
+    const last = currentClose(m);
     if (!last) continue;
     const s = parseSnapshot(last.json);
     out.set(m.driverId, (out.get(m.driverId) ?? 0) + s.result.totals.overtimeMin);
@@ -165,11 +187,9 @@ async function priorYearOvertime(
   return out;
 }
 
-export const computeFor = (input: WorktimeInput): WorktimeResult => computeWorktime(input);
-
 // ── Месецът на шофьора ──
 
-export interface LockedMonth {
+interface LockedMonth {
   id: string;
   status: WorkMonthStatus;
   version: number;
@@ -207,4 +227,32 @@ export async function lockDriver(tx: Tx, companyId: string, driverId: string): P
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Driver" WHERE "id" = ${driverId}::uuid AND "companyId" = ${companyId}::uuid FOR UPDATE`;
   return rows.length === 1;
+}
+
+/**
+ * Кои шофьори има в месеца: активните и тези с данни в него. `employeesOnly` — само служителите (затварянето,
+ * износът и консултантът: самонаетите и тези от агенция не са в неговите заплати).
+ */
+export async function monthDrivers(
+  db: Tx,
+  companyId: string,
+  month: string,
+  employeesOnly: boolean,
+) {
+  const { from, to } = monthRange(month);
+  return db.driver.findMany({
+    where: {
+      companyId,
+      ...(employeesOnly ? { employment: 'EMPLOYEE' as const } : {}),
+      OR: [
+        { active: true },
+        { shiftPunches: { some: { voidedAt: null, at: { gte: from, lt: to } } } },
+        { workAdjustments: { some: { voidedAt: null, date: dbDatesUntilMonthEnd(month) } } },
+        { tachoActivities: { some: { start: { lt: to }, end: { gt: from } } } },
+        { workMonths: { some: { month } } },
+      ],
+    },
+    select: { id: true, firstName: true, lastName: true, payrollCode: true, employment: true },
+    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+  });
 }

@@ -39,16 +39,16 @@ export function dpaEn(): Block[] {
   h('2. Nature and purposes');
   p(
     '',
-    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of drivers’ working time, absences and business trips for payroll processing, if the Controller enables the “Presenze” module; transport documents (consignment note, CMR); electronic invoices and trip costs; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
+    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of employed drivers’ working time for payroll processing and the keeping of mobile workers’ working-time records, with indicative warnings on working-time limits, if the Controller enables the “Presenze” module, and, once available and separately enabled, their absences and business trips; transport documents (consignment note, CMR); electronic invoices and trip costs; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
   );
 
   h('3. Data subjects and categories of data');
   li(
     'Drivers:',
-    'first name, surname, phone, sign-in email, app language; device (label, push token, last connection); assigned trips and stops, outcomes, notes, odometer readings, vehicle checks; cash on delivery collected; messages with the office (deleted after 90 days); tracking sessions, breaks, positions (latitude and longitude). Speed is not collected. If the Controller uploads them: driver card number, activities recorded on the card (driving, work, availability, rest) and the original card file, kept 395 days; expiry dates of driving licence, CPC, driver card, ADR and medical check (the date only, never the result). If the Controller enables the “Presenze” (attendance) module: payroll number and type of employment; start-of-shift, break and end-of-shift punches (phone time and time received, without position); office corrections with the reason; hours of each day by item (driving, other work, availability, break, ordinary, overtime, night, holiday); indicative warnings on working-time limits; confirmation or dispute of the month, with the answer about work done for other employers; absences (period, type with the payroll item code and, for sickness or injury, only the certificate protocol number, never the diagnosis); business trips (hours away from base, countries, overnight stays). These data are kept until 5 years after the end of the month they refer to.',
+    'first name, surname, phone, sign-in email, app language; device (label, push token, last connection); assigned trips and stops, outcomes, notes, odometer readings, vehicle checks; cash on delivery collected; messages with the office (deleted after 90 days); tracking sessions, breaks, positions (latitude and longitude). Speed is not collected. If the Controller uploads them: driver card number, activities recorded on the card (driving, work, availability, rest) and the original card file, kept 395 days; expiry dates of driving licence, CPC, driver card, ADR and medical check (the date only, never the result). If the Controller enables the “Presenze” (attendance) module: payroll number and type of employment; for employees only, start-of-shift, break and end-of-shift punches (phone time and time received, without position); office corrections with the reason; hours of each day by item (driving, other work, availability, break, ordinary, overtime, night, holiday); indicative warnings on working-time limits; acknowledgement of the Controller’s attendance notice (version and date); confirmation or dispute of the month (with the driver’s text), with the hours worked for other employers, declared by the driver per week (art. 4(4) of Legislative Decree 234/2007); absences (period, type with the payroll item code and, for sickness or injury, only the certificate protocol number, never the diagnosis); business trips (hours away from base, countries, overnight stays). Absences and business trips are processed only from when the related features are available in the service and the Controller enables them separately, accepting the version of this agreement in force at the time of enabling; until then the service does not collect these data. Attendance data are kept until 5 years after the end of the month they refer to and then deleted automatically; the audit log keeps the particulars of the operations (who, when, on which record), without reasons or values, until the deletion under art. 10. For the acknowledgement of the notice, the latest version with its date is kept for as long as the Contract lasts.',
   );
   li(
-    'Controller’s staff (office users):',
+    'Controller’s staff and persons it appoints, including the payroll consultant (office users):',
     'name, email, password hash, encrypted TOTP secret, role, sign-in attempts, audit log.',
   );
   li(
@@ -61,7 +61,7 @@ export function dpaEn(): Block[] {
   );
   p(
     '',
-    'If the Controller enables the “Presenze” module, the service processes a single item of data concerning health (art. 9 GDPR): the fact that an absence is due to sickness or injury, with the certificate protocol number, for the Controller’s obligations in the field of employment law (art. 9(2)(b) GDPR); never diagnoses or medical documents. The service does not require other special categories of data or criminal-offence data (art. 10 GDPR); the Controller undertakes not to upload them, including in notes and reasons.',
+    'When the Controller enables absences in the “Presenze” module, the service processes special categories of data (art. 9 GDPR): the absence type alone may reveal data concerning the health of the driver or of a family member, for example sickness, injury or leave linked to a disability. The service records only the type, with the payroll item code chosen by the Controller, and for sickness or injury the certificate protocol number; it processes them for the Controller’s obligations in the field of employment law (art. 9(2)(b) GDPR); never diagnoses, reasons, family members or medical documents. Type and protocol are encrypted and only the roles listed in art. 12 see them. The service does not require other special categories of data or criminal-offence data (art. 10 GDPR); the Controller undertakes not to upload them, including in notes and reasons.',
   );
 
   h('4. Obligations of the Processor (art. 28(3))');
@@ -78,7 +78,7 @@ export function dpaEn(): Block[] {
   );
   li(
     'f)',
-    'assist the Controller with the obligations of arts. 32–36 (security, breaches, impact assessment, prior consultation) by providing the technical description of the processing and a draft impact assessment on geolocation;',
+    'assist the Controller with the obligations of arts. 32–36 (security, breaches, impact assessment, prior consultation) by providing the technical description of the processing and a draft impact assessment on geolocation and attendance;',
   );
   li('g)', 'at the end, return and delete the data as set out in art. 10;');
   li(
@@ -87,7 +87,7 @@ export function dpaEn(): Block[] {
   );
   p(
     '',
-    'The Controller may give its own processors, for example its payroll consultant, read-only access to attendance through the “Consulente del lavoro” (payroll consultant) role. The art. 28 GDPR agreement with them and the related instructions are the Controller’s responsibility; they are not sub-processors of the Processor (art. 6).',
+    'The Controller may give the persons it appoints, for example its payroll consultant, read-only access to employees’ attendance through the “Consulente del lavoro” (payroll consultant) role. The relationship with them, including the art. 28 GDPR agreement where they are its processors, and the related instructions are the Controller’s responsibility; they are not sub-processors of the Processor (art. 6).',
   );
   p('', 'The Processor keeps the record required by art. 30(2) GDPR.');
 
@@ -139,7 +139,7 @@ export function dpaEn(): Block[] {
   h('9. Impact assessment and data subject rights');
   p(
     '',
-    'The Processor provides the technical description of the processing, the art. 12 measures and the draft impact assessment on geolocation. The assessment and the decision are for the Controller.',
+    'The Processor provides the technical description of the processing, the art. 12 measures and the draft impact assessment on geolocation and attendance. The assessment and the decision are for the Controller.',
   );
 
   h('10. Return and deletion');
@@ -170,7 +170,7 @@ export function dpaEn(): Block[] {
   );
   li(
     'Two-step verification (TOTP):',
-    'mandatory for owner, administrators and platform administrators; codes cannot be reused; secret encrypted with AES-256-GCM.',
+    'mandatory for owner, administrators, payroll consultants and platform administrators; codes cannot be reused; secret encrypted with AES-256-GCM.',
   );
   li(
     'Office sessions:',
@@ -194,7 +194,7 @@ export function dpaEn(): Block[] {
   );
   li(
     'Presenze (attendance):',
-    'module off by default, can be switched on only by the account holder with password and TOTP code, accepting the version of this agreement that describes it; punches without position, separate from geolocation; punches and corrections are never deleted or changed: a correction is a new record with a reason and the cancellation stays recorded (the database refuses any other change); a closed month is a snapshot with a SHA-256 fingerprint that the database does not allow to be changed, and reopening produces a new version; the “Consulente del lavoro” role requires the TOTP code and sees only names, payroll numbers and attendance (no positions, trips, customers, messages or invoices); every read and export of attendance is logged; warnings on working-time limits are indicative and have no automatic effect; the absence type and the certificate protocol are encrypted with AES-256-GCM and visible only to the account holder, administrators, the payroll consultant and the driver concerned.',
+    'module off by default, can be switched on only by the account holder with password and TOTP code, accepting the version of this agreement in force at the time of enabling, and only if the drivers’ notice has a Controller contact for their rights (otherwise the module accepts no punches); punches without position, separate from geolocation; punches and corrections are not changed and not deleted before the retention period ends, except for deletion when the Contract ends (art. 10): a correction is a new record with a reason and the cancellation stays recorded (the database refuses any other change); corrections, with the reason, are shown to the driver in the app and on the monthly sheet, while the audit log copies neither the reason nor the values; punches only for employees and only after acknowledging the Controller’s notice, which has a version: if the Controller changes it, the driver reviews it before the next shift; disciplinary use of attendance, if the Controller chooses it, requires the full notice and applies only to data collected after it is enabled, a date that is recorded and shown to the driver; a closed month is a snapshot with a SHA-256 fingerprint that the database does not allow to be changed, and reopening produces a new version; the “Consulente del lavoro” role requires the TOTP code and sees only names, payroll numbers and attendance, including corrections with the reason, the confirmation or dispute of the month and hours worked for other employers (no positions, trips, customers, messages or invoices); every read and export of attendance is logged; warnings on working-time limits are indicative and have no automatic effect; the absence type and the certificate protocol are encrypted with AES-256-GCM and visible only to the account holder, administrators, the payroll consultant and the driver concerned.',
   );
   li(
     'Audit:',

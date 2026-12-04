@@ -8,7 +8,7 @@ import {
 } from '@/api/deliveries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { dayLabel, timeOf, todayIso } from '@/lib/format';
+import { currentMonth, dayLabel, shiftMonth, timeOf, todayIso } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Dialog } from '@/ui/Dialog';
@@ -21,11 +21,6 @@ import { Chip, Notice } from '@/ui/Page';
  */
 
 const OUTCOMES = ['DONE', 'PARTIAL', 'REFUSED', 'ABSENT'] as const;
-
-function shiftMonth(month: string, by: number): string {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
-}
 
 /** Доставките по дни в Италия, най-новите първи (сървърът ги връща подредени). */
 function byDay(rows: DeliveryRow[]): [string, DeliveryRow[]][] {
@@ -45,7 +40,7 @@ export function Deliveries({
   onClose: () => void;
 }) {
   const { t, tag } = useI18n();
-  const current = todayIso().slice(0, 7);
+  const current = currentMonth();
   const [month, setMonth] = useState(current);
   const data = useDeliveries(driver.id, month);
   const check = useCheckDeliveries(driver.id);

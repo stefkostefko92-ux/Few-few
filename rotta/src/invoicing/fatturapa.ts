@@ -1,3 +1,4 @@
+import { centsText } from '../domain/money.js';
 import { fuelNote, type FuelQuota } from './fuel-quota.js';
 import { latin } from './latin.js';
 
@@ -66,9 +67,7 @@ export const BOLLO_CENTS = 200;
 /** Цели центове → „1234.56“ (без float). */
 export function amount(cents: number): string {
   if (!Number.isSafeInteger(cents)) throw new Error('сумата не е цяло число центове');
-  const sign = cents < 0 ? '-' : '';
-  const abs = Math.abs(cents);
-  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+  return centsText(cents, '.');
 }
 const rate = (bp: number): string => amount(bp);
 

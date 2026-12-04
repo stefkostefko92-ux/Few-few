@@ -1,32 +1,13 @@
 import { csvCell } from '../../domain/margin.js';
 import type { DayRow } from '../../domain/worktime/compute.js';
+import { ITEM_FIELD, PAY_ITEMS, type PayCodes } from '../items.js';
 
 /**
  * CSV за консултанта по заплатите (SPEC инв. 91): дълъг формат „matricola;cognome;nome;data;codice;ore“. Кодовете,
  * разделителят и десетичната запетая са от настройките на фирмата; ред само за перо с минути.
  */
 
-export const PAY_ITEMS = [
-  'ORDINARY',
-  'OVERTIME',
-  'NIGHT',
-  'HOLIDAY',
-  'SUNDAY',
-  'AVAILABLE',
-] as const;
-export type PayItem = (typeof PAY_ITEMS)[number];
-export type PayCodes = Record<PayItem, string>;
-
-export const ITEM_FIELD: Record<PayItem, keyof DayRow & `${string}Min`> = {
-  ORDINARY: 'ordinaryMin',
-  OVERTIME: 'overtimeMin',
-  NIGHT: 'nightMin',
-  HOLIDAY: 'holidayMin',
-  SUNDAY: 'sundayMin',
-  AVAILABLE: 'availableMin',
-};
-
-export interface PayrollExportDriver {
+interface PayrollExportDriver {
   payrollCode: string | null;
   lastName: string;
   firstName: string;
@@ -38,7 +19,7 @@ export interface PayrollExport {
   drivers: PayrollExportDriver[];
 }
 
-export interface CsvFormat {
+interface CsvFormat {
   csvSeparator: ';' | ',';
   decimalComma: boolean;
   codes: PayCodes;

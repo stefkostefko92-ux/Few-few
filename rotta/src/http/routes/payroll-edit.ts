@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { romeMonth } from '../../domain/month.js';
-import { PUNCH_KINDS } from '../../domain/worktime/types.js';
+import { ADJUST_CATEGORIES, PUNCH_KINDS } from '../../domain/worktime/types.js';
 import { lockOpenMonths, punchOrderValid } from '../../payroll/close.js';
 import { lockDriver, lockMonth, purgeAtOf } from '../../payroll/data.js';
 import { PUNCH_FUTURE_MS } from '../../services/shift.js';
@@ -12,7 +12,8 @@ import { driverEventsOf, eventsOf, nowOf, type AppDeps } from '../deps.js';
 
 /**
  * Presenze — поправките на офиса (SPEC инв. 91): отметка с причина (и заместване на стара), анулиране на отметки,
- * поправка на минутите на деня. Нищо не се трие; всичко влиза в одита. Само в отворен месец.
+ * поправка на минутите на деня. Нищо не се трие; всичко влиза в одита. Само в отворен месец. Причината (свободен
+ * текст) е само в записа, със срока му — не и в одита, който живее по-дълго и се чете от повече хора.
  */
 
 const reason = z.string().trim().min(3).max(300);
@@ -27,7 +28,7 @@ const VoidBody = z.strictObject({ ids: z.array(z.uuid()).min(1).max(20), reason 
 const AdjustmentBody = z.strictObject({
   driverId: z.uuid(),
   date: z.iso.date(),
-  category: z.enum(['WORK', 'AVAILABLE']),
+  category: z.enum(ADJUST_CATEGORIES),
   minutes: z
     .number()
     .int()
@@ -98,12 +99,8 @@ export function payrollEditRoutes(deps: AppDeps, on: RequestHandler): Router {
         entityId: row.id,
         actorUserId: o.userId,
         subjectDriverId: body.driverId,
-        meta: {
-          kind: body.kind,
-          at: at.toISOString(),
-          reason: body.reason,
-          replaces: old?.id ?? null,
-        },
+        // Само идентификаторите: часът и видът са в самата отметка, която не се трие до срока си.
+        meta: { replaces: old?.id ?? null },
       });
       return row.id;
     });
@@ -142,7 +139,7 @@ export function payrollEditRoutes(deps: AppDeps, on: RequestHandler): Router {
         entity: 'ShiftPunch',
         actorUserId: o.userId,
         subjectDriverId: driverId,
-        meta: { ids, reason: body.reason },
+        meta: { ids },
       });
       return driverId;
     });
@@ -179,12 +176,6 @@ export function payrollEditRoutes(deps: AppDeps, on: RequestHandler): Router {
         entityId: row.id,
         actorUserId: o.userId,
         subjectDriverId: body.driverId,
-        meta: {
-          date: body.date,
-          category: body.category,
-          minutes: body.minutes,
-          reason: body.reason,
-        },
       });
       return row.id;
     });
@@ -220,7 +211,6 @@ export function payrollEditRoutes(deps: AppDeps, on: RequestHandler): Router {
         entityId: id,
         actorUserId: o.userId,
         subjectDriverId: row.driverId,
-        meta: { reason: body.reason },
       });
       return row.driverId;
     });

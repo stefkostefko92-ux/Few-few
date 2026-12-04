@@ -1,6 +1,7 @@
-import { romeDate } from '../deadlines.js';
-import { minutesOf, overlapMin, romeInstant } from './time.js';
-import type { Interval, Warning } from './types.js';
+import { addDays, romeDate } from '../deadlines.js';
+import { romeInstant } from '../month.js';
+import { minutesOf, mondayOf, overlapMin } from './time.js';
+import type { Interval, Warning, WeekRow } from './types.js';
 
 /**
  * Сигналите по D.Lgs. 234/2007 (SPEC инв. 91) — само „indicativo“, без автоматично действие
@@ -8,12 +9,14 @@ import type { Interval, Warning } from './types.js';
  */
 
 /** Прекъсване под 15 мин не е почивка (чл. 5 D.Lgs. 234/2007 — части от поне 15 мин). */
-export const MIN_BREAK_PART = 15;
+const MIN_BREAK_PART = 15;
 /** Прекъсване от 3 ч и повече е почивка между смени, не пауза в смяната. */
-export const REST_GAP = 180;
-export const MAX_CONTINUOUS = 360;
-export const WEEK_MAX = 3600;
-export const AVG_MAX = 2880;
+const REST_GAP = 180;
+const MAX_CONTINUOUS = 360;
+const WEEK_MAX = 3600;
+/** Таванът на обявените часове при друг работодател за седмица (70 ч; CHECK в базата). */
+export const WEEK_OTHER_MAX = 4200;
+const AVG_MAX = 2880;
 export const OVERTIME_YEAR_MAX = 165 * 60;
 /** Нощният труд по D.Lgs. 234/2007, чл. 3: 00:00–07:00. */
 const NIGHT_LAW_TO = 420;
@@ -67,4 +70,42 @@ export function noBreakDates(work: readonly Interval[]): Set<string> {
   }
   flush(cur);
   return out;
+}
+
+/**
+ * Седмиците, които докосват месеца, и средното за целия обхват. Часовете при друг работодател се добавят само
+ * тук (60 ч седмично, 48 ч средно): заплатата е от работата в Rotta.
+ */
+export function weekLimits(
+  rows: ReadonlyArray<{ date: string; workMin: number }>,
+  first: string,
+  last: string,
+  other: Readonly<Record<string, number>>,
+): { weeks: WeekRow[]; avgOver: boolean } {
+  const byWeek = new Map<string, number>();
+  for (const r of rows)
+    byWeek.set(mondayOf(r.date), (byWeek.get(mondayOf(r.date)) ?? 0) + r.workMin);
+  const total = (monday: string, workMin: number) => workMin + (other[monday] ?? 0);
+  const weeks = [...byWeek]
+    .filter(([monday]) => monday <= last && addDays(monday, 6) >= first)
+    .map(([monday, workMin]) => ({
+      monday,
+      workMin,
+      otherMin: other[monday] ?? 0,
+      warnings: total(monday, workMin) > WEEK_MAX ? (['WEEK_OVER_60'] as Warning[]) : [],
+    }));
+  const all = [...byWeek].reduce((s, [monday, workMin]) => s + total(monday, workMin), 0);
+  return { weeks, avgOver: byWeek.size > 0 && all / byWeek.size > AVG_MAX };
+}
+
+/** Седмиците на затворен месец с часовете при друг работодател, обявени след затварянето (само за показване). */
+export function withOtherWeeks(
+  weeks: readonly WeekRow[],
+  other: Readonly<Record<string, number>>,
+): WeekRow[] {
+  return weeks.map((w) => {
+    const otherMin = other[w.monday] ?? w.otherMin;
+    const over = w.workMin + otherMin > WEEK_MAX && !w.warnings.includes('WEEK_OVER_60');
+    return { ...w, otherMin, warnings: over ? [...w.warnings, 'WEEK_OVER_60'] : w.warnings };
+  });
 }

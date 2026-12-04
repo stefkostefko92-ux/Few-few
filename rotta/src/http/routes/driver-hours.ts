@@ -4,18 +4,22 @@ import { romeDayStart } from '../../domain/worktime/time.js';
 import { nextAllowed } from '../../domain/worktime/punches.js';
 import { latestSnapshot } from '../../payroll/close.js';
 import { loadPayrollSettings } from '../../payroll/config.js';
-import { computeFor, worktimeInputs } from '../../payroll/data.js';
-import { HOURS_INFO_VERSION } from '../../services/shift.js';
+import { computeWorktime } from '../../domain/worktime/compute.js';
+import { worktimeInputs } from '../../payroll/data.js';
+import { monthMondays } from '../../domain/worktime/time.js';
+import { monthCorrections, monthOtherWeeks } from '../../payroll/driver-month.js';
+import { loadDriverInfo } from '../../payroll/info.js';
+import { monthSheet } from '../../payroll/sheet.js';
 import { notFound } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import { monthParam } from './payroll.js';
-import { monthPdf } from './payroll-export.js';
 
 /**
- * Часовете на шофьора в приложението (SPEC инв. 91): само своите — месецът по дни, днешните отметки и коя може да е
- * следващата, и състоянието на потвърждението. Копието на месеца в PDF се сваля винаги, щом месецът е затворен
- * (чл. 8, ал. 2 D.Lgs. 234/2007; CCNL чл. 11, ал. 8) — и при оспорен.
+ * Часовете на шофьора в приложението (SPEC инв. 91): само своите — информацията преди отметките, месецът по дни,
+ * поправките на офиса с причината, обявените часове при друг работодател, днешните отметки и коя може да е
+ * следващата. Копието на месеца в PDF се сваля винаги, щом месецът е затворен (чл. 8, ал. 2 D.Lgs. 234/2007;
+ * CCNL чл. 11, ал. 8) — и при оспорен.
  */
 export function driverHoursRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -24,18 +28,29 @@ export function driverHoursRoutes(deps: AppDeps): Router {
   r.get('/hours/:month', auth, async (req, res) => {
     const dev = deviceOf(res);
     const month = monthParam(req);
-    const settings = await loadPayrollSettings(deps.db, dev.companyId);
-    if (!settings.enabled || !settings.useApp) {
+    const [settings, driver] = await Promise.all([
+      loadPayrollSettings(deps.db, dev.companyId),
+      deps.db.driver.findFirst({
+        where: { id: dev.driverId, companyId: dev.companyId },
+        select: { hoursInfoVersion: true, employment: true },
+      }),
+    ]);
+    if (!driver) throw notFound();
+    // Самонаетият и този от агенция не са в заплатите на фирмата: табът „Ore“ не се показва.
+    if (!settings.enabled || driver.employment !== 'EMPLOYEE') {
       res.json({ enabled: false });
       return;
     }
+    // Без контакт за правата информацията не е пълна: табът не се показва, докато офисът не го въведе.
+    const info = await loadDriverInfo(deps.db, dev.companyId, settings);
+    if (!info) {
+      res.json({ enabled: false });
+      return;
+    }
+    const punches = settings.useApp;
     const now = nowOf(deps);
     const today = romeDate(now);
-    const [driver, m, last, todays] = await Promise.all([
-      deps.db.driver.findFirst({
-        where: { id: dev.driverId, companyId: dev.companyId },
-        select: { hoursInfoVersion: true },
-      }),
+    const [m, last, todays, corrections, otherWeeks] = await Promise.all([
       deps.db.workMonth.findUnique({
         where: { driverId_month: { driverId: dev.driverId, month } },
         select: {
@@ -46,23 +61,28 @@ export function driverHoursRoutes(deps: AppDeps): Router {
           disputedAt: true,
         },
       }),
-      deps.db.shiftPunch.findFirst({
-        where: { driverId: dev.driverId, companyId: dev.companyId, voidedAt: null },
-        orderBy: [{ at: 'desc' }, { receivedAt: 'desc' }],
-        select: { kind: true, at: true },
-      }),
-      deps.db.shiftPunch.findMany({
-        where: {
-          driverId: dev.driverId,
-          companyId: dev.companyId,
-          voidedAt: null,
-          at: { gte: romeDayStart(today) },
-        },
-        orderBy: [{ at: 'asc' }, { receivedAt: 'asc' }],
-        select: { kind: true, at: true, source: true },
-      }),
+      punches
+        ? deps.db.shiftPunch.findFirst({
+            where: { driverId: dev.driverId, companyId: dev.companyId, voidedAt: null },
+            orderBy: [{ at: 'desc' }, { receivedAt: 'desc' }],
+            select: { kind: true, at: true },
+          })
+        : null,
+      punches
+        ? deps.db.shiftPunch.findMany({
+            where: {
+              driverId: dev.driverId,
+              companyId: dev.companyId,
+              voidedAt: null,
+              at: { gte: romeDayStart(today) },
+            },
+            orderBy: [{ at: 'asc' }, { receivedAt: 'asc' }],
+            select: { kind: true, at: true, source: true },
+          })
+        : [],
+      monthCorrections(deps.db, dev.companyId, dev.driverId, month),
+      monthOtherWeeks(deps.db, dev.companyId, dev.driverId, month),
     ]);
-    if (!driver) throw notFound();
     const closed =
       m && m.status !== 'OPEN'
         ? await latestSnapshot(deps.db, dev.companyId, dev.driverId, month)
@@ -72,29 +92,35 @@ export function driverHoursRoutes(deps: AppDeps): Router {
       : (await worktimeInputs(deps.db, dev.companyId, [dev.driverId], month, settings, now)).get(
           dev.driverId,
         );
-    const result = closed ? closed.snapshot.result : input ? computeFor(input) : null;
+    const result = closed ? closed.snapshot.result : input ? computeWorktime(input) : null;
+    const declared = new Map(otherWeeks.map((w) => [w.monday, w.minutes]));
     res.json({
       enabled: true,
-      infoVersion: HOURS_INFO_VERSION,
-      infoAcknowledged: driver.hoursInfoVersion === HOURS_INFO_VERSION,
+      punches,
+      info: { ...info, acknowledged: driver.hoursInfoVersion === info.version },
       month,
       status: m?.status ?? 'OPEN',
       version: m?.version ?? 0,
       confirmedAt: m?.confirmedAt ?? null,
       otherEmployer: m?.otherEmployer ?? null,
       disputedAt: m?.disputedAt ?? null,
+      weeks: monthMondays(month).map((monday) => ({
+        monday,
+        otherMinutes: declared.get(monday) ?? null,
+      })),
       days: result?.days ?? [],
       totals: result?.totals ?? null,
       today: todays,
       lastPunch: last,
-      nextAllowed: nextAllowed(last?.kind ?? null),
+      nextAllowed: punches ? nextAllowed(last?.kind ?? null) : [],
+      corrections,
     });
   });
 
   r.get('/hours/:month/pdf', auth, async (req, res) => {
     const dev = deviceOf(res);
     const month = monthParam(req);
-    const pdf = await monthPdf(deps, dev.companyId, dev.driverId, month, nowOf(deps));
+    const pdf = await monthSheet(deps.db, dev.companyId, dev.driverId, month, nowOf(deps));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="ore-${month}-${pdf.version}.pdf"`);
     res.setHeader('Cache-Control', 'no-store');

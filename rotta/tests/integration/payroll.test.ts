@@ -16,8 +16,8 @@ import {
 } from './harness.js';
 import { CONTRACT_VERSION } from '../../src/contract/document.js';
 import { monthRange, romeMonth, shiftMonth } from '../../src/domain/month.js';
-import { romeInstant } from '../../src/domain/worktime/time.js';
-import { HOURS_INFO_VERSION } from '../../src/services/shift.js';
+import { romeInstant } from '../../src/domain/month.js';
+import { HOURS_INFO_TEXT } from '../../src/payroll/info.js';
 import { purgeExpired } from '../../src/services/maintenance.js';
 import { readZip } from '../zip-read.js';
 import { officeRoutePaths } from './route-walk.js';
@@ -94,6 +94,8 @@ describe('часовете за заплатите (М27)', { skip }, () => {
     h = await startHarness();
     A = await seedCompany(h, 'alfa');
     B = await seedCompany(h, 'beta');
+    // Контактът за правата в информацията (чл. 13 GDPR): без него модулът не се включва (payroll-legal.test.ts).
+    await h.db.company.update({ where: { id: A.id }, data: { email: 'ufficio@alfa.test' } });
     owner = await login(h, A.users.OWNER);
     admin = await login(h, A.users.ADMIN);
     mgr = await login(h, A.users.MANAGER);
@@ -117,7 +119,7 @@ describe('часовете за заплатите (М27)', { skip }, () => {
     assert.equal(phone.status, 200);
     assert.equal(phone.json.enabled, false);
     assert.deepEqual(
-      await sync([{ type: 'HOURS_INFO_ACK', version: HOURS_INFO_VERSION }]).then(statuses),
+      await sync([{ type: 'HOURS_INFO_ACK', version: HOURS_INFO_TEXT }]).then(statuses),
       ['CONFLICT'],
     );
 
@@ -208,12 +210,24 @@ describe('часовете за заплатите (М27)', { skip }, () => {
     assert.deepEqual(await sync([{ type: 'HOURS_INFO_ACK', version: 'stara' }]).then(statuses), [
       'CONFLICT',
     ]);
+    const hours = await call(h, 'GET', `/api/driver/v1/hours/${prev}`, {
+      bearer: dev.accessToken,
+      origin: null,
+    });
+    const info = hours.json.info as { version: string; acknowledged: boolean };
+    assert.equal(info.acknowledged, false);
+    assert.ok(info.version.startsWith(`${HOURS_INFO_TEXT}:`));
     assert.deepEqual(
-      await sync([{ type: 'HOURS_INFO_ACK', version: HOURS_INFO_VERSION }]).then(statuses),
+      await sync([{ type: 'HOURS_INFO_ACK', version: HOURS_INFO_TEXT }]).then(statuses),
+      ['CONFLICT'],
+      'без отпечатъка на данните',
+    );
+    assert.deepEqual(
+      await sync([{ type: 'HOURS_INFO_ACK', version: info.version }]).then(statuses),
       ['APPLIED'],
     );
     const drv = await h.db.driver.findUniqueOrThrow({ where: { id: driverId } });
-    assert.equal(drv.hoursInfoVersion, HOURS_INFO_VERSION);
+    assert.equal(drv.hoursInfoVersion, info.version);
     assert.ok(
       await h.db.auditLog.findFirst({ where: { companyId: A.id, action: 'payroll.info_ack' } }),
     );

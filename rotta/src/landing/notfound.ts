@@ -1,5 +1,6 @@
 import type { LandingLang } from './content.js';
-import { esc, shell } from './shell.js';
+import { esc } from '../domain/html.js';
+import { shell } from './shell.js';
 import { pathOf } from './site.js';
 import { SITE_UI } from './ui.js';
 

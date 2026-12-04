@@ -1,22 +1,14 @@
 import { addDays, romeDate } from '../deadlines.js';
+import { romeInstant } from '../month.js';
 import { isHoliday } from './holidays.js';
-import {
-  AVG_MAX,
-  WEEK_MAX,
-  OVERTIME_YEAR_MAX,
-  dayWarnings,
-  gapsOf,
-  noBreakDates,
-} from './limits.js';
+import { OVERTIME_YEAR_MAX, dayWarnings, gapsOf, noBreakDates, weekLimits } from './limits.js';
 import { punchIntervals } from './punches.js';
 import {
   datesBetween,
   lastDayOf,
   minutesOf,
-  mondayOf,
   overlapMin,
   romeDayStart,
-  romeInstant,
   splitByRomeDay,
   weekdayOf,
   worktimeRange,
@@ -29,6 +21,7 @@ import type {
   TachoKindName,
   Warning,
   WorktimeConfig,
+  WeekRow,
 } from './types.js';
 
 /** Сметката на работното време по дни в Europe/Rome (SPEC инв. 91). Чиста: без база и без часовник. */
@@ -42,6 +35,8 @@ export interface WorktimeInput {
   now: Date;
   /** Извънредният от затворените месеци на същата година преди този. */
   priorYearOvertimeMin: number;
+  /** Часовете при друг работодател по седмици (понеделник → минути): само за лимитите (D.Lgs. 234/2007, чл. 4). */
+  otherWeeks?: Readonly<Record<string, number>>;
 }
 
 export interface DayRow {
@@ -63,13 +58,7 @@ export interface DayRow {
   warnings: Warning[];
 }
 
-export interface WeekRow {
-  monday: string;
-  workMin: number;
-  warnings: Warning[];
-}
-
-export const TOTAL_KEYS = [
+const TOTAL_KEYS = [
   'drivingMin',
   'otherWorkMin',
   'availableMin',
@@ -81,7 +70,9 @@ export const TOTAL_KEYS = [
   'holidayMin',
   'sundayMin',
 ] as const;
-export type Totals = Record<(typeof TOTAL_KEYS)[number], number>;
+type Totals = Record<(typeof TOTAL_KEYS)[number], number>;
+
+export type { WeekRow };
 
 export interface WorktimeResult {
   month: string;
@@ -171,11 +162,11 @@ function collect(input: WorktimeInput, from: Date, to: Date): Map<string, Bucket
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   const now = toMinute(input.now);
   const first = punchIntervals(punches, now);
-  const cap = first.openFrom ? new Date(first.openFrom.getTime() + MAX_OPEN_MS) : null;
+  const cap = first.shiftStart ? new Date(first.shiftStart.getTime() + MAX_OPEN_MS) : null;
   const iv = cap && cap < now ? punchIntervals(punches, cap) : first;
   for (const w of iv.work)
     for (const p of parts(w)) at(p.date).appWork.push({ start: p.start, end: p.end });
-  if (iv.openFrom) at(romeDate(iv.openFrom)).open = true;
+  if (first.shiftStart) at(romeDate(first.shiftStart)).open = true;
 
   for (const a of input.adjustments) {
     const b = at(a.date);
@@ -263,16 +254,7 @@ export function computeWorktime(input: WorktimeInput): WorktimeResult {
     left -= r.ordinaryMin;
   }
 
-  const byWeek = new Map<string, number>();
-  for (const r of rows)
-    byWeek.set(mondayOf(r.date), (byWeek.get(mondayOf(r.date)) ?? 0) + r.workMin);
-  const weeks: WeekRow[] = [...byWeek]
-    .filter(([monday]) => monday <= last && addDays(monday, 6) >= first)
-    .map(([monday, workMin]) => ({
-      monday,
-      workMin,
-      warnings: workMin > WEEK_MAX ? (['WEEK_OVER_60'] as Warning[]) : [],
-    }));
+  const { weeks, avgOver } = weekLimits(rows, first, last, input.otherWeeks ?? {});
 
   const days = rows.filter((r) => r.date >= first);
   const totals = Object.fromEntries(
@@ -280,8 +262,7 @@ export function computeWorktime(input: WorktimeInput): WorktimeResult {
   ) as Totals;
 
   const warnings: Warning[] = [];
-  const allWorkMin = rows.reduce((s, r) => s + r.workMin, 0);
-  if (byWeek.size > 0 && allWorkMin / byWeek.size > AVG_MAX) warnings.push('AVG_OVER_48');
+  if (avgOver) warnings.push('AVG_OVER_48');
   if (input.priorYearOvertimeMin + totals.overtimeMin > OVERTIME_YEAR_MAX)
     warnings.push('OVERTIME_YEAR_165');
 

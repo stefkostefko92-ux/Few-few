@@ -4,7 +4,8 @@ import { landingBg } from './content.bg.js';
 import { landingEn } from './content.en.js';
 import { landingIt } from './content.it.js';
 import { FEATURES } from './features/index.js';
-import { esc, ITALY, ORG_ID, shell } from './shell.js';
+import { esc } from '../domain/html.js';
+import { ITALY, ORG_ID, shell } from './shell.js';
 import { pathOf } from './site.js';
 import { SITE_UI } from './ui.js';
 

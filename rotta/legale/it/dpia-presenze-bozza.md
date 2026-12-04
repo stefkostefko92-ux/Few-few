@@ -1,0 +1,54 @@
+# DPIA (art. 35 GDPR) — Presenze degli autisti con Rotta — BOZZA
+
+Titolare: [ragione sociale] · Versione [__] del [data] · DPO consultato: [sì/no] · Rappresentanti dei lavoratori sentiti: [sì/no — art. 35, par. 9]
+Carbon Stealth VCC (Responsabile) fornisce la descrizione tecnica; valutazione e decisione spettano al Titolare.
+
+## 1. Perché la DPIA
+Dati di lavoratori dipendenti (interessati in posizione di squilibrio), raccolti in modo sistematico ogni giorno, conservati 5 anni e, con le assenze, anche dati dell'art. 9 GDPR. [Verificare l'elenco del Garante dei trattamenti soggetti a DPIA (provv. 11.10.2018, n. 467, doc. web n. 9058979, all. 1) e, se la DPIA sulla geolocalizzazione è già fatta, valutare un documento unico.]
+
+## 2. Descrizione del trattamento
+- **Finalità:** elaborazione delle paghe da parte del consulente del lavoro; registrazione dell'orario dei lavoratori mobili (D.Lgs. 234/2007); verifica indicativa dei limiti dell'orario.
+- **Interessati:** solo gli autisti con rapporto «Dipendente»; gli autonomi e i somministrati non timbrano e il consulente non li vede.
+- **Fonti:** [file della carta del conducente (tachigrafo)] [e/o] [timbrature nell'app: inizio turno, pausa, ripresa, fine turno]. Con il tachigrafo le categorie (guida, altro lavoro, disponibilità) vengono dal file; le timbrature danno l'inizio e la fine.
+- **Dati:** matricola e tipo di rapporto; timbrature con ora del telefono e ora di ricezione, **senza posizione** (il server rifiuta un campo di posizione); ore per giorno e per voce; correzioni dell'ufficio con motivo; segnalazioni indicative; conferma o contestazione del mese con il testo dell'autista; ore presso altri datori per settimana; presa visione dell'informativa (versione e data).
+- **Assenze e trasferte:** non ancora disponibili. Prima di attivarle, aggiornare questa valutazione: il tipo di assenza può rivelare dati sulla salute dell'autista o di un familiare (art. 9 GDPR).
+- **Chiusura del mese:** l'ufficio chiude il mese; il sistema salva un'istantanea con impronta SHA-256 che il database non consente di modificare. Una riapertura (solo il titolare dell'account, con motivo) produce una nuova versione; la precedente resta.
+- **Chi vede:** ruoli dell'ufficio [___]; il ruolo «Consulente del lavoro» (con codice TOTP) vede, in sola lettura e solo per i dipendenti, nome, matricola, ore, correzioni con il motivo, conferma o contestazione del mese con il testo dell'autista e ore presso altri datori; il Responsabile solo con autorizzazione temporanea del titolare dell'account.
+- **Esportazione:** CSV, XLSX e PDF per il consulente, solo a mese chiuso per tutti i dipendenti; ogni lettura ed esportazione è registrata nell'audit.
+- **Conservazione:** 5 anni dalla fine del mese, poi cancellazione automatica; i file originali della carta 395 giorni; della presa visione resta l'ultima versione con la data. Il registro di audit conserva solo gli estremi delle operazioni (chi, quando, su quale registrazione), senza motivi né valori, fino alla cessazione del contratto con Carbon Stealth.
+- **Hosting:** UE (Germania). Nessun trasferimento extra SEE.
+
+## 3. Liceità
+- **Base giuridica GDPR:** [art. 6(1)(c): libro unico del lavoro (art. 39 DL 112/2008) e D.Lgs. 234/2007; art. 6(1)(b) per l'esecuzione del contratto — da verificare con il legale]. Il consenso del lavoratore, di regola, non è una base idonea.
+- **Art. 4 L. 300/1970:** la timbratura senza posizione è uno strumento di registrazione delle presenze (comma 2), senza accordo sindacale; l'informativa del comma 3 è obbligatoria. Rotta non accetta timbrature prima della presa visione dell'informativa nella versione corrente. [da verificare con il legale]
+- **Uso disciplinare (art. 4, c. 3):** [non previsto / previsto alle condizioni ___]. L'impostazione in Rotta deve corrispondere all'informativa: si attiva solo con l'indirizzo dell'informativa completa, la data di attivazione è registrata e mostrata all'autista e l'uso vale solo per i dati raccolti dopo.
+- **Art. 1-bis D.Lgs. 152/1997** (come modificato dall'art. 26 DL 48/2023, L. 85/2023: solo sistemi integralmente automatizzati): le segnalazioni sui limiti sono indicative e non producono effetti automatici; il mese lo chiude una persona. [Valutare con il legale se l'informazione dell'art. 1-bis è dovuta.]
+- **Consulente del lavoro:** soggetto incaricato dal Titolare; il rapporto con lui (compreso l'accordo dell'art. 28 GDPR, se responsabile) spetta al Titolare. Estremi: [___].
+
+## 4. Necessità e proporzionalità
+| Principio | Come è attuato | Valutazione del Titolare |
+| --- | --- | --- |
+| Minimizzazione | nessuna posizione nella timbratura; solo i dipendenti; il consulente non vede viaggi, clienti, messaggi, posizioni | [___] |
+| Esattezza (art. 5(1)(d)) | correzioni solo con nuova registrazione e motivo; l'autista le vede e può contestare il mese | [___] |
+| Limitazione della finalità | ore presso altri datori usate solo per i limiti, non per la paga | [___] |
+| Trasparenza | informativa con versione prima della prima timbratura e a ogni modifica; foglio del mese in PDF scaricabile dall'autista | [___] |
+| Conservazione | 5 anni dalla fine del mese (la legge richiede almeno 2 anni: D.Lgs. 234/2007) | [motivazione del Titolare: es. libro unico del lavoro e prescrizione dei crediti di lavoro — da verificare] |
+| Alternative valutate | [es. solo tachigrafo, senza timbrature nell'app] | [___] |
+
+## 5. Rischi e misure
+| Rischio | Misura in Rotta | Misura del Titolare | Residuo |
+| --- | --- | --- | --- |
+| Controllo a distanza tramite la timbratura | nessuna posizione; separata dal tracciamento; nessun punteggio | istruzioni al personale [___] | [B/M/A] |
+| Ore alterate dall'ufficio | registrazioni non modificabili; correzione con motivo visibile all'autista; istantanea con SHA-256 | verifica periodica delle correzioni [___] | [ ] |
+| Decisioni automatiche sulle segnalazioni | segnalazioni «indicative», nessun effetto automatico; conferma umana alla chiusura | procedura di esame [___] | [ ] |
+| Accesso eccessivo del consulente | ruolo limitato alle presenze dei dipendenti, TOTP obbligatorio, audit di ogni lettura | revoca a fine incarico | [ ] |
+| Dati di salute (con le assenze) | non attive; quando lo saranno: tipo e protocollo cifrati, visibili solo ai ruoli indicati | aggiornare la DPIA prima dell'attivazione | [ ] |
+| Informativa non aggiornata | versione calcolata dai dati (titolare, contatti, consulente, fonti delle ore, uso disciplinare e data, conservazione); nuova presa visione a ogni modifica; senza contatto del Titolare il modulo non accetta timbrature | consegna documentata | [ ] |
+| Uso disciplinare introdotto dopo la raccolta | data di attivazione registrata e mostrata all'autista; nuova presa visione prima del turno successivo; richiede l'informativa completa | applicarlo solo ai dati successivi alla data | [ ] |
+| Conservazione eccessiva | cancellazione automatica dopo 5 anni | — | [ ] |
+| Attacco esterno | separazione dei clienti, TOTP, argon2id, hosting UE, backup cifrati | — | [ ] |
+
+## 6. Conclusione
+Rischio residuo: [___] · Consultazione preventiva (art. 36): [sì/no] · Prossimo riesame: [data, e comunque prima di attivare assenze e trasferte] · Firma del Titolare: [___]
+
+Bozza — non costituisce consulenza legale; da rivedere con un avvocato.

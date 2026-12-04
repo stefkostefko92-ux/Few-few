@@ -13,7 +13,8 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 - posizione, solo durante il viaggio (punto 4);
 - se il Titolare l'ha attivato, il percorso del viaggio costruito con le stesse posizioni (punto 4-bis): nessun dato in più;
 - registro di chi ha consultato le tue posizioni, quando e per quale motivo;
-- se il Titolare l'ha attivata, la conferma di lettura delle fermate: quale versione di una fermata ancora da fare hai visto, senza l'ora (punto 4-ter).
+- se il Titolare l'ha attivata, la conferma di lettura delle fermate: quale versione di una fermata ancora da fare hai visto, senza l'ora (punto 4-ter);
+- se sei dipendente e il Titolare ha attivato il modulo «Presenze»: matricola e tipo di rapporto, timbrature senza posizione, ore di ogni giorno per voce, correzioni dell'ufficio con il motivo, conferma o contestazione del mese (con il tuo testo), ore lavorate per altri datori di lavoro per settimana, la data in cui hai preso visione di questa informativa (punto 4-quater).
 
 La velocità non viene raccolta.
 
@@ -43,11 +44,28 @@ La velocità non viene raccolta.
 - Vale solo per le fermate aperte dopo la consegna di questa informativa: Rotta registra la data di consegna che il Titolare dichiara quando la attiva.
 - Si conserva solo finché la fermata è da fare: quando la fermata viene chiusa, quando il viaggio passa a un altro autista o quando il Titolare la disattiva, viene cancellata.
 
+## 4-quater. Le ore di lavoro (modulo «Presenze»)
+- Vale solo per i dipendenti e solo se il Titolare ha attivato il modulo: [attivo dal ___].
+- Le ore si ricavano da: [i file della carta del conducente (tachigrafo)] [e/o] [le timbrature nell'app: «Inizio turno», «Pausa», «Riprendi», «Fine turno»].
+- La timbratura registra solo l'ora del telefono e l'ora di arrivo al server: **mai la posizione**. Non avvia il tracciamento e non dipende dal viaggio.
+- Prima della prima timbratura l'app ti mostra queste informazioni (titolare, contatti, consulente del lavoro, fonti delle ore, uso disciplinare e data da cui vale, conservazione) con una versione. Senza un contatto del Titolare per i tuoi diritti il modulo non si attiva e l'app non accetta timbrature. Se il Titolare le modifica, le rivedi prima del turno successivo; un turno già iniziato si può concludere.
+- L'ufficio corregge le ore solo con una nuova registrazione e un motivo. Le correzioni, con il motivo, le vedi nell'app (Ore) e nel foglio del mese.
+- Le segnalazioni sui limiti dell'orario (D.Lgs. 234/2007: media di 48 ore, massimo 60 ore in una settimana, pause, lavoro notturno) sono **indicative**: non producono effetti automatici e non ti valutano; le esamina una persona.
+- Dopo la chiusura del mese puoi confermarlo o segnalare un errore nell'app. Con la conferma indichi, per ogni settimana, le ore lavorate per altri datori di lavoro (art. 4, c. 4, D.Lgs. 234/2007): servono solo per i limiti dell'orario, non per la paga.
+- Dopo la chiusura puoi sempre scaricare il foglio del mese in PDF, anche se l'hai contestato (art. 8, c. 2, D.Lgs. 234/2007).
+- Consulente del lavoro: [nome o studio]. Vede, in sola lettura, nome, matricola, ore, correzioni con il motivo, conferma o contestazione del mese con il tuo testo e ore presso altri datori; mai posizioni, viaggi, clienti o messaggi.
+- Art. 4 L. 300/1970: la timbratura è uno strumento di registrazione delle presenze (comma 2); il Titolare te ne dà informazione con questo documento (comma 3) [da verificare con il legale].
+- Uso dei dati delle ore per fini connessi al rapporto di lavoro, compresi quelli disciplinari (art. 4, c. 3, L. 300/1970): [Non previsto] / [Previsto alle condizioni seguenti: ___, solo per i dati raccolti dopo la tua presa visione di questa informativa, dal ___]. Lo stesso valore, con la data da cui vale, è indicato nell'app; se cambia, lo rivedi nell'app prima del turno successivo.
+- Assenze e trasferte: oggi non sono gestite in Rotta. Quando il Titolare le attiverà, questa informativa sarà aggiornata prima dell'uso.
+
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
 | --- | --- |
 | Organizzare ed eseguire i trasporti, prove di consegna | esecuzione del rapporto di lavoro (art. 6(1)(b)) |
 | Obblighi di legge [specificare: documenti di trasporto, contabilità] | obbligo legale (art. 6(1)(c)) |
+| Ore di lavoro per le paghe e registrazione dell'orario (punto 4-quater) | obbligo legale (art. 6(1)(c)): libro unico del lavoro (art. 39 DL 112/2008, L. 133/2008) e orario dei lavoratori mobili (D.Lgs. 234/2007); esecuzione del contratto di lavoro (art. 6(1)(b)) [da verificare con il legale] |
+| Ore presso altri datori di lavoro, solo per i limiti dell'orario | obbligo legale (art. 6(1)(c)): art. 4, c. 4, D.Lgs. 234/2007 |
+| Presa visione dell'informativa sulle ore | obbligo legale (art. 6(1)(c)): art. 4, c. 3, L. 300/1970 [da verificare con il legale] |
 | Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: legittimo interesse del Titolare a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; art. 4 L. 300/1970 — comma 2 / comma 1: accordo o autorizzazione n. ___] |
 | Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — sicurezza dell'autista o emergenza | [da verificare con il legale] e art. 4 L. 300/1970 |
@@ -63,11 +81,12 @@ Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970)
 - [Non previsto] Le posizioni e il percorso non vengono usati a fini disciplinari. Nell'app per l'ufficio il percorso porta la scritta «Non utilizzabile a fini disciplinari».
 - [Previsto] Le posizioni possono essere usate per fini connessi al rapporto di lavoro, compresi quelli disciplinari, alle condizioni seguenti: [___]. Vale solo per le posizioni raccolte dopo la consegna di questa informativa: Rotta registra la data in cui il Titolare lo dichiara e non lo applica alle posizioni precedenti. Contano solo le posizioni registrate, mai la ricostruzione su strada.
 
-Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione. Il sistema non valuta l'autista nemmeno in base alle conferme di lettura.
+Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione. Il sistema non valuta l'autista nemmeno in base alle conferme di lettura né alle ore: le segnalazioni sui limiti dell'orario sono indicative e non producono effetti automatici.
 
 ## 6. Chi vede i dati
 - **Posizione dal vivo e percorso del viaggio:** solo i ruoli [___], e ogni volta per uno dei motivi ammessi (punto 5). Ogni consultazione viene registrata con il tuo nome e con il motivo; ogni esportazione con il tuo nome, la data e chi l'ha fatta.
 - **Conferma di lettura delle fermate:** solo i ruoli dell'ufficio che vedono il viaggio [___]; mai i clienti né il link di tracciamento, e non viene esportata verso i clienti.
+- **Ore di lavoro (punto 4-quater):** i ruoli dell'ufficio [___] e il consulente del lavoro [___], solo per i dipendenti. Ogni lettura e ogni esportazione è registrata.
 - **Clienti:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 minuti; mai la tua posizione, il tuo nome o la targa.
 - **Carbon Stealth:** solo per assistenza, con autorizzazione temporanea (massimo 72 ore) del Titolare; le posizioni solo se incluse espressamente.
 - **Autorità:** quando previsto dalla legge.
@@ -76,19 +95,23 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 ## 7. Per quanto tempo
 - Posizioni: [___] giorni (tra 1 e 90), poi cancellazione automatica.
 - Conferma di lettura: fino alla chiusura della fermata, al cambio dell'autista o alla disattivazione, poi cancellazione automatica.
+- Ore di lavoro, timbrature, correzioni e ore presso altri datori: 5 anni dalla fine del mese a cui si riferiscono, poi cancellazione automatica.
+- Presa visione dell'informativa: l'ultima versione e la data, finché dura il contratto tra il Titolare e Carbon Stealth; lo storico è nel registro di audit.
 - Altri dati: [per categoria].
-- Registro di audit (chi ha consultato le tue posizioni): finché dura il contratto tra il Titolare e Carbon Stealth; alla cessazione viene cancellato con gli altri dati.
+- Registro di audit (chi ha consultato le tue posizioni e le operazioni sulle ore, senza motivi né valori): finché dura il contratto tra il Titolare e Carbon Stealth; alla cessazione viene cancellato con gli altri dati.
 - Dopo la cessazione del rapporto: [___].
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
+Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Nell'app (Ore) vedi le tue ore, le correzioni dell'ufficio con il motivo e scarichi il foglio del mese.
+Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
 **Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR), compresa la conferma di lettura delle fermate, scrivendo a [contatto].
 
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
 
 ## 9. Obbligatorietà
 I dati servono per il lavoro. [Conseguenze del rifiuto — da definire con il legale.]
+Le timbrature (se il Titolare usa l'app) e la dichiarazione delle ore lavorate per altri datori sono previste dalla legge (artt. 4, c. 4, e 8 D.Lgs. 234/2007) [da verificare con il legale]. [Conseguenze della mancata timbratura o dichiarazione — da definire con il legale.]
 
 Data e versione: [___]
 

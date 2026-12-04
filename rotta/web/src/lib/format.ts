@@ -41,6 +41,15 @@ export function addDays(iso: string, days: number): string {
   return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
 }
 
+/** Месецът в зоната на фирмата, `YYYY-MM` — като на сървъра (`romeMonth`). */
+export const currentMonth = (now: Date = new Date()): string => todayIso(now).slice(0, 7);
+
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+}
+
 /** Понеделникът на седмицата на датата. */
 export function weekStart(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];

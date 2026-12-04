@@ -3,46 +3,14 @@ import assert from 'node:assert/strict';
 import { easterSunday, isHoliday } from '../src/domain/worktime/holidays.js';
 import { splitByRomeDay, romeDayStart, worktimeRange } from '../src/domain/worktime/time.js';
 import { punchIntervals, validSequence, nextAllowed } from '../src/domain/worktime/punches.js';
-import { computeWorktime, type WorktimeInput } from '../src/domain/worktime/compute.js';
-import { canonicalJson, sha256Hex } from '../src/domain/worktime/snapshot.js';
+import { computeWorktime } from '../src/domain/worktime/compute.js';
+import { sha256Hex } from '../src/auth/crypto.js';
+import { canonicalJson } from '../src/domain/worktime/snapshot.js';
 import { DEFAULT_WORKTIME } from '../src/domain/worktime/types.js';
 import { addDays } from '../src/domain/deadlines.js';
+import { base, day, rome, shift } from './worktime-fixture.js';
 
 /** Часовете за заплатите (SPEC инв. 91): чистата сметка по дни в Europe/Rome. */
-
-/** Момент по римско време: „2026-11-10 06:00“ (CET +1 през зимата, CEST +2 през лятото). */
-function rome(s: string): Date {
-  const [d, t] = s.split(' ') as [string, string];
-  const start = romeDayStart(d);
-  const [h, m] = t.split(':').map(Number) as [number, number];
-  return new Date(start.getTime() + (h * 60 + m) * 60_000);
-}
-
-const base = (over: Partial<WorktimeInput> = {}): WorktimeInput => ({
-  month: '2026-11',
-  config: { ...DEFAULT_WORKTIME },
-  tacho: [],
-  punches: [],
-  adjustments: [],
-  now: new Date('2027-01-15T12:00:00Z'),
-  priorYearOvertimeMin: 0,
-  ...over,
-});
-const day = (r: ReturnType<typeof computeWorktime>, date: string) => {
-  const d = r.days.find((x) => x.date === date);
-  assert.ok(d, `ден ${date}`);
-  return d;
-};
-const shift = (date: string, from: string, to: string, breakAt?: [string, string]) => [
-  { kind: 'START' as const, at: rome(`${date} ${from}`) },
-  ...(breakAt
-    ? [
-        { kind: 'BREAK_START' as const, at: rome(`${date} ${breakAt[0]}`) },
-        { kind: 'BREAK_END' as const, at: rome(`${date} ${breakAt[1]}`) },
-      ]
-    : []),
-  { kind: 'END' as const, at: rome(`${date} ${to}`) },
-];
 
 test('91: празниците — Великденски понеделник, 4 октомври от 2026, патронният празник', () => {
   assert.equal(easterSunday(2026), '2026-04-05');
@@ -232,33 +200,6 @@ test('91: над 60 ч в седмицата, средно над 48 ч, над 
   }
   assert.ok(computeWorktime(base({ punches: many })).warnings.includes('AVG_OVER_48'));
   assert.ok(!computeWorktime(base({ punches: week })).warnings.includes('AVG_OVER_48'));
-});
-
-test('91: незатворена смяна се брои до сега и дава OPEN_SHIFT', () => {
-  const r = computeWorktime(
-    base({
-      month: '2026-12',
-      punches: [{ kind: 'START', at: rome('2026-12-04 06:00') }],
-      now: rome('2026-12-04 10:00'),
-    }),
-  );
-  const d = day(r, '2026-12-04');
-  assert.equal(d.workMin, 240);
-  assert.ok(d.warnings.includes('OPEN_SHIFT'));
-});
-
-test('91: забравено „Fine turno“ — най-много 15 ч от началото, и през полунощ', () => {
-  const r = computeWorktime(
-    base({
-      month: '2026-12',
-      punches: [{ kind: 'START', at: rome('2026-12-04 18:00') }],
-      now: rome('2026-12-07 10:00'),
-    }),
-  );
-  assert.equal(day(r, '2026-12-04').workMin, 360);
-  assert.equal(day(r, '2026-12-05').workMin, 540);
-  assert.equal(day(r, '2026-12-06').workMin, 0);
-  assert.ok(day(r, '2026-12-04').warnings.includes('OPEN_SHIFT'));
 });
 
 test('91: поправките на офиса — ден само с поправка е OFFICE; под нула → 0 и сигнал', () => {

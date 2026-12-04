@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import PDFDocument from 'pdfkit';
 import type { Snapshot } from '../data.js';
+import type { Correction, OtherWeek } from '../driver-month.js';
 
 /**
  * Месечният лист на шофьора (SPEC инв. 91): дните, перата, сигналите, версията и SHA-256 на снимката, и
@@ -13,7 +14,7 @@ const FONT_DIR = process.env.PDF_FONT_DIR ?? '/usr/share/fonts/truetype/dejavu';
 const REGULAR = join(FONT_DIR, 'DejaVuSans.ttf');
 const BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
 
-export interface MonthSheet {
+interface MonthSheet {
   companyName: string;
   snapshot: Snapshot;
   sha256: string;
@@ -22,6 +23,10 @@ export interface MonthSheet {
   otherEmployer: boolean | null;
   disputedAt: Date | null;
   disputeNote: string | null;
+  /** Часовете при друг работодател, обявени от шофьора по седмици (D.Lgs. 234/2007, чл. 4, ал. 4). */
+  otherWeeks: OtherWeek[];
+  /** Поправките на офиса с причината — шофьорът ги вижда, преди да потвърди. */
+  corrections: Correction[];
   generatedAt: Date;
 }
 
@@ -54,6 +59,34 @@ const WARNING: Record<string, string> = {
   AVG_OVER_48: 'media >48h',
   OVERTIME_YEAR_165: '>165h straord.',
 };
+
+const KIND: Record<string, string> = {
+  START: 'inizio turno',
+  BREAK_START: 'inizio pausa',
+  BREAK_END: 'fine pausa',
+  END: 'fine turno',
+};
+const CORRECTION: Record<Correction['type'], string> = {
+  PUNCH_ADDED: 'Timbratura inserita dall’ufficio',
+  PUNCH_VOIDED: 'Timbratura annullata',
+  ADJUSTMENT: 'Rettifica',
+  ADJUSTMENT_VOIDED: 'Rettifica annullata',
+};
+const CATEGORY: Record<string, string> = { WORK: 'lavoro', AVAILABLE: 'disponibilità' };
+const signedHm = (min: number): string => `${min < 0 ? '−' : '+'}${hm(Math.abs(min)) || '0:00'}`;
+const hhmm = new Intl.DateTimeFormat('it-IT', {
+  timeZone: 'Europe/Rome',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function correctionLine(c: Correction): string {
+  const what =
+    c.punchKind && c.at
+      ? `${KIND[c.punchKind] ?? c.punchKind} ${hhmm.format(c.at)}`
+      : `${CATEGORY[c.category ?? ''] ?? ''} ${signedHm(c.minutes ?? 0)}`;
+  return `${dayIt(c.date).slice(0, 5)} · ${CORRECTION[c.type]}: ${what.trim()} — ${c.reason}`;
+}
 
 const COLS: { head: string; w: number }[] = [
   { head: 'Giorno', w: 62 },
@@ -196,6 +229,20 @@ export async function monthSheetPdf(s: MonthSheet): Promise<Buffer> {
         ? `Contestato dall’autista il ${rome.format(s.disputedAt)}: ${s.disputeNote ?? ''}`
         : 'In attesa di conferma dell’autista.';
   doc.font('b').fontSize(9).text(state, M, y, { width: W });
+  if (s.otherWeeks.length > 0) {
+    const weeks = s.otherWeeks
+      .map((w) => `sett. dal ${dayIt(w.monday).slice(0, 5)}: ${hm(w.minutes) || '0:00'}`)
+      .join('; ');
+    doc
+      .font('r')
+      .fontSize(8)
+      .text(`Ore presso altri datori dichiarate dall’autista: ${weeks}.`, { width: W });
+  }
+  if (s.corrections.length > 0) {
+    doc.moveDown(0.4).font('b').fontSize(8.5).text('Rettifiche dell’ufficio', { width: W });
+    doc.font('r').fontSize(7.5);
+    for (const c of s.corrections) doc.text(correctionLine(c), { width: W });
+  }
   doc
     .moveDown(0.6)
     .font('r')

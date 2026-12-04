@@ -67,6 +67,7 @@ export async function buildExport(
       shiftPunches,
       workAdjustments,
       workMonths,
+      otherEmployerWeeks,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -135,6 +136,7 @@ export async function buildExport(
         orderBy: [{ driverId: 'asc' }, { month: 'asc' }],
         include: { closes: { orderBy: { version: 'asc' } } },
       }),
+      db.otherEmployerWeek.findMany({ where, orderBy: [{ driverId: 'asc' }, { monday: 'asc' }] }),
     ]);
     const data = {
       format: 'rotta-export',
@@ -174,6 +176,7 @@ export async function buildExport(
       shiftPunches,
       workAdjustments,
       workMonths,
+      otherEmployerWeeks,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

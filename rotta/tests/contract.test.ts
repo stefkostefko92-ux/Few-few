@@ -105,11 +105,25 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
     /Il servizio non richiede categorie particolari di dati \(art\. 9/,
     'старото изречение',
   );
-  assert.match(
-    dpa,
-    /Se il Titolare attiva il modulo «Presenze», il servizio tratta un solo dato relativo alla salute/,
-  );
-  assert.match(dpa, /art\. 9, par\. 2, lett\. b GDPR\); mai diagnosi né documenti sanitari/);
+  // Видът на отсъствието сам разкрива данни по чл. 9 (Garante, docweb 10161545) — не само болничният.
+  assert.doesNotMatch(dpa, /un solo dato relativo alla salute/);
+  assert.match(dpa, /già il tipo di assenza può rivelare dati relativi alla salute/);
+  assert.match(dpa, /art\. 9, par\. 2, lett\. b GDPR\); mai diagnosi, motivi, familiari/);
+  // Отсъствията и командировките още ги няма: само след отделно включване.
+  assert.match(dpa, /assenze e le trasferte sono trattate solo da quando le relative funzioni/);
+  assert.match(dpa, /segnalazioni indicative sui limiti dell’orario/);
+  assert.match(dpa, /ore lavorate per altri datori, dichiarate dall’autista per settimana/);
+  assert.match(dpa, /non si modificano e non si cancellano prima della scadenza/);
+  // Краят на договора изтрива и тях (чл. 10); одитът пази само идентификаторите, до същото изтриване.
+  assert.match(dpa, /salvo la cancellazione alla cessazione del Contratto \(art\. 10\)/);
+  assert.match(dpa, /poi cancellati automaticamente; il registro di audit conserva gli estremi/);
+  assert.match(dpa, /il registro di audit non copia il motivo né i valori/);
+  assert.match(dpa, /accettando la versione dell’accordo in vigore al momento dell’attivazione/);
+  assert.match(dpa, /e la registrazione dell’orario dei lavoratori mobili/);
+  assert.match(dpa, /bozza di valutazione d’impatto sulla geolocalizzazione e sulle presenze/);
+  assert.match(dpa, /ai soggetti da lui incaricati, ad esempio il consulente del lavoro/);
+  assert.match(dpa, /obbligatoria per titolare, amministratori, consulenti del lavoro/);
+  assert.match(dpa, /le rettifiche, con il motivo, sono mostrate all’autista/);
   assert.match(dpa, /non sono sub-responsabili del Responsabile/);
   assert.match(dpa, /timbrature senza posizione/);
   assert.match(dpa, /non disponibile con il CCNL Logistica/);

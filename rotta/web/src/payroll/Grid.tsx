@@ -1,4 +1,4 @@
-import type { Grid as GridData, GridRow } from '@/api/payroll';
+import { DAY_SOURCES, type Grid as GridData, type GridRow } from '@/api/payroll';
 import { useI18n } from '@/i18n/I18n';
 import { Chip } from '@/ui/Page';
 import { daysOf, hm, isSunday, shortDay, SOURCE_CLASS, STATUS_TONE } from './format';
@@ -118,7 +118,7 @@ export function SourceLegend() {
   const { t } = useI18n();
   return (
     <ul className="flex flex-wrap gap-2 text-[12.5px]">
-      {(['TACHO', 'APP', 'MIXED', 'OFFICE'] as const).map((s) => (
+      {DAY_SOURCES.map((s) => (
         <li key={s} className={`rounded-md px-2 py-0.5 ${SOURCE_CLASS[s]}`}>
           {t(`pay.source.${s}`)}
         </li>

@@ -1,11 +1,15 @@
 import { z } from 'zod';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
+import { addDays } from '../domain/deadlines.js';
 import { MonthParam, romeMonth } from '../domain/month.js';
 import { nextAllowed } from '../domain/worktime/punches.js';
 import { PUNCH_KINDS } from '../domain/worktime/types.js';
 import { loadPayrollSettings } from '../payroll/config.js';
 import { lockDriver, lockMonth, purgeAtOf } from '../payroll/data.js';
+import { monthMondays } from '../domain/worktime/time.js';
+import { loadDriverInfo } from '../payroll/info.js';
+import { WEEK_OTHER_MAX } from '../domain/worktime/limits.js';
 import { audit } from './audit.js';
 
 /**
@@ -13,8 +17,6 @@ import { audit } from './audit.js';
  * месеца, оспорването. Без позиция — поле в повече дава 400 за целия пакет.
  */
 
-/** Версията на информацията преди първата отметка; нова версия иска ново потвърждение. */
-export const HOURS_INFO_VERSION = '2026-12';
 /** Часовникът на телефона може да избърза малко; повече — отметката не е приета. */
 export const PUNCH_FUTURE_MS = 2 * 60_000;
 
@@ -31,14 +33,27 @@ export const HoursInfoAckOp = z.strictObject({
   type: z.literal('HOURS_INFO_ACK'),
   version: z.string().trim().min(1).max(20),
 });
-export const MonthConfirmOp = z.strictObject({
-  opId: z.uuid(),
-  type: z.literal('MONTH_CONFIRM'),
-  month: MonthParam,
-  version: z.number().int().min(1),
-  /** Работил ли е при друг работодател (чл. 4, ал. 4 D.Lgs. 234/2007). */
-  otherEmployer: z.boolean(),
+const OtherWeek = z.strictObject({
+  monday: z.iso.date(),
+  minutes: z.number().int().min(0).max(WEEK_OTHER_MAX),
 });
+export const MonthConfirmOp = z
+  .strictObject({
+    opId: z.uuid(),
+    type: z.literal('MONTH_CONFIRM'),
+    month: MonthParam,
+    version: z.number().int().min(1),
+    /** Работил ли е при друг работодател (чл. 4, ал. 4 D.Lgs. 234/2007)… */
+    otherEmployer: z.boolean(),
+    /** …и колко часа по седмици (чл. 4, ал. 4: броят на часовете, не само „да“). */
+    otherWeeks: z.array(OtherWeek).max(6).optional(),
+  })
+  .refine((o) => !o.otherEmployer || (o.otherWeeks?.length ?? 0) > 0, 'otherWeeks')
+  .refine((o) => o.otherEmployer || !o.otherWeeks?.length, 'otherWeeks')
+  .refine(
+    (o) => new Set(o.otherWeeks?.map((w) => w.monday)).size === (o.otherWeeks?.length ?? 0),
+    'otherWeeks',
+  );
 export const MonthDisputeOp = z.strictObject({
   opId: z.uuid(),
   type: z.literal('MONTH_DISPUTE'),
@@ -60,14 +75,21 @@ export async function applyShiftPunch(
   now: Date,
 ): Promise<Status> {
   const settings = await loadPayrollSettings(tx, dev.companyId);
-  if (!settings.enabled) return 'CONFLICT';
+  if (!settings.enabled || !settings.useApp) return 'CONFLICT';
   if (op.at.getTime() > now.getTime() + PUNCH_FUTURE_MS) return 'CONFLICT';
   if (!(await lockDriver(tx, dev.companyId, dev.driverId))) return 'NOT_FOUND';
   const driver = await tx.driver.findUniqueOrThrow({
     where: { id: dev.driverId },
-    select: { hoursInfoVersion: true },
+    select: { hoursInfoVersion: true, employment: true },
   });
-  if (driver.hoursInfoVersion !== HOURS_INFO_VERSION) return 'CONFLICT';
+  // Отметките са само за служителите: самонаетият и този от агенция не са в заплатите на фирмата.
+  if (driver.employment !== 'EMPLOYEE') return 'CONFLICT';
+  // Нова смяна — само с потвърдена текуща информация; започнатата се довършва и след промяна в нея.
+  // Без контакт за правата (info = null) информацията не е пълна: нищо не се приема.
+  const info = await loadDriverInfo(tx, dev.companyId, settings);
+  if (!info) return 'CONFLICT';
+  if (op.kind === 'START' ? driver.hoursInfoVersion !== info.version : !driver.hoursInfoVersion)
+    return 'CONFLICT';
   const month = romeMonth(op.at);
   if ((await lockMonth(tx, dev.companyId, dev.driverId, month)).status !== 'OPEN')
     return 'CONFLICT';
@@ -100,7 +122,9 @@ export async function applyHoursInfoAck(
   now: Date,
 ): Promise<Status> {
   const settings = await loadPayrollSettings(tx, dev.companyId);
-  if (!settings.enabled || op.version !== HOURS_INFO_VERSION) return 'CONFLICT';
+  if (!settings.enabled) return 'CONFLICT';
+  if (op.version !== (await loadDriverInfo(tx, dev.companyId, settings))?.version)
+    return 'CONFLICT';
   await tx.driver.update({
     where: { id: dev.driverId },
     data: { hoursInfoVersion: op.version, hoursInfoAt: now },
@@ -130,6 +154,9 @@ export async function applyMonthAnswer(
   });
   if (!m || m.companyId !== dev.companyId) return 'CONFLICT';
   const confirm = op.type === 'MONTH_CONFIRM';
+  const weeks = confirm ? (op.otherWeeks ?? []) : [];
+  const mondays = new Set(monthMondays(op.month));
+  if (weeks.some((w) => !mondays.has(w.monday))) return 'CONFLICT';
   const done = await tx.workMonth.updateMany({
     where: { id: m.id, status: 'CLOSED', version: op.version },
     data: confirm
@@ -142,6 +169,17 @@ export async function applyMonthAnswer(
       : { status: 'DISPUTED', disputedAt: now, disputeNote: op.note },
   });
   if (done.count !== 1) return 'CONFLICT';
+  for (const w of weeks) {
+    const monday = new Date(`${w.monday}T00:00:00Z`);
+    // Седмица през два месеца се пази до срока на по-късния.
+    const purgeAt = purgeAtOf(addDays(w.monday, 6).slice(0, 7));
+    const data = { minutes: w.minutes, deviceId: dev.deviceId, reportedAt: now, purgeAt };
+    await tx.otherEmployerWeek.upsert({
+      where: { driverId_monday: { driverId: dev.driverId, monday } },
+      create: { companyId: dev.companyId, driverId: dev.driverId, monday, ...data },
+      update: data,
+    });
+  }
   await audit(tx, {
     companyId: dev.companyId,
     action: confirm ? 'payroll.month_confirm' : 'payroll.month_dispute',
@@ -149,9 +187,8 @@ export async function applyMonthAnswer(
     entityId: m.id,
     actorDeviceId: dev.deviceId,
     subjectDriverId: dev.driverId,
-    meta: confirm
-      ? { month: op.month, version: op.version, otherEmployer: op.otherEmployer }
-      : { month: op.month, version: op.version },
+    // Само кой месец и коя версия: часовете при другия работодател са в таблицата си, със срока си.
+    meta: { month: op.month, version: op.version },
   });
   return 'APPLIED';
 }

@@ -26,6 +26,11 @@ function isSignal(v: unknown): v is Signal {
 
 /** Позициите на живо се четат най-много веднъж на 15 s — всяко четене е ред в одита (SPEC инв. 80). */
 export const LIVE_THROTTLE_MS = 15_000;
+/**
+ * Часовете се смятат наново най-много веднъж на 3 s: сутрин много шофьори отбелязват наведнъж, а всяко четене на
+ * решетката е сметка за всички и ред в одита за всеки шофьор (SPEC инв. 91).
+ */
+export const PAYROLL_DEBOUNCE_MS = 3_000;
 
 export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
   const [connected, setConnected] = useState(false);
@@ -33,6 +38,14 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
     if (!enabled || typeof EventSource === 'undefined') return;
     const source = new EventSource('/api/v1/events');
     let liveTimer: ReturnType<typeof setTimeout> | undefined;
+    let payrollTimer: ReturnType<typeof setTimeout> | undefined;
+    const refreshPayroll = (): void => {
+      clearTimeout(payrollTimer);
+      payrollTimer = setTimeout(() => {
+        payrollTimer = undefined;
+        void client.invalidateQueries({ queryKey: ['payroll'] });
+      }, PAYROLL_DEBOUNCE_MS);
+    };
     const refreshLive = (): void => {
       if (liveTimer) return;
       // Последното четене е времето на самата заявка — броят се и първото четене на картата (с всяка цел).
@@ -75,7 +88,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
       }
       // Отметка, поправка или потвърждение на месеца (инв. 91): решетката и месецът се смятат наново.
       if (data.type === 'payroll') {
-        void client.invalidateQueries({ queryKey: ['payroll'] });
+        refreshPayroll();
         return;
       }
       if (data.type === 'deliveries') {
@@ -117,6 +130,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
     };
     return () => {
       clearTimeout(liveTimer);
+      clearTimeout(payrollTimer);
       source.close();
       setConnected(false);
     };

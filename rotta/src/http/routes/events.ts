@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import { atLeast, type Role } from '../../domain/roles.js';
 import { loadProfile, seesPositions } from '../../services/tracking.js';
 import type { OfficeEvent } from '../../services/events.js';
 import { HttpError } from '../errors.js';
@@ -40,6 +41,7 @@ export function eventRoutes(deps: AppDeps): Router {
 
     let closed = false;
     let live = false;
+    let role: Role | null = office.role;
     let checkedAt = Date.now();
     let checking: Promise<boolean> | null = null;
     let unsubscribe: () => void = () => undefined;
@@ -88,7 +90,11 @@ export function eventRoutes(deps: AppDeps): Router {
       checking ??= (async () => {
         try {
           const now = await resolveOffice(deps, token);
-          if (!now || now.companyId !== companyId || !now.role) return false;
+          // Понижен до PAYROLL (ранг 0) — потокът спира: новата връзка също не минава (payrollScope).
+          if (!now || now.companyId !== companyId || !now.role || !atLeast(now.role, 'VIEWER')) {
+            return false;
+          }
+          role = now.role;
           live = await seesLive(deps, now, companyId);
           checkedAt = Date.now();
           return true;
@@ -107,6 +113,8 @@ export function eventRoutes(deps: AppDeps): Router {
       const due = e.type !== 'position' || Date.now() - checkedAt >= RECHECK_ON_EVENT_MS;
       if (due && !(await recheck())) return stop();
       if (closed || (e.type === 'position' && !live)) return;
+      // Кога отбелязва шофьорът е от часовете за заплатите — само за MANAGER+ (SPEC инв. 91).
+      if (e.type === 'payroll' && !(role && atLeast(role, 'MANAGER'))) return;
       write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
     };
 

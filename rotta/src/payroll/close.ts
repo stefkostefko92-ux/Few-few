@@ -2,16 +2,18 @@ import type { PunchKind } from '@prisma/client';
 import type { Tx } from '../http/deps.js';
 import { romeMonth } from '../domain/month.js';
 import { validSequence } from '../domain/worktime/punches.js';
-import { canonicalJson, sha256Hex } from '../domain/worktime/snapshot.js';
+import { sha256Hex } from '../auth/crypto.js';
+import { canonicalJson } from '../domain/worktime/snapshot.js';
 import { audit } from '../services/audit.js';
 import { configJson, type PayrollSettings } from './config.js';
-import { computeFor, lockMonth, parseSnapshot, worktimeInputs, type Snapshot } from './data.js';
+import { computeWorktime } from '../domain/worktime/compute.js';
+import { currentClose, lockMonth, parseSnapshot, worktimeInputs, type Snapshot } from './data.js';
 
 /** Затварянето на месеца и редът на отметките (SPEC инв. 91). */
 
 const DAY_MS = 86_400_000;
 
-export interface DriverRef {
+interface DriverRef {
   id: string;
   firstName: string;
   lastName: string;
@@ -50,7 +52,7 @@ export async function closeDriverMonth(
       payrollCode: driver.payrollCode,
     },
     config: configJson(settings),
-    result: computeFor(input),
+    result: computeWorktime(input),
   };
   const json = canonicalJson(snapshot);
   const sha256 = sha256Hex(json);
@@ -94,7 +96,7 @@ export async function latestSnapshot(
     where: { companyId, driverId, month, status: { not: 'OPEN' } },
     select: { version: true, closes: { select: { version: true, json: true, sha256: true } } },
   });
-  const c = m?.closes.find((x) => x.version === m.version);
+  const c = m ? currentClose(m) : undefined;
   return c ? { snapshot: parseSnapshot(c.json), sha256: c.sha256 } : null;
 }
 

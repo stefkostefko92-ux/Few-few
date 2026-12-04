@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 /** Снимката на затворения месец (SPEC инв. 91): детерминиран JSON (ключовете по азбучен ред) и SHA-256. */
 
 function normalize(v: unknown): unknown {
@@ -17,6 +15,3 @@ function normalize(v: unknown): unknown {
 }
 
 export const canonicalJson = (v: unknown): string => JSON.stringify(normalize(v));
-
-export const sha256Hex = (s: string): string =>
-  createHash('sha256').update(s, 'utf8').digest('hex');

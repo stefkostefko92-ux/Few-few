@@ -1,4 +1,5 @@
 import { SUPPLIER } from '../contract/supplier.js';
+import { esc } from '../domain/html.js';
 import { builtInTerms } from '../http/routes/legal.js';
 import { LANDING_LANGS, type LandingLang } from './content.js';
 import { PAGES, pathOf, type PageId } from './site.js';
@@ -12,13 +13,6 @@ import { SITE_UI } from './ui.js';
 const LOCALE: Record<LandingLang, string> = { it: 'it-IT', en: 'en-GB', bg: 'bg-BG' };
 const OG_LOCALE: Record<LandingLang, string> = { it: 'it_IT', en: 'en_GB', bg: 'bg_BG' };
 
-export const esc = (s: string): string =>
-  s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 /** JSON в <script type="application/ld+json"> — без „</“ (не може да затвори тага). */
 export const ld = (v: unknown): string => JSON.stringify(v).replace(/</g, '\\u003c');
 

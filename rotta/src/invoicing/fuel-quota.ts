@@ -1,4 +1,5 @@
 import type { FuelClass } from '../domain/fuel-class.js';
+import { centsText } from '../domain/money.js';
 
 /**
  * Делът на горивото във фактурата (SPEC инв. 90; чл. 83-bis, ал. 5-bis DL 112/2008, в сила от 24.10.2026). Чиста
@@ -105,12 +106,6 @@ export function fuelOf(
 }
 
 /** Цели центове или базисни точки → „1234,56“ (десетична запетая, без float). */
-const itDecimal = (n: number): string => {
-  const sign = n < 0 ? '-' : '';
-  const abs = Math.abs(n);
-  return `${sign}${Math.floor(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
-};
-
 export interface FuelQuota {
   quotaCents: number;
   bp: number;
@@ -122,8 +117,8 @@ export interface FuelQuota {
 export function fuelNote(f: FuelQuota): string {
   const [year, q] = f.period.split('-Q');
   return (
-    ` - di cui quota carburante EUR ${itDecimal(f.quotaCents)} (art. 83-bis c. 5-bis DL 112/2008, ` +
-    `valore minimo MIT ${itDecimal(f.bp)}% classe ${f.fuelClass}, T${q ?? ''}/${year ?? ''})`
+    ` - di cui quota carburante EUR ${centsText(f.quotaCents, ',')} (art. 83-bis c. 5-bis DL 112/2008, ` +
+    `valore minimo MIT ${centsText(f.bp, ',')}% classe ${f.fuelClass}, T${q ?? ''}/${year ?? ''})`
   );
 }
 

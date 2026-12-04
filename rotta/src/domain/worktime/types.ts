@@ -45,7 +45,17 @@ export const WARNINGS = [
 ] as const;
 export type Warning = (typeof WARNINGS)[number];
 
-export type DaySource = 'TACHO' | 'APP' | 'MIXED' | 'OFFICE';
+export const DAY_SOURCES = ['TACHO', 'APP', 'MIXED', 'OFFICE'] as const;
+export type DaySource = (typeof DAY_SOURCES)[number];
 
 export const ADJUST_CATEGORIES = ['WORK', 'AVAILABLE'] as const;
 export type AdjustCategory = (typeof ADJUST_CATEGORIES)[number];
+
+/** Седмицата (понеделник–неделя в Рим): работата в Rotta и часовете при друг работодател — отделно. */
+export interface WeekRow {
+  monday: string;
+  workMin: number;
+  /** Часовете при друг работодател, обявени от шофьора; влизат само в лимитите. */
+  otherMin: number;
+  warnings: Warning[];
+}

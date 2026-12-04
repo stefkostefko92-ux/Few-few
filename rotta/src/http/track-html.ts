@@ -1,5 +1,6 @@
 import type { PublicTripView } from '../domain/public-view.js';
-import { DEFAULT_ACCENT, HEX, esc, head } from './portal-html.js';
+import { esc } from '../domain/html.js';
+import { DEFAULT_ACCENT, HEX, head } from './portal-html.js';
 import { PORTAL_LANGS, PORTAL_TEXT, type PortalLang } from './portal-text.js';
 
 /**

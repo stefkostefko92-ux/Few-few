@@ -51,6 +51,7 @@ export function DriverMonthDialog({
   const editable = Boolean(dm && dm.status === 'OPEN' && can(me, 'MANAGER'));
   const owner = me.role === 'OWNER' && !me.support;
   const last = dm?.closes[dm.closes.length - 1];
+  const otherWeeks = (dm?.result?.weeks ?? []).filter((w) => w.otherMin > 0);
   const say = (code: string) => {
     const k = warningKey(code);
     return k ? t(k) : code;
@@ -103,6 +104,18 @@ export function DriverMonthDialog({
               {t('pay.confirmed', { at: at(dm.confirmation.confirmedAt) })}{' '}
               {t(dm.confirmation.otherEmployer ? 'pay.other.yes' : 'pay.other.no')}
             </Notice>
+          )}
+          {otherWeeks.length > 0 && (
+            <div>
+              <h3 className="mb-1 font-bold">{t('pay.otherWeeks')}</h3>
+              <ul className="num text-[13.5px]">
+                {otherWeeks.map((w) => (
+                  <li key={w.monday}>
+                    {t('pay.otherWeek', { date: shortDay(w.monday, tag), hm: hm(w.otherMin) })}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {dm.confirmation?.disputedAt && dm.status === 'DISPUTED' && (
             <Notice tone="error">

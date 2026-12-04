@@ -1,20 +1,22 @@
 import { buildZip } from '../../export/zip.js';
 import { datesBetween, lastDayOf } from '../../domain/worktime/time.js';
-import { ITEM_FIELD, PAY_ITEMS, byName, type PayCodes, type PayrollExport } from './csv.js';
+import { ITEM_FIELD, PAY_ITEMS, type PayCodes } from '../items.js';
+import { byName, type PayrollExport } from './csv.js';
 
 /**
  * XLSX за консултанта (SPEC инв. 91): лист „Mese“ — шофьори × дни с работните часове; лист „Voci“ — същото като
  * CSV-то. Собствен минимален SpreadsheetML (ECMA-376), вградени низове, без формули и без зависимост.
  */
 
-const esc = (s: string): string =>
+export const esc = (s: string): string =>
   s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    // Контролните знаци са невалидни в XML 1.0.
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+    // Невалидни в XML 1.0: контролните знаци, U+FFFE/U+FFFF и самотните surrogate половинки.
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
 
 const hours = (min: number): number => Math.round((min * 100) / 60) / 100;
 

@@ -5,12 +5,13 @@ import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { dayLabel } from '@/lib/format';
 import { Button, IconButton } from '@/ui/Button';
-import { Confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
+import { CloseMonthDialog } from '@/payroll/CloseMonthDialog';
 import { DriverMonthDialog } from '@/payroll/DriverMonth';
-import { currentMonth, monthLabel, payErrorKey, shiftMonth } from '@/payroll/format';
+import { currentMonth, shiftMonth } from '@/lib/format';
+import { monthLabel, payErrorKey } from '@/payroll/format';
 import { PayrollGrid, SourceLegend } from '@/payroll/Grid';
 import { Matricole } from '@/payroll/Matricole';
 
@@ -46,8 +47,10 @@ export function Presenze() {
 
   const g = grid.data;
   const employees = (g?.drivers ?? []).filter((d) => d.employment === 'EMPLOYEE');
-  const anyClosed = (g?.drivers ?? []).some((d) => d.status !== 'OPEN');
-  const openEmployees = employees.some((d) => d.status === 'OPEN');
+  const openRows = employees.filter((d) => d.status === 'OPEN');
+  const openEmployees = openRows.length > 0;
+  // Файловете за консултанта — само когато месецът е затворен за всички служители (иначе сървърът дава 409).
+  const exportable = employees.length > 0 && !openEmployees;
   const go = (by: number) => {
     setMonth((m) => shiftMonth(m, by));
     setClosed(null);
@@ -70,7 +73,7 @@ export function Presenze() {
             onClick={() => month < thisMonth && go(1)}
           />
         </div>
-        {anyClosed && (
+        {exportable && (
           <>
             <a href={exportUrl(month, 'csv')} className={LINK}>
               <Icon name="Download" size={18} />
@@ -98,7 +101,7 @@ export function Presenze() {
           </Notice>
         )}
         {closed !== null && <Notice tone="ok">{t('pay.closed', { n: closed })}</Notice>}
-        {!anyClosed && <p className="text-[13px] text-ink-3">{t('pay.downloadHint')}</p>}
+        {!exportable && <p className="text-[13px] text-ink-3">{t('pay.exportBlocked')}</p>}
         <Panel className="p-4">
           <div className="mb-3">
             <SourceLegend />
@@ -114,13 +117,10 @@ export function Presenze() {
         </Panel>
       </div>
       <DriverMonthDialog driverId={open} month={month} onClose={() => setOpen(null)} />
-      <Confirm
+      <CloseMonthDialog
         open={closing}
         title={t('pay.closeTitle', { month: monthLabel(month, tag) })}
-        text={t('pay.closeText')}
-        action={t('pay.close')}
-        cancel={t('common.cancel')}
-        close={t('common.close')}
+        rows={openRows}
         busy={close.isPending}
         error={closeError ? t(closeError) : null}
         onClose={() => {

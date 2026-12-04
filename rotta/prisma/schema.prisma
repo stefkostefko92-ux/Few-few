@@ -158,6 +158,7 @@ model Company {
   shiftPunches       ShiftPunch[]
   workAdjustments    WorkAdjustment[]
   workMonths         WorkMonth[]
+  otherEmployerWeeks OtherEmployerWeek[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -467,9 +468,10 @@ model Driver {
   messages      Message[]
   checklistRuns ChecklistRun[]
 
-  shiftPunches    ShiftPunch[]
-  workAdjustments WorkAdjustment[]
-  workMonths      WorkMonth[]
+  shiftPunches       ShiftPunch[]
+  workAdjustments    WorkAdjustment[]
+  workMonths         WorkMonth[]
+  otherEmployerWeeks OtherEmployerWeek[]
 
   @@unique([companyId, payrollCode])
   @@index([companyId, lastName])
@@ -1533,28 +1535,58 @@ enum WorkMonthStatus {
 
 /// Настройките на фирмата за часовете. Модулът е изключен, докато OWNER не приеме договора (enabledAt).
 model PayrollConfig {
-  companyId       String    @id @db.Uuid
-  ccnl            Ccnl      @default(LOGISTICA_TRASPORTO_MERCI)
+  companyId                   String    @id @db.Uuid
+  ccnl                        Ccnl      @default(LOGISTICA_TRASPORTO_MERCI)
   /// 39 ч по CCNL Logistica; 600–3600 (CHECK).
-  weeklyNormalMin Int       @default(2340)
-  nightFromMin    Int       @default(1320)
-  nightToMin      Int       @default(360)
+  weeklyNormalMin             Int       @default(2340)
+  nightFromMin                Int       @default(1320)
+  nightToMin                  Int       @default(360)
   /// Патронният празник „MM-DD“.
-  patronDay       String?
-  useTacho        Boolean   @default(true)
-  useApp          Boolean   @default(true)
-  csvSeparator    String    @default(";")
-  decimalComma    Boolean   @default(true)
+  patronDay                   String?
+  useTacho                    Boolean   @default(true)
+  useApp                      Boolean   @default(true)
+  csvSeparator                String    @default(";")
+  decimalComma                Boolean   @default(true)
   /// Кодовете на перата за софтуера на консултанта: { ORDINARY, OVERTIME, NIGHT, HOLIDAY, SUNDAY, AVAILABLE }.
-  codes           Json
-  enabledAt       DateTime?
-  enabledById     String?   @db.Uuid
+  codes                       Json
+  enabledAt                   DateTime?
+  enabledById                 String?   @db.Uuid
   /// Версията на договора, приета при включването.
-  contractVersion String?
-  updatedAt       DateTime  @updatedAt
-  updatedById     String?   @db.Uuid
+  contractVersion             String?
+  /// Информацията за шофьора (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970): контакт за правата, ДЛЗД, консултантът,
+  /// пълната информация на работодателя и дали присъствието служи и за дисциплинарни цели. Промяна → нова версия.
+  infoContact                 String?
+  infoDpo                     String?
+  infoConsultant              String?
+  infoNoticeUrl               String?
+  attendanceDisciplinary      Boolean   @default(false)
+  /// От кога важи дисциплинарната употреба: само отметките от тази дата нататък (информацията предхожда данните).
+  attendanceDisciplinarySince DateTime?
+  updatedAt                   DateTime  @updatedAt
+  updatedById                 String?   @db.Uuid
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+/// Часовете при друг работодател по седмици, обявени от шофьора (D.Lgs. 234/2007, чл. 4): само за лимитите.
+model OtherEmployerWeek {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @db.Uuid
+  driverId   String   @db.Uuid
+  /// Понеделникът на седмицата в Рим.
+  monday     DateTime @db.Date
+  /// 0–4200 (CHECK).
+  minutes    Int
+  deviceId   String?  @db.Uuid
+  reportedAt DateTime
+  purgeAt    DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([driverId, monday])
+  @@index([companyId, driverId, monday])
+  @@index([purgeAt])
 }
 
 /// Отметка на смяната. Не се трие и не се променя: поправката е нова отметка и анулиране с причина.

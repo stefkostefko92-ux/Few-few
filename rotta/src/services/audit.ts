@@ -29,6 +29,26 @@ export async function audit(db: PrismaClient | Tx, e: AuditEntry): Promise<void>
   });
 }
 
+/** Няколко реда наведнъж (напр. четене на решетката — по ред за всеки шофьор, инв. 91). */
+export async function auditMany(
+  db: PrismaClient | Tx,
+  entries: readonly AuditEntry[],
+): Promise<void> {
+  if (!entries.length) return;
+  await db.auditLog.createMany({
+    data: entries.map((e) => ({
+      companyId: e.companyId,
+      action: e.action,
+      entity: e.entity,
+      entityId: e.entityId ?? null,
+      actorUserId: e.actorUserId ?? null,
+      actorDeviceId: e.actorDeviceId ?? null,
+      subjectDriverId: e.subjectDriverId ?? null,
+      ...(e.meta === undefined ? {} : { meta: e.meta }),
+    })),
+  });
+}
+
 /** Само променените полета: { before, after } за одита. */
 export function diff<T extends Record<string, unknown>>(
   before: T,

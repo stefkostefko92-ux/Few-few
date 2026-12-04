@@ -210,17 +210,69 @@ test('the grid shows hours by day with source and flags; the admin closes a fini
   expect(cell).toHaveTextContent('8:30');
   expect(within(cell).getByLabelText('1 segnalazioni')).toBeInTheDocument();
   expect(screen.getByText(/entro il 31 dicembre 2026/)).toBeInTheDocument();
-  // Има затворен шофьор — файловете за консултанта се свалят.
+  // Един служител е още отворен — файловете за консултанта не се предлагат (сървърът би дал 409).
+  expect(screen.queryByRole('link', { name: /CSV per il consulente/ })).toBeNull();
+  expect(
+    screen.getByText('CSV ed Excel si scaricano quando il mese è chiuso per tutti i dipendenti.'),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Chiudi il mese' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Chiudere novembre 2026?' });
+  // Сигналите на отворения служител: 1 за месеца + 1 в деня.
+  expect(
+    within(dialog).getByText(
+      'Nel mese ci sono 2 segnalazioni indicative: controllale prima di chiudere.',
+    ),
+  ).toBeInTheDocument();
+  const confirm = within(dialog).getByRole('button', { name: 'Chiudi il mese' });
+  expect(confirm, 'only after an explicit check').toBeDisabled();
+  await user.click(within(dialog).getByRole('checkbox', { name: /Ho controllato le ore/ }));
+  await user.click(confirm);
+  expect(await screen.findByText('Mese chiuso per 1 autisti.')).toBeInTheDocument();
+  expect(calls.some((c) => c.key === 'POST /payroll/months/2026-11/close')).toBe(true);
+});
+
+test('the files for the consultant appear once every employee’s month is closed', async () => {
+  const closedAll = {
+    ...GRID_NOV,
+    drivers: GRID_NOV.drivers.map((d) => ({ ...d, status: 'CLOSED', version: 1 })),
+  };
+  base({ 'GET /payroll/months/2026-11': () => ({ status: 200, json: closedAll }) });
+  renderPage(on('MANAGER'));
+  await toNovember();
   expect(screen.getByRole('link', { name: /CSV per il consulente/ })).toHaveAttribute(
     'href',
     '/api/v1/payroll/months/2026-11/export.csv',
   );
+  expect(screen.getByRole('link', { name: /Excel/ })).toHaveAttribute(
+    'href',
+    '/api/v1/payroll/months/2026-11/export.xlsx',
+  );
+  expect(screen.queryByRole('button', { name: 'Chiudi il mese' })).toBeNull();
+});
 
-  await user.click(screen.getByRole('button', { name: 'Chiudi il mese' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Chiudere novembre 2026?' });
-  await user.click(within(dialog).getByRole('button', { name: 'Chiudi il mese' }));
-  expect(await screen.findByText('Mese chiuso per 1 autisti.')).toBeInTheDocument();
-  expect(calls.some((c) => c.key === 'POST /payroll/months/2026-11/close')).toBe(true);
+test('the month shows the hours the driver declared with other employers, per week', async () => {
+  const month = {
+    ...MONTH_D1,
+    result: {
+      ...MONTH_D1.result,
+      weeks: [
+        { monday: '2026-10-26', workMin: 510, otherMin: 0, warnings: [] },
+        { monday: '2026-11-02', workMin: 2400, otherMin: 1500, warnings: ['WEEK_OVER_60'] },
+      ],
+    },
+  };
+  base({ 'GET /payroll/drivers/d1/months/2026-11': () => ({ status: 200, json: month }) });
+  renderPage(on('MANAGER'));
+  const user = await toNovember();
+  await user.click(screen.getByRole('button', { name: /Rossi Mario/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Rossi Mario — novembre 2026' });
+  expect(
+    within(dialog).getByText('Ore presso altri datori di lavoro (dichiarate dall’autista)'),
+  ).toBeInTheDocument();
+  const rows = within(dialog).getAllByText(/^Settimana dal /);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toHaveTextContent('25:00');
 });
 
 test('the office corrects a punch with a reason; a wrong order says why', async () => {

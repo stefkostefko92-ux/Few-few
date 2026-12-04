@@ -122,8 +122,8 @@ export function requireRole(min: Role) {
   };
 }
 
-/** Минимална роля или изрично изброените (например PAYROLL за четенето на Presenze, SPEC инв. 91). */
-export function requireRoleOr(min: Role, ...also: Role[]) {
+/** Минимална роля или изрично изброените. */
+function requireRoleOr(min: Role, ...also: Role[]) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const o = officeOf(res);
     companyOf(res);
@@ -132,6 +132,12 @@ export function requireRoleOr(min: Role, ...also: Role[]) {
     next();
   };
 }
+
+/** Четенето на Presenze (SPEC инв. 91): от MANAGER нагоре и консултантът по заплатите. */
+export const presenzeReaders = requireRoleOr('MANAGER', 'PAYROLL');
+
+/** Консултантът вижда само служителите: самонаетите и тези от агенция не са в неговите заплати. */
+export const employeesOnly = (res: Response): boolean => officeOf(res).role === 'PAYROLL';
 
 /** Какво може консултантът по заплатите (SPEC инв. 91): `/me` (и своите предпочитания) и четенето на Presenze. */
 const PAYROLL_READ = [

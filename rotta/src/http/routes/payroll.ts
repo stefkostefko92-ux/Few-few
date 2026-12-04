@@ -8,15 +8,24 @@ import {
   ConfigBody,
   DEFAULT_CODES,
   configJson,
+  disciplinaryOf,
   forbidsDisciplinary,
   loadPayrollSettings,
+  lockCcnlChange,
   lockDisciplinary,
   settingsOfRow,
 } from '../../payroll/config.js';
-import { HOURS_INFO_VERSION } from '../../services/shift.js';
+import { loadDriverInfo, requireInfoContact } from '../../payroll/info.js';
 import { audit } from '../../services/audit.js';
 import { HttpError, badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
-import { companyOf, officeOf, requireExactly, requireRole, requireRoleOr } from '../guards.js';
+import {
+  companyOf,
+  employeesOnly,
+  officeOf,
+  presenzeReaders,
+  requireExactly,
+  requireRole,
+} from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /**
@@ -57,13 +66,18 @@ export function payrollRoutes(deps: AppDeps): Router {
   const r = Router();
 
   r.get('/payroll/config', requireRole('MANAGER'), async (_req, res) => {
-    const s = await loadPayrollSettings(deps.db, companyOf(res));
+    const companyId = companyOf(res);
+    const s = await loadPayrollSettings(deps.db, companyId);
+    // Информацията точно както я вижда шофьорът: офисът проверява данните, преди те да му стигнат.
+    const info = await loadDriverInfo(deps.db, companyId, s);
     res.json({
       config: configJson(s),
       enabled: s.enabled,
       acceptedContractVersion: s.contractVersion,
       contractVersion: CONTRACT_VERSION,
-      hoursInfoVersion: HOURS_INFO_VERSION,
+      // null — липсва контакт за правата: шофьорът не получава информация и не отмечва (уебът го казва).
+      hoursInfoVersion: info?.version ?? null,
+      info,
     });
   });
 
@@ -71,15 +85,25 @@ export function payrollRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const o = officeOf(res);
     const body = parse(ConfigBody, req.body);
-    const data = { ...body, codes: { ...body.codes }, updatedById: o.userId };
+    const now = nowOf(deps);
     const saved = await deps.db.$transaction(async (tx) => {
+      // Едновременните записи на настройките минават един след друг: датата на дисциплинарната употреба и
+      // заключването по CCNL се смятат от състоянието, което никой друг не пипа в момента.
+      await lockCcnlChange(tx, companyId);
       const beforeRow = await tx.payrollConfig.findUnique({ where: { companyId } });
+      const data = {
+        ...body,
+        ...disciplinaryOf(body, settingsOfRow(beforeRow), now),
+        codes: { ...body.codes },
+        updatedById: o.userId,
+      };
       const row = await tx.payrollConfig.upsert({
         where: { companyId },
         create: { companyId, ...data },
         update: data,
       });
       const after = settingsOfRow(row);
+      await requireInfoContact(tx, companyId, after);
       if (forbidsDisciplinary(after)) await lockDisciplinary(tx, companyId, o.userId);
       await audit(tx, {
         companyId,
@@ -103,6 +127,9 @@ export function payrollRoutes(deps: AppDeps): Router {
     const o = officeOf(res);
     const body = parse(EnableBody, req.body);
     if (body.acceptContractVersion !== CONTRACT_VERSION) throw conflict('CONTRACT_VERSION');
+    // Без контакт за правата информацията към шофьора не е пълна — първо данните, после повторният вход.
+    const current = await loadPayrollSettings(deps.db, companyId);
+    await requireInfoContact(deps.db, companyId, { ...current, enabled: true });
     const now = nowOf(deps);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, body.password, body.totpCode, now);
     await deps.db.$transaction(async (tx) => {
@@ -112,7 +139,9 @@ export function payrollRoutes(deps: AppDeps): Router {
         create: { companyId, codes: { ...DEFAULT_CODES }, ...enabled },
         update: enabled,
       });
-      if (forbidsDisciplinary(settingsOfRow(row))) await lockDisciplinary(tx, companyId, o.userId);
+      const after = settingsOfRow(row);
+      await requireInfoContact(tx, companyId, after);
+      if (forbidsDisciplinary(after)) await lockDisciplinary(tx, companyId, o.userId);
       await audit(tx, {
         companyId,
         action: 'payroll.enable',
@@ -155,9 +184,15 @@ export function payrollRoutes(deps: AppDeps): Router {
     res.json({ enabled: false });
   });
 
-  r.get('/payroll/drivers', requireRoleOr('MANAGER', 'PAYROLL'), async (_req, res) => {
+  r.get('/payroll/drivers', presenzeReaders, async (_req, res) => {
+    const companyId = companyOf(res);
+    const info = await loadDriverInfo(
+      deps.db,
+      companyId,
+      await loadPayrollSettings(deps.db, companyId),
+    );
     const rows = await deps.db.driver.findMany({
-      where: { companyId: companyOf(res) },
+      where: { companyId, ...(employeesOnly(res) ? { employment: 'EMPLOYEE' as const } : {}) },
       select: {
         id: true,
         firstName: true,
@@ -172,7 +207,7 @@ export function payrollRoutes(deps: AppDeps): Router {
     res.json({
       drivers: rows.map(({ hoursInfoVersion, ...d }) => ({
         ...d,
-        infoAcknowledged: hoursInfoVersion === HOURS_INFO_VERSION,
+        infoAcknowledged: info !== null && hoursInfoVersion === info.version,
       })),
     });
   });

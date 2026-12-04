@@ -1,3 +1,5 @@
+import { centsText } from './money.js';
+
 /**
  * Разходите и маржът по курс (SPEC инв. 72). Чиста логика: цели евроцентове, без float; процентът е в
  * промили (726 = 72,6 %), на км — центове, закръглени половината нагоре.
@@ -109,16 +111,10 @@ export function marginReport(trips: MarginTrip[]) {
 }
 export type MarginReport = ReturnType<typeof marginReport>;
 
-const euro = (cents: number): string => {
-  const sign = cents < 0 ? '-' : '';
-  const abs = Math.abs(cents);
-  return `${sign}${Math.floor(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
-};
-
 /** Клетка за CSV: числата — с десетична запетая; текстът — в кавички, без да започва като формула. */
 export function csvCell(v: string | number | null): string {
   if (v === null) return '';
-  if (typeof v === 'number') return euro(v);
+  if (typeof v === 'number') return centsText(v, ',');
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
   return `"${safe.replace(/"/g, '""')}"`;
 }

@@ -1,41 +1,8 @@
 import { addDays, romeDate } from '../deadlines.js';
-import { monthRange, shiftMonth } from '../month.js';
+import { monthRange, romeInstant, shiftMonth } from '../month.js';
 import type { Interval } from './types.js';
 
 /** Времето по Europe/Rome за сметката на часовете (SPEC инв. 91): дни, седмици, стенен час. */
-
-const PARTS = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Europe/Rome',
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-});
-
-/** С колко милисекунди Рим е пред UTC в този момент. */
-function offsetAt(at: Date): number {
-  const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, x.value]));
-  const wall = Date.UTC(
-    Number(p.year),
-    Number(p.month) - 1,
-    Number(p.day),
-    Number(p.hour),
-    Number(p.minute),
-    Number(p.second),
-  );
-  return wall - Math.floor(at.getTime() / 1000) * 1000;
-}
-
-/** Моментът на стенния час `minuteOfDay` в Рим на датата (и в дните със смяна на часа). */
-export function romeInstant(date: string, minuteOfDay: number): Date {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const wall = Date.UTC(y, m - 1, d) + minuteOfDay * 60_000;
-  const guess = wall - offsetAt(new Date(wall));
-  return new Date(wall - offsetAt(new Date(guess)));
-}
 
 /** Полунощ в Рим. Смяната на часа е в 2–3 ч., никога в полунощ. */
 export const romeDayStart = (date: string): Date => romeInstant(date, 0);
@@ -75,6 +42,23 @@ export function datesBetween(from: string, to: string): string[] {
 }
 
 export const lastDayOf = (month: string): string => addDays(`${shiftMonth(month, 1)}-01`, -1);
+
+/** Понеделниците на седмиците, които пресичат месеца — само за тях шофьорът обявява часове. */
+export function monthMondays(month: string): string[] {
+  const out: string[] = [];
+  for (let d = mondayOf(`${month}-01`); d <= lastDayOf(month); d = addDays(d, 7)) out.push(d);
+  return out;
+}
+
+/** Колона `@db.Date` в Prisma: датата е полунощ UTC — и обратно. */
+export const dbDate = (date: string): Date => new Date(`${date}T00:00:00Z`);
+export const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
+
+/** Дните от `from` до края на месеца (включително) за колона `@db.Date`. */
+export const dbDatesUntilMonthEnd = (month: string, from = `${month}-01`) => ({
+  gte: dbDate(from),
+  lte: dbDate(lastDayOf(month)),
+});
 
 /**
  * Данните, нужни за месеца: от понеделника преди 1-во число три месеца назад (средното за 48 ч и първата

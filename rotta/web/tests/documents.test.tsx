@@ -101,6 +101,18 @@ test('a rejected save marks each wrong field, says how to fix it and focuses the
   expect(tax).toHaveAttribute('aria-invalid', 'true');
 });
 
+test('the e-mail and PEC that are the only contact for the drivers’ rights are not removed', async () => {
+  mockServer({
+    'GET /company-profile': () => ({ status: 200, json: { profile } }),
+    'PUT /company-profile': () => ({ status: 409, json: { error: 'INFO_CONTACT_MISSING' } }),
+  });
+  page({ ...ME, role: 'ADMIN' } as Me);
+  await userEvent.click(await screen.findByRole('button', { name: 'Salva i dati aziendali' }));
+  expect(
+    await screen.findByText(/Il modulo Presenze usa questa e-mail o PEC come contatto/),
+  ).toBeInTheDocument();
+});
+
 test('managers only read the carrier details', async () => {
   mockServer({ 'GET /company-profile': () => ({ status: 200, json: { profile } }) });
   page(ME as Me);

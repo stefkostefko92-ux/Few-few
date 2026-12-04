@@ -17,6 +17,7 @@ import { Button } from '@/ui/Button';
 import { SelectField, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
+import { PayrollInfoForm } from './PayrollInfo';
 import { PayrollSwitch } from './PayrollSwitch';
 
 interface Draft {
@@ -229,6 +230,7 @@ export function PayrollSettings() {
       <QueryState query={q} />
       {q.data && <PayrollSwitch answer={q.data} />}
       {q.data && <ConfigForm config={q.data.config} editable={can(me, 'ADMIN')} />}
+      {q.data && <PayrollInfoForm answer={q.data} editable={can(me, 'ADMIN')} />}
     </div>
   );
 }

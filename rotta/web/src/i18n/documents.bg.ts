@@ -19,6 +19,8 @@ export const documentsBg: Record<keyof typeof documentsIt, string> = {
   'company.alboNumber': 'Номер в Albo autotrasportatori',
   'company.save': 'Запази данните на фирмата',
   'company.saved': 'Данните на фирмата са запазени.',
+  'company.err.INFO_CONTACT_MISSING':
+    'Модулът „Присъствие“ ползва този имейл или PEC като контакт за правата на шофьорите: първо въведи контакт за поверителност в Настройки → Заплати.',
   'company.invalid': 'Провери отбелязаните полета: {fields}.',
   'company.err.taxCode':
     'Невалиден данъчен код: 11 цифри за фирма, 16 знака за лице. Провери и последния знак.',

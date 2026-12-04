@@ -1,7 +1,8 @@
 import { type Block, contractDocument } from '../../contract/document.js';
 import { builtInTerms } from '../../http/routes/legal.js';
 import type { LandingLang } from '../content.js';
-import { esc, shell } from '../shell.js';
+import { esc } from '../../domain/html.js';
+import { shell } from '../shell.js';
 import { type LegalId, pathOf } from '../site.js';
 import { SITE_UI } from '../ui.js';
 import { ACCESSIBILITY } from './accessibility.js';

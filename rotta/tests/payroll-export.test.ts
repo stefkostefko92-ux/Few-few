@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildZip } from '../src/export/zip.js';
 import { hoursText, payrollCsv, type PayrollExport } from '../src/payroll/export/csv.js';
-import { payrollXlsx } from '../src/payroll/export/xlsx.js';
+import { esc, payrollXlsx } from '../src/payroll/export/xlsx.js';
+import { CodesSchema } from '../src/payroll/config.js';
 import type { DayRow } from '../src/domain/worktime/compute.js';
 import { assertWellFormed } from './xsd.js';
 import { readZip } from './zip-read.js';
@@ -132,4 +133,18 @@ test('91: XLSX — всички части, добре оформен XML, им�
   const voci = parts.get('xl/worksheets/sheet2.xml')?.toString('utf8') ?? '';
   assert.ok(voci.includes('DISP'));
   assert.ok(!voci.includes('<f>'), 'без формули');
+});
+
+test('91: XLSX — без U+FFFE/U+FFFF и самотни surrogate половинки; двойките остават', () => {
+  assert.equal(esc('A￾B￿C'), 'ABC');
+  assert.equal(esc('x\uD800y\uDC00z'), 'xyz');
+  assert.equal(esc('Ros\u{1F69A}si'), 'Ros\u{1F69A}si');
+  assert.equal(esc('a<b & "c"'), 'a&lt;b &amp; &quot;c&quot;');
+});
+
+test('91: кодът на перо не започва с „-“ (в CSV щеше да излезе като формула)', () => {
+  const codes = { ORDINARY: 'ORD', OVERTIME: 'STR', NIGHT: 'NOT', HOLIDAY: 'FES', SUNDAY: 'DOM' };
+  assert.equal(CodesSchema.safeParse({ ...codes, AVAILABLE: 'DISP-1' }).success, true);
+  assert.equal(CodesSchema.safeParse({ ...codes, AVAILABLE: '-DISP' }).success, false);
+  assert.equal(CodesSchema.safeParse({ ...codes, AVAILABLE: '_D' }).success, true);
 });

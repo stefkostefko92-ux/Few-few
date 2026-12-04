@@ -1,13 +1,12 @@
 import { Router, type RequestHandler, type Response } from 'express';
-import { latestSnapshot } from '../../payroll/close.js';
 import { loadPayrollSettings } from '../../payroll/config.js';
-import { parseSnapshot } from '../../payroll/data.js';
+import { currentClose, monthDrivers, parseSnapshot } from '../../payroll/data.js';
 import { payrollCsv, type PayrollExport } from '../../payroll/export/csv.js';
-import { monthSheetPdf } from '../../payroll/export/pdf.js';
 import { payrollXlsx } from '../../payroll/export/xlsx.js';
+import { monthSheet } from '../../payroll/sheet.js';
 import { audit } from '../../services/audit.js';
 import { conflict, notFound, uuidParam } from '../errors.js';
-import { companyOf, officeOf, requireRoleOr } from '../guards.js';
+import { companyOf, employeesOnly, officeOf, presenzeReaders } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import { monthParam } from './payroll.js';
 
@@ -18,20 +17,29 @@ import { monthParam } from './payroll.js';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/** Последните снимки на затворените месеци на фирмата; празно → 409 NOT_CLOSED. */
+/**
+ * Последните снимки на месеца за всички служители. Служител с отворен (или повторно отворен) месец → 409
+ * NOT_CLOSED: консултантът не получава файл без него.
+ */
 async function closedMonth(
   deps: AppDeps,
   companyId: string,
   month: string,
 ): Promise<PayrollExport> {
-  const months = await deps.db.workMonth.findMany({
-    where: { companyId, month, status: { not: 'OPEN' } },
-    select: { version: true, closes: { select: { version: true, json: true } } },
-  });
+  const [employees, months] = await Promise.all([
+    monthDrivers(deps.db, companyId, month, true),
+    deps.db.workMonth.findMany({
+      where: { companyId, month, status: { not: 'OPEN' } },
+      select: { driverId: true, version: true, closes: { select: { version: true, json: true } } },
+    }),
+  ]);
+  if (!employees.length || employees.some((e) => !months.some((m) => m.driverId === e.id))) {
+    throw conflict('NOT_CLOSED');
+  }
   const drivers = [];
   for (const m of months) {
-    const c = m.closes.find((x) => x.version === m.version);
-    if (!c) continue;
+    const c = currentClose(m);
+    if (!c || !employees.some((e) => e.id === m.driverId)) continue;
     const s = parseSnapshot(c.json);
     drivers.push({
       payrollCode: s.driver.payrollCode,
@@ -52,7 +60,6 @@ const attachment = (res: Response, type: string, name: string): void => {
 
 export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
   const r = Router();
-  const readers = requireRoleOr('MANAGER', 'PAYROLL');
 
   const logged = (
     res: Response,
@@ -69,7 +76,7 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
       meta: { format, month, ...meta },
     });
 
-  r.get('/payroll/months/:month/export.csv', readers, on, async (req, res) => {
+  r.get('/payroll/months/:month/export.csv', presenzeReaders, on, async (req, res) => {
     const companyId = companyOf(res);
     const month = monthParam(req);
     const [settings, data] = await Promise.all([
@@ -82,7 +89,7 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
     res.send(`﻿${payrollCsv(data, settings)}\r\n`);
   });
 
-  r.get('/payroll/months/:month/export.xlsx', readers, on, async (req, res) => {
+  r.get('/payroll/months/:month/export.xlsx', presenzeReaders, on, async (req, res) => {
     const companyId = companyOf(res);
     const month = monthParam(req);
     const [settings, data] = await Promise.all([
@@ -94,53 +101,22 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
     res.send(payrollXlsx(data, settings.codes));
   });
 
-  r.get('/payroll/drivers/:id/months/:month/pdf', readers, on, async (req, res) => {
+  r.get('/payroll/drivers/:id/months/:month/pdf', presenzeReaders, on, async (req, res) => {
     const companyId = companyOf(res);
     const id = uuidParam(req);
     const month = monthParam(req);
-    const pdf = await monthPdf(deps, companyId, id, month, nowOf(deps));
+    if (employeesOnly(res)) {
+      const d = await deps.db.driver.findFirst({
+        where: { id, companyId },
+        select: { employment: true },
+      });
+      if (d?.employment !== 'EMPLOYEE') throw notFound();
+    }
+    const pdf = await monthSheet(deps.db, companyId, id, month, nowOf(deps));
     await logged(res, 'pdf', month, { driverId: id, version: pdf.version });
     attachment(res, 'application/pdf', `presenze-${month}-${pdf.version}.pdf`);
     res.send(pdf.body);
   });
 
   return r;
-}
-
-/** Месечният лист на един шофьор — за офиса и за самия шофьор (копието по чл. 8, ал. 2 D.Lgs. 234/2007). */
-export async function monthPdf(
-  deps: AppDeps,
-  companyId: string,
-  driverId: string,
-  month: string,
-  now: Date,
-): Promise<{ body: Buffer; version: number }> {
-  const [company, m] = await Promise.all([
-    deps.db.company.findUnique({ where: { id: companyId }, select: { name: true } }),
-    deps.db.workMonth.findFirst({
-      where: { companyId, driverId, month },
-      select: {
-        status: true,
-        confirmedAt: true,
-        otherEmployer: true,
-        disputedAt: true,
-        disputeNote: true,
-      },
-    }),
-  ]);
-  if (!company) throw notFound();
-  const last = await latestSnapshot(deps.db, companyId, driverId, month);
-  if (!m || !last) throw conflict('NOT_CLOSED');
-  const body = await monthSheetPdf({
-    companyName: company.name,
-    snapshot: last.snapshot,
-    sha256: last.sha256,
-    status: m.status,
-    confirmedAt: m.confirmedAt,
-    otherEmployer: m.otherEmployer,
-    disputedAt: m.disputedAt,
-    disputeNote: m.disputeNote,
-    generatedAt: now,
-  });
-  return { body, version: last.snapshot.version };
 }

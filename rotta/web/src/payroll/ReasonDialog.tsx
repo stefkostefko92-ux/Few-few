@@ -5,7 +5,7 @@ import { Dialog } from '@/ui/Dialog';
 import { TextArea } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 
-/** Действие с причина (анулиране, повторно отваряне): причината остава в одита — 3–300 знака, като на сървъра. */
+/** Действие с причина (анулиране, повторно отваряне): причината остава в записа и шофьорът я вижда — 3–300 знака. */
 export function ReasonDialog({
   open,
   title,

@@ -19,6 +19,8 @@ export const documentsEn: Record<keyof typeof documentsIt, string> = {
   'company.alboNumber': 'Road haulage register number (Albo)',
   'company.save': 'Save company details',
   'company.saved': 'Company details saved.',
+  'company.err.INFO_CONTACT_MISSING':
+    'The Attendance module uses this e-mail or PEC as the contact for the drivers’ rights: first enter a privacy contact in Settings → Payroll.',
   'company.invalid': 'Check the highlighted fields: {fields}.',
   'company.err.taxCode':
     'Invalid tax code: 11 digits for a company, 16 characters for a person. Check the last character too.',

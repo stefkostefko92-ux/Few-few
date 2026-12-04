@@ -115,7 +115,12 @@ export function CompanySettings() {
       });
     } catch (e) {
       setError(true);
-      setFailure(errorKey(e));
+      // Имейлът или PEC-ът може да е единственият контакт за правата в информацията за Presenze.
+      setFailure(
+        e instanceof ApiError && e.code === 'INFO_CONTACT_MISSING'
+          ? 'company.err.INFO_CONTACT_MISSING'
+          : errorKey(e),
+      );
       if (e instanceof ApiError) setInvalid(new Set(e.fields.filter(isField)));
       setRejected((n) => n + 1);
     }
