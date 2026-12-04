@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { centsSchema } from '../domain/money.js';
 import { linkExpiry } from '../domain/public-view.js';
+import { cargoStops } from '../domain/return-stop.js';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
@@ -101,17 +102,22 @@ async function ownStop(tx: Tx, dev: DeviceContext, stopId: string) {
 }
 
 async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void> {
-  const pending = await tx.stop.count({ where: { tripId, status: 'PENDING' } });
-  if (pending > 0) return;
+  const pending = await tx.stop.findMany({
+    where: { tripId, status: 'PENDING' },
+    select: { kind: true },
+  });
+  // Линкът за клиента изтича 24 ч след последната доставка (инв. 28) — „Rientro in sede“ не е доставка (инв. 89).
+  if (cargoStops(pending).length === 0) {
+    await tx.trackingLink.updateMany({
+      where: { tripId, expiresAt: null, revokedAt: null },
+      data: { expiresAt: linkExpiry(now) },
+    });
+  }
+  if (pending.length > 0) return;
   await tx.trip.updateMany({
     where: { id: tripId, status: { in: ['PLANNED', 'IN_PROGRESS'] } },
     // Без версия: шофьорът сам е затворил курса — не е промяна за телефона (инв. 54).
     data: { status: 'COMPLETED' },
-  });
-  // Линкът за клиента изтича 24 ч след последната доставка (инв. 28).
-  await tx.trackingLink.updateMany({
-    where: { tripId, expiresAt: null, revokedAt: null },
-    data: { expiresAt: linkExpiry(now) },
   });
 }
 

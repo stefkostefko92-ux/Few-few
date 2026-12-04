@@ -52,8 +52,8 @@ class Fixtures(val server: TestServer = TestServer()) : AutoCloseable {
             "stops":[${stops.joinToString(",")}]}]}
         """.trimIndent()
 
-        fun stopJson(id: String, seq: Int, status: String = "PENDING", parcels: String = "[]") =
-            """{"id":"$id","tripId":"T1","seq":$seq,"kind":"DELIVERY","name":"Cliente $seq","address":"Via Roma $seq",
+        fun stopJson(id: String, seq: Int, status: String = "PENDING", parcels: String = "[]", kind: String = "DELIVERY") =
+            """{"id":"$id","tripId":"T1","seq":$seq,"kind":"$kind","name":"Cliente $seq","address":"Via Roma $seq",
                "city":"Bologna","status":"$status","expectedCents":125000,"parcels":$parcels,
                "customer":{"name":"Cliente $seq","phone":"+39 051 000000"}}"""
     }

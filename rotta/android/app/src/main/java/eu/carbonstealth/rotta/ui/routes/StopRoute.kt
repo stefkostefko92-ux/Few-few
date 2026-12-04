@@ -84,6 +84,20 @@ fun StopRoute(graph: AppGraph, app: AppViewModel, stopId: String, back: () -> Un
                 problem = { complete(true) },
                 complete = { complete(false) },
                 delay = { delayOpen = true },
+                arriveAtBase = {
+                    scope.launch {
+                        when (graph.actions.arriveAtBase(stop)) {
+                            // Back to „Fermate“: with nothing left, „Termina viaggio“ is there (inv. 47).
+                            ActionRepository.Result.Queued -> {
+                                graph.kickSync()
+                                back()
+                            }
+                            ActionRepository.Result.AlreadyClosed -> app.say(R.string.already_closed)
+                            // Not a return: this screen offers the button only on one.
+                            ActionRepository.Result.Invalid -> Unit
+                        }
+                    }
+                },
             ),
         )
         if (delayOpen) {

@@ -69,6 +69,9 @@
     <string name="stop_of">Parada %1$d de %2$d</string>
     <string name="kind_delivery">Descarga</string>
     <string name="kind_pickup">Carga</string>
+    <string name="kind_return">Regreso a la base</string>
+    <string name="arrived_at_base">Llegué a la base</string>
+    <string name="place_return">Base de la empresa</string>
     <string name="window_by">antes de las %s</string>
     <string name="window_from">desde las %s</string>
     <string name="window_between">%1$s–%2$s</string>
@@ -79,14 +82,7 @@
         <item quantity="many">%d bultos</item>
         <item quantity="other">%d bultos</item>
     </plurals>
-    <string name="cod_to_collect">contra entrega por cobrar</string>
     <string name="navigate">Navegar</string>
-    <string name="open_stop">Abrir parada</string>
-    <plurals name="then_more">
-        <item quantity="one">Luego %2$s, %1$d parada</item>
-        <item quantity="many">Luego %2$s, %1$d paradas</item>
-        <item quantity="other">Luego %2$s, %1$d paradas</item>
-    </plurals>
     <string name="all_done_title">Todas las paradas están cerradas</string>
     <string name="all_done_text">Cuando termines, toca Terminar viaje.</string>
     <string name="clock_wrong">La hora del teléfono está mal y las ubicaciones podrían descartarse. Activa la hora automática.</string>
@@ -342,7 +338,6 @@
     <string name="delay_reported">Con retraso · llegada ~%1$s</string>
     <string name="delay_change">Toca para cambiarlo</string>
     <string name="delay_card_text">La oficina y el cliente ven la nueva hora</string>
-    <string name="delay_figure_caption">llegada prevista · pedido %1$s</string>
     <string name="delay_reason_traffic">Tráfico</string>
     <string name="delay_reason_loading">Espera en carga o descarga</string>
     <string name="delay_reason_vehicle">Problema con el camión</string>

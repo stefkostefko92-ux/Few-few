@@ -1,3 +1,5 @@
+import { cargoStops } from './return-stop.js';
+
 /**
  * Порталът на възложителя (SPEC инв. 73): какво вижда един клиент. Възложителят на курса (`Trip.customerId`)
  * вижда всички спирки; клиентът на спирка — само своите. Без шофьор, без координати, без цена. Чиста функция.
@@ -11,7 +13,7 @@ export interface PortalTrip {
   stops: {
     id: string;
     seq: number;
-    kind: 'PICKUP' | 'DELIVERY';
+    kind: 'PICKUP' | 'DELIVERY' | 'RETURN';
     name: string;
     city: string | null;
     status: string;
@@ -25,8 +27,10 @@ export interface PortalTrip {
 }
 
 export function visibleStops(t: PortalTrip, customerId: string): PortalTrip['stops'] {
-  if (t.customerId === customerId) return t.stops;
-  return t.stops.filter((s) => s.customerId === customerId);
+  // „Rientro in sede“ е на превозвача, не на клиента (инв. 89).
+  const cargo = cargoStops(t.stops);
+  if (t.customerId === customerId) return cargo;
+  return cargo.filter((s) => s.customerId === customerId);
 }
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;

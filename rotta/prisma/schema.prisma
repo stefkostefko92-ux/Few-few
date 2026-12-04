@@ -30,6 +30,8 @@ enum TripStatus {
 enum StopKind {
   PICKUP
   DELIVERY
+  /// „Rientro in sede“ (SPEC инв. 89): последната спирка до базата; поддържа я само сървърът.
+  RETURN
 }
 
 /// Какво трябва на мястото на спирката (SPEC инв. 86) — затворен списък, еднакъв за офиса, вноса и телефона.
@@ -125,6 +127,14 @@ model Company {
   readReceiptsSince      DateTime?
   /// Датата, на която шофьорите са получили информацията за прочитането (т. 4-ter).
   readReceiptsNoticeDate DateTime? @db.Date
+  /// Базата, в която се връщат камионите (SPEC инв. 89) — адресът на фирмата, не на шофьор.
+  depotAddress           String?
+  depotPostalCode        String?
+  depotCity              String?
+  depotProvince          String?
+  depotCountry           String    @default("IT")
+  /// Всеки нов курс получава „Rientro in sede“; само при адрес (проверява API-то).
+  autoReturn             Boolean   @default(false)
 
   logo               CompanyLogo?
   invites            OwnerInvite[]

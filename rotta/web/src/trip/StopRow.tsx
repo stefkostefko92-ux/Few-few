@@ -76,6 +76,8 @@ export function StopRow({
 }) {
   const { t, tag } = useI18n();
   const read = readStateOf(stop, hasDriver, readReceipts);
+  // „Rientro in sede“ (инв. 89): без POD, товарителница и имейл до клиент — там няма стока.
+  const cargo = stop.kind !== 'RETURN';
   const needs = needsOf(stop.needs ?? []);
   const outcome =
     stop.outcomeCode && OUTCOMES.includes(stop.outcomeCode)
@@ -202,7 +204,7 @@ export function StopRow({
             ))}
           </div>
         )}
-        {(stop.status === 'DONE' || stop.kind === 'DELIVERY') && (
+        {cargo && (stop.status === 'DONE' || stop.kind === 'DELIVERY') && (
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
             {stop.status === 'DONE' && (
               <a
@@ -228,7 +230,9 @@ export function StopRow({
             )}
           </div>
         )}
-        {stop.status === 'DONE' && <PodEmail stop={stop} tripId={tripId} editable={editable} />}
+        {cargo && stop.status === 'DONE' && (
+          <PodEmail stop={stop} tripId={tripId} editable={editable} />
+        )}
       </div>
     </li>
   );

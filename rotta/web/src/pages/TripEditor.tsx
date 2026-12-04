@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/client';
+import { useDepot } from '@/api/depot';
 import { errorKey } from '@/api/errors';
-import { useCustomers, useSaveTrip, useTrip } from '@/api/queries';
+import { useCustomers, useTrip } from '@/api/queries';
+import { useSaveTrip } from '@/api/trip-save';
 import type { TripCommessa, TripDetail } from '@/api/schemas';
 import { commessaError } from '@/commesse/form';
 import { prefillOf } from '@/commesse/view';
@@ -10,12 +12,14 @@ import { CommesseSection, type Priced } from '@/editor/CommesseSection';
 import {
   draftOf,
   emptyStop,
+  isCargo,
   mergeStops,
   toInput,
   validate,
   type DraftErrors,
   type StopDraft,
 } from '@/editor/model';
+import { ReturnRow } from '@/editor/ReturnRow';
 import { StopCard } from '@/editor/StopCard';
 import { TripFields, type TripHead } from '@/editor/TripFields';
 import { useI18n } from '@/i18n/I18n';
@@ -48,6 +52,7 @@ export function TripEditor() {
   const existing = useTrip(id ?? '', Boolean(id));
   const customers = useCustomers();
   const save = useSaveTrip();
+  const depot = useDepot();
 
   const qd = params.get('d') ?? '';
   const [head, setHead] = useState<TripHead>(() => ({
@@ -74,6 +79,8 @@ export function TripEditor() {
   const [failure, setFailure] = useState<string | null>(null);
   const [headErrors, setHeadErrors] = useState<{ date?: string; price?: string }>({});
   const [loaded, setLoaded] = useState(!id);
+  // „Rientro in sede“ (инв. 89): `null` — офисът не го е пипал, важи записаното или настройката на фирмата.
+  const [returnOn, setReturnOn] = useState<boolean | null>(null);
 
   useEffect(() => {
     const trip = existing.data;
@@ -90,7 +97,7 @@ export function TripEditor() {
       billTo: trip.customerId ?? '',
       price: centsToInput(trip.priceCents ?? null),
     });
-    setStops(trip.stops.map(draftOf));
+    setStops(trip.stops.filter(isCargo).map(draftOf));
     setLinked(trip.commesse ?? []);
     setLoaded(true);
   }, [id, existing.data, loaded]);
@@ -123,6 +130,20 @@ export function TripEditor() {
       return next;
     });
 
+  const savedReturn = existing.data?.stops.find((s) => s.kind === 'RETURN');
+  const autoReturn = Boolean(depot.data?.autoReturn && depot.data.address);
+  const returnBefore = id ? savedReturn !== undefined : autoReturn;
+  const wantReturn = returnOn ?? returnBefore;
+  // Нов курс: изрично „да“ или „не“, щом настройката е прочетена (иначе решава сървърът по нея).
+  // Съществуващ: само при промяна — затворената спирка и чуждите промени не се пипат.
+  const returnField = id
+    ? wantReturn === returnBefore
+      ? {}
+      : { returnToBase: wantReturn }
+    : depot.data
+      ? { returnToBase: wantReturn }
+      : {};
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setFailure(null);
@@ -152,6 +173,7 @@ export function TripEditor() {
           notes: head.notes.trim() || null,
           customerId: head.billTo || null,
           priceCents,
+          ...returnField,
         },
         // Редът е позицията в целия списък, заедно с приключените спирки (инв. 55).
         stops: stops.flatMap((s, i) => (s.locked ? [] : [toInput(s, head.date, i + 1)])),
@@ -230,6 +252,14 @@ export function TripEditor() {
       <Button className="mt-4" icon="Add" onClick={() => setStops((all) => [...all, emptyStop()])}>
         {t('editor.addStop')}
       </Button>
+      {!depot.isPending && (
+        <ReturnRow
+          depot={depot.data ?? null}
+          saved={savedReturn}
+          on={wantReturn}
+          onChange={setReturnOn}
+        />
+      )}
     </form>
   );
 }

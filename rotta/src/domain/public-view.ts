@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 
 export interface PublicStopInput {
   seq: number;
-  kind: 'PICKUP' | 'DELIVERY';
+  kind: 'PICKUP' | 'DELIVERY' | 'RETURN';
   city: string | null;
   status: 'PENDING' | 'DONE' | 'FAILED';
   requiredAt: Date | null;
@@ -27,7 +27,7 @@ export interface PublicTripView {
   status: PublicTripInput['status'];
   stops: {
     seq: number;
-    kind: PublicStopInput['kind'];
+    kind: 'PICKUP' | 'DELIVERY';
     city: string | null;
     status: PublicStopInput['status'];
     eta: string | null;
@@ -45,11 +45,15 @@ export function linkExpiry(lastCompletedAt: Date): Date {
   return new Date(lastCompletedAt.getTime() + DAY_MS);
 }
 
+const isCargo = (s: PublicStopInput): s is PublicStopInput & { kind: 'PICKUP' | 'DELIVERY' } =>
+  s.kind !== 'RETURN';
+
 export function publicTripView(trip: PublicTripInput, now: Date): PublicTripView {
   const open = trip.status === 'PLANNED' || trip.status === 'IN_PROGRESS';
   return {
     status: trip.status,
-    stops: trip.stops.map((s) => {
+    // „Rientro in sede“ е на превозвача, не на клиента (инв. 89).
+    stops: trip.stops.filter(isCargo).map((s) => {
       const planned = s.requiredAt ?? s.windowFrom;
       const pending = open && s.status === 'PENDING';
       const late = s.delayEtaAt ?? null;

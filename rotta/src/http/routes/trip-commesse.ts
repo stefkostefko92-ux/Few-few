@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { attachCommesse } from '../../services/commesse.js';
+import { keepReturnLast } from '../../services/return-stop.js';
 import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
@@ -27,6 +28,7 @@ export function tripCommesseRoutes(deps: AppDeps): Router {
       if (t.status !== 'PLANNED') throw conflict('TRIP_STARTED');
       const last = await tx.stop.aggregate({ where: { tripId }, _max: { seq: true } });
       await attachCommesse(tx, companyId, tripId, commessaIds, last._max.seq ?? 0);
+      await keepReturnLast(tx, tripId);
       await tx.trip.update({ where: { id: tripId }, data: { version: { increment: 1 } } });
       await audit(tx, {
         companyId,

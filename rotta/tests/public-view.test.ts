@@ -90,3 +90,28 @@ test('закъснение: ETA е по-късното от планиранот
   assert.equal(publicTripView(early, now).stops[1]!.eta, '2026-12-02T08:15:00.000Z');
   assert.equal(publicTripView(early, now).stops[1]!.delayed, false);
 });
+
+test('89: „Rientro in sede“ не излиза на линка за клиента', () => {
+  const v = publicTripView(
+    {
+      status: 'IN_PROGRESS',
+      stops: [
+        ...trip.stops,
+        {
+          seq: 3,
+          kind: 'RETURN',
+          city: 'Bologna',
+          status: 'PENDING',
+          requiredAt: null,
+          windowFrom: null,
+          completedAt: null,
+        },
+      ],
+    },
+    now,
+  );
+  assert.deepEqual(
+    v.stops.map((s) => s.kind),
+    ['PICKUP', 'DELIVERY'],
+  );
+});

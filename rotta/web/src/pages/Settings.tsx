@@ -15,6 +15,7 @@ import { BrandSettings } from '@/settings/Brand';
 import { ChecklistEditor } from '@/settings/Checklist';
 import { Closure } from '@/settings/Closure';
 import { CompanySettings } from '@/settings/Company';
+import { DepotSettings } from '@/settings/Depot';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
 import { Members } from '@/settings/Members';
@@ -145,6 +146,11 @@ export function Settings() {
         {me.company && (
           <Section title={t('settings.company')}>
             <CompanySettings />
+          </Section>
+        )}
+        {me.company && (
+          <Section title={t('settings.depot')}>
+            <DepotSettings />
           </Section>
         )}
         {me.company && (

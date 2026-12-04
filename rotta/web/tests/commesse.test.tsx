@@ -398,7 +398,7 @@ test('84: the CSV of commesse is checked first, then imported all at once', asyn
 test('84: stops merged after a commessa change keep local edits and follow the server', () => {
   const base = planStop('PICKUP', 'Sassuolo');
   const server = (id: string, o: object = {}) =>
-    ({ ...base, id, status: 'PENDING', ...o }) as unknown as Stop;
+    ({ ...base, id, status: 'PENDING', ...o }) as unknown as Stop & { kind: 'PICKUP' };
   const a = { ...draftOf(server('a')), name: 'modificato' };
   const gone = draftOf(server('gone'));
   const fresh = { ...draftOf(server('x')), id: undefined, key: 'new' };

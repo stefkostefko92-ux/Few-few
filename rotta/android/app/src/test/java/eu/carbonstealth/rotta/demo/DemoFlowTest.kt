@@ -71,7 +71,8 @@ class DemoFlowTest {
         val trip = all.first { it.id == DemoData.TRIP_ID }
         assertEquals("PLANNED", trip.status)
         val stops = trips.stops(trip.id).first()
-        assertEquals(7, stops.size)
+        assertEquals(8, stops.size)
+        assertEquals("RETURN" to DemoData.COMPANY, stops.last().kind to stops.last().name)
         assertEquals("Magazzini Reno", stops[1].name)
         assertEquals(125_000L, stops[1].expectedCents)
         assertEquals(12, stops[1].parcelsTotal)

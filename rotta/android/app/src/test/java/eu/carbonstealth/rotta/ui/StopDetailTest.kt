@@ -36,6 +36,16 @@ class StopDetailTest {
 
     private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
 
+    @Test fun `the return to base has one button and nothing to hand over`() {
+        show(Samples.homeStop)
+        seen("Rientro in sede")
+        seen("Sede dell'azienda")
+        compose.onNodeWithText("Sono arrivato in sede").assertIsDisplayed()
+        for (absent in listOf("Problema", "Completa consegna", "Chiama", "Scansiona i colli", "Orari")) {
+            assertEquals(absent, 0, count(absent))
+        }
+    }
+
     @Test fun `Letta is shown for an open stop read under a company that turned it on`() {
         show(read)
         seen("Letta")

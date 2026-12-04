@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useActiveAssignments } from '@/api/assignments';
 import { usePlanCommesse } from '@/api/planning';
-import { useMoveTrip } from '@/api/queries';
+import { useMoveTrip } from '@/api/trip-save';
 import type { TripRow } from '@/api/schemas';
 import { commessaError } from '@/commesse/form';
 import { useI18n } from '@/i18n/I18n';

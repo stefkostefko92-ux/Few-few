@@ -4,6 +4,7 @@ import { billingOf, pickDayTrip, syncedBilling, tripSpanS } from '../../domain/p
 import { scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { attachCommesse } from '../../services/commesse.js';
+import { ensureReturn, keepReturnLast, returnFor } from '../../services/return-stop.js';
 import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { notFound, parse } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
@@ -111,6 +112,10 @@ export function planningRoutes(deps: AppDeps): Router {
       const last = await tx.stop.aggregate({ where: { tripId }, _max: { seq: true } });
       const first = last._max.seq ?? 0;
       const stops = (await attachCommesse(tx, companyId, tripId, body.commessaIds, first)) - first;
+      // Нов курс завършва с „Rientro in sede“; в заварен тя остава последна (инв. 89).
+      const depot = found ? null : await returnFor(tx, companyId, undefined);
+      if (depot) await ensureReturn(tx, companyId, tripId, depot);
+      else await keepReturnLast(tx, tripId);
       const after = await linkedBilling(tx, companyId, tripId);
       await tx.trip.update({
         where: { id: tripId },

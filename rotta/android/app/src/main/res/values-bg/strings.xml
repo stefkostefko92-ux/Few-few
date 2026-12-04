@@ -66,6 +66,9 @@
     <string name="stop_of">Спирка %1$d от %2$d</string>
     <string name="kind_delivery">Разтоварване</string>
     <string name="kind_pickup">Товарене</string>
+    <string name="kind_return">Връщане в базата</string>
+    <string name="arrived_at_base">Пристигнах в базата</string>
+    <string name="place_return">Базата на фирмата</string>
     <string name="window_by">до %s</string>
     <string name="window_from">от %s</string>
     <string name="window_between">%1$s–%2$s</string>
@@ -75,13 +78,7 @@
         <item quantity="one">%d колет</item>
         <item quantity="other">%d колета</item>
     </plurals>
-    <string name="cod_to_collect">наложен платеж за събиране</string>
     <string name="navigate">Навигация</string>
-    <string name="open_stop">Отвори спирката</string>
-    <plurals name="then_more">
-        <item quantity="one">После %2$s, %1$d спирка</item>
-        <item quantity="other">После %2$s, %1$d спирки</item>
-    </plurals>
     <string name="all_done_title">Всички спирки са приключени</string>
     <string name="all_done_text">Когато свършиш, докосни „Край на курса“.</string>
     <string name="clock_wrong">Часът на телефона е грешен и позициите може да бъдат отхвърлени. Включи автоматичния час.</string>
@@ -325,7 +322,6 @@
     <string name="delay_reported">Закъснение · пристигане ~%1$s</string>
     <string name="delay_change">Докосни, за да го промениш</string>
     <string name="delay_card_text">Офисът и клиентът виждат новия час</string>
-    <string name="delay_figure_caption">очаквано пристигане · искано %1$s</string>
     <string name="delay_reason_traffic">Трафик</string>
     <string name="delay_reason_loading">Чакане при товарене или разтоварване</string>
     <string name="delay_reason_vehicle">Проблем с камиона</string>

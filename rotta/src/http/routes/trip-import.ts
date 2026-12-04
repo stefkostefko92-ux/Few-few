@@ -3,6 +3,7 @@ import { mapRows, parseCsvLines, type ImportError } from '../../domain/csv-impor
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { customerIndex, matchOrders } from '../../services/order-import.js';
+import { ensureReturn, returnFor } from '../../services/return-stop.js';
 import { badRequest, HttpError } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { eventsOf, settingsOf, type AppDeps } from '../deps.js';
@@ -57,6 +58,7 @@ export function tripImportRoutes(deps: AppDeps): Router {
     const ids = await deps.db.$transaction(
       async (tx) => {
         const out: string[] = [];
+        const depot = await returnFor(tx, companyId, undefined);
         for (const t of ready) {
           const trip = await tx.trip.create({
             data: {
@@ -73,6 +75,7 @@ export function tripImportRoutes(deps: AppDeps): Router {
             },
             select: { id: true },
           });
+          if (depot) await ensureReturn(tx, companyId, trip.id, depot);
           await scheduleRouting(tx, routing, trip.id);
           out.push(trip.id);
         }

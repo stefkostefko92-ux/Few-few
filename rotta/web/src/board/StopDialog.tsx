@@ -124,7 +124,7 @@ export function StopDialog({
             )}
           </dl>
           <div className="flex flex-wrap gap-2 pt-2">
-            {s.status === 'DONE' && (
+            {s.status === 'DONE' && s.kind !== 'RETURN' && (
               <a
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 font-semibold hover:border-ink-3"
                 href={`/api/v1/stops/${s.id}/pod.pdf`}

@@ -1,6 +1,7 @@
 package eu.carbonstealth.rotta.ui
 
 import androidx.compose.runtime.Immutable
+import eu.carbonstealth.rotta.data.RETURN_KIND
 import eu.carbonstealth.rotta.data.StopView
 import eu.carbonstealth.rotta.data.TripEntity
 
@@ -46,7 +47,8 @@ object Orders {
                 TripCard(
                     trip = t,
                     lines = own.filter { it.commessaId != null }.groupBy { it.commessaId }.values.map(::lineOf),
-                    looseStops = own.count { it.commessaId == null },
+                    // The return to base (server inv. 89) is a stop of the trip, not one the office added by hand.
+                    looseStops = own.count { it.commessaId == null && it.kind != RETURN_KIND },
                     done = own.count(::closed),
                     total = own.size,
                 )

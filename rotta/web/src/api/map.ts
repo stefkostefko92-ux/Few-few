@@ -8,7 +8,7 @@ import { Live, type AccessPurpose } from './schemas';
 const MapStop = z.object({
   id: z.string(),
   seq: z.number(),
-  kind: z.enum(['PICKUP', 'DELIVERY']),
+  kind: z.enum(['PICKUP', 'DELIVERY', 'RETURN']),
   name: z.string(),
   city: z.string().nullable().optional(),
   status: z.enum(['PENDING', 'DONE', 'FAILED']),

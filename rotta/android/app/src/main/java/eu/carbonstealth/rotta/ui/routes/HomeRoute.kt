@@ -39,7 +39,6 @@ import eu.carbonstealth.rotta.notify.NotificationAsk
 import eu.carbonstealth.rotta.tracking.LocationPermission
 import eu.carbonstealth.rotta.tracking.TrackingService
 import eu.carbonstealth.rotta.ui.AppViewModel
-import eu.carbonstealth.rotta.ui.Intents
 import eu.carbonstealth.rotta.ui.components.MapScreen
 import eu.carbonstealth.rotta.ui.home.CommesseContent
 import eu.carbonstealth.rotta.ui.home.DocumentsContent
@@ -144,7 +143,6 @@ fun HomeRoute(
     }
     val todayActions = TodayActions(
         openStop = openStop,
-        navigate = { Intents.navigate(ctx, it) },
         startTrip = { startTrip(it) },
         pause = { app.pause(it) },
         resume = { app.resume(it) },

@@ -325,7 +325,7 @@
 
 ### Км и време до спирката (М4; сървър: инв. 59)
 
-39. **„41,2 km · circa 46 min“ до следващата спирка.** На „Fermate“ и на спирката. Докато курсът се споделя (отворена
+39. **„41,2 km · circa 46 min“ до следващата спирка.** На „Fermate“ — в реда на първата чакаща спирка — и на спирката. Докато курсът се споделя (отворена
     сесия, не на пауза — шофьорът вече е приел споделянето за курса), телефонът взима позицията само на екрана и
     я праща веднъж в тялото на `POST /route`; отговорът се пази в паметта 2 мин, позицията — никъде. Иначе —
     планираната отсечка от предишната спирка („Tratta prevista“), ако сървърът я има. Без OSRM на сървъра — само
@@ -400,10 +400,13 @@
     полетата са `null` по подразбиране). 5 езика, снимки с Roborazzi. `R`
 
 46. **Разделите са Fermate · Commesse · Documenti · Opzioni, в този ред; отваря се „Fermate“** (М22). `R`
-    - **Fermate.** Първият екран е денят: марката, синхронизацията, курсът, капсулата за позицията, картите
-      (известия, проверка, км, обновяване), следващата спирка с „Naviga“ и действията на курса. Под него е целият
-      списък със спирките и кодът на commessa-та при всяка; „Poi …“ слиза до списъка. Бутонът горе отваря
-      „Opzioni“. Отделен раздел „Oggi“ няма.
+    - **Fermate** (М26). Горе: марката, синхронизацията, курсът, капсулата за позицията (с „Inizia viaggio“),
+      картите (известия, проверка, км, обновяване); „Viaggio completato“ с „Termina viaggio“, когато всичко е
+      затворено. Веднага под тях — списъкът със спирките по ред. Голяма плоча със следващата спирка няма. Всеки
+      ред: номерът, картинката на вида (икона в цветна плочка и думата под нея — Carico `Outbox`, Scarico
+      `MoveToInbox`, Rientro in sede `Warehouse`; цветът не е единственият знак), името, адресът, часът,
+      commessa-та и състоянието с икона и дума. Непознат вид от по-нов сървър се показва като Scarico
+      (`StopKind.of`). Бутонът горе отваря „Opzioni“. Отделен раздел „Oggi“ няма.
     - **Commesse.** „Oggi e prossimi giorni“: курсовете от днес нататък и курсът в ход от предишен ден, без
       отменените, по дата. Във всеки курс — денят („Oggi“, „Domani“ или датата), камионът, приключени/всички
       спирки и по ред на commessa: „Commessa 41/2026 · rif. …“, товарене → разтоварване, стоката, „Per conto di“,
@@ -425,6 +428,11 @@
       товаренията без commessa преди нея. Доставка от commessa без свое товарене няма произход — приложението не
       гадае връзка, която офисът не е направил (`Orders.originOf`).
     Долу е големият бутон „Completa consegna“ / „Completa ritiro“ и „Problema“.
+    - **„Rientro in sede“ (М26; сървър: инв. 89).** Спирка от вид `RETURN` показва града, км и време, „Naviga“ и
+      „Luogo“; без „Chiama“, „Scansiona“, закъснение, стока, нужди, „Per conto di“, наложен платеж и произход.
+      Долу — само „Sono arrivato in sede“: пуска `STOP_COMPLETE { outcomeCode: DONE }` в опашката, без екрана
+      „Completa“, снимки и подпис. После идва „Termina viaggio“ както досега. Rientro не се брои в „Le mie
+      consegne“ и в commesse. `R` (`StopKindTest`, `ArriveAtBaseTest`)
     - **„Letta“ само при включена настройка на фирмата** (`profile.readReceipts: { noticeDate } | null`; изключена
       по подразбиране). Отварянето на PENDING спирка пуска `STOP_READ { opId, stopId, version }` в опашката —
       веднъж на версия: не и ако сървърът вече има тази версия (`readVersion ≥ version`) или тя чака в опашката.
@@ -446,9 +454,9 @@
 | --- | --- |
 | Accedi | Език (5), имейл и парола, „Scansiona il codice“ (ML Kit), „Inserisci il codice“, „Prova la demo“ (само демо билд) |
 | Nuova password | Текуща (временна) парола, нова, повторение, правилата на живо, „Salva“, „Esci“ |
-| Fermate | Денят: курсът, капсула за позицията (в курс / пауза), следващата спирка в стъклена плоча (прозорец, колети, наложен платеж), „Naviga“, „Apri fermata“, „Inizia viaggio“; под него всички спирки по ред, със статус, commessa и чакащите операции |
+| Fermate | Денят: курсът, капсула за позицията (в курс / пауза, „Inizia viaggio“), картите; веднага под тях всички спирки по ред — картинка на вида (Carico / Scarico / Rientro in sede), статус, commessa и чакащите операции |
 | Commesse | „Oggi e prossimi giorni“ (курсовете с commesse) и „Cronologia“ („I miei viaggi“, „Le mie consegne“) |
-| Fermata | Градът, „Naviga“ (`geo:`), „Chiama“ (`tel:`, ако има телефон), „Scansiona“; Luogo, Orari, Caratteristiche, Merce (m. pianale), Per conto di, наложен платеж, бележка от офиса, колети, Origine del carico; „Letta“; „Completa“ и „Problema“ (инв. 47) |
+| Fermata | Градът, „Naviga“ (`geo:`), „Chiama“ (`tel:`, ако има телефон), „Scansiona“; Luogo, Orari, Caratteristiche, Merce (m. pianale), Per conto di, наложен платеж, бележка от офиса, колети, Origine del carico; „Letta“; „Completa“ и „Problema“; при Rientro — само „Sono arrivato in sede“ (инв. 47) |
 | Completa | Резултат (Consegnato/Ritirato, Parziale, Rifiutato, Assente), снимки, скан на DDT, подпис, събрана сума, бележка |
 | Documenti | Снимките, скановете и подписите от днес и дали са изпратени |
 | Opzioni | „Posizione e privacy“: състояние, „Pausa“/„Fine viaggio“, „Cosa vede l'azienda“ (с „Conferma di lettura“), „Le mie posizioni“; „App“: „Avvisi“, „Aspetto“, „Informazioni“, „Scollega il telefono“ |
@@ -458,6 +466,7 @@
 | Резултат | Операция | `outcomeCode` |
 | --- | --- | --- |
 | Consegnato / Ritirato | `STOP_COMPLETE` | `DONE` |
+| Sono arrivato in sede (Rientro) | `STOP_COMPLETE` | `DONE` |
 | Parziale | `STOP_COMPLETE` | `PARTIAL` |
 | Rifiutato | `STOP_FAIL` | `REFUSED` |
 | Assente | `STOP_FAIL` | `ABSENT` |
