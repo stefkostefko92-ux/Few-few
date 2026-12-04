@@ -3,8 +3,9 @@
  * Всяко твърдение е за нещо, което Rotta прави днес — без числа за клиенти и без обещания за класиране.
  */
 export type LandingLang = 'it' | 'en' | 'bg';
+/** Страниците на функциите (SPEC инв. 88) — същите id като в `site.ts`. */
+export type LandingFeature = 'driver-app' | 'gps' | 'invoicing' | 'tacho' | 'cmr' | 'planning';
 export const LANDING_LANGS: LandingLang[] = ['it', 'en', 'bg'];
-export const LANDING_PATH: Record<LandingLang, string> = { it: '/', en: '/en/', bg: '/bg/' };
 
 export type LandingIcon =
   | 'ShieldPerson'
@@ -22,8 +23,7 @@ export interface LandingText {
   title: string;
   description: string;
   keywords: string[];
-  skip: string;
-  nav: { flow: string; rules: string; pricing: string; faq: string; login: string; menu: string };
+  nav: { flow: string; pricing: string; faq: string };
   hero: {
     h1: string;
     lead: string;
@@ -35,9 +35,18 @@ export interface LandingText {
   flow: {
     h2: string;
     lead: string;
-    steps: { title: string; text: string; img?: { src: string; alt: string } }[];
+    steps: {
+      title: string;
+      text: string;
+      feature?: LandingFeature;
+      img?: { src: string; alt: string };
+    }[];
   };
-  rules: { h2: string; lead: string; items: { icon: LandingIcon; title: string; text: string }[] };
+  rules: {
+    h2: string;
+    lead: string;
+    items: { icon: LandingIcon; title: string; text: string; feature?: LandingFeature }[];
+  };
   pricing: {
     h2: string;
     lead: string;
@@ -51,12 +60,4 @@ export interface LandingText {
   };
   faq: { h2: string; items: { q: string; a: string }[] };
   contact: { h2: string; text: string; mail: string; call: string; subject: string };
-  footer: {
-    product: string;
-    conditions: string;
-    dpa: string;
-    security: string;
-    updated: string;
-    languages: string;
-  };
 }

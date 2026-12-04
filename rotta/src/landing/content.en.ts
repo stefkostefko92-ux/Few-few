@@ -15,14 +15,10 @@ export const landingEn: LandingText = {
     'CMR consignment note',
     'Carbon Stealth',
   ],
-  skip: 'Skip to content',
   nav: {
     flow: 'How it works',
-    rules: 'Rules',
     pricing: 'Pricing',
     faq: 'Questions',
-    login: 'Sign in',
-    menu: 'Sections',
   },
   hero: {
     h1: 'A trip is a line. Every stop, a proof of delivery.',
@@ -38,10 +34,12 @@ export const landingEn: LandingText = {
     lead: 'Four steps, the same as every day. No paper to copy out at the end of the day.',
     steps: [
       {
+        feature: 'planning',
         title: 'Plan',
         text: 'Create the trip with stops, customer and price, or import orders from a CSV file. Rotta works out kilometres and times between stops.',
       },
       {
+        feature: 'driver-app',
         title: 'Drive',
         text: 'The driver sees the trip on the phone, navigates to the stop and chats with the office. No signal is fine: data is sent as soon as it returns.',
         img: {
@@ -58,6 +56,7 @@ export const landingEn: LandingText = {
         },
       },
       {
+        feature: 'invoicing',
         title: 'Invoice',
         text: 'From delivered trips you generate the Italian e-invoice XML (FatturaPA), ready to upload to SdI, and see each trip’s margin.',
       },
@@ -69,11 +68,13 @@ export const landingEn: LandingText = {
     items: [
       {
         icon: 'ShieldPerson',
+        feature: 'gps',
         title: 'GPS only during the trip',
         text: 'Position is recorded only while a trip is open, with breaks and a notice for the driver, who can see their own data. The employer sets the rules.',
       },
       {
         icon: 'History',
+        feature: 'tacho',
         title: 'Tachograph',
         text: 'Import the driver card file and see driving times, rests and possible infringements under Regulation (EC) 561/2006, as an indication.',
       },
@@ -84,11 +85,13 @@ export const landingEn: LandingText = {
       },
       {
         icon: 'Description',
+        feature: 'cmr',
         title: 'Consignment note and CMR',
         text: 'A PDF in three originals for every delivery, a CMR when pickup and delivery are in different countries; structured data for eFTI platforms.',
       },
       {
         icon: 'Payments',
+        feature: 'invoicing',
         title: 'FatturaPA',
         text: 'XML checked against the official schema, sequential numbering, split payment and the VAT treatments used in transport.',
       },
@@ -151,13 +154,5 @@ export const landingEn: LandingText = {
     mail: 'Email info@carbonstealth.eu',
     call: 'Call +359 877 414 874',
     subject: 'Rotta — trial request',
-  },
-  footer: {
-    product: 'Rotta is a product of',
-    conditions: 'Subscription terms (PDF, Italian)',
-    dpa: 'Data processing agreement, art. 28 GDPR (PDF, Italian)',
-    security: 'Security',
-    updated: 'Last updated',
-    languages: 'Language',
   },
 };

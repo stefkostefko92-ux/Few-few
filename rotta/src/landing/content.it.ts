@@ -15,14 +15,10 @@ export const landingIt: LandingText = {
     'lettera di vettura CMR',
     'Carbon Stealth',
   ],
-  skip: 'Vai al contenuto',
   nav: {
     flow: 'Come funziona',
-    rules: 'Regole',
     pricing: 'Prezzi',
     faq: 'Domande',
-    login: 'Accedi',
-    menu: 'Sezioni',
   },
   hero: {
     h1: 'Il viaggio è una linea. Ogni tappa, una prova di consegna.',
@@ -42,10 +38,12 @@ export const landingIt: LandingText = {
     lead: 'Quattro passaggi, gli stessi di ogni giorno. Nessun foglio da ricopiare a fine giornata.',
     steps: [
       {
+        feature: 'planning',
         title: 'Pianifica',
         text: 'Crei il viaggio con tappe, committente e prezzo, oppure importi gli ordini da un file CSV. Rotta calcola chilometri e tempi tra le tappe.',
       },
       {
+        feature: 'driver-app',
         title: 'Parti',
         text: 'L’autista vede il viaggio sul telefono, naviga verso la tappa e ti scrive in chat. Senza rete va bene: i dati partono appena torna il segnale.',
         img: {
@@ -62,6 +60,7 @@ export const landingIt: LandingText = {
         },
       },
       {
+        feature: 'invoicing',
         title: 'Fattura',
         text: 'Dai viaggi consegnati generi la fattura elettronica in XML (FatturaPA), pronta da caricare allo SdI, e vedi il margine di ogni viaggio.',
       },
@@ -73,11 +72,13 @@ export const landingIt: LandingText = {
     items: [
       {
         icon: 'ShieldPerson',
+        feature: 'gps',
         title: 'GPS solo durante il viaggio',
         text: 'La posizione si registra solo a viaggio aperto, con pause e informativa per l’autista, che vede i propri dati. Le regole le imposta il titolare.',
       },
       {
         icon: 'History',
+        feature: 'tacho',
         title: 'Tachigrafo',
         text: 'Importi il file della carta conducente e vedi tempi di guida, riposi e possibili infrazioni secondo il Reg. (CE) 561/2006, a titolo indicativo.',
       },
@@ -88,11 +89,13 @@ export const landingIt: LandingText = {
       },
       {
         icon: 'Description',
+        feature: 'cmr',
         title: 'Lettera di vettura e CMR',
         text: 'PDF in tre originali per ogni consegna, CMR quando carico e consegna sono in Paesi diversi; dati strutturati per le piattaforme eFTI.',
       },
       {
         icon: 'Payments',
+        feature: 'invoicing',
         title: 'FatturaPA',
         text: 'XML verificato sullo schema ufficiale, numerazione progressiva, scissione dei pagamenti e i regimi IVA del trasporto.',
       },
@@ -155,13 +158,5 @@ export const landingIt: LandingText = {
     mail: 'Scrivi a info@carbonstealth.eu',
     call: 'Chiama +359 877 414 874',
     subject: 'Rotta — richiesta di prova',
-  },
-  footer: {
-    product: 'Rotta è un prodotto di',
-    conditions: 'Condizioni di abbonamento (PDF)',
-    dpa: 'Accordo sul trattamento dei dati, art. 28 GDPR (PDF)',
-    security: 'Sicurezza',
-    updated: 'Aggiornato il',
-    languages: 'Lingua',
   },
 };

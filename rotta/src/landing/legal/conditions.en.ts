@@ -1,0 +1,185 @@
+import type { Block } from '../../contract/document.js';
+import { SUPPLIER } from '../../contract/supplier.js';
+import { TRANSLATED_VERSION, supplierLineEn } from './common.js';
+
+/**
+ * Courtesy translation of the subscription conditions (`src/contract/conditions.ts`, public version without client
+ * data). Same blocks and numbering as the Italian; the Italian text prevails. Reviewed by a human before launch.
+ */
+export function conditionsEn(): Block[] {
+  const b: Block[] = [];
+  const h = (text: string) => b.push({ k: 'h2', text });
+  const p = (lead: string, text: string) => b.push({ k: 'p', lead, text });
+
+  b.push({ k: 'title', text: 'Rotta subscription agreement' });
+  b.push({ k: 'subtitle', text: `General terms, version ${TRANSLATED_VERSION}` });
+  b.push({
+    k: 'p',
+    lead: 'Supplier:',
+    text: `${supplierLineEn()} (the “Supplier”).`,
+    left: true,
+  });
+  b.push({
+    k: 'p',
+    lead: 'Customer:',
+    text: 'the business that accepts these terms online on the “Subscription” page or when activating the account, identified by the VAT number or EIK it provides (the “Customer”).',
+  });
+
+  h('1. Subject matter and conclusion of the contract');
+  p(
+    '1.1',
+    'The Supplier makes Rotta available to the Customer: a cloud transport management system with an Android app for drivers, in the version available at the time of use. Rotta is a business-to-business (B2B) service: consumer protection rules, including the 14-day right of withdrawal, do not apply.',
+  );
+  p(
+    '1.2',
+    'Subscriptions are open to businesses with a VAT number valid in the European Commission’s VIES system at the time of the order, Bulgarian or from another EU Member State, and to Bulgarian businesses not registered for VAT, identified by their EIK.',
+  );
+  p(
+    '1.3',
+    'The Contract is concluded when the account holder, having seen the summary (plan, Period, amounts, VAT treatment, invoicing details) and ticked acceptance of these terms and of the Art. 28 GDPR agreement, pays and Revolut confirms the payment (art. 4.3). Until payment, details can be corrected in the form. The Supplier archives the accepted version with date and time.',
+  );
+  p(
+    '1.4',
+    'The same terms and the Art. 28 GDPR agreement are accepted by the account holder when the account is activated (invitation), before any data is processed. Language of the contract: Italian.',
+  );
+  p(
+    '1.5',
+    '“Contract” means the relationship governed by these terms; “Period” means the time paid in advance under a plan.',
+  );
+
+  h('2. Free trial');
+  p(
+    '2.1',
+    'The Customer’s account is created from the Supplier’s invitation. The trial lasts 30 days from the invitation, unless the invitation states another duration, and requires no payment details.',
+  );
+  p(
+    '2.2',
+    'The trial is a time-limited evaluation version: the switching obligations in art. 6.4–6.6 do not apply during the trial (art. 31(2)–(3) of Regulation (EU) 2023/2854). Data export remains available in any case.',
+  );
+  p(
+    '2.3',
+    'At the end of the trial, without a paid Period, the service becomes read-only (art. 6).',
+  );
+
+  h('3. Plans and prices');
+  p(
+    '3.1',
+    'Each plan states the maximum number of active drivers, the duration (from 1 to 36 months) and the price of the whole Period, excluding VAT. The prices shown on the “Subscription” page at the time of the order apply.',
+  );
+  p(
+    '3.2',
+    'A plan with fewer drivers than those currently active cannot be chosen. A plan’s driver limit applies from the first day of its Period: a Period bought in advance does not change the limit of the current Period.',
+  );
+  p(
+    '3.3',
+    'The subscription is prepaid and does not renew automatically: at expiry the Customer decides whether to buy a new Period.',
+  );
+
+  h('4. Payment');
+  p(
+    '4.1',
+    'Payment takes place on the Revolut page (Revolut Bank UAB), with the methods Revolut offers. Card details do not pass through the Supplier’s systems.',
+  );
+  p(
+    '4.2',
+    'The amount is calculated by the Supplier: the plan price plus any VAT due (art. 5). The payment order is valid for 1 hour.',
+  );
+  p(
+    '4.3',
+    'The Period is activated when Revolut confirms payment of the exact amount. If a Period or a trial is running, the new Period starts when it ends; otherwise it starts immediately. The account holder receives an email confirmation with plan, Period, amounts, VAT treatment, invoicing details and the version of the terms accepted.',
+  );
+  p(
+    '4.4',
+    'If the payment differs from the order, arrives after the order has expired or the account is being closed, the Period is not activated automatically: the Supplier checks the case within 5 working days and either activates the Period or refunds the amount.',
+  );
+
+  h('5. VAT and invoice');
+  p(
+    '5.1',
+    'VAT number of another Member State valid in VIES: the service is invoiced under the reverse charge (art. 21(2) ZDDS; arts. 44 and 196 of Directive 2006/112/EC), without stating the tax or the rate (art. 114(4) ZDDS); the Customer accounts for VAT in its own State. The Supplier keeps the VIES consultation number.',
+  );
+  p(
+    '5.2',
+    'Bulgarian VAT number valid in VIES, or Bulgarian business not registered for VAT: Bulgarian VAT at 20 % (art. 66(1) ZDDS); for a non-registered business the invoice shows the EIK (art. 114(1)(8) ZDDS).',
+  );
+  p(
+    '5.3',
+    'The Supplier issues the invoice within 5 days of receiving payment (art. 113(4) ZDDS), with the details the Customer gives in the order; the Customer is responsible for their accuracy.',
+  );
+
+  h('6. Expiry, read-only mode, switching provider');
+  p(
+    '6.1',
+    'After the Period expires, the office can view and export data but cannot create or change trips. Drivers can finish trips already started. A new payment reactivates the service immediately.',
+  );
+  p(
+    '6.2',
+    'On expiry the Contract stays in force in read-only mode for 12 months. 30 days before the end the Supplier notifies the account holder by email; without a new Period the Contract ends and art. 6.4 applies. Until deletion the account holder can cancel the termination and renew.',
+  );
+  p(
+    '6.3',
+    'The Customer may request termination of the service at any time (“Settings” page, with password and verification code).',
+  );
+  p(
+    '6.4',
+    'From the termination request, or from the termination under art. 6.2, there is a transition of up to 30 days, during which the service stays available and the Supplier assists the switch to another provider or to the Customer’s own systems, followed by at least 30 more days for data retrieval: 60 days in total, after which the data is deleted as set out in art. 10 of Annex A (art. 25(2) of Regulation (EU) 2023/2854). Switching requires no notice.',
+  );
+  p(
+    '6.5',
+    'Exportable data: master data (drivers, vehicles, trailers, customers), trips and stops, proofs of delivery and files, recorded positions, messages, deadlines, driver card files and activities (the originals in the tacho/ folder), invoices (including the XML files in the fatture/ folder), trip costs, audit log. Format: tar.gz archive with the data.json file (JSON, UTF-8, one section per data type) and files in WebP format; the company logo as brand/logo.webp. Excluded: password hashes, TOTP secrets, encryption keys and access tokens (art. 26 of Regulation (EU) 2023/2854).',
+  );
+  p(
+    '6.6',
+    'Switching and export are free of charge. If the Customer switches before expiry, the unused prepaid Period is not refunded, except in the cases of art. 7.1 (art. 29(4) of Regulation (EU) 2023/2854).',
+  );
+  p(
+    '6.7',
+    'The service infrastructure is located in the European Union (Germany, netcup GmbH). The Supplier is established in Bulgaria; requests for access to data from authorities of third countries are refused unless an applicable international agreement exists and, where the law allows, are notified to the Customer (arts. 28 and 32 of Regulation (EU) 2023/2854).',
+  );
+
+  h('7. Refunds, disputes, liability');
+  p(
+    '7.1',
+    'Paid Periods are not refundable, except for: a) service availability below 99 % in a calendar month, excluding maintenance announced at least 48 hours in advance; b) withdrawal by the Customer because of an unfavourable change (art. 8.2); c) discontinuation of the service by the Supplier. In these cases the unused share is refunded pro rata by days, to the same payment method.',
+  );
+  p(
+    '7.2',
+    'If a payment dispute with the bank ends with the amount being returned to the Customer, the Supplier may end the Period paid with that amount from the date of the chargeback; the service becomes read-only (art. 6) and export remains available. The Supplier informs the account holder by email.',
+  );
+  p(
+    '7.3',
+    'Except for wilful misconduct or gross negligence, and without prejudice to the rights of data subjects (art. 82 GDPR), the Supplier’s liability is limited to the amount paid by the Customer in the 12 months before the event.',
+  );
+
+  h('8. Changes');
+  p('8.1', 'Price changes apply to subsequent orders; Periods already paid do not change.');
+  p(
+    '8.2',
+    'Changes to these terms are notified to the account holder by email 30 days in advance and require new acceptance at the next payment. If the Customer does not accept them, it may withdraw before the effective date with a pro rata refund of the unused Period. Changes do not affect the current Period, unless required by law.',
+  );
+
+  h('9. Personal data');
+  p(
+    '9.1',
+    'Processing of data on behalf of the Customer is governed by the Art. 28 GDPR agreement (Annex A).',
+  );
+  p(
+    '9.2',
+    `For data about the business and its contact persons (account holder, legal representative: name, email, role) the Supplier is the controller. Purposes: performance of the Contract, invoicing and tax obligations; legal basis: art. 6(1)(b) and (c) GDPR. Recipients: Revolut Bank UAB (payments), Sendinblue SAS (sending emails), the Supplier’s accounting and tax advisers. Retention: for the term of the Contract and then for the period required by Bulgarian tax and accounting law (art. 121(1) ZDDS). Data subjects have the rights in arts. 15–22 GDPR and may lodge a complaint with the Italian Data Protection Authority (Garante per la protezione dei dati personali) or the Bulgarian Commission for Personal Data Protection. Contact: ${SUPPLIER.privacyEmail}.`,
+  );
+
+  h('10. Governing law and jurisdiction');
+  p(
+    '10.1',
+    'The Contract is governed by Bulgarian law, without prejudice to the mandatory rules of EU law (including Regulation (EU) 2023/2854).',
+  );
+  p(
+    '10.2',
+    'The courts of Sofia, Bulgaria, have exclusive jurisdiction over any dispute (art. 25 of Regulation (EU) No 1215/2012).',
+  );
+  p(
+    '10.3',
+    'Contract documents: these terms and Annex A. For data protection matters, Annex A prevails.',
+  );
+  return b;
+}
