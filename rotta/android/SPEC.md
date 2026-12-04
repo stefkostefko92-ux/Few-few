@@ -417,7 +417,8 @@
       После „App“: известия, „Aspetto“, „Informazioni“, „Scollega il telefono“.
     - Иконите са от отрязания шрифт (Settings U+E8B8, Business U+E7EE, Warehouse U+EBB8); 5 езика.
 47. **Детайлът на спирката (М22c; сървър: инв. 84, 86).** Горе: видът, градът с едър шрифт, км и време,
-    „Naviga“, „Chiama“, „Scansiona“. После карти, само ако има данни:
+    „Naviga“, „Chiama“, „Scansiona“. „Naviga“ отваря навигатора, който шофьорът ползва (Google Maps, Waze… —
+    `geo:` intent); вграден навигатор няма (решение на собственика, 2026-12-04). После карти, само ако има данни:
     - „Luogo di scarico“ (при товарене „Luogo di carico“) — името и адресът; „Orari“ — прозорецът на клиента;
       „Segnala un ritardo“ (инв. 37);
     - „Caratteristiche“ — отметки в реда на сървъра (`TAIL_LIFT`, `PALLET_JACK`, `CRANE`, `FORKLIFT`,
@@ -431,7 +432,9 @@
     Долу е големият бутон „Completa consegna“ / „Completa ritiro“ и „Problema“.
     - **„Rientro in sede“ (М26; сървър: инв. 89).** Спирка от вид `RETURN` показва града, км и време, „Naviga“ и
       „Luogo“; без „Chiama“, „Scansiona“, закъснение, стока, нужди, „Per conto di“, наложен платеж и произход.
-      Долу — само „Sono arrivato in sede“: пуска `STOP_COMPLETE { outcomeCode: DONE }` в опашката, без екрана
+      Долу — само „Sono arrivato in sede“. Пита веднъж („Confermi il rientro in sede?“ — „Sì, sono in sede“ /
+      „Annulla“), защото Rientro не се отваря отново от телефона и като последна приключва курса (решение на
+      собственика, 2026-12-04). Потвърждението пуска `STOP_COMPLETE { outcomeCode: DONE }` в опашката, без екрана
       „Completa“, снимки и подпис. Втори тап, докато първият е в опашката, не прави нищо. Формата „Completa“ не
       се отваря за Rientro (връща назад). После идва „Termina viaggio“ както досега. Rientro не се брои в „Le mie
       consegne“ и в commesse. `R` (`StopKindTest`, `ArriveAtBaseTest`)

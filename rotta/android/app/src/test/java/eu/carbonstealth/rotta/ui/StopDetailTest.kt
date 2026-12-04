@@ -5,6 +5,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import eu.carbonstealth.rotta.data.StopView
 import eu.carbonstealth.rotta.ui.stop.StopActions
@@ -44,6 +45,26 @@ class StopDetailTest {
         for (absent in listOf("Problema", "Completa consegna", "Chiama", "Scansiona i colli", "Orari")) {
             assertEquals(absent, 0, count(absent))
         }
+    }
+
+    @Test fun `arriving at base asks once before it closes the return`() {
+        var arrived = 0
+        compose.setContent {
+            StopContent(
+                Samples.homeStop, Samples.homeStop.seq, Samples.stops.size, emptyList(),
+                StopActions(noop, {}, {}, noop, noop, noop, arriveAtBase = { arrived++ }),
+            )
+        }
+        compose.onNodeWithText("Sono arrivato in sede").performClick()
+        compose.onNodeWithText("Confermi il rientro in sede?").assertIsDisplayed()
+        assertEquals("no tap closes it before the answer", 0, arrived)
+        compose.onNodeWithText("Annulla").performClick()
+        assertEquals(0, count("Confermi il rientro in sede?"))
+        assertEquals(0, arrived)
+        compose.onNodeWithText("Sono arrivato in sede").performClick()
+        compose.onNodeWithText("Sì, sono in sede").performClick()
+        assertEquals(1, arrived)
+        assertEquals(0, count("Confermi il rientro in sede?"))
     }
 
     @Test fun `Letta is shown for an open stop read under a company that turned it on`() {

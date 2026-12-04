@@ -16,6 +16,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -40,6 +44,7 @@ import eu.carbonstealth.rotta.ui.components.TileButton
 import eu.carbonstealth.rotta.ui.components.bottomScrim
 import eu.carbonstealth.rotta.ui.home.KindChip
 import eu.carbonstealth.rotta.ui.home.Notice
+import eu.carbonstealth.rotta.ui.routes.GlassDialog
 import eu.carbonstealth.rotta.ui.theme.GlassPanel
 import eu.carbonstealth.rotta.ui.theme.Icons
 import eu.carbonstealth.rotta.ui.theme.Palette
@@ -69,7 +74,7 @@ data class StopDetailUi(
 /**
  * „Dettaglio“ of a stop (android/SPEC inv. 47): the city and the km on top, then the place, the times, what the
  * place needs, the goods, on whose behalf, the office note and where the load comes from; the big button at the
- * bottom closes the stop. The return to base has only the place, „Naviga“ and „Sono arrivato in sede“.
+ * bottom closes the stop. The return to base has only the place, „Naviga“ and „Sono arrivato in sede“ (asked once).
  */
 @Composable
 fun StopContent(
@@ -135,11 +140,31 @@ fun StopContent(
     }
 }
 
-/** The return to base: one big button, no „Completa“ and no „Problema“ — there is nothing to hand over. */
+/**
+ * The return to base: one big button, no „Completa“ and no „Problema“ — there is nothing to hand over. It asks once
+ * before closing: the return cannot be reopened from the phone and, as the last stop, it ends the trip.
+ */
 @Composable
 private fun ArriveBar(arrive: () -> Unit, modifier: Modifier) {
+    var asking by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxWidth().bottomScrim().padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp)) {
-        PrimaryButton(stringResource(R.string.arrived_at_base), Icons.Warehouse, arrive, Modifier.fillMaxWidth())
+        PrimaryButton(stringResource(R.string.arrived_at_base), Icons.Warehouse, { asking = true }, Modifier.fillMaxWidth())
+    }
+    if (asking) {
+        GlassDialog(stringResource(R.string.arrive_confirm_title), { asking = false }) {
+            Text(stringResource(R.string.arrive_confirm_text), style = RottaType.Body)
+            PrimaryButton(
+                stringResource(R.string.arrive_confirm_ok),
+                Icons.Warehouse,
+                {
+                    asking = false
+                    arrive()
+                },
+                Modifier.fillMaxWidth(),
+                height = 56.dp,
+            )
+            GlassButton(stringResource(R.string.cancel), null, { asking = false }, Modifier.fillMaxWidth())
+        }
     }
 }
 

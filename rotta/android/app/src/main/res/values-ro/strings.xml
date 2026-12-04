@@ -71,6 +71,9 @@
     <string name="kind_pickup">Încărcare</string>
     <string name="kind_return">Întoarcere la bază</string>
     <string name="arrived_at_base">Am ajuns la bază</string>
+    <string name="arrive_confirm_title">Confirmi întoarcerea la sediu?</string>
+    <string name="arrive_confirm_text">Întoarcerea se închide și nu mai poate fi redeschisă din telefon.</string>
+    <string name="arrive_confirm_ok">Da, sunt la sediu</string>
     <string name="place_return">Baza firmei</string>
     <string name="window_by">până la %s</string>
     <string name="window_from">de la %s</string>

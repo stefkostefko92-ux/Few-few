@@ -78,6 +78,9 @@
     <string name="kind_pickup">Carico</string>
     <string name="kind_return">Rientro in sede</string>
     <string name="arrived_at_base">Sono arrivato in sede</string>
+    <string name="arrive_confirm_title">Confermi il rientro in sede?</string>
+    <string name="arrive_confirm_text">Il rientro si chiude e non si può riaprire dal telefono.</string>
+    <string name="arrive_confirm_ok">Sì, sono in sede</string>
     <string name="place_return">Sede dell\'azienda</string>
     <string name="window_by">entro le %s</string>
     <string name="window_from">dalle %s</string>

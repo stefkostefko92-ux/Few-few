@@ -71,6 +71,9 @@
     <string name="kind_pickup">Carga</string>
     <string name="kind_return">Regreso a la base</string>
     <string name="arrived_at_base">Llegué a la base</string>
+    <string name="arrive_confirm_title">¿Confirmas el regreso a la base?</string>
+    <string name="arrive_confirm_text">El regreso se cierra y no se puede reabrir desde el teléfono.</string>
+    <string name="arrive_confirm_ok">Sí, estoy en la base</string>
     <string name="place_return">Base de la empresa</string>
     <string name="window_by">antes de las %s</string>
     <string name="window_from">desde las %s</string>

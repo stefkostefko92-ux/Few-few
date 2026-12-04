@@ -68,6 +68,9 @@
     <string name="kind_pickup">Товарене</string>
     <string name="kind_return">Връщане в базата</string>
     <string name="arrived_at_base">Пристигнах в базата</string>
+    <string name="arrive_confirm_title">Потвърждаваш ли връщането в базата?</string>
+    <string name="arrive_confirm_text">Връщането се затваря и не може да се отвори отново от телефона.</string>
+    <string name="arrive_confirm_ok">Да, в базата съм</string>
     <string name="place_return">Базата на фирмата</string>
     <string name="window_by">до %s</string>
     <string name="window_from">от %s</string>
