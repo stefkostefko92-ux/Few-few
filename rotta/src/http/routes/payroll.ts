@@ -1,6 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { MonthParam } from '../../domain/month.js';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { CONTRACT_VERSION } from '../../contract/document.js';
@@ -17,7 +16,7 @@ import {
 } from '../../payroll/config.js';
 import { loadDriverInfo, requireInfoContact } from '../../payroll/info.js';
 import { audit } from '../../services/audit.js';
-import { HttpError, badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
+import { badRequest, conflict, notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import {
   companyOf,
   employeesOnly,
@@ -235,10 +234,7 @@ export function payrollRoutes(deps: AppDeps): Router {
         });
       });
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new HttpError(409, 'PAYROLL_CODE_TAKEN');
-      }
-      throw e;
+      conflictOnUnique('PAYROLL_CODE_TAKEN')(e);
     }
     res.json({ ok: true });
   });

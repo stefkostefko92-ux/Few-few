@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
+import { optText } from '../../domain/registry-schemas.js';
 import { MAX_LOADING_DM, STOP_NEEDS, normalizeNeeds } from '../../domain/stop-needs.js';
 import { conflict, notFound } from '../errors.js';
 import type { Tx } from '../deps.js';
 
 /** Схемите и проверките на курса и спирките — общи за промяната по полета и за записа наведнъж (инв. 55). */
 
-export const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 export const dateOnly = z.iso.date().transform((d) => new Date(`${d}T00:00:00Z`));
 const instant = z.iso.datetime({ offset: true }).transform((d) => new Date(d));
 

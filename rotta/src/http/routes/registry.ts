@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
 import {
   CustomerBody,
   CustomerIds,
@@ -8,12 +7,9 @@ import {
   VehicleBody,
 } from '../../domain/registry-schemas.js';
 import { audit, diff } from '../../services/audit.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
-
-const isUnique = (e: unknown): boolean =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 export function registryRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -48,8 +44,7 @@ export function registryRoutes(deps: AppDeps): Router {
         });
         res.status(201).json({ item });
       } catch (e) {
-        if (isUnique(e)) throw conflict('PLATE_EXISTS');
-        throw e;
+        conflictOnUnique('PLATE_EXISTS')(e);
       }
     });
 
@@ -71,8 +66,7 @@ export function registryRoutes(deps: AppDeps): Router {
         });
         res.json({ item });
       } catch (e) {
-        if (isUnique(e)) throw conflict('PLATE_EXISTS');
-        throw e;
+        conflictOnUnique('PLATE_EXISTS')(e);
       }
     });
   }

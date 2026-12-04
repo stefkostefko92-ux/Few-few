@@ -1,4 +1,5 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { isUniqueViolation } from '../db-errors.js';
 import { MAX_FAILED_LOGINS, lockMinutes } from '../auth/lockout.js';
 import { generateTempPassword, hashPassword } from '../auth/password.js';
 import type { Tx } from '../http/deps.js';
@@ -20,9 +21,6 @@ export class AccountError extends Error {
     super(code);
   }
 }
-
-const isUnique = (e: unknown): boolean =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 /**
  * Грешна парола брои към заключването (инв. 5) — общо за офиса и телефона. Атомарно в SQL (инв. 45): паралелни
@@ -91,7 +89,7 @@ export async function createDriverAccount(
       },
     })
     .catch((e: unknown) => {
-      throw isUnique(e) ? new AccountError('EMAIL_TAKEN') : e;
+      throw isUniqueViolation(e) ? new AccountError('EMAIL_TAKEN') : e;
     });
   await tx.membership.create({
     data: { userId: user.id, companyId: input.companyId, role: 'DRIVER' },

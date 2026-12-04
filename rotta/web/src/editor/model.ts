@@ -9,6 +9,7 @@ import {
   parseEuroToCents,
   parseKgToGrams,
   parseMetersToDm,
+  orNull,
 } from '@/lib/format';
 import { needsOf, type StopNeed } from './needs';
 
@@ -182,8 +183,6 @@ export type DraftErrors = Partial<
     true
   >
 >;
-
-const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
 
 /** Провинцията с главни букви; записаната остава, ако е същата без значение от регистъра. */
 function provinceOf(input: string, saved: string | null | undefined): string | null {

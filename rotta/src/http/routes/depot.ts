@@ -5,7 +5,7 @@ import { audit } from '../../services/audit.js';
 import { HttpError, parse } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
-import { optText } from './trip-schema.js';
+import { optText } from '../../domain/registry-schemas.js';
 
 /**
  * Базата на фирмата за „Rientro in sede“ (SPEC инв. 89): адресът, в който се връщат камионите, и дали всеки нов

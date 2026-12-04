@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
@@ -9,7 +8,15 @@ import { audit } from '../../services/audit.js';
 import { readApkManifest } from '../../services/apk-manifest.js';
 import { publishReleaseJson, receiveFile } from '../../services/apk-upload.js';
 import { Reauth } from '../../settings/schema.js';
-import { badRequest, conflict, HttpError, notFound, parse, uuidParam } from '../errors.js';
+import {
+  badRequest,
+  conflict,
+  HttpError,
+  notFound,
+  parse,
+  uuidParam,
+  conflictOnUnique,
+} from '../errors.js';
 import { officeOf, requirePlatformAdmin } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
@@ -98,10 +105,7 @@ export function masterReleaseRoutes(deps: AppDeps): Router {
       res.status(201).json({ release: created });
     } catch (e) {
       await rm(part, { force: true });
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw conflict('VERSION_EXISTS');
-      }
-      throw e;
+      conflictOnUnique('VERSION_EXISTS')(e);
     }
   });
 

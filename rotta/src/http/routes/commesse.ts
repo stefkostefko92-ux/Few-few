@@ -12,7 +12,8 @@ import {
 import { badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { eventsOf, nowOf, type AppDeps, type Tx } from '../deps.js';
-import { StopBody, assertCustomer, dateOnly, optText } from './trip-schema.js';
+import { optText } from '../../domain/registry-schemas.js';
+import { StopBody, assertCustomer, dateOnly } from './trip-schema.js';
 
 /**
  * Commesse — поръчките на клиентите, въведени от офиса (SPEC инв. 84). Четене VIEWER+, запис DISPATCHER+;

@@ -7,6 +7,7 @@ import { buildConsignment, type CarrierData, type TripData } from '../../documen
 import { consignmentPdf, type SignatureImage } from '../../documents/pdf.js';
 import { loadImage } from '../../services/attachments.js';
 import { audit } from '../../services/audit.js';
+import { optText } from '../../domain/registry-schemas.js';
 import { loadPayrollSettings } from '../../payroll/config.js';
 import { requireInfoContact } from '../../payroll/info.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
@@ -25,7 +26,6 @@ import { assertFiles } from './files.js';
  * данните на курса в JSON за eFTI платформа. Rotta не е сертифицирана eFTI платформа — JSON-ът го казва.
  */
 
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 const code = (max: number) => z.string().trim().toUpperCase().max(max).nullable().optional();
 const ProfileBody = z
   .strictObject({

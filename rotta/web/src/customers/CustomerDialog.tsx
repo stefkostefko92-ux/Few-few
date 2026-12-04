@@ -9,6 +9,7 @@ import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
+import { orNull } from '@/lib/format';
 
 type Form = {
   name: string;
@@ -70,7 +71,6 @@ const FIX: Partial<Record<TextKey, MessageKey>> = {
   country: 'company.err.country',
   postalCode: 'customers.err.postalCode',
 };
-const orNull = (v: string) => (v.trim() ? v.trim() : null);
 
 /** Нов клиент или промяна: грешното поле казва какво не е наред, останалото остава написано. */
 export function CustomerDialog({

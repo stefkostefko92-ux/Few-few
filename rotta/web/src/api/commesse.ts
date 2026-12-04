@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { api, upload } from './client';
+import { api, csvBlob, upload } from './client';
 import type { StopInput } from './trip-save';
 import { ImportError, IMPORT_TEMPLATE } from './portal';
 import { CargoKind, TripDetail, TripStatus } from './schemas';
@@ -190,13 +190,16 @@ export const CommesseDryRun = z.object({
   ),
 });
 
-const csv = (body: string) => new Blob([body], { type: 'text/csv' });
 export const checkCommesseImport = (body: string) =>
-  upload('/commesse/import?dryRun=1', csv(body), CommesseDryRun);
+  upload('/commesse/import?dryRun=1', csvBlob(body), CommesseDryRun);
 
 export const useImportCommesse = () =>
   useCommessaMutation((body: string) =>
-    upload('/commesse/import', csv(body), z.object({ commesse: z.number(), stops: z.number() })),
+    upload(
+      '/commesse/import',
+      csvBlob(body),
+      z.object({ commesse: z.number(), stops: z.number() }),
+    ),
   );
 
 /** Същите заглавия като при курсовете; колоната „cliente“ тук е задължителна. */

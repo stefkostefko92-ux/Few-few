@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
@@ -10,7 +9,7 @@ import { extendedUntil, subscriptionOf } from '../../domain/subscription.js';
 import { audit } from '../../services/audit.js';
 import { inviteUrl, issueInvite, sendInvite } from '../../services/owner-invite.js';
 import { Reauth } from '../../settings/schema.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { conflict, notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import { officeOf, requirePlatformAdmin } from '../guards.js';
 import { nowOf, settingsOf, type AppDeps } from '../deps.js';
 
@@ -142,12 +141,7 @@ export function masterCompanyRoutes(deps: AppDeps): Router {
         });
         return { company, token, user };
       })
-      .catch((e: unknown) => {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-          throw conflict('VAT_EXISTS');
-        }
-        throw e;
-      });
+      .catch(conflictOnUnique('VAT_EXISTS'));
     let invite: { sent: boolean; url: string | null } | null = null;
     if (out.token) {
       const url = inviteUrl(deps.config.publicUrl, out.token);

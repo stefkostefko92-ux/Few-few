@@ -7,7 +7,8 @@ import { isItalianTaxCode, isVatNumber } from './italy.js';
  * от друг софтуер (SPEC инв. 82).
  */
 const text = (max: number) => z.string().trim().min(1).max(max);
-const optText = (max: number) => z.string().trim().max(max).nullable().optional();
+/** Незадължителен текст: празното и липсващото се пазят като null. Общо за всички форми на сървъра. */
+export const optText = (max: number) => z.string().trim().max(max).nullable().optional();
 
 export const DRIVER_LOCALES = ['it', 'bg', 'en', 'ro', 'es-419'] as const;
 

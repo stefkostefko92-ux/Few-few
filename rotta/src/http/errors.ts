@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { Logger } from 'pino';
 import { ZodError, type ZodType } from 'zod';
+import { isUniqueViolation } from '../db-errors.js';
 import { safeIssues } from '../logger.js';
 
 /** Грешка към клиента: HTTP статус + машинен код. Текстът за човек се превежда в клиента. */
@@ -20,6 +21,16 @@ export const forbidden = (): HttpError => new HttpError(403, 'FORBIDDEN');
 export const unauthorized = (code = 'UNAUTHORIZED'): HttpError => new HttpError(401, code);
 export const conflict = (code: string): HttpError => new HttpError(409, code);
 export const badRequest = (code: string): HttpError => new HttpError(400, code);
+/** Грешен имейл, парола или код — един и същ отговор, за да не се познава кое не е вярно. */
+export const invalidCredentials = (): HttpError => unauthorized('INVALID_CREDENTIALS');
+
+/** За `.catch`: уникалното ограничение в базата → 409 с кода; всяка друга грешка продължава нагоре. */
+export const conflictOnUnique =
+  (code: string) =>
+  (e: unknown): never => {
+    if (isUniqueViolation(e)) throw conflict(code);
+    throw e;
+  };
 
 /** zod на всеки външен вход; грешката носи само пътища и кодове (H6). */
 export function parse<T>(schema: ZodType<T>, data: unknown): T {

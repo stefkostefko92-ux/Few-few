@@ -103,6 +103,13 @@ export function parseEuroToCents(input: string, max = 5_000_000): number | null 
   return Number.isSafeInteger(cents) && cents <= max ? cents : null;
 }
 
+/** Поле от формата: празното (и само интервали) отива към сървъра като null. */
+export const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
+
+/** Цяло число в [min, max], написано само с цифри — границите на сървъра, проверени преди изпращане. */
+export const wholeWithin = (v: string, min: number, max: number): boolean =>
+  /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max;
+
 export function centsToInput(cents: number | null): string {
   if (cents === null) return '';
   return `${Math.floor(cents / 100)},${pad(cents % 100)}`;

@@ -3,15 +3,12 @@ import { useCreatePlan, useMasterPlans, useTogglePlan } from '@/api/billing';
 import { errorKey } from '@/api/errors';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { money, parseEuroToCents } from '@/lib/format';
+import { money, parseEuroToCents, wholeWithin } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
 import { Chip, Notice, Panel } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
 
-/** A whole number in [min, max]: the server's bounds (`master-billing.ts`). */
-const within = (v: string, min: number, max: number): boolean =>
-  /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max;
 /** A plan's price: 1 € to 100,000 € for the whole period (`master-billing.ts`, CHECK in the database). */
 const PLAN_MAX_CENTS = 10_000_000;
 
@@ -29,8 +26,8 @@ export function Plans() {
   const [tried, setTried] = useState(false);
   const cents = parseEuroToCents(price, PLAN_MAX_CENTS);
   const bad = {
-    drivers: !unlimited && !within(drivers, 1, 10_000),
-    months: !within(months, 1, 36),
+    drivers: !unlimited && !wholeWithin(drivers, 1, 10_000),
+    months: !wholeWithin(months, 1, 36),
     price: cents === null || cents < 100,
   };
 

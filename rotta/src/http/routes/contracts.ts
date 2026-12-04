@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { CONTRACT_ELEMENTS } from '../../invoicing/fuel-quota.js';
 import { audit } from '../../services/audit.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 
@@ -83,12 +83,7 @@ export function contractRoutes(deps: AppDeps): Router {
         });
         return c;
       })
-      .catch((e: unknown) => {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-          throw conflict('CONTRACT_EXISTS');
-        }
-        throw e;
-      });
+      .catch(conflictOnUnique('CONTRACT_EXISTS'));
     res.status(201).json({ contract: view(row) });
   });
 

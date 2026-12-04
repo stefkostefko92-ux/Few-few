@@ -62,6 +62,9 @@ export async function api<T>(
 }
 
 /** Изпращане на файл (снимка на документ) като суров поток — сървърът проверява вида по байтовете. */
+/** Текстът на CSV файл за качване (вносът на курсове, commesse и регистри). */
+export const csvBlob = (text: string): Blob => new Blob([text], { type: 'text/csv' });
+
 export async function upload<T>(
   path: string,
   file: Blob,

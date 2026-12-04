@@ -14,11 +14,10 @@ import {
 import { canUseOffice, isRole, type Role } from '../../domain/roles.js';
 import { audit } from '../../services/audit.js';
 import { recordFailedLogin } from '../../services/accounts.js';
-import { HttpError, notFound, parse, unauthorized } from '../errors.js';
+import { HttpError, notFound, parse, unauthorized, invalidCredentials } from '../errors.js';
 import { SESSION_COOKIE, officeOf, officeSession } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
-const INVALID = (): HttpError => new HttpError(401, 'INVALID_CREDENTIALS');
 const TOTP_ROLES: Role[] = ['OWNER', 'ADMIN', 'PAYROLL'];
 
 const LoginBody = z.strictObject({
@@ -86,16 +85,16 @@ export function authRoutes(deps: AppDeps): Router {
     const user = await deps.db.user.findUnique({ where: { email: body.email } });
     if (!user || !user.active) {
       await dummyVerify(body.password);
-      throw INVALID();
+      throw invalidCredentials();
     }
     const now = nowOf(deps);
     if (user.lockedUntil && user.lockedUntil > now) {
       await dummyVerify(body.password);
-      throw INVALID();
+      throw invalidCredentials();
     }
     if (!(await verifyPassword(user.passwordHash, body.password))) {
       await registerFailure(deps, user);
-      throw INVALID();
+      throw invalidCredentials();
     }
     await deps.db.user.update({
       where: { id: user.id },

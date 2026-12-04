@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
 import type { Cedente, Cessionario } from '../../invoicing/fatturapa.js';
@@ -11,7 +10,7 @@ import { createFromTrips, issueInvoice, loadInvoice, saveDraft } from '../../inv
 import { invoiceInclude, invoiceView } from '../../invoicing/view.js';
 import { VAT_REGIME_KEYS } from '../../invoicing/vat.js';
 import { audit } from '../../services/audit.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { conflict, notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 
@@ -68,12 +67,7 @@ const StatusBody = z.strictObject({ sent: z.boolean().optional(), paid: z.boolea
 const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
 
 /** Два паралелни записа за един курс: уникалният tripId е „вече фактуриран“, не 500. */
-function tripTaken(e: unknown): never {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-    throw conflict('TRIP_INVOICED');
-  }
-  throw e;
-}
+const tripTaken = conflictOnUnique('TRIP_INVOICED');
 
 export function invoiceRoutes(deps: AppDeps): Router {
   const r = Router();

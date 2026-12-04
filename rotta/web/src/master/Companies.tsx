@@ -10,7 +10,7 @@ import {
   type Reauth,
 } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
-import { COMPANY_TZ } from '@/lib/format';
+import { COMPANY_TZ, wholeWithin } from '@/lib/format';
 import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -26,9 +26,6 @@ import { ReauthDialog } from './Reauth';
 
 const TONE = { unlimited: 'muted', trial: 'sky', active: 'ok', expired: 'danger' } as const;
 
-/** A whole number in [min, max], or null: the server's bounds (`master-companies.ts`), checked before Reauth. */
-const within = (v: string, min: number, max: number): boolean =>
-  /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max;
 /** The reason that came back from a refused confirmation: the password or code, otherwise what the server said. */
 const reauthError = (e: unknown): MessageKey =>
   e instanceof ApiError && e.code === 'REAUTH_FAILED' ? 'master.err.REAUTH_FAILED' : errorKey(e);
@@ -44,8 +41,8 @@ function ExtendDialog({ company, onClose }: { company: CompanyRow; onClose: () =
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const bad = {
-    days: !forever && !within(days, 1, 3660),
-    max: max !== '' && !within(max, 1, 10_000),
+    days: !forever && !wholeWithin(days, 1, 3660),
+    max: max !== '' && !wholeWithin(max, 1, 10_000),
     reason: reason.trim().length < 3,
   };
   function next(e: FormEvent) {

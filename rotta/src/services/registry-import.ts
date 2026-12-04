@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import { driverCap } from '../billing/cap.js';
 import type { ImportError } from '../domain/csv-import.js';
 import { CustomerBody, DriverBody, VehicleBody } from '../domain/registry-schemas.js';
@@ -10,7 +10,7 @@ import {
   type RegistryRecord,
 } from '../domain/registry-import.js';
 import type { Tx } from '../http/deps.js';
-import { conflict, HttpError } from '../http/errors.js';
+import { conflictOnUnique, HttpError } from '../http/errors.js';
 import { audit } from './audit.js';
 
 /**
@@ -152,12 +152,7 @@ export async function runRegistryImport<K extends RegistryKind>(
       },
       { timeout: 60_000 },
     )
-    .catch((e: unknown) => {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw conflict('CONFLICT');
-      }
-      throw e;
-    });
+    .catch(conflictOnUnique('CONFLICT'));
 }
 
 const ENTITY: { [K in RegistryKind]: string } = {
