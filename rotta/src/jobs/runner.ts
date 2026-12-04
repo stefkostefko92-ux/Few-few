@@ -3,7 +3,8 @@ import type { Logger } from 'pino';
 import type { AppConfig } from '../config.js';
 import { buildExport } from '../services/export.js';
 import { eraseCompany } from '../services/erasure.js';
-import { syncMessage, type PushProvider } from '../push/provider.js';
+import type { PushProvider } from '../push/provider.js';
+import { PushRetryError, sendToDriver } from '../push/deliver.js';
 import { smtpMailer, type Mailer, type MailerFactory } from '../mail/smtp.js';
 import type { Settings } from '../settings/service.js';
 import { settingsOf } from '../http/deps.js';
@@ -25,20 +26,12 @@ export interface RunnerDeps {
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length ? v : null);
 
-/** Събужда телефоните на шофьора със съобщение без съдържание; мъртвите токени се махат. */
-async function pushSync(deps: RunnerDeps, driverId: string): Promise<void> {
+/** Резервата на сигнала (SPEC инв. 87): worker-ът не знае за отворените потоци — спешният е HIGH. */
+async function pushSync(deps: RunnerDeps, driverId: string, urgent: boolean): Promise<void> {
   const push = deps.push ?? (await settingsOf(deps).pushProvider());
   if (!push.enabled) return;
-  const devices = await deps.db.device.findMany({
-    where: { driverId, revokedAt: null, pushToken: { not: null } },
-    select: { id: true, pushToken: true },
-  });
-  for (const d of devices) {
-    if (!d.pushToken) continue;
-    const result = await push.send(d.pushToken, syncMessage(d.pushToken));
-    if (result === 'INVALID_TOKEN') {
-      await deps.db.device.update({ where: { id: d.id }, data: { pushToken: null } });
-    }
+  if (await sendToDriver(deps.db, push, driverId, urgent, new Set(), new Date())) {
+    throw new PushRetryError();
   }
 }
 
@@ -55,7 +48,7 @@ export async function runPendingJobs(deps: RunnerDeps, max = 50): Promise<number
       } else if (job.kind === 'ERASE_COMPANY' && str(payload.companyId)) {
         await eraseCompany(deps.db, deps.config, String(payload.companyId), new Date());
       } else if (job.kind === 'PUSH_SYNC' && str(payload.driverId)) {
-        await pushSync(deps, String(payload.driverId));
+        await pushSync(deps, String(payload.driverId), payload.urgent === true);
       } else if (job.kind === 'GEOCODE_STOP' && str(payload.stopId)) {
         const routing = await settingsOf(deps).routing();
         await geocodeStop(deps.db, routing, String(payload.stopId), deps.logger);

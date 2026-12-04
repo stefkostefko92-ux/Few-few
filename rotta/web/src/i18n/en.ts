@@ -338,6 +338,25 @@ export const en: Messages = {
   'master.err.OSRM_EMPTY': 'OSRM answers without a route: is the Italy data loaded?',
   'master.err.OSRM_UNREACHABLE': 'The OSRM server does not answer.',
   'master.err.FIREBASE_AUTH': 'Google refused the service account.',
+  'master.push.title': 'Notification status',
+  'master.push.refresh': 'Refresh',
+  'master.push.unavailable': 'Notification status is not available.',
+  'master.push.off':
+    'Firebase is not configured: phones update only while the app is open or every 15 minutes.',
+  'master.push.noApp':
+    'The app data is missing (App ID, API key, Sender ID): without it phones do not register for notifications.',
+  'master.push.active': 'Active phones',
+  'master.push.registered': 'Registered for notifications',
+  'master.push.reached': 'Reached in the last 24 hours',
+  'master.push.lastError': 'Last error on {at}: {reason} ({code})',
+  'master.push.err.dead':
+    'a phone was no longer registered; it registers again by itself at the next update.',
+  'master.push.err.sender':
+    'a phone was registered with another Firebase project; it registers again by itself.',
+  'master.push.err.quota': 'Google quota exceeded; the server retries by itself.',
+  'master.push.err.auth': 'Google refused the service account: upload it again.',
+  'master.push.err.down': 'Google did not respond; the server retries by itself.',
+  'master.push.err.other': 'unexpected error from Google',
   'master.tab.integrations': 'Integrations',
   'master.tab.releases': 'App versions',
   'master.app.new': 'New version',

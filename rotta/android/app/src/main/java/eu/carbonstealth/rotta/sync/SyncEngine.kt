@@ -106,19 +106,27 @@ class SyncEngine(
      * The push id reaches the server once per device and id (android/SPEC inv. 35). The registration is asked only
      * here — for a signed-in driver — and renewed once a day, as Firebase advises when auto-init is off. Best
      * effort: without push the periodic sync still works, so a failure only means "try on the next round".
+     *
+     * A server that dropped the id after an error from FCM says so (`pushRegistered: false`, server inv. 87): the
+     * id goes again in this round, and the registration is asked again — at most once an hour — since FCM may have
+     * dropped the id itself.
      */
     private suspend fun registerPush() {
         val channel = push ?: return
         if (state.demo.value) return
         val device = state.identity.value?.deviceId?.takeIf { it.isNotEmpty() } ?: return
         val now = clock.now()
-        if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS) {
+        val lost = serverHasPush == false && state.pushId?.let { state.pushSentFor(device, it) } == true
+        if (state.pushId == null || now - state.pushAskedAt > PUSH_RENEW_MS || (lost && now - state.pushAskedAt > PUSH_REASK_MS)) {
             state.markPushAsked(now)
             channel.register()
         }
         val id = state.pushId ?: return
-        if (state.pushSentFor(device, id)) return
-        if (api.pushToken(id) is ApiResult.Ok) state.markPushSent(device, id)
+        if (state.pushSentFor(device, id) && serverHasPush != false) return
+        if (api.pushToken(id) is ApiResult.Ok) {
+            state.markPushSent(device, id)
+            serverHasPush = true
+        }
     }
 
     /** The company's pre-trip check; on any failure the last one stays (inv. 38). */
@@ -127,9 +135,13 @@ class SyncEngine(
         if (r is ApiResult.Ok) state.setChecklist(r.value.template)
     }
 
+    /** What the last `tracking/me` said about this device's push id; null — unknown or an older server. */
+    @Volatile private var serverHasPush: Boolean? = null
+
     suspend fun refreshProfile() {
         val me = api.trackingMe()
         if (me is ApiResult.Ok) {
+            serverHasPush = me.value.pushRegistered
             state.setProfile(me.value.profile)
             state.setPushConfig(me.value.push)
             // Older servers send no company: the last mark stays (inv. 42).
@@ -208,5 +220,6 @@ class SyncEngine(
     private companion object {
         const val MAX_OPS = 200
         const val PUSH_RENEW_MS = 86_400_000L
+        const val PUSH_REASK_MS = 3_600_000L
     }
 }

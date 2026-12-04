@@ -15,6 +15,7 @@ import type { MessageKey } from '@/i18n/it';
 import { Button } from '@/ui/Button';
 import { Segmented, TextField } from '@/ui/Field';
 import { Chip, Notice, Panel } from '@/ui/Page';
+import { PushHealth } from './PushHealth';
 import { ReauthDialog } from './Reauth';
 
 /** Интеграциите от мастър панела (SPEC инв. 63): SMTP на Brevo, OpenCage, OSRM, Firebase. */
@@ -224,6 +225,7 @@ function Card({ k, status }: { k: SettingKey; status: SettingStatus }) {
           </Notice>
         </div>
       )}
+      {k === 'firebase' && <PushHealth />}
       <ReauthDialog
         open={asking !== null}
         busy={save.isPending || remove.isPending}

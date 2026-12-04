@@ -1,6 +1,7 @@
 package eu.carbonstealth.rotta
 
 import android.content.Context
+import android.os.Build
 import eu.carbonstealth.rotta.core.ServerClock
 import eu.carbonstealth.rotta.data.ActionRepository
 import eu.carbonstealth.rotta.data.AppState
@@ -24,6 +25,7 @@ import eu.carbonstealth.rotta.push.PushChannels
 import eu.carbonstealth.rotta.security.KeystoreCipher
 import eu.carbonstealth.rotta.security.KeystoreVault
 import eu.carbonstealth.rotta.sync.LiveChannel
+import eu.carbonstealth.rotta.sync.RoundTrigger
 import eu.carbonstealth.rotta.sync.SyncEngine
 import eu.carbonstealth.rotta.sync.SyncScheduler
 import eu.carbonstealth.rotta.tracking.TrackingRepository
@@ -68,7 +70,22 @@ class AppGraph(private val context: Context) {
     val notifier = AndroidNotifier(context)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, notifier)
 
-    fun kickSync() = SyncScheduler.kick(context)
+    /**
+     * After a driver's action: expedited on Android 12+, where it needs no notice; on 8–11 expedited work would show
+     * one for every tap, so it stays normal there (android/SPEC inv. 35). Background kicks pass false.
+     */
+    fun kickSync(expedited: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) = SyncScheduler.kick(context, expedited)
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** A live signal runs the round at once; on "try later" or an error WorkManager takes over (android/SPEC inv. 44). */
+    private val liveRound = RoundTrigger(appScope, round = { sync.run() }) { result ->
+        when (result) {
+            SyncEngine.Result.Done -> Unit
+            SyncEngine.Result.TrackingRevoked -> onTrackingRevoked()
+            SyncEngine.Result.RetryLater, null -> kickSync()
+        }
+    }
 
     /** Counts the live signals: screens read straight from the server ("Le mie consegne") reload on each one. */
     val liveSignals = MutableStateFlow(0L)
@@ -78,9 +95,9 @@ class AppGraph(private val context: Context) {
         open = { api.openEvents() },
         onSignal = {
             liveSignals.update { it + 1 }
-            kickSync()
+            liveRound.fire()
         },
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        scope = appScope,
     )
 
     /** Where a tapped notification wants to go ("chat" or "today"); the navigation consumes it. */

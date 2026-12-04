@@ -313,6 +313,8 @@
     <string name="notif_channel_messages">Messaggi dall\'ufficio</string>
     <string name="notif_channel_trips">Viaggi modificati</string>
     <string name="notif_channel_new_trips">Nuovi viaggi</string>
+    <string name="sync_channel">Sincronizzazione</string>
+    <string name="sync_notice">Aggiornamento dei viaggi…</string>
     <string name="notif_message_title">Messaggio dall\'ufficio</string>
     <string name="notif_message_public">Nuovo messaggio</string>
     <string name="notif_trip_new">Nuovo viaggio per %1$s</string>

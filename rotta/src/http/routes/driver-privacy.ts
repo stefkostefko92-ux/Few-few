@@ -4,7 +4,7 @@ import { loadProfile } from '../../services/tracking.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { settingsOf, type AppDeps } from '../deps.js';
 
-/** Прозрачността към шофьора в приложението (инв. 20, 33, 86): правилата и собствените му позиции. */
+/** Прозрачността към шофьора в приложението (инв. 20, 33, 86, 87): правилата и собствените му позиции. */
 export function driverPrivacyRoutes(deps: AppDeps): Router {
   const r = Router();
   const auth = deviceSession(deps);
@@ -18,6 +18,10 @@ export function driverPrivacyRoutes(deps: AppDeps): Router {
       include: { breaks: { where: { endedAt: null }, select: { id: true } } },
     });
     const { liveViewRoles, ...rest } = profile;
+    const device = await deps.db.device.findUniqueOrThrow({
+      where: { id: dev.deviceId },
+      select: { pushToken: true },
+    });
     const reads = await deps.db.company.findUniqueOrThrow({
       where: { id: dev.companyId },
       select: { readReceiptsNoticeDate: true },
@@ -35,6 +39,9 @@ export function driverPrivacyRoutes(deps: AppDeps): Router {
       company: await brandForDevice(deps.db, dev.companyId),
       // Публичните данни на Firebase от мастър панела (SPEC инв. 63) — телефонът ги ползва без нов APK.
       push: (await settingsOf(deps).current()).firebase?.app ?? null,
+      // Дали сървърът има идентификатор за push на това устройство — изтрит след грешка от FCM, телефонът го
+      // праща отново (инв. 87).
+      pushRegistered: device.pushToken !== null,
       session: session
         ? {
             open: true,

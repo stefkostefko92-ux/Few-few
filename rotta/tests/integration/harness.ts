@@ -34,7 +34,7 @@ export interface Harness {
 
 export async function startHarness(
   over: Partial<AppConfig> = {},
-  extra: Pick<AppDeps, 'mailerFactory'> = {},
+  extra: Pick<AppDeps, 'mailerFactory' | 'push' | 'now'> = {},
 ): Promise<Harness> {
   const db = new PrismaClient({ datasourceUrl: DB_URL });
   const tables = await db.$queryRaw<{ tablename: string }[]>`

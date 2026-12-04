@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Every APK for the master panel needs a higher versionCode: the server reads it from the file (SPEC inv. 64).
-        versionCode = 6
-        versionName = "0.2.4"
+        versionCode = 7
+        versionName = "0.2.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         // The built-in demo (demo/DemoBackend.kt) exists only in debug and demo builds, never for customers.

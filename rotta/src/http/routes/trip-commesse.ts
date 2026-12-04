@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { attachCommesse } from '../../services/commesse.js';
-import { signalDrivers, syncDriver } from '../../services/driver-events.js';
+import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { driverEventsOf, eventsOf, settingsOf, type AppDeps } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 import { TripBody, tripInclude } from './trip-schema.js';
 
 /** 1–50 различни commesse наведнъж (SPEC инв. 84) — същото правило като в `POST /trips`. */
@@ -36,7 +36,18 @@ export function tripCommesseRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { commesse: commessaIds },
       });
-      await syncDriver(tx, t.driverId, drivers);
+      await syncTripDrivers(
+        tx,
+        {
+          created: false,
+          beforeDriverId: t.driverId,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       await scheduleRouting(tx, await settingsOf(deps).routing(), tripId);
       return tx.trip.findUniqueOrThrow({ where: { id: tripId }, include: tripInclude });
     });
@@ -75,7 +86,18 @@ export function tripCommesseRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { commessaId },
       });
-      await syncDriver(tx, t.driverId, drivers);
+      await syncTripDrivers(
+        tx,
+        {
+          created: false,
+          beforeDriverId: t.driverId,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       await scheduleRouting(tx, await settingsOf(deps).routing(), tripId);
       return tx.trip.findUniqueOrThrow({ where: { id: tripId }, include: tripInclude });
     });

@@ -32,12 +32,33 @@ export async function claimNext(db: PrismaClient): Promise<ClaimedJob | null> {
         AND "runAt" <= now()
         AND "attempts" < ${MAX_ATTEMPTS}::int
         AND ("lockedAt" IS NULL OR "lockedAt" < now() - make_interval(mins => ${LOCK_MINUTES}::int))
-      ORDER BY "id"
+      -- Сигналът към телефона не чака износа и маршрутите (SPEC инв. 87).
+      ORDER BY ("kind" = 'PUSH_SYNC') DESC, "id"
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
     RETURNING "id", "kind", "payload"`;
   return rows[0] ?? null;
+}
+
+/**
+ * Чакащите PUSH_SYNC на тези шофьори — за пращане веднага след записа (SPEC инв. 87). Условният запис
+ * (`lockedAt IS NULL`) ги заключва: една задача взима или API процесът, или worker-ът, никога и двамата.
+ */
+export async function claimPushJobs(
+  db: PrismaClient,
+  driverIds: readonly string[],
+): Promise<ClaimedJob[]> {
+  if (!driverIds.length) return [];
+  return db.$queryRaw<ClaimedJob[]>`
+    UPDATE "Job" SET "lockedAt" = now(), "attempts" = "attempts" + 1
+    WHERE "kind" = 'PUSH_SYNC'
+      AND "doneAt" IS NULL
+      AND "lockedAt" IS NULL
+      AND "runAt" <= now()
+      AND "attempts" < ${MAX_ATTEMPTS}::int
+      AND "payload"->>'driverId' = ANY(${[...driverIds]}::text[])
+    RETURNING "id", "kind", "payload"`;
 }
 
 export async function finish(db: PrismaClient, id: bigint, error: string | null): Promise<void> {

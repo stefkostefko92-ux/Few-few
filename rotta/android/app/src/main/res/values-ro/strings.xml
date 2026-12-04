@@ -299,6 +299,8 @@
     <string name="notif_channel_messages">Mesaje de la birou</string>
     <string name="notif_channel_trips">Curse modificate</string>
     <string name="notif_channel_new_trips">Curse noi</string>
+    <string name="sync_channel">Sincronizare</string>
+    <string name="sync_notice">Actualizare curse…</string>
     <string name="notif_message_title">Mesaj de la birou</string>
     <string name="notif_message_public">Mesaj nou</string>
     <string name="notif_trip_new">Cursă nouă pentru %1$s</string>

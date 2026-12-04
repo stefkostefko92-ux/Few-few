@@ -68,7 +68,8 @@ describe('чат с диспечера (М5)', { skip }, () => {
     });
     assert.equal(r.status, 201, JSON.stringify(r.json));
     const job = await h.db.job.findFirst({ where: { kind: 'PUSH_SYNC' }, orderBy: { id: 'desc' } });
-    assert.deepEqual(job?.payload, { driverId });
+    // Съобщението от офиса винаги е известие на телефона: HIGH (инв. 87).
+    assert.deepEqual(job?.payload, { driverId, urgent: true });
     const a = await h.db.auditLog.findFirst({ where: { companyId: A.id, action: 'chat.send' } });
     assert.ok(a, 'одит');
     assert.ok(!JSON.stringify(a.meta ?? null).includes('cancello'), 'без текста в одита');
@@ -235,7 +236,9 @@ describe('чат с диспечера (М5)', { skip }, () => {
     const version = async () =>
       (await h.db.trip.findUniqueOrThrow({ where: { id: t.tripId } })).version;
     const pushes = () =>
-      h.db.job.count({ where: { kind: 'PUSH_SYNC', payload: { equals: { driverId } } } });
+      h.db.job.count({
+        where: { kind: 'PUSH_SYNC', payload: { path: ['driverId'], equals: driverId } },
+      });
     const v0 = await version();
     const p0 = await pushes();
 
@@ -261,7 +264,9 @@ describe('чат с диспечера (М5)', { skip }, () => {
     const t = await createTrip(h, disp, driverId, 1);
     const before = await h.db.trip.findUniqueOrThrow({ where: { id: t.tripId } });
     const pushes = () =>
-      h.db.job.count({ where: { kind: 'PUSH_SYNC', payload: { equals: { driverId } } } });
+      h.db.job.count({
+        where: { kind: 'PUSH_SYNC', payload: { path: ['driverId'], equals: driverId } },
+      });
     const p0 = await pushes();
     const start = await call(h, 'POST', '/api/driver/v1/tracking/start', {
       bearer: dev.accessToken,

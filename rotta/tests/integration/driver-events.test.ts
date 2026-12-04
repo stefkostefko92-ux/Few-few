@@ -194,10 +194,10 @@ describe('реално време на телефона (М17)', { skip }, () =>
         assert.doesNotMatch(
           text,
           /enqueue\(\s*\w+,\s*'PUSH_SYNC'/,
-          `${f}: PUSH_SYNC само през syncDriver`,
+          `${f}: PUSH_SYNC само през syncDriver/syncTripDrivers`,
         );
       }
-      if (f === 'services/driver-events.ts' || !/\bsyncDriver\(/.test(text)) continue;
+      if (f === 'services/driver-events.ts' || !/\bsync(Driver|TripDrivers)\(/.test(text)) continue;
       callers.push(f);
       assert.doesNotMatch(f, /^(jobs|worker|cli)\//, `${f}: worker-ът няма шината към телефоните`);
     }

@@ -268,6 +268,8 @@ data class TrackingMeResponse(
     val session: SessionStateDto,
     val company: CompanyBrandDto? = null,
     val push: PushConfigDto? = null,
+    /** False when the server holds no push id for this device (server inv. 87); older servers send nothing. */
+    val pushRegistered: Boolean? = null,
 )
 
 @Serializable

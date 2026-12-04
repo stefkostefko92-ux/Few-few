@@ -2,13 +2,13 @@ import { Router } from 'express';
 import { tripSpanS } from '../../domain/plan.js';
 import { audit, diff } from '../../services/audit.js';
 import { attachCommesse, releaseCommesse } from '../../services/commesse.js';
-import { signalDrivers, syncDriver } from '../../services/driver-events.js';
+import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
 import { lockTrip } from '../../services/trip-lock.js';
 import { placeData, scheduleRouting } from '../../routing/jobs.js';
 import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { driverEventsOf, eventsOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
 import {
   RangeQuery,
   StopBody,
@@ -119,7 +119,18 @@ export function tripRoutes(deps: AppDeps): Router {
         actorUserId: officeOf(res).userId,
         meta: { stops: t.stops.length },
       });
-      await syncDriver(tx, t.driverId, drivers);
+      await syncTripDrivers(
+        tx,
+        {
+          created: true,
+          beforeDriverId: null,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       await scheduleRouting(tx, await settingsOf(deps).routing(), t.id);
       return t;
     });
@@ -175,8 +186,18 @@ export function tripRoutes(deps: AppDeps): Router {
         }
       }
       await forgetReadsOnDriverChange(tx, id, before.driverId, t.driverId);
-      await syncDriver(tx, before.driverId, drivers);
-      await syncDriver(tx, t.driverId, drivers);
+      await syncTripDrivers(
+        tx,
+        {
+          created: false,
+          beforeDriverId: before.driverId,
+          afterDriverId: t.driverId,
+          date: t.date,
+          status: t.status,
+        },
+        drivers,
+        nowOf(deps),
+      );
       return t;
     });
     tripChanged(companyId, id, drivers);
@@ -191,9 +212,20 @@ export function tripRoutes(deps: AppDeps): Router {
     const t = await tx.trip.update({
       where: { id: tripId },
       data: { version: { increment: 1 } },
-      select: { driverId: true },
+      select: { driverId: true, date: true, status: true },
     });
-    await syncDriver(tx, t.driverId, drivers);
+    await syncTripDrivers(
+      tx,
+      {
+        created: false,
+        beforeDriverId: t.driverId,
+        afterDriverId: t.driverId,
+        date: t.date,
+        status: t.status,
+      },
+      drivers,
+      nowOf(deps),
+    );
   }
 
   r.post('/trips/:id/stops', requireRole('DISPATCHER'), async (req, res) => {

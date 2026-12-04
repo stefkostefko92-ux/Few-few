@@ -338,6 +338,25 @@ export const bg: Messages = {
   'master.err.OSRM_EMPTY': 'OSRM отговаря без маршрут: заредени ли са данните за Италия?',
   'master.err.OSRM_UNREACHABLE': 'OSRM сървърът не отговаря.',
   'master.err.FIREBASE_AUTH': 'Google отказа service account-а.',
+  'master.push.title': 'Състояние на известията',
+  'master.push.refresh': 'Опресни',
+  'master.push.unavailable': 'Състоянието на известията не е налично.',
+  'master.push.off':
+    'Firebase не е настроен: телефоните се обновяват само при отворено приложение или на 15 минути.',
+  'master.push.noApp':
+    'Липсват данните на приложението (App ID, API ключ, Sender ID): без тях телефоните не се регистрират за известия.',
+  'master.push.active': 'Активни телефони',
+  'master.push.registered': 'Регистрирани за известия',
+  'master.push.reached': 'Получили сигнал през последните 24 часа',
+  'master.push.lastError': 'Последна грешка на {at}: {reason} ({code})',
+  'master.push.err.dead':
+    'телефон вече не беше регистриран; регистрира се отново сам при следващото обновяване.',
+  'master.push.err.sender':
+    'телефон беше регистриран с друг Firebase проект; регистрира се отново сам.',
+  'master.push.err.quota': 'надвишена квота на Google; сървърът опитва отново сам.',
+  'master.push.err.auth': 'Google отказа service account-а: качете го отново.',
+  'master.push.err.down': 'Google не отговаряше; сървърът опитва отново сам.',
+  'master.push.err.other': 'неочаквана грешка от Google',
   'master.tab.integrations': 'Интеграции',
   'master.tab.releases': 'Версии на приложението',
   'master.app.new': 'Нова версия',

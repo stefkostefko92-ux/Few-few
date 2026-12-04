@@ -28,6 +28,38 @@ export function masterSettingsRoutes(deps: AppDeps): Router {
     res.json({ settings: await settings.status() });
   });
 
+  /**
+   * Дали push работи (SPEC инв. 63, 87): само броеве и кодове — без идентификатори, имена и фирми. Пътят
+   * `firebase/health` е по-специфичен от `:key` и е преди него.
+   */
+  r.get('/master/settings/firebase/health', async (_req, res) => {
+    const now = nowOf(deps);
+    const firebase = (await settings.current()).firebase;
+    const active = { revokedAt: null };
+    const [all, withPush, okLast24h, last] = await Promise.all([
+      deps.db.device.count({ where: active }),
+      deps.db.device.count({ where: { ...active, pushToken: { not: null } } }),
+      deps.db.device.count({
+        where: { ...active, pushOkAt: { gte: new Date(now.getTime() - 86_400_000) } },
+      }),
+      deps.db.device.findFirst({
+        where: { pushFailedAt: { not: null } },
+        orderBy: { pushFailedAt: 'desc' },
+        select: { pushFailedAt: true, pushError: true },
+      }),
+    ]);
+    res.json({
+      enabled: firebase !== null,
+      // Без данните на приложението телефоните не стартират Firebase и не се регистрират (инв. 63).
+      appConfigured: Boolean(firebase?.app),
+      devices: { active: all, withPush, okLast24h },
+      lastError:
+        last?.pushFailedAt && last.pushError
+          ? { code: last.pushError, at: last.pushFailedAt.toISOString() }
+          : null,
+    });
+  });
+
   r.put('/master/settings/:key', async (req, res) => {
     const key = keyOf(req.params.key);
     const body = parse(

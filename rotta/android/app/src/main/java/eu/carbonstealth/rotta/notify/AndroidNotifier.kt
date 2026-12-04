@@ -40,13 +40,7 @@ class AndroidNotifier(private val app: Context) : Notifier {
         )
     }
 
-    /** Background work runs with the system locale; the driver picked one of our five in the app. */
-    private fun localized(): Context {
-        val locales = AppCompatDelegate.getApplicationLocales()
-        if (locales.isEmpty) return app
-        val config = Configuration(app.resources.configuration).apply { setLocale(locales[0]) }
-        return app.createConfigurationContext(config)
-    }
+    private fun localized(): Context = localized(app)
 
     private fun allowed(): Boolean = granted(app)
 
@@ -124,6 +118,14 @@ class AndroidNotifier(private val app: Context) : Notifier {
     }
 
     companion object {
+        /** Background work runs with the system locale; the driver picked one of our five in the app. */
+        fun localized(app: Context): Context {
+            val locales = AppCompatDelegate.getApplicationLocales()
+            if (locales.isEmpty) return app
+            val config = Configuration(app.resources.configuration).apply { setLocale(locales[0]) }
+            return app.createConfigurationContext(config)
+        }
+
         /** Notifications may be posted: always below Android 13, with the runtime permission from 13 on. */
         fun granted(context: Context): Boolean =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

@@ -4,10 +4,10 @@ import { billingOf, pickDayTrip, syncedBilling, tripSpanS } from '../../domain/p
 import { scheduleRouting } from '../../routing/jobs.js';
 import { audit } from '../../services/audit.js';
 import { attachCommesse } from '../../services/commesse.js';
-import { signalDrivers, syncDriver } from '../../services/driver-events.js';
+import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { notFound, parse } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { driverEventsOf, eventsOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps, type Tx } from '../deps.js';
 import { TripBody, dateOnly, startMinute, tripInclude } from './trip-schema.js';
 
 const PlanBody = z.strictObject({
@@ -138,7 +138,19 @@ export function planningRoutes(deps: AppDeps): Router {
         actorUserId,
         meta: { commesse: body.commessaIds, via: 'planning' },
       });
-      await syncDriver(tx, body.driverId, drivers);
+      // Нов курс от „Piano“ е нов за шофьора; добавена commessa — промяна на курса му за деня (инв. 87).
+      await syncTripDrivers(
+        tx,
+        {
+          created: !found,
+          beforeDriverId: body.driverId,
+          afterDriverId: body.driverId,
+          date: body.date,
+          status: 'PLANNED',
+        },
+        drivers,
+        nowOf(deps),
+      );
       await scheduleRouting(tx, await settingsOf(deps).routing(), tripId);
       const trip = await tx.trip.findUniqueOrThrow({ where: { id: tripId }, include: tripInclude });
       return { trip, created: !found };

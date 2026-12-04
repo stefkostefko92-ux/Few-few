@@ -831,16 +831,20 @@ model Parcel {
 }
 
 model Device {
-  id         String    @id @default(uuid()) @db.Uuid
-  companyId  String    @db.Uuid
-  driverId   String    @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String    @db.Uuid
+  driverId     String    @db.Uuid
   /// Акаунтът, с който устройството е влязло с парола; null — активирано с QR (SPEC инв. 41–43).
-  userId     String?   @db.Uuid
-  label      String?
-  pushToken  String?
-  createdAt  DateTime  @default(now())
-  lastSeenAt DateTime?
-  revokedAt  DateTime?
+  userId       String?   @db.Uuid
+  label        String?
+  pushToken    String?
+  /// Диагностиката на push (SPEC инв. 87): последното пращане, прието от FCM, последната грешка и кодът ѝ.
+  pushOkAt     DateTime?
+  pushFailedAt DateTime?
+  pushError    String?
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime?
+  revokedAt    DateTime?
 
   company  Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver   Driver            @relation(fields: [driverId], references: [id], onDelete: Cascade)

@@ -343,6 +343,25 @@ export const it = {
   'master.err.OSRM_EMPTY': 'OSRM risponde senza percorso: mancano i dati dell’Italia?',
   'master.err.OSRM_UNREACHABLE': 'Il server OSRM non risponde.',
   'master.err.FIREBASE_AUTH': 'Google ha rifiutato il service account.',
+  'master.push.title': 'Stato delle notifiche',
+  'master.push.refresh': 'Aggiorna',
+  'master.push.unavailable': 'Stato delle notifiche non disponibile.',
+  'master.push.off':
+    'Firebase non è configurato: i telefoni si aggiornano solo ad app aperta o ogni 15 minuti.',
+  'master.push.noApp':
+    "Mancano i dati dell'app (App ID, chiave API, Sender ID): senza questi i telefoni non si registrano per le notifiche.",
+  'master.push.active': 'Telefoni attivi',
+  'master.push.registered': 'Registrati per le notifiche',
+  'master.push.reached': 'Raggiunti nelle ultime 24 ore',
+  'master.push.lastError': 'Ultimo errore il {at}: {reason} ({code})',
+  'master.push.err.dead':
+    'un telefono non era più registrato; si registra di nuovo da solo al prossimo aggiornamento.',
+  'master.push.err.sender':
+    'un telefono era registrato con un altro progetto Firebase; si registra di nuovo da solo.',
+  'master.push.err.quota': 'superata la quota di Google; il server riprova da solo.',
+  'master.push.err.auth': 'Google ha rifiutato il service account: caricalo di nuovo.',
+  'master.push.err.down': 'Google non rispondeva; il server riprova da solo.',
+  'master.push.err.other': 'errore di Google non previsto',
   'master.tab.integrations': 'Integrazioni',
   'master.tab.releases': 'Versioni app',
   'master.app.new': 'Nuova versione',

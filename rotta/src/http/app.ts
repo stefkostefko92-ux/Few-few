@@ -60,9 +60,28 @@ import { driverDeliveryRoutes, deliveryRoutes } from './routes/deliveries.js';
 import { webRoutes } from './routes/web.js';
 import { DriverEvents } from '../services/driver-events.js';
 import { OfficeEvents } from '../services/events.js';
-import { settingsOf, type AppDeps } from './deps.js';
+import { nowOf, settingsOf, type AppDeps } from './deps.js';
+import { deliverNow } from '../push/deliver.js';
+import type { SignalHook } from '../services/driver-events.js';
 
 export type { AppDeps } from './deps.js';
+
+/**
+ * Push веднага след сигнала (SPEC инв. 87): извън заявката, с try/catch — грешка тук оставя задачата на worker-а
+ * и не стига до клиента.
+ */
+function pushNow(deps: AppDeps): SignalHook {
+  return (_companyId, driverIds, live) => {
+    void (async () => {
+      try {
+        const push = deps.push ?? (await settingsOf(deps).pushProvider());
+        await deliverNow(deps.db, push, driverIds, live, nowOf(deps));
+      } catch (e) {
+        deps.logger.error({ kind: e instanceof Error ? e.name : typeof e }, 'push веднага падна');
+      }
+    })();
+  };
+}
 
 /**
  * Редът на middleware-ите е част от сигурността: заглавки → health/публично → шофьорското API (Bearer, без
@@ -77,6 +96,7 @@ export function createApp(input: AppDeps): express.Express {
     settings: settingsOf(input),
   };
   const { config } = deps;
+  if (!input.driverEvents) deps.driverEvents?.onSignal(pushNow(deps));
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);

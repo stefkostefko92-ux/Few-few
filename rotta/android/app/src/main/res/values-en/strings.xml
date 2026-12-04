@@ -285,6 +285,8 @@
     <string name="notif_channel_messages">Messages from the office</string>
     <string name="notif_channel_trips">Trip changes</string>
     <string name="notif_channel_new_trips">New trips</string>
+    <string name="sync_channel">Sync</string>
+    <string name="sync_notice">Updating trips…</string>
     <string name="notif_message_title">Message from the office</string>
     <string name="notif_message_public">New message</string>
     <string name="notif_trip_new">New trip for %1$s</string>

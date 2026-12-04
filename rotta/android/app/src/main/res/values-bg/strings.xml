@@ -285,6 +285,8 @@
     <string name="notif_channel_messages">Съобщения от офиса</string>
     <string name="notif_channel_trips">Променени курсове</string>
     <string name="notif_channel_new_trips">Нови курсове</string>
+    <string name="sync_channel">Синхронизация</string>
+    <string name="sync_notice">Обновяване на курсовете…</string>
     <string name="notif_message_title">Съобщение от офиса</string>
     <string name="notif_message_public">Ново съобщение</string>
     <string name="notif_trip_new">Нов курс за %1$s</string>
