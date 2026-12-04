@@ -232,3 +232,37 @@ test('67, 88: дневникът на грешките — IP и адресът 
     assert.ok(!page.includes(w.old), `${l}: поверителността — „с ротацията“ без срок`);
   }
 });
+
+/** Решение на собственика (04.12.2026): промените в Приложение A минават по същия ред като условията. */
+const CHANGES: Record<Lang, { annex: string; subprocessors: string }> = {
+  it: {
+    annex: 'Le modifiche a queste condizioni o all’Allegato A sono comunicate',
+    subprocessors: 'Per i sub-responsabili vale l’art. 6.1 dell’Allegato A.',
+  },
+  en: {
+    annex: 'Changes to these terms or to Annex A are notified',
+    subprocessors: 'For sub-processors, art. 6.1 of Annex A applies.',
+  },
+  bg: {
+    annex: 'Промените в тези условия или в Приложение A се съобщават',
+    subprocessors: 'За подизпълнителите се прилага чл. 6.1 от Приложение A.',
+  },
+};
+
+test('67: чл. 8.2 — редът за промени важи и за Приложение A; подизпълнителите — по чл. 6.1 от него', () => {
+  for (const l of LANGS) {
+    const c = clause(docs(l).conditions, '8.2');
+    assert.ok(c.includes(CHANGES[l].annex), `${l}: Приложение A в чл. 8.2`);
+    assert.ok(c.includes(CHANGES[l].subprocessors), `${l}: препратка към чл. 6.1`);
+  }
+});
+
+const REFUND_B: Record<Lang, string> = {
+  it: 'b) recesso del Cliente per modifica non accettata (art. 8.2) o per opposizione a un sub-responsabile (art. 6.1 dell’Allegato A)',
+  en: 'b) withdrawal by the Customer because of a change it does not accept (art. 8.2) or an objection to a sub-processor (art. 6.1 of Annex A)',
+  bg: 'б) отказ на Клиента поради неприета промяна (чл. 8.2) или възражение срещу подизпълнител (чл. 6.1 от Приложение A)',
+};
+
+test('67: чл. 7.1 б) — връщането на пари следва чл. 8.2 и чл. 6.1 от Приложение A', () => {
+  for (const l of LANGS) assert.ok(clause(docs(l).conditions, '7.1').includes(REFUND_B[l]), l);
+});
