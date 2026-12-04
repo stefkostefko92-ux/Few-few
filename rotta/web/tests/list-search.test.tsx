@@ -74,6 +74,7 @@ const invoice = (id: string, number: string, customer: string) => ({
   sentAt: null,
   paidAt: null,
   lines: [],
+  fuelPending: false,
   problems: [],
 });
 

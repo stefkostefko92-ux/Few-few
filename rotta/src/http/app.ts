@@ -41,6 +41,8 @@ import { tachoRoutes } from './routes/tacho.js';
 import { depotRoutes } from './routes/depot.js';
 import { documentRoutes } from './routes/documents.js';
 import { invoiceRoutes } from './routes/invoices.js';
+import { contractRoutes } from './routes/contracts.js';
+import { masterFuelRoutes } from './routes/master-fuel.js';
 import { costRoutes } from './routes/costs.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
@@ -184,6 +186,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(documentRoutes(deps));
   office.use(depotRoutes(deps));
   office.use(invoiceRoutes(deps));
+  office.use(contractRoutes(deps));
   office.use(costRoutes(deps));
   office.use(assignmentRoutes(deps));
   office.use(deliveryRoutes(deps));
@@ -208,6 +211,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterCompanyRoutes(deps));
   office.use(masterBillingRoutes(deps));
   office.use(masterContractRoutes(deps));
+  office.use(masterFuelRoutes(deps));
   office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(readReceiptRoutes(deps));

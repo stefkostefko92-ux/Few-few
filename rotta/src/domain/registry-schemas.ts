@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MASS_KG_MAX, MASS_KG_MIN } from './fuel-class.js';
 import { isItalianTaxCode, isVatNumber } from './italy.js';
 
 /**
@@ -24,6 +25,11 @@ const plate = z
   .regex(/^[A-Z0-9 -]{2,15}$/);
 
 export const VehicleBody = z.strictObject({ plate, description: optText(200) });
+
+/** Камионът носи и масата при пълно натоварване — за класа тегло на MIT (SPEC инв. 90); ремаркето — не. */
+export const TruckBody = VehicleBody.extend({
+  massKg: z.number().int().min(MASS_KG_MIN).max(MASS_KG_MAX).nullable().optional(),
+});
 
 export const CustomerBody = z.strictObject({
   name: text(200),

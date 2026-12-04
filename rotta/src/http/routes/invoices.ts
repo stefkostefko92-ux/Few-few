@@ -3,15 +3,12 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
 import type { Cedente, Cessionario } from '../../invoicing/fatturapa.js';
+import { fuelQuotaOf } from '../../invoicing/fuel-quota.js';
 import { courtesyPdf } from '../../invoicing/pdf.js';
-import {
-  createFromTrips,
-  invoiceInclude,
-  invoiceView,
-  issueInvoice,
-  loadInvoice,
-  saveDraft,
-} from '../../invoicing/store.js';
+import { FUEL_CLASSES } from '../../domain/fuel-class.js';
+import { fuelPreview } from '../../invoicing/fuel-store.js';
+import { createFromTrips, issueInvoice, loadInvoice, saveDraft } from '../../invoicing/store.js';
+import { invoiceInclude, invoiceView } from '../../invoicing/view.js';
 import { VAT_REGIME_KEYS } from '../../invoicing/vat.js';
 import { audit } from '../../services/audit.js';
 import { conflict, notFound, parse, uuidParam } from '../errors.js';
@@ -38,6 +35,8 @@ const LineBody = z.strictObject({
   regime: z
     .enum(VAT_REGIME_KEYS as [string, ...string[]])
     .transform((v) => v as (typeof VAT_REGIME_KEYS)[number]),
+  // Класът тегло за дела на горивото (SPEC инв. 90) — има смисъл само за ред с курс.
+  fuelClass: z.enum(FUEL_CLASSES).nullable().optional(),
 });
 /** Сумите се пазят в INTEGER — редът и общото под 50 000 € × 100 000 не бива да препълнят (ревюто от 02.12.2026). */
 const INT_MAX = 2_147_483_647;
@@ -112,18 +111,17 @@ export function invoiceRoutes(deps: AppDeps): Router {
     });
   });
 
-  r.get('/invoices/:id', MIN, async (req, res) => {
-    const companyId = companyOf(res);
-    const inv = await loadInvoice(deps.db, companyId, uuidParam(req));
-    const company = await deps.db.company.findUniqueOrThrow({ where: { id: companyId } });
-    res.json({ invoice: invoiceView(inv, company) });
-  });
-
+  /** Една фактура; за черновата — и делът на горивото на всеки ред, сметнат сега (SPEC инв. 90). */
   const reply = async (companyId: string, id: string) => {
     const inv = await loadInvoice(deps.db, companyId, id);
     const company = await deps.db.company.findUniqueOrThrow({ where: { id: companyId } });
-    return { invoice: invoiceView(inv, company) };
+    const preview = inv.status === 'DRAFT' ? await fuelPreview(deps.db, inv) : undefined;
+    return { invoice: invoiceView(inv, company, preview) };
   };
+
+  r.get('/invoices/:id', MIN, async (req, res) => {
+    res.json(await reply(companyOf(res), uuidParam(req)));
+  });
 
   r.post('/invoices', MIN, async (req, res) => {
     const body = parse(CreateBody, req.body);
@@ -221,7 +219,7 @@ export function invoiceRoutes(deps: AppDeps): Router {
       causale: inv.causale,
       cedente: snap.cedente,
       cessionario: snap.cessionario,
-      lines: inv.lines,
+      lines: inv.lines.map((l) => ({ ...l, fuel: fuelQuotaOf(l) })),
     });
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader(

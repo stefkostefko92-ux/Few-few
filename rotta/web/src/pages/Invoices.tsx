@@ -168,14 +168,19 @@ export function Invoices() {
   const list = useInvoices(year);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
-  const rows = (list.data ?? []).filter((i) =>
-    matches(
-      query,
-      i.number,
-      i.customer.name,
-      t(`invoices.status.${invoiceState(i)}`),
-      new Date(i.issueDate).toLocaleDateString(tag, { timeZone: 'UTC' }),
-    ),
+  // „Da completare“ (SPEC инв. 90): издадените с ред, в който делът на горивото не е посочен.
+  const [onlyFuel, setOnlyFuel] = useState(false);
+  const fuelPending = (list.data ?? []).filter((i) => i.fuelPending).length;
+  const rows = (list.data ?? []).filter(
+    (i) =>
+      (!onlyFuel || i.fuelPending) &&
+      matches(
+        query,
+        i.number,
+        i.customer.name,
+        t(`invoices.status.${invoiceState(i)}`),
+        new Date(i.issueDate).toLocaleDateString(tag, { timeZone: 'UTC' }),
+      ),
   );
 
   return (
@@ -193,6 +198,16 @@ export function Invoices() {
             </option>
           ))}
         </SelectField>
+        {(fuelPending > 0 || onlyFuel) && (
+          <Button
+            icon="Warning"
+            aria-pressed={onlyFuel}
+            variant={onlyFuel ? 'primary' : 'secondary'}
+            onClick={() => setOnlyFuel(!onlyFuel)}
+          >
+            {t('invoices.onlyFuelPending')} ({fuelPending})
+          </Button>
+        )}
         <Button variant="primary" icon="Add" onClick={() => setCreating(true)}>
           {t('invoices.new')}
         </Button>
@@ -203,7 +218,14 @@ export function Invoices() {
           <Empty icon="Description" text={t('invoices.empty')} />
         )}
         {list.data && list.data.length > 0 && rows.length === 0 && (
-          <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
+          <Empty
+            icon="Search"
+            text={
+              onlyFuel && !query.trim()
+                ? t('invoices.noFuelPending')
+                : t('common.noMatches', { q: query.trim() })
+            }
+          />
         )}
         {rows.length > 0 && (
           <table className="w-full min-w-[560px] text-[14px]">
@@ -232,7 +254,10 @@ export function Invoices() {
                     <td className="px-3 py-3">{i.customer.name}</td>
                     <td className="num px-3 py-3 text-right">{money(i.totalCents, tag)}</td>
                     <td className="px-5 py-3">
-                      <Chip tone={TONE[st]}>{t(`invoices.status.${st}`)}</Chip>
+                      <span className="flex flex-wrap gap-1">
+                        <Chip tone={TONE[st]}>{t(`invoices.status.${st}`)}</Chip>
+                        {i.fuelPending && <Chip tone="live">{t('invoices.fuelPending')}</Chip>}
+                      </span>
                     </td>
                   </tr>
                 );

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import PDFDocument from 'pdfkit';
 import { amount, lineTotal, summarize, type Cedente, type Cessionario } from './fatturapa.js';
+import { fuelNote, type FuelQuota } from './fuel-quota.js';
 
 /**
  * Копието за удобство на издадената фактура (SPEC инв. 71). Документът за данъците е XML-ът, изпратен до SdI —
@@ -27,6 +28,8 @@ export interface CourtesyInput {
     vatRate: number;
     natura: string | null;
     legalRef: string | null;
+    /** Делът на горивото — същият текст като в XML-а (SPEC инв. 90). */
+    fuel?: FuelQuota | null;
   }[];
 }
 
@@ -129,7 +132,7 @@ export async function courtesyPdf(x: CourtesyInput): Promise<Buffer> {
   );
   for (const l of x.lines) {
     row([
-      l.description,
+      l.fuel ? `${l.description}${fuelNote(l.fuel)}` : l.description,
       String(l.quantity),
       eur(l.unitPriceCents),
       l.vatRate ? pct(l.vatRate) : (l.natura ?? '—'),

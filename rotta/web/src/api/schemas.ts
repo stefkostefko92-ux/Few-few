@@ -39,6 +39,8 @@ export const Vehicle = z.object({
   plate: z.string(),
   description: z.string().nullable(),
   active: z.boolean(),
+  /** Само камионите: масата при пълно натоварване за класа на MIT (SPEC инв. 90). */
+  massKg: z.number().nullable().optional(),
 });
 export type Vehicle = z.infer<typeof Vehicle>;
 export const VehicleList = z.object({ items: z.array(Vehicle) });

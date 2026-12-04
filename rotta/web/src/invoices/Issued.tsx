@@ -3,21 +3,38 @@ import { errorKey } from '@/api/errors';
 import { useI18n } from '@/i18n/I18n';
 import { money } from '@/lib/format';
 import { Icon } from '@/ui/Icon';
-import { Notice, Panel } from '@/ui/Page';
+import { Chip, Notice, Panel } from '@/ui/Page';
+import { useFuelText } from './FuelLine';
 import { Totals } from './Totals';
 
 /** Издадената фактура: само за четене, файловете и отметките „изпратена“ и „платена“. */
 export function Issued({ inv }: { inv: Invoice }) {
   const { t, tag } = useI18n();
   const status = useInvoiceStatus();
+  const fuelText = useFuelText();
   const link = 'inline-flex items-center gap-2 font-semibold text-sky-ink hover:underline';
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
       <Panel className="p-6">
+        {inv.fuelPending && (
+          <div className="mb-4">
+            <Notice>{t('invoice.fuel.issuedPending')}</Notice>
+          </div>
+        )}
         <ul className="divide-y divide-line">
           {inv.lines.map((l) => (
             <li key={l.id} className="flex flex-wrap justify-between gap-3 py-2">
-              <span className="min-w-0 flex-1">{l.description}</span>
+              <span className="min-w-0 flex-1">
+                {l.description}
+                {l.fuel?.status === 'OK' && (
+                  <span className="block text-[13px] text-ink-2">{fuelText(l.fuel)}</span>
+                )}
+                {l.fuel && l.fuel.status !== 'OK' && l.fuel.status !== 'NOT_REQUIRED' && (
+                  <span className="mt-1 block">
+                    <Chip tone="live">{t('invoice.fuel.pendingLine')}</Chip>
+                  </span>
+                )}
+              </span>
               <span className="num text-ink-2">
                 {l.quantity} × {money(l.unitPriceCents, tag)} ·{' '}
                 {l.regime ? t(`invoice.regime.${l.regime}`) : l.natura}

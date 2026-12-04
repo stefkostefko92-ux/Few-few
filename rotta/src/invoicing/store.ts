@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { romeDate } from '../domain/deadlines.js';
+import { tripFuelClass, type FuelClass } from '../domain/fuel-class.js';
 import { routeLabel } from '../domain/return-stop.js';
 import { conflict, HttpError, notFound } from '../http/errors.js';
 import { audit } from '../services/audit.js';
@@ -10,17 +11,12 @@ import {
   invoiceProblems,
   progressivo,
   summarize,
-  type Cedente,
-  type Cessionario,
   type InvoiceDoc,
 } from './fatturapa.js';
-import {
-  BOLLO_THRESHOLD_CENTS,
-  defaultRegime,
-  isVatRegime,
-  regimeLine,
-  type VatRegimeKey,
-} from './vat.js';
+import { FUEL_PENDING, fuelQuotaOf } from './fuel-quota.js';
+import { fuelPreview } from './fuel-store.js';
+import { defaultRegime, isVatRegime, regimeLine, type VatRegimeKey } from './vat.js';
+import { cedenteOf, cessionarioOf, invoiceInclude, type InvoiceRow } from './view.js';
 
 /**
  * Фактурите в базата (SPEC инв. 71): чернова от курсовете, промяна на черновата, издаване (номер по година,
@@ -30,87 +26,7 @@ import {
 type Tx = Prisma.TransactionClient;
 type Db = PrismaClient | Tx;
 
-export const invoiceInclude = {
-  lines: { orderBy: { seq: 'asc' as const } },
-  customer: true,
-} satisfies Prisma.InvoiceInclude;
-type InvoiceRow = Prisma.InvoiceGetPayload<{ include: typeof invoiceInclude }>;
-type CompanyRow = Prisma.CompanyGetPayload<object>;
-type CustomerRow = Prisma.CustomerGetPayload<object>;
-
-export const cedenteOf = (c: CompanyRow): Cedente => ({
-  name: c.legalName ?? c.name,
-  vatNumber: c.vatNumber,
-  taxCode: c.taxCode,
-  address: c.address,
-  postalCode: c.postalCode,
-  city: c.city,
-  province: c.province,
-  country: c.country,
-  regimeFiscale: c.regimeFiscale,
-  rea: c.reaOffice && c.reaNumber ? { office: c.reaOffice, number: c.reaNumber } : null,
-  iban: c.iban,
-});
-
-export const cessionarioOf = (c: CustomerRow): Cessionario => ({
-  name: c.name,
-  vatNumber: c.vatNumber,
-  taxCode: c.taxCode,
-  address: c.address,
-  postalCode: c.postalCode,
-  city: c.city,
-  province: c.province,
-  country: c.country,
-  sdiCode: c.sdiCode,
-  pec: c.pec,
-});
-
 const ddmmyyyy = (d: Date): string => d.toISOString().slice(0, 10).split('-').reverse().join('/');
-
-/** Отговорът към уеба: номерът като „7/2026“, режимът на всеки ред, какво липсва за издаване. */
-export function invoiceView(inv: InvoiceRow, company: CompanyRow | null) {
-  const snap = inv.snapshot as { cessionario?: { name?: string } } | null;
-  const problems =
-    inv.status === 'DRAFT' && company && inv.customer
-      ? invoiceProblems(cedenteOf(company), cessionarioOf(inv.customer))
-      : [];
-  const noVat = summarize(inv.lines.map((l) => ({ ...l, description: l.description }))).noVatCents;
-  return {
-    id: inv.id,
-    status: inv.status,
-    number: inv.number && inv.year ? `${inv.number}/${inv.year}` : null,
-    issueDate: inv.issueDate.toISOString().slice(0, 10),
-    dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
-    paymentMethod: inv.paymentMethod,
-    bollo: inv.bollo,
-    splitPayment: inv.splitPayment,
-    bolloSuggested: noVat > BOLLO_THRESHOLD_CENTS,
-    causale: inv.causale,
-    taxableCents: inv.taxableCents,
-    vatCents: inv.vatCents,
-    totalCents: inv.totalCents,
-    customer: inv.customer
-      ? { id: inv.customer.id, name: snap?.cessionario?.name ?? inv.customer.name }
-      : { id: null, name: snap?.cessionario?.name ?? '—' },
-    fileName: inv.fileName,
-    issuedAt: inv.issuedAt?.toISOString() ?? null,
-    sentAt: inv.sentAt?.toISOString() ?? null,
-    paidAt: inv.paidAt?.toISOString() ?? null,
-    lines: inv.lines.map((l) => ({
-      id: l.id,
-      seq: l.seq,
-      tripId: l.tripId,
-      description: l.description,
-      quantity: l.quantity,
-      unitPriceCents: l.unitPriceCents,
-      vatRate: l.vatRate,
-      natura: l.natura,
-      legalRef: l.legalRef,
-      regime: isVatRegime(l.regime) ? l.regime : null,
-    })),
-    problems,
-  };
-}
 
 export async function loadInvoice(db: Db, companyId: string, id: string): Promise<InvoiceRow> {
   const inv = await db.invoice.findFirst({ where: { id, companyId }, include: invoiceInclude });
@@ -124,6 +40,8 @@ interface LineInput {
   quantity: number;
   unitPriceCents: number;
   regime: VatRegimeKey;
+  /** Класът за дела на горивото (SPEC инв. 90); липсващ → остава този на реда за същия курс. */
+  fuelClass?: FuelClass | null;
 }
 
 const totalsOf = (
@@ -159,6 +77,7 @@ export async function createFromTrips(
     include: {
       stops: { orderBy: { seq: 'asc' }, select: { kind: true, city: true, name: true } },
       invoiceLine: true,
+      vehicle: { select: { massKg: true } },
     },
     orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
   });
@@ -180,6 +99,10 @@ export async function createFromTrips(
       quantity: 1,
       unitPriceCents: t.priceCents ?? 0,
       ...regime,
+      fuelClass: tripFuelClass({
+        vehicleMassKg: t.vehicle?.massKg ?? null,
+        hasTrailer: t.trailerId !== null,
+      }),
     };
   });
   const inv = await tx.invoice.create({
@@ -218,15 +141,25 @@ export async function saveDraft(
     lines: LineInput[];
   },
 ): Promise<void> {
+  // Същото заключване като при издаването: записът чака издаването и после връща NOT_DRAFT, вместо deadlock.
+  await tx.$queryRaw`SELECT 1 FROM "Invoice" WHERE "id" = ${input.id}::uuid AND "companyId" = ${input.companyId}::uuid FOR UPDATE`;
   const inv = await loadInvoice(tx, input.companyId, input.id);
   if (inv.status !== 'DRAFT') throw conflict('NOT_DRAFT');
   if (!input.lines.length) throw new HttpError(400, 'NO_LINES');
-  const own = new Set(inv.lines.map((l) => l.tripId).filter(Boolean));
+  const own = new Map(
+    inv.lines.flatMap((l) => (l.tripId ? [[l.tripId, l.fuelClass] as const] : [])),
+  );
   const lines = input.lines.map((l, i) => {
     if (l.tripId && !own.has(l.tripId)) throw conflict('TRIP_NOT_ON_INVOICE');
     return {
       seq: i + 1,
       tripId: l.tripId ?? null,
+      // Класът е само за ред с курс; липсващ в заявката → този, който редът вече има.
+      fuelClass: l.tripId
+        ? l.fuelClass === undefined
+          ? (own.get(l.tripId) ?? null)
+          : l.fuelClass
+        : null,
       description: l.description,
       quantity: l.quantity,
       unitPriceCents: l.unitPriceCents,
@@ -299,16 +232,33 @@ export async function issueInvoice(
   const problems = invoiceProblems(cedente, cessionario);
   if (problems.length) throw new HttpError(422, 'INVOICE_DATA', { problems });
 
-  // Основанието следва датата на фактурата (DPR 633/72 до 31.12.2026, TU IVA след това) — опреснява се сега.
-  const lines = inv.lines.map((l) => ({
-    ...l,
-    ...(isVatRegime(l.regime) ? regimeLine(l.regime, day) : {}),
-  }));
+  // Основанието следва датата на фактурата (DPR 633/72 до 31.12.2026, TU IVA след това), а делът на горивото —
+  // договора и стойностите на MIT към момента (SPEC инв. 90). И двете се записват в реда сега.
+  const fuel = await fuelPreview(tx, inv);
+  const lines = inv.lines.map((l) => {
+    const f = fuel.get(l.id);
+    return {
+      ...l,
+      ...(isVatRegime(l.regime) ? regimeLine(l.regime, day) : {}),
+      fuelStatus: f?.status ?? 'NOT_REQUIRED',
+      fuelClass: f?.fuelClass ?? null,
+      fuelBp: f?.bp ?? null,
+      fuelPeriod: f?.period ?? null,
+      fuelQuotaCents: f?.quotaCents ?? null,
+    };
+  });
   for (const l of lines) {
-    const before = inv.lines.find((x) => x.id === l.id);
-    if (before && before.legalRef !== l.legalRef) {
-      await tx.invoiceLine.update({ where: { id: l.id }, data: { legalRef: l.legalRef } });
-    }
+    await tx.invoiceLine.update({
+      where: { id: l.id },
+      data: {
+        legalRef: l.legalRef,
+        fuelStatus: l.fuelStatus,
+        fuelClass: l.fuelClass,
+        fuelBp: l.fuelBp,
+        fuelPeriod: l.fuelPeriod,
+        fuelQuotaCents: l.fuelQuotaCents,
+      },
+    });
   }
   const number = (counter?.last ?? 0) + 1;
   const prog = progressivo(company.sdiSeq);
@@ -321,7 +271,7 @@ export async function issueInvoice(
     splitPayment: inv.splitPayment,
     causale: inv.causale,
     paymentMethod: inv.paymentMethod,
-    lines,
+    lines: lines.map((l) => ({ ...l, fuel: fuelQuotaOf(l) })),
   };
   const xml = buildFatturaPA(doc, cedente, cessionario);
   await tx.invoiceCounter.update({
@@ -351,4 +301,18 @@ export async function issueInvoice(
     actorUserId: input.userId,
     meta: { number: doc.number },
   });
+  // Делът е нужен, а не е сметнат: издаването не спира (решение на собственика от 04.12.2026), остава следа.
+  const pending = lines.flatMap((l) =>
+    FUEL_PENDING.has(l.fuelStatus) ? [{ seq: l.seq, status: l.fuelStatus }] : [],
+  );
+  if (pending.length) {
+    await audit(tx, {
+      companyId: input.companyId,
+      action: 'invoice.fuel_pending',
+      entity: 'Invoice',
+      entityId: inv.id,
+      actorUserId: input.userId,
+      meta: { lines: pending },
+    });
+  }
 }

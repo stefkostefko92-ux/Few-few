@@ -6,6 +6,27 @@ import { api } from './client';
 export const REGIMES = ['IVA22', 'N2_1_UE', 'N2_1_EXTRA', 'N3_4'] as const;
 export type Regime = (typeof REGIMES)[number];
 export const PAYMENT_METHODS = ['MP05', 'MP01', 'MP08', 'MP12'] as const;
+/** Класът тегло по легендата на MIT (SPEC инв. 90). */
+export const FUEL_CLASSES = ['A', 'B', 'C', 'D'] as const;
+export type FuelClass = (typeof FUEL_CLASSES)[number];
+export const FUEL_STATUSES = [
+  'NOT_REQUIRED',
+  'OK',
+  'CONTRACT_UNKNOWN',
+  'CLASS_UNKNOWN',
+  'MIT_MISSING',
+] as const;
+export type FuelStatus = (typeof FUEL_STATUSES)[number];
+
+/** Делът на горивото на реда: записаният за издадената, сметнатият сега за черновата. */
+const Fuel = z.object({
+  status: z.enum(FUEL_STATUSES),
+  fuelClass: z.enum(FUEL_CLASSES).nullable(),
+  bp: z.number().nullable(),
+  period: z.string().nullable(),
+  quotaCents: z.number().nullable(),
+});
+export type Fuel = z.infer<typeof Fuel>;
 
 const Line = z.object({
   id: z.string(),
@@ -18,6 +39,8 @@ const Line = z.object({
   natura: z.string().nullable(),
   legalRef: z.string().nullable(),
   regime: z.enum(REGIMES).nullable(),
+  fuelClass: z.enum(FUEL_CLASSES).nullable(),
+  fuel: Fuel.nullable(),
 });
 export const Invoice = z.object({
   id: z.string(),
@@ -39,6 +62,7 @@ export const Invoice = z.object({
   sentAt: z.string().nullable(),
   paidAt: z.string().nullable(),
   lines: z.array(Line),
+  fuelPending: z.boolean(),
   problems: z.array(z.string()),
 });
 export type Invoice = z.infer<typeof Invoice>;
@@ -50,6 +74,7 @@ export interface LineInput {
   quantity: number;
   unitPriceCents: number;
   regime: Regime;
+  fuelClass: FuelClass | null;
 }
 export interface DraftInput {
   issueDate: string;

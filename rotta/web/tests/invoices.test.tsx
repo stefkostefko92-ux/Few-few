@@ -42,8 +42,11 @@ const draft = {
       natura: null,
       legalRef: null,
       regime: 'IVA22',
+      fuelClass: null as string | null,
+      fuel: null as Record<string, unknown> | null,
     },
   ],
+  fuelPending: false,
   problems: [] as string[],
 };
 const page = () =>
@@ -111,6 +114,7 @@ test('a draft is saved with whole cents and issued after confirmation', async ()
       quantity: 1,
       unitPriceCents: 45_050,
       regime: 'IVA22',
+      fuelClass: null,
     },
   ]);
   expect(screen.getByRole('link', { name: 'Scarica il file XML (FatturaPA)' })).toHaveAttribute(

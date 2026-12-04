@@ -1,9 +1,6 @@
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { xsdErrors } from '../xsd.js';
 import {
   enabled,
   startHarness,
@@ -19,29 +16,9 @@ import { romeDate } from '../../src/domain/deadlines.js';
 /** Фактурите FatturaPA (SPEC инв. 71): от курсовете, издаване с номерация, неизменност. */
 
 const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
-const XSD = join(
-  import.meta.dirname,
-  '../fixtures/fatturapa/Schema_del_file_xml_FatturaPA_v1.2.2.xsd',
-);
 const today = romeDate(new Date());
 const yesterday = romeDate(new Date(Date.now() - 86_400_000));
 const tomorrow = romeDate(new Date(Date.now() + 86_400_000));
-
-function xsdErrors(xml: string): string | null {
-  try {
-    execFileSync('xmllint', ['--version'], { stdio: 'ignore' });
-  } catch {
-    return null;
-  }
-  const file = join(mkdtempSync(join(tmpdir(), 'fpa-')), 'f.xml');
-  writeFileSync(file, xml);
-  try {
-    execFileSync('xmllint', ['--noout', '--nonet', '--schema', XSD, file], { stdio: 'pipe' });
-    return null;
-  } catch (e) {
-    return (e as { stderr?: Buffer }).stderr?.toString() ?? String(e);
-  }
-}
 
 describe('фактури (М12)', { skip }, () => {
   let h: Harness;

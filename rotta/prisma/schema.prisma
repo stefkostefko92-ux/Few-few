@@ -151,6 +151,7 @@ model Company {
   commesse           Commessa[]
   commessaStops      CommessaStop[]
   commessaCounters   CommessaCounter[]
+  transportContracts TransportContract[]
   memberships        Membership[]
   supportGrants      SupportGrant[]
   drivers            Driver[]
@@ -467,6 +468,8 @@ model Vehicle {
   /// Последното (най-голямото) показание на таблото от курсовете (SPEC инв. 60).
   odometerKm  Int?
   odometerAt  DateTime?
+  /// Масата при пълно натоварване (kg) — за класа тегло на MIT (SPEC инв. 90).
+  massKg      Int?
 
   company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   trips       Trip[]
@@ -638,6 +641,7 @@ model Customer {
   portalLinks   CustomerPortalLink[]
   commesse      Commessa[]
   commessaStops CommessaStop[]
+  contracts     TransportContract[]
 
   @@index([companyId, name])
 }
@@ -1243,14 +1247,14 @@ model Invoice {
 }
 
 model InvoiceLine {
-  id             String  @id @default(uuid()) @db.Uuid
-  invoiceId      String  @db.Uuid
-  companyId      String  @db.Uuid
+  id             String      @id @default(uuid()) @db.Uuid
+  invoiceId      String      @db.Uuid
+  companyId      String      @db.Uuid
   seq            Int
   /// Курсът се фактурира веднъж.
-  tripId         String? @unique @db.Uuid
+  tripId         String?     @unique @db.Uuid
   description    String
-  quantity       Int     @default(1)
+  quantity       Int         @default(1)
   unitPriceCents Int
   /// ДДС режимът (ключ от src/invoicing/vat.ts); ставката, Natura и основанието се смятат от него и датата.
   regime         String
@@ -1258,6 +1262,13 @@ model InvoiceLine {
   vatRate        Int
   natura         String?
   legalRef       String?
+  /// Класът тегло за дела на горивото — избран в черновата или сметнат от камиона (SPEC инв. 90).
+  fuelClass      FuelClass?
+  /// Записани при издаването и после непроменими (тригер): статус, процент, тримесечие („2026-Q4“), дял.
+  fuelStatus     FuelStatus?
+  fuelBp         Int?
+  fuelPeriod     String?
+  fuelQuotaCents Int?
 
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   trip    Trip?   @relation(fields: [tripId], references: [id], onDelete: SetNull)
@@ -1408,4 +1419,60 @@ model CommessaCounter {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@id([companyId, year])
+}
+
+/// Класът тегло по легендата на MIT (SPEC инв. 90).
+enum FuelClass {
+  A
+  B
+  C
+  D
+}
+
+/// Делът на горивото на реда на фактурата (SPEC инв. 90).
+enum FuelStatus {
+  NOT_REQUIRED
+  OK
+  CONTRACT_UNKNOWN
+  CLASS_UNKNOWN
+  MIT_MISSING
+}
+
+/// Договорът за превоз с клиента (SPEC инв. 90; чл. 6 D.Lgs. 286/2005). За курса важи последният с validFrom
+/// не след датата му.
+model TransportContract {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  customerId  String   @db.Uuid
+  validFrom   DateTime @db.Date
+  /// Писмена форма — решава потребителят с консултанта.
+  written     Boolean
+  /// Буквите от чл. 6, ал. 3, които договорът съдържа (a, b, c, c-bis, d, e, e-bis).
+  elements    String[]
+  note        String?
+  createdAt   DateTime @default(now())
+  createdById String?  @db.Uuid
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, validFrom])
+  @@index([companyId])
+}
+
+/// Минималният и максималният процент на горивото по тримесечие и клас, публикувани от MIT (SPEC инв. 90).
+/// Общи за платформата; въвежда ги ръчно платформеният админ.
+model FuelIncidence {
+  id          String    @id @default(uuid()) @db.Uuid
+  year        Int
+  quarter     Int
+  fuelClass   FuelClass
+  minBp       Int
+  maxBp       Int
+  sourceUrl   String
+  publishedOn DateTime  @db.Date
+  updatedAt   DateTime  @updatedAt
+  updatedById String?   @db.Uuid
+
+  @@unique([year, quarter, fuelClass])
 }

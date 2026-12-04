@@ -184,13 +184,19 @@ export const useActivationCode = () =>
 export function useSaveFleet(kind: FleetKind) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id?: string; plate: string; description: string | null }) =>
-      v.id
-        ? api('PATCH', `/${kind}/${v.id}`, VehicleSaved, {
-            plate: v.plate,
-            description: v.description,
-          })
-        : api('POST', `/${kind}`, VehicleSaved, { plate: v.plate, description: v.description }),
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id?: string;
+      plate: string;
+      description: string | null;
+      /** Само за камионите; ремаркетата нямат полето (сървърът го отказва). */
+      massKg?: number | null;
+    }) =>
+      id
+        ? api('PATCH', `/${kind}/${id}`, VehicleSaved, body)
+        : api('POST', `/${kind}`, VehicleSaved, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.fleet(kind) }),
   });
 }
