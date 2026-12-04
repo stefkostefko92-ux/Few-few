@@ -166,6 +166,17 @@ describe('Assenze — месецът, износът и планът (М28)', { 
       assert.equal(pdf.status, 200);
       assert.equal(pdf.headers.get('content-type'), 'application/pdf');
     }
+    // Листът показва вида само на ADMIN+ — и само тогава четенето се записва (SPEC инв. 92).
+    const pdfReads = (
+      await h.db.auditLog.findMany({
+        where: { companyId: A.id, action: 'payroll.absence_read', subjectDriverId: d1 },
+        select: { meta: true, actorUserId: true },
+      })
+    ).filter((r) => (r.meta as { format?: string } | null)?.format === 'pdf');
+    assert.deepEqual(
+      pdfReads.map((r) => r.actorUserId),
+      [A.users.ADMIN.id],
+    );
   });
 
   test('92: затворен месец — нов запис и отмяна на одобрен → 409; заявката се отказва', async () => {

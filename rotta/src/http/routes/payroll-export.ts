@@ -155,6 +155,7 @@ export function payrollExportRoutes(deps: AppDeps, on: RequestHandler): Router {
       seesAbsenceKinds(res) ? deps.config.mediaKey : null,
     );
     await logged(res, 'pdf', month, { driverId: id, version: pdf.version });
+    if (pdf.kindsShown) await kindsRead(res, 'pdf', month, [id]);
     attachment(res, 'application/pdf', `presenze-${month}-${pdf.version}.pdf`);
     res.send(pdf.body);
   });

@@ -8,6 +8,7 @@ import { monthSheetPdf } from './export/pdf.js';
 /**
  * Месечният лист на един шофьор — за офиса и за самия шофьор (копието по чл. 8, ал. 2 D.Lgs. 234/2007).
  * `mediaKey` — видът на отсъствието се показва (шофьорът, OWNER, ADMIN, консултантът); null — само „Assenza“.
+ * `kindsShown` — листът носи вида поне на едно отсъствие: офисът записва четенето (SPEC инв. 92).
  */
 export async function monthSheet(
   db: Tx,
@@ -16,7 +17,7 @@ export async function monthSheet(
   month: string,
   now: Date,
   mediaKey: string | null,
-): Promise<{ body: Buffer; version: number }> {
+): Promise<{ body: Buffer; version: number; kindsShown: boolean }> {
   const [company, m] = await Promise.all([
     db.company.findUnique({ where: { id: companyId }, select: { name: true } }),
     db.workMonth.findFirst({
@@ -62,5 +63,5 @@ export async function monthSheet(
       : null,
     generatedAt: now,
   });
-  return { body, version: last.snapshot.version };
+  return { body, version: last.snapshot.version, kindsShown: (kinds?.size ?? 0) > 0 };
 }

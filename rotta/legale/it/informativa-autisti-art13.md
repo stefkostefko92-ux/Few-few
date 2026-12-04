@@ -56,7 +56,8 @@ La velocità non viene raccolta.
 - Consulente del lavoro: [nome o studio]. Vede, in sola lettura, nome, matricola, ore, correzioni con il motivo, conferma o contestazione del mese con il tuo testo e ore presso altri datori; mai posizioni, viaggi, clienti o messaggi.
 - Art. 4 L. 300/1970: la timbratura è uno strumento di registrazione delle presenze (comma 2); il Titolare te ne dà informazione con questo documento (comma 3) [da verificare con il legale].
 - Uso dei dati delle ore per fini connessi al rapporto di lavoro, compresi quelli disciplinari (art. 4, c. 3, L. 300/1970): [Non previsto] / [Previsto alle condizioni seguenti: ___, solo per i dati raccolti dopo la tua presa visione di questa informativa, dal ___]. Lo stesso valore, con la data da cui vale, è indicato nell'app; se cambia, lo rivedi nell'app prima del turno successivo.
-- Assenze e trasferte: oggi non sono gestite in Rotta. Quando il Titolare le attiverà, questa informativa sarà aggiornata prima dell'uso.
+- Assenze [attive dal ___ / non attive]: registriamo il periodo e il tipo di assenza, anche quelle inserite dall'ufficio; per malattia e infortunio sul lavoro solo il numero di protocollo del certificato, mai la diagnosi. Il tipo può rivelare dati sulla salute o l'appartenenza sindacale: lo trattiamo per gli obblighi in materia di diritto del lavoro (art. 9, par. 2, lett. b GDPR). È cifrato e lo vedono solo le persone con il ruolo di titolare o amministratore in Rotta, il consulente del lavoro e tu, anche nei file per le paghe; gli altri ruoli dell'ufficio vedono solo «Assente». Si conserva 5 anni dalla fine del mese dell'ultimo giorno di assenza.
+- Trasferte: oggi non sono gestite in Rotta. Quando il Titolare le attiverà, questa informativa sarà aggiornata prima dell'uso.
 
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
@@ -65,6 +66,7 @@ La velocità non viene raccolta.
 | Obblighi di legge [specificare: documenti di trasporto, contabilità] | obbligo legale (art. 6(1)(c)) |
 | Ore di lavoro per le paghe e registrazione dell'orario (punto 4-quater) | obbligo legale (art. 6(1)(c)): libro unico del lavoro (art. 39 DL 112/2008, L. 133/2008) e orario dei lavoratori mobili (D.Lgs. 234/2007); esecuzione del contratto di lavoro (art. 6(1)(b)) [da verificare con il legale] |
 | Ore presso altri datori di lavoro, solo per i limiti dell'orario | obbligo legale (art. 6(1)(c)): art. 4, c. 4, D.Lgs. 234/2007 |
+| Assenze: tipo che può rivelare dati sulla salute o l'appartenenza sindacale (se attive) | obbligo legale (art. 6(1)(c)) e obblighi in materia di diritto del lavoro (art. 9(2)(b)): gestione delle assenze per le paghe [da verificare con il legale] |
 | Presa visione dell'informativa sulle ore | obbligo legale (art. 6(1)(c)): art. 4, c. 3, L. 300/1970 [da verificare con il legale] |
 | Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: legittimo interesse del Titolare a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; art. 4 L. 300/1970 — comma 2 / comma 1: accordo o autorizzazione n. ___] |
 | Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |

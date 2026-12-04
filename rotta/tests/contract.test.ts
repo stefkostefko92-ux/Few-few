@@ -129,7 +129,17 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   // Видът — отделен ключ, само ролите с право, всяко четене (и във файловете) — в одита по шофьор.
   assert.match(dpa, /cifrati AES-256-GCM con una chiave distinta da quella dei file/);
   assert.match(dpa, /vedono solo i giorni di assenza approvati, senza tipo, stato né origine/);
-  assert.match(dpa, /ogni lettura del tipo, anche nei file, è registrata per autista/);
+  assert.match(
+    dpa,
+    /ogni lettura del tipo nel servizio e nei file per le paghe è registrata per autista/,
+  );
+  // Пълният износ (Data Act) е само за титуляря и в одита е един ред „export.download“, не по шофьор.
+  assert.match(
+    dpa,
+    /l’esportazione completa dei dati, riservata al titolare dell’account, è registrata come tale/,
+  );
+  // Срокът на отсъствие през няколко месеца тече от месеца на последния му ден.
+  assert.match(dpa, /per le assenze, dalla fine del mese del loro ultimo giorno/);
   assert.match(dpa, /ai soggetti da lui incaricati, ad esempio il consulente del lavoro/);
   assert.match(dpa, /obbligatoria per titolare, amministratori, consulenti del lavoro/);
   assert.match(dpa, /le rettifiche, con il motivo, sono mostrate all’autista/);

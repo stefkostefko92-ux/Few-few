@@ -11,7 +11,8 @@ Dati di lavoratori dipendenti (interessati in posizione di squilibrio), raccolti
 - **Interessati:** solo gli autisti con rapporto «Dipendente»; gli autonomi e i somministrati non timbrano e il consulente non li vede.
 - **Fonti:** [file della carta del conducente (tachigrafo)] [e/o] [timbrature nell'app: inizio turno, pausa, ripresa, fine turno]. Con il tachigrafo le categorie (guida, altro lavoro, disponibilità) vengono dal file; le timbrature danno l'inizio e la fine.
 - **Dati:** matricola e tipo di rapporto; timbrature con ora del telefono e ora di ricezione, **senza posizione** (il server rifiuta un campo di posizione); ore per giorno e per voce; correzioni dell'ufficio con motivo; segnalazioni indicative; conferma o contestazione del mese con il testo dell'autista; ore presso altri datori per settimana; presa visione dell'informativa (versione e data).
-- **Assenze e trasferte:** non ancora disponibili. Prima di attivarle, aggiornare questa valutazione: il tipo di assenza può rivelare dati sulla salute dell'autista o di un familiare (art. 9 GDPR).
+- **Assenze:** se il Titolare le attiva: periodo e tipo (ferie, permessi, ex festività, malattia, infortunio sul lavoro, congedo, altro) con il codice della voce paga, anche quelle inserite dall'ufficio; per malattia e infortunio solo il numero di protocollo del certificato, mai la diagnosi. Il tipo può rivelare dati sulla salute dell'autista o di un familiare o l'appartenenza sindacale (art. 9 GDPR; base: art. 9, par. 2, lett. b). Tipo e protocollo sono cifrati con una chiave distinta; li vedono solo il titolare dell'account, gli amministratori, il consulente del lavoro e l'autista; gli altri ruoli vedono solo «Assente»; ogni lettura del tipo, anche nei file per le paghe, è registrata per autista. Conservazione: 5 anni dalla fine del mese dell'ultimo giorno di assenza.
+- **Trasferte:** non ancora disponibili. Prima di attivarle, aggiornare questa valutazione.
 - **Chiusura del mese:** l'ufficio chiude il mese; il sistema salva un'istantanea con impronta SHA-256 che il database non consente di modificare. Una riapertura (solo il titolare dell'account, con motivo) produce una nuova versione; la precedente resta.
 - **Chi vede:** ruoli dell'ufficio [___]; il ruolo «Consulente del lavoro» (con codice TOTP) vede, in sola lettura e solo per i dipendenti, nome, matricola, ore, correzioni con il motivo, conferma o contestazione del mese con il testo dell'autista e ore presso altri datori; il Responsabile solo con autorizzazione temporanea del titolare dell'account.
 - **Esportazione:** CSV, XLSX e PDF per il consulente, solo a mese chiuso per tutti i dipendenti; ogni lettura ed esportazione è registrata nell'audit.
@@ -42,13 +43,13 @@ Dati di lavoratori dipendenti (interessati in posizione di squilibrio), raccolti
 | Ore alterate dall'ufficio | registrazioni non modificabili; correzione con motivo visibile all'autista; istantanea con SHA-256 | verifica periodica delle correzioni [___] | [ ] |
 | Decisioni automatiche sulle segnalazioni | segnalazioni «indicative», nessun effetto automatico; conferma umana alla chiusura | procedura di esame [___] | [ ] |
 | Accesso eccessivo del consulente | ruolo limitato alle presenze dei dipendenti, TOTP obbligatorio, audit di ogni lettura | revoca a fine incarico | [ ] |
-| Dati di salute (con le assenze) | non attive; quando lo saranno: tipo e protocollo cifrati, visibili solo ai ruoli indicati | aggiornare la DPIA prima dell'attivazione | [ ] |
+| Dati sulla salute o sindacali (assenze) | modulo spento per impostazione predefinita; tipo e protocollo cifrati con chiave distinta; visibili solo a titolare dell'account, amministratori, consulente e autista; gli altri ruoli vedono «Assente»; nessuna diagnosi, nota o documento; lettura del tipo registrata per autista | istruzioni a chi ha il ruolo; codici voce paga che non rivelano più del necessario [___] | [ ] |
 | Informativa non aggiornata | versione calcolata dai dati (titolare, contatti, consulente, fonti delle ore, uso disciplinare e data, conservazione); nuova presa visione a ogni modifica; senza contatto del Titolare il modulo non accetta timbrature | consegna documentata | [ ] |
 | Uso disciplinare introdotto dopo la raccolta | data di attivazione registrata e mostrata all'autista; nuova presa visione prima del turno successivo; richiede l'informativa completa | applicarlo solo ai dati successivi alla data | [ ] |
 | Conservazione eccessiva | cancellazione automatica dopo 5 anni | — | [ ] |
 | Attacco esterno | separazione dei clienti, TOTP, argon2id, hosting UE, backup cifrati | — | [ ] |
 
 ## 6. Conclusione
-Rischio residuo: [___] · Consultazione preventiva (art. 36): [sì/no] · Prossimo riesame: [data, e comunque prima di attivare assenze e trasferte] · Firma del Titolare: [___]
+Rischio residuo: [___] · Consultazione preventiva (art. 36): [sì/no] · Prossimo riesame: [data, e comunque prima di attivare le trasferte] · Firma del Titolare: [___]
 
 Bozza — non costituisce consulenza legale; da rivedere con un avvocato.

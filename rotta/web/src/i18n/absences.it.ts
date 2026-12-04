@@ -2,7 +2,7 @@
 export const absencesIt = {
   'abs.set.title': 'Assenze',
   'abs.set.intro':
-    'Ferie, permessi, malattia, infortunio sul lavoro e congedi entrano nelle ore del mese e nei file per il consulente. Il tipo di assenza è un dato particolare (art. 9 GDPR): è cifrato e lo vedono solo i ruoli Titolare e Amministratore, il consulente del lavoro e l’autista interessato. Prima di attivare, aggiorna l’informativa completa per gli autisti e verifica l’accordo dell’art. 28 GDPR con il consulente del lavoro. Dopo l’attivazione gli autisti rileggono l’informativa nell’app.',
+    'Ferie, permessi, malattia, infortunio sul lavoro e congedi entrano nelle ore del mese e nei file per il consulente. Il tipo di assenza può rivelare categorie particolari di dati (art. 9 GDPR): è cifrato e lo vedono solo i ruoli Titolare e Amministratore, il consulente del lavoro e l’autista interessato. Prima di attivare, aggiorna l’informativa completa per gli autisti e verifica l’accordo dell’art. 28 GDPR con il consulente del lavoro. Dopo l’attivazione gli autisti rileggono l’informativa nell’app.',
   'abs.set.enabled': 'Assenze attive (accordo {v}).',
   'abs.set.disableHint':
     'Disattivando, non si registrano nuove assenze; quelle già registrate restano fino alla scadenza.',

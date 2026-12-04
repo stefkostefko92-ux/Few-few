@@ -4,7 +4,7 @@ import type { absencesIt } from './absences.it';
 export const absencesEn: Record<keyof typeof absencesIt, string> = {
   'abs.set.title': 'Absences',
   'abs.set.intro':
-    'Annual leave, time off, sickness, work injury and statutory leave go into the month’s hours and into the files for the consultant. The kind of absence is special-category data (GDPR Art. 9): it is encrypted and only the Owner and Administrator roles, the payroll consultant and the driver concerned see it. Before turning it on, update the full notice for drivers and check the GDPR Art. 28 agreement with the payroll consultant. After it is turned on, drivers read the notice again in the app.',
+    'Annual leave, time off, sickness, work injury and statutory leave go into the month’s hours and into the files for the consultant. The kind of absence may reveal special-category data (GDPR Art. 9): it is encrypted and only the Owner and Administrator roles, the payroll consultant and the driver concerned see it. Before turning it on, update the full notice for drivers and check the GDPR Art. 28 agreement with the payroll consultant. After it is turned on, drivers read the notice again in the app.',
   'abs.set.enabled': 'Absences on (agreement {v}).',
   'abs.set.disableHint':
     'When turned off, no new absences are recorded; those already recorded stay until they expire.',
