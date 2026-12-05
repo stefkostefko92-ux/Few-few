@@ -106,7 +106,7 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'company.iban': 'IBAN for payments',
   'company.reaOffice': 'REA office (province)',
   'company.reaNumber': 'REA number',
-  'invoice.splitPayment': 'Split payment (art. 17-ter)',
+  'invoice.splitPayment': 'Split payment (scissione dei pagamenti)',
   'invoice.splitPaymentHint':
     'For public bodies and their controlled companies: the customer pays the VAT to the State and pays you only the taxable amount.',
 };

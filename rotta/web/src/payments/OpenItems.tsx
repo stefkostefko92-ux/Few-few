@@ -1,5 +1,11 @@
 import { Link } from 'react-router';
-import { usePayables, useReceivables, type OpenItem, type PaymentStage } from '@/api/payments';
+import {
+  usePayables,
+  useReceivables,
+  type OpenItem,
+  type OpenItems as List,
+  type PaymentStage,
+} from '@/api/payments';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { dayLabel, money } from '@/lib/format';
@@ -23,12 +29,12 @@ function Stage({ item }: { item: OpenItem }) {
 function Items({
   title,
   empty,
-  items,
+  list: { items, truncated },
   linkTo,
 }: {
   title: MessageKey;
   empty: MessageKey;
-  items: OpenItem[];
+  list: List;
   linkTo?: (id: string) => string;
 }) {
   const { t, tag } = useI18n();
@@ -66,6 +72,7 @@ function Items({
           ))}
         </ul>
       )}
+      {truncated && <p className="pt-3 text-[13px] text-ink-3">{t('pay.truncated')}</p>}
     </Panel>
   );
 }
@@ -85,13 +92,13 @@ export function OpenItems() {
         <Items
           title="pay.receivables"
           empty="pay.receivables.empty"
-          items={receivables.data}
+          list={receivables.data}
           linkTo={(id) => `/fatture/${id}`}
         />
       )}
       <QueryState query={payables} />
       {payables.data && (
-        <Items title="pay.payables" empty="pay.payables.empty" items={payables.data} />
+        <Items title="pay.payables" empty="pay.payables.empty" list={payables.data} />
       )}
       <p className="text-[13px] text-ink-3">{t('pay.legalNote')}</p>
     </div>

@@ -45,12 +45,20 @@ describe('плащания и вземания (М32)', { skip }, () => {
   type Inv = {
     id: string;
     dueDate: string | null;
+    termsDueDate: string | null;
     dueCents: number;
     paidCents: number;
     outstandingCents: number;
     paidAt: string | null;
     warnings: string[];
     payments: { id: string; paidOn: string; amountCents: number }[];
+    lines: {
+      tripId: string | null;
+      description: string;
+      quantity: number;
+      unitPriceCents: number;
+      regime: string;
+    }[];
   };
   async function draft(priceCents: number, issueDate: string): Promise<Inv> {
     const r = await call(h, 'POST', '/api/v1/invoices', {
@@ -124,9 +132,30 @@ describe('плащания и вземания (М32)', { skip }, () => {
     const long = await terms(mgr, { paymentDays: 90, paymentEndOfMonth: false });
     assert.equal(long.status, 200, JSON.stringify(long.json));
     assert.deepEqual(long.json.warnings, ['DUE_OVER_60']);
+    // Черновата не пази падеж: той следва датата и условията на клиента до издаването (ревюто на М32).
     const d = await draft(10_000, '2026-01-10');
-    assert.equal(d.dueDate, '2026-04-10');
+    assert.equal(d.dueDate, null);
+    assert.equal(d.termsDueDate, '2026-04-10');
     assert.deepEqual(d.warnings, ['DUE_OVER_60']);
+    const lines = d.lines.map((l) => ({
+      tripId: l.tripId,
+      description: l.description,
+      quantity: l.quantity,
+      unitPriceCents: l.unitPriceCents,
+      regime: l.regime,
+    }));
+    const put = (body: object) =>
+      call(h, 'PUT', `/api/v1/invoices/${d.id}`, { cookie: mgr, body: { lines, ...body } });
+    const moved = await put({ issueDate: '2026-01-25' });
+    assert.equal(moved.status, 200, JSON.stringify(moved.json));
+    assert.equal((moved.json.invoice as Inv).termsDueDate, '2026-04-25');
+    const before = await put({ issueDate: '2026-01-25', dueDate: '2026-01-24' });
+    assert.equal(before.status, 400);
+    assert.equal(before.json.error, 'DUE_BEFORE_ISSUE');
+    const own = await put({ issueDate: '2026-01-25', dueDate: '2026-02-24' });
+    assert.equal((own.json.invoice as Inv).dueDate, '2026-02-24');
+    assert.equal((own.json.invoice as Inv).termsDueDate, null);
+    assert.deepEqual((own.json.invoice as Inv).warnings, []);
     await call(h, 'DELETE', `/api/v1/invoices/${d.id}`, { cookie: mgr });
 
     const ok = await terms(mgr, { paymentDays: 60, paymentEndOfMonth: false });
@@ -143,8 +172,9 @@ describe('плащания и вземания (М32)', { skip }, () => {
     const d = await draft(100_000, daysAgo(100));
     assert.equal((await pay(d.id, { paidOn: today, amountCents: 1 })).json.error, 'NOT_ISSUED');
     // Издаване без падеж: смята се от датата на издаване по условията (60 дни).
-    await h.db.invoice.update({ where: { id: d.id }, data: { dueDate: null } });
+    assert.equal(d.dueDate, null);
     const inv = await issue(d.id);
+    assert.equal(inv.termsDueDate, null);
     assert.equal(
       inv.dueDate,
       romeDate(new Date(Date.parse(`${daysAgo(100)}T12:00:00Z`) + 60 * DAY)),
@@ -214,6 +244,7 @@ describe('плащания и вземания (М32)', { skip }, () => {
 
     const r = await call(h, 'GET', '/api/v1/receivables', { cookie: mgr });
     assert.equal(r.status, 200);
+    assert.equal(r.json.truncated, false);
     const items = r.json.items as {
       invoiceId: string;
       stage: string;

@@ -185,14 +185,15 @@ export function deadlineRoutes(deps: AppDeps): Router {
 
   /**
    * Повтарящият се срок е изпълнен: датата става днес + repeatDays, километрите — последното показание + repeatKm
-   * (инв. 94). Праговете на преместеното се нулират.
+   * (инв. 94). Праговете на преместеното се нулират. Еднократен праг по км (`dueKm` без `repeatKm`) е изпълнен и
+   * отпада — иначе срокът остава „просрочен“ по километри завинаги.
    */
   r.post('/deadlines/:id/done', write, async (_req, res) => {
     const companyId = companyOf(res);
     const id = uuidParam(_req);
     const d = await owned(companyId, id);
     if (!d.repeatDays && !d.repeatKm) throw conflict('NOT_REPEATING');
-    let nextKm = d.dueKm;
+    let nextKm: number | null = d.repeatKm ? d.dueKm : null;
     if (d.repeatKm) {
       const v = d.vehicleId
         ? await deps.db.vehicle.findFirst({
@@ -209,7 +210,7 @@ export function deadlineRoutes(deps: AppDeps): Router {
         where: { id },
         data: {
           ...(d.repeatDays ? { dueOn: new Date(`${next}T00:00:00Z`), remindedStage: null } : {}),
-          ...(d.repeatKm ? { dueKm: nextKm, remindedKmStage: null } : {}),
+          ...(d.repeatKm || d.dueKm !== null ? { dueKm: nextKm, remindedKmStage: null } : {}),
         },
       });
       await audit(tx, {
@@ -218,7 +219,7 @@ export function deadlineRoutes(deps: AppDeps): Router {
         entity: 'Deadline',
         entityId: id,
         actorUserId: officeOf(res).userId,
-        meta: { next, ...(d.repeatKm ? { nextKm } : {}) },
+        meta: { next, ...(d.repeatKm || d.dueKm !== null ? { nextKm } : {}) },
       });
     });
     res.json({ dueOn: next, dueKm: nextKm });

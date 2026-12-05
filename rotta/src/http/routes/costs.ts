@@ -112,10 +112,12 @@ export function costRoutes(deps: AppDeps): Router {
       const carrier = body.carrierId
         ? await tx.carrier.findFirst({
             where: { id: body.carrierId, companyId },
-            select: { id: true },
+            select: { id: true, active: true },
           })
         : null;
       if (body.carrierId && !carrier) throw notFound();
+      // Спрян подизпълнител не се взима за нова поръчка (ревюто на М32).
+      if (carrier && !carrier.active) throw new HttpError(409, 'CARRIER_INACTIVE');
       const c = await tx.tripCost.create({
         data: {
           ...body,

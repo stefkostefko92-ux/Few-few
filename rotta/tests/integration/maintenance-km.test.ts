@@ -119,6 +119,17 @@ describe('сервиз — километри, марж, износ (М31)', { s
       null,
       'нов dueKm нулира праговете',
     );
+
+    // Промяна, докато писмото тръгва: старият праг не се записва върху новия dueKm.
+    await odometer(241_500);
+    const racing = async (m: MailMessage) => {
+      await h.db.deadline.update({ where: { id: d.id }, data: { dueKm: 260_000 } });
+      return send(m);
+    };
+    assert.equal(await remindDeadlines({ db: h.db, send: racing }), 1);
+    const raced = await h.db.deadline.findUniqueOrThrow({ where: { id: d.id } });
+    assert.equal(raced.dueKm, 260_000);
+    assert.equal(raced.remindedKmStage, null, 'новият праг си има свое напомняне');
   });
 
   test('94: „Fatto“ — км от последното показание; без показание → NO_ODOMETER; без повторение → NOT_REPEATING', async () => {
@@ -145,6 +156,18 @@ describe('сервиз — километри, марж, износ (М31)', { s
     assert.equal(row.dueKm, 242_450);
     assert.equal(row.remindedStage, null);
     assert.equal(row.remindedKmStage, null);
+
+    // Еднократен праг по км (без repeatKm): „Fatto“ го приключва, вместо да остане просрочен завинаги.
+    await call(h, 'PATCH', `/api/v1/deadlines/${d.id}`, {
+      cookie: mgr,
+      body: { repeatKm: null, dueKm: 200_000 },
+    });
+    const once = await done(d.id);
+    assert.equal(once.status, 200, JSON.stringify(once.json));
+    assert.deepEqual(once.json, { dueOn: addDays(today, 365), dueKm: null });
+    const after = await h.db.deadline.findUniqueOrThrow({ where: { id: d.id } });
+    assert.equal(after.dueKm, null);
+    assert.equal(after.remindedKmStage, null);
   });
 
   test('94: маржът по камион — курсовете, сервизът в периода; ремаркетата отделно; CSV-то същото', async () => {

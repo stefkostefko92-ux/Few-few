@@ -1,7 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { romeDate } from '../domain/deadlines.js';
 import { tripFuelClass } from '../domain/fuel-class.js';
-import { defaultDueDate } from '../domain/payments.js';
 import { routeLabel } from '../domain/return-stop.js';
 import { conflict, HttpError, notFound } from '../http/errors.js';
 import { audit } from '../services/audit.js';
@@ -62,13 +61,12 @@ export async function createFromTrips(
       }),
     };
   });
-  const due = defaultDueDate(issueDate, customer);
+  // Без падеж: до издаването той следва датата и условията на клиента (SPEC инв. 95).
   const inv = await tx.invoice.create({
     data: {
       companyId: input.companyId,
       customerId: customer.id,
       issueDate: new Date(`${issueDate}T00:00:00Z`),
-      dueDate: due ? new Date(`${due}T00:00:00Z`) : null,
       ...totalsOf(lines),
       lines: { create: lines.map((l) => ({ ...l, companyId: input.companyId })) },
     },

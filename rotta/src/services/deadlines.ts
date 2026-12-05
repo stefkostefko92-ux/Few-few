@@ -69,7 +69,15 @@ export async function remindDeadlines(
     string,
     {
       name: string;
-      items: { id: string; stage: Stage | null; kmStage: KmStage | null; line: string }[];
+      items: {
+        id: string;
+        stage: Stage | null;
+        kmStage: KmStage | null;
+        line: string;
+        /** Прочетеното: записът е условен, за да не върне стар праг след „Fatto“ или промяна. */
+        dueOn: Date;
+        dueKm: number | null;
+      }[];
     }
   >();
   for (const d of rows) {
@@ -98,7 +106,7 @@ export async function remindDeadlines(
     ];
     const line = `- ${KIND_IT[d.kind]}${d.label ? ` — ${d.label}` : ''}, ${who}: ${parts.join('; ')}`;
     const group = byCompany.get(d.companyId) ?? { name: d.company.name, items: [] };
-    group.items.push({ id: d.id, stage, kmStage, line });
+    group.items.push({ id: d.id, stage, kmStage, line, dueOn: d.dueOn, dueKm: d.dueKm });
     byCompany.set(d.companyId, group);
   }
   let mailed = 0;
@@ -137,8 +145,9 @@ export async function remindDeadlines(
       continue;
     }
     for (const i of g.items) {
-      await deps.db.deadline.update({
-        where: { id: i.id },
+      // Срокът сменен, докато писмото тръгваше: новият праг си има свои напомняния — нищо не се записва.
+      await deps.db.deadline.updateMany({
+        where: { id: i.id, dueOn: i.dueOn, dueKm: i.dueKm },
         data: {
           ...(i.stage !== null ? { remindedStage: i.stage } : {}),
           ...(i.kmStage !== null ? { remindedKmStage: i.kmStage } : {}),

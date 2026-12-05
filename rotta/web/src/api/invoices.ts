@@ -48,6 +48,8 @@ export const Invoice = z.object({
   number: z.string().nullable(),
   issueDate: z.string(),
   dueDate: z.string().nullable(),
+  /** A draft without its own due date: the one the customer terms give for its saved date (SPEC inv. 95). */
+  termsDueDate: z.string().nullable().optional(),
   paymentMethod: z.string().nullable(),
   bollo: z.boolean(),
   splitPayment: z.boolean(),
@@ -100,6 +102,8 @@ export interface DraftInput {
 }
 
 const ALL = ['invoices'] as const;
+/** „Da incassare“ in Scadenze: every invoice change (issue, payment, delete) can move it. */
+export const RECEIVABLES = ['receivables'] as const;
 
 export const useInvoices = (year: number) =>
   useQuery({
@@ -146,6 +150,7 @@ export function useInvoiceChange<T>(fn: (v: T) => Promise<Invoice>) {
     onSuccess: (inv) => {
       qc.setQueryData([...ALL, 'one', inv.id], inv);
       void qc.invalidateQueries({ queryKey: ALL });
+      void qc.invalidateQueries({ queryKey: RECEIVABLES });
     },
   });
 }

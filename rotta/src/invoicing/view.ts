@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { invoiceProblems, summarize, type Cedente, type Cessionario } from './fatturapa.js';
 import { FUEL_PENDING, type FuelResult, type FuelStatus } from './fuel-quota.js';
 import { BOLLO_THRESHOLD_CENTS, isVatRegime } from './vat.js';
-import { amountDueCents, dueWarnings } from '../domain/payments.js';
+import { amountDueCents, defaultDueDate, dueWarnings } from '../domain/payments.js';
 
 /** Фактурата към уеба (SPEC инв. 71, 90, 95): страните, номерът, режимът, делът на горивото, плащанията. */
 
@@ -89,6 +89,11 @@ export function invoiceView(
   const pending = (s: FuelStatus | undefined): boolean => !!s && FUEL_PENDING.has(s);
   const issueDate = inv.issueDate.toISOString().slice(0, 10);
   const dueDate = inv.dueDate?.toISOString().slice(0, 10) ?? null;
+  // Черновата без падеж: той се смята при издаването от датата ѝ по условията на клиента (инв. 95).
+  const termsDueDate =
+    inv.status === 'DRAFT' && dueDate === null && inv.customer
+      ? defaultDueDate(issueDate, inv.customer)
+      : null;
   const dueCents = amountDueCents(inv);
   const paidCents = inv.payments.reduce((s, p) => s + p.amountCents, 0);
   return {
@@ -97,6 +102,7 @@ export function invoiceView(
     number: inv.number && inv.year ? `${inv.number}/${inv.year}` : null,
     issueDate,
     dueDate,
+    termsDueDate,
     paymentMethod: inv.paymentMethod,
     bollo: inv.bollo,
     splitPayment: inv.splitPayment,
@@ -122,7 +128,7 @@ export function invoiceView(
       amountCents: p.amountCents,
       note: p.note,
     })),
-    warnings: dueWarnings(issueDate, dueDate),
+    warnings: dueWarnings(issueDate, dueDate ?? termsDueDate),
     lines,
     fuelPending: lines.some((l) => pending(l.fuel?.status)),
     problems,

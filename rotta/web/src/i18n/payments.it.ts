@@ -20,7 +20,9 @@ export const paymentsIt = {
   'pay.err.FUTURE_DATE': 'La data non può essere nel futuro.',
   'pay.err.NOT_ISSUED': 'Gli incassi si registrano solo sulle fatture emesse.',
   'pay.warn.DUE_OVER_60':
-    'Scadenza oltre 60 giorni dalla data della fattura: per l’autotrasporto il limite è 60 giorni (art. 83-bis, c. 12, DL 112/2008). Indicativo, non è una consulenza legale.',
+    'Scadenza oltre 60 giorni dalla data della fattura: per l’autotrasporto di norma il limite è 60 giorni, salvo accordi volontari di settore (art. 83-bis, c. 12, DL 112/2008). Indicativo, non è una consulenza legale.',
+  'pay.truncated':
+    'Sono mostrate le 500 fatture più vecchie: registra i pagamenti per vedere le successive.',
 
   'pay.receivables': 'Da incassare',
   'pay.payables': 'Da pagare',
@@ -33,7 +35,7 @@ export const paymentsIt = {
   'pay.stage.INTEREST': 'Interessi di mora',
   'pay.stage.SANCTION': 'Rischio sanzione',
   'pay.legalNote':
-    'Segnali indicativi: dal 61° giorno dalla data della fattura decorrono gli interessi di mora (art. 83-bis, c. 13, DL 112/2008; D.Lgs. 231/2002), dal 91° c’è il rischio della sanzione (c. 14). Non è una consulenza legale.',
+    'Segnali indicativi: gli interessi di mora possono decorrere dal giorno dopo la scadenza pattuita (art. 4 D.Lgs. 231/2002) e al più tardi dal 61° giorno dalla data della fattura (art. 83-bis, c. 13, DL 112/2008); dal 91° il committente che paga in ritardo rischia la sanzione (c. 14): per «Da incassare» è il tuo cliente, per «Da pagare» la tua impresa. Rotta non calcola interessi né sanzioni. Non è una consulenza legale.',
 
   'terms.title': 'Condizioni di pagamento',
   'terms.days': 'Giorni dalla data della fattura',
@@ -42,7 +44,11 @@ export const paymentsIt = {
   'terms.save': 'Salva le condizioni',
   'terms.saved': 'Condizioni salvate: valgono per le nuove fatture.',
   'terms.warn.DUE_OVER_60':
-    'Con queste condizioni la scadenza può andare oltre 60 giorni dalla data della fattura: per l’autotrasporto il limite è 60 giorni (art. 83-bis, c. 12, DL 112/2008). Indicativo, non è una consulenza legale.',
+    'Con queste condizioni la scadenza può andare oltre 60 giorni dalla data della fattura: per l’autotrasporto di norma il limite è 60 giorni, salvo accordi volontari di settore (art. 83-bis, c. 12, DL 112/2008). Indicativo, non è una consulenza legale.',
+
+  'invoice.dueAuto': 'Vuota: {date} secondo le condizioni del cliente.',
+  'invoice.dueNone': 'Vuota: nessuna scadenza (il cliente non ha condizioni di pagamento).',
+  'invoice.err.DUE_BEFORE_ISSUE': 'La scadenza non può precedere la data della fattura.',
 
   'contracts.consent': 'Il committente consente la subvezione (art. 6-ter D.Lgs. 286/2005)',
   'contracts.consentChip': 'Subvezione consentita',
@@ -50,15 +56,16 @@ export const paymentsIt = {
   'cost.carrier': 'Subvettore',
   'cost.carrier.none': 'Non indicato',
   'cost.warn.NO_CARRIER': 'Subvettore non indicato',
-  'cost.warn.NO_ALBO': 'Subvettore senza iscrizione all’Albo',
-  'cost.warn.REGULARITY_MISSING': 'Manca la verifica di regolarità del subvettore',
+  'cost.warn.NO_ALBO': 'Numero di iscrizione all’Albo non indicato',
+  'cost.warn.REGULARITY_MISSING': 'Manca la data dell’attestazione di regolarità del subvettore',
   'cost.warn.REGULARITY_STALE':
-    'Verifica di regolarità più vecchia di 3 mesi alla data del viaggio',
-  'cost.warn.NO_CONSENT': 'Il contratto con il committente non consente la subvezione',
+    'Attestazione di regolarità più vecchia di 3 mesi alla data del viaggio (per legge conta la data del contratto di subvezione)',
+  'cost.warn.NO_CONSENT':
+    'Nessun consenso alla subvezione registrato nel contratto con il committente',
 
   'car.title': 'Subvettori',
   'car.lead':
-    'I vettori a cui affidi i trasporti. Rotta segnala, in modo indicativo, l’iscrizione all’Albo mancante e la verifica di regolarità più vecchia di 3 mesi (art. 83-bis, c. 4-bis, DL 112/2008).',
+    'I vettori a cui affidi i trasporti. La verifica spetta a te (portale dell’Albo o DURC): Rotta ne registra solo la data e segnala, in modo indicativo, il numero dell’Albo non indicato e l’attestazione più vecchia di 3 mesi (art. 83-bis, c. 4-bis e 4-sexies, DL 112/2008; art. 6-ter, c. 1, D.Lgs. 286/2005). Non è una consulenza legale.',
   'car.new': 'Nuovo subvettore',
   'car.edit': 'Modifica subvettore',
   'car.empty': 'Nessun subvettore. Aggiungi il primo per collegarlo ai costi di subvezione.',
@@ -66,19 +73,24 @@ export const paymentsIt = {
   'car.vat': 'Partita IVA',
   'car.albo': 'Numero di iscrizione all’Albo',
   'car.alboShort': 'Albo {n}',
-  'car.noAlbo': 'Senza iscrizione all’Albo',
-  'car.regularityOn': 'Regolarità verificata il',
+  'car.noAlbo': 'Albo non indicato',
+  'car.regularityOn': 'Data dell’attestazione di regolarità',
   'car.regularityHint':
-    'Data della verifica di regolarità retributiva, contributiva e assicurativa.',
+    'Data dell’attestazione di regolarità retributiva, contributiva e assicurativa (DURC o portale dell’Albo).',
   'car.regularity.missing': 'Regolarità da verificare',
-  'car.regularity.valid': 'Regolarità valida fino al {date}',
-  'car.regularity.stale': 'Regolarità scaduta il {date}',
+  'car.regularity.valid': 'Verifica entro 3 mesi fino al {date}',
+  'car.regularity.stale': 'Verifica più vecchia di 3 mesi dal {date}',
   'car.active': 'Attivo',
   'car.inactive': 'Non attivo',
   'car.invoices': 'Fatture',
   'car.err.FUTURE_DATE': 'La data non può essere nel futuro.',
   'car.err.BEFORE_ISSUE': 'Il pagamento non può precedere la data della fattura.',
   'car.err.DUPLICATE': 'Questa fattura è già registrata per il subvettore.',
+  'car.err.DUE_BEFORE_ISSUE': 'La scadenza non può precedere la data della fattura.',
+  'car.err.IN_USE': 'Il subvettore ha costi o fatture: non si elimina, disattivalo.',
+  'car.delete': 'Elimina',
+  'car.deleteConfirm':
+    '{name} viene eliminato con i suoi dati. Si può solo se non ha costi né fatture: altrimenti disattivalo.',
 
   'car.inv.title': 'Fatture di {name}',
   'car.inv.empty': 'Nessuna fattura registrata.',

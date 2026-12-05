@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api } from './client';
-import { Invoice, useInvoiceChange } from './invoices';
+import { Invoice, RECEIVABLES, useInvoiceChange } from './invoices';
 import { keys } from './queries';
 
 /**
@@ -26,10 +26,11 @@ const OpenItem = z.object({
   daysOverdue: z.number(),
 });
 export type OpenItem = z.infer<typeof OpenItem>;
-const Items = z.object({ items: z.array(OpenItem) });
+/** `truncated`: more than the server's 500 — the newest are not in the list. */
+const Items = z.object({ items: z.array(OpenItem), truncated: z.boolean().optional() });
+export type OpenItems = z.infer<typeof Items>;
 
 const One = z.object({ invoice: Invoice });
-const RECEIVABLES = ['receivables'] as const;
 /** Фактурите на подизпълнителите менят „Da pagare“. */
 export const PAYABLES = ['payables'] as const;
 
@@ -37,14 +38,14 @@ export const useReceivables = (enabled: boolean) =>
   useQuery({
     queryKey: RECEIVABLES,
     enabled,
-    queryFn: () => api('GET', '/receivables', Items).then((r) => r.items),
+    queryFn: () => api('GET', '/receivables', Items),
   });
 
 export const usePayables = (enabled: boolean) =>
   useQuery({
     queryKey: PAYABLES,
     enabled,
-    queryFn: () => api('GET', '/payables', Items).then((r) => r.items),
+    queryFn: () => api('GET', '/payables', Items),
   });
 
 export interface PaymentInput {

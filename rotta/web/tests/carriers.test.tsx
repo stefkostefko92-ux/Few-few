@@ -32,6 +32,7 @@ test('carriers: the list says what is missing; a new one is posted with nulls fo
             name: 'Bianchi Logistica',
             alboNumber: 'MO1234567A',
             regularityCheckedOn: '2026-11-20',
+            regularityValidUntil: '2027-02-20',
           }),
         ],
       },
@@ -44,9 +45,12 @@ test('carriers: the list says what is missing; a new one is posted with nulls fo
   const user = userEvent.setup();
   wrap(<Carriers />);
   const rossi = (await screen.findByText('Rossi Trasporti')).closest('li')!;
-  expect(rossi).toHaveTextContent('Senza iscrizione all’Albo');
+  // Rotta knows only that no number was entered, not that the carrier is unregistered (legal review M32).
+  expect(rossi).toHaveTextContent('Albo non indicato');
   expect(rossi).toHaveTextContent('Regolarità da verificare');
-  expect(screen.getByText('Bianchi Logistica').closest('li')).toHaveTextContent('MO1234567A');
+  const bianchi = screen.getByText('Bianchi Logistica').closest('li')!;
+  expect(bianchi).toHaveTextContent('MO1234567A');
+  expect(bianchi).toHaveTextContent(/Verifica (entro|più vecchia di) 3 mesi/);
 
   await user.click(screen.getByRole('button', { name: 'Nuovo subvettore' }));
   const dialog = await screen.findByRole('dialog');
@@ -134,9 +138,9 @@ test('trip costs: a SUBCONTRACT cost picks the carrier and shows the checks as w
   const user = userEvent.setup();
   wrap(<TripCosts tripId="t1" />);
   const row = (await screen.findByText('Rossi Trasporti')).closest('li')!;
-  expect(row).toHaveTextContent('Subvettore senza iscrizione all’Albo');
+  expect(row).toHaveTextContent('Numero di iscrizione all’Albo non indicato');
   expect(row).toHaveTextContent('più vecchia di 3 mesi');
-  expect(row).toHaveTextContent('non consente la subvezione');
+  expect(row).toHaveTextContent('Nessun consenso alla subvezione registrato');
   expect(screen.queryByLabelText('Subvettore')).not.toBeInTheDocument();
   await user.selectOptions(screen.getByLabelText('Voce'), 'SUBCONTRACT');
   await user.selectOptions(await screen.findByLabelText('Subvettore'), 'k1');
@@ -196,4 +200,19 @@ test('customer: payment terms and consent to subcontracting are saved with the c
       true,
     ),
   );
+});
+
+test('carriers: one without costs or invoices is deleted; one in use says to deactivate it (M32 review)', async () => {
+  const server = mockServer({
+    'GET /carriers': () => ({ status: 200, json: { carriers: [carrier({})] } }),
+    'DELETE /carriers/k1': () => ({ status: 409, json: { error: 'CARRIER_IN_USE' } }),
+  });
+  const user = userEvent.setup();
+  wrap(<Carriers />);
+  const row = (await screen.findByText('Rossi Trasporti')).closest('li')!;
+  await user.click(within(row).getByRole('button', { name: 'Elimina' }));
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: 'Elimina' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('disattivalo');
+  expect(server.calls.some((c) => c.key === 'DELETE /carriers/k1')).toBe(true);
 });

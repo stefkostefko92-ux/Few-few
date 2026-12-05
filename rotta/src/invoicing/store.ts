@@ -76,6 +76,9 @@ export async function saveDraft(
   const inv = await loadInvoice(tx, input.companyId, input.id);
   if (inv.status !== 'DRAFT') throw conflict('NOT_DRAFT');
   if (!input.lines.length) throw new HttpError(400, 'NO_LINES');
+  if (input.dueDate && input.dueDate < input.issueDate) {
+    throw new HttpError(400, 'DUE_BEFORE_ISSUE');
+  }
   const own = new Map(
     inv.lines.flatMap((l) => (l.tripId ? [[l.tripId, l.fuelClass] as const] : [])),
   );

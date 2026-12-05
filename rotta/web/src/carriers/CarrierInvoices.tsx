@@ -24,6 +24,7 @@ const ERRORS: Record<string, MessageKey> = {
   DUPLICATE: 'car.err.DUPLICATE',
   FUTURE_DATE: 'car.err.FUTURE_DATE',
   BEFORE_ISSUE: 'car.err.BEFORE_ISSUE',
+  DUE_BEFORE_ISSUE: 'car.err.DUE_BEFORE_ISSUE',
 };
 const carrierError = (e: unknown): MessageKey =>
   (e instanceof ApiError ? ERRORS[e.code] : undefined) ?? errorKey(e);

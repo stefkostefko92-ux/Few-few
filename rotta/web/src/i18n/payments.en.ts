@@ -23,7 +23,8 @@ export const paymentsEn: Record<keyof typeof paymentsIt, string> = {
   'pay.err.FUTURE_DATE': 'The date cannot be in the future.',
   'pay.err.NOT_ISSUED': 'Payments are recorded only on issued invoices.',
   'pay.warn.DUE_OVER_60':
-    'Due date more than 60 days after the invoice date: for road haulage the limit is 60 days (art. 83-bis(12) DL 112/2008). Indicative, not legal advice.',
+    'Due date more than 60 days after the invoice date: for road haulage the limit is normally 60 days, unless voluntary sector agreements apply (art. 83-bis(12) DL 112/2008). Indicative, not legal advice.',
+  'pay.truncated': 'The 500 oldest invoices are shown: record payments to see the later ones.',
 
   'pay.receivables': 'To collect',
   'pay.payables': 'To pay',
@@ -36,7 +37,7 @@ export const paymentsEn: Record<keyof typeof paymentsIt, string> = {
   'pay.stage.INTEREST': 'Late-payment interest',
   'pay.stage.SANCTION': 'Penalty risk',
   'pay.legalNote':
-    'Indicative signals: late-payment interest runs from day 61 after the invoice date (art. 83-bis(13) DL 112/2008; Legislative Decree 231/2002), the penalty risk starts on day 91 (para. 14). Not legal advice.',
+    'Indicative signals: late-payment interest can run from the day after the agreed due date (art. 4 Legislative Decree 231/2002) and at the latest from day 61 after the invoice date (art. 83-bis(13) DL 112/2008); from day 91 the customer who pays late risks the penalty (para. 14): for “To collect” that is your customer, for “To pay” your company. Rotta does not calculate interest or penalties. Not legal advice.',
 
   'terms.title': 'Payment terms',
   'terms.days': 'Days from the invoice date',
@@ -45,7 +46,11 @@ export const paymentsEn: Record<keyof typeof paymentsIt, string> = {
   'terms.save': 'Save the terms',
   'terms.saved': 'Terms saved: they apply to new invoices.',
   'terms.warn.DUE_OVER_60':
-    'With these terms the due date can go beyond 60 days after the invoice date: for road haulage the limit is 60 days (art. 83-bis(12) DL 112/2008). Indicative, not legal advice.',
+    'With these terms the due date can go beyond 60 days after the invoice date: for road haulage the limit is normally 60 days, unless voluntary sector agreements apply (art. 83-bis(12) DL 112/2008). Indicative, not legal advice.',
+
+  'invoice.dueAuto': 'Empty: {date} under the customer’s terms.',
+  'invoice.dueNone': 'Empty: no due date (the customer has no payment terms).',
+  'invoice.err.DUE_BEFORE_ISSUE': 'The due date cannot be before the invoice date.',
 
   'contracts.consent':
     'The customer allows subcontracting the carriage (art. 6-ter Legislative Decree 286/2005)',
@@ -54,14 +59,16 @@ export const paymentsEn: Record<keyof typeof paymentsIt, string> = {
   'cost.carrier': 'Subcontractor',
   'cost.carrier.none': 'Not given',
   'cost.warn.NO_CARRIER': 'Subcontractor not given',
-  'cost.warn.NO_ALBO': 'Subcontractor not on the hauliers’ register (Albo)',
-  'cost.warn.REGULARITY_MISSING': 'The subcontractor’s compliance check is missing',
-  'cost.warn.REGULARITY_STALE': 'Compliance check older than 3 months on the trip date',
-  'cost.warn.NO_CONSENT': 'The contract with the customer does not allow subcontracting',
+  'cost.warn.NO_ALBO': 'Hauliers’ register (Albo) number not entered',
+  'cost.warn.REGULARITY_MISSING':
+    'The date of the subcontractor’s compliance certificate is missing',
+  'cost.warn.REGULARITY_STALE':
+    'Compliance certificate older than 3 months on the trip date (by law the date of the subcontract counts)',
+  'cost.warn.NO_CONSENT': 'No consent to subcontracting recorded in the contract with the customer',
 
   'car.title': 'Subcontractors',
   'car.lead':
-    'The carriers you hand trips to. Rotta flags, as an indication, a missing hauliers’ register (Albo) number and a compliance check older than 3 months (art. 83-bis(4-bis) DL 112/2008).',
+    'The carriers you hand trips to. The check is yours to make (Albo portal or DURC): Rotta only records its date and flags, as an indication, a hauliers’ register (Albo) number not entered and a certificate older than 3 months (art. 83-bis(4-bis) and (4-sexies) DL 112/2008; art. 6-ter(1) Legislative Decree 286/2005). Not legal advice.',
   'car.new': 'New subcontractor',
   'car.edit': 'Edit subcontractor',
   'car.empty': 'No subcontractors. Add the first one to link it to subcontracting costs.',
@@ -69,18 +76,24 @@ export const paymentsEn: Record<keyof typeof paymentsIt, string> = {
   'car.vat': 'VAT number',
   'car.albo': 'Hauliers’ register (Albo) number',
   'car.alboShort': 'Albo {n}',
-  'car.noAlbo': 'Not on the Albo',
-  'car.regularityOn': 'Compliance checked on',
-  'car.regularityHint': 'Date of the check on wages, social security and insurance compliance.',
+  'car.noAlbo': 'Albo number not entered',
+  'car.regularityOn': 'Date of the compliance certificate',
+  'car.regularityHint':
+    'Date of the certificate of wage, social security and insurance compliance (DURC or Albo portal).',
   'car.regularity.missing': 'Compliance to check',
-  'car.regularity.valid': 'Compliance valid until {date}',
-  'car.regularity.stale': 'Compliance expired on {date}',
+  'car.regularity.valid': 'Check within 3 months until {date}',
+  'car.regularity.stale': 'Check older than 3 months since {date}',
   'car.active': 'Active',
   'car.inactive': 'Inactive',
   'car.invoices': 'Invoices',
   'car.err.FUTURE_DATE': 'The date cannot be in the future.',
   'car.err.BEFORE_ISSUE': 'The payment cannot be before the invoice date.',
   'car.err.DUPLICATE': 'This invoice is already recorded for the subcontractor.',
+  'car.err.DUE_BEFORE_ISSUE': 'The due date cannot be before the invoice date.',
+  'car.err.IN_USE': 'The subcontractor has costs or invoices: it is not deleted, deactivate it.',
+  'car.delete': 'Delete',
+  'car.deleteConfirm':
+    '{name} is deleted with its data. Only possible when it has no costs or invoices: otherwise deactivate it.',
 
   'car.inv.title': 'Invoices from {name}',
   'car.inv.empty': 'No invoices recorded.',

@@ -10,13 +10,13 @@ import {
 } from '../../domain/payments.js';
 import { dbDate, isoDate } from '../../domain/worktime/time.js';
 import { audit } from '../../services/audit.js';
-import { badRequest, conflictOnUnique, notFound, parse, uuidParam } from '../errors.js';
+import { badRequest, conflict, conflictOnUnique, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /**
- * Подизпълнителите и фактурите им (SPEC инв. 95): MANAGER+. Подизпълнителят не се трие (разходите и фактурите го
- * сочат), а се спира с `active`. Одитът е без сумите и бележките.
+ * Подизпълнителите и фактурите им (SPEC инв. 95): MANAGER+. Подизпълнител без разходи и фактури се трие (чл. 17
+ * GDPR); с тях остава и се спира с `active`. Одитът е без сумите и бележките.
  */
 
 const day = z.iso.date();
@@ -72,10 +72,16 @@ const invoiceView = (i: InvoiceRow) => {
   };
 };
 
-/** Датите на фактурата: не в бъдещето, плащането не преди датата ѝ. */
-function checkDates(today: string, issueDate: string, paidOn: string | null): void {
-  if (issueDate > today || (paidOn !== null && paidOn > today)) throw badRequest('FUTURE_DATE');
-  if (paidOn !== null && paidOn < issueDate) throw badRequest('BEFORE_ISSUE');
+/** Датите на фактурата: не в бъдещето, падежът и плащането не преди датата ѝ (CHECK в базата за падежа). */
+function checkDates(
+  today: string,
+  d: { issueDate: string; dueDate: string; paidOn: string | null },
+): void {
+  if (d.issueDate > today || (d.paidOn !== null && d.paidOn > today)) {
+    throw badRequest('FUTURE_DATE');
+  }
+  if (d.dueDate < d.issueDate) throw badRequest('DUE_BEFORE_ISSUE');
+  if (d.paidOn !== null && d.paidOn < d.issueDate) throw badRequest('BEFORE_ISSUE');
 }
 
 const dateOrNull = (d: string | null | undefined) => (d ? dbDate(d) : null);
@@ -161,6 +167,32 @@ export function carrierRoutes(deps: AppDeps): Router {
     res.json({ carrier: carrierView(await ownCarrier(companyId, id)) });
   });
 
+  r.delete('/carriers/:id', MIN, async (req, res) => {
+    const companyId = companyOf(res);
+    const id = uuidParam(req);
+    await deps.db.$transaction(async (tx) => {
+      // Заключването пази от нов разход или фактура между проверката и триенето.
+      const [row] = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT "id" FROM "Carrier" WHERE "id" = ${id}::uuid AND "companyId" = ${companyId}::uuid FOR UPDATE`;
+      if (!row) throw notFound();
+      const [costs, invoices] = await Promise.all([
+        tx.tripCost.count({ where: { companyId, carrierId: id } }),
+        tx.carrierInvoice.count({ where: { companyId, carrierId: id } }),
+      ]);
+      if (costs + invoices > 0) throw conflict('CARRIER_IN_USE');
+      await tx.carrier.delete({ where: { id } });
+      await audit(tx, {
+        companyId,
+        action: 'carrier.delete',
+        entity: 'Carrier',
+        entityId: id,
+        actorUserId: officeOf(res).userId,
+      });
+    });
+    res.json({ ok: true });
+  });
+
   r.get('/carriers/:id/invoices', MIN, async (req, res) => {
     const companyId = companyOf(res);
     const carrier = await ownCarrier(companyId, uuidParam(req));
@@ -176,7 +208,9 @@ export function carrierRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const carrier = await ownCarrier(companyId, uuidParam(req));
     const body = parse(InvoiceBody, req.body);
-    checkDates(today(), body.issueDate, body.paidOn ?? null);
+    // Падежът по подразбиране е законовият таван (чл. 83-bis, ал. 12).
+    const dueDate = body.dueDate ?? addDays(body.issueDate, MAX_PAYMENT_DAYS);
+    checkDates(today(), { issueDate: body.issueDate, dueDate, paidOn: body.paidOn ?? null });
     const userId = officeOf(res).userId;
     const row = await deps.db
       .$transaction(async (tx) => {
@@ -188,8 +222,7 @@ export function carrierRoutes(deps: AppDeps): Router {
             year: Number(body.issueDate.slice(0, 4)),
             issueDate: dbDate(body.issueDate),
             amountCents: body.amountCents,
-            // Падежът по подразбиране е законовият таван (чл. 83-bis, ал. 12).
-            dueDate: dbDate(body.dueDate ?? addDays(body.issueDate, MAX_PAYMENT_DAYS)),
+            dueDate: dbDate(dueDate),
             paidOn: dateOrNull(body.paidOn),
             note: body.note || null,
             createdById: userId,
@@ -219,9 +252,10 @@ export function carrierRoutes(deps: AppDeps): Router {
         const found = await tx.carrierInvoice.findFirst({ where: { id, companyId } });
         if (!found) throw notFound();
         const issueDate = body.issueDate ?? isoDate(found.issueDate);
+        const dueDate = body.dueDate ?? isoDate(found.dueDate);
         const paidOn =
           body.paidOn === undefined ? (found.paidOn ? isoDate(found.paidOn) : null) : body.paidOn;
-        checkDates(today(), issueDate, paidOn);
+        checkDates(today(), { issueDate, dueDate, paidOn });
         const updated = await tx.carrierInvoice.update({
           where: { id: found.id },
           data: {
@@ -230,7 +264,7 @@ export function carrierRoutes(deps: AppDeps): Router {
               ? {}
               : { issueDate: dbDate(issueDate), year: Number(issueDate.slice(0, 4)) }),
             ...(body.amountCents === undefined ? {} : { amountCents: body.amountCents }),
-            ...(body.dueDate === undefined ? {} : { dueDate: dbDate(body.dueDate) }),
+            ...(body.dueDate === undefined ? {} : { dueDate: dbDate(dueDate) }),
             ...(body.paidOn === undefined ? {} : { paidOn: dateOrNull(paidOn) }),
             ...(body.note === undefined ? {} : { note: body.note || null }),
           },

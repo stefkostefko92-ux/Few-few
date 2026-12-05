@@ -64,6 +64,7 @@ export const headOf = (inv: Invoice): HeadDraft => ({
 
 export const ERR: Record<string, MessageKey> = {
   DATE_ORDER: 'invoice.err.DATE_ORDER',
+  DUE_BEFORE_ISSUE: 'invoice.err.DUE_BEFORE_ISSUE',
   FUTURE_DATE: 'invoice.err.FUTURE_DATE',
   INVOICE_DATA: 'invoice.err.INVOICE_DATA',
   NOT_DRAFT: 'invoice.err.NOT_DRAFT',

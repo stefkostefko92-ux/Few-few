@@ -26,7 +26,7 @@ export const invoicing: Feature = {
           'Formato FPR12, tipo documento TD01, valido sullo schema XSD 1.2.2',
           'Numero progressivo per anno, senza buchi anche con più persone al lavoro',
           'IVA al 22 %, inversione contabile per committenti UE, operazione non soggetta fuori UE e N3.4 per i trasporti commissionati da esportatore, importatore, destinatario o spedizioniere',
-          'Scissione dei pagamenti (art. 17-ter) e proposta del bollo oltre 77,47 €',
+          'Scissione dei pagamenti (split payment) e proposta del bollo oltre 77,47 €',
         ],
       },
       {
@@ -98,7 +98,7 @@ export const invoicing: Feature = {
           'FPR12 format, document type TD01, valid against XSD schema 1.2.2',
           'Sequential number per year, with no gaps even when several people work at once',
           '22 % VAT, reverse charge for EU customers, out of scope outside the EU and N3.4 for trips ordered by an exporter, importer, consignee or forwarder',
-          'Split payment (art. 17-ter) and a stamp duty suggestion above €77.47',
+          'Split payment and a stamp duty suggestion above €77.47',
         ],
       },
       {
@@ -170,7 +170,7 @@ export const invoicing: Feature = {
           'Формат FPR12, вид документ TD01, валиден по XSD схема 1.2.2',
           'Пореден номер за годината, без дупки дори когато работят няколко души едновременно',
           'ДДС 22 %, обратно начисляване за клиенти от ЕС, извън обхвата извън ЕС и N3.4 за курсове, възложени от износител, вносител, получател или спедитор',
-          'Split payment (чл. 17-ter) и предложение за гербов налог над 77,47 €',
+          'Разделено плащане (split payment) и предложение за гербов налог над 77,47 €',
         ],
       },
       {

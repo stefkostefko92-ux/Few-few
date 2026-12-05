@@ -4,8 +4,9 @@ import { api } from './client';
 import { PAYABLES } from './payments';
 
 /**
- * Подизпълнителите и фактурите им (SPEC инв. 95; чл. 83-bis, ал. 4-bis DL 112/2008): MANAGER+. Подизпълнителят
- * не се трие — спира се с „attivo“. Удостоверението покрива поръчки до `regularityValidUntil` (сметнато на сървъра).
+ * Подизпълнителите и фактурите им (SPEC инв. 95; чл. 83-bis, ал. 4-bis DL 112/2008): MANAGER+. Подизпълнител без
+ * разходи и фактури се трие; с тях се спира с „attivo“. Удостоверението покрива поръчки до `regularityValidUntil`
+ * (сметнато на сървъра).
  */
 const Carrier = z.object({
   id: z.string(),
@@ -73,6 +74,14 @@ export function useSaveCarrier() {
       void qc.invalidateQueries({ queryKey: ALL });
       void qc.invalidateQueries({ queryKey: ['trip-costs'] });
     },
+  });
+}
+
+export function useDeleteCarrier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api('DELETE', `/carriers/${id}`, z.object({ ok: z.literal(true) })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ALL }),
   });
 }
 

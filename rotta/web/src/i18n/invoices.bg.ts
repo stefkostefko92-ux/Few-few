@@ -105,7 +105,7 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'company.iban': 'IBAN за плащания',
   'company.reaOffice': 'Служба REA (провинция)',
   'company.reaNumber': 'Номер в REA',
-  'invoice.splitPayment': 'Разделено плащане (чл. 17-ter)',
+  'invoice.splitPayment': 'Разделено плащане (split payment)',
   'invoice.splitPaymentHint':
     'За публични органи и контролирани от тях дружества: клиентът внася ДДС-а в бюджета и ви плаща само основата.',
 };

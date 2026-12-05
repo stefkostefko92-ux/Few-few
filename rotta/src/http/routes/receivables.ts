@@ -111,7 +111,7 @@ export function receivableRoutes(deps: AppDeps): Router {
     const rows = await deps.db.invoice.findMany({
       where: { companyId: companyOf(res), status: 'ISSUED', paidAt: null },
       orderBy: [{ issueDate: 'asc' }, { number: 'asc' }],
-      take: MAX_ITEMS,
+      take: MAX_ITEMS + 1,
       select: {
         id: true,
         year: true,
@@ -127,7 +127,7 @@ export function receivableRoutes(deps: AppDeps): Router {
       },
     });
     const today = romeDate(nowOf(deps));
-    const items = rows.flatMap((i) => {
+    const items = rows.slice(0, MAX_ITEMS).flatMap((i) => {
       const outstanding = amountDueCents(i) - i.payments.reduce((s, p) => s + p.amountCents, 0);
       if (outstanding <= 0) return [];
       // Страната към момента на издаването (snapshot), както в изгледа на фактурата.
@@ -146,19 +146,21 @@ export function receivableRoutes(deps: AppDeps): Router {
         ),
       ];
     });
-    res.json({ items });
+    // Над тавана списъкът казва, че е отрязан — най-новите не изчезват мълчаливо.
+    res.json({ items, truncated: rows.length > MAX_ITEMS });
   });
 
   r.get('/payables', MIN, async (_req, res) => {
     const rows = await deps.db.carrierInvoice.findMany({
       where: { companyId: companyOf(res), paidOn: null },
       orderBy: [{ issueDate: 'asc' }, { createdAt: 'asc' }],
-      take: MAX_ITEMS,
+      take: MAX_ITEMS + 1,
       include: { carrier: { select: { name: true } } },
     });
     const today = romeDate(nowOf(deps));
     res.json({
-      items: rows.map((i) =>
+      truncated: rows.length > MAX_ITEMS,
+      items: rows.slice(0, MAX_ITEMS).map((i) =>
         openItem(
           {
             id: i.id,

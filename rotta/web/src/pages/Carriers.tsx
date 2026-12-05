@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { useCarriers, type Carrier } from '@/api/carriers';
+import { ApiError } from '@/api/client';
+import { useCarriers, useDeleteCarrier, type Carrier } from '@/api/carriers';
+import { errorKey } from '@/api/errors';
 import { CarrierDialog } from '@/carriers/CarrierDialog';
 import { CarrierInvoices } from '@/carriers/CarrierInvoices';
 import { useI18n } from '@/i18n/I18n';
 import { dayLabel, todayIso } from '@/lib/format';
 import { Button } from '@/ui/Button';
+import { Confirm } from '@/ui/Confirm';
 import { Chip, Empty, PageHeader, Panel } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
 
@@ -32,7 +35,16 @@ export function Carriers() {
   const carriers = useCarriers();
   const [editing, setEditing] = useState<{ carrier?: Carrier } | null>(null);
   const [invoicesOf, setInvoicesOf] = useState<Carrier | null>(null);
+  const [deleting, setDeleting] = useState<Carrier | null>(null);
+  const remove = useDeleteCarrier();
   const all = carriers.data ?? [];
+  const removeError = remove.error
+    ? t(
+        remove.error instanceof ApiError && remove.error.code === 'CARRIER_IN_USE'
+          ? 'car.err.IN_USE'
+          : errorKey(remove.error),
+      )
+    : null;
 
   return (
     <>
@@ -78,6 +90,9 @@ export function Carriers() {
                   >
                     {t('common.edit')}
                   </Button>
+                  <Button small variant="ghost" icon="Delete" onClick={() => setDeleting(c)}>
+                    {t('car.delete')}
+                  </Button>
                 </div>
               </li>
             ))}
@@ -92,6 +107,23 @@ export function Carriers() {
         />
       )}
       {invoicesOf && <CarrierInvoices carrier={invoicesOf} onClose={() => setInvoicesOf(null)} />}
+      <Confirm
+        open={deleting !== null}
+        title={t('car.delete')}
+        text={t('car.deleteConfirm', { name: deleting?.name ?? '' })}
+        action={t('car.delete')}
+        cancel={t('common.cancel')}
+        close={t('common.close')}
+        busy={remove.isPending}
+        error={removeError}
+        onClose={() => {
+          setDeleting(null);
+          remove.reset();
+        }}
+        onConfirm={() =>
+          deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
+        }
+      />
     </>
   );
 }

@@ -140,6 +140,7 @@ test('Scadenze: receivables and payables by stage, only for MANAGER and above', 
           open({}),
           open({ id: 'r2', number: '9/2026', stage: 'OPEN', daysFromIssue: 10, daysOverdue: 0 }),
         ],
+        truncated: true,
       },
     }),
     'GET /payables': () => ({
@@ -167,6 +168,7 @@ test('Scadenze: receivables and payables by stage, only for MANAGER and above', 
       .getByText(/9\/2026/)
       .closest('li'),
   ).toHaveTextContent('Nei termini');
+  expect(inc).toHaveTextContent('le 500 fatture più vecchie');
   const pay = screen.getByRole('heading', { name: 'Da pagare' }).closest('section')!;
   expect(await within(pay).findByText(/Rossi Trasporti/)).toBeInTheDocument();
   expect(

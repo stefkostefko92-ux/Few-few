@@ -106,7 +106,7 @@ export const invoicesIt = {
   'company.iban': 'IBAN per i pagamenti',
   'company.reaOffice': 'Ufficio REA (provincia)',
   'company.reaNumber': 'Numero REA',
-  'invoice.splitPayment': 'Scissione dei pagamenti (art. 17-ter)',
+  'invoice.splitPayment': 'Scissione dei pagamenti (split payment)',
   'invoice.splitPaymentHint':
     'Per pubbliche amministrazioni e società controllate: il cliente versa l’IVA all’Erario e ti paga solo l’imponibile.',
 };

@@ -11,8 +11,7 @@ import {
 } from './harness.js';
 import { romeDate } from '../../src/domain/deadlines.js';
 import { addMonths } from '../../src/domain/payments.js';
-import { runPendingJobs } from '../../src/jobs/runner.js';
-import { readTarGz } from '../../src/export/tar.js';
+import { exportData } from './export-fixture.js';
 
 /** Подизпълнителите, разходът SUBCONTRACT и фактурите им (SPEC инв. 95). */
 
@@ -59,7 +58,7 @@ describe('подизпълнители (М32)', { skip }, () => {
     await h?.close();
   });
 
-  test('95: подизпълнител — MANAGER+, проверката не е в бъдещето, чужд → 404, без триене', async () => {
+  test('95: подизпълнител — MANAGER+, проверката не е в бъдещето, чужд → 404, триене само без връзки', async () => {
     const create = (body: object, cookie = mgr) =>
       call(h, 'POST', '/api/v1/carriers', { cookie, body });
     assert.equal(
@@ -85,9 +84,18 @@ describe('подизпълнители (М32)', { skip }, () => {
       (list.json.carriers as { name: string; active: boolean }[]).map((c) => [c.name, c.active]),
       [['Rossi Trasporti', true]],
     );
+    // Без разходи и фактури подизпълнителят се трие (чл. 17 GDPR; ревюто на М32); чужд → 404.
+    const spare = await create({ name: 'Da cancellare' });
+    const spareId = (spare.json.carrier as { id: string }).id;
+    const del = (id: string, cookie = mgr) =>
+      call(h, 'DELETE', `/api/v1/carriers/${id}`, { cookie });
+    assert.equal((await del(spareId, await login(h, B.users.MANAGER))).status, 404);
+    assert.equal((await del(spareId, await login(h, A.users.DISPATCHER))).status, 403);
+    assert.equal((await del(spareId)).status, 200);
+    assert.equal(await h.db.carrier.count({ where: { id: spareId } }), 0);
     assert.equal(
-      (await call(h, 'DELETE', `/api/v1/carriers/${carrierId}`, { cookie: mgr })).status,
-      404,
+      await h.db.auditLog.count({ where: { action: 'carrier.delete', entityId: spareId } }),
+      1,
     );
   });
 
@@ -107,6 +115,16 @@ describe('подизпълнители (М32)', { skip }, () => {
       (await add({ kind: 'SUBCONTRACT', amountCents: 100, carrierId: foreignId })).status,
       404,
     );
+    // Спрян подизпълнител не се взима за нов разход (ревюто на М32).
+    const stopped = await call(h, 'POST', '/api/v1/carriers', {
+      cookie: mgr,
+      body: { name: 'Fermo', active: false },
+    });
+    const stoppedId = (stopped.json.carrier as { id: string }).id;
+    const inactive = await add({ kind: 'SUBCONTRACT', amountCents: 100, carrierId: stoppedId });
+    assert.equal(inactive.status, 409);
+    assert.equal(inactive.json.error, 'CARRIER_INACTIVE');
+    await call(h, 'DELETE', `/api/v1/carriers/${stoppedId}`, { cookie: mgr });
     assert.equal((await add({ kind: 'SUBCONTRACT', amountCents: 50_000, carrierId })).status, 201);
     assert.equal((await add({ kind: 'SUBCONTRACT', amountCents: 1_000 })).status, 201);
 
@@ -161,6 +179,12 @@ describe('подизпълнители (М32)', { skip }, () => {
       (await add({ number: '13/A', issueDate: tomorrow, amountCents: 1 })).json.error,
       'FUTURE_DATE',
     );
+    // Падежът не е преди датата на фактурата (ревюто на М32).
+    assert.equal(
+      (await add({ number: '13/B', issueDate: daysAgo(10), amountCents: 1, dueDate: daysAgo(11) }))
+        .json.error,
+      'DUE_BEFORE_ISSUE',
+    );
     const plain = await add({ number: '14/A', issueDate: daysAgo(10), amountCents: 2_440 });
     const plainInv = plain.json.invoice as { id: string; dueDate: string };
     assert.equal(
@@ -169,6 +193,7 @@ describe('подизпълнители (М32)', { skip }, () => {
     );
 
     const payables = await call(h, 'GET', '/api/v1/payables', { cookie: mgr });
+    assert.equal(payables.json.truncated, false);
     assert.deepEqual(
       (payables.json.items as { stage: string; party: string; outstandingCents: number }[]).map(
         (i) => [i.stage, i.party, i.outstandingCents],
@@ -182,6 +207,8 @@ describe('подизпълнители (М32)', { skip }, () => {
     const patch = (body: object) =>
       call(h, 'PATCH', `/api/v1/carrier-invoices/${plainInv.id}`, { cookie: mgr, body });
     assert.equal((await patch({ paidOn: daysAgo(11) })).json.error, 'BEFORE_ISSUE');
+    assert.equal((await patch({ dueDate: daysAgo(11) })).json.error, 'DUE_BEFORE_ISSUE');
+    assert.equal((await patch({ issueDate: daysAgo(1), dueDate: daysAgo(2) })).status, 400);
     assert.equal((await patch({ paidOn: tomorrow })).json.error, 'FUTURE_DATE');
     assert.equal((await patch({ paidOn: today })).status, 200);
     const after = await call(h, 'GET', '/api/v1/payables', { cookie: mgr });
@@ -200,19 +227,14 @@ describe('подизпълнители (М32)', { skip }, () => {
     });
     assert.ok(audits.length >= 6);
     for (const a of audits) assert.ok(!JSON.stringify(a.meta).includes('61000'), 'без суми');
+    // С разходи и фактури подизпълнителят остава — само се спира.
+    const inUse = await call(h, 'DELETE', `/api/v1/carriers/${carrierId}`, { cookie: mgr });
+    assert.equal(inUse.status, 409);
+    assert.equal(inUse.json.error, 'CARRIER_IN_USE');
   });
 
   test('95: износът по Data Act носи подизпълнителите, фактурите им и плащанията', async () => {
-    const owner = await login(h, A.users.OWNER);
-    const ex = await call(h, 'POST', '/api/v1/exports', { cookie: owner, body: {} });
-    await runPendingJobs({ db: h.db, config: h.config });
-    const st = await call(h, 'GET', `/api/v1/exports/${String(ex.json.id)}`, { cookie: owner });
-    const dl = await call(h, 'POST', `/api/v1/exports/${String(ex.json.id)}/download`, {
-      cookie: owner,
-      body: { token: String(st.json.downloadToken) },
-    });
-    const file = readTarGz(dl.body).find((f) => f.name === 'data.json')!;
-    const data = JSON.parse(file.data.toString('utf8')) as Record<string, unknown[]>;
+    const data = await exportData(h, await login(h, A.users.OWNER));
     assert.equal(data.carriers?.length, 1);
     assert.equal(data.carrierInvoices?.length, 1);
     assert.ok(Array.isArray(data.invoicePayments));
