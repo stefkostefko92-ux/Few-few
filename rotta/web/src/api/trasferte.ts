@@ -9,8 +9,18 @@ import { api } from './client';
 
 export const TRASFERTA_BANDS = ['B6_12', 'B12_18', 'B18_24'] as const;
 export type TrasfertaBand = (typeof TRASFERTA_BANDS)[number];
-export const TRASFERTA_WARNINGS = ['PLACE_UNKNOWN', 'NO_SHIFT', 'MIXED_COUNTRIES'] as const;
-/** Кодовете на перата в „Paghe“: лента в Италия и в чужбина. */
+export const TRASFERTA_WARNINGS = [
+  'PLACE_UNKNOWN',
+  'NO_SHIFT',
+  'MIXED_COUNTRIES',
+  'RETURN_MIDDAY',
+  'MEAL_AT_BASE',
+  'G1_AGREEMENT',
+  'INFO_NOT_ACKED',
+] as const;
+/** Откъде е предложената сума: CCNL (чл. 62) или ставката на фирмата (ал. 10). */
+export const AMOUNT_SOURCES = ['CCNL', 'COMPANY'] as const;
+/** Кодовете на перата в „Paghe“: лента в Италия и в чужбина и денят за проверка от консултанта. */
 export const TRASFERTA_ITEMS = [
   'TRF_IT_1',
   'TRF_IT_2',
@@ -18,6 +28,7 @@ export const TRASFERTA_ITEMS = [
   'TRF_EST_1',
   'TRF_EST_2',
   'TRF_EST_3',
+  'TRF_VER',
 ] as const;
 export type TrasfertaItem = (typeof TRASFERTA_ITEMS)[number];
 
@@ -32,6 +43,9 @@ export const TrasfertaDay = z.object({
   // Непозната лента или сигнал от по-нов сървър не чупи страницата.
   band: z.string().nullable(),
   amountCents: z.number().nullable(),
+  amountSource: z.string().nullable().default(null),
+  /** Денят е за проверка от консултанта: без сума, перото е `TRF_VER`. */
+  verify: z.boolean().default(false),
   regime: z.string(),
   mealProvided: z.boolean(),
   lodgingProvided: z.boolean(),

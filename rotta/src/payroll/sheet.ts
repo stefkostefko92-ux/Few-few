@@ -4,6 +4,7 @@ import { kindsById } from './absences.js';
 import { latestSnapshot } from './close.js';
 import { monthCorrections, monthOtherWeeks } from './driver-month.js';
 import { monthSheetPdf } from './export/pdf.js';
+import { effectiveTrasfertaFixes } from './trasferte.js';
 
 /**
  * Месечният лист на един шофьор — за офиса и за самия шофьор (копието по чл. 8, ал. 2 D.Lgs. 234/2007).
@@ -32,10 +33,11 @@ export async function monthSheet(
     }),
   ]);
   if (!company) throw notFound();
-  const [last, corrections, otherWeeks] = await Promise.all([
+  const [last, corrections, otherWeeks, trasfertaFixes] = await Promise.all([
     latestSnapshot(db, companyId, driverId, month),
     monthCorrections(db, companyId, driverId, month),
     monthOtherWeeks(db, companyId, driverId, month),
+    effectiveTrasfertaFixes(db, companyId, driverId, month),
   ]);
   if (!m || !last) throw conflict('NOT_CLOSED');
   const absences = last.snapshot.result.absences;
@@ -58,6 +60,8 @@ export async function monthSheet(
     disputeNote: m.disputeNote,
     otherWeeks,
     corrections,
+    // Без командировки в снимката поправките им не са част от този лист.
+    trasfertaFixes: last.snapshot.trasferte ? trasfertaFixes : [],
     absenceKinds: kinds
       ? new Map(absences.flatMap((a) => (kinds.has(a.id) ? [[a.date, kinds.get(a.id)!]] : [])))
       : null,

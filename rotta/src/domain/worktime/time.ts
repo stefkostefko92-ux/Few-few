@@ -9,6 +9,10 @@ export const romeDayStart = (date: string): Date => romeInstant(date, 0);
 
 export const minutesOf = (iv: Interval): number => (iv.end.getTime() - iv.start.getTime()) / 60_000;
 
+/** Минутите на деня в Рим: 1440, а в деня на смяната на часа 1380 (март) или 1500 (октомври). */
+export const dayLengthMin = (date: string): number =>
+  minutesOf({ start: romeDayStart(date), end: romeDayStart(addDays(date, 1)) });
+
 export function overlapMin(a: Interval, b: Interval): number {
   const s = Math.max(a.start.getTime(), b.start.getTime());
   const e = Math.min(a.end.getTime(), b.end.getTime());

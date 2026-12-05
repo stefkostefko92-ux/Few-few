@@ -1,5 +1,5 @@
 import type { TrasfertaCorrection, TrasfertaDay } from '@/api/trasferte';
-import { TRASFERTA_BANDS, TRASFERTA_WARNINGS } from '@/api/trasferte';
+import { AMOUNT_SOURCES, TRASFERTA_BANDS, TRASFERTA_WARNINGS } from '@/api/trasferte';
 import type { Translate } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { hm } from './format';
@@ -20,6 +20,12 @@ export function bandLabel(band: string | null, t: Translate): string {
 
 export const trfWarning = (code: string, t: Translate): string =>
   KNOWN_WARNINGS.has(code) ? t(`trf.warn.${code}` as MessageKey) : code;
+
+const KNOWN_SOURCES = new Set<string>(AMOUNT_SOURCES);
+
+/** „CCNL art. 62“ или „tariffa aziendale“; непознат източник от по-нов сървър — самият код. */
+export const amountSourceLabel = (source: string, t: Translate): string =>
+  KNOWN_SOURCES.has(source) ? t(`trf.source.${source}` as MessageKey) : source;
 
 /** Белезите на деня: нощувка, осигурена храна и подслон, храна в базата, поправка. */
 export function dayFlags(d: TrasfertaDay, t: Translate): string[] {

@@ -30,6 +30,8 @@ const DAY = {
   continues: false,
   band: 'B6_12',
   amountCents: 2380,
+  amountSource: 'CCNL',
+  verify: false,
   regime: 'art. 51 c. 5 TUIR',
   mealProvided: false,
   lodgingProvided: false,
@@ -53,8 +55,10 @@ const TRASFERTE = {
       overnight: false,
       band: 'B12_18',
       amountCents: null,
+      amountSource: null,
+      verify: true,
       corrected: true,
-      warnings: ['MIXED_COUNTRIES'],
+      warnings: ['MIXED_COUNTRIES', 'INFO_NOT_ACKED'],
     },
   ],
   corrections: [
@@ -93,12 +97,15 @@ test('93: the month shows the proposal per day — hours, band, CCNL amount, rul
   expect(first).toHaveTextContent('12:00');
   expect(first).toHaveTextContent('6–12 h');
   expect(first).toHaveTextContent('23,80');
+  expect(first).toHaveTextContent('CCNL art. 62');
   expect(first).toHaveTextContent('art. 51 c. 5 TUIR');
   expect(first).toHaveTextContent('pernottamento');
   const mixed = within(section).getByRole('row', { name: /mar 3/ });
   expect(mixed).toHaveTextContent('da indicare');
   expect(mixed).toHaveTextContent('FR IT');
   expect(mixed).toHaveTextContent('Italia ed estero nello stesso giorno');
+  expect(mixed).toHaveTextContent('da verificare');
+  expect(mixed).toHaveTextContent('Informativa non ancora confermata dall’autista');
   expect(mixed).toHaveTextContent('rettificato');
   expect(within(section).getByText(/15:00 fuori sede · Pasto fornito/)).toBeInTheDocument();
   expect(within(section).getByText('Rientro tardi da Lione')).toBeInTheDocument();
@@ -217,9 +224,19 @@ test('93: the admin marks an employee as trasfertista; the flag is sent only wit
       payrollCode: DRIVERS.drivers[0]?.payrollCode,
       employment: 'EMPLOYEE',
       trasfertista: true,
+      payrollG1: false,
+    }),
+  );
+  // G1 (чл. 11 quinquies, ал. 7) — до трасфертиста, по указание на консултанта.
+  const g1 = within(row).getByRole('checkbox', { name: 'Parametro G1 — Rossi Mario' });
+  await user.click(g1);
+  await user.click(within(row).getByRole('button', { name: 'Salva' }));
+  await waitFor(() =>
+    expect(calls.filter((c) => c.key === 'PUT /payroll/drivers/d1').at(-1)?.body).toMatchObject({
+      payrollG1: true,
     }),
   );
   // Самонает — без отметка: етикетът е само за служителите.
   await user.selectOptions(within(row).getByRole('combobox'), 'SELF_EMPLOYED');
-  expect(within(row).queryByRole('checkbox')).toBeNull();
+  expect(within(row).queryAllByRole('checkbox')).toHaveLength(0);
 });

@@ -10,7 +10,7 @@ import {
   type SeedCompany,
 } from './harness.js';
 import { monthRange, romeMonth, shiftMonth } from '../../src/domain/month.js';
-import { HOURS_INFO_TEXT } from '../../src/payroll/info.js';
+import { HOURS_INFO_TEXT, HOURS_INFO_TEXT_REV } from '../../src/payroll/info.js';
 import { presenzeCompanies, romeAt, statusesOf, syncOps } from './payroll-fixture.js';
 
 /** Presenze (SPEC инв. 91): отметките на телефона и на офиса, поправките, решетката и денят. */
@@ -45,9 +45,12 @@ describe('часовете за заплатите — отметки (М27)', {
 
   test('91: отметката — информация преди първата, редът, бъдещето, позиция → 400, срок 5 години', async () => {
     assert.equal(await punch('START', at(10, '06:00')), 'CONFLICT', 'без информацията');
-    assert.deepEqual(await sync([{ type: 'HOURS_INFO_ACK', version: 'stara' }]).then(statuses), [
-      'CONFLICT',
-    ]);
+    assert.deepEqual(
+      await sync([{ type: 'HOURS_INFO_ACK', version: 'stara', textRev: HOURS_INFO_TEXT_REV }]).then(
+        statuses,
+      ),
+      ['CONFLICT'],
+    );
     const hours = await call(h, 'GET', `/api/driver/v1/hours/${prev}`, {
       bearer: dev.accessToken,
       origin: null,
@@ -56,12 +59,23 @@ describe('часовете за заплатите — отметки (М27)', {
     assert.equal(info.acknowledged, false);
     assert.ok(info.version.startsWith(`${HOURS_INFO_TEXT}:`));
     assert.deepEqual(
-      await sync([{ type: 'HOURS_INFO_ACK', version: HOURS_INFO_TEXT }]).then(statuses),
+      await sync([
+        { type: 'HOURS_INFO_ACK', version: HOURS_INFO_TEXT, textRev: HOURS_INFO_TEXT_REV },
+      ]).then(statuses),
       ['CONFLICT'],
       'без отпечатъка на данните',
     );
     assert.deepEqual(
-      await sync([{ type: 'HOURS_INFO_ACK', version: info.version }]).then(statuses),
+      await sync([
+        { type: 'HOURS_INFO_ACK', version: info.version, textRev: HOURS_INFO_TEXT_REV - 1 },
+      ]).then(statuses),
+      ['CONFLICT'],
+      'приложение с по-стар текст на информацията',
+    );
+    assert.deepEqual(
+      await sync([
+        { type: 'HOURS_INFO_ACK', version: info.version, textRev: HOURS_INFO_TEXT_REV },
+      ]).then(statuses),
       ['APPLIED'],
     );
     const drv = await h.db.driver.findUniqueOrThrow({ where: { id: driverId } });

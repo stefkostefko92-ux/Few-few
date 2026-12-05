@@ -8,7 +8,7 @@ import {
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
 import { CONTRACT_VERSION } from '../../contract/document.js';
-import { isoDate } from '../../domain/worktime/time.js';
+import { dayLengthMin, isoDate } from '../../domain/worktime/time.js';
 import { latestSnapshot } from '../../payroll/close.js';
 import { loadPayrollSettings, lockPayrollSettings } from '../../payroll/config.js';
 import { lockDriver, lockMonth, purgeAtOf } from '../../payroll/data.js';
@@ -16,7 +16,7 @@ import { basePlace, liveTrasferte, monthTrasfertaCorrections } from '../../payro
 import { audit } from '../../services/audit.js';
 import { HttpError, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, presenzeReaders, requireExactly, requireRole } from '../guards.js';
-import { driverEventsOf, eventsOf, nowOf, type AppDeps } from '../deps.js';
+import { driverEventsOf, eventsOf, nowOf, type AppDeps, type Tx } from '../deps.js';
 import { DisableBody, EnableBody, monthParam } from './payroll.js';
 
 /**
@@ -25,7 +25,7 @@ import { DisableBody, EnableBody, monthParam } from './payroll.js';
  */
 
 const reason = z.string().trim().min(3).max(300);
-/** До 25 часа — денят на смяната на часа. */
+/** До 25 часа — денят на смяната на часа; точната граница е дължината на конкретния ден (`DAY_LENGTH`). */
 const dayMin = z.number().int().min(0).max(1500);
 const CorrectionBody = z
   .strictObject({
@@ -54,6 +54,15 @@ function trasferteOn(deps: AppDeps) {
     }
     next();
   };
+}
+
+/**
+ * Записът минава след заключване на настройките (като включването и изключването): поправка, пусната заедно с
+ * `/disable`, не се записва след него.
+ */
+async function lockTrasferteOn(tx: Tx, companyId: string): Promise<void> {
+  await lockPayrollSettings(tx, companyId);
+  if (!(await loadPayrollSettings(tx, companyId)).trasferte) throw conflict('TRASFERTE_OFF');
 }
 
 /** Командировките са само на служителите: самонаетите и тези от агенция не са в заплатите на фирмата. */
@@ -184,13 +193,18 @@ export function payrollTrasferteRoutes(deps: AppDeps, on: RequestHandler): Route
     },
   );
 
-  r.post('/payroll/trasferte/corrections', manager, on, trOn, async (req, res) => {
+  r.post('/payroll/trasferte/corrections', manager, on, async (req, res) => {
     const companyId = companyOf(res);
     const body = parse(CorrectionBody, req.body);
     const o = officeOf(res);
     const month = body.date.slice(0, 7);
+    const limit = dayLengthMin(body.date);
+    if ((body.awayMin ?? 0) > limit || (body.abroadMin ?? 0) > limit) {
+      throw new HttpError(400, 'DAY_LENGTH');
+    }
     await employeeOf(deps.db, companyId, body.driverId);
     const id = await deps.db.$transaction(async (tx) => {
+      await lockTrasferteOn(tx, companyId);
       if (!(await lockDriver(tx, companyId, body.driverId))) throw notFound();
       if ((await lockMonth(tx, companyId, body.driverId, month)).status !== 'OPEN') {
         throw conflict('MONTH_CLOSED');
@@ -227,13 +241,14 @@ export function payrollTrasferteRoutes(deps: AppDeps, on: RequestHandler): Route
     res.status(201).json({ id });
   });
 
-  r.post('/payroll/trasferte/corrections/:id/void', manager, on, trOn, async (req, res) => {
+  r.post('/payroll/trasferte/corrections/:id/void', manager, on, async (req, res) => {
     const companyId = companyOf(res);
     const id = uuidParam(req);
     const body = parse(VoidBody, req.body);
     const o = officeOf(res);
     const now = nowOf(deps);
     const driverId = await deps.db.$transaction(async (tx) => {
+      await lockTrasferteOn(tx, companyId);
       const row = await tx.trasfertaCorrection.findFirst({
         where: { id, companyId },
         select: { driverId: true, date: true },

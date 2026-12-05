@@ -33,7 +33,7 @@ export function driverHoursRoutes(deps: AppDeps): Router {
       loadPayrollSettings(deps.db, dev.companyId),
       deps.db.driver.findFirst({
         where: { id: dev.driverId, companyId: dev.companyId },
-        select: { hoursInfoVersion: true, employment: true },
+        select: { hoursInfoVersion: true, employment: true, trasfertista: true },
       }),
     ]);
     if (!driver) throw notFound();
@@ -114,7 +114,12 @@ export function driverHoursRoutes(deps: AppDeps): Router {
       punches,
       // Договорът решава напомнянето за болничния (чл. 63 само при CCNL Logistica).
       ccnl: settings.ccnl,
-      info: { ...info, acknowledged: driver.hoursInfoVersion === info.version },
+      // Трасфертист по договор — сменя етикета на режима; шофьорът го вижда, но не е в отпечатъка (SPEC инв. 93).
+      info: {
+        ...info,
+        acknowledged: driver.hoursInfoVersion === info.version,
+        trasfertista: settings.trasferte ? driver.trasfertista : null,
+      },
       month,
       status: m?.status ?? 'OPEN',
       version: m?.version ?? 0,

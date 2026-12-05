@@ -13,7 +13,14 @@ import { QueryState } from '@/ui/QueryState';
 import { payErrorKey, shortDay } from './format';
 import { ReasonDialog } from './ReasonDialog';
 import { TrasfertaForm } from './TrasfertaForm';
-import { bandLabel, correctionParts, dayFlags, hours, trfWarning } from './trasfertaFormat';
+import {
+  amountSourceLabel,
+  bandLabel,
+  correctionParts,
+  dayFlags,
+  hours,
+  trfWarning,
+} from './trasfertaFormat';
 
 const TH = 'py-1 pr-2 font-semibold';
 
@@ -93,7 +100,16 @@ export function Trasferte({
                   <td className="py-1 pr-2">{d.countries.join(' ')}</td>
                   <td className="py-1 pr-2">{bandLabel(d.band, t)}</td>
                   <td className="py-1 pr-2 text-right">
-                    {d.amountCents === null ? '—' : money(d.amountCents, tag)}
+                    {d.verify
+                      ? t('trf.verify')
+                      : d.amountCents === null
+                        ? '—'
+                        : money(d.amountCents, tag)}
+                    {d.amountSource && (
+                      <span className="block text-[11.5px] text-ink-3">
+                        {amountSourceLabel(d.amountSource, t)}
+                      </span>
+                    )}
                   </td>
                   <td className="py-1 pr-2 text-ink-2">{d.regime}</td>
                   <td className="py-1">

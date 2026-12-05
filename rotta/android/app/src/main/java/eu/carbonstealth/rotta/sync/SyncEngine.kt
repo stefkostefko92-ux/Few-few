@@ -11,6 +11,7 @@ import eu.carbonstealth.rotta.data.DelayReason
 import eu.carbonstealth.rotta.data.ABSENCE_CANCEL
 import eu.carbonstealth.rotta.data.ABSENCE_REQUEST
 import eu.carbonstealth.rotta.data.AbsencePayload
+import eu.carbonstealth.rotta.core.HoursInfoText
 import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
 import eu.carbonstealth.rotta.data.MALATTIA_NOTICE
 import eu.carbonstealth.rotta.data.HoursRejection
@@ -252,7 +253,7 @@ class SyncEngine(
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
         STOP_READ -> SyncOpDto.StopRead(op.opId, op.stopId, op.version ?: 0)
         SHIFT_PUNCH -> SyncOpDto.ShiftPunch(op.opId, op.outcomeCode.orEmpty(), Times.format(op.at))
-        HOURS_INFO_ACK -> SyncOpDto.HoursInfoAck(op.opId, op.payload.orEmpty())
+        HOURS_INFO_ACK -> SyncOpDto.HoursInfoAck(op.opId, op.payload.orEmpty(), HoursInfoText.REV)
         MONTH_CONFIRM, MONTH_DISPUTE -> {
             val p = RottaJson.decodeFromString(MonthPayload.serializer(), op.payload.orEmpty())
             if (op.type == MONTH_CONFIRM) {

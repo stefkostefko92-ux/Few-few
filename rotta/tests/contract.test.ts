@@ -122,7 +122,7 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   assert.match(dpa, /e la registrazione dell’orario dei lavoratori mobili/);
   assert.match(
     dpa,
-    /bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze e sulle assenze/,
+    /bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze, sulle assenze e sulle trasferte/,
   );
   // Не само здравето: синдикалният permesso може да разкрие членство (чл. 9, пар. 1).
   assert.match(dpa, /un permesso sindacale può rivelare l’appartenenza sindacale/);
@@ -141,9 +141,16 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   // Командировките (инв. 93): само от спирките и смяната, никога от позициите; без данък.
   assert.match(
     dpa,
-    /ricavate dai luoghi delle fermate chiuse e dagli orari del turno, mai dalle posizioni/,
+    /ricavate da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, mai dalle posizioni, solo per i giorni successivi all’attivazione/,
   );
-  assert.match(dpa, /mai dalle posizioni, senza calcolo fiscale/);
+  assert.match(
+    dpa,
+    /senza calcolo fiscale né effetti automatici, e non sono usate a fini disciplinari/,
+  );
+  assert.match(
+    dpa,
+    /mai dalle posizioni, solo dal giorno dell’attivazione, senza calcolo fiscale né effetti automatici/,
+  );
   // Срокът на отсъствие през няколко месеца тече от месеца на последния му ден.
   assert.match(dpa, /per le assenze, dalla fine del mese del loro ultimo giorno/);
   assert.match(dpa, /ai soggetti da lui incaricati, ad esempio il consulente del lavoro/);

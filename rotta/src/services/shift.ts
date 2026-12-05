@@ -7,7 +7,7 @@ import { PUNCH_KINDS } from '../domain/worktime/types.js';
 import { loadPayrollSettings } from '../payroll/config.js';
 import { lockDriver, lockMonth, purgeAtOf } from '../payroll/data.js';
 import { dbDate, monthMondays } from '../domain/worktime/time.js';
-import { loadDriverInfo } from '../payroll/info.js';
+import { HOURS_INFO_TEXT_REV, loadDriverInfo } from '../payroll/info.js';
 import { WEEK_OTHER_MAX } from '../domain/worktime/limits.js';
 import { audit } from './audit.js';
 
@@ -31,6 +31,8 @@ export const HoursInfoAckOp = z.strictObject({
   opId: z.uuid(),
   type: z.literal('HOURS_INFO_ACK'),
   version: z.string().trim().min(1).max(20),
+  /** Ревизията на текста, който приложението е показало (SPEC инв. 93). */
+  textRev: z.number().int().min(0).max(10_000),
 });
 const OtherWeek = z.strictObject({
   monday: z.iso.date(),
@@ -122,11 +124,24 @@ export async function applyHoursInfoAck(
 ): Promise<Status> {
   const settings = await loadPayrollSettings(tx, dev.companyId);
   if (!settings.enabled) return 'CONFLICT';
+  // Приложение с по-стар текст не е показало текущата информация: потвърждението не важи.
+  if (op.textRev < HOURS_INFO_TEXT_REV) return 'CONFLICT';
   if (op.version !== (await loadDriverInfo(tx, dev.companyId, settings))?.version)
     return 'CONFLICT';
+  const driver = await tx.driver.findUniqueOrThrow({
+    where: { id: dev.driverId },
+    select: { trasferteInfoAt: true },
+  });
+  // Командировките: денят на първото потвърждение след последното включване — по-ранните дни носят сигнал.
+  const since = settings.trasferte ? settings.trasferteSince : null;
+  const known = since && driver.trasferteInfoAt && driver.trasferteInfoAt >= since;
   await tx.driver.update({
     where: { id: dev.driverId },
-    data: { hoursInfoVersion: op.version, hoursInfoAt: now },
+    data: {
+      hoursInfoVersion: op.version,
+      hoursInfoAt: now,
+      ...(since && !known ? { trasferteInfoAt: now } : {}),
+    },
   });
   await audit(tx, {
     companyId: dev.companyId,
@@ -135,7 +150,7 @@ export async function applyHoursInfoAck(
     entityId: dev.driverId,
     actorDeviceId: dev.deviceId,
     subjectDriverId: dev.driverId,
-    meta: { version: op.version },
+    meta: { version: op.version, textRev: op.textRev },
   });
   return 'APPLIED';
 }

@@ -2,7 +2,7 @@
 export const trasferteIt = {
   'trf.set.title': 'Trasferte',
   'trf.set.intro':
-    'Per ogni giorno dei dipendenti Rotta propone le ore fuori sede e all’estero, i paesi, il pernottamento, la fascia (6–12, 12–18, 18–24 ore) e l’importo dell’art. 62 del CCNL Logistica, o le tariffe dell’azienda se superiori. Li ricava solo da città, CAP e paese delle fermate chiuse e dagli orari del turno, mai dalle posizioni GPS. Serve l’indirizzo in «Rientro in sede»: da lì si misura «fuori sede». È una proposta, senza calcolo fiscale: decide il consulente del lavoro. Prima di attivare, aggiorna l’informativa per gli autisti.',
+    'Per ogni giorno dei dipendenti Rotta propone le ore fuori sede e all’estero, i paesi, il pernottamento, la fascia (6–12, 12–18, 18–24 ore) e l’importo lordo dell’art. 62 del CCNL Logistica, o le tariffe dell’azienda se superiori. Li ricava solo da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, mai dalle posizioni GPS, e solo dal giorno dell’attivazione. Serve l’indirizzo in «Rientro in sede»: da lì si misura «fuori sede». È una proposta, senza calcolo fiscale: decide il consulente del lavoro. Le trasferte non sono usate a fini disciplinari. Prima di attivare, aggiorna l’informativa per gli autisti.',
   'trf.set.enabled': 'Trasferte attive (accordo {v}).',
   'trf.set.disableHint':
     'Disattivando, le trasferte non si calcolano più e non si rettificano; le rettifiche già registrate restano fino alla scadenza.',
@@ -15,9 +15,10 @@ export const trasferteIt = {
   'trf.item.TRF_EST_1': 'Estero 6–12 h',
   'trf.item.TRF_EST_2': 'Estero 12–18 h',
   'trf.item.TRF_EST_3': 'Estero 18–24 h',
+  'trf.item.TRF_VER': 'Da verificare (consulente)',
   'trf.set.ownRates': 'Tariffe dell’azienda',
   'trf.set.ratesHint':
-    'CCNL Logistica, art. 62, dal 1.1.2025: Italia 23,80 · 35,02 · 43,16 €; estero 31,94 · 45,05 · 62,49 €. Con le tariffe dell’azienda vale, per ogni fascia, la più alta.',
+    'CCNL Logistica, art. 62, dal 1.1.2025: Italia 23,80 · 35,02 · 43,16 €; estero 31,94 · 45,05 · 62,49 €. Con le tariffe dell’azienda Rotta propone, per ogni fascia, la più alta (art. 62 c. 10).',
   'trf.set.ratesCustom':
     'Con un altro contratto collettivo l’importo proposto è solo quello delle tariffe dell’azienda; senza tariffe, nessun importo.',
   'trf.rate.it.0': 'Italia 6–12 h (€)',
@@ -28,7 +29,7 @@ export const trasferteIt = {
   'trf.rate.abroad.2': 'Estero 18–24 h (€)',
   'trf.title': 'Trasferte (proposta)',
   'trf.note':
-    'Ricavate dalle fermate chiuse e dagli orari del turno, mai dalle posizioni GPS. Importo secondo il CCNL; il regime fiscale e la decisione spettano al consulente del lavoro.',
+    'Ricavate da città, CAP, paese e ora di chiusura delle fermate e dagli orari del turno, solo dal giorno dell’attivazione, mai dalle posizioni GPS. Importi lordi proposti: CCNL art. 62 o la tariffa aziendale se superiore; i giorni da verificare non hanno importo. Il calcolo, il regime fiscale e la decisione spettano al consulente del lavoro.',
   'trf.baseMissing':
     'Manca l’indirizzo della sede: inseriscilo in Impostazioni → Rientro in sede per calcolare le trasferte.',
   'trf.none': 'Nessuna trasferta nel mese.',
@@ -37,7 +38,7 @@ export const trasferteIt = {
   'trf.col.abroad': 'All’estero',
   'trf.col.countries': 'Paesi',
   'trf.col.band': 'Fascia',
-  'trf.col.amount': 'Importo proposto',
+  'trf.col.amount': 'Importo lordo proposto',
   'trf.col.regime': 'Regime',
   'trf.col.notes': 'Note',
   'trf.corrections': 'Rettifiche',
@@ -45,9 +46,17 @@ export const trasferteIt = {
   'trf.band.B6_12': '6–12 h',
   'trf.band.B12_18': '12–18 h',
   'trf.band.B18_24': '18–24 h',
-  'trf.warn.PLACE_UNKNOWN': 'Fermata senza città né CAP',
+  'trf.warn.PLACE_UNKNOWN': 'Luogo non determinabile (città, CAP o paese mancanti)',
   'trf.warn.NO_SHIFT': 'Senza orari del turno',
   'trf.warn.MIXED_COUNTRIES': 'Italia ed estero nello stesso giorno: indica le ore all’estero',
+  'trf.warn.RETURN_MIDDAY':
+    'Rientro in sede durante il giorno: le uscite le somma il consulente (art. 62 c. 9)',
+  'trf.warn.MEAL_AT_BASE': 'Pasto in sede: da verificare (art. 62 c. 9)',
+  'trf.warn.G1_AGREEMENT': 'Parametro G1: importo da accordo aziendale (art. 11 quinquies c. 7)',
+  'trf.warn.INFO_NOT_ACKED': 'Informativa non ancora confermata dall’autista',
+  'trf.verify': 'da verificare',
+  'trf.source.CCNL': 'CCNL art. 62',
+  'trf.source.COMPANY': 'tariffa aziendale',
   'trf.flag.overnight': 'pernottamento',
   'trf.flag.continues': 'segue la notte fuori',
   'trf.flag.meal': 'Pasto fornito',
@@ -70,6 +79,9 @@ export const trasferteIt = {
   'trf.form.no': 'No',
   'trf.form.add': 'Registra la rettifica',
   'trf.trasfertista': 'Trasfertista',
+  'trf.g1': 'Parametro G1',
+  'trf.g1.hint':
+    'CCNL Logistica, art. 11 quinquies c. 7: l’indennità è fissata da un accordo aziendale; i giorni restano da verificare. Su indicazione del consulente.',
   'trf.err.TRASFERTE_OFF': 'Le trasferte non sono attive.',
   'trf.err.DEPOT_MISSING':
     'Manca l’indirizzo della sede: inseriscilo in Impostazioni → Rientro in sede, poi attiva le trasferte.',

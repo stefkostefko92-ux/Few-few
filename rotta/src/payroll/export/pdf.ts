@@ -14,7 +14,7 @@ import {
   hm,
   rome,
 } from './pdf-labels.js';
-import { trasferteSection } from './pdf-trasferte.js';
+import { trasferteSection, type TrasfertaFix } from './pdf-trasferte.js';
 
 /**
  * Месечният лист на шофьора (SPEC инв. 91): дните, перата, сигналите, версията и SHA-256 на снимката, и
@@ -39,6 +39,8 @@ interface MonthSheet {
   otherWeeks: OtherWeek[];
   /** Поправките на офиса с причината — шофьорът ги вижда, преди да потвърди. */
   corrections: Correction[];
+  /** Поправките на командировките, които важат (SPEC инв. 93) — с причината и „escluso“. */
+  trasfertaFixes: TrasfertaFix[];
   /** Видът на отсъствието по ден (SPEC инв. 92); null — който чете, не вижда вида: само „Assenza“. */
   absenceKinds: Map<string, AbsenceKind> | null;
   generatedAt: Date;
@@ -210,7 +212,9 @@ export async function monthSheetPdf(s: MonthSheet): Promise<Buffer> {
     doc.font('r').fontSize(7.5);
     for (const c of s.corrections) doc.text(correctionLine(c), { width: W });
   }
-  if (snap.trasferte?.length) trasferteSection(doc, snap.trasferte, W);
+  if (snap.trasferte?.length || s.trasfertaFixes.length) {
+    trasferteSection(doc, snap.trasferte ?? [], s.trasfertaFixes, W);
+  }
   doc
     .moveDown(0.6)
     .font('r')

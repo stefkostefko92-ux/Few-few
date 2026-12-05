@@ -4,7 +4,7 @@ import { CodesSchema, DEFAULT_CODES, RatesSchema, ratesOf } from '../src/payroll
 import { trasfertaItemOf } from '../src/payroll/items.js';
 import { payrollCsv, type PayrollExport } from '../src/payroll/export/csv.js';
 import { payrollXlsx } from '../src/payroll/export/xlsx.js';
-import { trasfertaLine } from '../src/payroll/export/pdf-trasferte.js';
+import { trasfertaFixLine, trasfertaLine } from '../src/payroll/export/pdf-trasferte.js';
 import { regimeOf, type TrasfertaDay } from '../src/domain/worktime/trasferta.js';
 import { assertWellFormed } from './xsd.js';
 import { readZip } from './zip-read.js';
@@ -20,6 +20,8 @@ const day = (date: string, over: Partial<TrasfertaDay> = {}): TrasfertaDay => ({
   continues: false,
   band: 'B6_12',
   amountCents: 2380,
+  amountSource: 'CCNL',
+  verify: false,
   regime: regimeOf(date, false),
   mealProvided: false,
   lodgingProvided: false,
@@ -44,15 +46,21 @@ const data = (trasferte?: TrasfertaDay[]): PayrollExport => ({
   ...(trasferte ? { trasferte: true } : {}),
 });
 
-test('93: перото — по лентата, изцяло в Италия или в чужбина; смесен ден и под 6 ч — без перо', () => {
+test('93: перото — по лентата, изцяло в Италия или в чужбина; ден за проверка — TRF_VER; под 6 ч — без перо', () => {
   assert.equal(trasfertaItemOf(day('2026-11-02')), 'TRF_IT_1');
   assert.equal(trasfertaItemOf(day('2026-11-02', { band: 'B18_24', awayMin: 1440 })), 'TRF_IT_3');
   assert.equal(
     trasfertaItemOf(day('2026-11-02', { band: 'B12_18', awayMin: 900, abroadMin: 900 })),
     'TRF_EST_2',
   );
-  assert.equal(trasfertaItemOf(day('2026-11-02', { abroadMin: null })), null, 'смесен');
-  assert.equal(trasfertaItemOf(day('2026-11-02', { abroadMin: 300 })), null, 'част в чужбина');
+  assert.equal(trasfertaItemOf(day('2026-11-02', { abroadMin: null })), 'TRF_VER', 'смесен');
+  assert.equal(trasfertaItemOf(day('2026-11-02', { abroadMin: 300 })), 'TRF_VER', 'част в чужбина');
+  assert.equal(
+    trasfertaItemOf(day('2026-11-02', { verify: true })),
+    'TRF_VER',
+    'G1, връщане, хранене',
+  );
+  assert.equal(DEFAULT_CODES.TRF_VER, 'TRF_VER');
   assert.equal(trasfertaItemOf(day('2026-11-02', { band: null, awayMin: 300 })), null);
 });
 
@@ -69,7 +77,7 @@ test('93: кодовете и ставките — по подразбиране
   assert.equal(ratesOf(null), null);
 });
 
-test('93: CSV — ред с часовете извън седалището и кода на перото; смесеният ден — без ред', () => {
+test('93: CSV — ред с часовете извън седалището и кода на перото; смесеният ден — под TRF_VER', () => {
   const codes = { ...DEFAULT_CODES, TRF_IT_1: 'T1', TRF_EST_2: 'E2' };
   const csv = payrollCsv(
     data([
@@ -83,6 +91,7 @@ test('93: CSV — ред с часовете извън седалището и 
   assert.deepEqual(lines.slice(1), [
     '"0042";"Rossi";"Mario";2026-11-02;"T1";12,00',
     '"0042";"Rossi";"Mario";2026-11-03;"E2";15,00',
+    '"0042";"Rossi";"Mario";2026-11-04;"TRF_VER";12,00',
   ]);
 });
 
@@ -100,6 +109,14 @@ test('93: XLSX — листът „Trasferte“ само при включен �
   assert.match(sheet, /TRF_IT_1/);
   assert.match(sheet, /<v>23\.8<\/v>/);
   assert.match(sheet, /art\. 51 c\. 5 TUIR/);
+  assert.match(sheet, /Importo lordo proposto \(EUR\)/);
+  assert.match(sheet, /CCNL art\. 62/);
+  const warned = readZip(
+    payrollXlsx(data([day('2026-11-02', { warnings: ['MIXED_COUNTRIES'] })]), DEFAULT_CODES),
+  );
+  const ws = warned.get('xl/worksheets/sheet3.xml')?.toString('utf8') ?? '';
+  assert.match(ws, /Italia ed estero nello stesso giorno/);
+  assert.ok(!ws.includes('MIXED_COUNTRIES'), 'сигналите — на италиански, не кодовете');
 });
 
 test('93: PDF — редът носи лентата, сумата и сигналите, без празни части', () => {
@@ -107,8 +124,22 @@ test('93: PDF — редът носи лентата, сумата и сигна
     day('2026-11-02', { overnight: true, corrected: true, warnings: ['NO_SHIFT'] }),
   );
   assert.match(line, /^02\/11 · 12:00 fuori sede · IT · fascia 6–12 h · /);
-  assert.match(line, /23,80/);
+  assert.match(line, /23,80\s€ lordi \(CCNL art\. 62\)/);
   assert.match(line, /pernottamento · rettificato · senza orari del turno$/);
   assert.ok(!line.includes(' ·  · '));
   assert.match(trasfertaLine(day('2026-11-03', { band: null, awayMin: 200 })), /sotto le 6 ore/);
+  const verify = trasfertaLine(
+    day('2026-11-04', {
+      verify: true,
+      amountCents: null,
+      amountSource: null,
+      warnings: ['G1_AGREEMENT'],
+    }),
+  );
+  assert.match(verify, /fascia 6–12 h · da verificare · /);
+  assert.ok(!verify.includes('€'));
+  assert.equal(
+    trasfertaFixLine({ date: '2026-11-05', excluded: true, reason: 'Ferie' }),
+    '05/11 · giorno escluso: Ferie',
+  );
 });

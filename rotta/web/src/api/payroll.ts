@@ -94,11 +94,13 @@ export const useSavePayrollDriver = () =>
       payrollCode: string | null;
       employment: PayrollDriver['employment'];
       trasfertista?: boolean;
+      payrollG1?: boolean;
     }) =>
       api('PUT', `/payroll/drivers/${v.id}`, Ok, {
         payrollCode: v.payrollCode,
         employment: v.employment,
         ...(v.trasfertista === undefined ? {} : { trasfertista: v.trasfertista }),
+        ...(v.payrollG1 === undefined ? {} : { payrollG1: v.payrollG1 }),
       }),
   );
 export const useAddPunch = () =>

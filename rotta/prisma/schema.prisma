@@ -454,6 +454,10 @@ model Driver {
   hoursInfoAt      DateTime?
   /// Трасфертист по договор (SPEC инв. 93) — решава консултантът; сменя само етикета на режима в износа.
   trasfertista     Boolean    @default(false)
+  /// Параметър G1 (CCNL Logistica, чл. 11 quinquies, ал. 7): командировъчното е по фирмено споразумение.
+  payrollG1        Boolean    @default(false)
+  /// Първото потвърждение на информацията с командировките след последното им включване (SPEC инв. 93).
+  trasferteInfoAt  DateTime?
 
   company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)

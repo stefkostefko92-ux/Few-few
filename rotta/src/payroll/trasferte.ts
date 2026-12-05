@@ -1,5 +1,5 @@
 import type { Tx } from '../http/deps.js';
-import { addDays } from '../domain/deadlines.js';
+import { addDays, romeDate } from '../domain/deadlines.js';
 import { MAX_OPEN_MS } from '../domain/worktime/compute.js';
 import { punchIntervals } from '../domain/worktime/punches.js';
 import { dbDate, isoDate, lastDayOf, romeDayStart } from '../domain/worktime/time.js';
@@ -11,6 +11,7 @@ import {
 } from '../domain/worktime/trasferta.js';
 import type { Interval } from '../domain/worktime/types.js';
 import type { PayrollSettings } from './config.js';
+import type { TrasfertaFix } from './export/pdf-trasferte.js';
 
 /**
  * Входът на командировките (SPEC инв. 93) от базата: спирките, затворени от шофьора, работните интервали от
@@ -60,6 +61,21 @@ export function monthTrasfertaCorrections(
     },
     orderBy: { createdAt: 'asc' },
   });
+}
+
+/** Поправката, която важи за всеки ден на месеца (по-късната за деня) — за листа на шофьора, с причината. */
+export async function effectiveTrasfertaFixes(
+  db: Tx,
+  companyId: string,
+  driverId: string,
+  month: string,
+): Promise<TrasfertaFix[]> {
+  const byDate = new Map<string, TrasfertaFix>();
+  for (const c of await monthTrasfertaCorrections(db, companyId, driverId, month)) {
+    const date = isoDate(c.date);
+    if (date.startsWith(month)) byDate.set(date, { date, excluded: c.excluded, reason: c.reason });
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Работните интервали: тахографът (шофиране, работа, разположение) и смените от отметките с паузите им. */
@@ -119,11 +135,14 @@ export async function liveTrasferte(
   now: Date,
 ): Promise<TrasfertaDay[] | null> {
   const base = await basePlace(db, companyId);
-  if (!base) return null;
+  if (!base || !settings.trasferteSince) return null;
   const from = romeDayStart(addDays(`${month}-01`, -1));
   const to = romeDayStart(addDays(lastDayOf(month), 2));
   const [driver, devices, corrections, work] = await Promise.all([
-    db.driver.findFirst({ where: { id: driverId, companyId }, select: { trasfertista: true } }),
+    db.driver.findFirst({
+      where: { id: driverId, companyId },
+      select: { trasfertista: true, payrollG1: true, trasferteInfoAt: true },
+    }),
     db.device.findMany({ where: { companyId, driverId }, select: { id: true } }),
     monthTrasfertaCorrections(db, companyId, driverId, month),
     workIntervals(db, companyId, driverId, from, to, settings, now),
@@ -166,5 +185,12 @@ export async function liveTrasferte(
     ccnl: settings.ccnl,
     companyRates: settings.trasfertaRates,
     trasfertista: driver.trasfertista,
+    g1: driver.payrollG1,
+    since: romeDate(settings.trasferteSince),
+    // Потвърждението от преди последното включване е за друга информация.
+    ackedFrom:
+      driver.trasferteInfoAt && driver.trasferteInfoAt >= settings.trasferteSince
+        ? romeDate(driver.trasferteInfoAt)
+        : null,
   });
 }

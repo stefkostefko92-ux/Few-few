@@ -54,6 +54,12 @@ data class HoursInfoDto(
     val absences: Boolean = false,
     /** The company calculates business trips: the information says from what data (android/SPEC inv. 50). */
     val trasferte: Boolean = false,
+    /** The base the trips are measured from („Milano, IT“); null — trips off, or an older server. */
+    val base: String? = null,
+    /** The revision of the text the server expects (`HoursInfoText.REV`); 0 — an older server, any text goes. */
+    val textRev: Int = 0,
+    /** Set by the payroll consultant: only the tax label changes. Null — trips off, or an older server. */
+    val trasfertista: Boolean? = null,
 )
 
 /** An older server without `sources` described both: the default keeps that text. */

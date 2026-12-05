@@ -37,6 +37,7 @@ export const BASE = {
     TRF_EST_1: 'TRF_EST_1',
     TRF_EST_2: 'TRF_EST_2',
     TRF_EST_3: 'TRF_EST_3',
+    TRF_VER: 'TRF_VER',
   },
 };
 export const INFO = {

@@ -4,7 +4,7 @@ import type { trasferteIt } from './trasferte.it';
 export const trasferteEn: Record<keyof typeof trasferteIt, string> = {
   'trf.set.title': 'Business trips (trasferte)',
   'trf.set.intro':
-    'For each day of an employee Rotta proposes the hours away from the base and abroad, the countries, the overnight stay, the band (6–12, 12–18, 18–24 hours) and the amount under art. 62 of the CCNL Logistica, or the company’s rates if higher. It derives them only from the city, postcode and country of completed stops and from the shift times, never from GPS positions. It needs the address in “Return to base”: “away” is measured from there. It is a proposal with no tax calculation: the payroll consultant decides. Before turning it on, update the notice for drivers.',
+    'For each day of an employee Rotta proposes the hours away from the base and abroad, the countries, the overnight stay, the band (6–12, 12–18, 18–24 hours) and the gross amount under art. 62 of the CCNL Logistica, or the company’s rates if higher. It derives them only from the city, postcode, country and closing time of completed stops and from the shift times, never from GPS positions, and only from the day the feature is turned on. It needs the address in “Return to base”: “away” is measured from there. It is a proposal with no tax calculation: the payroll consultant decides. Business trips are not used for disciplinary purposes. Before turning it on, update the notice for drivers.',
   'trf.set.enabled': 'Business trips on (agreement {v}).',
   'trf.set.disableHint':
     'When turned off, trips are no longer calculated or corrected; corrections already recorded stay until they expire.',
@@ -17,9 +17,10 @@ export const trasferteEn: Record<keyof typeof trasferteIt, string> = {
   'trf.item.TRF_EST_1': 'Abroad 6–12 h',
   'trf.item.TRF_EST_2': 'Abroad 12–18 h',
   'trf.item.TRF_EST_3': 'Abroad 18–24 h',
+  'trf.item.TRF_VER': 'To be checked (consultant)',
   'trf.set.ownRates': 'Company rates',
   'trf.set.ratesHint':
-    'CCNL Logistica, art. 62, from 1.1.2025: Italy €23.80 · €35.02 · €43.16; abroad €31.94 · €45.05 · €62.49. With company rates, the higher one applies for each band.',
+    'CCNL Logistica, art. 62, from 1.1.2025: Italy €23.80 · €35.02 · €43.16; abroad €31.94 · €45.05 · €62.49. With company rates, Rotta proposes the higher one for each band (art. 62(10)).',
   'trf.set.ratesCustom':
     'Under another collective agreement the proposed amount is only the company rate; without rates, no amount.',
   'trf.rate.it.0': 'Italy 6–12 h (€)',
@@ -30,7 +31,7 @@ export const trasferteEn: Record<keyof typeof trasferteIt, string> = {
   'trf.rate.abroad.2': 'Abroad 18–24 h (€)',
   'trf.title': 'Business trips (proposal)',
   'trf.note':
-    'Derived from completed stops and shift times, never from GPS positions. Amount under the CCNL; the tax treatment and the decision are up to the payroll consultant.',
+    'Derived from the city, postcode, country and closing time of stops and from the shift times, only from the day the feature was turned on, never from GPS positions. Proposed gross amounts: CCNL art. 62, or the company rate if higher; days to be checked have no amount. The calculation, the tax treatment and the decision are up to the payroll consultant.',
   'trf.baseMissing':
     'The base address is missing: enter it in Settings → Return to base to calculate business trips.',
   'trf.none': 'No business trips this month.',
@@ -39,7 +40,7 @@ export const trasferteEn: Record<keyof typeof trasferteIt, string> = {
   'trf.col.abroad': 'Abroad',
   'trf.col.countries': 'Countries',
   'trf.col.band': 'Band',
-  'trf.col.amount': 'Proposed amount',
+  'trf.col.amount': 'Proposed gross amount',
   'trf.col.regime': 'Tax rule',
   'trf.col.notes': 'Notes',
   'trf.corrections': 'Corrections',
@@ -47,9 +48,17 @@ export const trasferteEn: Record<keyof typeof trasferteIt, string> = {
   'trf.band.B6_12': '6–12 h',
   'trf.band.B12_18': '12–18 h',
   'trf.band.B18_24': '18–24 h',
-  'trf.warn.PLACE_UNKNOWN': 'Stop without city or postcode',
+  'trf.warn.PLACE_UNKNOWN': 'Place cannot be determined (city, postcode or country missing)',
   'trf.warn.NO_SHIFT': 'No shift times',
   'trf.warn.MIXED_COUNTRIES': 'Italy and abroad on the same day: enter the hours abroad',
+  'trf.warn.RETURN_MIDDAY':
+    'Back at base during the day: the consultant adds up the trips (art. 62(9))',
+  'trf.warn.MEAL_AT_BASE': 'Meal at base: to be checked (art. 62(9))',
+  'trf.warn.G1_AGREEMENT': 'G1 parameter: amount set by a company agreement (art. 11 quinquies(7))',
+  'trf.warn.INFO_NOT_ACKED': 'Notice not yet confirmed by the driver',
+  'trf.verify': 'to be checked',
+  'trf.source.CCNL': 'CCNL art. 62',
+  'trf.source.COMPANY': 'company rate',
   'trf.flag.overnight': 'overnight',
   'trf.flag.continues': 'after a night away',
   'trf.flag.meal': 'Meal provided',
@@ -72,6 +81,9 @@ export const trasferteEn: Record<keyof typeof trasferteIt, string> = {
   'trf.form.no': 'No',
   'trf.form.add': 'Record the correction',
   'trf.trasfertista': 'Trasfertista',
+  'trf.g1': 'G1 parameter',
+  'trf.g1.hint':
+    'CCNL Logistica, art. 11 quinquies(7): the allowance is set by a company agreement; the days stay to be checked. As advised by the consultant.',
   'trf.err.TRASFERTE_OFF': 'Business trips are not on.',
   'trf.err.DEPOT_MISSING':
     'The base address is missing: enter it in Settings → Return to base, then turn on business trips.',

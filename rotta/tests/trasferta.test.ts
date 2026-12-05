@@ -5,52 +5,10 @@ import {
   computeTrasferte,
   outsideBase,
   regimeOf,
-  type TrasfertaInput,
-  type TrasfertaStop,
 } from '../src/domain/worktime/trasferta.js';
-import { rome } from './worktime-fixture.js';
+import { dayOf, input, NO_FIX, stop, work } from './trasferta-fixture.js';
 
 /** Командировките (SPEC инв. 93): чистата сметка по ден в Рим, само от спирките и смяната. */
-
-const BASE = { city: 'Milano', postalCode: '20100', country: 'IT' };
-
-const stop = (
-  at: string,
-  city: string | null,
-  country = 'IT',
-  over: Partial<TrasfertaStop> = {},
-): TrasfertaStop => ({
-  tripId: 't1',
-  at: rome(at),
-  city,
-  postalCode: null,
-  country,
-  kind: 'DELIVERY',
-  ...over,
-});
-
-const work = (date: string, from: string, to: string) => ({
-  start: rome(`${date} ${from}`),
-  end: rome(`${date} ${to}`),
-});
-
-const input = (over: Partial<TrasfertaInput> = {}): TrasfertaInput => ({
-  month: '2026-11',
-  base: BASE,
-  work: [],
-  stops: [],
-  corrections: [],
-  ccnl: 'LOGISTICA_TRASPORTO_MERCI',
-  companyRates: null,
-  trasfertista: false,
-  ...over,
-});
-
-const dayOf = (days: ReturnType<typeof computeTrasferte>, date: string) => {
-  const d = days.find((x) => x.date === date);
-  assert.ok(d, `ден ${date}`);
-  return d;
-};
 
 test('93: лентите — до 6 ч включително няма, после 6–12, 12–18, 18–24 (чл. 62, ал. 3 и 8)', () => {
   assert.equal(bandOf(0), null);
@@ -148,7 +106,7 @@ test('93: курс през нощта — нощувка, ден в чужби�
   const d3 = dayOf(days, '2026-11-12');
   assert.equal(d3.continues, true);
   assert.equal(d3.overnight, false);
-  assert.equal(d3.awayMin, 1110, '00:00–18:30: краят на работата след RETURN');
+  assert.equal(d3.awayMin, 1080, '00:00–18:00: денят свършва с връщането в базата');
   assert.deepEqual(d3.countries, ['FR', 'IT']);
   assert.deepEqual(d3.warnings, ['MIXED_COUNTRIES']);
 });
@@ -180,7 +138,7 @@ test('93: нощта преди първия ден на месеца — от �
   assert.equal(days.length, 1, 'октомврийският ден не е в месеца');
   const d = dayOf(days, '2026-11-01');
   assert.equal(d.continues, true);
-  assert.equal(d.awayMin, 600, '00:00–10:00');
+  assert.equal(d.awayMin, 570, '00:00–09:30: до връщането в базата');
 });
 
 test('93: без смяна — само между спирките и сигнал NO_SHIFT; без град и CAP — PLACE_UNKNOWN', () => {
@@ -205,21 +163,12 @@ test('93: без смяна — само между спирките и сигн
 test('93: поправката важи изцяло — часове, чужбина, нощувка, изключване, отметките', () => {
   const stops = [stop('2026-11-10 20:00', 'Lyon', 'FR'), stop('2026-11-11 15:00', 'Paris', 'FR')];
   const workDays = [work('2026-11-10', '06:00', '21:00'), work('2026-11-11', '07:00', '16:00')];
-  const none = {
-    awayMin: null,
-    abroadMin: null,
-    overnight: null,
-    excluded: false,
-    mealProvided: false,
-    lodgingProvided: false,
-    mealAtBase: false,
-  };
   // Смесеният ден с минутите в чужбина от офиса: пак без сума, но с часовете.
   const mixed = computeTrasferte(
     input({
       work: workDays,
       stops,
-      corrections: [{ ...none, date: '2026-11-10', abroadMin: 300, mealProvided: true }],
+      corrections: [{ ...NO_FIX, date: '2026-11-10', abroadMin: 300, mealProvided: true }],
     }),
   );
   const m = dayOf(mixed, '2026-11-10');
@@ -232,7 +181,7 @@ test('93: поправката важи изцяло — часове, чужб�
     input({
       work: workDays,
       stops,
-      corrections: [{ ...none, date: '2026-11-10', abroadMin: 1080 }],
+      corrections: [{ ...NO_FIX, date: '2026-11-10', abroadMin: 1080 }],
     }),
   );
   assert.equal(dayOf(abroad, '2026-11-10').amountCents, 4505);
@@ -241,7 +190,7 @@ test('93: поправката важи изцяло — часове, чужб�
     input({
       work: workDays,
       stops,
-      corrections: [{ ...none, date: '2026-11-10', overnight: false }],
+      corrections: [{ ...NO_FIX, date: '2026-11-10', overnight: false }],
     }),
   );
   assert.equal(dayOf(home, '2026-11-10').awayMin, 900);
@@ -253,8 +202,8 @@ test('93: поправката важи изцяло — часове, чужб�
       work: workDays,
       stops,
       corrections: [
-        { ...none, date: '2026-11-11', excluded: true },
-        { ...none, date: '2026-11-20', awayMin: 480, mealAtBase: true },
+        { ...NO_FIX, date: '2026-11-11', excluded: true },
+        { ...NO_FIX, date: '2026-11-20', awayMin: 480, mealAtBase: true },
       ],
     }),
   );
@@ -264,7 +213,7 @@ test('93: поправката важи изцяло — часове, чужб�
   );
   const added = dayOf(edited, '2026-11-20');
   assert.equal(added.band, 'B6_12');
-  assert.equal(added.amountCents, 2380);
+  assert.equal(added.amountCents, null, 'час за хранене в базата — сумата решава консултантът');
   assert.equal(added.mealAtBase, true);
 });
 

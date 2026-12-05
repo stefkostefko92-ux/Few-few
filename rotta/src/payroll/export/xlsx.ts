@@ -2,6 +2,7 @@ import { buildZip } from '../../export/zip.js';
 import { datesBetween, lastDayOf } from '../../domain/worktime/time.js';
 import { trasfertaItemOf, type PayCodes } from '../items.js';
 import { byName, vociOf, type PayrollExport } from './csv.js';
+import { AMOUNT_SOURCE, TRASFERTA_SIGNAL } from './pdf-trasferte.js';
 
 /**
  * XLSX за консултанта (SPEC инв. 91): лист „Mese“ — шофьори × дни с работните часове; лист „Voci“ — същото като
@@ -146,7 +147,7 @@ export function payrollXlsx(data: PayrollExport, codes: PayCodes): Buffer {
 
 const yes = (b: boolean): string => (b ? 'Sì' : '');
 
-/** Листът „Trasferte“ (SPEC инв. 93): ден по ред, с перото и предложението по CCNL — не е сметка на данъка. */
+/** Листът „Trasferte“ (SPEC инв. 93): ден по ред, с перото и бруто предложението — не е сметка на данъка. */
 function trasferteRows(drivers: PayrollExport['drivers'], codes: PayCodes): Cell[][] {
   const rows: Cell[][] = [
     [
@@ -160,7 +161,9 @@ function trasferteRows(drivers: PayrollExport['drivers'], codes: PayCodes): Cell
       'Pernottamento',
       'Fascia',
       'Codice',
-      'Importo proposto (EUR)',
+      'Importo lordo proposto (EUR)',
+      'Fonte',
+      'Da verificare',
       'Regime',
       'Pasto fornito',
       'Alloggio fornito',
@@ -184,12 +187,14 @@ function trasferteRows(drivers: PayrollExport['drivers'], codes: PayCodes): Cell
         t.band ? t.band.slice(1).replace('_', '–') : '',
         item ? codes[item] : '',
         t.amountCents === null ? null : t.amountCents / 100,
+        t.amountSource ? AMOUNT_SOURCE[t.amountSource] : '',
+        yes(t.verify),
         t.regime,
         yes(t.mealProvided),
         yes(t.lodgingProvided),
         yes(t.mealAtBase),
         yes(t.corrected),
-        t.warnings.join(' '),
+        t.warnings.map((w) => TRASFERTA_SIGNAL[w]).join('; '),
       ]);
     }
   }

@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.carbonstealth.rotta.R
+import eu.carbonstealth.rotta.core.HoursInfoText
 import eu.carbonstealth.rotta.ui.components.GlassButton
 import eu.carbonstealth.rotta.ui.components.PrimaryButton
 import eu.carbonstealth.rotta.net.HoursInfoDto
@@ -29,8 +30,9 @@ import java.time.format.FormatStyle
 
 /**
  * The information the law asks for before the punches (art. 13 GDPR; art. 4 c. 2–3 L. 300/1970; art. 1-bis D.Lgs.
- * 152/1997), from the company's own data. [read] false: only „Ho letto“; true: a reading, with „Chiudi“. What is
- * recorded follows the sources the company counts; the disciplinary use shows the day it applies from.
+ * 152/1997), from the company's own data. [read] false: only „Ho letto“ (or „Aggiorna l'app“ when the server asks
+ * for a newer text, server inv. 93); true: a reading, with „Chiudi“. What is recorded follows the sources the company
+ * counts; the disciplinary use shows the day it applies from.
  */
 @Composable
 internal fun InfoCard(info: HoursInfoDto, read: Boolean, openNotice: (String) -> Unit, done: () -> Unit) {
@@ -62,8 +64,13 @@ internal fun InfoCard(info: HoursInfoDto, read: Boolean, openNotice: (String) ->
             }
             // What is kept of an absence, only when the company records them (android/SPEC inv. 49).
             if (info.absences) InfoPart(R.string.hi_absences_h) { Text(stringResource(R.string.hi_absences), style = RottaType.Body.copy(color = Palette.Text)) }
-            // Business trips: only stops and shift times, never GPS positions (android/SPEC inv. 50).
-            if (info.trasferte) InfoPart(R.string.hi_trasferte_h) { Text(stringResource(R.string.hi_trasferte), style = RottaType.Body.copy(color = Palette.Text)) }
+            // Business trips: only stops and shift times, never GPS positions; measured from the base (android/SPEC inv. 50).
+            if (info.trasferte) {
+                InfoPart(R.string.hi_trasferte_h) {
+                    Text(stringResource(R.string.hi_trasferte, info.base ?: "—"), style = RottaType.Body.copy(color = Palette.Text))
+                    if (info.trasfertista == true) Text(stringResource(R.string.hi_trasfertista), style = RottaType.Body.copy(color = Palette.Text))
+                }
+            }
             InfoPart(R.string.hi_who_h) {
                 Text(stringResource(R.string.hi_who), style = RottaType.Body.copy(color = Palette.Text))
                 info.consultant?.let { Text(stringResource(R.string.hi_who_consultant, it), style = RottaType.Body.copy(color = Palette.Text)) }
@@ -82,6 +89,9 @@ internal fun InfoCard(info: HoursInfoDto, read: Boolean, openNotice: (String) ->
             }
             if (read) {
                 GlassButton(stringResource(R.string.hours_notice_close), Icons.ArrowBack, done, Modifier.fillMaxWidth().padding(top = 6.dp), height = 56.dp)
+            } else if (HoursInfoText.outdated(info.textRev)) {
+                // This app shows an older text than the one the company's information asks for: no „Ho letto“.
+                Text(stringResource(R.string.hours_info_update), style = RottaType.Body.copy(color = Palette.Text), modifier = Modifier.padding(top = 6.dp))
             } else {
                 PrimaryButton(stringResource(R.string.hours_info_ack), Icons.Check, done, Modifier.fillMaxWidth().padding(top = 6.dp), height = 60.dp)
             }

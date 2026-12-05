@@ -35,6 +35,7 @@ export const CodesSchema = z.strictObject({
   TRF_EST_1: code.optional(),
   TRF_EST_2: code.optional(),
   TRF_EST_3: code.optional(),
+  TRF_VER: code.optional(),
 });
 
 /** Ставките на фирмата по лента в евроцентове (до 1000 € на ден) — над CCNL или при CUSTOM. */
@@ -131,6 +132,8 @@ export interface PayrollSettings extends WorktimeConfig {
   absencesContractVersion: string | null;
   /** Командировките (SPEC инв. 93): включени отделно и само заедно с Presenze. */
   trasferte: boolean;
+  /** Кога командировките са включени за последно: по-ранните спирки и часове не се ползват. */
+  trasferteSince: Date | null;
   trasferteContractVersion: string | null;
   trasfertaRates: TrasfertaRates | null;
   infoContact: string | null;
@@ -152,6 +155,7 @@ const DEFAULT_SETTINGS: PayrollSettings = {
   absences: false,
   absencesContractVersion: null,
   trasferte: false,
+  trasferteSince: null,
   trasferteContractVersion: null,
   trasfertaRates: null,
   infoContact: null,
@@ -181,6 +185,7 @@ export function settingsOfRow(row: PayrollConfig | null): PayrollSettings {
     absences: row.enabledAt !== null && row.absencesEnabledAt !== null,
     absencesContractVersion: row.absencesContractVersion,
     trasferte: row.enabledAt !== null && row.trasferteEnabledAt !== null,
+    trasferteSince: row.enabledAt !== null ? row.trasferteEnabledAt : null,
     trasferteContractVersion: row.trasferteContractVersion,
     trasfertaRates: ratesOf(row.trasfertaRates),
     infoContact: row.infoContact,

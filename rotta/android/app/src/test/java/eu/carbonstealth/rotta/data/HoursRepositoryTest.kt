@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.data
 
+import eu.carbonstealth.rotta.core.HoursInfoText
 import eu.carbonstealth.rotta.core.ShiftKind
 import eu.carbonstealth.rotta.data.Fixtures.Companion.PAIR
 import eu.carbonstealth.rotta.net.TestServer.Companion.json
@@ -42,9 +43,10 @@ class HoursRepositoryTest {
         today: String = "[]",
         version: Int = 2,
         punches: Boolean = true,
+        textRev: Int = HoursInfoText.REV,
     ) = json(
         200,
-        """{"enabled":true,"punches":$punches,"info":{"version":"2026-12:ab12cd34","acknowledged":$acknowledged,"controller":"Trasporti Rossi S.r.l.",
+        """{"enabled":true,"punches":$punches,"info":{"version":"2026-12:ab12cd34","acknowledged":$acknowledged,"textRev":$textRev,"controller":"Trasporti Rossi S.r.l.",
         "address":null,"contact":"privacy@rossi.example","dpo":null,"consultant":null,"disciplinary":false,"retentionYears":5,"noticeUrl":null},
         "month":"$month","status":"$status","version":$version,"weeks":[{"monday":"2026-11-30","otherMinutes":null},{"monday":"2026-12-07","otherMinutes":null}],
         "confirmedAt":null,"otherEmployer":null,"disputedAt":null,"days":[],"totals":null,"today":$today,
@@ -108,8 +110,16 @@ class HoursRepositoryTest {
         f.server.always("GET /hours/$month", answer(acknowledged = true))
         sync.run()
         val op = sentOps().single()
-        assertEquals(setOf("type", "opId", "version"), op.keys)
+        assertEquals(setOf("type", "opId", "version", "textRev"), op.keys)
         assertEquals("2026-12:ab12cd34", op.getValue("version").jsonPrimitive.content)
+        assertEquals(HoursInfoText.REV.toString(), op.getValue("textRev").jsonPrimitive.content)
+    }
+
+    @Test fun `a text newer than this app cannot be confirmed and nothing is queued`() = runTest {
+        load(answer(textRev = HoursInfoText.REV + 1))
+        assertEquals(HoursRepository.Result.Invalid, hours.acknowledge())
+        assertEquals(0, f.db.outbox().pending().count { it.type == HOURS_INFO_ACK })
+        assertEquals("still no punch", HoursRepository.Result.NotAllowed, hours.punch(ShiftKind.START))
     }
 
     @Test fun `without punches there is no shift to start`() = runTest {

@@ -10,6 +10,7 @@ import { computeWorktime } from '../domain/worktime/compute.js';
 import { lockMonth, worktimeInputs } from './data.js';
 import { currentClose, parseSnapshot, type Snapshot } from './snapshot.js';
 import { liveTrasferte } from './trasferte.js';
+import { HttpError } from '../http/errors.js';
 
 /** Затварянето на месеца и редът на отметките (SPEC инв. 91). */
 
@@ -41,10 +42,12 @@ export async function closeDriverMonth(
     driver.id,
   );
   if (!input) return false;
-  // Командировките (SPEC инв. 93) — само при включен модул и попълнено седалище.
+  // Командировките (SPEC инв. 93) — при включен модул. Без седалище месецът не се подпечатва без тях: снимката би
+  // изглеждала като „модулът е бил изключен“.
   const trasferte = settings.trasferte
     ? await liveTrasferte(tx, companyId, driver.id, month, settings, now)
     : null;
+  if (settings.trasferte && !trasferte) throw new HttpError(422, 'DEPOT_MISSING');
   const version = m.version + 1;
   const snapshot: Snapshot = {
     schema: 1,

@@ -13,6 +13,8 @@ const TrasfertaDaySchema = z.object({
   continues: z.boolean(),
   band: z.enum(TRASFERTA_BANDS).nullable(),
   amountCents: z.number().nullable(),
+  amountSource: z.enum(['CCNL', 'COMPANY']).nullable().default(null),
+  verify: z.boolean().default(false),
   regime: z.string(),
   mealProvided: z.boolean(),
   lodgingProvided: z.boolean(),

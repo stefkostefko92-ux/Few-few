@@ -31,19 +31,24 @@ const accountError = (e: unknown): never => {
   throw e instanceof AccountError ? conflict(e.code) : e;
 };
 
-/** Matricola, видът на заетостта и приемането на информацията за часовете се виждат само в Presenze (инв. 91). */
-const PAYROLL_FIELDS: readonly string[] = [
+/**
+ * Matricola, видът на заетостта, приемането на информацията и данните за командировките се виждат само в Presenze
+ * (инв. 91, 93).
+ */
+const PAYROLL_FIELDS = [
   'payrollCode',
   'employment',
   'hoursInfoVersion',
   'hoursInfoAt',
-];
-type PayrollField = 'payrollCode' | 'employment' | 'hoursInfoVersion' | 'hoursInfoAt';
+  'trasfertista',
+  'payrollG1',
+  'trasferteInfoAt',
+] as const;
+type PayrollField = (typeof PAYROLL_FIELDS)[number];
 const withoutPayroll = <T extends object>(d: T): Omit<T, PayrollField> =>
-  Object.fromEntries(Object.entries(d).filter(([k]) => !PAYROLL_FIELDS.includes(k))) as Omit<
-    T,
-    PayrollField
-  >;
+  Object.fromEntries(
+    Object.entries(d).filter(([k]) => !(PAYROLL_FIELDS as readonly string[]).includes(k)),
+  ) as Omit<T, PayrollField>;
 
 export function driverOfficeRoutes(deps: AppDeps): Router {
   const r = Router();

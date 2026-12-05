@@ -18,7 +18,7 @@ const INPUT =
 
 /**
  * Ред за един шофьор: ADMIN сменя номера, вида на заетостта и (при командировки, инв. 93) дали е трасфертист по
- * договор — само етикетът на режима в износа, решава консултантът. Другите само четат.
+ * договор (етикетът на режима) и параметъра G1 (денят е за проверка) — решава консултантът. Другите само четат.
  */
 function DriverRow({
   d,
@@ -34,12 +34,14 @@ function DriverRow({
   const [code, setCode] = useState(d.payrollCode ?? '');
   const [employment, setEmployment] = useState(d.employment);
   const [trasfertista, setTrasfertista] = useState(d.trasfertista);
+  const [g1, setG1] = useState(d.payrollG1);
   const [error, setError] = useState<MessageKey | null>(null);
   const name = `${d.lastName} ${d.firstName}`;
   const changed =
     code.trim() !== (d.payrollCode ?? '') ||
     employment !== d.employment ||
-    trasfertista !== d.trasfertista;
+    trasfertista !== d.trasfertista ||
+    g1 !== d.payrollG1;
   const showTrasfertista = trasferte && employment === 'EMPLOYEE';
   return (
     <li className="flex flex-wrap items-center gap-3 py-2.5">
@@ -60,7 +62,12 @@ function DriverRow({
                 id: d.id,
                 payrollCode: code.trim() || null,
                 employment,
-                ...(trasferte ? { trasfertista: employment === 'EMPLOYEE' && trasfertista } : {}),
+                ...(trasferte
+                  ? {
+                      trasfertista: employment === 'EMPLOYEE' && trasfertista,
+                      payrollG1: employment === 'EMPLOYEE' && g1,
+                    }
+                  : {}),
               },
               { onError: (err) => setError(payErrorKey(err)) },
             );
@@ -100,6 +107,18 @@ function DriverRow({
               {t('trf.trasfertista')}
             </label>
           )}
+          {showTrasfertista && (
+            <label className="flex items-center gap-2 text-[13px]" title={t('trf.g1.hint')}>
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                aria-label={`${t('trf.g1')} — ${name}`}
+                checked={g1}
+                onChange={(e) => setG1(e.target.checked)}
+              />
+              {t('trf.g1')}
+            </label>
+          )}
           <Button small type="submit" disabled={!changed || save.isPending}>
             {t('pay.save')}
           </Button>
@@ -108,6 +127,7 @@ function DriverRow({
         <span className="text-[13px] text-ink-2">
           {d.payrollCode ?? '—'} · {t(`pay.emp.${d.employment}`)}
           {trasferte && d.trasfertista && ` · ${t('trf.trasfertista')}`}
+          {trasferte && d.payrollG1 && ` · ${t('trf.g1')}`}
         </span>
       )}
       {error && (
@@ -134,7 +154,7 @@ export function Matricole() {
         {(drivers.data ?? []).map((d) => (
           // Ключът с данните: след запис редът тръгва наново от отговора на сървъра.
           <DriverRow
-            key={`${d.id}:${d.payrollCode ?? ''}:${d.employment}:${d.trasfertista}`}
+            key={`${d.id}:${d.payrollCode ?? ''}:${d.employment}:${d.trasfertista}:${d.payrollG1}`}
             d={d}
             editable={editable}
             trasferte={trasferte}

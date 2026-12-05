@@ -14,7 +14,7 @@ import {
 } from './harness.js';
 import { CONTRACT_VERSION } from '../../src/contract/document.js';
 import { romeMonth, shiftMonth } from '../../src/domain/month.js';
-import { HOURS_INFO_TEXT } from '../../src/payroll/info.js';
+import { HOURS_INFO_TEXT, HOURS_INFO_TEXT_REV } from '../../src/payroll/info.js';
 import { PAYROLL_CONFIG, statusesOf, syncOps } from './payroll-fixture.js';
 
 /**
@@ -76,7 +76,9 @@ describe('часовете за заплатите (М27)', { skip }, () => {
     assert.equal(phone.status, 200);
     assert.equal(phone.json.enabled, false);
     assert.deepEqual(
-      await sync([{ type: 'HOURS_INFO_ACK', version: HOURS_INFO_TEXT }]).then(statuses),
+      await sync([
+        { type: 'HOURS_INFO_ACK', version: HOURS_INFO_TEXT, textRev: HOURS_INFO_TEXT_REV },
+      ]).then(statuses),
       ['CONFLICT'],
     );
 

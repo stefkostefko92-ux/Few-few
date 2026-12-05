@@ -134,6 +134,17 @@ class HoursDtoTest {
         assertFalse("no field: no section", old.info!!.trasferte)
     }
 
+    @Test fun `the information names the base, the text revision and the driver's own trasfertista flag`() {
+        val r = parse("""{"enabled":true,"info":{"version":"t1:ab","trasferte":true,"base":"Milano, IT","textRev":1,"trasfertista":false},"days":[]}""")
+        assertEquals("Milano, IT", r.info!!.base)
+        assertEquals(1, r.info.textRev)
+        assertEquals(false, r.info.trasfertista)
+        val old = parse("""{"enabled":true,"info":{"version":"v"},"days":[]}""")
+        assertNull("no base from an older server", old.info!!.base)
+        assertEquals("an older server: revision 0, the text this app shows is newer", 0, old.info.textRev)
+        assertNull(old.info.trasfertista)
+    }
+
     @Test fun `the absence operations carry exactly the fields the strict server reads`() {
         val ops: List<SyncOpDto> = listOf(
             SyncOpDto.AbsenceRequest("o1", "PERMESSO", "2026-12-09", "2026-12-09", 90),
@@ -155,7 +166,7 @@ class HoursDtoTest {
     @Test fun `the operations carry exactly the fields the strict server reads`() {
         val ops: List<SyncOpDto> = listOf(
             SyncOpDto.ShiftPunch("o1", "START", "2026-12-04T06:00:00Z"),
-            SyncOpDto.HoursInfoAck("o2", "2026-12"),
+            SyncOpDto.HoursInfoAck("o2", "2026-12", textRev = 1),
             SyncOpDto.MonthConfirm("o3", "2026-12", 3, otherEmployer = false),
             SyncOpDto.MonthConfirm("o5", "2026-12", 3, otherEmployer = true, otherWeeks = listOf(OtherWeekDto("2026-12-07", 450))),
             SyncOpDto.MonthDispute("o4", "2026-12", 3, "Manca il giovedì"),
@@ -163,7 +174,7 @@ class HoursDtoTest {
         val text = RottaJson.encodeToString(SyncBody.serializer(), SyncBody(ops))
         assertEquals(
             """{"ops":[{"type":"SHIFT_PUNCH","opId":"o1","kind":"START","at":"2026-12-04T06:00:00Z"},""" +
-                """{"type":"HOURS_INFO_ACK","opId":"o2","version":"2026-12"},""" +
+                """{"type":"HOURS_INFO_ACK","opId":"o2","version":"2026-12","textRev":1},""" +
                 """{"type":"MONTH_CONFIRM","opId":"o3","month":"2026-12","version":3,"otherEmployer":false},""" +
                 """{"type":"MONTH_CONFIRM","opId":"o5","month":"2026-12","version":3,"otherEmployer":true,"otherWeeks":[{"monday":"2026-12-07","minutes":450}]},""" +
                 """{"type":"MONTH_DISPUTE","opId":"o4","month":"2026-12","version":3,"note":"Manca il giovedì"}]}""",

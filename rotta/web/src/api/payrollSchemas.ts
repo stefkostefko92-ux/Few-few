@@ -119,6 +119,8 @@ export const PayrollDriver = z.object({
   employment: z.enum(EMPLOYMENTS),
   /** Трасфертист по договор: само етикетът на режима в износа (инв. 93). */
   trasfertista: z.boolean().default(false),
+  /** Параметър G1 (CCNL Logistica, чл. 11 quinquies, ал. 7): сумата е по фирмено споразумение. */
+  payrollG1: z.boolean().default(false),
   infoAcknowledged: z.boolean(),
 });
 export type PayrollDriver = z.infer<typeof PayrollDriver>;

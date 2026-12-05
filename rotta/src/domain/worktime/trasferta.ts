@@ -1,32 +1,50 @@
 import { addDays } from '../deadlines.js';
 import { datesBetween, lastDayOf, romeDayStart } from './time.js';
+import {
+  amountOf,
+  bandOf,
+  outsideBase,
+  regimeOf,
+  type AmountSource,
+  type TrasfertaBand,
+  type TrasfertaPlace,
+  type TrasfertaRates,
+} from './trasferta-rules.js';
 import type { Interval } from './types.js';
 
+export {
+  amountOf,
+  bandOf,
+  outsideBase,
+  regimeOf,
+  TRASFERTA_BANDS,
+  type AmountSource,
+  type TrasfertaBand,
+  type TrasfertaPlace,
+  type TrasfertaRates,
+} from './trasferta-rules.js';
+
 /**
- * Командировките (SPEC инв. 93): предложение по ден в Рим за консултанта, само от завършените спирки и часовете
- * на смяната — никога от GPS позициите. Чиста: без база и без часовник. Данъкът не се смята.
- *
- * Основата (CCNL Logistica, testo unico 25.09.2025): чл. 62, ал. 3 — лентите и сумите от 1.1.2025; ал. 5 — часовете в
- * чужбина по ставките за чужбина; ал. 8 — до 6 непрекъснати часа няма право; ал. 9 — кратките излизания се сумират;
- * чл. 11, ал. 7 — нощувката навън дава само обезщетението, без отделна сума.
+ * Командировките (SPEC инв. 93): предложение по ден в Рим за консултанта, само от завършените спирки (мястото и
+ * часът на затваряне) и часовете на смяната — никога от GPS позициите. Чиста: без база и без часовник. Данъкът не
+ * се смята. Правилата на CCNL са в `trasferta-rules.ts`.
  */
 
-export const TRASFERTA_BANDS = ['B6_12', 'B12_18', 'B18_24'] as const;
-export type TrasfertaBand = (typeof TRASFERTA_BANDS)[number];
-
 /** Сигналите — само за проверка от офиса и консултанта, без автоматично действие. */
-export const TRASFERTA_WARNINGS = ['PLACE_UNKNOWN', 'NO_SHIFT', 'MIXED_COUNTRIES'] as const;
+export const TRASFERTA_WARNINGS = [
+  'PLACE_UNKNOWN',
+  'NO_SHIFT',
+  'MIXED_COUNTRIES',
+  'RETURN_MIDDAY',
+  'MEAL_AT_BASE',
+  'G1_AGREEMENT',
+  'INFO_NOT_ACKED',
+] as const;
 export type TrasfertaWarning = (typeof TRASFERTA_WARNINGS)[number];
-
-export interface TrasfertaPlace {
-  city: string | null;
-  postalCode: string | null;
-  country: string;
-}
 
 export interface TrasfertaStop extends TrasfertaPlace {
   tripId: string;
-  /** Кога шофьорът я е затворил. */
+  /** Кога спирката е затворена. */
   at: Date;
   kind: 'PICKUP' | 'DELIVERY' | 'RETURN';
 }
@@ -44,12 +62,6 @@ export interface TrasfertaCorrectionInput {
   mealAtBase: boolean;
 }
 
-/** Ставките в евроцентове по лента: 6–12, 12–18, 18–24 ч. */
-export interface TrasfertaRates {
-  it: readonly [number, number, number];
-  abroad: readonly [number, number, number];
-}
-
 export interface TrasfertaInput {
   month: string;
   base: TrasfertaPlace;
@@ -62,12 +74,18 @@ export interface TrasfertaInput {
   ccnl: 'LOGISTICA_TRASPORTO_MERCI' | 'CUSTOM';
   companyRates: TrasfertaRates | null;
   trasfertista: boolean;
+  /** Параметър G1 (чл. 62, ал. 3 → чл. 11 quinquies, ал. 7): обезщетението е по фирмено споразумение. */
+  g1: boolean;
+  /** Денят в Рим, от който модулът е включен: по-ранните спирки и часове не се ползват (чл. 13 GDPR). */
+  since: string;
+  /** Денят в Рим, от който шофьорът е потвърдил информацията с командировките; null — не е. */
+  ackedFrom: string | null;
 }
 
 export interface TrasfertaDay {
   date: string;
   awayMin: number;
-  /** Минутите в чужбина; null — смесен ден без минутите от офиса. */
+  /** Минутите в чужбина; null — смесен ден или неизвестно място, без минутите от офиса. */
   abroadMin: number | null;
   countries: string[];
   /** Нощта след деня е навън. */
@@ -75,8 +93,11 @@ export interface TrasfertaDay {
   /** Нощта преди деня е била навън: продължение на по-дълга командировка. */
   continues: boolean;
   band: TrasfertaBand | null;
-  /** „Proposta“ по лентата; null — без лента, смесен ден или без ставка. */
+  /** Бруто „proposta“ по лентата; null — без лента, за проверка или без ставка. */
   amountCents: number | null;
+  amountSource: AmountSource | null;
+  /** Лентата не стига за перото: смесен ден, неизвестно място, връщане посред деня, хранене в базата, G1. */
+  verify: boolean;
   regime: string;
   mealProvided: boolean;
   lodgingProvided: boolean;
@@ -85,74 +106,8 @@ export interface TrasfertaDay {
   warnings: TrasfertaWarning[];
 }
 
-/** CCNL Logistica, чл. 62, ал. 3, т. 1–2 (с. 123 от testo unico 25.09.2025). По-нови суми — само с подновяване. */
-const CCNL_LOGISTICA_RATES: ReadonlyArray<{ validFrom: string; rates: TrasfertaRates }> = [
-  { validFrom: '2025-01-01', rates: { it: [2380, 3502, 4316], abroad: [3194, 4505, 6249] } },
-];
-
-/** Ал. 8: до 6 часа включително няма право („non superi … le sei ore continuative“). */
-export function bandOf(awayMin: number): TrasfertaBand | null {
-  if (awayMin <= 360) return null;
-  if (awayMin <= 720) return 'B6_12';
-  if (awayMin <= 1080) return 'B12_18';
-  return 'B18_24';
-}
-
-/** Етикетът на данъчния режим — само текст; D.Lgs. 117/2026 важи от 1.1.2027 (чл. 377). */
-export function regimeOf(date: string, trasfertista: boolean): string {
-  if (date < '2027-01-01') return trasfertista ? 'art. 51 c. 6 TUIR' : 'art. 51 c. 5 TUIR';
-  return trasfertista
-    ? 'art. 53 c. 8 TUIR (D.Lgs. 117/2026)'
-    : 'art. 53 c. 7 TUIR (D.Lgs. 117/2026)';
-}
-
-/** Името на града без главни букви, ударения, апострофи, тирета и интервали. */
-const placeKey = (s: string | null): string =>
-  (s ?? '')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-
-/** Извън седалището: друга държава или друг град (без град — CAP); null — не може да се каже. */
-export function outsideBase(p: TrasfertaPlace, base: TrasfertaPlace): boolean | null {
-  if (p.country !== base.country) return true;
-  const city = placeKey(p.city);
-  const baseCity = placeKey(base.city);
-  if (city && baseCity) return city !== baseCity;
-  const cap = (p.postalCode ?? '').trim();
-  const baseCap = (base.postalCode ?? '').trim();
-  if (cap && baseCap) return cap !== baseCap;
-  return null;
-}
-
 const isOutside = (s: TrasfertaStop, base: TrasfertaPlace): boolean | null =>
   s.kind === 'RETURN' ? false : outsideBase(s, base);
-
-function ccnlRates(date: string): TrasfertaRates | null {
-  let found: TrasfertaRates | null = null;
-  for (const r of CCNL_LOGISTICA_RATES) if (r.validFrom <= date) found = r.rates;
-  return found;
-}
-
-const BAND_INDEX: Record<TrasfertaBand, 0 | 1 | 2> = { B6_12: 0, B12_18: 1, B18_24: 2 };
-
-function amountOf(
-  input: TrasfertaInput,
-  date: string,
-  band: TrasfertaBand | null,
-  abroad: boolean,
-): number | null {
-  if (!band) return null;
-  const i = BAND_INDEX[band];
-  const pick = (r: TrasfertaRates | null): number | null =>
-    r ? (abroad ? r.abroad : r.it)[i] : null;
-  const own = pick(input.companyRates);
-  if (input.ccnl === 'CUSTOM') return own;
-  const ccnl = pick(ccnlRates(date));
-  if (ccnl === null) return own;
-  return Math.max(ccnl, own ?? 0);
-}
 
 /**
  * Нощта след деня `date` е навън: завършените спирки на един курс са и преди, и след полунощ, а последната преди
@@ -192,7 +147,20 @@ const minTime = (xs: Date[]): Date | null =>
 const maxTime = (xs: Date[]): Date | null =>
   xs.length ? new Date(Math.max(...xs.map((x) => x.getTime()))) : null;
 
-export function computeTrasferte(input: TrasfertaInput): TrasfertaDay[] {
+/** Връщане в базата, след което денят продължава извън седалището (ал. 9 — сумата на излизанията). */
+const returnMidday = (stops: TrasfertaStop[], base: TrasfertaPlace): boolean =>
+  stops.some(
+    (r) => r.kind === 'RETURN' && stops.some((s) => s.at > r.at && isOutside(s, base) === true),
+  );
+
+export function computeTrasferte(raw: TrasfertaInput): TrasfertaDay[] {
+  // Преди включването нищо от спирките и часовете не се ползва; тези дни офисът въвежда с поправка.
+  const sinceAt = romeDayStart(raw.since);
+  const input: TrasfertaInput = {
+    ...raw,
+    stops: raw.stops.filter((s) => s.at >= sinceAt),
+    work: raw.work.flatMap((w) => clip(w, sinceAt, w.end) ?? []),
+  };
   const first = `${input.month}-01`;
   const last = lastDayOf(input.month);
   const correction = new Map(input.corrections.map((c) => [c.date, c]));
@@ -204,7 +172,10 @@ export function computeTrasferte(input: TrasfertaInput): TrasfertaDay[] {
     const to = romeDayStart(addDays(date, 1));
     const fix = correction.get(date);
     if (fix?.excluded) continue;
-    const stops = input.stops.filter((s) => s.at >= from && s.at < to);
+    if (date < input.since && fix?.awayMin == null) continue;
+    const stops = input.stops
+      .filter((s) => s.at >= from && s.at < to)
+      .sort((a, b) => +a.at - +b.at);
     const before = nightAfter(addDays(date, -1));
     const after = nightAfter(date);
     const outside = stops.map((s) => isOutside(s, input.base));
@@ -213,8 +184,14 @@ export function computeTrasferte(input: TrasfertaInput): TrasfertaDay[] {
     if (!trasferta && !unknown && !fix) continue;
 
     const work = input.work.flatMap((w) => clip(w, from, to) ?? []);
+    const lastStop = stops[stops.length - 1];
     const start = before ? from : minTime([...work.map((w) => w.start), ...stops.map((s) => s.at)]);
-    const end = after ? to : maxTime([...work.map((w) => w.end), ...stops.map((s) => s.at)]);
+    // Денят, който свършва с връщането в базата, свършва с него: работата в базата след това не е командировка.
+    const end = after
+      ? to
+      : lastStop?.kind === 'RETURN'
+        ? lastStop.at
+        : maxTime([...work.map((w) => w.end), ...stops.map((s) => s.at)]);
     const derivedMin =
       trasferta && start && end ? Math.round((end.getTime() - start.getTime()) / 60_000) : 0;
     const awayMin = fix?.awayMin ?? derivedMin;
@@ -226,18 +203,36 @@ export function computeTrasferte(input: TrasfertaInput): TrasfertaDay[] {
     }
     if (!before || !after) countries.add(input.base.country);
     const list = [...countries].sort();
-    const abroadAll = list.every((c) => c !== input.base.country);
+    // Без нито една известна държава (няма спирки, нито място на нощувката) денят не е „в чужбина“ — не се знае.
+    const known = list.length > 0;
+    const abroadAll = known && list.every((c) => c !== input.base.country);
     const mixed = !abroadAll && list.some((c) => c !== input.base.country);
-    const abroadMin = fix?.abroadMin ?? (abroadAll ? awayMin : mixed ? null : 0);
+    // Часовете в чужбина от поправката не минават часовете извън седалището.
+    const abroadMin =
+      fix?.abroadMin != null
+        ? Math.min(fix.abroadMin, awayMin)
+        : abroadAll
+          ? awayMin
+          : mixed || !known
+            ? null
+            : 0;
 
     const band = trasferta ? bandOf(awayMin) : null;
-    const wholly = abroadMin === 0 || abroadMin === awayMin;
+    const midday = returnMidday(stops, input.base);
+    const mealAtBase = fix?.mealAtBase ?? false;
+    const partial = abroadMin === null || (abroadMin > 0 && abroadMin < awayMin);
+    const verify = band !== null && (partial || midday || mealAtBase || input.g1);
+    const amount = band && !verify ? amountOf(input, date, band, (abroadMin ?? 0) > 0) : null;
     const warnings: TrasfertaWarning[] = [];
-    if (unknown) warnings.push('PLACE_UNKNOWN');
+    if (unknown || !known) warnings.push('PLACE_UNKNOWN');
     if (trasferta && !work.length && !(before && after) && fix?.awayMin == null) {
       warnings.push('NO_SHIFT');
     }
     if (mixed) warnings.push('MIXED_COUNTRIES');
+    if (midday) warnings.push('RETURN_MIDDAY');
+    if (band && mealAtBase) warnings.push('MEAL_AT_BASE');
+    if (band && input.g1) warnings.push('G1_AGREEMENT');
+    if (input.ackedFrom === null || date < input.ackedFrom) warnings.push('INFO_NOT_ACKED');
     out.push({
       date,
       awayMin,
@@ -246,11 +241,13 @@ export function computeTrasferte(input: TrasfertaInput): TrasfertaDay[] {
       overnight: after,
       continues: before,
       band,
-      amountCents: wholly ? amountOf(input, date, band, (abroadMin ?? 0) > 0) : null,
+      amountCents: amount?.cents ?? null,
+      amountSource: amount?.source ?? null,
+      verify,
       regime: regimeOf(date, input.trasfertista),
       mealProvided: fix?.mealProvided ?? false,
       lodgingProvided: fix?.lodgingProvided ?? false,
-      mealAtBase: fix?.mealAtBase ?? false,
+      mealAtBase,
       corrected: fix !== undefined,
       warnings,
     });

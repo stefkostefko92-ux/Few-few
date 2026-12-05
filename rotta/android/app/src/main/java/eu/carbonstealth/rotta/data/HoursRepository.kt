@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.data
 
+import eu.carbonstealth.rotta.core.HoursInfoText
 import androidx.room.withTransaction
 import eu.carbonstealth.rotta.core.HoursMonths
 import eu.carbonstealth.rotta.core.ServerClock
@@ -128,9 +129,11 @@ class HoursRepository(
         }
     }
 
-    /** „Ho letto“: the punches unlock at once, before the server has the answer. */
+    /** „Ho letto“: the punches unlock at once, before the server has the answer. Not for a text this app lacks. */
     suspend fun acknowledge(): Result {
-        val info = latest()?.info?.version?.takeIf { it.isNotEmpty() } ?: return Result.Invalid
+        val dto = latest()?.info ?: return Result.Invalid
+        if (HoursInfoText.outdated(dto.textRev)) return Result.Invalid
+        val info = dto.version.takeIf { it.isNotEmpty() } ?: return Result.Invalid
         return db.withTransaction {
             if (db.outbox().pendingHours().none { it.type == HOURS_INFO_ACK && it.payload == info }) {
                 db.outbox().insert(op(HOURS_INFO_ACK, payload = info))

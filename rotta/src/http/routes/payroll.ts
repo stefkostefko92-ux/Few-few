@@ -49,6 +49,8 @@ const DriverBody = z.strictObject({
   employment: z.enum(['EMPLOYEE', 'SELF_EMPLOYED', 'AGENCY']),
   // Трасфертист по договор (SPEC инв. 93); без поле — остава.
   trasfertista: z.boolean().optional(),
+  // Параметър G1 (CCNL Logistica, чл. 11 quinquies, ал. 7): сумата е по фирмено споразумение; без поле — остава.
+  payrollG1: z.boolean().optional(),
 });
 
 export const monthParam = (req: Request): string => {
@@ -227,6 +229,7 @@ export function payrollRoutes(deps: AppDeps): Router {
         payrollCode: true,
         employment: true,
         trasfertista: true,
+        payrollG1: true,
         hoursInfoVersion: true,
       },
       orderBy: [{ active: 'desc' }, { lastName: 'asc' }, { firstName: 'asc' }],
@@ -245,7 +248,7 @@ export function payrollRoutes(deps: AppDeps): Router {
     const body = parse(DriverBody, req.body);
     const before = await deps.db.driver.findFirst({
       where: { id, companyId },
-      select: { payrollCode: true, employment: true, trasfertista: true },
+      select: { payrollCode: true, employment: true, trasfertista: true, payrollG1: true },
     });
     if (!before) throw notFound();
     try {

@@ -15,8 +15,13 @@ import { RETENTION_YEARS } from './data.js';
  * информацията не е пълна (чл. 13, пар. 1, б. a GDPR): няма информация, няма и отметки.
  */
 
-/** Версията на текста в приложението; сменя се, когато се смени самият текст на петте езика. */
-export const HOURS_INFO_TEXT = '2026-12';
+/**
+ * Ревизията на текста на информацията в приложението (`HoursInfoText.REV` в Android): вдига се заедно с текста на
+ * петте езика. Потвърждение от приложение с по-стар текст не се приема (SPEC инв. 93).
+ */
+export const HOURS_INFO_TEXT_REV = 1;
+/** Началото на версията: текстът; след двоеточието — отпечатъкът на данните. */
+export const HOURS_INFO_TEXT = `t${HOURS_INFO_TEXT_REV}`;
 
 interface DriverInfo {
   version: string;
@@ -30,6 +35,10 @@ interface DriverInfo {
   absences: boolean;
   /** Командировките (SPEC инв. 93) се извеждат от спирките и смяната: включването им иска ново потвърждение. */
   trasferte: boolean;
+  /** Седалището, спрямо което се смята „fuori sede“; null — командировките не са включени или няма адрес. */
+  base: string | null;
+  /** Ревизията на текста, която приложението трябва да показва. */
+  textRev: number;
   disciplinary: boolean;
   /** Денят в Рим, от който отметките служат и за дисциплинарни цели; null — не служат. */
   disciplinarySince: string | null;
@@ -39,7 +48,17 @@ interface DriverInfo {
 
 type InfoCompany = Pick<
   Company,
-  'name' | 'legalName' | 'address' | 'postalCode' | 'city' | 'province' | 'email' | 'pec'
+  | 'name'
+  | 'legalName'
+  | 'address'
+  | 'postalCode'
+  | 'city'
+  | 'province'
+  | 'email'
+  | 'pec'
+  | 'depotCity'
+  | 'depotPostalCode'
+  | 'depotCountry'
 >;
 
 const INFO_COMPANY_SELECT = {
@@ -51,6 +70,9 @@ const INFO_COMPANY_SELECT = {
   province: true,
   email: true,
   pec: true,
+  depotCity: true,
+  depotPostalCode: true,
+  depotCountry: true,
 } as const;
 
 function addressOf(c: InfoCompany): string | null {
@@ -59,6 +81,12 @@ function addressOf(c: InfoCompany): string | null {
     .filter(Boolean)
     .join(', ');
   return line || null;
+}
+
+/** Седалището, както го вижда шофьорът: градът (без него — CAP) и държавата. */
+function baseOf(c: InfoCompany): string | null {
+  const place = c.depotCity?.trim() || c.depotPostalCode?.trim();
+  return place ? `${place}, ${c.depotCountry}` : null;
 }
 
 function driverInfo(c: InfoCompany, s: PayrollSettings): DriverInfo | null {
@@ -74,6 +102,8 @@ function driverInfo(c: InfoCompany, s: PayrollSettings): DriverInfo | null {
     sources: { app: s.useApp, tacho: s.useTacho },
     absences: s.absences,
     trasferte: s.trasferte,
+    base: s.trasferte ? baseOf(c) : null,
+    textRev: HOURS_INFO_TEXT_REV,
     disciplinary: since !== null,
     disciplinarySince: since ? romeDate(since) : null,
     retentionYears: RETENTION_YEARS,

@@ -103,6 +103,8 @@ sealed interface SyncOpDto {
     data class HoursInfoAck(
         override val opId: String,
         val version: String,
+        /** The revision of the text this app showed (`HoursInfoText.REV`); an older one is refused (server inv. 93). */
+        val textRev: Int,
     ) : SyncOpDto
 
     @Serializable

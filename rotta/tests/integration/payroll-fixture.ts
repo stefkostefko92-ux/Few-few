@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { HOURS_INFO_TEXT_REV } from '../../src/payroll/info.js';
 import { randomUUID } from 'node:crypto';
 import { CONTRACT_VERSION } from '../../src/contract/document.js';
 import { romeInstant } from '../../src/domain/month.js';
@@ -124,7 +125,11 @@ export const romeAt = (month: string, day: number, hm: string): string => {
 export async function acknowledgeInfo(h: Harness, d: DeviceTokens, month: string): Promise<string> {
   const info = (await hoursOf(h, d, month)).json.info as { version: string };
   assert.deepEqual(
-    statusesOf(await syncOps(h, d, [{ type: 'HOURS_INFO_ACK', version: info.version }])),
+    statusesOf(
+      await syncOps(h, d, [
+        { type: 'HOURS_INFO_ACK', version: info.version, textRev: HOURS_INFO_TEXT_REV },
+      ]),
+    ),
     ['APPLIED'],
   );
   return info.version;

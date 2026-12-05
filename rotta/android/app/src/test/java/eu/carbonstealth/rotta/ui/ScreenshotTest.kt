@@ -149,7 +149,7 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
         info = HoursInfoDto(
             "2026-12:ab12cd34", read, "Trasporti Esempio Srl", "Via Roma 1, 20100 Milano (MI)", "privacy@esempio.example", "dpo@esempio.example",
             "Studio Bianchi", disciplinary = false, retentionYears = 5, noticeUrl = "https://esempio.example/informativa", absences = true,
-            trasferte = true,
+            trasferte = true, base = "Milano, IT", textRev = 1, trasfertista = false,
         ),
         weeks = listOf(HoursWeekDto("2026-11-23"), HoursWeekDto("2026-11-30")),
         corrections = listOf(CorrectionDto("PUNCH_ADDED", "2026-11-03", "2026-11-03T05:00:00.000Z", punchKind = "START", reason = "Telefono scarico")),
