@@ -187,13 +187,12 @@ class TrackingService : LifecycleService() {
         checkLimits()
     }
 
-    /** Counted from the start of the run, on the monotonic and the server-corrected clock ([RunLimit], inv. 19). */
+    /** Counted from the start of the run, on the monotonic clock and from the server's START ([RunLimit], inv. 19). */
     private suspend fun checkLimits() {
         val id = localId ?: return
-        val startedAt = graph.tracking.currentSession()?.takeIf { it.localId == id }?.startedAt
         val over = RunLimit.exceeded(
             elapsedInService = SystemClock.elapsedRealtime() - startedElapsed,
-            startedAt = startedAt,
+            startedAt = graph.tracking.serverStartedAt(id),
             now = graph.clock.now(),
             maxHours = graph.tracking.maxSessionHours,
         )

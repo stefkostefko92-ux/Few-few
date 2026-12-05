@@ -36,6 +36,13 @@ class TrackingRepository(
 
     suspend fun currentSession(): TrackSessionEntity? = db.track().openSession()
 
+    /**
+     * The server's start of the run (inv. 19): null until the server has confirmed the START. Before that the start
+     * is the phone's own clock, which may be hours off the corrected time and would end a run that just began.
+     */
+    suspend fun serverStartedAt(localId: String): Long? =
+        db.track().session(localId)?.takeIf { it.serverId != null }?.startedAt
+
     val samplingSeconds: Int get() = LocationMinimizer.clampSampling(state.profile.value?.samplingSeconds ?: 300)
 
     val maxSessionHours: Int get() = state.profile.value?.maxSessionHours ?: DEFAULT_MAX_HOURS

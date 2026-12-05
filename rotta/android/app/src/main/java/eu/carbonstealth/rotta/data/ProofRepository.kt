@@ -63,7 +63,7 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
 
     /**
      * Sends the pending proofs; false when the network asks to stop and retry later. A proof is evidence: it is
-     * dropped only when the answer says the image can never be accepted or its stop is gone ([NEVER_ACCEPTED]);
+     * dropped only when the answer says the image can never be accepted or its stop is gone ([neverAccepted]);
      * any other answer (no subscription, forbidden for now, conflict, rate limit, server error) keeps it.
      */
     suspend fun upload(api: DriverApi): Boolean {
@@ -80,7 +80,7 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
                     db.proofs().setState(p.id, ProofEntity.SENT)
                     file.delete()
                 }
-                is ApiResult.Failure -> if (r.status in NEVER_ACCEPTED) {
+                is ApiResult.Failure -> if (neverAccepted(r.status, r.code)) {
                     db.proofs().setState(p.id, ProofEntity.REJECTED)
                     file.delete()
                 } else {
@@ -111,7 +111,14 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
         const val CAPTURE_PREFIX = "capture-"
         const val CAPTURE_TTL_MS = 3_600_000L
 
-        /** Bad request, stop not found (moved to another driver or deleted), too large, wrong type, unreadable. */
-        val NEVER_ACCEPTED = setOf(400, 404, 410, 413, 415, 422)
+        /** Bad request, too large, wrong type, unreadable. */
+        val NEVER_ACCEPTED = setOf(400, 413, 415, 422)
+
+        /**
+         * A 404 counts only with the server's own code (the stop moved to another driver or was deleted): a not-found
+         * page from a proxy during a deploy says nothing about the stop and must not cost the evidence.
+         */
+        fun neverAccepted(status: Int, code: String?): Boolean =
+            status in NEVER_ACCEPTED || (status == 404 && code == "NOT_FOUND")
     }
 }

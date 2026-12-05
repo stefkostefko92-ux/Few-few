@@ -29,10 +29,12 @@ class ProofUploadTest {
 
     @Test fun `a photo the server can never take is dropped and the next one still goes`() = runTest {
         f.server.always("POST /token/refresh", json(200, PAIR))
-        for (code in listOf(400, 404, 413, 415, 422)) {
+        // 404 counts only with the server's own code: the stop moved to another driver or was deleted.
+        val answers = listOf(400, 413, 415, 422).map { it to """{"error":"X"}""" } + (404 to """{"error":"NOT_FOUND"}""")
+        for ((code, body) in answers) {
             val bad = f.proofs.addSignature("S1", byteArrayOf(1, 2, 3))
             val good = f.proofs.addSignature("S1", byteArrayOf(4, 5, 6))
-            f.server.on("POST /attachments", json(code, """{"error":"X"}"""), json(201, """{"id":"A$code"}"""))
+            f.server.on("POST /attachments", json(code, body), json(201, """{"id":"A$code"}"""))
             assertTrue("$code", f.proofs.upload(f.api))
             assertEquals("$code", ProofEntity.REJECTED, stateOf(bad))
             assertEquals("$code", ProofEntity.SENT, stateOf(good))
@@ -51,6 +53,18 @@ class ProofUploadTest {
             assertTrue("$code: the file is still on the phone", f.proofs.fileExists(id))
             f.proofs.discard(id)
             assertNull(stateOf(id))
+        }
+    }
+
+    @Test fun `a not found page from a proxy during a deploy keeps the photo`() = runTest {
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        for (code in listOf(404, 410)) {
+            val id = f.proofs.addSignature("S1", byteArrayOf(7, 8, 9))
+            f.server.on("POST /attachments", mockwebserver3.MockResponse.Builder().code(code).setHeader("Content-Type", "text/html").body("<html>Not Found</html>").build())
+            assertFalse("$code", f.proofs.upload(f.api))
+            assertEquals("$code", ProofEntity.PENDING, stateOf(id))
+            assertTrue("$code: the file is still on the phone", f.proofs.fileExists(id))
+            f.proofs.discard(id)
         }
     }
 
