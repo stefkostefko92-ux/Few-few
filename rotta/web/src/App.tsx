@@ -6,6 +6,7 @@ import { useMe } from '@/api/queries';
 import { EntryI18n, I18nProvider } from '@/i18n/I18n';
 import { useLiveEvents } from '@/lib/live';
 import { Shell } from '@/app/Shell';
+import { PageBoundary } from '@/app/PageBoundary';
 import { isPayroll, SessionProvider } from '@/app/session';
 import { useTheme } from '@/app/theme';
 import { Login } from '@/pages/Login';
@@ -56,9 +57,11 @@ export function App() {
   if (invite) {
     return (
       <EntryI18n>
-        <Suspense fallback={<Loading />}>
-          <InvitePage token={invite[1]!} />
-        </Suspense>
+        <PageBoundary resetKey="invite">
+          <Suspense fallback={<Loading />}>
+            <InvitePage token={invite[1]!} />
+          </Suspense>
+        </PageBoundary>
       </EntryI18n>
     );
   }

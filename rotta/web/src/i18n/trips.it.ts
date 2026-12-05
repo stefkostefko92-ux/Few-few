@@ -34,6 +34,8 @@ export const tripsIt = {
   'outcome.ABSENT': 'Destinatario assente',
   'plan.title': 'Piano dei viaggi',
   'plan.unassigned': 'Da assegnare',
+  'plan.truncated':
+    'La settimana ha più di 500 viaggi: i primi giorni possono essere incompleti. Apri Viaggi per un periodo più breve.',
   'plan.hint':
     'Trascina un viaggio su un’altra ora, un altro autista o un giorno della settimana. Le commesse a destra vanno su un autista e un’ora.',
   'plan.moved': 'Viaggio spostato.',

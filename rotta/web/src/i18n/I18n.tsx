@@ -18,19 +18,31 @@ const LOADERS: Record<Exclude<Locale, 'it'>, () => Promise<Messages>> = {
   en: () => import('./en').then((m) => m.en),
   bg: () => import('./bg').then((m) => m.bg),
 };
-const loaded = new Map<Locale, Messages>([['it', it]]);
+/** Речникът и езикът, на който е — при неуспешно теглене това е италианският, не поисканият. */
+interface Dict {
+  locale: Locale;
+  messages: Messages;
+}
+const ITALIAN: Dict = { locale: 'it', messages: it };
+const loaded = new Map<Locale, Dict>([['it', ITALIAN]]);
 
-/** Речникът на езика; null, докато се тегли. Неуспешно теглене (напр. стар файл след нова версия) → италиански. */
-function useDict(locale: Locale): Messages | null {
+/**
+ * Речникът на езика. Докато новият се тегли, остава последният показан: страницата не се демонтира и въведеното не
+ * се губи; празен екран има само при първото зареждане. Неуспешно теглене (напр. стар файл след нова версия) →
+ * италиански.
+ */
+function useDict(locale: Locale): Dict | null {
   const [, setReady] = useState(0);
   const [failed, setFailed] = useState<Locale | null>(null);
-  const dict = loaded.get(locale) ?? (failed === locale ? it : null);
+  const now = loaded.get(locale) ?? (failed === locale ? ITALIAN : null);
+  const [shown, setShown] = useState(now);
+  if (now && now !== shown) setShown(now);
   useEffect(() => {
-    if (dict || locale === 'it') return;
+    if (now || locale === 'it') return;
     let alive = true;
     LOADERS[locale]()
-      .then((d) => {
-        loaded.set(locale, d);
+      .then((messages) => {
+        loaded.set(locale, { locale, messages });
         if (alive) setReady((n) => n + 1);
       })
       .catch(() => {
@@ -39,8 +51,8 @@ function useDict(locale: Locale): Messages | null {
     return () => {
       alive = false;
     };
-  }, [locale, dict]);
-  return dict;
+  }, [locale, now]);
+  return now ?? shown;
 }
 
 const TAGS: Record<Locale, string> = { it: 'it-IT', en: 'en-GB', bg: 'bg-BG' };
@@ -56,7 +68,10 @@ interface I18nValue {
 const Ctx = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const messages = useDict(locale);
+  const dict = useDict(locale);
+  const messages = dict?.messages;
+  // Езикът на текста на екрана: докато новият се тегли или ако не е дошъл — този на показания речник.
+  const shown = dict?.locale ?? locale;
   const t = useCallback<Translate>(
     (key, vars) => {
       // Брой 1 взима формата за единствено число, когато я има (`ключ.one`) — „1 giorno“, не „1 giorni“.
@@ -68,11 +83,11 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
     },
     [messages],
   );
-  const value = useMemo(() => ({ locale, tag: TAGS[locale], t }), [locale, t]);
-  // Езикът на документа следва интерфейса: екранен четец, превод и сричкопренасяне (WCAG 3.1.1).
+  const value = useMemo(() => ({ locale, tag: TAGS[shown], t }), [locale, shown, t]);
+  // Езикът на документа следва текста на екрана: екранен четец, превод и сричкопренасяне (WCAG 3.1.1).
   useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
+    document.documentElement.lang = shown;
+  }, [shown]);
   if (!messages) return <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

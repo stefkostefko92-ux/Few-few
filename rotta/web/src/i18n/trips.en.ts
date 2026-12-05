@@ -36,6 +36,8 @@ export const tripsEn: Record<keyof typeof tripsIt, string> = {
   'outcome.ABSENT': 'Recipient absent',
   'plan.title': 'Trip plan',
   'plan.unassigned': 'Unassigned',
+  'plan.truncated':
+    'The week has more than 500 trips: the first days may be incomplete. Open Trips for a shorter period.',
   'plan.hint':
     'Drag a trip to another hour, another driver or a day of the week. Drop the orders on the right onto a driver and an hour.',
   'plan.moved': 'Trip moved.',

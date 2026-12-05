@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useBrand } from '@/api/brand';
 import { useDeadlineSummary } from '@/api/deadlines';
 import { useReportSummary } from '@/api/driverReports';
@@ -15,6 +15,7 @@ import type { IconName } from '@/ui/icons';
 import { can, isPayroll, seesPresenze, useSession } from './session';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import { InvitationsBanner } from './InvitationsBanner';
+import { PageBoundary } from './PageBoundary';
 import type { Role } from '@/api/schemas';
 
 interface NavItem {
@@ -101,6 +102,7 @@ const TITLE = 'Rotta — Ufficio';
 /** Рамката: лента вляво на групи (на тясно — иконка над името), горе — фирмата и връзката на живо. */
 export function Shell({ live }: { live: boolean }) {
   const { t } = useI18n();
+  const { pathname } = useLocation();
   const me = useSession();
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
@@ -254,15 +256,17 @@ export function Shell({ live }: { live: boolean }) {
           )}
         <main className="min-w-0 flex-1 px-6 py-6">
           {/* Страниците се теглят при първото отваряне; мястото е запазено, за да не скача долният ред (CLS). */}
-          <Suspense
-            fallback={
-              <p role="status" className="min-h-96 text-ink-3">
-                {t('common.loading')}
-              </p>
-            }
-          >
-            <Outlet />
-          </Suspense>
+          <PageBoundary resetKey={pathname}>
+            <Suspense
+              fallback={
+                <p role="status" className="min-h-96 text-ink-3">
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </PageBoundary>
         </main>
         <ReportAlerts />
       </div>

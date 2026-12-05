@@ -129,6 +129,8 @@ export function Planning() {
         )}
       </div>
       {failed && <Notice tone="error">{t(errorKey(failed))}</Notice>}
+      {/* Над 500 курса сървърът връща най-новите: първите дни на седмицата биха изглеждали празни (инв. 85). */}
+      {trips.data?.truncated && <Notice tone="error">{t('plan.truncated')}</Notice>}
       {/* The line keeps its height while loading and after: the plan below does not jump up (CLS). */}
       <p role="status" className="mb-2 min-h-6 text-ink-3">
         {pending ? t('common.loading') : ''}

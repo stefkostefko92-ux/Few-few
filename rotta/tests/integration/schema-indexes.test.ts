@@ -11,6 +11,19 @@ import { DB_URL, enabled, startHarness, type Harness } from './harness.js';
 
 const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
 
+/**
+ * Изходът на `migrate diff` (SQL-ът на разликата) без командния ред: той носи DB_URL с паролата, а съобщението на
+ * провален тест стига до лога на CI.
+ */
+function diffOutput(e: unknown): string {
+  if (!(e instanceof Error)) return '';
+  const rec: Record<string, unknown> = { ...e };
+  return [rec.stdout, rec.stderr]
+    .filter((p): p is string => typeof p === 'string')
+    .join('\n')
+    .replace(/\/\/[^@\s/]*@/g, '//***@');
+}
+
 describe('схемата', { skip }, () => {
   let h: Harness;
   before(async () => {
@@ -54,6 +67,6 @@ describe('схемата', { skip }, () => {
       ],
       { env: process.env },
     ).catch((e: unknown) => e);
-    assert.ok(!(r instanceof Error), r instanceof Error ? String(r.message) : '');
+    assert.ok(!(r instanceof Error), diffOutput(r));
   });
 });
