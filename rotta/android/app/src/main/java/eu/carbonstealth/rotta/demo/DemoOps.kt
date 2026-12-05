@@ -105,6 +105,9 @@ internal class DemoOps(
         is SyncOpDto.ChecklistSubmit -> ""
         is SyncOpDto.Odometer -> ""
         is SyncOpDto.ChatSend -> ""
+        // The demo has no hours: its backend answers 404 to /hours, so none of these is ever queued (inv. 48).
+        is SyncOpDto.ShiftPunch, is SyncOpDto.HoursInfoAck, is SyncOpDto.MonthConfirm, is SyncOpDto.MonthDispute,
+        is SyncOpDto.AbsenceRequest, is SyncOpDto.MalattiaNotice, is SyncOpDto.AbsenceCancel -> ""
     }
 
     /** The driver's message, kept like the server keeps it; a retry gets the same id (server inv. 53). */

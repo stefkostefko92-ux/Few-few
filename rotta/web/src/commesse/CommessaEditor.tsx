@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { useIdParam } from '@/app/params';
 import { useCancelCommessa, useCommessa, useDeleteCommessa, useSaveCommessa } from '@/api/commesse';
 import { useCustomers } from '@/api/queries';
 import { can, useSession } from '@/app/session';
@@ -30,7 +31,8 @@ import { STATE_TONE } from './view';
 export function CommessaEditor() {
   const { t } = useI18n();
   const nav = useNavigate();
-  const { id } = useParams();
+  const { id: param, invalid } = useIdParam('id');
+  const id = param ?? undefined;
   const me = useSession();
   const existing = useCommessa(id ?? '', Boolean(id));
   const customers = useCustomers();
@@ -101,6 +103,7 @@ export function CommessaEditor() {
     else remove.mutate(id, { onSuccess: done, onError: fail });
   }
 
+  if (invalid) return <Notice tone="error">{t('error.notFound')}</Notice>;
   if (id && existing.isError) return <Notice tone="error">{t('error.generic')}</Notice>;
   if (id && !loaded) return <p className="text-ink-3">{t('common.loading')}</p>;
 

@@ -37,6 +37,28 @@ class TabBarTest {
     }
 }
 
+/** „Ore“ (android/SPEC inv. 48) sits between Commesse and Documenti, and only when the server turned it on. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class, sdk = [36], qualifiers = "it-w393dp-h852dp")
+class TabBarHoursTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+
+    @Test fun `with the hours on the bar has five tabs with Ore between Commesse and Documenti`() {
+        compose.setContent { TabBar(Tab.START, {}, hours = true) }
+        assertEquals(5, compose.onAllNodes(isTab).fetchSemanticsNodes().size)
+        val names = listOf("Fermate", "Commesse", "Ore", "Documenti", "Opzioni")
+        val lefts = names.map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.left }
+        assertEquals(lefts.sorted(), lefts)
+    }
+
+    @Test fun `without them Ore is not drawn`() {
+        compose.setContent { TabBar(Tab.START, {}) }
+        assertTrue(compose.onAllNodesWithText("Ore").fetchSemanticsNodes().isEmpty())
+    }
+}
+
 /** With large text only the selected tab shows its label; TalkBack still reads every tab's name (inv. 26). */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class, sdk = [36], qualifiers = "it-w360dp-h740dp", fontScale = 1.5f)

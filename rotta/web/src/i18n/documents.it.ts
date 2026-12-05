@@ -18,6 +18,8 @@ export const documentsIt = {
   'company.alboNumber': 'Iscrizione Albo autotrasportatori',
   'company.save': 'Salva i dati aziendali',
   'company.saved': 'Dati aziendali salvati.',
+  'company.err.INFO_CONTACT_MISSING':
+    'Il modulo Presenze usa questa e-mail o PEC come contatto per i diritti degli autisti: inserisci prima un contatto privacy in Impostazioni → Paghe.',
   'company.invalid': 'Controlla i campi evidenziati: {fields}.',
   'company.err.taxCode':
     'Codice fiscale non valido: 11 cifre per una società, 16 caratteri per una persona. Controlla anche l’ultimo carattere.',

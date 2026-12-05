@@ -18,6 +18,8 @@ enum Role {
   DISPATCHER
   DRIVER
   VIEWER
+  /// Консултантът по заплатите (SPEC инв. 91): само Presenze и износът.
+  PAYROLL
 }
 
 enum TripStatus {
@@ -136,41 +138,54 @@ model Company {
   /// Всеки нов курс получава „Rientro in sede“; само при адрес (проверява API-то).
   autoReturn             Boolean   @default(false)
 
-  logo               CompanyLogo?
-  invites            OwnerInvite[]
-  payments           Payment[]
-  deadlines          Deadline[]
-  tachoFiles         TachoFile[]
-  invoices           Invoice[]
-  invoiceCounters    InvoiceCounter[]
-  tripCosts          TripCost[]
-  portalLinks        CustomerPortalLink[]
-  vehicleAssignments VehicleAssignment[]
-  deliveryChecks     DeliveryCheck[]
-  reports            Report[]
-  commesse           Commessa[]
-  commessaStops      CommessaStop[]
-  commessaCounters   CommessaCounter[]
-  memberships        Membership[]
-  supportGrants      SupportGrant[]
-  drivers            Driver[]
-  vehicles           Vehicle[]
-  trailers           Trailer[]
-  customers          Customer[]
-  trips              Trip[]
-  stops              Stop[]
-  parcels            Parcel[]
-  devices            Device[]
-  activations        ActivationCode[]
-  compliance         ComplianceProfile?
-  sessions           TrackingSession[]
-  positions          PositionSample[]
-  attachments        Attachment[]
-  exports            ExportJob[]
-  trackingLinks      TrackingLink[]
-  messages           Message[]
-  checklists         ChecklistTemplate[]
-  checklistRuns      ChecklistRun[]
+  logo                 CompanyLogo?
+  invites              OwnerInvite[]
+  payments             Payment[]
+  deadlines            Deadline[]
+  tachoFiles           TachoFile[]
+  invoices             Invoice[]
+  invoiceCounters      InvoiceCounter[]
+  tripCosts            TripCost[]
+  portalLinks          CustomerPortalLink[]
+  vehicleAssignments   VehicleAssignment[]
+  deliveryChecks       DeliveryCheck[]
+  reports              Report[]
+  commesse             Commessa[]
+  commessaStops        CommessaStop[]
+  commessaCounters     CommessaCounter[]
+  transportContracts   TransportContract[]
+  payrollConfig        PayrollConfig?
+  shiftPunches         ShiftPunch[]
+  workAdjustments      WorkAdjustment[]
+  workMonths           WorkMonth[]
+  otherEmployerWeeks   OtherEmployerWeek[]
+  absences             Absence[]
+  trasfertaCorrections TrasfertaCorrection[]
+  maintenanceRecords   MaintenanceRecord[]
+  invoicePayments      InvoicePayment[]
+  carriers             Carrier[]
+  carrierInvoices      CarrierInvoice[]
+  memberships          Membership[]
+  memberInvites        MemberInvite[]
+  supportGrants        SupportGrant[]
+  drivers              Driver[]
+  vehicles             Vehicle[]
+  trailers             Trailer[]
+  customers            Customer[]
+  trips                Trip[]
+  stops                Stop[]
+  parcels              Parcel[]
+  devices              Device[]
+  activations          ActivationCode[]
+  compliance           ComplianceProfile?
+  sessions             TrackingSession[]
+  positions            PositionSample[]
+  attachments          Attachment[]
+  exports              ExportJob[]
+  trackingLinks        TrackingLink[]
+  messages             Message[]
+  checklists           ChecklistTemplate[]
+  checklistRuns        ChecklistRun[]
 }
 
 /// Настройките на платформата от мастър панела (SPEC инв. 63). Тайната е шифрована със SETTINGS_KEY и AAD = ключа.
@@ -378,6 +393,7 @@ model User {
   createdAt          DateTime  @default(now())
 
   memberships  Membership[]
+  invitations  MemberInvite[]
   reportsTaken Report[]       @relation("ReportTakenBy")
   grantsGiven  SupportGrant[] @relation("grantedBy")
   grantsHeld   SupportGrant[] @relation("grantee")
@@ -401,6 +417,26 @@ model Membership {
   @@index([companyId])
 }
 
+/// Покана към съществуващ акаунт (SPEC инв. 44): членство само със съгласие на поканения. Името е това, което
+/// е написала поканващата фирма — името на акаунта от друга фирма не стига до нея. Изтича след 14 дни.
+model MemberInvite {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  userId      String   @db.Uuid
+  role        Role
+  name        String
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model SupportGrant {
   id               String    @id @default(uuid()) @db.Uuid
   companyId        String    @db.Uuid
@@ -422,20 +458,32 @@ model SupportGrant {
 }
 
 model Driver {
-  id              String    @id @default(uuid()) @db.Uuid
-  companyId       String    @db.Uuid
-  firstName       String
-  lastName        String
-  phone           String?
+  id               String     @id @default(uuid()) @db.Uuid
+  companyId        String     @db.Uuid
+  firstName        String
+  lastName         String
+  phone            String?
   /// Език на приложението: it, bg, en, ro, es-419.
-  locale          String    @default("it")
-  active          Boolean   @default(true)
-  deactivatedAt   DateTime?
+  locale           String     @default("it")
+  active           Boolean    @default(true)
+  deactivatedAt    DateTime?
   /// Номерът на картата за тахограф — от първия внос на файл (SPEC инв. 69).
-  tachoCardNumber String?
+  tachoCardNumber  String?
   /// Акаунтът за входа с имейл и парола (SPEC инв. 39); без него — само QR.
-  userId          String?   @unique @db.Uuid
-  createdAt       DateTime  @default(now())
+  userId           String?    @unique @db.Uuid
+  createdAt        DateTime   @default(now())
+  /// Matricola за заплатите (SPEC инв. 91) — уникална във фирмата; null при повече шофьори е позволено.
+  payrollCode      String?
+  employment       Employment @default(EMPLOYEE)
+  /// Версията на информацията за часовете, която шофьорът е потвърдил (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970).
+  hoursInfoVersion String?
+  hoursInfoAt      DateTime?
+  /// Трасфертист по договор (SPEC инв. 93) — решава консултантът; сменя само етикета на режима в износа.
+  trasfertista     Boolean    @default(false)
+  /// Параметър G1 (CCNL Logistica, чл. 11 quinquies, ал. 7): командировъчното е по фирмено споразумение.
+  payrollG1        Boolean    @default(false)
+  /// Първото потвърждение на информацията с командировките след последното им включване (SPEC инв. 93).
+  trasferteInfoAt  DateTime?
 
   company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -454,6 +502,14 @@ model Driver {
   messages      Message[]
   checklistRuns ChecklistRun[]
 
+  shiftPunches         ShiftPunch[]
+  workAdjustments      WorkAdjustment[]
+  workMonths           WorkMonth[]
+  otherEmployerWeeks   OtherEmployerWeek[]
+  absences             Absence[]
+  trasfertaCorrections TrasfertaCorrection[]
+
+  @@unique([companyId, payrollCode])
   @@index([companyId, lastName])
 }
 
@@ -467,11 +523,14 @@ model Vehicle {
   /// Последното (най-голямото) показание на таблото от курсовете (SPEC инв. 60).
   odometerKm  Int?
   odometerAt  DateTime?
+  /// Масата при пълно натоварване (kg) — за класа тегло на MIT (SPEC инв. 90).
+  massKg      Int?
 
   company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   trips       Trip[]
   deadlines   Deadline[]
   assignments VehicleAssignment[]
+  maintenance MaintenanceRecord[]
 
   @@unique([companyId, plate])
 }
@@ -553,20 +612,26 @@ enum TachoKind {
 
 /// Срок на превоз, ремарке или шофьор (SPEC инв. 68): точно един субект (CHECK); напомня се при 30, 7 и 0 дни.
 model Deadline {
-  id            String       @id @default(uuid()) @db.Uuid
-  companyId     String       @db.Uuid
-  vehicleId     String?      @db.Uuid
-  trailerId     String?      @db.Uuid
-  driverId      String?      @db.Uuid
-  kind          DeadlineKind
-  label         String?
-  dueOn         DateTime     @db.Date
+  id              String       @id @default(uuid()) @db.Uuid
+  companyId       String       @db.Uuid
+  vehicleId       String?      @db.Uuid
+  trailerId       String?      @db.Uuid
+  driverId        String?      @db.Uuid
+  kind            DeadlineKind
+  label           String?
+  dueOn           DateTime     @db.Date
   /// Повтаря се на толкова дни (свалянето от тахографа): „Fatto“ → днес + repeatDays.
-  repeatDays    Int?
+  repeatDays      Int?
   /// Най-спешният вече пратен праг за текущата дата (30, 7, 0); нова дата → null.
-  remindedStage Int?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  remindedStage   Int?
+  /// Срокът по километри — само за камион (SPEC инв. 94): показанието на таблото, при което изтича.
+  dueKm           Int?
+  /// „Fatto“ → последното показание + repeatKm.
+  repeatKm        Int?
+  /// Най-спешният вече пратен праг по километри (1000, 0); нов dueKm → null.
+  remindedKmStage Int?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
@@ -593,6 +658,7 @@ enum DeadlineKind {
   TACHIGRAFO_SCARICO_CARTA
   ADR_AUTISTA
   VISITA_MEDICA
+  TAGLIANDO
   ALTRO
 }
 
@@ -604,32 +670,36 @@ model Trailer {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
 
-  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trips     Trip[]
-  deadlines Deadline[]
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips       Trip[]
+  deadlines   Deadline[]
+  maintenance MaintenanceRecord[]
 
   @@unique([companyId, plate])
 }
 
 model Customer {
-  id         String   @id @default(uuid()) @db.Uuid
-  companyId  String   @db.Uuid
-  name       String
-  vatNumber  String?
-  email      String?
-  phone      String?
-  address    String?
+  id                String   @id @default(uuid()) @db.Uuid
+  companyId         String   @db.Uuid
+  name              String
+  vatNumber         String?
+  email             String?
+  phone             String?
+  address           String?
   /// POD по имейл след всяка доставка (SPEC инв. 56) — само ако има адрес.
-  podEmail   Boolean  @default(true)
+  podEmail          Boolean  @default(true)
   /// За фактурите (SPEC инв. 71): codice fiscale, codice destinatario или PEC, адресът по части.
-  taxCode    String?
-  sdiCode    String?
-  pec        String?
-  postalCode String?
-  city       String?
-  province   String?
-  country    String   @default("IT")
-  createdAt  DateTime @default(now())
+  taxCode           String?
+  sdiCode           String?
+  pec               String?
+  postalCode        String?
+  city              String?
+  province          String?
+  country           String   @default("IT")
+  /// Условията на плащане (SPEC инв. 95): дни от датата на фактурата (0–365, CHECK) или от края на месеца (DFFM).
+  paymentDays       Int?
+  paymentEndOfMonth Boolean  @default(false)
+  createdAt         DateTime @default(now())
 
   company       Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
   stops         Stop[]
@@ -638,6 +708,7 @@ model Customer {
   portalLinks   CustomerPortalLink[]
   commesse      Commessa[]
   commessaStops CommessaStop[]
+  contracts     TransportContract[]
 
   @@index([companyId, name])
 }
@@ -812,11 +883,12 @@ model Report {
   takenAt    DateTime?
   takenById  String?    @db.Uuid
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  stop    Stop?   @relation(fields: [stopId], references: [id], onDelete: Cascade)
-  takenBy User?   @relation("ReportTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver      Driver             @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  trip        Trip               @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stop        Stop?              @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  takenBy     User?              @relation("ReportTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  maintenance MaintenanceRecord?
 
   @@unique([companyId, sourceKey])
   @@index([companyId, takenAt, createdAt])
@@ -1019,12 +1091,16 @@ model Attachment {
   createdByDeviceId String?        @db.Uuid
   createdByUserId   String?        @db.Uuid
   createdAt         DateTime       @default(now())
+  /// Снимка към запис за сервиз (SPEC инв. 94) — чете се само през записа, не през /attachments/:id.
+  maintenanceId     String?        @db.Uuid
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  stop    Stop?   @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stop        Stop?              @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  maintenance MaintenanceRecord? @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
 
   @@index([companyId])
   @@index([stopId])
+  @@index([maintenanceId])
 }
 
 /// Само за добавяне — тригер в миграцията отказва UPDATE и DELETE (SPEC инв. 26).
@@ -1233,9 +1309,10 @@ model Invoice {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  company  Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  customer Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  company  Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   lines    InvoiceLine[]
+  payments InvoicePayment[]
 
   @@unique([companyId, year, number])
   @@index([companyId, issueDate])
@@ -1243,14 +1320,14 @@ model Invoice {
 }
 
 model InvoiceLine {
-  id             String  @id @default(uuid()) @db.Uuid
-  invoiceId      String  @db.Uuid
-  companyId      String  @db.Uuid
+  id             String      @id @default(uuid()) @db.Uuid
+  invoiceId      String      @db.Uuid
+  companyId      String      @db.Uuid
   seq            Int
   /// Курсът се фактурира веднъж.
-  tripId         String? @unique @db.Uuid
+  tripId         String?     @unique @db.Uuid
   description    String
-  quantity       Int     @default(1)
+  quantity       Int         @default(1)
   unitPriceCents Int
   /// ДДС режимът (ключ от src/invoicing/vat.ts); ставката, Natura и основанието се смятат от него и датата.
   regime         String
@@ -1258,6 +1335,13 @@ model InvoiceLine {
   vatRate        Int
   natura         String?
   legalRef       String?
+  /// Класът тегло за дела на горивото — избран в черновата или сметнат от камиона (SPEC инв. 90).
+  fuelClass      FuelClass?
+  /// Записани при издаването и после непроменими (тригер): статус, процент, тримесечие („2026-Q4“), дял.
+  fuelStatus     FuelStatus?
+  fuelBp         Int?
+  fuelPeriod     String?
+  fuelQuotaCents Int?
 
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   trip    Trip?   @relation(fields: [tripId], references: [id], onDelete: SetNull)
@@ -1293,14 +1377,18 @@ model TripCost {
   kind        CostKind
   amountCents Int
   note        String?
+  /// Подизпълнителят — само при SUBCONTRACT (CHECK; SPEC инв. 95).
+  carrierId   String?  @db.Uuid
   createdAt   DateTime @default(now())
   createdById String?  @db.Uuid
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip    Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  carrier Carrier? @relation(fields: [carrierId], references: [id], onDelete: NoAction)
 
   @@index([tripId])
   @@index([companyId, createdAt])
+  @@index([carrierId])
 }
 
 /// Таен линк към портала на възложителя (SPEC инв. 73): пази се само хешът; един активен на клиент.
@@ -1408,4 +1496,445 @@ model CommessaCounter {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@id([companyId, year])
+}
+
+/// Класът тегло по легендата на MIT (SPEC инв. 90).
+enum FuelClass {
+  A
+  B
+  C
+  D
+}
+
+/// Делът на горивото на реда на фактурата (SPEC инв. 90).
+enum FuelStatus {
+  NOT_REQUIRED
+  OK
+  CONTRACT_UNKNOWN
+  CLASS_UNKNOWN
+  MIT_MISSING
+}
+
+/// Договорът за превоз с клиента (SPEC инв. 90; чл. 6 D.Lgs. 286/2005). За курса важи последният с validFrom
+/// не след датата му.
+model TransportContract {
+  id                 String   @id @default(uuid()) @db.Uuid
+  companyId          String   @db.Uuid
+  customerId         String   @db.Uuid
+  validFrom          DateTime @db.Date
+  /// Писмена форма — решава потребителят с консултанта.
+  written            Boolean
+  /// Буквите от чл. 6, ал. 3, които договорът съдържа (a, b, c, c-bis, d, e, e-bis).
+  elements           String[]
+  /// Съгласието на възложителя за subvezione (чл. 6-ter D.Lgs. 286/2005; SPEC инв. 95).
+  subcontractConsent Boolean  @default(false)
+  note               String?
+  createdAt          DateTime @default(now())
+  createdById        String?  @db.Uuid
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, validFrom])
+  @@index([companyId])
+}
+
+/// Минималният и максималният процент на горивото по тримесечие и клас, публикувани от MIT (SPEC инв. 90).
+/// Общи за платформата; въвежда ги ръчно платформеният админ.
+model FuelIncidence {
+  id          String    @id @default(uuid()) @db.Uuid
+  year        Int
+  quarter     Int
+  fuelClass   FuelClass
+  minBp       Int
+  maxBp       Int
+  sourceUrl   String
+  publishedOn DateTime  @db.Date
+  updatedAt   DateTime  @updatedAt
+  updatedById String?   @db.Uuid
+
+  @@unique([year, quarter, fuelClass])
+}
+
+// ── Часовете за заплатите — Presenze (SPEC инв. 91) ──
+
+enum Ccnl {
+  LOGISTICA_TRASPORTO_MERCI
+  CUSTOM
+}
+
+enum Employment {
+  EMPLOYEE
+  SELF_EMPLOYED
+  AGENCY
+}
+
+enum PunchKind {
+  START
+  BREAK_START
+  BREAK_END
+  END
+}
+
+enum PunchSource {
+  APP
+  OFFICE
+}
+
+enum WorkCategory {
+  WORK
+  AVAILABLE
+}
+
+enum WorkMonthStatus {
+  OPEN
+  CLOSED
+  CONFIRMED
+  DISPUTED
+}
+
+enum AbsenceStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AbsenceOrigin {
+  DRIVER
+  OFFICE
+}
+
+/// Настройките на фирмата за часовете. Модулът е изключен, докато OWNER не приеме договора (enabledAt).
+model PayrollConfig {
+  companyId                   String    @id @db.Uuid
+  ccnl                        Ccnl      @default(LOGISTICA_TRASPORTO_MERCI)
+  /// 39 ч по CCNL Logistica; 600–3600 (CHECK).
+  weeklyNormalMin             Int       @default(2340)
+  nightFromMin                Int       @default(1320)
+  nightToMin                  Int       @default(360)
+  /// Патронният празник „MM-DD“.
+  patronDay                   String?
+  useTacho                    Boolean   @default(true)
+  useApp                      Boolean   @default(true)
+  /// Работните дни в седмицата за отсъствията (SPEC инв. 92): 5 или 6 (CHECK).
+  workDaysPerWeek             Int       @default(5)
+  csvSeparator                String    @default(";")
+  decimalComma                Boolean   @default(true)
+  /// Кодовете на перата за софтуера на консултанта: { ORDINARY, OVERTIME, NIGHT, HOLIDAY, SUNDAY, AVAILABLE }.
+  codes                       Json
+  enabledAt                   DateTime?
+  enabledById                 String?   @db.Uuid
+  /// Версията на договора, приета при включването.
+  contractVersion             String?
+  /// Отсъствията (SPEC инв. 92) се включват отделно, с действащата версия на договора; само при включен Presenze.
+  absencesEnabledAt           DateTime?
+  absencesEnabledById         String?   @db.Uuid
+  absencesContractVersion     String?
+  /// Командировките (SPEC инв. 93): отделно включване, с действащата версия на договора; само при включен Presenze.
+  trasferteEnabledAt          DateTime?
+  trasferteEnabledById        String?   @db.Uuid
+  trasferteContractVersion    String?
+  /// Ставките на фирмата в евроцентове по лента: { it: [6–12, 12–18, 18–24], abroad: […] }; null — само CCNL.
+  trasfertaRates              Json?
+  /// Информацията за шофьора (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970): контакт за правата, ДЛЗД, консултантът,
+  /// пълната информация на работодателя и дали присъствието служи и за дисциплинарни цели. Промяна → нова версия.
+  infoContact                 String?
+  infoDpo                     String?
+  infoConsultant              String?
+  infoNoticeUrl               String?
+  attendanceDisciplinary      Boolean   @default(false)
+  /// От кога важи дисциплинарната употреба: само отметките от тази дата нататък (информацията предхожда данните).
+  attendanceDisciplinarySince DateTime?
+  updatedAt                   DateTime  @updatedAt
+  updatedById                 String?   @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+/// Часовете при друг работодател по седмици, обявени от шофьора (D.Lgs. 234/2007, чл. 4): само за лимитите.
+model OtherEmployerWeek {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @db.Uuid
+  driverId   String   @db.Uuid
+  /// Понеделникът на седмицата в Рим.
+  monday     DateTime @db.Date
+  /// 0–4200 (CHECK).
+  minutes    Int
+  deviceId   String?  @db.Uuid
+  reportedAt DateTime
+  purgeAt    DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([driverId, monday])
+  @@index([companyId, driverId, monday])
+  @@index([purgeAt])
+}
+
+/// Отметка на смяната. Не се трие и не се променя: поправката е нова отметка и анулиране с причина.
+model ShiftPunch {
+  id          String      @id @default(uuid()) @db.Uuid
+  companyId   String      @db.Uuid
+  driverId    String      @db.Uuid
+  kind        PunchKind
+  /// Часът на телефона (или въведеният от офиса).
+  at          DateTime
+  source      PunchSource
+  deviceId    String?     @db.Uuid
+  createdById String?     @db.Uuid
+  reason      String?
+  /// Сървърното време на записа.
+  receivedAt  DateTime    @default(now())
+  voidedAt    DateTime?
+  voidedById  String?     @db.Uuid
+  voidReason  String?
+  /// Краят на месеца + 5 години (решение на собственика от 04.12.2026).
+  purgeAt     DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, at])
+  @@index([driverId, at])
+  @@index([purgeAt])
+}
+
+/// Поправка на офиса към деня: минути в повече или в по-малко, винаги с причина.
+model WorkAdjustment {
+  id          String       @id @default(uuid()) @db.Uuid
+  companyId   String       @db.Uuid
+  driverId    String       @db.Uuid
+  date        DateTime     @db.Date
+  category    WorkCategory
+  minutes     Int
+  reason      String
+  createdById String       @db.Uuid
+  createdAt   DateTime     @default(now())
+  voidedAt    DateTime?
+  voidedById  String?      @db.Uuid
+  voidReason  String?
+  purgeAt     DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, date])
+  @@index([purgeAt])
+}
+
+/// Месецът на шофьора: OPEN → CLOSED → CONFIRMED или DISPUTED. Всяко затваряне е нова снимка.
+model WorkMonth {
+  id                String          @id @default(uuid()) @db.Uuid
+  companyId         String          @db.Uuid
+  driverId          String          @db.Uuid
+  /// YYYY-MM по Europe/Rome.
+  month             String
+  status            WorkMonthStatus @default(OPEN)
+  /// Версията на последната снимка; 0 — никога затварян.
+  version           Int             @default(0)
+  closedAt          DateTime?
+  closedById        String?         @db.Uuid
+  confirmedAt       DateTime?
+  confirmedDeviceId String?         @db.Uuid
+  /// Отговорът на шофьора: работил ли е при друг работодател (чл. 4, ал. 4 D.Lgs. 234/2007).
+  otherEmployer     Boolean?
+  disputedAt        DateTime?
+  disputeNote       String?
+  reopenedAt        DateTime?
+  reopenedById      String?         @db.Uuid
+  reopenReason      String?
+  purgeAt           DateTime
+
+  company Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver           @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  closes  WorkMonthClose[]
+
+  @@unique([driverId, month])
+  @@index([companyId, month])
+  @@index([purgeAt])
+}
+
+/// Отсъствие на шофьора (SPEC инв. 92). Видът и протоколът са шифровани (чл. 9 GDPR); базата пуска само смяната на
+/// състоянието по реда — датите и видът не се променят, поправката е отказ и нов запис.
+model Absence {
+  id                String        @id @default(uuid()) @db.Uuid
+  companyId         String        @db.Uuid
+  driverId          String        @db.Uuid
+  /// AES-256-GCM, ключ по фирма, AAD = id: FERIE, PERMESSO, EX_FESTIVITA, MALATTIA, INFORTUNIO, CONGEDO, ALTRO.
+  kindEnc           String
+  /// Протоколът на удостоверението (PUC), шифрован; само при болничен и злополука. Никога диагноза.
+  protocolEnc       String?
+  fromDate          DateTime      @db.Date
+  toDate            DateTime      @db.Date
+  /// Част от един ден (15–600); null — цял ден.
+  minutes           Int?
+  status            AbsenceStatus
+  origin            AbsenceOrigin
+  deviceId          String?       @db.Uuid
+  createdById       String?       @db.Uuid
+  createdAt         DateTime      @default(now())
+  decidedAt         DateTime?
+  decidedById       String?       @db.Uuid
+  cancelledAt       DateTime?
+  cancelledById     String?       @db.Uuid
+  cancelledDeviceId String?       @db.Uuid
+  /// Краят на месеца на toDate + 5 години, като Presenze.
+  purgeAt           DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, fromDate])
+  @@index([driverId, fromDate])
+  @@index([purgeAt])
+}
+
+/// Снимката на затворения месец: детерминиран JSON и SHA-256. Не се променя (тригер).
+model WorkMonthClose {
+  id          String   @id @default(uuid()) @db.Uuid
+  workMonthId String   @db.Uuid
+  version     Int
+  json        String
+  sha256      String   @db.Char(64)
+  closedAt    DateTime
+  closedById  String   @db.Uuid
+
+  workMonth WorkMonth @relation(fields: [workMonthId], references: [id], onDelete: Cascade)
+
+  @@unique([workMonthId, version])
+}
+
+/// Поправка на командировъчния ден от офиса (SPEC инв. 93): важи изцяло, с причина; само добавяне и еднократно
+/// анулиране (тригерът `worktime_void_only`).
+model TrasfertaCorrection {
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @db.Uuid
+  driverId        String    @db.Uuid
+  date            DateTime  @db.Date
+  /// Минутите извън седалището; null — изведените.
+  awayMin         Int?
+  /// Минутите в чужбина; null — изведените.
+  abroadMin       Int?
+  /// Нощта след деня е навън; null — изведената.
+  overnight       Boolean?
+  excluded        Boolean   @default(false)
+  mealProvided    Boolean   @default(false)
+  lodgingProvided Boolean   @default(false)
+  mealAtBase      Boolean   @default(false)
+  reason          String
+  createdById     String    @db.Uuid
+  createdAt       DateTime  @default(now())
+  voidedAt        DateTime?
+  voidedById      String?   @db.Uuid
+  voidReason      String?
+  purgeAt         DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, date])
+  @@index([purgeAt])
+}
+
+/// Намеса по камион или ремарке (SPEC инв. 94): дата, вид, описание, разход без ДДС. Точно един субект (CHECK);
+/// без шофьор. Километрите не пипат Vehicle.odometerKm.
+model MaintenanceRecord {
+  id          String          @id @default(uuid()) @db.Uuid
+  companyId   String          @db.Uuid
+  vehicleId   String?         @db.Uuid
+  trailerId   String?         @db.Uuid
+  /// Сигналът на шофьора (CHECKLIST), от който е записът — един сигнал, един запис.
+  reportId    String?         @unique @db.Uuid
+  kind        MaintenanceKind
+  performedOn DateTime        @db.Date
+  description String
+  workshop    String?
+  costCents   Int?
+  odometerKm  Int?
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  company Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicle Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  trailer Trailer?     @relation(fields: [trailerId], references: [id], onDelete: Cascade)
+  report  Report?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  photos  Attachment[]
+
+  @@index([companyId, performedOn])
+  @@index([vehicleId, performedOn])
+  @@index([trailerId, performedOn])
+}
+
+enum MaintenanceKind {
+  TAGLIANDO
+  GOMME
+  FRENI
+  REVISIONE
+  TACHIGRAFO
+  RIPARAZIONE
+  SINISTRO
+  ALTRO
+}
+
+/// Плащане по издадена фактура (SPEC инв. 95). `Invoice.paidAt` се извежда от тях: датата на последното, когато
+/// сборът стигне дължимото. Само за ISSUED (тригер).
+model InvoicePayment {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  invoiceId   String   @db.Uuid
+  paidOn      DateTime @db.Date
+  amountCents Int
+  note        String?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, paidOn])
+  @@index([companyId])
+}
+
+/// Подизпълнител (vettore subvettore; SPEC инв. 95): Albo и удостоверението за редовност (чл. 83-bis, ал. 4-bis).
+/// Не се трие — разходите и фактурите го сочат; спира се с `active`.
+model Carrier {
+  id                  String    @id @default(uuid()) @db.Uuid
+  companyId           String    @db.Uuid
+  name                String
+  vatNumber           String?
+  alboNumber          String?
+  regularityCheckedOn DateTime? @db.Date
+  active              Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+
+  company  Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  costs    TripCost[]
+  invoices CarrierInvoice[]
+
+  @@index([companyId, name])
+}
+
+/// Фактура на подизпълнителя към нас (SPEC инв. 95): само падежът и плащането — за „Da pagare“ и чл. 83-bis.
+model CarrierInvoice {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  carrierId   String    @db.Uuid
+  number      String
+  year        Int
+  issueDate   DateTime  @db.Date
+  amountCents Int
+  dueDate     DateTime  @db.Date
+  paidOn      DateTime? @db.Date
+  note        String?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  carrier Carrier @relation(fields: [carrierId], references: [id], onDelete: NoAction)
+
+  @@unique([carrierId, year, number])
+  @@index([companyId, dueDate])
 }

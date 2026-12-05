@@ -2,7 +2,7 @@
 
 # Contratto di abbonamento a Rotta
 
-_Condizioni generali, versione 2026-12.4_
+_Condizioni generali, versione 2026-12.5_
 
 **Fornitore:** Carbon Stealth VCC (Карбон Стелт ЕДПК), società unipersonale a capitale variabile di diritto bulgaro, sede legale in ul. Samuil 3, 2670 Bobov Dol (provincia di Kyustendil), Bulgaria, iscritta al Registro di commercio bulgaro con UIC/EIK 208725180, partita IVA BG208725180, email info@carbonstealth.eu, telefono +359 877 414 874 (il «Fornitore»).
 
@@ -64,7 +64,7 @@ _Condizioni generali, versione 2026-12.4_
 
 **6.4** Dalla richiesta di cessazione, o dalla cessazione dell’art. 6.2, decorrono fino a 30 giorni di transizione, in cui il servizio resta disponibile e il Fornitore assiste il passaggio ad altro fornitore o a sistemi propri, e almeno altri 30 giorni per il recupero dei dati: in tutto 60 giorni, dopo i quali i dati sono cancellati come da art. 10 dell’Allegato A (art. 25, par. 2, Reg. (UE) 2023/2854). Il passaggio non richiede preavviso.
 
-**6.5** Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, prove di consegna e file, posizioni registrate, messaggi, scadenze, file e attività della carta del conducente (gli originali nella cartella tacho/), fatture (anche i file XML nella cartella fatture/), costi dei viaggi, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, chiavi di cifratura e token di accesso (art. 26 Reg. (UE) 2023/2854).
+**6.5** Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, commesse e contratti di trasporto, prove di consegna e file, posizioni registrate, messaggi, controlli pre-partenza e segnalazioni degli autisti, scadenze, file e attività della carta del conducente (gli originali nella cartella tacho/), fatture (anche i file XML nella cartella fatture/) e relativi incassi, costi dei viaggi, subvettori e loro fatture, interventi di manutenzione, rilevazione dell’orario (timbrature, rettifiche, mesi chiusi e confermati), assenze, trasferte e loro rettifiche, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, chiavi di cifratura e token di accesso (art. 26 Reg. (UE) 2023/2854).
 
 **6.6** Il passaggio e l’esportazione sono gratuiti. In caso di passaggio prima della scadenza, il Periodo prepagato non goduto non è rimborsato, salvo i casi dell’art. 7.1 (art. 29, par. 4, Reg. (UE) 2023/2854).
 

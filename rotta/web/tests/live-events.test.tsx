@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
-import { LIVE_THROTTLE_MS, useLiveEvents } from '@/lib/live';
+import { LIVE_THROTTLE_MS, PAYROLL_DEBOUNCE_MS, useLiveEvents } from '@/lib/live';
 import { onReportSignal } from '@/lib/reportSignals';
 
 /**
@@ -94,4 +94,23 @@ test('85: a commessa written by another dispatcher, or a trip that takes one, re
   expect(commesse()).toBe(2);
   FakeSource.last!.send('stop', { type: 'stop', tripId: 't1', stopId: 's1' });
   expect(commesse(), 'a stop alone does not change which commesse are free').toBe(2);
+});
+
+test('payroll signals (punch, adjustment, month confirmed) refresh only Presenze, once per burst', () => {
+  vi.useFakeTimers();
+  try {
+    const client = new QueryClient();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    renderHook(() => useLiveEvents(client, true));
+    // A morning of punches from many drivers: one recount of the grid, not one per punch.
+    for (const driverId of ['d1', 'd2', 'd3']) {
+      FakeSource.last!.send('payroll', { type: 'payroll', driverId });
+      vi.advanceTimersByTime(PAYROLL_DEBOUNCE_MS / 2);
+    }
+    expect(spy).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(PAYROLL_DEBOUNCE_MS);
+    expect(spy.mock.calls.map((c) => c[0])).toEqual([{ queryKey: ['payroll'] }]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

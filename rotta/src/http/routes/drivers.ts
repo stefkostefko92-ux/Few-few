@@ -31,6 +31,25 @@ const accountError = (e: unknown): never => {
   throw e instanceof AccountError ? conflict(e.code) : e;
 };
 
+/**
+ * Matricola, видът на заетостта, приемането на информацията и данните за командировките се виждат само в Presenze
+ * (инв. 91, 93).
+ */
+const PAYROLL_FIELDS = [
+  'payrollCode',
+  'employment',
+  'hoursInfoVersion',
+  'hoursInfoAt',
+  'trasfertista',
+  'payrollG1',
+  'trasferteInfoAt',
+] as const;
+type PayrollField = (typeof PAYROLL_FIELDS)[number];
+const withoutPayroll = <T extends object>(d: T): Omit<T, PayrollField> =>
+  Object.fromEntries(
+    Object.entries(d).filter(([k]) => !(PAYROLL_FIELDS as readonly string[]).includes(k)),
+  ) as Omit<T, PayrollField>;
+
 export function driverOfficeRoutes(deps: AppDeps): Router {
   const r = Router();
 
@@ -43,7 +62,7 @@ export function driverOfficeRoutes(deps: AppDeps): Router {
       orderBy: [{ active: 'desc' }, { lastName: 'asc' }],
     });
     const drivers = rows.map(({ user, ...d }) => ({
-      ...d,
+      ...withoutPayroll(d),
       account: user
         ? {
             email: user.email,
@@ -92,7 +111,8 @@ export function driverOfficeRoutes(deps: AppDeps): Router {
         return { driver, account };
       })
       .catch(accountError);
-    res.status(201).json(out.account ? out : { driver: out.driver });
+    const driver = withoutPayroll(out.driver);
+    res.status(201).json(out.account ? { ...out, driver } : { driver });
   });
 
   r.post('/drivers/:id/account', requireRole('MANAGER'), async (req, res) => {
@@ -151,7 +171,7 @@ export function driverOfficeRoutes(deps: AppDeps): Router {
       });
       return d;
     });
-    res.json({ driver });
+    res.json({ driver: withoutPayroll(driver) });
   });
 
   /** Деактивиране: устройствата се отписват, сесиите се затварят, акаунтът спира (H2, инв. 40). */

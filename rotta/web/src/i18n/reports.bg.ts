@@ -18,6 +18,8 @@ export const reportsBg: Record<keyof typeof reportsIt, string> = {
   'reports.trip': 'Курс {ref}',
   'reports.tripOpen': 'Отвори курса',
   'reports.when': '{day}, {time}',
+  'reports.createJob': 'Създай намеса',
+  'reports.jobDone': 'Намесата е записана',
   'reports.take': 'Поемам',
   'reports.open': 'Отвори',
   'reports.dismiss': 'Скрий',

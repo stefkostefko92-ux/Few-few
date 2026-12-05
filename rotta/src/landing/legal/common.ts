@@ -4,7 +4,7 @@ import { SUPPLIER } from '../../contract/supplier.js';
  * The contract version the EN/BG translations were made from (SPEC inv. 88). A new `CONTRACT_VERSION` without a new
  * translation fails `tests/site.test.ts`, so the translated pages never drift from the binding Italian text.
  */
-export const TRANSLATED_VERSION = '2026-12.4';
+export const TRANSLATED_VERSION = '2026-12.5';
 
 export const SUPPLIER_ADDRESS = {
   it: SUPPLIER.address,

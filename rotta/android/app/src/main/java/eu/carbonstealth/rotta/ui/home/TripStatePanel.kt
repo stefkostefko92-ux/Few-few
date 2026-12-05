@@ -80,6 +80,8 @@ data class TodayUi(
     val updateOutcome: InstallOutcome? = null,
     /** The company's mark after sign-in (inv. 42). */
     val brand: BrandUi? = null,
+    /** A trip is under way and today's shift is not started: „Hai iniziato il turno?“ (inv. 48). */
+    val shiftReminder: Boolean = false,
 )
 
 class TodayActions(
@@ -97,6 +99,8 @@ class TodayActions(
     val openChecklist: () -> Unit = {},
     val openOdometer: () -> Unit = {},
     val installUpdate: () -> Unit = {},
+    /** The „Ore“ tab (inv. 48). */
+    val openHours: () -> Unit = {},
 )
 
 @Composable

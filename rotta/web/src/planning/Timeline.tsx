@@ -4,15 +4,12 @@ import type { TripRow } from '@/api/schemas';
 import { useI18n } from '@/i18n/I18n';
 import { clockOf, nowMinute, todayIso } from '@/lib/format';
 import { Icon } from '@/ui/Icon';
+import { Chip } from '@/ui/Page';
+import { edgeScroll, HOUR_PX, hourAt, LANE_PX, scrollToHour } from './scroll';
 import { blockOf, lanesOf, type Block } from './timeline';
 import { TRIP_TYPE } from './usePlanner';
 
-/** Едри цели за влаченето (SPEC инв. 85): час поне 80 px, ред поне 72 px. */
-export const HOUR_PX = 80;
-export const LANE_PX = 64;
-/** Близо до ръба на часовете лентата се превърта сама, докато нещо се влачи. */
-const EDGE_PX = 64;
-const STEP_PX = 32;
+export { HOUR_PX, LANE_PX } from './scroll';
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const STATUS_BAR: Record<TripRow['status'], string> = {
   PLANNED: 'bg-line-strong',
@@ -26,6 +23,8 @@ export interface PlanRow {
   /** `null` — „Da assegnare“. */
   driverId: string | null;
   name: string;
+  /** Одобрено отсъствие в деня (инв. 92) — само „Assente“, без вида. */
+  absent?: boolean;
 }
 
 const keyOf = (driverId: string | null) => driverId ?? 'none';
@@ -40,38 +39,6 @@ function commesseOf(x: TripRow): string | null {
   const [first, ...rest] = x.commesse ?? [];
   if (!first) return null;
   return `${first.number}/${first.year}${rest.length ? ` +${rest.length}` : ''}`;
-}
-
-/** Ширината на закрепените колони (имената, на широк екран и „Senza ora“). */
-function pinnedWidth(scroller: HTMLElement): number {
-  return [...scroller.querySelectorAll<HTMLElement>('[data-pin]')]
-    .filter((x) => getComputedStyle(x).position === 'sticky')
-    .reduce((sum, x) => sum + x.offsetWidth, 0);
-}
-
-/** Превърта така, че часът `hour` да е първият видим вдясно от закрепените колони. */
-function scrollToHour(scroller: HTMLElement, hour: number): void {
-  const content = scroller.firstElementChild;
-  const cell = scroller.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
-  if (!content || !cell) return;
-  const x = cell.getBoundingClientRect().left - content.getBoundingClientRect().left;
-  scroller.scrollLeft = Math.max(0, x - pinnedWidth(scroller));
-}
-
-/** Показалецът до левия или десния ръб на видимите часове превърта лентата натам. */
-function edgeScroll(scroller: HTMLElement, clientX: number): void {
-  const box = scroller.getBoundingClientRect();
-  if (box.width === 0 || !Number.isFinite(clientX)) return;
-  const left = box.left + pinnedWidth(scroller);
-  if (clientX <= box.right && clientX > box.right - EDGE_PX) scroller.scrollLeft += STEP_PX;
-  else if (clientX >= left && clientX < left + EDGE_PX) scroller.scrollLeft -= STEP_PX;
-}
-
-/** Часът под показалеца в лентата на шофьора (0–23); без координати — null (не се гадае). */
-function hourAt(e: DragEvent<HTMLElement>): number | null {
-  if (!Number.isFinite(e.clientX)) return null;
-  const left = e.currentTarget.getBoundingClientRect().left;
-  return Math.min(23, Math.max(0, Math.floor((e.clientX - left) / HOUR_PX)));
 }
 
 /**
@@ -176,7 +143,10 @@ export function Timeline({
               <div
                 className={`${NAME_COL} flex items-start justify-between gap-1 px-3 py-3 sm:px-4`}
               >
-                <span className="min-w-0 font-semibold">{r.name}</span>
+                <span className="flex min-w-0 flex-col items-start gap-1">
+                  <span className="font-semibold">{r.name}</span>
+                  {r.absent && <Chip tone="live">{t('plan.absent')}</Chip>}
+                </span>
                 {editable && (
                   <Link
                     to={`/viaggi/nuovo?d=${day}${r.driverId ? `&driver=${r.driverId}` : ''}`}

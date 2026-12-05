@@ -1,7 +1,8 @@
 import { SUPPLIER } from '../../contract/supplier.js';
 import type { LandingLang } from '../content.js';
 import { contactSection, LANDING } from '../render.js';
-import { esc, type Crumb, shell } from '../shell.js';
+import { esc } from '../../domain/html.js';
+import { type Crumb, shell } from '../shell.js';
 import { FEATURE_IDS, type FeatureId, pathOf } from '../site.js';
 import { SITE_UI } from '../ui.js';
 import { HUB } from './hub.js';

@@ -34,6 +34,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: rotta/package-lock.json
+      # xmllint — проверката на FatturaPA по XSD (tests/xsd.ts: в CI без него тестът пада).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libxml2-utils
       - run: npm ci
       # prisma generate, prettier, типове, unit тестове, билд.
       - run: npm run gate
@@ -79,8 +81,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: rotta/package-lock.json
-      # DejaVu Sans — шрифтът на POD PDF (в образа е fonts-dejavu-core).
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-dejavu-core
+      # DejaVu Sans — шрифтът на POD PDF (в образа е fonts-dejavu-core); xmllint — проверката по XSD.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-dejavu-core libxml2-utils
       - run: npm ci
       - run: npx prisma generate && npx prisma migrate deploy
       - run: npm run test:integration

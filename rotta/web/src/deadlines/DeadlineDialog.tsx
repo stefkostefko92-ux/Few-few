@@ -11,13 +11,16 @@ import {
 import { useDrivers, useFleet } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { todayIso } from '@/lib/format';
+import { todayIso, wholeWithin } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { Segmented, SelectField, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 
-/** Нов срок (SPEC инв. 68): субект → вид (само за него) → дата; свалянето от тахографа се повтаря само. */
+/**
+ * Нов срок (SPEC инв. 68): субект → вид (само за него) → дата; свалянето от тахографа се повтаря само. За камион и
+ * километри (инв. 94): важи кое дойде първо.
+ */
 export function DeadlineDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const create = useCreateDeadline();
@@ -30,6 +33,8 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
   const [dueOn, setDueOn] = useState(todayIso());
   const [label, setLabel] = useState('');
   const [repeat, setRepeat] = useState('');
+  const [dueKm, setDueKm] = useState('');
+  const [repeatKm, setRepeatKm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
 
@@ -45,6 +50,8 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
   const pickType = (v: Subject) => {
     setType(v);
     setSubject('');
+    setDueKm('');
+    setRepeatKm('');
     const k = SUBJECT_KINDS[v][0];
     setKind(k);
     setRepeat(REPEAT_DEFAULT[k] ? String(REPEAT_DEFAULT[k]) : '');
@@ -56,12 +63,14 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
 
   const repeatDays = repeat ? Number(repeat) : null;
   const repeatBad = repeatDays !== null && (repeatDays < 1 || repeatDays > 3650);
+  const dueKmBad = dueKm !== '' && !wholeWithin(dueKm, 1, 9_999_999);
+  const repeatKmBad = repeatKm !== '' && !wholeWithin(repeatKm, 1, 1_000_000);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setTried(true);
-    if (!dueOn || repeatBad) return;
+    if (!dueOn || repeatBad || dueKmBad || repeatKmBad) return;
     const key = type === 'VEHICLE' ? 'vehicleId' : type === 'TRAILER' ? 'trailerId' : 'driverId';
     try {
       await create.mutateAsync({
@@ -70,6 +79,12 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
         dueOn,
         label: label.trim() || null,
         repeatDays,
+        ...(type === 'VEHICLE'
+          ? {
+              dueKm: dueKm ? Number(dueKm) : null,
+              repeatKm: repeatKm ? Number(repeatKm) : null,
+            }
+          : {}),
       });
       onClose();
     } catch (err) {
@@ -146,6 +161,28 @@ export function DeadlineDialog({ onClose }: { onClose: () => void }) {
           value={repeat}
           onChange={(e) => setRepeat(e.target.value.replace(/\D/g, '').slice(0, 4))}
         />
+        {type === 'VEHICLE' && (
+          <>
+            <TextField
+              label={t('dl.dueKm')}
+              hint={t('dl.dueKmHint')}
+              inputMode="numeric"
+              className="num"
+              error={dueKmBad ? t('dl.err.km') : null}
+              value={dueKm}
+              onChange={(e) => setDueKm(e.target.value.replace(/\D/g, '').slice(0, 7))}
+            />
+            <TextField
+              label={t('dl.repeatKm')}
+              hint={t('dl.repeatKmHint')}
+              inputMode="numeric"
+              className="num"
+              error={repeatKmBad ? t('dl.err.repeatKm') : null}
+              value={repeatKm}
+              onChange={(e) => setRepeatKm(e.target.value.replace(/\D/g, '').slice(0, 7))}
+            />
+          </>
+        )}
         {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" variant="primary" icon="Add" disabled={create.isPending || !subject}>
           {t('dl.new')}

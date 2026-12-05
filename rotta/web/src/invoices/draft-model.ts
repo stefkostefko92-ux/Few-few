@@ -1,4 +1,4 @@
-import type { DraftInput, Invoice, Regime } from '@/api/invoices';
+import type { DraftInput, Fuel, FuelClass, Invoice, Regime } from '@/api/invoices';
 import type { MessageKey } from '@/i18n/it';
 import { centsToInput, parseEuroToCents } from '@/lib/format';
 
@@ -10,6 +10,10 @@ export interface LineDraft {
   quantity: string;
   price: string;
   regime: Regime;
+  /** Класът на MIT за дела на горивото; само на ред с курс (SPEC инв. 90). */
+  fuelClass: FuelClass | null;
+  /** Делът, сметнат от сървъра при последния запис; `null`, след като класът е сменен тук. */
+  fuel: Fuel | null;
 }
 
 export interface HeadDraft {
@@ -34,6 +38,8 @@ export const lineOf = (l: Invoice['lines'][number]): LineDraft => ({
   quantity: String(l.quantity),
   price: centsToInput(l.unitPriceCents),
   regime: l.regime ?? 'IVA22',
+  fuelClass: l.fuelClass,
+  fuel: l.fuel,
 });
 
 export const emptyLine = (regime: Regime): LineDraft => ({
@@ -43,6 +49,8 @@ export const emptyLine = (regime: Regime): LineDraft => ({
   quantity: '1',
   price: '',
   regime,
+  fuelClass: null,
+  fuel: null,
 });
 
 export const headOf = (inv: Invoice): HeadDraft => ({
@@ -56,6 +64,7 @@ export const headOf = (inv: Invoice): HeadDraft => ({
 
 export const ERR: Record<string, MessageKey> = {
   DATE_ORDER: 'invoice.err.DATE_ORDER',
+  DUE_BEFORE_ISSUE: 'invoice.err.DUE_BEFORE_ISSUE',
   FUTURE_DATE: 'invoice.err.FUTURE_DATE',
   INVOICE_DATA: 'invoice.err.INVOICE_DATA',
   NOT_DRAFT: 'invoice.err.NOT_DRAFT',
@@ -95,6 +104,7 @@ export function toInput(f: HeadDraft, lines: LineDraft[]): DraftInput | null {
       quantity: quantityOf(l.quantity) ?? 1,
       unitPriceCents: parseEuroToCents(l.price) ?? 0,
       regime: l.regime,
+      fuelClass: l.tripId ? l.fuelClass : null,
     })),
   };
 }

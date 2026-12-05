@@ -6,6 +6,27 @@ import { api } from './client';
 export const REGIMES = ['IVA22', 'N2_1_UE', 'N2_1_EXTRA', 'N3_4'] as const;
 export type Regime = (typeof REGIMES)[number];
 export const PAYMENT_METHODS = ['MP05', 'MP01', 'MP08', 'MP12'] as const;
+/** Класът тегло по легендата на MIT (SPEC инв. 90). */
+export const FUEL_CLASSES = ['A', 'B', 'C', 'D'] as const;
+export type FuelClass = (typeof FUEL_CLASSES)[number];
+export const FUEL_STATUSES = [
+  'NOT_REQUIRED',
+  'OK',
+  'CONTRACT_UNKNOWN',
+  'CLASS_UNKNOWN',
+  'MIT_MISSING',
+] as const;
+export type FuelStatus = (typeof FUEL_STATUSES)[number];
+
+/** Делът на горивото на реда: записаният за издадената, сметнатият сега за черновата. */
+const Fuel = z.object({
+  status: z.enum(FUEL_STATUSES),
+  fuelClass: z.enum(FUEL_CLASSES).nullable(),
+  bp: z.number().nullable(),
+  period: z.string().nullable(),
+  quotaCents: z.number().nullable(),
+});
+export type Fuel = z.infer<typeof Fuel>;
 
 const Line = z.object({
   id: z.string(),
@@ -18,6 +39,8 @@ const Line = z.object({
   natura: z.string().nullable(),
   legalRef: z.string().nullable(),
   regime: z.enum(REGIMES).nullable(),
+  fuelClass: z.enum(FUEL_CLASSES).nullable(),
+  fuel: Fuel.nullable(),
 });
 export const Invoice = z.object({
   id: z.string(),
@@ -25,6 +48,8 @@ export const Invoice = z.object({
   number: z.string().nullable(),
   issueDate: z.string(),
   dueDate: z.string().nullable(),
+  /** A draft without its own due date: the one the customer terms give for its saved date (SPEC inv. 95). */
+  termsDueDate: z.string().nullable().optional(),
   paymentMethod: z.string().nullable(),
   bollo: z.boolean(),
   splitPayment: z.boolean(),
@@ -38,7 +63,21 @@ export const Invoice = z.object({
   issuedAt: z.string().nullable(),
   sentAt: z.string().nullable(),
   paidAt: z.string().nullable(),
+  /** Плащанията (SPEC инв. 95): дължимото е общата сума, при split payment — основата. */
+  dueCents: z.number(),
+  paidCents: z.number(),
+  outstandingCents: z.number(),
+  payments: z.array(
+    z.object({
+      id: z.string(),
+      paidOn: z.string(),
+      amountCents: z.number(),
+      note: z.string().nullable(),
+    }),
+  ),
+  warnings: z.array(z.string()),
   lines: z.array(Line),
+  fuelPending: z.boolean(),
   problems: z.array(z.string()),
 });
 export type Invoice = z.infer<typeof Invoice>;
@@ -50,6 +89,7 @@ export interface LineInput {
   quantity: number;
   unitPriceCents: number;
   regime: Regime;
+  fuelClass: FuelClass | null;
 }
 export interface DraftInput {
   issueDate: string;
@@ -62,6 +102,8 @@ export interface DraftInput {
 }
 
 const ALL = ['invoices'] as const;
+/** „Da incassare“ in Scadenze: every invoice change (issue, payment, delete) can move it. */
+export const RECEIVABLES = ['receivables'] as const;
 
 export const useInvoices = (year: number) =>
   useQuery({
@@ -72,9 +114,10 @@ export const useInvoices = (year: number) =>
       ),
   });
 
-export const useInvoice = (id: string) =>
+export const useInvoice = (id: string, enabled = true) =>
   useQuery({
     queryKey: [...ALL, 'one', id],
+    enabled,
     queryFn: () => api('GET', `/invoices/${id}`, One).then((r) => r.invoice),
   });
 
@@ -100,13 +143,15 @@ export const useBillableTrips = (customerId: string | null) =>
       ).then((r) => r.trips),
   });
 
-function useInvoiceChange<T>(fn: (v: T) => Promise<Invoice>) {
+/** Промяна, която връща фактурата: тя влиза в кеша на място, списъците се четат отново. */
+export function useInvoiceChange<T>(fn: (v: T) => Promise<Invoice>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: (inv) => {
       qc.setQueryData([...ALL, 'one', inv.id], inv);
       void qc.invalidateQueries({ queryKey: ALL });
+      void qc.invalidateQueries({ queryKey: RECEIVABLES });
     },
   });
 }
@@ -124,7 +169,7 @@ export const useIssueInvoice = () =>
     api('POST', `/invoices/${id}/issue`, One).then((r) => r.invoice),
   );
 export const useInvoiceStatus = () =>
-  useInvoiceChange(({ id, ...b }: { id: string; sent?: boolean; paid?: boolean }) =>
+  useInvoiceChange(({ id, ...b }: { id: string; sent: boolean }) =>
     api('POST', `/invoices/${id}/status`, One, b).then((r) => r.invoice),
   );
 export function useDeleteInvoice() {

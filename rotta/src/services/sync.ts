@@ -1,18 +1,19 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { z } from 'zod';
-import { centsSchema } from '../domain/money.js';
 import { linkExpiry } from '../domain/public-view.js';
 import { cargoStops } from '../domain/return-stop.js';
 import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
+import { lockPayrollSettings } from '../payroll/config.js';
 import { audit } from './audit.js';
-import { applyDelay, StopDelayOp } from './delay.js';
-import { applyChecklist, ChecklistSubmitOp } from './checklist.js';
-import { applyOdometer, OdometerOp } from './odometer.js';
+import { applyDelay } from './delay.js';
+import { applyChecklist } from './checklist.js';
+import { applyOdometer } from './odometer.js';
 import { postFromDriver } from './chat.js';
 import { recordReport } from './driver-reports.js';
-import { applyStopRead, StopReadOp } from './stop-read.js';
+import { applyStopRead } from './stop-read.js';
+import { applyHoursOp, isHoursOp } from './hours-ops.js';
+import type { SyncOp } from './sync-ops.js';
 import { completeIfDone } from './trip-done.js';
 import { lockTrip } from './trip-lock.js';
 
@@ -20,50 +21,6 @@ import { lockTrip } from './trip-lock.js';
  * Синхронизацията (SPEC инв. 10–11). Ключът за идемпотентност е (deviceId, opId); всяка операция е скоупната
  * по шофьора на устройството; конфликт при спирка: печели първото приключване. Пакетът е една транзакция.
  */
-
-const instant = z.iso.datetime({ offset: true }).transform((d) => new Date(d));
-const note = z.string().trim().max(1000).optional();
-
-export const SyncOp = z.discriminatedUnion('type', [
-  z.strictObject({
-    opId: z.uuid(),
-    type: z.literal('STOP_COMPLETE'),
-    stopId: z.uuid(),
-    completedAt: instant,
-    outcomeCode: z.string().trim().max(40).optional(),
-    note,
-    collectedCents: centsSchema.optional(),
-    /** Колко доказателства (снимки, сканове, подпис) е записал телефонът — POD имейлът ги чака (инв. 56). */
-    proofCount: z.number().int().min(0).max(50).optional(),
-  }),
-  z.strictObject({
-    opId: z.uuid(),
-    type: z.literal('STOP_FAIL'),
-    stopId: z.uuid(),
-    completedAt: instant,
-    outcomeCode: z.string().trim().min(1).max(40),
-    note,
-  }),
-  z.strictObject({
-    opId: z.uuid(),
-    type: z.literal('CHAT_SEND'),
-    body: z.string().trim().min(1).max(2000),
-    sentAt: instant,
-  }),
-  z.strictObject({
-    opId: z.uuid(),
-    type: z.literal('PARCEL_SCAN'),
-    stopId: z.uuid(),
-    barcode: z.string().trim().min(1).max(64),
-    scannedAt: instant,
-  }),
-  StopDelayOp,
-  ChecklistSubmitOp,
-  OdometerOp,
-  StopReadOp,
-]);
-export type SyncOp = z.infer<typeof SyncOp>;
-export const SyncBody = z.strictObject({ ops: z.array(SyncOp).max(200) });
 
 type StopState = {
   id: string;
@@ -122,6 +79,8 @@ async function afterStopClosed(tx: Tx, tripId: string, now: Date): Promise<void>
 export interface SyncOptions {
   /** Brevo е настроен: след доставка се създава задача POD_EMAIL (инв. 56). */
   podEmail: boolean;
+  /** Главният ключ: видът на отсъствието се шифрова преди записа (инв. 92). */
+  mediaKey: string;
 }
 
 /** Ще получи ли клиентът POD по имейл, решава задачата; тук само се насрочва (10 мин за снимките). */
@@ -147,6 +106,9 @@ async function applyOp(
   }
   if (op.type === 'ODOMETER') {
     return { opId: op.opId, status: await applyOdometer(tx, dev, op, now) };
+  }
+  if (isHoursOp(op)) {
+    return { opId: op.opId, status: await applyHoursOp(tx, dev, op, now, opts.mediaKey) };
   }
   if (op.type === 'CHECKLIST_SUBMIT') {
     return { opId: op.opId, status: await applyChecklist(tx, dev, op, now, reports) };
@@ -265,12 +227,17 @@ export async function runSync(
   dev: DeviceContext,
   ops: SyncOp[],
   now: Date,
-  opts: SyncOptions = { podEmail: false },
+  opts: SyncOptions,
 ): Promise<SyncOutcome> {
   return db.$transaction(async (tx) => {
     const results: OpResult[] = [];
     const reports: string[] = [];
     const quiet: string[] = [];
+    // Новото отсъствие заключва настройките преди шофьора, както офиса; иначе отметка или отмяна по-рано в
+    // същия пакет би обърнала реда на заключванията (SPEC инв. 92).
+    if (ops.some((o) => o.type === 'ABSENCE_REQUEST' || o.type === 'MALATTIA_NOTICE')) {
+      await lockPayrollSettings(tx, dev.companyId);
+    }
     for (const op of ops) {
       const seen = await tx.syncOp.findUnique({
         where: { deviceId_opId: { deviceId: dev.deviceId, opId: op.opId } },

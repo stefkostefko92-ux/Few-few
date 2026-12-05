@@ -34,10 +34,12 @@ import eu.carbonstealth.rotta.ui.theme.Palette
 import eu.carbonstealth.rotta.ui.theme.RottaType
 import eu.carbonstealth.rotta.ui.theme.glass
 
-/** The order the owner asked for (android/SPEC inv. 46): Fermate first, Opzioni last. */
+/** The order the owner asked for (android/SPEC inv. 46, 48): Fermate · Commesse · Ore · Documenti · Opzioni. */
 enum class Tab(val icon: String, val label: Int) {
     STOPS(Icons.PinDrop, R.string.tab_stops),
     COMMESSE(Icons.Inventory2, R.string.tab_commesse),
+    /** Only when the server turned the hours on for the company (inv. 48). */
+    HOURS(Icons.Schedule, R.string.tab_hours),
     DOCUMENTS(Icons.FolderOpen, R.string.tab_documents),
     OPTIONS(Icons.Settings, R.string.tab_options),
     ;
@@ -54,7 +56,7 @@ enum class Tab(val icon: String, val label: Int) {
  * the others show their icon, with the label still read by TalkBack — Material's "label on the selected item only".
  */
 @Composable
-fun TabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+fun TabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier, hours: Boolean = false) {
     val label = stringResource(R.string.tabs_label)
     val large = LocalDensity.current.fontScale >= LARGE_TEXT
     Row(
@@ -62,7 +64,7 @@ fun TabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier)
             .padding(6.dp).selectableGroup().semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Tab.entries.forEach { tab ->
+        Tab.entries.filter { hours || it != Tab.HOURS }.forEach { tab ->
             val on = tab == current
             val name = stringResource(tab.label)
             val shown = on || !large

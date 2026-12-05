@@ -20,6 +20,7 @@ export const portalIt = {
   'import.file': 'File CSV (max 1 MB, 500 righe)',
   'import.tooLarge': 'Il file supera 1 MB.',
   'import.errors': '{n} errori: correggi il file e riprova. Non è stato importato nulla.',
+  'import.errors.one': '{n} errore: correggi il file e riprova. Non è stato importato nulla.',
   'import.errorLine': 'Riga {line}, {field}: {code}',
   'import.code.DATE': 'data non valida (AAAA-MM-GG o GG/MM/AAAA)',
   'import.code.REQUIRED': 'obbligatorio',
@@ -36,6 +37,7 @@ export const portalIt = {
   'import.code.CUSTOMER_MISMATCH': 'stesso riferimento con un altro cliente',
   'import.ready': 'Pronti {trips} viaggi con {stops} tappe.',
   'import.stops': '{n} tappe',
+  'import.stops.one': '{n} tappa',
   'import.run': 'Importa',
   'import.done': 'Importati {trips} viaggi con {stops} tappe.',
 };

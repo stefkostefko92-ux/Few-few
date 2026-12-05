@@ -132,4 +132,20 @@ class MigrationTest {
         assertNull(room.outbox().pending().single().version)
         room.close()
     }
+
+    @Test fun `1 to 9 keeps the queue and adds the empty cache of the hours`() = runTest {
+        createV1("migrate9.db")
+        val raw = context.openOrCreateDatabase("migrate9.db", Context.MODE_PRIVATE, null)
+        raw.execSQL("INSERT INTO outbox (opId, type, stopId, outcomeCode, note, collectedCents, barcode, at, state) VALUES ('o1', 'STOP_COMPLETE', 'S1', 'DONE', NULL, NULL, NULL, 5, 'PENDING')")
+        raw.close()
+        val room = Room.databaseBuilder(context, RottaDatabase::class.java, "migrate9.db")
+            .addMigrations(*RottaDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        assertEquals("o1", room.outbox().pending().single().opId)
+        assertNull(room.hours().latest())
+        room.hours().put(HoursCacheEntity("2026-12", "{\"enabled\":true}", 7L))
+        assertEquals("{\"enabled\":true}", room.hours().observe("2026-12").first()?.json)
+        room.close()
+    }
 }

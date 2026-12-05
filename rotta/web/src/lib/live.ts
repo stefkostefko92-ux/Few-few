@@ -11,20 +11,26 @@ type Signal =
   | { type: 'chat'; driverId: string }
   | { type: 'deliveries'; driverId: string }
   | { type: 'report'; reportId: string; taken?: boolean }
-  | { type: 'commesse' };
+  | { type: 'commesse' }
+  | { type: 'payroll'; driverId: string };
 
 function isSignal(v: unknown): v is Signal {
   if (typeof v !== 'object' || v === null || !('type' in v)) return false;
   const o = v as Record<string, unknown>;
   if (o.type === 'report') return typeof o.reportId === 'string';
   if (o.type === 'commesse') return true;
-  return o.type === 'chat' || o.type === 'deliveries'
+  return o.type === 'chat' || o.type === 'deliveries' || o.type === 'payroll'
     ? typeof o.driverId === 'string'
     : typeof o.tripId === 'string';
 }
 
 /** Позициите на живо се четат най-много веднъж на 15 s — всяко четене е ред в одита (SPEC инв. 80). */
 export const LIVE_THROTTLE_MS = 15_000;
+/**
+ * Часовете се смятат наново най-много веднъж на 3 s: сутрин много шофьори отбелязват наведнъж, а всяко четене на
+ * решетката е сметка за всички и ред в одита за всеки шофьор (SPEC инв. 91).
+ */
+export const PAYROLL_DEBOUNCE_MS = 3_000;
 
 export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
   const [connected, setConnected] = useState(false);
@@ -32,6 +38,14 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
     if (!enabled || typeof EventSource === 'undefined') return;
     const source = new EventSource('/api/v1/events');
     let liveTimer: ReturnType<typeof setTimeout> | undefined;
+    let payrollTimer: ReturnType<typeof setTimeout> | undefined;
+    const refreshPayroll = (): void => {
+      clearTimeout(payrollTimer);
+      payrollTimer = setTimeout(() => {
+        payrollTimer = undefined;
+        void client.invalidateQueries({ queryKey: ['payroll'] });
+      }, PAYROLL_DEBOUNCE_MS);
+    };
     const refreshLive = (): void => {
       if (liveTimer) return;
       // Последното четене е времето на самата заявка — броят се и първото четене на картата (с всяка цел).
@@ -72,6 +86,11 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
         void client.invalidateQueries({ queryKey: ['commesse'] });
         return;
       }
+      // Отметка, поправка или потвърждение на месеца (инв. 91): решетката и месецът се смятат наново.
+      if (data.type === 'payroll') {
+        refreshPayroll();
+        return;
+      }
       if (data.type === 'deliveries') {
         void client.invalidateQueries({ queryKey: ['deliveries', data.driverId] });
         return;
@@ -99,6 +118,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
       'deliveries',
       'report',
       'commesse',
+      'payroll',
     ]) {
       source.addEventListener(type, onSignal as EventListener);
     }
@@ -110,6 +130,7 @@ export function useLiveEvents(client: QueryClient, enabled: boolean): boolean {
     };
     return () => {
       clearTimeout(liveTimer);
+      clearTimeout(payrollTimer);
       source.close();
       setConnected(false);
     };

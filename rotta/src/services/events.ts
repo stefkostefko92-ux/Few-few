@@ -13,7 +13,9 @@ export type OfficeEvent =
   | { type: 'deliveries'; driverId: string }
   | { type: 'report'; reportId: string; taken?: true }
   /** Commessa е създадена, сменена, отказана, изтрита или внесена (инв. 85: панелът в „Piano“). */
-  | { type: 'commesse' };
+  | { type: 'commesse' }
+  /** Отметка, потвърждение или оспорване на месеца (инв. 91): Presenze се опреснява. */
+  | { type: 'payroll'; driverId: string };
 
 export type OfficeListener = (event: OfficeEvent) => void;
 

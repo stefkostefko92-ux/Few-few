@@ -10,6 +10,9 @@ plugins {
 // The server address is fixed at build time and never comes from a QR code (android/SPEC inv. 1).
 val apiBaseUrl: String =
     providers.gradleProperty("rotta.apiBaseUrl").getOrElse("https://rotta.carbonstealth.eu/")
+// `.invalid` never resolves (RFC 6761): a demo build cannot talk to the real server.
+val demoApiBaseUrl: String =
+    providers.gradleProperty("rotta.demoApiBaseUrl").getOrElse("https://demo.invalid/")
 val debugApiBaseUrl: String =
     providers.gradleProperty("rotta.debugApiBaseUrl").getOrElse("http://10.0.2.2:4390/")
 
@@ -25,8 +28,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Every APK for the master panel needs a higher versionCode: the server reads it from the file (SPEC inv. 64).
-        versionCode = 8
-        versionName = "0.2.6"
+        versionCode = 9
+        versionName = "0.2.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         // The built-in demo (demo/DemoBackend.kt) exists only in debug and demo builds, never for customers.
@@ -67,6 +70,8 @@ android {
             applicationIdSuffix = ".demo"
             versionNameSuffix = "-demo"
             signingConfig = signingConfigs.getByName("debug")
+            // The demo answers from the embedded backend and never needs the network: it must not reach production.
+            buildConfigField("String", "API_BASE_URL", "\"$demoApiBaseUrl\"")
             buildConfigField("boolean", "DEMO_AVAILABLE", "true")
             manifestPlaceholders["appLabel"] = "Rotta Demo"
             matchingFallbacks += listOf("release")

@@ -3,7 +3,7 @@ import { ApiError } from '@/api/client';
 import { errorKey } from '@/api/errors';
 import { useAudit, useChangePassword, usePrefs, useProfile } from '@/api/queries';
 import type { Locale, Theme } from '@/api/schemas';
-import { can, useSession } from '@/app/session';
+import { can, isPayroll, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { COMPANY_TZ } from '@/lib/format';
@@ -19,6 +19,7 @@ import { DepotSettings } from '@/settings/Depot';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
 import { Members } from '@/settings/Members';
+import { PayrollSettings } from '@/settings/Payroll';
 import { ReadReceipts } from '@/settings/ReadReceipts';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -103,6 +104,8 @@ export function Settings() {
   const prefs = usePrefs();
   const admin = can(me, 'ADMIN');
   const owner = me.role === 'OWNER' && !me.support;
+  // Консултантът по заплатите вижда само вида, езика и паролата си (SPEC инв. 91).
+  const office = Boolean(me.company) && !isPayroll(me);
   const profile = useProfile(can(me, 'MANAGER'));
   const audit = useAudit(admin);
   const [editingGps, setEditingGps] = useState(false);
@@ -143,17 +146,17 @@ export function Settings() {
         <Section title={t('settings.password')}>
           <PasswordForm />
         </Section>
-        {me.company && (
+        {office && (
           <Section title={t('settings.company')}>
             <CompanySettings />
           </Section>
         )}
-        {me.company && (
+        {office && (
           <Section title={t('settings.depot')}>
             <DepotSettings />
           </Section>
         )}
-        {me.company && (
+        {office && (
           <Section title={t('settings.brand')}>
             <BrandSettings />
           </Section>
@@ -174,6 +177,11 @@ export function Settings() {
                 )}
               </>
             )}
+          </Section>
+        )}
+        {me.company && can(me, 'MANAGER') && (
+          <Section title={t('pay.set.title')}>
+            <PayrollSettings />
           </Section>
         )}
         {me.company && can(me, 'MANAGER') && (

@@ -14,6 +14,8 @@ export const mapIt = {
   'map.missing.retry': 'Cerca di nuovo gli indirizzi',
   'map.missing.queued':
     '{n} indirizzi in ricerca: la mappa si aggiorna tra poco. Se una tappa resta senza punto, correggi l’indirizzo nel viaggio.',
+  'map.missing.queued.one':
+    '{n} indirizzo in ricerca: la mappa si aggiorna tra poco. Se la tappa resta senza punto, correggi l’indirizzo nel viaggio.',
   'map.missing.range': 'Si possono cercare di nuovo solo i viaggi entro 31 giorni da oggi.',
   'map.missing.already':
     'Questi indirizzi sono stati cercati nelle ultime 24 ore. Se non vengono trovati, correggili nel viaggio.',

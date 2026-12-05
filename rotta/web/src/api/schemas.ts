@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { AccessPurpose, Role } from './session-schemas';
 
+/** Външен адрес, който се отваря в нов прозорец: само https (`javascript:` и `http:` не минават). */
+export const HttpsUrl = z.url().refine((u) => u.startsWith('https://'));
+
 /** Формата на отговорите на /api/v1 (сървър src/http/routes). Непознатите полета се изпускат. */
 
 export * from './session-schemas';
@@ -39,6 +42,8 @@ export const Vehicle = z.object({
   plate: z.string(),
   description: z.string().nullable(),
   active: z.boolean(),
+  /** Само камионите: масата при пълно натоварване за класа на MIT (SPEC инв. 90). */
+  massKg: z.number().nullable().optional(),
 });
 export type Vehicle = z.infer<typeof Vehicle>;
 export const VehicleList = z.object({ items: z.array(Vehicle) });
@@ -60,6 +65,9 @@ export const Customer = z.object({
   city: z.string().nullable().optional(),
   province: z.string().nullable().optional(),
   country: z.string().optional(),
+  /** Условията на плащане (SPEC инв. 95): дни от датата на фактурата, по избор от края на месеца. */
+  paymentDays: z.number().nullable().optional(),
+  paymentEndOfMonth: z.boolean().optional(),
 });
 export type Customer = z.infer<typeof Customer>;
 export const CustomerList = z.object({ customers: z.array(Customer) });
@@ -71,7 +79,20 @@ export const Member = z.object({
   user: z.object({ id, name: z.string(), email: z.string(), active: z.boolean() }),
 });
 export type Member = z.infer<typeof Member>;
-export const MemberList = z.object({ members: z.array(Member) });
+/** Висяща покана към съществуващ акаунт: името и имейлът са написаните от фирмата (SPEC инв. 97). */
+export const PendingInvite = z.object({
+  id,
+  name: z.string(),
+  email: z.string(),
+  role: Role,
+  createdAt: z.string(),
+  expiresAt: z.string(),
+});
+export type PendingInvite = z.infer<typeof PendingInvite>;
+export const MemberList = z.object({
+  members: z.array(Member),
+  invites: z.array(PendingInvite).default([]),
+});
 
 export const AuditEntry = z.object({
   id: z.string(),

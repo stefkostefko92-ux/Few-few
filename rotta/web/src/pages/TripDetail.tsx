@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link } from 'react-router';
+import { useIdParam } from '@/app/params';
 import { useTripChecklist } from '@/api/checklist';
 import { consignmentsJsonUrl } from '@/api/documents';
 import { TripCosts } from '@/costs/TripCosts';
@@ -56,14 +57,16 @@ function ChecklistPanel({ tripId }: { tripId: string }) {
 export function TripDetailPage() {
   const { t, tag } = useI18n();
   const me = useSession();
-  const { id = '' } = useParams();
-  const trip = useTrip(id);
+  const { id: param, invalid } = useIdParam('id');
+  const id = param ?? '';
+  const trip = useTrip(id, param !== null);
   const link = useTrackingLink();
   const move = useMoveTrip();
   const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const editable = can(me, 'DISPATCHER');
 
+  if (invalid) return <Notice tone="error">{t('error.notFound')}</Notice>;
   if (trip.isError) return <Notice tone="error">{t(errorKey(trip.error))}</Notice>;
   if (!trip.data) {
     return (

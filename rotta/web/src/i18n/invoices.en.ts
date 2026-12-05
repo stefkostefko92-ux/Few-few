@@ -77,7 +77,6 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'invoice.xml': 'Download the XML file (FatturaPA)',
   'invoice.pdf': 'Courtesy copy (PDF)',
   'invoice.sent': 'Sent to SdI',
-  'invoice.paid': 'Paid',
   'invoice.sdiHelp':
     'Rotta does not transmit to SdI: upload the XML file to the Agenzia delle Entrate “Fatture e Corrispettivi” portal or send it through your intermediary.',
   'invoice.err.DATE_ORDER': 'The date is earlier than the last invoice issued this year.',
@@ -107,7 +106,7 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'company.iban': 'IBAN for payments',
   'company.reaOffice': 'REA office (province)',
   'company.reaNumber': 'REA number',
-  'invoice.splitPayment': 'Split payment (art. 17-ter)',
+  'invoice.splitPayment': 'Split payment (scissione dei pagamenti)',
   'invoice.splitPaymentHint':
     'For public bodies and their controlled companies: the customer pays the VAT to the State and pays you only the taxable amount.',
 };

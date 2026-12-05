@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useIdParam } from '@/app/params';
 import { ApiError } from '@/api/client';
 import { useDepot } from '@/api/depot';
 import { errorKey } from '@/api/errors';
@@ -47,7 +48,8 @@ function commesseParam(raw: string | null): string[] {
 export function TripEditor() {
   const { t } = useI18n();
   const nav = useNavigate();
-  const { id } = useParams();
+  const { id: param, invalid } = useIdParam('id');
+  const id = param ?? undefined;
   const [params] = useSearchParams();
   const existing = useTrip(id ?? '', Boolean(id));
   const customers = useCustomers();
@@ -191,6 +193,7 @@ export function TripEditor() {
     }
   }
 
+  if (invalid) return <Notice tone="error">{t('error.notFound')}</Notice>;
   if (id && existing.isError) return <Notice tone="error">{t(errorKey(existing.error))}</Notice>;
   if (id && !loaded) {
     return (

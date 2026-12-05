@@ -82,6 +82,24 @@ internal fun OdometerOffer(kind: OdometerKind, open: () -> Unit) {
     }
 }
 
+/** A trip is under way and the shift is not started: a reminder with the way to „Ore“, nothing is stopped (inv. 48). */
+@Composable
+internal fun ShiftReminder(open: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Icons.Schedule, size = 24.dp, tint = Palette.AmberSoft)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.shift_reminder_title), style = RottaType.BodyStrong, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.shift_reminder_text), style = RottaType.Caption)
+                }
+            }
+            GlassButton(stringResource(R.string.shift_reminder_open), Icons.Schedule, open, Modifier.fillMaxWidth(), height = 48.dp)
+        }
+    }
+}
+
 /** Privacy: whether alerts are on, and the way to the phone's settings for them. */
 @Composable
 internal fun AlertsCard(on: Boolean, openSettings: () -> Unit) {

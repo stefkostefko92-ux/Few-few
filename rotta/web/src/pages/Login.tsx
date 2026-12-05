@@ -53,6 +53,12 @@ export function Login() {
   };
   const key = step.kind === 'totp' && step.setupUri ? manualKey(step.setupUri) : null;
 
+  /** Нищо от предишната сесия (друг потребител, друга фирма) не остава в кеша; после се чете новата. */
+  async function signedIn() {
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] });
+    await qc.invalidateQueries({ queryKey: keys.me });
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -61,7 +67,7 @@ export function Login() {
       if (step.kind === 'password') {
         const r = await api('POST', '/auth/login', LoginAnswer, { email: email.trim(), password });
         setPassword('');
-        if (r.status === 'OK') await qc.invalidateQueries({ queryKey: keys.me });
+        if (r.status === 'OK') await signedIn();
         else
           setStep({
             kind: 'totp',
@@ -70,7 +76,7 @@ export function Login() {
           });
       } else {
         await api('POST', '/auth/totp', Ok, { challenge: step.challenge, code: code.trim() });
-        await qc.invalidateQueries({ queryKey: keys.me });
+        await signedIn();
       }
     } catch (err) {
       fail(err);

@@ -1,20 +1,17 @@
 import { Router } from 'express';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
 import type { Cedente, Cessionario } from '../../invoicing/fatturapa.js';
+import { fuelQuotaOf } from '../../invoicing/fuel-quota.js';
 import { courtesyPdf } from '../../invoicing/pdf.js';
-import {
-  createFromTrips,
-  invoiceInclude,
-  invoiceView,
-  issueInvoice,
-  loadInvoice,
-  saveDraft,
-} from '../../invoicing/store.js';
+import { FUEL_CLASSES } from '../../domain/fuel-class.js';
+import { fuelPreview } from '../../invoicing/fuel-store.js';
+import { createFromTrips } from '../../invoicing/create.js';
+import { issueInvoice, loadInvoice, saveDraft } from '../../invoicing/store.js';
+import { invoiceInclude, invoiceView } from '../../invoicing/view.js';
 import { VAT_REGIME_KEYS } from '../../invoicing/vat.js';
 import { audit } from '../../services/audit.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { conflict, notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 
@@ -38,6 +35,8 @@ const LineBody = z.strictObject({
   regime: z
     .enum(VAT_REGIME_KEYS as [string, ...string[]])
     .transform((v) => v as (typeof VAT_REGIME_KEYS)[number]),
+  // Класът тегло за дела на горивото (SPEC инв. 90) — има смисъл само за ред с курс.
+  fuelClass: z.enum(FUEL_CLASSES).nullable().optional(),
 });
 /** Сумите се пазят в INTEGER — редът и общото под 50 000 € × 100 000 не бива да препълнят (ревюто от 02.12.2026). */
 const INT_MAX = 2_147_483_647;
@@ -65,16 +64,12 @@ const DraftBody = z.strictObject({
       message: 'TOO_LARGE',
     }),
 });
-const StatusBody = z.strictObject({ sent: z.boolean().optional(), paid: z.boolean().optional() });
+/** „Платена“ идва само от плащанията (SPEC инв. 95) — `paid` вече е непознато поле → 400. */
+const StatusBody = z.strictObject({ sent: z.boolean() });
 const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
 
 /** Два паралелни записа за един курс: уникалният tripId е „вече фактуриран“, не 500. */
-function tripTaken(e: unknown): never {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-    throw conflict('TRIP_INVOICED');
-  }
-  throw e;
-}
+const tripTaken = conflictOnUnique('TRIP_INVOICED');
 
 export function invoiceRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -112,18 +107,17 @@ export function invoiceRoutes(deps: AppDeps): Router {
     });
   });
 
-  r.get('/invoices/:id', MIN, async (req, res) => {
-    const companyId = companyOf(res);
-    const inv = await loadInvoice(deps.db, companyId, uuidParam(req));
-    const company = await deps.db.company.findUniqueOrThrow({ where: { id: companyId } });
-    res.json({ invoice: invoiceView(inv, company) });
-  });
-
+  /** Една фактура; за черновата — и делът на горивото на всеки ред, сметнат сега (SPEC инв. 90). */
   const reply = async (companyId: string, id: string) => {
     const inv = await loadInvoice(deps.db, companyId, id);
     const company = await deps.db.company.findUniqueOrThrow({ where: { id: companyId } });
-    return { invoice: invoiceView(inv, company) };
+    const preview = inv.status === 'DRAFT' ? await fuelPreview(deps.db, inv) : undefined;
+    return { invoice: invoiceView(inv, company, preview) };
   };
+
+  r.get('/invoices/:id', MIN, async (req, res) => {
+    res.json(await reply(companyOf(res), uuidParam(req)));
+  });
 
   r.post('/invoices', MIN, async (req, res) => {
     const body = parse(CreateBody, req.body);
@@ -184,10 +178,7 @@ export function invoiceRoutes(deps: AppDeps): Router {
       const now = new Date();
       await tx.invoice.update({
         where: { id },
-        data: {
-          ...(body.sent === undefined ? {} : { sentAt: body.sent ? (inv.sentAt ?? now) : null }),
-          ...(body.paid === undefined ? {} : { paidAt: body.paid ? (inv.paidAt ?? now) : null }),
-        },
+        data: { sentAt: body.sent ? (inv.sentAt ?? now) : null },
       });
       await audit(tx, {
         companyId,
@@ -221,7 +212,7 @@ export function invoiceRoutes(deps: AppDeps): Router {
       causale: inv.causale,
       cedente: snap.cedente,
       cessionario: snap.cessionario,
-      lines: inv.lines,
+      lines: inv.lines.map((l) => ({ ...l, fuel: fuelQuotaOf(l) })),
     });
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader(

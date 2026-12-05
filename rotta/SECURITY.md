@@ -54,6 +54,15 @@ gpg --batch --pinentry-mode loopback --passphrase-file backup.pass -d rotta-medi
   | docker compose exec -T app tar -C /app -xf -
 ```
 
+Бекъпът преди всяка миграция (`deploy/deploy.sh`, последните 7) е със същия ключ:
+`/opt/few-few/shared/rotta/backups/pre-deploy-<ts>.sql.gz.gpg`. Без ключ или gpg деплоят го пише некриптиран
+(`.sql.gz`, папка 700) и предупреждава. Възстановяване:
+
+```bash
+gpg --batch --pinentry-mode loopback --passphrase-file backup.pass -d pre-deploy-<ts>.sql.gz.gpg \
+  | gunzip | docker compose exec -T db psql -U rotta -d rotta
+```
+
 Препоръка: копие извън сървъра (друг ЕС доставчик) и тест на възстановяването веднъж месечно.
 
 ## Край на договора

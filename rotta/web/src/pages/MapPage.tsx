@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useLive, useMapDay } from '@/api/map';
 import type { AccessPurpose } from '@/api/schemas';
 import { useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { todayIso } from '@/lib/format';
+import { useNow } from '@/lib/useNow';
 import { LiveDrivers } from '@/map/LiveDrivers';
 import { driverFeatures } from '@/map/live';
 import { MissingStops } from '@/map/MissingStops';
@@ -18,16 +19,6 @@ import { Notice, PageHeader } from '@/ui/Page';
  * само днес, при включен GPS, за ролите с право и след избрана цел; всяко четене е в одита с целта.
  */
 const StopsMap = lazy(() => import('@/map/StopsMap'));
-
-/** Часовникът за „стара позиция“ — тиктака без да чете сървъра (четенето е в одита). */
-function useNow(stepMs: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), stepMs);
-    return () => clearInterval(id);
-  }, [stepMs]);
-  return now;
-}
 
 export function MapPage() {
   const { t } = useI18n();

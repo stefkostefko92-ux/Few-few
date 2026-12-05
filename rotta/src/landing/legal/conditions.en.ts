@@ -126,7 +126,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '6.5',
-    'Exportable data: master data (drivers, vehicles, trailers, customers), trips and stops, proofs of delivery and files, recorded positions, messages, deadlines, driver card files and activities (the originals in the tacho/ folder), invoices (including the XML files in the fatture/ folder), trip costs, audit log. Format: tar.gz archive with the data.json file (JSON, UTF-8, one section per data type) and files in WebP format; the company logo as brand/logo.webp. Excluded: password hashes, TOTP secrets, encryption keys and access tokens (art. 26 of Regulation (EU) 2023/2854).',
+    'Exportable data: master data (drivers, vehicles, trailers, customers), trips and stops, orders (commesse) and transport contracts, proofs of delivery and files, recorded positions, messages, pre-departure checks and driver reports, deadlines, driver card files and activities (the originals in the tacho/ folder), invoices (including the XML files in the fatture/ folder) and their payments, trip costs, subcontracted carriers and their invoices, maintenance work, working time records (clock-ins, corrections, closed and confirmed months), absences, business trips (trasferte) and their corrections, audit log. Format: tar.gz archive with the data.json file (JSON, UTF-8, one section per data type) and files in WebP format; the company logo as brand/logo.webp. Excluded: password hashes, TOTP secrets, encryption keys and access tokens (art. 26 of Regulation (EU) 2023/2854).',
   );
   p(
     '6.6',

@@ -4,7 +4,17 @@ import { LANDING_LANGS, type LandingLang } from './content.js';
  * Регистърът на публичните страници (SPEC инв. 88): адресът на всяка страница на всеки език. Маршрутите, hreflang,
  * sitemap.xml, robots.txt, llms.txt и връзките идват само оттук. Страница-раздел завършва на „/“, отделна — без.
  */
-export const FEATURE_IDS = ['driver-app', 'gps', 'invoicing', 'tacho', 'cmr', 'planning'] as const;
+export const FEATURE_IDS = [
+  'driver-app',
+  'gps',
+  'invoicing',
+  'tacho',
+  'cmr',
+  'planning',
+  'presenze',
+  'maintenance',
+  'payments',
+] as const;
 export type FeatureId = (typeof FEATURE_IDS)[number];
 export const LEGAL_IDS = ['privacy', 'terms', 'dpa', 'legal-notice', 'accessibility'] as const;
 export type LegalId = (typeof LEGAL_IDS)[number];
@@ -18,9 +28,9 @@ interface PageDef {
   changefreq: 'monthly' | 'yearly';
 }
 
-const feature = (it: string, en: string, bg: string): PageDef => ({
+const feature = (it: string, en: string, bg: string, updated = '2026-12-04'): PageDef => ({
   paths: { it: `/funzionalita/${it}`, en: `/en/features/${en}`, bg: `/bg/funktsii/${bg}` },
-  updated: '2026-12-04',
+  updated,
   priority: '0.8',
   changefreq: 'monthly',
 });
@@ -54,6 +64,24 @@ export const PAGES: Record<PageId, PageDef> = {
   'feature:tacho': feature('tachigrafo', 'tachograph', 'tahograf'),
   'feature:cmr': feature('lettera-di-vettura-cmr', 'cmr-consignment-note', 'tovaritelnitsa-cmr'),
   'feature:planning': feature('pianificazione-viaggi', 'trip-planning', 'planirane-na-kursove'),
+  'feature:presenze': feature(
+    'presenze-ore-autisti',
+    'driver-working-hours',
+    'rabotno-vreme-na-shofyorite',
+    '2026-12-05',
+  ),
+  'feature:maintenance': feature(
+    'manutenzione-mezzi',
+    'fleet-maintenance',
+    'poddrazhka-na-avtoparka',
+    '2026-12-05',
+  ),
+  'feature:payments': feature(
+    'pagamenti-scadenze',
+    'payments-and-due-dates',
+    'plashtaniya-i-padezhi',
+    '2026-12-05',
+  ),
   privacy: legal('privacy', 'privacy', 'poveritelnost'),
   terms: legal('condizioni', 'terms', 'usloviya'),
   dpa: legal('accordo-trattamento-dati', 'data-processing-agreement', 'obrabotvane-na-danni'),

@@ -77,7 +77,6 @@ export const invoicesIt = {
   'invoice.xml': 'Scarica il file XML (FatturaPA)',
   'invoice.pdf': 'Copia di cortesia (PDF)',
   'invoice.sent': 'Inviata allo SdI',
-  'invoice.paid': 'Pagata',
   'invoice.sdiHelp':
     'Rotta non trasmette allo SdI: carica il file XML nel portale «Fatture e Corrispettivi» dell’Agenzia delle Entrate o invialo tramite il tuo intermediario.',
   'invoice.err.DATE_ORDER': 'La data è precedente all’ultima fattura emessa quest’anno.',
@@ -107,7 +106,7 @@ export const invoicesIt = {
   'company.iban': 'IBAN per i pagamenti',
   'company.reaOffice': 'Ufficio REA (provincia)',
   'company.reaNumber': 'Numero REA',
-  'invoice.splitPayment': 'Scissione dei pagamenti (art. 17-ter)',
+  'invoice.splitPayment': 'Scissione dei pagamenti (split payment)',
   'invoice.splitPaymentHint':
     'Per pubbliche amministrazioni e società controllate: il cliente versa l’IVA all’Erario e ti paga solo l’imponibile.',
 };

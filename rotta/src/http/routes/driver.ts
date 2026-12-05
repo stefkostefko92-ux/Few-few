@@ -1,11 +1,13 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { SyncBody, runSync } from '../../services/sync.js';
+import { runSync } from '../../services/sync.js';
+import { SyncBody } from '../../services/sync-ops.js';
 import { ingestPositions, setBreak, startSession, stopSession } from '../../services/tracking.js';
 import { storeImage } from '../../services/attachments.js';
 import { HttpError, notFound, parse } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { imageError } from './files.js';
+import { OFFICE_HOURS_TYPES } from '../../services/hours-ops.js';
 import { eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 
 /** API на шофьорското приложение: Bearer токен на устройството, без бисквитки (CSRF не важи). */
@@ -146,6 +148,7 @@ export function driverRoutes(deps: AppDeps): Router {
     const dev = deviceOf(res);
     const { results, reports, quiet } = await runSync(deps.db, dev, body.ops, nowOf(deps), {
       podEmail: (await settingsOf(deps).current()).smtp !== null,
+      mediaKey: deps.config.mediaKey,
     });
     // Без сигнал за операция, която не е сменила нищо за офиса (прочитане на вече прочетена версия).
     const silent = new Set(quiet);
@@ -160,6 +163,9 @@ export function driverRoutes(deps: AppDeps): Router {
     for (const op of done) {
       if (op.type === 'CHECKLIST_SUBMIT')
         events.emit(dev.companyId, { type: 'trip', tripId: op.tripId });
+    }
+    if (done.some((op) => OFFICE_HOURS_TYPES.has(op.type))) {
+      events.emit(dev.companyId, { type: 'payroll', driverId: dev.driverId });
     }
     if (done.some((op) => op.type === 'CHAT_SEND')) {
       events.emit(dev.companyId, { type: 'chat', driverId: dev.driverId });

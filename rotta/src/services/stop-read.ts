@@ -22,8 +22,10 @@ export async function applyStopRead(
   dev: DeviceContext,
   op: StopReadOp,
 ): Promise<{ status: 'APPLIED' | 'NOT_FOUND'; written: boolean }> {
+  // Само спирка на този шофьор — и при изключена настройка (прегледът 05.12.2026: иначе sync връща
+  // състоянието на чужда спирка).
   const own = await tx.stop.findFirst({
-    where: { id: op.stopId, companyId: dev.companyId },
+    where: { id: op.stopId, companyId: dev.companyId, trip: { driverId: dev.driverId } },
     select: { id: true, tripId: true, company: { select: { readReceiptsSince: true } } },
   });
   if (!own) return { status: 'NOT_FOUND', written: false };

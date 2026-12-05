@@ -54,6 +54,35 @@ interface OutboxDao {
 
     @Query("DELETE FROM outbox")
     suspend fun clear()
+
+    /** The hours' operations still in the queue, in order: punches, answers, absences (android/SPEC inv. 48–49). */
+    @Query("SELECT * FROM outbox WHERE state = 'PENDING' AND type IN ('SHIFT_PUNCH','HOURS_INFO_ACK','MONTH_CONFIRM','MONTH_DISPUTE','ABSENCE_REQUEST','MALATTIA_NOTICE','ABSENCE_CANCEL') ORDER BY seq")
+    fun observeHours(): Flow<List<OutboxOp>>
+
+    @Query("SELECT * FROM outbox WHERE state = 'PENDING' AND type IN ('SHIFT_PUNCH','HOURS_INFO_ACK','MONTH_CONFIRM','MONTH_DISPUTE','ABSENCE_REQUEST','MALATTIA_NOTICE','ABSENCE_CANCEL') ORDER BY seq")
+    suspend fun pendingHours(): List<OutboxOp>
+}
+
+@Dao
+interface HoursDao {
+    @Upsert
+    suspend fun put(row: HoursCacheEntity)
+
+    @Query("SELECT * FROM hours_cache WHERE month = :month")
+    fun observe(month: String): Flow<HoursCacheEntity?>
+
+    @Query("SELECT * FROM hours_cache WHERE month = :month")
+    suspend fun get(month: String): HoursCacheEntity?
+
+    /** The newest answer of any month: its last punch and info version are the latest the server told. */
+    @Query("SELECT * FROM hours_cache ORDER BY savedAt DESC LIMIT 1")
+    suspend fun latest(): HoursCacheEntity?
+
+    @Query("SELECT * FROM hours_cache")
+    suspend fun all(): List<HoursCacheEntity>
+
+    @Query("DELETE FROM hours_cache")
+    suspend fun clear()
 }
 
 @Dao

@@ -8,6 +8,18 @@ import eu.carbonstealth.rotta.data.ChatRepository
 import eu.carbonstealth.rotta.data.ChecklistPayload
 import eu.carbonstealth.rotta.net.RottaJson
 import eu.carbonstealth.rotta.data.DelayReason
+import eu.carbonstealth.rotta.data.ABSENCE_CANCEL
+import eu.carbonstealth.rotta.data.ABSENCE_REQUEST
+import eu.carbonstealth.rotta.data.AbsencePayload
+import eu.carbonstealth.rotta.core.HoursInfoText
+import eu.carbonstealth.rotta.data.HOURS_INFO_ACK
+import eu.carbonstealth.rotta.data.MALATTIA_NOTICE
+import eu.carbonstealth.rotta.data.HoursRejection
+import eu.carbonstealth.rotta.data.HoursRepository
+import eu.carbonstealth.rotta.data.MONTH_CONFIRM
+import eu.carbonstealth.rotta.data.MONTH_DISPUTE
+import eu.carbonstealth.rotta.data.MonthPayload
+import eu.carbonstealth.rotta.data.SHIFT_PUNCH
 import eu.carbonstealth.rotta.data.MessageEntity
 import eu.carbonstealth.rotta.data.OutboxOp
 import eu.carbonstealth.rotta.data.ProofRepository
@@ -46,6 +58,7 @@ class SyncEngine(
     private val chat: ChatRepository = ChatRepository(db, api, clock, state),
     private val push: PushChannel? = null,
     private val brand: BrandRepository? = null,
+    private val hours: HoursRepository? = null,
     private val notifier: Notifier = Notifier { },
 ) {
     enum class Result { Done, RetryLater, TrackingRevoked }
@@ -65,6 +78,8 @@ class SyncEngine(
         // Pull and notice are not cancelled half-way: rows written without their notice would never be told.
         val (pulled, fresh) = withContext(NonCancellable) {
             val pulled = trips.pull() is ApiResult.Ok
+            // The hours at every round, so a punch that just left the queue shows as the server's (inv. 48).
+            if (!state.demo.value) hours?.refresh()
             val history = chat.neverPulled()
             // A send without an answer may already be on the server: its copy waits for the answer (inv. 33).
             val fresh = if (sent) chat.pull() else null
@@ -151,7 +166,7 @@ class SyncEngine(
 
     /** True when every pending action got an answer. */
     private suspend fun pushOutbox(): Boolean {
-        val pending = dropReadsWhenOff(db.outbox().pending())
+        val pending = dropUnsendable(db.outbox().pending())
         if (pending.isEmpty()) return true
         val out = BatchSender.send(pending, maxBatch = MAX_OPS) { batch ->
             when (val r = api.sync(batch.map { dto(it) })) {
@@ -166,18 +181,28 @@ class SyncEngine(
                 ApiResult.Offline, ApiResult.Unauthorized -> Answer.Retry
             }
         }
-        if (out.rejected.isNotEmpty()) db.outbox().reject(out.rejected.map { it.opId })
+        // A refused absence keeps nothing on the phone — its kind and number are art. 9 data (inv. 49) — and is said once.
+        val (absences, others) = out.rejected.partition { it.type in ABSENCE_TYPES }
+        if (others.isNotEmpty()) db.outbox().reject(others.map { it.opId })
+        if (absences.isNotEmpty()) {
+            db.outbox().delete(absences.map { it.opId })
+            state.setHoursRejected(HoursRejection.ABSENCE)
+        }
         return !out.stoppedEarly
     }
 
     /**
-     * The company turned „Letta“ off after a read was queued: the read never leaves the phone (android/SPEC inv. 47).
-     * The last profile known decides; the server writes nothing in that case either (server inv. 86).
+     * What never leaves the phone: a read queued before the company turned „Letta“ off — the last profile known
+     * decides, the server writes nothing in that case either (android/SPEC inv. 47, server inv. 86) — and an absence
+     * this version cannot read, dropped rather than guessed and said once (inv. 49).
      */
-    private suspend fun dropReadsWhenOff(pending: List<OutboxOp>): List<OutboxOp> {
-        if (state.profile.value?.readReceipts != null) return pending
-        val (reads, rest) = pending.partition { it.type == STOP_READ }
-        if (reads.isNotEmpty()) db.outbox().delete(reads.map { it.opId })
+    private suspend fun dropUnsendable(pending: List<OutboxOp>): List<OutboxOp> {
+        val readsOff = state.profile.value?.readReceipts == null
+        val (drop, rest) = pending.partition {
+            (readsOff && it.type == STOP_READ) || (it.type in ABSENCE_TYPES && AbsencePayload.of(it) == null)
+        }
+        if (drop.isNotEmpty()) db.outbox().delete(drop.map { it.opId })
+        if (drop.any { it.type in ABSENCE_TYPES }) state.setHoursRejected(HoursRejection.ABSENCE)
         return rest
     }
 
@@ -186,13 +211,25 @@ class SyncEngine(
             val r = results[op.opId] ?: continue
             val stop = r.stop
             when (r.status) {
-                "CONFLICT" -> {
+                // A punch the server refused (wrong order, closed month, clock ahead), an answer about a month the
+                // office changed meanwhile, or an absence (overlap, closed month, information changed, module off):
+                // said once, never tried again; the next read shows the month as it is now.
+                "CONFLICT" -> if (op.type == SHIFT_PUNCH) {
+                    state.setHoursRejected(HoursRejection.PUNCH)
+                } else if (op.type == MONTH_CONFIRM || op.type == MONTH_DISPUTE) {
+                    state.setHoursRejected(HoursRejection.MONTH)
+                } else if (op.type in ABSENCE_TYPES) {
+                    state.setHoursRejected(HoursRejection.ABSENCE)
+                } else if (op.type in HOURS_TYPES) {
+                    // An old „Ho letto“: the next read asks for the new version.
+                } else {
                     db.trips().markConflict(op.stopId)
                     if (stop != null) db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
                 }
                 "APPLIED" -> {
                     if (stop != null && op.type != "PARCEL_SCAN") db.trips().applyServerState(stop.id, stop.status, stop.outcomeCode)
                     if (op.type == STOP_READ) op.version?.let { db.trips().markRead(op.stopId, it) }
+                    if (op.type == ABSENCE_CANCEL) AbsencePayload.of(op)?.absenceId?.let { hours?.markCancelled(it) }
                 }
             }
         }
@@ -215,11 +252,34 @@ class SyncEngine(
         )
         "STOP_FAIL" -> SyncOpDto.StopFail(op.opId, op.stopId, Times.format(op.at), op.outcomeCode.orEmpty(), op.note)
         STOP_READ -> SyncOpDto.StopRead(op.opId, op.stopId, op.version ?: 0)
+        SHIFT_PUNCH -> SyncOpDto.ShiftPunch(op.opId, op.outcomeCode.orEmpty(), Times.format(op.at))
+        HOURS_INFO_ACK -> SyncOpDto.HoursInfoAck(op.opId, op.payload.orEmpty(), HoursInfoText.REV)
+        MONTH_CONFIRM, MONTH_DISPUTE -> {
+            val p = RottaJson.decodeFromString(MonthPayload.serializer(), op.payload.orEmpty())
+            if (op.type == MONTH_CONFIRM) {
+                SyncOpDto.MonthConfirm(op.opId, p.month, p.version, p.otherEmployer ?: false, p.otherWeeks?.takeIf { p.otherEmployer == true })
+            } else {
+                SyncOpDto.MonthDispute(op.opId, p.month, p.version, p.note.orEmpty())
+            }
+        }
+        ABSENCE_REQUEST, MALATTIA_NOTICE, ABSENCE_CANCEL -> absenceDto(op)
         else -> SyncOpDto.ParcelScan(op.opId, op.stopId, op.barcode.orEmpty(), Times.format(op.at))
+    }
+
+    /** An unreadable payload was dropped before ([dropUnsendable]); the empty one only satisfies the type. */
+    private fun absenceDto(op: OutboxOp): SyncOpDto {
+        val p = AbsencePayload.of(op) ?: AbsencePayload()
+        return when (op.type) {
+            ABSENCE_REQUEST -> SyncOpDto.AbsenceRequest(op.opId, p.kind.orEmpty(), p.fromDate.orEmpty(), p.toDate.orEmpty(), p.minutes)
+            MALATTIA_NOTICE -> SyncOpDto.MalattiaNotice(op.opId, p.kind.orEmpty(), p.fromDate.orEmpty(), p.toDate.orEmpty(), p.protocol)
+            else -> SyncOpDto.AbsenceCancel(op.opId, p.absenceId.orEmpty())
+        }
     }
 
     private companion object {
         const val MAX_OPS = 200
+        val ABSENCE_TYPES = setOf(ABSENCE_REQUEST, MALATTIA_NOTICE, ABSENCE_CANCEL)
+        val HOURS_TYPES = setOf(HOURS_INFO_ACK, MONTH_CONFIRM, MONTH_DISPUTE)
         const val PUSH_RENEW_MS = 86_400_000L
         const val PUSH_REASK_MS = 3_600_000L
     }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { api, upload } from './client';
+import { api, csvBlob, upload } from './client';
 
 /** Порталът на възложителя (SPEC инв. 73) и вносът от CSV (инв. 74). */
 const LinkState = z.object({
@@ -55,14 +55,14 @@ const DryRun = z.object({
 });
 export type DryRun = z.infer<typeof DryRun>;
 
-const csv = (text: string) => new Blob([text], { type: 'text/csv' });
-export const checkImport = (text: string) => upload('/trips/import?dryRun=1', csv(text), DryRun);
+export const checkImport = (text: string) =>
+  upload('/trips/import?dryRun=1', csvBlob(text), DryRun);
 
 export function useImportTrips() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (text: string) =>
-      upload('/trips/import', csv(text), z.object({ trips: z.number(), stops: z.number() })),
+      upload('/trips/import', csvBlob(text), z.object({ trips: z.number(), stops: z.number() })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['trips'] }),
   });
 }

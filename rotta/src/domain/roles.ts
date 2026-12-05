@@ -2,7 +2,15 @@
  * Ролите във фирмата (SPEC.md, раздел 2). Платформеният админ не е тук: той е флаг на потребителя и до данни
  * на фирма стига само през SupportGrant (C1).
  */
-export const ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'] as const;
+export const ROLES = [
+  'OWNER',
+  'ADMIN',
+  'MANAGER',
+  'DISPATCHER',
+  'DRIVER',
+  'VIEWER',
+  'PAYROLL',
+] as const;
 export type Role = (typeof ROLES)[number];
 
 const RANK: Record<Role, number> = {
@@ -12,6 +20,8 @@ const RANK: Record<Role, number> = {
   DISPATCHER: 3,
   DRIVER: 2,
   VIEWER: 1,
+  /** Консултантът по заплатите (SPEC инв. 91): ранг 0 — не минава нито една проверка `atLeast`. */
+  PAYROLL: 0,
 };
 
 export const isRole = (v: unknown): v is Role =>
@@ -25,6 +35,14 @@ export function atLeast(role: Role, min: Role): boolean {
 export function canUseOffice(role: Role): boolean {
   return role !== 'DRIVER';
 }
+
+/**
+ * Ролите, които искат втори фактор (SPEC инв. 4): входът минава през TOTP, а сесия без него не носи тези роли
+ * (прегледът за сигурност 05.12.2026 — повишение или нова фирма след вход без TOTP).
+ */
+export const TOTP_ROLES: readonly Role[] = ['OWNER', 'ADMIN', 'PAYROLL'];
+
+export const needsSecondFactor = (role: Role): boolean => TOTP_ROLES.includes(role);
 
 /** OWNER дава всяка роля; ADMIN — само под своята; останалите — нищо (M1). */
 export function canAssignRole(actor: Role, target: Role): boolean {

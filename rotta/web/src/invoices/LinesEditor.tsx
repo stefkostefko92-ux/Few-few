@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n/I18n';
 import { Button, IconButton } from '@/ui/Button';
 import { SelectField, TextField } from '@/ui/Field';
 import { emptyLine, lineProblems, type LineDraft } from './draft-model';
+import { FuelLine } from './FuelLine';
 
 /** Редовете на черновата; след опит за запис непълните полета казват какво липсва. */
 export function LinesEditor({
@@ -71,6 +72,10 @@ export function LinesEditor({
                 label={t('invoice.removeLine')}
                 className={`md:mt-6 ${lines.length > 1 ? '' : 'invisible'}`}
                 onClick={() => onChange(lines.filter((x) => x.key !== l.key))}
+              />
+              <FuelLine
+                line={l}
+                onClass={(fuelClass) => setLine(l.key, { fuelClass, fuel: null })}
               />
             </li>
           );

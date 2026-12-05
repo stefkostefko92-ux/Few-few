@@ -43,7 +43,11 @@ test('88: регистърът — всяка страница на трите �
       else assert.ok(!/^\/(en|bg)\//.test(p), p);
     }
   }
-  assert.ok(PAGE_IDS.length >= 13, 'началната, разделът, 6 функции и 5 правни');
+  assert.ok(PAGE_IDS.length >= 16, 'началната, разделът, 9 функции и 5 правни');
+  // M33: часовете за заплатите, сервизът и плащанията имат свои страници.
+  for (const id of ['feature:presenze', 'feature:maintenance', 'feature:payments'] as const) {
+    assert.ok(PAGE_IDS.includes(id), id);
+  }
   assert.equal(pageAt('/funzionalita/nope'), null);
 });
 

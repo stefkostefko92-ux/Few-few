@@ -47,11 +47,13 @@ export function IconButton({
   icon,
   label,
   onClick,
+  disabled,
   className = '',
 }: {
   icon: IconName;
   label: string;
   onClick: () => void;
+  disabled?: boolean;
   className?: string;
 }) {
   return (
@@ -60,7 +62,8 @@ export function IconButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-road ${className}`}
+      disabled={disabled}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-road disabled:opacity-50 ${className}`}
     >
       <Icon name={icon} size={20} />
     </button>

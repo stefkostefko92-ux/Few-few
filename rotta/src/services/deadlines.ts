@@ -1,11 +1,13 @@
 import type { DeadlineKind, PrismaClient } from '@prisma/client';
 import type { Logger } from 'pino';
 import { daysBetween, needsReminder, romeDate, type Stage } from '../domain/deadlines.js';
+import { kmLeftOf, needsKmReminder, type KmStage } from '../domain/maintenance.js';
 import type { SendMail } from '../mail/send.js';
 
 /**
- * Напомнянето за сроковете (SPEC инв. 68): едно писмо на фирма с всичко, което стига праг (30, 7, 0 дни), до
- * собственика, администраторите и мениджърите. Праговете се отбелязват само ако писмото е тръгнало.
+ * Напомнянето за сроковете (SPEC инв. 68): едно писмо на фирма с всичко, което стига праг (30, 7, 0 дни; по
+ * километри 1000 и 0 — инв. 94), до собственика, администраторите и мениджърите. Праговете се отбелязват само ако
+ * писмото е тръгнало.
  */
 
 export const KIND_IT: Record<DeadlineKind, string> = {
@@ -22,6 +24,7 @@ export const KIND_IT: Record<DeadlineKind, string> = {
   TACHIGRAFO_SCARICO_CARTA: 'Scarico dati della carta tachigrafica',
   ADR_AUTISTA: 'Patentino ADR',
   VISITA_MEDICA: 'Visita medica',
+  TAGLIANDO: 'Tagliando',
   ALTRO: 'Altra scadenza',
 };
 
@@ -29,6 +32,14 @@ const fmt = (iso: string) => {
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
 };
+const km = (n: number) => new Intl.NumberFormat('it-IT').format(n);
+
+/** „mancano 800 km (scadenza a 212.400 km)“ / „raggiunti 212.400 km“ / „superati di 50 km (…)“. */
+function kmText(left: number, dueKm: number): string {
+  if (left > 0) return `mancano ${km(left)} km (scadenza a ${km(dueKm)} km)`;
+  if (left === 0) return `raggiunti ${km(dueKm)} km`;
+  return `superati di ${km(-left)} km (scadenza a ${km(dueKm)} km)`;
+}
 
 export async function remindDeadlines(
   deps: { db: PrismaClient; send: SendMail; logger?: Logger },
@@ -37,10 +48,18 @@ export async function remindDeadlines(
   const today = romeDate(now);
   const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86_400_000);
   const rows = await deps.db.deadline.findMany({
-    where: { dueOn: { lte: horizon }, OR: [{ remindedStage: null }, { remindedStage: { gt: 0 } }] },
+    where: {
+      OR: [
+        { dueOn: { lte: horizon }, OR: [{ remindedStage: null }, { remindedStage: { gt: 0 } }] },
+        {
+          dueKm: { not: null },
+          OR: [{ remindedKmStage: null }, { remindedKmStage: { gt: 0 } }],
+        },
+      ],
+    },
     orderBy: { dueOn: 'asc' },
     include: {
-      vehicle: { select: { plate: true, active: true } },
+      vehicle: { select: { plate: true, active: true, odometerKm: true } },
       trailer: { select: { plate: true, active: true } },
       driver: { select: { firstName: true, lastName: true, active: true } },
       company: { select: { name: true } },
@@ -48,7 +67,18 @@ export async function remindDeadlines(
   });
   const byCompany = new Map<
     string,
-    { name: string; items: { id: string; stage: Stage; line: string }[] }
+    {
+      name: string;
+      items: {
+        id: string;
+        stage: Stage | null;
+        kmStage: KmStage | null;
+        line: string;
+        /** Прочетеното: записът е условен, за да не върне стар праг след „Fatto“ или промяна. */
+        dueOn: Date;
+        dueKm: number | null;
+      }[];
+    }
   >();
   for (const d of rows) {
     const subject = d.vehicle ?? d.trailer ?? d.driver;
@@ -56,7 +86,9 @@ export async function remindDeadlines(
     const due = d.dueOn.toISOString().slice(0, 10);
     const left = daysBetween(today, due);
     const stage = needsReminder(left, d.remindedStage);
-    if (stage === null) continue;
+    const kmLeft = kmLeftOf(d.dueKm, d.vehicle?.odometerKm ?? null);
+    const kmStage = kmLeft === null ? null : needsKmReminder(kmLeft, d.remindedKmStage);
+    if (stage === null && kmStage === null) continue;
     const who = d.vehicle
       ? `mezzo ${d.vehicle.plate}`
       : d.trailer
@@ -68,9 +100,13 @@ export async function remindDeadlines(
         : left === 0
           ? 'scade oggi'
           : `scade il ${fmt(due)} (tra ${left} giorni)`;
-    const line = `- ${KIND_IT[d.kind]}${d.label ? ` — ${d.label}` : ''}, ${who}: ${when}`;
+    const parts = [
+      ...(stage !== null ? [when] : []),
+      ...(kmStage !== null && kmLeft !== null && d.dueKm !== null ? [kmText(kmLeft, d.dueKm)] : []),
+    ];
+    const line = `- ${KIND_IT[d.kind]}${d.label ? ` — ${d.label}` : ''}, ${who}: ${parts.join('; ')}`;
     const group = byCompany.get(d.companyId) ?? { name: d.company.name, items: [] };
-    group.items.push({ id: d.id, stage, line });
+    group.items.push({ id: d.id, stage, kmStage, line, dueOn: d.dueOn, dueKm: d.dueKm });
     byCompany.set(d.companyId, group);
   }
   let mailed = 0;
@@ -109,7 +145,14 @@ export async function remindDeadlines(
       continue;
     }
     for (const i of g.items) {
-      await deps.db.deadline.update({ where: { id: i.id }, data: { remindedStage: i.stage } });
+      // Срокът сменен, докато писмото тръгваше: новият праг си има свои напомняния — нищо не се записва.
+      await deps.db.deadline.updateMany({
+        where: { id: i.id, dueOn: i.dueOn, dueKm: i.dueKm },
+        data: {
+          ...(i.stage !== null ? { remindedStage: i.stage } : {}),
+          ...(i.kmStage !== null ? { remindedKmStage: i.kmStage } : {}),
+        },
+      });
     }
     mailed += 1;
   }

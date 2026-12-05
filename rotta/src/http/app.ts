@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { errorHandler } from './errors.js';
-import { officeSession, sameOrigin } from './guards.js';
+import { officeSession, payrollScope, sameOrigin } from './guards.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoute } from './routes/me.js';
 import { driverReportRoutes } from './routes/driver-reports.js';
@@ -17,6 +17,9 @@ import { complianceRoutes } from './routes/compliance.js';
 import { readReceiptRoutes } from './routes/read-receipts.js';
 import { exportRoutes } from './routes/exports.js';
 import { closureRoutes } from './routes/closure.js';
+import { driverHoursRoutes } from './routes/driver-hours.js';
+import { payrollRoutes } from './routes/payroll.js';
+import { payrollMonthRoutes } from './routes/payroll-months.js';
 import { driverRoutes } from './routes/driver.js';
 import { driverPrivacyRoutes } from './routes/driver-privacy.js';
 import { driverAuthRoutes } from './routes/driver-auth.js';
@@ -41,7 +44,12 @@ import { tachoRoutes } from './routes/tacho.js';
 import { depotRoutes } from './routes/depot.js';
 import { documentRoutes } from './routes/documents.js';
 import { invoiceRoutes } from './routes/invoices.js';
+import { contractRoutes } from './routes/contracts.js';
+import { masterFuelRoutes } from './routes/master-fuel.js';
 import { costRoutes } from './routes/costs.js';
+import { maintenanceRoutes } from './routes/maintenance.js';
+import { receivableRoutes } from './routes/receivables.js';
+import { carrierRoutes } from './routes/carriers.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
 import { commesseRoutes } from './routes/commesse.js';
@@ -163,6 +171,7 @@ export function createApp(input: AppDeps): express.Express {
   app.use('/api/driver/v1', driverEventRoutes(deps));
   app.use('/api/driver/v1', appUpdateRoutes(deps));
   app.use('/api/driver/v1', driverBrandRoutes(deps));
+  app.use('/api/driver/v1', driverHoursRoutes(deps));
 
   const office = express.Router();
   office.use(express.json({ limit: '1mb' }));
@@ -171,6 +180,8 @@ export function createApp(input: AppDeps): express.Express {
   office.use('/auth', authRoutes(deps));
   office.use(inviteRoutes(deps));
   office.use(officeSession(deps));
+  // Консултантът по заплатите — само Presenze (SPEC инв. 91), преди всичко останало.
+  office.use(payrollScope);
   office.use(subscriptionGuard(deps));
   office.use(meRoute(deps));
   office.use(eventRoutes(deps));
@@ -184,7 +195,11 @@ export function createApp(input: AppDeps): express.Express {
   office.use(documentRoutes(deps));
   office.use(depotRoutes(deps));
   office.use(invoiceRoutes(deps));
+  office.use(contractRoutes(deps));
   office.use(costRoutes(deps));
+  office.use(maintenanceRoutes(deps));
+  office.use(receivableRoutes(deps));
+  office.use(carrierRoutes(deps));
   office.use(assignmentRoutes(deps));
   office.use(deliveryRoutes(deps));
   office.use(portalOfficeRoutes(deps));
@@ -208,12 +223,15 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterCompanyRoutes(deps));
   office.use(masterBillingRoutes(deps));
   office.use(masterContractRoutes(deps));
+  office.use(masterFuelRoutes(deps));
   office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(readReceiptRoutes(deps));
   office.use(brandRoutes(deps));
   office.use(exportRoutes(deps));
   office.use(closureRoutes(deps));
+  office.use(payrollRoutes(deps));
+  office.use(payrollMonthRoutes(deps));
   app.use('/api/v1', office);
   if (config.webDir) app.use(webRoutes(config.webDir));
 

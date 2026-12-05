@@ -21,7 +21,20 @@ export async function closeStaleSessions(db: PrismaClient, now: Date): Promise<n
 
 /** Трие по срока, записан във всеки ред — удължен срок не важи назад. */
 export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<string, number>> {
-  const [positions, syncOps, codes, tokens, messages] = await db.$transaction([
+  const [
+    positions,
+    syncOps,
+    codes,
+    tokens,
+    messages,
+    shiftPunches,
+    workAdjustments,
+    workMonths,
+    otherEmployerWeeks,
+    absences,
+    trasfertaCorrections,
+    memberInvites,
+  ] = await db.$transaction([
     db.positionSample.deleteMany({ where: { purgeAt: { lt: now } } }),
     db.syncOp.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
     db.activationCode.deleteMany({
@@ -29,6 +42,17 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     }),
     db.refreshToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     db.message.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Часовете за заплатите: краят на месеца + 5 години (SPEC инв. 91); снимките падат с месеца.
+    db.shiftPunch.deleteMany({ where: { purgeAt: { lt: now } } }),
+    db.workAdjustment.deleteMany({ where: { purgeAt: { lt: now } } }),
+    db.workMonth.deleteMany({ where: { purgeAt: { lt: now } } }),
+    db.otherEmployerWeek.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Отсъствията: краят на месеца на последния ден + 5 години (SPEC инв. 92).
+    db.absence.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Поправките на командировките: краят на месеца + 5 години (SPEC инв. 93).
+    db.trasfertaCorrection.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Неприетите покани за членство: 14 дни (SPEC инв. 44).
+    db.memberInvite.deleteMany({ where: { expiresAt: { lt: now } } }),
   ]);
   return {
     positions: positions.count,
@@ -36,5 +60,12 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     activationCodes: codes.count,
     refreshTokens: tokens.count,
     messages: messages.count,
+    shiftPunches: shiftPunches.count,
+    workAdjustments: workAdjustments.count,
+    workMonths: workMonths.count,
+    otherEmployerWeeks: otherEmployerWeeks.count,
+    absences: absences.count,
+    trasfertaCorrections: trasfertaCorrections.count,
+    memberInvites: memberInvites.count,
   };
 }

@@ -10,7 +10,13 @@ const Report = z.object({
   id: z.string(),
   kind: z.enum(REPORT_KINDS),
   driver: z.object({ id: z.string(), name: z.string() }),
-  trip: z.object({ id: z.string(), reference: z.string().nullable(), date: z.string() }),
+  trip: z.object({
+    id: z.string(),
+    reference: z.string().nullable(),
+    date: z.string(),
+    /** Камионът на курса — за „Crea intervento“ (инв. 94). */
+    vehicle: z.object({ id: z.string(), plate: z.string() }).nullish(),
+  }),
   stop: z.object({ id: z.string(), name: z.string(), city: z.string().nullable() }).nullable(),
   meta: z.record(z.string(), z.unknown()),
   note: z.string().nullable(),
@@ -20,6 +26,8 @@ const Report = z.object({
   reportedAt: z.string(),
   takenAt: z.string().nullable(),
   takenBy: z.string().nullable(),
+  /** Записът за сервиз, тръгнал от този сигнал (инв. 94). */
+  maintenanceId: z.string().nullish(),
 });
 export type Report = z.infer<typeof Report>;
 const Page = z.object({ reports: z.array(Report), next: z.string().nullable() });

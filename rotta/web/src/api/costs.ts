@@ -13,6 +13,9 @@ const TripCosts = z.object({
       kind: z.enum(COST_KINDS),
       amountCents: z.number(),
       note: z.string().nullable(),
+      /** Подизпълнителят и проверките му — само при SUBCONTRACT (SPEC инв. 95). */
+      carrier: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
+      warnings: z.array(z.string()).optional(),
       createdAt: z.string(),
     }),
   ),
@@ -55,8 +58,24 @@ const Report = z.object({
       marginCents: z.number(),
     }),
   ),
+  /** Маржът по камион със сервиза в периода (инв. 94); ремаркетата — само сервизът. */
+  byVehicle: z.array(
+    z.object({
+      vehicleId: z.string().nullable(),
+      plate: z.string(),
+      trips: z.number(),
+      revenueCents: z.number(),
+      tripCostCents: z.number(),
+      maintenanceCents: z.number(),
+      marginCents: z.number(),
+    }),
+  ),
+  trailers: z.array(
+    z.object({ trailerId: z.string(), plate: z.string(), maintenanceCents: z.number() }),
+  ),
   truncated: z.boolean(),
 });
+export type MarginReport = z.infer<typeof Report>;
 
 const key = (tripId: string) => ['trip-costs', tripId] as const;
 
@@ -77,8 +96,15 @@ function useCostChange<T>(tripId: string, fn: (v: T) => Promise<unknown>) {
     },
   });
 }
+export interface CostInput {
+  kind: CostKind;
+  amountCents: number;
+  note: string | null;
+  /** Само при SUBCONTRACT. */
+  carrierId?: string | null;
+}
 export const useAddCost = (tripId: string) =>
-  useCostChange(tripId, (b: { kind: CostKind; amountCents: number; note: string | null }) =>
+  useCostChange(tripId, (b: CostInput) =>
     api('POST', `/trips/${tripId}/costs`, z.object({ cost: z.object({ id: z.string() }) }), b),
   );
 export const useDeleteCost = (tripId: string) =>

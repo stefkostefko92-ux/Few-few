@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
+import { ApiError } from '@/api/client';
 import { errorKey } from '@/api/errors';
 import {
+  KM_SOON,
+  urgencyOf,
   useDeadlines,
   useDeleteDeadline,
   useDoneDeadline,
@@ -10,6 +13,7 @@ import {
 } from '@/api/deadlines';
 import { can, useSession } from '@/app/session';
 import { DeadlineDialog } from '@/deadlines/DeadlineDialog';
+import { OpenItems } from '@/payments/OpenItems';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { matches } from '@/lib/search';
@@ -31,6 +35,21 @@ function When({ d }: { d: Deadline }) {
   return <Chip tone={n <= 30 ? 'live' : 'muted'}>{t('dl.days.left', { n })}</Chip>;
 }
 
+/** Километрите до прага по последното показание на камиона (инв. 94). */
+function KmLeft({ d }: { d: Deadline }) {
+  const { t, tag } = useI18n();
+  const n = d.kmLeft;
+  if (n == null) return null;
+  const km = (v: number) => new Intl.NumberFormat(tag).format(v);
+  if (n < 0) return <Chip tone="danger">{t('dl.km.over', { n: km(-n) })}</Chip>;
+  if (n === 0) return <Chip tone="danger">{t('dl.km.reached')}</Chip>;
+  return <Chip tone={n <= KM_SOON ? 'live' : 'muted'}>{t('dl.km.left', { n: km(n) })}</Chip>;
+}
+
+/** „Fatto“ без показание на камиона не може да премести прага по километри. */
+const doneError = (e: unknown): MessageKey =>
+  e instanceof ApiError && e.code === 'NO_ODOMETER' ? 'dl.err.NO_ODOMETER' : errorKey(e);
+
 function Row({ d, editable }: { d: Deadline; editable: boolean }) {
   const { t, tag } = useI18n();
   const done = useDoneDeadline();
@@ -40,7 +59,7 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
   // The field shows what the server holds: a refused change goes back to the saved date and says why.
   const [due, setDue] = useState(d.dueOn);
   useEffect(() => setDue(d.dueOn), [d.dueOn]);
-  const failed = update.error ?? done.error;
+  const repeats = d.repeatDays !== null || d.repeatKm != null;
   const change = (dueOn: string) => {
     setDue(dueOn);
     if (!dueOn) return;
@@ -58,12 +77,16 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
         </p>
         <p className="num text-[13px] text-ink-3">
           {new Date(`${d.dueOn}T12:00:00Z`).toLocaleDateString(tag)}
+          {d.dueKm != null
+            ? ` · ${t('dl.km.at', { km: new Intl.NumberFormat(tag).format(d.dueKm) })}`
+            : ''}
           {d.label ? ` — ${d.label}` : ''}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <When d={d} />
-        {editable && d.repeatDays !== null && (
+        <KmLeft d={d} />
+        {editable && repeats && (
           <Button small icon="Check" disabled={done.isPending} onClick={() => done.mutate(d.id)}>
             {t('dl.done')}
           </Button>
@@ -87,9 +110,11 @@ function Row({ d, editable }: { d: Deadline; editable: boolean }) {
           </Button>
         )}
       </div>
-      {failed && (
+      {(update.error ?? done.error) && (
         <div className="w-full">
-          <Notice tone="error">{t(errorKey(failed))}</Notice>
+          <Notice tone="error">
+            {t(update.error ? errorKey(update.error) : doneError(done.error))}
+          </Notice>
         </div>
       )}
       <Confirm
@@ -130,9 +155,9 @@ export function Deadlines() {
     ),
   );
   const groups: [MessageKey, Deadline[]][] = [
-    ['dl.group.overdue', items.filter((d) => d.daysLeft < 0)],
-    ['dl.group.soon', items.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 30)],
-    ['dl.group.later', items.filter((d) => d.daysLeft > 30)],
+    ['dl.group.overdue', items.filter((d) => urgencyOf(d) === 'overdue')],
+    ['dl.group.soon', items.filter((d) => urgencyOf(d) === 'soon')],
+    ['dl.group.later', items.filter((d) => urgencyOf(d) === 'later')],
   ];
   return (
     <>
@@ -178,6 +203,7 @@ export function Deadlines() {
             ))}
         </div>
       )}
+      {editable && <OpenItems />}
       {adding && <DeadlineDialog onClose={() => setAdding(false)} />}
     </>
   );

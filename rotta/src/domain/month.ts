@@ -16,8 +16,8 @@ const PARTS = new Intl.DateTimeFormat('en-US', {
   second: '2-digit',
 });
 
-/** Колко минути е Рим пред UTC в този момент (60 или 120). */
-function romeOffsetMs(at: Date): number {
+/** С колко милисекунди Рим е пред UTC в този момент (един или два часа). */
+function offsetAt(at: Date): number {
   const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, x.value]));
   const wall = Date.UTC(
     Number(p.year),
@@ -30,12 +30,16 @@ function romeOffsetMs(at: Date): number {
   return wall - Math.floor(at.getTime() / 1000) * 1000;
 }
 
-/** Полунощ в Рим на първо число. Смяната на часа е в неделя в 2–3 ч., никога в полунощ на 1-во. */
-function romeMonthStart(month: string): Date {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  const utcMidnight = Date.UTC(y, m - 1, 1);
-  return new Date(utcMidnight - romeOffsetMs(new Date(utcMidnight)));
+/** Моментът на стенния час `minuteOfDay` в Рим на датата `YYYY-MM-DD` (и в дните със смяна на часа). */
+export function romeInstant(date: string, minuteOfDay: number): Date {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const wall = Date.UTC(y, m - 1, d) + minuteOfDay * 60_000;
+  const guess = wall - offsetAt(new Date(wall));
+  return new Date(wall - offsetAt(new Date(guess)));
 }
+
+/** Полунощ в Рим на първо число. */
+const romeMonthStart = (month: string): Date => romeInstant(`${month}-01`, 0);
 
 export function shiftMonth(month: string, by: number): string {
   const [y, m] = month.split('-').map(Number) as [number, number];

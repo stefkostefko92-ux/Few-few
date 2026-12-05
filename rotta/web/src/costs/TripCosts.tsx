@@ -1,18 +1,25 @@
 import { useState, type FormEvent } from 'react';
+import { useCarriers } from '@/api/carriers';
 import { COST_KINDS, useAddCost, useDeleteCost, useTripCosts, type CostKind } from '@/api/costs';
 import { useI18n } from '@/i18n/I18n';
+import type { MessageKey } from '@/i18n/it';
 import { money, parseEuroToCents } from '@/lib/format';
 import { Button, IconButton } from '@/ui/Button';
 import { SelectField, TextField } from '@/ui/Field';
-import { Notice, Panel } from '@/ui/Page';
+import { Chip, Notice, Panel } from '@/ui/Page';
 
-/** Разходите на един курс и маржът му (SPEC инв. 72) — само MANAGER+. */
+/**
+ * Разходите на един курс и маржът му (SPEC инв. 72) — само MANAGER+. Разходът SUBCONTRACT сочи подизпълнителя и
+ * носи проверките му като предупреждения, без да спира записа (инв. 95).
+ */
 export function TripCosts({ tripId }: { tripId: string }) {
   const { t, tag } = useI18n();
   const data = useTripCosts(tripId, true);
   const add = useAddCost(tripId);
   const remove = useDeleteCost(tripId);
   const [kind, setKind] = useState<CostKind>('FUEL');
+  const [carrierId, setCarrierId] = useState('');
+  const carriers = useCarriers(kind === 'SUBCONTRACT');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState(false);
@@ -24,7 +31,12 @@ export function TripCosts({ tripId }: { tripId: string }) {
     const cents = parseEuroToCents(amount);
     setError(cents === null);
     if (cents === null) return;
-    await add.mutateAsync({ kind, amountCents: cents, note: note.trim() || null });
+    await add.mutateAsync({
+      kind,
+      amountCents: cents,
+      note: note.trim() || null,
+      ...(kind === 'SUBCONTRACT' ? { carrierId: carrierId || null } : {}),
+    });
     setAmount('');
     setNote('');
   }
@@ -51,7 +63,17 @@ export function TripCosts({ tripId }: { tripId: string }) {
             <li key={c.id} className="flex items-center gap-2 py-1.5">
               <span className="flex-1">
                 {t(`cost.kind.${c.kind}`)}
+                {c.carrier && <span className="block text-[13px]">{c.carrier.name}</span>}
                 {c.note && <span className="block text-[12px] text-ink-3">{c.note}</span>}
+                {(c.warnings ?? []).length > 0 && (
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {(c.warnings ?? []).map((w) => (
+                      <Chip key={w} tone="live">
+                        {t(`cost.warn.${w}` as MessageKey)}
+                      </Chip>
+                    ))}
+                  </span>
+                )}
               </span>
               <span className="num">{money(c.amountCents, tag)}</span>
               <IconButton
@@ -75,6 +97,22 @@ export function TripCosts({ tripId }: { tripId: string }) {
             </option>
           ))}
         </SelectField>
+        {kind === 'SUBCONTRACT' && (
+          <SelectField
+            label={t('cost.carrier')}
+            value={carrierId}
+            onChange={(e) => setCarrierId(e.target.value)}
+          >
+            <option value="">{t('cost.carrier.none')}</option>
+            {(carriers.data ?? [])
+              .filter((k) => k.active || k.id === carrierId)
+              .map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+          </SelectField>
+        )}
         <TextField
           label={t('cost.amount')}
           inputMode="decimal"

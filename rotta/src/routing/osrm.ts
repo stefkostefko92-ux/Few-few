@@ -29,9 +29,7 @@ export async function osrmLegs(baseUrl: string, points: Point[]): Promise<Leg[]>
   const coords = points.map((p) => `${p.lng},${p.lat}`).join(';');
   const res = await fetch(
     `${baseUrl.replace(/\/$/, '')}/route/v1/driving/${coords}?overview=false`,
-    {
-      signal: AbortSignal.timeout(10_000),
-    },
+    { signal: AbortSignal.timeout(10_000), redirect: 'error' },
   );
   if (!res.ok) throw new Error(`OSRM ${res.status}`);
   const body = RouteAnswer.parse(await res.json());

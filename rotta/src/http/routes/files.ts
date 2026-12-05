@@ -24,25 +24,35 @@ export function assertFiles(res: Response): void {
   if (s && !s.includeFiles) throw notFound();
 }
 
+/** Дешифрира и праща снимката; подменен файл е 500 `FILE_INTEGRITY` (в лога само id-то). */
+export async function sendImage(
+  deps: AppDeps,
+  res: Response,
+  att: { id: string; companyId: string; sha256: string; mime: string },
+): Promise<void> {
+  let data: Buffer;
+  try {
+    data = await loadImage(deps.config, att);
+  } catch {
+    deps.logger.error({ attachmentId: att.id }, 'файлът не се дешифрира');
+    throw new HttpError(500, 'FILE_INTEGRITY');
+  }
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.type(att.mime).send(data);
+}
+
 export function fileRoutes(deps: AppDeps): Router {
   const r = Router();
   const raw = express.raw({ type: () => true, limit: deps.config.maxImageBytes });
 
   r.get('/attachments/:id', requireRole('VIEWER'), async (req, res) => {
     assertFiles(res);
+    // Снимките от сервиза (инв. 94) имат свой път и роли — тук не излизат.
     const att = await deps.db.attachment.findFirst({
-      where: { id: uuidParam(req), companyId: companyOf(res) },
+      where: { id: uuidParam(req), companyId: companyOf(res), maintenanceId: null },
     });
     if (!att) throw notFound();
-    let data: Buffer;
-    try {
-      data = await loadImage(deps.config, att);
-    } catch {
-      deps.logger.error({ attachmentId: att.id }, 'файлът не се дешифрира');
-      throw new HttpError(500, 'FILE_INTEGRITY');
-    }
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.type(att.mime).send(data);
+    await sendImage(deps, res, att);
   });
 
   r.get('/stops/:id/pod.pdf', requireRole('VIEWER'), async (req, res) => {

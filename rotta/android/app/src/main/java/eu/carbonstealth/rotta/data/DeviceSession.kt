@@ -20,6 +20,7 @@ class DeviceSession(
     private val demoReset: () -> Unit = {},
     private val forgetPush: () -> Unit = {},
     private val forgetBrand: () -> Unit = {},
+    private val forgetHours: () -> Unit = {},
 ) {
     sealed interface Activation {
         data object Ok : Activation
@@ -119,10 +120,19 @@ class DeviceSession(
         }
     }
 
-    /** Called by [AuthSession] on 401 INVALID_TOKEN: tokens and positions go now, unsent work is kept. */
+    /**
+     * Called by [AuthSession] on 401 INVALID_TOKEN: tokens, positions, chat, hours (with the absences in them) and
+     * the sheets go now; only the unsent outbox and proofs are kept (inv. 4).
+     */
     suspend fun onRevoked(now: Long) {
         stopTracking()
         tracking.wipe()
+        db.chat().clear()
+        state.setChatCursor(null)
+        db.hours().clear()
+        forgetHours()
+        state.setHoursEnabled(false)
+        state.setHoursRejected(null)
         pendingPassword = null
         state.setMustChangePassword(false)
         state.markRevoked(now)
@@ -177,6 +187,11 @@ class DeviceSession(
     private suspend fun wipeData() {
         db.outbox().clear()
         db.chat().clear()
+        db.hours().clear()
+        forgetHours()
+        // „Ore“ and its notice belong to the driver whose data goes: the next answer of the server opens it again.
+        state.setHoursEnabled(false)
+        state.setHoursRejected(null)
         // The chat goes with its cursor, or the next pull would start after messages the phone no longer has.
         state.setChatCursor(null)
         db.proofs().clear()

@@ -4,7 +4,15 @@ import { z } from 'zod';
 
 const id = z.string();
 
-export const ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER', 'DRIVER', 'VIEWER'] as const;
+export const ROLES = [
+  'OWNER',
+  'ADMIN',
+  'MANAGER',
+  'DISPATCHER',
+  'DRIVER',
+  'VIEWER',
+  'PAYROLL',
+] as const;
 export const Role = z.enum(ROLES);
 export type Role = z.infer<typeof Role>;
 
@@ -33,6 +41,15 @@ export const Company = z.object({
   /** „Letta“ (SPEC инв. 86): знаците в курса се показват само при включена настройка. */
   readReceipts: z.boolean().optional(),
 });
+/** Покана за членство в друга фирма (SPEC инв. 97) — приема я само самият човек. */
+export const Invitation = z.object({
+  id,
+  role: Role,
+  expiresAt: z.string(),
+  company: z.object({ id, name: z.string() }),
+});
+export type Invitation = z.infer<typeof Invitation>;
+
 export const Me = z.object({
   user: z.object({ id, name: z.string(), email: z.string() }),
   company: Company.nullable(),
@@ -55,8 +72,20 @@ export const Me = z.object({
     })
     .nullable()
     .optional(),
+  /** Presenze (SPEC инв. 91): включен ли е модулът; стар сървър без полето → изключен. */
+  // Отсъствията (инв. 92) — табът „Assenze“ и знакът „Assente“ в „Piano“; командировките (инв. 93) — в месеца.
+  payroll: z
+    .object({
+      enabled: z.boolean(),
+      absences: z.boolean().default(false),
+      trasferte: z.boolean().default(false),
+    })
+    .nullable()
+    .optional(),
   /** alertSound — звукът при сигнал от шофьор (SPEC инв. 81); стар сървър без полето → със звук. */
   prefs: z.object({ locale: Locale, theme: Theme, alertSound: z.boolean().optional() }),
+  /** Стар сървър без полето → няма покани. */
+  invitations: z.array(Invitation).default([]),
 });
 export type Me = z.infer<typeof Me>;
 

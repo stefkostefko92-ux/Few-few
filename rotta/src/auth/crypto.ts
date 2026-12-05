@@ -97,3 +97,39 @@ export function decryptFile(
 ): Buffer {
   return open(box, fileKey(masterB64, companyId), Buffer.from(fileId, 'utf8'));
 }
+
+/**
+ * Видът и протоколът на отсъствието (SPEC инв. 92, чл. 9 GDPR): собствен ключ по фирма (друго HKDF info от
+ * файловете), AAD = id на записа — шифърът на едно отсъствие не се отваря като друго, нито като файл.
+ */
+function absenceKey(masterB64: string, companyId: string): Buffer {
+  return Buffer.from(
+    hkdfSync('sha256', keyBytes(masterB64), Buffer.alloc(0), `rotta-absence-v1:${companyId}`, 32),
+  );
+}
+
+export function encryptAbsence(
+  plain: string,
+  masterB64: string,
+  companyId: string,
+  absenceId: string,
+): string {
+  return seal(
+    Buffer.from(plain, 'utf8'),
+    absenceKey(masterB64, companyId),
+    Buffer.from(absenceId, 'utf8'),
+  ).toString('base64');
+}
+
+export function decryptAbsence(
+  enc: string,
+  masterB64: string,
+  companyId: string,
+  absenceId: string,
+): string {
+  return open(
+    Buffer.from(enc, 'base64'),
+    absenceKey(masterB64, companyId),
+    Buffer.from(absenceId, 'utf8'),
+  ).toString('utf8');
+}

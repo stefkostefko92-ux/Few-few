@@ -85,4 +85,25 @@ class SourceRulesTest {
         assertFalse(net.contains("""src="user""""))
         assertFalse(net.contains("domain-config"))
     }
+
+    /** The punch of the shift (android/SPEC inv. 48) asks for no position and starts or ends no run, and the reverse. */
+    @Test fun `the hours never touch the position or the run, and the run never touches the hours`() {
+        val java = File(main, "java/eu/carbonstealth/rotta")
+        val hoursFiles = listOf("data/HoursRepository.kt", "core/ShiftRules.kt", "net/HoursDto.kt") +
+            File(java, "ui/hours").listFiles().orEmpty().map { "ui/hours/${it.name}" }
+        val forbidden = Regex("""rotta\.tracking|TrackingRepository|TrackingService|LocationPermission|LocationManager|FusedLocation|\blat\b|\blng\b|positions""")
+        val offenders = hoursFiles.filter { forbidden.containsMatchIn(File(java, it).readText().lineSequence().joinToString("\n") { l -> l.substringBefore("//") }) }
+        assertEquals(emptyList<String>(), offenders)
+        val ops = File(java, "net/SyncOps.kt").readText()
+        val punch = ops.substringAfter("data class ShiftPunch(").substringBefore(") : SyncOpDto")
+        assertFalse("a punch carries no position", Regex("""lat|lng|accuracy""").containsMatchIn(punch))
+        val tracking = File(java, "tracking").walkTopDown().filter { it.extension == "kt" }
+        assertTrue(tracking.none { Regex("""SHIFT_PUNCH|HoursRepository|ShiftRules""").containsMatchIn(it.readText()) })
+    }
+
+    @Test fun `the hours sheets are shared only from a folder of the cache`() {
+        val paths = File(main, "res/xml/file_paths.xml").readText()
+        assertTrue(paths.contains("""<cache-path name="hours" path="hours/" />"""))
+        assertFalse("nothing wider than a subfolder", Regex("""path="(\.|/)?"""").containsMatchIn(paths))
+    }
 }

@@ -11,7 +11,7 @@ import {
 } from '../../services/devices.js';
 import { recordFailedLogin } from '../../services/accounts.js';
 import { audit } from '../../services/audit.js';
-import { HttpError, badRequest, parse, unauthorized } from '../errors.js';
+import { HttpError, badRequest, parse, unauthorized, invalidCredentials } from '../errors.js';
 import { deviceOf, deviceSession } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
@@ -34,8 +34,6 @@ const PasswordBody = z.strictObject({
   newPassword: passwordSchema,
 });
 const RefreshBody = z.strictObject({ refreshToken: z.string().max(200) });
-
-const INVALID = (): HttpError => new HttpError(401, 'INVALID_CREDENTIALS');
 
 export function driverAuthRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -95,11 +93,11 @@ export function driverAuthRoutes(deps: AppDeps): Router {
     // Една и съща грешка и едно и също време за всеки отказ преди паролата (инв. 5).
     if (!user || !user.active || (user.lockedUntil && user.lockedUntil > now)) {
       await dummyVerify(body.password);
-      throw INVALID();
+      throw invalidCredentials();
     }
     if (!(await verifyPassword(user.passwordHash, body.password))) {
       await recordFailedLogin(deps.db, user.id, now);
-      throw INVALID();
+      throw invalidCredentials();
     }
     const d = user.driver;
     const pair = await deps.db.$transaction(async (tx) => {
@@ -113,7 +111,7 @@ export function driverAuthRoutes(deps: AppDeps): Router {
         },
         data: { failedLogins: 0, lockouts: 0, lockedUntil: null },
       });
-      if (same.count !== 1) throw INVALID();
+      if (same.count !== 1) throw invalidCredentials();
       const member =
         d?.active &&
         (await tx.membership.findUnique({

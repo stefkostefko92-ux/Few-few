@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api } from './client';
+import { HttpsUrl } from './schemas';
 import type { Reauth } from './master';
 
 /** Абонаментът през Revolut (SPEC инв. 66). Сумите идват само от сървъра; клиентът не праща суми. */
@@ -19,8 +20,7 @@ const Regime = z.enum(['REVERSE_CHARGE', 'BG_VAT']);
 export type Regime = z.infer<typeof Regime>;
 
 /** Условията и договорът по чл. 28 GDPR — само https адреси (отварят се в нов прозорец). */
-const https = z.url().refine((u) => u.startsWith('https://'));
-export const Terms = z.object({ version: z.string(), conditionsUrl: https, dpaUrl: https });
+export const Terms = z.object({ version: z.string(), conditionsUrl: HttpsUrl, dpaUrl: HttpsUrl });
 export type Terms = z.infer<typeof Terms>;
 
 const Plan = z.object({

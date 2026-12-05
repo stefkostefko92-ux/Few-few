@@ -54,6 +54,8 @@ data class OptionsUi(
     val versionName: String = "",
     /** After a manual check: true = this is the latest (inv. 41). */
     val updateCheck: UpdateCheck? = null,
+    /** „Ore“ is on: the information about the hours stays one tap away (inv. 48). */
+    val hoursInfo: Boolean = false,
 )
 
 class OptionsActions(
@@ -65,6 +67,7 @@ class OptionsActions(
     val pickTheme: (ThemeMode) -> Unit = {},
     val openNotificationSettings: () -> Unit = {},
     val checkUpdates: () -> Unit = {},
+    val openHoursInfo: () -> Unit = {},
 )
 
 /**
@@ -82,6 +85,7 @@ fun OptionsContent(ui: OptionsUi, actions: OptionsActions, modifier: Modifier = 
         StateCard(ui.session, actions)
         RulesCard(ui.profile)
         NavCard(Icons.History, Palette.AmberSoft, stringResource(R.string.my_positions), stringResource(R.string.my_positions_text), actions.openHistory)
+        if (ui.hoursInfo) NavCard(Icons.Info, Palette.Ice, stringResource(R.string.hours_info_link), stringResource(R.string.hours_info_link_text), actions.openHoursInfo)
         if (ui.companyName.isNotBlank()) {
             Text(stringResource(R.string.controller, ui.companyName), style = RottaType.Caption, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }

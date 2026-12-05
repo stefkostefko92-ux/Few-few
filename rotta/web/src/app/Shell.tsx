@@ -3,15 +3,18 @@ import { NavLink, Outlet } from 'react-router';
 import { useBrand } from '@/api/brand';
 import { useDeadlineSummary } from '@/api/deadlines';
 import { useReportSummary } from '@/api/driverReports';
-import { useChats, useLogout, useSwitchCompany } from '@/api/queries';
+import { useChats } from '@/api/chat';
+import { ApiError } from '@/api/client';
+import { useLogout, useSwitchCompany } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { ReportAlerts } from '@/reports/ReportAlerts';
 import { BrandMark } from '@/ui/BrandMark';
 import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
-import { can, useSession } from './session';
+import { can, isPayroll, seesPresenze, useSession } from './session';
 import { SubscriptionBanner } from './SubscriptionBanner';
+import { InvitationsBanner } from './InvitationsBanner';
 import type { Role } from '@/api/schemas';
 
 interface NavItem {
@@ -19,8 +22,11 @@ interface NavItem {
   icon: IconName;
   label: MessageKey;
   min?: Role;
-  /** `master` — само за платформения админ, не в поддръжка (SPEC инв. 63); `any` — и без фирма. */
-  scope?: 'master' | 'any';
+  /**
+   * `master` — само за платформения админ, не в поддръжка (SPEC инв. 63); `any` — и без фирма; `presenze` — при
+   * включен модул, от MANAGER нагоре и за консултанта (SPEC инв. 91).
+   */
+  scope?: 'master' | 'any' | 'presenze';
 }
 
 /** Менюто на групи по това, което офисът прави; група без видима страница не се показва. */
@@ -59,6 +65,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
       { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
+      { to: '/manutenzione', icon: 'Build', label: 'nav.maintenance', min: 'MANAGER' },
       { to: '/tachigrafo', icon: 'History', label: 'nav.tacho', min: 'MANAGER' },
     ],
   },
@@ -68,6 +75,8 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/fatture', icon: 'ReceiptLong', label: 'nav.invoices', min: 'MANAGER' },
       { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
+      { to: '/subvettori', icon: 'LocalShipping', label: 'nav.carriers', min: 'MANAGER' },
+      { to: '/presenze', icon: 'Group', label: 'nav.presenze', scope: 'presenze' },
     ],
   },
   {
@@ -82,7 +91,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
 ];
 
 const ITEM =
-  'flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-1.5 md:text-left md:text-[14px]';
+  'flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-1.5 md:text-left md:text-[14px] md:[@media(max-height:960px)]:py-0.5';
 const BADGE =
   'num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-panel';
 
@@ -95,17 +104,21 @@ export function Shell({ live }: { live: boolean }) {
   const me = useSession();
   const logout = useLogout();
   const switchCompany = useSwitchCompany();
-  const chats = useChats(Boolean(me.company));
-  const brand = useBrand(Boolean(me.company));
+  // Консултантът по заплатите стига само до Presenze: без чат, лого и сигнали (сървърът — 403).
+  const office = Boolean(me.company) && !isPayroll(me);
+  const chats = useChats(office);
+  const brand = useBrand(office);
   const unread = (chats.data ?? []).reduce((n, c) => n + c.unread, 0);
   const dues = useDeadlineSummary(Boolean(me.company) && can(me, 'DISPATCHER'));
   const due = dues.data ? dues.data.overdue + dues.data.soon : 0;
-  const reports = useReportSummary(Boolean(me.company));
+  const reports = useReportSummary(office);
   const open = reports.data ?? 0;
   const visible = (n: NavItem) =>
     n.scope === 'master'
       ? me.platformAdmin && !me.support
-      : n.scope === 'any' || (Boolean(me.company) && (!n.min || can(me, n.min)));
+      : n.scope === 'presenze'
+        ? seesPresenze(me)
+        : n.scope === 'any' || (office && (!n.min || can(me, n.min)));
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter(visible) })).filter(
     (g) => g.items.length > 0,
   );
@@ -120,7 +133,7 @@ export function Shell({ live }: { live: boolean }) {
         className="sticky top-0 flex h-dvh w-[92px] shrink-0 flex-col items-stretch overflow-x-hidden overflow-y-auto border-r border-line bg-panel px-2 py-4 md:w-56 md:px-3"
       >
         <div
-          className="mb-4 flex items-center justify-center gap-1.5 md:justify-start md:px-3"
+          className="mb-4 flex items-center justify-center gap-1.5 md:justify-start md:px-3 md:[@media(max-height:960px)]:mb-2"
           title="Rotta"
         >
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
@@ -133,12 +146,16 @@ export function Shell({ live }: { live: boolean }) {
             aria-labelledby={`nav-${g.id}`}
             // На тясна лента групите дели линия, на широка — заглавие; „Account“ стои долу, с изхода.
             className={`flex flex-col gap-0.5 ${i > 0 ? 'border-t border-line pt-2 md:border-t-0 md:pt-0' : ''} ${
-              g.id === 'account' ? 'mt-auto' : i > 0 ? 'mt-2 md:mt-3' : ''
+              g.id === 'account'
+                ? 'mt-auto pt-2'
+                : i > 0
+                  ? 'mt-2 md:mt-3 md:[@media(max-height:960px)]:mt-1.5'
+                  : ''
             }`}
           >
             <p
               id={`nav-${g.id}`}
-              className="sr-only md:not-sr-only md:px-3 md:pb-1 md:text-[12px] md:font-semibold md:text-ink-3"
+              className="sr-only md:not-sr-only md:px-3 md:pb-1 md:text-[12px] md:font-semibold md:text-ink-3 md:[@media(max-height:960px)]:pb-0.5"
             >
               {t(g.label)}
             </p>
@@ -218,7 +235,7 @@ export function Shell({ live }: { live: boolean }) {
             {me.role && <span className="text-[13px] text-ink-3">{t(`role.${me.role}`)}</span>}
           </div>
           <div className="flex items-center gap-4 text-[13px]">
-            {me.company && (
+            {office && (
               <span className="flex items-center gap-2 text-ink-2" role="status">
                 <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
                 {live ? t('live.on') : t('live.off')}
@@ -228,6 +245,13 @@ export function Shell({ live }: { live: boolean }) {
           </div>
         </header>
         <SubscriptionBanner />
+        <InvitationsBanner />
+        {switchCompany.error instanceof ApiError &&
+          switchCompany.error.code === 'TOTP_REQUIRED' && (
+            <p role="alert" className="border-b border-amber bg-amber-soft px-6 py-2 text-[14px]">
+              {t('company.totpRequired')}
+            </p>
+          )}
         <main className="min-w-0 flex-1 px-6 py-6">
           <Outlet />
         </main>

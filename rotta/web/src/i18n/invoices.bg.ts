@@ -76,7 +76,6 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'invoice.xml': 'Свали XML файла (FatturaPA)',
   'invoice.pdf': 'Копие за удобство (PDF)',
   'invoice.sent': 'Изпратена към SdI',
-  'invoice.paid': 'Платена',
   'invoice.sdiHelp':
     'Rotta не изпраща към SdI: качете XML файла в портала „Fatture e Corrispettivi“ на Agenzia delle Entrate или го пратете чрез посредника си.',
   'invoice.err.DATE_ORDER': 'Датата е преди последната издадена фактура тази година.',
@@ -106,7 +105,7 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'company.iban': 'IBAN за плащания',
   'company.reaOffice': 'Служба REA (провинция)',
   'company.reaNumber': 'Номер в REA',
-  'invoice.splitPayment': 'Разделено плащане (чл. 17-ter)',
+  'invoice.splitPayment': 'Разделено плащане (split payment)',
   'invoice.splitPaymentHint':
     'За публични органи и контролирани от тях дружества: клиентът внася ДДС-а в бюджета и ви плаща само основата.',
 };

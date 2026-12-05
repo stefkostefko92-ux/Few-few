@@ -8,6 +8,7 @@ import { matches } from '@/lib/search';
 import { TextField } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
 import { SearchField } from '@/ui/SearchField';
+import { VehicleMargins } from '@/margin/VehicleMargins';
 import { Empty, PageHeader, Panel } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
 
@@ -109,6 +110,7 @@ export function Margins() {
               {d.truncated && ` ${t('margin.truncated')}`}
             </p>
           </Panel>
+          <VehicleMargins report={d} query={query} />
           {d.rows.length === 0 ? (
             <Panel>
               <Empty icon="Payments" text={t('margin.none')} />

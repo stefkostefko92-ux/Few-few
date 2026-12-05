@@ -53,6 +53,7 @@ fun StopsHomeContent(ui: TodayUi, actions: TodayActions, modifier: Modifier = Mo
         TrackingCapsule(ui, actions)
         if (ui.checklistDue > 0) ChecklistOffer(ui.checklistDue, actions.openChecklist)
         ui.odometerDue?.let { OdometerOffer(it, actions.openOdometer) }
+        if (ui.shiftReminder) ShiftReminder(actions.openHours)
         ui.update?.let { eu.carbonstealth.rotta.ui.update.UpdateOffer(it, ui.updating, ui.updateOutcome, actions.installUpdate) }
         if (ui.askNotifications) AlertsOffer(actions.enableNotifications, actions.notificationsLater)
         val next = ui.stops.firstOrNull { it.effectiveStatus == "PENDING" }

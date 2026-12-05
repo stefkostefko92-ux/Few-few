@@ -14,6 +14,7 @@ import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
+import { orNull } from '@/lib/format';
 
 /** Данните на превозвача (SPEC инв. 70): виждат ги всички, пише ги ADMIN+. */
 type Field = keyof ProfileInput;
@@ -51,7 +52,6 @@ const draftOf = (p: CompanyProfile): Draft => ({
   reaOffice: p.reaOffice ?? '',
   reaNumber: p.reaNumber ?? '',
 });
-const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
 
 /** Какво да поправи човек, по поле; PEC е имейл. Непознато поле → общото съобщение. */
 const FIX: Partial<Record<Field, MessageKey>> = {
@@ -115,7 +115,12 @@ export function CompanySettings() {
       });
     } catch (e) {
       setError(true);
-      setFailure(errorKey(e));
+      // Имейлът или PEC-ът може да е единственият контакт за правата в информацията за Presenze.
+      setFailure(
+        e instanceof ApiError && e.code === 'INFO_CONTACT_MISSING'
+          ? 'company.err.INFO_CONTACT_MISSING'
+          : errorKey(e),
+      );
       if (e instanceof ApiError) setInvalid(new Set(e.fields.filter(isField)));
       setRejected((n) => n + 1);
     }

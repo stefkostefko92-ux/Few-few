@@ -109,7 +109,7 @@ export interface SeedUser {
 
 export interface SeedCompany {
   id: string;
-  users: Record<Exclude<Role, 'DRIVER'>, SeedUser>;
+  users: Record<Exclude<Role, 'DRIVER' | 'PAYROLL'>, SeedUser>;
   driverUser: SeedUser;
   drivers: { id: string }[];
   vehicleId: string;

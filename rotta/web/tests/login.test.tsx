@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/App';
 import { ME, mockServer, renderWithQuery } from './helpers';
@@ -131,4 +132,31 @@ test('M24: from the code step there is a way back; a new setup shows the key to 
   await user.click(screen.getByRole('button', { name: 'Torna indietro' }));
   expect(await screen.findByLabelText('Email')).toHaveValue('giulia@trasporti.it');
   expect(screen.getByLabelText('Password')).toHaveValue('');
+});
+
+test('a new sign-in drops everything the previous session left in the cache', async () => {
+  let signedIn = false;
+  mockServer({
+    'GET /me': () =>
+      signedIn ? { status: 200, json: ME } : { status: 401, json: { error: 'UNAUTHORIZED' } },
+    'POST /auth/login': () => {
+      signedIn = true;
+      return { status: 200, json: { status: 'OK' } };
+    },
+    'GET /board': () => ({ status: 200, json: { date: '2026-12-02', live: true, trips: [] } }),
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // The expired session of another user, maybe of another company, on the same office computer.
+  qc.setQueryData(['drivers'], [{ id: 'd-a', firstName: 'Anna' }]);
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={qc}>
+      <App />
+    </QueryClientProvider>,
+  );
+  await user.type(await screen.findByLabelText('Email'), 'giulia@trasporti.it');
+  await user.type(screen.getByLabelText('Password'), 'una-password-lunga');
+  await user.click(screen.getByRole('button', { name: 'Accedi' }));
+  expect(await screen.findByText('Trasporti Esempio Srl')).toBeInTheDocument();
+  expect(qc.getQueryData(['drivers'])).toBeUndefined();
 });

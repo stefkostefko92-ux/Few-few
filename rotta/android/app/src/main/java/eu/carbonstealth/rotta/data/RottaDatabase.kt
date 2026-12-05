@@ -10,9 +10,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         TripEntity::class, StopEntity::class, ParcelEntity::class, OutboxOp::class, ProofEntity::class,
-        TrackEntity::class, TrackSessionEntity::class, MessageEntity::class,
+        TrackEntity::class, TrackSessionEntity::class, MessageEntity::class, HoursCacheEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class RottaDatabase : RoomDatabase() {
@@ -21,6 +21,7 @@ abstract class RottaDatabase : RoomDatabase() {
     abstract fun proofs(): ProofDao
     abstract fun track(): TrackDao
     abstract fun chat(): ChatDao
+    abstract fun hours(): HoursDao
 
     companion object {
         /** 1 → 2: the server time a fix may not precede (TrackSessionEntity.notBefore). */
@@ -96,8 +97,19 @@ abstract class RottaDatabase : RoomDatabase() {
             }
         }
 
+        /** 8 → 9: the last answer of the payroll hours, per month (inv. 48); the queue needs no new column. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `hours_cache` (`month` TEXT NOT NULL, `json` TEXT NOT NULL, " +
+                        "`savedAt` INTEGER NOT NULL, PRIMARY KEY(`month`))",
+                )
+            }
+        }
+
         val MIGRATIONS = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+            MIGRATION_8_9,
         )
 
         fun open(context: Context): RottaDatabase =

@@ -15,6 +15,8 @@ export const mapEn: Record<keyof typeof mapIt, string> = {
   'map.missing.retry': 'Search the addresses again',
   'map.missing.queued':
     '{n} addresses being searched: the map updates shortly. If a stop stays without a point, fix the address in the trip.',
+  'map.missing.queued.one':
+    '{n} address being searched: the map updates shortly. If the stop stays without a point, fix the address in the trip.',
   'map.missing.range': 'Only trips within 31 days of today can be searched again.',
   'map.missing.already':
     'These addresses were searched in the last 24 hours. If they are not found, correct them in the trip.',

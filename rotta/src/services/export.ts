@@ -6,6 +6,7 @@ import { decryptFile, encryptFile } from '../auth/crypto.js';
 import { buildTarGz, type TarFile } from '../export/tar.js';
 import { loadImage } from './attachments.js';
 import { readTachoFile } from '../tacho/store.js';
+import { kindOf, protocolOf } from '../payroll/absences.js';
 import { audit } from './audit.js';
 
 /**
@@ -62,6 +63,18 @@ export async function buildExport(
       reports,
       commesse,
       commessaStops,
+      transportContracts,
+      payrollConfig,
+      shiftPunches,
+      workAdjustments,
+      workMonths,
+      otherEmployerWeeks,
+      absenceRows,
+      trasfertaCorrections,
+      maintenanceRecords,
+      invoicePayments,
+      carriers,
+      carrierInvoices,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -117,7 +130,39 @@ export async function buildExport(
       db.report.findMany({ where, orderBy: { createdAt: 'asc' } }),
       db.commessa.findMany({ where, orderBy: [{ year: 'asc' }, { number: 'asc' }] }),
       db.commessaStop.findMany({ where, orderBy: [{ commessaId: 'asc' }, { seq: 'asc' }] }),
+      db.transportContract.findMany({
+        where,
+        orderBy: [{ customerId: 'asc' }, { validFrom: 'asc' }],
+      }),
+      // Часовете за заплатите и потвърдените месеци със снимките им (SPEC инв. 67, 91).
+      db.payrollConfig.findUnique({ where: { companyId } }),
+      db.shiftPunch.findMany({ where, orderBy: [{ driverId: 'asc' }, { at: 'asc' }] }),
+      db.workAdjustment.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
+      db.workMonth.findMany({
+        where,
+        orderBy: [{ driverId: 'asc' }, { month: 'asc' }],
+        include: { closes: { orderBy: { version: 'asc' } } },
+      }),
+      db.otherEmployerWeek.findMany({ where, orderBy: [{ driverId: 'asc' }, { monday: 'asc' }] }),
+      db.absence.findMany({ where, orderBy: [{ driverId: 'asc' }, { fromDate: 'asc' }] }),
+      // Поправките на командировките, и анулираните — с причината (SPEC инв. 93).
+      db.trasfertaCorrection.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
+      // Сервизът (SPEC инв. 94); снимките му са в `attachments` и в files/.
+      db.maintenanceRecord.findMany({ where, orderBy: [{ performedOn: 'asc' }, { id: 'asc' }] }),
+      // Плащанията, подизпълнителите и фактурите им (SPEC инв. 95).
+      db.invoicePayment.findMany({ where, orderBy: [{ invoiceId: 'asc' }, { paidOn: 'asc' }] }),
+      db.carrier.findMany({ where, orderBy: { name: 'asc' } }),
+      db.carrierInvoice.findMany({ where, orderBy: [{ issueDate: 'asc' }, { id: 'asc' }] }),
     ]);
+    // Отсъствията с разчетените вид и протокол (SPEC инв. 92): износът е за администратора, шифърът не му трябва.
+    const absences = absenceRows.map((row) => {
+      const { kindEnc: _kind, protocolEnc: _protocol, ...rest } = row;
+      return {
+        ...rest,
+        kind: kindOf(row, config.mediaKey),
+        protocol: protocolOf(row, config.mediaKey),
+      };
+    });
     const data = {
       format: 'rotta-export',
       version: 1,
@@ -151,6 +196,18 @@ export async function buildExport(
       reports,
       commesse,
       commessaStops,
+      transportContracts,
+      payrollConfig,
+      shiftPunches,
+      workAdjustments,
+      workMonths,
+      otherEmployerWeeks,
+      absences,
+      trasfertaCorrections,
+      maintenanceRecords,
+      invoicePayments,
+      carriers,
+      carrierInvoices,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

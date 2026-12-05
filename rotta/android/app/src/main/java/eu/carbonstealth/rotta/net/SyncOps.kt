@@ -87,7 +87,78 @@ sealed interface SyncOpDto {
         val stopId: String,
         val version: Int,
     ) : SyncOpDto
+
+    /** A punch of the shift (server inv. 91): the kind and the phone's time corrected by the server clock; no position. */
+    @Serializable
+    @SerialName("SHIFT_PUNCH")
+    data class ShiftPunch(
+        override val opId: String,
+        val kind: String,
+        val at: String,
+    ) : SyncOpDto
+
+    /** „Ho letto“ on the information before the first punch (server inv. 91). */
+    @Serializable
+    @SerialName("HOURS_INFO_ACK")
+    data class HoursInfoAck(
+        override val opId: String,
+        val version: String,
+        /** The revision of the text this app showed (`HoursInfoText.REV`); an older one is refused (server inv. 93). */
+        val textRev: Int,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("MONTH_CONFIRM")
+    data class MonthConfirm(
+        override val opId: String,
+        val month: String,
+        val version: Int,
+        val otherEmployer: Boolean,
+        /** Only with otherEmployer true: the hours for other employers, per week (art. 4 c. 4 D.Lgs. 234/2007). */
+        val otherWeeks: List<OtherWeekDto>? = null,
+    ) : SyncOpDto
+
+    @Serializable
+    @SerialName("MONTH_DISPUTE")
+    data class MonthDispute(
+        override val opId: String,
+        val month: String,
+        val version: Int,
+        val note: String,
+    ) : SyncOpDto
+
+    /** Leave asked for (server inv. 92): FERIE, PERMESSO or EX_FESTIVITA; [minutes] only for part of one day. */
+    @Serializable
+    @SerialName("ABSENCE_REQUEST")
+    data class AbsenceRequest(
+        override val opId: String,
+        val kind: String,
+        val fromDate: String,
+        val toDate: String,
+        val minutes: Int? = null,
+    ) : SyncOpDto
+
+    /** Sickness or injury told to the office: the days and, if given, the certificate number — never a diagnosis. */
+    @Serializable
+    @SerialName("MALATTIA_NOTICE")
+    data class MalattiaNotice(
+        override val opId: String,
+        val kind: String,
+        val fromDate: String,
+        val toDate: String,
+        val protocol: String? = null,
+    ) : SyncOpDto
+
+    /** The driver withdraws an own request the office has not decided yet. */
+    @Serializable
+    @SerialName("ABSENCE_CANCEL")
+    data class AbsenceCancel(
+        override val opId: String,
+        val absenceId: String,
+    ) : SyncOpDto
 }
+
+@Serializable data class OtherWeekDto(val monday: String, val minutes: Int)
 
 @Serializable data class SyncBody(val ops: List<SyncOpDto>)
 

@@ -4,6 +4,7 @@ import type { Customer } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
 import { CustomerDialog } from '@/customers/CustomerDialog';
 import { PortalLink } from '@/customers/PortalLink';
+import { TransportContracts } from '@/customers/TransportContracts';
 import { useI18n } from '@/i18n/I18n';
 import { ImportRegistry } from '@/import/ImportRegistry';
 import { matches } from '@/lib/search';
@@ -17,11 +18,14 @@ export function Customers() {
   const { t } = useI18n();
   const me = useSession();
   const editable = can(me, 'DISPATCHER');
+  // The contract decides the fuel share on the invoice: MANAGER+, like the invoices (SPEC inv. 90).
+  const contracts = can(me, 'MANAGER');
   const customers = useCustomers();
   const [query, setQuery] = useState('');
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<{ customer?: Customer } | null>(null);
   const [portal, setPortal] = useState<{ id: string; name: string } | null>(null);
+  const [contractOf, setContractOf] = useState<Customer | null>(null);
 
   const all = customers.data ?? [];
   const shown = useMemo(
@@ -76,6 +80,16 @@ export function Customers() {
                     >
                       {t('portal.action')}
                     </Button>
+                    {contracts && (
+                      <Button
+                        small
+                        variant="ghost"
+                        icon="Description"
+                        onClick={() => setContractOf(c)}
+                      >
+                        {t('contracts.action')}
+                      </Button>
+                    )}
                     <Button
                       small
                       variant="ghost"
@@ -92,6 +106,9 @@ export function Customers() {
         </Panel>
       )}
       {portal && <PortalLink customer={portal} onClose={() => setPortal(null)} />}
+      {contractOf && (
+        <TransportContracts customer={contractOf} onClose={() => setContractOf(null)} />
+      )}
       {editing && (
         <CustomerDialog
           key={editing.customer?.id ?? 'new'}

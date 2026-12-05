@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { RegistryKind } from '@/import/templates';
-import { upload } from './client';
+import { csvBlob, upload } from './client';
 import { keys } from './queries';
 
 /** Пренасянето от друг софтуер (SPEC инв. 82): проверка с избраните колони, после внос. */
@@ -26,7 +26,6 @@ export type RegistryDryRun = z.infer<typeof RegistryDryRun>;
 const RegistryResult = z.object({ created: z.number(), existing: z.number() });
 export type RegistryResult = z.infer<typeof RegistryResult>;
 
-const csv = (text: string) => new Blob([text], { type: 'text/csv' });
 /** Колоните по позиция: ключ на поле или празно (пропусни) — `?columns=`. */
 const query = (columns: readonly (string | null)[] | null) =>
   columns ? `columns=${encodeURIComponent(columns.map((c) => c ?? '').join(','))}` : '';
@@ -38,7 +37,7 @@ export const checkRegistryImport = (
 ) =>
   upload(
     `/import/${kind}?dryRun=1${columns ? `&${query(columns)}` : ''}`,
-    csv(text),
+    csvBlob(text),
     RegistryDryRun,
   );
 
@@ -53,7 +52,11 @@ export function useRegistryImport(kind: RegistryKind) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ text, columns }: { text: string; columns: readonly (string | null)[] | null }) =>
-      upload(`/import/${kind}${columns ? `?${query(columns)}` : ''}`, csv(text), RegistryResult),
+      upload(
+        `/import/${kind}${columns ? `?${query(columns)}` : ''}`,
+        csvBlob(text),
+        RegistryResult,
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: REFRESH[kind] }),
   });
 }

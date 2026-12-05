@@ -13,6 +13,8 @@ export const COMMESSA_TYPE = 'text/rotta-commessa';
 export interface PlanStatus {
   tone: 'ok' | 'error';
   text: string;
+  /** Шофьорът отсъства в деня (инв. 92): само предупреждение, курсът е записан. */
+  warn?: string;
 }
 
 type Move = { date?: string; driverId?: string | null; startMinute?: number | null };
@@ -21,7 +23,11 @@ type Move = { date?: string; driverId?: string | null; startMinute?: number | nu
  * Действията в плана на деня (SPEC инв. 85): commessa върху шофьор и час, курс към друг час, шофьор или ден.
  * При друг шофьор курсът взима неговия камион по разпределението (инв. 77), ако има такъв.
  */
-export function usePlanner(day: string) {
+export function usePlanner(
+  day: string,
+  /** Името на шофьора, ако отсъства в деня; иначе null. */
+  absentName: (driverId: string, date: string) => string | null = () => null,
+) {
   const { t } = useI18n();
   const plan = usePlanCommesse();
   const move = useMoveTrip();
@@ -42,7 +48,11 @@ export function usePlanner(day: string) {
       {
         onSuccess: (r) => {
           const key = r.created ? 'plan.created' : 'plan.added';
-          setStatus({ tone: 'ok', text: t(key, { code: c.code, name: nameOf(r.trip.driver) }) });
+          const name = nameOf(r.trip.driver);
+          const warn = r.warnings.includes('DRIVER_ABSENT')
+            ? t('plan.absentWarn', { name })
+            : undefined;
+          setStatus({ tone: 'ok', text: t(key, { code: c.code, name }), warn });
           done?.();
         },
         onError: (e) => {
@@ -69,7 +79,12 @@ export function usePlanner(day: string) {
     move.mutate(
       { id: trip.id, ...patch },
       {
-        onSuccess: () => setStatus({ tone: 'ok', text: t('plan.moved') }),
+        onSuccess: () => {
+          const driverId = to.driverId === undefined ? trip.driverId : to.driverId;
+          const away = driverId ? absentName(driverId, to.date ?? trip.date.slice(0, 10)) : null;
+          const warn = away ? t('plan.absentWarn', { name: away }) : undefined;
+          setStatus({ tone: 'ok', text: t('plan.moved'), warn });
+        },
         onError: (e) => setStatus({ tone: 'error', text: commessaError(e, t) }),
       },
     );

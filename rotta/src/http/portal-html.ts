@@ -1,18 +1,11 @@
 import type { PortalView } from '../domain/portal-view.js';
+import { esc } from '../domain/html.js';
 import { PORTAL_LANGS, PORTAL_TEXT, type PortalLang } from './portal-text.js';
 
 /**
  * Страницата на портала за възложителя (SPEC инв. 73), рендирана на сървъра: без JavaScript, стилът е с nonce
  * (CSP), всеки текст е екраниран. Езикът е от portalLang (`?lang=`, иначе it), с превключвател.
  */
-export const esc = (s: string): string =>
-  s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
 export const HEX = /^#[0-9A-F]{6}$/;
 export const DEFAULT_ACCENT = '#1A5FB4';
 

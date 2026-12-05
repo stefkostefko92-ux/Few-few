@@ -5,6 +5,7 @@ import { useActiveAssignments } from '@/api/assignments';
 import { useDrivers, useFleet, useSaveFleet, type FleetKind } from '@/api/queries';
 import { Assignments } from '@/fleet/Assignments';
 import { todayIso } from '@/lib/format';
+import { parseMassKg, vehicleFuelClass } from '@/lib/fuel';
 import { matches } from '@/lib/search';
 import type { Vehicle } from '@/api/schemas';
 import { can, useSession } from '@/app/session';
@@ -23,7 +24,7 @@ const PLATE = /^[A-Z0-9 -]{2,15}$/;
 
 /** Влекачи и ремаркета: регистрационен номер и описание. */
 export function Fleet() {
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const me = useSession();
   const editable = can(me, 'DISPATCHER');
   const [kind, setKind] = useState<FleetKind>('vehicles');
@@ -33,9 +34,13 @@ export function Fleet() {
   const [editing, setEditing] = useState<Partial<Vehicle> | null>(null);
   const [plate, setPlate] = useState('');
   const [description, setDescription] = useState('');
+  const [mass, setMass] = useState('');
   const [error, setError] = useState<MessageKey | null>(null);
   const [tried, setTried] = useState(false);
   const plateOk = PLATE.test(plate.trim());
+  const trucks = kind === 'vehicles';
+  const massKg = parseMassKg(mass);
+  const massOk = !trucks || !mass.trim() || massKg !== null;
   const [drivingOf, setDrivingOf] = useState<{ id: string; plate: string } | null>(null);
   const active = useActiveAssignments(todayIso());
   const drivers = useDrivers();
@@ -57,6 +62,7 @@ export function Fleet() {
     setEditing(v);
     setPlate(v.plate ?? '');
     setDescription(v.description ?? '');
+    setMass(v.massKg ? String(v.massKg) : '');
     setError(null);
     setTried(false);
   };
@@ -64,12 +70,13 @@ export function Fleet() {
     e.preventDefault();
     setTried(true);
     setError(null);
-    if (!plateOk) return;
+    if (!plateOk || !massOk) return;
     try {
       await save.mutateAsync({
         ...(editing?.id ? { id: editing.id } : {}),
         plate: plate.trim(),
         description: description.trim() || null,
+        ...(trucks ? { massKg } : {}),
       });
       setEditing(null);
     } catch (err) {
@@ -125,6 +132,12 @@ export function Fleet() {
                 <span className="num w-32 shrink-0 font-bold tracking-wide">{v.plate}</span>
                 <span className="min-w-[160px] flex-1 text-ink-2">
                   {v.description ?? ''}
+                  {trucks && vehicleFuelClass(v.massKg) && (
+                    <span className="num block text-[13px] text-ink-3">
+                      {v.massKg?.toLocaleString(tag)} kg ·{' '}
+                      {t('fuel.class', { cls: vehicleFuelClass(v.massKg) ?? '' })}
+                    </span>
+                  )}
                   {kind === 'vehicles' && (
                     <span className="block text-[13px] text-ink-3">
                       {(() => {
@@ -182,6 +195,23 @@ export function Fleet() {
             maxLength={200}
             onChange={(e) => setDescription(e.target.value)}
           />
+          {trucks && (
+            <TextField
+              label={t('fleet.massKg')}
+              inputMode="numeric"
+              maxLength={6}
+              className="num"
+              autoComplete="off"
+              hint={
+                massKg !== null
+                  ? `${t('fuel.class', { cls: vehicleFuelClass(massKg) ?? '' })}. ${t('fleet.massHint')}`
+                  : t('fleet.massHint')
+              }
+              error={tried && !massOk ? t('fleet.err.massKg') : null}
+              value={mass}
+              onChange={(e) => setMass(e.target.value)}
+            />
+          )}
           {error && <Notice tone="error">{t(error)}</Notice>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setEditing(null)}>

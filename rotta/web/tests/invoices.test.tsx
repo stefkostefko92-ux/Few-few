@@ -30,6 +30,11 @@ const draft = {
   issuedAt: null,
   sentAt: null,
   paidAt: null,
+  dueCents: 0,
+  paidCents: 0,
+  outstandingCents: 0,
+  payments: [] as { id: string; paidOn: string; amountCents: number; note: string | null }[],
+  warnings: [] as string[],
   lines: [
     {
       id: 'l1',
@@ -42,8 +47,11 @@ const draft = {
       natura: null,
       legalRef: null,
       regime: 'IVA22',
+      fuelClass: null as string | null,
+      fuel: null as Record<string, unknown> | null,
     },
   ],
+  fuelPending: false,
   problems: [] as string[],
 };
 const page = () =>
@@ -111,6 +119,7 @@ test('a draft is saved with whole cents and issued after confirmation', async ()
       quantity: 1,
       unitPriceCents: 45_050,
       regime: 'IVA22',
+      fuelClass: null,
     },
   ]);
   expect(screen.getByRole('link', { name: 'Scarica il file XML (FatturaPA)' })).toHaveAttribute(
@@ -160,4 +169,24 @@ test('an incomplete line is marked and nothing is sent (M24)', async () => {
   expect(await screen.findByText(/Un importo fino a 50.000/)).toBeInTheDocument();
   expect(price).toHaveAttribute('aria-invalid', 'true');
   expect(server.calls.some((c) => c.key === 'PUT /invoices/i1')).toBe(false);
+});
+
+test('an empty due date follows the customer terms; one before the invoice date is refused (M32 review)', async () => {
+  const auto = { ...draft, termsDueDate: '2027-01-31', warnings: [] as string[] };
+  mockServer({
+    'GET /invoices/i1': () => ({ status: 200, json: { invoice: auto } }),
+    'PUT /invoices/i1': () => ({ status: 400, json: { error: 'DUE_BEFORE_ISSUE' } }),
+  });
+  page();
+  expect(
+    await screen.findByText(/Vuota: 31 gennaio 2027 secondo le condizioni/),
+  ).toBeInTheDocument();
+  // A new invoice date moves the terms date on save: the old one is no longer shown.
+  const issueDate = screen.getByLabelText(/Data della fattura/);
+  await userEvent.clear(issueDate);
+  await userEvent.type(issueDate, '2026-12-03');
+  expect(screen.queryByText(/31 gennaio 2027/)).toBeNull();
+  await userEvent.type(screen.getByLabelText(/Scadenza/), '2026-12-01');
+  await userEvent.click(screen.getByRole('button', { name: 'Salva la bozza' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('precedere la data della fattura');
 });

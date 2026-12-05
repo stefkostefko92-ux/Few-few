@@ -47,8 +47,10 @@ export async function geocode(cfg: GeocoderConfig, a: Address): Promise<GeocodeR
     no_record: '1',
     language: 'it',
   });
+  // Ключът е в адреса: пренасочване би го изпратило другаде (прегледът 05.12.2026).
   const res = await fetch(`${cfg.url}?${params.toString()}`, {
     signal: AbortSignal.timeout(10_000),
+    redirect: 'error',
   });
   if (res.status === 402 || res.status === 401 || res.status === 403) return 'STOP';
   if (!res.ok) throw new Error(`OpenCage ${res.status}`);

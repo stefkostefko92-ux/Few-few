@@ -11,6 +11,7 @@ import {
 } from '@/api/invoices';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
+import { dayLabel } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { SelectField, TextField } from '@/ui/Field';
@@ -24,7 +25,7 @@ import { Totals } from './Totals';
  * да се монтира отново, затова „Bozza salvata“ и грешката от издаването остават видими.
  */
 export function DraftForm({ inv }: { inv: Invoice }) {
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const navigate = useNavigate();
   const save = useSaveInvoice();
   const issue = useIssueInvoice();
@@ -56,6 +57,16 @@ export function DraftForm({ inv }: { inv: Invoice }) {
     setLines(next.lines.map(lineOf));
     setTried(false);
   };
+  // Empty due date: the customer terms give it at issue; shown only while the dates are the saved ones.
+  const unchangedDates = f.dueDate === (inv.dueDate ?? '') && f.issueDate === inv.issueDate;
+  const dueHint =
+    f.dueDate || !unchangedDates
+      ? undefined
+      : inv.termsDueDate
+        ? t('invoice.dueAuto', {
+            date: dayLabel(inv.termsDueDate, tag, { weekday: undefined, year: 'numeric' }),
+          })
+        : t('invoice.dueNone');
   const edit = (patch: Partial<typeof f>) => {
     setSaved(false);
     setF({ ...f, ...patch });
@@ -87,6 +98,7 @@ export function DraftForm({ inv }: { inv: Invoice }) {
           type="date"
           min={f.issueDate || undefined}
           className="num"
+          hint={dueHint}
           value={f.dueDate}
           onChange={(e) => edit({ dueDate: e.target.value })}
         />
@@ -134,6 +146,12 @@ export function DraftForm({ inv }: { inv: Invoice }) {
             <span className="block text-[13px] text-ink-2">{t('invoice.splitPaymentHint')}</span>
           </span>
         </label>
+        {/* The server's warning is for the saved dates (SPEC inv. 95). */}
+        {inv.warnings.includes('DUE_OVER_60') && unchangedDates && (
+          <div className="md:col-span-4">
+            <Notice>{t('pay.warn.DUE_OVER_60')}</Notice>
+          </div>
+        )}
       </Panel>
       <Panel className="p-6">
         <h2 className="mb-1 text-lg font-bold">{t('invoice.lines')}</h2>

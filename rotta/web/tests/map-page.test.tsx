@@ -173,7 +173,7 @@ test('the stops without coordinates are listed and a dispatcher can search them 
   expect(screen.getByRole('link', { name: 'Viaggio BO-1' })).toHaveAttribute('href', '/viaggi/t1');
 
   await userEvent.click(screen.getByRole('button', { name: 'Cerca di nuovo gli indirizzi' }));
-  expect(await screen.findByText(/1 indirizzi in ricerca/)).toBeInTheDocument();
+  expect(await screen.findByText(/1 indirizzo in ricerca/)).toBeInTheDocument();
   expect(calls.find((c) => c.key === 'POST /map/geocode')?.body).toEqual({ date: todayIso() });
 
   await userEvent.click(screen.getByRole('button', { name: 'Cerca di nuovo gli indirizzi' }));

@@ -4,6 +4,8 @@ import { requireReauth } from '../../auth/reauth.js';
 import { isValidLiveViewRoles, ROLES } from '../../domain/roles.js';
 import { ACCESS_PURPOSES } from '../../domain/track.js';
 import { SAMPLING_SECONDS } from '../../domain/tracking.js';
+import { loadPayrollSettings, lockPayrollSettings } from '../../payroll/config.js';
+import { forbidsDisciplinary } from '../../payroll/disciplinary.js';
 import { audit } from '../../services/audit.js';
 import { closeSessions } from '../../services/devices.js';
 import { loadProfile, profileView } from '../../services/tracking.js';
@@ -88,6 +90,14 @@ export function complianceRoutes(deps: AppDeps): Router {
       if (!doc) throw badRequest('LEGAL_DOCUMENT_REQUIRED');
     }
 
+    // CCNL Logistica, чл. 11 septies, ал. 3: сателитните уреди не служат за дисциплинарни мерки (SPEC инв. 91).
+    if (
+      body.disciplinaryUse &&
+      forbidsDisciplinary(await loadPayrollSettings(deps.db, companyId))
+    ) {
+      throw badRequest('CCNL_FORBIDS_DISCIPLINARY');
+    }
+
     const now = nowOf(deps);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, body.password, body.totpCode, now);
 
@@ -111,6 +121,11 @@ export function complianceRoutes(deps: AppDeps): Router {
       updatedById: o.userId,
     };
     const saved = await deps.db.$transaction(async (tx) => {
+      // Същата проверка след заключването: CCNL може да е сменен междувременно (SPEC инв. 91).
+      await lockPayrollSettings(tx, companyId);
+      if (body.disciplinaryUse && forbidsDisciplinary(await loadPayrollSettings(tx, companyId))) {
+        throw badRequest('CCNL_FORBIDS_DISCIPLINARY');
+      }
       const before = await tx.complianceProfile.findUnique({ where: { companyId } });
       // От кога важи дисциплинарната употреба: повторен запис не я мести, изключването я маха (инв. 83).
       const disciplinarySince = body.disciplinaryUse

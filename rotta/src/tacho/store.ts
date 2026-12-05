@@ -1,8 +1,9 @@
 import { mkdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import type { AppConfig } from '../config.js';
 import { decryptFile, encryptFile, sha256Hex } from '../auth/crypto.js';
+import { isUniqueViolation } from '../db-errors.js';
 import { addDays, REPEAT_DEFAULT, romeDate } from '../domain/deadlines.js';
 import { audit } from '../services/audit.js';
 import { parseDriverCard, type CardData } from './card.js';
@@ -91,7 +92,7 @@ export async function importCard(
     })
     .catch((e: unknown) => {
       // Два еднакви файла едновременно: вторият е „вече внесен“, не 500.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      if (isUniqueViolation(e)) {
         throw new AlreadyImported();
       }
       throw e;

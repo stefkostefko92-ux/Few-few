@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
-import { CustomerBody, CustomerIds, VehicleBody } from '../../domain/registry-schemas.js';
+import {
+  CustomerBody,
+  CustomerIds,
+  TruckBody,
+  VehicleBody,
+} from '../../domain/registry-schemas.js';
 import { audit, diff } from '../../services/audit.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
-
-const isUnique = (e: unknown): boolean =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 export function registryRoutes(deps: AppDeps): Router {
   const r = Router();
@@ -17,6 +18,7 @@ export function registryRoutes(deps: AppDeps): Router {
   for (const kind of ['vehicles', 'trailers'] as const) {
     const model = kind === 'vehicles' ? deps.db.vehicle : deps.db.trailer;
     const entity = kind === 'vehicles' ? 'Vehicle' : 'Trailer';
+    const Body = kind === 'vehicles' ? TruckBody : VehicleBody;
 
     r.get(`/${kind}`, requireRole('VIEWER'), async (_req, res) => {
       const items = await (model as typeof deps.db.vehicle).findMany({
@@ -28,7 +30,7 @@ export function registryRoutes(deps: AppDeps): Router {
 
     r.post(`/${kind}`, requireRole('DISPATCHER'), async (req, res) => {
       const companyId = companyOf(res);
-      const body = parse(VehicleBody, req.body);
+      const body = parse(Body, req.body);
       try {
         const item = await (model as typeof deps.db.vehicle).create({
           data: { ...body, companyId },
@@ -42,18 +44,14 @@ export function registryRoutes(deps: AppDeps): Router {
         });
         res.status(201).json({ item });
       } catch (e) {
-        if (isUnique(e)) throw conflict('PLATE_EXISTS');
-        throw e;
+        conflictOnUnique('PLATE_EXISTS')(e);
       }
     });
 
     r.patch(`/${kind}/:id`, requireRole('DISPATCHER'), async (req, res) => {
       const companyId = companyOf(res);
       const id = uuidParam(req);
-      const body = parse(
-        VehicleBody.partial().extend({ active: z.boolean().optional() }),
-        req.body,
-      );
+      const body = parse(Body.partial().extend({ active: z.boolean().optional() }), req.body);
       const found = await (model as typeof deps.db.vehicle).findFirst({ where: { id, companyId } });
       if (!found) throw notFound();
       try {
@@ -68,8 +66,7 @@ export function registryRoutes(deps: AppDeps): Router {
         });
         res.json({ item });
       } catch (e) {
-        if (isUnique(e)) throw conflict('PLATE_EXISTS');
-        throw e;
+        conflictOnUnique('PLATE_EXISTS')(e);
       }
     });
   }

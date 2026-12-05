@@ -73,7 +73,13 @@ const invoice = (id: string, number: string, customer: string) => ({
   issuedAt: '2026-12-02T10:00:00.000Z',
   sentAt: null,
   paidAt: null,
+  dueCents: 0,
+  paidCents: 0,
+  outstandingCents: 0,
+  payments: [] as { id: string; paidOn: string; amountCents: number; note: string | null }[],
+  warnings: [] as string[],
   lines: [],
+  fuelPending: false,
   problems: [],
 });
 
@@ -238,6 +244,8 @@ test('margins: the tables filter, the period totals stay', async () => {
           marginCents: 20_000,
         },
         byCustomer: [cust('t1', 'Ceramiche', 10_000), cust('t2', 'Logistica', 20_000)],
+        byVehicle: [],
+        trailers: [],
         truncated: false,
       },
     }),

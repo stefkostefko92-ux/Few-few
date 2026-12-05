@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { BillingConfig } from '@/master/BillingConfig';
 import { Companies } from '@/master/Companies';
+import { FuelIncidence } from '@/master/FuelIncidence';
 import { Integrations } from '@/master/Integrations';
 import { Payments } from '@/master/Payments';
 import { Plans } from '@/master/Plans';
@@ -12,9 +13,13 @@ import { PageHeader } from '@/ui/Page';
 
 /** Мастър панелът на платформата (SPEC инв. 63–66) — само за платформения админ. */
 
-const TABS: { id: 'companies' | 'payments' | 'integrations' | 'releases'; label: MessageKey }[] = [
+const TABS: {
+  id: 'companies' | 'payments' | 'fuel' | 'integrations' | 'releases';
+  label: MessageKey;
+}[] = [
   { id: 'companies', label: 'master.tab.companies' },
   { id: 'payments', label: 'master.tab.payments' },
+  { id: 'fuel', label: 'master.tab.fuel' },
   { id: 'integrations', label: 'master.tab.integrations' },
   { id: 'releases', label: 'master.tab.releases' },
 ];
@@ -70,6 +75,8 @@ export function Master() {
             <BillingConfig />
             <TermsConfig />
           </div>
+        ) : tab === 'fuel' ? (
+          <FuelIncidence />
         ) : tab === 'integrations' ? (
           <Integrations />
         ) : (

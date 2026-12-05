@@ -1,9 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { assertXsd } from './xsd.js';
 import {
   amount,
   buildFatturaPA,
@@ -20,30 +17,6 @@ import {
 import { defaultRegime, regimeLine } from '../src/invoicing/vat.js';
 
 /** Електронната фактура FatturaPA (SPEC инв. 71): XML по XSD v1.2.2, суми в цели центове. */
-
-const XSD = join(
-  import.meta.dirname,
-  'fixtures/fatturapa/Schema_del_file_xml_FatturaPA_v1.2.2.xsd',
-);
-let xmllint = true;
-try {
-  execFileSync('xmllint', ['--version'], { stdio: 'ignore' });
-} catch {
-  xmllint = false;
-}
-
-function assertValid(xml: string): void {
-  if (!xmllint) return;
-  const dir = mkdtempSync(join(tmpdir(), 'fpa-'));
-  const file = join(dir, 'f.xml');
-  writeFileSync(file, xml);
-  try {
-    execFileSync('xmllint', ['--noout', '--nonet', '--schema', XSD, file], { stdio: 'pipe' });
-  } catch (e) {
-    const err = e as { stderr?: Buffer };
-    assert.fail(`XSD: ${err.stderr?.toString() ?? String(e)}`);
-  }
-}
 
 const cedente: Cedente = {
   name: 'Trasporti Alfa S.r.l.',
@@ -175,7 +148,7 @@ test('71: ДДС номер → държава и код; номер на изп
 
 test('71: XML за италиански възложител — валиден по XSD, с код на получателя и плащане', () => {
   const xml = buildFatturaPA(doc(), cedente, italian);
-  assertValid(xml);
+  assertXsd(xml);
   assert.match(xml, /<FormatoTrasmissione>FPR12<\/FormatoTrasmissione>/);
   assert.match(xml, /<CodiceDestinatario>M5UXCR1<\/CodiceDestinatario>/);
   assert.match(xml, /<IdTrasmittente><IdPaese>IT<\/IdPaese><IdCodice>01234567890<\/IdCodice>/);
@@ -205,7 +178,7 @@ test('71: XML за чуждестранен възложител — XXXXXXX, CA
     cedente,
     french,
   );
-  assertValid(xml);
+  assertXsd(xml);
   assert.match(xml, /<CodiceDestinatario>XXXXXXX<\/CodiceDestinatario>/);
   assert.match(xml, /<CAP>00000<\/CAP>/);
   const buyer = /<CessionarioCommittente>[^]*?<\/CessionarioCommittente>/.exec(xml)?.[0] ?? '';
@@ -228,7 +201,7 @@ test('71: PEC вместо код → 0000000 + PECDestinatario; липсващ�
     sdiCode: null,
     pec: 'amministrazione@pec.example.it',
   });
-  assertValid(xml);
+  assertXsd(xml);
   assert.match(xml, /<CodiceDestinatario>0000000<\/CodiceDestinatario>/);
   assert.match(xml, /<PECDestinatario>amministrazione@pec.example.it<\/PECDestinatario>/);
 
@@ -286,7 +259,7 @@ test('71: основанието следва датата — DPR 633/72 до 3
 
 test('71: split payment (чл. 17-ter) → EsigibilitaIVA „S“, плаща се само основата', () => {
   const xml = buildFatturaPA(doc({ splitPayment: true }), cedente, italian);
-  assertValid(xml);
+  assertXsd(xml);
   assert.match(xml, /<EsigibilitaIVA>S<\/EsigibilitaIVA>/);
   assert.match(xml, /<ImportoPagamento>500.50<\/ImportoPagamento>/);
   assert.match(xml, /<ImportoTotaleDocumento>610.61<\/ImportoTotaleDocumento>/);
