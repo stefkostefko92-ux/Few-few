@@ -1,11 +1,12 @@
 import { buildZip } from '../../export/zip.js';
 import { datesBetween, lastDayOf } from '../../domain/worktime/time.js';
-import type { PayCodes } from '../items.js';
+import { trasfertaItemOf, type PayCodes } from '../items.js';
 import { byName, vociOf, type PayrollExport } from './csv.js';
 
 /**
  * XLSX за консултанта (SPEC инв. 91): лист „Mese“ — шофьори × дни с работните часове; лист „Voci“ — същото като
- * CSV-то. Собствен минимален SpreadsheetML (ECMA-376), вградени низове, без формули и без зависимост.
+ * CSV-то; лист „Trasferte“ (инв. 93) — командировъчните дни с предложението. Собствен минимален SpreadsheetML
+ * (ECMA-376), вградени низове, без формули и без зависимост.
  */
 
 export const esc = (s: string): string =>
@@ -55,7 +56,7 @@ function sheet(rows: Cell[][]): string {
   );
 }
 
-const CONTENT_TYPES =
+const contentTypes = (third: boolean): string =>
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -63,7 +64,9 @@ const CONTENT_TYPES =
   '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
   '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
   '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
-  '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+  (third
+    ? '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    : '') +
   '</Types>';
 
 const ROOT_RELS =
@@ -72,19 +75,22 @@ const ROOT_RELS =
   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
   '</Relationships>';
 
-const WORKBOOK =
+const workbook = (third: boolean): string =>
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
   'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-  '<sheets><sheet name="Mese" sheetId="1" r:id="rId1"/><sheet name="Voci" sheetId="2" r:id="rId2"/></sheets>' +
-  '</workbook>';
+  '<sheets><sheet name="Mese" sheetId="1" r:id="rId1"/><sheet name="Voci" sheetId="2" r:id="rId2"/>' +
+  (third ? '<sheet name="Trasferte" sheetId="3" r:id="rId4"/>' : '') +
+  '</sheets></workbook>';
 
-const WORKBOOK_RELS =
+const SHEET_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet';
+const workbookRels = (third: boolean): string =>
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-  '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+  `<Relationship Id="rId1" Type="${SHEET_REL}" Target="worksheets/sheet1.xml"/>` +
+  `<Relationship Id="rId2" Type="${SHEET_REL}" Target="worksheets/sheet2.xml"/>` +
   '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+  (third ? `<Relationship Id="rId4" Type="${SHEET_REL}" Target="worksheets/sheet3.xml"/>` : '') +
   '</Relationships>';
 
 const STYLES =
@@ -122,14 +128,70 @@ export function payrollXlsx(data: PayrollExport, codes: PayCodes): Buffer {
     }
   }
 
+  const third = data.trasferte === true;
   const utf8 = (s: string): Buffer => Buffer.from(s, 'utf8');
   return buildZip([
-    { name: '[Content_Types].xml', data: utf8(CONTENT_TYPES) },
+    { name: '[Content_Types].xml', data: utf8(contentTypes(third)) },
     { name: '_rels/.rels', data: utf8(ROOT_RELS) },
-    { name: 'xl/workbook.xml', data: utf8(WORKBOOK) },
-    { name: 'xl/_rels/workbook.xml.rels', data: utf8(WORKBOOK_RELS) },
+    { name: 'xl/workbook.xml', data: utf8(workbook(third)) },
+    { name: 'xl/_rels/workbook.xml.rels', data: utf8(workbookRels(third)) },
     { name: 'xl/styles.xml', data: utf8(STYLES) },
     { name: 'xl/worksheets/sheet1.xml', data: utf8(sheet(grid)) },
     { name: 'xl/worksheets/sheet2.xml', data: utf8(sheet(voci)) },
+    ...(third
+      ? [{ name: 'xl/worksheets/sheet3.xml', data: utf8(sheet(trasferteRows(drivers, codes))) }]
+      : []),
   ]);
+}
+
+const yes = (b: boolean): string => (b ? 'Sì' : '');
+
+/** Листът „Trasferte“ (SPEC инв. 93): ден по ред, с перото и предложението по CCNL — не е сметка на данъка. */
+function trasferteRows(drivers: PayrollExport['drivers'], codes: PayCodes): Cell[][] {
+  const rows: Cell[][] = [
+    [
+      'Matricola',
+      'Cognome',
+      'Nome',
+      'Data',
+      'Ore fuori sede',
+      "Ore all'estero",
+      'Paesi',
+      'Pernottamento',
+      'Fascia',
+      'Codice',
+      'Importo proposto (EUR)',
+      'Regime',
+      'Pasto fornito',
+      'Alloggio fornito',
+      'Pasto in sede',
+      'Rettificato',
+      'Segnalazioni',
+    ],
+  ];
+  for (const d of drivers) {
+    for (const t of [...(d.trasferte ?? [])].sort((a, b) => a.date.localeCompare(b.date))) {
+      const item = trasfertaItemOf(t);
+      rows.push([
+        d.payrollCode ?? '',
+        d.lastName,
+        d.firstName,
+        t.date,
+        hours(t.awayMin),
+        t.abroadMin === null ? null : hours(t.abroadMin),
+        t.countries.join(' '),
+        yes(t.overnight),
+        t.band ? t.band.slice(1).replace('_', '–') : '',
+        item ? codes[item] : '',
+        t.amountCents === null ? null : t.amountCents / 100,
+        t.regime,
+        yes(t.mealProvided),
+        yes(t.lodgingProvided),
+        yes(t.mealAtBase),
+        yes(t.corrected),
+        t.warnings.join(' '),
+      ]);
+    }
+  }
+  return rows;
 }

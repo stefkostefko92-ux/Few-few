@@ -157,6 +157,8 @@ const PAYROLL_READ = [
   /^\/payroll\/drivers\/[^/]+\/months\/[^/]+$/,
   /^\/payroll\/drivers\/[^/]+\/months\/[^/]+\/pdf$/,
   /^\/payroll\/absences$/,
+  // Командировките (SPEC инв. 93) — четене на деня на служителя.
+  /^\/payroll\/drivers\/[^/]+\/months\/[^/]+\/trasferte$/,
 ];
 
 /** Веднага след сесията: ролята PAYROLL стига само до списъка по-горе; всичко друго → 403 (allowlist). */

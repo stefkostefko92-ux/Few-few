@@ -10,7 +10,8 @@ import {
 } from '../../domain/worktime/compute.js';
 import { loadPayrollSettings } from '../../payroll/config.js';
 import { latestSnapshot } from '../../payroll/close.js';
-import { currentClose, monthDrivers, parseSnapshot, worktimeInputs } from '../../payroll/data.js';
+import { monthDrivers, worktimeInputs } from '../../payroll/data.js';
+import { currentClose, parseSnapshot } from '../../payroll/snapshot.js';
 import { monthOtherWeeks } from '../../payroll/driver-month.js';
 import { audit, auditMany } from '../../services/audit.js';
 import { notFound, uuidParam } from '../errors.js';
@@ -21,6 +22,7 @@ import { payrollAbsenceRoutes } from './payroll-absences.js';
 import { payrollCloseRoutes } from './payroll-close.js';
 import { payrollEditRoutes } from './payroll-edit.js';
 import { payrollExportRoutes } from './payroll-export.js';
+import { payrollTrasferteRoutes } from './payroll-trasferte.js';
 
 /** Presenze — месеците: решетката и денят на шофьора (SPEC инв. 91); затварянето е в payroll-close. */
 
@@ -240,5 +242,6 @@ export function payrollMonthRoutes(deps: AppDeps): Router {
   r.use(payrollEditRoutes(deps, on));
   r.use(payrollExportRoutes(deps, on));
   r.use(payrollAbsenceRoutes(deps, on));
+  r.use(payrollTrasferteRoutes(deps, on));
   return r;
 }

@@ -7,7 +7,9 @@ import { canonicalJson } from '../domain/worktime/snapshot.js';
 import { audit } from '../services/audit.js';
 import { configJson, type PayrollSettings } from './config.js';
 import { computeWorktime } from '../domain/worktime/compute.js';
-import { currentClose, lockMonth, parseSnapshot, worktimeInputs, type Snapshot } from './data.js';
+import { lockMonth, worktimeInputs } from './data.js';
+import { currentClose, parseSnapshot, type Snapshot } from './snapshot.js';
+import { liveTrasferte } from './trasferte.js';
 
 /** Затварянето на месеца и редът на отметките (SPEC инв. 91). */
 
@@ -39,6 +41,10 @@ export async function closeDriverMonth(
     driver.id,
   );
   if (!input) return false;
+  // Командировките (SPEC инв. 93) — само при включен модул и попълнено седалище.
+  const trasferte = settings.trasferte
+    ? await liveTrasferte(tx, companyId, driver.id, month, settings, now)
+    : null;
   const version = m.version + 1;
   const snapshot: Snapshot = {
     schema: 1,
@@ -52,6 +58,7 @@ export async function closeDriverMonth(
       payrollCode: driver.payrollCode,
     },
     config: configJson(settings),
+    ...(trasferte ? { trasferte } : {}),
     result: computeWorktime(input),
   };
   const json = canonicalJson(snapshot);

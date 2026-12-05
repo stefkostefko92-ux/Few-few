@@ -203,8 +203,9 @@ describe('часовете за заплатите — затваряне и и�
       'GET /payroll/months/:month/export.xlsx',
       'GET /payroll/drivers/:id/months/:month',
       'GET /payroll/drivers/:id/months/:month/pdf',
-      // Отсъствията (инв. 92): консултантът ги чете; модулът е изключен тук → 409, не 403.
+      // Отсъствията (инв. 92) и командировките (инв. 93): консултантът ги чете; модулите са изключени тук → 409.
       'GET /payroll/absences',
+      'GET /payroll/drivers/:id/months/:month/trasferte',
     ];
     const paths = officeRoutePaths(h);
     assert.ok(paths.length > 100, `маршрути: ${paths.length}`);

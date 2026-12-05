@@ -1,80 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { SessionProvider } from '@/app/session';
-import { I18nProvider } from '@/i18n/I18n';
 import { Settings } from '@/pages/Settings';
 import { PayrollSettings } from '@/settings/Payroll';
 import type { Me } from '@/api/schemas';
 import { ME, mockServer, renderWithQuery } from './helpers';
+import { BASE, CONFIG, INFO, wrap } from './payroll-settings-fixture';
 
 /** Impostazioni → Paghe (SPEC инв. 91): включва само OWNER с версията на договора; параметрите — ADMIN. */
 
 afterEach(() => vi.unstubAllGlobals());
-
-const BASE = {
-  ccnl: 'LOGISTICA_TRASPORTO_MERCI',
-  weeklyNormalMin: 2340,
-  nightFromMin: 1320,
-  nightToMin: 360,
-  patronDay: null,
-  useTacho: true,
-  useApp: true,
-  workDaysPerWeek: 5,
-  csvSeparator: ';',
-  decimalComma: true,
-  codes: {
-    ORDINARY: 'ORDINARY',
-    OVERTIME: 'OVERTIME',
-    NIGHT: 'NIGHT',
-    HOLIDAY: 'HOLIDAY',
-    SUNDAY: 'SUNDAY',
-    AVAILABLE: 'AVAILABLE',
-    FERIE: 'FERIE',
-    PERMESSO: 'PERMESSO',
-    EX_FESTIVITA: 'EX_FEST',
-    MALATTIA: 'MALATTIA',
-    INFORTUNIO: 'INFORTUNIO',
-    CONGEDO: 'CONGEDO',
-    ALTRO: 'ALTRO',
-  },
-};
-const INFO = {
-  infoContact: null,
-  infoDpo: null,
-  infoConsultant: null,
-  infoNoticeUrl: null,
-  attendanceDisciplinary: false,
-};
-const CONFIG = {
-  config: { ...BASE, ...INFO },
-  enabled: false,
-  acceptedContractVersion: null,
-  contractVersion: '2026-12.5',
-  hoursInfoVersion: '2026-12:0a1b2c3d',
-  info: {
-    version: '2026-12:0a1b2c3d',
-    controller: 'Trasporti Rossi S.r.l.',
-    address: 'Via Emilia 1, 40100 Bologna (BO)',
-    contact: 'trasporti@pec.test',
-    dpo: null,
-    consultant: null,
-    sources: { app: true, tacho: true },
-    disciplinary: false,
-    disciplinarySince: null,
-    retentionYears: 5,
-    noticeUrl: null,
-  },
-};
-
-const wrap = (me: Me, ui: React.ReactNode) => (
-  <I18nProvider locale="it">
-    <SessionProvider me={me}>
-      <MemoryRouter>{ui}</MemoryRouter>
-    </SessionProvider>
-  </I18nProvider>
-);
 
 test('the owner turns Presenze on only by accepting the agreement version, with password and code', async () => {
   const { calls } = mockServer({

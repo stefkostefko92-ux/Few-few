@@ -64,9 +64,13 @@ export const Me = z.object({
     .nullable()
     .optional(),
   /** Presenze (SPEC инв. 91): включен ли е модулът; стар сървър без полето → изключен. */
-  // Отсъствията (инв. 92) — табът „Assenze“ и знакът „Assente“ в „Piano“.
+  // Отсъствията (инв. 92) — табът „Assenze“ и знакът „Assente“ в „Piano“; командировките (инв. 93) — в месеца.
   payroll: z
-    .object({ enabled: z.boolean(), absences: z.boolean().default(false) })
+    .object({
+      enabled: z.boolean(),
+      absences: z.boolean().default(false),
+      trasferte: z.boolean().default(false),
+    })
     .nullable()
     .optional(),
   /** alertSound — звукът при сигнал от шофьор (SPEC инв. 81); стар сървър без полето → със звук. */

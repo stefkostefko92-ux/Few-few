@@ -52,6 +52,8 @@ data class HoursInfoDto(
     val noticeUrl: String? = null,
     /** The company records absences: the information says what is kept of them (android/SPEC inv. 49). */
     val absences: Boolean = false,
+    /** The company calculates business trips: the information says from what data (android/SPEC inv. 50). */
+    val trasferte: Boolean = false,
 )
 
 /** An older server without `sources` described both: the default keeps that text. */

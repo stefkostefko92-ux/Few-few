@@ -138,48 +138,49 @@ model Company {
   /// Всеки нов курс получава „Rientro in sede“; само при адрес (проверява API-то).
   autoReturn             Boolean   @default(false)
 
-  logo               CompanyLogo?
-  invites            OwnerInvite[]
-  payments           Payment[]
-  deadlines          Deadline[]
-  tachoFiles         TachoFile[]
-  invoices           Invoice[]
-  invoiceCounters    InvoiceCounter[]
-  tripCosts          TripCost[]
-  portalLinks        CustomerPortalLink[]
-  vehicleAssignments VehicleAssignment[]
-  deliveryChecks     DeliveryCheck[]
-  reports            Report[]
-  commesse           Commessa[]
-  commessaStops      CommessaStop[]
-  commessaCounters   CommessaCounter[]
-  transportContracts TransportContract[]
-  payrollConfig      PayrollConfig?
-  shiftPunches       ShiftPunch[]
-  workAdjustments    WorkAdjustment[]
-  workMonths         WorkMonth[]
-  otherEmployerWeeks OtherEmployerWeek[]
-  absences           Absence[]
-  memberships        Membership[]
-  supportGrants      SupportGrant[]
-  drivers            Driver[]
-  vehicles           Vehicle[]
-  trailers           Trailer[]
-  customers          Customer[]
-  trips              Trip[]
-  stops              Stop[]
-  parcels            Parcel[]
-  devices            Device[]
-  activations        ActivationCode[]
-  compliance         ComplianceProfile?
-  sessions           TrackingSession[]
-  positions          PositionSample[]
-  attachments        Attachment[]
-  exports            ExportJob[]
-  trackingLinks      TrackingLink[]
-  messages           Message[]
-  checklists         ChecklistTemplate[]
-  checklistRuns      ChecklistRun[]
+  logo                 CompanyLogo?
+  invites              OwnerInvite[]
+  payments             Payment[]
+  deadlines            Deadline[]
+  tachoFiles           TachoFile[]
+  invoices             Invoice[]
+  invoiceCounters      InvoiceCounter[]
+  tripCosts            TripCost[]
+  portalLinks          CustomerPortalLink[]
+  vehicleAssignments   VehicleAssignment[]
+  deliveryChecks       DeliveryCheck[]
+  reports              Report[]
+  commesse             Commessa[]
+  commessaStops        CommessaStop[]
+  commessaCounters     CommessaCounter[]
+  transportContracts   TransportContract[]
+  payrollConfig        PayrollConfig?
+  shiftPunches         ShiftPunch[]
+  workAdjustments      WorkAdjustment[]
+  workMonths           WorkMonth[]
+  otherEmployerWeeks   OtherEmployerWeek[]
+  absences             Absence[]
+  trasfertaCorrections TrasfertaCorrection[]
+  memberships          Membership[]
+  supportGrants        SupportGrant[]
+  drivers              Driver[]
+  vehicles             Vehicle[]
+  trailers             Trailer[]
+  customers            Customer[]
+  trips                Trip[]
+  stops                Stop[]
+  parcels              Parcel[]
+  devices              Device[]
+  activations          ActivationCode[]
+  compliance           ComplianceProfile?
+  sessions             TrackingSession[]
+  positions            PositionSample[]
+  attachments          Attachment[]
+  exports              ExportJob[]
+  trackingLinks        TrackingLink[]
+  messages             Message[]
+  checklists           ChecklistTemplate[]
+  checklistRuns        ChecklistRun[]
 }
 
 /// Настройките на платформата от мастър панела (SPEC инв. 63). Тайната е шифрована със SETTINGS_KEY и AAD = ключа.
@@ -451,6 +452,8 @@ model Driver {
   /// Версията на информацията за часовете, която шофьорът е потвърдил (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970).
   hoursInfoVersion String?
   hoursInfoAt      DateTime?
+  /// Трасфертист по договор (SPEC инв. 93) — решава консултантът; сменя само етикета на режима в износа.
+  trasfertista     Boolean    @default(false)
 
   company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -469,11 +472,12 @@ model Driver {
   messages      Message[]
   checklistRuns ChecklistRun[]
 
-  shiftPunches       ShiftPunch[]
-  workAdjustments    WorkAdjustment[]
-  workMonths         WorkMonth[]
-  otherEmployerWeeks OtherEmployerWeek[]
-  absences           Absence[]
+  shiftPunches         ShiftPunch[]
+  workAdjustments      WorkAdjustment[]
+  workMonths           WorkMonth[]
+  otherEmployerWeeks   OtherEmployerWeek[]
+  absences             Absence[]
+  trasfertaCorrections TrasfertaCorrection[]
 
   @@unique([companyId, payrollCode])
   @@index([companyId, lastName])
@@ -1573,6 +1577,12 @@ model PayrollConfig {
   absencesEnabledAt           DateTime?
   absencesEnabledById         String?   @db.Uuid
   absencesContractVersion     String?
+  /// Командировките (SPEC инв. 93): отделно включване, с действащата версия на договора; само при включен Presenze.
+  trasferteEnabledAt          DateTime?
+  trasferteEnabledById        String?   @db.Uuid
+  trasferteContractVersion    String?
+  /// Ставките на фирмата в евроцентове по лента: { it: [6–12, 12–18, 18–24], abroad: […] }; null — само CCNL.
+  trasfertaRates              Json?
   /// Информацията за шофьора (чл. 13 GDPR, чл. 4, ал. 3 L. 300/1970): контакт за правата, ДЛЗД, консултантът,
   /// пълната информация на работодателя и дали присъствието служи и за дисциплинарни цели. Промяна → нова версия.
   infoContact                 String?
@@ -1740,4 +1750,36 @@ model WorkMonthClose {
   workMonth WorkMonth @relation(fields: [workMonthId], references: [id], onDelete: Cascade)
 
   @@unique([workMonthId, version])
+}
+
+/// Поправка на командировъчния ден от офиса (SPEC инв. 93): важи изцяло, с причина; само добавяне и еднократно
+/// анулиране (тригерът `worktime_void_only`).
+model TrasfertaCorrection {
+  id              String    @id @default(uuid()) @db.Uuid
+  companyId       String    @db.Uuid
+  driverId        String    @db.Uuid
+  date            DateTime  @db.Date
+  /// Минутите извън седалището; null — изведените.
+  awayMin         Int?
+  /// Минутите в чужбина; null — изведените.
+  abroadMin       Int?
+  /// Нощта след деня е навън; null — изведената.
+  overnight       Boolean?
+  excluded        Boolean   @default(false)
+  mealProvided    Boolean   @default(false)
+  lodgingProvided Boolean   @default(false)
+  mealAtBase      Boolean   @default(false)
+  reason          String
+  createdById     String    @db.Uuid
+  createdAt       DateTime  @default(now())
+  voidedAt        DateTime?
+  voidedById      String?   @db.Uuid
+  voidReason      String?
+  purgeAt         DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, driverId, date])
+  @@index([purgeAt])
 }

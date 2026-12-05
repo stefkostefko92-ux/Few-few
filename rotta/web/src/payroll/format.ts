@@ -75,6 +75,9 @@ const ERRORS: Record<string, MessageKey> = {
   NOT_REQUESTED: 'abs.err.NOT_REQUESTED',
   NOT_ACTIVE: 'abs.err.NOT_ACTIVE',
   ABSENCES_OFF: 'abs.err.ABSENCES_OFF',
+  // Командировките (инв. 93).
+  TRASFERTE_OFF: 'trf.err.TRASFERTE_OFF',
+  DEPOT_MISSING: 'trf.err.DEPOT_MISSING',
 };
 
 export const payErrorKey = (e: unknown): MessageKey =>

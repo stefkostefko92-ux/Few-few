@@ -149,6 +149,7 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
         info = HoursInfoDto(
             "2026-12:ab12cd34", read, "Trasporti Esempio Srl", "Via Roma 1, 20100 Milano (MI)", "privacy@esempio.example", "dpo@esempio.example",
             "Studio Bianchi", disciplinary = false, retentionYears = 5, noticeUrl = "https://esempio.example/informativa", absences = true,
+            trasferte = true,
         ),
         weeks = listOf(HoursWeekDto("2026-11-23"), HoursWeekDto("2026-11-30")),
         corrections = listOf(CorrectionDto("PUNCH_ADDED", "2026-11-03", "2026-11-03T05:00:00.000Z", punchKind = "START", reason = "Telefono scarico")),
@@ -191,6 +192,12 @@ abstract class ScreensBase(tag: String, demoBadge: Boolean = false, dark: Boolea
 
     /** „Ore“ before the first punch: only the information and „Ho letto“ (inv. 48). */
     @Test fun hoursInfo() = shot("7_ore_informativa", dim = 0.5f) {
+        val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = false), emptyList(), null, false, shotNow)
+        Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
+    }
+
+    /** The information further down: „Assenze“ and „Trasferte“ — from stops and shift times, never GPS (inv. 49–50). */
+    @Test fun hoursInfoTrips() = shot("7_ore_informativa_trasferte", dim = 0.5f, scrollBy = 900.dp) {
         val ui = HoursUiBuilder.build(december, december, hoursSnapshot("OPEN", read = false), emptyList(), null, false, shotNow)
         Tabbed(Tab.HOURS) { HoursContent(ui, HoursActions(), it) }
     }

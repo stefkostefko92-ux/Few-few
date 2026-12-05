@@ -1,4 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { MonthParam } from '../../domain/month.js';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
@@ -7,13 +8,15 @@ import {
   ConfigBody,
   DEFAULT_CODES,
   configJson,
-  disciplinaryOf,
-  forbidsDisciplinary,
   loadPayrollSettings,
   lockPayrollSettings,
-  lockDisciplinary,
   settingsOfRow,
 } from '../../payroll/config.js';
+import {
+  disciplinaryOf,
+  forbidsDisciplinary,
+  lockDisciplinary,
+} from '../../payroll/disciplinary.js';
 import { loadDriverInfo, requireInfoContact } from '../../payroll/info.js';
 import { audit } from '../../services/audit.js';
 import { badRequest, conflict, notFound, parse, uuidParam, conflictOnUnique } from '../errors.js';
@@ -44,6 +47,8 @@ export const DisableBody = z.strictObject({
 const DriverBody = z.strictObject({
   payrollCode: z.string().trim().min(1).max(20).nullable(),
   employment: z.enum(['EMPLOYEE', 'SELF_EMPLOYED', 'AGENCY']),
+  // Трасфертист по договор (SPEC инв. 93); без поле — остава.
+  trasfertista: z.boolean().optional(),
 });
 
 export const monthParam = (req: Request): string => {
@@ -79,6 +84,7 @@ export function payrollRoutes(deps: AppDeps): Router {
       info,
       // Отсъствията (инв. 92) — отделно включване със същата версия на договора.
       absences: { enabled: s.absences, contractVersion: s.absencesContractVersion },
+      trasferte: { enabled: s.trasferte, contractVersion: s.trasferteContractVersion },
     });
   });
 
@@ -92,8 +98,13 @@ export function payrollRoutes(deps: AppDeps): Router {
       // заключването по CCNL се смятат от състоянието, което никой друг не пипа в момента.
       await lockPayrollSettings(tx, companyId);
       const beforeRow = await tx.payrollConfig.findUnique({ where: { companyId } });
+      const { trasfertaRates, ...rest } = body;
       const data = {
-        ...body,
+        ...rest,
+        // Без поле — ставките остават; null — само CCNL (SPEC инв. 93).
+        ...(trasfertaRates === undefined
+          ? {}
+          : { trasfertaRates: trasfertaRates ?? Prisma.DbNull }),
         ...disciplinaryOf(body, settingsOfRow(beforeRow), now),
         // Кодовете, които заявката не носи (видовете отсъствие при по-стар клиент), остават.
         codes: { ...settingsOfRow(beforeRow).codes, ...body.codes },
@@ -174,7 +185,7 @@ export function payrollRoutes(deps: AppDeps): Router {
     await deps.db.$transaction(async (tx) => {
       const done = await tx.payrollConfig.updateMany({
         where: { companyId, enabledAt: { not: null } },
-        // Без Presenze няма и отсъствия: новото включване на модула не ги връща само.
+        // Без Presenze няма отсъствия и командировки: новото включване на модула не ги връща само.
         data: {
           enabledAt: null,
           enabledById: null,
@@ -182,6 +193,9 @@ export function payrollRoutes(deps: AppDeps): Router {
           absencesEnabledAt: null,
           absencesEnabledById: null,
           absencesContractVersion: null,
+          trasferteEnabledAt: null,
+          trasferteEnabledById: null,
+          trasferteContractVersion: null,
         },
       });
       if (!done.count) throw conflict('PRESENZE_OFF');
@@ -212,6 +226,7 @@ export function payrollRoutes(deps: AppDeps): Router {
         active: true,
         payrollCode: true,
         employment: true,
+        trasfertista: true,
         hoursInfoVersion: true,
       },
       orderBy: [{ active: 'desc' }, { lastName: 'asc' }, { firstName: 'asc' }],
@@ -230,7 +245,7 @@ export function payrollRoutes(deps: AppDeps): Router {
     const body = parse(DriverBody, req.body);
     const before = await deps.db.driver.findFirst({
       where: { id, companyId },
-      select: { payrollCode: true, employment: true },
+      select: { payrollCode: true, employment: true, trasfertista: true },
     });
     if (!before) throw notFound();
     try {

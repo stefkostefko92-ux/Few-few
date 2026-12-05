@@ -138,6 +138,12 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
     dpa,
     /l’esportazione completa dei dati, riservata al titolare dell’account, è registrata come tale/,
   );
+  // Командировките (инв. 93): само от спирките и смяната, никога от позициите; без данък.
+  assert.match(
+    dpa,
+    /ricavate dai luoghi delle fermate chiuse e dagli orari del turno, mai dalle posizioni/,
+  );
+  assert.match(dpa, /mai dalle posizioni, senza calcolo fiscale/);
   // Срокът на отсъствие през няколко месеца тече от месеца на последния му ден.
   assert.match(dpa, /per le assenze, dalla fine del mese del loro ultimo giorno/);
   assert.match(dpa, /ai soggetti da lui incaricati, ad esempio il consulente del lavoro/);

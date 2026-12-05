@@ -11,85 +11,31 @@ import {
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { clockOf, minuteOf } from '@/lib/format';
 import { payErrorKey } from '@/payroll/format';
 import { Button } from '@/ui/Button';
 import { SelectField, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
 import { PayrollInfoForm } from './PayrollInfo';
-import { AbsencesSwitch, PayrollSwitch } from './PayrollSwitch';
+import { configOf, draftOf, weeklyMinOf, type CodeKey } from './payrollDraft';
+import { AbsencesSwitch, PayrollSwitch, TrasferteSwitch } from './PayrollSwitch';
+import { TrasferteFields } from './TrasferteFields';
 
-/** Кодовете във формата: перата на часовете и видовете отсъствие (инв. 92). */
-const CODE_KEYS = [...PAY_ITEMS, ...ABSENCE_KINDS] as const;
-type CodeKey = (typeof CODE_KEYS)[number];
-
-interface Draft {
-  ccnl: PayrollConfig['ccnl'];
-  weeklyHours: string;
-  nightFrom: string;
-  nightTo: string;
-  patronDay: string;
-  useTacho: boolean;
-  useApp: boolean;
-  workDaysPerWeek: 5 | 6;
-  csvSeparator: ';' | ',';
-  decimalComma: boolean;
-  codes: Record<CodeKey, string>;
-}
-
-const draftOf = (c: PayrollConfig): Draft => ({
-  ccnl: c.ccnl,
-  weeklyHours: String(c.weeklyNormalMin / 60).replace('.', ','),
-  nightFrom: clockOf(c.nightFromMin),
-  nightTo: clockOf(c.nightToMin),
-  patronDay: c.patronDay ?? '',
-  useTacho: c.useTacho,
-  useApp: c.useApp,
-  workDaysPerWeek: c.workDaysPerWeek,
-  csvSeparator: c.csvSeparator,
-  decimalComma: c.decimalComma,
-  // Сървърът винаги връща всички кодове; резервата е като неговата (EX_FESTIVITA е над 10 знака).
-  codes: Object.fromEntries(
-    CODE_KEYS.map((i) => [i, c.codes[i] ?? (i === 'EX_FESTIVITA' ? 'EX_FEST' : i)]),
-  ) as Record<CodeKey, string>,
-});
-
-/** Часове „39“ или „39,5“ → цели минути (10–60 ч, като на сървъра); друго → null. */
-function weeklyMinOf(v: string): number | null {
-  const m = /^(\d{1,2})(?:[.,](\d{1,2}))?$/.exec(v.trim());
-  if (!m) return null;
-  const min = Math.round(Number(`${m[1]}.${m[2] ?? '0'}`) * 60);
-  return min >= 600 && min <= 3600 ? min : null;
-}
-
-function configOf(d: Draft): PayrollConfig | null {
-  const weeklyNormalMin = weeklyMinOf(d.weeklyHours);
-  const nightFromMin = minuteOf(d.nightFrom);
-  const nightToMin = minuteOf(d.nightTo);
-  if (weeklyNormalMin === null || nightFromMin === null || nightToMin === null) return null;
-  return {
-    ccnl: d.ccnl,
-    weeklyNormalMin,
-    nightFromMin,
-    nightToMin,
-    patronDay: d.patronDay.trim() || null,
-    useTacho: d.useTacho,
-    useApp: d.useApp,
-    workDaysPerWeek: d.workDaysPerWeek,
-    csvSeparator: d.csvSeparator,
-    decimalComma: d.decimalComma,
-    codes: Object.fromEntries(CODE_KEYS.map((i) => [i, d.codes[i].trim()])),
-  };
-}
-
-function ConfigForm({ config, editable }: { config: PayrollConfig; editable: boolean }) {
+function ConfigForm({
+  config,
+  editable,
+  trasferte,
+}: {
+  config: PayrollConfig;
+  editable: boolean;
+  trasferte: boolean;
+}) {
   const { t } = useI18n();
   const save = useSavePayrollConfig();
   const [d, setD] = useState(() => draftOf(config));
   const [error, setError] = useState<MessageKey | null>(null);
   const [saved, setSaved] = useState(false);
-  const next = configOf(d);
+  const next = configOf(d, trasferte);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -223,6 +169,9 @@ function ConfigForm({ config, editable }: { config: PayrollConfig; editable: boo
           {ABSENCE_KINDS.map((k) => codeField(k, t(`abs.kind.${k}`)))}
         </div>
       </fieldset>
+      {trasferte && (
+        <TrasferteFields draft={d} editable={editable} onChange={setD} codeField={codeField} />
+      )}
       {error && (
         <div className="sm:col-span-3">
           <Notice tone="error">{t(error)}</Notice>
@@ -253,7 +202,14 @@ export function PayrollSettings() {
       <QueryState query={q} />
       {q.data && <PayrollSwitch answer={q.data} />}
       {q.data && <AbsencesSwitch answer={q.data} />}
-      {q.data && <ConfigForm config={q.data.config} editable={can(me, 'ADMIN')} />}
+      {q.data && <TrasferteSwitch answer={q.data} />}
+      {q.data && (
+        <ConfigForm
+          config={q.data.config}
+          editable={can(me, 'ADMIN')}
+          trasferte={q.data.trasferte.enabled}
+        />
+      )}
       {q.data && <PayrollInfoForm answer={q.data} editable={can(me, 'ADMIN')} />}
     </div>
   );

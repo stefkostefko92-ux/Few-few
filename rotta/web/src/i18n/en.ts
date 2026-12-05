@@ -21,6 +21,7 @@ import { depotEn } from './depot.en';
 import { fuelEn } from './fuel.en';
 import { payrollEn } from './payroll.en';
 import { absencesEn } from './absences.en';
+import { trasferteEn } from './trasferte.en';
 import { masterEn } from './master.en';
 import { tripsEn } from './trips.en';
 import { teamEn } from './team.en';
@@ -189,4 +190,5 @@ export const en: Messages = {
   ...fuelEn,
   ...payrollEn,
   ...absencesEn,
+  ...trasferteEn,
 };

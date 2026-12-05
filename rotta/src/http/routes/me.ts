@@ -19,7 +19,11 @@ const PrefsBody = z
   .partial();
 
 /** Кой е влязъл, къде и с какви предпочитания (SPEC инв. 50): езикът, темата и звукът са в базата. */
-const payrollFlags = (s: PayrollSettings) => ({ enabled: s.enabled, absences: s.absences });
+const payrollFlags = (s: PayrollSettings) => ({
+  enabled: s.enabled,
+  absences: s.absences,
+  trasferte: s.trasferte,
+});
 
 export function meRoute(deps: AppDeps): Router {
   const r = Router();

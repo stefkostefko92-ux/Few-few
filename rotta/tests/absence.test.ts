@@ -11,7 +11,7 @@ import {
   isWorkDay,
 } from '../src/domain/worktime/absence.js';
 import { CodesSchema, DEFAULT_CODES, codesOf, settingsOfRow } from '../src/payroll/config.js';
-import { parseSnapshot } from '../src/payroll/data.js';
+import { parseSnapshot } from '../src/payroll/snapshot.js';
 import { payrollCsv, type PayrollExport } from '../src/payroll/export/csv.js';
 import { payrollXlsx } from '../src/payroll/export/xlsx.js';
 import { readZip } from './zip-read.js';
@@ -263,6 +263,10 @@ test('92: стари кодове без видовете — своите ос�
     absencesEnabledAt: null,
     absencesEnabledById: null,
     absencesContractVersion: null,
+    trasferteEnabledAt: null,
+    trasferteEnabledById: null,
+    trasferteContractVersion: null,
+    trasfertaRates: null,
     infoContact: null,
     infoDpo: null,
     infoConsultant: null,

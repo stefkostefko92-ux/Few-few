@@ -13,6 +13,7 @@ import { Adjustments } from './Adjustments';
 import { hm, monthLabel, payErrorKey, shortDay, STATUS_TONE, warningKey } from './format';
 import { Punches } from './Punches';
 import { ReasonDialog } from './ReasonDialog';
+import { Trasferte } from './Trasferte';
 
 const COLS: { key: keyof Totals; label: MessageKey }[] = [
   { key: 'drivingMin', label: 'pay.col.driving' },
@@ -209,6 +210,10 @@ export function DriverMonthDialog({
             items={dm.adjustments}
             editable={editable}
           />
+          {/* Командировките (инв. 93) — само на служителите, при включен модул. */}
+          {me.payroll?.trasferte && dm.driver.employment === 'EMPLOYEE' && (
+            <Trasferte driverId={dm.driver.id} month={month} editable={editable} />
+          )}
         </div>
       )}
       <ReasonDialog

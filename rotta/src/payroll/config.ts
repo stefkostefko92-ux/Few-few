@@ -1,11 +1,10 @@
 import type { PayrollConfig, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import type { Tx } from '../http/deps.js';
-import { badRequest } from '../http/errors.js';
 import { ABSENCE_KINDS } from '../domain/worktime/absence.js';
 import { DEFAULT_WORKTIME, type WorktimeConfig } from '../domain/worktime/types.js';
-import { audit } from '../services/audit.js';
-import { PAY_ITEMS, type PayCodes } from './items.js';
+import type { TrasfertaRates } from '../domain/worktime/trasferta.js';
+import { PAY_ITEMS, TRASFERTA_ITEMS, type PayCodes } from './items.js';
 
 /** Настройките на часовете за заплатите (SPEC инв. 91). Без ред в базата важат стойностите на CCNL Logistica. */
 
@@ -29,7 +28,25 @@ export const CodesSchema = z.strictObject({
   INFORTUNIO: code.optional(),
   CONGEDO: code.optional(),
   ALTRO: code.optional(),
+  // Командировките по лента (SPEC инв. 93) — също по избор.
+  TRF_IT_1: code.optional(),
+  TRF_IT_2: code.optional(),
+  TRF_IT_3: code.optional(),
+  TRF_EST_1: code.optional(),
+  TRF_EST_2: code.optional(),
+  TRF_EST_3: code.optional(),
 });
+
+/** Ставките на фирмата по лента в евроцентове (до 1000 € на ден) — над CCNL или при CUSTOM. */
+const cents = z.number().int().min(0).max(100_000);
+const band3 = z.tuple([cents, cents, cents]);
+export const RatesSchema = z.strictObject({ it: band3, abroad: band3 });
+
+/** Записаните ставки; повреден JSON → без ставки на фирмата (важи само CCNL). */
+export const ratesOf = (raw: unknown): TrasfertaRates | null => {
+  const r = RatesSchema.safeParse(raw);
+  return r.success ? r.data : null;
+};
 
 /** Без поле — стойността остава (по-стар клиент не трие нищо); null — изчиства. */
 const infoText = z.string().trim().min(1).max(200).nullable().optional();
@@ -69,6 +86,7 @@ export const ConfigBody = z
       .nullable()
       .optional(),
     attendanceDisciplinary: z.boolean().optional(),
+    trasfertaRates: RatesSchema.nullable().optional(),
   })
   .refine((c) => c.useTacho || c.useApp, 'поне един източник')
   // Запетаята и като разделител, и като десетична — числата не се четат.
@@ -80,7 +98,10 @@ export type ConfigBody = z.infer<typeof ConfigBody>;
  * знака (EX_FESTIVITA) се съкращава: иначе не минава собствената схема.
  */
 export const DEFAULT_CODES: PayCodes = Object.fromEntries(
-  [...PAY_ITEMS, ...ABSENCE_KINDS].map((i) => [i, i === 'EX_FESTIVITA' ? 'EX_FEST' : i]),
+  [...PAY_ITEMS, ...ABSENCE_KINDS, ...TRASFERTA_ITEMS].map((i) => [
+    i,
+    i === 'EX_FESTIVITA' ? 'EX_FEST' : i,
+  ]),
 ) as PayCodes;
 
 /**
@@ -108,6 +129,10 @@ export interface PayrollSettings extends WorktimeConfig {
   /** Отсъствията (SPEC инв. 92): включени отделно и само заедно с Presenze. */
   absences: boolean;
   absencesContractVersion: string | null;
+  /** Командировките (SPEC инв. 93): включени отделно и само заедно с Presenze. */
+  trasferte: boolean;
+  trasferteContractVersion: string | null;
+  trasfertaRates: TrasfertaRates | null;
   infoContact: string | null;
   infoDpo: string | null;
   infoConsultant: string | null;
@@ -126,6 +151,9 @@ const DEFAULT_SETTINGS: PayrollSettings = {
   contractVersion: null,
   absences: false,
   absencesContractVersion: null,
+  trasferte: false,
+  trasferteContractVersion: null,
+  trasfertaRates: null,
   infoContact: null,
   infoDpo: null,
   infoConsultant: null,
@@ -152,6 +180,9 @@ export function settingsOfRow(row: PayrollConfig | null): PayrollSettings {
     contractVersion: row.contractVersion,
     absences: row.enabledAt !== null && row.absencesEnabledAt !== null,
     absencesContractVersion: row.absencesContractVersion,
+    trasferte: row.enabledAt !== null && row.trasferteEnabledAt !== null,
+    trasferteContractVersion: row.trasferteContractVersion,
+    trasfertaRates: ratesOf(row.trasfertaRates),
     infoContact: row.infoContact,
     infoDpo: row.infoDpo,
     infoConsultant: row.infoConsultant,
@@ -188,6 +219,9 @@ export const configJson = (s: PayrollSettings): Prisma.InputJsonObject => ({
   csvSeparator: s.csvSeparator,
   decimalComma: s.decimalComma,
   codes: { ...s.codes },
+  trasfertaRates: s.trasfertaRates
+    ? { it: [...s.trasfertaRates.it], abroad: [...s.trasfertaRates.abroad] }
+    : null,
   infoContact: s.infoContact,
   infoDpo: s.infoDpo,
   infoConsultant: s.infoConsultant,
@@ -197,31 +231,6 @@ export const configJson = (s: PayrollSettings): Prisma.InputJsonObject => ({
 });
 
 /**
- * Дисциплинарната употреба на присъствието (чл. 4, ал. 3 L. 300/1970) след записа: важи от момента на включването,
- * който остава, докато не се изключи, и само с пълната информация на работодателя (адресът ѝ). Без поле в заявката —
- * стойността остава (по-стар клиент не я пипа).
- */
-export function disciplinaryOf(
-  body: Pick<ConfigBody, 'attendanceDisciplinary' | 'infoNoticeUrl'>,
-  before: PayrollSettings,
-  now: Date,
-): { attendanceDisciplinary: boolean; attendanceDisciplinarySince: Date | null } {
-  const on = body.attendanceDisciplinary ?? before.attendanceDisciplinary;
-  const url = body.infoNoticeUrl === undefined ? before.infoNoticeUrl : body.infoNoticeUrl;
-  if (on && !url) throw badRequest('NOTICE_URL_REQUIRED');
-  const since = before.attendanceDisciplinary ? before.attendanceDisciplinarySince : null;
-  return { attendanceDisciplinary: on, attendanceDisciplinarySince: on ? (since ?? now) : null };
-}
-
-/**
- * CCNL Logistica забранява дисциплинарната употреба на сателитните уреди — GPS, `disciplinaryUse` (чл. 11 septies,
- * ал. 3); без настройки важи Logistica. Отметките нямат позиция и не са такъв уред: тяхната дисциплинарна употреба
- * (`attendanceDisciplinary`) е по чл. 4, ал. 3 L. 300/1970 и не се заключва (правният преглед от 04.12.2026).
- */
-export const forbidsDisciplinary = (s: PayrollSettings): boolean =>
-  s.ccnl === 'LOGISTICA_TRASPORTO_MERCI';
-
-/**
  * Настройките на Presenze за фирмата се пишат една след друга (транзакционно заключване, първият ред на
  * транзакцията): смяната на CCNL и `disciplinaryUse` (иначе флагът би останал включен при CCNL Logistica),
  * включването на модула и данните на фирмата, които дават контакта за правата (иначе модулът би останал включен без
@@ -229,34 +238,4 @@ export const forbidsDisciplinary = (s: PayrollSettings): boolean =>
  */
 export async function lockPayrollSettings(tx: Tx, companyId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ccnl:' + companyId}))`;
-}
-
-/** Изборът на Logistica изключва вече включения флаг и маха датата му — с одит (SPEC инв. 91). */
-export async function lockDisciplinary(
-  tx: Tx,
-  companyId: string,
-  actorUserId: string | null,
-): Promise<boolean> {
-  await lockPayrollSettings(tx, companyId);
-  const p = await tx.complianceProfile.findUnique({
-    where: { companyId },
-    select: { disciplinaryUse: true, disciplinarySince: true },
-  });
-  if (!p?.disciplinaryUse) return false;
-  await tx.complianceProfile.update({
-    where: { companyId },
-    data: { disciplinaryUse: false, disciplinarySince: null },
-  });
-  await audit(tx, {
-    companyId,
-    action: 'compliance.ccnl_lock',
-    entity: 'ComplianceProfile',
-    entityId: companyId,
-    actorUserId,
-    meta: {
-      ccnl: 'LOGISTICA_TRASPORTO_MERCI',
-      disciplinarySince: p.disciplinarySince?.toISOString() ?? null,
-    },
-  });
-  return true;
 }

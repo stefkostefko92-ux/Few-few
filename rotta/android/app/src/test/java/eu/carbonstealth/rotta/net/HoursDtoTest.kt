@@ -127,6 +127,13 @@ class HoursDtoTest {
         assertEquals(0, old.days.single().absenceMin)
     }
 
+    @Test fun `the information says the company calculates business trips, an older server does not`() {
+        val r = parse("""{"enabled":true,"info":{"version":"v","trasferte":true},"days":[]}""")
+        assertTrue(r.info!!.trasferte)
+        val old = parse("""{"enabled":true,"info":{"version":"v"},"days":[]}""")
+        assertFalse("no field: no section", old.info!!.trasferte)
+    }
+
     @Test fun `the absence operations carry exactly the fields the strict server reads`() {
         val ops: List<SyncOpDto> = listOf(
             SyncOpDto.AbsenceRequest("o1", "PERMESSO", "2026-12-09", "2026-12-09", 90),

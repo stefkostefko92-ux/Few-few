@@ -1,7 +1,8 @@
 import { Router, type RequestHandler, type Response } from 'express';
 import { kindsById } from '../../payroll/absences.js';
 import { loadPayrollSettings, type PayrollSettings } from '../../payroll/config.js';
-import { currentClose, monthDrivers, parseSnapshot, type Snapshot } from '../../payroll/data.js';
+import { monthDrivers } from '../../payroll/data.js';
+import { currentClose, parseSnapshot, type Snapshot } from '../../payroll/snapshot.js';
 import { payrollCsv, type PayrollExport } from '../../payroll/export/csv.js';
 import { payrollXlsx } from '../../payroll/export/xlsx.js';
 import { monthSheet } from '../../payroll/sheet.js';
@@ -69,7 +70,9 @@ async function closedMonth(
         const kind = kindOf.get(a.id);
         return kind ? [{ date: a.date, minutes: a.minutes, kind }] : [];
       }),
+      trasferte: s.trasferte ?? [],
     })),
+    trasferte: snaps.some((s) => s.trasferte !== undefined),
   };
   return { data, withKinds };
 }

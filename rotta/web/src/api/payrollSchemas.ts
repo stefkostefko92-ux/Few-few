@@ -34,6 +34,10 @@ export type DaySource = z.infer<typeof Source>;
 // Непознат сигнал от по-нов сървър не чупи страницата — показва се кодът.
 const WarningCode = z.string();
 
+const Band3 = z.tuple([z.number(), z.number(), z.number()]);
+export const TrasfertaRates = z.object({ it: Band3, abroad: Band3 });
+export type TrasfertaRates = z.infer<typeof TrasfertaRates>;
+
 export const PayrollConfig = z.object({
   ccnl: z.enum(CCNLS),
   weeklyNormalMin: z.number(),
@@ -48,6 +52,8 @@ export const PayrollConfig = z.object({
   decimalComma: z.boolean(),
   // Перата и видовете отсъствие; непознат ключ от по-нов сървър не чупи страницата.
   codes: z.record(z.string(), z.string()),
+  /** Ставките на фирмата за командировките в центове по лента (инв. 93); null — само CCNL. */
+  trasfertaRates: TrasfertaRates.nullable().optional(),
 });
 export type PayrollConfig = z.infer<typeof PayrollConfig>;
 
@@ -72,6 +78,8 @@ const DriverInfo = z.object({
   sources: z.object({ app: z.boolean(), tacho: z.boolean() }),
   /** Записват се и отсъствията (инв. 92). */
   absences: z.boolean().default(false),
+  /** Командировките (инв. 93). */
+  trasferte: z.boolean().default(false),
   disciplinary: z.boolean(),
   /** Денят в Рим, от който важи дисциплинарната употреба. */
   disciplinarySince: z.string().nullable(),
@@ -95,6 +103,10 @@ export const ConfigAnswer = z.object({
   absences: z
     .object({ enabled: z.boolean(), contractVersion: z.string().nullable() })
     .default({ enabled: false, contractVersion: null }),
+  /** Командировките (инв. 93) — също отделно включване. */
+  trasferte: z
+    .object({ enabled: z.boolean(), contractVersion: z.string().nullable() })
+    .default({ enabled: false, contractVersion: null }),
 });
 export type ConfigAnswer = z.infer<typeof ConfigAnswer>;
 
@@ -105,6 +117,8 @@ export const PayrollDriver = z.object({
   active: z.boolean(),
   payrollCode: z.string().nullable(),
   employment: z.enum(EMPLOYMENTS),
+  /** Трасфертист по договор: само етикетът на режима в износа (инв. 93). */
+  trasfertista: z.boolean().default(false),
   infoAcknowledged: z.boolean(),
 });
 export type PayrollDriver = z.infer<typeof PayrollDriver>;

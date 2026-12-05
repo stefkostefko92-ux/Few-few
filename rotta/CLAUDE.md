@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (92 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (93 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -81,9 +81,12 @@ src/
   contract/            договорът (SPEC инв. 67): supplier (Carbon Stealth VCC) · conditions · dpa (Приложение A) ·
                        document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it) ·
                        retention (срокът на дневника на грешките) · archive (приетите по-стари версии)
-  payroll/             Presenze (SPEC инв. 91): config (CCNL, кодовете, заключването на дисциплинарната употреба) ·
-                       data (входът на сметката, снимката, заключването на месеца и шофьора) · close (затваряне, ред на
-                       отметките) · export/{csv,xlsx,pdf} (за консултанта; XLSX без зависимост през export/zip.ts)
+  payroll/             Presenze (SPEC инв. 91–93): config (CCNL, кодовете, ставките на командировките) · disciplinary
+                       (заключването на дисциплинарната употреба) · data (входът на сметката, заключването на месеца и
+                       шофьора) · snapshot (схемата на снимката) · close (затваряне, ред на отметките) · absences ·
+                       trasferte (входът на командировките: спирки, смени, поправки, седалище — никога GPS) ·
+                       export/{csv,xlsx,pdf,pdf-labels,pdf-trasferte} (за консултанта; XLSX без зависимост през
+                       export/zip.ts)
   tacho/               тахографът (SPEC инв. 69): card (файлът от картата, TLV) · hos (Рег. 561/2006, ориентировъчно) ·
                        store (внос, шифрован оригинал, срокове)
   documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала)
@@ -105,7 +108,8 @@ src/
                        assignments (камионите по шофьори, с история) · driver-reports (сигналите, инв. 81) ·
                        registry-import (пренасянето от друг софтуер, инв. 82) · commesse · commesse-import ·
                        trip-commesse (commesse и курсът, инв. 84) · planning (commessa върху шофьор и час, инв. 85) ·
-                       payroll · payroll-months · payroll-edit · payroll-export (Presenze, инв. 91; ролята PAYROLL
+                       payroll · payroll-months · payroll-close · payroll-edit · payroll-export · payroll-absences ·
+                       payroll-trasferte (Presenze, инв. 91–93; ролята PAYROLL
                        минава само през `payrollScope` в guards) · driver-hours (часовете на телефона)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts

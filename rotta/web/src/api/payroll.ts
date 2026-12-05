@@ -89,10 +89,16 @@ export const useDisablePayroll = () =>
   );
 export const useSavePayrollDriver = () =>
   usePayrollMutation(
-    (v: { id: string; payrollCode: string | null; employment: PayrollDriver['employment'] }) =>
+    (v: {
+      id: string;
+      payrollCode: string | null;
+      employment: PayrollDriver['employment'];
+      trasfertista?: boolean;
+    }) =>
       api('PUT', `/payroll/drivers/${v.id}`, Ok, {
         payrollCode: v.payrollCode,
         employment: v.employment,
+        ...(v.trasfertista === undefined ? {} : { trasfertista: v.trasfertista }),
       }),
   );
 export const useAddPunch = () =>

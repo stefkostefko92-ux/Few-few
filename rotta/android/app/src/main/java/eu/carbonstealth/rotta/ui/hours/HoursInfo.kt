@@ -62,6 +62,8 @@ internal fun InfoCard(info: HoursInfoDto, read: Boolean, openNotice: (String) ->
             }
             // What is kept of an absence, only when the company records them (android/SPEC inv. 49).
             if (info.absences) InfoPart(R.string.hi_absences_h) { Text(stringResource(R.string.hi_absences), style = RottaType.Body.copy(color = Palette.Text)) }
+            // Business trips: only stops and shift times, never GPS positions (android/SPEC inv. 50).
+            if (info.trasferte) InfoPart(R.string.hi_trasferte_h) { Text(stringResource(R.string.hi_trasferte), style = RottaType.Body.copy(color = Palette.Text)) }
             InfoPart(R.string.hi_who_h) {
                 Text(stringResource(R.string.hi_who), style = RottaType.Body.copy(color = Palette.Text))
                 info.consultant?.let { Text(stringResource(R.string.hi_who_consultant, it), style = RottaType.Body.copy(color = Palette.Text)) }
