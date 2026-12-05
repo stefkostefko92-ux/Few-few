@@ -4,19 +4,25 @@ import { hashPassword, passwordSchema } from '../../auth/password.js';
 import { canAssignRole, checkMembershipChange, isRole, ROLES } from '../../domain/roles.js';
 import { audit } from '../../services/audit.js';
 import { revokeAccountDevices } from '../../services/devices.js';
-import { HttpError, conflict, forbidden, notFound, parse, uuidParam } from '../errors.js';
+import { companyInvites, upsertInvite } from '../../services/member-invites.js';
+import { conflict, forbidden, notFound, parse, uuidParam, type HttpError } from '../errors.js';
 import { companyOf, officeOf, requireExactly, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 const RoleSchema = z.enum(ROLES);
+/**
+ * Паролата е задължителна винаги: за нов акаунт е началната, а при съществуващ се пренебрегва (той получава
+ * покана). Така формата и отговорът не издават дали имейлът вече има акаунт (прегледът 05.12.2026).
+ * Шофьорите се добавят от „Autisti“, не оттук.
+ */
 const AddBody = z.strictObject({
   email: z
     .email()
     .max(254)
     .transform((v) => v.toLowerCase()),
   name: z.string().trim().min(1).max(120),
-  role: RoleSchema,
-  password: passwordSchema.optional(),
+  role: RoleSchema.exclude(['DRIVER']),
+  password: passwordSchema,
 });
 const PatchBody = z.strictObject({ role: RoleSchema });
 const GrantBody = z.strictObject({
@@ -36,13 +42,18 @@ export function memberRoutes(deps: AppDeps): Router {
 
   r.get('/members', requireRole('ADMIN'), async (_req, res) => {
     const companyId = companyOf(res);
-    const members = await deps.db.membership.findMany({
-      where: { companyId },
-      include: { user: { select: { id: true, name: true, email: true, active: true } } },
-      orderBy: { createdAt: 'asc' },
-    });
+    const [members, invites] = await Promise.all([
+      deps.db.membership.findMany({
+        where: { companyId },
+        include: { user: { select: { id: true, name: true, email: true, active: true } } },
+        orderBy: { createdAt: 'asc' },
+      }),
+      companyInvites(deps.db, companyId, nowOf(deps)),
+    ]);
     res.json({
       members: members.map((m) => ({ id: m.id, role: m.role, user: m.user })),
+      // Висящите покани: името е написаното от фирмата, имейлът — този, който тя е въвела.
+      invites: invites.map(({ user, ...i }) => ({ ...i, email: user.email })),
     });
   });
 
@@ -51,30 +62,34 @@ export function memberRoutes(deps: AppDeps): Router {
     const o = officeOf(res);
     const body = parse(AddBody, req.body);
     if (!o.role || !canAssignRole(o.role, body.role)) throw forbidden();
-    const created = await deps.db.$transaction(async (tx) => {
-      let user = await tx.user.findUnique({
+    // Хешът се смята винаги — и времето на отговора не издава дали акаунтът съществува.
+    const passwordHash = await hashPassword(body.password);
+    const now = nowOf(deps);
+    const id = await deps.db.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
         where: { email: body.email },
-        include: { driver: { select: { id: true } } },
+        select: { id: true },
       });
-      // Акаунтът на шофьор е само за шофиране: иначе нулирането от неговата фирма дава вход тук (инв. 44).
-      if (user?.driver) throw conflict('DRIVER_ACCOUNT');
-      if (!user) {
-        if (!body.password) throw new HttpError(400, 'PASSWORD_REQUIRED');
-        user = await tx.user.create({
-          data: {
-            email: body.email,
-            name: body.name,
-            passwordHash: await hashPassword(body.password),
-          },
-          include: { driver: { select: { id: true } } },
+      if (user) {
+        const exists = await tx.membership.findUnique({
+          where: { userId_companyId: { userId: user.id, companyId } },
+          select: { id: true },
         });
+        if (exists) throw conflict('ALREADY_MEMBER');
+        // Съществуващ акаунт — само покана, със съгласие (инв. 44). И този на шофьор: отговорът е същият, а
+        // поканата му никога не се показва и не се приема (иначе нулирането от неговата фирма дава вход тук).
+        return upsertInvite(
+          tx,
+          { companyId, userId: user.id, role: body.role, name: body.name, actorUserId: o.userId },
+          now,
+        );
       }
-      const exists = await tx.membership.findUnique({
-        where: { userId_companyId: { userId: user.id, companyId } },
+      const created = await tx.user.create({
+        data: { email: body.email, name: body.name, passwordHash },
+        select: { id: true },
       });
-      if (exists) throw conflict('ALREADY_MEMBER');
       const m = await tx.membership.create({
-        data: { userId: user.id, companyId, role: body.role },
+        data: { userId: created.id, companyId, role: body.role },
       });
       await audit(tx, {
         companyId,
@@ -84,9 +99,30 @@ export function memberRoutes(deps: AppDeps): Router {
         actorUserId: o.userId,
         meta: { role: body.role },
       });
-      return m;
+      return m.id;
     });
-    res.status(201).json({ id: created.id });
+    res.status(201).json({ id });
+  });
+
+  r.delete('/members/invites/:id', requireRole('ADMIN'), async (req, res) => {
+    const companyId = companyOf(res);
+    const o = officeOf(res);
+    const id = uuidParam(req);
+    const invite = await deps.db.memberInvite.findFirst({ where: { id, companyId } });
+    if (!invite) throw notFound();
+    // ADMIN не отменя покана за роля, която сам не може да даде (M1).
+    if (!o.role || !canAssignRole(o.role, invite.role)) throw forbidden();
+    await deps.db.$transaction(async (tx) => {
+      await tx.memberInvite.deleteMany({ where: { id, companyId } });
+      await audit(tx, {
+        companyId,
+        action: 'member.invite.cancel',
+        entity: 'MemberInvite',
+        entityId: id,
+        actorUserId: o.userId,
+      });
+    });
+    res.json({ ok: true });
   });
 
   async function change(

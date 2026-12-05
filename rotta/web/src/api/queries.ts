@@ -79,7 +79,7 @@ export const useCustomers = () =>
 export const useMembers = (enabled: boolean) =>
   useQuery({
     queryKey: keys.members,
-    queryFn: () => api('GET', '/members', MemberList).then((r) => r.members),
+    queryFn: () => api('GET', '/members', MemberList),
     enabled,
   });
 

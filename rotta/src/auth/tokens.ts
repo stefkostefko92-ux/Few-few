@@ -17,6 +17,8 @@ export interface OfficeClaims {
   sessionVersion: number;
   /** Версията на членството (или 0 за платформен админ). */
   membershipVersion: number;
+  /** Сесията е минала през втория фактор (TOTP). Без него ролите от TOTP_ROLES не важат. */
+  secondFactor: boolean;
 }
 
 export interface DeviceClaims {
@@ -26,7 +28,12 @@ export interface DeviceClaims {
 }
 
 export function signOffice(c: OfficeClaims, secret: string): Promise<string> {
-  return new SignJWT({ cid: c.companyId, sv: c.sessionVersion, mv: c.membershipVersion })
+  return new SignJWT({
+    cid: c.companyId,
+    sv: c.sessionVersion,
+    mv: c.membershipVersion,
+    tf: c.secondFactor,
+  })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer(ISSUER)
     .setAudience('office')
@@ -49,7 +56,14 @@ export async function verifyOffice(token: string, secret: string): Promise<Offic
     }
     const cid = p.cid;
     if (cid !== null && typeof cid !== 'string') return null;
-    return { userId: p.sub, companyId: cid, sessionVersion: p.sv, membershipVersion: p.mv };
+    // Стар токен без `tf` е без втори фактор: ролите с TOTP искат нов вход (fail closed).
+    return {
+      userId: p.sub,
+      companyId: cid,
+      sessionVersion: p.sv,
+      membershipVersion: p.mv,
+      secondFactor: p.tf === true,
+    };
   } catch {
     return null;
   }

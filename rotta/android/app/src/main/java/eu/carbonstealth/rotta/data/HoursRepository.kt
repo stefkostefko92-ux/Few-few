@@ -79,7 +79,10 @@ class HoursRepository(
         is ApiResult.Ok -> {
             if (r.value.enabled) {
                 state.setHoursEnabled(true)
-                db.hours().put(HoursCacheEntity(month.toString(), RottaJson.encodeToString(HoursResponse.serializer(), r.value), clock.now()))
+                val keep = HoursPrivacy.keepsAbsences(month, currentMonth())
+                val value = if (keep) r.value else r.value.copy(absences = null)
+                db.hours().put(HoursCacheEntity(month.toString(), RottaJson.encodeToString(HoursResponse.serializer(), value), clock.now()))
+                dropOldAbsences()
             } else {
                 close()
             }
@@ -90,6 +93,18 @@ class HoursRepository(
             false
         }
         ApiResult.Offline, ApiResult.Unauthorized -> false
+    }
+
+    /** Absence kind and certificate flag are art. 9 data: only the current and the previous month keep them. */
+    internal suspend fun dropOldAbsences() {
+        val now = currentMonth()
+        for (row in db.hours().all()) {
+            val m = HoursMonths.parse(row.month) ?: continue
+            if (HoursPrivacy.keepsAbsences(m, now)) continue
+            val r = decode(row) ?: continue
+            if (r.absences == null) continue
+            db.hours().put(row.copy(json = RottaJson.encodeToString(HoursResponse.serializer(), r.copy(absences = null))))
+        }
     }
 
     private suspend fun close() {
@@ -185,12 +200,18 @@ class HoursRepository(
     /** The sheet of a closed month into the cache folder, for the FileProvider to hand to a PDF viewer. */
     suspend fun downloadPdf(month: YearMonth): Pdf {
         dir.mkdirs()
+        PdfCache.sweep(dir, System.currentTimeMillis())
         val file = File(dir, "ore-$month.pdf")
         return when (val r = api.hoursPdf(month.toString(), file)) {
             is ApiResult.Ok -> Pdf.Ready(file)
             is ApiResult.Failure -> if (r.status == 409) Pdf.NotClosed else Pdf.Failed
             ApiResult.Offline, ApiResult.Unauthorized -> Pdf.Failed
         }
+    }
+
+    /** App start: no sheet survives a process; the next one is downloaded again. */
+    fun sweepFiles() {
+        PdfCache.sweep(dir, System.currentTimeMillis(), ttlMs = 0)
     }
 
     /** Sign-out: the sheets hold personal data and go with the account. */
@@ -227,5 +248,28 @@ class HoursRepository(
         /** „Ho letto“ is said for this version of the information: by the server, or queued here. */
         fun infoRead(info: HoursInfoDto?, pending: List<OutboxOp>): Boolean =
             info != null && (info.acknowledged || pending.any { it.type == HOURS_INFO_ACK && it.payload == info.version })
+    }
+}
+
+/** Which months keep the driver's absences in the cache (art. 9 data minimisation). */
+object HoursPrivacy {
+    /** The current and the previous month; anything older, or an unreadable month, does not. */
+    fun keepsAbsences(month: YearMonth, current: YearMonth): Boolean = !month.isBefore(current.minusMonths(1))
+}
+
+/** The monthly sheets in the cache folder hold personal data: they live one hour at most. */
+object PdfCache {
+    const val TTL_MS = 3_600_000L
+
+    data class Entry(val name: String, val modifiedAt: Long)
+
+    /** Names to delete: older than [ttlMs] at [now] (a time in the future counts as old), except those in [keep]. */
+    fun expired(entries: List<Entry>, now: Long, ttlMs: Long = TTL_MS, keep: Set<String> = emptySet()): List<String> =
+        entries.filter { it.name !in keep && (it.modifiedAt > now || now - it.modifiedAt >= ttlMs) }.map { it.name }
+
+    fun sweep(dir: File, now: Long, ttlMs: Long = TTL_MS, keep: Set<String> = emptySet()) {
+        val files = dir.listFiles() ?: return
+        val gone = expired(files.map { Entry(it.name, it.lastModified()) }, now, ttlMs, keep).toSet()
+        for (f in files) if (f.name in gone) f.deleteRecursively()
     }
 }

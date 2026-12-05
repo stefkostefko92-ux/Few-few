@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { Role } from '../domain/roles.js';
-import { atLeast, canUseOffice, isRole } from '../domain/roles.js';
+import { atLeast, canUseOffice, isRole, needsSecondFactor } from '../domain/roles.js';
 import { verifyDevice, verifyOffice } from '../auth/tokens.js';
 import { HttpError, forbidden, notFound, unauthorized } from './errors.js';
 import { nowOf, type AppDeps } from './deps.js';
@@ -15,6 +15,8 @@ export interface OfficeContext {
   role: Role | null;
   /** Платформен админ по SupportGrant — само четене (M2). */
   support: { includePositions: boolean; includeFiles: boolean } | null;
+  /** Сесията е минала през TOTP — пренася се при всяко преиздаване (смяна на паролата и на фирмата). */
+  secondFactor: boolean;
 }
 
 export interface DeviceContext {
@@ -62,6 +64,8 @@ export async function resolveOffice(deps: AppDeps, token: string): Promise<Offic
   if (!claims) return null;
   const user = await deps.db.user.findUnique({ where: { id: claims.userId } });
   if (!user || !user.active || user.sessionVersion !== claims.sessionVersion) return null;
+  // Платформеният админ влиза само с TOTP (инв. 63); флаг, вдигнат след вход без него, не важи.
+  if (user.platformAdmin && !claims.secondFactor) return null;
 
   const ctx: OfficeContext = {
     userId: user.id,
@@ -69,12 +73,15 @@ export async function resolveOffice(deps: AppDeps, token: string): Promise<Offic
     companyId: null,
     role: null,
     support: null,
+    secondFactor: claims.secondFactor,
   };
   if (claims.companyId) {
     const m = await deps.db.membership.findUnique({
       where: { userId_companyId: { userId: user.id, companyId: claims.companyId } },
     });
     if (m && isRole(m.role) && canUseOffice(m.role)) {
+      // Повишение до роля с TOTP след вход без втори фактор → нов вход (прегледът 05.12.2026).
+      if (needsSecondFactor(m.role) && !claims.secondFactor) return null;
       ctx.companyId = m.companyId;
       ctx.role = m.role;
     } else if (user.platformAdmin) {
@@ -161,14 +168,20 @@ const PAYROLL_READ = [
   /^\/payroll\/drivers\/[^/]+\/months\/[^/]+\/trasferte$/,
 ];
 
+/** Отговорът на покана за членство в друга фирма (SPEC инв. 44). */
+export const INVITATION_ANSWER = /^\/me\/invitations\/[^/]+\/(accept|decline)$/;
+
 /** Веднага след сесията: ролята PAYROLL стига само до списъка по-горе; всичко друго → 403 (allowlist). */
 export function payrollScope(req: Request, res: Response, next: NextFunction): void {
   const o = officeOf(res);
   if (o.role !== 'PAYROLL') return next();
   const read =
     (req.method === 'GET' || req.method === 'HEAD') && PAYROLL_READ.some((re) => re.test(req.path));
-  // Езикът и темата са негови предпочитания, не данни на фирмата.
-  const ok = read || (req.method === 'PATCH' && req.path === '/me');
+  // Езикът и темата са негови предпочитания, а поканите — неговият акаунт, не данни на фирмата.
+  const ok =
+    read ||
+    (req.method === 'PATCH' && req.path === '/me') ||
+    (req.method === 'POST' && INVITATION_ANSWER.test(req.path));
   if (!ok) throw forbidden();
   next();
 }

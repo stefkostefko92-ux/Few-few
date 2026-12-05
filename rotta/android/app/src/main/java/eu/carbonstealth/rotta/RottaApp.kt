@@ -10,6 +10,7 @@ class RottaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        graph.hours.sweepFiles()
         SyncScheduler.schedulePeriodic(this)
     }
 }

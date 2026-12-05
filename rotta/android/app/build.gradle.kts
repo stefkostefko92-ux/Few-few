@@ -10,6 +10,9 @@ plugins {
 // The server address is fixed at build time and never comes from a QR code (android/SPEC inv. 1).
 val apiBaseUrl: String =
     providers.gradleProperty("rotta.apiBaseUrl").getOrElse("https://rotta.carbonstealth.eu/")
+// `.invalid` never resolves (RFC 6761): a demo build cannot talk to the real server.
+val demoApiBaseUrl: String =
+    providers.gradleProperty("rotta.demoApiBaseUrl").getOrElse("https://demo.invalid/")
 val debugApiBaseUrl: String =
     providers.gradleProperty("rotta.debugApiBaseUrl").getOrElse("http://10.0.2.2:4390/")
 
@@ -67,6 +70,8 @@ android {
             applicationIdSuffix = ".demo"
             versionNameSuffix = "-demo"
             signingConfig = signingConfigs.getByName("debug")
+            // The demo answers from the embedded backend and never needs the network: it must not reach production.
+            buildConfigField("String", "API_BASE_URL", "\"$demoApiBaseUrl\"")
             buildConfigField("boolean", "DEMO_AVAILABLE", "true")
             manifestPlaceholders["appLabel"] = "Rotta Demo"
             matchingFallbacks += listOf("release")

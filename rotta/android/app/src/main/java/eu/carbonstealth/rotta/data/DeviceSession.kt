@@ -120,10 +120,19 @@ class DeviceSession(
         }
     }
 
-    /** Called by [AuthSession] on 401 INVALID_TOKEN: tokens and positions go now, unsent work is kept. */
+    /**
+     * Called by [AuthSession] on 401 INVALID_TOKEN: tokens, positions, chat, hours (with the absences in them) and
+     * the sheets go now; only the unsent outbox and proofs are kept (inv. 4).
+     */
     suspend fun onRevoked(now: Long) {
         stopTracking()
         tracking.wipe()
+        db.chat().clear()
+        state.setChatCursor(null)
+        db.hours().clear()
+        forgetHours()
+        state.setHoursEnabled(false)
+        state.setHoursRejected(null)
         pendingPassword = null
         state.setMustChangePassword(false)
         state.markRevoked(now)

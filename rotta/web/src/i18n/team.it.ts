@@ -62,13 +62,24 @@ export const teamIt = {
   'members.role': 'Ruolo',
   'members.password': 'Password iniziale (almeno 12 caratteri)',
   'members.passwordHint':
-    'Serve solo se la persona non ha ancora un account Rotta. Comunicala di persona.',
+    'Per un account nuovo è la password iniziale: comunicala di persona. Se la persona ha già un account Rotta, riceve un invito e continua a usare la sua password.',
   'members.remove': 'Togli',
   'members.removeConfirm': "Togliere {name} dall'azienda? Perde subito l'accesso.",
   'members.you': 'tu',
   'members.err.ALREADY_MEMBER': "Questa persona fa già parte dell'azienda.",
   'members.err.DRIVER_ACCOUNT': "È l'account di un autista: si usa solo nell'app.",
-  'members.err.PASSWORD_REQUIRED': 'Questa persona non ha un account: serve una password iniziale.',
   'members.err.LAST_OWNER': 'Serve almeno un titolare.',
   'members.err.CANNOT_CHANGE_OWN_ROLE': 'Non puoi cambiare il tuo ruolo.',
+  'members.added':
+    "Fatto. Se la persona aveva già un account Rotta, riceve un invito ed entra nell'azienda quando lo accetta.",
+  'members.invites': 'Inviti in attesa',
+  'members.inviteUntil': 'in attesa fino al {at}',
+  'members.inviteCancel': 'Annulla invito',
+  'invite.title': 'Inviti',
+  'invite.text': '{company} ti invita come {role}.',
+  'invite.accept': 'Accetta',
+  'invite.decline': 'Rifiuta',
+  'invite.error': 'Questo invito non è più valido.',
+  'company.totpRequired':
+    "Per questa azienda serve il codice dell'app di autenticazione: esci e rientra.",
 };

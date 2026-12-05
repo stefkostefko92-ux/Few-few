@@ -386,12 +386,23 @@ describe('акаунти на шофьорите — атаки (М1, инв. 44
 
   test('44: чужда фирма не закача акаунта на шофьор; ролята му не се сменя', async () => {
     const d = await driverWith('esclusivo@alfa.test');
+    // Отговорът не издава, че имейлът е на шофьор (прегледът 05.12.2026): само покана, която акаунтът на
+    // шофьор не може да приеме — иначе нулирането от А би дало вход в офиса на B.
     const add = await call(h, 'POST', '/api/v1/members', {
       cookie: adminB,
-      body: { email: 'esclusivo@alfa.test', name: 'X', role: 'MANAGER' },
+      body: {
+        email: 'esclusivo@alfa.test',
+        name: 'X',
+        role: 'MANAGER',
+        password: 'Password-lunga-2026',
+      },
     });
-    assert.equal(add.status, 409, 'иначе нулирането от А дава вход в офиса на B');
-    assert.equal(add.json.error, 'DRIVER_ACCOUNT');
+    assert.equal(add.status, 201, JSON.stringify(add.json));
+    assert.equal(
+      await h.db.membership.count({ where: { userId: d.userId, companyId: B.id } }),
+      0,
+      'без членство в B',
+    );
 
     const m = await h.db.membership.findUniqueOrThrow({
       where: { userId_companyId: { userId: d.userId, companyId: A.id } },

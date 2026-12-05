@@ -79,7 +79,20 @@ export const Member = z.object({
   user: z.object({ id, name: z.string(), email: z.string(), active: z.boolean() }),
 });
 export type Member = z.infer<typeof Member>;
-export const MemberList = z.object({ members: z.array(Member) });
+/** Висяща покана към съществуващ акаунт: името и имейлът са написаните от фирмата (SPEC инв. 97). */
+export const PendingInvite = z.object({
+  id,
+  name: z.string(),
+  email: z.string(),
+  role: Role,
+  createdAt: z.string(),
+  expiresAt: z.string(),
+});
+export type PendingInvite = z.infer<typeof PendingInvite>;
+export const MemberList = z.object({
+  members: z.array(Member),
+  invites: z.array(PendingInvite).default([]),
+});
 
 export const AuditEntry = z.object({
   id: z.string(),

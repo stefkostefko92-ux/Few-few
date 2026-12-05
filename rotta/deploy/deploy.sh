@@ -74,20 +74,35 @@ fi
 log "build"
 docker compose build --pull app || fail 1 "build-ът падна — работещото не е пипано"
 
-# 5. Бекъп ПРЕДИ миграцията. Без бекъп няма миграция.
+# 5. Бекъп ПРЕДИ миграцията. Без бекъп няма миграция. Шифрован с gpg AES-256 и ключа на нощния бекъп
+#    ($SHARED/backup.pass, SPEC инв. 35); без ключ или gpg — некриптиран, в папка 700, с предупреждение.
+#    Възстановяване: gpg --decrypt --passphrase-file "$SHARED/backup.pass" --pinentry-mode loopback --batch <файл> | gunzip | psql
 if [ "$SKIP_BACKUP" != "1" ] && docker volume inspect rotta_db-data >/dev/null 2>&1; then
   dir="$SHARED/backups"
-  file="$dir/pre-deploy-$TS.sql.gz"
+  pass="$SHARED/backup.pass"
   install -d -m 700 "$dir"
   docker compose up -d --no-recreate --wait db >/dev/null || fail 1 "базата не тръгна за бекъпа"
-  if docker compose exec -T db pg_dump --clean --if-exists -U rotta -d rotta | gzip >"$file.partial"; then
+  if [ -s "$pass" ] && command -v gpg >/dev/null 2>&1; then
+    file="$dir/pre-deploy-$TS.sql.gz.gpg"
+    seal() {
+      gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$pass" \
+        --symmetric --cipher-algo AES256 --compress-algo none -o "$1"
+    }
+  else
+    file="$dir/pre-deploy-$TS.sql.gz"
+    seal() { cat >"$1"; }
+    warn "бекъпът преди миграцията НЕ е шифрован (няма $pass или gpg) — sudo bash $APP_DIR/deploy/setup-env.sh"
+  fi
+  # pipefail: провал на pg_dump проваля и целия ред, дори gzip и gpg да са минали.
+  if (umask 077 && docker compose exec -T db pg_dump --clean --if-exists -U rotta -d rotta |
+    gzip | seal "$file.partial") && [ -s "$file.partial" ]; then
     mv -f "$file.partial" "$file"
     ok "бекъп преди миграцията → $file ($(du -h "$file" | cut -f1))"
   else
     rm -f "$file.partial"
     fail 1 "бекъпът се провали — не мигрирам без бекъп"
   fi
-  find "$dir" -maxdepth 1 -name 'pre-deploy-*.sql.gz' -printf '%T@ %p\n' | sort -rn |
+  find "$dir" -maxdepth 1 -name 'pre-deploy-*.sql.gz*' -printf '%T@ %p\n' | sort -rn |
     tail -n "+$((KEEP_BACKUPS + 1))" | cut -d' ' -f2- | xargs -r rm -f
 else
   log "без нов бекъп (пръв деплой или откат)"

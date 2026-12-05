@@ -24,7 +24,34 @@ export function useMemberActions() {
       mutationFn: (id: string) => api('DELETE', `/members/${id}`, OkAnswer),
       onSuccess: done,
     }),
+    cancelInvite: useMutation({
+      mutationFn: (id: string) => api('DELETE', `/members/invites/${id}`, OkAnswer),
+      onSettled: done,
+    }),
   };
+}
+
+const Answered = z.object({ ok: z.literal(true), companyId: z.string() });
+
+/**
+ * Отговорът на покана (SPEC инв. 97). Без активна фирма приетата се отваря веднага; иначе се появява в избора
+ * на фирма.
+ */
+export function useInvitationAnswer(hasCompany: boolean) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; accept: boolean }) =>
+      api('POST', `/me/invitations/${v.id}/${v.accept ? 'accept' : 'decline'}`, Answered),
+    onSuccess: async (r, v) => {
+      if (v.accept && !hasCompany) {
+        await api('POST', '/auth/company', OkAnswer, { companyId: r.companyId });
+        qc.clear();
+        window.location.assign('/');
+        return;
+      }
+      await qc.invalidateQueries({ queryKey: keys.me });
+    },
+  });
 }
 
 export const useUploadLegalDoc = () =>

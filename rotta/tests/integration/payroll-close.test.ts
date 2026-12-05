@@ -197,6 +197,9 @@ describe('часовете за заплатите — затваряне и и�
     const allowed = [
       'GET /me',
       'PATCH /me',
+      // Поканите за членство са за неговия акаунт, не за данни на фирмата (инв. 44).
+      'POST /me/invitations/:id/accept',
+      'POST /me/invitations/:id/decline',
       'GET /payroll/drivers',
       'GET /payroll/months/:month',
       'GET /payroll/months/:month/export.csv',

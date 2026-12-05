@@ -36,6 +36,14 @@ export function canUseOffice(role: Role): boolean {
   return role !== 'DRIVER';
 }
 
+/**
+ * Ролите, които искат втори фактор (SPEC инв. 4): входът минава през TOTP, а сесия без него не носи тези роли
+ * (прегледът за сигурност 05.12.2026 — повишение или нова фирма след вход без TOTP).
+ */
+export const TOTP_ROLES: readonly Role[] = ['OWNER', 'ADMIN', 'PAYROLL'];
+
+export const needsSecondFactor = (role: Role): boolean => TOTP_ROLES.includes(role);
+
 /** OWNER дава всяка роля; ADMIN — само под своята; останалите — нищо (M1). */
 export function canAssignRole(actor: Role, target: Role): boolean {
   if (actor === 'OWNER') return true;

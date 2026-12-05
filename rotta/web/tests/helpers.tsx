@@ -41,4 +41,5 @@ export const ME = {
   platformAdmin: false,
   support: null,
   prefs: { locale: 'it', theme: 'light' },
+  invitations: [],
 };

@@ -4,7 +4,8 @@ import { driverCap } from '../../billing/cap.js';
 import { subscriptionOf } from '../../domain/subscription.js';
 import { loadPayrollSettings, type PayrollSettings } from '../../payroll/config.js';
 import { loadProfile, seesPositions } from '../../services/tracking.js';
-import { parse } from '../errors.js';
+import { answerInvite, pendingInvitations } from '../../services/member-invites.js';
+import { conflict, notFound, parse, uuidParam } from '../errors.js';
 import { officeOf } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import { officeMemberships } from './auth.js';
@@ -90,8 +91,23 @@ export function meRoute(deps: AppDeps): Router {
       // Presenze (инв. 91) и отсъствията (инв. 92): уебът показва страницата и таба само при включен модул.
       payroll: o.companyId ? payrollFlags(await loadPayrollSettings(deps.db, o.companyId)) : null,
       prefs: { locale, theme, alertSound },
+      // Поканите за членство в други фирми — само тук, приема ги самият човек (инв. 44).
+      invitations: await pendingInvitations(deps.db, o.userId, nowOf(deps)),
     });
   });
+
+  for (const verb of ['accept', 'decline'] as const) {
+    r.post(`/me/invitations/:id/${verb}`, async (req, res) => {
+      const o = officeOf(res);
+      const id = uuidParam(req);
+      const out = await deps.db.$transaction((tx) =>
+        answerInvite(tx, o.userId, id, verb === 'accept', nowOf(deps)),
+      );
+      if (out.status === 'NOT_FOUND') throw notFound();
+      if (out.status === 'ALREADY_MEMBER') throw conflict('ALREADY_MEMBER');
+      res.json({ ok: true, companyId: out.companyId });
+    });
+  }
 
   r.patch('/me', async (req, res) => {
     const body = parse(PrefsBody, req.body);

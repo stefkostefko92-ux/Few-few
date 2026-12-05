@@ -61,13 +61,25 @@ export const teamEn: Record<keyof typeof teamIt, string> = {
   'members.email': 'Email',
   'members.role': 'Role',
   'members.password': 'Initial password (at least 12 characters)',
-  'members.passwordHint': 'Only needed if the person has no Rotta account yet. Tell it in person.',
+  'members.passwordHint':
+    'For a new account it is the initial password: tell it in person. If the person already has a Rotta account, they get an invitation and keep their own password.',
   'members.remove': 'Remove',
   'members.removeConfirm': 'Remove {name} from the company? They lose access at once.',
   'members.you': 'you',
   'members.err.ALREADY_MEMBER': 'This person is already in the company.',
   'members.err.DRIVER_ACCOUNT': "This is a driver's account: it is used in the app only.",
-  'members.err.PASSWORD_REQUIRED': 'This person has no account: an initial password is needed.',
   'members.err.LAST_OWNER': 'At least one owner is needed.',
   'members.err.CANNOT_CHANGE_OWN_ROLE': 'You cannot change your own role.',
+  'members.added':
+    'Done. If the person already had a Rotta account, they get an invitation and join the company once they accept it.',
+  'members.invites': 'Pending invitations',
+  'members.inviteUntil': 'pending until {at}',
+  'members.inviteCancel': 'Cancel invitation',
+  'invite.title': 'Invitations',
+  'invite.text': '{company} invites you as {role}.',
+  'invite.accept': 'Accept',
+  'invite.decline': 'Decline',
+  'invite.error': 'This invitation is no longer valid.',
+  'company.totpRequired':
+    'This company needs the authenticator app code: sign out and sign in again.',
 };

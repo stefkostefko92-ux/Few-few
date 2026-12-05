@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
 import { useMemberActions } from '@/api/office';
 import { useMembers } from '@/api/queries';
-import type { Member, Role } from '@/api/schemas';
+import type { Member, PendingInvite, Role } from '@/api/schemas';
 import { useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -29,7 +29,6 @@ const assignable = (actor: Role | null): Role[] =>
 const ERRORS: Record<string, MessageKey> = {
   ALREADY_MEMBER: 'members.err.ALREADY_MEMBER',
   DRIVER_ACCOUNT: 'members.err.DRIVER_ACCOUNT',
-  PASSWORD_REQUIRED: 'members.err.PASSWORD_REQUIRED',
   LAST_OWNER: 'members.err.LAST_OWNER',
   CANNOT_CHANGE_OWN_ROLE: 'members.err.CANNOT_CHANGE_OWN_ROLE',
 };
@@ -38,9 +37,12 @@ const errorOf = (e: unknown): MessageKey =>
     ? (ERRORS[e.code] ?? (e.status === 403 ? 'error.forbidden' : 'error.validation'))
     : 'error.generic';
 
-/** Хората в офиса: добавяне, роля, махане (SPEC раздел 2; шофьорите са в „Autisti“). */
+/**
+ * Хората в офиса: добавяне, роля, махане (SPEC раздел 2; шофьорите са в „Autisti“). Съществуващ акаунт получава
+ * покана и влиза след съгласието си (инв. 97) — отговорът не казва кое от двете е станало.
+ */
 export function Members() {
-  const { t } = useI18n();
+  const { t, tag } = useI18n();
   const me = useSession();
   const members = useMembers(true);
   const act = useMemberActions();
@@ -49,30 +51,39 @@ export function Members() {
   const [f, setF] = useState({ name: '', email: '', role: 'DISPATCHER', password: '' });
   const [removing, setRemoving] = useState<Member | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
+  const [added, setAdded] = useState(false);
 
   async function add(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setAdded(false);
     try {
       await act.add.mutateAsync({
         email: f.email.trim(),
         name: f.name.trim(),
         role: f.role,
-        ...(f.password ? { password: f.password } : {}),
+        password: f.password,
       });
       setF({ name: '', email: '', role: 'DISPATCHER', password: '' });
       setAdding(false);
+      setAdded(true);
     } catch (err) {
       setError(errorOf(err));
     }
   }
 
-  const office = (members.data ?? []).filter((m) => m.role !== 'DRIVER');
+  const office = (members.data?.members ?? []).filter((m) => m.role !== 'DRIVER');
+  const invites: PendingInvite[] = members.data?.invites ?? [];
   return (
     <>
       {error && !adding && (
         <div className="mb-3">
           <Notice tone="error">{t(error)}</Notice>
+        </div>
+      )}
+      {added && !adding && (
+        <div className="mb-3" role="status">
+          <Notice tone="ok">{t('members.added')}</Notice>
         </div>
       )}
       <ul className="divide-y divide-line">
@@ -120,6 +131,36 @@ export function Members() {
           );
         })}
       </ul>
+      {invites.length > 0 && (
+        <>
+          <h3 className="mt-5 text-[14px] font-semibold text-ink-2">{t('members.invites')}</h3>
+          <ul className="divide-y divide-line">
+            {invites.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-4 py-2.5">
+                <span className="min-w-[180px] flex-1 font-semibold">{i.name}</span>
+                <span className="min-w-[220px] flex-1 text-ink-2">{i.email}</span>
+                <span className="text-[13px] text-ink-3">{t(`role.${i.role}`)}</span>
+                <span className="text-[13px] text-ink-3">
+                  {t('members.inviteUntil', { at: new Date(i.expiresAt).toLocaleDateString(tag) })}
+                </span>
+                {roles.includes(i.role) && (
+                  <Button
+                    small
+                    variant="ghost"
+                    aria-label={`${t('members.inviteCancel')} — ${i.name}`}
+                    disabled={act.cancelInvite.isPending}
+                    onClick={() =>
+                      act.cancelInvite.mutate(i.id, { onError: (err) => setError(errorOf(err)) })
+                    }
+                  >
+                    {t('members.inviteCancel')}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {roles.length > 0 && (
         <Button className="mt-4" icon="Add" onClick={() => setAdding(true)}>
           {t('members.add')}
@@ -160,6 +201,7 @@ export function Members() {
             label={t('members.password')}
             type="password"
             autoComplete="new-password"
+            required
             minLength={12}
             hint={t('members.passwordHint')}
             value={f.password}

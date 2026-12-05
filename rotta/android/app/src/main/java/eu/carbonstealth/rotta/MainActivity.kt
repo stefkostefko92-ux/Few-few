@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,7 +34,11 @@ class MainActivity : AppCompatActivity() {
         applyTheme(graph.state.theme.value.resolve(systemDark))
         super.onCreate(savedInstanceState)
         // Addresses, signatures and amounts stay out of the recent-apps thumbnail (android/SPEC inv. 6a).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(false)
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         val reduceMotion = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         openFrom(intent)
         setContent {
@@ -51,7 +56,8 @@ class MainActivity : AppCompatActivity() {
 
     /** A tapped notification opens the chat or the day (android/SPEC inv. 34). */
     private fun openFrom(intent: android.content.Intent?) {
-        val target = intent?.getStringExtra(AndroidNotifier.EXTRA_OPEN) ?: return
+        val target = intent?.getStringExtra(AndroidNotifier.EXTRA_OPEN)
+            ?.let(AndroidNotifier::knownTarget) ?: return
         (application as RottaApp).graph.openTarget.value = target
     }
 

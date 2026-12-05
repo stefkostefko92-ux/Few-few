@@ -1,15 +1,17 @@
 import type { NextFunction, Request, Response } from 'express';
 import { subscriptionOf } from '../domain/subscription.js';
 import { HttpError } from './errors.js';
-import { officeOf } from './guards.js';
+import { INVITATION_ANSWER, officeOf } from './guards.js';
 import { nowOf, type AppDeps } from './deps.js';
 
 /**
  * Изтекъл абонамент = само четене (SPEC инв. 65): всяка офис заявка, която не е GET, → 402. Остават
- * отворени износът (Data Act), краят на договора, предпочитанията, плащането и мастър панелът.
+ * отворени износът (Data Act), краят на договора, предпочитанията, поканите, плащането и мастър панелът.
  */
 const OPEN = [
   /^\/me$/,
+  // Поканата е за акаунта на човека, не за данни на изтеклата фирма.
+  INVITATION_ANSWER,
   /^\/exports(\/|$)/,
   /^\/company\/closure$/,
   /^\/billing(\/|$)/,

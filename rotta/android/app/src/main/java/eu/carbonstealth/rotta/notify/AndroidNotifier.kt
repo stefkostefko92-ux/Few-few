@@ -88,22 +88,34 @@ class AndroidNotifier(private val app: Context) : Notifier {
                         TripDay.TOMORROW -> ctx.getString(R.string.notif_tomorrow)
                         TripDay.OTHER -> dateText(n.date, ctx.resources.configuration.locales[0])
                     }
+                    val public = NotificationCompat.Builder(app, CHANNEL_NEW_TRIPS)
+                        .setSmallIcon(R.drawable.ic_stat_route)
+                        .setContentTitle(ctx.getString(R.string.notif_trip_new, day))
+                        .build()
                     NotificationCompat.Builder(app, CHANNEL_NEW_TRIPS)
                         .setSmallIcon(R.drawable.ic_stat_route)
                         .setContentTitle(ctx.getString(R.string.notif_trip_new, day))
                         .setContentText(listOfNotNull(n.label, ctx.resources.getQuantityString(R.plurals.notif_stops, n.stops, n.stops)).joinToString(", "))
                         .setCategory(NotificationCompat.CATEGORY_EVENT)
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                        .setPublicVersion(public)
                         .setAutoCancel(true)
                         .setContentIntent(open(OPEN_TODAY, ID_TRIPS))
                         .build() to (ID_TRIPS + n.id.hashCode())
                 }
                 is Notice.TripChanged -> {
                     val day = ctx.getString(if (n.today) R.string.notif_today else R.string.notif_tomorrow)
+                    val public = NotificationCompat.Builder(app, CHANNEL_TRIPS)
+                        .setSmallIcon(R.drawable.ic_stat_route)
+                        .setContentTitle(ctx.getString(R.string.notif_trip_changed, day))
+                        .build()
                     NotificationCompat.Builder(app, CHANNEL_TRIPS)
                         .setSmallIcon(R.drawable.ic_stat_route)
                         .setContentTitle(ctx.getString(R.string.notif_trip_changed, day))
                         .setContentText(n.label.orEmpty())
+                        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                        .setPublicVersion(public)
                         .setAutoCancel(true)
                         .setContentIntent(open(OPEN_TODAY, ID_TRIPS))
                         .build() to (ID_TRIPS + n.id.hashCode())
@@ -118,6 +130,9 @@ class AndroidNotifier(private val app: Context) : Notifier {
     }
 
     companion object {
+        /** Only the two screens a notification opens; any other extra is ignored. */
+        fun knownTarget(target: String?): String? = target?.takeIf { it == OPEN_CHAT || it == OPEN_TODAY }
+
         /** Background work runs with the system locale; the driver picked one of our five in the app. */
         fun localized(app: Context): Context {
             val locales = AppCompatDelegate.getApplicationLocales()

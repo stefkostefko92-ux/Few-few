@@ -14,6 +14,7 @@ const source = readFileSync(new URL('../src/services/export.ts', import.meta.url
 const EXCLUDED: Record<string, string> = {
   ActivationCode: 'еднократен код за активиране на телефон (хеш на тайна)',
   OwnerInvite: 'поканата на собственика (хеш на тайна)',
+  MemberInvite: 'неприета покана към чужд акаунт — данни на фирмата стават само след съгласието му',
   CustomerPortalLink: 'линкът на клиента е ключ за достъп (хеш на тайна)',
   ExportJob: 'записът на самия износ',
   SyncOp: 'ключовете за идемпотентност на синхронизацията',

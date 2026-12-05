@@ -166,6 +166,7 @@ model Company {
   carriers             Carrier[]
   carrierInvoices      CarrierInvoice[]
   memberships          Membership[]
+  memberInvites        MemberInvite[]
   supportGrants        SupportGrant[]
   drivers              Driver[]
   vehicles             Vehicle[]
@@ -392,6 +393,7 @@ model User {
   createdAt          DateTime  @default(now())
 
   memberships  Membership[]
+  invitations  MemberInvite[]
   reportsTaken Report[]       @relation("ReportTakenBy")
   grantsGiven  SupportGrant[] @relation("grantedBy")
   grantsHeld   SupportGrant[] @relation("grantee")
@@ -413,6 +415,26 @@ model Membership {
 
   @@unique([userId, companyId])
   @@index([companyId])
+}
+
+/// Покана към съществуващ акаунт (SPEC инв. 44): членство само със съгласие на поканения. Името е това, което
+/// е написала поканващата фирма — името на акаунта от друга фирма не стига до нея. Изтича след 14 дни.
+model MemberInvite {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  userId      String   @db.Uuid
+  role        Role
+  name        String
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model SupportGrant {

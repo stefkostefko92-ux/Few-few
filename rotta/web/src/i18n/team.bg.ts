@@ -60,13 +60,25 @@ export const teamBg: Record<keyof typeof teamIt, string> = {
   'members.email': 'Имейл',
   'members.role': 'Роля',
   'members.password': 'Начална парола (поне 12 знака)',
-  'members.passwordHint': 'Нужна е само ако човекът още няма акаунт в Rotta. Кажи я лично.',
+  'members.passwordHint':
+    'За нов акаунт е началната парола: кажи я лично. Ако човекът вече има акаунт в Rotta, получава покана и продължава със своята парола.',
   'members.remove': 'Махни',
   'members.removeConfirm': 'Да махнем ли {name} от фирмата? Губи достъпа веднага.',
   'members.you': 'ти',
   'members.err.ALREADY_MEMBER': 'Този човек вече е във фирмата.',
   'members.err.DRIVER_ACCOUNT': 'Това е акаунт на шофьор: ползва се само в приложението.',
-  'members.err.PASSWORD_REQUIRED': 'Този човек няма акаунт: нужна е начална парола.',
   'members.err.LAST_OWNER': 'Нужен е поне един собственик.',
   'members.err.CANNOT_CHANGE_OWN_ROLE': 'Не можеш да смениш своята роля.',
+  'members.added':
+    'Готово. Ако човекът вече има акаунт в Rotta, получава покана и влиза във фирмата, когато я приеме.',
+  'members.invites': 'Чакащи покани',
+  'members.inviteUntil': 'чака до {at}',
+  'members.inviteCancel': 'Отмени поканата',
+  'invite.title': 'Покани',
+  'invite.text': '{company} те кани като {role}.',
+  'invite.accept': 'Приеми',
+  'invite.decline': 'Откажи',
+  'invite.error': 'Поканата вече не важи.',
+  'company.totpRequired':
+    'За тази фирма е нужен кодът от приложението за удостоверяване: излез и влез пак.',
 };

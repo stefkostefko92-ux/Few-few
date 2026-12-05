@@ -4,6 +4,7 @@ import { useBrand } from '@/api/brand';
 import { useDeadlineSummary } from '@/api/deadlines';
 import { useReportSummary } from '@/api/driverReports';
 import { useChats } from '@/api/chat';
+import { ApiError } from '@/api/client';
 import { useLogout, useSwitchCompany } from '@/api/queries';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -13,6 +14,7 @@ import { Icon } from '@/ui/Icon';
 import type { IconName } from '@/ui/icons';
 import { can, isPayroll, seesPresenze, useSession } from './session';
 import { SubscriptionBanner } from './SubscriptionBanner';
+import { InvitationsBanner } from './InvitationsBanner';
 import type { Role } from '@/api/schemas';
 
 interface NavItem {
@@ -239,6 +241,13 @@ export function Shell({ live }: { live: boolean }) {
           </div>
         </header>
         <SubscriptionBanner />
+        <InvitationsBanner />
+        {switchCompany.error instanceof ApiError &&
+          switchCompany.error.code === 'TOTP_REQUIRED' && (
+            <p role="alert" className="border-b border-amber bg-amber-soft px-6 py-2 text-[14px]">
+              {t('company.totpRequired')}
+            </p>
+          )}
         <main className="min-w-0 flex-1 px-6 py-6">
           <Outlet />
         </main>
