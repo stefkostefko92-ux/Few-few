@@ -238,7 +238,7 @@ export function Shell({ live }: { live: boolean }) {
           </div>
           <div className="flex items-center gap-4 text-[13px]">
             {office && (
-              <span className="flex items-center gap-2 text-ink-2" role="status">
+              <span className="flex items-center gap-2 whitespace-nowrap text-ink-2" role="status">
                 <span className={`h-2 w-2 rounded-full ${live ? 'bg-ok' : 'bg-ink-3'}`} />
                 {live ? t('live.on') : t('live.off')}
               </span>

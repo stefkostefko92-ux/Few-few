@@ -40,6 +40,15 @@ npm run web:gate           # prettier, типове, Vitest + Testing Library, �
 npm --prefix web run dev   # :5173, /api → локалния сървър на :4390
 ```
 
+Смоук в истински Chromium (не е в гейта: иска пуснат сървър с уеба и OWNER в база за проба, никога
+продукционната). Входът е с парола и TOTP като човек. Всяка от 22-те страници се проверява на телефон и на
+десктоп, в светла и тъмна тема: грешки в конзолата, 4xx/5xx, хоризонтален скрол, един h1 и CLS < 0,1. Пише
+снимки и `report.json`. Без `E2E_TILES=yes` липсващите плочки на картата са бележка, не грешка.
+
+```bash
+E2E_BASE=http://127.0.0.1:4390 E2E_EMAIL=… E2E_PASSWORD=… [E2E_TOTP_SECRET=…] node tests/e2e/office-smoke.mjs
+```
+
 Android (`android/`, собствен Gradle toolchain, JDK 17+, SDK платформа 37.1):
 
 ```bash
