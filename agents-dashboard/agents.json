@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-01",
+    "updated": "2026-12-05",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -12953,7 +12953,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 236
+        "lessons": 237
       },
       "evolution": [
         {
@@ -13357,9 +13357,20 @@
           "date": "2026-12-01",
           "event": "v22.1 — учене",
           "detail": "Научи: Уеб плейърът на Spotify пуска музика и епизоди през MediaSource (media елементът получа… (+2 още)"
+        },
+        {
+          "version": "22.2.0",
+          "date": "2026-12-05",
+          "event": "v22.2 — учене",
+          "detail": "Научи: uBO quick-fixes носят формата на /player заявката като маркер в userAgent на ytcfg и чи…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-05",
+          "type": "learning",
+          "summary": "Научи: „uBO quick-fixes носят формата на /player заявката като маркер в userAgent на ytcfg и чи…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
