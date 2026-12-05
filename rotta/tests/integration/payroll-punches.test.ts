@@ -224,4 +224,34 @@ describe('часовете за заплатите — отметки (М27)', {
     assert.equal(foreign.status, 409, 'фирма Б е без модула');
     assert.equal(foreign.json.error, 'PRESENZE_OFF');
   });
+
+  test('91: редът се пази и спрямо следващата отметка след седмицата — без смяна от две седмици', async () => {
+    const add = (kind: string, when: string) =>
+      call(h, 'POST', '/api/v1/payroll/punches', {
+        cookie: mgr,
+        body: { driverId, kind, at: when, reason: 'Timbratura dal foglio' },
+      });
+    assert.equal((await add('START', at(25, '06:00'))).status, 201);
+    assert.equal((await add('END', at(25, '15:00'))).status, 201);
+    // START на 14-о без END: в седмицата около него редът е верен, но START на 25-о след него вече не е.
+    const lone = await add('START', at(14, '06:00'));
+    assert.equal(lone.status, 409, JSON.stringify(lone.json));
+    assert.equal(lone.json.error, 'PUNCH_ORDER');
+    // Анулиран END на 11-о оставя смяната отворена до START на 25-о.
+    const end11 = await h.db.shiftPunch.findFirstOrThrow({
+      where: { driverId, kind: 'END', voidedAt: null, at: new Date(at(11, '14:00')) },
+    });
+    const v = await call(h, 'POST', '/api/v1/payroll/punches/void', {
+      cookie: mgr,
+      body: { ids: [end11.id], reason: 'Errore' },
+    });
+    assert.equal(v.status, 409, JSON.stringify(v.json));
+    assert.equal(v.json.error, 'PUNCH_ORDER');
+    const days = await call(h, 'GET', `/api/v1/payroll/drivers/${driverId}/months/${prev}`, {
+      cookie: mgr,
+    });
+    const rows = (days.json.result as { days: { date: string; workMin: number }[] }).days;
+    assert.equal(rows.find((d) => d.date === `${prev}-25`)?.workMin, 540);
+    assert.equal(rows.find((d) => d.date === `${prev}-14`)?.workMin, 0);
+  });
 });

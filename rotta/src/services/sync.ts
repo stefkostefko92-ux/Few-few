@@ -5,6 +5,7 @@ import type { DeviceContext } from '../http/guards.js';
 import type { Tx } from '../http/deps.js';
 import { enqueue } from '../jobs/queue.js';
 import { lockPayrollSettings } from '../payroll/config.js';
+import { lockDriver } from '../payroll/data.js';
 import { audit } from './audit.js';
 import { applyDelay } from './delay.js';
 import { applyChecklist } from './checklist.js';
@@ -222,6 +223,16 @@ export interface SyncOutcome {
   quiet: string[];
 }
 
+/** Операциите, които заключват реда на шофьора (отметки, отсъствия, месецът). */
+const DRIVER_LOCKING: ReadonlySet<SyncOp['type']> = new Set([
+  'SHIFT_PUNCH',
+  'ABSENCE_REQUEST',
+  'ABSENCE_CANCEL',
+  'MALATTIA_NOTICE',
+  'MONTH_CONFIRM',
+  'MONTH_DISPUTE',
+]);
+
 export async function runSync(
   db: PrismaClient,
   dev: DeviceContext,
@@ -237,6 +248,11 @@ export async function runSync(
     // същия пакет би обърнала реда на заключванията (SPEC инв. 92).
     if (ops.some((o) => o.type === 'ABSENCE_REQUEST' || o.type === 'MALATTIA_NOTICE')) {
       await lockPayrollSettings(tx, dev.companyId);
+    }
+    // Шофьорът — преди курса, както при планирането в офиса (Driver → Trip): иначе пакет
+    // [STOP_COMPLETE, SHIFT_PUNCH] заключва Trip → Driver и двете транзакции се чакат (40P01).
+    if (ops.some((o) => DRIVER_LOCKING.has(o.type))) {
+      await lockDriver(tx, dev.companyId, dev.driverId);
     }
     for (const op of ops) {
       const seen = await tx.syncOp.findUnique({
