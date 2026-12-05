@@ -95,17 +95,23 @@ export function payrollTrasferteRoutes(deps: AppDeps, on: RequestHandler): Route
     if (!(await basePlace(deps.db, companyId))) throw new HttpError(422, 'DEPOT_MISSING');
     const now = nowOf(deps);
     await requireReauth(deps.db, deps.config.totpKey, o.userId, body.password, body.totpCode, now);
-    await deps.db.$transaction(async (tx) => {
+    const version = await deps.db.$transaction(async (tx) => {
       await lockPayrollSettings(tx, companyId);
-      const done = await tx.payrollConfig.updateMany({
-        where: { companyId, enabledAt: { not: null } },
+      const row = await tx.payrollConfig.findUnique({
+        where: { companyId },
+        select: { enabledAt: true, trasferteEnabledAt: true, trasferteContractVersion: true },
+      });
+      if (!row?.enabledAt) throw conflict('PRESENZE_OFF');
+      // Вече включени: повторното включване не мести деня, от който се смята (SPEC инв. 93).
+      if (row.trasferteEnabledAt) return row.trasferteContractVersion;
+      await tx.payrollConfig.update({
+        where: { companyId },
         data: {
           trasferteEnabledAt: now,
           trasferteEnabledById: o.userId,
           trasferteContractVersion: CONTRACT_VERSION,
         },
       });
-      if (!done.count) throw conflict('PRESENZE_OFF');
       await audit(tx, {
         companyId,
         action: 'payroll.trasferte_enable',
@@ -114,8 +120,9 @@ export function payrollTrasferteRoutes(deps: AppDeps, on: RequestHandler): Route
         actorUserId: o.userId,
         meta: { contractVersion: CONTRACT_VERSION },
       });
+      return CONTRACT_VERSION;
     });
-    res.json({ enabled: true, contractVersion: CONTRACT_VERSION });
+    res.json({ enabled: true, contractVersion: version });
   });
 
   // Изключването спира изчисляването и поправките; записите остават до срока си.

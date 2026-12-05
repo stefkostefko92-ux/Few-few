@@ -77,8 +77,8 @@ export function trasferteSection(
   doc
     .fillColor('#333')
     .text(
-      'Ricavate da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, solo dai giorni ' +
-        'successivi all’attivazione, mai dalle posizioni GPS. Importi lordi proposti: CCNL Logistica, Trasporto merci ' +
+      'Ricavate da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, a partire ' +
+        'dal giorno dell’attivazione, mai dalle posizioni GPS. Importi lordi proposti: CCNL Logistica, Trasporto merci ' +
         'e Spedizione, art. 62 c. 3 (dal 1.1.2025), o la tariffa dell’azienda se superiore (c. 10). Nessun importo nei ' +
         'giorni da verificare: Italia ed estero nello stesso giorno (c. 5), rientro o pasto in sede (c. 9), parametro ' +
         'G1 (art. 11 quinquies c. 7). Il calcolo, il trattamento fiscale e la decisione spettano al consulente del ' +

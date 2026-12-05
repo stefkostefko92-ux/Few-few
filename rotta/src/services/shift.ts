@@ -32,7 +32,7 @@ export const HoursInfoAckOp = z.strictObject({
   type: z.literal('HOURS_INFO_ACK'),
   version: z.string().trim().min(1).max(20),
   /** Ревизията на текста, който приложението е показало (SPEC инв. 93). */
-  textRev: z.number().int().min(0).max(10_000),
+  textRev: z.number().int().min(0).max(10_000).default(0),
 });
 const OtherWeek = z.strictObject({
   monday: z.iso.date(),

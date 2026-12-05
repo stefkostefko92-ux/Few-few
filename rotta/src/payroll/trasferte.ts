@@ -38,12 +38,16 @@ export function monthTrasfertaCorrections(
   companyId: string,
   driverId: string,
   month: string,
+  /** Към този миг (затварянето на месеца): създадените до него и неанулираните до него; без него — сега. */
+  asOf?: Date,
 ) {
   return db.trasfertaCorrection.findMany({
     where: {
       companyId,
       driverId,
-      voidedAt: null,
+      ...(asOf
+        ? { createdAt: { lte: asOf }, OR: [{ voidedAt: null }, { voidedAt: { gt: asOf } }] }
+        : { voidedAt: null }),
       date: { gte: dbDate(addDays(`${month}-01`, -1)), lte: dbDate(lastDayOf(month)) },
     },
     select: {
@@ -69,9 +73,10 @@ export async function effectiveTrasfertaFixes(
   companyId: string,
   driverId: string,
   month: string,
+  asOf: Date,
 ): Promise<TrasfertaFix[]> {
   const byDate = new Map<string, TrasfertaFix>();
-  for (const c of await monthTrasfertaCorrections(db, companyId, driverId, month)) {
+  for (const c of await monthTrasfertaCorrections(db, companyId, driverId, month, asOf)) {
     const date = isoDate(c.date);
     if (date.startsWith(month)) byDate.set(date, { date, excluded: c.excluded, reason: c.reason });
   }

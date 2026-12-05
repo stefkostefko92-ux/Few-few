@@ -184,13 +184,16 @@ export function computeTrasferte(raw: TrasfertaInput): TrasfertaDay[] {
     if (!trasferta && !unknown && !fix) continue;
 
     const work = input.work.flatMap((w) => clip(w, from, to) ?? []);
-    const lastStop = stops[stops.length - 1];
     const start = before ? from : minTime([...work.map((w) => w.start), ...stops.map((s) => s.at)]);
-    // Денят, който свършва с връщането в базата, свършва с него: работата в базата след това не е командировка.
+    // Денят свършва с последното връщане в базата, след което няма спирка извън седалището: работата и спирките в
+    // базата след него (напр. товарене за утре) не са командировка.
+    const back = stops.findLast((s) => s.kind === 'RETURN');
+    const backFinal =
+      back && !stops.some((s) => s.at > back.at && isOutside(s, input.base) === true) ? back : null;
     const end = after
       ? to
-      : lastStop?.kind === 'RETURN'
-        ? lastStop.at
+      : backFinal
+        ? backFinal.at
         : maxTime([...work.map((w) => w.end), ...stops.map((s) => s.at)]);
     const derivedMin =
       trasferta && start && end ? Math.round((end.getTime() - start.getTime()) / 60_000) : 0;

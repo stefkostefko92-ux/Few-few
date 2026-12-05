@@ -33,13 +33,16 @@ export async function monthSheet(
     }),
   ]);
   if (!company) throw notFound();
-  const [last, corrections, otherWeeks, trasfertaFixes] = await Promise.all([
+  const [last, corrections, otherWeeks] = await Promise.all([
     latestSnapshot(db, companyId, driverId, month),
     monthCorrections(db, companyId, driverId, month),
     monthOtherWeeks(db, companyId, driverId, month),
-    effectiveTrasfertaFixes(db, companyId, driverId, month),
   ]);
   if (!m || !last) throw conflict('NOT_CLOSED');
+  // Поправките на командировките — тези, от които е сметната снимката (към затварянето), не по-късните.
+  const trasfertaFixes = last.snapshot.trasferte
+    ? await effectiveTrasfertaFixes(db, companyId, driverId, month, last.closedAt)
+    : [];
   const absences = last.snapshot.result.absences;
   const kinds = mediaKey
     ? await kindsById(
@@ -61,7 +64,7 @@ export async function monthSheet(
     otherWeeks,
     corrections,
     // Без командировки в снимката поправките им не са част от този лист.
-    trasfertaFixes: last.snapshot.trasferte ? trasfertaFixes : [],
+    trasfertaFixes,
     absenceKinds: kinds
       ? new Map(absences.flatMap((a) => (kinds.has(a.id) ? [[a.date, kinds.get(a.id)!]] : [])))
       : null,

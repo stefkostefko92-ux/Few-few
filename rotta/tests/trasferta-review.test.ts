@@ -121,6 +121,24 @@ test('93: денят свършва с връщането в базата; вр�
   assert.equal(d.amountCents, null);
 });
 
+test('93: спирка в базата след връщането (товарене за утре) не удължава деня', () => {
+  const days = computeTrasferte(
+    input({
+      work: [work('2026-11-10', '06:00', '20:00')],
+      stops: [
+        stop('2026-11-10 10:00', 'Torino'),
+        stop('2026-11-10 13:00', 'Milano', 'IT', { kind: 'RETURN' }),
+        stop('2026-11-10 19:00', 'Milano', 'IT', { tripId: 't2', kind: 'PICKUP' }),
+      ],
+    }),
+  );
+  const d = dayOf(days, '2026-11-10');
+  assert.equal(d.awayMin, 420, '06:00–13:00');
+  assert.equal(d.band, 'B6_12');
+  assert.equal(d.verify, false);
+  assert.deepEqual(d.warnings, []);
+});
+
 test('93: час за хранене в базата, G1 и смесен ден — без сума, за проверка от консултанта', () => {
   const one = {
     work: [work('2026-11-10', '06:00', '18:00')],

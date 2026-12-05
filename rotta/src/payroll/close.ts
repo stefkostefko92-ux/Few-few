@@ -101,13 +101,16 @@ export async function latestSnapshot(
   companyId: string,
   driverId: string,
   month: string,
-): Promise<{ snapshot: Snapshot; sha256: string } | null> {
+): Promise<{ snapshot: Snapshot; sha256: string; closedAt: Date } | null> {
   const m = await db.workMonth.findFirst({
     where: { companyId, driverId, month, status: { not: 'OPEN' } },
-    select: { version: true, closes: { select: { version: true, json: true, sha256: true } } },
+    select: {
+      version: true,
+      closes: { select: { version: true, json: true, sha256: true, closedAt: true } },
+    },
   });
   const c = m ? currentClose(m) : undefined;
-  return c ? { snapshot: parseSnapshot(c.json), sha256: c.sha256 } : null;
+  return c ? { snapshot: parseSnapshot(c.json), sha256: c.sha256, closedAt: c.closedAt } : null;
 }
 
 /**

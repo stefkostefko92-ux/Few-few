@@ -141,7 +141,7 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   // Командировките (инв. 93): само от спирките и смяната, никога от позициите; без данък.
   assert.match(
     dpa,
-    /ricavate da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, mai dalle posizioni, solo per i giorni successivi all’attivazione/,
+    /ricavate da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, mai dalle posizioni, solo dal giorno dell’attivazione/,
   );
   assert.match(
     dpa,

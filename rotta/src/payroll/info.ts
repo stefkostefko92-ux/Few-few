@@ -39,6 +39,8 @@ interface DriverInfo {
   base: string | null;
   /** Ревизията на текста, която приложението трябва да показва. */
   textRev: number;
+  /** Мигът на последното включване на командировките: ново включване иска ново потвърждение. */
+  trasferteSince: string | null;
   disciplinary: boolean;
   /** Денят в Рим, от който отметките служат и за дисциплинарни цели; null — не служат. */
   disciplinarySince: string | null;
@@ -104,6 +106,7 @@ function driverInfo(c: InfoCompany, s: PayrollSettings): DriverInfo | null {
     trasferte: s.trasferte,
     base: s.trasferte ? baseOf(c) : null,
     textRev: HOURS_INFO_TEXT_REV,
+    trasferteSince: s.trasferte && s.trasferteSince ? s.trasferteSince.toISOString() : null,
     disciplinary: since !== null,
     disciplinarySince: since ? romeDate(since) : null,
     retentionYears: RETENTION_YEARS,
