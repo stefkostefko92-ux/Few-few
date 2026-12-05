@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 const control =
-  'w-full rounded-xl border border-line-strong bg-panel px-3 text-ink placeholder:text-ink-3 focus:border-sky-ink focus:outline-none';
+  'w-full rounded-xl border border-line-strong bg-panel px-3 text-ink placeholder:text-ink-3 focus:border-sky-ink';
 
 interface Labelled {
   label: string;

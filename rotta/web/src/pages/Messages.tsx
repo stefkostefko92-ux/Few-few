@@ -159,7 +159,7 @@ export function Messages() {
                     onKeyDown={onKey}
                     placeholder={t('chat.placeholder', { name: current?.name ?? '' })}
                     aria-describedby="chat-keys"
-                    className="min-h-12 flex-1 resize-none rounded-2xl border border-line-strong bg-panel px-3 py-2 focus:border-sky-ink focus:outline-none"
+                    className="min-h-12 flex-1 resize-none rounded-2xl border border-line-strong bg-panel px-3 py-2 focus:border-sky-ink"
                   />
                   <Button
                     type="submit"

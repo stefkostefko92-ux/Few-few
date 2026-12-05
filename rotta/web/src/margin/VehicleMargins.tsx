@@ -22,7 +22,7 @@ export function VehicleMargins({
   const negative = (n: number) => (n < 0 ? 'text-danger' : '');
   const th = 'py-1 text-right font-semibold';
   return (
-    <Panel className="overflow-x-auto p-5">
+    <Panel className="overflow-x-auto p-5" scrollLabel={t('margin.byVehicle')}>
       <h2 className="mb-1 font-bold">{t('margin.byVehicle')}</h2>
       <p className="mb-3 text-[12px] text-ink-3">{t('margin.vehicleNote')}</p>
       {vehicles.length > 0 && (
