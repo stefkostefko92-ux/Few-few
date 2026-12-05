@@ -1,0 +1,57 @@
+{
+  "name": "rotta-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rotta by Carbon Stealth VCC — il pannello dell'ufficio: piano, viaggi del giorno dal vivo, autisti e prove di consegna.",
+  "license": "UNLICENSED",
+  "author": "Carbon Stealth VCC",
+  "keywords": [
+    "Carbon Stealth",
+    "software gestione trasporti",
+    "TMS autotrasporto",
+    "pianificazione viaggi",
+    "prova di consegna POD",
+    "app autisti"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
+    "gate": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@protomaps/basemaps": "5.7.2",
+    "@tanstack/react-query": "5.108.4",
+    "maplibre-gl": "5.24.1",
+    "pmtiles": "4.5.0",
+    "qrcode": "1.5.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router": "7.18.7",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

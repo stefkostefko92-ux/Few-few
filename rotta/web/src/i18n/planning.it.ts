@@ -1,0 +1,26 @@
+/** Il piano per ore (SPEC inv. 85) — italiano (le chiavi). */
+export const planningIt = {
+  'plan.days': 'Giorni della settimana',
+  'plan.dayTrips': 'Viaggi: {n}',
+  'plan.driver': 'Autista',
+  'plan.noTime': 'Senza ora',
+  'plan.tripLabel': '{name}, {from}–{to}, {stops}',
+  'plan.tripNoTime': '{name}, senza ora, {stops}',
+  'plan.nextDay': 'continua dopo mezzanotte',
+  'plan.newFor': 'Nuovo viaggio per {name}',
+  'plan.now': 'Adesso',
+  'plan.cm.title': 'Commesse da pianificare',
+  'plan.cm.hint': 'Trascinale su un autista e un’ora, oppure usa «Pianifica».',
+  'plan.cm.none': 'Nessuna commessa da pianificare.',
+  'plan.cm.load': 'Carico {date}',
+  'plan.schedule': 'Pianifica',
+  'plan.scheduleCode': 'Pianifica {code}',
+  'plan.dialog.day': 'Giorno: {day}',
+  'plan.dialog.hour': 'Ora di partenza',
+  'plan.dialog.rule':
+    'Se l’autista ha già un viaggio in questo giorno, la commessa entra lì. Altrimenti nasce un viaggio nuovo con il suo mezzo.',
+  'plan.created': '{code}: nuovo viaggio per {name}.',
+  'plan.added': '{code}: aggiunta al viaggio di {name}.',
+  'editor.start': 'Ora di partenza',
+  'trip.start': 'Partenza',
+};

@@ -54,6 +54,7 @@ file holds only what is true across all products. Keep it that way.
 | `chatchat/` | ChatChat — AI поддръжка за асансьорни табла → `chatchat/CLAUDE.md` | Vertex ЕС · pgvector | IT/EN · `HTTP_PORT` (4330/4331 са на Minecraft) |
 | `otgovorko/` | Отговорко — поддръжка → `otgovorko/CLAUDE.md` | Vertex ЕС | 4380 |
 | `studiopult/` | Студио пулт → `studiopult/CLAUDE.md` | Agent SDK | само 127.0.0.1 |
+| `rotta/` | Rotta — TMS + Android | Node 22 · TS · Prisma | IT · 4390 |
 
 Non-product dirs: `agents-dashboard/` (live agent dashboard → Netlify), `tools/`
 (agents' "hands" — real scripts), `deploy/` (autodeploy), `.claude/` (agents,

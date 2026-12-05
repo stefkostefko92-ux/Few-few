@@ -24,7 +24,7 @@ set -euo pipefail
 # Изричен списък (`PROJECTS="…"` при пускането) различава ръчния пуск от пълния пробег —
 # erp-ascensori го ползва, за да не прави ПЪРВАТА си инсталация в пълния пробег.
 PROJECTS_IZRICHNI="${PROJECTS:+1}"
-PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat erp-ascensori}"
+PROJECTS="${PROJECTS:-zabobovdol medqr nexus SupremeDiscordBot vizitka mastilko eternaltouch adblock ospedali vpsdash panev piuma korpora gaming rilievi fakturist fivem linketto semki chatchat erp-ascensori rotta}"
 
 # fivem (Thraex PVP — Docker Compose модел) — web слуша само на
 # 127.0.0.1:3010, зад Nginx с TLS. Отделен `cron` контейнер върти пингването,
@@ -204,6 +204,13 @@ KORPORA_LAST_GOOD="${KORPORA_LAST_GOOD:-$KORPORA_SHARED/last-good}"
 # репото. Тук остават откатът и паметта за последния release, който е отговорил.
 RILIEVI_SHARED="${RILIEVI_SHARED:-/opt/few-few/shared/rilievi}"
 RILIEVI_LAST_GOOD="${RILIEVI_LAST_GOOD:-$RILIEVI_SHARED/last-good}"
+
+# rotta (Rotta — TMS за превозвачи + приложение за шофьори; Docker Compose: db + app + worker на
+# 127.0.0.1:4390 зад nginx на хоста, rotta.carbonstealth.eu). Моделът на fakturist: стъпките са в
+# rotta/deploy/deploy.sh — тайните от /opt/few-few/shared/rotta/.env, бекъп преди миграция, сонда с маркер
+# "app":"rotta", vhost-ът от репото. Тук остават откатът, паметта за последния работещ release и IndexNow.
+ROTTA_SHARED="${ROTTA_SHARED:-/opt/few-few/shared/rotta}"
+ROTTA_LAST_GOOD="${ROTTA_LAST_GOOD:-$ROTTA_SHARED/last-good}"
 
 # semki (Semki Bot — Discord бот за семките във FiveM + дашборд; Docker Compose: db + app на
 # 127.0.0.1:4340 зад nginx на хоста, vps2.carbonstealth.eu). Моделът на rilievi: стъпките са в
@@ -1787,6 +1794,73 @@ fakturist_rollback() {
   fi
 }
 
+# ── 3й-пента) rotta — Docker Compose (db + app + worker); стъпките са в rotta/deploy/deploy.sh ──
+# Кодовете са като на fakturist: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
+# 4 — контейнерите са сменени, но Rotta не отговаря → откат на кода; друго — спрян преди смяната.
+deploy_rotta() {
+  local d="$SRC/rotta" rc=0
+  [ -d "$d" ] || { warn "Няма rotta/ в архива — пропускам."; return; }
+  [ -f "$d/deploy/deploy.sh" ] || { warn "rotta: няма deploy/deploy.sh в архива — пропускам."; return; }
+  log "Разгръщам rotta (Docker Compose)…"
+  # `|| rc=$?`, не голо извикване: под `set -e` ненулев изход тук би убил ЦЕЛИЯ autodeploy.
+  bash "$d/deploy/deploy.sh" || rc=$?
+  case "$rc" in
+    0)
+      install -d -m 700 "$(dirname "$ROTTA_LAST_GOOD")"
+      printf '%s\n' "$(readlink -f "$d")" > "$ROTTA_LAST_GOOD.tmp" && mv -f "$ROTTA_LAST_GOOD.tmp" "$ROTTA_LAST_GOOD"
+      rotta_indexnow   # търсачките — само към работещ release
+      ;;
+    3) warn "rotta: тази машина още не е настроена (няма .env) — пропускам, не е провал (rotta/deploy/setup-env.sh)." ;;
+    4)
+      deploy_failed=1
+      if docker compose -f "$d/docker-compose.yml" logs --no-color --tail 300 app 2>/dev/null | grep -qE 'P3009|P3018'; then
+        warn "rotta: миграцията на базата се провали — откат само на кода не помага. Бекъпът отпреди нея е в $ROTTA_SHARED/backups; нужен е човек: migrate resolve --rolled-back <миграцията> или възстановяване от дъмпа, после deploy.sh с ROTTA_SKIP_BACKUP=1."
+      else
+        rotta_rollback "$d" || true
+      fi
+      ;;
+    *) deploy_failed=1; warn "rotta: деплоят спря преди смяната на контейнерите (код $rc) — работи предишният код." ;;
+  esac
+}
+
+# IndexNow след зелен деплой (правилото на репото): ключът е rotta/web/public/indexnow-key.txt, приложението
+# го сервира на /indexnow-key.txt и /<ключ>.txt (SPEC инв. 76); адресите — от sitemap.xml на живия сайт.
+# Не е фатално. ROTTA_INDEXNOW=0 го спира (тестов домейн).
+rotta_indexnow() {
+  [ "${ROTTA_INDEXNOW:-1}" = "1" ] || return 0
+  local keyfile="$SRC/rotta/web/public/indexnow-key.txt" key site
+  site="https://${ROTTA_DOMAIN:-rotta.carbonstealth.eu}"
+  [ -f "$keyfile" ] || { warn "rotta: няма web/public/indexnow-key.txt — пропускам IndexNow."; return 0; }
+  command -v node >/dev/null 2>&1 || { warn "rotta: няма node на хоста — пропускам IndexNow."; return 0; }
+  key="$(tr -d '[:space:]' < "$keyfile")"
+  if ( cd "$SRC" && node tools/seo/indexnow.mjs "$site" --key-file "$keyfile" --key-location "$site/${key}.txt" ); then
+    ok "rotta: IndexNow уведоми Bing/Yandex/Seznam/Naver/Yep."
+  else
+    warn "rotta: IndexNow подаването пропадна — не е фатално, минава при следващия деплой."
+  fi
+}
+
+# Откат САМО на кода към последния release, който е отговорил (никога провалилият се), без нов дъмп.
+rotta_rollback() {
+  local failed prev="" cand
+  failed="$(readlink -f "$1" || true)"
+  cand="$(cat "$ROTTA_LAST_GOOD" 2>/dev/null || true)"
+  if [ -n "$cand" ] && [ -f "$cand/deploy/deploy.sh" ] && [ "$(readlink -f "$cand" || true)" != "$failed" ]; then
+    prev="$cand"
+  fi
+  if [ -z "$prev" ]; then
+    warn "rotta: няма предишен работещ release за откат — нужен е човек (cd $1 && docker compose logs app)."
+    return 1
+  fi
+  warn "rotta: връщам предишния код ($prev)…"
+  if ROTTA_SKIP_BACKUP=1 bash "$prev/deploy/deploy.sh"; then
+    ok "rotta: предишният код отговаря."
+  else
+    warn "rotta: откатът не тръгна — нужен е човек (cd $prev && docker compose logs app)."
+    return 1
+  fi
+}
+
 # ── 3й-кватер) semki — Docker Compose (db + app); стъпките са в semki/deploy/deploy.sh ──
 # Кодовете са като на rilievi: 0 — жив; 3 — няма .env (машината не е настроена: пропуск, не провал);
 # 4 — контейнерите са сменени, но Semki не отговаря → откат на кода; друго — спрян преди смяната.
@@ -3099,6 +3173,7 @@ for p in $PROJECTS; do
     linketto)   deploy_linketto ;;
     liftcon)    deploy_liftcon ;;
     erp-ascensori) deploy_erp_ascensori ;;
+    rotta)      deploy_rotta ;;
     *)          warn "Непознат проект: $p" ;;
   esac
 done

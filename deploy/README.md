@@ -207,6 +207,15 @@ ZIP отпреди месец.
   дневен бекъп (`rilievi-backup.timer`), vhost-ът от репото щом има сертификат. Откатът е към
   `RILIEVI_LAST_GOOD` с `RILIEVI_SKIP_BACKUP=1`; при провалена миграция — човек → `rilievi/DEPLOY.md`.
   Първият MASTER — веднъж с `rilievi/deploy/create-master.sh`; останалите само с покана.
+- **rotta** (TMS за превозвачи + приложение за шофьори, rotta.carbonstealth.eu): моделът на fakturist — Docker
+  Compose (db + app + worker на `127.0.0.1:4390`, `HTTP_PORT`), стъпките са в `rotta/deploy/deploy.sh`: тайните от
+  `/opt/few-few/shared/rotta/.env` (прави ги веднъж `rotta/deploy/setup-env.sh`; без тях rotta се пропуска като
+  „още ненастроен“), `pg_dump` преди миграцията, сонда с маркер `"app":"rotta"`, vhost-ът от репото щом има
+  сертификат. Откатът е към `ROTTA_LAST_GOOD` с `ROTTA_SKIP_BACKUP=1`; при провалена миграция — човек. След
+  зелен деплой — IndexNow (ключът е `rotta/web/public/indexnow-key.txt`; `ROTTA_INDEXNOW=0` го спира). По
+  избор: картата (`rotta/deploy/tiles/setup.sh` → `/srv/rotta-tiles`) и маршрутите (`rotta/deploy/osrm/setup.sh`,
+  профил `osrm` в compose). Първият мастър (платформен админ) — веднъж `PLATFORM_ADMIN=true OWNER_EMAIL=… OWNER_NAME=… OWNER_PASSWORD=… node
+  dist/cli/create-owner.js` в контейнера app; фирмите след това — от мастър панела с покана.
 - **chatchat** (AI поддръжка за табла на асансьори): Docker Compose (db с pgvector + clamav + app на
   `127.0.0.1:<HTTP_PORT>`, по подразбиране 4330 — **на живия сървър 4330/4331 са на панела и Wings на
   Minecraft** (`minecraft/CLAUDE.md`), затова там `HTTP_PORT` в `.env` е задължителен, а за staging — друг

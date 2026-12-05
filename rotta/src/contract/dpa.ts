@@ -1,0 +1,232 @@
+import type { Block, Ctx } from './document.js';
+import { SAMPLING_SECONDS } from '../domain/tracking.js';
+import { ERROR_LOG_DAYS } from './retention.js';
+import { SUPPLIER } from './supplier.js';
+
+/**
+ * Приложение A — договорът по чл. 28 GDPR (SPEC инв. 67): Клиентът е администратор, Carbon Stealth — обработващ.
+ * Данните, срокове и мерките са тези на кода (SPEC, SECURITY.md); подизпълнителите — тези, които наистина ползваме.
+ */
+export function dpa(c: Ctx): Block[] {
+  const b: Block[] = [];
+  const h = (text: string) => b.push({ k: 'h2', text });
+  const p = (lead: string, text: string) => b.push({ k: 'p', lead, text });
+  const li = (lead: string, text: string) => b.push({ k: 'li', lead, text });
+  const notice = c.party
+    ? `all’email ${c.party.email}${c.party.pec ? ` e alla PEC ${c.party.pec}` : ''}`
+    : 'all’email del titolare dell’account';
+
+  h('1. Oggetto e durata');
+  p(
+    '1.1',
+    'Il Fornitore (il «Responsabile») tratta dati personali per conto del Cliente (il «Titolare») solo per fornire Rotta, come descritto nel Contratto.',
+  );
+  p(
+    '1.2',
+    'L’accordo dura quanto il Contratto, più il tempo necessario per la restituzione e la cancellazione (art. 10).',
+  );
+
+  h('2. Natura e finalità');
+  p(
+    '',
+    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; registro degli interventi di manutenzione su motrici e rimorchi (data, tipo, descrizione, officina, costo, chilometri, foto), anche a partire dal controllo del mezzo segnalato dall’autista, e loro imputazione al margine per mezzo; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; rilevazione dell’orario di lavoro degli autisti dipendenti per l’elaborazione delle paghe e la registrazione dell’orario dei lavoratori mobili, con segnalazioni indicative sui limiti dell’orario, se il Titolare attiva il modulo «Presenze», e, quando disponibili e attivate separatamente, delle loro assenze e trasferte; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; incassi delle fatture e scadenzario dei crediti verso i clienti e dei debiti verso i subvettori, con la registrazione delle verifiche svolte dal Titolare sui subvettori (iscrizione all’Albo, regolarità retributiva, contributiva e assicurativa) e del consenso del committente alla subvezione, e relative segnalazioni indicative; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
+  );
+
+  h('3. Interessati e categorie di dati');
+  li(
+    'Autisti:',
+    'nome, cognome, telefono, email dell’accesso, lingua dell’app; dispositivo (etichetta, token push, ultimo collegamento); viaggi e fermate assegnati, esiti, note, letture del contachilometri, controlli del mezzo e il loro collegamento all’intervento di manutenzione creato dall’ufficio, con le risposte negative riportate nella descrizione; importi in contrassegno incassati; messaggi con l’ufficio (cancellati dopo 90 giorni); sessioni di tracciamento, pause, posizioni (latitudine e longitudine). La velocità non viene raccolta. Se il Titolare li carica: numero della carta del conducente, attività registrate dalla carta (guida, lavoro, disponibilità, riposo) e file originale della carta, conservati 395 giorni; date di scadenza di patente, CQC, carta del conducente, ADR e visita medica (solo la data, mai l’esito). Se il Titolare attiva il modulo «Presenze»: matricola e tipo di rapporto; per i soli dipendenti, timbrature di inizio turno, pausa e fine turno (ora del telefono e ora di ricezione, senza posizione); rettifiche dell’ufficio con il motivo; ore di ogni giorno per voce (guida, altro lavoro, disponibilità, pausa, ordinarie, straordinarie, notturne, festive); segnalazioni indicative sui limiti dell’orario; presa visione dell’informativa del Titolare sulle presenze (versione e data); conferma o contestazione del mese (con il testo dell’autista), con le ore lavorate per altri datori, dichiarate dall’autista per settimana (art. 4, c. 4, D.Lgs. 234/2007); assenze (periodo, tipo con il codice della voce paga e, per malattia o infortunio, il solo numero di protocollo del certificato, mai la diagnosi); trasferte dei soli dipendenti, ricavate da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, mai dalle posizioni, solo dal giorno dell’attivazione (per giorno: ore fuori sede e all’estero, paesi — solo per distinguere la diaria per l’Italia da quella per l’estero —, pernottamento, fascia, importo lordo proposto con la fonte, segnalazioni per il consulente; la qualifica di trasfertista e il parametro G1 indicati dal Titolare; rettifiche dell’ufficio con il motivo; la data della presa visione dell’informativa con le trasferte). Le assenze e le trasferte sono trattate solo da quando le relative funzioni sono disponibili nel servizio e il Titolare le attiva separatamente, accettando la versione dell’accordo in vigore al momento dell’attivazione; prima di allora il servizio non raccoglie questi dati. I dati delle presenze sono conservati fino a 5 anni dalla fine del mese a cui si riferiscono (per le assenze, dalla fine del mese del loro ultimo giorno), poi cancellati automaticamente; il registro di audit conserva gli estremi delle operazioni (chi, quando, su quale registrazione), senza motivi né valori, fino alla cancellazione dell’art. 10. Della presa visione dell’informativa resta l’ultima versione con la data finché dura il Contratto.',
+  );
+  li(
+    'Personale del Titolare e soggetti da lui incaricati, compreso il consulente del lavoro (utenti ufficio):',
+    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.',
+  );
+  li(
+    'Clienti finali, mittenti, destinatari:',
+    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare, con gli incassi registrati (data, importo, nota) e condizioni di pagamento; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).',
+  );
+  li(
+    'Officine del Titolare:',
+    'nome dell’officina indicato negli interventi di manutenzione, che può identificare una ditta individuale.',
+  );
+  li(
+    'Subvettori del Titolare:',
+    'ragione sociale o nome, partita IVA, numero di iscrizione all’Albo degli autotrasportatori, data dell’attestazione di regolarità indicata dal Titolare, attivo o no; costi dei viaggi affidati; fatture ricevute (numero, data, importo, scadenza, data di pagamento, nota); il subvettore può essere una ditta individuale.',
+  );
+  li(
+    'Terzi (solo se il Titolare li carica):',
+    'persone, targhe di altri veicoli o documenti ripresi nelle foto e nelle descrizioni della manutenzione, ad esempio in caso di sinistro; il servizio indica di non caricarli.',
+  );
+  li(
+    'Tutti gli utenti del servizio (ufficio, autisti, portale):',
+    `indirizzo IP, usato solo in memoria per limitare le richieste ripetute (l’applicazione lo dimentica 15 minuti dopo l’ultimo tentativo; la tabella del server web è sovrascritta dalle nuove richieste e svuotata al riavvio); il registro degli errori del server annota solo gli errori critici e, se uno riguarda una richiesta, può contenerne l’indirizzo IP e l’indirizzo della pagina richiesta (per i collegamenti dei clienti comprende il token), che si cancellano automaticamente entro ${ERROR_LOG_DAYS} giorni.`,
+  );
+  p(
+    '',
+    'Gli interventi di manutenzione riguardano il mezzo e non hanno un campo per l’autista; il collegamento al controllo segnalato, la data e l’assegnazione dei mezzi permettono comunque al Titolare di risalire all’autista. Interventi e foto sono conservati finché il Titolare non li cancella e al più tardi fino alla cancellazione dell’art. 10. Il servizio non ne ricava valutazioni sugli autisti; l’eventuale uso nei confronti degli autisti, anche disciplinare, è scelta del Titolare e richiede l’informazione dell’art. 4, comma 3, L. 300/1970 e dell’art. 13 GDPR.',
+  );
+  p(
+    '',
+    'I dati dei subvettori sono inseriti dal Titolare. Il subvettore senza costi né fatture collegati si cancella; altrimenti si disattiva e i suoi dati si possono rettificare. Le sue fatture e gli incassi delle fatture si cancellano singolarmente. Tutti sono conservati al più tardi fino alla cancellazione dell’art. 10, salvi gli obblighi di conservazione del Titolare. L’informativa ai subvettori persone fisiche (artt. 13–14 GDPR) spetta al Titolare.',
+  );
+  p(
+    '',
+    'Quando il Titolare attiva le assenze del modulo «Presenze», il servizio tratta categorie particolari di dati (art. 9 GDPR): già il tipo di assenza può rivelare dati relativi alla salute dell’autista o di un suo familiare, ad esempio malattia, infortunio o un permesso legato a una disabilità, mentre un permesso sindacale può rivelare l’appartenenza sindacale. Il servizio registra solo il tipo, con il codice della voce paga scelto dal Titolare, e per malattia o infortunio il numero di protocollo del certificato; li tratta per gli obblighi del Titolare in materia di diritto del lavoro (art. 9, par. 2, lett. b GDPR); mai diagnosi, motivi, familiari né documenti sanitari. Tipo e protocollo sono cifrati e li vedono solo i ruoli indicati all’art. 12. Il servizio non richiede altre categorie particolari di dati né dati giudiziari (art. 10 GDPR); il Titolare si impegna a non caricarli, nemmeno nelle note, nei motivi, nelle descrizioni e nelle foto della manutenzione.',
+  );
+
+  h('4. Obblighi del Responsabile (art. 28, par. 3)');
+  li(
+    'a)',
+    'trattare i dati solo su istruzione documentata del Titolare (il Contratto, il presente accordo e le configurazioni impostate nel servizio), anche per i trasferimenti, e informare il Titolare se un’istruzione appare in violazione della normativa;',
+  );
+  li('b)', 'garantire che le persone autorizzate siano vincolate alla riservatezza;');
+  li('c)', 'adottare le misure dell’art. 32 indicate nell’art. 12;');
+  li('d)', 'ricorrere a sub-responsabili solo alle condizioni dell’art. 6;');
+  li(
+    'e)',
+    'assistere il Titolare nelle richieste degli interessati: il servizio offre consultazione ed esportazione; le richieste ricevute direttamente sono inoltrate al Titolare entro 5 giorni lavorativi, senza rispondere nel merito;',
+  );
+  li(
+    'f)',
+    'assistere il Titolare negli obblighi degli artt. 32–36 (sicurezza, violazioni, valutazione d’impatto, consultazione preventiva) fornendo la descrizione tecnica del trattamento e una bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze, sulle assenze e sulle trasferte;',
+  );
+  li('g)', 'al termine, restituire e cancellare i dati come da art. 10;');
+  li(
+    'h)',
+    'mettere a disposizione le informazioni necessarie e consentire audit con preavviso di 30 giorni, al massimo una volta l’anno salvo violazione; i costi dell’audit sono a carico del Titolare, salvo che riveli una violazione grave del Responsabile.',
+  );
+  p(
+    '',
+    'Il Titolare può dare ai soggetti da lui incaricati, ad esempio il consulente del lavoro, un accesso in sola lettura alle presenze dei dipendenti con il ruolo «Consulente del lavoro». Il rapporto con loro, compreso l’accordo dell’art. 28 GDPR se sono suoi responsabili, e le relative istruzioni spettano al Titolare; non sono sub-responsabili del Responsabile (art. 6).',
+  );
+  p('', 'Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.');
+
+  h('5. Accesso del personale del Responsabile');
+  p(
+    '5.1',
+    'Il personale del Responsabile accede ai dati del Titolare solo con un’autorizzazione concessa dal titolare dell’account all’interno del servizio: durata massima 72 ore, sola lettura, revocabile; posizioni e file esclusi salvo inclusione espressa. Senza autorizzazione il sistema nega l’accesso.',
+  );
+  p(
+    '5.2',
+    'In caso di emergenza dell’infrastruttura (ripristino del servizio, incidente di sicurezza) il personale tecnico può accedere al database senza autorizzazione, solo per il tempo e nella misura necessari; l’intervento è registrato e il Titolare ne è informato entro 72 ore.',
+  );
+
+  h('6. Sub-responsabili');
+  p(
+    '6.1',
+    'Il Titolare autorizza in via generale i sub-responsabili elencati. Le modifiche sono comunicate con 30 giorni di preavviso; il Titolare può opporsi per motivi ragionevoli e, se l’opposizione non è risolta, recedere con rimborso in proporzione del Periodo non goduto. A ogni sub-responsabile si impongono gli stessi obblighi (art. 28, par. 4 GDPR).',
+  );
+  li('netcup GmbH (Germania, UE):', 'hosting di server, database e backup.');
+  li(
+    'Sendinblue SAS — Brevo (Francia, UE):',
+    'invio delle email del servizio (prove di consegna ai clienti del Titolare, inviti, avvisi): indirizzo del destinatario e contenuto dell’email.',
+  );
+  li(
+    'OpenCage GmbH (Germania, UE):',
+    'conversione degli indirizzi delle fermate in coordinate: solo l’indirizzo (via, città, CAP, provincia, paese).',
+  );
+  li(
+    'Register S.p.A. — Register.it (Italia, UE):',
+    'casella email del Responsabile: richieste degli interessati e comunicazioni con il Titolare.',
+  );
+  li(
+    'Google — Firebase Cloud Messaging:',
+    'solo se le notifiche push sono attive: token push dell’app e un segnale di sincronizzazione senza contenuto (nessun nome, indirizzo o posizione). Possibile trasferimento verso gli USA (art. 7).',
+  );
+
+  h('7. Trasferimenti extra SEE');
+  p(
+    '',
+    'I dati del servizio restano nel SEE. L’unica eccezione possibile è il token push dell’art. 6, se le notifiche sono attive: il trasferimento si basa sull’adesione di Google LLC all’EU-US Data Privacy Framework (art. 45 GDPR) e riguarda solo il token e un segnale senza contenuto.',
+  );
+
+  h('8. Violazioni dei dati personali');
+  p(
+    '',
+    `Il Responsabile informa il Titolare senza ingiustificato ritardo e comunque entro 48 ore da quando ne viene a conoscenza, ${notice}. Fornisce le informazioni dell’art. 33, par. 3 GDPR, anche in più fasi, e collabora alle notifiche all’autorità di controllo (art. 33) e agli interessati (art. 34), che restano a carico del Titolare. Contatto del Responsabile: ${SUPPLIER.privacyEmail}.`,
+  );
+
+  h('9. Valutazione d’impatto e diritti degli interessati');
+  p(
+    '',
+    'Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell’art. 12 e la bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze, sulle assenze e sulle trasferte. Valutazione e decisione spettano al Titolare.',
+  );
+
+  h('10. Restituzione e cancellazione');
+  p(
+    '10.1',
+    'Prima della cessazione il titolare dell’account può generare l’esportazione completa (archivio tar.gz con dati JSON e file decifrati, scaricabile una volta con un collegamento valido 24 ore).',
+  );
+  p(
+    '10.2',
+    'Dalla richiesta di cessazione decorrono 60 giorni (fino a 30 di transizione verso un altro fornitore e almeno 30 per il recupero dei dati, art. 25, par. 2, Reg. (UE) 2023/2854); poi il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell’Unione o nazionale.',
+  );
+  p('10.3', 'Su richiesta, il Responsabile conferma per iscritto l’avvenuta cancellazione.');
+
+  h('11. Disposizioni finali');
+  p(
+    '',
+    'Responsabilità: art. 82 GDPR e Contratto. In materia di protezione dei dati prevale il presente accordo. Legge applicabile e foro come nel Contratto (art. 10: legge bulgara, competenza esclusiva dei giudici territorialmente competenti per la città di Sofia).',
+  );
+
+  h('12. Misure tecniche e organizzative (art. 32 GDPR)');
+  li(
+    'Separazione dei clienti:',
+    'ogni richiesta è limitata all’azienda della sessione o del dispositivo; le risorse di altre aziende risultano inesistenti.',
+  );
+  li(
+    'Accesso:',
+    'password argon2id, minimo 12 caratteri; blocco dopo 5 tentativi errati (15 minuti, poi raddoppiato fino a 24 ore); limite di tentativi per indirizzo IP.',
+  );
+  li(
+    'Verifica in due passaggi (TOTP):',
+    'obbligatoria per titolare, amministratori, consulenti del lavoro e amministratori della piattaforma; codici non riutilizzabili; segreto cifrato AES-256-GCM.',
+  );
+  li(
+    'Sessioni ufficio:',
+    'cookie httpOnly, Secure, SameSite=Strict, 12 ore; chiuse al logout e al cambio password; il ruolo è riletto dal database a ogni richiesta.',
+  );
+  li(
+    'Dispositivi:',
+    'attivazione con QR monouso (15 minuti, conservato come hash); token di accesso di 15 minuti; token di rinnovo ruotato a ogni uso (il riuso disattiva il dispositivo); dispositivo revocabile.',
+  );
+  li(
+    'File:',
+    'solo immagini fino a 15 MB, ricodificate senza metadati (compresa la posizione EXIF) e cifrate AES-256-GCM con chiave per azienda.',
+  );
+  li(
+    'Geolocalizzazione:',
+    `posizioni accettate solo con profilo di conformità attivo (accordo sindacale o autorizzazione dell’Ispettorato registrati); sessione aperta e chiusa solo dall’app; pause; frequenza ${SAMPLING_SECONDS.min}–${SAMPLING_SECONDS.max} secondi, sotto 300 secondi solo con motivazione scritta registrata; conservazione 1–90 giorni con cancellazione automatica; velocità non accettata.`,
+  );
+  li(
+    'Posizioni dal vivo e percorso del viaggio:',
+    'nessun ruolo vede le posizioni finché il Titolare non lo sceglie; ogni lettura richiede un motivo scelto dall’elenco ammesso dal Titolare; percorso spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP e con indicazione della clausola dell’accordo o dell’autorizzazione; linea interrotta nelle pause, tra due sessioni e dove mancano posizioni; ricostruzione su strada facoltativa, calcolata al momento della consultazione da un motore di percorsi sui server del Responsabile (indirizzo interno obbligatorio), non conservata, non esportata, non registrata nei log, indicata come stima; uso disciplinare indicato solo per le posizioni raccolte dopo che il Titolare lo ha dichiarato; non disponibile con il CCNL Logistica, Trasporto merci e Spedizione, che esclude l’uso disciplinare degli strumenti satellitari (impostazione predefinita).',
+  );
+  li(
+    'Presenze:',
+    'modulo spento per impostazione predefinita, attivabile solo dal titolare dell’account con password e codice TOTP, accettando la versione dell’accordo in vigore al momento dell’attivazione, e solo se l’informativa per gli autisti ha un contatto del Titolare per i diritti (altrimenti il modulo non accetta timbrature); timbrature senza posizione, separate dalla geolocalizzazione; timbrature e rettifiche non si modificano e non si cancellano prima della scadenza, salvo la cancellazione alla cessazione del Contratto (art. 10): una correzione è una nuova registrazione con motivo e l’annullamento resta registrato (il database rifiuta ogni altra modifica); le rettifiche, con il motivo, sono mostrate all’autista nell’app e nel foglio del mese, mentre il registro di audit non copia il motivo né i valori; timbrature solo per i dipendenti e solo dopo la presa visione dell’informativa del Titolare, che ha una versione: se il Titolare la modifica, l’autista la rivede prima del turno successivo; l’uso disciplinare delle presenze, se il Titolare lo sceglie, richiede l’informativa completa e vale solo per i dati raccolti dopo la sua attivazione, la cui data è registrata e mostrata all’autista; il mese chiuso è un’istantanea con impronta SHA-256 che il database non consente di modificare e una riapertura produce una nuova versione; il ruolo «Consulente del lavoro» richiede il codice TOTP e vede solo nomi, matricole e presenze, comprese le rettifiche con il motivo, la conferma o contestazione del mese e le ore presso altri datori (nessuna posizione, viaggio, cliente, messaggio o fattura); ogni lettura ed esportazione delle presenze è registrata; le segnalazioni sui limiti dell’orario sono indicative e non producono effetti automatici; il tipo di assenza e il protocollo del certificato sono cifrati AES-256-GCM con una chiave distinta da quella dei file e li vedono solo il titolare dell’account, gli amministratori, il consulente del lavoro e l’autista interessato; gli altri ruoli dell’ufficio vedono solo i giorni di assenza approvati, senza tipo, stato né origine; i file per le paghe con il tipo li scaricano solo gli stessi ruoli e ogni lettura del tipo nel servizio e nei file per le paghe è registrata per autista; le trasferte sono una proposta ricavata solo da città, CAP, paese e ora di chiusura delle fermate chiuse e dagli orari del turno, mai dalle posizioni, solo dal giorno dell’attivazione, senza calcolo fiscale né effetti automatici, e non sono usate a fini disciplinari; le vedono solo i ruoli dell’ufficio che leggono le presenze, il consulente del lavoro e l’autista interessato, mai con le singole fermate o i loro orari, e ogni lettura è registrata per autista; le rettifiche delle trasferte, con il motivo, seguono le regole delle rettifiche delle presenze e l’autista le vede nel foglio del mese; l’esportazione completa dei dati, riservata al titolare dell’account, è registrata come tale.',
+  );
+  li(
+    'Incassi e subvettori:',
+    'solo per i ruoli dal responsabile in su; il registro di audit annota le operazioni senza importi né note; le segnalazioni sono indicative e non producono effetti automatici.',
+  );
+  li(
+    'Audit:',
+    'il registro accetta solo aggiunte (modifiche e cancellazioni rifiutate dal database); ogni lettura delle posizioni dal vivo e dello storico è registrata con il motivo, ogni esportazione con data e autore.',
+  );
+  li('Log dell’applicazione:', 'mai coordinate, email, token o valori di input non validi.');
+  li(
+    'Rete:',
+    'HTTPS con HSTS, Content-Security-Policy, nosniff; le pagine del servizio (area riservata, portale e collegamenti per i clienti) non sono indicizzate.',
+  );
+  li(
+    'Hosting e backup:',
+    'UE (Germania); backup notturno di database e file cifrato (GPG AES-256) con chiave separata, conservato 14 giorni.',
+  );
+  li('Notifiche push:', 'disattivate per impostazione predefinita; se attive, senza contenuto.');
+  li(
+    'Sviluppo:',
+    'elenco dei componenti (SBOM CycloneDX), controllo delle dipendenze vulnerabili e ricerca di segreti a ogni modifica; procedura di risposta agli incidenti con l’avviso dell’art. 8.',
+  );
+  return b;
+}
