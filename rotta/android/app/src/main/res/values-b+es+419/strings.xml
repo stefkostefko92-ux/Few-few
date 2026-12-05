@@ -155,6 +155,9 @@
     <string name="proof_pending">Por enviar</string>
     <string name="proof_sent">Enviado</string>
     <string name="proof_rejected">Rechazado por el servidor</string>
+    <string name="proof_rejected_hint">No llegó a la oficina: el archivo no era válido. Avisa a la oficina.</string>
+    <string name="end_trip_confirm_title">¿Terminar el viaje?</string>
+    <string name="end_trip_confirm_text">Tu ubicación ya no se registra para este viaje.</string>
     <string name="privacy_title">Ubicación y privacidad</string>
     <string name="trip_state_running">En viaje</string>
     <string name="trip_state_paused">En pausa</string>

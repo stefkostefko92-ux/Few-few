@@ -166,6 +166,9 @@
     <string name="proof_pending">Da inviare</string>
     <string name="proof_sent">Inviato</string>
     <string name="proof_rejected">Scartato dal server</string>
+    <string name="proof_rejected_hint">Non è arrivata in ufficio: il file non era valido. Avvisa l\'ufficio.</string>
+    <string name="end_trip_confirm_title">Confermi la fine del viaggio?</string>
+    <string name="end_trip_confirm_text">La posizione non viene più registrata per questo viaggio.</string>
 
     <string name="privacy_title">Posizione e privacy</string>
     <string name="trip_state_running">In viaggio</string>

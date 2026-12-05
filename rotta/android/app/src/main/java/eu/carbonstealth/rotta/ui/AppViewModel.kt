@@ -39,6 +39,7 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
     private val eager = SharingStarted.WhileSubscribed(5_000)
 
     val identity = graph.state.identity
+    val askEndTrip = graph.askEndTrip
     val revocation = graph.state.revocation
     val mustChangePassword = graph.state.mustChangePassword
     val profile = graph.state.profile

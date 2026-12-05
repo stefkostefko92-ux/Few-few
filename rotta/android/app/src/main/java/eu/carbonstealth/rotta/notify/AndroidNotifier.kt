@@ -131,7 +131,7 @@ class AndroidNotifier(private val app: Context) : Notifier {
 
     companion object {
         /** Only the two screens a notification opens; any other extra is ignored. */
-        fun knownTarget(target: String?): String? = target?.takeIf { it == OPEN_CHAT || it == OPEN_TODAY }
+        fun knownTarget(target: String?): String? = target?.takeIf { it == OPEN_CHAT || it == OPEN_TODAY || it == OPEN_END_TRIP }
 
         /** Background work runs with the system locale; the driver picked one of our five in the app. */
         fun localized(app: Context): Context {
@@ -167,6 +167,9 @@ class AndroidNotifier(private val app: Context) : Notifier {
         const val EXTRA_OPEN = "rotta.open"
         const val OPEN_CHAT = "chat"
         const val OPEN_TODAY = "today"
+
+        /** „Fine viaggio“ from the trip notification: the app opens on the confirmation (android/SPEC inv. 15). */
+        const val OPEN_END_TRIP = "end_trip"
         private const val ID_MESSAGES = 2001
         private const val ID_TRIPS = 3000
     }

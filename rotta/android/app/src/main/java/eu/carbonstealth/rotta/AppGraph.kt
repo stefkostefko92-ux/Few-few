@@ -116,6 +116,9 @@ class AppGraph(private val context: Context) {
     /** Where a tapped notification wants to go ("chat" or "today"); the navigation consumes it. */
     val openTarget = MutableStateFlow<String?>(null)
 
+    /** The trip notification asked to end the run: the Today screen shows its confirmation once. */
+    val askEndTrip = MutableStateFlow(false)
+
     /** The company switched tracking off: the service stops and the driver is told (inv. 18). */
     fun onTrackingRevoked() = TrackingService.stop(context)
 }

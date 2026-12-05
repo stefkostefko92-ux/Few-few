@@ -66,7 +66,6 @@ class TrackingService : LifecycleService() {
             ACTION_START -> begin(intent.getStringExtra(EXTRA_LOCAL_ID))
             ACTION_PAUSE -> if (id != null) lifecycleScope.launch { graph.tracking.pause(id); graph.kickSync() }
             ACTION_RESUME -> if (id != null) lifecycleScope.launch { graph.tracking.resume(id); graph.kickSync() }
-            ACTION_END -> if (id != null) lifecycleScope.launch { graph.tracking.end(id) } else shutdown()
             else -> shutdown()
         }
         if (localId == null && intent?.action != ACTION_START) shutdown()
@@ -230,7 +229,6 @@ class TrackingService : LifecycleService() {
         const val ACTION_START = "eu.carbonstealth.rotta.trip.START"
         const val ACTION_PAUSE = "eu.carbonstealth.rotta.trip.PAUSE"
         const val ACTION_RESUME = "eu.carbonstealth.rotta.trip.RESUME"
-        const val ACTION_END = "eu.carbonstealth.rotta.trip.END"
         const val ACTION_STOP = "eu.carbonstealth.rotta.trip.STOP"
         private const val EXTRA_LOCAL_ID = "localId"
         private const val KICK_EVERY_MS = 120_000L

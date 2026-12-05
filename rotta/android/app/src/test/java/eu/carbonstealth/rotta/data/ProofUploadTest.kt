@@ -56,6 +56,14 @@ class ProofUploadTest {
         }
     }
 
+    @Test fun `every upload carries the proof id, so a repeated request does not add a second photo`() = runTest {
+        f.server.always("POST /token/refresh", json(200, PAIR))
+        val id = f.proofs.addSignature("S1", byteArrayOf(1, 2))
+        f.server.on("POST /attachments", json(201, """{"id":"A1"}"""))
+        assertTrue(f.proofs.upload(f.api))
+        assertEquals(id, f.server.sent("POST /attachments").single().url.queryParameter("clientId"))
+    }
+
     @Test fun `a not found page from a proxy during a deploy keeps the photo`() = runTest {
         f.server.always("POST /token/refresh", json(200, PAIR))
         for (code in listOf(404, 410)) {

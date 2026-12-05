@@ -148,6 +148,9 @@
     <string name="proof_pending">За изпращане</string>
     <string name="proof_sent">Изпратено</string>
     <string name="proof_rejected">Отхвърлено от сървъра</string>
+    <string name="proof_rejected_hint">Не стигна до офиса: файлът не беше валиден. Кажи на офиса.</string>
+    <string name="end_trip_confirm_title">Да приключа ли курса?</string>
+    <string name="end_trip_confirm_text">Позицията вече не се записва за този курс.</string>
     <string name="privacy_title">Позиция и поверителност</string>
     <string name="trip_state_running">На курс</string>
     <string name="trip_state_paused">Пауза</string>

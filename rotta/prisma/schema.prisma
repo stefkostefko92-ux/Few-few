@@ -1094,11 +1094,14 @@ model Attachment {
   createdAt         DateTime       @default(now())
   /// Снимка към запис за сервиз (SPEC инв. 94) — чете се само през записа, не през /attachments/:id.
   maintenanceId     String?        @db.Uuid
+  /// Идентификаторът на снимката в телефона (SPEC инв. 23): повторената заявка връща същия файл.
+  clientId          String?        @db.Uuid
 
   company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   stop        Stop?              @relation(fields: [stopId], references: [id], onDelete: Cascade)
   maintenance MaintenanceRecord? @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
 
+  @@unique([createdByDeviceId, clientId])
   @@index([companyId])
   @@index([stopId])
   @@index([maintenanceId])

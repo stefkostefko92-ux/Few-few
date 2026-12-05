@@ -75,7 +75,7 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
                 continue
             }
             val bytes = withContext(Dispatchers.IO) { file.readBytes() }
-            when (val r = api.uploadImage(p.stopId, p.kind, bytes, p.mime)) {
+            when (val r = api.uploadImage(p.stopId, p.kind, bytes, p.mime, clientId = p.id)) {
                 is ApiResult.Ok -> {
                     db.proofs().setState(p.id, ProofEntity.SENT)
                     file.delete()

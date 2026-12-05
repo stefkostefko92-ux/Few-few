@@ -155,6 +155,9 @@
     <string name="proof_pending">De trimis</string>
     <string name="proof_sent">Trimis</string>
     <string name="proof_rejected">Respins de server</string>
+    <string name="proof_rejected_hint">Nu a ajuns la birou: fișierul nu era valid. Anunță biroul.</string>
+    <string name="end_trip_confirm_title">Închei cursa?</string>
+    <string name="end_trip_confirm_text">Poziția nu mai este înregistrată pentru această cursă.</string>
     <string name="privacy_title">Poziție și confidențialitate</string>
     <string name="trip_state_running">În cursă</string>
     <string name="trip_state_paused">Pauză</string>

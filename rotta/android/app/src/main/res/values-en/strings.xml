@@ -148,6 +148,9 @@
     <string name="proof_pending">To send</string>
     <string name="proof_sent">Sent</string>
     <string name="proof_rejected">Rejected by the server</string>
+    <string name="proof_rejected_hint">It did not reach the office: the file was not valid. Let the office know.</string>
+    <string name="end_trip_confirm_title">End the trip?</string>
+    <string name="end_trip_confirm_text">Your position is no longer recorded for this trip.</string>
     <string name="privacy_title">Location and privacy</string>
     <string name="trip_state_running">On a trip</string>
     <string name="trip_state_paused">Paused</string>
