@@ -2,6 +2,12 @@ import type { Interval, PunchKind } from './types.js';
 
 /** Отметките на смяната (SPEC инв. 91): START → (BREAK_START → BREAK_END)* → END. */
 
+/**
+ * Таванът на една смяна: денонощието минус най-кратката дневна почивка по Рег. 561/2006 (9 ч). Незатворена смяна
+ * се брои най-много до него; затворена над него се брои цяла, но дава сигнал `LONG_SHIFT`.
+ */
+export const MAX_SHIFT_MS = 15 * 3_600_000;
+
 type State = 'NONE' | 'WORK' | 'BREAK';
 
 const NEXT: Record<State, Partial<Record<PunchKind, State>>> = {
@@ -38,6 +44,8 @@ interface PunchIntervals {
   openFrom: Date | null;
   /** START на незатворената смяна — от него се мери таванът и в неговия ден е `OPEN_SHIFT`. */
   shiftStart: Date | null;
+  /** START на затворените смени, по-дълги от `MAX_SHIFT_MS` (паузите не скъсяват смяната). */
+  longShiftStarts: Date[];
 }
 
 /**
@@ -54,12 +62,16 @@ export function punchIntervals(
   let s: State = 'NONE';
   let from: Date | null = null;
   let shiftStart: Date | null = null;
+  const longShiftStarts: Date[] = [];
   for (const p of punches) {
     if (p.at > until) break;
     const n: State | undefined = NEXT[s][p.kind];
     if (!n) continue;
     if (from && p.at > from) (s === 'WORK' ? work : breaks).push({ start: from, end: p.at });
     if (p.kind === 'START') shiftStart = p.at;
+    if (p.kind === 'END' && shiftStart && p.at.getTime() - shiftStart.getTime() > MAX_SHIFT_MS) {
+      longShiftStarts.push(shiftStart);
+    }
     s = n;
     from = n === 'NONE' ? null : p.at;
   }
@@ -71,6 +83,7 @@ export function punchIntervals(
     breaks,
     openFrom: open ? from : null,
     shiftStart: open ? shiftStart : null,
+    longShiftStarts,
     open,
   };
 }

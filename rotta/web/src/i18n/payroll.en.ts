@@ -47,6 +47,7 @@ export const payrollEn: Record<keyof typeof payrollIt, string> = {
   'pay.warnCount': '{n} flags',
   'pay.warnCount.one': '{n} flag',
   'pay.warn.OPEN_SHIFT': 'Shift not ended',
+  'pay.warn.LONG_SHIFT': 'Shift over 15 hours: check the end time',
   'pay.warn.PUNCH_TACHO_MISMATCH': 'App and tachograph differ',
   'pay.warn.NEGATIVE_ADJUSTED': 'Adjustment below zero',
   'pay.warn.NO_BREAK_6H': 'Over 6 hours without a break',
@@ -55,6 +56,7 @@ export const payrollEn: Record<keyof typeof payrollIt, string> = {
   'pay.warn.WEEK_OVER_60': 'Over 60 hours in the week',
   'pay.warn.AVG_OVER_48': 'Average over 48 hours',
   'pay.warn.OVERTIME_YEAR_165': 'Over 165 overtime hours in the year',
+  'pay.warn.ABSENCE_WITH_WORK': 'Full-day absence and work on the same day',
   'pay.drivers.title': 'Payroll numbers and employment',
   'pay.drivers.hint':
     'Only employees go into the payroll files. The payroll number is the one the consultant uses.',
