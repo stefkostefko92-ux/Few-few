@@ -253,15 +253,19 @@ bash tools/package.sh                         # билд + самопровер�
   „продължителността на рекламата“ е тази на клипа; `<video>` не се пипа. Отказ (UNPLAYABLE → answer/3037019 +
   WEB_PAGE_TYPE_UNKNOWN, без captcha) или засядане на 0x0 → `loadVideoById` на място със следващата форма, всяка
   веднъж, изчаква новия отговор (8 s); ПРЕДИ отказ/засядане заявката не се пипа. **6.1.1 — формите са тези на uBO
-  quick-fixes (2026-11):** watch channel → yahi → inline (isInlinePlaybackNoAd) → oaeb (params oAEBogYBLg) → както е;
-  embed channel → eafg (eAFgAQ); всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
+  quick-fixes (6.2.3: 2026-12-04):** watch channel → oaeb (params oAEBogYBLg) → eafg (eAFgAQ) → както е; embed channel →
+  eafg; `yahi`/`inline` са махнати (uBO ги няма; провален опит = 1–10 s черен екран, isInlinePlaybackNoAd е сигнал).
+  uBO носи формата в userAgent на ytcfg (и чисти `createCommentParams`); ние пипаме само тялото на /player и
+  **никога user-agent-а** — не го променяй (тест „no marker“). Всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
   `videostatsPlaybackUrl`). Смени ли uBO реда — същото тук + tests/youtube.test.mjs. Засядането: щом плейърът го
   каже (`Map.prototype.has("onSnackbarMessage")` или самостоятелен Uint8Array от 104/105 байта в `push` — куките
   само записват часа, четат през родните getter-и) и засядането се задържи 1 s, иначе след 10 s; дума отпреди
   отговора на последния опит не се брои. Куките стоят САМО докато клипът тръгва (watch/embed, нов клип, опит) и се
   махат след 2 s игра — `push` е най-горещата функция на страницата. Списъкът с форми е по клип. Всеки опит праща `tbab-yt-retry` на документа
   (родният dispatchEvent, взет преди страницата) → `youtube_skip` рестартира часовника си (25 s спиране и 8 s
-  Playback ID; най-много 1/s и 20 на страница): bypass-ът от 6 ч е само след изчерпани опити. Отказ завършва с
+  Playback ID; най-много 1/s и 20 на страница): bypass-ът е само след изчерпани опити. **6.2.3:** засядане и Playback ID са „два удара“ (първият е един обикновен
+  reload, вторият в 3 мин → bypass); bypass по засядане е **30 мин** (`reason:"stall"`, `YT_BYPASS_STALL_MS`, отделен
+  брояч до 12), Playback ID/enforcement — 6 ч; скрит таб не е засядане. Отказ завършва с
   един опит „както е“; засядане — с формите и после заявки както са, без нов опит. След опит в плейлист плейлистът се връща.
   **Вграденият `ytInitialPlayerResponse` (пълно зареждане)** го чисти `youtube_main` при присвояване (неприсвоен
   капан се маха при DOMContentLoaded) — правилата на uBO

@@ -79,6 +79,10 @@ function domainBlockRules(domains, base, cap) {
 // still fast-forwards them). It auto-expires so blocking retries later —
 // enforcement comes in waves, so we don't give up ad blocking permanently.
 const YT_BYPASS_MS = 6 * 60 * 60 * 1000; // 6h
+// 6.2.3: a bypass asked for by the stall watchdog (youtube_skip, reason "stall") is the weakest evidence — a slow
+// network looks the same — so it lasts 30 min, not 6 h. The enforcement dialog and a repeated Playback ID error
+// keep the full window.
+const YT_BYPASS_STALL_MS = 30 * 60 * 1000;
 
 // Ed25519 подпис на filters.json (data-only канала). Публичният ключ е вграден;
 // приватният живее само на сървъра (deploy-ът подписва при качване). Ако .sig
@@ -2310,11 +2314,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const ytHost = hostFromUrl(sender.url || "");
       const isYt = !!ytHost && /(^|\.)youtube(-nocookie)?\.com$/.test(ytHost);
       if (!isYt) { sendResponse({ ok: false, reason: "not youtube" }); return false; }
-      chrome.storage.local.set({ ytBypassUntil: Date.now() + YT_BYPASS_MS }, async () => {
-        await setYtBypassRule(true);
-        await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
-        chrome.alarms.create("yt-bypass-expire", { when: Date.now() + YT_BYPASS_MS });
-        sendResponse({ ok: true });
+      chrome.storage.local.get("ytBypassUntil", ({ ytBypassUntil }) => {
+        // a shorter (stall) request never cuts a longer bypass that is already running
+        const until = Math.max(Number(ytBypassUntil) || 0, Date.now() + (msg.reason === "stall" ? YT_BYPASS_STALL_MS : YT_BYPASS_MS));
+        chrome.storage.local.set({ ytBypassUntil: until }, async () => {
+          await setYtBypassRule(true);
+          await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
+          chrome.alarms.create("yt-bypass-expire", { when: until });
+          sendResponse({ ok: true });
+        });
       });
       return true;
     }
