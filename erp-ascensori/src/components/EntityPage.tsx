@@ -526,6 +526,10 @@ export function FormEntity({
       corpo[campo.inviaCome ?? campo.name] = v;
     }
 
+    // Версията на прочетения ред: маршрут, който я проверява, отказва запис
+    // върху междувременно сменен запис (409); останалите я пренебрегват.
+    if (modo !== "crea" && typeof riga?.updatedAt === "string")
+      corpo.versione = riga.updatedAt;
     const url = modo === "crea" ? config.api : `${config.api}/${riga!.id}`;
     try {
       const { ok, dati } = await apiJson(url, {

@@ -78,7 +78,21 @@ describe("достъп с ключ", () => {
   test("валиден ключ чете разрешеното", async () => {
     const r = await conChiave("/api/pubblica/v1/impianti?size=5");
     assert.equal(r.status, 200);
-    assert.ok(Array.isArray((r.dati as { righe: unknown[] }).righe));
+    const righe = (r.dati as { righe: Record<string, unknown>[] }).righe;
+    assert.ok(Array.isArray(righe));
+    // Етап 3 на връзката с Rilievi (път B): техническите данни, с които
+    // Rilievi попълва новия оглед. Само добавяне — старите полета остават.
+    assert.ok(righe.length > 0);
+    for (const campo of [
+      "matricola",
+      "marca",
+      "anno",
+      "indirizzo",
+      "portata",
+      "persone",
+      "fermate",
+    ])
+      assert.ok(campo in righe[0], campo);
   });
 
   test("без ключ и с непознат ключ — 401", async () => {

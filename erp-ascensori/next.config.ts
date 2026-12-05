@@ -12,7 +12,12 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Камерата — само за нашия произход: баркодът на артикула в буса
+  // (docs/spec/magazzino-furgone.md). Вградени чужди рамки не я получават.
+  {
+    key: "Permissions-Policy",
+    value: "camera=(self), microphone=(), geolocation=()",
+  },
 ];
 
 const nextConfig: NextConfig = {

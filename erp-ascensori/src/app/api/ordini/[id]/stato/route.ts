@@ -10,6 +10,8 @@ import { filtroTenant } from "@/lib/tenant";
 import { scriviAudit } from "@/lib/audit";
 import { emettiEvento } from "@/lib/webhook/emetti";
 import { STATI_ORDINE, transizioneAmmessa, type Stato } from "@/lib/workflow";
+import { chiamataDaChiudere } from "@/lib/chiamate";
+import { esitoDaOrdine, ordineEsegueLePrescrizioni } from "@/lib/prescrizioni";
 
 const schema = z.object({
   stato: z.enum(STATI_ORDINE),
@@ -82,6 +84,44 @@ export const PATCH = gestito(async (req, ctx) => {
     );
     // Известието се ЗАПИСВА в същата транзакция, но се ПРАЩА от автоматизъм:
     // паднал получател не бива да проваля прехода.
+    // Повикването, от което е роден ординът, се затваря с него (правило 6 в
+    // docs/spec/chiamate.md) — в СЪЩАТА транзакция: иначе публичният статус
+    // казва „организирано" седмица след като асансьорът работи.
+    if (chiamataDaChiudere(stato))
+      await tx.chiamata.updateMany({
+        where: { ordineLavoroId: id, stato: "IN_GESTIONE" },
+        data: {
+          stato: "CHIUSA",
+          chiusaAt: new Date(),
+          esito: `Ordine ${ordine.numero}: ${etichetta(STATO_LABEL, stato)}`,
+        },
+      });
+    // Ординът за предписанията на органа ги изпълнява с „Completato"
+    // (docs/spec/prescrizioni.md, т. 3). Анулираният — НЕ: те остават
+    // отворени и може да се роди нов ордин.
+    if (ordineEsegueLePrescrizioni(stato))
+      await tx.verificaImpianto.updateMany({
+        where: { ordinePrescrizioniId: id, prescrizioniRisolteAt: null },
+        data: {
+          prescrizioniRisolteAt: new Date(),
+          prescrizioniEsito: esitoDaOrdine(ordine.numero, stato),
+        },
+      });
+    // Оспорена работа (COMPLETATO → CONTESTATO) не е свършена работа: каквото
+    // този ордин е затворил, се отваря наново — повикването и предписанията.
+    // Само ТОВА, което е затворил той (причината започва с номера му): ръчно
+    // приключеното от човек остава (преглед на Кодаджията, PR #570).
+    if (stato === "CONTESTATO") {
+      const daQuestoOrdine = { startsWith: `Ordine ${ordine.numero}:` };
+      await tx.chiamata.updateMany({
+        where: { ordineLavoroId: id, stato: "CHIUSA", esito: daQuestoOrdine },
+        data: { stato: "IN_GESTIONE", chiusaAt: null, esito: null },
+      });
+      await tx.verificaImpianto.updateMany({
+        where: { ordinePrescrizioniId: id, prescrizioniEsito: daQuestoOrdine },
+        data: { prescrizioniRisolteAt: null, prescrizioniEsito: null },
+      });
+    }
     await emettiEvento(
       "ordine.stato_cambiato",
       { id, numero: ordine.numero, da, a: stato },

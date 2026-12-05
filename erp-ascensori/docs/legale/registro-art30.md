@@ -20,12 +20,12 @@
 
 ### a) Titolari per conto dei quali si tratta
 
-| Titolare | P.IVA | Contratto | DPA sottoscritto il |
-|---|---|---|---|
-| «Ragione sociale» | «…» | «rif.» | «data» |
+| Titolare          | P.IVA | Contratto | DPA sottoscritto il |
+| ----------------- | ----- | --------- | ------------------- |
+| «Ragione sociale» | «…»   | «rif.»    | «data»              |
 
-*(una riga per ogni cliente; il registro non contiene dati personali degli
-interessati, solo la mappa dei trattamenti)*
+_(una riga per ogni cliente; il registro non contiene dati personali degli
+interessati, solo la mappa dei trattamenti)_
 
 ### b) Categorie di trattamenti effettuati per conto del titolare
 
@@ -43,13 +43,13 @@ interessati, solo la mappa dei trattamenti)*
    compiute nel gestionale.
 7. **Assistenza tecnica** — accesso ai dati su richiesta scritta del titolare o
    in caso di incidente.
-8. *(eventuale, se attivata)* **Compilazione assistita da modello linguistico** —
+8. _(eventuale, se attivata)_ **Compilazione assistita da modello linguistico** —
    invio a un fornitore terzo di un documento caricato dall'utente per proporre
    valori di campo, oppure di appunti scritti dall'operatore per riformularli in
    una descrizione o in un riepilogo. Sono due trattamenti distinti e vanno
    dichiarati come tali: nel primo esce un documento del cliente, nel secondo un
    testo scritto dal personale.
-9. *(eventuale, se attivata)* **Avvisi di scadenza per posta elettronica** —
+9. _(eventuale, se attivata)_ **Avvisi di scadenza per posta elettronica** —
    invio, agli indirizzi indicati dal titolare, di un messaggio contenente
    matricola dell'impianto, tipo e data della scadenza, numero del documento e
    un collegamento al gestionale. **Non contiene dati identificativi diretti di persone
@@ -58,12 +58,14 @@ interessati, solo la mappa dei trattamenti)*
 
 ### c) Categorie di interessati e di dati
 
-| Interessati | Dati |
-|---|---|
-| Dipendenti e collaboratori del titolare | identificativi, contatti, qualifica, costo orario, assegnazioni, ore lavorate |
-| Amministratori di condominio e loro personale | identificativi, contatti, P.IVA, codice fiscale, indirizzo |
-| Referenti di condominio / clienti | identificativi, contatti, firma in calce al rapportino |
-| Utenti del gestionale | e-mail, hash della password, ruolo, sessioni, momento e IP del solo accesso |
+| Interessati                                       | Dati                                                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dipendenti e collaboratori del titolare           | identificativi, contatti, qualifica, costo orario, assegnazioni, ore lavorate                                                                          |
+| Amministratori di condominio e loro personale     | identificativi, contatti, P.IVA, codice fiscale, indirizzo                                                                                             |
+| Referenti di condominio / clienti                 | identificativi, contatti, firma in calce al rapportino                                                                                                 |
+| Chi segnala un guasto (telefono o QR in cabina)   | nome e telefono, solo se indicati e — dal QR — solo con la richiesta di essere richiamati; descrizione del guasto. L'indirizzo IP non viene registrato |
+| Chi decide un preventivo dal link di approvazione | nome e cognome, data e ora della decisione, nota facoltativa, impronta del documento deciso. L'indirizzo IP non viene registrato                       |
+| Utenti del gestionale                             | e-mail, hash della password, ruolo, sessioni, momento e IP del solo accesso                                                                            |
 
 **Categorie particolari (art. 9) e dati giudiziari (art. 10): non trattati.**
 Il servizio non li prevede e il titolare si obbliga contrattualmente a non
@@ -83,15 +85,17 @@ disattivata su ogni installazione.**
 
 ### e) Termini di cancellazione
 
-| Dato | Termine |
-|---|---|
-| Registro accessi (login/logout) | 6 mesi |
-| Avvisi di scadenza inviati | 90 giorni (i non inviati restano: sono lavoro da fare) |
-| Tracce riferite a entità contabili e fiscali | 10 anni (art. 2220 c.c.) |
-| Ogni altra traccia operativa | 24 mesi |
-| Telemetria tecnica | 90 giorni |
-| Dati del titolare dopo la cessazione del contratto | 60 giorni, poi cancellazione |
-| Backup | 31 giorni di rotazione |
+| Dato                                               | Termine                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Registro accessi (login/logout)                    | 6 mesi                                                                                                                 |
+| Avvisi di scadenza inviati                         | 90 giorni (i non inviati restano: sono lavoro da fare)                                                                 |
+| Tracce riferite a entità contabili e fiscali       | 10 anni (art. 2220 c.c.)                                                                                               |
+| Ogni altra traccia operativa                       | 24 mesi                                                                                                                |
+| Telemetria tecnica                                 | 90 giorni                                                                                                              |
+| Nome e telefono di chi segnala un guasto           | 12 mesi dalla chiusura della chiamata, poi cancellati (la chiamata e gli orari restano: provano i tempi di intervento) |
+| Nome di chi decide un preventivo online            | con il preventivo: è la prova di cosa è stato accettato e da chi                                                       |
+| Dati del titolare dopo la cessazione del contratto | 60 giorni, poi cancellazione                                                                                           |
+| Backup                                             | 31 giorni di rotazione                                                                                                 |
 
 L'applicazione è **automatica** (automatismo di retention settimanale), non
 discrezionale.
@@ -109,9 +113,9 @@ ogni modifica del software.
 
 ### g) Sub-responsabili
 
-| Sub-responsabile | Servizio | Ubicazione | Contratto art. 28 |
-|---|---|---|---|
-| Hetzner Online GmbH | server virtuale in locazione (hosting, alimentazione, rete) | Germania | «rif. DPA Hetzner» |
+| Sub-responsabile    | Servizio                                                    | Ubicazione | Contratto art. 28  |
+| ------------------- | ----------------------------------------------------------- | ---------- | ------------------ |
+| Hetzner Online GmbH | server virtuale in locazione (hosting, alimentazione, rete) | Germania   | «rif. DPA Hetzner» |
 
 **Il server di posta non è nostro sub-responsabile.** Gli avvisi di scadenza
 partono dal server del titolare attraverso il **suo** provider di posta, con le

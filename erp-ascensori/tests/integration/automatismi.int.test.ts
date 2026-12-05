@@ -64,3 +64,25 @@ describe("следата на автоматизмите", () => {
     assert.equal(r.dettagli, null);
   });
 });
+
+// Два пуска на ЕДИН автоматизъм наведнъж (cron в полунощ + ръчно „Esegui")
+// не бива да се застъпват: договорите проверяват „има ли вече ордин за тази
+// дата" и после го създават — застъпени, двата пуска създаваха по един.
+describe("сериализация", () => {
+  test("два едновременни пуска с едно име вървят един след друг", async () => {
+    let dentro = 0;
+    let massimo = 0;
+    const lavoro = async () => {
+      dentro++;
+      massimo = Math.max(massimo, dentro);
+      await new Promise((r) => setTimeout(r, 200));
+      dentro--;
+      return { fatto: 1 };
+    };
+    await Promise.all([
+      eseguiTracciato(nome, lavoro),
+      eseguiTracciato(nome, lavoro),
+    ]);
+    assert.equal(massimo, 1, "двата пуска се застъпиха");
+  });
+});

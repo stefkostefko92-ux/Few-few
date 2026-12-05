@@ -57,3 +57,26 @@ export async function amministratoreCliente(
   if (!a) throw new ErroreHttp(422, "Amministratore non trovato");
   return a.id;
 }
+
+/**
+ * Служителят, който е този акаунт (`users.dipendenteId`) — само за
+ * вътрешните нива и само от СЪЩАТА фирма (422, еднакво за чужд и за
+ * несъществуващ). По него „Il mio furgone“ намира буса.
+ */
+export async function dipendenteCollegabile(
+  richiesto: string | null | undefined,
+  ruolo: string,
+  tenantId: string | null,
+  /** Акаунтът сменя фирмата: старата връзка не важи (служителят е там). */
+  cambiaAzienda = false,
+): Promise<string | null | undefined> {
+  if (ruolo === "CLIENTE") return null;
+  if (richiesto === undefined && cambiaAzienda) return null;
+  if (!richiesto) return richiesto;
+  const d = await prisma.dipendente.findFirst({
+    where: { id: richiesto, tenantId },
+    select: { id: true },
+  });
+  if (!d) throw new ErroreHttp(422, "Dipendente non trovato");
+  return d.id;
+}

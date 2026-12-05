@@ -1,8 +1,11 @@
 # Многослоен билд за продукционен Next.js + Prisma на VPS.
 FROM node:22-slim AS base
 ENV TZ=Europe/Rome
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+# fonts-dejavu-core — DejaVu Sans за PDF-ите, вграден във файла като в Rilievi
+# (src/lib/pdf/carattere.ts; без него документите излизат с Helvetica).
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates fonts-dejavu-core \
   && rm -rf /var/lib/apt/lists/*
+ENV PDF_FONT_DIR=/usr/share/fonts/truetype/dejavu
 WORKDIR /app
 
 # --- Зависимости ---

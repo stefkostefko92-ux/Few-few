@@ -97,11 +97,14 @@ const contiene = (b: Uint8Array, s: string) =>
 // ── Шаблонът ───────────────────────────────────────────────────────────────
 
 describe("шаблонът", () => {
-  test("по подразбиране = видът, който документите имаха досега", () => {
+  test("по подразбиране = обликът на Rilievi (docs/spec/pdf-stile-rilievi.md)", () => {
     const m = MODELLO_PREDEFINITO;
-    assert.equal(m.colore, "#116bb5");
-    assert.equal(m.carattere, "Helvetica");
-    assert.equal(MARGINI[m.margine], 40);
+    assert.equal(m.colore, "#000000");
+    assert.equal(m.carattere, "DejaVu");
+    assert.equal(MARGINI[m.margine], 32);
+    assert.equal(m.documenti.preventivo.firmaAccettazione, true);
+    assert.equal(m.documenti.ddt.firmaAccettazione, true);
+    assert.equal(m.documenti.fattura.firmaAccettazione, false);
     assert.equal(m.documenti.fattura.titolo, "Documento contabile");
     assert.equal(m.documenti.fattura.mostraIban, true);
     assert.equal(m.documenti.ddt.mostraIban, false);
@@ -117,8 +120,8 @@ describe("шаблонът", () => {
       logo: { posizione: "sinistra", larghezza: 9999 },
       documenti: { preventivo: { titolo: "Offerta", mostraIban: "sì" } },
     });
-    assert.equal(m.colore, "#116bb5");
-    assert.equal(m.carattere, "Helvetica");
+    assert.equal(m.colore, "#000000");
+    assert.equal(m.carattere, "DejaVu");
     assert.equal(m.logo.larghezza, 110, "извън границите → по подразбиране");
     assert.equal(m.documenti.preventivo.titolo, "Offerta", "здравото остава");
     assert.equal(m.documenti.preventivo.mostraIban, false);
@@ -284,7 +287,13 @@ describe("генераторът с шаблон", () => {
       ),
     });
     const conLogo = { ...AZIENDA, logo: png(40, 20) };
-    for (const tipo of ["preventivo", "fattura", "ddt", "rapportino"] as const)
+    for (const tipo of [
+      "preventivo",
+      "fattura",
+      "ddt",
+      "rapportino",
+      "ordineFornitore",
+    ] as const)
       for (const [m, a] of [
         [MODELLO_PREDEFINITO, AZIENDA],
         [pieno, conLogo],

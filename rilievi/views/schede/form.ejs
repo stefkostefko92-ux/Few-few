@@ -26,6 +26,28 @@
 </div>
 <div class="stack-gap">
 <% if (locals.duplicataDa) { %><p class="notice" role="status"><strong><%= t('flusso.duplica.titolo', { ident: duplicataDa }) %></strong> <%= t('flusso.duplica.nota') %></p><% } %>
+<% const rg = locals.ricercaGestionale; if (!isEdit && rg && rg.attiva) { %>
+  <section class="card" aria-labelledby="h-cerca-gestionale">
+    <h2 id="h-cerca-gestionale"><%= t('schede.gestionale.titolo') %></h2>
+    <p><%= t('schede.gestionale.intro') %></p>
+    <form class="form" method="get" action="/schede/nuova" role="search" aria-labelledby="h-cerca-gestionale">
+      <input type="hidden" name="azienda" value="<%= azienda %>">
+      <div class="field">
+        <label class="field__label" for="cerca-gestionale"><%= t('schede.gestionale.label') %></label>
+        <input class="input" id="cerca-gestionale" name="cercaGestionale" type="search" maxlength="40" autocomplete="off" spellcheck="false" required value="<%= rg.cercata %>">
+      </div>
+      <div class="toolbar"><button class="btn" type="submit"><%- include('../partials/icon', { name: 'search' }) %><%= t('schede.gestionale.cerca') %></button></div>
+    </form>
+    <% if (rg.stato === 'scegli') { %>
+      <p role="status"><%= t('schede.gestionale.scegli', { n: rg.risultati.length }) %></p>
+      <ul class="stack-gap">
+        <% for (const r of rg.risultati) { %><li><a href="<%= r.link %>"><strong><%= r.titolo %></strong></a><% if (r.dettagli) { %> — <%= r.dettagli %><% } %></li><% } %>
+      </ul>
+    <% } else if (rg.stato) { %>
+      <p class="notice" role="status"><%= t('schede.gestionale.esito.' + rg.stato, { matricola: rg.cercata }) %></p>
+    <% } %>
+  </section>
+<% } %>
 <% if (conflict) { %>
   <div class="notice" role="alert">
     <p><strong><%= t('schede.conflict.title') %></strong></p>

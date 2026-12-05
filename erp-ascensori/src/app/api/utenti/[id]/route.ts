@@ -9,7 +9,10 @@ import { richiedeRuolo, ErroreHttp } from "@/lib/auth";
 import { scriviAudit } from "@/lib/audit";
 import { RUOLI } from "@/lib/roles";
 import { filtroUtenti } from "@/lib/tenant";
-import { amministratoreCliente } from "@/lib/gestione-utenti";
+import {
+  dipendenteCollegabile,
+  amministratoreCliente,
+} from "@/lib/gestione-utenti";
 import { revocaTutte } from "@/lib/sessioni";
 import { mfaObbligatorio } from "@/lib/password-policy";
 import { vietaSeAccountDemo } from "@/lib/demo-guardia";
@@ -28,6 +31,7 @@ const SELEZIONE_SICURA = {
   ultimoAccesso: true,
   tenantId: true,
   amministratoreId: true,
+  dipendenteId: true,
   createdAt: true,
 } as const;
 
@@ -43,6 +47,8 @@ const schemaUpdate = z.object({
   tenantId: z.string().uuid().nullish(),
   /** Само за CLIENTE: чии данни вижда в „Area cliente". */
   amministratoreId: z.string().uuid().nullish(),
+  /** Вътрешните нива: кой служител е този акаунт (бусът, „Il mio furgone“). */
+  dipendenteId: z.string().uuid().nullish(),
 });
 
 export const GET = gestito(async (_req, ctx) => {
@@ -114,11 +120,18 @@ export const PUT = gestito(async (req, ctx) => {
     data.ruolo ?? prima.ruolo,
     data.tenantId === undefined ? prima.tenantId : data.tenantId,
   );
+  const dipendenteId = await dipendenteCollegabile(
+    data.dipendenteId,
+    data.ruolo ?? prima.ruolo,
+    data.tenantId === undefined ? prima.tenantId : data.tenantId,
+    data.tenantId !== undefined && data.tenantId !== prima.tenantId,
+  );
   const dopo = await prisma.user.update({
     where: { id },
     data: {
       ...data,
       amministratoreId,
+      dipendenteId,
       tenantId: data.tenantId === undefined ? undefined : data.tenantId,
       // деактивиране → сесиите падат веднага
       ...(data.attivo === false ? { refreshToken: null } : {}),

@@ -22,6 +22,20 @@
       "none": "Nessuna scheda per «{q}».",
       "tip": "Prova con una parte del numero, della matricola o della via: maiuscole e accenti non contano."
     },
+    "gestionale": {
+      "titolo": "Cerca nel gestionale",
+      "intro": "Scrivi la matricola: se l'impianto è nel gestionale dell'azienda, la scheda si apre con indirizzo, marca, portata, persone, fermate e anno già compilati. Non si salva nulla finché non premi «Salva scheda».",
+      "label": "Matricola dell'impianto",
+      "cerca": "Cerca",
+      "scegli": "Più impianti somigliano ({n}): scegli quello giusto.",
+      "esito": {
+        "nessuno": "Nel gestionale non c'è nessun impianto con la matricola «{matricola}». Puoi compilare la scheda a mano.",
+        "chiave": "Il gestionale ha rifiutato la chiave: un amministratore deve salvarne una nuova in Impostazioni → Chiavi API.",
+        "indirizzo": "L'indirizzo del gestionale non è raggiungibile in modo sicuro: un amministratore deve controllarlo in Impostazioni → Chiavi API.",
+        "rete": "Il gestionale non risponde. Riprova tra poco o compila la scheda a mano.",
+        "risposta": "Il gestionale ha risposto in un modo che il portale non riconosce. Compila la scheda a mano e avvisa l'amministratore."
+      }
+    },
     "create": {
       "title": "Nuova scheda",
       "sub": "La data è quella di oggi: cambiala se il rilievo è di un altro giorno.",

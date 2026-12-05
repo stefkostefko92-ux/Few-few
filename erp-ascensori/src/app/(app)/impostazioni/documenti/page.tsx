@@ -30,6 +30,7 @@ const NOMI: Record<TipoDocumento, string> = {
   ddt: "DDT",
   rapportino: "Rapportino",
   libretto: "Libretto impianto",
+  ordineFornitore: "Ordine a fornitore",
 };
 
 interface Stato {
@@ -376,9 +377,9 @@ export default function PaginaModello() {
                   })
                 }
               >
-                <option value="stretto">Stretti (1 cm)</option>
-                <option value="normale">Normali (1,4 cm)</option>
-                <option value="ampio">Ampi (2 cm)</option>
+                <option value="stretto">Stretti (0,8 cm)</option>
+                <option value="normale">Normali (1,1 cm, come Rilievi)</option>
+                <option value="ampio">Ampi (1,7 cm)</option>
               </select>
             </div>
           </div>

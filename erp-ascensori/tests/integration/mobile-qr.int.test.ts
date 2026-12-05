@@ -82,17 +82,22 @@ describe("QR етикет", () => {
 });
 
 describe("дълбока връзка от стикера", () => {
-  test("без сесия стикерът НЕ издава нищо и пази целта", async () => {
+  test("без сесия: формата за сигнал, без нищо за уредбата, вход за техника", async () => {
+    // Решението на собственика (2026-12-01, docs/spec/chiamate.md): стикерът
+    // в кабината служи и на живущия. Без сесия — формата „Segnala un guasto".
     const r = await grezza(`/i/${encodeURIComponent(matricola)}`);
-    assert.equal(r.status, 307, "трябва да пренасочи към вход");
-    const posizione = r.headers.get("location") ?? "";
-    assert.match(posizione, /\/login/);
-    // Целта се пази: иначе техникът, чиято сесия е изтекла, трябва да сканира
-    // повторно с телефон в ръка и отворен капак на шахтата.
-    assert.match(posizione, /da=/);
-    assert.match(decodeURIComponent(posizione), new RegExp(`/i/${matricola}`));
-    // И нищо от съдържанието не изтича с пренасочването.
+    assert.equal(r.status, 200);
+    assert.match(r.testo, /Segnala un guasto/);
+    // Нищо от картата на уредбата не излиза.
     assert.equal(r.testo.includes("Dati tecnici"), false);
+    assert.equal(r.testo.includes(impiantoId), false);
+    // Техникът с изтекла сесия запазва целта си: връзката за вход я носи.
+    assert.match(
+      r.testo,
+      new RegExp(
+        `/login\\?da=${encodeURIComponent(`/i/${matricola}`).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      ),
+    );
   });
 
   test("със сесия отваря точно този импиант", async () => {
@@ -145,7 +150,11 @@ describe("PWA обвивка", () => {
   });
 
   test("иконите се сервират", async () => {
-    for (const p of ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"]) {
+    for (const p of [
+      "/icon-192.png",
+      "/icon-512.png",
+      "/icon-maskable-512.png",
+    ]) {
       const r = await grezza(p);
       assert.equal(r.status, 200, p);
       assert.match(r.headers.get("content-type") ?? "", /^image\/png/, p);
