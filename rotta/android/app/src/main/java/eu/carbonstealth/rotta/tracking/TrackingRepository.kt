@@ -188,14 +188,18 @@ class TrackingRepository(
             else -> "stop"
         }
 
+        private val BAD_REQUEST = setOf(400, 413, 422)
+
         fun outcomeOf(r: ApiResult<*>): Outcome = when (r) {
             is ApiResult.Ok -> Outcome.Ok
             ApiResult.Offline, ApiResult.Unauthorized -> Outcome.Network
             is ApiResult.Failure -> when {
                 r.status == 409 -> Outcome.Conflict(r.code)
                 r.status == 404 -> Outcome.NotFound
-                r.status == 429 || r.status >= 500 || r.status == 401 -> Outcome.Server
-                else -> Outcome.BadRequest
+                // Only an answer about the positions themselves drops them; a refusal that may pass later
+                // (subscription, forbidden for now, timeout, rate limit) keeps them for the next round.
+                r.status in BAD_REQUEST -> Outcome.BadRequest
+                else -> Outcome.Server
             }
         }
     }

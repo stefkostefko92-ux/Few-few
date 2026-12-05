@@ -19,7 +19,7 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
     fun since(from: Long): Flow<List<ProofEntity>> = db.proofs().observeSince(from)
 
     /** A file the camera app may write into (shared through the FileProvider only for that capture). */
-    fun newCaptureFile(): File = File(dir, "capture-${UUID.randomUUID()}.jpg")
+    fun newCaptureFile(): File = File(dir, "$CAPTURE_PREFIX${UUID.randomUUID()}.jpg")
 
     suspend fun addJpeg(stopId: String, kind: String, raw: ByteArray): Boolean = withContext(Dispatchers.Default) {
         val clean = ImageNormalizer.normalizeJpeg(raw) ?: return@withContext false
@@ -55,8 +55,19 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
         return id
     }
 
-    /** Sends the pending proofs; false when the network asks to stop and retry later. */
+    /** Whether the file of a stored proof is still on the phone. */
+    suspend fun fileExists(id: String): Boolean {
+        val p = db.proofs().byId(id) ?: return false
+        return withContext(Dispatchers.IO) { File(dir, p.fileName).exists() }
+    }
+
+    /**
+     * Sends the pending proofs; false when the network asks to stop and retry later. A proof is evidence: it is
+     * dropped only when the answer says the image can never be accepted or its stop is gone ([NEVER_ACCEPTED]);
+     * any other answer (no subscription, forbidden for now, conflict, rate limit, server error) keeps it.
+     */
     suspend fun upload(api: DriverApi): Boolean {
+        sweepCaptures()
         for (p in db.proofs().pending()) {
             val file = File(dir, p.fileName)
             if (!file.exists()) {
@@ -69,7 +80,7 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
                     db.proofs().setState(p.id, ProofEntity.SENT)
                     file.delete()
                 }
-                is ApiResult.Failure -> if (r.status in 400..499 && r.status != 401 && r.status != 429) {
+                is ApiResult.Failure -> if (r.status in NEVER_ACCEPTED) {
                     db.proofs().setState(p.id, ProofEntity.REJECTED)
                     file.delete()
                 } else {
@@ -86,7 +97,21 @@ class ProofRepository(context: Context, private val db: RottaDatabase, private v
         dir.listFiles()?.forEach { it.delete() }
     }
 
-    private companion object {
+    /**
+     * Removes camera files left behind when the app was closed while the camera was open. They are full-size JPEGs
+     * that may carry the GPS position in their EXIF; one older than an hour is no longer awaited by any screen.
+     */
+    suspend fun sweepCaptures(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
+        dir.listFiles { f -> f.name.startsWith(CAPTURE_PREFIX) && now - f.lastModified() > CAPTURE_TTL_MS }
+            ?.forEach { it.delete() }
+    }
+
+    internal companion object {
         const val KEEP_SETTLED_MS = 2 * 86_400_000L
+        const val CAPTURE_PREFIX = "capture-"
+        const val CAPTURE_TTL_MS = 3_600_000L
+
+        /** Bad request, stop not found (moved to another driver or deleted), too large, wrong type, unreadable. */
+        val NEVER_ACCEPTED = setOf(400, 404, 410, 413, 415, 422)
     }
 }
