@@ -33,6 +33,8 @@ export async function buildExport(
   await db.exportJob.update({ where: { id: exportId }, data: { status: 'RUNNING' } });
   try {
     const where = { companyId };
+    // Една моментна снимка (REPEATABLE READ): фактура или плащане, записани по време на износа, не влизат
+    // наполовина (плащане без фактурата си).
     const [
       company,
       members,
@@ -75,85 +77,88 @@ export async function buildExport(
       invoicePayments,
       carriers,
       carrierInvoices,
-    ] = await Promise.all([
-      db.company.findUniqueOrThrow({ where: { id: companyId } }),
-      db.membership.findMany({
-        where,
-        select: {
-          id: true,
-          role: true,
-          createdAt: true,
-          user: { select: { id: true, name: true, email: true } },
-        },
-      }),
-      db.driver.findMany({ where }),
-      db.vehicle.findMany({ where }),
-      db.trailer.findMany({ where }),
-      db.customer.findMany({ where }),
-      db.trip.findMany({ where }),
-      db.stop.findMany({ where }),
-      db.parcel.findMany({ where }),
-      db.device.findMany({
-        where,
-        select: {
-          id: true,
-          driverId: true,
-          label: true,
-          createdAt: true,
-          lastSeenAt: true,
-          revokedAt: true,
-        },
-      }),
-      db.complianceProfile.findUnique({ where }),
-      db.trackingSession.findMany({ where, include: { breaks: true } }),
-      db.positionSample.findMany({ where, orderBy: { recordedAt: 'asc' } }),
-      db.attachment.findMany({ where }),
-      db.trackingLink.findMany({
-        where,
-        select: { id: true, tripId: true, createdAt: true, expiresAt: true, revokedAt: true },
-      }),
-      db.auditLog.findMany({ where, orderBy: { id: 'asc' } }),
-      db.message.findMany({ where, orderBy: { createdAt: 'asc' } }),
-      db.checklistTemplate.findMany({ where, include: { items: { orderBy: { seq: 'asc' } } } }),
-      db.checklistRun.findMany({ where, include: { answers: true } }),
-      db.deadline.findMany({ where, orderBy: { dueOn: 'asc' } }),
-      db.tachoFile.findMany({ where, orderBy: { createdAt: 'asc' } }),
-      db.tachoActivity.findMany({ where, orderBy: { start: 'asc' } }),
-      db.invoice.findMany({
-        where,
-        include: { lines: { orderBy: { seq: 'asc' } } },
-        orderBy: [{ year: 'asc' }, { number: 'asc' }],
-      }),
-      db.tripCost.findMany({ where, orderBy: { createdAt: 'asc' } }),
-      db.vehicleAssignment.findMany({ where, orderBy: { fromDate: 'asc' } }),
-      db.deliveryCheck.findMany({ where, orderBy: { checkedAt: 'asc' } }),
-      db.report.findMany({ where, orderBy: { createdAt: 'asc' } }),
-      db.commessa.findMany({ where, orderBy: [{ year: 'asc' }, { number: 'asc' }] }),
-      db.commessaStop.findMany({ where, orderBy: [{ commessaId: 'asc' }, { seq: 'asc' }] }),
-      db.transportContract.findMany({
-        where,
-        orderBy: [{ customerId: 'asc' }, { validFrom: 'asc' }],
-      }),
-      // Часовете за заплатите и потвърдените месеци със снимките им (SPEC инв. 67, 91).
-      db.payrollConfig.findUnique({ where: { companyId } }),
-      db.shiftPunch.findMany({ where, orderBy: [{ driverId: 'asc' }, { at: 'asc' }] }),
-      db.workAdjustment.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
-      db.workMonth.findMany({
-        where,
-        orderBy: [{ driverId: 'asc' }, { month: 'asc' }],
-        include: { closes: { orderBy: { version: 'asc' } } },
-      }),
-      db.otherEmployerWeek.findMany({ where, orderBy: [{ driverId: 'asc' }, { monday: 'asc' }] }),
-      db.absence.findMany({ where, orderBy: [{ driverId: 'asc' }, { fromDate: 'asc' }] }),
-      // Поправките на командировките, и анулираните — с причината (SPEC инв. 93).
-      db.trasfertaCorrection.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
-      // Сервизът (SPEC инв. 94); снимките му са в `attachments` и в files/.
-      db.maintenanceRecord.findMany({ where, orderBy: [{ performedOn: 'asc' }, { id: 'asc' }] }),
-      // Плащанията, подизпълнителите и фактурите им (SPEC инв. 95).
-      db.invoicePayment.findMany({ where, orderBy: [{ invoiceId: 'asc' }, { paidOn: 'asc' }] }),
-      db.carrier.findMany({ where, orderBy: { name: 'asc' } }),
-      db.carrierInvoice.findMany({ where, orderBy: [{ issueDate: 'asc' }, { id: 'asc' }] }),
-    ]);
+    ] = await db.$transaction(
+      [
+        db.company.findUniqueOrThrow({ where: { id: companyId } }),
+        db.membership.findMany({
+          where,
+          select: {
+            id: true,
+            role: true,
+            createdAt: true,
+            user: { select: { id: true, name: true, email: true } },
+          },
+        }),
+        db.driver.findMany({ where }),
+        db.vehicle.findMany({ where }),
+        db.trailer.findMany({ where }),
+        db.customer.findMany({ where }),
+        db.trip.findMany({ where }),
+        db.stop.findMany({ where }),
+        db.parcel.findMany({ where }),
+        db.device.findMany({
+          where,
+          select: {
+            id: true,
+            driverId: true,
+            label: true,
+            createdAt: true,
+            lastSeenAt: true,
+            revokedAt: true,
+          },
+        }),
+        db.complianceProfile.findUnique({ where }),
+        db.trackingSession.findMany({ where, include: { breaks: true } }),
+        db.positionSample.findMany({ where, orderBy: { recordedAt: 'asc' } }),
+        db.attachment.findMany({ where }),
+        db.trackingLink.findMany({
+          where,
+          select: { id: true, tripId: true, createdAt: true, expiresAt: true, revokedAt: true },
+        }),
+        db.auditLog.findMany({ where, orderBy: { id: 'asc' } }),
+        db.message.findMany({ where, orderBy: { createdAt: 'asc' } }),
+        db.checklistTemplate.findMany({ where, include: { items: { orderBy: { seq: 'asc' } } } }),
+        db.checklistRun.findMany({ where, include: { answers: true } }),
+        db.deadline.findMany({ where, orderBy: { dueOn: 'asc' } }),
+        db.tachoFile.findMany({ where, orderBy: { createdAt: 'asc' } }),
+        db.tachoActivity.findMany({ where, orderBy: { start: 'asc' } }),
+        db.invoice.findMany({
+          where,
+          include: { lines: { orderBy: { seq: 'asc' } } },
+          orderBy: [{ year: 'asc' }, { number: 'asc' }],
+        }),
+        db.tripCost.findMany({ where, orderBy: { createdAt: 'asc' } }),
+        db.vehicleAssignment.findMany({ where, orderBy: { fromDate: 'asc' } }),
+        db.deliveryCheck.findMany({ where, orderBy: { checkedAt: 'asc' } }),
+        db.report.findMany({ where, orderBy: { createdAt: 'asc' } }),
+        db.commessa.findMany({ where, orderBy: [{ year: 'asc' }, { number: 'asc' }] }),
+        db.commessaStop.findMany({ where, orderBy: [{ commessaId: 'asc' }, { seq: 'asc' }] }),
+        db.transportContract.findMany({
+          where,
+          orderBy: [{ customerId: 'asc' }, { validFrom: 'asc' }],
+        }),
+        // Часовете за заплатите и потвърдените месеци със снимките им (SPEC инв. 67, 91).
+        db.payrollConfig.findUnique({ where: { companyId } }),
+        db.shiftPunch.findMany({ where, orderBy: [{ driverId: 'asc' }, { at: 'asc' }] }),
+        db.workAdjustment.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
+        db.workMonth.findMany({
+          where,
+          orderBy: [{ driverId: 'asc' }, { month: 'asc' }],
+          include: { closes: { orderBy: { version: 'asc' } } },
+        }),
+        db.otherEmployerWeek.findMany({ where, orderBy: [{ driverId: 'asc' }, { monday: 'asc' }] }),
+        db.absence.findMany({ where, orderBy: [{ driverId: 'asc' }, { fromDate: 'asc' }] }),
+        // Поправките на командировките, и анулираните — с причината (SPEC инв. 93).
+        db.trasfertaCorrection.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
+        // Сервизът (SPEC инв. 94); снимките му са в `attachments` и в files/.
+        db.maintenanceRecord.findMany({ where, orderBy: [{ performedOn: 'asc' }, { id: 'asc' }] }),
+        // Плащанията, подизпълнителите и фактурите им (SPEC инв. 95).
+        db.invoicePayment.findMany({ where, orderBy: [{ invoiceId: 'asc' }, { paidOn: 'asc' }] }),
+        db.carrier.findMany({ where, orderBy: { name: 'asc' } }),
+        db.carrierInvoice.findMany({ where, orderBy: [{ issueDate: 'asc' }, { id: 'asc' }] }),
+      ],
+      { isolationLevel: 'RepeatableRead' },
+    );
     // Отсъствията с разчетените вид и протокол (SPEC инв. 92): износът е за администратора, шифърът не му трябва.
     const absences = absenceRows.map((row) => {
       const { kindEnc: _kind, protocolEnc: _protocol, ...rest } = row;

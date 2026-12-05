@@ -35,6 +35,9 @@ export const bg: Messages = {
   'common.cancel': 'Отказ',
   'common.close': 'Затвори',
   'common.loading': 'Зарежда се…',
+  'common.pageFailed':
+    'Страницата не можа да се зареди: вероятно е излязла нова версия на Rotta. Презаредете, за да я обновите.',
+  'common.reload': 'Презареди',
   'common.retry': 'Опитай пак',
   'common.add': 'Добави',
   'common.edit': 'Промени',

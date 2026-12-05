@@ -47,7 +47,11 @@ export const useBoard = (date: string) =>
 export const useTrips = (from: string, to: string, enabled = true) =>
   useQuery({
     queryKey: keys.trips(from, to),
-    queryFn: () => api('GET', `/trips?from=${from}&to=${to}`, TripList).then((r) => r.trips),
+    queryFn: () =>
+      api('GET', `/trips?from=${from}&to=${to}`, TripList).then((r) => ({
+        trips: r.trips,
+        truncated: r.truncated === true,
+      })),
     enabled,
   });
 

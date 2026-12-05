@@ -176,7 +176,8 @@ interface TrackDao {
     @Query("SELECT localId, serverId FROM track_session WHERE serverId IS NOT NULL")
     suspend fun serverIds(): List<SessionIds>
 
-    @Query("UPDATE track_session SET serverId = :serverId, notBefore = :notBefore WHERE localId = :localId")
+    /** The server's start replaces the phone's: the run is timed on the server clock from now on (inv. 19). */
+    @Query("UPDATE track_session SET serverId = :serverId, notBefore = :notBefore, startedAt = COALESCE(:notBefore, startedAt) WHERE localId = :localId")
     suspend fun setServerId(localId: String, serverId: String, notBefore: Long?)
 
     @Query("UPDATE track_session SET notBefore = :notBefore WHERE localId = :localId")

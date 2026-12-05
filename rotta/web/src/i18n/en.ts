@@ -35,6 +35,9 @@ export const en: Messages = {
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.loading': 'Loading…',
+  'common.pageFailed':
+    'The page could not be loaded: a new version of Rotta has probably been released. Reload to update it.',
+  'common.reload': 'Reload',
   'common.retry': 'Try again',
   'common.add': 'Add',
   'common.edit': 'Edit',

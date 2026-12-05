@@ -37,7 +37,8 @@ export function Trips() {
   const trips = useTrips(from, to, periodError === null);
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
-  const rows = (trips.data ?? []).filter((trip) =>
+  const list = trips.data?.trips;
+  const rows = (list ?? []).filter((trip) =>
     matches(
       query,
       dayLabel(trip.date.slice(0, 10), tag, { month: 'short' }),
@@ -90,7 +91,8 @@ export function Trips() {
           {t('common.loading')}
         </p>
       )}
-      {trips.data && trips.data.length === 0 && (
+      {trips.data?.truncated && <Notice tone="error">{t('trips.truncated')}</Notice>}
+      {list && list.length === 0 && (
         <Panel>
           <Empty
             icon="Route"
@@ -101,7 +103,7 @@ export function Trips() {
           />
         </Panel>
       )}
-      {trips.data && trips.data.length > 0 && rows.length === 0 && (
+      {list && list.length > 0 && rows.length === 0 && (
         <Panel>
           <Empty
             icon="Search"

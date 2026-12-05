@@ -45,6 +45,7 @@ class TrackingService : LifecycleService() {
     private var updatesOn = false
     private var lastKick = 0L
     private var watch: Job? = null
+    private var ticker: Job? = null
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -94,7 +95,8 @@ class TrackingService : LifecycleService() {
         _running.value = true
         watch?.cancel()
         watch = lifecycleScope.launch { graph.tracking.openSession().collect { reconcile(it) } }
-        lifecycleScope.launch {
+        ticker?.cancel()
+        ticker = lifecycleScope.launch {
             while (isActive) {
                 delay(60_000)
                 checkLimits()
@@ -185,11 +187,16 @@ class TrackingService : LifecycleService() {
         checkLimits()
     }
 
-    /** Counted on the monotonic clock, not the phone's wall clock (inv. 19). */
+    /** Counted from the start of the run, on the monotonic clock and from the server's START ([RunLimit], inv. 19). */
     private suspend fun checkLimits() {
         val id = localId ?: return
-        val maxMs = graph.tracking.maxSessionHours * 3_600_000L
-        if (SystemClock.elapsedRealtime() - startedElapsed > maxMs) graph.tracking.end(id)
+        val over = RunLimit.exceeded(
+            elapsedInService = SystemClock.elapsedRealtime() - startedElapsed,
+            startedAt = graph.tracking.serverStartedAt(id),
+            now = graph.clock.now(),
+            maxHours = graph.tracking.maxSessionHours,
+        )
+        if (over) graph.tracking.end(id)
     }
 
     private fun refreshNotification(session: TrackSessionEntity) {
@@ -206,6 +213,7 @@ class TrackingService : LifecycleService() {
     private fun shutdown() {
         stopUpdates()
         watch?.cancel()
+        ticker?.cancel()
         localId = null
         _running.value = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -256,7 +264,14 @@ class TrackingService : LifecycleService() {
         /** Stops without queueing anything: used when the queue was wiped (revocation, no legal basis). */
         fun stop(context: Context) {
             if (!_running.value) return
-            context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_STOP))
+            try {
+                context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_STOP))
+            } catch (_: IllegalStateException) {
+                // Not allowed from the background: the process is no longer running the service anyway.
+                _running.value = false
+            } catch (_: SecurityException) {
+                _running.value = false
+            }
         }
     }
 }

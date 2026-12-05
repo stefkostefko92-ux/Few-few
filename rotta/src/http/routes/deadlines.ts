@@ -161,10 +161,18 @@ export function deadlineRoutes(deps: AppDeps): Router {
       await tx.deadline.update({
         where: { id },
         data: {
-          ...(b.dueOn ? { dueOn: new Date(`${b.dueOn}T00:00:00Z`), remindedStage: null } : {}),
+          // Нова дата — нов срок с нови напомняния; същата дата (повторно запазване) пази пратения праг.
+          ...(b.dueOn
+            ? {
+                dueOn: new Date(`${b.dueOn}T00:00:00Z`),
+                ...(b.dueOn !== d.dueOn.toISOString().slice(0, 10) ? { remindedStage: null } : {}),
+              }
+            : {}),
           ...(b.label !== undefined ? { label: b.label } : {}),
           ...(b.repeatDays !== undefined ? { repeatDays: b.repeatDays } : {}),
-          ...(b.dueKm !== undefined ? { dueKm: b.dueKm, remindedKmStage: null } : {}),
+          ...(b.dueKm !== undefined
+            ? { dueKm: b.dueKm, ...(b.dueKm !== d.dueKm ? { remindedKmStage: null } : {}) }
+            : {}),
           ...(b.repeatKm !== undefined ? { repeatKm: b.repeatKm } : {}),
         },
       });

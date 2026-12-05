@@ -324,6 +324,7 @@ model Payment {
   termsVersion   String?
   disputes       Dispute[]
 
+  @@index([planId])
   @@index([companyId, createdAt])
   @@index([status, createdAt])
   @@index([companyId, status, periodFrom])
@@ -1720,6 +1721,7 @@ model WorkAdjustment {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
+  @@index([driverId])
   @@index([companyId, driverId, date])
   @@index([purgeAt])
 }
@@ -1834,6 +1836,7 @@ model TrasfertaCorrection {
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
+  @@index([driverId])
   @@index([companyId, driverId, date])
   @@index([purgeAt])
 }

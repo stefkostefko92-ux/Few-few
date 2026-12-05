@@ -35,6 +35,9 @@ export const it = {
   'common.cancel': 'Annulla',
   'common.close': 'Chiudi',
   'common.loading': 'Caricamento…',
+  'common.pageFailed':
+    'Non è stato possibile caricare la pagina: probabilmente è uscita una nuova versione di Rotta. Ricarica per aggiornarla.',
+  'common.reload': 'Ricarica',
   'common.retry': 'Riprova',
   'common.add': 'Aggiungi',
   'common.edit': 'Modifica',
