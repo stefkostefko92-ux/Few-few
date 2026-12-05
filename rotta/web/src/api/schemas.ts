@@ -62,6 +62,9 @@ export const Customer = z.object({
   city: z.string().nullable().optional(),
   province: z.string().nullable().optional(),
   country: z.string().optional(),
+  /** Условията на плащане (SPEC инв. 95): дни от датата на фактурата, по избор от края на месеца. */
+  paymentDays: z.number().nullable().optional(),
+  paymentEndOfMonth: z.boolean().optional(),
 });
 export type Customer = z.infer<typeof Customer>;
 export const CustomerList = z.object({ customers: z.array(Customer) });

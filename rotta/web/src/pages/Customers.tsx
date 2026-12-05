@@ -25,7 +25,7 @@ export function Customers() {
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<{ customer?: Customer } | null>(null);
   const [portal, setPortal] = useState<{ id: string; name: string } | null>(null);
-  const [contractOf, setContractOf] = useState<{ id: string; name: string } | null>(null);
+  const [contractOf, setContractOf] = useState<Customer | null>(null);
 
   const all = customers.data ?? [];
   const shown = useMemo(
@@ -85,7 +85,7 @@ export function Customers() {
                         small
                         variant="ghost"
                         icon="Description"
-                        onClick={() => setContractOf({ id: c.id, name: c.name })}
+                        onClick={() => setContractOf(c)}
                       >
                         {t('contracts.action')}
                       </Button>

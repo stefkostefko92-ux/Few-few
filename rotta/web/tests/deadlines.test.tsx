@@ -116,8 +116,15 @@ test('a new deadline: the type list follows the subject, tachograph downloads re
   );
 });
 
+/** MANAGER also sees the open invoices (SPEC inv. 95): empty, so they add no alert of their own. */
+const NO_OPEN_ITEMS = {
+  'GET /receivables': () => ({ status: 200, json: { items: [] } }),
+  'GET /payables': () => ({ status: 200, json: { items: [] } }),
+};
+
 test('a date the server refuses goes back to the saved one and says why (M24)', async () => {
   mockServer({
+    ...NO_OPEN_ITEMS,
     'GET /deadlines': () => ({ status: 200, json: { items: [item({})] } }),
     'PATCH /deadlines/d1': () => ({ status: 403, json: { error: 'FORBIDDEN' } }),
   });
@@ -131,7 +138,10 @@ test('a date the server refuses goes back to the saved one and says why (M24)', 
 });
 
 test('a list that does not load says so instead of looking empty (M24)', async () => {
-  mockServer({ 'GET /deadlines': () => ({ status: 500, json: { error: 'INTERNAL' } }) });
+  mockServer({
+    ...NO_OPEN_ITEMS,
+    'GET /deadlines': () => ({ status: 500, json: { error: 'INTERNAL' } }),
+  });
   page(MANAGER);
   expect(await screen.findByRole('alert')).toHaveTextContent('Qualcosa non ha funzionato');
   expect(screen.queryByText(/Rotta ti avvisa per email/)).not.toBeInTheDocument();

@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (94 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (95 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -64,7 +64,8 @@ src/
                        друг софтуер, инв. 82) · commessa (състоянието на commessa, инв. 84) · plan (краят на курса,
                        курсът на деня, предложението за фактурата, инв. 85) · worktime/ (работното време за
                        заплатите, инв. 91: дни в Рим, празници, отметки, лимити по D.Lgs. 234/2007, снимка с SHA-256) ·
-                       maintenance (сервизът, инв. 94: видовете, прагът по километри)
+                       maintenance (сервизът, инв. 94: видовете, прагът по километри) · payments (плащанията и
+                       подизпълнителите, инв. 95: дължимото, падежът по условията, етапите по чл. 83-bis, проверките)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
@@ -93,7 +94,8 @@ src/
                        store (внос, шифрован оригинал, срокове)
   documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала)
   invoicing/           фактурите (SPEC инв. 71): fatturapa (XML по XSD v1.2.2, чисто) · vat (режимите по дата) ·
-                       store (чернова, издаване с брояч) · pdf (копие за удобство); XSD-то за тестовете е в
+                       create (черновата от курсовете) · store (промяна, издаване с брояч) · payments (плащанията под
+                       заключване на фактурата, инв. 95) · pdf (копие за удобство); XSD-то за тестовете е в
                        tests/fixtures/fatturapa
   landing/             публичната страница (SPEC инв. 76): content.{it,en,bg} · render (HTML + JSON-LD); файловете
                        ѝ са в web/public/landing (стил, canvas анимация, снимки)
@@ -113,7 +115,8 @@ src/
                        payroll · payroll-months · payroll-close · payroll-edit · payroll-export · payroll-absences ·
                        payroll-trasferte (Presenze, инв. 91–93; ролята PAYROLL
                        минава само през `payrollScope` в guards) · driver-hours (часовете на телефона) ·
-                       maintenance (сервизът, инв. 94)
+                       maintenance (сервизът, инв. 94) · receivables (плащанията, условията на клиента, вземанията
+                       и задълженията, инв. 95) · carriers (подизпълнителите и фактурите им, инв. 95)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)

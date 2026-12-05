@@ -53,6 +53,11 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   issuedAt: null,
   sentAt: null,
   paidAt: null,
+  dueCents: 0,
+  paidCents: 0,
+  outstandingCents: 0,
+  payments: [] as { id: string; paidOn: string; amountCents: number; note: string | null }[],
+  warnings: [] as string[],
   lines: [
     line('l1', 1, fuel('OK', { bp: 2_050, quotaCents: 20_500 })),
     line('l2', 2, fuel('MIT_MISSING', { fuelClass: 'C' }), 'C'),

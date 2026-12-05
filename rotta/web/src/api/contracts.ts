@@ -15,6 +15,8 @@ const Contract = z.object({
   written: z.boolean(),
   elements: z.array(z.enum(CONTRACT_ELEMENTS)),
   note: z.string().nullable(),
+  /** Съгласието за subvezione (чл. 6-ter D.Lgs. 286/2005; SPEC инв. 95). */
+  subcontractConsent: z.boolean().optional(),
   createdAt: z.string(),
 });
 export type TransportContract = z.infer<typeof Contract>;
@@ -24,6 +26,7 @@ export interface ContractInput {
   written: boolean;
   elements: ContractElement[];
   note: string | null;
+  subcontractConsent: boolean;
 }
 
 const key = (customerId: string) => ['contracts', customerId] as const;

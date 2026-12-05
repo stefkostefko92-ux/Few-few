@@ -134,6 +134,12 @@ export function DraftForm({ inv }: { inv: Invoice }) {
             <span className="block text-[13px] text-ink-2">{t('invoice.splitPaymentHint')}</span>
           </span>
         </label>
+        {/* The server's warning is for the saved due date (SPEC inv. 95). */}
+        {inv.warnings.includes('DUE_OVER_60') && f.dueDate === (inv.dueDate ?? '') && (
+          <div className="md:col-span-4">
+            <Notice>{t('pay.warn.DUE_OVER_60')}</Notice>
+          </div>
+        )}
       </Panel>
       <Panel className="p-6">
         <h2 className="mb-1 text-lg font-bold">{t('invoice.lines')}</h2>

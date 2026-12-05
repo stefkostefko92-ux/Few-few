@@ -77,7 +77,6 @@ export const invoicesIt = {
   'invoice.xml': 'Scarica il file XML (FatturaPA)',
   'invoice.pdf': 'Copia di cortesia (PDF)',
   'invoice.sent': 'Inviata allo SdI',
-  'invoice.paid': 'Pagata',
   'invoice.sdiHelp':
     'Rotta non trasmette allo SdI: carica il file XML nel portale «Fatture e Corrispettivi» dell’Agenzia delle Entrate o invialo tramite il tuo intermediario.',
   'invoice.err.DATE_ORDER': 'La data è precedente all’ultima fattura emessa quest’anno.',

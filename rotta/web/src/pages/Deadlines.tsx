@@ -13,6 +13,7 @@ import {
 } from '@/api/deadlines';
 import { can, useSession } from '@/app/session';
 import { DeadlineDialog } from '@/deadlines/DeadlineDialog';
+import { OpenItems } from '@/payments/OpenItems';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { matches } from '@/lib/search';
@@ -202,6 +203,7 @@ export function Deadlines() {
             ))}
         </div>
       )}
+      {editable && <OpenItems />}
       {adding && <DeadlineDialog onClose={() => setAdding(false)} />}
     </>
   );

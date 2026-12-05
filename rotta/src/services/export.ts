@@ -71,6 +71,9 @@ export async function buildExport(
       otherEmployerWeeks,
       absenceRows,
       maintenanceRecords,
+      invoicePayments,
+      carriers,
+      carrierInvoices,
     ] = await Promise.all([
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
       db.membership.findMany({
@@ -143,6 +146,10 @@ export async function buildExport(
       db.absence.findMany({ where, orderBy: [{ driverId: 'asc' }, { fromDate: 'asc' }] }),
       // Сервизът (SPEC инв. 94); снимките му са в `attachments` и в files/.
       db.maintenanceRecord.findMany({ where, orderBy: [{ performedOn: 'asc' }, { id: 'asc' }] }),
+      // Плащанията, подизпълнителите и фактурите им (SPEC инв. 95).
+      db.invoicePayment.findMany({ where, orderBy: [{ invoiceId: 'asc' }, { paidOn: 'asc' }] }),
+      db.carrier.findMany({ where, orderBy: { name: 'asc' } }),
+      db.carrierInvoice.findMany({ where, orderBy: [{ issueDate: 'asc' }, { id: 'asc' }] }),
     ]);
     // Отсъствията с разчетените вид и протокол (SPEC инв. 92): износът е за администратора, шифърът не му трябва.
     const absences = absenceRows.map((row) => {
@@ -194,6 +201,9 @@ export async function buildExport(
       otherEmployerWeeks,
       absences,
       maintenanceRecords,
+      invoicePayments,
+      carriers,
+      carrierInvoices,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

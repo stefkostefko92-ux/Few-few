@@ -8,21 +8,25 @@ import {
   type MarginTrip,
 } from '../../domain/margin.js';
 import { centsSchema } from '../../domain/money.js';
+import { subcontractWarnings } from '../../domain/payments.js';
+import { isoDate } from '../../domain/worktime/time.js';
+import { contractAt } from '../../invoicing/fuel-quota.js';
 import { historyRow, historySelect } from '../../services/odometer.js';
 import { audit } from '../../services/audit.js';
-import { badRequest, notFound, parse, uuidParam } from '../errors.js';
+import { badRequest, HttpError, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 
 /**
  * Разходите по курс и маржът (SPEC инв. 72) с изгледа по камион и сервиза (инв. 94): MANAGER+; суми без ДДС в
- * цели центове.
+ * цели центове. Разходът SUBCONTRACT сочи подизпълнителя и носи предупрежденията по чл. 83-bis и 6-ter (инв. 95).
  */
 
 const CostBody = z.strictObject({
   kind: z.enum(COST_KINDS),
   amountCents: centsSchema,
   note: z.string().trim().max(200).nullable().optional(),
+  carrierId: z.uuid().nullable().optional(),
 });
 const day = z.iso.date();
 const RangeQuery = z.object({ from: day, to: day, format: z.enum(['json', 'csv']).optional() });
@@ -38,18 +42,54 @@ export function costRoutes(deps: AppDeps): Router {
     const trip = await deps.db.trip.findFirst({
       where: { id: uuidParam(req), companyId },
       select: {
+        date: true,
+        customerId: true,
         priceCents: true,
-        costs: { orderBy: { createdAt: 'asc' } },
+        costs: {
+          orderBy: { createdAt: 'asc' },
+          include: {
+            carrier: {
+              select: { id: true, name: true, alboNumber: true, regularityCheckedOn: true },
+            },
+          },
+        },
       },
     });
     if (!trip) throw notFound();
     const total = trip.costs.reduce((n, c) => n + c.amountCents, 0);
+    const tripDate = isoDate(trip.date);
+    // Съгласието за subvezione е в договора, действащ към датата на курса; курс без клиент — не се пита.
+    const consent = trip.customerId
+      ? (contractAt(
+          (
+            await deps.db.transportContract.findMany({
+              where: { companyId, customerId: trip.customerId },
+              select: { validFrom: true, written: true, subcontractConsent: true },
+            })
+          ).map((c) => ({ ...c, validFrom: isoDate(c.validFrom) })),
+          tripDate,
+        )?.subcontractConsent ?? false)
+      : null;
     res.json({
       costs: trip.costs.map((c) => ({
         id: c.id,
         kind: c.kind,
         amountCents: c.amountCents,
         note: c.note,
+        carrier: c.carrier ? { id: c.carrier.id, name: c.carrier.name } : null,
+        warnings:
+          c.kind === 'SUBCONTRACT'
+            ? subcontractWarnings({
+                tripDate,
+                carrier: c.carrier && {
+                  alboNumber: c.carrier.alboNumber,
+                  regularityCheckedOn: c.carrier.regularityCheckedOn
+                    ? isoDate(c.carrier.regularityCheckedOn)
+                    : null,
+                },
+                consent,
+              })
+            : [],
         createdAt: c.createdAt.toISOString(),
       })),
       priceCents: trip.priceCents,
@@ -62,13 +102,24 @@ export function costRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const tripId = uuidParam(req);
     const body = parse(CostBody, req.body);
+    if (body.carrierId && body.kind !== 'SUBCONTRACT') {
+      throw new HttpError(400, 'CARRIER_SUBCONTRACT_ONLY');
+    }
     const cost = await deps.db.$transaction(async (tx) => {
       if (!(await tx.trip.findFirst({ where: { id: tripId, companyId }, select: { id: true } }))) {
         throw notFound();
       }
+      const carrier = body.carrierId
+        ? await tx.carrier.findFirst({
+            where: { id: body.carrierId, companyId },
+            select: { id: true },
+          })
+        : null;
+      if (body.carrierId && !carrier) throw notFound();
       const c = await tx.tripCost.create({
         data: {
           ...body,
+          carrierId: carrier?.id ?? null,
           note: body.note || null,
           tripId,
           companyId,

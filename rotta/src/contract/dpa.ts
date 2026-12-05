@@ -29,7 +29,7 @@ export function dpa(c: Ctx): Block[] {
   h('2. Natura e finalità');
   p(
     '',
-    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; registro degli interventi di manutenzione su motrici e rimorchi (data, tipo, descrizione, officina, costo, chilometri, foto), anche a partire dal controllo del mezzo segnalato dall’autista, e loro imputazione al margine per mezzo; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; rilevazione dell’orario di lavoro degli autisti dipendenti per l’elaborazione delle paghe e la registrazione dell’orario dei lavoratori mobili, con segnalazioni indicative sui limiti dell’orario, se il Titolare attiva il modulo «Presenze», e, quando disponibili e attivate separatamente, delle loro assenze e trasferte; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
+    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; registro degli interventi di manutenzione su motrici e rimorchi (data, tipo, descrizione, officina, costo, chilometri, foto), anche a partire dal controllo del mezzo segnalato dall’autista, e loro imputazione al margine per mezzo; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; rilevazione dell’orario di lavoro degli autisti dipendenti per l’elaborazione delle paghe e la registrazione dell’orario dei lavoratori mobili, con segnalazioni indicative sui limiti dell’orario, se il Titolare attiva il modulo «Presenze», e, quando disponibili e attivate separatamente, delle loro assenze e trasferte; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; incassi delle fatture e scadenzario dei crediti e dei debiti verso i subvettori, con le verifiche sui subvettori (iscrizione all’Albo, regolarità contributiva, consenso del committente alla subvezione); portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
   );
 
   h('3. Interessati e categorie di dati');
@@ -43,11 +43,15 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Clienti finali, mittenti, destinatari:',
-    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).',
+    'ragione sociale o nome, partita IVA, codice fiscale, codice destinatario o PEC, email, telefono, indirizzo; firma di ricezione (immagine); foto e scansioni di documenti; dati delle fatture emesse dal Titolare, con gli incassi registrati (data, importo, nota) e condizioni di pagamento; data dell’ultimo accesso al portale (l’indirizzo IP non è salvato con l’accesso).',
   );
   li(
     'Officine del Titolare:',
     'nome dell’officina indicato negli interventi di manutenzione, che può identificare una ditta individuale.',
+  );
+  li(
+    'Subvettori del Titolare:',
+    'ragione sociale o nome, partita IVA, numero di iscrizione all’Albo degli autotrasportatori, data dell’ultima verifica di regolarità indicata dal Titolare, attivo o no; costi dei viaggi affidati; fatture ricevute (numero, data, importo, scadenza, data di pagamento, nota); il subvettore può essere una ditta individuale.',
   );
   li(
     'Terzi (solo se il Titolare li carica):',

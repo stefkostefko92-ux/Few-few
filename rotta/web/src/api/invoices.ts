@@ -61,6 +61,19 @@ export const Invoice = z.object({
   issuedAt: z.string().nullable(),
   sentAt: z.string().nullable(),
   paidAt: z.string().nullable(),
+  /** Плащанията (SPEC инв. 95): дължимото е общата сума, при split payment — основата. */
+  dueCents: z.number(),
+  paidCents: z.number(),
+  outstandingCents: z.number(),
+  payments: z.array(
+    z.object({
+      id: z.string(),
+      paidOn: z.string(),
+      amountCents: z.number(),
+      note: z.string().nullable(),
+    }),
+  ),
+  warnings: z.array(z.string()),
   lines: z.array(Line),
   fuelPending: z.boolean(),
   problems: z.array(z.string()),
@@ -125,7 +138,8 @@ export const useBillableTrips = (customerId: string | null) =>
       ).then((r) => r.trips),
   });
 
-function useInvoiceChange<T>(fn: (v: T) => Promise<Invoice>) {
+/** Промяна, която връща фактурата: тя влиза в кеша на място, списъците се четат отново. */
+export function useInvoiceChange<T>(fn: (v: T) => Promise<Invoice>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
@@ -149,7 +163,7 @@ export const useIssueInvoice = () =>
     api('POST', `/invoices/${id}/issue`, One).then((r) => r.invoice),
   );
 export const useInvoiceStatus = () =>
-  useInvoiceChange(({ id, ...b }: { id: string; sent?: boolean; paid?: boolean }) =>
+  useInvoiceChange(({ id, ...b }: { id: string; sent: boolean }) =>
     api('POST', `/invoices/${id}/status`, One, b).then((r) => r.invoice),
   );
 export function useDeleteInvoice() {

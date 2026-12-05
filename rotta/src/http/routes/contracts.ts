@@ -20,6 +20,8 @@ const ContractBody = z.strictObject({
     .max(CONTRACT_ELEMENTS.length)
     .refine((a) => new Set(a).size === a.length, { message: 'DUPLICATE_ELEMENT' }),
   note: z.string().trim().max(500).nullable().optional(),
+  // Съгласието на възложителя за subvezione (чл. 6-ter D.Lgs. 286/2005; SPEC инв. 95).
+  subcontractConsent: z.boolean().optional(),
 });
 
 type ContractRow = Prisma.TransportContractGetPayload<object>;
@@ -28,6 +30,7 @@ const view = (c: ContractRow) => ({
   validFrom: c.validFrom.toISOString().slice(0, 10),
   written: c.written,
   elements: c.elements,
+  subcontractConsent: c.subcontractConsent,
   note: c.note,
   createdAt: c.createdAt.toISOString(),
 });
@@ -69,6 +72,7 @@ export function contractRoutes(deps: AppDeps): Router {
             validFrom: new Date(`${body.validFrom}T00:00:00Z`),
             written: body.written,
             elements,
+            subcontractConsent: body.subcontractConsent ?? false,
             note: body.note || null,
             createdById: userId,
           },
@@ -79,7 +83,13 @@ export function contractRoutes(deps: AppDeps): Router {
           entity: 'TransportContract',
           entityId: c.id,
           actorUserId: userId,
-          meta: { customerId, validFrom: body.validFrom, written: body.written, elements },
+          meta: {
+            customerId,
+            validFrom: body.validFrom,
+            written: body.written,
+            elements,
+            subcontractConsent: body.subcontractConsent ?? false,
+          },
         });
         return c;
       })

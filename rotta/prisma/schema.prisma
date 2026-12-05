@@ -162,6 +162,9 @@ model Company {
   absences             Absence[]
   trasfertaCorrections TrasfertaCorrection[]
   maintenanceRecords   MaintenanceRecord[]
+  invoicePayments      InvoicePayment[]
+  carriers             Carrier[]
+  carrierInvoices      CarrierInvoice[]
   memberships          Membership[]
   supportGrants        SupportGrant[]
   drivers              Driver[]
@@ -654,24 +657,27 @@ model Trailer {
 }
 
 model Customer {
-  id         String   @id @default(uuid()) @db.Uuid
-  companyId  String   @db.Uuid
-  name       String
-  vatNumber  String?
-  email      String?
-  phone      String?
-  address    String?
+  id                String   @id @default(uuid()) @db.Uuid
+  companyId         String   @db.Uuid
+  name              String
+  vatNumber         String?
+  email             String?
+  phone             String?
+  address           String?
   /// POD по имейл след всяка доставка (SPEC инв. 56) — само ако има адрес.
-  podEmail   Boolean  @default(true)
+  podEmail          Boolean  @default(true)
   /// За фактурите (SPEC инв. 71): codice fiscale, codice destinatario или PEC, адресът по части.
-  taxCode    String?
-  sdiCode    String?
-  pec        String?
-  postalCode String?
-  city       String?
-  province   String?
-  country    String   @default("IT")
-  createdAt  DateTime @default(now())
+  taxCode           String?
+  sdiCode           String?
+  pec               String?
+  postalCode        String?
+  city              String?
+  province          String?
+  country           String   @default("IT")
+  /// Условията на плащане (SPEC инв. 95): дни от датата на фактурата (0–365, CHECK) или от края на месеца (DFFM).
+  paymentDays       Int?
+  paymentEndOfMonth Boolean  @default(false)
+  createdAt         DateTime @default(now())
 
   company       Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
   stops         Stop[]
@@ -1281,9 +1287,10 @@ model Invoice {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  company  Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  customer Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  company  Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   lines    InvoiceLine[]
+  payments InvoicePayment[]
 
   @@unique([companyId, year, number])
   @@index([companyId, issueDate])
@@ -1348,14 +1355,18 @@ model TripCost {
   kind        CostKind
   amountCents Int
   note        String?
+  /// Подизпълнителят — само при SUBCONTRACT (CHECK; SPEC инв. 95).
+  carrierId   String?  @db.Uuid
   createdAt   DateTime @default(now())
   createdById String?  @db.Uuid
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip    Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  carrier Carrier? @relation(fields: [carrierId], references: [id], onDelete: NoAction)
 
   @@index([tripId])
   @@index([companyId, createdAt])
+  @@index([carrierId])
 }
 
 /// Таен линк към портала на възложителя (SPEC инв. 73): пази се само хешът; един активен на клиент.
@@ -1485,17 +1496,19 @@ enum FuelStatus {
 /// Договорът за превоз с клиента (SPEC инв. 90; чл. 6 D.Lgs. 286/2005). За курса важи последният с validFrom
 /// не след датата му.
 model TransportContract {
-  id          String   @id @default(uuid()) @db.Uuid
-  companyId   String   @db.Uuid
-  customerId  String   @db.Uuid
-  validFrom   DateTime @db.Date
+  id                 String   @id @default(uuid()) @db.Uuid
+  companyId          String   @db.Uuid
+  customerId         String   @db.Uuid
+  validFrom          DateTime @db.Date
   /// Писмена форма — решава потребителят с консултанта.
-  written     Boolean
+  written            Boolean
   /// Буквите от чл. 6, ал. 3, които договорът съдържа (a, b, c, c-bis, d, e, e-bis).
-  elements    String[]
-  note        String?
-  createdAt   DateTime @default(now())
-  createdById String?  @db.Uuid
+  elements           String[]
+  /// Съгласието на възложителя за subvezione (чл. 6-ter D.Lgs. 286/2005; SPEC инв. 95).
+  subcontractConsent Boolean  @default(false)
+  note               String?
+  createdAt          DateTime @default(now())
+  createdById        String?  @db.Uuid
 
   company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
@@ -1842,4 +1855,64 @@ enum MaintenanceKind {
   RIPARAZIONE
   SINISTRO
   ALTRO
+}
+
+/// Плащане по издадена фактура (SPEC инв. 95). `Invoice.paidAt` се извежда от тях: датата на последното, когато
+/// сборът стигне дължимото. Само за ISSUED (тригер).
+model InvoicePayment {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @db.Uuid
+  invoiceId   String   @db.Uuid
+  paidOn      DateTime @db.Date
+  amountCents Int
+  note        String?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, paidOn])
+  @@index([companyId])
+}
+
+/// Подизпълнител (vettore subvettore; SPEC инв. 95): Albo и удостоверението за редовност (чл. 83-bis, ал. 4-bis).
+/// Не се трие — разходите и фактурите го сочат; спира се с `active`.
+model Carrier {
+  id                  String    @id @default(uuid()) @db.Uuid
+  companyId           String    @db.Uuid
+  name                String
+  vatNumber           String?
+  alboNumber          String?
+  regularityCheckedOn DateTime? @db.Date
+  active              Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+
+  company  Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  costs    TripCost[]
+  invoices CarrierInvoice[]
+
+  @@index([companyId, name])
+}
+
+/// Фактура на подизпълнителя към нас (SPEC инв. 95): само падежът и плащането — за „Da pagare“ и чл. 83-bis.
+model CarrierInvoice {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  carrierId   String    @db.Uuid
+  number      String
+  year        Int
+  issueDate   DateTime  @db.Date
+  amountCents Int
+  dueDate     DateTime  @db.Date
+  paidOn      DateTime? @db.Date
+  note        String?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  carrier Carrier @relation(fields: [carrierId], references: [id], onDelete: NoAction)
+
+  @@unique([carrierId, year, number])
+  @@index([companyId, dueDate])
 }

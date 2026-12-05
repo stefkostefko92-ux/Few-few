@@ -43,6 +43,7 @@ test('the menu shows Presenze when the module is on; the consultant sees only Pr
   expect(groupsOf().find((g) => g.name === 'Amministrazione')?.links).toEqual([
     'Fatture',
     'Margini',
+    'Subvettori',
     'Presenze',
   ]);
   owner.unmount();

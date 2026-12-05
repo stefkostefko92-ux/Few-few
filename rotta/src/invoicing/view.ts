@@ -2,12 +2,14 @@ import type { Prisma } from '@prisma/client';
 import { invoiceProblems, summarize, type Cedente, type Cessionario } from './fatturapa.js';
 import { FUEL_PENDING, type FuelResult, type FuelStatus } from './fuel-quota.js';
 import { BOLLO_THRESHOLD_CENTS, isVatRegime } from './vat.js';
+import { amountDueCents, dueWarnings } from '../domain/payments.js';
 
-/** Фактурата към уеба (SPEC инв. 71, 90): страните, номерът, режимът и делът на горивото на всеки ред. */
+/** Фактурата към уеба (SPEC инв. 71, 90, 95): страните, номерът, режимът, делът на горивото, плащанията. */
 
 export const invoiceInclude = {
   lines: { orderBy: { seq: 'asc' as const } },
   customer: true,
+  payments: { orderBy: [{ paidOn: 'asc' as const }, { createdAt: 'asc' as const }] },
 } satisfies Prisma.InvoiceInclude;
 export type InvoiceRow = Prisma.InvoiceGetPayload<{ include: typeof invoiceInclude }>;
 type CompanyRow = Prisma.CompanyGetPayload<object>;
@@ -85,12 +87,16 @@ export function invoiceView(
     fuel: fuelOfLine(l),
   }));
   const pending = (s: FuelStatus | undefined): boolean => !!s && FUEL_PENDING.has(s);
+  const issueDate = inv.issueDate.toISOString().slice(0, 10);
+  const dueDate = inv.dueDate?.toISOString().slice(0, 10) ?? null;
+  const dueCents = amountDueCents(inv);
+  const paidCents = inv.payments.reduce((s, p) => s + p.amountCents, 0);
   return {
     id: inv.id,
     status: inv.status,
     number: inv.number && inv.year ? `${inv.number}/${inv.year}` : null,
-    issueDate: inv.issueDate.toISOString().slice(0, 10),
-    dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
+    issueDate,
+    dueDate,
     paymentMethod: inv.paymentMethod,
     bollo: inv.bollo,
     splitPayment: inv.splitPayment,
@@ -106,6 +112,17 @@ export function invoiceView(
     issuedAt: inv.issuedAt?.toISOString() ?? null,
     sentAt: inv.sentAt?.toISOString() ?? null,
     paidAt: inv.paidAt?.toISOString() ?? null,
+    // Плащанията и остатъкът (инв. 95); остатък има само издадената фактура.
+    dueCents,
+    paidCents,
+    outstandingCents: inv.status === 'ISSUED' ? Math.max(0, dueCents - paidCents) : 0,
+    payments: inv.payments.map((p) => ({
+      id: p.id,
+      paidOn: p.paidOn.toISOString().slice(0, 10),
+      amountCents: p.amountCents,
+      note: p.note,
+    })),
+    warnings: dueWarnings(issueDate, dueDate),
     lines,
     fuelPending: lines.some((l) => pending(l.fuel?.status)),
     problems,

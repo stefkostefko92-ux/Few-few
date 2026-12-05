@@ -30,6 +30,11 @@ const draft = {
   issuedAt: null,
   sentAt: null,
   paidAt: null,
+  dueCents: 0,
+  paidCents: 0,
+  outstandingCents: 0,
+  payments: [] as { id: string; paidOn: string; amountCents: number; note: string | null }[],
+  warnings: [] as string[],
   lines: [
     {
       id: 'l1',

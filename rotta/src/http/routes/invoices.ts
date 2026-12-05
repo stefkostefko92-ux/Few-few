@@ -6,7 +6,8 @@ import { fuelQuotaOf } from '../../invoicing/fuel-quota.js';
 import { courtesyPdf } from '../../invoicing/pdf.js';
 import { FUEL_CLASSES } from '../../domain/fuel-class.js';
 import { fuelPreview } from '../../invoicing/fuel-store.js';
-import { createFromTrips, issueInvoice, loadInvoice, saveDraft } from '../../invoicing/store.js';
+import { createFromTrips } from '../../invoicing/create.js';
+import { issueInvoice, loadInvoice, saveDraft } from '../../invoicing/store.js';
 import { invoiceInclude, invoiceView } from '../../invoicing/view.js';
 import { VAT_REGIME_KEYS } from '../../invoicing/vat.js';
 import { audit } from '../../services/audit.js';
@@ -63,7 +64,8 @@ const DraftBody = z.strictObject({
       message: 'TOO_LARGE',
     }),
 });
-const StatusBody = z.strictObject({ sent: z.boolean().optional(), paid: z.boolean().optional() });
+/** „Платена“ идва само от плащанията (SPEC инв. 95) — `paid` вече е непознато поле → 400. */
+const StatusBody = z.strictObject({ sent: z.boolean() });
 const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
 
 /** Два паралелни записа за един курс: уникалният tripId е „вече фактуриран“, не 500. */
@@ -176,10 +178,7 @@ export function invoiceRoutes(deps: AppDeps): Router {
       const now = new Date();
       await tx.invoice.update({
         where: { id },
-        data: {
-          ...(body.sent === undefined ? {} : { sentAt: body.sent ? (inv.sentAt ?? now) : null }),
-          ...(body.paid === undefined ? {} : { paidAt: body.paid ? (inv.paidAt ?? now) : null }),
-        },
+        data: { sentAt: body.sent ? (inv.sentAt ?? now) : null },
       });
       await audit(tx, {
         companyId,

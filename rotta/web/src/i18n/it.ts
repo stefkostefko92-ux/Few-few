@@ -22,6 +22,7 @@ import { payrollIt } from './payroll.it';
 import { absencesIt } from './absences.it';
 import { trasferteIt } from './trasferte.it';
 import { maintenanceIt } from './maintenance.it';
+import { paymentsIt } from './payments.it';
 import { masterIt } from './master.it';
 import { tripsIt } from './trips.it';
 import { teamIt } from './team.it';
@@ -196,6 +197,7 @@ export const it = {
   ...absencesIt,
   ...trasferteIt,
   ...maintenanceIt,
+  ...paymentsIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

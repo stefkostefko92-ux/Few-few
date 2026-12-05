@@ -5,9 +5,10 @@ import { money } from '@/lib/format';
 import { Icon } from '@/ui/Icon';
 import { Chip, Notice, Panel } from '@/ui/Page';
 import { useFuelText } from './FuelLine';
+import { Payments } from './Payments';
 import { Totals } from './Totals';
 
-/** Издадената фактура: само за четене, файловете и отметките „изпратена“ и „платена“. */
+/** Издадената фактура: само за четене, файловете, отметката „изпратена“ и плащанията (SPEC инв. 95). */
 export function Issued({ inv }: { inv: Invoice }) {
   const { t, tag } = useI18n();
   const status = useInvoiceStatus();
@@ -19,6 +20,11 @@ export function Issued({ inv }: { inv: Invoice }) {
         {inv.fuelPending && (
           <div className="mb-4">
             <Notice>{t('invoice.fuel.issuedPending')}</Notice>
+          </div>
+        )}
+        {inv.warnings.includes('DUE_OVER_60') && (
+          <div className="mb-4">
+            <Notice>{t('pay.warn.DUE_OVER_60')}</Notice>
           </div>
         )}
         <ul className="divide-y divide-line">
@@ -57,23 +63,19 @@ export function Issued({ inv }: { inv: Invoice }) {
           <p className="text-[13px] text-ink-2">{t('invoice.sdiHelp')}</p>
         </Panel>
         <Panel className="flex flex-col gap-3 p-5">
-          {(['sent', 'paid'] as const).map((k) => {
-            const on = Boolean(k === 'sent' ? inv.sentAt : inv.paidAt);
-            return (
-              <label key={k} className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 accent-[var(--sky-ink)]"
-                  checked={on}
-                  disabled={status.isPending}
-                  onChange={(e) => status.mutate({ id: inv.id, [k]: e.target.checked })}
-                />
-                <span className="font-semibold">{t(`invoice.${k}`)}</span>
-              </label>
-            );
-          })}
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-[var(--sky-ink)]"
+              checked={Boolean(inv.sentAt)}
+              disabled={status.isPending}
+              onChange={(e) => status.mutate({ id: inv.id, sent: e.target.checked })}
+            />
+            <span className="font-semibold">{t('invoice.sent')}</span>
+          </label>
           {status.error && <Notice tone="error">{t(errorKey(status.error))}</Notice>}
         </Panel>
+        <Payments key={inv.id} inv={inv} />
       </div>
     </div>
   );

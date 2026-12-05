@@ -24,6 +24,7 @@ import { Settings } from '@/pages/Settings';
 import { Messages } from '@/pages/Messages';
 import { Deadlines } from '@/pages/Deadlines';
 import { Maintenance } from '@/pages/Maintenance';
+import { Carriers } from '@/pages/Carriers';
 import { Tacho } from '@/pages/Tacho';
 import { Invoices } from '@/pages/Invoices';
 import { InvoiceDetail } from '@/pages/InvoiceDetail';
@@ -126,6 +127,7 @@ function Office() {
               <Route path="fatture" element={<Invoices />} />
               <Route path="fatture/:id" element={<InvoiceDetail />} />
               <Route path="margini" element={<Margins />} />
+              <Route path="subvettori" element={<Carriers />} />
               <Route path="mappa" element={<MapPage />} />
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />

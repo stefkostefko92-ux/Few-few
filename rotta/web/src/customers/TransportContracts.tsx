@@ -19,19 +19,21 @@ import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/Field';
 import { Chip, Notice } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
+import { PaymentTerms } from './PaymentTerms';
 
 const short = (tag: string, iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(tag, { timeZone: 'UTC' });
 
 /**
- * Договорите за превоз с един клиент (SPEC инв. 90): писмен ли е и кои букви от чл. 6, ал. 3 D.Lgs. 286/2005 има.
- * Rotta записва избора на потребителя; липсваща буква само се казва (ал. 6), без да се решава вместо него.
+ * Договорите за превоз с един клиент (SPEC инв. 90): писмен ли е и кои букви от чл. 6, ал. 3 D.Lgs. 286/2005 има,
+ * съгласието за subvezione (чл. 6-ter) и условията на плащане (инв. 95). Rotta записва избора на потребителя;
+ * липсваща буква само се казва (ал. 6), без да се решава вместо него.
  */
 export function TransportContracts({
   customer,
   onClose,
 }: {
-  customer: { id: string; name: string };
+  customer: { id: string; name: string; paymentDays?: number | null; paymentEndOfMonth?: boolean };
   onClose: () => void;
 }) {
   const { t, tag } = useI18n();
@@ -42,6 +44,7 @@ export function TransportContracts({
   const [written, setWritten] = useState(false);
   const [elements, setElements] = useState<ContractElement[]>([]);
   const [note, setNote] = useState('');
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [deleting, setDeleting] = useState<TransportContract | null>(null);
   const missing = written ? missingElements(elements) : [];
@@ -58,10 +61,12 @@ export function TransportContracts({
         written,
         elements: CONTRACT_ELEMENTS.filter((e) => elements.includes(e)),
         note: note.trim() || null,
+        subcontractConsent: consent,
       });
       setWritten(false);
       setElements([]);
       setNote('');
+      setConsent(false);
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === 'CONTRACT_EXISTS'
@@ -91,6 +96,7 @@ export function TransportContracts({
                 <Chip tone={c.written ? 'ok' : 'live'}>
                   {c.written ? t('contracts.written') : t('contracts.notWritten')}
                 </Chip>
+                {c.subcontractConsent && <Chip tone="sky">{t('contracts.consentChip')}</Chip>}
                 <span className="min-w-0 flex-1 text-[13px] text-ink-2">
                   {c.elements.length
                     ? t('contracts.letters', { list: c.elements.join(', ') })
@@ -152,6 +158,15 @@ export function TransportContracts({
               </Button>
             </div>
           )}
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 accent-[var(--sky-ink)]"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            <span>{t('contracts.consent')}</span>
+          </label>
           <TextField
             label={t('contracts.note')}
             maxLength={500}
@@ -171,6 +186,7 @@ export function TransportContracts({
             </Button>
           </div>
         </form>
+        <PaymentTerms customer={customer} />
       </div>
       <Confirm
         open={deleting !== null}

@@ -73,6 +73,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/fatture', icon: 'ReceiptLong', label: 'nav.invoices', min: 'MANAGER' },
       { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
+      { to: '/subvettori', icon: 'LocalShipping', label: 'nav.carriers', min: 'MANAGER' },
       { to: '/presenze', icon: 'Group', label: 'nav.presenze', scope: 'presenze' },
     ],
   },

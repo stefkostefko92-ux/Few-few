@@ -13,6 +13,9 @@ const TripCosts = z.object({
       kind: z.enum(COST_KINDS),
       amountCents: z.number(),
       note: z.string().nullable(),
+      /** Подизпълнителят и проверките му — само при SUBCONTRACT (SPEC инв. 95). */
+      carrier: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
+      warnings: z.array(z.string()).optional(),
       createdAt: z.string(),
     }),
   ),
@@ -93,8 +96,15 @@ function useCostChange<T>(tripId: string, fn: (v: T) => Promise<unknown>) {
     },
   });
 }
+export interface CostInput {
+  kind: CostKind;
+  amountCents: number;
+  note: string | null;
+  /** Само при SUBCONTRACT. */
+  carrierId?: string | null;
+}
 export const useAddCost = (tripId: string) =>
-  useCostChange(tripId, (b: { kind: CostKind; amountCents: number; note: string | null }) =>
+  useCostChange(tripId, (b: CostInput) =>
     api('POST', `/trips/${tripId}/costs`, z.object({ cost: z.object({ id: z.string() }) }), b),
   );
 export const useDeleteCost = (tripId: string) =>

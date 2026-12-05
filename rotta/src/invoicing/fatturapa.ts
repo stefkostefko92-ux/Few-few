@@ -1,4 +1,5 @@
 import { centsText } from '../domain/money.js';
+import { amountDueCents } from '../domain/payments.js';
 import { fuelNote, type FuelQuota } from './fuel-quota.js';
 import { latin } from './latin.js';
 
@@ -278,7 +279,10 @@ export function buildFatturaPA(d: InvoiceDoc, c: Cedente, b: Cessionario): strin
       '<DettaglioPagamento>' +
       el('ModalitaPagamento', d.paymentMethod) +
       opt('DataScadenzaPagamento', d.dueDate) +
-      el('ImportoPagamento', amount(d.splitPayment ? s.taxableCents : s.totalCents)) +
+      el(
+        'ImportoPagamento',
+        amount(amountDueCents({ ...s, splitPayment: d.splitPayment ?? false })),
+      ) +
       (d.paymentMethod === 'MP05' ? opt('IBAN', c.iban?.replace(/\s/g, '')) : '') +
       '</DettaglioPagamento>' +
       '</DatiPagamento>'

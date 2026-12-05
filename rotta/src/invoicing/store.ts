@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { romeDate } from '../domain/deadlines.js';
-import { tripFuelClass, type FuelClass } from '../domain/fuel-class.js';
-import { routeLabel } from '../domain/return-stop.js';
+import type { FuelClass } from '../domain/fuel-class.js';
+import { defaultDueDate } from '../domain/payments.js';
 import { conflict, HttpError, notFound } from '../http/errors.js';
 import { audit } from '../services/audit.js';
 import {
@@ -15,18 +15,16 @@ import {
 } from './fatturapa.js';
 import { FUEL_PENDING, fuelQuotaOf } from './fuel-quota.js';
 import { fuelPreview } from './fuel-store.js';
-import { defaultRegime, isVatRegime, regimeLine, type VatRegimeKey } from './vat.js';
+import { isVatRegime, regimeLine, type VatRegimeKey } from './vat.js';
 import { cedenteOf, cessionarioOf, invoiceInclude, type InvoiceRow } from './view.js';
 
 /**
- * Фактурите в базата (SPEC инв. 71): чернова от курсовете, промяна на черновата, издаване (номер по година,
- * дата не преди последната, не в бъдещето), записан XML. Издадената се пази от тригер в базата.
+ * Фактурите в базата (SPEC инв. 71): промяна на черновата, издаване (номер по година, дата не преди последната, не
+ * в бъдещето), записан XML. Издадената се пази от тригер в базата. Черновата от курсовете е в `create.ts`.
  */
 
 type Tx = Prisma.TransactionClient;
 type Db = PrismaClient | Tx;
-
-const ddmmyyyy = (d: Date): string => d.toISOString().slice(0, 10).split('-').reverse().join('/');
 
 export async function loadInvoice(db: Db, companyId: string, id: string): Promise<InvoiceRow> {
   const inv = await db.invoice.findFirst({ where: { id, companyId }, include: invoiceInclude });
@@ -44,7 +42,7 @@ interface LineInput {
   fuelClass?: FuelClass | null;
 }
 
-const totalsOf = (
+export const totalsOf = (
   lines: {
     quantity: number;
     unitPriceCents: number;
@@ -56,74 +54,6 @@ const totalsOf = (
   const s = summarize(lines.map((l) => ({ ...l, description: '' })));
   return { taxableCents: s.taxableCents, vatCents: s.vatCents, totalCents: s.totalCents };
 };
-
-/** Чернова от курсовете на един възложител: всеки курс с цена, на този възложител, още не фактуриран. */
-export async function createFromTrips(
-  tx: Tx,
-  input: {
-    companyId: string;
-    userId: string;
-    customerId: string;
-    tripIds: string[];
-    issueDate?: string;
-  },
-): Promise<string> {
-  const customer = await tx.customer.findFirst({
-    where: { id: input.customerId, companyId: input.companyId },
-  });
-  if (!customer) throw notFound();
-  const trips = await tx.trip.findMany({
-    where: { id: { in: input.tripIds }, companyId: input.companyId },
-    include: {
-      stops: { orderBy: { seq: 'asc' }, select: { kind: true, city: true, name: true } },
-      invoiceLine: true,
-      vehicle: { select: { massKg: true } },
-    },
-    orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-  });
-  if (trips.length !== new Set(input.tripIds).size) throw notFound();
-  for (const t of trips) {
-    if (t.customerId !== customer.id) throw conflict('TRIP_CUSTOMER');
-    if (t.priceCents === null) throw new HttpError(422, 'TRIP_NO_PRICE');
-    if (t.invoiceLine) throw conflict('TRIP_INVOICED');
-  }
-  const issueDate = input.issueDate ?? romeDate(new Date());
-  const regime = regimeLine(defaultRegime(customer.country), issueDate);
-  const lines = trips.map((t, i) => {
-    // Без „Rientro in sede“ (инв. 89): маршрутът е на стоката, не на връщането на камиона.
-    const route = routeLabel(t.stops);
-    return {
-      seq: i + 1,
-      tripId: t.id,
-      description: `Trasporto del ${ddmmyyyy(t.date)}:${route}${t.reference ? ` (rif. ${t.reference})` : ''}`,
-      quantity: 1,
-      unitPriceCents: t.priceCents ?? 0,
-      ...regime,
-      fuelClass: tripFuelClass({
-        vehicleMassKg: t.vehicle?.massKg ?? null,
-        hasTrailer: t.trailerId !== null,
-      }),
-    };
-  });
-  const inv = await tx.invoice.create({
-    data: {
-      companyId: input.companyId,
-      customerId: customer.id,
-      issueDate: new Date(`${issueDate}T00:00:00Z`),
-      ...totalsOf(lines),
-      lines: { create: lines.map((l) => ({ ...l, companyId: input.companyId })) },
-    },
-  });
-  await audit(tx, {
-    companyId: input.companyId,
-    action: 'invoice.create',
-    entity: 'Invoice',
-    entityId: inv.id,
-    actorUserId: input.userId,
-    meta: { trips: trips.length },
-  });
-  return inv.id;
-}
 
 /** Промяна на черновата: полетата и редовете наведнъж; курсът остава само на редовете, на които вече е бил. */
 export async function saveDraft(
@@ -210,6 +140,8 @@ export async function issueInvoice(
   const day = inv.issueDate.toISOString().slice(0, 10);
   if (day > romeDate(input.now)) throw conflict('FUTURE_DATE');
   const year = Number(day.slice(0, 4));
+  // Без падеж в черновата: по условията на клиента от датата на издаване (SPEC инв. 95).
+  const dueDate = inv.dueDate?.toISOString().slice(0, 10) ?? defaultDueDate(day, inv.customer);
 
   // Брояч за годината: редът се създава при нужда и се заключва.
   await tx.$executeRaw`INSERT INTO "InvoiceCounter" ("companyId", "year", "last") VALUES (${input.companyId}::uuid, ${year}, 0) ON CONFLICT DO NOTHING`;
@@ -265,7 +197,7 @@ export async function issueInvoice(
   const doc: InvoiceDoc = {
     number: `${number}/${year}`,
     date: day,
-    dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
+    dueDate,
     progressivo: prog,
     bollo: inv.bollo,
     splitPayment: inv.splitPayment,
@@ -282,6 +214,7 @@ export async function issueInvoice(
     where: { id: inv.id },
     data: {
       status: 'ISSUED',
+      dueDate: dueDate ? new Date(`${dueDate}T00:00:00Z`) : null,
       year,
       number,
       progressivo: prog,

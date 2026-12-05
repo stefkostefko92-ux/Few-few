@@ -39,7 +39,7 @@ export function dpaEn(): Block[] {
   h('2. Nature and purposes');
   p(
     '',
-    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; register of maintenance jobs on tractors and trailers (date, type, description, workshop, cost, kilometres, photos), also starting from the vehicle check reported by the driver, and their allocation to the margin per vehicle; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of employed drivers’ working time for payroll processing and the keeping of mobile workers’ working-time records, with indicative warnings on working-time limits, if the Controller enables the “Presenze” module, and, once available and separately enabled, their absences and business trips; transport documents (consignment note, CMR); electronic invoices and trip costs; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
+    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; register of maintenance jobs on tractors and trailers (date, type, description, workshop, cost, kilometres, photos), also starting from the vehicle check reported by the driver, and their allocation to the margin per vehicle; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of employed drivers’ working time for payroll processing and the keeping of mobile workers’ working-time records, with indicative warnings on working-time limits, if the Controller enables the “Presenze” module, and, once available and separately enabled, their absences and business trips; transport documents (consignment note, CMR); electronic invoices and trip costs; payments received on invoices and schedule of receivables and payables towards subcontracted carriers, with the checks on subcontracted carriers (entry in the Albo, social security compliance, the customer’s consent to subcontracting); a portal through which the Controller’s customers view their own shipments; access management; technical support.',
   );
 
   h('3. Data subjects and categories of data');
@@ -53,11 +53,15 @@ export function dpaEn(): Block[] {
   );
   li(
     'End customers, senders, consignees:',
-    'company or personal name, VAT number, tax code, recipient code or PEC, email, phone, address; signature of receipt (image); photos and scans of documents; data of invoices issued by the Controller; date of last access to the portal (the IP address is not stored with the access).',
+    'company or personal name, VAT number, tax code, recipient code or PEC, email, phone, address; signature of receipt (image); photos and scans of documents; data of invoices issued by the Controller, with recorded payments (date, amount, note) and payment terms; date of last access to the portal (the IP address is not stored with the access).',
   );
   li(
     'Controller’s workshops:',
     'name of the workshop entered in maintenance jobs, which may identify a sole trader.',
+  );
+  li(
+    'Controller’s subcontracted carriers:',
+    'company or personal name, VAT number, Albo degli autotrasportatori registration number, date of the latest compliance check entered by the Controller, active or not; costs of the trips entrusted to them; invoices received (number, date, amount, due date, payment date, note); the subcontracted carrier may be a sole trader.',
   );
   li(
     'Third parties (only if the Controller uploads them):',
