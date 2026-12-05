@@ -10,6 +10,7 @@ import { TripDetailPage } from '@/pages/TripDetail';
 import { TripEditor } from '@/pages/TripEditor';
 import { DepotSettings } from '@/settings/Depot';
 import { ME, mockServer, renderWithQuery } from './helpers';
+import { home, stop, tripWith } from './trip-fixture';
 
 /** „Rientro in sede“ (SPEC инв. 89): адресът в Impostazioni, редът в редактора, видът в курса. */
 afterEach(() => vi.unstubAllGlobals());
@@ -173,69 +174,6 @@ test('89: without a depot address the return cannot be added and the editor says
   await vi.waitFor(() => expect(server.calls.some((c) => c.key === 'POST /trips')).toBe(true));
   const body = server.calls.find((c) => c.key === 'POST /trips')?.body as Record<string, unknown>;
   expect(body.returnToBase).toBe(false);
-});
-
-const stop = (id: string, seq: number, over: Record<string, unknown> = {}) => ({
-  id,
-  seq,
-  kind: 'DELIVERY',
-  customerId: null,
-  name: `Fermata ${seq}`,
-  address: 'Via Roma 1',
-  city: 'Modena',
-  postalCode: null,
-  province: 'MO',
-  country: 'IT',
-  windowFrom: null,
-  windowTo: null,
-  requiredAt: null,
-  notes: null,
-  goodsDescription: null,
-  packageCount: null,
-  expectedCents: null,
-  collectedCents: null,
-  status: 'PENDING',
-  outcomeCode: null,
-  outcomeNote: null,
-  completedAt: null,
-  podEmailedAt: null,
-  delayReason: null,
-  delayNote: null,
-  delayAt: null,
-  delayEtaAt: null,
-  parcels: [],
-  attachments: [],
-  needs: [],
-  loadingDm: null,
-  readVersion: null,
-  version: 0,
-  ...over,
-});
-const home = (over: Record<string, unknown> = {}) =>
-  stop('home', 3, {
-    kind: 'RETURN',
-    name: 'Trasporti Esempio Srl',
-    address: 'Via del Lavoro 8',
-    city: 'Valsamoggia',
-    province: 'BO',
-    ...over,
-  });
-const tripWith = (stops: unknown[]) => ({
-  trip: {
-    id: 't1',
-    date: '2026-12-08T00:00:00.000Z',
-    reference: null,
-    status: 'PLANNED',
-    driverId: null,
-    vehicleId: null,
-    trailerId: null,
-    notes: null,
-    version: 2,
-    driver: null,
-    vehicle: null,
-    trailer: null,
-    stops,
-  },
 });
 
 test('89: the editor keeps the return out of the stop cards and sends the flag only when changed', async () => {

@@ -28,6 +28,7 @@ import { tripsIt } from './trips.it';
 import { teamIt } from './team.it';
 import { setupIt } from './setup.it';
 import { tariffsIt } from './tariffs.it';
+import { optimizeIt } from './optimize.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -179,6 +180,7 @@ export const it = {
   ...teamIt,
   ...setupIt,
   ...tariffsIt,
+  ...optimizeIt,
   ...billingIt,
   ...contractIt,
   ...deadlinesIt,

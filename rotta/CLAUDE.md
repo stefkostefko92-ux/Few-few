@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (98 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (99 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -76,7 +76,8 @@ src/
                        заплатите, инв. 91: дни в Рим, празници, отметки, лимити по D.Lgs. 234/2007, снимка с SHA-256) ·
                        maintenance (сервизът, инв. 94: видовете, прагът по километри) · payments (плащанията и
                        подизпълнителите, инв. 95: дължимото, падежът по условията, етапите по чл. 83-bis, проверките) · tariff
-                       (тарифите, инв. 98: първото съвпадащо правило, km в метри, цели центове, без float)
+                       (тарифите, инв. 98: първото съвпадащо правило, km в метри, цели центове, без float) ·
+                       stop-order (редът на спирките, инв. 99: товарене преди разтоварване, прозорци, or-opt и 2-opt)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
@@ -128,7 +129,8 @@ src/
                        минава само през `payrollScope` в guards) · driver-hours (часовете на телефона) ·
                        maintenance (сервизът, инв. 94) · receivables (плащанията, условията на клиента, вземанията
                        и задълженията, инв. 95) · carriers (подизпълнителите и фактурите им, инв. 95) · tariffs ·
-                       commesse-price (тарифите и „Applica tariffa“, инв. 98; сметката — services/tariffs)
+                       commesse-price (тарифите и „Applica tariffa“, инв. 98; сметката — services/tariffs) ·
+                       trip-optimize („Ottimizza l’ordine“ без запис, инв. 99; services/stop-order + routing/osrm-table)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -147,6 +149,7 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/planning/        „Piano“ по часове (инв. 85): лентата на седмицата, шофьори × 00–23, панелът с commesse,
                        влаченето и диалогът „Pianifica“
   src/commesse/        редакторът на commessa (инв. 84)
+  src/editor/          редакторът на курса: спирките, „Rientro in sede“ (инв. 89), „Ottimizza l’ordine“ (инв. 99)
   src/maintenance/     сервизът (инв. 94): диалогът на намесата и снимките
   src/margin/          маржът по превозно средство със сервиза (инв. 94)
   src/tariffs/         ценовите листи, правилата и цената от тарифата в редактора на commessa (инв. 98)

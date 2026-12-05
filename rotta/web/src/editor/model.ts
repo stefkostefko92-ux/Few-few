@@ -249,3 +249,14 @@ export function toInput(d: StopDraft, date: string, seq: number): StopInput {
     loadingDm: d.loadingM.trim() ? parseMetersToDm(d.loadingM) : null,
   };
 }
+
+/**
+ * Черновата в реда от „Applica l’ordine“ (SPEC инв. 99): същите обекти с поправките им; спирка, която редът не
+ * назовава, остава накрая в реда, в който е била.
+ */
+export function reorderStops(all: readonly StopDraft[], order: readonly string[]): StopDraft[] {
+  const byId = new Map(all.flatMap((s) => (s.id ? [[s.id, s] as const] : [])));
+  const placed = order.flatMap((id) => byId.get(id) ?? []);
+  const named = new Set(placed);
+  return [...placed, ...all.filter((s) => !named.has(s))];
+}

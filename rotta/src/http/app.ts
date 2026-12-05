@@ -26,6 +26,7 @@ import { driverAuthRoutes } from './routes/driver-auth.js';
 import { publicRoutes } from './routes/public.js';
 import { boardRoutes } from './routes/board.js';
 import { chatRoutes } from './routes/chat.js';
+import { tripOptimizeRoutes } from './routes/trip-optimize.js';
 import { tripSaveRoutes } from './routes/trip-save.js';
 import { podEmailRoutes } from './routes/pod-email.js';
 import { checklistRoutes, driverChecklistRoutes } from './routes/checklist.js';
@@ -216,6 +217,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(tripRoutes(deps));
   office.use(tripStopRoutes(deps));
   office.use(tripSaveRoutes(deps));
+  office.use(tripOptimizeRoutes(deps));
   office.use(podEmailRoutes(deps));
   office.use(checklistRoutes(deps));
   office.use(driverReportRoutes(deps));

@@ -29,6 +29,7 @@ import { tripsBg } from './trips.bg';
 import { teamBg } from './team.bg';
 import { setupBg } from './setup.bg';
 import { tariffsBg } from './tariffs.bg';
+import { optimizeBg } from './optimize.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -176,6 +177,7 @@ export const bg: Messages = {
   ...teamBg,
   ...setupBg,
   ...tariffsBg,
+  ...optimizeBg,
   ...billingBg,
   ...contractBg,
   ...deadlinesBg,

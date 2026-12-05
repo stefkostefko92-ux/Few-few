@@ -29,6 +29,7 @@ import { tripsEn } from './trips.en';
 import { teamEn } from './team.en';
 import { setupEn } from './setup.en';
 import { tariffsEn } from './tariffs.en';
+import { optimizeEn } from './optimize.en';
 
 export const en: Messages = {
   appName: 'Rotta',
@@ -176,6 +177,7 @@ export const en: Messages = {
   ...teamEn,
   ...setupEn,
   ...tariffsEn,
+  ...optimizeEn,
   ...billingEn,
   ...contractEn,
   ...deadlinesEn,
