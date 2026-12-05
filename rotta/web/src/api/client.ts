@@ -17,6 +17,18 @@ export class ApiError extends Error {
 
 const BASE = '/api/v1';
 
+/**
+ * Пътят на заявката, проверен: без „.“ и „..“ сегменти, „#“ и „\\“ (защита в дълбочина срещу client-side path
+ * traversal — параметрите от пътя на страницата се проверяват с `useIdParam`).
+ */
+function urlOf(path: string): string {
+  const pathname = path.split('?', 1)[0] ?? '';
+  if (/[#\\]/.test(path) || pathname.split('/').some((s) => s === '.' || s === '..')) {
+    throw new ApiError(0, 'BAD_PATH');
+  }
+  return BASE + path;
+}
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 /** Кодът на грешката и полетата от `issues` („път:код“) — всичко друго в тялото се пренебрегва. */
@@ -44,9 +56,10 @@ export async function api<T>(
   schema: ZodType<T>,
   body?: unknown,
 ): Promise<T> {
+  const url = urlOf(path);
   let res: Response;
   try {
-    res = await fetch(BASE + path, {
+    res = await fetch(url, {
       method,
       credentials: 'same-origin',
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
@@ -71,9 +84,10 @@ export async function upload<T>(
   schema: ZodType<T>,
   method: 'POST' | 'PUT' = 'POST',
 ): Promise<T> {
+  const url = urlOf(path);
   let res: Response;
   try {
-    res = await fetch(BASE + path, {
+    res = await fetch(url, {
       method,
       credentials: 'same-origin',
       headers: { 'Content-Type': file.type || 'application/octet-stream' },
@@ -90,9 +104,10 @@ export async function upload<T>(
 
 /** Сваляне на файл (износа) — отговорът е двоичен, не JSON. */
 export async function download(path: string, body: unknown): Promise<Blob> {
+  const url = urlOf(path);
   let res: Response;
   try {
-    res = await fetch(BASE + path, {
+    res = await fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },

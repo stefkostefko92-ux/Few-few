@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { AccessPurpose, Role } from './session-schemas';
 
+/** Външен адрес, който се отваря в нов прозорец: само https (`javascript:` и `http:` не минават). */
+export const HttpsUrl = z.url().refine((u) => u.startsWith('https://'));
+
 /** Формата на отговорите на /api/v1 (сървър src/http/routes). Непознатите полета се изпускат. */
 
 export * from './session-schemas';

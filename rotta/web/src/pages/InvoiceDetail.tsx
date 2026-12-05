@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { useIdParam } from '@/app/params';
 import { errorKey } from '@/api/errors';
 import { useInvoice } from '@/api/invoices';
 import { useI18n } from '@/i18n/I18n';
@@ -10,8 +10,9 @@ import { invoiceState } from './Invoices';
 /** Една фактура (SPEC инв. 71): черновата се редактира; издадената е само за четене. */
 export function InvoiceDetail() {
   const { t } = useI18n();
-  const { id = '' } = useParams();
-  const inv = useInvoice(id);
+  const { id, invalid } = useIdParam('id');
+  const inv = useInvoice(id ?? '', id !== null);
+  if (invalid) return <Notice tone="error">{t('error.notFound')}</Notice>;
   if (inv.isError) return <Notice tone="error">{t(errorKey(inv.error))}</Notice>;
   if (!inv.data) {
     return (

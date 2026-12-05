@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { NavLink, useParams } from 'react-router';
+import { NavLink } from 'react-router';
+import { useIdParam } from '@/app/params';
 import { useChat, useChats, useSendChat } from '@/api/chat';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
@@ -14,7 +15,7 @@ import { QueryState } from '@/ui/QueryState';
 export function Messages() {
   const { t, tag } = useI18n();
   const me = useSession();
-  const { driverId = null } = useParams();
+  const { id: driverId, invalid } = useIdParam('driverId');
   const chats = useChats();
   const thread = useChat(driverId);
   const send = useSendChat();
@@ -90,7 +91,11 @@ export function Messages() {
           </ul>
         </Panel>
         <Panel className="flex min-h-[60dvh] flex-col">
-          {!driverId ? (
+          {invalid ? (
+            <div className="p-4">
+              <Notice tone="error">{t('error.notFound')}</Notice>
+            </div>
+          ) : !driverId ? (
             <Empty icon="Forum" text={t('chat.pick')} />
           ) : (
             <>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api } from './client';
+import { HttpsUrl } from './schemas';
 import { FUEL_CLASSES, type FuelClass } from './invoices';
 import type { Reauth } from './master';
 
@@ -15,7 +16,7 @@ const Incidence = z.object({
   fuelClass: z.enum(FUEL_CLASSES),
   minBp: z.number(),
   maxBp: z.number(),
-  sourceUrl: z.string(),
+  sourceUrl: HttpsUrl,
   publishedOn: z.string(),
   updatedAt: z.string(),
 });

@@ -114,9 +114,10 @@ export const useInvoices = (year: number) =>
       ),
   });
 
-export const useInvoice = (id: string) =>
+export const useInvoice = (id: string, enabled = true) =>
   useQuery({
     queryKey: [...ALL, 'one', id],
+    enabled,
     queryFn: () => api('GET', `/invoices/${id}`, One).then((r) => r.invoice),
   });
 
