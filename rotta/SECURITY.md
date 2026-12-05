@@ -113,6 +113,15 @@ worker-ът изтрива всичко на фирмата, включител�
 Непривилегирован потребител, `read_only`, `no-new-privileges`, `cap_drop: ALL`, лимити на памет и процеси;
 приложението слуша само на `127.0.0.1:4390` зад nginx (TLS, rate limit, без дневник на заявките).
 
+## Зависимости
+
+`npm audit --omit=dev` е чист и за сървъра, и за уеба (05.12.2026). Двете уязвимости във веригата на CLI-то на
+Prisma 6 (`@prisma/config` → `effect` ≤ 3.22.0, ReDoS в `Schema.TemplateLiteral`, GHSA-7589-6fvf-x4pw;
+`deepmerge-ts` < 8, stack exhaustion, GHSA-ggr8-5vv4-36mx) се достигат само при зареждане на нашия конфиг от CLI-то,
+не от вход на потребител. Затворени са с `overrides` в `package.json` (`effect` 3.22.6, `deepmerge-ts` 8.0.2) вместо
+мажорния скок до Prisma 7. Проверено: `prisma validate`, `generate`, `migrate deploy` на чиста база и интеграционните
+тестове. Override-ите се махат при прехода към Prisma 7 (SPEC §6, списъкът за наблюдение).
+
 ## Уебът за офиса (`web/`, SPEC инв. 47–50)
 
 - **Същият адрес като API-то:** без CORS; бисквитката е httpOnly `SameSite=Strict` и JS не я вижда; всяка промяна

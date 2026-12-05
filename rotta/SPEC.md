@@ -1907,7 +1907,8 @@ Rotta е TMS в облака за италиански превозвачи (con
 - таблицата на MIT с процентите на горивото (чл. 83-bis, ал. 5-bis DL 112/2008) — въвежда се ръчно в „Carburante
   MIT“;
 - членът на новия TU IVA, който заменя отменения от 01.01.2027 чл. 17-ter DPR 633/72 (етикетът и ImportoPagamento);
-- Prisma 7 — поправката на `npm audit` във веригата на CLI-то, заедно с прехода към ESM и driver adapters.
+- Prisma 7 — преходът към ESM и driver adapters; тогава се махат `overrides` за `effect` и `deepmerge-ts`, с които
+  `npm audit` е чист и на Prisma 6 (SECURITY.md, „Зависимости“).
 
 ## 7. Извън етап 1
 
