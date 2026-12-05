@@ -1,7 +1,7 @@
 import type { LandingLang } from '../content.js';
 import type { HubText } from './types.js';
 
-/** Разделът „Функции“ (SPEC инв. 88): картите водят до шестте страници. */
+/** Разделът „Функции“ (SPEC инв. 88): картите водят до деветте страници. */
 export const HUB: Record<LandingLang, HubText> = {
   it: {
     title: 'Funzionalità del software per autotrasporto — Rotta',
