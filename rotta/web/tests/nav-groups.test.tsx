@@ -43,7 +43,7 @@ test('the owner sees every page, grouped by what the office does with it', () =>
     { name: 'Comunicazioni', links: ['Messaggi', 'Segnalazioni'] },
     { name: 'Anagrafiche', links: ['Autisti', 'Mezzi', 'Clienti'] },
     { name: 'Controlli', links: ['Km', 'Scadenze', 'Manutenzione', 'Tachigrafo'] },
-    { name: 'Amministrazione', links: ['Fatture', 'Margini', 'Subvettori'] },
+    { name: 'Amministrazione', links: ['Fatture', 'Margini', 'Tariffe', 'Subvettori'] },
     { name: 'Account', links: ['Abbonamento', 'Impostazioni'] },
   ]);
 });
@@ -55,9 +55,12 @@ test('a dispatcher does not see an empty group', () => {
     'Comunicazioni',
     'Anagrafiche',
     'Controlli',
+    'Amministrazione',
     'Account',
   ]);
   expect(groups.find((g) => g.name === 'Controlli')?.links).toEqual(['Scadenze']);
+  // The rates are read by the dispatcher (SPEC inv. 98); invoices and margins stay MANAGER+.
+  expect(groups.find((g) => g.name === 'Amministrazione')?.links).toEqual(['Tariffe']);
   expect(groups.find((g) => g.name === 'Account')?.links).toEqual(['Impostazioni']);
 });
 

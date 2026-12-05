@@ -9,6 +9,7 @@ import {
 } from '@/api/commesse';
 import { useCustomers } from '@/api/queries';
 import { can, useSession } from '@/app/session';
+import { ApplyTariff } from '@/commesse/ApplyTariff';
 import { ImportCommesse } from '@/commesse/ImportCommesse';
 import { dateOf, routeOf, STATE_TONE, tripLink } from '@/commesse/view';
 import { useI18n } from '@/i18n/I18n';
@@ -139,6 +140,7 @@ export function Commesse() {
           >
             {t('cm.createTrip')}
           </Button>
+          <ApplyTariff chosen={chosen} />
           <span className="text-[14px] text-ink-2">
             {chosen.length > 0 ? t('cm.selected', { n: chosen.length }) : t('cm.createHint')}
           </span>

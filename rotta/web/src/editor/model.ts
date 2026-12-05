@@ -47,6 +47,8 @@ export interface StopDraft {
   loadingM: string;
   /** „7/2026“ — спирката е дошла от commessa и се маха само с нея (SPEC инв. 84). */
   commessa?: string;
+  /** Записаните координати и адресът, към който са (`placeKey`); само за цената от тарифата (SPEC инв. 98). */
+  geo?: { lat: number; lng: number; at: string };
   /** Записаните стойности: непипнато поле се връща както е дошло и версията не мърда (SPEC инв. 86). */
   saved?: Pick<PlanStop, 'province' | 'requiredAt' | 'windowFrom' | 'windowTo'>;
 }

@@ -77,6 +77,7 @@ export async function buildExport(
       invoicePayments,
       carriers,
       carrierInvoices,
+      tariffs,
     ] = await db.$transaction(
       [
         db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -156,6 +157,8 @@ export async function buildExport(
         db.invoicePayment.findMany({ where, orderBy: [{ invoiceId: 'asc' }, { paidOn: 'asc' }] }),
         db.carrier.findMany({ where, orderBy: { name: 'asc' } }),
         db.carrierInvoice.findMany({ where, orderBy: [{ issueDate: 'asc' }, { id: 'asc' }] }),
+        // Тарифите с правилата и надбавките (SPEC инв. 98).
+        db.tariff.findMany({ where, include: { rules: true, surcharges: true } }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -213,6 +216,7 @@ export async function buildExport(
       invoicePayments,
       carriers,
       carrierInvoices,
+      tariffs,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

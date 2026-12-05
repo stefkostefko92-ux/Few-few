@@ -17,11 +17,14 @@ import {
   draftsOf,
   EMPTY_HEAD,
   headOf,
+  quoteInputOf,
   toCommessaInput,
   type CommessaHead,
   type HeadErrors,
 } from './form';
 import { StopSummary } from './StopSummary';
+import { QuotePanel } from '@/tariffs/QuotePanel';
+import { centsToInput } from '@/lib/format';
 import { STATE_TONE } from './view';
 
 /**
@@ -210,6 +213,12 @@ export function CommessaEditor() {
           </div>
         </Panel>
       </fieldset>
+      {editable && (
+        <QuotePanel
+          input={quoteInputOf(head, stops)}
+          onUse={(cents) => set('price', centsToInput(cents))}
+        />
+      )}
       <h2 className="mb-1 text-xl font-bold">{t('cm.stops')}</h2>
       {editable ? (
         <>

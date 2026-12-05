@@ -36,6 +36,7 @@ const Messages = page(() => import('@/pages/Messages'), 'Messages');
 const Deadlines = page(() => import('@/pages/Deadlines'), 'Deadlines');
 const Maintenance = page(() => import('@/pages/Maintenance'), 'Maintenance');
 const Carriers = page(() => import('@/pages/Carriers'), 'Carriers');
+const Tariffs = page(() => import('@/pages/Tariffs'), 'Tariffs');
 const Tacho = page(() => import('@/pages/Tacho'), 'Tacho');
 const Invoices = page(() => import('@/pages/Invoices'), 'Invoices');
 const InvoiceDetail = page(() => import('@/pages/InvoiceDetail'), 'InvoiceDetail');
@@ -130,6 +131,7 @@ function Office() {
               <Route path="fatture/:id" element={<InvoiceDetail />} />
               <Route path="margini" element={<Margins />} />
               <Route path="subvettori" element={<Carriers />} />
+              <Route path="tariffe" element={<Tariffs />} />
               <Route path="mappa" element={<MapPage />} />
               <Route path="messaggi" element={<Messages />} />
               <Route path="messaggi/:driverId" element={<Messages />} />

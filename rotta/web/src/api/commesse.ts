@@ -50,6 +50,9 @@ export const CommessaStop = z.object({
   /** Изискванията на мястото и метрите от пода (SPEC инв. 86). */
   needs: z.array(z.string()).optional(),
   loadingDm: z.number().nullable().optional(),
+  /** Координатите от геокодирането (сървърът); цената от тарифата ги ползва само при непроменен адрес. */
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
 });
 export type CommessaStop = z.infer<typeof CommessaStop>;
 

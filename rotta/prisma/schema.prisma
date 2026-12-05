@@ -165,6 +165,7 @@ model Company {
   invoicePayments      InvoicePayment[]
   carriers             Carrier[]
   carrierInvoices      CarrierInvoice[]
+  tariffs              Tariff[]
   memberships          Membership[]
   memberInvites        MemberInvite[]
   supportGrants        SupportGrant[]
@@ -710,6 +711,7 @@ model Customer {
   commesse      Commessa[]
   commessaStops CommessaStop[]
   contracts     TransportContract[]
+  tariffs       Tariff[]
 
   @@index([companyId, name])
 }
@@ -1943,4 +1945,59 @@ model CarrierInvoice {
 
   @@unique([carrierId, year, number])
   @@index([companyId, dueDate])
+}
+
+/// Листинг с цените на фирмата (SPEC инв. 98): общ (customerId null) или за клиент; датите не се застъпват.
+model Tariff {
+  id         String    @id @default(uuid()) @db.Uuid
+  companyId  String    @db.Uuid
+  customerId String?   @db.Uuid
+  name       String
+  validFrom  DateTime  @db.Date
+  validTo    DateTime? @db.Date
+  /// Минимумът за поръчка без ДДС, в евроцентове (CHECK).
+  minCents   Int?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  company    Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer?         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  rules      TariffRule[]
+  surcharges TariffSurcharge[]
+
+  @@index([companyId, customerId, validFrom])
+  @@index([customerId])
+}
+
+/// Правило на листинга (SPEC инв. 98): първото по `seq`, което съвпада по място, km и kg, дава цената.
+model TariffRule {
+  id                String  @id @default(uuid()) @db.Uuid
+  tariffId          String  @db.Uuid
+  seq               Int
+  fromCountry       String?
+  fromProvince      String?
+  toCountry         String?
+  toProvince        String?
+  maxKm             Int?
+  maxKg             Int?
+  fixedCents        Int     @default(0)
+  perKmCents        Int     @default(0)
+  perQuintalCents   Int     @default(0)
+  perExtraStopCents Int     @default(0)
+
+  tariff Tariff @relation(fields: [tariffId], references: [id], onDelete: Cascade)
+
+  @@unique([tariffId, seq])
+}
+
+/// Надбавка за спирка с изискване на мястото (SPEC инв. 86, 98).
+model TariffSurcharge {
+  id       String   @id @default(uuid()) @db.Uuid
+  tariffId String   @db.Uuid
+  need     StopNeed
+  cents    Int
+
+  tariff Tariff @relation(fields: [tariffId], references: [id], onDelete: Cascade)
+
+  @@unique([tariffId, need])
 }

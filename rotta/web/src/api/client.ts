@@ -69,7 +69,9 @@ export async function api<T>(
     throw new ApiError(0, 'OFFLINE');
   }
   if (!res.ok) throw await errorOf(res);
-  const parsed = schema.safeParse(await res.json());
+  // 204 (изтрито) е без тяло: отговорът е null, а не грешка при разчитането.
+  const data: unknown = res.status === 204 ? null : await res.json();
+  const parsed = schema.safeParse(data);
   if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
   return parsed.data;
 }
