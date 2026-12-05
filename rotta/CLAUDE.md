@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (93 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (94 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -63,13 +63,15 @@ src/
                        registry-import · registry-fields · registry-match · registry-schemas (пренасянето от
                        друг софтуер, инв. 82) · commessa (състоянието на commessa, инв. 84) · plan (краят на курса,
                        курсът на деня, предложението за фактурата, инв. 85) · worktime/ (работното време за
-                       заплатите, инв. 91: дни в Рим, празници, отметки, лимити по D.Lgs. 234/2007, снимка с SHA-256)
+                       заплатите, инв. 91: дни в Рим, празници, отметки, лимити по D.Lgs. 234/2007, снимка с SHA-256) ·
+                       maintenance (сервизът, инв. 94: видовете, прагът по километри)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
                        accounts (акаунти на шофьорите, временна парола) · tracking · sync · chat ·
                        pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist · brand ·
-                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance ·
+                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance (задачите на worker-а) ·
+                       maintenance-records (сервизът: изгледът, снимките под заключване, триенето с файловете) ·
                        closure (край на договора, 60 дни) · expiry (изтекъл абонамент: 12 месеца, после закриване) ·
                        deadlines (напомняне за сроковете)
   jobs/                queue (SKIP LOCKED) · runner
@@ -110,7 +112,8 @@ src/
                        trip-commesse (commesse и курсът, инв. 84) · planning (commessa върху шофьор и час, инв. 85) ·
                        payroll · payroll-months · payroll-close · payroll-edit · payroll-export · payroll-absences ·
                        payroll-trasferte (Presenze, инв. 91–93; ролята PAYROLL
-                       минава само през `payrollScope` в guards) · driver-hours (часовете на телефона)
+                       минава само през `payrollScope` в guards) · driver-hours (часовете на телефона) ·
+                       maintenance (сервизът, инв. 94)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -129,6 +132,8 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/planning/        „Piano“ по часове (инв. 85): лентата на седмицата, шофьори × 00–23, панелът с commesse,
                        влаченето и диалогът „Pianifica“
   src/commesse/        редакторът на commessa (инв. 84)
+  src/maintenance/     сервизът (инв. 94): диалогът на намесата и снимките
+  src/margin/          маржът по превозно средство със сервиза (инв. 94)
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
                        Customers · Settings · Subscription („Abbonamento“) · Master · Invite

@@ -9,7 +9,7 @@ export const deadlinesEn: Record<keyof typeof deadlinesIt, string> = {
   'dl.filter.TRAILER': 'Trailers',
   'dl.filter.DRIVER': 'Drivers',
   'dl.group.overdue': 'Overdue',
-  'dl.group.soon': 'Within 30 days',
+  'dl.group.soon': 'Within 30 days or 1,000 km',
   'dl.group.later': 'Later',
   'dl.empty':
     'No deadlines yet. Add inspections, insurance, licences and tachograph downloads: Rotta emails you 30 and 7 days before and on the day.',
@@ -26,6 +26,7 @@ export const deadlinesEn: Record<keyof typeof deadlinesIt, string> = {
   'dl.kind.TACHIGRAFO_SCARICO_CARTA': 'Driver card download',
   'dl.kind.ADR_AUTISTA': 'ADR driver certificate',
   'dl.kind.VISITA_MEDICA': 'Medical check',
+  'dl.kind.TAGLIANDO': 'Service',
   'dl.kind.ALTRO': 'Other deadline',
   'dl.subjectType': 'Concerns',
   'dl.subject': 'Vehicle, trailer or driver',
@@ -47,4 +48,17 @@ export const deadlinesEn: Record<keyof typeof deadlinesIt, string> = {
   'dl.err.KIND_SUBJECT': 'This type of deadline does not apply to the chosen subject.',
   'dl.err.repeat': 'Repeat every: 1 to 3650 days.',
   'dl.err.date': 'Enter the due date.',
+  'dl.dueKm': 'Or at km (optional)',
+  'dl.dueKmHint':
+    'Whichever comes first applies: the date or the odometer km, read from the vehicle’s trips.',
+  'dl.repeatKm': 'Repeats every (km)',
+  'dl.repeatKmHint': '“Done” moves the threshold to the last km reading plus these km.',
+  'dl.km.at': 'at {km} km',
+  'dl.km.left': '{n} km to go',
+  'dl.km.reached': 'km reached',
+  'dl.km.over': '{n} km over',
+  'dl.err.km': 'Km: a whole number from 1 to 9,999,999.',
+  'dl.err.repeatKm': 'Repeat every: from 1 to 1,000,000 km.',
+  'dl.err.NO_ODOMETER':
+    'The vehicle has no km from its trips yet: “Done” cannot move the km threshold.',
 };

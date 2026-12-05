@@ -17,6 +17,7 @@ const trip = (over: Partial<MarginTrip>): MarginTrip => ({
     { kind: 'TOLL', amountCents: 2_350 },
     { kind: 'FUEL', amountCents: 1_000 },
   ],
+  vehicle: null,
   ...over,
 });
 

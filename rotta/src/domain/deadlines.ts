@@ -11,9 +11,10 @@ export const DEADLINE_KINDS = {
     'TACHIGRAFO_SCARICO_VEICOLO',
     'ATP',
     'ADR_VEICOLO',
+    'TAGLIANDO',
     'ALTRO',
   ],
-  TRAILER: ['REVISIONE', 'ASSICURAZIONE', 'ATP', 'ADR_VEICOLO', 'ALTRO'],
+  TRAILER: ['REVISIONE', 'ASSICURAZIONE', 'ATP', 'ADR_VEICOLO', 'TAGLIANDO', 'ALTRO'],
   DRIVER: [
     'PATENTE',
     'CQC',
@@ -57,9 +58,20 @@ export function daysBetween(from: string, to: string): number {
 export const addDays = (iso: string, days: number): string =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-/** Кой праг трябва да се прати сега; `reminded` е най-спешният вече пратен (по-малкото число). */
-export function needsReminder(daysLeft: number, reminded: number | null): Stage | null {
-  const stage: Stage | null = daysLeft <= 0 ? 0 : daysLeft <= 7 ? 7 : daysLeft <= 30 ? 30 : null;
+/**
+ * Кой праг трябва да се прати сега: най-малкият праг, който остатъкът е стигнал (`stages` в низходящ ред, последният
+ * е 0), ако е по-спешен от вече пратения `reminded`. Общо за дните и за километрите (инв. 68, 94).
+ */
+export function nextStage<S extends number>(
+  left: number,
+  stages: readonly S[],
+  reminded: number | null,
+): S | null {
+  const stage = stages.filter((s) => left <= s).at(-1) ?? null;
   if (stage === null) return null;
   return reminded === null || stage < reminded ? stage : null;
 }
+
+/** Кой праг по дни трябва да се прати сега; `reminded` е най-спешният вече пратен (по-малкото число). */
+export const needsReminder = (daysLeft: number, reminded: number | null): Stage | null =>
+  nextStage(daysLeft, STAGES, reminded);

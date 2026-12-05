@@ -55,8 +55,24 @@ const Report = z.object({
       marginCents: z.number(),
     }),
   ),
+  /** Маржът по камион със сервиза в периода (инв. 94); ремаркетата — само сервизът. */
+  byVehicle: z.array(
+    z.object({
+      vehicleId: z.string().nullable(),
+      plate: z.string(),
+      trips: z.number(),
+      revenueCents: z.number(),
+      tripCostCents: z.number(),
+      maintenanceCents: z.number(),
+      marginCents: z.number(),
+    }),
+  ),
+  trailers: z.array(
+    z.object({ trailerId: z.string(), plate: z.string(), maintenanceCents: z.number() }),
+  ),
   truncated: z.boolean(),
 });
+export type MarginReport = z.infer<typeof Report>;
 
 const key = (tripId: string) => ['trip-costs', tripId] as const;
 

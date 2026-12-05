@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PrismaClient } from '@prisma/client';
-import type { AttachmentKind } from '@prisma/client';
+import type { AttachmentKind, PrismaClient } from '@prisma/client';
 import { decryptFile, encryptFile, sha256Hex } from '../auth/crypto.js';
 import { normalizeImage } from '../media/image.js';
 import type { AppConfig } from '../config.js';
@@ -26,10 +25,12 @@ export interface StoreInput {
   raw: Buffer;
   createdByDeviceId?: string | null;
   createdByUserId?: string | null;
+  /** Снимка към запис за сервиз (SPEC инв. 94) — тогава `stopId` е null. */
+  maintenanceId?: string | null;
 }
 
 export async function storeImage(
-  db: PrismaClient,
+  db: Pick<PrismaClient, 'attachment'>,
   config: AppConfig,
   input: StoreInput,
 ): Promise<{ id: string }> {
@@ -45,20 +46,36 @@ export async function storeImage(
     mode: 0o600,
   });
   await rename(tmp, path);
-  await db.attachment.create({
-    data: {
-      id,
-      companyId: input.companyId,
-      stopId: input.stopId,
-      kind: input.kind,
-      mime: img.mime,
-      sizeBytes: img.data.length,
-      sha256: sha256Hex(img.data),
-      createdByDeviceId: input.createdByDeviceId ?? null,
-      createdByUserId: input.createdByUserId ?? null,
-    },
-  });
+  try {
+    await db.attachment.create({
+      data: {
+        id,
+        companyId: input.companyId,
+        stopId: input.stopId,
+        maintenanceId: input.maintenanceId ?? null,
+        kind: input.kind,
+        mime: img.mime,
+        sizeBytes: img.data.length,
+        sha256: sha256Hex(img.data),
+        createdByDeviceId: input.createdByDeviceId ?? null,
+        createdByUserId: input.createdByUserId ?? null,
+      },
+    });
+  } catch (e) {
+    // Без ред в базата файлът е сирак — трие се веднага (GDPR: нищо, което никой не може да намери и изтрие).
+    await rm(path, { force: true });
+    throw e;
+  }
   return { id };
+}
+
+/** Трие файловете на диска след изтриването на редовете им. Липсващ файл не е грешка. */
+export async function removeFiles(
+  config: AppConfig,
+  companyId: string,
+  ids: string[],
+): Promise<void> {
+  for (const id of ids) await rm(filePath(config.mediaDir, companyId, id), { force: true });
 }
 
 /** Чете и дешифрира. Подменен или повреден файл хвърля — GCM не прощава. */

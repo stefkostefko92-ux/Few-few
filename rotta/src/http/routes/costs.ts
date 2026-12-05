@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { COST_KINDS, marginCsv, marginReport, type MarginTrip } from '../../domain/margin.js';
+import {
+  COST_KINDS,
+  marginCsv,
+  marginReport,
+  type MaintenanceCost,
+  type MarginTrip,
+} from '../../domain/margin.js';
 import { centsSchema } from '../../domain/money.js';
 import { historyRow, historySelect } from '../../services/odometer.js';
 import { audit } from '../../services/audit.js';
@@ -8,7 +14,10 @@ import { badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
 
-/** Разходите по курс и маржът (SPEC инв. 72): MANAGER+; суми без ДДС в цели центове. */
+/**
+ * Разходите по курс и маржът (SPEC инв. 72) с изгледа по камион и сервиза (инв. 94): MANAGER+; суми без ДДС в
+ * цели центове.
+ */
 
 const CostBody = z.strictObject({
   kind: z.enum(COST_KINDS),
@@ -104,8 +113,9 @@ export function costRoutes(deps: AppDeps): Router {
     const to = new Date(`${q.to}T00:00:00.000Z`);
     const days = (to.getTime() - from.getTime()) / 86_400_000;
     if (days < 0 || days + 1 > MAX_RANGE_DAYS) throw badRequest('RANGE');
+    const companyId = companyOf(res);
     const trips = await deps.db.trip.findMany({
-      where: { companyId: companyOf(res), date: { gte: from, lte: to } },
+      where: { companyId, date: { gte: from, lte: to } },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
       take: MAX_ROWS + 1,
       select: {
@@ -113,6 +123,7 @@ export function costRoutes(deps: AppDeps): Router {
         priceCents: true,
         customer: { select: { id: true, name: true } },
         costs: { select: { kind: true, amountCents: true } },
+        vehicleId: true,
       },
     });
     const input: MarginTrip[] = trips.slice(0, MAX_ROWS).map((t) => {
@@ -126,9 +137,23 @@ export function costRoutes(deps: AppDeps): Router {
         priceCents: t.priceCents,
         km: h.drivenKm ?? h.routeKm,
         costs: t.costs,
+        vehicle: t.vehicleId && t.vehicle ? { id: t.vehicleId, plate: t.vehicle.plate } : null,
       };
     });
-    const report = marginReport(input);
+    const records = await deps.db.maintenanceRecord.findMany({
+      where: { companyId, performedOn: { gte: from, lte: to }, costCents: { gt: 0 } },
+      select: {
+        costCents: true,
+        vehicle: { select: { id: true, plate: true } },
+        trailer: { select: { id: true, plate: true } },
+      },
+    });
+    const maintenance: MaintenanceCost[] = records.map((m) =>
+      m.vehicle
+        ? { subject: 'VEHICLE', ...m.vehicle, costCents: m.costCents ?? 0 }
+        : { subject: 'TRAILER', ...m.trailer!, costCents: m.costCents ?? 0 },
+    );
+    const report = marginReport(input, maintenance);
     if (q.format === 'csv') {
       // CSV-то не може да каже „отрязано“ — по-голям период е грешка, не тихо непълен сбор (ревюто от 02.12.2026).
       if (trips.length > MAX_ROWS) throw badRequest('RANGE');

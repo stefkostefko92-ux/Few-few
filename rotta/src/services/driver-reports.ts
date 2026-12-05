@@ -58,7 +58,13 @@ export interface ReportView {
   id: string;
   kind: ReportKind;
   driver: { id: string; name: string };
-  trip: { id: string; reference: string | null; date: string };
+  trip: {
+    id: string;
+    reference: string | null;
+    date: string;
+    /** Камионът на курса — за „Crea intervento“ (инв. 94). */
+    vehicle: { id: string; plate: string } | null;
+  };
   stop: { id: string; name: string; city: string | null } | null;
   meta: Prisma.JsonValue;
   note: string | null;
@@ -89,9 +95,17 @@ export async function listReports(
     take: q.limit + 1,
     include: {
       driver: { select: { id: true, firstName: true, lastName: true } },
-      trip: { select: { id: true, reference: true, date: true } },
+      trip: {
+        select: {
+          id: true,
+          reference: true,
+          date: true,
+          vehicle: { select: { id: true, plate: true } },
+        },
+      },
       stop: { select: { id: true, name: true, city: true } },
       takenBy: { select: { name: true } },
+      maintenance: { select: { id: true } },
     },
   });
   const page = rows.slice(0, q.limit);
@@ -127,7 +141,9 @@ export async function listReports(
         id: r.trip.id,
         reference: r.trip.reference,
         date: r.trip.date.toISOString().slice(0, 10),
+        vehicle: r.trip.vehicle,
       },
+      maintenanceId: r.maintenance?.id ?? null,
       stop: r.stop,
       meta: r.meta,
       note: r.note,

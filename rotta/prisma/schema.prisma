@@ -161,6 +161,7 @@ model Company {
   otherEmployerWeeks   OtherEmployerWeek[]
   absences             Absence[]
   trasfertaCorrections TrasfertaCorrection[]
+  maintenanceRecords   MaintenanceRecord[]
   memberships          Membership[]
   supportGrants        SupportGrant[]
   drivers              Driver[]
@@ -504,6 +505,7 @@ model Vehicle {
   trips       Trip[]
   deadlines   Deadline[]
   assignments VehicleAssignment[]
+  maintenance MaintenanceRecord[]
 
   @@unique([companyId, plate])
 }
@@ -585,20 +587,26 @@ enum TachoKind {
 
 /// Срок на превоз, ремарке или шофьор (SPEC инв. 68): точно един субект (CHECK); напомня се при 30, 7 и 0 дни.
 model Deadline {
-  id            String       @id @default(uuid()) @db.Uuid
-  companyId     String       @db.Uuid
-  vehicleId     String?      @db.Uuid
-  trailerId     String?      @db.Uuid
-  driverId      String?      @db.Uuid
-  kind          DeadlineKind
-  label         String?
-  dueOn         DateTime     @db.Date
+  id              String       @id @default(uuid()) @db.Uuid
+  companyId       String       @db.Uuid
+  vehicleId       String?      @db.Uuid
+  trailerId       String?      @db.Uuid
+  driverId        String?      @db.Uuid
+  kind            DeadlineKind
+  label           String?
+  dueOn           DateTime     @db.Date
   /// Повтаря се на толкова дни (свалянето от тахографа): „Fatto“ → днес + repeatDays.
-  repeatDays    Int?
+  repeatDays      Int?
   /// Най-спешният вече пратен праг за текущата дата (30, 7, 0); нова дата → null.
-  remindedStage Int?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  remindedStage   Int?
+  /// Срокът по километри — само за камион (SPEC инв. 94): показанието на таблото, при което изтича.
+  dueKm           Int?
+  /// „Fatto“ → последното показание + repeatKm.
+  repeatKm        Int?
+  /// Най-спешният вече пратен праг по километри (1000, 0); нов dueKm → null.
+  remindedKmStage Int?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
@@ -625,6 +633,7 @@ enum DeadlineKind {
   TACHIGRAFO_SCARICO_CARTA
   ADR_AUTISTA
   VISITA_MEDICA
+  TAGLIANDO
   ALTRO
 }
 
@@ -636,9 +645,10 @@ model Trailer {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
 
-  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trips     Trip[]
-  deadlines Deadline[]
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trips       Trip[]
+  deadlines   Deadline[]
+  maintenance MaintenanceRecord[]
 
   @@unique([companyId, plate])
 }
@@ -845,11 +855,12 @@ model Report {
   takenAt    DateTime?
   takenById  String?    @db.Uuid
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  stop    Stop?   @relation(fields: [stopId], references: [id], onDelete: Cascade)
-  takenBy User?   @relation("ReportTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver      Driver             @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  trip        Trip               @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stop        Stop?              @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  takenBy     User?              @relation("ReportTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  maintenance MaintenanceRecord?
 
   @@unique([companyId, sourceKey])
   @@index([companyId, takenAt, createdAt])
@@ -1052,12 +1063,16 @@ model Attachment {
   createdByDeviceId String?        @db.Uuid
   createdByUserId   String?        @db.Uuid
   createdAt         DateTime       @default(now())
+  /// Снимка към запис за сервиз (SPEC инв. 94) — чете се само през записа, не през /attachments/:id.
+  maintenanceId     String?        @db.Uuid
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  stop    Stop?   @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stop        Stop?              @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  maintenance MaintenanceRecord? @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
 
   @@index([companyId])
   @@index([stopId])
+  @@index([maintenanceId])
 }
 
 /// Само за добавяне — тригер в миграцията отказва UPDATE и DELETE (SPEC инв. 26).
@@ -1786,4 +1801,45 @@ model TrasfertaCorrection {
 
   @@index([companyId, driverId, date])
   @@index([purgeAt])
+}
+
+/// Намеса по камион или ремарке (SPEC инв. 94): дата, вид, описание, разход без ДДС. Точно един субект (CHECK);
+/// без шофьор. Километрите не пипат Vehicle.odometerKm.
+model MaintenanceRecord {
+  id          String          @id @default(uuid()) @db.Uuid
+  companyId   String          @db.Uuid
+  vehicleId   String?         @db.Uuid
+  trailerId   String?         @db.Uuid
+  /// Сигналът на шофьора (CHECKLIST), от който е записът — един сигнал, един запис.
+  reportId    String?         @unique @db.Uuid
+  kind        MaintenanceKind
+  performedOn DateTime        @db.Date
+  description String
+  workshop    String?
+  costCents   Int?
+  odometerKm  Int?
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  company Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicle Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  trailer Trailer?     @relation(fields: [trailerId], references: [id], onDelete: Cascade)
+  report  Report?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  photos  Attachment[]
+
+  @@index([companyId, performedOn])
+  @@index([vehicleId, performedOn])
+  @@index([trailerId, performedOn])
+}
+
+enum MaintenanceKind {
+  TAGLIANDO
+  GOMME
+  FRENI
+  REVISIONE
+  TACHIGRAFO
+  RIPARAZIONE
+  SINISTRO
+  ALTRO
 }

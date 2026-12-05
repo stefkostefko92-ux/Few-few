@@ -47,6 +47,7 @@ import { invoiceRoutes } from './routes/invoices.js';
 import { contractRoutes } from './routes/contracts.js';
 import { masterFuelRoutes } from './routes/master-fuel.js';
 import { costRoutes } from './routes/costs.js';
+import { maintenanceRoutes } from './routes/maintenance.js';
 import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
 import { commesseRoutes } from './routes/commesse.js';
@@ -194,6 +195,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(invoiceRoutes(deps));
   office.use(contractRoutes(deps));
   office.use(costRoutes(deps));
+  office.use(maintenanceRoutes(deps));
   office.use(assignmentRoutes(deps));
   office.use(deliveryRoutes(deps));
   office.use(portalOfficeRoutes(deps));

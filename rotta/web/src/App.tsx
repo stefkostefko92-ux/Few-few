@@ -23,6 +23,7 @@ import { Km } from '@/pages/Km';
 import { Settings } from '@/pages/Settings';
 import { Messages } from '@/pages/Messages';
 import { Deadlines } from '@/pages/Deadlines';
+import { Maintenance } from '@/pages/Maintenance';
 import { Tacho } from '@/pages/Tacho';
 import { Invoices } from '@/pages/Invoices';
 import { InvoiceDetail } from '@/pages/InvoiceDetail';
@@ -120,6 +121,7 @@ function Office() {
               <Route path="clienti" element={<Customers />} />
               <Route path="km" element={<Km />} />
               <Route path="scadenze" element={<Deadlines />} />
+              <Route path="manutenzione" element={<Maintenance />} />
               <Route path="tachigrafo" element={<Tacho />} />
               <Route path="fatture" element={<Invoices />} />
               <Route path="fatture/:id" element={<InvoiceDetail />} />

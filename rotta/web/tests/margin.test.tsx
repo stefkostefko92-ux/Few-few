@@ -79,6 +79,8 @@ test('the margins page shows totals, losses in red and the CSV link', async () =
             marginCents: -2_000,
           },
         ],
+        byVehicle: [],
+        trailers: [],
         truncated: false,
       },
     }),

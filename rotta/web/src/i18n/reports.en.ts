@@ -18,6 +18,8 @@ export const reportsEn: Record<keyof typeof reportsIt, string> = {
   'reports.trip': 'Trip {ref}',
   'reports.tripOpen': 'Open the trip',
   'reports.when': '{day}, {time}',
+  'reports.createJob': 'Create job',
+  'reports.jobDone': 'Job recorded',
   'reports.take': 'Take it on',
   'reports.open': 'Open',
   'reports.dismiss': 'Hide',

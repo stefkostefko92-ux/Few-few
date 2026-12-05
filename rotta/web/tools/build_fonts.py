@@ -18,7 +18,7 @@ ICONS = [
     "lock", "lock_reset", "logout", "mail", "map", "more_horiz", "open_in_new", "password", "pause", "payments",
     "person_off", "photo_camera", "picture_as_pdf", "play_arrow", "qr_code_2", "radio_button_unchecked", "report",
     "route", "schedule", "search", "sensors", "settings", "shield_person", "storefront", "sync", "today",
-    "visibility", "visibility_off", "warning", "rv_hookup", "forum", "send", "done_all", "chat", "mark_email_read", "speed", "palette", "upload", "card_membership", "receipt_long",
+    "visibility", "visibility_off", "warning", "rv_hookup", "forum", "send", "done_all", "chat", "mark_email_read", "speed", "palette", "upload", "card_membership", "receipt_long", "build",
 ]
 
 LATIN_CYRILLIC = "U+0000-00FF,U+0100-017F,U+0180-024F,U+0300-036F,U+0400-04FF,U+2000-206F,U+20AC,U+2116,U+2122,U+2190-2193"

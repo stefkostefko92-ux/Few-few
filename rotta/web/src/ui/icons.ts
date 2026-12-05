@@ -4,6 +4,7 @@ export const Icons = {
   ArrowBack: '\u{e5c4}',
   Block: '\u{f08c}',
   BrightnessAuto: '\u{e1ab}',
+  Build: '\u{f8cd}',
   CalendarMonth: '\u{ebcc}',
   Cancel: '\u{e888}',
   CardMembership: '\u{e8f7}',

@@ -8,7 +8,7 @@ export const deadlinesIt = {
   'dl.filter.TRAILER': 'Rimorchi',
   'dl.filter.DRIVER': 'Autisti',
   'dl.group.overdue': 'Scadute',
-  'dl.group.soon': 'Entro 30 giorni',
+  'dl.group.soon': 'Entro 30 giorni o 1.000 km',
   'dl.group.later': 'Più avanti',
   'dl.empty':
     'Nessuna scadenza. Aggiungi revisioni, assicurazioni, patenti e scarichi del tachigrafo: Rotta ti avvisa per email 30 e 7 giorni prima e il giorno stesso.',
@@ -25,6 +25,7 @@ export const deadlinesIt = {
   'dl.kind.TACHIGRAFO_SCARICO_CARTA': 'Scarico dati carta tachigrafica',
   'dl.kind.ADR_AUTISTA': 'Patentino ADR',
   'dl.kind.VISITA_MEDICA': 'Visita medica',
+  'dl.kind.TAGLIANDO': 'Tagliando',
   'dl.kind.ALTRO': 'Altra scadenza',
   'dl.subjectType': 'Riguarda',
   'dl.subject': 'Mezzo, rimorchio o autista',
@@ -47,4 +48,17 @@ export const deadlinesIt = {
   'dl.err.KIND_SUBJECT': 'Questo tipo di scadenza non vale per il soggetto scelto.',
   'dl.err.repeat': 'Ripeti ogni: da 1 a 3650 giorni.',
   'dl.err.date': 'Indica la data di scadenza.',
+  'dl.dueKm': 'Oppure a km (facoltativo)',
+  'dl.dueKmHint':
+    'Vale quello che arriva prima: la data o i km sul cruscotto, letti dai viaggi del mezzo.',
+  'dl.repeatKm': 'Si ripete ogni (km)',
+  'dl.repeatKmHint': '«Fatto» sposta la soglia a ultima lettura dei km più questi km.',
+  'dl.km.at': 'a {km} km',
+  'dl.km.left': 'mancano {n} km',
+  'dl.km.reached': 'km raggiunti',
+  'dl.km.over': 'superati di {n} km',
+  'dl.err.km': 'Km: un numero intero da 1 a 9.999.999.',
+  'dl.err.repeatKm': 'Ripeti ogni: da 1 a 1.000.000 km.',
+  'dl.err.NO_ODOMETER':
+    'Il mezzo non ha ancora km registrati dai viaggi: «Fatto» non può spostare la soglia dei km.',
 } as const;

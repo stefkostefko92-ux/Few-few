@@ -57,7 +57,7 @@ test('grouped by urgency; “Done” only for repeating ones; dispatchers only r
   expect(overdue).toHaveTextContent('Scarico dati carta tachigrafica');
   expect(overdue).toHaveTextContent('scaduta da 3 giorni');
   expect(
-    screen.getByRole('heading', { name: 'Entro 30 giorni' }).closest('section'),
+    screen.getByRole('heading', { name: /Entro 30 giorni/ }).closest('section'),
   ).toHaveTextContent('tra 18 giorni');
   expect(screen.getAllByRole('button', { name: /Fatto/ })).toHaveLength(1);
   await userEvent.click(within(overdue).getByRole('button', { name: /Fatto/ }));

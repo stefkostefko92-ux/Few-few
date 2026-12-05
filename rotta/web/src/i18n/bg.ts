@@ -22,6 +22,7 @@ import { fuelBg } from './fuel.bg';
 import { payrollBg } from './payroll.bg';
 import { absencesBg } from './absences.bg';
 import { trasferteBg } from './trasferte.bg';
+import { maintenanceBg } from './maintenance.bg';
 import { masterBg } from './master.bg';
 import { tripsBg } from './trips.bg';
 import { teamBg } from './team.bg';
@@ -191,4 +192,5 @@ export const bg: Messages = {
   ...payrollBg,
   ...absencesBg,
   ...trasferteBg,
+  ...maintenanceBg,
 };

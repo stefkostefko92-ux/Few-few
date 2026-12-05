@@ -16,6 +16,8 @@ export const reportsIt = {
   'reports.trip': 'Viaggio {ref}',
   'reports.tripOpen': 'Apri il viaggio',
   'reports.when': '{day}, {time}',
+  'reports.createJob': 'Crea intervento',
+  'reports.jobDone': 'Intervento registrato',
   'reports.take': 'Prendo in carico',
   'reports.open': 'Apri',
   'reports.dismiss': 'Nascondi',

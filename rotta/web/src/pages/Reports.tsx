@@ -10,6 +10,7 @@ import {
 } from '@/api/driverReports';
 import { can, useSession } from '@/app/session';
 import { useI18n } from '@/i18n/I18n';
+import { MaintenanceLink } from '@/reports/MaintenanceLink';
 import { ReportBody, useReportWhen } from '@/reports/ReportBody';
 import { Button } from '@/ui/Button';
 import { Empty, Notice, PageHeader, Panel } from '@/ui/Page';
@@ -32,6 +33,8 @@ export function Reports() {
   const take = useTakeReport();
   const when = useReportWhen();
   const dispatcher = can(me, 'DISPATCHER') && !me.support;
+  // Сервизът е за MANAGER+ (сумите, инв. 94); поддръжката само чете.
+  const manager = can(me, 'MANAGER') && !me.support;
   const reports = (list.data?.pages ?? []).flatMap((p) => p.reports);
   const taken = take.error instanceof ApiError && take.error.code === 'ALREADY_TAKEN';
   const pick = (next: ReportStatus) => {
@@ -105,6 +108,7 @@ export function Reports() {
                   <div className="min-w-0 flex-1">
                     <ReportBody report={r} full />
                   </div>
+                  {manager && <MaintenanceLink report={r} />}
                   {r.takenAt ? (
                     <p className="text-[13px] text-ink-3">
                       {r.takenBy

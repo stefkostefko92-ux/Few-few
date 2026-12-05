@@ -239,6 +239,8 @@ test('margins: the tables filter, the period totals stay', async () => {
           marginCents: 20_000,
         },
         byCustomer: [cust('t1', 'Ceramiche', 10_000), cust('t2', 'Logistica', 20_000)],
+        byVehicle: [],
+        trailers: [],
         truncated: false,
       },
     }),

@@ -9,7 +9,7 @@ export const deadlinesBg: Record<keyof typeof deadlinesIt, string> = {
   'dl.filter.TRAILER': 'Ремаркета',
   'dl.filter.DRIVER': 'Шофьори',
   'dl.group.overdue': 'Изтекли',
-  'dl.group.soon': 'До 30 дни',
+  'dl.group.soon': 'До 30 дни или 1000 км',
   'dl.group.later': 'По-нататък',
   'dl.empty':
     'Още няма срокове. Добавете прегледи, застраховки, книжки и сваляния от тахографа: Rotta ви пише по имейл 30 и 7 дни преди това и в самия ден.',
@@ -26,6 +26,7 @@ export const deadlinesBg: Record<keyof typeof deadlinesIt, string> = {
   'dl.kind.TACHIGRAFO_SCARICO_CARTA': 'Сваляне от картата на шофьора',
   'dl.kind.ADR_AUTISTA': 'ADR свидетелство на шофьора',
   'dl.kind.VISITA_MEDICA': 'Медицински преглед',
+  'dl.kind.TAGLIANDO': 'Обслужване',
   'dl.kind.ALTRO': 'Друг срок',
   'dl.subjectType': 'Отнася се за',
   'dl.subject': 'Превоз, ремарке или шофьор',
@@ -47,4 +48,17 @@ export const deadlinesBg: Record<keyof typeof deadlinesIt, string> = {
   'dl.err.KIND_SUBJECT': 'Този вид срок не е за избрания превоз или шофьор.',
   'dl.err.repeat': 'Повторение: от 1 до 3650 дни.',
   'dl.err.date': 'Въведете датата на изтичане.',
+  'dl.dueKm': 'Или при км (по избор)',
+  'dl.dueKmHint':
+    'Важи кое дойде първо: датата или километрите по таблото, прочетени от курсовете на превозното средство.',
+  'dl.repeatKm': 'Повтаря се на всеки (км)',
+  'dl.repeatKmHint': '„Готово“ мести прага на последното показание плюс тези километри.',
+  'dl.km.at': 'при {km} км',
+  'dl.km.left': 'остават {n} км',
+  'dl.km.reached': 'км са достигнати',
+  'dl.km.over': 'надминат с {n} км',
+  'dl.err.km': 'Км: цяло число от 1 до 9 999 999.',
+  'dl.err.repeatKm': 'Повтаряне: от 1 до 1 000 000 км.',
+  'dl.err.NO_ODOMETER':
+    'Превозното средство още няма километри от курсовете: „Готово“ не може да премести прага по км.',
 };

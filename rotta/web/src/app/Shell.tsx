@@ -63,6 +63,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     items: [
       { to: '/km', icon: 'Speed', label: 'nav.km', min: 'MANAGER' },
       { to: '/scadenze', icon: 'Schedule', label: 'nav.deadlines', min: 'DISPATCHER' },
+      { to: '/manutenzione', icon: 'Build', label: 'nav.maintenance', min: 'MANAGER' },
       { to: '/tachigrafo', icon: 'History', label: 'nav.tacho', min: 'MANAGER' },
     ],
   },
