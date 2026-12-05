@@ -48,6 +48,7 @@ cd android
 ./gradlew recordRoborazziDebug     # екраните на 5-те езика → app/build/outputs/roborazzi/
 ./gradlew assembleDebug -Protta.debugApiBaseUrl=http://10.0.2.2:4390/   # debug срещу локалния сървър
 ./gradlew assembleDemo             # APK за показване: „Prova la demo“ без сървър (android/SPEC.md §5a)
+./gradlew bundlePlay               # AAB за Google Play: без собствения ъпдейтър и без REQUEST_INSTALL_PACKAGES (android/SPEC.md инв. 41)
 ./gradlew testDebugUnitTest --tests '*LiveServerTest*' -Protta.liveUrl=http://127.0.0.1:4390/ -Protta.liveCode=rotta1:… \
   -Protta.liveEmail=mario.rossi+…@rotta.invalid -Protta.livePassword=xxxx-xxxx-xxxx-xxxx   # входът с имейл
 ```

@@ -34,6 +34,8 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         // The built-in demo (demo/DemoBackend.kt) exists only in debug and demo builds, never for customers.
         buildConfigField("boolean", "DEMO_AVAILABLE", "false")
+        // The APK from the master panel updates itself from our server (SPEC inv. 41); the Google Play build does not.
+        buildConfigField("boolean", "SELF_UPDATE", "true")
         manifestPlaceholders["appLabel"] = "Rotta"
     }
 
@@ -74,6 +76,14 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"$demoApiBaseUrl\"")
             buildConfigField("boolean", "DEMO_AVAILABLE", "true")
             manifestPlaceholders["appLabel"] = "Rotta Demo"
+            matchingFallbacks += listOf("release")
+        }
+        // For Google Play (`./gradlew bundlePlay`): the release build without the in-app updater. Play alone updates
+        // the apps it distributes, so REQUEST_INSTALL_PACKAGES and the install receiver leave the manifest
+        // (src/play/AndroidManifest.xml) and the app never asks our server for an APK (android/SPEC inv. 41).
+        create("play") {
+            initWith(getByName("release"))
+            buildConfigField("boolean", "SELF_UPDATE", "false")
             matchingFallbacks += listOf("release")
         }
     }

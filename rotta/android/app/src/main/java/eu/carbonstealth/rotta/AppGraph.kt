@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta
 
+import eu.carbonstealth.rotta.security.AppLock
 import android.content.Context
 import android.os.Build
 import eu.carbonstealth.rotta.core.ServerClock
@@ -71,7 +72,12 @@ class AppGraph(private val context: Context) {
     val chat = ChatRepository(db, api, clock, state)
     val routes = RouteRepository(api)
     val installer = AndroidInstaller(context)
-    val updates = UpdateManager(api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidApkCheck(context), installer)
+    /** The optional app lock (android/SPEC inv. 51): off by default. */
+    val lock = AppLock(context)
+    val updates = UpdateManager(
+        api, File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE, AndroidApkCheck(context), installer,
+        enabled = BuildConfig.SELF_UPDATE,
+    )
     val notifier = AndroidNotifier(context)
     val sync = SyncEngine(db, api, trips, proofs, tracking, state, clock, chat, push, brand, hours, notifier)
 

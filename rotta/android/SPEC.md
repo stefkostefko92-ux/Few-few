@@ -377,6 +377,12 @@
     l'aggiornamento“; вместо това шофьорът вижда „avvisa l'ufficio“. Инсталирането минава през PackageInstaller и
     системния диалог (`REQUEST_INSTALL_PACKAGES`; без разрешение — към настройката „Installa app sconosciute“ само
     за Rotta). В Opzioni → „Informazioni“ — версията и „Verifica aggiornamenti“. Демото не проверява. `R`
+    - **Изданието за Google Play** (`./gradlew bundlePlay`, build type `play`) не се обновява само: политиката на Play
+      позволява обновяване само през Play. `BuildConfig.SELF_UPDATE = false` → `UpdateManager(enabled = false)` не
+      пита `GET /app/latest`, не сваля и не инсталира; в „Informazioni“ вместо бутона стои „Gli aggiornamenti
+      arrivano da Google Play.“; `src/play/AndroidManifest.xml` маха `REQUEST_INSTALL_PACKAGES` и
+      `InstallResultReceiver`. Тестове: `UpdateManagerTest` (нула заявки), `PlayBuildTest` (екранът и
+      манифестът); сливаният манифест е проверен с `aapt2 dump permissions`. APK-то от мастър панела остава както е.
 
 ### Марката на фирмата (М8; сървър: инв. 62)
 
@@ -587,6 +593,23 @@
       `HoursRepositoryTest` (по-нов текст → `Invalid`, нищо в опашката; `textRev` в операцията), снимка с Roborazzi
       на информацията с раздела.
 
+### Заключване на приложението (по избор)
+
+51. **Заключването е изключено по подразбиране; включва го шофьорът в Opzioni → „Blocco dell'app“.** Иска
+    собственото отключване на телефона — пръстов отпечатък, лице, ПИН, фигура или парола — само през системните
+    екрани (Android 11+: `BiometricPrompt` с `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`; 8–10:
+    `createConfirmDeviceCredentialIntent`). Rotta не вижда и не пази нищо от това; нова зависимост няма.
+    - Без заключен екран на телефона (`isDeviceSecure = false`) опцията не се включва и казва защо. Включването
+      минава първо през отключване (шофьорът доказва, че телефонът може да отключи).
+    - Заключва при всяко студено стартиране и при връщане след **5 минути** извън приложението
+      (`AppLockPolicy.GRACE_MS`, по `elapsedRealtime`): снимка, сканиране или навигаторът не искат отключване всеки път.
+    - Капакът е непрозрачен, поема всяко докосване и скрива екрана отдолу от TalkBack; екранът остава съставен,
+      така че започната снимка не се губи. Системният прозорец се отваря сам, когато приложението е на екрана.
+    - Заключва само екрана: GPS-ът на курса, опашката и синхронизацията продължават. Настройката е на телефона и
+      остава след изход, като темата. Миниатюрата в последните приложения и без това е скрита (инв. 6a).
+    - Тестове: `AppLockTest` (5 минути, изключено, студен старт, изключване), `AppLockScreenTest` (капакът поема
+      докосването, трите състояния на опцията), снимка `0_bloccata` на 5-те езика и в тъмна тема. `R`
+
 ### Логове
 
 28. **Без лични данни в логовете.** В кода няма `android.util.Log`, `println` и `printStackTrace`. Тестът
@@ -662,6 +685,7 @@ D4. **Изходът изтрива всичко.** „Scollega il telefono“ �
 ```bash
 cd rotta/android
 ./gradlew testDebugUnitTest lintDebug assembleDebug   # гейтът
+./gradlew bundlePlay                                   # AAB за Google Play (без собствения ъпдейтър, инв. 41)
 ./gradlew recordRoborazziDebug                         # снимките на екраните → app/build/outputs/roborazzi
 ./gradlew assembleDemo                                 # APK за показване (демо режим, debug ключ)
 ```

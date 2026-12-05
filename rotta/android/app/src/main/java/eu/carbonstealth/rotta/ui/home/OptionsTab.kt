@@ -1,5 +1,6 @@
 package eu.carbonstealth.rotta.ui.home
 
+import eu.carbonstealth.rotta.ui.lock.LockCard
 import eu.carbonstealth.rotta.ui.update.InfoCard
 import eu.carbonstealth.rotta.update.UpdateCheck
 import androidx.compose.foundation.clickable
@@ -54,6 +55,11 @@ data class OptionsUi(
     val versionName: String = "",
     /** After a manual check: true = this is the latest (inv. 41). */
     val updateCheck: UpdateCheck? = null,
+    /** False in the Google Play build: Play updates the app, there is nothing to check here (inv. 41). */
+    val selfUpdate: Boolean = true,
+    /** The app lock (inv. 51): on, and whether the phone has a screen lock to ask for. */
+    val lockEnabled: Boolean = false,
+    val lockAvailable: Boolean = false,
     /** „Ore“ is on: the information about the hours stays one tap away (inv. 48). */
     val hoursInfo: Boolean = false,
 )
@@ -67,6 +73,7 @@ class OptionsActions(
     val pickTheme: (ThemeMode) -> Unit = {},
     val openNotificationSettings: () -> Unit = {},
     val checkUpdates: () -> Unit = {},
+    val toggleLock: () -> Unit = {},
     val openHoursInfo: () -> Unit = {},
 )
 
@@ -92,7 +99,8 @@ fun OptionsContent(ui: OptionsUi, actions: OptionsActions, modifier: Modifier = 
         SectionTitle(stringResource(R.string.options_app))
         AlertsCard(ui.notificationsOn, actions.openNotificationSettings)
         ThemeCard(ui.theme, actions.pickTheme)
-        InfoCard(ui.versionName, ui.updateCheck, actions.checkUpdates)
+        LockCard(ui.lockEnabled, ui.lockAvailable, actions.toggleLock)
+        InfoCard(ui.versionName, ui.updateCheck, actions.checkUpdates.takeIf { ui.selfUpdate })
         GlassButton(stringResource(R.string.disconnect), Icons.LinkOff, actions.disconnect, Modifier.fillMaxWidth(), iconTint = Palette.Danger)
         Spacer(Modifier.padding(bottom = 88.dp))
     }

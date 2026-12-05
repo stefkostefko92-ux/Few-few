@@ -421,6 +421,15 @@
     <string name="info_title">Informații</string>
     <string name="info_version">Versiunea %1$s</string>
     <string name="info_check">Caută actualizări</string>
+    <string name="info_play">Actualizările vin din Google Play.</string>
+    <string name="lock_option_title">Blocarea aplicației</string>
+    <string name="lock_option_text">Cere amprenta, fața sau PIN-ul telefonului când deschizi Rotta sau revii după 5 minute. GPS-ul cursei și trimiterea datelor continuă.</string>
+    <string name="lock_turn_on">Activează blocarea</string>
+    <string name="lock_turn_off">Dezactivează blocarea</string>
+    <string name="lock_needs_screen_lock">Ca să o folosești, setează mai întâi o blocare a ecranului pe telefon.</string>
+    <string name="lock_title">Rotta este blocată</string>
+    <string name="lock_text">Deblochează cu amprenta, fața sau PIN-ul telefonului.</string>
+    <string name="lock_unlock">Deblochează</string>
     <string name="info_uptodate">Este ultima versiune.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

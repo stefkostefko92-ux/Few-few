@@ -421,6 +421,15 @@
     <string name="info_title">Información</string>
     <string name="info_version">Versión %1$s</string>
     <string name="info_check">Buscar actualizaciones</string>
+    <string name="info_play">Las actualizaciones llegan desde Google Play.</string>
+    <string name="lock_option_title">Bloqueo de la app</string>
+    <string name="lock_option_text">Pide la huella, el rostro o el PIN del teléfono cuando abres Rotta o vuelves después de 5 minutos. El GPS del viaje y el envío de datos continúan.</string>
+    <string name="lock_turn_on">Activar el bloqueo</string>
+    <string name="lock_turn_off">Desactivar el bloqueo</string>
+    <string name="lock_needs_screen_lock">Para usarlo, primero configura un bloqueo de pantalla en el teléfono.</string>
+    <string name="lock_title">Rotta está bloqueada</string>
+    <string name="lock_text">Desbloquea con la huella, el rostro o el PIN del teléfono.</string>
+    <string name="lock_unlock">Desbloquear</string>
     <string name="info_uptodate">Es la última versión.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

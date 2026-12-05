@@ -53,6 +53,8 @@ class AppViewModel(private val graph: AppGraph, context: Context) : ViewModel() 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     fun setTheme(mode: eu.carbonstealth.rotta.ui.theme.ThemeMode) = graph.state.setTheme(mode)
+    val lockEnabled = graph.lock.enabled
+    fun setLock(on: Boolean) = graph.lock.setEnabled(on)
 
     /** The company's pre-trip check and the trips whose check waits in the queue (android/SPEC inv. 38). */
     val checklist = graph.state.checklist

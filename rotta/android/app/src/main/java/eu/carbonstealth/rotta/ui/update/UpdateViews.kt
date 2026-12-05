@@ -89,9 +89,9 @@ fun UpdateOffer(release: AppReleaseDto, busy: Boolean, outcome: InstallOutcome?,
     }
 }
 
-/** Privacy → "Informazioni": the version on the phone and a manual check. */
+/** Privacy → "Informazioni": the version on the phone and a manual check; without `check` (Google Play) — a note. */
 @Composable
-fun InfoCard(versionName: String, checked: UpdateCheck?, check: () -> Unit) {
+fun InfoCard(versionName: String, checked: UpdateCheck?, check: (() -> Unit)?) {
     GlassPanel(Modifier.fillMaxWidth(), corner = 28.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -111,7 +111,11 @@ fun InfoCard(versionName: String, checked: UpdateCheck?, check: () -> Unit) {
                 )
                 UpdateCheck.Newer, null -> Unit
             }
-            GlassButton(stringResource(R.string.info_check), null, check, Modifier.fillMaxWidth(), height = 48.dp)
+            if (check != null) {
+                GlassButton(stringResource(R.string.info_check), null, check, Modifier.fillMaxWidth(), height = 48.dp)
+            } else {
+                Text(stringResource(R.string.info_play), style = RottaType.Caption.copy(color = Palette.TextMid))
+            }
         }
     }
 }

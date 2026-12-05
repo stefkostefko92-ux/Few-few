@@ -400,6 +400,15 @@
     <string name="info_title">About</string>
     <string name="info_version">Version %1$s</string>
     <string name="info_check">Check for updates</string>
+    <string name="info_play">Updates come from Google Play.</string>
+    <string name="lock_option_title">App lock</string>
+    <string name="lock_option_text">Asks for the phone\'s fingerprint, face or PIN when you open Rotta or come back after 5 minutes. Trip GPS and sending data carry on.</string>
+    <string name="lock_turn_on">Turn on the lock</string>
+    <string name="lock_turn_off">Turn off the lock</string>
+    <string name="lock_needs_screen_lock">To use it, first set a screen lock on the phone.</string>
+    <string name="lock_title">Rotta is locked</string>
+    <string name="lock_text">Unlock with the phone\'s fingerprint, face or PIN.</string>
+    <string name="lock_unlock">Unlock</string>
     <string name="info_uptodate">This is the latest version.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

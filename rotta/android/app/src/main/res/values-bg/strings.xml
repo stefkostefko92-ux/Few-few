@@ -400,6 +400,15 @@
     <string name="info_title">Информация</string>
     <string name="info_version">Версия %1$s</string>
     <string name="info_check">Провери за обновявания</string>
+    <string name="info_play">Обновяванията идват от Google Play.</string>
+    <string name="lock_option_title">Заключване на приложението</string>
+    <string name="lock_option_text">Иска пръстов отпечатък, лице или ПИН на телефона, когато отвориш Rotta или се върнеш след 5 минути. GPS-ът на курса и изпращането на данни продължават.</string>
+    <string name="lock_turn_on">Включи заключването</string>
+    <string name="lock_turn_off">Изключи заключването</string>
+    <string name="lock_needs_screen_lock">За да го ползваш, първо сложи заключване на екрана на телефона.</string>
+    <string name="lock_title">Rotta е заключено</string>
+    <string name="lock_text">Отключи с пръстов отпечатък, лице или ПИН на телефона.</string>
+    <string name="lock_unlock">Отключи</string>
     <string name="info_uptodate">Това е последната версия.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

@@ -435,6 +435,15 @@
     <string name="info_title">Informazioni</string>
     <string name="info_version">Versione %1$s</string>
     <string name="info_check">Verifica aggiornamenti</string>
+    <string name="info_play">Gli aggiornamenti arrivano da Google Play.</string>
+    <string name="lock_option_title">Blocco dell\'app</string>
+    <string name="lock_option_text">Chiede impronta, volto o PIN del telefono quando apri Rotta o ci torni dopo 5 minuti. Il GPS del viaggio e l\'invio dei dati continuano.</string>
+    <string name="lock_turn_on">Attiva il blocco</string>
+    <string name="lock_turn_off">Disattiva il blocco</string>
+    <string name="lock_needs_screen_lock">Per usarlo imposta prima un blocco schermo sul telefono.</string>
+    <string name="lock_title">Rotta è bloccata</string>
+    <string name="lock_text">Sblocca con impronta, volto o PIN del telefono.</string>
+    <string name="lock_unlock">Sblocca</string>
     <string name="info_uptodate">È l\'ultima versione.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->
