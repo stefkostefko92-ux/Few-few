@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useBrand } from '@/api/brand';
 import { useDeadlineSummary } from '@/api/deadlines';
@@ -253,7 +253,16 @@ export function Shell({ live }: { live: boolean }) {
             </p>
           )}
         <main className="min-w-0 flex-1 px-6 py-6">
-          <Outlet />
+          {/* Страниците се теглят при първото отваряне; мястото е запазено, за да не скача долният ред (CLS). */}
+          <Suspense
+            fallback={
+              <p role="status" className="min-h-96 text-ink-3">
+                {t('common.loading')}
+              </p>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
         <ReportAlerts />
       </div>

@@ -8,12 +8,41 @@ import {
   type ReactNode,
 } from 'react';
 import type { Locale } from '@/api/schemas';
-import { it, type MessageKey } from './it';
-import { en } from './en';
-import { bg } from './bg';
+import { it, type MessageKey, type Messages } from './it';
 
-/** Три езика на офиса (it, en, bg); езикът идва от предпочитанията на сървъра (SPEC инв. 50). */
-const DICTS = { it, en, bg } as const;
+/**
+ * Три езика на офиса (it, en, bg); езикът идва от предпочитанията на сървъра (SPEC инв. 50). Италианският е в
+ * основния файл, английският и българският се теглят само при нужда — италианският офис не сваля другите два.
+ */
+const LOADERS: Record<Exclude<Locale, 'it'>, () => Promise<Messages>> = {
+  en: () => import('./en').then((m) => m.en),
+  bg: () => import('./bg').then((m) => m.bg),
+};
+const loaded = new Map<Locale, Messages>([['it', it]]);
+
+/** Речникът на езика; null, докато се тегли. Неуспешно теглене (напр. стар файл след нова версия) → италиански. */
+function useDict(locale: Locale): Messages | null {
+  const [, setReady] = useState(0);
+  const [failed, setFailed] = useState<Locale | null>(null);
+  const dict = loaded.get(locale) ?? (failed === locale ? it : null);
+  useEffect(() => {
+    if (dict || locale === 'it') return;
+    let alive = true;
+    LOADERS[locale]()
+      .then((d) => {
+        loaded.set(locale, d);
+        if (alive) setReady((n) => n + 1);
+      })
+      .catch(() => {
+        if (alive) setFailed(locale);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [locale, dict]);
+  return dict;
+}
+
 const TAGS: Record<Locale, string> = { it: 'it-IT', en: 'en-GB', bg: 'bg-BG' };
 
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -27,22 +56,24 @@ interface I18nValue {
 const Ctx = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const messages = useDict(locale);
   const t = useCallback<Translate>(
     (key, vars) => {
       // Брой 1 взима формата за единствено число, когато я има (`ключ.one`) — „1 giorno“, не „1 giorni“.
-      const dict: Record<string, string> = DICTS[locale];
+      const dict: Record<string, string> = messages ?? it;
       const text = (vars?.n === 1 ? dict[`${key}.one`] : undefined) ?? dict[key] ?? key;
       return vars
         ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
         : text;
     },
-    [locale],
+    [messages],
   );
   const value = useMemo(() => ({ locale, tag: TAGS[locale], t }), [locale, t]);
   // Езикът на документа следва интерфейса: екранен четец, превод и сричкопренасяне (WCAG 3.1.1).
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+  if (!messages) return <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

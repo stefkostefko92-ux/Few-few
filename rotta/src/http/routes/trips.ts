@@ -19,6 +19,9 @@ import {
   tripInclude,
 } from './trip-schema.js';
 
+/** Най-много курсове в един списък; по-новите са първи. */
+const LIST_MAX = 500;
+
 export function tripRoutes(deps: AppDeps): Router {
   const r = Router();
 
@@ -56,10 +59,17 @@ export function tripRoutes(deps: AppDeps): Router {
         },
       },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      take: 500,
+      take: LIST_MAX + 1,
     });
+    // Над тавана офисът го разбира (`truncated`), вместо да вижда мълчаливо само част от периода.
+    const truncated = trips.length > LIST_MAX;
     // Краят по план се смята от спирките, не се пази (SPEC инв. 85).
-    res.json({ trips: trips.map(({ stops, ...t }) => ({ ...t, durationS: tripSpanS(stops) })) });
+    res.json({
+      trips: trips
+        .slice(0, LIST_MAX)
+        .map(({ stops, ...t }) => ({ ...t, durationS: tripSpanS(stops) })),
+      truncated,
+    });
   });
 
   r.post('/trips', requireRole('DISPATCHER'), async (req, res) => {

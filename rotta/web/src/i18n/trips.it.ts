@@ -45,6 +45,8 @@ export const tripsIt = {
   'trips.from': 'Dal',
   'trips.to': 'Al',
   'trips.emptyPeriod': 'Nessun viaggio dal {from} al {to}.',
+  'trips.truncated':
+    'Il periodo ha più di 500 viaggi: sono mostrati i 500 più recenti. Restringi le date per vederli tutti.',
   'trips.err.period': 'Indica le due date del periodo.',
   'trips.err.span': 'Scegli un periodo di {n} giorni al massimo.',
   'trips.col.date': 'Data',

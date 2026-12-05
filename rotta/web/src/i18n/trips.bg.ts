@@ -47,6 +47,8 @@ export const tripsBg: Record<keyof typeof tripsIt, string> = {
   'trips.from': 'От',
   'trips.to': 'До',
   'trips.emptyPeriod': 'Няма курсове от {from} до {to}.',
+  'trips.truncated':
+    'Периодът има над 500 курса: показани са 500-те най-нови. Стесни датите, за да видиш всички.',
   'trips.err.period': 'Въведете двете дати на периода.',
   'trips.err.span': 'Изберете период до {n} дни.',
   'trips.col.date': 'Дата',

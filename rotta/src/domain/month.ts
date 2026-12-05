@@ -16,8 +16,26 @@ const PARTS = new Intl.DateTimeFormat('en-US', {
   second: '2-digit',
 });
 
+const HOUR_MS = 3_600_000;
+/**
+ * Отместването по UTC час: в Рим часът се сменя точно в 01:00 UTC, затова в един UTC час е едно и също.
+ * `formatToParts` е скъп (около 87% от CPU на месеца в Presenze); кешът е ограничен.
+ */
+const offsetCache = new Map<number, number>();
+const OFFSET_CACHE_MAX = 100_000;
+
 /** С колко милисекунди Рим е пред UTC в този момент (един или два часа). */
 function offsetAt(at: Date): number {
+  const hour = Math.floor(at.getTime() / HOUR_MS);
+  const hit = offsetCache.get(hour);
+  if (hit !== undefined) return hit;
+  const off = offsetOf(new Date(hour * HOUR_MS));
+  if (offsetCache.size >= OFFSET_CACHE_MAX) offsetCache.clear();
+  offsetCache.set(hour, off);
+  return off;
+}
+
+function offsetOf(at: Date): number {
   const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, x.value]));
   const wall = Date.UTC(
     Number(p.year),

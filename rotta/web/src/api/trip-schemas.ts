@@ -81,7 +81,8 @@ export const TripRow = z.object({
   _count: z.object({ stops: z.number() }),
 });
 export type TripRow = z.infer<typeof TripRow>;
-export const TripList = z.object({ trips: z.array(TripRow) });
+/** `truncated`: periodo con più di 500 viaggi — il server manda i più recenti. */
+export const TripList = z.object({ trips: z.array(TripRow), truncated: z.boolean().optional() });
 
 export const Attachment = z.object({
   id,

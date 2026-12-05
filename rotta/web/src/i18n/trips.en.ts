@@ -47,6 +47,8 @@ export const tripsEn: Record<keyof typeof tripsIt, string> = {
   'trips.from': 'From',
   'trips.to': 'To',
   'trips.emptyPeriod': 'No trips from {from} to {to}.',
+  'trips.truncated':
+    'The period has more than 500 trips: the 500 most recent are shown. Narrow the dates to see them all.',
   'trips.err.period': 'Enter both dates of the period.',
   'trips.err.span': 'Pick a period of {n} days at most.',
   'trips.col.date': 'Date',

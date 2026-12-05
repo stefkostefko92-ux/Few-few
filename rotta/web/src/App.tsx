@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { isUnauthorized } from '@/api/client';
@@ -10,35 +10,41 @@ import { isPayroll, SessionProvider } from '@/app/session';
 import { useTheme } from '@/app/theme';
 import { Login } from '@/pages/Login';
 import { Board } from '@/pages/Board';
-import { Planning } from '@/pages/Planning';
-import { Trips } from '@/pages/Trips';
-import { Commesse } from '@/pages/Commesse';
-import { CommessaEditor } from '@/commesse/CommessaEditor';
-import { TripDetailPage } from '@/pages/TripDetail';
-import { TripEditor } from '@/pages/TripEditor';
-import { Drivers } from '@/pages/Drivers';
-import { Fleet } from '@/pages/Fleet';
-import { Customers } from '@/pages/Customers';
-import { Km } from '@/pages/Km';
-import { Settings } from '@/pages/Settings';
-import { Messages } from '@/pages/Messages';
-import { Deadlines } from '@/pages/Deadlines';
-import { Maintenance } from '@/pages/Maintenance';
-import { Carriers } from '@/pages/Carriers';
-import { Tacho } from '@/pages/Tacho';
-import { Invoices } from '@/pages/Invoices';
-import { InvoiceDetail } from '@/pages/InvoiceDetail';
-import { Margins } from '@/pages/Margins';
-import { MapPage } from '@/pages/MapPage';
-import { Reports } from '@/pages/Reports';
-import { Presenze } from '@/pages/Presenze';
 import { Notice } from '@/ui/Page';
 
+/** Страница в свой файл: тегли се при първото отваряне (Suspense е в `Shell`), таблото остава в основния. */
+function page<K extends string, M extends Record<K, ComponentType>>(
+  load: () => Promise<M>,
+  name: K,
+) {
+  return lazy(async () => ({ default: (await load())[name] }));
+}
+
+const Planning = page(() => import('@/pages/Planning'), 'Planning');
+const Trips = page(() => import('@/pages/Trips'), 'Trips');
+const Commesse = page(() => import('@/pages/Commesse'), 'Commesse');
+const CommessaEditor = page(() => import('@/commesse/CommessaEditor'), 'CommessaEditor');
+const TripDetailPage = page(() => import('@/pages/TripDetail'), 'TripDetailPage');
+const TripEditor = page(() => import('@/pages/TripEditor'), 'TripEditor');
+const Drivers = page(() => import('@/pages/Drivers'), 'Drivers');
+const Fleet = page(() => import('@/pages/Fleet'), 'Fleet');
+const Customers = page(() => import('@/pages/Customers'), 'Customers');
+const Km = page(() => import('@/pages/Km'), 'Km');
+const Settings = page(() => import('@/pages/Settings'), 'Settings');
+const Messages = page(() => import('@/pages/Messages'), 'Messages');
+const Deadlines = page(() => import('@/pages/Deadlines'), 'Deadlines');
+const Maintenance = page(() => import('@/pages/Maintenance'), 'Maintenance');
+const Carriers = page(() => import('@/pages/Carriers'), 'Carriers');
+const Tacho = page(() => import('@/pages/Tacho'), 'Tacho');
+const Invoices = page(() => import('@/pages/Invoices'), 'Invoices');
+const InvoiceDetail = page(() => import('@/pages/InvoiceDetail'), 'InvoiceDetail');
+const Margins = page(() => import('@/pages/Margins'), 'Margins');
+const MapPage = page(() => import('@/pages/MapPage'), 'MapPage');
+const Reports = page(() => import('@/pages/Reports'), 'Reports');
+const Presenze = page(() => import('@/pages/Presenze'), 'Presenze');
 // Само за платформения админ и за поканата: обикновеният офис не тегли този код.
-const Master = lazy(() => import('@/pages/Master').then((m) => ({ default: m.Master })));
-const Subscription = lazy(() =>
-  import('@/pages/Subscription').then((m) => ({ default: m.Subscription })),
-);
+const Master = page(() => import('@/pages/Master'), 'Master');
+const Subscription = page(() => import('@/pages/Subscription'), 'Subscription');
 const InvitePage = lazy(() => import('@/pages/Invite').then((m) => ({ default: m.InvitePage })));
 const Loading = () => <div className="grid min-h-dvh place-items-center text-ink-3">Rotta</div>;
 
@@ -101,14 +107,7 @@ function Office() {
               <Route index element={home} />
               {/* От публичната страница „Accedi“ (SPEC инв. 76): след входа — таблото. */}
               <Route path="accedi" element={<Navigate to="/" replace />} />
-              <Route
-                path="master"
-                element={
-                  <Suspense fallback={null}>
-                    <Master />
-                  </Suspense>
-                }
-              />
+              <Route path="master" element={<Master />} />
               <Route path="piano" element={<Planning />} />
               <Route path="commesse" element={<Commesse />} />
               <Route path="commesse/nuova" element={<CommessaEditor />} />
@@ -134,14 +133,7 @@ function Office() {
               <Route path="segnalazioni" element={<Reports />} />
               <Route path="presenze" element={<Presenze />} />
               <Route path="impostazioni" element={<Settings />} />
-              <Route
-                path="abbonamento"
-                element={
-                  <Suspense fallback={null}>
-                    <Subscription />
-                  </Suspense>
-                }
-              />
+              <Route path="abbonamento" element={<Subscription />} />
               <Route path="*" element={home} />
             </Route>
           </Routes>
