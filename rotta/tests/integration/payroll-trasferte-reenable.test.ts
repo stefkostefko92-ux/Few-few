@@ -11,6 +11,7 @@ import {
   syncOps,
 } from './payroll-fixture.js';
 import { trasferteSteps } from './trasferte-fixture.js';
+import { exportData } from './export-fixture.js';
 
 /**
  * Командировките (SPEC инв. 93), вторият преглед: повторното включване, потвърждението от приложение без ревизия
@@ -110,5 +111,14 @@ describe('Trasferte — повторно включване и поправки 
       (await effectiveTrasfertaFixes(h.db, c.A.id, c.driverId, month, created.createdAt)).length,
       1,
     );
+  });
+
+  test('67: пълният износ носи поправките на командировките, и анулираните — с причината', async () => {
+    const data = await exportData(h, c.owner);
+    const fixes = (data.trasfertaCorrections ?? []) as Record<string, unknown>[];
+    assert.equal(fixes.length, 1);
+    assert.equal(fixes[0]!.reason, 'Viaggio a Verona');
+    assert.equal(fixes[0]!.voidReason, 'Errore');
+    assert.equal(fixes[0]!.driverId, c.driverId);
   });
 });

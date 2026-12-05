@@ -70,6 +70,7 @@ export async function buildExport(
       workMonths,
       otherEmployerWeeks,
       absenceRows,
+      trasfertaCorrections,
       maintenanceRecords,
       invoicePayments,
       carriers,
@@ -144,6 +145,8 @@ export async function buildExport(
       }),
       db.otherEmployerWeek.findMany({ where, orderBy: [{ driverId: 'asc' }, { monday: 'asc' }] }),
       db.absence.findMany({ where, orderBy: [{ driverId: 'asc' }, { fromDate: 'asc' }] }),
+      // Поправките на командировките, и анулираните — с причината (SPEC инв. 93).
+      db.trasfertaCorrection.findMany({ where, orderBy: [{ driverId: 'asc' }, { date: 'asc' }] }),
       // Сервизът (SPEC инв. 94); снимките му са в `attachments` и в files/.
       db.maintenanceRecord.findMany({ where, orderBy: [{ performedOn: 'asc' }, { id: 'asc' }] }),
       // Плащанията, подизпълнителите и фактурите им (SPEC инв. 95).
@@ -200,6 +203,7 @@ export async function buildExport(
       workMonths,
       otherEmployerWeeks,
       absences,
+      trasfertaCorrections,
       maintenanceRecords,
       invoicePayments,
       carriers,
