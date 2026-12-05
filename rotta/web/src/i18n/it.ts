@@ -166,6 +166,7 @@ export const it = {
   'chat.inactive': 'Autista disattivato: non riceve più messaggi.',
   'chat.retention': 'I messaggi si cancellano da soli dopo 90 giorni.',
   'chat.unread': '{n} da leggere',
+  'chat.unread.one': '{n} da leggere',
   'chat.open': "Scrivi all'autista",
   'chat.sendFailed': 'Messaggio non inviato. Riprova.',
   'chat.keys': 'Invio manda il messaggio, Maiusc+Invio va a capo.',

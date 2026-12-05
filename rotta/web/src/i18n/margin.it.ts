@@ -10,6 +10,7 @@ export const marginIt = {
   'margin.margin': 'Margine',
   'margin.percent': 'Margine %',
   'margin.unpriced': '{n} viaggi senza prezzo: il loro margine non è calcolato.',
+  'margin.unpriced.one': '{n} viaggio senza prezzo: il suo margine non è calcolato.',
   'margin.byCustomer': 'Per cliente',
   'margin.byTrip': 'Per viaggio',
   'margin.trips': 'Viaggi',

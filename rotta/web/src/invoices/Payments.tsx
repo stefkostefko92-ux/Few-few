@@ -59,7 +59,7 @@ export function Payments({ inv }: { inv: Invoice }) {
   const last = inv.payments.at(-1);
   return (
     <Panel className="flex flex-col gap-3 p-5">
-      <h2 className="font-bold">{t('pay.title')}</h2>
+      <h2 className="font-bold">{t('pay.receivedTitle')}</h2>
       <dl className="num grid grid-cols-[1fr_auto] gap-y-1 text-[14px]">
         <dt className="text-ink-3">{t('pay.due')}</dt>
         <dd>{money(inv.dueCents, tag)}</dd>

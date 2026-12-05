@@ -163,6 +163,7 @@ export const bg: Messages = {
   'chat.inactive': 'Деактивиран шофьор: вече не получава съобщения.',
   'chat.retention': 'Съобщенията се изтриват сами след 90 дни.',
   'chat.unread': '{n} непрочетени',
+  'chat.unread.one': '{n} непрочетено',
   'chat.open': 'Пиши на шофьора',
   'chat.sendFailed': 'Съобщението не е изпратено. Опитай пак.',
   'chat.keys': 'Enter изпраща съобщението, Shift+Enter минава на нов ред.',

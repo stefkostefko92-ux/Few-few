@@ -163,6 +163,7 @@ export const en: Messages = {
   'chat.inactive': 'Deactivated driver: no longer receives messages.',
   'chat.retention': 'Messages delete themselves after 90 days.',
   'chat.unread': '{n} unread',
+  'chat.unread.one': '{n} unread',
   'chat.open': 'Write to the driver',
   'chat.sendFailed': 'Message not sent. Try again.',
   'chat.keys': 'Enter sends the message, Shift+Enter starts a new line.',

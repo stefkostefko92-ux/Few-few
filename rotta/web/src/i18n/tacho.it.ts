@@ -25,6 +25,7 @@ export const tachoIt = {
   'tacho.disclaimer':
     'Calcolo indicativo secondo il Reg. (CE) 561/2006, per pianificare: fa fede l’analisi ufficiale del tachigrafo.',
   'tacho.days': '{n} giorni',
+  'tacho.days.one': '{n} giorno',
   'tacho.ok': 'Nessuna possibile infrazione nel periodo.',
   'tacho.infringements': 'Possibili infrazioni',
   'tacho.kind.DRIVING': 'Guida',

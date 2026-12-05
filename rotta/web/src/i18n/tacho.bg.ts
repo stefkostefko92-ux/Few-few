@@ -26,6 +26,7 @@ export const tachoBg: Record<keyof typeof tachoIt, string> = {
   'tacho.disclaimer':
     'Ориентировъчно изчисление по Рег. (ЕО) 561/2006, за планиране: важи официалният анализ на тахографа.',
   'tacho.days': '{n} дни',
+  'tacho.days.one': '{n} ден',
   'tacho.ok': 'Няма възможни нарушения за периода.',
   'tacho.infringements': 'Възможни нарушения',
   'tacho.kind.DRIVING': 'Шофиране',

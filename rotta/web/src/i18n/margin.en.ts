@@ -11,6 +11,7 @@ export const marginEn: Record<keyof typeof marginIt, string> = {
   'margin.margin': 'Margin',
   'margin.percent': 'Margin %',
   'margin.unpriced': '{n} trips without a price: their margin is not calculated.',
+  'margin.unpriced.one': '{n} trip without a price: its margin is not calculated.',
   'margin.byCustomer': 'By customer',
   'margin.byTrip': 'By trip',
   'margin.trips': 'Trips',

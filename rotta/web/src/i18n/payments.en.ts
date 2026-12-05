@@ -4,7 +4,7 @@ import type { paymentsIt } from './payments.it';
 export const paymentsEn: Record<keyof typeof paymentsIt, string> = {
   'nav.carriers': 'Subcontractors',
 
-  'pay.title': 'Payments received',
+  'pay.receivedTitle': 'Payments received',
   'pay.due': 'Due',
   'pay.paid': 'Received',
   'pay.outstanding': 'Outstanding',

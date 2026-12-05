@@ -40,6 +40,7 @@ export const tripsEn: Record<keyof typeof tripsIt, string> = {
     'Drag a trip to another hour, another driver or a day of the week. Drop the orders on the right onto a driver and an hour.',
   'plan.moved': 'Trip moved.',
   'plan.stops': '{n} stops',
+  'plan.stops.one': '{n} stop',
   'trips.title': 'Trips',
   'trips.new': 'New trip',
   'trips.searchScope': 'Search covers the trips in the chosen period.',

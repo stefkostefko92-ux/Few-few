@@ -34,6 +34,7 @@ export const payrollIt = {
   'pay.closeText':
     'Le ore dei dipendenti vengono fissate in un’istantanea con impronta SHA-256. Dopo la chiusura timbrature e rettifiche del mese non si cambiano più; gli autisti ricevono il mese da confermare nell’app.',
   'pay.closed': 'Mese chiuso per {n} autisti.',
+  'pay.closed.one': 'Mese chiuso per {n} autista.',
   'pay.remind':
     'Il mese {month} non è ancora chiuso: va chiuso entro il {date} per il libro unico del lavoro.',
   'pay.csv': 'CSV per il consulente',
@@ -42,6 +43,7 @@ export const payrollIt = {
   'pay.none': 'Nessun autista con ore in questo mese.',
   'pay.warnings': 'Segnalazioni indicative',
   'pay.warnCount': '{n} segnalazioni',
+  'pay.warnCount.one': '{n} segnalazione',
   'pay.warn.OPEN_SHIFT': 'Turno non chiuso',
   'pay.warn.PUNCH_TACHO_MISMATCH': 'App e tachigrafo non coincidono',
   'pay.warn.NEGATIVE_ADJUSTED': 'Rettifica sotto zero',
@@ -156,6 +158,7 @@ export const payrollIt = {
   'pay.err.TACHO_EXPIRED':
     'I dati del tachigrafo di questo mese non ci sono più (395 giorni): la nuova chiusura conterebbe ore incomplete.',
   'pay.closeWarn': 'Nel mese ci sono {n} segnalazioni indicative: controllale prima di chiudere.',
+  'pay.closeWarn.one': 'Nel mese c’è {n} segnalazione indicativa: controllala prima di chiudere.',
   'pay.closeAck': 'Ho controllato le ore e le segnalazioni del mese.',
   'pay.exportBlocked': 'CSV ed Excel si scaricano quando il mese è chiuso per tutti i dipendenti.',
   'pay.otherWeeks': 'Ore presso altri datori di lavoro (dichiarate dall’autista)',

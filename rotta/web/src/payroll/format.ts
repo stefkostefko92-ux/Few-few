@@ -28,6 +28,12 @@ export const shortDay = (iso: string, tag: string): string =>
     new Date(`${iso}T12:00:00Z`),
   );
 
+/** Само денят от седмицата, кратко („mar“) — за заглавието на колоната; числото стои под него. */
+export const weekdayShort = (iso: string, tag: string): string =>
+  new Intl.DateTimeFormat(tag, { weekday: 'short', timeZone: 'UTC' }).format(
+    new Date(`${iso}T12:00:00Z`),
+  );
+
 export const isSunday = (iso: string): boolean => new Date(`${iso}T12:00:00Z`).getUTCDay() === 0;
 
 /** Цветът на клетката по източник; името на източника стои и в текста (не само цвят). */

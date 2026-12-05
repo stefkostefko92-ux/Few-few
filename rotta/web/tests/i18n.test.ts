@@ -25,3 +25,38 @@ test('Bulgarian text is in Cyrillic where it is prose', () => {
   expect(bg['login.title']).toMatch(/[Ѐ-ӿ]/);
   expect(bg['board.empty']).toMatch(/[Ѐ-ӿ]/);
 });
+
+/**
+ * Речникът се сглобява със spread от модулите: ключ в два модула тихо пише върху другия (заглавието на
+ * „Presenze“ стана „Incassi“). Всеки ключ живее в точно един модул или в основния файл.
+ */
+const MODULES = {
+  it: import.meta.glob<Record<string, Record<string, string>>>('../src/i18n/*.it.ts', {
+    eager: true,
+  }),
+  en: import.meta.glob<Record<string, Record<string, string>>>('../src/i18n/*.en.ts', {
+    eager: true,
+  }),
+  bg: import.meta.glob<Record<string, Record<string, string>>>('../src/i18n/*.bg.ts', {
+    eager: true,
+  }),
+};
+const BASE = import.meta.glob<string>('../src/i18n/{it,en,bg}.ts', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+
+test('no key is defined in two dictionary modules', () => {
+  for (const lang of ['it', 'en', 'bg'] as const) {
+    const owners = new Map<string, string[]>();
+    const add = (key: string, file: string) => owners.set(key, [...(owners.get(key) ?? []), file]);
+    for (const [file, mod] of Object.entries(MODULES[lang])) {
+      for (const dict of Object.values(mod)) for (const key of Object.keys(dict)) add(key, file);
+    }
+    const base = BASE[`../src/i18n/${lang}.ts`] ?? '';
+    for (const m of base.matchAll(/^\s+'([\w.-]+)':/gm)) add(m[1]!, `${lang}.ts`);
+    const twice = [...owners].filter(([, files]) => files.length > 1);
+    expect(twice, lang).toEqual([]);
+  }
+});

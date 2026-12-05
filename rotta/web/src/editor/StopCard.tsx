@@ -132,7 +132,7 @@ export function StopCard({
           label={t('editor.country')}
           maxLength={2}
           autoComplete="off"
-          className="uppercase"
+          className="[&_input]:uppercase"
           value={draft.country}
           error={errors.country ? t('company.err.country') : null}
           onChange={(e) => set('country', e.target.value)}

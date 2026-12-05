@@ -29,7 +29,9 @@ const Ctx = createContext<I18nValue | null>(null);
 export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
   const t = useCallback<Translate>(
     (key, vars) => {
-      const text: string = DICTS[locale][key];
+      // Брой 1 взима формата за единствено число, когато я има (`ключ.one`) — „1 giorno“, не „1 giorni“.
+      const dict: Record<string, string> = DICTS[locale];
+      const text = (vars?.n === 1 ? dict[`${key}.one`] : undefined) ?? dict[key] ?? key;
       return vars
         ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`))
         : text;

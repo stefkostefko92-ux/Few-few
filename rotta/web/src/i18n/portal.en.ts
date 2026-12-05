@@ -21,6 +21,7 @@ export const portalEn: Record<keyof typeof portalIt, string> = {
   'import.file': 'CSV file (max 1 MB, 500 rows)',
   'import.tooLarge': 'The file exceeds 1 MB.',
   'import.errors': '{n} errors: fix the file and try again. Nothing was imported.',
+  'import.errors.one': '{n} error: fix the file and try again. Nothing was imported.',
   'import.errorLine': 'Row {line}, {field}: {code}',
   'import.code.DATE': 'invalid date (YYYY-MM-DD or DD/MM/YYYY)',
   'import.code.REQUIRED': 'required',
@@ -37,6 +38,7 @@ export const portalEn: Record<keyof typeof portalIt, string> = {
   'import.code.CUSTOMER_MISMATCH': 'same reference with another customer',
   'import.ready': '{trips} trips with {stops} stops are ready.',
   'import.stops': '{n} stops',
+  'import.stops.one': '{n} stop',
   'import.run': 'Import',
   'import.done': 'Imported {trips} trips with {stops} stops.',
 };

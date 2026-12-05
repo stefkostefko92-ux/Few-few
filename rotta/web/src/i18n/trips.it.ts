@@ -38,6 +38,7 @@ export const tripsIt = {
     'Trascina un viaggio su un’altra ora, un altro autista o un giorno della settimana. Le commesse a destra vanno su un autista e un’ora.',
   'plan.moved': 'Viaggio spostato.',
   'plan.stops': '{n} fermate',
+  'plan.stops.one': '{n} fermata',
   'trips.title': 'Viaggi',
   'trips.new': 'Nuovo viaggio',
   'trips.searchScope': 'La ricerca copre i viaggi del periodo scelto.',

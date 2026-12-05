@@ -23,6 +23,7 @@ export const deliveriesIt = {
   'deliveries.failed': 'Non consegnate: {n} (non contano)',
   'deliveries.checks': 'Verifiche del mese',
   'deliveries.checkCount': '{n} consegne',
+  'deliveries.checkCount.one': '{n} consegna',
   'deliveries.truncated': 'Il mese ha più di 5000 righe: sono mostrate le più recenti.',
   'deliveries.trip': 'Viaggio {ref}',
 };

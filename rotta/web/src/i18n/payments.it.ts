@@ -2,7 +2,7 @@
 export const paymentsIt = {
   'nav.carriers': 'Subvettori',
 
-  'pay.title': 'Incassi',
+  'pay.receivedTitle': 'Incassi',
   'pay.due': 'Dovuto',
   'pay.paid': 'Incassato',
   'pay.outstanding': 'Residuo',

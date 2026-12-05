@@ -91,7 +91,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
 ];
 
 const ITEM =
-  'flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-1.5 md:text-left md:text-[14px]';
+  'flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center text-[11.5px] leading-tight font-semibold md:flex-row md:gap-3 md:px-3 md:py-1.5 md:text-left md:text-[14px] md:[@media(max-height:960px)]:py-0.5';
 const BADGE =
   'num absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-panel';
 
@@ -133,7 +133,7 @@ export function Shell({ live }: { live: boolean }) {
         className="sticky top-0 flex h-dvh w-[92px] shrink-0 flex-col items-stretch overflow-x-hidden overflow-y-auto border-r border-line bg-panel px-2 py-4 md:w-56 md:px-3"
       >
         <div
-          className="mb-4 flex items-center justify-center gap-1.5 md:justify-start md:px-3"
+          className="mb-4 flex items-center justify-center gap-1.5 md:justify-start md:px-3 md:[@media(max-height:960px)]:mb-2"
           title="Rotta"
         >
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
@@ -146,12 +146,16 @@ export function Shell({ live }: { live: boolean }) {
             aria-labelledby={`nav-${g.id}`}
             // На тясна лента групите дели линия, на широка — заглавие; „Account“ стои долу, с изхода.
             className={`flex flex-col gap-0.5 ${i > 0 ? 'border-t border-line pt-2 md:border-t-0 md:pt-0' : ''} ${
-              g.id === 'account' ? 'mt-auto' : i > 0 ? 'mt-2 md:mt-3' : ''
+              g.id === 'account'
+                ? 'mt-auto pt-2'
+                : i > 0
+                  ? 'mt-2 md:mt-3 md:[@media(max-height:960px)]:mt-1.5'
+                  : ''
             }`}
           >
             <p
               id={`nav-${g.id}`}
-              className="sr-only md:not-sr-only md:px-3 md:pb-1 md:text-[12px] md:font-semibold md:text-ink-3"
+              className="sr-only md:not-sr-only md:px-3 md:pb-1 md:text-[12px] md:font-semibold md:text-ink-3 md:[@media(max-height:960px)]:pb-0.5"
             >
               {t(g.label)}
             </p>

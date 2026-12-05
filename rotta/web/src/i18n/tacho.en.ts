@@ -26,6 +26,7 @@ export const tachoEn: Record<keyof typeof tachoIt, string> = {
   'tacho.disclaimer':
     'Indicative calculation under Regulation (EC) 561/2006, for planning: the official tachograph analysis prevails.',
   'tacho.days': '{n} days',
+  'tacho.days.one': '{n} day',
   'tacho.ok': 'No possible infringements in the period.',
   'tacho.infringements': 'Possible infringements',
   'tacho.kind.DRIVING': 'Driving',

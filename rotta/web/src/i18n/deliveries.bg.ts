@@ -23,6 +23,7 @@ export const deliveriesBg: Record<keyof typeof deliveriesIt, string> = {
   'deliveries.failed': 'Недоставени: {n} (не се броят)',
   'deliveries.checks': 'Проверки през месеца',
   'deliveries.checkCount': '{n} доставки',
+  'deliveries.checkCount.one': '{n} доставка',
   'deliveries.truncated': 'Месецът има над 5000 реда: показани са най-новите.',
   'deliveries.trip': 'Курс {ref}',
 };

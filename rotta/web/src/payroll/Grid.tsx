@@ -2,11 +2,11 @@ import { DAY_SOURCES, type Grid as GridData, type GridRow } from '@/api/payroll'
 import { useI18n } from '@/i18n/I18n';
 import { Icon } from '@/ui/Icon';
 import { Chip } from '@/ui/Page';
-import { daysOf, hm, isSunday, shortDay, SOURCE_CLASS, STATUS_TONE } from './format';
+import { daysOf, hm, isSunday, SOURCE_CLASS, STATUS_TONE, weekdayShort } from './format';
 
 /**
  * Решетката шофьори × дни (SPEC инв. 91): работното време на деня, цветът — източникът (с име в подсказката),
- * точката — сигнал за деня. Името отваря месеца на шофьора.
+ * точката — сигнал за деня. Сборовете стоят до името, за да се виждат без хоризонтално превъртане. Името отваря месеца на шофьора.
  */
 export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: GridRow) => void }) {
   const { t, tag } = useI18n();
@@ -23,26 +23,30 @@ export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: Gr
             >
               {t('pay.col.driver')}
             </th>
-            {days.map((d) => (
-              <th
-                key={d}
-                scope="col"
-                className={`min-w-9 px-0.5 py-1.5 text-center text-[11px] font-semibold ${
-                  isSunday(d) ? 'text-danger' : ''
-                }`}
-              >
-                {shortDay(d, tag)}
-              </th>
-            ))}
             <th scope="col" className="px-2 py-1.5 text-right text-[12px] font-semibold">
               {t('pay.col.work')}
             </th>
             <th scope="col" className="px-2 py-1.5 text-right text-[12px] font-semibold">
               {t('pay.col.overtime')}
             </th>
-            <th scope="col" className="px-2 py-1.5 text-left text-[12px] font-semibold">
+            <th
+              scope="col"
+              className="px-2 py-1.5 text-left text-[12px] font-semibold whitespace-nowrap"
+            >
               {t('pay.warnings')}
             </th>
+            {days.map((d) => (
+              <th
+                key={d}
+                scope="col"
+                className={`w-10 min-w-10 px-0.5 py-1.5 text-center text-[11px] leading-tight font-semibold ${
+                  isSunday(d) ? 'text-danger' : ''
+                }`}
+              >
+                <span className="block">{weekdayShort(d, tag)}</span>{' '}
+                <span className="block">{Number(d.slice(8))}</span>
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -67,6 +71,15 @@ export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: Gr
                     </span>
                   </button>
                 </th>
+                <td className="border-t border-line px-2 text-right font-semibold">
+                  {hm(row.totals.workMin) || '0:00'}
+                </td>
+                <td className="border-t border-line px-2 text-right">
+                  {hm(row.totals.overtimeMin)}
+                </td>
+                <td className="border-t border-line px-2 whitespace-nowrap text-ink-2">
+                  {row.warnings.length > 0 && t('pay.warnCount', { n: row.warnings.length })}
+                </td>
                 {days.map((date) => {
                   const d = byDate.get(date);
                   const source = d?.source ?? null;
@@ -115,15 +128,6 @@ export function PayrollGrid({ grid, onOpen }: { grid: GridData; onOpen: (row: Gr
                     </td>
                   );
                 })}
-                <td className="border-t border-line px-2 text-right font-semibold">
-                  {hm(row.totals.workMin) || '0:00'}
-                </td>
-                <td className="border-t border-line px-2 text-right">
-                  {hm(row.totals.overtimeMin)}
-                </td>
-                <td className="border-t border-line px-2 text-ink-2">
-                  {row.warnings.length > 0 && t('pay.warnCount', { n: row.warnings.length })}
-                </td>
               </tr>
             );
           })}

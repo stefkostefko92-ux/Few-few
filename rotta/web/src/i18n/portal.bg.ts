@@ -21,6 +21,7 @@ export const portalBg: Record<keyof typeof portalIt, string> = {
   'import.file': 'CSV файл (до 1 MB, 500 реда)',
   'import.tooLarge': 'Файлът е над 1 MB.',
   'import.errors': '{n} грешки: поправете файла и опитайте пак. Нищо не е внесено.',
+  'import.errors.one': '{n} грешка: поправете файла и опитайте пак. Нищо не е внесено.',
   'import.errorLine': 'Ред {line}, {field}: {code}',
   'import.code.DATE': 'невалидна дата (ГГГГ-ММ-ДД или ДД/ММ/ГГГГ)',
   'import.code.REQUIRED': 'задължително',
@@ -37,6 +38,7 @@ export const portalBg: Record<keyof typeof portalIt, string> = {
   'import.code.CUSTOMER_MISMATCH': 'същата референция с друг клиент',
   'import.ready': 'Готови са {trips} курса с {stops} спирки.',
   'import.stops': '{n} спирки',
+  'import.stops.one': '{n} спирка',
   'import.run': 'Внеси',
   'import.done': 'Внесени са {trips} курса с {stops} спирки.',
 };

@@ -29,6 +29,7 @@ export const commesseIt = {
   'cm.col.state': 'Stato',
   'cm.select': 'Seleziona la commessa {code}',
   'cm.selected': '{n} selezionate',
+  'cm.selected.one': '{n} selezionata',
   'cm.createTrip': 'Crea viaggio',
   'cm.createHint': 'Seleziona le commesse da pianificare per metterle in un nuovo viaggio.',
   'cm.customer': 'Cliente che ordina',
@@ -63,6 +64,7 @@ export const commesseIt = {
   'cm.readOnly.cancelled': 'Commessa annullata: resta solo in archivio.',
   'cm.openTrip': 'Apri il viaggio',
   'cm.stopsCount': '{n} fermate',
+  'cm.stopsCount.one': '{n} fermata',
   'cm.badge': 'Commessa {code}',
   'cm.section': 'Commesse',
   'cm.section.leadNew':

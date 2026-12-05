@@ -71,7 +71,7 @@ test('the grid shows hours by day with source and flags; the admin closes a fini
 
   const cell = screen.getByTitle('Tachigrafo');
   expect(cell).toHaveTextContent('8:30');
-  expect(within(cell).getByLabelText('1 segnalazioni')).toBeInTheDocument();
+  expect(within(cell).getByLabelText('1 segnalazione')).toBeInTheDocument();
   expect(screen.getByText(/entro il 31 dicembre 2026/)).toBeInTheDocument();
   // Един служител е още отворен — файловете за консултанта не се предлагат (сървърът би дал 409).
   expect(screen.queryByRole('link', { name: /CSV per il consulente/ })).toBeNull();
@@ -91,7 +91,7 @@ test('the grid shows hours by day with source and flags; the admin closes a fini
   expect(confirm, 'only after an explicit check').toBeDisabled();
   await user.click(within(dialog).getByRole('checkbox', { name: /Ho controllato le ore/ }));
   await user.click(confirm);
-  expect(await screen.findByText('Mese chiuso per 1 autisti.')).toBeInTheDocument();
+  expect(await screen.findByText('Mese chiuso per 1 autista.')).toBeInTheDocument();
   expect(calls.some((c) => c.key === 'POST /payroll/months/2026-11/close')).toBe(true);
 });
 

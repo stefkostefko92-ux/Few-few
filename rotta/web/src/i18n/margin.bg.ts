@@ -11,6 +11,7 @@ export const marginBg: Record<keyof typeof marginIt, string> = {
   'margin.margin': 'Марж',
   'margin.percent': 'Марж %',
   'margin.unpriced': '{n} курса без цена: маржът им не е изчислен.',
+  'margin.unpriced.one': '{n} курс без цена: маржът му не е изчислен.',
   'margin.byCustomer': 'По клиент',
   'margin.byTrip': 'По курс',
   'margin.trips': 'Курсове',

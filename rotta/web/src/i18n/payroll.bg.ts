@@ -36,6 +36,7 @@ export const payrollBg: Record<keyof typeof payrollIt, string> = {
   'pay.closeText':
     'Часовете на служителите се записват в снимка с отпечатък SHA-256. След затварянето отметките и поправките за месеца не се променят; шофьорите получават месеца за потвърждение в приложението.',
   'pay.closed': 'Месецът е затворен за {n} шофьори.',
+  'pay.closed.one': 'Месецът е затворен за {n} шофьор.',
   'pay.remind':
     '{month} още не е затворен: трябва да се затвори до {date} за трудовата книга (Libro unico del lavoro).',
   'pay.csv': 'CSV за консултанта',
@@ -44,6 +45,7 @@ export const payrollBg: Record<keyof typeof payrollIt, string> = {
   'pay.none': 'Няма шофьори с часове през този месец.',
   'pay.warnings': 'Ориентировъчни сигнали',
   'pay.warnCount': '{n} сигнала',
+  'pay.warnCount.one': '{n} сигнал',
   'pay.warn.OPEN_SHIFT': 'Незатворена смяна',
   'pay.warn.PUNCH_TACHO_MISMATCH': 'Приложението и тахографът се разминават',
   'pay.warn.NEGATIVE_ADJUSTED': 'Поправка под нулата',
@@ -157,6 +159,7 @@ export const payrollBg: Record<keyof typeof payrollIt, string> = {
   'pay.err.TACHO_EXPIRED':
     'Данните от тахографа за този месец вече ги няма (395 дни): новото затваряне би броило непълни часове.',
   'pay.closeWarn': 'В месеца има {n} ориентировъчни сигнала: провери ги, преди да затвориш.',
+  'pay.closeWarn.one': 'В месеца има {n} ориентировъчен сигнал: провери го, преди да затвориш.',
   'pay.closeAck': 'Проверих часовете и сигналите за месеца.',
   'pay.exportBlocked': 'CSV и Excel се свалят, когато месецът е затворен за всички служители.',
   'pay.otherWeeks': 'Часове при други работодатели (обявени от шофьора)',

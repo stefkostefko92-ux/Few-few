@@ -36,6 +36,7 @@ export const payrollEn: Record<keyof typeof payrollIt, string> = {
   'pay.closeText':
     'Employees’ hours are fixed in a snapshot with a SHA-256 fingerprint. After closing, the month’s punches and adjustments can no longer change; drivers get the month to confirm in the app.',
   'pay.closed': 'Month closed for {n} drivers.',
+  'pay.closed.one': 'Month closed for {n} driver.',
   'pay.remind':
     '{month} is not closed yet: close it by {date} for the payroll register (Libro unico del lavoro).',
   'pay.csv': 'CSV for the consultant',
@@ -44,6 +45,7 @@ export const payrollEn: Record<keyof typeof payrollIt, string> = {
   'pay.none': 'No driver has hours this month.',
   'pay.warnings': 'Indicative flags',
   'pay.warnCount': '{n} flags',
+  'pay.warnCount.one': '{n} flag',
   'pay.warn.OPEN_SHIFT': 'Shift not ended',
   'pay.warn.PUNCH_TACHO_MISMATCH': 'App and tachograph differ',
   'pay.warn.NEGATIVE_ADJUSTED': 'Adjustment below zero',
@@ -157,6 +159,7 @@ export const payrollEn: Record<keyof typeof payrollIt, string> = {
   'pay.err.TACHO_EXPIRED':
     'This month’s tachograph data is gone (395 days): a new closing would count incomplete hours.',
   'pay.closeWarn': 'The month has {n} indicative warnings: check them before closing.',
+  'pay.closeWarn.one': 'The month has {n} indicative warning: check it before closing.',
   'pay.closeAck': 'I have checked the month’s hours and warnings.',
   'pay.exportBlocked': 'CSV and Excel download once the month is closed for every employee.',
   'pay.otherWeeks': 'Hours with other employers (declared by the driver)',

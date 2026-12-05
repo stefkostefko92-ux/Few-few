@@ -40,6 +40,7 @@ export const tripsBg: Record<keyof typeof tripsIt, string> = {
     'Плъзнете курс към друг час, друг шофьор или ден от седмицата. Поръчките вдясно се пускат върху шофьор и час.',
   'plan.moved': 'Курсът е преместен.',
   'plan.stops': '{n} спирки',
+  'plan.stops.one': '{n} спирка',
   'trips.title': 'Курсове',
   'trips.new': 'Нов курс',
   'trips.searchScope': 'Търсенето обхваща курсовете в избрания период.',

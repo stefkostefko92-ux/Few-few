@@ -24,6 +24,7 @@ export const deliveriesEn: Record<keyof typeof deliveriesIt, string> = {
   'deliveries.failed': 'Not delivered: {n} (not counted)',
   'deliveries.checks': 'Checks this month',
   'deliveries.checkCount': '{n} deliveries',
+  'deliveries.checkCount.one': '{n} delivery',
   'deliveries.truncated': 'The month has more than 5000 rows: the most recent are shown.',
   'deliveries.trip': 'Trip {ref}',
 };
