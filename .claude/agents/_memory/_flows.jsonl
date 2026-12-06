@@ -1235,3 +1235,5 @@
 {"t":"handoff","ts":"2026-12-06T09:25:37.585Z","id":"r7748d5c3","from":"hromadjiyata","to":"kodadjiyata","status":"има бележки","run":"de202ead"}
 {"t":"start","ts":"2026-12-06T09:32:59.626Z","id":"r52092ee6","flow":"авто","lead":"pravniyat-razbirach","auto":true}
 {"t":"handoff","ts":"2026-12-06T09:32:59.626Z","id":"r52092ee6","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"47ac170c"}
+{"t":"start","ts":"2026-12-06T10:38:38.803Z","id":"r9ec2db8b","flow":"авто","lead":"hromadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-06T10:38:38.803Z","id":"r9ec2db8b","from":"hromadjiyata","to":"оркестратор","status":"наред","run":"c4fcb27b"}
