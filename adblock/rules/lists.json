@@ -26,6 +26,45 @@
   "cosmetic": 0
  },
  {
+  "id": "ag-base",
+  "group": "general",
+  "default": "on",
+  "delivery": "bundled",
+  "langs": [],
+  "title": "AdGuard Base filter",
+  "license": "GPL-3.0",
+  "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+  "ruleset": true,
+  "network": 2000,
+  "cosmetic": 53393
+ },
+ {
+  "id": "ag-base-more",
+  "group": "general",
+  "default": "off",
+  "delivery": "bundled",
+  "langs": [],
+  "title": "AdGuard Base filter (more network rules)",
+  "license": "GPL-3.0",
+  "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+  "ruleset": true,
+  "network": 6995,
+  "cosmetic": 0
+ },
+ {
+  "id": "ag-social",
+  "group": "general",
+  "default": "on",
+  "delivery": "bundled",
+  "langs": [],
+  "title": "AdGuard Social Media filter",
+  "license": "GPL-3.0",
+  "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+  "ruleset": true,
+  "network": 612,
+  "cosmetic": 25450
+ },
+ {
   "id": "focus-social",
   "group": "focus",
   "default": "off",
@@ -172,7 +211,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 6143,
-  "cosmetic": 9490
+  "cosmetic": 9551
  },
  {
   "id": "reg-cs",
@@ -248,7 +287,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 4931,
-  "cosmetic": 5295
+  "cosmetic": 5356
  },
  {
   "id": "reg-el",
@@ -394,7 +433,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 2022,
-  "cosmetic": 14051
+  "cosmetic": 14239
  },
  {
   "id": "reg-ko",
@@ -504,7 +543,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 5302,
-  "cosmetic": 14477
+  "cosmetic": 14734
  },
  {
   "id": "reg-es",
@@ -523,7 +562,7 @@
   "homepage": "https://easylist.to/",
   "ruleset": true,
   "network": 1680,
-  "cosmetic": 7827
+  "cosmetic": 7835
  },
  {
   "id": "reg-sl",
@@ -583,7 +622,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 1502,
-  "cosmetic": 10349
+  "cosmetic": 10354
  },
  {
   "id": "reg-uk",
@@ -598,7 +637,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 2660,
-  "cosmetic": 3410
+  "cosmetic": 3447
  },
  {
   "id": "reg-vi",

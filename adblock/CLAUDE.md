@@ -334,6 +334,14 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   винаги `build_scriptlets.mjs` (uBO листът се сменя). Един
   невалиден `urlFilter` проваля ЦЕЛИЯ ruleset в Chrome — `tests/rules.test.mjs` и
   реалното зареждане в browser теста го пазят.
+- **AdGuard Base + Social (6.2.3):** `ag-base` (вариантът `2_without_easylist.txt` — НЕ `2.txt`: EasyList вече е наш) и `ag-social`,
+  група `general`, `default: on`, GPL-3.0; заглавията в Настройки са данни на каталога (не `messages.json`). Билдът ги дедуплицира спрямо
+  включените по подразбиране рулсети (`dedupe`), реже мрежовата част до `netCap` (2000) за `list_ag-base`, а остатъкът отива в
+  `list_ag-base-more` (`default: off`, `splitTo`). **Бюджетът е твърд:** по подразбиране ≤ 27 000 и с най-голямата регионална ≤ 29 900
+  (`tests/rules.test.mjs`) — ако седмичният билд го наруши, смалява се `netCap`, не се маха гейтът. Козметика: само `##`, процедурен
+  оператор във `:has(...)` се пропуска (content.js не го изпълнява); `AG_COSMETIC_DENY` държи един ред, твърде широк за нас. Scriptlet-ите
+  им са във ВЪТРЕШНИЯ файл на uBO (`scriptlets/list_ubo.txt`) и следват превключвателя на uBO листа. Никога „AdGuard“ в листинга/сайта, лого или
+  „от/одобрено от AdGuard“ (само бележки и docs); `tests/adguard.test.mjs`.
 - **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти — твърдим
   броя ЕЗИЦИ, гейт в `tests/store.test.mjs`; магазинът показва 63, защото af, be, bs, cy, gl, is, kk, km, mn,
   zu не са в листинга му — Chrome пак ги ползва), всеки с пълни ключове и същите `$1` плейсхолдъри

@@ -430,7 +430,8 @@ function convertCosmetic(text) {
     else continue;
     const i = line.indexOf(sep);
     const domPart = line.slice(0, i);
-    const sel = line.slice(i + sep.length).trim();
+    // `:contains(…)` is uBO's (and AdGuard's) older name for `:has-text(…)` — the same test, regexes included
+    const sel = line.slice(i + sep.length).trim().replace(/:contains\(/g, ":has-text(");
     if (!cssSafe(sel) || !selectorTextOk(sel)) continue;
     if (target === "proc" && !PROC_OK.test(sel)) continue;
     if (sel.includes("+js(") || sel.includes("#$#")) continue;

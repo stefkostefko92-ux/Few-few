@@ -2,6 +2,28 @@
 
 ## Непубликувано
 
+**AdGuard Base и AdGuard Social Media — вградени, включени по подразбиране (пакет 2 от одита, 6.2.3)**
+
+- **Два нови списъка** в „Филтър-листи“ (`tools/lists.json`: `ag-base`, `ag-social`, група `general`; имената са данни на каталога —
+  нов UI низ не е нужен, 73-те `_locales` не се пипат). GPL-3.0; блокове в `THIRD_PARTY_NOTICES.txt` (Source, Retrieved, SHA-256,
+  Exact copy, Authors: AdGuard), `docs/LICENSES.md`. Base е вариантът **без EasyList** (`2_without_easylist.txt`, проверен на живо),
+  затова EasyList не се дублира; без лого и без „от AdGuard“ в листинга (`tests/adguard.test.mjs`).
+- **Бюджет (числа от билда 2026-12-06):** Base 9538 мрежови правила − 543 дубликата на вече включени (EasyList/EasyPrivacy/uBO/наши) =
+  8995 → **2000 по подразбиране** (`list_ag-base`: блокове върху хост, трето лице първо; изключенията и блок, повторен от
+  изключение, не тръгват сами) + **6995** в `list_ag-base-more`, изключен по подразбиране. Social 615 − 3 = **612**, всички включени.
+  Включени по подразбиране: 13 440 (манифест) + 7 046 (uBO) + 4 (Peter Lowe) + 2 000 + 612 = **23 102 от 30 000** (≥ 3 000 свободни; 6 898
+  всъщност), а с най-голямата регионална (zh 6 143) 29 245 (резерв 755). Тавана пази `tests/rules.test.mjs`. Декларирани рулсети 52 от 100.
+- **Козметика (не е DNR, винаги включена):** Base 53 393, Social 25 450 селектора (минус вече покритите от EasyList; без нащрек
+  `reddit.com##div[data-before-content]`, който скрива всеки такъв div). **583 + 267 реда с процедурен оператор във `:has(...)`** (напр.
+  LinkedIn „Sponsored“ на 40 езика) content.js не изпълнява — пропуснати и преброени от билда. `:contains(...)` се чете като `:has-text(...)`
+  (само в `convertCosmetic`; EasyList/uBO не се променят). Не-ASCII (193 реда) минават през `selectorTextOk`.
+- **Scriptlet-и:** `ublock` вариантът на AdGuard е вече с `##+js` — минават през същия билд и валидатор като uBO (4 431 реда → 4 282 нови приети;
+  общо 13 643 от uBO + AdGuard, преди 9 361; редовете за `youtube.com`/`www.youtube.com` не се вземат — youtube_main.js, виж `youtube.browser.mjs`). Данните са в `scriptlets/list_ubo.txt` и се включват/изключват с листа **uBO**, не с
+  AdGuard-листите. `#%#` няма в `ublock` варианта.
+- **Тестове:** `tests/adguard.test.mjs`; `tests/browser/adguard.browser.mjs` — фикстури през `page.route` без мрежа за Reddit
+  (`shreddit-comment-tree-ad`), Amazon (`sponsoredProducts`), LinkedIn (`data-sponsored-sequence-number`, `data-is-sponsored`), Bing
+  (`.mmaAdCard`) и Social; контролни елементи остават видими.
+
 **Листи, козметика на X и канарче за Twitch (одит 2026-12-06)**
 
 - **X/Twitter „Promoted“ и всички многоезични `:has-text(/…Реклама|プロモーション…/)`:** конверторът изхвърляше всеки

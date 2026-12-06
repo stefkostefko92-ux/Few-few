@@ -211,6 +211,8 @@ function listRow(e) {
   if (txt) {
     title.textContent = L(txt[0], txt[1]);
     sub.textContent = L(txt[2], txt[3]);
+  } else if (!(e.langs || []).length) {
+    title.textContent = e.title; // a general list outside the translated set (AdGuard Base / Social): its own name, not translated
   } else {
     const names = (e.langs || []).slice(0, 4).map(langName);
     const t = names.join(", ") + ((e.langs || []).length > 4 ? "…" : "");
@@ -272,7 +274,7 @@ function renderLists() {
     err.hidden = !res.error;
     err.textContent = res.error ? L("opt_lists_error", "Chrome refused this combination of lists (" + res.error + "). Turn some off.", [res.error]) : "";
     const byGroup = { core: [], regional: [], focus: [] };
-    for (const e of res.lists) (byGroup[e.group] || []).push(e);
+    for (const e of res.lists) (byGroup[e.group === "general" ? "core" : e.group] || []).push(e);
     const rank = (e) => (e.defaultOn || e.langMatch ? 1 : 0);
     byGroup.regional.sort((a, b) => (rank(b) - rank(a)) || langName(a.langs[0]).localeCompare(langName(b.langs[0]), UI_LANG));
     for (const [g, id] of [["core", "listsCore"], ["regional", "listsRegional"], ["focus", "listsFocus"]]) {

@@ -182,7 +182,7 @@ const CATALOG_TEXT = new Map();
 const CATALOG_ERR = new Map();
 {
   const catalog = JSON.parse(readFileSync(join(ROOT, "tools", "lists.json"), "utf8")).lists;
-  await Promise.all(catalog.filter((e) => e.delivery === "bundled").map(async (e) => {
+  await Promise.all(catalog.filter((e) => e.delivery === "bundled" && !e.splitTo_of).map(async (e) => {
     try { CATALOG_TEXT.set(e.id, await listText(e)); } catch (err) { CATALOG_ERR.set(e.id, err.message); }
   }));
   for (const t of [el, ep, ...catalog.filter((e) => e.group === "core").map((e) => CATALOG_TEXT.get(e.id) || "")])
@@ -190,6 +190,7 @@ const CATALOG_ERR = new Map();
   console.log(`badfilter: ${BADFILTER.size} реда от основните листи`);
 }
 
+let BASE_COSMETIC = null; // EasyList + EasyPrivacy cosmetics, set in the cosmetic block above
 const counts = {};
 
 for (const [key, text] of [["easylist", el], ["easyprivacy", ep]]) {
@@ -237,6 +238,7 @@ if (uh === null) {
     for (const s of set) a.specific.get(d).add(s);
   }
 
+  BASE_COSMETIC = { generic: a.generic, specific: a.specific };
   const gen = [...a.generic].sort();
   writeFileSync(join(OUT, "cosmetic_generic.css"), genericCss(gen));
 
@@ -265,8 +267,48 @@ if (uh === null) {
 const CATALOG = JSON.parse(readFileSync(join(ROOT, "tools", "lists.json"), "utf8")).lists;
 const LIST_PATTERN_CAP = 12000;
 
+// AdGuard Base / Social (6.2.3) overlap EasyList, uBO and our own rules. A rule that is already in an
+// enabled-by-default ruleset (same action + condition, only the id differs) is dropped from them, so the
+// Chrome rule budget buys NEW rules. Only entries with `dedupe: true` are filtered; every default list
+// registers its rules here, in catalog order.
+const ruleKey = (r) => JSON.stringify({ priority: r.priority, action: r.action, condition: r.condition });
+const DEDUPE_NET = new Set();
+for (const f of ["ad_rules", "youtube_rules", "removeparam", "surrogates", "headers", "privacy", "gpc", "easylist", "easyprivacy"]) {
+  const p = [join(OUT, "rules", f + ".json"), join(ROOT, "rules", f + ".json")].find((x) => existsSync(x));
+  if (p) for (const r of JSON.parse(readFileSync(p, "utf8"))) DEDUPE_NET.add(ruleKey(r));
+}
+// Network rules of a `netCap` list: the first `netCap` go to the default-on ruleset (block/redirect on a
+// host, third-party first — the ones that block a known ad/social server), the rest to its `splitTo`
+// ruleset, off by default. Exceptions never ride alone: an allow rule stays with the blocks it may except,
+// and a block whose pattern some allow rule repeats goes to the rest together with that rule.
+function splitByCap(rules, cap) {
+  const allowPats = new Set(rules.filter((r) => r.action.type === "allow" || r.action.type === "allowAllRequests").map((r) => r.condition.urlFilter).filter(Boolean));
+  const tier = (r) => {
+    const c = r.condition;
+    if (r.action.type !== "block" && r.action.type !== "redirect") return 9;
+    if (c.urlFilter && allowPats.has(c.urlFilter)) return 9;
+    if (c.requestDomains && !c.initiatorDomains) return 0;
+    if (c.initiatorDomains || c.excludedInitiatorDomains) return 3;
+    if (c.urlFilter && c.urlFilter.startsWith("||")) return c.domainType === "thirdParty" ? 1 : 2;
+    return 4;
+  };
+  const order = rules.map((r, i) => [tier(r), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const first = new Set(order.filter((o) => o[0] < 9).slice(0, cap).map((o) => o[1]));
+  const keep = [], rest = [];
+  rules.forEach((r, i) => (first.has(i) ? keep : rest).push(r));
+  const renumber = (a) => a.map((r, i) => ({ ...r, id: i + 1 }));
+  return { keep: renumber(keep), rest: renumber(rest) };
+}
+// Selectors an AdGuard list carries that are too broad for us (one bare attribute on a whole site).
+// content.js runs `css:op(arg)` chains, not a procedural operator INSIDE `:has(...)` (`div:has(> h4:has-text(Ad))`):
+// AdGuard writes many rows that way. They would only throw in querySelectorAll, so they are left out and counted.
+const PROC_IN_HAS = /:has\((?:[^()]|\([^()]*\))*:(?:has-text|matches-css|matches-attr|matches-path|matches-media|matches-prop|watch-attr|min-text-length|upward|xpath|remove-attr|remove-class|remove|style)\(/;
+const AG_COSMETIC_DENY = new Set(["reddit.com\u0000div[data-before-content]"]);
+
 const listCatalog = [];
 const manifestRulesets = [];
+const SCRIPTLET_LISTS = new Set(["ubo", "ag-base", "ag-social"]); // uBO syntax (`##+js`): the AdGuard `ublock` builds are already in it
+const SCRIPTLET_PARTS = [];
 for (const entry of CATALOG) {
   const meta = {
     id: entry.id, group: entry.group, default: entry.default, delivery: entry.delivery,
@@ -286,12 +328,33 @@ for (const entry of CATALOG) {
   if (entry.format === "hosts") text = hostsToAbp(text);
   PATTERN_CAP["list_" + entry.id] = LIST_PATTERN_CAP;
   const conv = convertList(text, "list_" + entry.id, entry.group === "core");
-  const rules = narrowBaitRedirects(conv.rules), skipped = conv.skipped;
+  let rules = narrowBaitRedirects(conv.rules);
+  const skipped = conv.skipped;
+  let deduped = 0, moreRules = null;
+  if (entry.dedupe) {
+    const before = rules.length;
+    rules = rules.filter((r) => !DEDUPE_NET.has(ruleKey(r))).map((r, i) => ({ ...r, id: i + 1 }));
+    deduped = before - rules.length;
+    if (entry.netCap && rules.length > entry.netCap) ({ keep: rules, rest: moreRules } = splitByCap(rules, entry.netCap));
+  }
+  if (entry.default === "on" || entry.dedupe) for (const r of rules) DEDUPE_NET.add(ruleKey(r));
   for (const b of ownBad) BADFILTER.delete(b);
   // A list with no network rules (built-in selectors) gets no ruleset at all.
   meta.ruleset = rules.length > 0;
   if (meta.ruleset) writeFileSync(join(OUT, "rules", `list_${entry.id}.json`), JSON.stringify(rules));
   const cos = convertCosmetic(text);
+  let nestedProc = 0;
+  if (entry.dedupe && BASE_COSMETIC) {
+    // already hidden by EasyList/EasyPrivacy (always on) — and the too-broad ones (AG_COSMETIC_DENY)
+    for (const s of [...cos.generic]) if (BASE_COSMETIC.generic.has(s)) cos.generic.delete(s);
+    for (const [d, set] of cos.specific) {
+      for (const s of [...set]) {
+        if (PROC_IN_HAS.test(s)) { nestedProc++; set.delete(s); }
+        else if (AG_COSMETIC_DENY.has(d + "\u0000" + s) || (BASE_COSMETIC.specific.get(d) || new Set()).has(s)) set.delete(s);
+      }
+      if (!set.size) cos.specific.delete(d);
+    }
+  }
   const spec = {}, unh = {};
   for (const d of [...cos.specific.keys()].sort()) spec[d] = [...cos.specific.get(d)].sort();
   for (const d of [...cos.unhide.keys()].sort()) unh[d] = [...cos.unhide.get(d)].sort();
@@ -305,7 +368,7 @@ for (const entry of CATALOG) {
   // bakes them into scriptlets/main_ubo.js (registered only on those hosts).
   // Global directives and `#@#+js` exceptions are left out: a global one would
   // have to run on every site, and an exception must cancel its host's entry.
-  if (entry.id === "ubo") {
+  if (SCRIPTLET_LISTS.has(entry.id)) {
     const js = [], exc = new Set();
     for (let line of text.split("\n")) {
       line = line.trim();
@@ -313,8 +376,10 @@ for (const entry of CATALOG) {
       if (e > 0) { for (const h of line.slice(0, e).split(",")) exc.add(h.trim().toLowerCase() + "\u0000" + line.slice(e + 3)); continue; }
       const i = line.indexOf("##+js(");
       if (i <= 0 || line.startsWith("!")) continue;
+      // www.youtube.com is ours (youtube_main.js): a `youtube.com` row from AdGuard would reach it through the host chain
+      // and hook ytInitialPlayerResponse a second time (tests/browser/youtube.browser.mjs failed with it).
       const hosts = line.slice(0, i).split(",").map((h) => h.trim().toLowerCase())
-        .filter((h) => h && !exc.has(h + "\u0000" + line.slice(i + 2)));
+        .filter((h) => h && !exc.has(h + "\u0000" + line.slice(i + 2)) && !(entry.id !== "ubo" && (h === "youtube.com" || h === "www.youtube.com")));
       if (hosts.length) js.push(hosts.join(",") + line.slice(i));
     }
     const kept = js.filter((l) => { const i = l.indexOf("##+js("); return !l.slice(0, i).split(",").some((h) => exc.has(h + "\u0000" + l.slice(i + 2))); });
@@ -337,16 +402,33 @@ for (const entry of CATALOG) {
       const [h, d] = k.split("\u0000");
       for (const sub of hostsOf.get(d) || []) if (sub.endsWith("." + h)) excLines.push(sub + "#@#" + d);
     }
-    writeFileSync(join(OUT, "scriptlets", "list_ubo.txt"),
-      "! GENERATED by tools/build_filters.mjs from the uBlock Origin filters (GPL-3.0) — DATA, not code.\n" + [...new Set(kept)].concat(excLines.sort()).join("\n") + "\n");
-    console.log(`ubo scriptlets: ${kept.length} директиви → scriptlets/list_ubo.txt`);
+    SCRIPTLET_PARTS.push({ id: entry.id, lines: [...new Set(kept)].concat(excLines.sort()), n: kept.length });
+    console.log(`${entry.id} scriptlets: ${kept.length} директиви → scriptlets/list_ubo.txt`);
   }
+  if (moreRules && moreRules.length) {
+    const mid = entry.splitTo;
+    writeFileSync(join(OUT, "rules", `list_${mid}.json`), JSON.stringify(moreRules));
+    writeFileSync(join(OUT, "rules", `cosmetic_${mid}.json`), JSON.stringify({ css: "", specific: {}, unhide: {}, genericHide: [] }));
+    manifestRulesets.push({ id: "list_" + mid, enabled: false, path: `rules/list_${mid}.json` });
+    counts["list_" + mid] = moreRules.length;
+    console.log(`${mid}: ${moreRules.length} DNR правила (остатъкът на ${entry.id} над ${entry.netCap}), изключен по подразбиране`);
+  }
+  if (deduped) console.log(`${entry.id}: ${deduped} дубликата на вече включени правила махнати; ${nestedProc} козметични с процедурен оператор във :has() пропуснати (content.js не ги изпълнява)`);
   meta.network = rules.length;
   meta.cosmetic = gen.length + Object.values(spec).reduce((n, v) => n + v.length, 0);
   listCatalog.push(meta);
+  if (moreRules && moreRules.length) {
+    const sp = CATALOG.find((x) => x.id === entry.splitTo);
+    listCatalog.push({ id: sp.id, group: sp.group, default: sp.default, delivery: "bundled", langs: [], title: sp.title, license: sp.license, homepage: sp.homepage, ruleset: true, network: moreRules.length, cosmetic: 0 });
+  }
   if (meta.ruleset) manifestRulesets.push({ id: "list_" + entry.id, enabled: false, path: `rules/list_${entry.id}.json` });
   counts["list_" + entry.id] = rules.length;
   console.log(`${entry.id}: ${rules.length} DNR правила, ${meta.cosmetic} козметични (пропуснати ${skipped})`);
+}
+if (SCRIPTLET_PARTS.length) {
+  writeFileSync(join(OUT, "scriptlets", "list_ubo.txt"),
+    "! GENERATED by tools/build_filters.mjs from the uBlock Origin filters, AdGuard Base and AdGuard Social Media (all GPL-3.0) — DATA, not code.\n" +
+    [...new Set(SCRIPTLET_PARTS.flatMap((p) => p.lines))].join("\n") + "\n");
 }
 writeFileSync(join(OUT, "rules", "lists.json"), JSON.stringify(listCatalog, null, 1) + "\n");
 
@@ -378,7 +460,7 @@ const SOURCES_URL = "https://adblock.carbonstealth.eu/sources/";
 if (OUT === ROOT) {
   const sha = (t) => (t ? createHash("sha256").update(t).digest("hex") : "n/a");
   const day = new Date().toISOString().slice(0, 10);
-  const bundled = CATALOG.filter((e) => e.delivery === "bundled" && !e.selectors);
+  const bundled = CATALOG.filter((e) => e.delivery === "bundled" && !e.selectors && !e.splitTo_of);
   const srcDir = join(ROOT, "server", "sources");
   mkdirSync(srcDir, { recursive: true });
   const archived = new Set();
@@ -436,7 +518,7 @@ if (OUT === ROOT) {
     ...(uh === null && keptUrlhaus.length > 1
       ? [...keptUrlhaus, ...urlhausNote]
       : block("URLhaus (abuse.ch)", "abuse.ch Terms of Use, with an Auth-Key (not CC0)", ["licenses/abuse.ch-URLhaus-terms.txt"], "https://urlhaus.abuse.ch/", [URLHAUS_EXPORT], uh, null, false)),
-    ...bundled.flatMap((e) => block(e.title, e.license, licenceFiles(e), e.homepage, e.urls || [], RAW_TEXT.get(e.id), e.copyright)),
+    ...bundled.flatMap((e) => block(e.title, e.license, licenceFiles(e), e.authors || e.homepage, e.urls || [], RAW_TEXT.get(e.id), e.copyright)),
     ...(oldWho ? [...oldWho.split("\n"), ""] : []),
     "Not bundled — your browser downloads these from their authors only when you turn",
     "them on, and converts them on your device:",
