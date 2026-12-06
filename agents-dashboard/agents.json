@@ -12997,7 +12997,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 247
+        "lessons": 249
       },
       "evolution": [
         {
@@ -13431,9 +13431,20 @@
           "date": "2026-12-06",
           "event": "v23.2 — учене",
           "detail": "Научи: tools/perf_memory.mjs е бимодален по колоната на процеса на разширението (78 или 100 MB… (+1 още)"
+        },
+        {
+          "version": "23.4.0",
+          "date": "2026-12-06",
+          "event": "v23.4 — учене",
+          "detail": "Научи: content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-06",
+          "type": "learning",
+          "summary": "Научи: „content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P…\" (+1 още)"
+        },
         {
           "date": "2026-12-06",
           "type": "learning",
