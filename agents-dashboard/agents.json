@@ -12997,7 +12997,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 241
+        "lessons": 242
       },
       "evolution": [
         {
@@ -13413,9 +13413,20 @@
           "date": "2026-12-06",
           "event": "v22.6 — учене",
           "detail": "Научи: build_filters/abp2dnr.convertCosmetic мълчаливо изхвърля козметичен селектор с не-ASCII… (+1 още)"
+        },
+        {
+          "version": "22.7.0",
+          "date": "2026-12-06",
+          "event": "v22.7 — учене",
+          "detail": "Научи: Twitch канарче от 2026-12-06 — без разширението плейърът пуска 2 worker-а със amazon-iv…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-06",
+          "type": "learning",
+          "summary": "Научи: „Twitch канарче от 2026-12-06 — без разширението плейърът пуска 2 worker-а със amazon-iv…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-06",
           "type": "learning",
