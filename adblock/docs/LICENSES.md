@@ -73,3 +73,13 @@ apstag.js, noop.js, 1x1.gif) са **наши собствени clean-room ми�
 на публично документираните API-та (Google Publisher Tag, AdSense, Analytics,
 Amazon apstag). НЕ са копие на uBlock Origin's GPL redirect ресурси — написани са
 от нулата, за да не носят чужд копилефт лиценз в собственическия код на разширението (от 2026-12-01 разширението не е open source).
+
+## Инструментите за преобразуване — MIT (решение на собственика, 2026-12-06)
+
+Само `lib/abp2dnr.js`, `tools/build_filters.mjs` и `tools/generic_css.mjs` са под MIT
+(`licenses/MIT-conversion-tools.txt`, SPDX заглавка във всеки файл, изключение в `LICENSE`, изречение в
+`THIRD_PARTY_NOTICES.txt`). Причината е GPL-3.0 §6: вградените GPL листи (EasyList, uBO…) се
+разпространяват в преобразуван вид, а Corresponding Source на преобразуването са точно тези три скрипта —
+те трябва да са достъпни под съвместим лиценз. Разширението остава собственическо и **не е open source**;
+това не се рекламира никъде (`tests/licence.test.mjs` пази MIT само на тези места). Правна проверка от
+2026-12-06; обща информация, не е правен съвет.

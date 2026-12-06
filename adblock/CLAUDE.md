@@ -174,7 +174,8 @@ PW_ROOT=$(npm root -g) npm run test:browser   # реален Chromium: cookies.j
 PW_ROOT=$(npm root -g) npm run landing:assets # server/*.webp: бранд щитът + РЕАЛНИЯТ popup (след промяна на popup/версия)
 PW_ROOT=$(npm root -g) node tools/perf_speedtest.mjs [--old <разархивиран zip>]  # цена на главната нишка (Speedtest-подобно); след промяна в content scripts/CSS
 node tools/build_scriptlets.mjs --check       # scriptlets/main.js свеж спрямо list.txt
-bash tools/package.sh                         # билд + самопроверка на пакета
+bash tools/package.sh                         # билд + самопроверка на пакета; пада, ако вградена листа е по-стара от 14 дни (tools/lists_age.mjs; URLhaus — предупреждение, 90 дни — отказ)
+PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание, ръчно, на живо: worker-ът на плейъра още има amazon-ivs-wasmworker и нашата обвивка го подменя; twitchWorker чисти жив рекламен плейлист (изход 3 = не е имало реклама — пусни пак). Не е в CI
 ```
 
 ## Инварианти (не чупи)
@@ -269,7 +270,8 @@ bash tools/package.sh                         # билд + самопровер�
   един опит „както е“; засядане — с формите и после заявки както са, без нов опит. След опит в плейлист плейлистът се връща.
   **Вграденият `ytInitialPlayerResponse` (пълно зареждане)** го чисти `youtube_main` при присвояване (неприсвоен
   капан се маха при DOMContentLoaded) — правилата на uBO
-  за `www.youtube.com` НЕ тичат (двигателят търси правилата по хоста без „www.“ — отделен дефект, 21 www-ключа) и на
+  за `www.youtube.com` се махат нарочно още при билда (`OWN_HOSTS` в tools/build_scriptlets.mjs — `youtube_main.js`
+  върши тяхната работа; от 6.2.0 двигателят иначе намира www-ключовете през `hostChain`, 20 такива днес) и на
   Basic изобщо ги няма. „abnormality“ колбекът (иглата е сглобена, за да не я съдържа нашата функция) не тича. Аварийни стопове —
   `youtube.noShapes` / `youtube.noSsapJump` (булеви). **Изключение от „никога googlevideo“:** само фалшивата заявка с
   `expire` в миналото — динамично правило 69998 от днешната дата (`fakeGvRule`, опреснява се на 12 ч), НИКОГА фиксиран

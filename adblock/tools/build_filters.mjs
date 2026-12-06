@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Carbon Stealth VCC
 // Билд на статичните рулсети от публичните листи (dev-only, не влиза в пакета).
 //
 //   node tools/build_filters.mjs [--local <dir>] [--out <dir>] [--report]
@@ -17,7 +19,7 @@
 // ~100k ABP реда се събират в бюджета от 30 000 статични правила на Chrome.
 //
 // Лицензи: EasyList/EasyPrivacy © The EasyList authors (GPLv3 / CC BY-SA 3.0),
-// URLhaus (abuse.ch) е CC0. Виж docs/LICENSES.md.
+// URLhaus (abuse.ch) НЕ е CC0 — условия на abuse.ch + Auth-Key. Виж docs/LICENSES.md.
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -415,8 +417,10 @@ if (OUT === ROOT) {
   const lines = [
     "Supreme AdBlock — third-party filter lists",
     "",
-    "The extension's code is MIT (see LICENSE). Its rules are derived from the lists",
-    "below, each under its own licence. What we changed: the rules were converted to",
+    "The extension's code is proprietary (see LICENSE); the filter-list conversion tools",
+    "(lib/abp2dnr.js, tools/build_filters.mjs, tools/generic_css.mjs) are MIT. Its rules are derived from the lists",
+    "below, each under its own licence. rules/list_<id>.json and rules/cosmetic_<id>.json are converted from the lists below and are licensed under the licence of the list they come from.",
+    `Converted on ${day} for version ${JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8")).version}. What we changed: the rules were converted to`,
     "Chrome's declarativeNetRequest format and to CSS; duplicates, rules the browser",
     "cannot express, rules our safety policy refuses (for example ones touching sign-in",
     "or payment fields) and rules over a per-list size cap were left out. Nothing was",
