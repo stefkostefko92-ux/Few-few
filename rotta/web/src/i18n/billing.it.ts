@@ -166,4 +166,7 @@ export const billingIt = {
   'master.pay.creditNoteData': 'Rimborsati {amount}, di cui IVA {vat}. Fattura {invoice}.',
   'master.pay.creditNoteShort': 'NC {number} · {at}',
   'master.pay.err.REFUND_TOO_HIGH': 'L’importo supera quanto pagato.',
+  'master.pay.err.CREDIT_NOTE_EXISTS': 'La nota di credito è già registrata.',
+  'master.pay.err.NOT_REFUNDED': 'Il pagamento non risulta rimborsato.',
+  'master.pay.err.NO_INVOICE': 'Prima registra la fattura del pagamento.',
 } as const;

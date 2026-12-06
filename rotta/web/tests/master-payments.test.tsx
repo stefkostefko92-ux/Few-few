@@ -5,6 +5,7 @@ import { SessionProvider } from '@/app/session';
 import { I18nProvider } from '@/i18n/I18n';
 import { Payments } from '@/master/Payments';
 import type { Me } from '@/api/schemas';
+import { addDays, todayIso } from '@/lib/format';
 import { ME, mockServer, renderWithQuery } from './helpers';
 
 /** Плащанията в мастър панела (SPEC инв. 66): фактура до 5 дни, връщане (цяло или част), кредитно известие. */
@@ -13,7 +14,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 const MASTER = { ...ME, company: null, companies: [], role: null, platformAdmin: true } as Me;
 const ID = '0b9f6d2e-6c1a-4f0e-9a51-0d6c2f3e4a5b';
-const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+/** Срокът идва като календарен ден в Рим (`YYYY-MM-DD`). */
+const inDays = (d: number) => addDays(todayIso(), d);
 
 const ROW = {
   id: ID,
@@ -155,4 +157,55 @@ test('66: a refund on an invoiced payment asks for the credit note, with its amo
       creditNoteNumber: 'NC-7',
     }),
   );
+});
+
+test('66: the term is a calendar day — due today is not late, yesterday is', async () => {
+  mockServer({
+    'GET /master/billing/payments': list([
+      { ...ROW, invoiceDue: inDays(0) },
+      {
+        ...ROW,
+        id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+        companyName: 'Trasporti Neri Srl',
+        invoiceDue: inDays(-1),
+      },
+    ]),
+    'GET /master/billing/disputes': noDisputes,
+  });
+  render();
+  const rows = await screen.findAllByRole('listitem');
+  const bianchi = rows.find((r) => r.textContent?.includes('Autotrasporti Bianchi'))!;
+  const neri = rows.find((r) => r.textContent?.includes('Trasporti Neri'))!;
+  expect(bianchi).toHaveTextContent(/entro il/);
+  expect(neri).toHaveTextContent(/in ritardo dal/);
+});
+
+test('66: a credit note already recorded says so, not “check the fields”', async () => {
+  mockServer({
+    'GET /master/billing/payments': list([
+      {
+        ...ROW,
+        status: 'REFUNDED',
+        invoiceNumber: '0000000123',
+        invoiceDate: '2026-12-02T00:00:00.000Z',
+        invoicedAt: '2026-12-02T09:00:00.000Z',
+        refundedAt: '2026-12-05T09:00:00.000Z',
+        refundedCents: 99_000,
+        refundedVatCents: 0,
+        creditNoteDue: inDays(2),
+      },
+    ]),
+    'GET /master/billing/disputes': noDisputes,
+    [`POST /master/billing/payments/${ID}/credit-note`]: () => ({
+      status: 409,
+      json: { error: 'CREDIT_NOTE_EXISTS' },
+    }),
+  });
+  render();
+  await userEvent.click(await screen.findByRole('button', { name: 'Segna nota di credito' }));
+  const dialog = await screen.findByRole('dialog', { name: /Nota di credito/ });
+  await userEvent.type(within(dialog).getByLabelText('Numero della nota di credito'), 'NC-8');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Segna nota di credito' }));
+  expect(await within(dialog).findByText('La nota di credito è già registrata.')).toBeVisible();
+  expect(within(dialog).queryByText('Controlla i campi evidenziati.')).toBeNull();
 });

@@ -79,7 +79,8 @@ export async function sendContractNotice(
     for (const { user } of c.memberships) {
       if (sentTo.has(`${c.id}:${user.id}`)) continue;
       const lang = langOf(user.locale);
-      const effectiveOn = recipientEffectiveOn(notice.effectiveOn, deps.now?.() ?? new Date());
+      const clock = () => deps.now?.() ?? new Date();
+      const effectiveOn = recipientEffectiveOn(notice.effectiveOn, clock());
       const mail = contractNoticeMail({
         lang,
         name: user.name,
@@ -102,8 +103,10 @@ export async function sendContractNotice(
       } catch {
         ok = false;
       }
+      // Писмото може да тръгне след полунощ в Рим: доказателството пази 30 дни от деня на изпращането (т. 8.2).
+      const sentAt = clock();
       const result = ok
-        ? { sentAt: new Date(), error: null, effectiveOn }
+        ? { sentAt, error: null, effectiveOn: recipientEffectiveOn(effectiveOn, sentAt) }
         : { sentAt: null, error: 'SEND_FAILED' };
       await deps.db.contractNoticeDelivery.upsert({
         where: { noticeId_companyRef_userRef: key },

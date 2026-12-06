@@ -61,7 +61,7 @@ const WORDS: Record<NoticeLang, Words> = {
     conditions: 'Condizioni',
     dpa: 'Accordo art. 28 GDPR (Allegato A)',
     accept:
-      'La nuova versione si accetta nel servizio al primo pagamento successivo a questo avviso. Le modifiche non toccano il Periodo già pagato in corso, salvo obblighi di legge.',
+      'La nuova versione si accetta nel servizio al primo pagamento successivo a questo avviso. Le modifiche non cambiano il prezzo, la durata né il numero massimo di autisti del Periodo già pagato in corso, salvo obblighi di legge.',
     refuse: (d) =>
       `Se non accetti le modifiche, puoi recedere entro il ${d} scrivendo a ${SUPPLIER.email}. Il recesso ha effetto da quella data o, se lo chiedi, da una data anteriore; ti rimborsiamo la parte non goduta del Periodo pagato: la quota dell’importo pagato in proporzione ai giorni che restano dalla data in cui il recesso ha effetto (artt. 7.1, lett. b, e 8.2). Prima puoi scaricare tutti i tuoi dati dal servizio (art. 6.5); dopo il recesso restano disponibili per i termini dell’art. 6.4.`,
     binding: null,
@@ -77,7 +77,7 @@ const WORDS: Record<NoticeLang, Words> = {
     conditions: 'Terms',
     dpa: 'Art. 28 GDPR agreement (Annex A)',
     accept:
-      'You accept the new version in the service at the first payment after this notice. The changes do not affect the Period already paid and running, unless the law requires otherwise.',
+      'You accept the new version in the service at the first payment after this notice. The changes do not alter the price, the duration or the maximum number of drivers of the Period already paid and running, unless the law requires otherwise.',
     refuse: (d) =>
       `If you do not accept the changes, you may withdraw on or before ${d} by writing to ${SUPPLIER.email}. The withdrawal takes effect on that date or, if you ask, on an earlier date; we refund the unused part of the paid Period: the share of the amount paid in proportion to the days left from the date the withdrawal takes effect (arts. 7.1(b) and 8.2). Before that you can download all your data from the service (art. 6.5); after the withdrawal they remain available for the periods of art. 6.4.`,
     binding:
@@ -87,16 +87,16 @@ const WORDS: Record<NoticeLang, Words> = {
     subject: (v, c) => `Rotta: нова версия ${v} на условията и на споразумението по чл. 28 — ${c}`,
     hello: (n) => `Здравейте, ${n},`,
     intro: (c, v, d) =>
-      `пишем Ви като титуляр на акаунта на ${c}. Условията за абонамент за Rotta и споразумението за обработване на данни (Приложение A, чл. 28 GDPR) се променят: версия ${v} влиза в сила на ${d} (т. 8.2 от условията).`,
+      `пишем Ви като титуляр на акаунта на ${c}. Условията за абонамент за Rotta и споразумението за обработване на данни (Приложение A, чл. 28 GDPR) се променят: версия ${v} влиза в сила на ${d} (чл. 8.2 от условията).`,
     what: 'Какво се променя:',
     newDocs: 'Новите текстове:',
     oldDocs: (v) => `Текстовете на предишната версия (${v}):`,
     conditions: 'Условия',
     dpa: 'Споразумение по чл. 28 GDPR (Приложение A)',
     accept:
-      'Новата версия се приема в услугата при първото плащане след това известие. Промените не засягат текущия вече платен Период, освен ако законът изисква друго.',
+      'Новата версия се приема в услугата при първото плащане след това известие. Промените не променят цената, срока и максималния брой шофьори на текущия вече платен Период, освен ако законът изисква друго.',
     refuse: (d) =>
-      `Ако не приемате промените, можете да прекратите договора до ${d}, като пишете на ${SUPPLIER.email}. Прекратяването има действие от тази дата или, ако поискате, от по-ранна дата; връщаме неизползваната част от платения Период: частта от платената сума, пропорционална на дните, оставащи от датата, от която прекратяването има действие (т. 7.1, буква „б“, и т. 8.2). Преди това можете да изтеглите всички свои данни от услугата (т. 6.5); след прекратяването те остават достъпни в сроковете по т. 6.4.`,
+      `Ако не приемате промените, можете да се откажете от договора до ${d}, като пишете на ${SUPPLIER.email}. Отказът има действие от тази дата или, ако поискате, от по-ранна дата; връщаме неизползваната част от платения Период: частта от платената сума, пропорционална на дните, оставащи от датата, от която отказът има действие (чл. 7.1, буква „б“, и чл. 8.2). Преди това можете да изтеглите всички свои данни от услугата (чл. 6.5); след отказа те остават достъпни в сроковете по чл. 6.4.`,
     binding:
       'Обвързващ е италианският текст на условията и на Приложение A; това писмо и преводите са за удобство.',
   },

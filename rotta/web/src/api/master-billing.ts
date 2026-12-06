@@ -40,8 +40,9 @@ const MasterPayment = OwnPayment.extend({
   refundedVatCents: z.number().nullable(),
   creditNoteNumber: z.string().nullable(),
   creditNoteDate: z.string().nullable(),
-  invoiceDue: z.string().nullable(),
-  creditNoteDue: z.string().nullable(),
+  /** Последният ден на срока, календарен ден в Рим (`YYYY-MM-DD`). */
+  invoiceDue: z.iso.date().nullable(),
+  creditNoteDue: z.iso.date().nullable(),
 });
 export type MasterPayment = z.infer<typeof MasterPayment>;
 

@@ -3,7 +3,7 @@ import type { PaymentStatus } from '@/api/billing';
 import { useDisputes, useMasterPayments, type MasterPayment } from '@/api/master-billing';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
-import { money } from '@/lib/format';
+import { dayLabel, money, todayIso } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Chip, Panel } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
@@ -54,6 +54,8 @@ function DueList({
 }) {
   const { t, tag } = useI18n();
   const list = rows.filter((p) => due(p)).sort((a, b) => due(a)!.localeCompare(due(b)!));
+  // Срокът е последният ден в Рим: днешният още не е закъснял.
+  const today = todayIso();
   if (list.length === 0 && !empty) return null;
   return (
     <Panel className="p-6">
@@ -64,9 +66,9 @@ function DueList({
       ) : (
         <ul className="divide-y divide-line">
           {list.map((p) => {
-            const at = new Date(due(p)!);
-            const late = at.getTime() < Date.now();
-            const day = at.toLocaleDateString(tag);
+            const at = due(p)!;
+            const late = at < today;
+            const day = dayLabel(at, tag, { weekday: undefined, year: 'numeric' });
             return (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="num flex flex-wrap items-center gap-3 text-[14px]">

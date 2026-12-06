@@ -162,4 +162,7 @@ export const billingBg: Record<keyof typeof billingIt, string> = {
   'master.pay.creditNoteData': 'Върнати {amount}, от тях ДДС {vat}. Фактура {invoice}.',
   'master.pay.creditNoteShort': 'Известие {number} · {at}',
   'master.pay.err.REFUND_TOO_HIGH': 'Сумата е над платеното.',
+  'master.pay.err.CREDIT_NOTE_EXISTS': 'Кредитното известие вече е записано.',
+  'master.pay.err.NOT_REFUNDED': 'Плащането не е отбелязано като върнато.',
+  'master.pay.err.NO_INVOICE': 'Първо запишете фактурата на плащането.',
 };

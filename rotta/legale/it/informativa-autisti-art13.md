@@ -8,7 +8,7 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 
 ## 3. Quali dati trattiamo
 - nome, cognome, telefono, lingua dell'app;
-- dati del telefono: nome del dispositivo, ultimo collegamento [token per le notifiche: fase 2];
+- dati del telefono: nome del dispositivo, ultimo collegamento, token per le notifiche push, solo se attive (punto 6);
 - dati di lavoro: viaggi, fermate, esiti, note, codici scansionati, foto e scansioni (i metadati, compresa la posizione, vengono rimossi), firme dei destinatari, importi in contrassegno incassati;
 - posizione, solo durante il viaggio (punto 4);
 - se il Titolare l'ha attivato, il percorso del viaggio costruito con le stesse posizioni (punto 4-bis): nessun dato in più;
@@ -74,7 +74,7 @@ La velocità non viene raccolta.
 ## 4-sexies. Le posizioni dal dispositivo del camion (funzione «Telematica del veicolo»)
 - Stato: [attiva dal ___ / non attiva]. Il Titolare usa il fornitore di telematica ([Webfleet / Geotab]): [___]. L'app mostra in Opzioni → Posizione e privacy se le posizioni possono arrivare dal camion e da quale fornitore.
 - Rotta legge le posizioni del camion dal fornitore di telematica solo mentre hai aperto la sessione del viaggio nell'app e non sei in pausa, e solo per il mezzo del viaggio che il Titolare ha collegato al suo dispositivo. Quando premi «Pausa» o «Fine», Rotta smette di leggere dal camion.
-- Rotta interroga il fornitore solo se almeno una sessione è aperta. La risposta del fornitore può comprendere tutti i dispositivi dell'account e, con Geotab, anche altri dati sullo stato del mezzo (per esempio la velocità e il conducente): Rotta ne usa solo il numero del dispositivo, le coordinate e l'ora e scarta tutto il resto, comprese le posizioni dei dispositivi senza una sessione aperta, senza salvarlo né scriverlo nei log.
+- Rotta interroga il fornitore solo se almeno una sessione è aperta. La risposta del fornitore può comprendere tutti i dispositivi dell'account e, con Geotab, anche altri dati sullo stato del mezzo (per esempio la velocità e il conducente): Rotta ne usa solo il numero del dispositivo, le coordinate, l'ora e, per Webfleet, l'indicatore di qualità della posizione, usato solo per scartare i dati non validi, e scarta tutto il resto, comprese le posizioni dei dispositivi senza una sessione aperta, senza salvarlo né scriverlo nei log.
 - Le posizioni lette dal camion seguono le stesse regole delle posizioni del telefono (punti 4, 4-bis, 4-quinquies, 6 e 7): stessa frequenza, stessa durata, stessi ruoli che le vedono, stesso registro delle consultazioni. Sono indicate come provenienti dal camion. Non servono a valutarti: il sistema non le confronta con un percorso atteso e non produce effetti automatici. Per l'uso a fini connessi al rapporto di lavoro vale quanto indicato al punto 5.
 - Il dispositivo del camion e il contratto con il fornitore di telematica sono del Titolare: ciò che il dispositivo registra fuori da Rotta, per esempio quando la sessione è chiusa, non passa da Rotta ed è descritto nell'informativa del Titolare sul sistema telematico: [indicare].
 - Art. 4 L. 300/1970: la lettura dal camion in Rotta richiede [la clausola ___ dell'accordo sindacale / dell'autorizzazione INL n. ___ del ___] (comma 1); il Titolare te ne dà informazione con questo documento (comma 3). [Art. 1-bis D.Lgs. 152/1997: da verificare con il legale se si applica.]

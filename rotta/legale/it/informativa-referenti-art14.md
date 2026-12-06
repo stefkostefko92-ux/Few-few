@@ -60,8 +60,8 @@ La valutazione del legittimo interesse è del Titolare: [indicare dove è docume
   giorni; restano gli obblighi di conservazione del Titolare.
 
 ## 7. I tuoi diritti
-Accesso, rettifica, cancellazione e limitazione (artt. 15–18 GDPR) e portabilità (art. 20), se la base è il
-contratto con te, scrivendo a [contatto]: rispondiamo entro un mese.
+Accesso, rettifica, cancellazione e limitazione (artt. 15–18 GDPR); portabilità (art. 20), solo se la base è il
+contratto con te. Scrivi a [contatto]: rispondiamo entro un mese.
 
 **Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi legati alla tua situazione particolare, ai
 trattamenti basati sul legittimo interesse (art. 21 GDPR), scrivendo a [contatto]: il Titolare smette di trattare i

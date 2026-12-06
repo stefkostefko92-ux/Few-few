@@ -15,6 +15,7 @@ import {
 import { runPendingJobs } from '../../src/jobs/runner.js';
 import { addDays, romeDate } from '../../src/domain/deadlines.js';
 import { formatNoticeDate } from '../../src/contract/notice-mail.js';
+import { sendContractNotice } from '../../src/services/contract-notice.js';
 import type { MailMessage } from '../../src/mail/smtp.js';
 
 /** Т. 8.2: всеки получател има своите 30 дни от изпращането, не от издаването (SPEC инв. 110). */
@@ -118,5 +119,30 @@ describe('contract notice — 30 days per recipient (inv. 110)', { skip }, () =>
     assert.deepEqual(item.later, [
       { companyName: 'Trasporti beta', email: B.users.OWNER.email, effectiveOn: own },
     ]);
+  });
+
+  test('110: a mail that leaves after midnight in Rome keeps 30 days from the sending in the proof', async () => {
+    const notice = await h.db.contractNotice.findFirstOrThrow({ select: { id: true } });
+    const C = await seedCompany(h, 'gamma');
+    // Rome: 23:59:59 on 31.12.2099 when the mail is built, 00:00:01 on 1.1.2100 when it has left.
+    const clock = [new Date('2099-12-31T22:59:59Z'), new Date('2099-12-31T23:00:01Z')];
+    const mails: MailMessage[] = [];
+    const res = await sendContractNotice(
+      {
+        db: h.db,
+        publicUrl: 'https://rotta.test',
+        send: async (m) => (mails.push(m), true),
+        now: () => clock.shift() ?? new Date('2099-12-31T23:00:01Z'),
+      },
+      notice.id,
+    );
+    assert.equal(res.sent, 1, 'only the new owner');
+    assert.equal(mails[0]!.to, C.users.OWNER.email);
+    assert.match(mails[0]!.text, new RegExp(formatNoticeDate('2100-01-30', 'it')));
+    const row = await h.db.contractNoticeDelivery.findFirstOrThrow({
+      where: { noticeId: notice.id, companyRef: C.id },
+    });
+    assert.equal(row.sentAt?.toISOString(), '2099-12-31T23:00:01.000Z', 'the same clock');
+    assert.equal(row.effectiveOn, '2100-01-31', '30 days from the day it left, never 29');
   });
 });

@@ -12,11 +12,14 @@ import {
   type SeedCompany,
   type SeedUser,
 } from './harness.js';
+import { addDays, romeDate } from '../../src/domain/deadlines.js';
 
 /** Частичното връщане и кредитното известие (SPEC инв. 66; т. 7.1, б. b и т. 8.2 от условията). */
 
 const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
 const DAY = 86_400_000;
+/** Срокът е календарен ден в Рим: 5 дни от днес. */
+const inFiveDays = () => addDays(romeDate(new Date()), 5);
 
 describe('refunds and credit notes (inv. 66)', { skip }, () => {
   let h: Harness;
@@ -105,6 +108,8 @@ describe('refunds and credit notes (inv. 66)', { skip }, () => {
     assert.equal(view.refundedCents, 30_000);
     assert.equal(view.refundedVatCents, 5_000);
     assert.equal(view.creditNoteDue, null, 'no invoice — no credit note');
+    // Refunded before the invoice: the money came in, so the invoice is still due (then the credit note).
+    assert.equal(view.invoiceDue, inFiveDays(), 'refunded before the invoice — still to invoice');
   });
 
   test('66: without an amount the whole payment is refunded; reverse charge has no VAT share', async () => {
@@ -146,8 +151,8 @@ describe('refunds and credit notes (inv. 66)', { skip }, () => {
     });
     assert.equal(inv.status, 200, JSON.stringify(inv.json));
     let view = (await list()).find((x) => x.id === p.id)!;
-    const due = (new Date(view.creditNoteDue as string).getTime() - Date.now()) / DAY;
-    assert.ok(due > 4.9 && due <= 5, `term ${due}`);
+    assert.equal(view.creditNoteDue, inFiveDays(), 'from the invoice');
+    assert.equal(view.invoiceDue, null);
 
     // The invoice 3 days ago, the refund now → the term runs from the refund.
     const q = await paid(true);
@@ -161,8 +166,7 @@ describe('refunds and credit notes (inv. 66)', { skip }, () => {
     });
     assert.equal((await refund(q.id)).status, 200);
     const qv = (await list()).find((x) => x.id === q.id)!;
-    const qdue = (new Date(qv.creditNoteDue as string).getTime() - Date.now()) / DAY;
-    assert.ok(qdue > 4.9 && qdue <= 5, `term ${qdue}`);
+    assert.equal(qv.creditNoteDue, inFiveDays(), 'from the refund');
 
     assert.equal((await note(p.id, owner)).status, 403, 'only the master');
     assert.equal((await note(p.id, cookie, { amountCents: 1 })).status, 400, 'strict body');
@@ -180,5 +184,35 @@ describe('refunds and credit notes (inv. 66)', { skip }, () => {
       where: { action: 'master.billing.credit_note', entityId: p.id },
     });
     assert.deepEqual(log.meta, { creditNoteNumber: 'NC-0000001', creditNoteDate: today });
+
+    // Written once: a second click (another tab, a retry) never replaces the recorded document.
+    const again = await note(p.id, cookie, { creditNoteNumber: 'NC-0000002' });
+    assert.equal(again.status, 409);
+    assert.equal(again.json.error, 'CREDIT_NOTE_EXISTS');
+    const kept = await h.db.payment.findUniqueOrThrow({ where: { id: p.id } });
+    assert.equal(kept.creditNoteNumber, 'NC-0000001');
+    assert.equal(kept.creditNotedAt?.toISOString(), row.creditNotedAt?.toISOString());
+  });
+
+  test('66: the database keeps the refunded amounts within the payment (CHECK)', async () => {
+    const p = await paid(true);
+    const bad = [
+      { refundedCents: 120_001, refundedVatCents: 0 },
+      { refundedCents: 0, refundedVatCents: 0 },
+      { refundedCents: 1_000, refundedVatCents: 20_001 },
+      { refundedCents: 1_000, refundedVatCents: null },
+      { refundedCents: null, refundedVatCents: 10 },
+    ];
+    for (const data of bad) {
+      await assert.rejects(
+        h.db.payment.update({ where: { id: p.id }, data }),
+        /Payment_refund_check/,
+        JSON.stringify(data),
+      );
+    }
+    await h.db.payment.update({
+      where: { id: p.id },
+      data: { refundedCents: 120_000, refundedVatCents: 20_000 },
+    });
   });
 });

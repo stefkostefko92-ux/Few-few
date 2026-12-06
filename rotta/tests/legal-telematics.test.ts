@@ -48,7 +48,7 @@ const WORDS: Record<Lang, Words> = {
     category:
       'Autisti, tramite il dispositivo telematico del mezzo, se il Titolare attiva la funzione «Telematica del veicolo»:',
     session: 'solo mentre l’autista ha aperto la sessione del viaggio nell’app e non è in pausa',
-    reads: 'solo il numero del dispositivo, le coordinate e l’ora',
+    reads: 'solo il numero del dispositivo, le coordinate, l’ora e, per Webfleet,',
     discarded:
       'scarta tutto il resto, comprese le posizioni dei dispositivi senza una sessione aperta, senza salvarlo né scriverlo nei log',
     whole: 'la risposta del fornitore può comprendere tutti i dispositivi dell’account',
@@ -68,7 +68,7 @@ const WORDS: Record<Lang, Words> = {
     category:
       'Drivers, through the vehicle’s telematics device, if the Controller enables the “Telematica del veicolo” function:',
     session: 'only while the driver has opened the trip session in the app and is not on a break',
-    reads: 'only the device number, the coordinates and the time',
+    reads: 'only the device number, the coordinates, the time and, for Webfleet,',
     discarded:
       'discards everything else, including the positions of devices without an open session, without saving it or writing it to the logs',
     whole: 'the provider’s response may include all devices in the account',
@@ -88,7 +88,7 @@ const WORDS: Record<Lang, Words> = {
     category:
       'Шофьорите, чрез телематичния уред на превозното средство, ако Администраторът включи функцията „Telematica del veicolo“:',
     session: 'само докато шофьорът е отворил сесията на курса в приложението и не е в почивка',
-    reads: 'само номера на уреда, координатите и часа',
+    reads: 'само номера на уреда, координатите, часа и, при Webfleet,',
     discarded:
       'изхвърля всичко останало, включително позициите на уредите без отворена сесия, без да го записва или да го пише в дневниците',
     whole: 'отговорът на доставчика може да включва всички уреди в акаунта',
@@ -113,7 +113,10 @@ for (const l of LANGS) {
     assert.ok(all.includes(w.purpose), `${l}: целта в чл. 2`);
     assert.ok(leads(dpa).includes(w.category), `${l}: позициите от уреда като категория в чл. 3`);
     assert.ok(all.includes(w.session), `${l}: само в отворена сесия, без почивка`);
-    assert.ok(all.includes(w.reads), `${l}: от доставчика — само номер, координати и час`);
+    assert.ok(
+      all.includes(w.reads),
+      `${l}: от доставчика — само номер, координати, час (и качеството при Webfleet, L-3)`,
+    );
     assert.ok(all.includes(w.discarded), `${l}: позициите без сесия не се пазят`);
     assert.ok(all.includes(w.whole), `${l}: отговорът може да носи всички уреди и други данни`);
     assert.ok(all.includes(w.same), `${l}: същите правила като позициите от телефона`);

@@ -8,6 +8,7 @@ import {
 } from '@/api/master-billing';
 import type { Reauth } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
+import type { MessageKey } from '@/i18n/it';
 import { money, parseEuroToCents, todayIso } from '@/lib/format';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -167,6 +168,12 @@ export function RefundDialog({ p, onClose }: { p: MasterPayment; onClose: () => 
   );
 }
 
+const CREDIT_NOTE_ERR: Record<string, MessageKey> = {
+  CREDIT_NOTE_EXISTS: 'master.pay.err.CREDIT_NOTE_EXISTS',
+  NOT_REFUNDED: 'master.pay.err.NOT_REFUNDED',
+  NO_INVOICE: 'master.pay.err.NO_INVOICE',
+};
+
 export function CreditNoteDialog({ p, onClose }: { p: MasterPayment; onClose: () => void }) {
   const { t, tag } = useI18n();
   const mark = useMarkCreditNote();
@@ -175,11 +182,13 @@ export function CreditNoteDialog({ p, onClose }: { p: MasterPayment; onClose: ()
   const [error, setError] = useState<string | null>(null);
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setError(null);
     try {
       await mark.mutateAsync({ id: p.id, creditNoteNumber: number.trim(), creditNoteDate: date });
       onClose();
-    } catch {
-      setError(t('error.validation'));
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : '';
+      setError(t(CREDIT_NOTE_ERR[code] ?? 'error.validation'));
     }
   }
   const invoice =

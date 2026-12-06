@@ -164,4 +164,7 @@ export const billingEn: Record<keyof typeof billingIt, string> = {
   'master.pay.creditNoteData': 'Refunded {amount}, of which VAT {vat}. Invoice {invoice}.',
   'master.pay.creditNoteShort': 'Credit note {number} · {at}',
   'master.pay.err.REFUND_TOO_HIGH': 'The amount exceeds what was paid.',
+  'master.pay.err.CREDIT_NOTE_EXISTS': 'The credit note is already recorded.',
+  'master.pay.err.NOT_REFUNDED': 'The payment is not marked as refunded.',
+  'master.pay.err.NO_INVOICE': 'Record the payment’s invoice first.',
 };

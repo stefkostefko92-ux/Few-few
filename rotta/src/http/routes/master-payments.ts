@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireReauth } from '../../auth/reauth.js';
+import { creditNoteDueOn, invoiceDueOn, moneyIn } from '../../billing/documents-due.js';
 import { refundVatCents } from '../../billing/refund.js';
 import { audit } from '../../services/audit.js';
 import { Reauth } from '../../settings/schema.js';
@@ -12,10 +13,6 @@ import { nowOf, type AppDeps } from '../deps.js';
  * Плащанията в мастър панела (SPEC инв. 66): „Da fatturare“, връщането (цялото или част) и кредитното известие
  * по чл. 115 ЗДДС, и споровете. Фактурата и известието се издават извън Rotta; тук се отбелязват.
  */
-
-/** Фактурата — до 5 дни от плащането (чл. 113, ал. 4 ЗДДС); кредитното известие — до 5 дни (чл. 115, ал. 2). */
-const DOC_DAYS = 5;
-const DAY = 86_400_000;
 
 const InvoiceBody = z.strictObject({
   invoiceNumber: z.string().trim().min(1).max(40),
@@ -33,12 +30,6 @@ const RefundBody = z
   })
   .extend(Reauth.shape);
 
-/** Парите са дошли: платено, или за проверка след прочетена платена поръчка (не „непрочетено“). */
-const moneyIn = (p: { status: string; reviewReason: string | null }) =>
-  p.status === 'COMPLETED' || (p.status === 'TO_REVIEW' && p.reviewReason !== 'UNREAD');
-
-const later = (a: Date, b: Date) => (a.getTime() >= b.getTime() ? a : b);
-
 export function masterPaymentRoutes(deps: AppDeps): Router {
   const r = Router();
   r.use('/master/billing', requirePlatformAdmin);
@@ -52,16 +43,9 @@ export function masterPaymentRoutes(deps: AppDeps): Router {
     res.json({
       payments: rows.map((p) => ({
         ...p,
-        // Срокът тече от получаването на парите — и за платено, което е за проверка.
-        invoiceDue:
-          moneyIn(p) && p.completedAt && !p.invoicedAt
-            ? new Date(p.completedAt.getTime() + DOC_DAYS * DAY)
-            : null,
-        // Известието: връщане по плащане с фактура, от по-късното от двете отбелязвания.
-        creditNoteDue:
-          p.refundedAt && p.invoicedAt && !p.creditNotedAt
-            ? new Date(later(p.refundedAt, p.invoicedAt).getTime() + DOC_DAYS * DAY)
-            : null,
+        // Календарни дни в Рим (`YYYY-MM-DD`): фактурата и за върнато преди нея, известието — след фактурата.
+        invoiceDue: invoiceDueOn(p),
+        creditNoteDue: creditNoteDueOn(p),
       })),
     });
   });
@@ -138,28 +122,32 @@ export function masterPaymentRoutes(deps: AppDeps): Router {
     res.json({ ok: true });
   });
 
-  /** Кредитното известие по връщането (чл. 115 ЗДДС) — само по плащане с фактура. */
+  /** Кредитното известие по връщането (чл. 115 ЗДДС) — само по плащане с фактура и само веднъж. */
   r.post('/master/billing/payments/:id/credit-note', async (req, res) => {
     const id = uuidParam(req);
     const body = parse(CreditNoteBody, req.body);
     const o = officeOf(res);
     const now = nowOf(deps);
     await deps.db.$transaction(async (tx) => {
-      const p = await tx.payment.findUnique({
-        where: { id },
-        select: { companyId: true, refundedAt: true, invoicedAt: true },
-      });
-      if (!p) throw notFound();
-      if (!p.refundedAt) throw conflict('NOT_REFUNDED');
-      if (!p.invoicedAt) throw conflict('NO_INVOICE');
-      await tx.payment.update({
-        where: { id },
+      // Пише се веднъж: условният запис спира и втория клик, и две паралелни заявки.
+      const done = await tx.payment.updateMany({
+        where: { id, refundedAt: { not: null }, invoicedAt: { not: null }, creditNotedAt: null },
         data: {
           creditNoteNumber: body.creditNoteNumber,
           creditNoteDate: new Date(`${body.creditNoteDate}T00:00:00Z`),
           creditNotedAt: now,
         },
       });
+      const p = await tx.payment.findUnique({
+        where: { id },
+        select: { companyId: true, refundedAt: true, invoicedAt: true },
+      });
+      if (!p) throw notFound();
+      if (done.count !== 1) {
+        if (!p.refundedAt) throw conflict('NOT_REFUNDED');
+        if (!p.invoicedAt) throw conflict('NO_INVOICE');
+        throw conflict('CREDIT_NOTE_EXISTS');
+      }
       await audit(tx, {
         companyId: p.companyId,
         action: 'master.billing.credit_note',
