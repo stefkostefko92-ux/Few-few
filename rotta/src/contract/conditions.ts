@@ -127,7 +127,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '6.7',
-    'L’infrastruttura del servizio si trova nell’Unione europea (Germania, netcup GmbH). Il Fornitore è stabilito in Bulgaria; richieste di accesso ai dati da parte di autorità di paesi terzi sono respinte salvo accordo internazionale applicabile e, se la legge lo consente, comunicate al Cliente (artt. 28 e 32 Reg. (UE) 2023/2854).',
+    'L’infrastruttura del servizio si trova nell’Unione europea (Germania, netcup GmbH); con la funzione «Commesse da documenti» i documenti sono letti anche da Google Cloud EMEA Limited nella multi-regione UE di Vertex AI (art. 6 dell’Allegato A). Il Fornitore è stabilito in Bulgaria; richieste di accesso ai dati da parte di autorità di paesi terzi sono respinte salvo accordo internazionale applicabile e, se la legge lo consente, comunicate al Cliente (artt. 28 e 32 Reg. (UE) 2023/2854).',
   );
 
   h('7. Rimborsi, contestazioni, responsabilità');
@@ -146,6 +146,11 @@ export function conditions(c: Ctx): Block[] {
   p(
     '7.4',
     'Con la funzione «Fatture elettroniche SdI» il servizio invia allo SdI, tramite il Provider SdI e con la chiave fornita dal Cliente, anche quella dell’account di un soggetto da lui incaricato, il file della fattura emessa nel servizio così com’è stato emesso (un nuovo invio, dopo uno scarto o un invio non riuscito, cambia solo il progressivo di invio e il nome del file; dopo lo scarto per file duplicato, codice 00404, il servizio non consente un nuovo invio) e legge l’elenco delle fatture ricevute. Il Fornitore non emette né trasmette le fatture per conto del Cliente, non è suo intermediario presso l’Agenzia delle Entrate e non le conserva ai fini fiscali: la conservazione elettronica (D.M. 17 giugno 2014), ad esempio con il servizio gratuito dell’Agenzia delle Entrate, spetta al Cliente. Il contratto con il Provider SdI e i suoi costi, compresi quelli dello scarico dei file, spettano al Cliente. Lo stato mostrato nel servizio riporta quanto comunicato dal Provider SdI e può non essere aggiornato: il Cliente verifica l’esito nel servizio del Provider SdI o nella propria area riservata dell’Agenzia delle Entrate e, in caso di scarto, salvo quello per file duplicato, provvede al nuovo invio nei termini di legge. Salvo dolo o colpa grave, il Fornitore non risponde di ritardi, scarti o malfunzionamenti del Provider SdI o dello SdI; resta fermo l’art. 7.3.',
+  );
+
+  p(
+    '7.5',
+    'Con la funzione «Commesse da documenti» il servizio propone una bozza di commessa ricavata da un modello di intelligenza artificiale (Claude di Anthropic, su Google Cloud Vertex AI nell’UE) dal documento caricato dal Cliente. La bozza è indicata nel servizio come proposta dell’IA, può contenere errori od omissioni e non è salvata finché un utente non la controlla e la salva: il Cliente ne verifica ogni campo, in particolare cliente, date, indirizzi, prezzo e merci pericolose, e risponde della commessa salvata. Il servizio non prende decisioni, non valuta persone e non trasmette la bozza a terzi. Il Cliente fa sì che chi usa la funzione sappia che la bozza è prodotta dall’IA e va controllata (art. 4 Reg. (UE) 2024/1689). Il servizio limita il numero di documenti per utente e per azienda al giorno; la funzione dipende dalla disponibilità del fornitore del modello.',
   );
 
   h('8. Modifiche');

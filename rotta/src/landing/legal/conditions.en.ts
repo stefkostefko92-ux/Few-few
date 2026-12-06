@@ -134,7 +134,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '6.7',
-    'The service infrastructure is located in the European Union (Germany, netcup GmbH). The Supplier is established in Bulgaria; requests for access to data from authorities of third countries are refused unless an applicable international agreement exists and, where the law allows, are notified to the Customer (arts. 28 and 32 of Regulation (EU) 2023/2854).',
+    'The service infrastructure is located in the European Union (Germany, netcup GmbH); with the “Commesse da documenti” function, documents are also read by Google Cloud EMEA Limited in the Vertex AI EU multi-region (art. 6 of Annex A). The Supplier is established in Bulgaria; requests for access to data from authorities of third countries are refused unless an applicable international agreement exists and, where the law allows, are notified to the Customer (arts. 28 and 32 of Regulation (EU) 2023/2854).',
   );
 
   h('7. Refunds, disputes, liability');
@@ -153,6 +153,11 @@ export function conditionsEn(): Block[] {
   p(
     '7.4',
     'With the “Fatture elettroniche SdI” function the service sends to the SdI, through the SdI Provider and with the key provided by the Customer, including that of an account of a party it has appointed, the file of the invoice issued in the service exactly as issued (a new sending, after a rejection or a failed sending, changes only the transmission number and the file name; after the rejection for a duplicate file, code 00404, the service does not allow a new sending) and reads the list of invoices received. The Supplier does not issue or transmit invoices on the Customer’s behalf, is not its intermediary with the Agenzia delle Entrate and does not keep them for tax purposes: electronic preservation (Ministerial Decree of 17 June 2014), for example with the free service of the Agenzia delle Entrate, is the Customer’s responsibility. The contract with the SdI Provider and its costs, including those for downloading the files, are borne by the Customer. The status shown in the service reports what the SdI Provider communicates and may not be up to date: the Customer checks the outcome in the SdI Provider’s service or in its own reserved area of the Agenzia delle Entrate and, in the event of a rejection, other than one for a duplicate file, sends the invoice again within the legal deadlines. Except for wilful misconduct or gross negligence, the Supplier is not liable for delays, rejections or malfunctions of the SdI Provider or of the SdI; art. 7.3 remains unaffected.',
+  );
+
+  p(
+    '7.5',
+    'With the “Commesse da documenti” function the service proposes a draft order derived by an artificial intelligence model (Anthropic’s Claude, on Google Cloud Vertex AI in the EU) from the document uploaded by the Customer. The draft is marked in the service as an AI proposal, may contain errors or omissions and is not saved until a user checks and saves it: the Customer checks every field, in particular customer, dates, addresses, price and dangerous goods, and is responsible for the saved order. The service does not take decisions, does not assess people and does not send the draft to third parties. The Customer ensures that whoever uses the function knows that the draft is produced by AI and must be checked (art. 4 of Regulation (EU) 2024/1689). The service limits the number of documents per user and per company per day; the function depends on the availability of the model provider.',
   );
 
   h('8. Changes');
