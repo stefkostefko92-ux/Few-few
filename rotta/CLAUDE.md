@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (103 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (105 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -41,7 +41,7 @@ npm --prefix web run dev   # :5173, /api → локалния сървър на 
 ```
 
 Смоук в истински Chromium (не е в гейта: иска пуснат сървър с уеба и OWNER в база за проба, никога
-продукционната). Входът е с парола и TOTP като човек. Всяка от 24-те страници се проверява на телефон и на
+продукционната). Входът е с парола и TOTP като човек. Всяка от 26-те страници се проверява на телефон и на
 десктоп, в светла и тъмна тема: грешки в конзолата, 4xx/5xx, хоризонтален скрол, един h1 и CLS < 0,1. Пише
 снимки и `report.json`. Без `E2E_TILES=yes` липсващите плочки на картата са бележка, не грешка.
 
@@ -96,6 +96,8 @@ src/
                        deadlines (напомняне за сроковете) · pallets (ваучерите под заключване, номерата, „da regolare“) ·
                        adr (предупрежденията и отметките на курса)
   jobs/                queue (SKIP LOCKED) · runner
+  webhooks/            уебхуците (инв. 105): transport (DNS само към публични адреси, връзка към проверения адрес,
+                       без пренасочване, 10 s) · deliver (подпис HMAC-SHA256, опити 1 min…24 h, спиране след 5)
   mail/                smtp (Brevo през nodemailer, само шифровано: STARTTLS или TLS) · send (от настройките на панела)
   settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
   billing/             Revolut (SPEC инв. 66): revolut (клиент, версия 2026-09-22) · signature · vies · quote (ДДС режим,
@@ -143,7 +145,9 @@ src/
                        pallets · pallet-vouchers (палетите, ваучерите, стойностите, инв. 100) · trip-adr (ADR, инв. 101) ·
                        modules (модулите с приемане на версията на договора, инв. 102; пазачът — services/modules.ts) ·
                        vehicle-tx (вносът, списъкът и отмяната, инв. 103) · excise (справката, JSON и CSV) ·
-                       master-excise (сумите на ADM в мастър панела, с парола и TOTP)
+                       master-excise (сумите на ADM в мастър панела, с парола и TOTP) · api-keys · webhooks ·
+                       webhook-deliveries (ключовете и уебхуците, инв. 104–105) · public-api (`/api/public/v1`:
+                       ключ, обхвати, налучкване и таван; `http/public-api/` — входът, изгледите, OpenAPI)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -170,6 +174,8 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/trip/            детайлът на курса: StopPallets (върнатите на място) · AdrPanel (инв. 101)
   src/fueltoll/        „Carburante e pedaggi“ (инв. 103): вносът с колоните, транзакциите по месец, вносовете и
                        отмяната, справката за акциза; включването е модулът FUEL_TOLL
+  src/integrations/    „Integrazioni“ (инв. 104–105): ключовете (токенът — веднъж), уебхуците (тайната — веднъж,
+                       нов адрес иска парола), доставките и повторният опит; включването е модулът API
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
                        Customers · Pallets · Settings · Subscription („Abbonamento“) · Master · Invite

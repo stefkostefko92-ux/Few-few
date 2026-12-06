@@ -29,7 +29,9 @@ const EnvSchema = z
     PUBLIC_URL: blank(z.url().optional()),
     COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
     HTTP_PORT: blank(z.coerce.number().int().min(1).max(65535).default(4390)),
-    TRUST_PROXY: z.enum(['true', 'false']).default('true'),
+    // Затворено по подразбиране: без nginx отпред X-Forwarded-For е на клиента и заобикаля броенето по IP.
+    // Compose го включва изрично (nginx на същата машина, портът е само на 127.0.0.1).
+    TRUST_PROXY: z.enum(['true', 'false']).default('false'),
     /** Push е изключен по подразбиране (SPEC инв. 34); fcm — след решение на собственика. */
     PUSH_PROVIDER: blank(z.enum(['none', 'fcm']).default('none')),
     FCM_SERVICE_ACCOUNT_FILE: blank(z.string().min(1).optional()),

@@ -47,8 +47,10 @@ const PAGES = [
   '/messaggi',
   '/segnalazioni',
   '/presenze',
+  '/carburante',
   '/impostazioni',
   '/abbonamento',
+  '/integrazioni',
 ];
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },

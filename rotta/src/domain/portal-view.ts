@@ -26,7 +26,11 @@ export interface PortalTrip {
   }[];
 }
 
-export function visibleStops(t: PortalTrip, customerId: string): PortalTrip['stops'] {
+/** Едно правило за портала и за ключа/уебхука за един клиент (инв. 73, 104–105). */
+export function visibleStops<S extends { kind: string; customerId: string | null }>(
+  t: { customerId: string | null; stops: readonly S[] },
+  customerId: string,
+): S[] {
   // „Rientro in sede“ е на превозвача, не на клиента (инв. 89).
   const cargo = cargoStops(t.stops);
   if (t.customerId === customerId) return cargo;

@@ -101,6 +101,13 @@ export function moduleRoutes(deps: AppDeps): Router {
     await deps.db.$transaction(async (tx) => {
       const gone = await tx.moduleConsent.deleteMany({ where });
       if (!gone.count) throw conflict('MODULE_OFF');
+      // Чакащите доставки (и тези в изчакване между опитите) не тръгват след ново включване (инв. 105).
+      if (module === 'API') {
+        await tx.webhookDelivery.updateMany({
+          where: { companyId, status: 'PENDING' },
+          data: { status: 'CANCELLED' },
+        });
+      }
       await audit(tx, {
         companyId,
         action: 'module.disable',

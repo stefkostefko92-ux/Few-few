@@ -88,6 +88,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
     label: 'nav.group.account',
     items: [
       { to: '/abbonamento', icon: 'CardMembership', label: 'nav.billing', min: 'ADMIN' },
+      { to: '/integrazioni', icon: 'Link', label: 'nav.integrations', min: 'ADMIN' },
       { to: '/impostazioni', icon: 'Settings', label: 'nav.settings', scope: 'any' },
       { to: '/master', icon: 'ShieldPerson', label: 'nav.master', scope: 'master' },
     ],

@@ -81,7 +81,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
           'OpenCage GmbH (Germania): conversione degli indirizzi delle fermate in coordinate, solo l’indirizzo.',
           'Revolut Bank UAB (Lituania): pagamento degli abbonamenti.',
           'Consulenti contabili e fiscali del fornitore (Bulgaria) e, quando la legge lo impone, le autorità fiscali: solo per i dati delle aziende abbonate.',
-          'Google — Firebase Cloud Messaging: solo se le notifiche push sono attive, riceve il token dell’app e un segnale senza contenuto. È l’unico trasferimento possibile fuori dallo Spazio economico europeo, basato sul Data Privacy Framework UE-USA (art. 45 GDPR).',
+          'Google — Firebase Cloud Messaging: solo se le notifiche push sono attive, riceve il token dell’app e un segnale senza contenuto. È l’unico trasferimento fuori dallo Spazio economico europeo che decidiamo noi, basato sul Data Privacy Framework UE-USA (art. 45 GDPR); i sistemi che un’azienda abbonata collega a Rotta con la funzione «API e webhook» li sceglie l’azienda, che ne risponde come titolare, comprese le garanzie per il trasferimento.',
         ],
       },
       {
@@ -166,7 +166,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
           'OpenCage GmbH (Germany): converting stop addresses into coordinates, the address only.',
           'Revolut Bank UAB (Lithuania): subscription payments.',
           'The provider’s accounting and tax advisers (Bulgaria) and, where the law requires, the tax authorities: only for data about subscribing companies.',
-          'Google — Firebase Cloud Messaging: only if push notifications are on, it receives the app token and a signal with no content. This is the only possible transfer outside the European Economic Area, based on the EU-US Data Privacy Framework (art. 45 GDPR).',
+          'Google — Firebase Cloud Messaging: only if push notifications are on, it receives the app token and a signal with no content. This is the only transfer outside the European Economic Area that we decide, based on the EU-US Data Privacy Framework (art. 45 GDPR); the systems a subscribing company connects to Rotta with the “API e webhook” function are chosen by that company, which is responsible for them as controller, including the safeguards for the transfer.',
         ],
       },
       {
@@ -251,7 +251,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
           'OpenCage GmbH (Германия): превръщане на адресите на спирките в координати, само адресът.',
           'Revolut Bank UAB (Литва): плащане на абонаментите.',
           'Счетоводните и данъчните консултанти на доставчика (България) и, когато законът изисква, данъчните органи: само за данните на абонираните фирми.',
-          'Google — Firebase Cloud Messaging: само ако push известията са включени, получава токена на приложението и сигнал без съдържание. Това е единственото възможно предаване извън Европейското икономическо пространство, на основание Рамката за защита на данните между ЕС и САЩ (чл. 45 GDPR).',
+          'Google — Firebase Cloud Messaging: само ако push известията са включени, получава токена на приложението и сигнал без съдържание. Това е единственото предаване извън Европейското икономическо пространство, за което решаваме ние, на основание Рамката за защита на данните между ЕС и САЩ (чл. 45 GDPR); системите, които абонирана фирма свързва с Rotta чрез функцията „API e webhook“, се избират от фирмата и тя отговаря за тях като администратор, включително за гаранциите при предаването.',
         ],
       },
       {

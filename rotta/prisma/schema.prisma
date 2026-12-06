@@ -172,6 +172,9 @@ model Company {
   palletCounters       PalletVoucherCounter[]
   palletValues         PalletValue[]
   moduleConsents       ModuleConsent[]
+  apiKeys              ApiKey[]
+  webhookEndpoints     WebhookEndpoint[]
+  webhookDeliveries    WebhookDelivery[]
   memberships          Membership[]
   memberInvites        MemberInvite[]
   supportGrants        SupportGrant[]
@@ -722,6 +725,8 @@ model Customer {
   contracts     TransportContract[]
   tariffs       Tariff[]
   pallets       PalletVoucher[]
+  apiKeys       ApiKey[]
+  webhooks      WebhookEndpoint[]
 
   @@index([companyId, name])
 }
@@ -1460,6 +1465,8 @@ model Commessa {
   /// Курсът, в който е; null — свободна.
   tripId       String?        @db.Uuid
   createdById  String?        @db.Uuid
+  /// Номерът на поръчката в системата на клиента, пратена през API-то (SPEC инв. 104): повторът не прави нова.
+  externalId   String?
   version      Int            @default(0)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
@@ -1471,6 +1478,7 @@ model Commessa {
   tripStops Stop[]
 
   @@unique([companyId, year, number])
+  @@unique([companyId, externalId])
   @@index([companyId, status, loadDate])
   @@index([tripId])
   @@index([customerId])
@@ -2137,6 +2145,8 @@ model PalletValue {
 enum AppModule {
   PALLET_VOUCHERS
   FUEL_TOLL
+  /// Публичното API и уебхуците (SPEC инв. 104–105).
+  API
 }
 
 /// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
@@ -2159,6 +2169,7 @@ enum AcceptanceSubject {
   TRASFERTE
   PALLET_VOUCHERS
   FUEL_TOLL
+  API
 }
 
 /// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
@@ -2269,4 +2280,91 @@ model ExciseRefundRate {
   createdAt     DateTime @default(now())
 
   @@index([fromDate])
+}
+
+/// Ключ за публичното API (SPEC инв. 104): само SHA-256 на тайната; токенът се показва веднъж.
+model ApiKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  name        String
+  /// `trips:read`, `orders:write`, `pod:read` (CHECK в миграцията).
+  scopes      String[]
+  secretHash  String
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  /// Пише се най-много веднъж в минута.
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  revokedById String?   @db.Uuid
+  /// Ключ за един клиент (B1): вижда само каквото вижда порталът му (инв. 73). Задава се само при създаване.
+  customerId  String?   @db.Uuid
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, revokedAt])
+  @@index([customerId])
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+/// Адрес за уебхуци (SPEC инв. 105): тайната е шифрована (AES-256-GCM, AAD = id).
+model WebhookEndpoint {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  url            String
+  /// Събитията от `WEBHOOK_EVENTS` (CHECK в миграцията).
+  events         String[]
+  secretEnc      String
+  active         Boolean   @default(true)
+  disabledAt     DateTime?
+  /// `MANUAL` или `FAILURES`.
+  disabledReason String?
+  /// Поредните неуспешни доставки; успех го нулира.
+  failureCount   Int       @default(0)
+  createdById    String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  /// Адрес за един клиент (B1): само събитията, които порталът му би показал. Задава се само при създаване.
+  customerId     String?   @db.Uuid
+
+  company    Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer   Customer?         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([companyId])
+  @@index([customerId])
+}
+
+/// Една доставка на едно събитие до един адрес; пише я тригерът в базата, праща я работникът. 30 дни.
+model WebhookDelivery {
+  id            String                @id @default(uuid()) @db.Uuid
+  companyId     String                @db.Uuid
+  endpointId    String                @db.Uuid
+  /// Едно събитие — едно id за всички адреси.
+  eventId       String                @db.Uuid
+  eventType     String
+  data          Json
+  status        WebhookDeliveryStatus @default(PENDING)
+  attempts      Int                   @default(0)
+  nextAttemptAt DateTime              @default(now())
+  lastStatus    Int?
+  /// Само видът: TIMEOUT, DNS, BLOCKED_ADDRESS, TLS, CONNECTION, HTTP_<код>.
+  lastError     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime              @default(now())
+
+  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
+  @@index([companyId])
+  @@index([createdAt])
 }

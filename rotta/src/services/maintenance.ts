@@ -37,6 +37,7 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     acceptances,
     vehicleTxs,
     vehicleTxImports,
+    webhookDeliveries,
   ] = await db.$transaction([
     db.positionSample.deleteMany({ where: { purgeAt: { lt: now } } }),
     db.syncOp.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
@@ -64,6 +65,10 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     db.vehicleTxImport.deleteMany({
       where: { tx: { none: {} }, createdAt: { lt: new Date(now.getTime() - DAY_MS) } },
     }),
+    // Доставките на уебхуците: 30 дни след създаването (SPEC инв. 105).
+    db.webhookDelivery.deleteMany({
+      where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } },
+    }),
   ]);
   return {
     positions: positions.count,
@@ -81,5 +86,6 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     contractAcceptances: acceptances.count,
     vehicleTxs: vehicleTxs.count,
     vehicleTxImports: vehicleTxImports.count,
+    webhookDeliveries: webhookDeliveries.count,
   };
 }

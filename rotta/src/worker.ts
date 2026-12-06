@@ -11,6 +11,7 @@ import { reconcilePending } from './billing/reconcile.js';
 import { closeStaleSessions, purgeExpired } from './services/maintenance.js';
 import { Settings } from './settings/service.js';
 import { scheduler } from './jobs/schedule.js';
+import { deliverWebhooks } from './webhooks/deliver.js';
 
 /**
  * Фоновият процес: задачите от опашката (износ), самозатварянето на сесиите и сроковете за съхранение.
@@ -46,6 +47,15 @@ async function main(): Promise<void> {
         name: 'jobs',
         everyMs: 0,
         run: async () => void (await runPendingJobs({ db, config, logger, settings })),
+      },
+      {
+        // Уебхуците (SPEC инв. 105): на всеки такт, до 20 доставки наведнъж, по 10 s най-много всяка.
+        name: 'webhooks',
+        everyMs: 0,
+        run: async () => {
+          const out = await deliverWebhooks({ db, config, logger }, new Date());
+          if (out.delivered + out.retried + out.failed + out.cancelled) logger.info(out, 'уебхуци');
+        },
       },
       {
         name: 'sessions',

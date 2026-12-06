@@ -72,6 +72,10 @@ import { portalOfficeRoutes, portalPublicRoutes } from './routes/portal.js';
 import { landingRoutes } from './routes/landing.js';
 import { legalRoutes } from './routes/legal.js';
 import { revolutWebhookRoutes } from './routes/revolut-webhook.js';
+import { publicApiRoutes } from './routes/public-api.js';
+import { apiKeyRoutes } from './routes/api-keys.js';
+import { webhookRoutes } from './routes/webhooks.js';
+import { webhookDeliveryRoutes } from './routes/webhook-deliveries.js';
 import { subscriptionGuard } from './subscription.js';
 import { appUpdateRoutes } from './routes/app-update.js';
 import { driverChatRoutes } from './routes/driver-chat.js';
@@ -171,6 +175,8 @@ export function createApp(input: AppDeps): express.Express {
   });
   // Revolut: без сесия и без бисквитки, суровото тяло за подписа (SPEC инв. 66).
   app.use('/api', revolutWebhookRoutes(deps));
+  // Публичното API: Bearer ключ на фирмата, без бисквитки и без CORS (SPEC инв. 104).
+  app.use('/api/public/v1', publicApiRoutes(deps));
   app.use('/api/driver/v1', driverAuthRoutes(deps));
   app.use('/api/driver/v1', driverRoutes(deps));
   app.use('/api/driver/v1', driverPrivacyRoutes(deps));
@@ -228,6 +234,9 @@ export function createApp(input: AppDeps): express.Express {
   office.use(tripOptimizeRoutes(deps));
   office.use(tripAdrRoutes(deps));
   office.use(moduleRoutes(deps));
+  office.use(apiKeyRoutes(deps));
+  office.use(webhookRoutes(deps));
+  office.use(webhookDeliveryRoutes(deps));
   office.use(palletRoutes(deps));
   office.use(palletVoucherRoutes(deps));
   office.use(palletVoucherPrivacyRoutes(deps));

@@ -47,7 +47,7 @@ test('the owner sees every page, grouped by what the office does with it', () =>
       name: 'Amministrazione',
       links: ['Fatture', 'Margini', 'Tariffe', 'Pallet', 'Carburante e pedaggi', 'Subvettori'],
     },
-    { name: 'Account', links: ['Abbonamento', 'Impostazioni'] },
+    { name: 'Account', links: ['Abbonamento', 'Integrazioni', 'Impostazioni'] },
   ]);
 });
 

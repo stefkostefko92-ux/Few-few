@@ -70,6 +70,7 @@ describe('модулите с приемане на версията (инв. 10
     assert.deepEqual(l.modules, [
       { module: 'PALLET_VOUCHERS', enabled: false, contractVersion: null, enabledAt: null },
       { module: 'FUEL_TOLL', enabled: false, contractVersion: null, enabledAt: null },
+      { module: 'API', enabled: false, contractVersion: null, enabledAt: null },
     ]);
     for (const [method, path] of [
       ['GET', '/api/v1/pallets/vouchers'],

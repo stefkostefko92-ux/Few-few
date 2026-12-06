@@ -1,10 +1,11 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
 import type { AppConfig } from '../config.js';
-import { decryptFile, encryptFile } from '../auth/crypto.js';
+import { encryptFile } from '../auth/crypto.js';
 import { buildTarGz, type TarFile } from '../export/tar.js';
 import { exportFiles } from './export-files.js';
+import { exportPath } from './export-store.js';
 import { kindOf, protocolOf } from '../payroll/absences.js';
 import { audit } from './audit.js';
 
@@ -12,12 +13,6 @@ import { audit } from './audit.js';
  * Пълен износ на фирмата по Data Act (SPEC инв. 27): машинночетим JSON + файловете, без тайни и хешове.
  * Архивът на диска също е шифрован; дешифрира се само при свалянето.
  */
-
-const UUID = /^[0-9a-f-]{36}$/i;
-export function exportPath(mediaDir: string, companyId: string, exportId: string): string {
-  if (!UUID.test(companyId) || !UUID.test(exportId)) throw new Error('невалидно id');
-  return join(mediaDir, 'exports', companyId, `${exportId}.bin`);
-}
 
 const json = (v: unknown): string =>
   JSON.stringify(v, (_k, x: unknown) => (typeof x === 'bigint' ? x.toString() : x), 2);
@@ -82,6 +77,8 @@ export async function buildExport(
       moduleConsents,
       vehicleTxImports,
       vehicleTxs,
+      apiKeys,
+      webhookEndpoints,
     ] = await db.$transaction(
       [
         db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -174,6 +171,17 @@ export async function buildExport(
         // Картите за гориво и пътните такси: вносовете и транзакциите (SPEC инв. 103).
         db.vehicleTxImport.findMany({ where, orderBy: { createdAt: 'asc' } }),
         db.vehicleTx.findMany({ where, orderBy: [{ at: 'asc' }, { id: 'asc' }] }),
+        // Ключовете на API-то и адресите за уебхуци — без хеша и без шифрованата тайна (SPEC инв. 104–105).
+        db.apiKey.findMany({
+          where,
+          orderBy: { createdAt: 'asc' },
+          omit: { secretHash: true },
+        }),
+        db.webhookEndpoint.findMany({
+          where,
+          orderBy: { createdAt: 'asc' },
+          omit: { secretEnc: true },
+        }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -237,6 +245,8 @@ export async function buildExport(
       moduleConsents,
       vehicleTxImports,
       vehicleTxs,
+      apiKeys,
+      webhookEndpoints,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });
@@ -283,21 +293,4 @@ export async function buildExport(
     });
     throw e;
   }
-}
-
-export async function readExport(
-  config: AppConfig,
-  companyId: string,
-  exportId: string,
-): Promise<Buffer> {
-  const box = await readFile(exportPath(config.mediaDir, companyId, exportId));
-  return decryptFile(box, config.mediaKey, companyId, exportId);
-}
-
-export async function deleteExport(
-  config: AppConfig,
-  companyId: string,
-  exportId: string,
-): Promise<void> {
-  await rm(exportPath(config.mediaDir, companyId, exportId), { force: true });
 }

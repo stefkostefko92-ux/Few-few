@@ -18,6 +18,9 @@ test('конфигурацията: по подразбиране порт 4390,
   assert.equal(c.httpPort, 4390);
   assert.equal(c.appOrigin, 'https://rotta.example');
   assert.equal(c.cookieSecure, true);
+  // Без nginx отпред X-Forwarded-For е на клиента: доверието е изрично (compose), не по подразбиране.
+  assert.equal(c.trustProxy, false);
+  assert.equal(loadConfig({ ...env, TRUST_PROXY: 'true' }).trustProxy, true);
 });
 
 test('процесът не тръгва с къса тайна или еднакви тайни за офис и устройство (H1)', () => {

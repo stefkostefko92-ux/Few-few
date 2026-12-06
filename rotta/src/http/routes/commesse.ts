@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { COMMESSA_STATES, romeYear } from '../../domain/commessa.js';
-import { centsSchema } from '../../domain/money.js';
 import { audit, diff } from '../../services/audit.js';
 import {
   commessaInclude,
@@ -11,25 +10,13 @@ import {
 } from '../../services/commesse.js';
 import { badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
-import { eventsOf, nowOf, type AppDeps, type Tx } from '../deps.js';
-import { optText } from '../../domain/registry-schemas.js';
-import { StopBody, assertCustomer, dateOnly } from './trip-schema.js';
+import { eventsOf, nowOf, type AppDeps } from '../deps.js';
+import { CommessaBody, assertCommessaCustomers, checkCommessa } from './commessa-body.js';
 
 /**
  * Commesse — поръчките на клиентите, въведени от офиса (SPEC инв. 84). Четене VIEWER+, запис DISPATCHER+;
  * в курса влизат през `trip-commesse.ts`, вносът е в `commesse-import.ts`. Състоянието се смята при всяко четене.
  */
-
-const CommessaBody = z.strictObject({
-  customerId: z.uuid(),
-  reference: optText(64),
-  loadDate: dateOnly,
-  deliveryDate: dateOnly.nullable().optional(),
-  priceCents: centsSchema.nullable().optional(),
-  notes: optText(1000),
-  stops: z.array(StopBody).min(1).max(50),
-});
-type CommessaInput = z.infer<typeof CommessaBody>;
 
 const ListQuery = z.object({
   state: z.enum(COMMESSA_STATES).optional(),
@@ -38,17 +25,6 @@ const ListQuery = z.object({
   customerId: z.uuid().optional(),
   q: z.string().trim().max(100).optional(),
 });
-
-function checkBody(b: CommessaInput): void {
-  if (!b.stops.some((s) => s.kind === 'DELIVERY')) throw badRequest('DELIVERY_REQUIRED');
-  if (b.deliveryDate && b.deliveryDate.getTime() < b.loadDate.getTime()) throw badRequest('DATES');
-}
-
-async function assertCustomers(tx: Tx, companyId: string, b: CommessaInput): Promise<void> {
-  // Клиентът на commessa-та е задължителен: assertCustomer хвърля 404 за чужд или несъществуващ.
-  await assertCustomer(tx, companyId, b.customerId);
-  for (const s of b.stops) await assertCustomer(tx, companyId, s.customerId);
-}
 
 /** След успешна транзакция: офисът опреснява списъците с commesse (само сигнал, без данни; инв. 85). */
 export const commesseChanged = (deps: AppDeps, companyId: string): void =>
@@ -114,10 +90,10 @@ export function commesseRoutes(deps: AppDeps): Router {
   r.post('/commesse', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
     const body = parse(CommessaBody, req.body);
-    checkBody(body);
+    checkCommessa(body);
     const year = romeYear(nowOf(deps));
     const c = await deps.db.$transaction(async (tx) => {
-      await assertCustomers(tx, companyId, body);
+      await assertCommessaCustomers(tx, companyId, body);
       const number = await reserveNumbers(tx, companyId, year, 1);
       const { stops, ...fields } = body;
       const made = await tx.commessa.create({
@@ -149,12 +125,12 @@ export function commesseRoutes(deps: AppDeps): Router {
     const companyId = companyOf(res);
     const id = uuidParam(req);
     const body = parse(CommessaBody, req.body);
-    checkBody(body);
+    checkCommessa(body);
     const c = await deps.db.$transaction(async (tx) => {
       const before = await tx.commessa.findFirst({ where: { id, companyId } });
       if (!before) throw notFound();
       if (before.status === 'CANCELLED') throw conflict('COMMESSA_CANCELLED');
-      await assertCustomers(tx, companyId, body);
+      await assertCommessaCustomers(tx, companyId, body);
       const { stops, ...fields } = body;
       // Условно: commessa, която междувременно е влязла в курс, не се пипа (сменя се в курса).
       const changed = await tx.commessa.updateMany({

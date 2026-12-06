@@ -18,11 +18,25 @@ const OPEN = [
   /^\/master(\/|$)/,
 ];
 
+/**
+ * Посоката на сигурността (инв. 104–105): каквото спира изтичане на данни навън, работи и при изтекъл
+ * абонамент — иначе ключ, уебхук или линк, изтекли навън, не могат да се спрат 12 месеца.
+ */
+const STOP: ReadonlyArray<readonly [string, RegExp]> = [
+  ['POST', /^\/api-keys\/[^/]+\/revoke$/],
+  ['DELETE', /^\/webhooks\/[^/]+$/],
+  ['DELETE', /^\/customers\/[^/]+\/portal-link$/],
+  ['DELETE', /^\/tracking-links\/[^/]+$/],
+  ['POST', /^\/modules\/[^/]+\/disable$/],
+  ['POST', /^\/payroll(\/absences|\/trasferte)?\/disable$/],
+];
+
 export function subscriptionGuard(deps: AppDeps) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (req.method === 'GET' || req.method === 'HEAD') return next();
     const o = officeOf(res);
     if (!o.companyId || OPEN.some((r) => r.test(req.path))) return next();
+    if (STOP.some(([m, r]) => m === req.method && r.test(req.path))) return next();
     const c = await deps.db.company.findUnique({
       where: { id: o.companyId },
       select: { trialUntil: true, paidUntil: true },
