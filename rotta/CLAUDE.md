@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (99 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (102 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -41,7 +41,7 @@ npm --prefix web run dev   # :5173, /api → локалния сървър на 
 ```
 
 Смоук в истински Chromium (не е в гейта: иска пуснат сървър с уеба и OWNER в база за проба, никога
-продукционната). Входът е с парола и TOTP като човек. Всяка от 23-те страници се проверява на телефон и на
+продукционната). Входът е с парола и TOTP като човек. Всяка от 24-те страници се проверява на телефон и на
 десктоп, в светла и тъмна тема: грешки в конзолата, 4xx/5xx, хоризонтален скрол, един h1 и CLS < 0,1. Пише
 снимки и `report.json`. Без `E2E_TILES=yes` липсващите плочки на картата са бележка, не грешка.
 
@@ -77,16 +77,20 @@ src/
                        maintenance (сервизът, инв. 94: видовете, прагът по километри) · payments (плащанията и
                        подизпълнителите, инв. 95: дължимото, падежът по условията, етапите по чл. 83-bis, проверките) · tariff
                        (тарифите, инв. 98: първото съвпадащо правило, km в метри, цели центове, без float) ·
-                       stop-order (редът на спирките, инв. 99: товарене преди разтоварване, прозорци, or-opt и 2-opt)
+                       stop-order (редът на спирките, инв. 99: товарене преди разтоварване, прозорци, or-opt и 2-opt) ·
+                       pallets (палетите и ваучерите, инв. 100: падеж +6 месеца, етапите по чл. 17-bis, липсващите
+                       данни, ориентировъчна стойност) · adr (ориентировъчната проверка на превозвача, инв. 101)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
                        accounts (акаунти на шофьорите, временна парола) · tracking · sync · chat ·
                        pod-email (POD до клиента през Brevo) · delay (сигнал „закъснение“) · checklist · brand ·
-                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) · maintenance (задачите на worker-а) ·
+                       attachments (шифровани файлове) · pod (PDF) · export (Data Act) + export-files (файловете в архива) ·
+                       maintenance (задачите на worker-а) ·
                        maintenance-records (сервизът: изгледът, снимките под заключване, триенето с файловете) ·
                        closure (край на договора, 60 дни) · expiry (изтекъл абонамент: 12 месеца, после закриване) ·
-                       deadlines (напомняне за сроковете)
+                       deadlines (напомняне за сроковете) · pallets (ваучерите под заключване, номерата, „da regolare“) ·
+                       adr (предупрежденията и отметките на курса)
   jobs/                queue (SKIP LOCKED) · runner
   mail/                smtp (Brevo през nodemailer, само шифровано: STARTTLS или TLS) · send (от настройките на панела)
   settings/            мастър панел (SPEC инв. 63): шифровани настройки в базата, кеш 15 s, env като резерва, „Prova“
@@ -104,7 +108,8 @@ src/
                        export/zip.ts)
   tacho/               тахографът (SPEC инв. 69): card (файлът от картата, TLV) · hos (Рег. 561/2006, ориентировъчно) ·
                        store (внос, шифрован оригинал, срокове)
-  documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала)
+  documents/           товарителницата/CMR (SPEC инв. 70): consignment (данните по CMR чл. 6, чисто) · pdf (3 оригинала) ·
+                       pallet-pdf (издаденият ваучер, инв. 100)
   invoicing/           фактурите (SPEC инв. 71): fatturapa (XML по XSD v1.2.2, чисто) · vat (режимите по дата) ·
                        create (черновата от курсовете) · store (промяна, издаване с брояч) · payments (плащанията под
                        заключване на фактурата, инв. 95) · pdf (копие за удобство); XSD-то за тестовете е в
@@ -130,7 +135,9 @@ src/
                        maintenance (сервизът, инв. 94) · receivables (плащанията, условията на клиента, вземанията
                        и задълженията, инв. 95) · carriers (подизпълнителите и фактурите им, инв. 95) · tariffs ·
                        commesse-price (тарифите и „Applica tariffa“, инв. 98; сметката — services/tariffs) ·
-                       trip-optimize („Ottimizza l’ordine“ без запис, инв. 99; services/stop-order + routing/osrm-table)
+                       trip-optimize („Ottimizza l’ordine“ без запис, инв. 99; services/stop-order + routing/osrm-table) ·
+                       pallets · pallet-vouchers (палетите, ваучерите, стойностите, инв. 100) · trip-adr (ADR, инв. 101)
+                       modules (модулите с приемане на версията на договора, инв. 102; пазачът — services/modules.ts)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -153,9 +160,11 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/maintenance/     сервизът (инв. 94): диалогът на намесата и снимките
   src/margin/          маржът по превозно средство със сервиза (инв. 94)
   src/tariffs/         ценовите листи, правилата и цената от тарифата в редактора на commessa (инв. 98)
+  src/pallets/         ваучерите, действията, стойностите, „Pallet da regolare“, падежите в Scadenze (инв. 100)
+  src/trip/            детайлът на курса: StopPallets (върнатите на място) · AdrPanel (инв. 101)
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
-                       Customers · Settings · Subscription („Abbonamento“) · Master · Invite
+                       Customers · Pallets · Settings · Subscription („Abbonamento“) · Master · Invite
   public/fonts/        Golos Text и Material Symbols като woff2 (tools/build_fonts.py) — никога SVG
 android/               приложението за шофьора (Kotlin · Compose · AGP 9.5 · compileSdk 37.1 · target 36)
   app/src/main/java/eu/carbonstealth/rotta/

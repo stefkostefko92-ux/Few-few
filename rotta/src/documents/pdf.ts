@@ -213,7 +213,12 @@ export async function consignmentPdf(
         value: c.goods.packages === null ? null : String(c.goods.packages),
         ref: '6.1 g',
       },
-      { w: 0.16, label: 'Imballaggio / Packing', value: c.goods.packaging, ref: '6.1 f' },
+      {
+        w: 0.16,
+        label: 'Imballaggio / Packing',
+        value: lines(c.goods.packaging, c.goods.pallets && `Pallet: ${c.goods.pallets}`),
+        ref: '6.1 f',
+      },
       { w: 0.34, label: 'Natura della merce / Goods', value: c.goods.description, ref: '6.1 f' },
       {
         w: 0.16,

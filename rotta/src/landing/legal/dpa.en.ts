@@ -39,7 +39,7 @@ export function dpaEn(): Block[] {
   h('2. Nature and purposes');
   p(
     '',
-    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; register of maintenance jobs on tractors and trailers (date, type, description, workshop, cost, kilometres, photos), also starting from the vehicle check reported by the driver, and their allocation to the margin per vehicle; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of employed drivers’ working time for payroll processing and the keeping of mobile workers’ working-time records, with indicative warnings on working-time limits, if the Controller enables the “Presenze” module, and, once available and separately enabled, their absences and business trips; transport documents (consignment note, CMR); electronic invoices and trip costs; payments received on invoices and a schedule of receivables from customers and payables to subcontracted carriers, recording the checks the Controller carries out on subcontracted carriers (entry in the Albo, wage, social security and insurance compliance) and the customer’s consent to subcontracting, with indicative warnings; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
+    'Storage, organisation, consultation, transmission, export and deletion of data for: planning and carrying out trips; proofs of delivery and sending them to the Controller’s customers; communication between office and drivers; vehicle checks before departure; register of maintenance jobs on tractors and trailers (date, type, description, workshop, cost, kilometres, photos), also starting from the vehicle check reported by the driver, and their allocation to the margin per vehicle; geolocation of drivers during the trip, including display of the trip path and its estimated reconstruction on roads, if enabled by the Controller; vehicle and driver deadlines with reminders; import of driver card files and indicative analysis of driving times; recording of employed drivers’ working time for payroll processing and the keeping of mobile workers’ working-time records, with indicative warnings on working-time limits, if the Controller enables the “Presenze” module, and, once available and separately enabled, their absences and business trips; transport documents (consignment note, CMR); electronic invoices and trip costs; pallet exchange (pallets per stop and those returned; if the Controller enables the “Buoni pallet” function, pallet vouchers issued and received, return requests, payments and market values entered by the Controller, with indicative deadline reminders); indicative carrier checks for the transport of dangerous goods (ADR); payments received on invoices and a schedule of receivables from customers and payables to subcontracted carriers, recording the checks the Controller carries out on subcontracted carriers (entry in the Albo, wage, social security and insurance compliance) and the customer’s consent to subcontracting, with indicative warnings; a portal through which the Controller’s customers view their own shipments; access management; technical support.',
   );
 
   h('3. Data subjects and categories of data');
@@ -49,7 +49,7 @@ export function dpaEn(): Block[] {
   );
   li(
     'Controller’s staff and persons it appoints, including the payroll consultant (office users):',
-    'name, email, password hash, encrypted TOTP secret, role, sign-in attempts, audit log.',
+    'name, email, password hash, encrypted TOTP secret, role, sign-in attempts, audit log; name of whoever issues or records a pallet voucher, kept with the voucher also after the user is removed and printed on issued vouchers; author and time of the trip’s ADR checks.',
   );
   li(
     'End customers, senders, consignees:',
@@ -62,6 +62,10 @@ export function dpaEn(): Block[] {
   li(
     'Controller’s subcontracted carriers:',
     'company or personal name, VAT number, Albo degli autotrasportatori registration number, date of the compliance certificate entered by the Controller, active or not; costs of the trips entrusted to them; invoices received (number, date, amount, due date, payment date, note); the subcontracted carrier may be a sole trader.',
+  );
+  li(
+    'Parties named on pallet vouchers (party obliged to return, beneficiary), including ones that are not customers, if the Controller enables the “Buoni pallet” function:',
+    'company or personal name, VAT number or tax code, PEC or email; number, date, type, quantity and quality of the pallets, due date, returns, date of the return request, amount and date of payment, reason for cancellation; they may be sole traders. Vouchers are not deleted one by one (issued vouchers are numbered sequentially without gaps): the Controller may, however, anonymise in the service the identifying data of a closed voucher (company or personal name, VAT number or tax code, PEC or email, name of whoever recorded it, reason for cancellation), which keeps its number, status and quantity. Vouchers are kept until the deletion under art. 10, without prejudice to the Controller’s own retention obligations. If the Controller turns the feature off, the service records no new vouchers; those already recorded are kept as above and are included in the full export. Informing these parties, where they are natural persons (arts. 13–14 GDPR), is the Controller’s responsibility.',
   );
   li(
     'Third parties (only if the Controller uploads them):',
@@ -94,7 +98,7 @@ export function dpaEn(): Block[] {
   li('d)', 'engage sub-processors only under the conditions of art. 6;');
   li(
     'e)',
-    'assist the Controller with data subject requests: the service offers viewing and export; requests received directly are forwarded to the Controller within 5 working days, without answering on the merits;',
+    'assist the Controller with data subject requests: the service offers viewing, export and, for closed pallet vouchers, anonymisation; requests received directly are forwarded to the Controller within 5 working days, without answering on the merits;',
   );
   li(
     'f)',

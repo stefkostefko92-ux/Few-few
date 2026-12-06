@@ -118,8 +118,9 @@ export const payrollEn: Record<keyof typeof payrollIt, string> = {
   'pay.set.intro':
     'Records drivers’ hours from the tachograph and the app punches, for the payroll consultant. It stays off until the owner turns it on.',
   'pay.set.accept':
-    'I accept version {v} of the data processing agreement (Annex A), which describes this data.',
+    'I accept version {v} of the terms and of the data processing agreement (Annex A), which describes this data: it applies at once to the whole service (art. 8.3).',
   'pay.set.readDpa': 'Read the agreement (PDF)',
+  'pay.set.readConditions': 'Read the terms (PDF)',
   'pay.set.password': 'Password',
   'pay.set.totp': 'Verification code (TOTP)',
   'pay.set.enable': 'Turn on Attendance',

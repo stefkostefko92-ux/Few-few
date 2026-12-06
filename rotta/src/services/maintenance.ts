@@ -34,6 +34,7 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     absences,
     trasfertaCorrections,
     memberInvites,
+    acceptances,
   ] = await db.$transaction([
     db.positionSample.deleteMany({ where: { purgeAt: { lt: now } } }),
     db.syncOp.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
@@ -53,6 +54,8 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     db.trasfertaCorrection.deleteMany({ where: { purgeAt: { lt: now } } }),
     // Неприетите покани за членство: 14 дни (SPEC инв. 44).
     db.memberInvite.deleteMany({ where: { expiresAt: { lt: now } } }),
+    // Доказателствата за приемане на договора: 5 години след изтриването на фирмата (условия т. 9.2).
+    db.contractAcceptance.deleteMany({ where: { purgeAt: { lt: now } } }),
   ]);
   return {
     positions: positions.count,
@@ -67,5 +70,6 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     absences: absences.count,
     trasfertaCorrections: trasfertaCorrections.count,
     memberInvites: memberInvites.count,
+    contractAcceptances: acceptances.count,
   };
 }

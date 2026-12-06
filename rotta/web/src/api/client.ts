@@ -42,7 +42,14 @@ async function errorOf(res: Response): Promise<ApiError> {
         .filter((i): i is string => typeof i === 'string')
         .map((i) => i.slice(0, Math.max(0, i.lastIndexOf(':'))))
         .filter((f) => f.length > 0);
-      return new ApiError(res.status, body.error, [...new Set(fields)]);
+      // Липсващите данни от домейна (напр. 409 PROFILE_INCOMPLETE `{ fields: ['taxId'] }`) — само имена.
+      const named =
+        'fields' in body && Array.isArray(body.fields)
+          ? (body.fields as unknown[]).filter(
+              (f): f is string => typeof f === 'string' && /^[A-Za-z]{1,40}$/.test(f),
+            )
+          : [];
+      return new ApiError(res.status, body.error, [...new Set([...fields, ...named])]);
     }
   } catch {
     // тялото не е JSON — остава кодът по статуса

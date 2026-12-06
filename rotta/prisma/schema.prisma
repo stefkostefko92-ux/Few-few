@@ -166,6 +166,10 @@ model Company {
   carriers             Carrier[]
   carrierInvoices      CarrierInvoice[]
   tariffs              Tariff[]
+  palletVouchers       PalletVoucher[]
+  palletCounters       PalletVoucherCounter[]
+  palletValues         PalletValue[]
+  moduleConsents       ModuleConsent[]
   memberships          Membership[]
   memberInvites        MemberInvite[]
   supportGrants        SupportGrant[]
@@ -712,6 +716,7 @@ model Customer {
   commessaStops CommessaStop[]
   contracts     TransportContract[]
   tariffs       Tariff[]
+  pallets       PalletVoucher[]
 
   @@index([companyId, name])
 }
@@ -735,6 +740,12 @@ model Trip {
   /// Възложителят, който плаща, и уговорената цена без ДДС в евроцентове (SPEC инв. 71).
   customerId      String?    @db.Uuid
   priceCents      Int?
+  /// Проверките на превозвача по ADR 1.4.2.2.1 (SPEC инв. 101): само отметките, авторът и часът.
+  adrDocument     Boolean    @default(false)
+  adrInstructions Boolean    @default(false)
+  adrEquipment    Boolean    @default(false)
+  adrCheckedAt    DateTime?
+  adrCheckedById  String?    @db.Uuid
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -793,8 +804,16 @@ model Stop {
   marks            String?
   dangerousGoods   String?
   /// Изискванията на мястото и метрите от пода в десети, 1–136 (SPEC инв. 86; CHECK в миграцията).
-  needs            StopNeed[] @default([])
+  needs            StopNeed[]   @default([])
   loadingDm        Int?
+  /// Палетите за размяна (SPEC инв. 100, чл. 17-bis DL 21/2022): вид, брой, клас, условие; CHECK в миграцията.
+  palletType       PalletType?
+  palletTypeName   String?
+  palletCount      Int?
+  palletQuality    String?
+  palletTerms      PalletTerms?
+  /// Празните палети, сменени на място (0 – palletCount); пише го офисът при или след приключването.
+  palletsReturned  Int?
 
   /// Наложен платеж: очаквано (офисът) и събрано (шофьорът), в евроцентове — SPEC инв. 25.
   expectedCents  Int?
@@ -827,14 +846,15 @@ model Stop {
   version             Int        @default(0)
   updatedAt           DateTime   @updatedAt
 
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  deliveryCheck DeliveryCheck? @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
-  commessa      Commessa?      @relation(fields: [commessaId], references: [id], onDelete: SetNull)
+  company       Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip          Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  customer      Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  deliveryCheck DeliveryCheck?  @relation(fields: [deliveryCheckId], references: [id], onDelete: SetNull)
+  commessa      Commessa?       @relation(fields: [commessaId], references: [id], onDelete: SetNull)
   parcels       Parcel[]
   attachments   Attachment[]
   reports       Report[]
+  vouchers      PalletVoucher[]
 
   @@index([tripId, seq])
   @@index([companyId, completedAt])
@@ -1453,18 +1473,18 @@ model Commessa {
 
 /// Спирка на commessa: полетата за планиране на `Stop` (същата zod схема), без статус и доказателства.
 model CommessaStop {
-  id               String     @id @default(uuid()) @db.Uuid
-  companyId        String     @db.Uuid
-  commessaId       String     @db.Uuid
+  id               String       @id @default(uuid()) @db.Uuid
+  companyId        String       @db.Uuid
+  commessaId       String       @db.Uuid
   seq              Int
   kind             StopKind
-  customerId       String?    @db.Uuid
+  customerId       String?      @db.Uuid
   name             String
   address          String
   city             String?
   postalCode       String?
   province         String?
-  country          String     @default("IT")
+  country          String       @default("IT")
   lat              Float?
   lng              Float?
   windowFrom       DateTime?
@@ -1481,8 +1501,13 @@ model CommessaStop {
   marks            String?
   dangerousGoods   String?
   expectedCents    Int?
-  needs            StopNeed[] @default([])
+  needs            StopNeed[]   @default([])
   loadingDm        Int?
+  palletType       PalletType?
+  palletTypeName   String?
+  palletCount      Int?
+  palletQuality    String?
+  palletTerms      PalletTerms?
 
   company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   commessa Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
@@ -2000,4 +2025,149 @@ model TariffSurcharge {
   tariff Tariff @relation(fields: [tariffId], references: [id], onDelete: Cascade)
 
   @@unique([tariffId, need])
+}
+
+/// Видът палет за размяна (SPEC инв. 100): стандартизираните с регистрирана марка; OTHER — с името си.
+enum PalletType {
+  EPAL
+  EUR_UIC
+  OTHER
+}
+
+/// Условието за палетите на спирката: размяна (законът важи), продадени или подарени (не важи).
+enum PalletTerms {
+  EXCHANGE
+  SOLD
+  FREE
+}
+
+enum VoucherDirection {
+  ISSUED
+  RECEIVED
+}
+
+enum VoucherStatus {
+  OPEN
+  RETURNED
+  PAID
+  CANCELLED
+}
+
+/// Ваучер за палети (buono pallet, чл. 17-ter DL 21/2022; SPEC инв. 100). Не се трие и не се редактира.
+model PalletVoucher {
+  id                  String           @id @default(uuid()) @db.Uuid
+  companyId           String           @db.Uuid
+  direction           VoucherDirection
+  /// ISSUED: „seq/year“ от брояча (без дупки); RECEIVED: както е написан, по избор.
+  number              String?
+  year                Int?
+  seq                 Int?
+  issuedOn            DateTime         @db.Date
+  /// Задълженият да върне (при ISSUED — фирмата към момента на издаване) и бенефициентът.
+  obligorName         String?
+  obligorTaxId        String?
+  obligorEmail        String?
+  beneficiaryName     String?
+  beneficiaryTaxId    String?
+  palletType          PalletType
+  palletTypeName      String?
+  quantity            Int
+  quality             String?
+  customerId          String?          @db.Uuid
+  stopId              String?          @db.Uuid
+  /// issuedOn + 6 месеца (последният ден на месеца, ако такъв ден няма).
+  dueOn               DateTime         @db.Date
+  status              VoucherStatus    @default(OPEN)
+  returnedQty         Int              @default(0)
+  recoveryRequestedOn DateTime?        @db.Date
+  paidCents           Int?
+  paidOn              DateTime?        @db.Date
+  cancelReason        String?
+  closedAt            DateTime?
+  /// Кой го е издал или въвел — името влиза в PDF-а („Compilato con Rotta da …“).
+  createdById         String?          @db.Uuid
+  createdByName       String
+  /// Данните на лицата са изтрити по искане (чл. 16–17 GDPR); остават номерът, видът, броят и състоянието.
+  anonymizedAt        DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  stop     Stop?     @relation(fields: [stopId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, year, seq])
+  @@index([companyId, status, dueOn])
+  @@index([customerId])
+  @@index([stopId])
+}
+
+/// Броячът на издадените ваучери по фирма и година (както InvoiceCounter).
+model PalletVoucherCounter {
+  companyId String @db.Uuid
+  year      Int
+  last      Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, year])
+}
+
+/// Пазарната стойност на палет, публикувана от системата на марката (SPEC инв. 100). Въвежда я фирмата.
+model PalletValue {
+  id          String     @id @default(uuid()) @db.Uuid
+  companyId   String     @db.Uuid
+  palletType  PalletType
+  valueCents  Int
+  publishedOn DateTime   @db.Date
+  source      String
+  createdAt   DateTime   @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, palletType, publishedOn])
+}
+
+/// Функция с нови лични данни или нов подобработващ (SPEC инв. 102): изключена по подразбиране.
+enum AppModule {
+  PALLET_VOUCHERS
+}
+
+/// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
+model ModuleConsent {
+  companyId       String    @db.Uuid
+  module          AppModule
+  contractVersion String
+  enabledAt       DateTime
+  enabledById     String?   @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, module])
+}
+
+/// Какво е прието при включване на функция (условия т. 8.3).
+enum AcceptanceSubject {
+  PRESENZE
+  ASSENZE
+  TRASFERTE
+  PALLET_VOUCHERS
+}
+
+/// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
+/// инв. 102). Без връзка към фирмата: остава след изключването и след изтриването ѝ; срокът (5 години) тече от
+/// изтриването — дотогава `purgeAt` е празно.
+model ContractAcceptance {
+  id              String            @id @default(uuid()) @db.Uuid
+  companyRef      String            @db.Uuid
+  companyName     String
+  companyTaxId    String?
+  subject         AcceptanceSubject
+  contractVersion String
+  acceptedAt      DateTime
+  acceptedByName  String
+  purgeAt         DateTime?
+
+  @@index([companyRef, acceptedAt])
+  @@index([purgeAt])
 }

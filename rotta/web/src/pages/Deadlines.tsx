@@ -14,6 +14,7 @@ import {
 import { can, useSession } from '@/app/session';
 import { DeadlineDialog } from '@/deadlines/DeadlineDialog';
 import { OpenItems } from '@/payments/OpenItems';
+import { DueVouchers } from '@/pallets/DueVouchers';
 import { Settle } from '@/ui/Settle';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
@@ -205,6 +206,7 @@ export function Deadlines() {
               ))}
           </div>
         )}
+        <DueVouchers />
         {editable && <OpenItems />}
       </Settle>
       {adding && <DeadlineDialog onClose={() => setAdding(false)} />}

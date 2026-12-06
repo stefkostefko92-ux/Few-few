@@ -6,6 +6,7 @@ import { Segmented, SelectField, TextField } from '@/ui/Field';
 import { Chip } from '@/ui/Page';
 import type { DraftErrors, StopDraft } from './model';
 import { NeedsField } from './NeedsField';
+import { PalletFields } from './PalletFields';
 
 /** Една спирка в редактора. Приключена от телефона — само за четене (SPEC инв. 11). */
 export function StopCard({
@@ -205,6 +206,11 @@ export function StopCard({
           onChange={(e) => set('notes', e.target.value)}
         />
       </div>
+      <PalletFields
+        value={draft.pallets}
+        invalid={Boolean(errors.pallets)}
+        onChange={(v) => set('pallets', v)}
+      />
       {draft.kind === 'DELIVERY' && (
         <details className="group mt-3" open={Boolean(errors.weight) || undefined}>
           <summary className="flex cursor-pointer list-none items-center gap-1 text-[14px] font-semibold text-sky-ink">

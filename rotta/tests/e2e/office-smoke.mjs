@@ -42,6 +42,7 @@ const PAGES = [
   '/margini',
   '/subvettori',
   '/tariffe',
+  '/pallet',
   '/mappa',
   '/messaggi',
   '/segnalazioni',

@@ -29,7 +29,7 @@ export function dpa(c: Ctx): Block[] {
   h('2. Natura e finalità');
   p(
     '',
-    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; registro degli interventi di manutenzione su motrici e rimorchi (data, tipo, descrizione, officina, costo, chilometri, foto), anche a partire dal controllo del mezzo segnalato dall’autista, e loro imputazione al margine per mezzo; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; rilevazione dell’orario di lavoro degli autisti dipendenti per l’elaborazione delle paghe e la registrazione dell’orario dei lavoratori mobili, con segnalazioni indicative sui limiti dell’orario, se il Titolare attiva il modulo «Presenze», e, quando disponibili e attivate separatamente, delle loro assenze e trasferte; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; incassi delle fatture e scadenzario dei crediti verso i clienti e dei debiti verso i subvettori, con la registrazione delle verifiche svolte dal Titolare sui subvettori (iscrizione all’Albo, regolarità retributiva, contributiva e assicurativa) e del consenso del committente alla subvezione, e relative segnalazioni indicative; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
+    'Conservazione, organizzazione, consultazione, trasmissione, esportazione e cancellazione di dati per: pianificazione ed esecuzione dei viaggi; prove di consegna e loro invio ai clienti del Titolare; comunicazione tra ufficio e autisti; controlli del mezzo prima della partenza; registro degli interventi di manutenzione su motrici e rimorchi (data, tipo, descrizione, officina, costo, chilometri, foto), anche a partire dal controllo del mezzo segnalato dall’autista, e loro imputazione al margine per mezzo; geolocalizzazione degli autisti durante il viaggio, compresa la visualizzazione del percorso del viaggio e la sua ricostruzione stimata su strada, se attivate dal Titolare; scadenze di mezzi e autisti con promemoria; importazione dei file della carta del conducente e analisi indicativa dei tempi di guida; rilevazione dell’orario di lavoro degli autisti dipendenti per l’elaborazione delle paghe e la registrazione dell’orario dei lavoratori mobili, con segnalazioni indicative sui limiti dell’orario, se il Titolare attiva il modulo «Presenze», e, quando disponibili e attivate separatamente, delle loro assenze e trasferte; documenti di trasporto (lettera di vettura, CMR); fatture elettroniche e costi dei viaggi; interscambio dei pallet (pallet per fermata e resi; se il Titolare attiva la funzione «Buoni pallet», buoni pallet emessi e ricevuti, richieste di restituzione, pagamenti e valori di mercato inseriti dal Titolare, con promemoria indicativi delle scadenze); verifiche indicative del vettore per i trasporti di merci pericolose (ADR); incassi delle fatture e scadenzario dei crediti verso i clienti e dei debiti verso i subvettori, con la registrazione delle verifiche svolte dal Titolare sui subvettori (iscrizione all’Albo, regolarità retributiva, contributiva e assicurativa) e del consenso del committente alla subvezione, e relative segnalazioni indicative; portale con cui i clienti del Titolare consultano le proprie spedizioni; gestione degli accessi; assistenza tecnica.',
   );
 
   h('3. Interessati e categorie di dati');
@@ -39,7 +39,7 @@ export function dpa(c: Ctx): Block[] {
   );
   li(
     'Personale del Titolare e soggetti da lui incaricati, compreso il consulente del lavoro (utenti ufficio):',
-    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit.',
+    'nome, email, hash della password, segreto TOTP cifrato, ruolo, tentativi di accesso, registro di audit; nome di chi emette o registra un buono pallet, conservato con il buono anche dopo la rimozione dell’utente e stampato sui buoni emessi; autore e ora delle verifiche ADR del viaggio.',
   );
   li(
     'Clienti finali, mittenti, destinatari:',
@@ -52,6 +52,10 @@ export function dpa(c: Ctx): Block[] {
   li(
     'Subvettori del Titolare:',
     'ragione sociale o nome, partita IVA, numero di iscrizione all’Albo degli autotrasportatori, data dell’attestazione di regolarità indicata dal Titolare, attivo o no; costi dei viaggi affidati; fatture ricevute (numero, data, importo, scadenza, data di pagamento, nota); il subvettore può essere una ditta individuale.',
+  );
+  li(
+    'Soggetti indicati nei buoni pallet (obbligato alla restituzione, beneficiario), anche diversi dai clienti, se il Titolare attiva la funzione «Buoni pallet»:',
+    'denominazione o nome, partita IVA o codice fiscale, PEC o email; numero, data, tipo, quantità e qualità dei pallet, scadenza, resi, data della richiesta di restituzione, importo e data del pagamento, motivo dell’annullamento; possono essere ditte individuali. I buoni non si cancellano singolarmente (la numerazione dei buoni emessi è progressiva e senza salti): il Titolare può però rendere anonimi nel servizio i dati identificativi di un buono chiuso (denominazione o nome, partita IVA o codice fiscale, PEC o email, nome di chi l’ha registrato, motivo dell’annullamento), che conserva numero, stato e quantità. I buoni sono conservati fino alla cancellazione dell’art. 10, salvi gli obblighi di conservazione del Titolare. Se il Titolare disattiva la funzione, il servizio non registra nuovi buoni; quelli già registrati restano conservati come sopra e sono inclusi nell’esportazione completa. L’informativa a questi soggetti, se persone fisiche (artt. 13–14 GDPR), spetta al Titolare.',
   );
   li(
     'Terzi (solo se il Titolare li carica):',
@@ -84,7 +88,7 @@ export function dpa(c: Ctx): Block[] {
   li('d)', 'ricorrere a sub-responsabili solo alle condizioni dell’art. 6;');
   li(
     'e)',
-    'assistere il Titolare nelle richieste degli interessati: il servizio offre consultazione ed esportazione; le richieste ricevute direttamente sono inoltrate al Titolare entro 5 giorni lavorativi, senza rispondere nel merito;',
+    'assistere il Titolare nelle richieste degli interessati: il servizio offre consultazione, esportazione e, per i buoni pallet chiusi, l’anonimizzazione; le richieste ricevute direttamente sono inoltrate al Titolare entro 5 giorni lavorativi, senza rispondere nel merito;',
   );
   li(
     'f)',

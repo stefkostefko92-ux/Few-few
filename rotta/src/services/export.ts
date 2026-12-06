@@ -4,8 +4,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { AppConfig } from '../config.js';
 import { decryptFile, encryptFile } from '../auth/crypto.js';
 import { buildTarGz, type TarFile } from '../export/tar.js';
-import { loadImage } from './attachments.js';
-import { readTachoFile } from '../tacho/store.js';
+import { exportFiles } from './export-files.js';
 import { kindOf, protocolOf } from '../payroll/absences.js';
 import { audit } from './audit.js';
 
@@ -78,6 +77,9 @@ export async function buildExport(
       carriers,
       carrierInvoices,
       tariffs,
+      palletVouchers,
+      palletValues,
+      moduleConsents,
     ] = await db.$transaction(
       [
         db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -159,6 +161,14 @@ export async function buildExport(
         db.carrierInvoice.findMany({ where, orderBy: [{ issueDate: 'asc' }, { id: 'asc' }] }),
         // Тарифите с правилата и надбавките (SPEC инв. 98).
         db.tariff.findMany({ where, include: { rules: true, surcharges: true } }),
+        // Ваучерите за палети и пазарните стойности (SPEC инв. 100).
+        db.palletVoucher.findMany({ where, orderBy: [{ issuedOn: 'asc' }, { id: 'asc' }] }),
+        db.palletValue.findMany({
+          where,
+          orderBy: [{ palletType: 'asc' }, { publishedOn: 'asc' }],
+        }),
+        // Включените модули с приетата версия на договора (SPEC инв. 102).
+        db.moduleConsent.findMany({ where, orderBy: { module: 'asc' } }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -217,23 +227,14 @@ export async function buildExport(
       carriers,
       carrierInvoices,
       tariffs,
+      palletVouchers,
+      palletValues,
+      moduleConsents,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });
     if (logo) files.push({ name: 'brand/logo.webp', data: Buffer.from(logo.data) });
-    for (const a of attachments) {
-      files.push({ name: `files/${a.id}.webp`, data: await loadImage(config, a) });
-    }
-    // Издадените фактури и като файлове за SdI/съхранението (SPEC инв. 71).
-    for (const inv of invoices) {
-      if (inv.xml && inv.fileName) {
-        files.push({ name: `fatture/${inv.fileName}`, data: Buffer.from(inv.xml, 'utf8') });
-      }
-    }
-    // Оригиналните файлове от тахографа — дешифрирани, байт по байт (SPEC инв. 69).
-    for (const f of tachoFiles) {
-      files.push({ name: `tacho/${f.id}.ddd`, data: await readTachoFile(config, f) });
-    }
+    files.push(...(await exportFiles(config, { attachments, invoices, tachoFiles })));
     const gz = buildTarGz(files);
     const path = exportPath(config.mediaDir, companyId, exportId);
     await mkdir(join(config.mediaDir, 'exports', companyId), { recursive: true, mode: 0o700 });

@@ -164,14 +164,55 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   assert.equal(purgeAtOf('2026-11').getTime(), monthRange('2031-11').to.getTime());
 });
 
+test('67, 100: 2026-12.6 описва палетите — ваучерите само с включена функция, лицата в тях и кой ги информира', () => {
+  const dpa = text(contractDocument({ kind: 'dpa', party: null, date: new Date() }));
+  assert.match(
+    dpa,
+    /interscambio dei pallet \(pallet per fermata e resi; se il Titolare attiva la funzione «Buoni pallet»/,
+  );
+  assert.match(dpa, /verifiche indicative del vettore per i trasporti di merci pericolose \(ADR\)/);
+  assert.match(
+    dpa,
+    /Soggetti indicati nei buoni pallet \(obbligato alla restituzione, beneficiario\)/,
+  );
+  assert.match(dpa, /I buoni non si cancellano singolarmente/);
+  assert.match(dpa, /artt\. 13–14 GDPR\), spetta al Titolare/);
+  // Името остава и след премахването на потребителя; авторът на ADR проверката е личен данни (ревюто от 06.12.2026).
+  assert.match(
+    dpa,
+    /nome di chi emette o registra un buono pallet, conservato con il buono anche dopo la rimozione dell’utente/,
+  );
+  assert.match(dpa, /autore e ora delle verifiche ADR del viaggio/);
+  assert.match(dpa, /la numerazione dei buoni emessi è progressiva e senza salti/);
+  assert.match(dpa, /rendere anonimi nel servizio i dati identificativi di un buono chiuso/);
+  assert.match(dpa, /Se il Titolare disattiva la funzione, il servizio non registra nuovi buoni/);
+  assert.match(dpa, /per i buoni pallet chiusi, l’anonimizzazione/);
+  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.dpa), /buoni pallet/);
+});
+
+test('67, 102: 2026-12.6 — изчерпателният списък за износа (Data Act чл. 25(2)(e)) и приемането при включване', () => {
+  const cond = text(contractDocument({ kind: 'conditions', party: null, date: new Date() }));
+  assert.match(
+    cond,
+    /interventi di manutenzione, tariffe e loro regole, buoni pallet emessi e ricevuti con resi, richieste di restituzione, pagamenti e annullamenti, valori di mercato dei pallet, funzioni facoltative attivate con la versione accettata,/,
+  );
+  assert.match(cond, /8\.3 Le funzioni facoltative che comportano nuovi dati personali/);
+  assert.match(cond, /senza attendere il preavviso dell’art\. 8\.2/);
+  assert.match(cond, /Se il Cliente ha accettato versioni diverse, vale la più recente/);
+  assert.match(cond, /anche dopo la disattivazione e la cessazione/);
+  assert.match(cond, /accettazioni del Contratto \(versione, funzione, data e ora\)/);
+  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.conditions), /8\.3 Le funzioni/);
+});
+
 test('67: приетите по-стари версии са замразени такива, каквито са били приети', () => {
   assert.deepEqual(Object.keys(ARCHIVED_CONTRACTS).sort(), [
     '2026-12',
     '2026-12.2',
     '2026-12.3',
     '2026-12.4',
+    '2026-12.5',
   ]);
-  assert.equal(CONTRACT_VERSION, '2026-12.5');
+  assert.equal(CONTRACT_VERSION, '2026-12.6');
   assert.ok(
     !(CONTRACT_VERSION in ARCHIVED_CONTRACTS),
     'текущата версия идва от кода, не от архива',
@@ -182,6 +223,7 @@ test('67: приетите по-стари версии са замразени 
     '2026-12.2': [/frequenza 60–900 secondi/],
     '2026-12.3': [/frequenza 120–900 secondi/, /fino alla rotazione periodica dei log/],
     '2026-12.4': [/entro 15 giorni/, /Il servizio non richiede categorie particolari di dati/],
+    '2026-12.5': [/tentativi di accesso, registro di audit\./, /conservati fino a 5 anni/],
   };
   for (const [version, docs] of Object.entries(ARCHIVED_CONTRACTS)) {
     assert.match(text(docs.conditions), new RegExp(`versione ${version.replace('.', '\\.')}\\b`));

@@ -117,8 +117,9 @@ export const payrollIt = {
   'pay.set.intro':
     'Rileva le ore degli autisti dal tachigrafo e dalle timbrature dell’app, per il consulente del lavoro. È spento finché il titolare non lo attiva.',
   'pay.set.accept':
-    'Accetto la versione {v} dell’accordo sul trattamento dei dati (Allegato A), che descrive questi dati.',
+    'Accetto la versione {v} delle condizioni e dell’accordo sul trattamento dei dati (Allegato A), che descrive questi dati: vale da subito per tutto il servizio (art. 8.3).',
   'pay.set.readDpa': 'Leggi l’accordo (PDF)',
+  'pay.set.readConditions': 'Leggi le condizioni (PDF)',
   'pay.set.password': 'Password',
   'pay.set.totp': 'Codice di verifica (TOTP)',
   'pay.set.enable': 'Attiva Presenze',

@@ -12,6 +12,13 @@ import {
   orNull,
 } from '@/lib/format';
 import { needsOf, type StopNeed } from './needs';
+import {
+  emptyPallets,
+  palletDraftOf,
+  palletInput,
+  palletsInvalid,
+  type PalletDraft,
+} from './pallets';
 
 /** Формата на една спирка в редактора: всичко е текст, докато не се запази. */
 export interface StopDraft {
@@ -45,6 +52,8 @@ export interface StopDraft {
   /** Изискванията на мястото и метрите от пода като текст „6,5“ (SPEC инв. 86). */
   needs: StopNeed[];
   loadingM: string;
+  /** Палетите за размяна (SPEC инв. 100). */
+  pallets: PalletDraft;
   /** „7/2026“ — спирката е дошла от commessa и се маха само с нея (SPEC инв. 84). */
   commessa?: string;
   /** Записаните координати и адресът, към който са (`placeKey`); само за цената от тарифата (SPEC инв. 98). */
@@ -79,6 +88,11 @@ export type PlanStop = Pick<
   | 'dangerousGoods'
   | 'needs'
   | 'loadingDm'
+  | 'palletType'
+  | 'palletTypeName'
+  | 'palletCount'
+  | 'palletQuality'
+  | 'palletTerms'
 > & {
   /** Само спирка с товар: „Rientro in sede“ не влиза в редактора (SPEC инв. 89, `isCargo`). */
   kind: CargoKind;
@@ -125,6 +139,7 @@ export function emptyStop(kind: StopDraft['kind'] = 'DELIVERY'): StopDraft {
     dangerousGoods: '',
     needs: [],
     loadingM: '',
+    pallets: emptyPallets(),
   };
 }
 
@@ -157,6 +172,7 @@ export function draftOf(s: PlanStop): StopDraft {
     dangerousGoods: s.dangerousGoods ?? '',
     needs: needsOf(s.needs ?? []),
     loadingM: dmToMetersInput(s.loadingDm ?? null),
+    pallets: palletDraftOf(s),
     ...(s.commessa ? { commessa: commessaCode(s.commessa) } : {}),
     saved: {
       province: s.province,
@@ -181,7 +197,15 @@ export function mergeStops(local: readonly StopDraft[], server: readonly Stop[])
 
 export type DraftErrors = Partial<
   Record<
-    'name' | 'address' | 'country' | 'cod' | 'packages' | 'window' | 'weight' | 'loading',
+    | 'name'
+    | 'address'
+    | 'country'
+    | 'cod'
+    | 'packages'
+    | 'window'
+    | 'weight'
+    | 'loading'
+    | 'pallets',
     true
   >
 >;
@@ -216,6 +240,7 @@ export function validate(d: StopDraft): DraftErrors {
   if (d.windowFrom && d.windowTo && d.windowFrom > d.windowTo) e.window = true;
   if (d.weightKg.trim() && parseKgToGrams(d.weightKg) === null) e.weight = true;
   if (d.loadingM.trim() && parseMetersToDm(d.loadingM) === null) e.loading = true;
+  if (palletsInvalid(d.pallets)) e.pallets = true;
   return e;
 }
 
@@ -247,6 +272,7 @@ export function toInput(d: StopDraft, date: string, seq: number): StopInput {
     dangerousGoods: orNull(d.dangerousGoods),
     needs: needsOf(d.needs),
     loadingDm: d.loadingM.trim() ? parseMetersToDm(d.loadingM) : null,
+    ...palletInput(d.pallets),
   };
 }
 

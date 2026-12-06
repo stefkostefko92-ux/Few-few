@@ -137,7 +137,17 @@ export function Trips() {
                       {dayLabel(trip.date.slice(0, 10), tag, { month: 'short' })}
                     </Link>
                   </td>
-                  <td className="px-5 py-3">{trip.reference ?? '—'}</td>
+                  <td className="px-5 py-3">
+                    {trip.reference ?? '—'}
+                    {trip.adr && (
+                      <span
+                        title={t('adr.title')}
+                        className="ml-2 rounded-md bg-amber-soft px-1.5 py-0.5 text-[12px] font-bold text-amber"
+                      >
+                        {t('adr.badge')}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-5 py-3">
                     {trip.driver ? `${trip.driver.firstName} ${trip.driver.lastName}` : '—'}
                   </td>

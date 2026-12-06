@@ -17,6 +17,7 @@ import {
   type SeedCompany,
 } from './harness.js';
 import { runPendingJobs } from '../../src/jobs/runner.js';
+import { purgeExpired } from '../../src/services/maintenance.js';
 import type { PushProvider } from '../../src/push/provider.js';
 
 const skip = !enabled && 'нужен е TEST_DATABASE_URL към база *_test';
@@ -211,6 +212,16 @@ describe('край на договора, история на шофьора, pu
     await runPendingJobs({ db: h.db, config: h.config });
     assert.ok(await h.db.company.findUnique({ where: { id: A.id } }), 'отменено — нищо не се трие');
 
+    await h.db.contractAcceptance.create({
+      data: {
+        companyRef: A.id,
+        companyName: company.name,
+        subject: 'PALLET_VOUCHERS',
+        contractVersion: '2026-12.6',
+        acceptedAt: new Date(),
+        acceptedByName: 'Titolare',
+      },
+    });
     await h.db.user.update({ where: { id: A.users.OWNER.id }, data: { totpLastStep: null } });
     const again = await call(h, 'POST', '/api/v1/company/closure', {
       cookie: owner,
@@ -238,6 +249,12 @@ describe('край на договора, история на шофьора, pu
     const record = await h.db.erasureRecord.findFirst({ orderBy: { erasedAt: 'desc' } });
     assert.ok(record, 'протокол за изтриването (чл. 28(3)(g))');
     assert.ok(!JSON.stringify(record).includes(A.id), 'протоколът не носи id-то на фирмата');
+    // Доказателството за приемането на версията остава 5 години след края (условия т. 8.3, 9.2).
+    const proof = await h.db.contractAcceptance.findFirstOrThrow({ where: { companyRef: A.id } });
+    const years = ((proof.purgeAt?.getTime() ?? 0) - Date.now()) / (365.25 * 86_400_000);
+    assert.ok(years > 4.99 && years < 5.01, `5 години, не ${years}`);
+    await purgeExpired(h.db, new Date(Date.now() + 6 * 365 * 86_400_000));
+    assert.equal(await h.db.contractAcceptance.count({ where: { companyRef: A.id } }), 0);
 
     assert.ok(await h.db.company.findUnique({ where: { id: B.id } }), 'фирма B е непокътната');
     assert.ok((await h.db.auditLog.count({ where: { companyId: B.id } })) > 0);

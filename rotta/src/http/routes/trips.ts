@@ -1,3 +1,5 @@
+import { isAdrTrip } from '../../domain/adr.js';
+import { adrView } from '../../services/adr.js';
 import { Router } from 'express';
 import { tripSpanS } from '../../domain/plan.js';
 import { audit, diff } from '../../services/audit.js';
@@ -52,7 +54,10 @@ export function tripRoutes(deps: AppDeps): Router {
         driver: { select: { id: true, firstName: true, lastName: true } },
         vehicle: { select: { id: true, plate: true } },
         _count: { select: { stops: true } },
-        stops: { select: { legDurationS: true }, orderBy: { seq: 'asc' } },
+        stops: {
+          select: { legDurationS: true, kind: true, dangerousGoods: true },
+          orderBy: { seq: 'asc' },
+        },
         commesse: {
           select: { number: true, year: true },
           orderBy: [{ year: 'asc' }, { number: 'asc' }],
@@ -67,7 +72,7 @@ export function tripRoutes(deps: AppDeps): Router {
     res.json({
       trips: trips
         .slice(0, LIST_MAX)
-        .map(({ stops, ...t }) => ({ ...t, durationS: tripSpanS(stops) })),
+        .map(({ stops, ...t }) => ({ ...t, durationS: tripSpanS(stops), adr: isAdrTrip(stops) })),
       truncated,
     });
   });
@@ -155,7 +160,7 @@ export function tripRoutes(deps: AppDeps): Router {
       include: tripInclude,
     });
     if (!trip) throw notFound();
-    res.json({ trip });
+    res.json({ trip: { ...trip, adr: await adrView(deps.db, trip, trip.stops) } });
   });
 
   r.patch('/trips/:id', requireRole('DISPATCHER'), async (req, res) => {

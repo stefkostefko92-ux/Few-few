@@ -6,7 +6,7 @@ import { audit } from '../../services/audit.js';
 import { signalDrivers, syncTripDrivers } from '../../services/driver-events.js';
 import { applyReturnFlag, keepReturnLast } from '../../services/return-stop.js';
 import { forgetReadsOnDriverChange } from '../../services/stop-read.js';
-import { conflict, notFound, parse, uuidParam } from '../errors.js';
+import { badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { driverEventsOf, eventsOf, nowOf, settingsOf, type AppDeps } from '../deps.js';
 import {
@@ -15,7 +15,9 @@ import {
   assertCustomer,
   assertOwned,
   assertPlanned,
+  palletsValid,
   tripInclude,
+  withPalletTerms,
 } from './trip-schema.js';
 
 /**
@@ -55,7 +57,14 @@ export function tripSaveRoutes(deps: AppDeps): Router {
           if (existing.status !== 'PENDING') throw conflict('STOP_CLOSED');
           // Rientro се управлява само с флага (инв. 89) — редакторът не я праща като спирка.
           if (existing.kind === 'RETURN') throw conflict('RETURN_FIXED');
-          const data = { ...stop, ...placeData(stop, existing) };
+          // Палетите се проверяват заедно с това, което вече е на спирката (инв. 100; иначе CHECK → 500).
+          const pallets = withPalletTerms({ ...existing, ...stop });
+          if (!palletsValid(pallets)) throw badRequest('PALLETS');
+          const data = {
+            ...stop,
+            ...(stop.palletType !== undefined ? { palletTerms: pallets.palletTerms } : {}),
+            ...placeData(stop, existing),
+          };
           // Непроменена спирка остава със същата версия — „Letta“ важи и след записа (инв. 86).
           if (changedKeys(existing, data).length === 0) continue;
           await tx.stop.update({
@@ -64,7 +73,10 @@ export function tripSaveRoutes(deps: AppDeps): Router {
           });
           updated++;
         } else {
-          await tx.stop.create({ data: { ...stop, ...placeData(stop), tripId: id, companyId } });
+          if (!palletsValid(stop)) throw badRequest('PALLETS');
+          await tx.stop.create({
+            data: { ...withPalletTerms(stop), ...placeData(stop), tripId: id, companyId },
+          });
           created++;
         }
       }
