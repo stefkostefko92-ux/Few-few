@@ -43,7 +43,10 @@ test('the owner sees every page, grouped by what the office does with it', () =>
     { name: 'Comunicazioni', links: ['Messaggi', 'Segnalazioni'] },
     { name: 'Anagrafiche', links: ['Autisti', 'Mezzi', 'Clienti'] },
     { name: 'Controlli', links: ['Km', 'Scadenze', 'Manutenzione', 'Tachigrafo'] },
-    { name: 'Amministrazione', links: ['Fatture', 'Margini', 'Tariffe', 'Pallet', 'Subvettori'] },
+    {
+      name: 'Amministrazione',
+      links: ['Fatture', 'Margini', 'Tariffe', 'Pallet', 'Carburante e pedaggi', 'Subvettori'],
+    },
     { name: 'Account', links: ['Abbonamento', 'Impostazioni'] },
   ]);
 });

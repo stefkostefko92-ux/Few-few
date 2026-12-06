@@ -139,7 +139,8 @@ const norm = (h: string): string =>
     .toLowerCase()
     .replace(/[\s-]+/g, '_');
 
-function isoDate(v: string): string | null {
+/** „2026-12-05“ или „05/12/2026“ → „2026-12-05“; несъществуваща дата → null. */
+export function csvDate(v: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) ?? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
   if (!m) return null;
   const [y, mo, d] = v.includes('/') ? [m[3]!, m[2]!, m[1]!] : [m[1]!, m[2]!, m[3]!];
@@ -149,7 +150,7 @@ function isoDate(v: string): string | null {
 }
 
 /** „1.250,50“, „1250.5“, „10“ → цели единици × 10^decimals; невалидно → null. */
-function decimal(v: string, decimals: number): number | null {
+export function csvDecimal(v: string, decimals: number): number | null {
   let s = v.replace(/[\s€]/g, '');
   if (s.includes('.') && s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else s = s.replace(',', '.');
@@ -194,13 +195,13 @@ export function mapRows(
     const opt = (f: Field) => get(f) || undefined;
     const before = errors.length;
 
-    const date = isoDate(get('data'));
+    const date = csvDate(get('data'));
     if (!date) err('data', 'DATE');
     if (!get('consegna_nome')) err('consegna_nome', 'REQUIRED');
     if (!get('consegna_indirizzo')) err('consegna_indirizzo', 'REQUIRED');
     const num = (f: Field, decimals: number, code: string) => {
       if (!get(f)) return undefined;
-      const v = decimal(get(f), decimals);
+      const v = csvDecimal(get(f), decimals);
       if (v === null) err(f, code);
       return v ?? undefined;
     };

@@ -98,6 +98,12 @@ test('94: без сервиз маржът по камион е маржът н�
       revenueCents: 50_000,
       tripCostCents: 10_000,
       maintenanceCents: 0,
+      fuelCardCents: 0,
+      tollCents: 0,
+      dieselMl: 0,
+      km: 100,
+      dieselMlPer100Km: null,
+      overlap: [],
       marginCents: 40_000,
     },
   ]);

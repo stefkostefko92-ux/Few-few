@@ -52,6 +52,9 @@ import { documentRoutes } from './routes/documents.js';
 import { invoiceRoutes } from './routes/invoices.js';
 import { contractRoutes } from './routes/contracts.js';
 import { masterFuelRoutes } from './routes/master-fuel.js';
+import { masterExciseRoutes } from './routes/master-excise.js';
+import { vehicleTxRoutes } from './routes/vehicle-tx.js';
+import { exciseRoutes } from './routes/excise.js';
 import { costRoutes } from './routes/costs.js';
 import { maintenanceRoutes } from './routes/maintenance.js';
 import { receivableRoutes } from './routes/receivables.js';
@@ -228,6 +231,8 @@ export function createApp(input: AppDeps): express.Express {
   office.use(palletRoutes(deps));
   office.use(palletVoucherRoutes(deps));
   office.use(palletVoucherPrivacyRoutes(deps));
+  office.use(vehicleTxRoutes(deps));
+  office.use(exciseRoutes(deps));
   office.use(podEmailRoutes(deps));
   office.use(checklistRoutes(deps));
   office.use(driverReportRoutes(deps));
@@ -240,6 +245,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterBillingRoutes(deps));
   office.use(masterContractRoutes(deps));
   office.use(masterFuelRoutes(deps));
+  office.use(masterExciseRoutes(deps));
   office.use(billingRoutes(deps));
   office.use(complianceRoutes(deps));
   office.use(readReceiptRoutes(deps));

@@ -162,6 +162,8 @@ model Company {
   absences             Absence[]
   trasfertaCorrections TrasfertaCorrection[]
   maintenanceRecords   MaintenanceRecord[]
+  vehicleTxImports     VehicleTxImport[]
+  vehicleTxs           VehicleTx[]
   invoicePayments      InvoicePayment[]
   carriers             Carrier[]
   carrierInvoices      CarrierInvoice[]
@@ -520,23 +522,26 @@ model Driver {
 }
 
 model Vehicle {
-  id          String    @id @default(uuid()) @db.Uuid
-  companyId   String    @db.Uuid
+  id          String     @id @default(uuid()) @db.Uuid
+  companyId   String     @db.Uuid
   plate       String
   description String?
-  active      Boolean   @default(true)
-  createdAt   DateTime  @default(now())
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
   /// Последното (най-голямото) показание на таблото от курсовете (SPEC инв. 60).
   odometerKm  Int?
   odometerAt  DateTime?
   /// Масата при пълно натоварване (kg) — за класа тегло на MIT (SPEC инв. 90).
   massKg      Int?
+  /// Класът Евро — за справката за акциза (SPEC инв. 103); null — неизвестен.
+  euroClass   EuroClass?
 
   company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   trips       Trip[]
   deadlines   Deadline[]
   assignments VehicleAssignment[]
   maintenance MaintenanceRecord[]
+  fuelTolls   VehicleTx[]
 
   @@unique([companyId, plate])
 }
@@ -2131,6 +2136,7 @@ model PalletValue {
 /// Функция с нови лични данни или нов подобработващ (SPEC инв. 102): изключена по подразбиране.
 enum AppModule {
   PALLET_VOUCHERS
+  FUEL_TOLL
 }
 
 /// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
@@ -2152,6 +2158,7 @@ enum AcceptanceSubject {
   ASSENZE
   TRASFERTE
   PALLET_VOUCHERS
+  FUEL_TOLL
 }
 
 /// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
@@ -2170,4 +2177,96 @@ model ContractAcceptance {
 
   @@index([companyRef, acceptedAt])
   @@index([purgeAt])
+}
+
+// ── Карти за гориво и пътни такси (SPEC инв. 103) ──
+
+enum EuroClass {
+  EURO0
+  EURO1
+  EURO2
+  EURO3
+  EURO4
+  EURO5
+  EURO6
+}
+
+enum VehicleTxKind {
+  FUEL
+  TOLL
+}
+
+enum FuelProduct {
+  DIESEL
+  HVO
+  ADBLUE
+  PETROL
+  OTHER
+}
+
+/// Един внесен файл: отмяната му трие транзакциите му.
+model VehicleTxImport {
+  id          String        @id @default(uuid()) @db.Uuid
+  companyId   String        @db.Uuid
+  kind        VehicleTxKind
+  rows        Int
+  duplicates  Int
+  createdById String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+
+  company Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tx      VehicleTx[]
+
+  @@index([companyId, createdAt])
+}
+
+/// Зареждане от карта за гориво или преминаване с пътна такса — по камион, без шофьор; от картата само 4 цифри.
+model VehicleTx {
+  id          String        @id @default(uuid()) @db.Uuid
+  companyId   String        @db.Uuid
+  importId    String        @db.Uuid
+  vehicleId   String        @db.Uuid
+  kind        VehicleTxKind
+  at          DateTime
+  /// Денят в Europe/Rome — за маржа, тримесечието и сроковете.
+  day         DateTime      @db.Date
+  /// Само за FUEL: литрите в милилитри и продуктът.
+  ml          Int?
+  product     FuelProduct?
+  netCents    Int
+  vatCents    Int?
+  country     String?
+  station     String?
+  cardLast4   String?
+  docNumber   String?
+  entry       String?
+  exit        String?
+  tollClass   String?
+  fingerprint String
+  purgeAt     DateTime
+
+  company Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  import  VehicleTxImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  vehicle Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, fingerprint])
+  @@index([importId])
+  @@index([vehicleId, day])
+  @@index([companyId, day])
+  @@index([purgeAt])
+}
+
+/// Сумата за възстановяване на 1000 литра дизел по подпериод (информатив на ADM), обща за платформата; без застъпване.
+model ExciseRefundRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  fromDate      DateTime @db.Date
+  toDate        DateTime @db.Date
+  centsPer1000L Int
+  admProtocol   String
+  publishedOn   DateTime @db.Date
+  sourceUrl     String
+  updatedById   String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@index([fromDate])
 }

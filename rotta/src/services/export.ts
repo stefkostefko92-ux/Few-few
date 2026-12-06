@@ -80,6 +80,8 @@ export async function buildExport(
       palletVouchers,
       palletValues,
       moduleConsents,
+      vehicleTxImports,
+      vehicleTxs,
     ] = await db.$transaction(
       [
         db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -169,6 +171,9 @@ export async function buildExport(
         }),
         // Включените модули с приетата версия на договора (SPEC инв. 102).
         db.moduleConsent.findMany({ where, orderBy: { module: 'asc' } }),
+        // Картите за гориво и пътните такси: вносовете и транзакциите (SPEC инв. 103).
+        db.vehicleTxImport.findMany({ where, orderBy: { createdAt: 'asc' } }),
+        db.vehicleTx.findMany({ where, orderBy: [{ at: 'asc' }, { id: 'asc' }] }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -230,6 +235,8 @@ export async function buildExport(
       palletVouchers,
       palletValues,
       moduleConsents,
+      vehicleTxImports,
+      vehicleTxs,
     };
     const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
     const logo = await db.companyLogo.findUnique({ where: { companyId } });

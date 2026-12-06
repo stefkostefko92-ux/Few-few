@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (102 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (103 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -79,7 +79,11 @@ src/
                        (тарифите, инв. 98: първото съвпадащо правило, km в метри, цели центове, без float) ·
                        stop-order (редът на спирките, инв. 99: товарене преди разтоварване, прозорци, or-opt и 2-opt) ·
                        pallets (палетите и ваучерите, инв. 100: падеж +6 месеца, етапите по чл. 17-bis, липсващите
-                       данни, ориентировъчна стойност) · adr (ориентировъчната проверка на превозвача, инв. 101)
+                       данни, ориентировъчна стойност) · adr (ориентировъчната проверка на превозвача, инв. 101) ·
+                       vehicle-tx + vehicle-tx-fields + vehicle-tx-values (вносът от картите за гориво и пътните такси, инв. 103:
+                       колоните по заглавие, мл и центове, десетичният знак на файла, отпечатък, само 4 цифри от картата, без шофьор) ·
+                       excise (ориентировъчната справка за акциза върху дизела: ≥ 7,5 t, Евро 5+, таван 1 l/km,
+                       подпериодите на ADM, BigInt, причината вместо гадаене)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
@@ -136,8 +140,10 @@ src/
                        и задълженията, инв. 95) · carriers (подизпълнителите и фактурите им, инв. 95) · tariffs ·
                        commesse-price (тарифите и „Applica tariffa“, инв. 98; сметката — services/tariffs) ·
                        trip-optimize („Ottimizza l’ordine“ без запис, инв. 99; services/stop-order + routing/osrm-table) ·
-                       pallets · pallet-vouchers (палетите, ваучерите, стойностите, инв. 100) · trip-adr (ADR, инв. 101)
-                       modules (модулите с приемане на версията на договора, инв. 102; пазачът — services/modules.ts)
+                       pallets · pallet-vouchers (палетите, ваучерите, стойностите, инв. 100) · trip-adr (ADR, инв. 101) ·
+                       modules (модулите с приемане на версията на договора, инв. 102; пазачът — services/modules.ts) ·
+                       vehicle-tx (вносът, списъкът и отмяната, инв. 103) · excise (справката, JSON и CSV) ·
+                       master-excise (сумите на ADM в мастър панела, с парола и TOTP)
     subscription.ts    изтекъл абонамент = само четене (402), освен износа и края на договора
   index.ts · worker.ts · cli/create-owner.ts
 prisma/                schema.prisma + migrations (тригерът за одита и CHECK ограниченията са в миграцията)
@@ -162,6 +168,8 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/tariffs/         ценовите листи, правилата и цената от тарифата в редактора на commessa (инв. 98)
   src/pallets/         ваучерите, действията, стойностите, „Pallet da regolare“, падежите в Scadenze (инв. 100)
   src/trip/            детайлът на курса: StopPallets (върнатите на място) · AdrPanel (инв. 101)
+  src/fueltoll/        „Carburante e pedaggi“ (инв. 103): вносът с колоните, транзакциите по месец, вносовете и
+                       отмяната, справката за акциза; включването е модулът FUEL_TOLL
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
   src/pages/           Login (+TOTP) · Board · Planning · Trips · TripDetail · TripEditor · Drivers · Fleet ·
                        Customers · Pallets · Settings · Subscription („Abbonamento“) · Master · Invite

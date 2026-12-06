@@ -45,6 +45,7 @@ test('the menu shows Presenze when the module is on; the consultant sees only Pr
     'Margini',
     'Tariffe',
     'Pallet',
+    'Carburante e pedaggi',
     'Subvettori',
     'Presenze',
   ]);

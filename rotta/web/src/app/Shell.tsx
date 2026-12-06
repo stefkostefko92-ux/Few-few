@@ -78,6 +78,7 @@ const GROUPS: { id: string; label: MessageKey; items: NavItem[] }[] = [
       { to: '/margini', icon: 'Payments', label: 'nav.margin', min: 'MANAGER' },
       { to: '/tariffe', icon: 'Description', label: 'nav.tariffs', min: 'DISPATCHER' },
       { to: '/pallet', icon: 'Inventory2', label: 'nav.pallets', min: 'DISPATCHER' },
+      { to: '/carburante', icon: 'CardMembership', label: 'nav.fuelToll', min: 'MANAGER' },
       { to: '/subvettori', icon: 'LocalShipping', label: 'nav.carriers', min: 'MANAGER' },
       { to: '/presenze', icon: 'Group', label: 'nav.presenze', scope: 'presenze' },
     ],

@@ -18,6 +18,7 @@ import {
   TripList,
   VehicleList,
   VehicleSaved,
+  type EuroClass,
   type Locale,
   type Theme,
 } from './schemas';
@@ -194,6 +195,7 @@ export function useSaveFleet(kind: FleetKind) {
       description: string | null;
       /** Само за камионите; ремаркетата нямат полето (сървърът го отказва). */
       massKg?: number | null;
+      euroClass?: EuroClass | null;
     }) =>
       id
         ? api('PATCH', `/${kind}/${id}`, VehicleSaved, body)

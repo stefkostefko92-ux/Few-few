@@ -122,7 +122,7 @@ test('67, 91: Presenze в договора — чл. 9 само с модула,
   assert.match(dpa, /e la registrazione dell’orario dei lavoratori mobili/);
   assert.match(
     dpa,
-    /bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze, sulle assenze e sulle trasferte/,
+    /bozza di valutazione d’impatto sulla geolocalizzazione, sulle presenze, sulle assenze, sulle trasferte/,
   );
   // Не само здравето: синдикалният permesso може да разкрие членство (чл. 9, пар. 1).
   assert.match(dpa, /un permesso sindacale può rivelare l’appartenenza sindacale/);
@@ -202,6 +202,30 @@ test('67, 102: 2026-12.6 — изчерпателният списък за из
   assert.match(cond, /anche dopo la disattivazione e la cessazione/);
   assert.match(cond, /accettazioni del Contratto \(versione, funzione, data e ora\)/);
   assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.conditions), /8\.3 Le funzioni/);
+});
+
+test('103: 2026-12.6 — картите за гориво и пътните такси: целта, данните, срокът, износът', () => {
+  const cond = text(contractDocument({ kind: 'conditions', party: null, date: new Date() }));
+  const dpa = text(contractDocument({ kind: 'dpa', party: null, date: new Date() }));
+  assert.match(cond, /rifornimenti delle carte carburante e transiti dei pedaggi importati,/);
+  assert.match(dpa, /se il Titolare attiva la funzione «Carte carburante e pedaggi»/);
+  assert.match(dpa, /stima indicativa del rimborso dell’accisa sul gasolio/);
+  // Без шофьор, само 4 цифри от картата, не за оценка на шофьорите, срок 5 години от края на годината.
+  assert.match(dpa, /ultime 4 cifre della carta/);
+  assert.match(dpa, /non li usa per valutare gli autisti/);
+  assert.match(dpa, /fino alla fine del quinto anno successivo/);
+  // Прегледът от 06.12.2026: субектите са шофьорите (непряко), информацията им е дължима винаги, срокът не е
+  // законовото пазене, изключеният модул се отменя, мерките и оценката на въздействието го покриват.
+  assert.match(dpa, /Autisti, indirettamente, tramite i rifornimenti e i transiti dei mezzi/);
+  assert.match(dpa, /sono dati personali degli autisti/);
+  assert.match(dpa, /consumo per 100 km/);
+  assert.match(dpa, /Il Titolare informa gli autisti di questo trattamento \(artt\. 13–14 GDPR\)/);
+  assert.match(dpa, /Non sostituiscono i documenti fiscali e contabili del Titolare/);
+  assert.match(dpa, /il Titolare può annullarne le importazioni/);
+  assert.match(dpa, /riscontrati con gli estratti dell’emittente/);
+  assert.match(dpa, /Carte carburante e pedaggi: funzione spenta per impostazione predefinita/);
+  assert.match(dpa, /sulle trasferte e sulle carte carburante e pedaggi/);
+  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.dpa), /Carte carburante e pedaggi/);
 });
 
 test('67: приетите по-стари версии са замразени такива, каквито са били приети', () => {

@@ -8,7 +8,7 @@ import type { AppDeps, Tx } from '../http/deps.js';
  * Модулите, които фирмата включва сама (SPEC инв. 102): без запис в `ModuleConsent` модулът е изключен.
  * Редът тук е редът в `GET /modules`.
  */
-export const APP_MODULES = ['PALLET_VOUCHERS'] as const satisfies readonly AppModule[];
+export const APP_MODULES = ['PALLET_VOUCHERS', 'FUEL_TOLL'] as const satisfies readonly AppModule[];
 
 export const isAppModule = (m: string): m is AppModule =>
   (APP_MODULES as readonly string[]).includes(m);

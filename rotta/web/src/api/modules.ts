@@ -4,7 +4,7 @@ import { api } from './client';
 
 /** Модулите, които фирмата включва сама с приемане на версията на договора (SPEC инв. 102). */
 
-export const APP_MODULES = ['PALLET_VOUCHERS'] as const;
+export const APP_MODULES = ['PALLET_VOUCHERS', 'FUEL_TOLL'] as const;
 export type AppModule = (typeof APP_MODULES)[number];
 
 const ModuleRow = z.object({
@@ -41,6 +41,8 @@ function useModuleMutation<V>(fn: (v: V) => Promise<unknown>) {
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: moduleKeys.all });
       await qc.invalidateQueries({ queryKey: ['pallets'] });
+      await qc.invalidateQueries({ queryKey: ['vehicle-tx'] });
+      await qc.invalidateQueries({ queryKey: ['margin'] });
     },
   });
 }

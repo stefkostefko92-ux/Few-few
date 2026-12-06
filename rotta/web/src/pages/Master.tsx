@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { BillingConfig } from '@/master/BillingConfig';
 import { Companies } from '@/master/Companies';
+import { ExciseRates } from '@/master/ExciseRates';
 import { FuelIncidence } from '@/master/FuelIncidence';
 import { Integrations } from '@/master/Integrations';
 import { Payments } from '@/master/Payments';
@@ -76,7 +77,10 @@ export function Master() {
             <TermsConfig />
           </div>
         ) : tab === 'fuel' ? (
-          <FuelIncidence />
+          <div className="flex flex-col gap-6">
+            <FuelIncidence />
+            <ExciseRates />
+          </div>
         ) : tab === 'integrations' ? (
           <Integrations />
         ) : (
