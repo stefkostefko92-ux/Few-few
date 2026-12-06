@@ -73,6 +73,9 @@ async function syncAccount(deps: InboxDeps, a: SdiAccount, now: Date): Promise<n
     ? new Date(a.inboxSyncedTo.getTime() - OVERLAP_MS)
     : new Date(now.getTime() - FIRST_DAYS * 86_400_000);
   let stored = 0;
+  // Списъкът е по `last_update`: пълни 10 страници → следващото четене тръгва от последния прочетен, не от „сега“
+  // (иначе записите след 1000-ния се губят — ревюто на Кодаджията).
+  let syncedTo = now;
   for (let page = 1; page <= MAX_PAGES; page++) {
     const items = await listReceived(c, { committente: code, from, page });
     const own = items.filter((i) => vatCode(i.committente ?? '') === code);
@@ -84,10 +87,11 @@ async function syncAccount(deps: InboxDeps, a: SdiAccount, now: Date): Promise<n
       stored += made.count;
     }
     if (items.length < RECEIVE_PAGE_SIZE) break;
+    if (page === MAX_PAGES) syncedTo = dateOf(items.at(-1)?.last_update ?? null) ?? now;
   }
   await deps.db.sdiAccount.updateMany({
     where: { companyId: a.companyId, keyEnc: a.keyEnc },
-    data: { inboxSyncedTo: now },
+    data: { inboxSyncedTo: syncedTo },
   });
   return stored;
 }

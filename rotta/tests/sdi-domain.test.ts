@@ -1,14 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_REMOTE_ID,
   RESENDABLE,
   SDI_MANAGED,
+  SEND_TRIES,
   classifySend,
+  locksManualMark,
   nextCheckDelayMs,
   rejectedStatus,
   renameWithProgressivo,
   sdiErrors,
   sdiModeOf,
+  searchRetryDelayMs,
   sendRetryDelayMs,
   statusOfState,
   withProgressivo,
@@ -154,4 +158,37 @@ test('106: грешките — код и описание, до 20, по 500 з
   ]);
   assert.deepEqual(sdiErrors('<html>'), []);
   assert.deepEqual(sdiErrors([{ code: 5, hint: 'x' }, 'testo']), []);
+});
+
+test('106: id на Invoicetronic е int32 (OpenAPI) — по-голямо е грешен отговор, не запис', () => {
+  assert.equal(MAX_REMOTE_ID, 2_147_483_647);
+  assert.deepEqual(classifySend(201, { id: MAX_REMOTE_ID }), {
+    kind: 'sent',
+    remoteId: MAX_REMOTE_ID,
+  });
+  assert.deepEqual(classifySend(201, { id: MAX_REMOTE_ID + 1 }), {
+    kind: 'retry',
+    error: 'RESPONSE',
+  });
+});
+
+test('106: след изчерпаните повтори — до 4 търсения по името през 6 h, после край', () => {
+  assert.equal(SEND_TRIES, 6);
+  assert.equal(sendRetryDelayMs(SEND_TRIES), null);
+  assert.equal(searchRetryDelayMs(SEND_TRIES + 1), 6 * H);
+  assert.equal(searchRetryDelayMs(SEND_TRIES + 3), 6 * H);
+  assert.equal(searchRetryDelayMs(SEND_TRIES + 4), null);
+});
+
+test('106: ръчната отметка е заключена само докато SdI движи състоянието', () => {
+  const at = new Date();
+  assert.equal(locksManualMark({ status: 'QUEUED', nextAttemptAt: at }), true);
+  assert.equal(locksManualMark({ status: 'SENT', nextAttemptAt: at }), true);
+  // Проверката е спряла (ключ, 15 дни): човекът записва видяното в Invoicetronic.
+  assert.equal(locksManualMark({ status: 'SENT', nextAttemptAt: null }), false);
+  assert.equal(locksManualMark({ status: 'DELIVERED', nextAttemptAt: null }), true);
+  assert.equal(locksManualMark({ status: 'NOT_DELIVERABLE', nextAttemptAt: null }), true);
+  for (const status of ['REJECTED', 'DUPLICATE', 'INVALID', 'FAILED'] as const) {
+    assert.equal(locksManualMark({ status, nextAttemptAt: null }), false);
+  }
 });

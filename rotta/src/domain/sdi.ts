@@ -35,6 +35,13 @@ export const SDI_MANAGED: ReadonlySet<SdiStatus> = new Set([
   'NOT_DELIVERABLE',
 ]);
 
+/**
+ * Заключва ли опитът ръчната отметка: `SENT` със спряна проверка (ключ, 15 дни, няма го в Invoicetronic) — не:
+ * човекът записва видяното в Invoicetronic (ревюто на Кодаджията, 06.12.2026).
+ */
+export const locksManualMark = (s: { status: SdiStatus; nextAttemptAt: Date | null }): boolean =>
+  SDI_MANAGED.has(s.status) && (s.status !== 'SENT' || s.nextAttemptAt !== null);
+
 /** `latest_state` на Invoicetronic. Състоянията само за ПА (FPR12 е между частни) не се тълкуват. */
 export function statusOfState(
   state: string | null,
@@ -56,12 +63,22 @@ export const rejectedStatus = (errors: readonly SdiError[]): 'REJECTED' | 'DUPLI
 const MIN = 60_000;
 const H = 60 * MIN;
 const RETRY = [MIN, 5 * MIN, 30 * MIN, 2 * H, 6 * H];
+/** Колко пъти тръгва файлът (`POST /send`); после — само търсене по името. */
+export const SEND_TRIES = RETRY.length + 1;
+const SEARCH_TRIES = 4;
 
 /**
  * Нов опит след мрежа, 409, 429 или 5xx. `tries` е броят на неуспелите досега (≥ 1). Общо под 24 h — докато
  * Invoicetronic помни ключа за идемпотентност; после `null` (търсене по името на файла).
  */
 export const sendRetryDelayMs = (tries: number): number | null => RETRY[tries - 1] ?? null;
+
+/**
+ * Търсенето по името след изчерпаните повтори пада временно: `tries` е броят с това търсене. До 4 търсения през
+ * 6 h — файлът може да е стигнал; само отговор без съвпадение или изчерпаните търсения правят опита `FAILED`.
+ */
+export const searchRetryDelayMs = (tries: number): number | null =>
+  tries < SEND_TRIES + SEARCH_TRIES ? 6 * H : null;
 
 /** Колко да чака следващата проверка на резултата спрямо възрастта на изпращането; `null` — спира. */
 export function nextCheckDelayMs(ageMs: number): number | null {
@@ -122,6 +139,9 @@ export function sdiErrors(raw: unknown): SdiError[] {
   return out.slice(0, MAX_ERRORS);
 }
 
+/** `id` на Invoicetronic е int32 (OpenAPI 1.20.9) — колоната е INTEGER; по-голямо е грешен отговор. */
+export const MAX_REMOTE_ID = 2_147_483_647;
+
 export type SendOutcome =
   | { kind: 'sent'; remoteId: number }
   | { kind: 'invalid'; errors: SdiError[] }
@@ -136,7 +156,7 @@ export function classifySend(status: number | 'network', body: unknown): SendOut
   if (status === 'network') return { kind: 'retry', error: 'NETWORK' };
   if (status === 201 || status === 200) {
     const id = isRecord(body) ? body.id : undefined;
-    return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+    return typeof id === 'number' && Number.isInteger(id) && id > 0 && id <= MAX_REMOTE_ID
       ? { kind: 'sent', remoteId: id }
       : { kind: 'retry', error: 'RESPONSE' };
   }

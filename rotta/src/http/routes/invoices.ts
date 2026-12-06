@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
-import { SDI_MANAGED } from '../../domain/sdi.js';
+import { SDI_MANAGED, locksManualMark } from '../../domain/sdi.js';
 import type { Cedente, Cessionario } from '../../invoicing/fatturapa.js';
 import { fuelQuotaOf } from '../../invoicing/fuel-quota.js';
 import { courtesyPdf } from '../../invoicing/pdf.js';
@@ -182,10 +182,12 @@ export function invoiceRoutes(deps: AppDeps): Router {
       const inv = await loadInvoice(tx, companyId, id);
       if (inv.status !== 'ISSUED') throw conflict('NOT_ISSUED');
       // Опит през SdI в ход или със стигнал резултат: датата идва от SdI, ръчната отметка не я пипа.
-      const managed = await tx.sdiSubmission.count({
+      // `SENT` със спряна проверка не заключва: човекът записва видяното в Invoicetronic.
+      const subs = await tx.sdiSubmission.findMany({
         where: { invoiceId: id, status: { in: [...SDI_MANAGED] } },
+        select: { status: true, nextAttemptAt: true },
       });
-      if (managed) throw conflict('SDI_MANAGED');
+      if (subs.some(locksManualMark)) throw conflict('SDI_MANAGED');
       const now = new Date();
       await tx.invoice.update({
         where: { id },

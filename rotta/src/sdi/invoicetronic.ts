@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_REMOTE_ID } from '../domain/sdi.js';
 
 /**
  * Клиентът на Invoicetronic (SPEC инв. 106; OpenAPI 1.20.9, прочетено 06.12.2026). Само изброените операции —
@@ -103,7 +104,7 @@ function read<T>(schema: z.ZodType<T>, r: Raw): T {
   return parsed.data;
 }
 
-const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const id = z.number().int().positive().max(MAX_REMOTE_ID);
 const text = (max: number) =>
   z
     .string()
@@ -191,6 +192,7 @@ const Received = z.object({
   identifier: text(50),
   file_name: text(100),
   date_sent: text(40),
+  last_update: text(40),
   documents: z.array(Doc).max(1000).nullish(),
 });
 export type ReceivedItem = z.infer<typeof Received>;

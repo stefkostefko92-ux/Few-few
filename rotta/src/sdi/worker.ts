@@ -1,12 +1,8 @@
 import type { Prisma, PrismaClient, SdiAccount, SdiSubmission } from '@prisma/client';
-import type { Logger } from 'pino';
-import type { AppConfig } from '../config.js';
 import {
-  classifySend,
   nextCheckDelayMs,
   rejectedStatus,
   sdiErrors,
-  sendRetryDelayMs,
   statusOfState,
   type SdiError,
 } from '../domain/sdi.js';
@@ -14,13 +10,12 @@ import { audit } from '../services/audit.js';
 import { clientOf } from './account.js';
 import {
   SdiResponseError,
-  findSendByFileName,
   getSend,
   listUpdates,
-  sendInvoice,
   type SdiClient,
   type SendState,
 } from './invoicetronic.js';
+import { later, send, settleQueued, type SdiDeps } from './send.js';
 
 export { purgeSdiInbox, syncSdiInbox } from './inbox.js';
 
@@ -30,11 +25,7 @@ export { purgeSdiInbox, syncSdiInbox } from './inbox.js';
  * праща, `SENT` се проверява. Само фирмите с включен модул и ключ. В лога — id на опита и видът, нищо друго.
  */
 
-export interface SdiDeps {
-  db: PrismaClient;
-  config: AppConfig;
-  logger: Logger;
-}
+export type { SdiDeps } from './send.js';
 
 const BATCH = 20;
 const LEASE_MS = 2 * 60_000;
@@ -59,94 +50,25 @@ async function claim(db: PrismaClient, now: Date): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-const later = (now: Date, ms: number) => new Date(now.getTime() + ms);
-
-/** Изход, различен от „приет“, се пише само ако опитът още чака (изключен модул или махнат ключ го спира). */
-async function settleQueued(
-  db: PrismaClient,
-  id: string,
-  data: Prisma.SdiSubmissionUpdateManyMutationInput,
-): Promise<void> {
-  await db.sdiSubmission.updateMany({ where: { id, status: 'QUEUED' }, data });
-}
-
-/** Приет от Invoicetronic — това е истината, дори модулът да е изключен междувременно. */
-async function markSent(db: PrismaClient, sub: SdiSubmission, remoteId: number, now: Date) {
-  await db.sdiSubmission.update({
-    where: { id: sub.id },
-    data: {
-      status: 'SENT',
-      remoteId,
-      sentAt: now,
-      tries: { increment: 1 },
-      error: null,
-      nextAttemptAt: later(now, nextCheckDelayMs(0) ?? 0),
-    },
-  });
-}
-
-async function send(deps: SdiDeps, sub: SdiSubmission, c: SdiClient, now: Date): Promise<void> {
-  const raw = await sendInvoice(c, {
-    idempotencyKey: sub.id,
-    fileName: sub.fileName,
-    xml: sub.xml,
-  });
-  const out =
-    raw === 'network' ? classifySend('network', null) : classifySend(raw.status, raw.body);
-  if (out.kind === 'sent') return markSent(deps.db, sub, out.remoteId, now);
-  if (out.kind === 'invalid') {
-    deps.logger.info({ submission: sub.id, error: 'INVALID' }, 'sdi: проверката отказа файла');
-    return settleQueued(deps.db, sub.id, {
-      status: 'INVALID',
-      errors: out.errors as unknown as Prisma.InputJsonValue,
-      tries: { increment: 1 },
-      nextAttemptAt: null,
-    });
-  }
-  if (out.kind === 'failed') {
-    deps.logger.warn({ submission: sub.id, error: out.error }, 'sdi: изпращането не мина');
-    return settleQueued(deps.db, sub.id, {
-      status: 'FAILED',
-      error: out.error,
-      tries: { increment: 1 },
-      nextAttemptAt: null,
-    });
-  }
-  const tries = sub.tries + 1;
-  const delay = sendRetryDelayMs(tries);
-  deps.logger.warn({ submission: sub.id, error: out.error, tries }, 'sdi: нов опит');
-  if (delay !== null) {
-    return settleQueued(deps.db, sub.id, {
-      tries,
-      error: out.error,
-      nextAttemptAt: later(now, delay),
-    });
-  }
-  // Повторите са изчерпани (ключът за идемпотентност вече не важи): дали файлът все пак е стигнал.
-  const found = await findSendByFileName(c, sub.fileName).catch(() => null);
-  if (found) return markSent(deps.db, sub, found.id, now);
-  return settleQueued(deps.db, sub.id, {
-    status: 'FAILED',
-    tries,
-    error: out.error === 'CONFLICT' ? 'NAME_TAKEN' : 'UNREACHABLE',
-    nextAttemptAt: null,
-  });
-}
-
 const dateOr = (raw: string | null, fallback: Date): Date => {
   const d = raw ? new Date(raw) : null;
   return d && !Number.isNaN(d.getTime()) ? d : fallback;
 };
 
-/** Грешките на отказа — от последната промяна „Scartato“; без отговор — празно (кодът се вижда в Invoicetronic). */
+/** Грешките на отказа — от последната промяна „Scartato“. Грешка при четенето се хвърля: отказът не се решава. */
 async function rejectionErrors(c: SdiClient, remoteId: number): Promise<SdiError[]> {
-  try {
-    const updates = await listUpdates(c, remoteId);
-    const hit = updates.find((u) => u.state === 'Scartato' && u.errors) ?? updates[0];
-    return hit ? sdiErrors(hit.errors) : [];
-  } catch {
-    return [];
-  }
+  const updates = await listUpdates(c, remoteId);
+  const hit = updates.find((u) => u.state === 'Scartato' && u.errors) ?? updates[0];
+  return hit ? sdiErrors(hit.errors) : [];
+}
+
+/** Следващата проверка по възрастта на изпращането; след 15 дни — спира (`SENT` остава). */
+async function recheck(db: PrismaClient, sub: SdiSubmission, now: Date): Promise<void> {
+  const delay = nextCheckDelayMs(now.getTime() - (sub.sentAt ?? now).getTime());
+  await db.sdiSubmission.update({
+    where: { id: sub.id },
+    data: { nextAttemptAt: delay === null ? null : later(now, delay) },
+  });
 }
 
 async function poll(deps: SdiDeps, sub: SdiSubmission, c: SdiClient, now: Date): Promise<void> {
@@ -156,8 +78,9 @@ async function poll(deps: SdiDeps, sub: SdiSubmission, c: SdiClient, now: Date):
     st = await getSend(c, sub.remoteId);
   } catch (e) {
     const status = e instanceof SdiResponseError ? e.status : 0;
-    if (status === 401 || status === 403 || status === 404) {
-      // Ключът е сменен с друг акаунт или е отнет: проверката спира, опитът остава „изпратен“.
+    // 403 може да е временният таван на плана (`usage_limit_exceeded`) — само 401 и 404 спират.
+    if (status === 401 || status === 404) {
+      // Ключът е отнет или е на друг акаунт: проверката спира, опитът остава „изпратен“; нов ключ я подновява.
       deps.logger.warn(
         { submission: sub.id, error: 'POLL_' + status },
         'sdi: резултатът не се чете',
@@ -168,12 +91,7 @@ async function poll(deps: SdiDeps, sub: SdiSubmission, c: SdiClient, now: Date):
       });
       return;
     }
-    const delay = nextCheckDelayMs(now.getTime() - (sub.sentAt ?? now).getTime());
-    await deps.db.sdiSubmission.update({
-      where: { id: sub.id },
-      data: { nextAttemptAt: delay === null ? null : later(now, delay) },
-    });
-    return;
+    return recheck(deps.db, sub, now);
   }
   const status = statusOfState(st.latest_state);
   if (status === 'SENT') {
@@ -188,7 +106,15 @@ async function poll(deps: SdiDeps, sub: SdiSubmission, c: SdiClient, now: Date):
     });
     return;
   }
-  const errors = status === 'REJECTED' ? await rejectionErrors(c, sub.remoteId) : null;
+  let errors: SdiError[] | null = null;
+  if (status === 'REJECTED') {
+    try {
+      errors = await rejectionErrors(c, sub.remoteId);
+    } catch {
+      // Без историята 00404 не се различава от отказ: не се решава, проверката идва пак.
+      return recheck(deps.db, sub, now);
+    }
+  }
   const final = errors ? rejectedStatus(errors) : status;
   const outcomeAt = dateOr(st.last_update, now);
   await deps.db.$transaction(async (tx) => {

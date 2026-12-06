@@ -107,6 +107,11 @@ export function sdiRoutes(deps: AppDeps): Router {
         create: { companyId, ...data },
         update: data,
       });
+      // Проверката, спряна от стария ключ (401/404, друга среда), тръгва пак за опитите от тази среда.
+      await tx.sdiSubmission.updateMany({
+        where: { companyId, mode, status: 'SENT', nextAttemptAt: null },
+        data: { nextAttemptAt: now, error: null },
+      });
       await audit(tx, {
         companyId,
         action: 'sdi.key.set',
