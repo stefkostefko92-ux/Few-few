@@ -27,17 +27,23 @@
   // in the DOM (review finding: 5 reloads in 400s, each extending the window).
   const BYPASS_WINDOW_MS = 6 * 60 * 60 * 1000; // = background.js YT_BYPASS_MS
   const MAX_BYPASS_RELOADS = 2;                // first strike + ONE second chance
+  // 6.2.3: a bypass that comes from a STALL (the weakest signal: a slow network looks the same) lasts only
+  // 30 min in the service worker (YT_BYPASS_STALL_MS), so one tab may need several over the 6 h window:
+  // its own counter and cap (12 x 30 min = the 6 h). The enforcement dialog and a repeated Playback ID error
+  // keep the full window and the cap of two.
+  const MAX_STALL_BYPASS_RELOADS = 12;
+  const KEY_N = "tbab_yt_bypass_n", KEY_STALL_N = "tbab_yt_bypass_sn";
   function lastBypassReload() {
     try {
       const v = Number(sessionStorage.getItem("tbab_yt_bypass_at") || 0);
       return Number.isFinite(v) ? v : 0;
     } catch { return 0; }
   }
-  function bypassReloadCount(now) {
+  function bypassReloadCount(now, key = KEY_N) {
     try {
       const at = lastBypassReload();
       if (!at || now - at > BYPASS_WINDOW_MS) return 0; // new window → new counter
-      return Number(sessionStorage.getItem("tbab_yt_bypass_n") || 0) || 0;
+      return Number(sessionStorage.getItem(key) || 0) || 0;
     } catch { return 0; }
   }
   // A bypassed (clean-client) page must not keep hiding ad containers — YouTube can
@@ -119,17 +125,19 @@
   // got flagged — one more try with a fresh window). Bounded per window
   // (MAX_BYPASS_RELOADS) and spaced (RELOAD_GUARD_MS); a hidden dialog is
   // never the answer. Returns true when a reload has been initiated.
-  function tryBypass(now) {
+  function tryBypass(now, reason) {
+    const stall = reason === "stall";
+    const key = stall ? KEY_STALL_N : KEY_N;
     const recentlyReloaded = now - lastBypassReload() < RELOAD_GUARD_MS;
-    const attempts = bypassReloadCount(now);
-    if (bypassReloaded || recentlyReloaded || attempts >= MAX_BYPASS_RELOADS) return false;
+    const attempts = bypassReloadCount(now, key);
+    if (bypassReloaded || recentlyReloaded || attempts >= (stall ? MAX_STALL_BYPASS_RELOADS : MAX_BYPASS_RELOADS)) return false;
     try {
       sessionStorage.setItem("tbab_yt_bypass_at", String(now));
-      sessionStorage.setItem("tbab_yt_bypass_n", String(attempts + 1));
+      sessionStorage.setItem(key, String(attempts + 1));
     } catch { return false; } // cannot persist the guard → never reload (loop risk)
     bypassReloaded = true;
     try {
-      chrome.runtime.sendMessage({ type: "ytBypass" }, (res) => {
+      chrome.runtime.sendMessage(stall ? { type: "ytBypass", reason } : { type: "ytBypass" }, (res) => {
         // Reload only once the service worker confirmed the allow-all rule is
         // in place; otherwise the reload would land on a page that is still
         // blocked (a pointless reload).
@@ -141,6 +149,29 @@
       });
     } catch { return false; }
     return true;
+  }
+
+  // Two strikes, not one (stall and Playback ID error): the first is ONE plain reload — what F5 does, and it
+  // clears most of what a refresh clears — and only the same failure again within STAGE2_WINDOW_MS asks for a
+  // bypass. `stall` marks the reload for the loader (no request flags) and the bypass for the short window.
+  const STAGE2_WINDOW_MS = 3 * 60 * 1000;
+  let stage1Reloaded = false; // this document already started its stage-1 reload (it keeps running until it unloads)
+  function twoStrikes(now, stall) {
+    if (stage1Reloaded) return true;
+    let stage1At = 0;
+    try { stage1At = Number(sessionStorage.getItem("tbab_yt_stage1_at") || 0) || 0; } catch {}
+    if (!stage1At || now - stage1At > STAGE2_WINDOW_MS) {
+      try {
+        if (stall) sessionStorage.setItem("tbab_yt_noflags", "1"); // youtube_loader: next load without request flags
+        sessionStorage.setItem("tbab_yt_stage1_at", String(now));
+      } catch { return false; } // cannot remember the stage → never reload (loop risk)
+      try { console.warn(stall ? "Supreme AdBlock: YouTube clip did not start for 25s — reloading without request flags" : "Supreme AdBlock: YouTube playback error (Playback ID) — reloading once"); } catch {}
+      stage1Reloaded = true;
+      try { location.reload(); } catch {}
+      return true;
+    }
+    try { console.warn(stall ? "Supreme AdBlock: YouTube clip still did not start — reloading as a clean client (bypass, 30 min)" : "Supreme AdBlock: YouTube playback error again — reloading as a clean client (bypass)"); } catch {}
+    return tryBypass(now, stall ? "stall" : undefined);
   }
 
   // ---- Stall watchdog -------------------------------------------------------
@@ -161,7 +192,6 @@
   // stall comes back within STAGE2_WINDOW_MS of a stage-1 reload, i.e. when the
   // flag-free client did not help either; a later incident starts at stage 1.
   const STALL_MS = 25 * 1000;
-  const STAGE2_WINDOW_MS = 3 * 60 * 1000;
   let stallSince = 0;
   let lastSeenTime = -1;
   let lastSrc = "";
@@ -196,6 +226,11 @@
     if (progressing && video.paused === false) advanced = true;
     if (bgBypass || bypassReloaded || advanced || isLive(video, player)) { stallSince = 0; return; }
     const now = Date.now();
+    // 6.2.3: a hidden tab (opened in the background) does not play until it is shown — not a stall
+    // (youtube_main's own guard ignores hidden tabs the same way)
+    let hidden = false;
+    try { hidden = document.visibilityState === "hidden"; } catch {}
+    if (hidden) { stallSince = 0; return; }
     const wantsPlay = video.paused === false && video.ended !== true;
     const starved = (video.readyState | 0) < 3; // below HAVE_FUTURE_DATA
     let online = true;
@@ -204,19 +239,7 @@
     if (!stallSince) { stallSince = now; return; }
     if (now - stallSince < STALL_MS) return;
     stallSince = 0;
-    let stage1At = 0;
-    try { stage1At = Number(sessionStorage.getItem("tbab_yt_stage1_at") || 0) || 0; } catch {}
-    if (!stage1At || now - stage1At > STAGE2_WINDOW_MS) {
-      try {
-        sessionStorage.setItem("tbab_yt_noflags", "1"); // youtube_loader: next load without request flags
-        sessionStorage.setItem("tbab_yt_stage1_at", String(now));
-      } catch { return; } // cannot remember the stage → never reload (loop risk)
-      try { console.warn("Supreme AdBlock: YouTube clip did not start for 25s — reloading without request flags"); } catch {}
-      try { location.reload(); } catch {}
-      return;
-    }
-    try { console.warn("Supreme AdBlock: YouTube clip still did not start — reloading as a clean client (bypass)"); } catch {}
-    tryBypass(now);
+    twoStrikes(now, true);
   }
 
   function run() {
@@ -299,9 +322,11 @@
     // enforcement dialog, and (since 2026) a bare player error with a Playback
     // ID and no dialog at all. Deleted/private videos say "Video unavailable"
     // without a Playback ID, so that text is the discriminator.
-    const enf = matchAny(ENFORCE) || playbackIdError();
+    const dialog = matchAny(ENFORCE);
+    const enf = dialog || playbackIdError();
     if (enf) {
-      if (tryBypass(Date.now())) return;
+      // the dialog says it outright → bypass; a bare Playback ID error may be transient → one reload first (6.2.3)
+      if (dialog ? tryBypass(Date.now()) : twoStrikes(Date.now(), false)) return;
 
       // Already reloaded for this (or a very recent) strike: don't reload again.
       // Don't touch the dialog/player (that leaves a dead player); only clear a
