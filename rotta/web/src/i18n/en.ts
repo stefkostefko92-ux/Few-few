@@ -25,6 +25,7 @@ import { trasferteEn } from './trasferte.en';
 import { maintenanceEn } from './maintenance.en';
 import { paymentsEn } from './payments.en';
 import { etaEn } from './eta.en';
+import { teleEn } from './telematics.en';
 import { masterEn } from './master.en';
 import { tripsEn } from './trips.en';
 import { teamEn } from './team.en';
@@ -215,4 +216,5 @@ export const en: Messages = {
   ...maintenanceEn,
   ...paymentsEn,
   ...etaEn,
+  ...teleEn,
 };

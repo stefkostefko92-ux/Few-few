@@ -25,6 +25,7 @@ import { trasferteBg } from './trasferte.bg';
 import { maintenanceBg } from './maintenance.bg';
 import { paymentsBg } from './payments.bg';
 import { etaBg } from './eta.bg';
+import { teleBg } from './telematics.bg';
 import { masterBg } from './master.bg';
 import { tripsBg } from './trips.bg';
 import { teamBg } from './team.bg';
@@ -215,4 +216,5 @@ export const bg: Messages = {
   ...maintenanceBg,
   ...paymentsBg,
   ...etaBg,
+  ...teleBg,
 };

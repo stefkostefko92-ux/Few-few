@@ -15,6 +15,7 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 - registro di chi ha consultato le tue posizioni, quando e per quale motivo;
 - se il Titolare l'ha attivata, la conferma di lettura delle fermate: quale versione di una fermata ancora da fare hai visto, senza l'ora (punto 4-ter);
 - se il Titolare l'ha attivata, la funzione «Arrivi stimati»: l'orario di arrivo stimato alle fermate ancora da fare e l'ora della prima posizione vicino a una fermata, ricavati dalle stesse posizioni (punto 4-quinquies): nessuna posizione in più;
+- se il Titolare l'ha attivata, la funzione «Telematica del veicolo»: le posizioni del camion lette dal dispositivo del mezzo durante la tua sessione del viaggio, con l'indicazione che vengono dal camion (punto 4-sexies);
 - se sei dipendente e il Titolare ha attivato il modulo «Presenze»: matricola e tipo di rapporto, timbrature senza posizione, ore di ogni giorno per voce, correzioni dell'ufficio con il motivo, conferma o contestazione del mese (con il tuo testo), ore lavorate per altri datori di lavoro per settimana, la data in cui hai preso visione di questa informativa (punto 4-quater).
 
 La velocità non viene raccolta.
@@ -70,6 +71,15 @@ La velocità non viene raccolta.
 - Art. 4 L. 300/1970: sono usi ulteriori delle posizioni e richiedono [la clausola ___ dell'accordo sindacale / dell'autorizzazione INL n. ___ del ___] (comma 1); il Titolare te ne dà informazione con questo documento (comma 3). [Art. 1-bis D.Lgs. 152/1997: da verificare con il legale se si applica.]
 - Si cancellano, entro un'ora, quando la fermata è chiusa, quando il viaggio è concluso o annullato e, al più tardi, quando scade la posizione da cui sono ricavati (punto 7); quando il Titolare li disattiva si cancellano subito.
 
+## 4-sexies. Le posizioni dal dispositivo del camion (funzione «Telematica del veicolo»)
+- Stato: [attiva dal ___ / non attiva]. Il Titolare usa il fornitore di telematica ([Webfleet / Geotab]): [___]. L'app mostra in Opzioni → Posizione e privacy se le posizioni possono arrivare dal camion e da quale fornitore.
+- Rotta legge le posizioni del camion dal fornitore di telematica solo mentre hai aperto la sessione del viaggio nell'app e non sei in pausa, e solo per il mezzo del viaggio che il Titolare ha collegato al suo dispositivo. Quando premi «Pausa» o «Fine», Rotta smette di leggere dal camion.
+- Dal fornitore Rotta legge solo il numero del dispositivo, le coordinate e l'ora: non il conducente, la velocità, il carburante o i chilometri. Le posizioni dei dispositivi senza una sessione aperta vengono scartate senza essere salvate.
+- Le posizioni lette dal camion seguono le stesse regole delle posizioni del telefono (punti 4, 4-bis, 4-quinquies, 6 e 7): stessa frequenza, stessa durata, stessi ruoli che le vedono, stesso registro delle consultazioni. Sono indicate come provenienti dal camion. Non servono a valutarti: il sistema non le confronta con un percorso atteso e non produce effetti automatici. Per l'uso a fini connessi al rapporto di lavoro vale quanto indicato al punto 5.
+- Il dispositivo del camion e il contratto con il fornitore di telematica sono del Titolare: ciò che il dispositivo registra fuori da Rotta, per esempio quando la sessione è chiusa, non passa da Rotta ed è descritto nell'informativa del Titolare sul sistema telematico: [indicare].
+- Art. 4 L. 300/1970: la lettura dal camion in Rotta richiede [la clausola ___ dell'accordo sindacale / dell'autorizzazione INL n. ___ del ___] (comma 1); il Titolare te ne dà informazione con questo documento (comma 3). [Art. 1-bis D.Lgs. 152/1997: da verificare con il legale se si applica.]
+- Quando il Titolare disattiva la funzione, Rotta cancella subito le credenziali del fornitore e smette di leggere dal camion; le posizioni già registrate restano fino alla loro scadenza (punto 7).
+
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
 | --- | --- |
@@ -82,6 +92,7 @@ La velocità non viene raccolta.
 | Presa visione dell'informativa sulle ore | obbligo legale (art. 6(1)(c)): art. 4, c. 3, L. 300/1970 [da verificare con il legale] |
 | Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: legittimo interesse del Titolare a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; art. 4 L. 300/1970 — comma 2 / comma 1: accordo o autorizzazione n. ___] |
 | Arrivo stimato e arrivo vicino alla fermata (punto 4-quinquies, se attivi) | [da verificare con il legale: legittimo interesse del Titolare a informare i clienti sull'orario di arrivo e a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; uso ulteriore delle posizioni compatibile con la finalità iniziale (art. 6(4)); art. 4 L. 300/1970, comma 1: clausola dell'accordo o autorizzazione n. ___] |
+| Posizioni dal dispositivo del camion (punto 4-sexies, se attive) | [da verificare con il legale: la stessa base delle posizioni del telefono, per i motivi ammessi; art. 4 L. 300/1970, comma 1: clausola dell'accordo o autorizzazione n. ___] |
 | Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — sicurezza dell'autista o emergenza | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — tutela del mezzo e del carico | [da verificare con il legale] e art. 4 L. 300/1970 |
@@ -106,6 +117,7 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 - **Arrivo stimato (punto 4-quinquies):** tutti i ruoli dell'ufficio che vedono i viaggi del giorno [___], anche quelli in sola lettura, solo come orario arrotondato per eccesso al quarto d'ora; mai la posizione da cui è calcolato.
 - **Arrivo vicino alla fermata (punto 4-quinquies):** solo i ruoli dell'ufficio che vedono le posizioni [___], con la scritta «indicativo»; a differenza delle posizioni, la consultazione non richiede la scelta di un motivo e non viene registrata; mai i clienti.
 - **Clienti:** il link di tracciamento mostra solo lo stato, l'orario d'arrivo arrotondato a 15 minuti (se l'arrivo stimato è attivo, anche calcolato dalle tue posizioni, solo se calcolato negli ultimi 30 minuti) e l'indicazione «in ritardo» quando l'orario supera la fine della finestra prevista; mai la tua posizione, il tuo nome, la targa o l'arrivo vicino alla fermata. Il portale clienti e i sistemi collegati con una chiave API (funzione «API e webhook») ricevono lo stesso orario arrotondato, mai la posizione da cui è calcolato né l'arrivo vicino alla fermata.
+- **Posizioni dal camion (punto 4-sexies):** come le posizioni del telefono, con l'indicazione della fonte. Il fornitore di telematica del Titolare tratta i dati del dispositivo secondo il contratto con il Titolare, non per conto di Carbon Stealth: [indicare il fornitore e dove si trovano i dati].
 - **Carbon Stealth:** solo per assistenza, con autorizzazione temporanea (massimo 72 ore) del Titolare; le posizioni solo se incluse espressamente.
 - **Autorità:** quando previsto dalla legge.
 - Nessun trasferimento fuori dall'UE da parte di Rotta. I sistemi collegati con la funzione «API e webhook» li sceglie il Titolare: [indicare quali e dove si trovano]. [Fase 2: notifiche push tramite Google Firebase — da verificare prima dell'attivazione.]
@@ -113,6 +125,7 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 ## 7. Per quanto tempo
 - Posizioni: [___] giorni (tra 1 e 90), poi cancellazione automatica.
 - Conferma di lettura: fino alla chiusura della fermata, al cambio dell'autista o alla disattivazione, poi cancellazione automatica.
+- Posizioni lette dal camion: come le posizioni del telefono, poi cancellazione automatica.
 - Arrivo stimato e arrivo vicino alla fermata: fino alla chiusura della fermata o del viaggio o, al più tardi, alla scadenza della posizione da cui sono ricavati, poi cancellazione entro un'ora; alla disattivazione, subito.
 - Ore di lavoro, timbrature, correzioni, ore presso altri datori e trasferte con le loro rettifiche: 5 anni dalla fine del mese a cui si riferiscono, poi cancellazione automatica.
 - Presa visione dell'informativa: l'ultima versione e la data, finché dura il contratto tra il Titolare e Carbon Stealth; lo storico è nel registro di audit.
@@ -122,7 +135,7 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, se sono attivi l'arrivo stimato e l'arrivo vicino alla fermata (con il raggio e la clausola che li prevede), quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Nell'app (Ore) vedi le tue ore, le correzioni dell'ufficio con il motivo e scarichi il foglio del mese.
+Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, se sono attivi l'arrivo stimato e l'arrivo vicino alla fermata (con il raggio e la clausola che li prevede), se le posizioni possono arrivare dal camion e da quale fornitore, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Nell'app (Ore) vedi le tue ore, le correzioni dell'ufficio con il motivo e scarichi il foglio del mese.
 Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
 **Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR), compresa la conferma di lettura delle fermate, l'arrivo stimato e l'arrivo vicino alla fermata, scrivendo a [contatto].
 

@@ -75,6 +75,8 @@ export async function startHarness(
     revolutBase: { SANDBOX: 'http://127.0.0.1:9', PRODUCTION: 'http://127.0.0.1:9' },
     viesUrl: 'http://127.0.0.1:9',
     invoicetronicUrl: 'http://127.0.0.1:9/v1',
+    webfleetUrl: 'http://127.0.0.1:9/extern',
+    geotabUrl: 'http://127.0.0.1:9/apiv1',
     revolutTimeoutMs: 15_000,
     aiOrdersDailyLimit: 100,
     ...over,

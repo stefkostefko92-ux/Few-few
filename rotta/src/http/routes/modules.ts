@@ -8,6 +8,7 @@ import { conflict, notFound, parse } from '../errors.js';
 import { companyOf, officeOf, requireExactly, requireRole } from '../guards.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import { recordAcceptance } from '../../services/acceptance.js';
+import { dropTelematics } from '../../telematics/account.js';
 
 /**
  * Включване и изключване на модулите (SPEC инв. 102): само OWNER, с повторен вход и — при включване — с приемане
@@ -124,6 +125,9 @@ export function moduleRoutes(deps: AppDeps): Router {
         });
         await tx.stopGps.deleteMany({ where: { companyId } });
       }
+      // Телематиката (инв. 109): входът и сесията при доставчика се трият, флагът в профила пада; приетите
+      // позиции остават до срока си.
+      if (module === 'TELEMATICS') await dropTelematics(tx, companyId);
       await audit(tx, {
         companyId,
         action: 'module.disable',

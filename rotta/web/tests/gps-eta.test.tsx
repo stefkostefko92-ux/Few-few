@@ -42,6 +42,8 @@ const PROFILE: Profile = {
   arrivalDetection: false,
   arrivalRadiusM: 300,
   positionUseClause: null,
+  telematicsPositions: false,
+  telematicsClause: null,
 };
 
 const modules = (on: boolean) => ({

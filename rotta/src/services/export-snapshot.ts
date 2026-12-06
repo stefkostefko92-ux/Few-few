@@ -65,6 +65,7 @@ export async function readExportSnapshot(db: PrismaClient, config: AppConfig, co
     sdiInbox,
     sdiAccounts,
     stopGps,
+    telematicsAccounts,
   ] = await db.$transaction(
     [
       db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -177,6 +178,8 @@ export async function readExportSnapshot(db: PrismaClient, config: AppConfig, co
       db.sdiAccount.findMany({ where, omit: { keyEnc: true } }),
       // ETA и пристигането в зоната (инв. 107), докато ги има: само изведеното, без координати.
       db.stopGps.findMany({ where, orderBy: [{ tripId: 'asc' }, { stopId: 'asc' }] }),
+      // Телематиката (инв. 109): доставчикът, акаунтът и състоянието — без входа и сесията (тайни).
+      db.telematicsAccount.findMany({ where, omit: { secretEnc: true, sessionEnc: true } }),
     ],
     { isolationLevel: 'RepeatableRead' },
   );
@@ -244,5 +247,6 @@ export async function readExportSnapshot(db: PrismaClient, config: AppConfig, co
     sdiInbox,
     sdiAccounts,
     stopGps,
+    telematicsAccounts,
   };
 }

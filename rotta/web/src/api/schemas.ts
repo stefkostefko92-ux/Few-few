@@ -58,6 +58,8 @@ export const Vehicle = z.object({
   massKg: z.number().nullable().optional(),
   /** Само камионите: класът Евро за справката за акциза (SPEC инв. 103). */
   euroClass: z.enum(EURO_CLASSES).nullable().optional(),
+  /** Уредът на телематиката (SPEC инв. 109). */
+  telematicsUnit: z.string().nullable().optional(),
 });
 export type Vehicle = z.infer<typeof Vehicle>;
 export const VehicleList = z.object({ items: z.array(Vehicle) });
@@ -141,6 +143,9 @@ export const Profile = z.object({
   arrivalDetection: z.boolean().default(false),
   arrivalRadiusM: z.number().default(300),
   positionUseClause: z.string().nullable().default(null),
+  /** Позициите от уреда на камиона (SPEC инв. 109, модулът TELEMATICS). */
+  telematicsPositions: z.boolean().default(false),
+  telematicsClause: z.string().nullable().default(null),
 });
 export type Profile = z.infer<typeof Profile>;
 export const ExportStatus = z.object({

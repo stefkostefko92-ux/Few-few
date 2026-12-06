@@ -11,6 +11,7 @@ export const APP_MODULES = [
   'SDI',
   'GPS_ETA',
   'AI_ORDERS',
+  'TELEMATICS',
 ] as const;
 export type AppModule = (typeof APP_MODULES)[number];
 
@@ -53,6 +54,8 @@ function useModuleMutation<V>(fn: (v: V) => Promise<unknown>) {
       await qc.invalidateQueries({ queryKey: ['api-keys'] });
       await qc.invalidateQueries({ queryKey: ['webhooks'] });
       await qc.invalidateQueries({ queryKey: ['sdi'] });
+      await qc.invalidateQueries({ queryKey: ['telematics'] });
+      await qc.invalidateQueries({ queryKey: ['profile'] });
     },
   });
 }

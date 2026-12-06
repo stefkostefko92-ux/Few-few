@@ -15,6 +15,7 @@ export const APP_MODULES = [
   'SDI',
   'GPS_ETA',
   'AI_ORDERS',
+  'TELEMATICS',
 ] as const satisfies readonly AppModule[];
 
 export const isAppModule = (m: string): m is AppModule =>

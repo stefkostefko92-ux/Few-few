@@ -77,6 +77,7 @@ import { publicApiRoutes } from './routes/public-api.js';
 import { apiKeyRoutes } from './routes/api-keys.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { sdiRoutes } from './routes/sdi.js';
+import { telematicsRoutes } from './routes/telematics.js';
 import { sdiInboxRoutes } from './routes/sdi-inbox.js';
 import { webhookDeliveryRoutes } from './routes/webhook-deliveries.js';
 import { subscriptionGuard } from './subscription.js';
@@ -242,6 +243,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(webhookRoutes(deps));
   office.use(sdiRoutes(deps));
   office.use(sdiInboxRoutes(deps));
+  office.use(telematicsRoutes(deps));
   office.use(webhookDeliveryRoutes(deps));
   office.use(palletRoutes(deps));
   office.use(palletVoucherRoutes(deps));

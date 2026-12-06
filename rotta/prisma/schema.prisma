@@ -175,6 +175,7 @@ model Company {
   apiKeys              ApiKey[]
   webhookEndpoints     WebhookEndpoint[]
   sdiAccount           SdiAccount?
+  telematicsAccount    TelematicsAccount?
   sdiSubmissions       SdiSubmission[]
   sdiInbox             SdiInbox[]
   webhookDeliveries    WebhookDelivery[]
@@ -529,19 +530,21 @@ model Driver {
 }
 
 model Vehicle {
-  id          String     @id @default(uuid()) @db.Uuid
-  companyId   String     @db.Uuid
-  plate       String
-  description String?
-  active      Boolean    @default(true)
-  createdAt   DateTime   @default(now())
+  id             String     @id @default(uuid()) @db.Uuid
+  companyId      String     @db.Uuid
+  plate          String
+  description    String?
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now())
   /// Последното (най-голямото) показание на таблото от курсовете (SPEC инв. 60).
-  odometerKm  Int?
-  odometerAt  DateTime?
+  odometerKm     Int?
+  odometerAt     DateTime?
   /// Масата при пълно натоварване (kg) — за класа тегло на MIT (SPEC инв. 90).
-  massKg      Int?
+  massKg         Int?
   /// Класът Евро — за справката за акциза (SPEC инв. 103); null — неизвестен.
-  euroClass   EuroClass?
+  euroClass      EuroClass?
+  /// Уредът на телематиката (Webfleet objectuid, Geotab Device.id; SPEC инв. 109) — уникален във фирмата.
+  telematicsUnit String?
 
   company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   trips       Trip[]
@@ -551,6 +554,7 @@ model Vehicle {
   fuelTolls   VehicleTx[]
 
   @@unique([companyId, plate])
+  @@unique([companyId, telematicsUnit])
 }
 
 /// Кой шофьор кара кой камион и от кога до кога (SPEC инв. 77). Историята остава — започнатото само се приключва.
@@ -1060,6 +1064,9 @@ model ComplianceProfile {
   arrivalRadiusM        Int             @default(300)
   /// Клаузата по чл. 4, ал. 1 L. 300/1970, която покрива двете употреби на позициите.
   positionUseClause     String?
+  /// Инв. 109 (модулът TELEMATICS): позициите от уреда на камиона — изключени по подразбиране, само с клаузата.
+  telematicsPositions   Boolean         @default(false)
+  telematicsClause      String?
   updatedAt             DateTime        @updatedAt
   updatedById           String?         @db.Uuid
 
@@ -1101,17 +1108,25 @@ model TrackingBreak {
   @@index([sessionId])
 }
 
+/// Източникът на позицията (SPEC инв. 109).
+enum PositionSource {
+  PHONE
+  TELEMATICS
+}
+
 model PositionSample {
-  id         BigInt   @id @default(autoincrement())
-  companyId  String   @db.Uuid
-  sessionId  String   @db.Uuid
-  tripId     String   @db.Uuid
-  driverId   String   @db.Uuid
+  id         BigInt         @id @default(autoincrement())
+  companyId  String         @db.Uuid
+  sessionId  String         @db.Uuid
+  tripId     String         @db.Uuid
+  driverId   String         @db.Uuid
   recordedAt DateTime
-  receivedAt DateTime @default(now())
+  receivedAt DateTime       @default(now())
   lat        Float
   lng        Float
   accuracyM  Int?
+  /// Откъде е пробата: телефонът или уредът на камиона (SPEC инв. 109).
+  source     PositionSource @default(PHONE)
   /// Срокът за изтриване, записан при приемане — удължен срок не важи назад (SPEC инв. 17).
   purgeAt    DateTime
 
@@ -2167,6 +2182,8 @@ enum AppModule {
   GPS_ETA
   /// „Commesse da documenti“: чернова от PDF или имейл през Claude във Vertex AI, ЕС (SPEC инв. 108).
   AI_ORDERS
+  /// „Telematica del veicolo“: позициите на камиона от Webfleet или Geotab, само в сесията на шофьора (SPEC инв. 109).
+  TELEMATICS
 }
 
 /// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
@@ -2193,6 +2210,7 @@ enum AcceptanceSubject {
   SDI
   GPS_ETA
   AI_ORDERS
+  TELEMATICS
 }
 
 /// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
@@ -2412,6 +2430,37 @@ enum SdiStatus {
 }
 
 /// Ключът на Invoicetronic на фирмата (модел „собствен ключ“), шифрован; никога не излиза навън.
+/// Доставчикът на телематиката (SPEC инв. 109).
+enum TelematicsProvider {
+  WEBFLEET
+  GEOTAB
+}
+
+/// Акаунтът на фирмата при доставчика на телематиката (SPEC инв. 109). Данните за вход и сесията — шифровани.
+model TelematicsAccount {
+  companyId    String             @id @db.Uuid
+  provider     TelematicsProvider
+  /// AES-256-GCM със settingsKey, AAD = „<companyId>:telematics“ — JSON с данните за вход.
+  secretEnc    String
+  /// Сесията на Geotab (сървър + sessionId), шифрована със същия AAD; null — няма.
+  sessionEnc   String?
+  /// Акаунтът (Webfleet) или базата (Geotab) — не е тайна, показва се.
+  label        String
+  username     String
+  setById      String?            @db.Uuid
+  setAt        DateTime
+  lastPollAt   DateTime?
+  lastOkAt     DateTime?
+  /// Само кодът: AUTH_FAILED, RATE_LIMITED, UNAVAILABLE, BAD_RESPONSE.
+  lastError    String?
+  /// Отказан вход — четенето спира до нов запис на входа.
+  pausedAt     DateTime?
+  /// След лимит на доставчика — не преди този час.
+  backoffUntil DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
 model SdiAccount {
   companyId     String    @id @db.Uuid
   /// AES-256-GCM със settingsKey, AAD = „<companyId>:sdi“.

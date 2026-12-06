@@ -48,6 +48,9 @@ const ProfileBody = z.strictObject({
   arrivalDetection: z.boolean().default(false),
   arrivalRadiusM: z.number().int().min(100).max(1000).default(300),
   positionUseClause: z.string().trim().min(1).max(120).optional(),
+  // Инв. 109 (модулът TELEMATICS): изключено, ако не е изпратено.
+  telematicsPositions: z.boolean().default(false),
+  telematicsClause: z.string().trim().min(1).max(120).optional(),
   password: z.string().max(256).optional(),
   totpCode: z.string().max(10).optional(),
 });
@@ -92,6 +95,10 @@ export function complianceRoutes(deps: AppDeps): Router {
     if (body.arrivalDetection && body.liveViewRoles.length === 0) {
       throw badRequest('ARRIVAL_NEEDS_VIEWERS');
     }
+    // Позициите от уреда на камиона (инв. 109): само с клаузата по чл. 4, ал. 1 L. 300/1970, която ги покрива.
+    if (body.telematicsPositions && !body.telematicsClause) {
+      throw badRequest('TELEMATICS_CLAUSE_REQUIRED');
+    }
     if (body.active) {
       if (!body.legalBasis || !body.legalReference || !body.legalDate) {
         throw badRequest('LEGAL_BASIS_REQUIRED');
@@ -112,6 +119,9 @@ export function complianceRoutes(deps: AppDeps): Router {
     }
 
     if (usesPositions && !(await isModuleOn(deps.db, companyId, 'GPS_ETA'))) {
+      throw conflict('MODULE_OFF');
+    }
+    if (body.telematicsPositions && !(await isModuleOn(deps.db, companyId, 'TELEMATICS'))) {
       throw conflict('MODULE_OFF');
     }
 
@@ -139,6 +149,8 @@ export function complianceRoutes(deps: AppDeps): Router {
       arrivalDetection: body.arrivalDetection,
       arrivalRadiusM: body.arrivalRadiusM,
       positionUseClause: usesPositions ? (body.positionUseClause ?? null) : null,
+      telematicsPositions: body.telematicsPositions,
+      telematicsClause: body.telematicsPositions ? (body.telematicsClause ?? null) : null,
       updatedById: o.userId,
     };
     const saved = await deps.db.$transaction(async (tx) => {
@@ -149,6 +161,7 @@ export function complianceRoutes(deps: AppDeps): Router {
       }
       // Модулът под заключване преди профила (редът е като при изключването): изключен междувременно → 409.
       if (usesPositions) await holdModule(tx, companyId, 'GPS_ETA');
+      if (body.telematicsPositions) await holdModule(tx, companyId, 'TELEMATICS');
       const before = await tx.complianceProfile.findUnique({ where: { companyId } });
       // От кога важи дисциплинарната употреба: повторен запис не я мести, изключването я маха (инв. 83).
       const disciplinarySince = body.disciplinaryUse

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_REMOTE_ID } from '../domain/sdi.js';
+import { readCapped } from '../net/read-capped.js';
 
 /**
  * Клиентът на Invoicetronic (SPEC инв. 106; OpenAPI 1.20.9, прочетено 06.12.2026). Само изброените операции —
@@ -33,24 +34,6 @@ const MB = 1024 * 1024;
 const FILE_CAP = 8 * MB;
 
 const authOf = (key: string) => `Basic ${Buffer.from(`${key}:`).toString('base64')}`;
-
-async function readCapped(res: Response, cap: number): Promise<string | null> {
-  if (!res.body) return '';
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > cap) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString('utf8');
-}
 
 interface Raw {
   status: number;

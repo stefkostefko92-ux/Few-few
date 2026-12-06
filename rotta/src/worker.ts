@@ -13,6 +13,7 @@ import { Settings } from './settings/service.js';
 import { scheduler } from './jobs/schedule.js';
 import { deliverWebhooks } from './webhooks/deliver.js';
 import { purgeSdiInbox, runSdi, syncSdiInbox } from './sdi/worker.js';
+import { pollTelematics } from './telematics/worker.js';
 
 /**
  * Фоновият процес: задачите от опашката (износ), самозатварянето на сесиите и сроковете за съхранение.
@@ -25,6 +26,8 @@ const PURGE_EVERY_MS = 60 * 60_000;
 /** Сверката с Revolut — изгубен webhook или човек, който не се е върнал от плащането (SPEC инв. 66). */
 const BILLING_EVERY_MS = 5 * 60_000;
 const SDI_INBOX_EVERY_MS = 60 * 60_000;
+/** Телематиката (SPEC инв. 109): проверката е на 60 s; всяка фирма се пита по своя ред (max(120 s, честотата)). */
+const TELEMATICS_EVERY_MS = 60_000;
 
 /** Повторът на паднала задача — не на всеки такт, но и не след цял час. */
 const RETRY_MS = 5 * 60_000;
@@ -73,6 +76,17 @@ async function main(): Promise<void> {
           const purged = await purgeSdiInbox(db, new Date());
           const stored = await syncSdiInbox({ db, config, logger }, new Date());
           if (purged || stored) logger.info({ purged, stored }, 'sdi: получени фактури');
+        },
+      },
+      {
+        name: 'telematics',
+        everyMs: TELEMATICS_EVERY_MS,
+        run: async () => {
+          const out = await pollTelematics(
+            { db, config, logger, routing: () => settings.routing() },
+            new Date(),
+          );
+          if (out.polled) logger.info(out, 'телематика');
         },
       },
       {

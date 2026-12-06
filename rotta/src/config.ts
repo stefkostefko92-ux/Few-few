@@ -5,6 +5,8 @@ import { z } from 'zod';
 import type { SmtpConfig } from './mail/smtp.js';
 import { VIES_URL } from './billing/vies.js';
 import { INVOICETRONIC_URL } from './sdi/invoicetronic.js';
+import { GEOTAB_URL } from './telematics/geotab.js';
+import { WEBFLEET_URL } from './telematics/webfleet.js';
 import type { GeocoderConfig } from './routing/geocode.js';
 import { isInternalUrl } from './routing/internal-url.js';
 
@@ -122,6 +124,9 @@ export interface AppConfig {
    * тестовете я сменят с фалшив сървър.
    */
   invoicetronicUrl: string;
+  /** Телематиката (SPEC инв. 109) — константи: данните за вход на фирмата отиват само тук; тестовете ги сменят. */
+  webfleetUrl: string;
+  geotabUrl: string;
   /** Колко чака заявка към Revolut; поръчката няма Idempotency-Key, затова след таймаут се търси по reference. */
   revolutTimeoutMs: number;
   /** Папката с release.json и APK-то; null — няма обновяване от приложението. */
@@ -189,6 +194,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     viesUrl: VIES_URL,
     invoicetronicUrl: INVOICETRONIC_URL,
+    webfleetUrl: WEBFLEET_URL,
+    geotabUrl: GEOTAB_URL,
     revolutTimeoutMs: 15_000,
     aiOrdersDailyLimit: e.AI_ORDERS_DAILY_LIMIT,
   };

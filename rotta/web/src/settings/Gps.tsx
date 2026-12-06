@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
+import { useModule } from '@/api/modules';
 import { useSaveProfile, useUploadLegalDoc } from '@/api/office';
 import type { Profile, Role } from '@/api/schemas';
 import { useI18n } from '@/i18n/I18n';
@@ -9,6 +10,12 @@ import { SelectField, TextArea, TextField } from '@/ui/Field';
 import { Notice } from '@/ui/Page';
 import { GpsEtaFields, GpsEtaSummary, etaRulesBody, etaRulesOf } from './GpsEta';
 import { GpsRouteFields, GpsRouteSummary, routeRulesBody, routeRulesOf } from './GpsRoute';
+import {
+  GpsTelematicsFields,
+  GpsTelematicsSummary,
+  teleRulesBody,
+  teleRulesOf,
+} from './GpsTelematics';
 
 const LIVE_ROLES: Role[] = ['OWNER', 'ADMIN', 'MANAGER', 'DISPATCHER'];
 const ERRORS: Record<string, MessageKey> = {
@@ -23,6 +30,7 @@ const ERRORS: Record<string, MessageKey> = {
   POSITION_USE_CLAUSE_REQUIRED: 'eta.err.POSITION_USE_CLAUSE_REQUIRED',
   ARRIVAL_NEEDS_VIEWERS: 'eta.err.ARRIVAL_NEEDS_VIEWERS',
   MODULE_OFF: 'eta.err.MODULE_OFF',
+  TELEMATICS_CLAUSE_REQUIRED: 'tele.err.TELEMATICS_CLAUSE_REQUIRED',
 };
 
 /** Какво се следи, кой го вижда, с каква цел и пътят — като го вижда и шофьорът (SPEC инв. 12–20, 83). */
@@ -49,6 +57,7 @@ export function GpsSummary({ p }: { p: Profile }) {
           </p>
           <GpsRouteSummary p={p} />
           <GpsEtaSummary p={p} />
+          <GpsTelematicsSummary p={p} />
         </>
       )}
     </div>
@@ -78,6 +87,8 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
   });
   const [route, setRoute] = useState(() => routeRulesOf(p));
   const [eta, setEta] = useState(() => etaRulesOf(p));
+  const [tele, setTele] = useState(() => teleRulesOf(p));
+  const teleOn = useModule('TELEMATICS').row?.enabled === true;
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [saved, setSaved] = useState(false);
@@ -107,6 +118,7 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
         liveViewRoles: f.liveViewRoles,
         ...routeRulesBody(route),
         ...etaRulesBody(eta),
+        ...teleRulesBody(tele),
         password: f.password,
         totpCode: f.totpCode.trim(),
       });
@@ -116,8 +128,19 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
       setSaved(true);
       onDone();
     } catch (err) {
+      // MODULE_OFF идва и от двата модула: телематиката, ако само нейният флаг е включен или модулът ѝ е изключен.
+      const etaOn = eta.etaFromPositions || eta.arrivalDetection;
+      const teleOff =
+        err instanceof ApiError &&
+        err.code === 'MODULE_OFF' &&
+        tele.telematicsPositions &&
+        (!etaOn || !teleOn);
       setError(
-        err instanceof ApiError ? (ERRORS[err.code] ?? 'error.validation') : 'error.generic',
+        !(err instanceof ApiError)
+          ? 'error.generic'
+          : teleOff
+            ? 'tele.err.MODULE_OFF'
+            : (ERRORS[err.code] ?? 'error.validation'),
       );
     }
   }
@@ -225,6 +248,7 @@ export function GpsEditor({ p, onDone }: { p: Profile; onDone: () => void }) {
       </fieldset>
       <GpsRouteFields value={route} onChange={setRoute} />
       <GpsEtaFields value={eta} onChange={setEta} />
+      <GpsTelematicsFields value={tele} onChange={setTele} />
       <p className="font-semibold md:col-span-3">{t('gps.reauth')}</p>
       <TextField
         label={t('settings.currentPassword')}
