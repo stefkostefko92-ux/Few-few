@@ -59,6 +59,9 @@ append permissions-policy. **Усилие: ниско (щом csp пайплай
 Разделя „блок" от „заместител". **MV3:** DNR redirect с priority композиция. **Усилие: средно.**
 
 ### ★★★☆☆ 7. Липсващи процедурни/action оператори
+> **Направено (6.x):** всички оператори по-долу са в content.js (`matches-attr`, `matches-path`, `style`, `remove-attr`,
+> `remove-class`, `matches-media`, `matches-prop`, `watch-attr`). 2026-12-06: конверторът вече пази и многоезичните
+> `:has-text(/Promoted|Реклама|プロモーション/)` (не-ASCII само в аргумента) — X/Twitter „Promoted“. Списъкът долу е исторически.
 Имаме: `:has-text`, `:matches-css`, `:upward`, `:xpath`, `:min-text-length`, `:remove()`, `:has()`.
 **Липсват (MV3-ок, чист JS):**
 - **`:matches-attr(name="value")`** — срещу рандомизирани class/id/attr (силно препоръчан)

@@ -32,6 +32,49 @@
       ]
     },
     {
+      "id": "ag-base",
+      "group": "general",
+      "default": "on",
+      "delivery": "bundled",
+      "format": "abp",
+      "title": "AdGuard Base filter",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/2_without_easylist.txt"
+      ],
+      "authors": "AdGuard — https://github.com/AdguardTeam/AdguardFilters",
+      "dedupe": true,
+      "netCap": 2000,
+      "splitTo": "ag-base-more"
+    },
+    {
+      "id": "ag-base-more",
+      "group": "general",
+      "default": "off",
+      "delivery": "bundled",
+      "format": "abp",
+      "title": "AdGuard Base filter (more network rules)",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "splitTo_of": "ag-base"
+    },
+    {
+      "id": "ag-social",
+      "group": "general",
+      "default": "on",
+      "delivery": "bundled",
+      "format": "abp",
+      "title": "AdGuard Social Media filter",
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "urls": [
+        "https://filters.adtidy.org/extension/ublock/filters/4.txt"
+      ],
+      "authors": "AdGuard — https://github.com/AdguardTeam/AdguardFilters",
+      "dedupe": true
+    },
+    {
       "id": "focus-social",
       "group": "focus",
       "default": "off",

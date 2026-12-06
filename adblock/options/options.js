@@ -164,8 +164,9 @@ function renderHealth() {
     if (c) {
       const n = (v) => Number(v || 0).toLocaleString(UI_LANG);
       rows.push([L("opt_h_capacity", "Rule capacity"),
-        n(c.dynamic) + " / " + n(c.dynamicMax) + " dynamic · " + n(c.regex) + " / " + n(c.regexMax) + " regex" + (c.staticLeft != null ? " · " + n(c.staticLeft) + " static to spare" : ""),
-        c.dynamic < c.dynamicMax * 0.9 && c.regex < c.regexMax * 0.9]);
+        n(c.dynamic) + " / " + n(c.dynamicMax) + " dynamic · " + n(c.regex) + " / " + n(c.regexMax) + " regex" + (c.staticLeft != null ? " · " + n(c.staticLeft) + " static to spare" : "") +
+        (h.listsDropped && h.listsDropped.length ? " · lists switched off to fit Chrome's static budget: " + h.listsDropped.join(", ") : ""),
+        c.dynamic < c.dynamicMax * 0.9 && c.regex < c.regexMax * 0.9 && !(h.listsDropped && h.listsDropped.length)]);
     }
     for (const [k, v, good] of rows) {
       const li = document.createElement("li");
@@ -211,6 +212,8 @@ function listRow(e) {
   if (txt) {
     title.textContent = L(txt[0], txt[1]);
     sub.textContent = L(txt[2], txt[3]);
+  } else if (!(e.langs || []).length) {
+    title.textContent = e.title; // a general list outside the translated set (AdGuard Base / Social): its own name, not translated
   } else {
     const names = (e.langs || []).slice(0, 4).map(langName);
     const t = names.join(", ") + ((e.langs || []).length > 4 ? "…" : "");
@@ -272,7 +275,7 @@ function renderLists() {
     err.hidden = !res.error;
     err.textContent = res.error ? L("opt_lists_error", "Chrome refused this combination of lists (" + res.error + "). Turn some off.", [res.error]) : "";
     const byGroup = { core: [], regional: [], focus: [] };
-    for (const e of res.lists) (byGroup[e.group] || []).push(e);
+    for (const e of res.lists) (byGroup[e.group === "general" ? "core" : e.group] || []).push(e);
     const rank = (e) => (e.defaultOn || e.langMatch ? 1 : 0);
     byGroup.regional.sort((a, b) => (rank(b) - rank(a)) || langName(a.langs[0]).localeCompare(langName(b.langs[0]), UI_LANG));
     for (const [g, id] of [["core", "listsCore"], ["regional", "listsRegional"], ["focus", "listsFocus"]]) {

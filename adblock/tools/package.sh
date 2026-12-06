@@ -16,6 +16,9 @@ rm -f "$out"
 # edited without a rebuild) — a set-euo pipefail abort with a clear message.
 node tools/build_scriptlets.mjs --check
 
+# Fail if a bundled filter list is older than 14 days (URLhaus: warning — it needs a key).
+node tools/lists_age.mjs
+
 # -X: no Unix extra fields (uid/gid/mode) — the Windows 11 Explorer extractor
 #     has refused such archives with "access denied to the compressed folder";
 # -D: no directory entries — nothing for an extractor to trip on, Chrome does not need them.
