@@ -12997,7 +12997,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 245
+        "lessons": 247
       },
       "evolution": [
         {
@@ -13425,9 +13425,20 @@
           "date": "2026-12-06",
           "event": "v23.0 — учене",
           "detail": "Научи: AdGuard `extension/ublock` листите (2_without_easylist.txt, 4.txt) са вече в uBO синтак… (+2 още)"
+        },
+        {
+          "version": "23.2.0",
+          "date": "2026-12-06",
+          "event": "v23.2 — учене",
+          "detail": "Научи: tools/perf_memory.mjs е бимодален по колоната на процеса на разширението (78 или 100 MB… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-06",
+          "type": "learning",
+          "summary": "Научи: „tools/perf_memory.mjs е бимодален по колоната на процеса на разширението (78 или 100 MB…\" (+1 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-06",
           "type": "learning",
