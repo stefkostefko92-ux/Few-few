@@ -79,7 +79,7 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'invoice.pdf': 'Копие за удобство (PDF)',
   'invoice.sent': 'Изпратена към SdI',
   'invoice.sdiHelp':
-    'Rotta не изпраща към SdI: качете XML файла в портала „Fatture e Corrispettivi“ на Agenzia delle Entrate или го пратете чрез посредника си.',
+    'Без модула SdI Rotta не изпраща: качете XML файла в портала „Fatture e Corrispettivi“ на Agenzia delle Entrate или го пратете чрез посредника си. Собственикът може да включи изпращането през Invoicetronic в „Интеграции“.',
   'invoice.err.DATE_ORDER': 'Датата е преди последната издадена фактура тази година.',
   'invoice.err.FUTURE_DATE': 'Датата на фактурата не може да е в бъдещето.',
   'invoice.err.INVOICE_DATA': 'Липсват задължителни данни.',

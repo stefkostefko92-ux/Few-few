@@ -43,6 +43,7 @@ const Integrations = page(() => import('@/pages/Integrations'), 'Integrations');
 const Tacho = page(() => import('@/pages/Tacho'), 'Tacho');
 const Invoices = page(() => import('@/pages/Invoices'), 'Invoices');
 const InvoiceDetail = page(() => import('@/pages/InvoiceDetail'), 'InvoiceDetail');
+const SdiInbox = page(() => import('@/pages/SdiInbox'), 'SdiInbox');
 const Margins = page(() => import('@/pages/Margins'), 'Margins');
 const MapPage = page(() => import('@/pages/MapPage'), 'MapPage');
 const Reports = page(() => import('@/pages/Reports'), 'Reports');
@@ -131,6 +132,7 @@ function Office() {
               <Route path="manutenzione" element={<Maintenance />} />
               <Route path="tachigrafo" element={<Tacho />} />
               <Route path="fatture" element={<Invoices />} />
+              <Route path="fatture/ricevute" element={<SdiInbox />} />
               <Route path="fatture/:id" element={<InvoiceDetail />} />
               <Route path="margini" element={<Margins />} />
               <Route path="subvettori" element={<Carriers />} />

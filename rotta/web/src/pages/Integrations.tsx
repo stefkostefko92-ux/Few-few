@@ -4,12 +4,13 @@ import { useI18n } from '@/i18n/I18n';
 import { ApiKeys } from '@/integrations/ApiKeys';
 import { ApiSwitch } from '@/integrations/ApiSwitch';
 import { Webhooks } from '@/integrations/Webhooks';
+import { SdiSettings } from '@/sdi/SdiSettings';
 import { Notice, PageHeader } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
 
 /**
- * „Integrazioni“ (SPEC инв. 104–105): ключовете на публичното API и уебхуците, ADMIN+. Модулът „API“ (инв. 102)
- * включва OWNER; при изключен остават списъците, отнемането на ключ и изтриването на адрес.
+ * „Integrazioni“ (SPEC инв. 104–106): ключовете на публичното API и уебхуците, ADMIN+. Модулът „API“ (инв. 102)
+ * включва OWNER; при изключен остават списъците, отнемането на ключ и изтриването на адрес. Отделно — SdI (инв. 106).
  */
 export function Integrations() {
   const { t } = useI18n();
@@ -44,6 +45,7 @@ export function Integrations() {
           )}
           <ApiKeys canCreate={mod.row.enabled} />
           <Webhooks canWrite={mod.row.enabled} />
+          <SdiSettings owner={owner} />
         </div>
       )}
     </>

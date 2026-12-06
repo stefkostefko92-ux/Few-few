@@ -80,7 +80,7 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'invoice.pdf': 'Courtesy copy (PDF)',
   'invoice.sent': 'Sent to SdI',
   'invoice.sdiHelp':
-    'Rotta does not transmit to SdI: upload the XML file to the Agenzia delle Entrate “Fatture e Corrispettivi” portal or send it through your intermediary.',
+    'Without the SdI module Rotta does not transmit: upload the XML file to the Revenue Agency “Fatture e Corrispettivi” portal or send it through your intermediary. The owner can turn on sending through Invoicetronic in Integrations.',
   'invoice.err.DATE_ORDER': 'The date is earlier than the last invoice issued this year.',
   'invoice.err.FUTURE_DATE': 'The invoice date cannot be in the future.',
   'invoice.err.INVOICE_DATA': 'Required details are missing.',

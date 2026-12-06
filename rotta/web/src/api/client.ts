@@ -129,4 +129,18 @@ export async function download(path: string, body: unknown): Promise<Blob> {
   return res.blob();
 }
 
+/** Сваляне на файл с GET (получена фактура от SdI): байтовете и името от `Content-Disposition`. */
+export async function downloadGet(path: string): Promise<{ blob: Blob; name: string | null }> {
+  const url = urlOf(path);
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'GET', credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw await errorOf(res);
+  const m = /filename="([A-Za-z0-9._-]{1,100})"/.exec(res.headers.get('Content-Disposition') ?? '');
+  return { blob: await res.blob(), name: m?.[1] ?? null };
+}
+
 export const isUnauthorized = (e: unknown): boolean => e instanceof ApiError && e.status === 401;
