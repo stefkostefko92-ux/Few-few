@@ -1,63 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draftFromModel, matchCustomer, type CustomerCandidate } from '../src/domain/ai-order.js';
-import type { ModelOrder, ModelStop } from '../src/domain/ai-order-schema.js';
+import { clampText, draftFromModel, matchCustomer } from '../src/domain/ai-order.js';
 import { CommessaBody } from '../src/http/routes/commessa-body.js';
+import { BIANCHI, codes, order, ROSSI, stop } from './ai-order-fixture.js';
 
 /** Черновата на commessa от изхода на модела (SPEC инв. 108): нищо не се записва, всичко се проверява. */
-
-const stop = (over: Partial<ModelStop> = {}): ModelStop => ({
-  kind: 'DELIVERY',
-  name: 'Magazzino Verdi',
-  address: 'Via Roma 1',
-  city: 'Milano',
-  postalCode: '20100',
-  province: 'MI',
-  country: 'IT',
-  date: null,
-  timeFrom: null,
-  timeTo: null,
-  goods: null,
-  packages: null,
-  weightKg: null,
-  palletType: null,
-  palletTypeName: null,
-  pallets: null,
-  dangerousGoods: null,
-  notes: null,
-  ...over,
-});
-
-const order = (over: Partial<ModelOrder> = {}): ModelOrder => ({
-  customerName: 'Rossi Trasporti S.r.l.',
-  customerVat: 'IT 01234567890',
-  reference: 'ORD-77',
-  loadDate: '2026-12-10',
-  deliveryDate: '2026-12-11',
-  price: '1250.50',
-  notes: null,
-  stops: [stop({ kind: 'PICKUP', name: 'Rossi', address: 'Via Po 5' }), stop()],
-  remarks: [],
-  ...over,
-});
-
-const ROSSI: CustomerCandidate = {
-  id: '11111111-1111-4111-8111-111111111111',
-  name: 'Rossi Trasporti S.r.l.',
-  vatNumber: '01234567890',
-  taxCode: null,
-};
-const BIANCHI: CustomerCandidate = {
-  id: '22222222-2222-4222-8222-222222222222',
-  name: 'Bianchi SpA',
-  vatNumber: null,
-  taxCode: '09876543210',
-};
-const codes = (w: { code: string }[]) => w.map((x) => x.code);
 
 test('пълна чернова: клиент по ДДС, дати, часове по Рим, цена в центове, тегло в грамове', () => {
   const { draft, warnings } = draftFromModel(
     order({
+      loadDate: '2026-06-30',
+      deliveryDate: '01/07/2026',
       stops: [
         stop({
           kind: 'PICKUP',
@@ -80,11 +33,11 @@ test('пълна чернова: клиент по ДДС, дати, часов�
   assert.deepEqual(warnings, []);
   assert.equal(draft.customerId, ROSSI.id);
   assert.equal(draft.priceCents, 125050);
-  assert.equal(draft.loadDate, '2026-12-10');
-  assert.equal(draft.deliveryDate, '2026-12-11');
+  assert.equal(draft.loadDate, '2026-06-30');
+  assert.equal(draft.deliveryDate, '2026-07-01');
   const [p, d] = draft.stops;
-  assert.equal(p?.windowFrom, '2026-12-10T07:00:00.000Z');
-  assert.equal(p?.windowTo, '2026-12-10T11:30:00.000Z');
+  assert.equal(p?.windowFrom, '2026-06-30T06:00:00.000Z');
+  assert.equal(p?.windowTo, '2026-06-30T10:30:00.000Z');
   assert.equal(p?.palletType, 'EPAL');
   assert.equal(p?.palletCount, 33);
   assert.equal(d?.windowFrom, '2026-07-01T06:15:00.000Z');
@@ -105,6 +58,15 @@ test('клиент: непознат ДДС пада към името; няма
   assert.equal(matchCustomer(null, null, [ROSSI]), null);
 });
 
+test('клиент: същото име, но друг ДДС номер → не е той и CUSTOMER_NOT_FOUND', () => {
+  assert.equal(matchCustomer('Rossi Trasporti S.r.l.', 'IT11111111111', [ROSSI]), null);
+  // Без ДДС в регистъра името стига; codice fiscale на фирма не е ДДС номер и не се сравнява с него.
+  assert.equal(matchCustomer('Bianchi SpA', 'IT11111111111', [BIANCHI]), BIANCHI.id);
+  const { draft, warnings } = draftFromModel(order({ customerVat: 'IT11111111111' }), [ROSSI]);
+  assert.equal(draft.customerId, null);
+  assert.deepEqual(codes(warnings), ['CUSTOMER_NOT_FOUND']);
+});
+
 test('клиент: двама с еднакво име или ДДС → няма избор и CUSTOMER_NOT_FOUND', () => {
   const twin = { ...ROSSI, id: '33333333-3333-4333-8333-333333333333' };
   assert.equal(matchCustomer('Rossi Trasporti S.r.l.', null, [ROSSI, twin]), null);
@@ -112,61 +74,6 @@ test('клиент: двама с еднакво име или ДДС → ням
   const { draft, warnings } = draftFromModel(order(), [ROSSI, twin]);
   assert.equal(draft.customerId, null);
   assert.deepEqual(codes(warnings), ['CUSTOMER_NOT_FOUND']);
-});
-
-test('датите: несъществуваща, доставка преди товаренето → празни и BAD_DATE с полето', () => {
-  const a = draftFromModel(order({ loadDate: '2026-02-30' }), [ROSSI]);
-  assert.equal(a.draft.loadDate, null);
-  assert.deepEqual(a.warnings, [{ code: 'BAD_DATE', field: 'loadDate' }]);
-  const b = draftFromModel(order({ deliveryDate: '2026-12-09' }), [ROSSI]);
-  assert.equal(b.draft.deliveryDate, null);
-  assert.deepEqual(b.warnings, [{ code: 'BAD_DATE', field: 'deliveryDate' }]);
-});
-
-test('без дата на товарене се взима датата на първото товарене', () => {
-  const { draft, warnings } = draftFromModel(
-    order({
-      loadDate: null,
-      deliveryDate: '2026-12-13',
-      stops: [stop({ kind: 'PICKUP', date: '2026-12-12' }), stop()],
-    }),
-    [ROSSI],
-  );
-  assert.equal(draft.loadDate, '2026-12-12');
-  assert.deepEqual(warnings, []);
-});
-
-test('часовете: невалиден час, „до“ преди „от“, час без дата → празни и BAD_DATE на спирката', () => {
-  const { draft, warnings } = draftFromModel(
-    order({
-      loadDate: null,
-      deliveryDate: null,
-      stops: [
-        stop({ kind: 'PICKUP', date: '2026-12-10', timeFrom: '25:00' }),
-        stop({ date: '2026-12-11', timeFrom: '14:00', timeTo: '09:00' }),
-        stop({ timeFrom: '10:00' }),
-      ],
-    }),
-    [ROSSI],
-  );
-  assert.equal(draft.stops[0]?.windowFrom, null);
-  assert.equal(draft.stops[1]?.windowFrom, '2026-12-11T13:00:00.000Z');
-  assert.equal(draft.stops[1]?.windowTo, null);
-  assert.equal(draft.stops[2]?.windowFrom, null);
-  assert.deepEqual(warnings, [
-    { code: 'BAD_DATE', stop: 1, field: 'windowFrom' },
-    { code: 'BAD_DATE', stop: 2, field: 'windowTo' },
-    { code: 'BAD_DATE', stop: 3, field: 'windowFrom' },
-  ]);
-});
-
-test('спирка без своя дата: товаренето по датата на товарене, доставката по датата на доставка', () => {
-  const { draft } = draftFromModel(
-    order({ stops: [stop({ kind: 'PICKUP', timeFrom: '06:00' }), stop({ timeFrom: '06:00' })] }),
-    [ROSSI],
-  );
-  assert.equal(draft.stops[0]?.windowFrom, '2026-12-10T05:00:00.000Z');
-  assert.equal(draft.stops[1]?.windowFrom, '2026-12-11T05:00:00.000Z');
 });
 
 test('цената: десетичен разбор без float; невалидна или над тавана → BAD_PRICE', () => {
@@ -293,4 +200,18 @@ test('държава, която не е ISO-2 → липсва (не null), и 
   );
   assert.equal('country' in (draft.stops[0] ?? {}), false);
   assert.equal(CommessaBody.safeParse(draft).success, true);
+});
+
+test('текстът: без bidi, невидими и C1 знаци; разделителите на редове стават нов ред', () => {
+  assert.equal(clampText('Via Verdi \u202E01\u202C\u200B\u0085 ', 300), 'Via Verdi 01');
+  assert.equal(clampText('a\u2066b\u2069\uFEFFc\u00AD', 300), 'abc');
+  assert.equal(
+    clampText('riga 1\u2028riga 2\u2029riga 3\tfine', 300),
+    'riga 1\nriga 2\nriga 3\tfine',
+  );
+});
+
+test('текстът: рязането не оставя половин знак (сурогатна двойка)', () => {
+  const s = clampText(`${'a'.repeat(299)}\u{1F600}`, 300);
+  assert.equal(s, 'a'.repeat(299));
 });

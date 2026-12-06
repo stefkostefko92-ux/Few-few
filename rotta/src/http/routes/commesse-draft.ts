@@ -1,9 +1,14 @@
-import express, { Router, type Request } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { AiError, type OrderExtraction, type OrderInput } from '../../ai/vertex.js';
+import {
+  AiError,
+  type OrderExtraction,
+  type OrderInput,
+  type OrderModel,
+} from '../../ai/vertex.js';
 import { orderModelOf } from '../../ai/order-model.js';
-import { draftFromModel } from '../../domain/ai-order.js';
+import { clampText, draftFromModel } from '../../domain/ai-order.js';
 import { romeDate } from '../../domain/deadlines.js';
 import { romeInstant } from '../../domain/month.js';
 import { identityOf } from '../../domain/registry-match.js';
@@ -36,6 +41,14 @@ const bytesOf = (input: OrderInput): number =>
 
 export function commesseDraftRoutes(deps: AppDeps): Router {
   const r = Router();
+  // Заявките към модела, които още текат, по фирма: таванът брои и тях (одитът се пише чак след отговора).
+  const inflight = new Map<string, number>();
+  const take = (companyId: string) => inflight.set(companyId, (inflight.get(companyId) ?? 0) + 1);
+  const release = (companyId: string) => {
+    const n = (inflight.get(companyId) ?? 1) - 1;
+    if (n > 0) inflight.set(companyId, n);
+    else inflight.delete(companyId);
+  };
   const perUser = rateLimit({
     windowMs: 10 * 60_000,
     limit: 10,
@@ -57,63 +70,90 @@ export function commesseDraftRoutes(deps: AppDeps): Router {
       const model = await orderModelOf(deps);
       if (!model) throw new HttpError(503, 'AI_NOT_CONFIGURED');
       const companyId = companyOf(res);
-      const userId = officeOf(res).userId;
       const now = nowOf(deps);
-      // Мек таван за разхода: броят се и неуспешните опити от днес по Рим.
+      // Таванът за разхода: опитите от днес по Рим (и неуспешните) плюс заявките в ход в този процес.
       const used = await deps.db.auditLog.count({
         where: { companyId, action: ACTION, at: { gte: romeInstant(romeDate(now), 0) } },
       });
-      if (used >= deps.config.aiOrdersDailyLimit) throw new HttpError(429, 'AI_DAILY_LIMIT');
-
-      const record = (meta: Record<string, string | number | string[]>) =>
-        audit(deps.db, {
-          companyId,
-          action: ACTION,
-          entity: 'Commessa',
-          actorUserId: userId,
-          meta: { input: input.kind, bytes: bytesOf(input), ...meta },
-        });
-      let out: OrderExtraction;
-      try {
-        out = await model.extract(input);
-      } catch (e) {
-        const failure = e instanceof AiError ? e : null;
-        await record({
-          outcome: failure?.code ?? 'AI_UNAVAILABLE',
-          stops: 0,
-          warnings: [],
-          inputTokens: 0,
-          outputTokens: 0,
-        });
-        deps.logger.warn(
-          {
-            code: failure?.code ?? 'AI_UNAVAILABLE',
-            error: e instanceof Error ? e.name : 'unknown',
-          },
-          'ai draft failed',
-        );
-        throw new HttpError(failure?.status ?? 502, failure?.code ?? 'AI_UNAVAILABLE');
+      if (used + (inflight.get(companyId) ?? 0) >= deps.config.aiOrdersDailyLimit) {
+        throw new HttpError(429, 'AI_DAILY_LIMIT');
       }
-
-      const candidates = await customerCandidates(
-        deps,
-        companyId,
-        out.order.customerName,
-        out.order.customerVat,
-      );
-      const { draft, warnings, notes } = draftFromModel(out.order, candidates);
-      await record({
-        outcome: 'ok',
-        stops: draft.stops.length,
-        warnings: [...new Set(warnings.map((w) => w.code))],
-        inputTokens: out.usage.input,
-        outputTokens: out.usage.output,
-      });
-      res.json({ draft, warnings, notes, model: model.id });
+      take(companyId);
+      try {
+        await extractDraft(deps, res, model, input);
+      } finally {
+        release(companyId);
+      }
     },
   );
 
   return r;
+}
+
+/**
+ * Извличането и черновата. Клиентът, който затвори заявката (или nginx при изтекло време), прекъсва модела:
+ * `CLIENT_CLOSED` в одита. Всеки опит след извикването на модела влиза в одита — и при грешка след него.
+ */
+async function extractDraft(deps: AppDeps, res: Response, model: OrderModel, input: OrderInput) {
+  const companyId = companyOf(res);
+  const record = (meta: Record<string, string | number | string[]>) =>
+    audit(deps.db, {
+      companyId,
+      action: ACTION,
+      entity: 'Commessa',
+      actorUserId: officeOf(res).userId,
+      meta: { input: input.kind, bytes: bytesOf(input), ...meta },
+    });
+  const none = { stops: 0, warnings: [], inputTokens: 0, outputTokens: 0 };
+  const ac = new AbortController();
+  const onClose = () => {
+    if (!res.writableFinished) ac.abort();
+  };
+  res.on('close', onClose);
+  let out: OrderExtraction;
+  try {
+    out = await model.extract(input, ac.signal);
+  } catch (e) {
+    const code = ac.signal.aborted
+      ? 'CLIENT_CLOSED'
+      : e instanceof AiError
+        ? e.code
+        : 'AI_UNAVAILABLE';
+    await record({ outcome: code, ...none });
+    deps.logger.warn({ code, error: e instanceof Error ? e.name : 'unknown' }, 'ai draft failed');
+    if (ac.signal.aborted) return;
+    throw new HttpError(e instanceof AiError ? e.status : 502, code);
+  } finally {
+    res.off('close', onClose);
+  }
+
+  let answer: ReturnType<typeof draftFromModel>;
+  try {
+    const candidates = await customerCandidates(
+      deps,
+      companyId,
+      out.order.customerName,
+      out.order.customerVat,
+    );
+    answer = draftFromModel(out.order, candidates);
+  } catch (e) {
+    await record({
+      outcome: 'ERROR',
+      ...none,
+      inputTokens: out.usage.input,
+      outputTokens: out.usage.output,
+    });
+    throw e;
+  }
+  const { draft, warnings, notes } = answer;
+  await record({
+    outcome: 'ok',
+    stops: draft.stops.length,
+    warnings: [...new Set(warnings.map((w) => w.code))],
+    inputTokens: out.usage.input,
+    outputTokens: out.usage.output,
+  });
+  res.json({ draft, warnings, notes, model: model.id });
 }
 
 /** Само кандидатите от регистъра на фирмата: по ДДС номер (цифрите) или по името; решава `matchCustomer`. */
@@ -123,13 +163,15 @@ async function customerCandidates(
   name: string | null,
   vat: string | null,
 ) {
-  const doc = identityOf('customers', { name, vatNumber: vat });
+  // Текстът от модела минава през същото чистене като черновата: NUL и невидимите знаци не стигат до базата.
+  const cleanName = clampText(name, 200);
+  const doc = identityOf('customers', { name: cleanName, vatNumber: clampText(vat, 40) });
   const or = [
     ...(doc.vat && doc.vat.length >= 8
       ? [{ vatNumber: { contains: doc.vat } }, { taxCode: { contains: doc.vat } }]
       : []),
-    ...(name?.trim()
-      ? [{ name: { equals: name.trim().replace(/\s+/g, ' '), mode: 'insensitive' as const } }]
+    ...(cleanName
+      ? [{ name: { equals: cleanName.replace(/\s+/g, ' '), mode: 'insensitive' as const } }]
       : []),
   ];
   if (!or.length) return [];

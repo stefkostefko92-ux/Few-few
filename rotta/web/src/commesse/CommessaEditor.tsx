@@ -243,7 +243,7 @@ export function CommessaEditor() {
           <div className="flex flex-col gap-3">
             {stops.map((s, i) => (
               <Fragment key={s.key}>
-                {ai?.byStop[s.key] && <AiStopWarnings list={ai.byStop[s.key] ?? []} />}
+                {ai?.byStop[s.key] && <AiStopWarnings n={i + 1} list={ai.byStop[s.key] ?? []} />}
                 <StopCard
                   index={i}
                   count={stops.length}

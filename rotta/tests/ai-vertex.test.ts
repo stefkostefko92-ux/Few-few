@@ -70,6 +70,12 @@ test('клиентът е само в ЕС: мулти-регионът eu и н
   assert.equal(new URL(c.baseURL).host, 'aiplatform.eu.rep.googleapis.com');
 });
 
+test('моделът е от семейство, за което Google не пази заявките 30 дни за злоупотреби (Приложение A, чл. 6)', () => {
+  // Fable и Mythos се пазят до 30 дни; смяна към тях изисква нов договор, не само нова константа.
+  assert.match(ORDER_MODEL, /^claude-(opus|sonnet|haiku)-/);
+  assert.doesNotMatch(ORDER_MODEL, /fable|mythos/i);
+});
+
 test('заявката: моделът, без инструменти, JSON схема, документът е данни', async () => {
   const { calls, model } = recorder(reply());
   const pdf = Buffer.from('%PDF-1.7 test');
@@ -169,4 +175,15 @@ test('JSON схемата: всеки обект е затворен и с вс�
     for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`);
   };
   walk(AI_ORDER_JSON_SCHEMA, '$');
+});
+
+test('сигналът за прекъсване стига до SDK (затворена заявка спира и повторните опити)', async () => {
+  const seen: (AbortSignal | undefined)[] = [];
+  const model = createOrderModel(async (_p, signal) => {
+    seen.push(signal);
+    return reply();
+  });
+  const ac = new AbortController();
+  await model.extract({ kind: 'text', text: 'ordine' }, ac.signal);
+  assert.equal(seen[0], ac.signal);
 });

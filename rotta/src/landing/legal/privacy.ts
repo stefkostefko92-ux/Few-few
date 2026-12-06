@@ -65,7 +65,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Chi decide sui dati di autisti e clienti inseriti in Rotta?',
         paras: [
-          'L’azienda che usa Rotta: è lei il titolare dei dati che inserisce (autisti, posizioni durante il viaggio, clienti, destinatari, firme, foto). Noi li trattiamo per suo conto come responsabile (art. 28 GDPR), secondo l’accordo pubblicato qui sotto. L’autista legge nell’app, prima del viaggio, quando si registra la sua posizione, per quanto tempo e chi la vede.',
+          'L’azienda che usa Rotta: è lei il titolare dei dati che inserisce (autisti, posizioni durante il viaggio, clienti, destinatari, firme, foto e, con «Commesse da documenti», gli ordini caricati). Noi li trattiamo per suo conto come responsabile (art. 28 GDPR), secondo l’accordo pubblicato qui sotto. L’autista legge nell’app, prima del viaggio, quando si registra la sua posizione, per quanto tempo e chi la vede.',
         ],
         links: [{ id: 'dpa', label: 'Accordo art. 28 GDPR' }],
       },
@@ -80,9 +80,9 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
           'Register S.p.A. — Register.it (Italia): la casella email che riceve i messaggi che ci invii.',
           'OpenCage GmbH (Germania): conversione degli indirizzi delle fermate in coordinate, solo l’indirizzo.',
           'Revolut Bank UAB (Lituania): pagamento degli abbonamenti.',
-          'Google Cloud EMEA Limited (Irlanda) — Vertex AI: solo se un’azienda abbonata attiva «Commesse da documenti», riceve l’ordine caricato (PDF o testo di un’email) e restituisce la bozza della commessa, nella multi-regione UE; Google non usa i dati per addestrare i modelli; gli eventuali trasferimenti verso i suoi sub-responsabili fuori dallo Spazio economico europeo si basano sulle clausole contrattuali tipo (art. 46 GDPR).',
+          'Google Cloud EMEA Limited (Irlanda) — Vertex AI: solo se un’azienda abbonata attiva «Commesse da documenti», riceve l’ordine caricato (PDF o testo di un’email) e restituisce la bozza della commessa, nella multi-regione UE; Google non usa i dati per addestrare i modelli; gli eventuali trasferimenti verso i suoi sub-responsabili fuori dallo Spazio economico europeo si basano sul Data Privacy Framework UE-USA (art. 45 GDPR) per gli Stati Uniti e sulle clausole contrattuali tipo (art. 46 GDPR) per gli altri paesi.',
           'Consulenti contabili e fiscali del fornitore (Bulgaria) e, quando la legge lo impone, le autorità fiscali: solo per i dati delle aziende abbonate.',
-          'Google — Firebase Cloud Messaging: solo se le notifiche push sono attive, riceve il token dell’app e un segnale senza contenuto. È l’unico trasferimento fuori dallo Spazio economico europeo che decidiamo noi, basato sul Data Privacy Framework UE-USA (art. 45 GDPR); i sistemi che un’azienda abbonata collega a Rotta con la funzione «API e webhook» li sceglie l’azienda, che ne risponde come titolare, comprese le garanzie per il trasferimento.',
+          'Google — Firebase Cloud Messaging: solo se le notifiche push sono attive, riceve il token dell’app e un segnale senza contenuto. È l’unico trasferimento fuori dallo Spazio economico europeo che decidiamo noi, basato sul Data Privacy Framework UE-USA (art. 45 GDPR); per i sub-responsabili di Google Cloud vale quanto indicato sopra; i sistemi che un’azienda abbonata collega a Rotta con la funzione «API e webhook» li sceglie l’azienda, che ne risponde come titolare, comprese le garanzie per il trasferimento.',
         ],
       },
       {
@@ -151,7 +151,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Who decides about the driver and customer data entered in Rotta?',
         paras: [
-          'The company that uses Rotta: it is the controller of the data it enters (drivers, positions during trips, customers, consignees, signatures, photos). We process it on the company’s behalf as processor (art. 28 GDPR), under the agreement published below. Before each trip, the driver reads in the app when their location is recorded, for how long and who sees it.',
+          'The company that uses Rotta: it is the controller of the data it enters (drivers, positions during trips, customers, consignees, signatures, photos and, with “Commesse da documenti”, the uploaded orders). We process it on the company’s behalf as processor (art. 28 GDPR), under the agreement published below. Before each trip, the driver reads in the app when their location is recorded, for how long and who sees it.',
         ],
         links: [{ id: 'dpa', label: 'Art. 28 GDPR agreement' }],
       },
@@ -166,9 +166,9 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
           'Register S.p.A. — Register.it (Italy): the mailbox that receives the messages you send us.',
           'OpenCage GmbH (Germany): converting stop addresses into coordinates, the address only.',
           'Revolut Bank UAB (Lithuania): subscription payments.',
-          'Google Cloud EMEA Limited (Ireland) — Vertex AI: only if a subscribing company turns on “Commesse da documenti”, it receives the uploaded order (a PDF or the text of an email) and returns the draft order, in the EU multi-region; Google does not use the data to train models; any transfers to its sub-processors outside the European Economic Area are based on standard contractual clauses (art. 46 GDPR).',
+          'Google Cloud EMEA Limited (Ireland) — Vertex AI: only if a subscribing company turns on “Commesse da documenti”, it receives the uploaded order (a PDF or the text of an email) and returns the draft order, in the EU multi-region; Google does not use the data to train models; any transfers to its sub-processors outside the European Economic Area are based on the EU-US Data Privacy Framework (art. 45 GDPR) for the United States and on standard contractual clauses (art. 46 GDPR) for other countries.',
           'The provider’s accounting and tax advisers (Bulgaria) and, where the law requires, the tax authorities: only for data about subscribing companies.',
-          'Google — Firebase Cloud Messaging: only if push notifications are on, it receives the app token and a signal with no content. This is the only transfer outside the European Economic Area that we decide, based on the EU-US Data Privacy Framework (art. 45 GDPR); the systems a subscribing company connects to Rotta with the “API e webhook” function are chosen by that company, which is responsible for them as controller, including the safeguards for the transfer.',
+          'Google — Firebase Cloud Messaging: only if push notifications are on, it receives the app token and a signal with no content. This is the only transfer outside the European Economic Area that we decide, based on the EU-US Data Privacy Framework (art. 45 GDPR); for the Google Cloud sub-processors, what is stated above applies; the systems a subscribing company connects to Rotta with the “API e webhook” function are chosen by that company, which is responsible for them as controller, including the safeguards for the transfer.',
         ],
       },
       {
@@ -237,7 +237,7 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
       {
         h2: 'Кой решава за данните на шофьорите и клиентите в Rotta?',
         paras: [
-          'Фирмата, която ползва Rotta: тя е администратор на данните, които въвежда (шофьори, позиции по време на курса, клиенти, получатели, подписи, снимки). Ние ги обработваме от нейно име като обработващ (чл. 28 GDPR), по споразумението, публикувано по-долу. Преди всеки курс шофьорът прочита в приложението кога се записва позицията му, колко време се пази и кой я вижда.',
+          'Фирмата, която ползва Rotta: тя е администратор на данните, които въвежда (шофьори, позиции по време на курса, клиенти, получатели, подписи, снимки и, с „Commesse da documenti“, качените поръчки). Ние ги обработваме от нейно име като обработващ (чл. 28 GDPR), по споразумението, публикувано по-долу. Преди всеки курс шофьорът прочита в приложението кога се записва позицията му, колко време се пази и кой я вижда.',
         ],
         links: [{ id: 'dpa', label: 'Договор по чл. 28 GDPR' }],
       },
@@ -252,9 +252,9 @@ export const PRIVACY: Record<LandingLang, LegalText> = {
           'Register S.p.A. — Register.it (Италия): пощенската кутия, която получава съобщенията ти до нас.',
           'OpenCage GmbH (Германия): превръщане на адресите на спирките в координати, само адресът.',
           'Revolut Bank UAB (Литва): плащане на абонаментите.',
-          'Google Cloud EMEA Limited (Ирландия) — Vertex AI: само ако фирма абонат включи „Commesse da documenti“, получава качената поръчка (PDF или текст на имейл) и връща черновата на поръчката, в мулти-региона на ЕС; Google не използва данните за обучение на модели; евентуалното предаване към неговите подизпълнители извън Европейското икономическо пространство се основава на стандартни договорни клаузи (чл. 46 GDPR).',
+          'Google Cloud EMEA Limited (Ирландия) — Vertex AI: само ако фирма абонат включи „Commesse da documenti“, получава качената поръчка (PDF или текст на имейл) и връща черновата на поръчката, в мулти-региона на ЕС; Google не използва данните за обучение на модели; евентуалното предаване към неговите подизпълнители извън Европейското икономическо пространство се основава на Рамката за защита на данните между ЕС и САЩ (чл. 45 GDPR) за Съединените щати и на стандартни договорни клаузи (чл. 46 GDPR) за другите държави.',
           'Счетоводните и данъчните консултанти на доставчика (България) и, когато законът изисква, данъчните органи: само за данните на абонираните фирми.',
-          'Google — Firebase Cloud Messaging: само ако push известията са включени, получава токена на приложението и сигнал без съдържание. Това е единственото предаване извън Европейското икономическо пространство, за което решаваме ние, на основание Рамката за защита на данните между ЕС и САЩ (чл. 45 GDPR); системите, които абонирана фирма свързва с Rotta чрез функцията „API e webhook“, се избират от фирмата и тя отговаря за тях като администратор, включително за гаранциите при предаването.',
+          'Google — Firebase Cloud Messaging: само ако push известията са включени, получава токена на приложението и сигнал без съдържание. Това е единственото предаване извън Европейското икономическо пространство, за което решаваме ние, на основание Рамката за защита на данните между ЕС и САЩ (чл. 45 GDPR); за подизпълнителите на Google Cloud важи посоченото по-горе; системите, които абонирана фирма свързва с Rotta чрез функцията „API e webhook“, се избират от фирмата и тя отговаря за тях като администратор, включително за гаранциите при предаването.',
         ],
       },
       {

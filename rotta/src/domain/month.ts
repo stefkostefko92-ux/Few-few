@@ -56,6 +56,13 @@ export function romeInstant(date: string, minuteOfDay: number): Date {
   return new Date(wall - offsetAt(new Date(guess)));
 }
 
+/** Дали стенният час съществува в Рим на тази дата (при пролетната смяна 02:00–02:59 липсва). */
+export function isRomeWallTime(date: string, minuteOfDay: number): boolean {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const at = romeInstant(date, minuteOfDay);
+  return at.getTime() + offsetAt(at) === Date.UTC(y, m - 1, d) + minuteOfDay * 60_000;
+}
+
 /** Полунощ в Рим на първо число. */
 const romeMonthStart = (month: string): Date => romeInstant(`${month}-01`, 0);
 

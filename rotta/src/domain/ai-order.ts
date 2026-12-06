@@ -1,6 +1,6 @@
 import { csvDate, csvDecimal } from './csv-import.js';
 import { MAX_COD_CENTS } from './money.js';
-import { romeInstant } from './month.js';
+import { isRomeWallTime, romeInstant } from './month.js';
 import { MAX_PALLETS, type PalletType } from './pallets.js';
 import { identityOf } from './registry-match.js';
 import type { ModelOrder, ModelStop } from './ai-order-schema.js';
@@ -23,7 +23,8 @@ export type DraftWarningCode =
   | 'PALLETS_INCOMPLETE'
   | 'STOP_INCOMPLETE'
   | 'TOO_MANY_STOPS'
-  | 'DELIVERY_MISSING';
+  | 'DELIVERY_MISSING'
+  | 'STOP_OTHER_DAY';
 
 export interface DraftWarning {
   code: DraftWarningCode;
@@ -69,16 +70,32 @@ export interface CommessaDraft {
   stops: DraftStop[];
 }
 
-// Контролните знаци (без нов ред и табулация) не са текст на поръчка.
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+// Контролните и невидимите знаци (C0, C1, bidi, нулева ширина) не са текст на поръчка; табулацията и новият ред
+// остават, а разделителите на редове U+2028/U+2029 стават нов ред.
+const LINE_SEP = /[\u2028\u2029]/g;
+const INVISIBLE = /(?![\t\n\r])[\p{Cc}\p{Cf}]/gu;
 
-/** Текст до `max` знака; празното е null. */
+/** Текст до `max` знака; празното е null. Рязането не оставя половин знак (сурогатна двойка). */
 export function clampText(v: string | null, max: number): string | null {
-  const s = (v ?? '').replace(CONTROL, '').trim();
-  return s ? s.slice(0, max).trim() : null;
+  const s = (v ?? '').replace(LINE_SEP, '\n').replace(INVISIBLE, '').trim();
+  return s
+    ? s
+        .slice(0, max)
+        .replace(/[\uD800-\uDBFF]$/, '')
+        .trim() || null
+    : null;
 }
 
-/** Първо по ДДС номер (и codice fiscale от 11 цифри), после по точно име; повече от един → никой. */
+/** Дата на поръчка: `YYYY-MM-DD` или `DD/MM/YYYY`, годините 2000–2099; иначе null. */
+export function orderDate(v: string): string | null {
+  const d = csvDate(v.trim());
+  return d && d >= '2000-01-01' && d <= '2099-12-31' ? d : null;
+}
+
+/**
+ * Първо по ДДС номер (и codice fiscale от 11 цифри), после по точно име без клиентите с друг ДДС номер;
+ * повече от един → никой.
+ */
 export function matchCustomer(
   name: string | null,
   vat: string | null,
@@ -93,7 +110,8 @@ export function matchCustomer(
     if (hits.length) return hits.length === 1 ? (hits[0]?.id ?? null) : null;
   }
   if (!doc.name) return null;
-  const hits = ids.filter((c) => c.name === doc.name);
+  // Същото име с друг ДДС номер е друг клиент (като при пренасянето, registry-match); codice fiscale не се сравнява.
+  const hits = ids.filter((c) => c.name === doc.name && !(doc.vat && c.vat && c.vat !== doc.vat));
   return hits.length === 1 ? (hits[0]?.id ?? null) : null;
 }
 
@@ -123,15 +141,26 @@ interface StopCtx {
   warn: (w: Omit<DraftWarning, 'stop'>) => void;
 }
 
+/**
+ * Редакторът пази само часа на спирката и го слага в деня на товарене (PICKUP) или на доставка (DELIVERY, иначе
+ * товарене) — `toCommessaInput` в уеба. Спирка със своя друга дата не може да се покаже вярно: часовете остават
+ * празни и `STOP_OTHER_DAY`; невалидна своя дата — празни и `BAD_DATE`.
+ */
 function stopOf(s: ModelStop, ctx: StopCtx): DraftStop {
   const { warn } = ctx;
-  const ownDate = s.date ? csvDate(s.date.trim()) : null;
-  if (s.date && !ownDate) warn({ code: 'BAD_DATE', field: 'windowFrom' });
-  const date = ownDate ?? (s.kind === 'PICKUP' ? ctx.loadDate : ctx.deliveryDate);
+  const date = s.kind === 'PICKUP' ? ctx.loadDate : (ctx.deliveryDate ?? ctx.loadDate);
+  let placeable = true;
+  if (s.date?.trim()) {
+    const own = orderDate(s.date);
+    if (!own || own !== date) {
+      warn({ code: own ? 'STOP_OTHER_DAY' : 'BAD_DATE', field: 'windowFrom' });
+      placeable = false;
+    }
+  }
   const at = (t: string | null, field: 'windowFrom' | 'windowTo'): string | null => {
-    if (!t?.trim()) return null;
+    if (!placeable || !t?.trim()) return null;
     const min = minuteOf(t);
-    if (min === null || !date) {
+    if (min === null || !date || !isRomeWallTime(date, min)) {
       warn({ code: 'BAD_DATE', field });
       return null;
     }
@@ -184,21 +213,28 @@ export function draftFromModel(
   candidates: readonly CustomerCandidate[],
 ): { draft: CommessaDraft; warnings: DraftWarning[]; notes: string[] } {
   const warnings: DraftWarning[] = [];
-  const customerId = matchCustomer(order.customerName, order.customerVat, candidates);
+  const customerId = matchCustomer(
+    clampText(order.customerName, 200),
+    clampText(order.customerVat, 40),
+    candidates,
+  );
   if (!customerId) warnings.push({ code: 'CUSTOMER_NOT_FOUND' });
 
   const dateOf = (v: string | null, field: string): string | null => {
     if (!v?.trim()) return null;
-    const d = csvDate(v.trim());
+    const d = orderDate(v);
     if (!d) warnings.push({ code: 'BAD_DATE', field });
     return d;
   };
-  const firstPickup = order.stops.find((s) => s.kind === 'PICKUP' && s.date);
+  // Без обща дата се взима датата на първото товарене или на първата доставка.
+  const firstDate = (kind: ModelStop['kind']): string | null => {
+    const d = order.stops.find((s) => s.kind === kind && s.date?.trim())?.date;
+    return d ? orderDate(d) : null;
+  };
   let loadDate = dateOf(order.loadDate, 'loadDate');
-  if (!loadDate && !order.loadDate?.trim() && firstPickup?.date) {
-    loadDate = csvDate(firstPickup.date.trim());
-  }
+  if (!loadDate && !order.loadDate?.trim()) loadDate = firstDate('PICKUP');
   let deliveryDate = dateOf(order.deliveryDate, 'deliveryDate');
+  if (!deliveryDate && !order.deliveryDate?.trim()) deliveryDate = firstDate('DELIVERY');
   if (deliveryDate && loadDate && deliveryDate < loadDate) {
     warnings.push({ code: 'BAD_DATE', field: 'deliveryDate' });
     deliveryDate = null;

@@ -61,8 +61,10 @@ export type AiDraftAnswer = z.infer<typeof AiDraftAnswer>;
 
 export type AiDraftInput = { kind: 'pdf'; file: Blob } | { kind: 'text'; text: string };
 
+// gcTime 0: черновата и документът не остават в кеша след диалога (чете се веднъж).
 export const useCommessaDraft = () =>
   useMutation({
+    gcTime: 0,
     mutationFn: (v: AiDraftInput) =>
       v.kind === 'pdf'
         ? // Видът е винаги application/pdf: някои системи дават файла без вид.

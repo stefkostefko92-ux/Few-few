@@ -86,6 +86,7 @@ const ANSWER: AiDraftAnswer = {
     { code: 'CUSTOMER_NOT_FOUND' },
     { code: 'BAD_DATE', field: 'deliveryDate' },
     { code: 'BAD_NUMBER', stop: 2, field: 'packageCount' },
+    { code: 'STOP_OTHER_DAY', stop: 2, field: 'windowFrom' },
     { code: 'STOP_INCOMPLETE' },
   ],
   notes: ['<b>Prezzo IVA esclusa</b>'],
@@ -131,7 +132,10 @@ test('108: the draft becomes editor fields; times are in Rome; warnings follow t
     weightKg: '800,5',
     pallets: { type: 'EPAL', count: '4', name: '' },
   });
-  expect(d.byStop[delivery!.key]).toEqual([{ code: 'BAD_NUMBER', stop: 2, field: 'packageCount' }]);
+  expect(d.byStop[delivery!.key]).toEqual([
+    { code: 'BAD_NUMBER', stop: 2, field: 'packageCount' },
+    { code: 'STOP_OTHER_DAY', stop: 2, field: 'windowFrom' },
+  ]);
   expect(d.general.map((w) => w.code)).toEqual([
     'CUSTOMER_NOT_FOUND',
     'BAD_DATE',
@@ -184,10 +188,18 @@ test('108: email text → the editor is filled, marked as AI, warnings by the fi
   expect(
     screen.getByText(/Una fermata senza nome o senza indirizzo non è stata inserita/),
   ).toBeInTheDocument();
-  const stopList = screen.getByRole('list', { name: 'Da controllare in questa fermata' });
+  // The stop's warnings say which stop they belong to.
+  const stopList = screen.getByRole('list', { name: 'Fermata 2: da controllare' });
   expect(stopList).toHaveTextContent('Colli — Numero fuori dai limiti: il campo è vuoto.');
-  // The model's remark is text, never HTML.
+  expect(stopList).toHaveTextContent(
+    'Orario da — Il documento indica per questa fermata un giorno diverso dalla commessa: l’orario non è stato inserito.',
+  );
+  expect(screen.getByText('Fermata 2: da controllare')).toBeVisible();
+  // The model's remark is text, never HTML, and is marked as coming from the customer's document.
   expect(screen.getByText('<b>Prezzo IVA esclusa</b>')).toBeInTheDocument();
+  expect(
+    screen.getByRole('region', { name: 'Dal documento del cliente, non verificato dall’ufficio' }),
+  ).toHaveTextContent('<b>Prezzo IVA esclusa</b>');
   expect(document.querySelector('b')).toBeNull();
   expect(server.calls.some((c) => c.key === 'POST /commesse')).toBe(false);
   // Read once: the draft is not kept for a later „Nuova commessa“.

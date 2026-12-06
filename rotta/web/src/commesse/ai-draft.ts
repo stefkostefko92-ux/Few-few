@@ -106,6 +106,7 @@ const WARNINGS: Record<string, MessageKey> = {
   STOP_INCOMPLETE: 'aid.w.STOP_INCOMPLETE',
   TOO_MANY_STOPS: 'aid.w.TOO_MANY_STOPS',
   DELIVERY_MISSING: 'aid.w.DELIVERY_MISSING',
+  STOP_OTHER_DAY: 'aid.w.STOP_OTHER_DAY',
 };
 export const warningKey = (w: AiWarning): MessageKey => WARNINGS[w.code] ?? 'aid.w.other';
 

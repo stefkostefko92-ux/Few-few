@@ -55,7 +55,8 @@ export interface OrderExtraction {
 
 export interface OrderModel {
   readonly id: string;
-  extract(input: OrderInput): Promise<OrderExtraction>;
+  /** `signal` прекъсва извикването (и повторните опити на SDK), когато клиентът е затворил заявката. */
+  extract(input: OrderInput, signal?: AbortSignal): Promise<OrderExtraction>;
 }
 
 /** Каквото ни трябва от отговора на Messages API. */
@@ -65,7 +66,10 @@ export interface ModelReply {
   usage: { input_tokens: number; output_tokens: number };
 }
 
-export type SendMessage = (params: MessageCreateParamsNonStreaming) => Promise<ModelReply>;
+export type SendMessage = (
+  params: MessageCreateParamsNonStreaming,
+  signal?: AbortSignal,
+) => Promise<ModelReply>;
 
 /** Грешка на доставчика → наш код; без съобщението му (то може да цитира входа). */
 function failureOf(e: unknown): AiError {
@@ -114,19 +118,22 @@ function orderOf(reply: ModelReply): ModelOrder {
 export function createOrderModel(send: SendMessage): OrderModel {
   return {
     id: ORDER_MODEL,
-    async extract(input) {
+    async extract(input, signal) {
       let reply: ModelReply;
       try {
-        reply = await send({
-          model: ORDER_MODEL,
-          max_tokens: MAX_TOKENS,
-          system: SYSTEM,
-          output_config: {
-            effort: 'medium',
-            format: { type: 'json_schema', schema: AI_ORDER_JSON_SCHEMA },
+        reply = await send(
+          {
+            model: ORDER_MODEL,
+            max_tokens: MAX_TOKENS,
+            system: SYSTEM,
+            output_config: {
+              effort: 'medium',
+              format: { type: 'json_schema', schema: AI_ORDER_JSON_SCHEMA },
+            },
+            messages: [documentOf(input)],
           },
-          messages: [documentOf(input)],
-        });
+          signal,
+        );
       } catch (e) {
         throw failureOf(e);
       }
@@ -160,5 +167,5 @@ export function vertexClient(cfg: VertexSettings): AnthropicVertex {
 
 export function vertexOrderModel(cfg: VertexSettings): OrderModel {
   const client = vertexClient(cfg);
-  return createOrderModel((params) => client.messages.create(params));
+  return createOrderModel((params, signal) => client.messages.create(params, { signal }));
 }
