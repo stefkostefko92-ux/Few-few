@@ -29,6 +29,8 @@ export interface Harness {
   base: string;
   config: AppConfig;
   logs: string[];
+  /** Часовникът на сървъра (ако тестът подава свой) — TOTP кодът се смята по него. */
+  now?: () => Date;
   close: () => Promise<void>;
 }
 
@@ -93,6 +95,7 @@ export async function startHarness(
     base: `http://127.0.0.1:${port}`,
     config,
     logs,
+    ...(extra.now ? { now: extra.now } : {}),
     close: async () => {
       await new Promise<void>((r) => server.close(() => r()));
       await db.$disconnect();
@@ -234,15 +237,15 @@ export async function login(h: Harness, u: SeedUser, companyId?: string): Promis
   if (r.json.status !== 'TOTP_REQUIRED' || !u.totpSecret) {
     throw new Error(`входът не мина: ${r.status} ${JSON.stringify(r.json)}`);
   }
-  const code = totpCodeAt(u.totpSecret, Math.floor(Date.now() / 30_000));
+  const code = totpCodeAt(u.totpSecret, Math.floor((h.now?.() ?? new Date()).getTime() / 30_000));
   const t = await call(h, 'POST', '/api/v1/auth/totp', {
     body: { challenge: r.json.challenge, code },
   });
   return cookieOf(t);
 }
 
-export const currentTotp = (u: SeedUser): string =>
-  totpCodeAt(u.totpSecret ?? '', Math.floor(Date.now() / 30_000));
+export const currentTotp = (u: SeedUser, at: Date = new Date()): string =>
+  totpCodeAt(u.totpSecret ?? '', Math.floor(at.getTime() / 30_000));
 
 export interface DeviceTokens {
   accessToken: string;

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { runSync } from '../../services/sync.js';
 import { SyncBody } from '../../services/sync-ops.js';
 import { ingestPositions, setBreak, startSession, stopSession } from '../../services/tracking.js';
+import { noteArrivals, queueTripEta, type AcceptedSample } from '../../services/stop-gps.js';
 import { storeImage } from '../../services/attachments.js';
 import { HttpError, notFound, parse } from '../errors.js';
 import { isUniqueViolation } from '../../db-errors.js';
@@ -79,13 +80,12 @@ export function driverRoutes(deps: AppDeps): Router {
     if (s) events.emit(companyId, { type: 'session', tripId: s.tripId });
   });
   const positionsArrived = bestEffort(
-    async (companyId: string, sessionId: string): Promise<void> => {
-      const s = await deps.db.trackingSession.findFirst({
-        where: { id: sessionId, companyId },
-        select: { tripId: true },
-      });
+    async (companyId: string, tripId: string, accepted: AcceptedSample[]): Promise<void> => {
       // Само сигнал „има нова позиция“; самата позиция се чете през /live с проверка на ролята (инв. 18).
-      if (s) events.emit(companyId, { type: 'position', tripId: s.tripId });
+      events.emit(companyId, { type: 'position', tripId });
+      // Пристигането в зоната и ETA (инв. 107): само при включени модул и флагове, проверени под заключване.
+      await noteArrivals(deps.db, companyId, tripId, accepted);
+      await queueTripEta(deps.db, await settingsOf(deps).routing(), companyId, tripId);
     },
   );
 
@@ -207,8 +207,8 @@ export function driverRoutes(deps: AppDeps): Router {
     const body = parse(PositionsBody, req.body);
     const dev = deviceOf(res);
     const out = await ingestPositions(deps.db, dev, body.sessionId, body.samples, nowOf(deps));
-    if (out.accepted > 0) await positionsArrived(dev.companyId, body.sessionId);
-    res.json(out);
+    if (out.result.accepted > 0) await positionsArrived(dev.companyId, out.tripId, out.accepted);
+    res.json(out.result);
   });
 
   /**

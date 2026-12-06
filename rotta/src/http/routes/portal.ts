@@ -107,11 +107,23 @@ export function portalPublicRoutes(deps: AppDeps): Router {
             completedAt: true,
             delayEtaAt: true,
             customerId: true,
+            // ETA от позициите (инв. 107): в изгледа влиза само закръгленият час.
+            gps: { select: { etaAt: true, etaBasisAt: true } },
           },
         },
       },
     });
-    const view = portalView(c, trips, now);
+    const view = portalView(
+      c,
+      trips.map((t) => ({
+        ...t,
+        stops: t.stops.map(({ gps, ...st }) => ({
+          ...st,
+          gps: gps && { etaAt: gps.etaAt, basisAt: gps.etaBasisAt },
+        })),
+      })),
+      now,
+    );
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
     // Браузърът иска text/html изрично; всичко друго (*/*, application/json) получава JSON.

@@ -40,6 +40,10 @@ export const BoardStop = z.object({
   delay: z
     .object({ reason: z.string(), note: z.string().nullable(), at: z.string(), etaAt: z.string() })
     .nullable(),
+  /** ETA от позициите, закръглено до 15 мин (SPEC инв. 107); липсва при стар сървър. */
+  eta: z.string().nullable().optional(),
+  /** Пристигането в зоната — само за ролите, които виждат позициите (инв. 107). */
+  nearAt: z.string().nullable().optional(),
 });
 export type BoardStop = z.infer<typeof BoardStop>;
 export const BoardTrip = z.object({

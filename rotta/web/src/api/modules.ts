@@ -4,7 +4,7 @@ import { api } from './client';
 
 /** Модулите, които фирмата включва сама с приемане на версията на договора (SPEC инв. 102). */
 
-export const APP_MODULES = ['PALLET_VOUCHERS', 'FUEL_TOLL', 'API', 'SDI'] as const;
+export const APP_MODULES = ['PALLET_VOUCHERS', 'FUEL_TOLL', 'API', 'SDI', 'GPS_ETA'] as const;
 export type AppModule = (typeof APP_MODULES)[number];
 
 const ModuleRow = z.object({

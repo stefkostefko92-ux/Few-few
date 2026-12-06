@@ -178,6 +178,7 @@ model Company {
   sdiSubmissions       SdiSubmission[]
   sdiInbox             SdiInbox[]
   webhookDeliveries    WebhookDelivery[]
+  stopGps              StopGps[]
   memberships          Membership[]
   memberInvites        MemberInvite[]
   supportGrants        SupportGrant[]
@@ -775,6 +776,7 @@ model Trip {
   reports      Report[]
   checklistRun ChecklistRun?
   commesse     Commessa[]
+  stopGps      StopGps[]
 
   @@index([companyId, date])
   @@index([driverId, date])
@@ -868,6 +870,7 @@ model Stop {
   attachments   Attachment[]
   reports       Report[]
   vouchers      PalletVoucher[]
+  gps           StopGps?
 
   @@index([tripId, seq])
   @@index([companyId, completedAt])
@@ -1050,6 +1053,13 @@ model ComplianceProfile {
   disciplinaryUse       Boolean         @default(false)
   /// От кога важи disciplinaryUse — пробите отпреди нея не са годни за дисциплинарна употреба.
   disciplinarySince     DateTime?
+  /// Инв. 107 (модулът GPS_ETA): ETA от приетите позиции и пристигането в зоната — изключени по подразбиране.
+  etaFromPositions      Boolean         @default(false)
+  arrivalDetection      Boolean         @default(false)
+  /// 100–1000 m (CHECK в миграцията).
+  arrivalRadiusM        Int             @default(300)
+  /// Клаузата по чл. 4, ал. 1 L. 300/1970, която покрива двете употреби на позициите.
+  positionUseClause     String?
   updatedAt             DateTime        @updatedAt
   updatedById           String?         @db.Uuid
 
@@ -2153,6 +2163,8 @@ enum AppModule {
   API
   /// Фактурите към SdI и получените през Invoicetronic с ключа на фирмата (SPEC инв. 106).
   SDI
+  /// „Arrivi stimati“: ETA от позициите и пристигането в зоната (SPEC инв. 107).
+  GPS_ETA
 }
 
 /// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
@@ -2177,6 +2189,7 @@ enum AcceptanceSubject {
   FUEL_TOLL
   API
   SDI
+  GPS_ETA
 }
 
 /// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
@@ -2475,5 +2488,28 @@ model SdiInbox {
 
   @@unique([companyId, mode, remoteId])
   @@index([companyId, dateSent])
+  @@index([purgeAt])
+}
+
+/// Изведеното от приетите позиции за спирка (SPEC инв. 107): ориентировъчно, отделно от `Stop`, за да не стига
+/// до досегашните изгледи, телефона и уебхуците. Работникът го трие, щом спирката не чака или курсът е приключил,
+/// и при изтекъл `purgeAt` (срокът на позицията, инв. 17).
+model StopGps {
+  stopId     String    @id @db.Uuid
+  companyId  String    @db.Uuid
+  tripId     String    @db.Uuid
+  etaAt      DateTime?
+  /// Часът на позицията, от която е ETA-то; за клиента важи само ако е от последните 30 мин.
+  etaBasisAt DateTime?
+  /// Първата приета позиция до радиуса от спирката.
+  nearAt     DateTime?
+  purgeAt    DateTime
+
+  stop    Stop    @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([tripId])
   @@index([purgeAt])
 }

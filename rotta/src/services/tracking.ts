@@ -4,6 +4,7 @@ import { conflict, notFound } from '../http/errors.js';
 import type { DeviceContext, OfficeContext } from '../http/guards.js';
 import { audit } from './audit.js';
 import { closeSessions } from './devices.js';
+import type { AcceptedSample } from './stop-gps.js';
 
 /** Сесиите и позициите (SPEC инв. 12–20). Сесията се отваря и затваря САМО от устройството (H4). */
 
@@ -24,6 +25,11 @@ export interface ProfileView {
   routeReconstruction: boolean;
   disciplinaryUse: boolean;
   disciplinarySince: Date | null;
+  /** Инв. 107: ETA от позициите и пристигането в зоната (модулът GPS_ETA). */
+  etaFromPositions: boolean;
+  arrivalDetection: boolean;
+  arrivalRadiusM: number;
+  positionUseClause: string | null;
 }
 
 export const DEFAULT_PROFILE: ProfileView = {
@@ -43,6 +49,10 @@ export const DEFAULT_PROFILE: ProfileView = {
   routeReconstruction: false,
   disciplinaryUse: false,
   disciplinarySince: null,
+  etaFromPositions: false,
+  arrivalDetection: false,
+  arrivalRadiusM: 300,
+  positionUseClause: null,
 };
 
 export function profileView(p: ComplianceProfile | null): ProfileView {
@@ -63,6 +73,10 @@ export function profileView(p: ComplianceProfile | null): ProfileView {
     routeReconstruction: p.routeReconstruction,
     disciplinaryUse: p.disciplinaryUse,
     disciplinarySince: p.disciplinarySince,
+    etaFromPositions: p.etaFromPositions,
+    arrivalDetection: p.arrivalDetection,
+    arrivalRadiusM: p.arrivalRadiusM,
+    positionUseClause: p.positionUseClause,
   };
 }
 
@@ -194,13 +208,20 @@ export interface IngestResult {
   rejected: { index: number; reason: RejectReason }[];
 }
 
+/** Отговорът към телефона и приетите проби — за пристигането в зоната (инв. 107); пробите не излизат навън. */
+export interface Ingested {
+  result: IngestResult;
+  tripId: string;
+  accepted: AcceptedSample[];
+}
+
 export async function ingestPositions(
   db: PrismaClient,
   dev: DeviceContext,
   sessionId: string,
   samples: SampleInput[],
   now: Date,
-): Promise<IngestResult> {
+): Promise<Ingested> {
   const profile = await loadProfile(db, dev.companyId);
   if (!profile.active) throw notAuthorized();
   const session = await openSession(db, dev, sessionId);
@@ -245,5 +266,5 @@ export async function ingestPositions(
     ]);
   }
   rejected.sort((a, b) => a.index - b.index);
-  return { accepted: rows.length, rejected };
+  return { result: { accepted: rows.length, rejected }, tripId: session.tripId, accepted: rows };
 }

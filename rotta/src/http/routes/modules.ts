@@ -115,6 +115,15 @@ export function moduleRoutes(deps: AppDeps): Router {
           data: { status: 'FAILED', error: 'MODULE_OFF', nextAttemptAt: null },
         });
       }
+      // ETA и пристигането в зоната (инв. 107): флаговете падат, изведеното се трие — ново включване започва
+      // отначало, с ново решение на OWNER в GPS профила.
+      if (module === 'GPS_ETA') {
+        await tx.complianceProfile.updateMany({
+          where: { companyId },
+          data: { etaFromPositions: false, arrivalDetection: false },
+        });
+        await tx.stopGps.deleteMany({ where: { companyId } });
+      }
       await audit(tx, {
         companyId,
         action: 'module.disable',

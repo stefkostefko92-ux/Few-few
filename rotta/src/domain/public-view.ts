@@ -1,9 +1,12 @@
+import { customerEta, roundEta, type GpsEta } from './eta.js';
+
+export { roundEta };
+
 /**
  * Какво вижда клиентът на превозвача по линка за проследяване (SPEC инв. 28): само статус и ETA, закръглен до
  * 15 мин. Без координати, без шофьор, без номер — изходът се строи поле по поле, не се филтрира.
  */
 
-const QUARTER_MS = 15 * 60_000;
 const DAY_MS = 86_400_000;
 
 export interface PublicStopInput {
@@ -16,6 +19,10 @@ export interface PublicStopInput {
   completedAt: Date | null;
   /** Сигналът „закъснение“ от шофьора (инв. 57); причината не влиза тук. */
   delayEtaAt?: Date | null;
+  /** Краят на прозореца — за `delayed` при ETA от позициите (инв. 107). */
+  windowTo?: Date | null;
+  /** ETA от позициите (инв. 107); в изхода влиза само закръгленият час, никога източникът. */
+  gps?: GpsEta | null;
 }
 
 export interface PublicTripInput {
@@ -37,10 +44,6 @@ export interface PublicTripView {
   }[];
 }
 
-export function roundEta(d: Date): Date {
-  return new Date(Math.ceil(d.getTime() / QUARTER_MS) * QUARTER_MS);
-}
-
 export function linkExpiry(lastCompletedAt: Date): Date {
   return new Date(lastCompletedAt.getTime() + DAY_MS);
 }
@@ -57,10 +60,26 @@ export function publicTripView(trip: PublicTripInput, now: Date): PublicTripView
       const planned = s.requiredAt ?? s.windowFrom;
       const pending = open && s.status === 'PENDING';
       const late = s.delayEtaAt ?? null;
-      const delayed = pending && late !== null && (!planned || late > planned);
-      const base = delayed ? late : planned;
-      const eta =
-        pending && base
+      const fromGps = pending
+        ? customerEta(
+            {
+              status: s.status,
+              windowFrom: s.windowFrom,
+              windowTo: s.windowTo ?? null,
+              requiredAt: s.requiredAt,
+              delayEtaAt: late,
+              gps: s.gps ?? null,
+            },
+            now,
+          )
+        : null;
+      const delayed = fromGps
+        ? fromGps.delayed
+        : pending && late !== null && (!planned || late > planned);
+      const base = delayed && late ? late : planned;
+      const eta = fromGps
+        ? fromGps.etaAt.toISOString()
+        : pending && base
           ? roundEta(new Date(Math.max(base.getTime(), now.getTime()))).toISOString()
           : null;
       return {

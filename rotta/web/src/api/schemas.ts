@@ -136,6 +136,11 @@ export const Profile = z.object({
   routeClause: z.string().nullable().default(null),
   routeReconstruction: z.boolean().default(false),
   disciplinaryUse: z.boolean().default(false),
+  /** ETA от позициите и пристигането в зоната (SPEC инв. 107, модулът GPS_ETA). */
+  etaFromPositions: z.boolean().default(false),
+  arrivalDetection: z.boolean().default(false),
+  arrivalRadiusM: z.number().default(300),
+  positionUseClause: z.string().nullable().default(null),
 });
 export type Profile = z.infer<typeof Profile>;
 export const ExportStatus = z.object({

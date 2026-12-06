@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { visibleStops } from '../../domain/portal-view.js';
+import { etaOf, visibleStops } from '../../domain/portal-view.js';
 import { cargoStops } from '../../domain/return-stop.js';
 import { commessaInclude, commessaView } from '../../services/commesse.js';
 
@@ -38,6 +38,8 @@ export const apiTripSelect = {
       outcomeCode: true,
       delayEtaAt: true,
       customerId: true,
+      // ETA от позициите (инв. 107): излиза само закръгленият час в `etaAt`.
+      gps: { select: { etaAt: true, etaBasisAt: true } },
     },
   },
 } satisfies Prisma.TripSelect;
@@ -45,7 +47,7 @@ export const apiTripSelect = {
 type ApiTripRow = Prisma.TripGetPayload<{ select: typeof apiTripSelect }>;
 
 /** `scope` — клиентът на ключа; `null` за ключ на цялата фирма. */
-export function apiTripView(t: ApiTripRow, scope: string | null = null) {
+export function apiTripView(t: ApiTripRow, scope: string | null, now: Date) {
   const stops = scope ? visibleStops(t, scope) : cargoStops(t.stops);
   const customer = t.customer && (!scope || t.customer.id === scope) ? t.customer : null;
   return {
@@ -69,7 +71,7 @@ export function apiTripView(t: ApiTripRow, scope: string | null = null) {
       windowTo: iso(s.windowTo),
       completedAt: iso(s.completedAt),
       outcomeCode: s.outcomeCode,
-      etaAt: s.status === 'PENDING' ? iso(s.delayEtaAt) : null,
+      etaAt: etaOf({ ...s, gps: s.gps && { etaAt: s.gps.etaAt, basisAt: s.gps.etaBasisAt } }, now),
       pod: s.kind === 'DELIVERY' && s.status === 'DONE',
     })),
   };

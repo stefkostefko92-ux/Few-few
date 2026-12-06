@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { closeSessions } from './devices.js';
+import { stopGpsExpired } from './stop-gps.js';
 
 /** Периодичните задачи на worker-а: самозатваряне на сесии и срокове за съхранение (SPEC инв. 13, 17). */
 
@@ -38,6 +39,7 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     vehicleTxs,
     vehicleTxImports,
     webhookDeliveries,
+    stopGps,
   ] = await db.$transaction([
     db.positionSample.deleteMany({ where: { purgeAt: { lt: now } } }),
     db.syncOp.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
@@ -69,6 +71,8 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     db.webhookDelivery.deleteMany({
       where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } },
     }),
+    // ETA и пристигането в зоната: спирката не чака, курсът е приключил или срокът на позицията е минал (инв. 107).
+    db.stopGps.deleteMany({ where: stopGpsExpired(now) }),
   ]);
   return {
     positions: positions.count,
@@ -87,5 +91,6 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     vehicleTxs: vehicleTxs.count,
     vehicleTxImports: vehicleTxImports.count,
     webhookDeliveries: webhookDeliveries.count,
+    stopGps: stopGps.count,
   };
 }

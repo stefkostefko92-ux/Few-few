@@ -193,7 +193,11 @@ export const openApiDocument = {
           windowTo: nullable('string', { format: 'date-time' }),
           completedAt: nullable('string', { format: 'date-time' }),
           outcomeCode: nullable('string'),
-          etaAt: nullable('string', { format: 'date-time' }),
+          etaAt: nullable('string', {
+            format: 'date-time',
+            description:
+              'Indicative arrival: the driver-reported delay or, if the carrier enabled it, the estimate from recent positions rounded up to 15 minutes.',
+          }),
           pod: { type: 'boolean' },
         },
       },

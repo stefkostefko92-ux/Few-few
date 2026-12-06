@@ -1,3 +1,4 @@
+import { customerEta, type GpsEta } from './eta.js';
 import { cargoStops } from './return-stop.js';
 
 /**
@@ -23,6 +24,8 @@ export interface PortalTrip {
     completedAt: Date | null;
     delayEtaAt: Date | null;
     customerId: string | null;
+    /** ETA от позициите (инв. 107): в изхода влиза само закръгленият час. */
+    gps?: GpsEta | null;
   }[];
 }
 
@@ -38,6 +41,16 @@ export function visibleStops<S extends { kind: string; customerId: string | null
 }
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
+
+/** ETA за клиента: пресната от позициите (закръглена, инв. 107), иначе сигналът за закъснение (инв. 57). */
+export function etaOf(
+  s: PortalTrip['stops'][number] & { status: string },
+  now: Date,
+): string | null {
+  if (s.status !== 'PENDING') return null;
+  const gps = customerEta({ ...s, status: 'PENDING', gps: s.gps ?? null }, now);
+  return gps ? gps.etaAt.toISOString() : iso(s.delayEtaAt);
+}
 
 export function portalView(customerId: string, trips: PortalTrip[], now: Date) {
   return {
@@ -60,7 +73,7 @@ export function portalView(customerId: string, trips: PortalTrip[], now: Date) {
           plannedAt: iso(s.requiredAt ?? s.windowFrom),
           windowTo: iso(s.windowTo),
           completedAt: iso(s.completedAt),
-          etaAt: s.status === 'PENDING' ? iso(s.delayEtaAt) : null,
+          etaAt: etaOf(s, now),
           pod: s.kind === 'DELIVERY' && s.status === 'DONE',
         })),
       })),

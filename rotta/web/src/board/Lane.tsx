@@ -105,13 +105,20 @@ export function Lane({
       <ol className="flex min-w-0 flex-1 overflow-x-auto pb-1">
         {trip.stops.map((s, i) => {
           const state = states[i]!;
-          const eta = s.delay ? t('delay.eta', { time: timeOf(s.delay.etaAt, tag) }) : null;
+          // Сигналът на шофьора има предимство; иначе ETA от позициите (инв. 107), ако е включено.
+          const eta = s.delay
+            ? t('delay.eta', { time: timeOf(s.delay.etaAt, tag) })
+            : s.eta && s.status === 'PENDING'
+              ? t('eta.board', { time: timeOf(s.eta, tag) })
+              : null;
           const label = `${s.seq}. ${s.name} — ${t(`stop.status.${s.status}`)}${state === 'late' ? `, ${t('stop.late')}` : ''}${eta ? `, ${eta}` : ''}`;
           const when = s.completedAt
             ? timeOf(s.completedAt, tag)
             : s.delay
               ? `~${timeOf(s.delay.etaAt, tag)}`
-              : timeOf(s.requiredAt ?? s.windowFrom, tag);
+              : s.eta && s.status === 'PENDING'
+                ? `~${timeOf(s.eta, tag)}`
+                : timeOf(s.requiredAt ?? s.windowFrom, tag);
           return (
             <li key={s.id} className="relative flex min-w-[84px] flex-1 flex-col items-center">
               <div className="absolute top-[13px] right-1/2 left-0">

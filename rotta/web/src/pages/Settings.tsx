@@ -19,6 +19,7 @@ import { CompanySettings } from '@/settings/Company';
 import { DepotSettings } from '@/settings/Depot';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
+import { EtaSwitch } from '@/settings/GpsEta';
 import { Members } from '@/settings/Members';
 import { PayrollSettings } from '@/settings/Payroll';
 import { ReadReceipts } from '@/settings/ReadReceipts';
@@ -177,6 +178,7 @@ export function Settings() {
                   ) : (
                     <p className="mt-2 text-[13px] text-ink-3">{t('settings.gpsOwner')}</p>
                   )}
+                  {can(me, 'DISPATCHER') && <EtaSwitch />}
                 </>
               )}
             </Section>

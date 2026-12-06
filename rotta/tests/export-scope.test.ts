@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
  */
 
 const schema = readFileSync(new URL('../prisma/schema.prisma', import.meta.url), 'utf8');
-// Износът е разделен: данните са в export.ts, логото и архивът — в export-store.ts.
-const source = ['export.ts', 'export-store.ts']
+// Износът е разделен: заявките са в export-snapshot.ts, логото и архивът — в export-store.ts.
+const source = ['export.ts', 'export-snapshot.ts', 'export-store.ts']
   .map((f) => readFileSync(new URL(`../src/services/${f}`, import.meta.url), 'utf8'))
   .join('\n');
 

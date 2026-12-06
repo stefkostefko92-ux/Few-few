@@ -95,7 +95,7 @@ export function publicApiRoutes(deps: AppDeps): Router {
     const page = rows.slice(0, q.data.limit);
     const last = page.at(-1);
     res.json({
-      trips: page.map((t) => apiTripView(t, key.customerId)),
+      trips: page.map((t) => apiTripView(t, key.customerId, nowOf(deps))),
       nextCursor: rows.length > q.data.limit && last ? encodeCursor(last.date, last.id) : null,
     });
   });
@@ -107,7 +107,7 @@ export function publicApiRoutes(deps: AppDeps): Router {
       select: apiTripSelect,
     });
     if (!t) throw notFound();
-    res.json({ trip: apiTripView(t, key.customerId) });
+    res.json({ trip: apiTripView(t, key.customerId, nowOf(deps)) });
   });
 
   r.get('/stops/:id/pod.pdf', requireScope('pod:read'), async (req, res) => {
