@@ -3,7 +3,7 @@ Supreme AdBlock — third-party filter lists
 The extension's code is proprietary (see LICENSE); the filter-list conversion tools
 (lib/abp2dnr.js, tools/build_filters.mjs, tools/generic_css.mjs) are MIT. Its rules are derived from the lists
 below, each under its own licence. rules/list_<id>.json and rules/cosmetic_<id>.json are converted from the lists below and are licensed under the licence of the list they come from.
-Converted on 2026-12-06 for version 6.2.2. What we changed: the rules were converted to
+Converted on 2026-12-06 for version 6.2.3. What we changed: the rules were converted to
 Chrome's declarativeNetRequest format and to CSS; duplicates, rules the browser
 cannot express, rules our safety policy refuses (for example ones touching sign-in
 or payment fields) and rules over a per-list size cap were left out. Nothing was
@@ -18,15 +18,15 @@ EasyList
   Licence: GPL-3.0 or CC BY-SA 3.0 — full text: licenses/GPL-3.0-only.txt, licenses/CC-BY-SA-3.0.txt
   Authors / homepage: The EasyList authors — https://easylist.to/
   Source: https://easylist.to/easylist/easylist.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 15dddbf250f26ef469ba8b699cdb67449ab0356de5d4630e324ccffe9df26ae3
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/15dddbf250f26ef469ba8b699cdb67449ab0356de5d4630e324ccffe9df26ae3.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 411f79c90f65dba9fda016edc4f7ed6117cd66d2571ce9f194556626d9d71e8d
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/411f79c90f65dba9fda016edc4f7ed6117cd66d2571ce9f194556626d9d71e8d.txt.gz
 
 EasyPrivacy
   Licence: GPL-3.0 or CC BY-SA 3.0 — full text: licenses/GPL-3.0-only.txt, licenses/CC-BY-SA-3.0.txt
   Authors / homepage: The EasyList authors — https://easylist.to/
   Source: https://easylist.to/easylist/easyprivacy.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 67a4f72f104c8619f1a5e59262565ac5403b44d5713a7819a0078d9fdfce7032
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/67a4f72f104c8619f1a5e59262565ac5403b44d5713a7819a0078d9fdfce7032.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): a7dc5785aac92ef4834139a4b5a4f373d25a089de5ef24a375428b12d9add3c7
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/a7dc5785aac92ef4834139a4b5a4f373d25a089de5ef24a375428b12d9add3c7.txt.gz
 
 URLhaus (abuse.ch)
   Licence: abuse.ch Terms of Use, with an Auth-Key (not CC0) — full text: licenses/abuse.ch-URLhaus-terms.txt
@@ -58,8 +58,8 @@ AdGuard Base filter
   Licence: GPL-3.0 — full text: licenses/GPL-3.0-only.txt
   Authors / homepage: AdGuard — https://github.com/AdguardTeam/AdguardFilters
   Source: https://filters.adtidy.org/extension/ublock/filters/2_without_easylist.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 8afc15a7adedc2b3105da21caf182ba7d11a347a8d3cb13ece000c2495827956
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/8afc15a7adedc2b3105da21caf182ba7d11a347a8d3cb13ece000c2495827956.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): cdc5c4eb44d2938a66cd16b57ec17aea8437dd06587dde080d5110ee8cc2db2b
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/cdc5c4eb44d2938a66cd16b57ec17aea8437dd06587dde080d5110ee8cc2db2b.txt.gz
 
 AdGuard Social Media filter
   Licence: GPL-3.0 — full text: licenses/GPL-3.0-only.txt
@@ -121,8 +121,8 @@ Liste AR (Arabic)
   Licence: CC BY-SA 3.0 — full text: licenses/CC-BY-SA-3.0.txt
   Authors / homepage: https://forums.lanik.us/viewforum.php?f=98
   Source: https://easylist-downloads.adblockplus.org/Liste_AR.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 1d4d35d7a56f8a2e851b8022d03500e0f2533df30c6dc3ce30f6f09647f6f43d
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/1d4d35d7a56f8a2e851b8022d03500e0f2533df30c6dc3ce30f6f09647f6f43d.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 538bf41ddb18b580de9e650b4e0efa2b25b47ba09d0cc607770958364a29e162
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/538bf41ddb18b580de9e650b4e0efa2b25b47ba09d0cc607770958364a29e162.txt.gz
 
 AdGuard Chinese
   Licence: GPL-3.0 — full text: licenses/GPL-3.0-only.txt
@@ -191,8 +191,8 @@ IndianList
   Licence: GPL-3.0 / CC BY-SA 3.0 — full text: licenses/GPL-3.0-only.txt, licenses/CC-BY-SA-3.0.txt
   Authors / homepage: https://github.com/mediumkreation/IndianList
   Source: https://easylist-downloads.adblockplus.org/indianlist.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 0de187b6a610df140f4cf261c360a8c76a82c3dc450a93080c350842ce564af7
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/0de187b6a610df140f4cf261c360a8c76a82c3dc450a93080c350842ce564af7.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 90b2f5d5d30291d317d833fc04a9ca71108939da055e230c3f2bf93f4f861290
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/90b2f5d5d30291d317d833fc04a9ca71108939da055e230c3f2bf93f4f861290.txt.gz
 
 PersianBlocker
   Licence: AGPL-3.0 — full text: licenses/AGPL-3.0-only.txt
@@ -219,8 +219,8 @@ EasyList Italy
   Licence: GPL-3.0 / CC BY-SA 3.0 — full text: licenses/GPL-3.0-only.txt, licenses/CC-BY-SA-3.0.txt
   Authors / homepage: https://easylist.to/
   Source: https://easylist-downloads.adblockplus.org/easylistitaly.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 8f82aecd024061466cc8a73f985291f62b85cda7b904b2f6889f9cd9aadbe05c
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/8f82aecd024061466cc8a73f985291f62b85cda7b904b2f6889f9cd9aadbe05c.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files): 8d1cf2a1c48ad09f3da7a90461dbf3d216fca085927eede6deda7cb8f6697ebb
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/8d1cf2a1c48ad09f3da7a90461dbf3d216fca085927eede6deda7cb8f6697ebb.txt.gz
 
 AdGuard Japanese
   Licence: GPL-3.0 — full text: licenses/GPL-3.0-only.txt
@@ -283,8 +283,8 @@ EasyList Spanish + AdGuard Spanish/Portuguese
   Authors / homepage: https://easylist.to/
   Source: https://easylist-downloads.adblockplus.org/easylistspanish.txt
   Source: https://filters.adtidy.org/extension/ublock/filters/9.txt
-  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files; the files above joined in this order, one newline between them): 556d39d5741353602dfb8d9e6d5047da7380dfd76a1a0acc5a58dded1f79ea7f
-  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/556d39d5741353602dfb8d9e6d5047da7380dfd76a1a0acc5a58dded1f79ea7f.txt.gz
+  Retrieved 2026-12-06 · SHA-256 of the text as downloaded (with its !#include files; the files above joined in this order, one newline between them): 723a932ba4f94de400374822a356258e144681ac072daf34ba9b25216c2e1906
+  Exact copy of that text (gzip): https://adblock.carbonstealth.eu/sources/723a932ba4f94de400374822a356258e144681ac072daf34ba9b25216c2e1906.txt.gz
 
 Slovenian List
   Licence: Unlicense — full text: licenses/Unlicense.txt
