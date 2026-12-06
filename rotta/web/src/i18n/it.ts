@@ -34,6 +34,7 @@ import { palletsIt } from './pallets.it';
 import { fuelTollIt } from './fueltoll.it';
 import { integrationsIt } from './integrations.it';
 import { sdiIt } from './sdi.it';
+import { aiIt } from './ai.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -190,6 +191,7 @@ export const it = {
   ...fuelTollIt,
   ...integrationsIt,
   ...sdiIt,
+  ...aiIt,
   ...billingIt,
   ...contractIt,
   ...deadlinesIt,

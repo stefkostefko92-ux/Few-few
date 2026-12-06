@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useIdParam } from '@/app/params';
 import { useCancelCommessa, useCommessa, useDeleteCommessa, useSaveCommessa } from '@/api/commesse';
@@ -23,13 +23,16 @@ import {
   type HeadErrors,
 } from './form';
 import { StopSummary } from './StopSummary';
+import { clearAiDraft, headWarning, peekAiDraft, type AiHeadField } from './ai-draft';
+import { AiDraftBanner, AiStopWarnings } from './AiDraftNotes';
 import { QuotePanel } from '@/tariffs/QuotePanel';
 import { centsToInput } from '@/lib/format';
 import { STATE_TONE } from './view';
 
 /**
  * Нова commessa или промяна (SPEC инв. 84). Само свободната се пипа тук; в курс — спирките се сменят в курса,
- * отказаната остава само за справка.
+ * отказаната остава само за справка. Новата може да тръгне от чернова от документ (инв. 108): попълнена, с
+ * лентата на AI и предупрежденията до полетата; записът минава през същата проверка.
  */
 export function CommessaEditor() {
   const { t } = useI18n();
@@ -43,10 +46,19 @@ export function CommessaEditor() {
   const cancel = useCancelCommessa();
   const remove = useDeleteCommessa();
 
-  const [head, setHead] = useState<CommessaHead>(EMPTY_HEAD);
+  // The draft is read once and dropped from memory: a reload or a later „Nuova“ starts empty.
+  const [ai] = useState(() => (id ? null : peekAiDraft()));
+  useEffect(() => {
+    if (ai) clearAiDraft();
+  }, [ai]);
+  const [head, setHead] = useState<CommessaHead>(() => ai?.head ?? EMPTY_HEAD);
   const [stops, setStops] = useState<StopDraft[]>(() =>
-    id ? [] : [emptyStop('PICKUP'), emptyStop('DELIVERY')],
+    id ? [] : (ai?.stops ?? [emptyStop('PICKUP'), emptyStop('DELIVERY')]),
   );
+  const aiHint = (f: AiHeadField) => {
+    const k = headWarning(ai, f);
+    return k ? t(k) : undefined;
+  };
   const [headErrors, setHeadErrors] = useState<HeadErrors>({});
   const [stopErrors, setStopErrors] = useState<Record<string, DraftErrors>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -138,6 +150,7 @@ export function CommessaEditor() {
           <Notice tone="error">{failure}</Notice>
         </div>
       )}
+      {ai && <AiDraftBanner draft={ai} />}
       {c && c.state === 'ANNULLATA' && (
         <div className="mb-4">
           <Notice tone="info">{t('cm.readOnly.cancelled')}</Notice>
@@ -159,6 +172,7 @@ export function CommessaEditor() {
               className="md:col-span-3"
               required
               value={head.customerId}
+              hint={aiHint('customer')}
               error={headErrors.customer ? t('cm.err.customer') : null}
               onChange={(e) => set('customerId', e.target.value)}
             >
@@ -183,6 +197,7 @@ export function CommessaEditor() {
               className="md:col-span-2"
               required
               value={head.loadDate}
+              hint={aiHint('loadDate')}
               error={headErrors.loadDate ? t('cm.err.loadDate') : null}
               onChange={(e) => set('loadDate', e.target.value)}
             />
@@ -192,6 +207,7 @@ export function CommessaEditor() {
               className="md:col-span-2"
               min={head.loadDate || undefined}
               value={head.deliveryDate}
+              hint={aiHint('deliveryDate')}
               error={headErrors.dates ? t('cm.err.dates') : null}
               onChange={(e) => set('deliveryDate', e.target.value)}
             />
@@ -200,6 +216,7 @@ export function CommessaEditor() {
               inputMode="decimal"
               className="num md:col-span-2"
               value={head.price}
+              hint={aiHint('price')}
               error={headErrors.price ? t('error.validation') : null}
               onChange={(e) => set('price', e.target.value)}
             />
@@ -225,17 +242,19 @@ export function CommessaEditor() {
           <p className="mb-3 text-[14px] text-ink-3">{t('cm.stopsHint')}</p>
           <div className="flex flex-col gap-3">
             {stops.map((s, i) => (
-              <StopCard
-                key={s.key}
-                index={i}
-                count={stops.length}
-                draft={s}
-                errors={stopErrors[s.key] ?? {}}
-                customers={customers.data ?? []}
-                onChange={(d) => setStops((all) => all.map((x) => (x.key === s.key ? d : x)))}
-                onMove={(dir) => move(i, dir)}
-                onRemove={() => setStops((all) => all.filter((x) => x.key !== s.key))}
-              />
+              <Fragment key={s.key}>
+                {ai?.byStop[s.key] && <AiStopWarnings list={ai.byStop[s.key] ?? []} />}
+                <StopCard
+                  index={i}
+                  count={stops.length}
+                  draft={s}
+                  errors={stopErrors[s.key] ?? {}}
+                  customers={customers.data ?? []}
+                  onChange={(d) => setStops((all) => all.map((x) => (x.key === s.key ? d : x)))}
+                  onMove={(dir) => move(i, dir)}
+                  onRemove={() => setStops((all) => all.filter((x) => x.key !== s.key))}
+                />
+              </Fragment>
             ))}
           </div>
           <Button

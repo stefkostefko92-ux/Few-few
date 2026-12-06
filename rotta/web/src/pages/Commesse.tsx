@@ -7,9 +7,11 @@ import {
   type CommessaFilter,
   type CommessaState,
 } from '@/api/commesse';
+import { useModule } from '@/api/modules';
 import { useCustomers } from '@/api/queries';
 import { can, useSession } from '@/app/session';
 import { ApplyTariff } from '@/commesse/ApplyTariff';
+import { FromDocument } from '@/commesse/FromDocument';
 import { ImportCommesse } from '@/commesse/ImportCommesse';
 import { dateOf, routeOf, STATE_TONE, tripLink } from '@/commesse/view';
 import { useI18n } from '@/i18n/I18n';
@@ -27,7 +29,8 @@ const LIST_CAP = 500;
 
 /**
  * Commesse — поръчките на клиентите (SPEC инв. 84). Филтрите по състояние, клиент и дати отиват към сървъра,
- * търсенето е по заредените редове. Свободните се отбелязват и стават нов курс.
+ * търсенето е по заредените редове. Свободните се отбелязват и стават нов курс. С модула AI_ORDERS — и
+ * „Da documento“ (инв. 108).
  */
 export function Commesse() {
   const { t, tag } = useI18n();
@@ -41,6 +44,8 @@ export function Commesse() {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [importing, setImporting] = useState(false);
+  const [fromDoc, setFromDoc] = useState(false);
+  const aiOn = useModule('AI_ORDERS').row?.enabled === true;
   const filter: CommessaFilter = {
     ...(state ? { state } : {}),
     ...(customerId ? { customerId } : {}),
@@ -72,11 +77,17 @@ export function Commesse() {
   return (
     <>
       {importing && <ImportCommesse onClose={() => setImporting(false)} />}
+      {fromDoc && <FromDocument onClose={() => setFromDoc(false)} />}
       <PageHeader title={t('cm.title')}>
         <SearchField label={t('common.search')} value={query} onChange={setQuery} />
         {edit && (
           <Button icon="Upload" onClick={() => setImporting(true)}>
             {t('import.action')}
+          </Button>
+        )}
+        {edit && aiOn && (
+          <Button icon="Description" onClick={() => setFromDoc(true)}>
+            {t('aid.action')}
           </Button>
         )}
         {edit && (

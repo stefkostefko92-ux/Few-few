@@ -1,5 +1,6 @@
 import { useModule } from '@/api/modules';
 import { useSession } from '@/app/session';
+import { AiOrdersSettings } from '@/commesse/AiOrdersSettings';
 import { useI18n } from '@/i18n/I18n';
 import { ApiKeys } from '@/integrations/ApiKeys';
 import { ApiSwitch } from '@/integrations/ApiSwitch';
@@ -10,7 +11,8 @@ import { QueryState } from '@/ui/QueryState';
 
 /**
  * „Integrazioni“ (SPEC инв. 104–106): ключовете на публичното API и уебхуците, ADMIN+. Модулът „API“ (инв. 102)
- * включва OWNER; при изключен остават списъците, отнемането на ключ и изтриването на адрес. Отделно — SdI (инв. 106).
+ * включва OWNER; при изключен остават списъците, отнемането на ключ и изтриването на адрес. Отделно — SdI (инв. 106)
+ * и „Commesse da documenti“ (инв. 108).
  */
 export function Integrations() {
   const { t } = useI18n();
@@ -46,6 +48,7 @@ export function Integrations() {
           <ApiKeys canCreate={mod.row.enabled} />
           <Webhooks canWrite={mod.row.enabled} />
           <SdiSettings owner={owner} />
+          <AiOrdersSettings owner={owner} />
         </div>
       )}
     </>
