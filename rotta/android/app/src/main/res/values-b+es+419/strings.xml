@@ -204,6 +204,9 @@
     <string name="rule_arrival_on">Cuando una de tus ubicaciones está a %1$d m o menos de una parada, solo quien en la oficina ve las ubicaciones ve que estás en la zona. No se usa para tus horas trabajadas, viajes de trabajo ni medidas disciplinarias.</string>
     <string name="rule_arrival_off">Desactivada: la oficina no ve cuándo llegas cerca de una parada.</string>
     <string name="rule_position_clause">Previsto en: %1$s.</string>
+    <string name="rule_telematics">Ubicaciones del camión</string>
+    <string name="rule_telematics_on">Mientras la sesión del viaje esté abierta y no estés en pausa, Rotta puede leer las ubicaciones desde el dispositivo del camión a través de %1$s: solo el número del dispositivo, las coordenadas y la hora. Se aplican las mismas reglas que a las ubicaciones del teléfono.</string>
+    <string name="rule_telematics_off">Desactivada: las ubicaciones solo vienen del teléfono.</string>
     <string name="role_OWNER">el titular</string>
     <string name="role_ADMIN">los administradores</string>
     <string name="role_MANAGER">los responsables</string>

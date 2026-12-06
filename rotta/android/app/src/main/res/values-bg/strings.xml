@@ -195,6 +195,9 @@
     <string name="rule_arrival_on">Когато някоя от позициите ти е на не повече от %1$d м от спирка, само тези в офиса, които виждат позициите, виждат, че си в зоната. Не се използва за работното ти време, командировките или дисциплинарни мерки.</string>
     <string name="rule_arrival_off">Изключено: офисът не вижда кога наближаваш спирка.</string>
     <string name="rule_position_clause">Предвидено в: %1$s.</string>
+    <string name="rule_telematics">Позиции от камиона</string>
+    <string name="rule_telematics_on">Докато сесията на курса е отворена и не си в почивка, Rotta може да чете позициите от уреда на камиона чрез %1$s: само номера на уреда, координатите и часа. Важат същите правила като за позициите от телефона.</string>
+    <string name="rule_telematics_off">Изключено: позициите идват само от телефона.</string>
     <string name="role_OWNER">собственикът</string>
     <string name="role_ADMIN">администраторите</string>
     <string name="role_MANAGER">мениджърите</string>

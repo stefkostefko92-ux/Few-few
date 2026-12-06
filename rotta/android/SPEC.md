@@ -625,6 +625,17 @@
     не се променя от тях. Празна клауза — без „Previsto da“. 5 езика (ro и es-419 — от Преводача), `PrivacyRulesTest`
     (вкл. декодиране на отговор без полетата и с `null` през `RottaJson`); снимката на Opzioni с Roborazzi е с
     включените редове (`Samples.profile`). `R`
+53. **Шофьорът вижда дали позициите може да идват от уреда на камиона и от кой доставчик** (сървърът, инв. 109).
+    В Opzioni → „Cosa vede l'azienda“, след редовете от инв. 52, от `tracking/me` (`ProfileDto.telematicsPositions`,
+    `telematicsClause`, `telematics: { provider }`, всички `null` по подразбиране):
+    - без `telematicsPositions` (по-стар сървър) — нищо;
+    - с доставчик — „Posizioni dal camion“: само докато сесията на курса е отворена и шофьорът не е в почивка, само
+      номерът на уреда, координатите и часът, същите правила като позициите от телефона, доставчикът по име
+      (`WEBFLEET` → Webfleet, `GEOTAB` → Geotab, непознат — както го е пратил сървърът) и клаузата („Previsto da“);
+    - флаг без доставчик (модулът е изключен или няма акаунт) — „Non attivo: le posizioni vengono solo dal
+      telefono.“: сървърът не чете от камиона.
+    Приложението не праща нищо ново и не пита доставчика. 5 езика (ro и es-419 — от Преводача), `PrivacyRulesTest`;
+    снимката на Opzioni е с включения ред (`Samples.profile`). `R`
 
 ### Логове
 

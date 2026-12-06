@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import eu.carbonstealth.rotta.net.ProfileDto
 import eu.carbonstealth.rotta.net.ReadReceiptsDto
 import eu.carbonstealth.rotta.net.RottaJson
+import eu.carbonstealth.rotta.net.TelematicsDto
 import eu.carbonstealth.rotta.ui.home.OptionsActions
 import eu.carbonstealth.rotta.ui.home.OptionsContent
 import eu.carbonstealth.rotta.ui.home.OptionsUi
@@ -59,6 +60,8 @@ class PrivacyRulesTest {
         assertNull(p.arrivalDetection)
         assertNull(p.arrivalRadiusM)
         assertNull(p.positionUseClause)
+        assertNull(p.telematicsPositions)
+        assertNull(p.telematics)
         show(p)
         seen("La vedono: responsabili")
         absent("Percorso del viaggio")
@@ -67,6 +70,7 @@ class PrivacyRulesTest {
         absent("Uso disciplinare")
         absent("Arrivo stimato alle fermate")
         absent("Arrivo vicino alla fermata")
+        absent("Posizioni dal camion")
     }
 
     @Test fun `a reason this app does not know is shown as another reason, never as none`() {
@@ -204,5 +208,54 @@ class PrivacyRulesTest {
         show(Samples.profile.copy(etaFromPositions = false, arrivalDetection = true, arrivalRadiusM = null))
         absent("Arrivo vicino alla fermata")
         seen("Arrivo stimato alle fermate")
+    }
+
+    /** android/SPEC inv. 53 (server inv. 109). */
+    @Test fun `positions from the truck on — the provider by name, only in the session, the clause`() {
+        show(
+            Samples.profile.copy(
+                telematicsPositions = true,
+                telematicsClause = "Accordo RSU 2026, art. 7.",
+                telematics = TelematicsDto("WEBFLEET"),
+            ),
+        )
+        seen("Posizioni dal camion")
+        seen("Mentre la sessione del viaggio è aperta e non sei in pausa", substring = true)
+        seen("tramite Webfleet: solo il numero del dispositivo, le coordinate e l'ora.", substring = true)
+        seen("Previsto da: Accordo RSU 2026, art. 7.", substring = true)
+        absent("art. 7..", substring = true)
+        absent("Non attivo: le posizioni vengono solo dal telefono.")
+    }
+
+    @Test fun `the flag without a provider reads nothing — the driver is told positions come only from the phone`() {
+        show(Samples.profile.copy(telematicsPositions = true, telematicsClause = "Accordo, art. 7", telematics = null))
+        seen("Posizioni dal camion")
+        seen("Non attivo: le posizioni vengono solo dal telefono.")
+        absent("art. 7", substring = true)
+    }
+
+    @Test fun `the app's own JSON reads the provider, and one this version does not know is shown as sent`() {
+        val base = """{"active":true,"liveViewRoles":["MANAGER"],"samplingSeconds":300,"retentionDays":30"""
+        val geotab = RottaJson.decodeFromString(
+            ProfileDto.serializer(),
+            "$base,\"telematicsPositions\":true,\"telematicsClause\":null,\"telematics\":{\"provider\":\"GEOTAB\"}}",
+        )
+        assertEquals(TelematicsDto("GEOTAB"), geotab.telematics)
+        assertNull(geotab.telematicsClause)
+        val off = RottaJson.decodeFromString(ProfileDto.serializer(), "$base,\"telematicsPositions\":false,\"telematics\":null}")
+        assertEquals(false, off.telematicsPositions)
+        assertNull(off.telematics)
+        // setContent only once per test: the provider changes through state.
+        var provider by mutableStateOf("GEOTAB")
+        compose.setContent {
+            OptionsContent(
+                OptionsUi(Samples.profile.copy(telematicsPositions = true, telematics = TelematicsDto(provider)), null, "Trasporti Esempio Srl"),
+                OptionsActions({}, {}, {}, noop, noop),
+            )
+        }
+        seen("tramite Geotab:", substring = true)
+        provider = "NUOVO_FORNITORE"
+        compose.waitForIdle()
+        seen("tramite NUOVO_FORNITORE:", substring = true)
     }
 }

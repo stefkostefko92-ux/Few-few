@@ -164,6 +164,7 @@ private fun RulesCard(profile: ProfileDto?) {
             Rule(Icons.Group, stringResource(R.string.rule_viewers, viewers(profile)), stringResource(R.string.rule_viewers_text))
             RouteRules(profile)
             PositionUseRules(profile)
+            TelematicsRule(profile)
             val basis = basisLabel(profile)
             if (basis != null) {
                 val date = Times.parse(profile.legalDate)?.let { UiFormat.date(it, locale) }

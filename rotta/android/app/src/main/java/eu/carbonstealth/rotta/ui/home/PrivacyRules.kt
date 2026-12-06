@@ -62,9 +62,7 @@ internal fun purposes(list: List<String>): String {
  */
 @Composable
 internal fun PositionUseRules(profile: ProfileDto) {
-    // The clause is the company's free text: its own final full stop is dropped, the string adds one.
-    val clause = profile.positionUseClause?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() }
-        ?.let { " " + stringResource(R.string.rule_position_clause, it) }.orEmpty()
+    val clause = clauseSuffix(profile.positionUseClause)
     profile.etaFromPositions?.let { on ->
         Rule(
             Icons.Schedule,
@@ -83,4 +81,34 @@ internal fun PositionUseRules(profile: ProfileDto) {
             else stringResource(R.string.rule_arrival_off),
         )
     }
+}
+
+/** The clause is the company's free text: its own final full stop is dropped, the string adds one; blank — nothing. */
+@Composable
+private fun clauseSuffix(raw: String?): String =
+    raw?.trim()?.trimEnd('.')?.trim()?.takeIf { it.isNotBlank() }
+        ?.let { " " + stringResource(R.string.rule_position_clause, it) }.orEmpty()
+
+/** The provider as the driver knows it; one this version does not know is shown as the server sent it. */
+internal fun telematicsProviderName(code: String): String = when (code) {
+    "WEBFLEET" -> "Webfleet"
+    "GEOTAB" -> "Geotab"
+    else -> code
+}
+
+/**
+ * android/SPEC inv. 53 (server inv. 109): whether positions may come from the truck's telematics device, from which
+ * provider and under which clause. Shown only when the server sent the flag (an older server does not); "on" only when
+ * the server also named the provider — the flag alone (module off, no account) reads nothing from the truck.
+ */
+@Composable
+internal fun TelematicsRule(profile: ProfileDto) {
+    if (profile.telematicsPositions == null) return
+    val provider = profile.telematics?.provider?.let(::telematicsProviderName)
+    Rule(
+        Icons.LocalShipping,
+        stringResource(R.string.rule_telematics),
+        if (provider != null) stringResource(R.string.rule_telematics_on, provider) + clauseSuffix(profile.telematicsClause)
+        else stringResource(R.string.rule_telematics_off),
+    )
 }

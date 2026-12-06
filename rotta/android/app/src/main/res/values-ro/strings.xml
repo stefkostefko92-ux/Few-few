@@ -204,6 +204,9 @@
     <string name="rule_arrival_on">Când una dintre pozițiile tale este la cel mult %1$d m de o oprire, doar cei din birou care văd pozițiile văd că ești în zonă. Nu se folosește pentru orele tale de lucru, deplasări sau măsuri disciplinare.</string>
     <string name="rule_arrival_off">Dezactivată: biroul nu vede când ajungi aproape de o oprire.</string>
     <string name="rule_position_clause">Prevăzut de: %1$s.</string>
+    <string name="rule_telematics">Poziții de la camion</string>
+    <string name="rule_telematics_on">Cât timp sesiunea cursei este deschisă și nu ești în pauză, Rotta poate citi pozițiile de pe dispozitivul camionului prin %1$s: doar numărul dispozitivului, coordonatele și ora. Se aplică aceleași reguli ca pentru pozițiile de pe telefon.</string>
+    <string name="rule_telematics_off">Dezactivată: pozițiile vin doar de la telefon.</string>
     <string name="role_OWNER">titularul</string>
     <string name="role_ADMIN">administratorii</string>
     <string name="role_MANAGER">managerii</string>

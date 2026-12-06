@@ -100,6 +100,8 @@ object Samples {
         arrivalRadiusM = 300,
         positionUseClause = "Accordo RSU 2026, art. 5",
         readReceipts = eu.carbonstealth.rotta.net.ReadReceiptsDto(noticeDate = "2026-12-01"),
+        telematicsPositions = true,
+        telematics = eu.carbonstealth.rotta.net.TelematicsDto("WEBFLEET"),
     )
 
     val proofs = listOf(
