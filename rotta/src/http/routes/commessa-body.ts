@@ -17,6 +17,9 @@ export const CommessaBody = z.strictObject({
 });
 export type CommessaInput = z.infer<typeof CommessaBody>;
 
+/** Създаването от офиса: и знакът „Da bozza IA“ (инв. 108) — само `true`; в PUT и в публичното API го няма. */
+export const CommessaCreateBody = CommessaBody.extend({ aiDraft: z.literal(true).optional() });
+
 export function checkCommessa(b: CommessaInput): void {
   if (!b.stops.some((s) => s.kind === 'DELIVERY')) throw badRequest('DELIVERY_REQUIRED');
   if (b.deliveryDate && b.deliveryDate.getTime() < b.loadDate.getTime()) throw badRequest('DATES');

@@ -9,6 +9,7 @@ import { Integrations } from '@/master/Integrations';
 import { Payments } from '@/master/Payments';
 import { Plans } from '@/master/Plans';
 import { TermsConfig } from '@/master/TermsConfig';
+import { ContractNoticePanel } from '@/master/ContractNotice';
 import { Releases } from '@/master/Releases';
 import { PageHeader } from '@/ui/Page';
 
@@ -75,6 +76,7 @@ export function Master() {
             <Plans />
             <BillingConfig />
             <TermsConfig />
+            <ContractNoticePanel />
           </div>
         ) : tab === 'fuel' ? (
           <div className="flex flex-col gap-6">

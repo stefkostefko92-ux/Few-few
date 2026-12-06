@@ -44,17 +44,6 @@ const InvoiceBody = z.strictObject({
   invoiceNumber: z.string().trim().min(1).max(40),
   invoiceDate: z.iso.date(),
 });
-/** Условията и договорът по чл. 28 GDPR — публикувани адреси (https) и версия; приемат се с отметка. */
-const TermsBody = z
-  .strictObject({
-    version: z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z0-9._-]{1,40}$/),
-    conditionsUrl: z.url({ protocol: /^https$/ }).max(500),
-    dpaUrl: z.url({ protocol: /^https$/ }).max(500),
-  })
-  .extend(Reauth.shape);
 const RefundBody = z
   .strictObject({ reason: z.string().trim().min(3).max(200) })
   .extend(Reauth.shape);
@@ -89,34 +78,6 @@ export function masterBillingRoutes(deps: AppDeps): Router {
       // Нашите готови текстове (SPEC инв. 67) — един бутон в панела ги въвежда като условия.
       builtInTerms: builtInTerms(deps.config.publicUrl),
     });
-  });
-
-  r.put('/master/billing/terms', async (req, res) => {
-    const { version, conditionsUrl, dpaUrl, password, totpCode } = parse(TermsBody, req.body);
-    const o = officeOf(res);
-    await requireReauth(deps.db, deps.config.totpKey, o.userId, password, totpCode, nowOf(deps));
-    await deps.db.$transaction(async (tx) => {
-      const data = {
-        termsVersion: version,
-        termsUrl: conditionsUrl,
-        dpaUrl,
-        updatedById: o.userId,
-      };
-      await tx.paymentConfig.upsert({
-        where: { id: 'revolut' },
-        create: { id: 'revolut', ...data },
-        update: data,
-      });
-      await audit(tx, {
-        companyId: null,
-        action: 'master.billing.terms',
-        entity: 'PaymentConfig',
-        entityId: null,
-        actorUserId: o.userId,
-        meta: { version, conditionsUrl, dpaUrl },
-      });
-    });
-    res.json({ terms: { version, conditionsUrl, dpaUrl } });
   });
 
   r.put('/master/billing/config', async (req, res) => {

@@ -250,6 +250,11 @@ function Row({
         <Link to={`/commesse/${c.id}`} className="font-semibold hover:underline">
           {c.code}
         </Link>
+        {c.aiDraft && (
+          <span className="mt-1 block" title={t('aid.markHint')}>
+            <Chip tone="sky">{t('aid.mark')}</Chip>
+          </span>
+        )}
       </td>
       <td className={`num ${CELL} max-md:order-3`}>{dateOf(c.loadDate, tag)}</td>
       <td className={`${CELL} max-md:order-5 max-md:basis-full max-md:font-semibold`}>

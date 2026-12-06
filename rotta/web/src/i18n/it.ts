@@ -1,5 +1,6 @@
 import { billingIt } from './billing.it';
 import { contractIt } from './contract.it';
+import { noticeIt } from './notice.it';
 import { deadlinesIt } from './deadlines.it';
 import { tachoIt } from './tacho.it';
 import { documentsIt } from './documents.it';
@@ -195,6 +196,7 @@ export const it = {
   ...aiIt,
   ...billingIt,
   ...contractIt,
+  ...noticeIt,
   ...deadlinesIt,
   ...tachoIt,
   ...documentsIt,

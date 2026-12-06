@@ -1,6 +1,7 @@
 import type { Messages } from './it';
 import { billingEn } from './billing.en';
 import { contractEn } from './contract.en';
+import { noticeEn } from './notice.en';
 import { deadlinesEn } from './deadlines.en';
 import { tachoEn } from './tacho.en';
 import { documentsEn } from './documents.en';
@@ -192,6 +193,7 @@ export const en: Messages = {
   ...aiEn,
   ...billingEn,
   ...contractEn,
+  ...noticeEn,
   ...deadlinesEn,
   ...tachoEn,
   ...documentsEn,

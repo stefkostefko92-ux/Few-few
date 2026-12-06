@@ -35,9 +35,17 @@ function Form({ terms, builtIn }: { terms: Terms | null; builtIn: Terms }) {
       });
       setAsking(false);
     } catch (err) {
-      const reauth = err instanceof ApiError && err.code === 'REAUTH_FAILED';
-      if (!reauth) setAsking(false);
-      setError(t(reauth ? 'master.err.REAUTH_FAILED' : 'error.validation'));
+      const code = err instanceof ApiError ? err.code : null;
+      if (code !== 'REAUTH_FAILED') setAsking(false);
+      setError(
+        t(
+          code === 'REAUTH_FAILED'
+            ? 'master.err.REAUTH_FAILED'
+            : code === 'NOTICE_REQUIRED'
+              ? 'notice.e.NOTICE_REQUIRED'
+              : 'error.validation',
+        ),
+      );
     }
   }
   return (

@@ -1,0 +1,138 @@
+import { SUPPLIER } from './supplier.js';
+import type { NoticeLang } from './changes.js';
+
+/**
+ * Писмото за нова версия на договора (условия т. 8.2; SPEC инв. 110): версия, дата на влизане в сила, какво се
+ * променя, линкове към новите и предишните текстове, правото на отказ с възстановяване (т. 7.1, б. b) и износа на
+ * данните (т. 6.5). На езика на получателя; в en и bg — че обвързващ е италианският текст.
+ */
+export interface NoticeMailInput {
+  lang: NoticeLang;
+  name: string;
+  companyName: string;
+  version: string;
+  previousVersion: string | null;
+  /** YYYY-MM-DD, денят на влизане в сила (Рим). */
+  effectiveOn: string;
+  publicUrl: string;
+  changes: readonly string[];
+}
+
+const LOCALE: Record<NoticeLang, string> = { it: 'it-IT', en: 'en-GB', bg: 'bg-BG' };
+
+export function formatNoticeDate(ymd: string, lang: NoticeLang): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Intl.DateTimeFormat(LOCALE[lang], {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y!, m! - 1, d!)));
+}
+
+const docs = (base: string, v: string) => ({
+  conditions: `${base}/legale/condizioni-abbonamento-${v}.pdf`,
+  dpa: `${base}/legale/accordo-art28-${v}.pdf`,
+});
+
+interface Words {
+  subject: (v: string, company: string) => string;
+  hello: (name: string) => string;
+  intro: (company: string, v: string, date: string) => string;
+  what: string;
+  newDocs: string;
+  oldDocs: (v: string) => string;
+  conditions: string;
+  dpa: string;
+  accept: string;
+  refuse: (date: string) => string;
+  binding: string | null;
+}
+
+const WORDS: Record<NoticeLang, Words> = {
+  it: {
+    subject: (v, c) => `Rotta: nuova versione ${v} delle condizioni e dell’accordo art. 28 — ${c}`,
+    hello: (n) => `Buongiorno ${n},`,
+    intro: (c, v, d) =>
+      `ti scriviamo come titolare dell’account di ${c}. Le condizioni di abbonamento a Rotta e l’accordo sul trattamento dei dati (Allegato A, art. 28 GDPR) cambiano: la versione ${v} è efficace dal ${d} (art. 8.2 delle condizioni).`,
+    what: 'Cosa cambia:',
+    newDocs: 'I nuovi testi:',
+    oldDocs: (v) => `I testi della versione precedente (${v}):`,
+    conditions: 'Condizioni',
+    dpa: 'Accordo art. 28 GDPR (Allegato A)',
+    accept:
+      'La nuova versione si accetta nel servizio al primo pagamento successivo a questo avviso. Le modifiche non toccano il Periodo già pagato in corso, salvo obblighi di legge.',
+    refuse: (d) =>
+      `Se non accetti le modifiche, puoi recedere entro il ${d} scrivendo a ${SUPPLIER.email}: ti rimborsiamo la parte non goduta del Periodo pagato, in proporzione ai giorni (artt. 7.1, lett. b, e 8.2). Prima puoi scaricare tutti i tuoi dati dal servizio (art. 6.5).`,
+    binding: null,
+  },
+  en: {
+    subject: (v, c) => `Rotta: new version ${v} of the terms and of the art. 28 agreement — ${c}`,
+    hello: (n) => `Hello ${n},`,
+    intro: (c, v, d) =>
+      `we are writing to you as the account holder of ${c}. The Rotta subscription terms and the data processing agreement (Annex A, art. 28 GDPR) are changing: version ${v} takes effect on ${d} (art. 8.2 of the terms).`,
+    what: 'What changes:',
+    newDocs: 'The new texts:',
+    oldDocs: (v) => `The texts of the previous version (${v}):`,
+    conditions: 'Terms',
+    dpa: 'Art. 28 GDPR agreement (Annex A)',
+    accept:
+      'You accept the new version in the service at the first payment after this notice. The changes do not affect the Period already paid and running, unless the law requires otherwise.',
+    refuse: (d) =>
+      `If you do not accept the changes, you may withdraw by ${d} by writing to ${SUPPLIER.email}: we refund the unused part of the paid Period, in proportion to the days (arts. 7.1(b) and 8.2). Before that you can download all your data from the service (art. 6.5).`,
+    binding:
+      'The Italian text of the terms and of Annex A is the binding one; this email and the translations are for convenience.',
+  },
+  bg: {
+    subject: (v, c) => `Rotta: нова версия ${v} на условията и на споразумението по чл. 28 — ${c}`,
+    hello: (n) => `Здравейте, ${n},`,
+    intro: (c, v, d) =>
+      `пишем Ви като титуляр на акаунта на ${c}. Условията за абонамент за Rotta и споразумението за обработване на данни (Приложение A, чл. 28 GDPR) се променят: версия ${v} влиза в сила на ${d} (т. 8.2 от условията).`,
+    what: 'Какво се променя:',
+    newDocs: 'Новите текстове:',
+    oldDocs: (v) => `Текстовете на предишната версия (${v}):`,
+    conditions: 'Условия',
+    dpa: 'Споразумение по чл. 28 GDPR (Приложение A)',
+    accept:
+      'Новата версия се приема в услугата при първото плащане след това известие. Промените не засягат текущия вече платен Период, освен ако законът изисква друго.',
+    refuse: (d) =>
+      `Ако не приемате промените, можете да прекратите договора до ${d}, като пишете на ${SUPPLIER.email}: връщаме неизползваната част от платения Период, пропорционално на дните (т. 7.1, буква b, и т. 8.2). Преди това можете да изтеглите всички свои данни от услугата (т. 6.5).`,
+    binding:
+      'Обвързващ е италианският текст на условията и на Приложение A; това писмо и преводите са за удобство.',
+  },
+};
+
+export function contractNoticeMail(input: NoticeMailInput): { subject: string; text: string } {
+  const w = WORDS[input.lang];
+  const date = formatNoticeDate(input.effectiveOn, input.lang);
+  const now = docs(input.publicUrl, input.version);
+  const before = input.previousVersion ? docs(input.publicUrl, input.previousVersion) : null;
+  const lines = [
+    w.hello(input.name),
+    '',
+    w.intro(input.companyName, input.version, date),
+    '',
+    w.what,
+    ...input.changes.map((c) => `- ${c}`),
+    '',
+    w.newDocs,
+    `${w.conditions}: ${now.conditions}`,
+    `${w.dpa}: ${now.dpa}`,
+    ...(before && input.previousVersion
+      ? [
+          '',
+          w.oldDocs(input.previousVersion),
+          `${w.conditions}: ${before.conditions}`,
+          `${w.dpa}: ${before.dpa}`,
+        ]
+      : []),
+    '',
+    w.accept,
+    '',
+    w.refuse(date),
+    ...(w.binding ? ['', w.binding] : []),
+    '',
+    `Rotta — ${SUPPLIER.name} — ${SUPPLIER.url}`,
+  ];
+  return { subject: w.subject(input.version, input.companyName), text: lines.join('\n') };
+}

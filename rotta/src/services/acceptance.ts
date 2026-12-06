@@ -33,12 +33,14 @@ export async function recordAcceptance(
   });
 }
 
-/** При изтриването на фирмата: срокът на доказателствата започва да тече. */
+/**
+ * При изтриването на фирмата: срокът на доказателствата започва да тече — приеманията и известията по т. 8.2
+ * (SPEC инв. 110).
+ */
 export async function startAcceptanceDeadline(tx: Tx, companyId: string, now: Date): Promise<void> {
   const purgeAt = new Date(now);
   purgeAt.setUTCFullYear(purgeAt.getUTCFullYear() + ACCEPTANCE_KEEP_YEARS);
-  await tx.contractAcceptance.updateMany({
-    where: { companyRef: companyId, purgeAt: null },
-    data: { purgeAt },
-  });
+  const where = { companyRef: companyId, purgeAt: null };
+  await tx.contractAcceptance.updateMany({ where, data: { purgeAt } });
+  await tx.contractNoticeDelivery.updateMany({ where, data: { purgeAt } });
 }

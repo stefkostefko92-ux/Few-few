@@ -11,7 +11,12 @@ import {
 import { badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import { eventsOf, nowOf, type AppDeps } from '../deps.js';
-import { CommessaBody, assertCommessaCustomers, checkCommessa } from './commessa-body.js';
+import {
+  CommessaBody,
+  CommessaCreateBody,
+  assertCommessaCustomers,
+  checkCommessa,
+} from './commessa-body.js';
 
 /**
  * Commesse — поръчките на клиентите, въведени от офиса (SPEC инв. 84). Четене VIEWER+, запис DISPATCHER+;
@@ -89,7 +94,7 @@ export function commesseRoutes(deps: AppDeps): Router {
 
   r.post('/commesse', requireRole('DISPATCHER'), async (req, res) => {
     const companyId = companyOf(res);
-    const body = parse(CommessaBody, req.body);
+    const { aiDraft, ...body } = parse(CommessaCreateBody, req.body);
     checkCommessa(body);
     const year = romeYear(nowOf(deps));
     const c = await deps.db.$transaction(async (tx) => {
@@ -102,6 +107,7 @@ export function commesseRoutes(deps: AppDeps): Router {
           companyId,
           number,
           year,
+          aiDraft: aiDraft ?? false,
           createdById: officeOf(res).userId,
           stops: { create: stopRows(companyId, stops) },
         },
@@ -113,7 +119,7 @@ export function commesseRoutes(deps: AppDeps): Router {
         entity: 'Commessa',
         entityId: made.id,
         actorUserId: officeOf(res).userId,
-        meta: { stops: stops.length },
+        meta: { stops: stops.length, ...(aiDraft ? { aiDraft } : {}) },
       });
       return made;
     });

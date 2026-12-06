@@ -53,6 +53,10 @@ export const aiIt = {
   'aid.err.AI_UNAVAILABLE': 'Il servizio non risponde. Riprova più tardi.',
   'aid.err.AI_DAILY_LIMIT':
     'L’azienda ha raggiunto il numero massimo di documenti per oggi. Riprova domani.',
+  'aid.err.AI_PLATFORM_LIMIT':
+    'Il servizio ha raggiunto il numero massimo di documenti per oggi. Inserisci la commessa a mano o riprova domani.',
+  'aid.mark': 'Da bozza IA',
+  'aid.markHint': 'Salvata da una bozza proposta dall’IA e controllata in ufficio.',
   'aid.mod.title': 'Commesse da documenti',
   'aid.mod.intro':
     'Carichi l’ordine del cliente (PDF o testo dell’email) e Rotta propone una bozza di commessa da controllare e salvare. Il documento è letto dal modello Claude su Google Cloud Vertex AI, nella regione UE, solo per preparare la bozza: Google Cloud EMEA Limited è un sub-responsabile. Rotta non conserva né il documento né la bozza; nel registro resta solo che una lettura c’è stata, senza contenuto. La bozza è una proposta dell’IA: decide chi la controlla. Si attiva accettando la versione dell’accordo sul trattamento dei dati che la descrive.',

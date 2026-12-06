@@ -1183,6 +1183,8 @@ model AuditLog {
 
   @@index([companyId, at])
   @@index([subjectDriverId])
+  /// Таванът на платформата за черновите от AI брои по действие за деня (SPEC инв. 108).
+  @@index([action, at])
 }
 
 model ExportJob {
@@ -1496,6 +1498,8 @@ model Commessa {
   createdById  String?        @db.Uuid
   /// Номерът на поръчката в системата на клиента, пратена през API-то (SPEC инв. 104): повторът не прави нова.
   externalId   String?
+  /// Записана от чернова на AI (SPEC инв. 108): знак за проследимост, слага се само при създаване и не се сменя.
+  aiDraft      Boolean        @default(false)
   version      Int            @default(0)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
@@ -2228,6 +2232,40 @@ model ContractAcceptance {
   purgeAt         DateTime?
 
   @@index([companyRef, acceptedAt])
+  @@index([purgeAt])
+}
+
+/// Известието за нова версия на договора (условия т. 8.2; SPEC инв. 110): версията е от кода, датата на влизане в
+/// сила е поне 30 дни след издаването. Едно известие на версия.
+model ContractNotice {
+  id              String                   @id @default(uuid()) @db.Uuid
+  version         String                   @unique
+  previousVersion String?
+  /// Денят на влизане в сила (Рим), YYYY-MM-DD.
+  effectiveOn     String
+  createdAt       DateTime                 @default(now())
+  createdById     String?                  @db.Uuid
+  deliveries      ContractNoticeDelivery[]
+}
+
+/// Доказателството за известието (условия т. 9.2): до кого и кога, или защо не. Без връзка към фирмата, като
+/// `ContractAcceptance`: остава след изтриването ѝ; срокът (5 години) тече от изтриването.
+model ContractNoticeDelivery {
+  id          String         @id @default(uuid()) @db.Uuid
+  noticeId    String         @db.Uuid
+  notice      ContractNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  companyRef  String         @db.Uuid
+  companyName String
+  /// Титулярят (id без връзка) и адресът; при `NO_OWNER` — празни.
+  userRef     String?        @db.Uuid
+  email       String?
+  sentAt      DateTime?
+  /// `SEND_FAILED` или `NO_OWNER`; изчиства се при изпращане.
+  error       String?
+  purgeAt     DateTime?
+
+  @@unique([noticeId, companyRef, userRef])
+  @@index([companyRef])
   @@index([purgeAt])
 }
 

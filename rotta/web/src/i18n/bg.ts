@@ -1,6 +1,7 @@
 import type { Messages } from './it';
 import { billingBg } from './billing.bg';
 import { contractBg } from './contract.bg';
+import { noticeBg } from './notice.bg';
 import { deadlinesBg } from './deadlines.bg';
 import { tachoBg } from './tacho.bg';
 import { documentsBg } from './documents.bg';
@@ -192,6 +193,7 @@ export const bg: Messages = {
   ...aiBg,
   ...billingBg,
   ...contractBg,
+  ...noticeBg,
   ...deadlinesBg,
   ...tachoBg,
   ...documentsBg,

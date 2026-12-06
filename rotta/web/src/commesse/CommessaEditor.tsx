@@ -102,7 +102,10 @@ export function CommessaEditor() {
       return;
     }
     try {
-      await save.mutateAsync({ ...(id ? { id } : {}), body: toCommessaInput(head, stops) });
+      const body = toCommessaInput(head, stops);
+      await save.mutateAsync(
+        id ? { id, body } : { body: ai ? { ...body, aiDraft: true as const } : body },
+      );
       void nav('/commesse');
     } catch (err) {
       setFailure(commessaError(err, t));
@@ -126,6 +129,11 @@ export function CommessaEditor() {
     <form onSubmit={submit} noValidate>
       <PageHeader title={c ? t('cm.editTitle', { code: c.code }) : t('cm.newTitle')}>
         {c && <Chip tone={STATE_TONE[c.state]}>{t(`cm.state.${c.state}`)}</Chip>}
+        {c?.aiDraft && (
+          <span title={t('aid.markHint')}>
+            <Chip tone="sky">{t('aid.mark')}</Chip>
+          </span>
+        )}
         <Button variant="ghost" onClick={() => nav('/commesse')}>
           {editable ? t('common.cancel') : t('common.close')}
         </Button>

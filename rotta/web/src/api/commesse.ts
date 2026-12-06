@@ -70,6 +70,8 @@ export const Commessa = z.object({
   priceCents: z.number().nullable(),
   notes: text,
   tripId: text,
+  /** Записана от чернова на AI (инв. 108). */
+  aiDraft: z.boolean().default(false),
   customerId: z.string(),
   customer: z.object({ id: z.string(), name: z.string() }),
   trip: z
@@ -100,6 +102,8 @@ export interface CommessaInput {
   priceCents: number | null;
   notes: string | null;
   stops: Omit<StopInput, 'id'>[];
+  /** Само при създаване от черновата на AI (инв. 108). */
+  aiDraft?: true;
 }
 
 const ALL = ['commesse'] as const;

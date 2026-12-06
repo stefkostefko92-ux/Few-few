@@ -11,7 +11,9 @@ export type JobKind =
   | 'GEOCODE_STOP'
   | 'ROUTE_TRIP'
   /** ETA от позициите (SPEC инв. 107). */
-  | 'ETA_TRIP';
+  | 'ETA_TRIP'
+  /** Писмата за нова версия на договора (SPEC инв. 110). */
+  | 'CONTRACT_NOTICE';
 export const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 10;
 

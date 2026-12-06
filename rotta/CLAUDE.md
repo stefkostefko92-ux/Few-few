@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (109 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (110 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -97,6 +97,7 @@ src/
                        maintenance-records (сервизът: изгледът, снимките под заключване, триенето с файловете) ·
                        closure (край на договора, 60 дни) · expiry (изтекъл абонамент: 12 месеца, после закриване) ·
                        deadlines (напомняне за сроковете) · pallets (ваучерите под заключване, номерата, „da regolare“) ·
+                       contract-notice (известието за нова версия до титулярите и доказателството, инв. 110) ·
                        adr (предупрежденията и отметките на курса) · stop-gps (ETA и пристигането под заключване:
                        курс → модул → профил; само в `StopGps`, никога в `Stop`) · export-snapshot (снимката за износа) ·
                        position-ingest (едно приемане за телефона и за камиона, сесията под заключване, инв. 109)
@@ -114,7 +115,8 @@ src/
                        поръчката) · cap (лимитът на шофьорите — на периода, който тече) · notify (писма: платено, спор)
   contract/            договорът (SPEC инв. 67): supplier (Carbon Stealth VCC) · conditions · dpa (Приложение A) ·
                        document (блокове, данните на клиента) · pdf (pdfkit + DejaVu) · markdown (копието в legale/it) ·
-                       retention (срокът на дневника на грешките) · archive (приетите по-стари версии)
+                       retention (срокът на дневника на грешките) · archive (приетите по-стари версии) ·
+                       changes (какво се променя във всяка версия, it/en/bg) · notice-mail (писмото по т. 8.2, инв. 110)
   payroll/             Presenze (SPEC инв. 91–93): config (CCNL, кодовете, ставките на командировките) · disciplinary
                        (заключването на дисциплинарната употреба) · data (входът на сметката, заключването на месеца и
                        шофьора) · snapshot (схемата на снимката) · close (затваряне, ред на отметките) · absences ·
@@ -142,7 +144,7 @@ src/
                        checklist · brand (лого и цвят) · events (SSE) · board · master-settings · master-releases ·
                        master-companies · master-billing (мастър панел) · invite (поканата на собственика, без сесия) ·
                        billing (абонаментът на фирмата) · revolut-webhook (без сесия, суровото тяло) ·
-                       master-contracts (готовият договор) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
+                       master-contracts (готовият договор) · master-terms (условията и известието по т. 8.2, инв. 110) · legal (общите текстове, публични) · deadlines · tacho · documents · invoices · costs ·
                        portal (линкът на клиента, /c/:token) · trip-import (CSV) · landing (/, robots, sitemap) ·
                        assignments (камионите по шофьори, с история) · driver-reports (сигналите, инв. 81) ·
                        registry-import (пренасянето от друг софтуер, инв. 82) · commesse · commesse-import ·

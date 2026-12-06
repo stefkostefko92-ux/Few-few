@@ -79,6 +79,7 @@ export async function startHarness(
     geotabUrl: 'http://127.0.0.1:9/apiv1',
     revolutTimeoutMs: 15_000,
     aiOrdersDailyLimit: 100,
+    aiPlatformDailyLimit: 2000,
     ...over,
   };
   const logs: string[] = [];

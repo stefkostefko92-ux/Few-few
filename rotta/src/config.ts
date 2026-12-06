@@ -65,6 +65,8 @@ const EnvSchema = z
     APP_RELEASE_DIR: blank(z.string().min(1).optional()),
     /** Поръчки от документи (SPEC инв. 108): извличания на фирма за денонощие по Рим — пази разхода. */
     AI_ORDERS_DAILY_LIMIT: blank(z.coerce.number().int().min(1).max(10_000).default(100)),
+    /** Същото за всички фирми заедно — пази разхода на платформата. */
+    AI_PLATFORM_DAILY_LIMIT: blank(z.coerce.number().int().min(1).max(1_000_000).default(2000)),
   })
   .refine((e) => [e.SMTP_USER, e.SMTP_PASS, e.MAIL_FROM].filter(Boolean).length % 3 === 0, {
     message: 'SMTP_USER, SMTP_PASS и MAIL_FROM вървят заедно',
@@ -137,6 +139,8 @@ export interface AppConfig {
   appPackage: string;
   /** Извличания на поръчки от документи на фирма за денонощие (SPEC инв. 108). */
   aiOrdersDailyLimit: number;
+  /** Извличанията на всички фирми заедно за денонощие (SPEC инв. 108). */
+  aiPlatformDailyLimit: number;
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -198,5 +202,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geotabUrl: GEOTAB_URL,
     revolutTimeoutMs: 15_000,
     aiOrdersDailyLimit: e.AI_ORDERS_DAILY_LIMIT,
+    aiPlatformDailyLimit: e.AI_PLATFORM_DAILY_LIMIT,
   };
 }

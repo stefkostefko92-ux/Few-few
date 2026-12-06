@@ -133,6 +133,7 @@ const ERRORS: Record<string, MessageKey> = {
   AI_BUSY: 'aid.err.AI_BUSY',
   AI_UNAVAILABLE: 'aid.err.AI_UNAVAILABLE',
   AI_DAILY_LIMIT: 'aid.err.AI_DAILY_LIMIT',
+  AI_PLATFORM_LIMIT: 'aid.err.AI_PLATFORM_LIMIT',
 };
 
 /** Отказът с думи: нашите кодове по име, иначе общите думи (офлайн, 403, твърде много опити…). */

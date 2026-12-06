@@ -36,6 +36,7 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     trasfertaCorrections,
     memberInvites,
     acceptances,
+    noticeDeliveries,
     vehicleTxs,
     vehicleTxImports,
     webhookDeliveries,
@@ -61,6 +62,8 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     db.memberInvite.deleteMany({ where: { expiresAt: { lt: now } } }),
     // Доказателствата за приемане на договора: 5 години след изтриването на фирмата (условия т. 9.2).
     db.contractAcceptance.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Доказателствата за известията по т. 8.2: също 5 години след изтриването (т. 9.2; SPEC инв. 110).
+    db.contractNoticeDelivery.deleteMany({ where: { purgeAt: { lt: now } } }),
     // Картите за гориво и пътните такси: краят на годината на транзакцията + 5 години (SPEC инв. 103).
     db.vehicleTx.deleteMany({ where: { purgeAt: { lt: now } } }),
     // Вносът без транзакции (изтекли са): след ден, за да не се хване внос, чиито редове още се пишат.
@@ -88,6 +91,7 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     trasfertaCorrections: trasfertaCorrections.count,
     memberInvites: memberInvites.count,
     contractAcceptances: acceptances.count,
+    contractNoticeDeliveries: noticeDeliveries.count,
     vehicleTxs: vehicleTxs.count,
     vehicleTxImports: vehicleTxImports.count,
     webhookDeliveries: webhookDeliveries.count,

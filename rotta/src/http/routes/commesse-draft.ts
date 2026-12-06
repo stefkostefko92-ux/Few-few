@@ -43,11 +43,16 @@ export function commesseDraftRoutes(deps: AppDeps): Router {
   const r = Router();
   // Заявките към модела, които още текат, по фирма: таванът брои и тях (одитът се пише чак след отговора).
   const inflight = new Map<string, number>();
-  const take = (companyId: string) => inflight.set(companyId, (inflight.get(companyId) ?? 0) + 1);
+  let inflightAll = 0;
+  const take = (companyId: string) => {
+    inflight.set(companyId, (inflight.get(companyId) ?? 0) + 1);
+    inflightAll++;
+  };
   const release = (companyId: string) => {
     const n = (inflight.get(companyId) ?? 1) - 1;
     if (n > 0) inflight.set(companyId, n);
     else inflight.delete(companyId);
+    inflightAll = Math.max(0, inflightAll - 1);
   };
   const perUser = rateLimit({
     windowMs: 10 * 60_000,
@@ -71,12 +76,16 @@ export function commesseDraftRoutes(deps: AppDeps): Router {
       if (!model) throw new HttpError(503, 'AI_NOT_CONFIGURED');
       const companyId = companyOf(res);
       const now = nowOf(deps);
-      // Таванът за разхода: опитите от днес по Рим (и неуспешните) плюс заявките в ход в този процес.
-      const used = await deps.db.auditLog.count({
-        where: { companyId, action: ACTION, at: { gte: romeInstant(romeDate(now), 0) } },
-      });
+      // Таванът за разхода: опитите от днес по Рим (и неуспешните) плюс заявките в ход в този процес —
+      // на фирмата (429) и на всички фирми заедно (503: платформата, не фирмата).
+      const since = { action: ACTION, at: { gte: romeInstant(romeDate(now), 0) } };
+      const used = await deps.db.auditLog.count({ where: { companyId, ...since } });
       if (used + (inflight.get(companyId) ?? 0) >= deps.config.aiOrdersDailyLimit) {
         throw new HttpError(429, 'AI_DAILY_LIMIT');
+      }
+      const all = await deps.db.auditLog.count({ where: since });
+      if (all + inflightAll >= deps.config.aiPlatformDailyLimit) {
+        throw new HttpError(503, 'AI_PLATFORM_LIMIT');
       }
       take(companyId);
       try {

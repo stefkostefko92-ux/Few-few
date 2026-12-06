@@ -53,6 +53,10 @@ export const aiEn: Record<keyof typeof aiIt, string> = {
   'aid.err.AI_UNAVAILABLE': 'The service is not responding. Try again later.',
   'aid.err.AI_DAILY_LIMIT':
     'Your company has reached the maximum number of documents for today. Try again tomorrow.',
+  'aid.err.AI_PLATFORM_LIMIT':
+    'The service has reached the maximum number of documents for today. Enter the order by hand or try again tomorrow.',
+  'aid.mark': 'From AI draft',
+  'aid.markHint': 'Saved from a draft proposed by AI and checked by the office.',
   'aid.mod.title': 'Orders from documents',
   'aid.mod.intro':
     'You upload the customer’s order (a PDF or the email text) and Rotta proposes a draft order to check and save. The document is read by the Claude model on Google Cloud Vertex AI, in the EU region, only to prepare the draft: Google Cloud EMEA Limited is a sub-processor. Rotta keeps neither the document nor the draft; the log only records that a reading took place, without content. The draft is an AI proposal: the person who checks it decides. It is turned on by accepting the version of the data processing agreement that describes it.',
