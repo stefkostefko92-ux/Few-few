@@ -26,8 +26,13 @@ const EXCLUDED: Record<string, string> = {
   PalletVoucherCounter: 'броячът се извежда от ваучерите за палети в износа',
   SupportGrant: 'всеки достъп на поддръжката е в одита, който износът носи',
   Payment: 'абонаментът към доставчика, не данни от услугата; фактурите му клиентът вече има',
-  SdiAccount:
-    'ключът на Invoicetronic е тайна (превземане на акаунта); видът и последните 4 знака са в одита, ключът е в акаунта на клиента при Invoicetronic',
+};
+
+/** Влизат без тайното поле (т. 6.5 от условията): тайна за достъп в архива = превзет акаунт. */
+const SECRET_FIELDS: Record<string, string> = {
+  ApiKey: 'secretHash',
+  WebhookEndpoint: 'secretEnc',
+  SdiAccount: 'keyEnc',
 };
 
 /** Влизат чрез `include` на родителя. */
@@ -65,5 +70,14 @@ test('27/67: изключенията са истински модели на ф
       new RegExp(`db\\.${accessor(m)}\\.findMany`),
       `${m} е изключен, а е в износа`,
     );
+  }
+});
+
+test('67: моделите с тайни влизат без тайното поле', () => {
+  for (const [m, field] of Object.entries(SECRET_FIELDS)) {
+    const call = new RegExp(
+      `db\\.${accessor(m)}\\.findMany\\(\\{[^)]*omit: \\{ ${field}: true \\}`,
+    );
+    assert.match(source, call, `${m} се изнася без ${field}`);
   }
 });

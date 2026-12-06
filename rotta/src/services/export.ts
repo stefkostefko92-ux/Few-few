@@ -77,6 +77,7 @@ export async function buildExport(
       webhookDeliveries,
       sdiSubmissions,
       sdiInbox,
+      sdiAccounts,
     ] = await db.$transaction(
       [
         db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -182,9 +183,11 @@ export async function buildExport(
         }),
         // Изпращанията на уебхуците за 30-те дни, в които се пазят (Data Act, чл. 2, т. 38): тайна в тях няма.
         db.webhookDelivery.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
-        // SdI (инв. 106): опитите с XML-а им и получените (данните от списъка); ключът е тайна — не влиза.
+        // SdI (инв. 106): опитите с XML-а им, получените (данните от списъка) и средата с последните 4 знака на
+        // ключа; самият ключ е тайна — не влиза (клиентът го има в Invoicetronic).
         db.sdiSubmission.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
         db.sdiInbox.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
+        db.sdiAccount.findMany({ where, omit: { keyEnc: true } }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -253,6 +256,7 @@ export async function buildExport(
       webhookDeliveries,
       sdiSubmissions,
       sdiInbox,
+      sdiAccounts,
     };
     await writeExportArchive(db, config, { companyId, exportId }, json(data), {
       attachments,

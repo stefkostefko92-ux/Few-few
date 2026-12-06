@@ -206,10 +206,14 @@ describe('SdI — получените фактури (М39)', { skip }, () => {
     assert.equal(await h.db.sdiInbox.findUnique({ where: { id: gone.id } }), null);
   });
 
-  test('106: износът носи получените и опитите, без ключа', async () => {
+  test('106: износът носи получените, опитите и вида и последните 4 знака на ключа, без ключа', async () => {
     const data = await exportData(h, await login(h, A.users.OWNER));
     assert.equal((data.sdiInbox as unknown[]).length, 2);
     assert.ok(Array.isArray(data.sdiSubmissions));
+    const accounts = data.sdiAccounts as { mode: string; keyLast4: string }[];
+    assert.equal(accounts.length, 1);
+    assert.equal(accounts[0]?.mode, 'LIVE');
+    assert.equal(accounts[0]?.keyLast4, 'rrrr');
     const text = JSON.stringify(data);
     assert.ok(!text.includes(KEY) && !text.includes('keyEnc'));
   });
