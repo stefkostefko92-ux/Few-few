@@ -61,6 +61,8 @@ const EnvSchema = z
     OPENCAGE_URL: blank(z.url().default('https://api.opencagedata.com/geocode/v1/json')),
     /** Изданието на приложението за обновяване от самото него (SPEC инв. 61). */
     APP_RELEASE_DIR: blank(z.string().min(1).optional()),
+    /** Поръчки от документи (SPEC инв. 108): извличания на фирма за денонощие по Рим — пази разхода. */
+    AI_ORDERS_DAILY_LIMIT: blank(z.coerce.number().int().min(1).max(10_000).default(100)),
   })
   .refine((e) => [e.SMTP_USER, e.SMTP_PASS, e.MAIL_FROM].filter(Boolean).length % 3 === 0, {
     message: 'SMTP_USER, SMTP_PASS и MAIL_FROM вървят заедно',
@@ -128,6 +130,8 @@ export interface AppConfig {
   maxApkBytes: number;
   /** applicationId на приложението за клиентите (`android/app/build.gradle.kts`); демото и debug — не. */
   appPackage: string;
+  /** Извличания на поръчки от документи на фирма за денонощие (SPEC инв. 108). */
+  aiOrdersDailyLimit: number;
 }
 
 /** Папката на уеба, само ако в нея има index.html (SPEC инв. 49). */
@@ -186,5 +190,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     viesUrl: VIES_URL,
     invoicetronicUrl: INVOICETRONIC_URL,
     revolutTimeoutMs: 15_000,
+    aiOrdersDailyLimit: e.AI_ORDERS_DAILY_LIMIT,
   };
 }

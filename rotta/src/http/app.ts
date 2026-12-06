@@ -63,6 +63,7 @@ import { assignmentRoutes } from './routes/assignments.js';
 import { tripImportRoutes } from './routes/trip-import.js';
 import { commesseRoutes } from './routes/commesse.js';
 import { commessePriceRoutes } from './routes/commesse-price.js';
+import { commesseDraftRoutes } from './routes/commesse-draft.js';
 import { tariffRoutes } from './routes/tariffs.js';
 import { tripCommesseRoutes } from './routes/trip-commesse.js';
 import { planningRoutes } from './routes/planning.js';
@@ -225,6 +226,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(tripImportRoutes(deps));
   office.use(commesseImportRoutes(deps));
   office.use(commessePriceRoutes(deps));
+  office.use(commesseDraftRoutes(deps));
   office.use(commesseRoutes(deps));
   office.use(tripCommesseRoutes(deps));
   office.use(planningRoutes(deps));

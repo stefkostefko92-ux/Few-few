@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { SignJWT, importPKCS8 } from 'jose';
 import { z } from 'zod';
+import { FCM_SCOPE, googleAccessToken } from '../auth/google-token.js';
 import { pushErrorCode } from '../domain/push.js';
 import type { PushBody, PushFailure, PushProvider, PushResult } from './provider.js';
 
@@ -16,7 +16,6 @@ const FileAccount = z.object({
   private_key: z.string().includes('PRIVATE KEY'),
 });
 type Account = z.infer<typeof FileAccount>;
-const TokenResponse = z.object({ access_token: z.string(), expires_in: z.number() });
 
 const FcmErrorBody = z.object({
   error: z.object({
@@ -85,29 +84,9 @@ export class FcmPush implements PushProvider {
   async accessToken(): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
     if (this.cached && this.cached.exp > now + 60) return this.cached.value;
-    const key = await importPKCS8(this.sa.private_key, 'RS256');
-    const assertion = await new SignJWT({
-      scope: 'https://www.googleapis.com/auth/firebase.messaging',
-    })
-      .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-      .setIssuer(this.sa.client_email)
-      .setAudience('https://oauth2.googleapis.com/token')
-      .setIssuedAt(now)
-      .setExpirationTime(now + 3600)
-      .sign(key);
-    const res = await fetch(this.urls.tokenUrl, {
-      method: 'POST',
-      signal: AbortSignal.timeout(15_000),
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        assertion,
-      }),
-    });
-    if (!res.ok) throw new Error(`FCM OAuth ${res.status}`);
-    const t = TokenResponse.parse(await res.json());
-    this.cached = { value: t.access_token, exp: now + t.expires_in };
-    return t.access_token;
+    const t = await googleAccessToken(this.sa, FCM_SCOPE, this.urls.tokenUrl, now);
+    this.cached = { value: t.token, exp: now + t.expiresIn };
+    return t.token;
   }
 
   async send(_token: string, body: PushBody): Promise<PushResult> {

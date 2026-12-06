@@ -207,7 +207,7 @@ model PlatformSetting {
   key         String   @id
   /// Нешифрованата част: адреси, порт, подател, публичните данни на Firebase.
   value       Json
-  /// SMTP ключ, ключ на OpenCage или service account на Firebase — AES-256-GCM; никога в отговор.
+  /// SMTP ключ, ключ на OpenCage или service account на Firebase и Vertex AI — AES-256-GCM; никога в отговор.
   secretEnc   String?
   updatedAt   DateTime @updatedAt
   updatedById String?  @db.Uuid
@@ -2165,6 +2165,8 @@ enum AppModule {
   SDI
   /// „Arrivi stimati“: ETA от позициите и пристигането в зоната (SPEC инв. 107).
   GPS_ETA
+  /// „Commesse da documenti“: чернова от PDF или имейл през Claude във Vertex AI, ЕС (SPEC инв. 108).
+  AI_ORDERS
 }
 
 /// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
@@ -2190,6 +2192,7 @@ enum AcceptanceSubject {
   API
   SDI
   GPS_ETA
+  AI_ORDERS
 }
 
 /// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC

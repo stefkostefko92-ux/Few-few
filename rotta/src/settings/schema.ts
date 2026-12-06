@@ -6,7 +6,7 @@ import { SMTP_PORTS } from '../mail/smtp.js';
  * Тайната никога не се връща — само дали я има.
  */
 
-export const SETTING_KEYS = ['smtp', 'opencage', 'osrm', 'firebase'] as const;
+export const SETTING_KEYS = ['smtp', 'opencage', 'osrm', 'firebase', 'vertex'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export const isSettingKey = (v: unknown): v is SettingKey =>
   typeof v === 'string' && (SETTING_KEYS as readonly string[]).includes(v);
@@ -38,12 +38,17 @@ export const FirebaseValue = z.strictObject({
   senderId: z.string().regex(/^\d{6,20}$/),
 });
 export type FirebaseValue = z.infer<typeof FirebaseValue>;
+/** Vertex AI за поръчките от документи (SPEC инв. 108): само проектът — регионът е `eu`, не настройка. */
+export const VertexValue = z.strictObject({
+  projectId: z.string().regex(/^[a-z][a-z0-9-]{4,29}$/),
+});
 
 export const VALUE_SCHEMAS = {
   smtp: SmtpValue,
   opencage: OpenCageValue,
   osrm: OsrmValue,
   firebase: FirebaseValue,
+  vertex: VertexValue,
 } as const;
 
 /** Коя настройка има тайна: OSRM е само адрес във вътрешната мрежа. */
@@ -52,9 +57,10 @@ export const HAS_SECRET: Record<SettingKey, boolean> = {
   opencage: true,
   osrm: false,
   firebase: true,
+  vertex: true,
 };
 
-/** Тайната по вид: SMTP ключ, ключ на OpenCage, service account JSON на Firebase. */
+/** Тайната по вид: SMTP ключ, ключ на OpenCage, service account JSON на Firebase и на Vertex AI. */
 export const SECRET_SCHEMAS: Record<SettingKey, z.ZodType<string>> = {
   smtp: z.string().trim().min(8).max(500),
   opencage: z
@@ -63,9 +69,10 @@ export const SECRET_SCHEMAS: Record<SettingKey, z.ZodType<string>> = {
     .regex(/^[A-Za-z0-9_-]{16,200}$/),
   osrm: z.string().max(0),
   firebase: z.string().max(20_000),
+  vertex: z.string().max(20_000),
 };
 
-/** Service account на Google — какво трябва, за да вземем access token за FCM. */
+/** Service account на Google — какво трябва, за да вземем access token за FCM и за Vertex AI. */
 export const ServiceAccount = z.object({
   type: z.literal('service_account'),
   project_id: z.string().min(1),

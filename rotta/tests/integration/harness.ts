@@ -36,7 +36,7 @@ export interface Harness {
 
 export async function startHarness(
   over: Partial<AppConfig> = {},
-  extra: Pick<AppDeps, 'mailerFactory' | 'push' | 'now'> = {},
+  extra: Pick<AppDeps, 'mailerFactory' | 'push' | 'now' | 'orderModel'> = {},
 ): Promise<Harness> {
   const db = new PrismaClient({ datasourceUrl: DB_URL });
   const tables = await db.$queryRaw<{ tablename: string }[]>`
@@ -76,6 +76,7 @@ export async function startHarness(
     viesUrl: 'http://127.0.0.1:9',
     invoicetronicUrl: 'http://127.0.0.1:9/v1',
     revolutTimeoutMs: 15_000,
+    aiOrdersDailyLimit: 100,
     ...over,
   };
   const logs: string[] = [];
