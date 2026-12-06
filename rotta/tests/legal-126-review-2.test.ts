@@ -118,13 +118,10 @@ test('110: писмото по т. 8.2 казва какво от платени
   const en = contractNoticeMail({ ...base, lang: 'en' }).text;
   assert.match(
     en,
-    /do not alter the price, the duration or the maximum number of drivers of the Period/,
+    /do not alter the price, the duration or the maximum number of drivers of the current Period/,
   );
   const bg = contractNoticeMail({ ...base, lang: 'bg' }).text;
-  assert.match(
-    bg,
-    /не променят цената, срока и максималния брой шофьори на текущия вече платен Период/,
-  );
+  assert.match(bg, /не променят цената, срока и максималния брой шофьори на текущия Период/);
   assert.match(bg, /можете да се откажете от договора до 15 януари 2027 г\./);
   assert.doesNotMatch(bg, /\bт\. \d/, 'bg: точките на условията са „чл.“ като в условията');
   assert.doesNotMatch(bg, /прекрат/);

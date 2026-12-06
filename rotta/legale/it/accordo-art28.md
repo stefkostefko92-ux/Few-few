@@ -68,7 +68,7 @@ Il Responsabile tiene il registro dell’art. 30, par. 2 GDPR.
 
 ## 6. Sub-responsabili
 
-**6.1** Il Titolare autorizza in via generale i sub-responsabili elencati. Le modifiche sono comunicate con 30 giorni di preavviso; il Titolare può opporsi per motivi ragionevoli e, se l’opposizione non è risolta, recedere con rimborso della quota non goduta dell’importo pagato, in proporzione ai giorni dalla data in cui il recesso ha effetto. A ogni sub-responsabile si impongono gli stessi obblighi (art. 28, par. 4 GDPR).
+**6.1** Il Titolare autorizza in via generale i sub-responsabili elencati. Le modifiche sono comunicate con 30 giorni di preavviso; il Titolare può opporsi per motivi ragionevoli e, se l’opposizione non è risolta, recedere con rimborso della quota non goduta dell’importo pagato, in proporzione ai giorni dalla data in cui il recesso ha effetto (art. 7.1 delle condizioni). A ogni sub-responsabile si impongono gli stessi obblighi (art. 28, par. 4 GDPR).
 
 - **netcup GmbH (Germania, UE):** hosting di server, database e backup.
 - **Sendinblue SAS — Brevo (Francia, UE):** invio delle email del servizio (prove di consegna ai clienti del Titolare, inviti, avvisi): indirizzo del destinatario e contenuto dell’email.
@@ -92,7 +92,7 @@ Il Responsabile fornisce la descrizione tecnica del trattamento, le misure dell�
 
 **10.1** Prima della cessazione il titolare dell’account può generare l’esportazione completa (archivio tar.gz con dati JSON e file decifrati, scaricabile una volta con un collegamento valido 24 ore).
 
-**10.2** Dalla richiesta di cessazione, dalla data in cui ha effetto il recesso dell’art. 8.2 delle condizioni o dell’art. 6.1, o dalla cessazione dell’art. 6.2 delle condizioni, decorrono 60 giorni (fino a 30 di transizione verso un altro fornitore e almeno 30 per il recupero dei dati, art. 25, par. 2, Reg. (UE) 2023/2854); poi il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. Restano salvi i dati di cui il Responsabile è titolare (art. 9.2 delle condizioni: accettazioni del Contratto e avvisi di modifica), conservati come ivi previsto. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell’Unione o nazionale.
+**10.2** Dalla richiesta di cessazione, dalla data in cui ha effetto il recesso dell’art. 8.2 delle condizioni o dell’art. 6.1, dalla data in cui ha effetto la cessazione del servizio da parte del Fornitore (art. 7.1, lett. c delle condizioni), o dalla cessazione dell’art. 6.2 delle condizioni, decorrono 60 giorni (fino a 30 di transizione verso un altro fornitore e almeno 30 per il recupero dei dati, art. 25, par. 2, Reg. (UE) 2023/2854); poi il sistema cancella tutti i dati del Titolare, compresi il registro di audit, i file e gli account degli utenti ufficio non collegati ad altre aziende, e conserva solo un verbale di cancellazione senza dati personali. Restano salvi i dati di cui il Responsabile è titolare (art. 9.2 delle condizioni: accettazioni del Contratto e avvisi di modifica), conservati come ivi previsto. I backup cifrati scadono entro 14 giorni dalla cancellazione. Restano salvi gli obblighi di conservazione previsti dal diritto dell’Unione o nazionale.
 
 **10.3** Su richiesta, il Responsabile conferma per iscritto l’avvenuta cancellazione.
 

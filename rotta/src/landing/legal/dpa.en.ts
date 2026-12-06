@@ -164,7 +164,7 @@ export function dpaEn(): Block[] {
   h('6. Sub-processors');
   p(
     '6.1',
-    'The Controller gives general authorisation for the sub-processors listed. Changes are notified 30 days in advance; the Controller may object on reasonable grounds and, if the objection is not resolved, withdraw with a refund of the unused share of the amount paid, pro rata by days from the date on which the withdrawal takes effect. Each sub-processor is bound by the same obligations (art. 28(4) GDPR).',
+    'The Controller gives general authorisation for the sub-processors listed. Changes are notified 30 days in advance; the Controller may object on reasonable grounds and, if the objection is not resolved, withdraw with a refund of the unused share of the amount paid, pro rata by days from the date on which the withdrawal takes effect (art. 7.1 of the terms). Each sub-processor is bound by the same obligations (art. 28(4) GDPR).',
   );
   li('netcup GmbH (Germany, EU):', 'hosting of servers, database and backups.');
   li(
@@ -213,7 +213,7 @@ export function dpaEn(): Block[] {
   );
   p(
     '10.2',
-    'From the termination request, from the date on which a withdrawal under art. 8.2 of the terms or art. 6.1 takes effect, or from the termination under art. 6.2 of the terms, there are 60 days (up to 30 of transition to another provider and at least 30 for data retrieval, art. 25(2) of Regulation (EU) 2023/2854); then the system deletes all of the Controller’s data, including the audit log, the files and the office user accounts not linked to other companies, and keeps only a deletion record without personal data. This does not affect the data for which the Processor is the controller (art. 9.2 of the terms: acceptances of the Contract and change notices), kept as set out there. Encrypted backups expire within 14 days of deletion. Retention obligations under EU or national law are unaffected.',
+    'From the termination request, from the date on which a withdrawal under art. 8.2 of the terms or art. 6.1 takes effect, from the date on which the discontinuation of the service by the Supplier (art. 7.1(c) of the terms) takes effect, or from the termination under art. 6.2 of the terms, there are 60 days (up to 30 of transition to another provider and at least 30 for data retrieval, art. 25(2) of Regulation (EU) 2023/2854); then the system deletes all of the Controller’s data, including the audit log, the files and the office user accounts not linked to other companies, and keeps only a deletion record without personal data. This does not affect the data for which the Processor is the controller (art. 9.2 of the terms: acceptances of the Contract and change notices), kept as set out there. Encrypted backups expire within 14 days of deletion. Retention obligations under EU or national law are unaffected.',
   );
   p('10.3', 'On request, the Processor confirms the deletion in writing.');
 

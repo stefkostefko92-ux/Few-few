@@ -61,9 +61,9 @@ const WORDS: Record<NoticeLang, Words> = {
     conditions: 'Condizioni',
     dpa: 'Accordo art. 28 GDPR (Allegato A)',
     accept:
-      'La nuova versione si accetta nel servizio al primo pagamento successivo a questo avviso. Le modifiche non cambiano il prezzo, la durata né il numero massimo di autisti del Periodo già pagato in corso, salvo obblighi di legge.',
+      'La nuova versione si accetta nel servizio al primo pagamento successivo a questo avviso. Le modifiche non cambiano il prezzo, la durata né il numero massimo di autisti del Periodo in corso né dei Periodi già pagati, salvo obblighi di legge.',
     refuse: (d) =>
-      `Se non accetti le modifiche, puoi recedere entro il ${d} scrivendo a ${SUPPLIER.email}. Il recesso ha effetto da quella data o, se lo chiedi, da una data anteriore; ti rimborsiamo la parte non goduta del Periodo pagato: la quota dell’importo pagato in proporzione ai giorni che restano dalla data in cui il recesso ha effetto (artt. 7.1, lett. b, e 8.2). Prima puoi scaricare tutti i tuoi dati dal servizio (art. 6.5); dopo il recesso restano disponibili per i termini dell’art. 6.4.`,
+      `Se non accetti le modifiche, puoi recedere entro il ${d} scrivendo a ${SUPPLIER.email}. Il recesso ha effetto da quella data o, se lo chiedi, da una data anteriore; ti rimborsiamo la parte non goduta del Periodo pagato: la quota dell’importo pagato in proporzione ai giorni che restano dalla data in cui il recesso ha effetto, e l’intero importo dei Periodi pagati e non ancora iniziati (artt. 7.1, lett. b, e 8.2). Prima puoi scaricare tutti i tuoi dati dal servizio (art. 6.5); dopo il recesso restano disponibili per i termini dell’art. 6.4.`,
     binding: null,
   },
   en: {
@@ -77,9 +77,9 @@ const WORDS: Record<NoticeLang, Words> = {
     conditions: 'Terms',
     dpa: 'Art. 28 GDPR agreement (Annex A)',
     accept:
-      'You accept the new version in the service at the first payment after this notice. The changes do not alter the price, the duration or the maximum number of drivers of the Period already paid and running, unless the law requires otherwise.',
+      'You accept the new version in the service at the first payment after this notice. The changes do not alter the price, the duration or the maximum number of drivers of the current Period or of Periods already paid, unless the law requires otherwise.',
     refuse: (d) =>
-      `If you do not accept the changes, you may withdraw on or before ${d} by writing to ${SUPPLIER.email}. The withdrawal takes effect on that date or, if you ask, on an earlier date; we refund the unused part of the paid Period: the share of the amount paid in proportion to the days left from the date the withdrawal takes effect (arts. 7.1(b) and 8.2). Before that you can download all your data from the service (art. 6.5); after the withdrawal they remain available for the periods of art. 6.4.`,
+      `If you do not accept the changes, you may withdraw on or before ${d} by writing to ${SUPPLIER.email}. The withdrawal takes effect on that date or, if you ask, on an earlier date; we refund the unused part of the paid Period: the share of the amount paid in proportion to the days left from the date the withdrawal takes effect, and the full amount of Periods paid but not yet started (arts. 7.1(b) and 8.2). Before that you can download all your data from the service (art. 6.5); after the withdrawal they remain available for the periods of art. 6.4.`,
     binding:
       'The Italian text of the terms and of Annex A is the binding one; this email and the translations are for convenience.',
   },
@@ -94,9 +94,9 @@ const WORDS: Record<NoticeLang, Words> = {
     conditions: 'Условия',
     dpa: 'Споразумение по чл. 28 GDPR (Приложение A)',
     accept:
-      'Новата версия се приема в услугата при първото плащане след това известие. Промените не променят цената, срока и максималния брой шофьори на текущия вече платен Период, освен ако законът изисква друго.',
+      'Новата версия се приема в услугата при първото плащане след това известие. Промените не променят цената, срока и максималния брой шофьори на текущия Период и на вече платените Периоди, освен ако законът изисква друго.',
     refuse: (d) =>
-      `Ако не приемате промените, можете да се откажете от договора до ${d}, като пишете на ${SUPPLIER.email}. Отказът има действие от тази дата или, ако поискате, от по-ранна дата; връщаме неизползваната част от платения Период: частта от платената сума, пропорционална на дните, оставащи от датата, от която отказът има действие (чл. 7.1, буква „б“, и чл. 8.2). Преди това можете да изтеглите всички свои данни от услугата (чл. 6.5); след отказа те остават достъпни в сроковете по чл. 6.4.`,
+      `Ако не приемате промените, можете да се откажете от договора до ${d}, като пишете на ${SUPPLIER.email}. Отказът има действие от тази дата или, ако поискате, от по-ранна дата; връщаме неизползваната част от платения Период: частта от платената сума, пропорционална на дните, оставащи от датата, от която отказът има действие, и цялата сума за платените Периоди, които още не са започнали (чл. 7.1, буква „б“, и чл. 8.2). Преди това можете да изтеглите всички свои данни от услугата (чл. 6.5); след отказа те остават достъпни в сроковете по чл. 6.4.`,
     binding:
       'Обвързващ е италианският текст на условията и на Приложение A; това писмо и преводите са за удобство.',
   },
