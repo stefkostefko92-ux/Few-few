@@ -174,6 +174,9 @@ model Company {
   moduleConsents       ModuleConsent[]
   apiKeys              ApiKey[]
   webhookEndpoints     WebhookEndpoint[]
+  sdiAccount           SdiAccount?
+  sdiSubmissions       SdiSubmission[]
+  sdiInbox             SdiInbox[]
   webhookDeliveries    WebhookDelivery[]
   memberships          Membership[]
   memberInvites        MemberInvite[]
@@ -1349,6 +1352,7 @@ model Invoice {
   customer Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   lines    InvoiceLine[]
   payments InvoicePayment[]
+  sdi      SdiSubmission[]
 
   @@unique([companyId, year, number])
   @@index([companyId, issueDate])
@@ -2147,6 +2151,8 @@ enum AppModule {
   FUEL_TOLL
   /// Публичното API и уебхуците (SPEC инв. 104–105).
   API
+  /// Фактурите към SdI и получените през Invoicetronic с ключа на фирмата (SPEC инв. 106).
+  SDI
 }
 
 /// Включеният модул: от кого, кога и с коя приета версия на договора. Без запис — изключен; историята е в одита.
@@ -2170,6 +2176,7 @@ enum AcceptanceSubject {
   PALLET_VOUCHERS
   FUEL_TOLL
   API
+  SDI
 }
 
 /// Доказателството за приемането на версия на договора при включване на функция (условия т. 8.3 и 9.2; SPEC
@@ -2367,4 +2374,106 @@ model WebhookDelivery {
   @@index([endpointId, createdAt])
   @@index([companyId])
   @@index([createdAt])
+}
+
+/// Средата на ключа на Invoicetronic (SPEC инв. 106): ik_live_… или ik_test_… (пясъчникът).
+enum SdiMode {
+  LIVE
+  TEST
+}
+
+/// Опитът да се прати фактура към SdI (инв. 106).
+enum SdiStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  NOT_DELIVERABLE
+  REJECTED
+  INVALID
+  FAILED
+  /// Отказ 00404: фактурата вече е при SdI по друг канал — издадена е, нов опит не се предлага.
+  DUPLICATE
+}
+
+/// Ключът на Invoicetronic на фирмата (модел „собствен ключ“), шифрован; никога не излиза навън.
+model SdiAccount {
+  companyId     String    @id @db.Uuid
+  /// AES-256-GCM със settingsKey, AAD = „<companyId>:sdi“.
+  keyEnc        String
+  mode          SdiMode
+  keyLast4      String
+  setById       String?   @db.Uuid
+  setAt         DateTime
+  /// Пасивният цикъл: до кога са прочетени получените фактури (прозорецът се застъпва с 15 min).
+  inboxSyncedTo DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+/// Един опит за изпращане: файлът, който тръгва (XML-ът на фактурата или същият с нов ProgressivoInvio).
+model SdiSubmission {
+  id            String    @id @default(uuid()) @db.Uuid
+  companyId     String    @db.Uuid
+  invoiceId     String    @db.Uuid
+  attempt       Int
+  mode          SdiMode
+  fileName      String
+  progressivo   String
+  xml           String
+  xmlSha256     String
+  status        SdiStatus @default(QUEUED)
+  /// id на изпращането при Invoicetronic.
+  remoteId      Int?
+  /// Идентификаторът на SdI.
+  identifier    String?
+  /// Последното състояние, както го дава Invoicetronic (Inviato, Consegnato, Scartato…).
+  sdiState      String?
+  /// Грешките на SdI или на проверката: [{ code, description }], до 20, по 500 знака.
+  errors        Json?
+  /// Видът на нашата грешка: KEY, USAGE_LIMIT, COMPANY_ELSEWHERE, REQUEST, UNREACHABLE, NAME_TAKEN, NO_KEY, MODULE_OFF.
+  error         String?
+  tries         Int       @default(0)
+  /// QUEUED — кога се праща; SENT — кога се проверява резултатът; null — нищо не чака.
+  nextAttemptAt DateTime?
+  sentAt        DateTime?
+  /// Кога SdI е дал резултата (last_update на Invoicetronic).
+  outcomeAt     DateTime?
+  createdById   String?   @db.Uuid
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([invoiceId, attempt])
+  @@unique([companyId, fileName])
+  @@index([status, nextAttemptAt])
+  @@index([companyId])
+}
+
+/// Получена фактура: само данните от списъка на Invoicetronic; файлът се сваля при поискване и не се пази.
+model SdiInbox {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  mode           SdiMode
+  remoteId       Int
+  identifier     String?
+  fileName       String?
+  /// ДДС номерът или данъчният код на доставчика.
+  supplierVat    String?
+  supplierName   String?
+  /// [{ number, date }], до 20.
+  documents      Json
+  dateSent       DateTime?
+  downloadedAt   DateTime?
+  downloadedById String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  /// Получаването (или записът, без дата) + SDI_INBOX_MONTHS; работникът трие след това.
+  purgeAt        DateTime
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, mode, remoteId])
+  @@index([companyId, dateSent])
+  @@index([purgeAt])
 }

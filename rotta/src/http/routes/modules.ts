@@ -108,6 +108,13 @@ export function moduleRoutes(deps: AppDeps): Router {
           data: { status: 'CANCELLED' },
         });
       }
+      // Чакащите опити към SdI не тръгват след ново включване (инв. 106); проверката на изпратените спира.
+      if (module === 'SDI') {
+        await tx.sdiSubmission.updateMany({
+          where: { companyId, status: 'QUEUED' },
+          data: { status: 'FAILED', error: 'MODULE_OFF', nextAttemptAt: null },
+        });
+      }
       await audit(tx, {
         companyId,
         action: 'module.disable',

@@ -72,6 +72,7 @@ export async function startHarness(
     fcmApiUrl: 'http://127.0.0.1:9/v1',
     revolutBase: { SANDBOX: 'http://127.0.0.1:9', PRODUCTION: 'http://127.0.0.1:9' },
     viesUrl: 'http://127.0.0.1:9',
+    invoicetronicUrl: 'http://127.0.0.1:9/v1',
     revolutTimeoutMs: 15_000,
     ...over,
   };

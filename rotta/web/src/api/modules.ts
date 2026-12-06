@@ -4,7 +4,7 @@ import { api } from './client';
 
 /** Модулите, които фирмата включва сама с приемане на версията на договора (SPEC инв. 102). */
 
-export const APP_MODULES = ['PALLET_VOUCHERS', 'FUEL_TOLL', 'API'] as const;
+export const APP_MODULES = ['PALLET_VOUCHERS', 'FUEL_TOLL', 'API', 'SDI'] as const;
 export type AppModule = (typeof APP_MODULES)[number];
 
 const ModuleRow = z.object({
@@ -45,6 +45,7 @@ function useModuleMutation<V>(fn: (v: V) => Promise<unknown>) {
       await qc.invalidateQueries({ queryKey: ['margin'] });
       await qc.invalidateQueries({ queryKey: ['api-keys'] });
       await qc.invalidateQueries({ queryKey: ['webhooks'] });
+      await qc.invalidateQueries({ queryKey: ['sdi'] });
     },
   });
 }

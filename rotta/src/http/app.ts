@@ -75,6 +75,8 @@ import { revolutWebhookRoutes } from './routes/revolut-webhook.js';
 import { publicApiRoutes } from './routes/public-api.js';
 import { apiKeyRoutes } from './routes/api-keys.js';
 import { webhookRoutes } from './routes/webhooks.js';
+import { sdiRoutes } from './routes/sdi.js';
+import { sdiInboxRoutes } from './routes/sdi-inbox.js';
 import { webhookDeliveryRoutes } from './routes/webhook-deliveries.js';
 import { subscriptionGuard } from './subscription.js';
 import { appUpdateRoutes } from './routes/app-update.js';
@@ -236,6 +238,8 @@ export function createApp(input: AppDeps): express.Express {
   office.use(moduleRoutes(deps));
   office.use(apiKeyRoutes(deps));
   office.use(webhookRoutes(deps));
+  office.use(sdiRoutes(deps));
+  office.use(sdiInboxRoutes(deps));
   office.use(webhookDeliveryRoutes(deps));
   office.use(palletRoutes(deps));
   office.use(palletVoucherRoutes(deps));

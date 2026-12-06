@@ -23,6 +23,11 @@ const SENSITIVE = [
   'totpCode',
   'pushToken',
   'phone',
+  // Ключът на Invoicetronic и съдържанието на фактурите (SPEC инв. 106).
+  'apiKey',
+  'authorization',
+  'payload',
+  'xml',
 ];
 
 const paths = [

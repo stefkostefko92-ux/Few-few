@@ -12,6 +12,7 @@ import { closeStaleSessions, purgeExpired } from './services/maintenance.js';
 import { Settings } from './settings/service.js';
 import { scheduler } from './jobs/schedule.js';
 import { deliverWebhooks } from './webhooks/deliver.js';
+import { purgeSdiInbox, runSdi, syncSdiInbox } from './sdi/worker.js';
 
 /**
  * Фоновият процес: задачите от опашката (износ), самозатварянето на сесиите и сроковете за съхранение.
@@ -23,6 +24,7 @@ const SESSIONS_EVERY_MS = 5 * 60_000;
 const PURGE_EVERY_MS = 60 * 60_000;
 /** Сверката с Revolut — изгубен webhook или човек, който не се е върнал от плащането (SPEC инв. 66). */
 const BILLING_EVERY_MS = 5 * 60_000;
+const SDI_INBOX_EVERY_MS = 60 * 60_000;
 
 /** Повторът на паднала задача — не на всеки такт, но и не след цял час. */
 const RETRY_MS = 5 * 60_000;
@@ -55,6 +57,22 @@ async function main(): Promise<void> {
         run: async () => {
           const out = await deliverWebhooks({ db, config, logger }, new Date());
           if (out.delivered + out.retried + out.failed + out.cancelled) logger.info(out, 'уебхуци');
+        },
+      },
+      {
+        // SdI (SPEC инв. 106): изпращанията и проверката на резултата на всеки такт, до 20 наведнъж.
+        name: 'sdi',
+        everyMs: 0,
+        run: async () => void (await runSdi({ db, config, logger }, new Date())),
+      },
+      {
+        // Получените фактури — на 60 min, само данните от списъка; изтеклите се трият преди четенето.
+        name: 'sdi-inbox',
+        everyMs: SDI_INBOX_EVERY_MS,
+        run: async () => {
+          const purged = await purgeSdiInbox(db, new Date());
+          const stored = await syncSdiInbox({ db, config, logger }, new Date());
+          if (purged || stored) logger.info({ purged, stored }, 'sdi: получени фактури');
         },
       },
       {

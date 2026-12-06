@@ -72,6 +72,8 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'invoice.problem.cessionario.address': 'Адресът на клиента',
   'invoice.problem.cessionario.postalCode': 'Пощенският код на клиента (5 цифри)',
   'invoice.problem.cessionario.city': 'Населеното място на клиента',
+  'invoice.problem.cessionario.sdiCodePa':
+    '6-знаковият код на получателя е на публична администрация: Rotta издава само фактури между частни лица (FPR12)',
   'invoice.problem.cessionario.missing': 'Клиентът вече не съществува',
   'invoice.xml': 'Свали XML файла (FatturaPA)',
   'invoice.pdf': 'Копие за удобство (PDF)',

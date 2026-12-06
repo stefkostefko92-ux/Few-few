@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { SmtpConfig } from './mail/smtp.js';
 import { VIES_URL } from './billing/vies.js';
+import { INVOICETRONIC_URL } from './sdi/invoicetronic.js';
 import type { GeocoderConfig } from './routing/geocode.js';
 import { isInternalUrl } from './routing/internal-url.js';
 
@@ -114,6 +115,11 @@ export interface AppConfig {
   /** Revolut Merchant API по среда и VIES (SPEC инв. 66) — константи; тестовете ги сменят с фалшиви. */
   revolutBase: { SANDBOX: string; PRODUCTION: string };
   viesUrl: string;
+  /**
+   * Invoicetronic (SPEC инв. 106) — константа, не настройка от средата: ключът на фирмата отива само тук;
+   * тестовете я сменят с фалшив сървър.
+   */
+  invoicetronicUrl: string;
   /** Колко чака заявка към Revolut; поръчката няма Idempotency-Key, затова след таймаут се търси по reference. */
   revolutTimeoutMs: number;
   /** Папката с release.json и APK-то; null — няма обновяване от приложението. */
@@ -178,6 +184,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       PRODUCTION: 'https://merchant.revolut.com',
     },
     viesUrl: VIES_URL,
+    invoicetronicUrl: INVOICETRONIC_URL,
     revolutTimeoutMs: 15_000,
   };
 }

@@ -73,6 +73,8 @@ export const invoicesEn: Record<keyof typeof invoicesIt, string> = {
   'invoice.problem.cessionario.address': 'Customer’s address',
   'invoice.problem.cessionario.postalCode': 'Customer’s postcode (5 digits)',
   'invoice.problem.cessionario.city': 'Customer’s town',
+  'invoice.problem.cessionario.sdiCodePa':
+    'A 6-character recipient code belongs to a public administration: Rotta only issues invoices between private parties (FPR12)',
   'invoice.problem.cessionario.missing': 'The customer no longer exists',
   'invoice.xml': 'Download the XML file (FatturaPA)',
   'invoice.pdf': 'Courtesy copy (PDF)',

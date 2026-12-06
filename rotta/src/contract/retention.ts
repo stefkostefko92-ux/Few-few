@@ -3,3 +3,10 @@
  * SPEC инв. 88). Изпълнителят е `deploy/logrotate.conf` — `tests/retention-config.test.ts` пази двете в съгласие.
  */
 export const ERROR_LOG_DAYS = 15;
+
+/**
+ * Колко месеца след получаването (датата на SdI) Rotta пази данните от списъка на получените фактури (SPEC
+ * инв. 106; Приложение A, чл. 3). Invoicetronic пази файла 2 години — после „Scarica“ не работи. Изпълнителят е
+ * работникът (`purgeAt` на `SdiInbox`); текстът на договора чете същата константа.
+ */
+export const SDI_INBOX_MONTHS = 24;

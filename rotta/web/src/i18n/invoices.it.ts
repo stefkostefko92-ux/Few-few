@@ -73,6 +73,8 @@ export const invoicesIt = {
   'invoice.problem.cessionario.address': 'Indirizzo del cliente',
   'invoice.problem.cessionario.postalCode': 'CAP del cliente (5 cifre)',
   'invoice.problem.cessionario.city': 'Comune del cliente',
+  'invoice.problem.cessionario.sdiCodePa':
+    'Il codice destinatario a 6 caratteri è di una pubblica amministrazione: Rotta emette solo fatture tra privati (FPR12)',
   'invoice.problem.cessionario.missing': 'Il cliente non esiste più',
   'invoice.xml': 'Scarica il file XML (FatturaPA)',
   'invoice.pdf': 'Copia di cortesia (PDF)',
