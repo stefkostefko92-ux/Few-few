@@ -163,7 +163,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '8.3',
-    'Optional features that involve new personal data or new sub-processors are off by default. The account holder may turn them on, with password and verification code, by accepting the most recent version of these terms and of Annex A published in the service at the time of activation: for the Customer that version applies from that moment to the whole service, without waiting for the notice of art. 8.2. If the Customer has accepted different versions, the most recent one prevails. The Supplier records the accepted version with date and time and keeps the proof as set out in art. 9.2, also after the feature is turned off and after termination. Turning a feature off does not delete data already recorded, which are kept as set out in Annex A.',
+    'Optional features that involve new personal data or new sub-processors are off by default. The account holder may turn them on, with password and verification code, by accepting the most recent version of these terms and of Annex A published in the service at the time of activation: for the Customer that version applies from that moment to the whole service, without waiting for the notice of art. 8.2. If the Customer has accepted different versions, the most recent one prevails. The Supplier records the accepted version with date and time and keeps the proof as set out in art. 9.2, also after the feature is turned off and after termination. Turning a feature off does not delete data already recorded, unless Annex A provides for their deletion; the data remain kept as set out in Annex A.',
   );
 
   h('9. Personal data');

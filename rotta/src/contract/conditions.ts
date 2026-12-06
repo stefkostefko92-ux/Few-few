@@ -159,7 +159,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '8.3',
-    'Le funzioni facoltative che comportano nuovi dati personali o nuovi sub-responsabili sono disattivate per impostazione predefinita. Il titolare dell’account può attivarle, con password e codice di verifica, accettando la versione più recente di queste condizioni e dell’Allegato A pubblicata nel servizio al momento dell’attivazione: per il Cliente tale versione vale da quel momento per tutto il servizio, senza attendere il preavviso dell’art. 8.2. Se il Cliente ha accettato versioni diverse, vale la più recente. Il Fornitore archivia la versione accettata con data e ora e ne conserva la prova come previsto dall’art. 9.2, anche dopo la disattivazione e la cessazione. La disattivazione non cancella i dati già registrati, conservati come previsto dall’Allegato A.',
+    'Le funzioni facoltative che comportano nuovi dati personali o nuovi sub-responsabili sono disattivate per impostazione predefinita. Il titolare dell’account può attivarle, con password e codice di verifica, accettando la versione più recente di queste condizioni e dell’Allegato A pubblicata nel servizio al momento dell’attivazione: per il Cliente tale versione vale da quel momento per tutto il servizio, senza attendere il preavviso dell’art. 8.2. Se il Cliente ha accettato versioni diverse, vale la più recente. Il Fornitore archivia la versione accettata con data e ora e ne conserva la prova come previsto dall’art. 9.2, anche dopo la disattivazione e la cessazione. La disattivazione non cancella i dati già registrati, salvo che l’Allegato A ne preveda la cancellazione; i dati restano conservati come previsto dall’Allegato A.',
   );
 
   h('9. Dati personali');

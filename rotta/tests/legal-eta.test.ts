@@ -32,6 +32,16 @@ interface Words {
   measure: string;
   recent: string;
   exportable: string;
+  /** Закръгленият час го виждат и ролите без позиции (таблото, VIEWER). */
+  board: string;
+  /** Линкът показва и „закъснява“, изчислено от оценката. */
+  late: string;
+  /** Изтриването е от задачата на всеки час, не мигновено. */
+  hour: string;
+  /** Пристигането в зоната се гледа без причина и без одит — казано изрично. */
+  noReason: string;
+  /** Т. 8.3: изключването не трие, освен ако Приложение A предвижда друго. */
+  offDeletes: string;
 }
 
 const WORDS: Record<Lang, Words> = {
@@ -50,6 +60,13 @@ const WORDS: Record<Lang, Words> = {
     measure: 'Arrivi stimati:',
     recent: 'il cliente la vede solo se calcolata negli ultimi 30 minuti',
     exportable: 'orari di arrivo stimati e arrivi nei pressi delle fermate ancora conservati,',
+    board:
+      'l’orario arrotondato lo vedono anche gli altri ruoli dell’ufficio che consultano i viaggi del giorno',
+    late: 'e, nel collegamento, l’indicazione che la fermata è in ritardo se l’orario stimato supera la fine della finestra prevista',
+    hour: 'Si cancellano, entro un’ora,',
+    noReason:
+      'la consultazione dell’arrivo nei pressi della fermata non richiede la scelta di un motivo e non è registrata nel registro di audit',
+    offDeletes: 'salvo che l’Allegato A ne preveda la cancellazione',
   },
   en: {
     purpose:
@@ -65,6 +82,12 @@ const WORDS: Record<Lang, Words> = {
     measure: 'Estimated arrivals:',
     recent: 'the customer sees it only if calculated in the last 30 minutes',
     exportable: 'estimated arrival times and arrivals near stops still kept,',
+    board: 'the other office roles that consult the day’s trips also see the rounded time',
+    late: 'and, in the link, the indication that the stop is late if the estimated time is after the end of the expected window',
+    hour: 'They are deleted, within one hour,',
+    noReason:
+      'viewing the arrival near the stop does not require choosing a reason and is not recorded in the audit log',
+    offDeletes: 'unless Annex A provides for their deletion',
   },
   bg: {
     purpose:
@@ -80,6 +103,12 @@ const WORDS: Record<Lang, Words> = {
     recent: 'клиентът я вижда само ако е изчислена през последните 30 минути',
     exportable:
       'очакваните часове на пристигане и пристиганията близо до спирките, които още се пазят,',
+    board: 'закръгления час виждат и другите роли в офиса, които преглеждат курсовете за деня',
+    late: 'а в линка — и указанието, че спирката закъснява, ако очакваният час е след края на предвидения прозорец',
+    hour: 'Изтриват се до един час,',
+    noReason:
+      'прегледът на пристигането близо до спирката не изисква избор на причина и не се записва в одитния дневник',
+    offDeletes: 'освен ако Приложение A не предвижда изтриването им',
   },
 };
 
@@ -99,10 +128,47 @@ for (const l of LANGS) {
     assert.ok(leads(dpa).includes(w.measure), `${l}: мерките в чл. 12`);
     assert.ok(all.includes(w.recent), `${l}: клиентът — само пресна оценка (30 мин)`);
     assert.ok(cond.includes(w.exportable), `${l}: т. 6.5 — в износа`);
+    assert.ok(all.includes(w.board), `${l}: таблото — закръгленият час и за ролите без позиции`);
+    assert.ok(all.includes(w.late), `${l}: линкът — и „закъснява“`);
+    assert.ok(all.includes(w.hour), `${l}: изтриването — до един час`);
+    assert.ok(all.includes(w.noReason), `${l}: пристигането в зоната — без причина и одит`);
+    assert.ok(cond.includes(w.offDeletes), `${l}: т. 8.3 — изключването и Приложение A`);
   });
 }
 
 test('102: приетата 2026-12.5 остава без „Arrivi stimati“', () => {
-  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.dpa), /Arrivi stimati/);
-  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.conditions), /Arrivi stimati/);
+  const none =
+    /Arrivi stimati|arrivo stimat|arrivi stimat|arrivi nei pressi|nei pressi della fermata/i;
+  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.dpa), none);
+  assert.doesNotMatch(text(ARCHIVED_CONTRACTS['2026-12.5']!.conditions), none);
+});
+
+/** Шаблоните за администратора (legale/it): основание, получатели, дисциплинарна употреба, как работи. */
+test('107: информацията към шофьорите и DPIA покриват „Arrivi stimati“', async () => {
+  const { readFileSync } = await import('node:fs');
+  const info = readFileSync('legale/it/informativa-autisti-art13.md', 'utf8');
+  const dpia = readFileSync('legale/it/dpia-geolocalizzazione-bozza.md', 'utf8');
+  const basis = info.split('\n').find((r) => r.startsWith('| Arrivo stimato e arrivo vicino'));
+  assert.ok(basis, 'ред в таблицата на основанията (чл. 13(1)(c))');
+  assert.match(
+    info,
+    /compresa la conferma di lettura delle fermate, l'arrivo stimato e l'arrivo vicino alla fermata/,
+  );
+  assert.match(
+    info,
+    /- Finalità: informare l'ufficio e i clienti[^\n]*Non sono usati a fini disciplinari\./,
+  );
+  assert.doesNotMatch(info, /Uso a fini disciplinari: non previsto \/ alle condizioni/);
+  assert.match(info, /- Come funziona: /, 'логиката (чл. 1-bis D.Lgs. 152/1997)');
+  assert.match(info, /né in base all'arrivo stimato o all'arrivo vicino alla fermata/);
+  assert.match(
+    info,
+    /\*\*Arrivo stimato \(punto 4-quinquies\):\*\* tutti i ruoli dell'ufficio che vedono i viaggi/,
+  );
+  assert.match(info, /[Ii]l portale clienti e i sistemi collegati con una chiave API/);
+  assert.match(info, /l'indicazione «in ritardo»/);
+  assert.match(info, /entro un'ora/);
+  assert.match(dpia, /VIEWER compreso, vedono l'orario stimato arrotondato/);
+  assert.match(dpia, /\| Arrivo in zona consultato senza motivo \|/);
+  assert.match(dpia, /salvo i sistemi collegati con la funzione «API e webhook»/);
 });

@@ -14,6 +14,7 @@ Carbon Stealth VCC (Bulgaria) fornisce la piattaforma Rotta e tratta i dati per 
 - se il Titolare l'ha attivato, il percorso del viaggio costruito con le stesse posizioni (punto 4-bis): nessun dato in più;
 - registro di chi ha consultato le tue posizioni, quando e per quale motivo;
 - se il Titolare l'ha attivata, la conferma di lettura delle fermate: quale versione di una fermata ancora da fare hai visto, senza l'ora (punto 4-ter);
+- se il Titolare l'ha attivata, la funzione «Arrivi stimati»: l'orario di arrivo stimato alle fermate ancora da fare e l'ora della prima posizione vicino a una fermata, ricavati dalle stesse posizioni (punto 4-quinquies): nessuna posizione in più;
 - se sei dipendente e il Titolare ha attivato il modulo «Presenze»: matricola e tipo di rapporto, timbrature senza posizione, ore di ogni giorno per voce, correzioni dell'ufficio con il motivo, conferma o contestazione del mese (con il tuo testo), ore lavorate per altri datori di lavoro per settimana, la data in cui hai preso visione di questa informativa (punto 4-quater).
 
 La velocità non viene raccolta.
@@ -64,9 +65,10 @@ La velocità non viene raccolta.
 - Usano solo le posizioni già raccolte secondo il punto 4: **nessuna posizione in più** e nessuna frequenza diversa.
 - Arrivo stimato: dall'ultima posizione recente il sistema calcola l'orario di arrivo alle fermate ancora da fare, con un servizio di calcolo dei percorsi sui server del Responsabile nell'UE; le posizioni non vengono inviate a terzi. È una **stima**, non una misura.
 - Arrivo vicino alla fermata: il sistema annota l'ora della prima posizione entro [___] m da una fermata ancora da fare.
-- Finalità: informare l'ufficio e i clienti sull'orario di arrivo e organizzare il servizio. Non vengono usati per valutarti, per le ore di lavoro, le trasferte o le segnalazioni, e non chiudono né cambiano le fermate. [Uso a fini disciplinari: non previsto / alle condizioni seguenti: ___ — da verificare con il legale.]
+- Finalità: informare l'ufficio e i clienti sull'orario di arrivo e organizzare il servizio. Non vengono usati per valutarti, per le ore di lavoro, le trasferte o le segnalazioni, e non chiudono né cambiano le fermate. Non sono usati a fini disciplinari.
+- Come funziona: l'arrivo stimato è il tempo di percorrenza calcolato dal servizio dei percorsi dall'ultima posizione recente (al più tre volte l'intervallo del punto 4) alla fermata, più, per ogni fermata precedente, l'attesa dell'inizio della finestra prevista e una sosta fissa di 20 minuti; non è mai prima dell'ora attuale e si ricalcola quando arrivano nuove posizioni. L'arrivo vicino alla fermata è la prima posizione entro il raggio, se la sua precisione non è peggiore del raggio. Nessuno dei due misura la velocità, le soste o il modo di guidare e non produce effetti automatici.
 - Art. 4 L. 300/1970: sono usi ulteriori delle posizioni e richiedono [la clausola ___ dell'accordo sindacale / dell'autorizzazione INL n. ___ del ___] (comma 1); il Titolare te ne dà informazione con questo documento (comma 3). [Art. 1-bis D.Lgs. 152/1997: da verificare con il legale se si applica.]
-- Si cancellano quando la fermata è chiusa, quando il viaggio è concluso o annullato, quando il Titolare li disattiva e, al più tardi, quando scade la posizione da cui sono ricavati (punto 7).
+- Si cancellano, entro un'ora, quando la fermata è chiusa, quando il viaggio è concluso o annullato e, al più tardi, quando scade la posizione da cui sono ricavati (punto 7); quando il Titolare li disattiva si cancellano subito.
 
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
@@ -79,6 +81,7 @@ La velocità non viene raccolta.
 | Assenze: tipo che può rivelare dati sulla salute o l'appartenenza sindacale (se attive) | obbligo legale (art. 6(1)(c)) e obblighi in materia di diritto del lavoro (art. 9(2)(b)): gestione delle assenze per le paghe [da verificare con il legale] |
 | Presa visione dell'informativa sulle ore | obbligo legale (art. 6(1)(c)): art. 4, c. 3, L. 300/1970 [da verificare con il legale] |
 | Conferma di lettura delle fermate (punto 4-ter) | [da verificare con il legale: legittimo interesse del Titolare a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; art. 4 L. 300/1970 — comma 2 / comma 1: accordo o autorizzazione n. ___] |
+| Arrivo stimato e arrivo vicino alla fermata (punto 4-quinquies, se attivi) | [da verificare con il legale: legittimo interesse del Titolare a informare i clienti sull'orario di arrivo e a organizzare il servizio (art. 6(1)(f)), con bilanciamento documentato; uso ulteriore delle posizioni compatibile con la finalità iniziale (art. 6(4)); art. 4 L. 300/1970, comma 1: clausola dell'accordo o autorizzazione n. ___] |
 | Geolocalizzazione — organizzazione del servizio | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — sicurezza dell'autista o emergenza | [da verificare con il legale] e art. 4 L. 300/1970 |
 | Geolocalizzazione — tutela del mezzo e del carico | [da verificare con il legale] e art. 4 L. 300/1970 |
@@ -93,23 +96,24 @@ Uso dei dati per fini connessi al rapporto di lavoro (art. 4, c. 3, L. 300/1970)
 - [Non previsto] Le posizioni e il percorso non vengono usati a fini disciplinari. Nell'app per l'ufficio il percorso porta la scritta «Non utilizzabile a fini disciplinari».
 - [Previsto] Le posizioni possono essere usate per fini connessi al rapporto di lavoro, compresi quelli disciplinari, alle condizioni seguenti: [___]. Vale solo per le posizioni raccolte dopo la consegna di questa informativa: Rotta registra la data in cui il Titolare lo dichiara e non lo applica alle posizioni precedenti. Contano solo le posizioni registrate, mai la ricostruzione su strada.
 
-Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione. Il sistema non valuta l'autista nemmeno in base alle conferme di lettura né alle ore: le segnalazioni sui limiti dell'orario sono indicative e non producono effetti automatici.
+Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'autista, non confronta il percorso con un percorso atteso e non invia avvisi di deviazione. Il sistema non valuta l'autista nemmeno in base alle conferme di lettura o alle ore, né in base all'arrivo stimato o all'arrivo vicino alla fermata: le segnalazioni sui limiti dell'orario sono indicative e non producono effetti automatici.
 
 ## 6. Chi vede i dati
 - **Posizione dal vivo e percorso del viaggio:** solo i ruoli [___], e ogni volta per uno dei motivi ammessi (punto 5). Ogni consultazione viene registrata con il tuo nome e con il motivo; ogni esportazione con il tuo nome, la data e chi l'ha fatta.
 - **Conferma di lettura delle fermate:** solo i ruoli dell'ufficio che vedono il viaggio [___]; mai i clienti né il link di tracciamento, e non viene esportata verso i clienti.
 - **Ore di lavoro (punto 4-quater):** i ruoli dell'ufficio [___] e il consulente del lavoro [___], solo per i dipendenti. Ogni lettura e ogni esportazione è registrata.
 - **Trasferte (se attive):** i ruoli dell'ufficio [___] e il consulente del lavoro [___], solo per i dipendenti: giorno, ore fuori sede e all'estero, paesi, pernottamento, fascia, importo proposto e rettifiche con il motivo; mai le singole fermate né le posizioni. Ogni lettura è registrata.
-- **Arrivo vicino alla fermata (punto 4-quinquies):** solo i ruoli dell'ufficio che vedono le posizioni [___], con la scritta «indicativo»; mai i clienti.
-- **Clienti:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 minuti (se l'arrivo stimato è attivo, anche calcolato dalle tue posizioni); mai la tua posizione, il tuo nome, la targa o l'arrivo vicino alla fermata.
+- **Arrivo stimato (punto 4-quinquies):** tutti i ruoli dell'ufficio che vedono i viaggi del giorno [___], anche quelli in sola lettura, solo come orario arrotondato per eccesso al quarto d'ora; mai la posizione da cui è calcolato.
+- **Arrivo vicino alla fermata (punto 4-quinquies):** solo i ruoli dell'ufficio che vedono le posizioni [___], con la scritta «indicativo»; a differenza delle posizioni, la consultazione non richiede la scelta di un motivo e non viene registrata; mai i clienti.
+- **Clienti:** il link di tracciamento mostra solo lo stato, l'orario d'arrivo arrotondato a 15 minuti (se l'arrivo stimato è attivo, anche calcolato dalle tue posizioni, solo se calcolato negli ultimi 30 minuti) e l'indicazione «in ritardo» quando l'orario supera la fine della finestra prevista; mai la tua posizione, il tuo nome, la targa o l'arrivo vicino alla fermata. Il portale clienti e i sistemi collegati con una chiave API (funzione «API e webhook») ricevono lo stesso orario arrotondato, mai la posizione da cui è calcolato né l'arrivo vicino alla fermata.
 - **Carbon Stealth:** solo per assistenza, con autorizzazione temporanea (massimo 72 ore) del Titolare; le posizioni solo se incluse espressamente.
 - **Autorità:** quando previsto dalla legge.
-- Nessun trasferimento fuori dall'UE. [Fase 2: notifiche push tramite Google Firebase — da verificare prima dell'attivazione.]
+- Nessun trasferimento fuori dall'UE da parte di Rotta. I sistemi collegati con la funzione «API e webhook» li sceglie il Titolare: [indicare quali e dove si trovano]. [Fase 2: notifiche push tramite Google Firebase — da verificare prima dell'attivazione.]
 
 ## 7. Per quanto tempo
 - Posizioni: [___] giorni (tra 1 e 90), poi cancellazione automatica.
 - Conferma di lettura: fino alla chiusura della fermata, al cambio dell'autista o alla disattivazione, poi cancellazione automatica.
-- Arrivo stimato e arrivo vicino alla fermata: fino alla chiusura della fermata o del viaggio, alla disattivazione o, al più tardi, alla scadenza della posizione da cui sono ricavati.
+- Arrivo stimato e arrivo vicino alla fermata: fino alla chiusura della fermata o del viaggio o, al più tardi, alla scadenza della posizione da cui sono ricavati, poi cancellazione entro un'ora; alla disattivazione, subito.
 - Ore di lavoro, timbrature, correzioni, ore presso altri datori e trasferte con le loro rettifiche: 5 anni dalla fine del mese a cui si riferiscono, poi cancellazione automatica.
 - Presa visione dell'informativa: l'ultima versione e la data, finché dura il contratto tra il Titolare e Carbon Stealth; lo storico è nel registro di audit.
 - Altri dati: [per categoria].
@@ -118,9 +122,9 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 
 ## 8. I tuoi diritti
 Accesso, rettifica, cancellazione, limitazione, opposizione (quando la base è il legittimo interesse) e portabilità (dove applicabile).
-Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Nell'app (Ore) vedi le tue ore, le correzioni dell'ufficio con il motivo e scarichi il foglio del mese.
+Nell'app (Opzioni → Posizione e privacy → «Cosa vede l'azienda») vedi se il tracciamento è attivo, se è attiva la conferma di lettura delle fermate, se sono attivi l'arrivo stimato e l'arrivo vicino alla fermata (con il raggio e la clausola che li prevede), quali regole si applicano, se l'ufficio vede il percorso e se è ricostruito su strada, i motivi di consultazione ammessi, se è previsto l'uso disciplinare e lo storico delle tue posizioni. Nell'app (Ore) vedi le tue ore, le correzioni dell'ufficio con il motivo e scarichi il foglio del mese.
 Per una copia di tutti i tuoi dati scrivi a [contatto]: rispondiamo entro un mese.
-**Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR), compresa la conferma di lettura delle fermate, scrivendo a [contatto].
+**Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi connessi alla tua situazione particolare, ai trattamenti basati sul legittimo interesse (art. 21 GDPR), compresa la conferma di lettura delle fermate, l'arrivo stimato e l'arrivo vicino alla fermata, scrivendo a [contatto].
 
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
 
