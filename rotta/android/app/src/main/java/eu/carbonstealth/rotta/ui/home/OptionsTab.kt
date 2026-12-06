@@ -163,6 +163,7 @@ private fun RulesCard(profile: ProfileDto?) {
             Rule(Icons.AutoDelete, pluralStringResource(R.plurals.rule_retention, profile.retentionDays, profile.retentionDays), stringResource(R.string.rule_retention_text))
             Rule(Icons.Group, stringResource(R.string.rule_viewers, viewers(profile)), stringResource(R.string.rule_viewers_text))
             RouteRules(profile)
+            PositionUseRules(profile)
             val basis = basisLabel(profile)
             if (basis != null) {
                 val date = Times.parse(profile.legalDate)?.let { UiFormat.date(it, locale) }
@@ -191,54 +192,6 @@ private fun ReadsRule(profile: ProfileDto?) {
     Rule(Icons.DoneAll, stringResource(R.string.rule_reads_on_title), stringResource(R.string.rule_reads_on_text, date))
 }
 
-/**
- * android/SPEC inv. 45 (server inv. 83): the route, the reasons for reading positions, disciplinary use. Each rule is
- * shown only when the server sent it (an older server sends none of them).
- */
-@Composable
-private fun RouteRules(profile: ProfileDto) {
-    profile.routeView?.let { shown ->
-        val route = when {
-            !shown -> R.string.rule_route_off
-            profile.routeReconstruction == true -> R.string.rule_route_rebuilt
-            else -> R.string.rule_route_points
-        }
-        Rule(if (shown) Icons.Visibility else Icons.VisibilityOff, stringResource(R.string.rule_route), stringResource(route))
-    }
-    profile.accessPurposes?.let { list ->
-        val reasons = purposes(list).ifEmpty { stringResource(R.string.rule_purposes_none) }
-        Rule(Icons.Rule, stringResource(R.string.rule_purposes), reasons)
-    }
-    profile.disciplinaryUse?.let { stated ->
-        Rule(
-            Icons.ShieldPerson,
-            stringResource(R.string.rule_disciplinary),
-            stringResource(if (stated) R.string.rule_disciplinary_yes else R.string.rule_disciplinary_no),
-        )
-    }
-}
-
-/**
- * The reasons as one sentence in the app language: the names are lower case, the first letter is raised. A reason
- * this version does not know (a newer server) is "another reason", once — never dropped, so the list is empty only
- * when the server sent none.
- */
-@Composable
-internal fun purposes(list: List<String>): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val known = list.mapNotNull { purpose ->
-        when (purpose) {
-            "OPERATIONS" -> stringResource(R.string.purpose_OPERATIONS)
-            "SAFETY" -> stringResource(R.string.purpose_SAFETY)
-            "ASSET" -> stringResource(R.string.purpose_ASSET)
-            "CUSTOMER_CLAIM" -> stringResource(R.string.purpose_CUSTOMER_CLAIM)
-            else -> null
-        }
-    }
-    val other = if (known.size < list.size) listOf(stringResource(R.string.purpose_other)) else emptyList()
-    return (known + other).joinToString(", ").replaceFirstChar { it.titlecase(locale) }
-}
-
 @Composable
 internal fun viewers(profile: ProfileDto): String = profile.liveViewRoles.mapNotNull { role ->
     when (role) {
@@ -261,7 +214,7 @@ internal fun basisLabel(profile: ProfileDto): String? {
 }
 
 @Composable
-private fun Rule(icon: String, title: String, text: String) {
+internal fun Rule(icon: String, title: String, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Glyph(icon, size = 22.dp, tint = Palette.Ice, modifier = Modifier.padding(top = 1.dp))
         Spacer(Modifier.width(12.dp))

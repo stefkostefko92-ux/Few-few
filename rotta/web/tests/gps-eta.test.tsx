@@ -8,6 +8,7 @@ import type { BoardStop } from '@/api/trip-schemas';
 import { StopDialog } from '@/board/StopDialog';
 import { I18nProvider } from '@/i18n/I18n';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
+import { etaRulesBody } from '@/settings/GpsEta';
 import { ME, mockServer, renderWithQuery } from './helpers';
 
 /** ETA от позициите и пристигането в зоната в уеба (SPEC инв. 107). */
@@ -144,6 +145,18 @@ test('107: without a flag the clause does not go out', async () => {
   expect(sent.etaFromPositions).toBe(false);
   expect(sent.arrivalDetection).toBe(false);
   expect(sent).not.toHaveProperty('positionUseClause');
+});
+
+test('107: the radius goes out as typed, so the server refuses a wrong one', () => {
+  const rules = {
+    etaFromPositions: false,
+    arrivalDetection: true,
+    arrivalRadiusM: '50',
+    positionUseClause: 'Accordo RSU 2026, art. 5',
+  };
+  expect(etaRulesBody(rules).arrivalRadiusM).toBe(50);
+  expect(etaRulesBody({ ...rules, arrivalRadiusM: '' }).arrivalRadiusM).toBe(0);
+  expect(etaRulesBody({ ...rules, arrivalRadiusM: '350' }).arrivalRadiusM).toBe(350);
 });
 
 test('107: the summary says what is on, with the clause and the radius', () => {

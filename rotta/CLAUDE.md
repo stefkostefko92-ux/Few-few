@@ -3,7 +3,7 @@
 TMS в облака за италиански превозвачи (conto terzi) с Android приложение за шофьорите. Офисът планира курсове,
 шофьорът ги изпълнява спирка по спирка и връща доказателства: статус, снимки, сканове, подпис и GPS по време на
 курса. Многофирмен. Домейн rotta.carbonstealth.eu, порт **4390** (`HTTP_PORT`). Самостоятелен продукт —
-`cd rotta/` за всичко. Договорът е **`SPEC.md`** (106 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
+`cd rotta/` за всичко. Договорът е **`SPEC.md`** (107 инварианта; приложението — `android/SPEC.md`); всяко правило там има тест.
 
 Етапи: **1 — сървърът (готов)**, **2 — Android (готов)** (Kotlin + Jetpack Compose, `android/`), **3 — уебът за офиса
 (в работа)** (React 18 + Vite + Tailwind, `web/`). Езици: шофьорът — it, bg, en, ro, es-419; офисът — it, en, bg.
@@ -83,7 +83,8 @@ src/
                        vehicle-tx + vehicle-tx-fields + vehicle-tx-values (вносът от картите за гориво и пътните такси, инв. 103:
                        колоните по заглавие, мл и центове, десетичният знак на файла, отпечатък, само 4 цифри от картата, без шофьор) ·
                        excise (ориентировъчната справка за акциза върху дизела: ≥ 7,5 t, Евро 5+, таван 1 l/km,
-                       подпериодите на ADM, BigInt, причината вместо гадаене)
+                       подпериодите на ADM, BigInt, причината вместо гадаене) · eta (ETA от приетите позиции и
+                       пристигането в зоната, инв. 107: свежест, верига от спирки, закръгляне до 15 мин за клиента)
   auth/                crypto (AES-256-GCM, HKDF по фирма, токени id.secret) · totp · tokens (JWT) · password · lockout
   media/image.ts       вид по байтове, таван на байтовете и пикселите, WebP без метаданни
   services/            audit · devices (активиране, вход с парола, refresh с откриване на кражба) ·
@@ -94,7 +95,8 @@ src/
                        maintenance-records (сервизът: изгледът, снимките под заключване, триенето с файловете) ·
                        closure (край на договора, 60 дни) · expiry (изтекъл абонамент: 12 месеца, после закриване) ·
                        deadlines (напомняне за сроковете) · pallets (ваучерите под заключване, номерата, „da regolare“) ·
-                       adr (предупрежденията и отметките на курса)
+                       adr (предупрежденията и отметките на курса) · stop-gps (ETA и пристигането под заключване:
+                       курс → модул → профил; само в `StopGps`, никога в `Stop`) · export-snapshot (снимката за износа)
   jobs/                queue (SKIP LOCKED) · runner
   webhooks/            уебхуците (инв. 105): transport (DNS само към публични адреси, връзка към проверения адрес,
                        без пренасочване, 10 s) · deliver (подпис HMAC-SHA256, опити 1 min…24 h, спиране след 5)
@@ -179,6 +181,8 @@ web/                   уебът за офиса: React 18 · react-router 7 ·
   src/trip/            детайлът на курса: StopPallets (върнатите на място) · AdrPanel (инв. 101)
   src/fueltoll/        „Carburante e pedaggi“ (инв. 103): вносът с колоните, транзакциите по месец, вносовете и
                        отмяната, справката за акциза; включването е модулът FUEL_TOLL
+  src/settings/        Impostazioni: Gps (правилата на профила, повторна парола + TOTP) · GpsEta (модулът
+                       „Arrivi stimati“, двата флага, клаузата и радиусът, инв. 107) · ModuleSwitch
   src/integrations/    „Integrazioni“ (инв. 104–105): ключовете (токенът — веднъж), уебхуците (тайната — веднъж,
                        нов адрес иска парола), доставките и повторният опит; включването е модулът API
   src/master/          мастър панелът: фирми · плащания (Revolut, планове, „Da fatturare“, спорове) · интеграции · издания
@@ -196,7 +200,8 @@ android/               приложението за шофьора (Kotlin · C
     notify/            NotificationPlanner (какво е ново спрямо снимката преди синхронизацията) · AndroidNotifier
     push/              PushChannel · FcmChannel: Firebase тръгва само с данните от сървъра (мастър панела), без нов APK
     tracking/          UplinkPlanner/Policy (редът) · TrackingRepository · TrackingService (FGS location)
-    ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните
+    ui/                liquid glass: theme (Glass · RouteMap на Canvas · Golos Text · икони-шрифт) · екраните ·
+                       home/PrivacyRules (правилата за позициите в Opzioni, вкл. ETA и зоната, инв. 52)
   app/src/test/        JVM + Robolectric + MockWebServer + Roborazzi (снимките на екраните)
   tools/               subset_symbols.py · make_launcher_icon.py — растерни активи, никога SVG
 ```

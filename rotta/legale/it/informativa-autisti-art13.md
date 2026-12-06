@@ -59,6 +59,15 @@ La velocità non viene raccolta.
 - Assenze [attive dal ___ / non attive]: registriamo il periodo e il tipo di assenza, anche quelle inserite dall'ufficio; per malattia e infortunio sul lavoro solo il numero di protocollo del certificato, mai la diagnosi. Il tipo può rivelare dati sulla salute o l'appartenenza sindacale: lo trattiamo per gli obblighi in materia di diritto del lavoro (art. 9, par. 2, lett. b GDPR). È cifrato e lo vedono solo le persone con il ruolo di titolare o amministratore in Rotta, il consulente del lavoro e tu, anche nei file per le paghe; gli altri ruoli dell'ufficio vedono solo «Assente». Si conserva 5 anni dalla fine del mese dell'ultimo giorno di assenza.
 - Trasferte [attive dal ___ / non attive]: per ogni giorno di trasferta registriamo le ore fuori sede (sede: [città della sede]) e all'estero, i paesi, il pernottamento, la fascia (6–12, 12–18 o 18–24 ore) e l'importo lordo proposto dal contratto collettivo o dalla tariffa dell'azienda, se superiore. Le ricaviamo solo da città, CAP e paese delle fermate chiuse da te o, se le chiude l'ufficio, di quelle del tuo viaggio, dall'ora di chiusura e dagli orari del turno, **mai dalla posizione GPS**. I paesi servono solo a distinguere la diaria per l'Italia da quella per l'estero. Valgono solo per i giorni da quando il Titolare le ha attivate. È una proposta: le ore, gli importi e il trattamento fiscale li decide il consulente del lavoro, senza effetti automatici. Se il consulente ti indica come trasfertista, lo vedi nell'app. L'ufficio può rettificare o escludere un giorno solo con un motivo, che vedi nel foglio del mese. Le trasferte non sono usate a fini disciplinari. Si conservano 5 anni dalla fine del mese.
 
+## 4-quinquies. Arrivo stimato e arrivo vicino alla fermata (funzione «Arrivi stimati»)
+- Arrivo stimato: [attivo dal ___ / non attivo]. Arrivo vicino alla fermata: [attivo dal ___, raggio ___ m / non attivo]. L'app mostra in Opzioni → Posizione e privacy se sono attivi, il raggio e la clausola che li prevede.
+- Usano solo le posizioni già raccolte secondo il punto 4: **nessuna posizione in più** e nessuna frequenza diversa.
+- Arrivo stimato: dall'ultima posizione recente il sistema calcola l'orario di arrivo alle fermate ancora da fare, con un servizio di calcolo dei percorsi sui server del Responsabile nell'UE; le posizioni non vengono inviate a terzi. È una **stima**, non una misura.
+- Arrivo vicino alla fermata: il sistema annota l'ora della prima posizione entro [___] m da una fermata ancora da fare.
+- Finalità: informare l'ufficio e i clienti sull'orario di arrivo e organizzare il servizio. Non vengono usati per valutarti, per le ore di lavoro, le trasferte o le segnalazioni, e non chiudono né cambiano le fermate. [Uso a fini disciplinari: non previsto / alle condizioni seguenti: ___ — da verificare con il legale.]
+- Art. 4 L. 300/1970: sono usi ulteriori delle posizioni e richiedono [la clausola ___ dell'accordo sindacale / dell'autorizzazione INL n. ___ del ___] (comma 1); il Titolare te ne dà informazione con questo documento (comma 3). [Art. 1-bis D.Lgs. 152/1997: da verificare con il legale se si applica.]
+- Si cancellano quando la fermata è chiusa, quando il viaggio è concluso o annullato, quando il Titolare li disattiva e, al più tardi, quando scade la posizione da cui sono ricavati (punto 7).
+
 ## 5. Finalità e basi giuridiche
 | Finalità | Base giuridica |
 | --- | --- |
@@ -91,7 +100,8 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 - **Conferma di lettura delle fermate:** solo i ruoli dell'ufficio che vedono il viaggio [___]; mai i clienti né il link di tracciamento, e non viene esportata verso i clienti.
 - **Ore di lavoro (punto 4-quater):** i ruoli dell'ufficio [___] e il consulente del lavoro [___], solo per i dipendenti. Ogni lettura e ogni esportazione è registrata.
 - **Trasferte (se attive):** i ruoli dell'ufficio [___] e il consulente del lavoro [___], solo per i dipendenti: giorno, ore fuori sede e all'estero, paesi, pernottamento, fascia, importo proposto e rettifiche con il motivo; mai le singole fermate né le posizioni. Ogni lettura è registrata.
-- **Clienti:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 minuti; mai la tua posizione, il tuo nome o la targa.
+- **Arrivo vicino alla fermata (punto 4-quinquies):** solo i ruoli dell'ufficio che vedono le posizioni [___], con la scritta «indicativo»; mai i clienti.
+- **Clienti:** il link di tracciamento mostra solo lo stato e l'orario d'arrivo arrotondato a 15 minuti (se l'arrivo stimato è attivo, anche calcolato dalle tue posizioni); mai la tua posizione, il tuo nome, la targa o l'arrivo vicino alla fermata.
 - **Carbon Stealth:** solo per assistenza, con autorizzazione temporanea (massimo 72 ore) del Titolare; le posizioni solo se incluse espressamente.
 - **Autorità:** quando previsto dalla legge.
 - Nessun trasferimento fuori dall'UE. [Fase 2: notifiche push tramite Google Firebase — da verificare prima dell'attivazione.]
@@ -99,6 +109,7 @@ Nessuna decisione automatizzata ai sensi dell'art. 22: il sistema non valuta l'a
 ## 7. Per quanto tempo
 - Posizioni: [___] giorni (tra 1 e 90), poi cancellazione automatica.
 - Conferma di lettura: fino alla chiusura della fermata, al cambio dell'autista o alla disattivazione, poi cancellazione automatica.
+- Arrivo stimato e arrivo vicino alla fermata: fino alla chiusura della fermata o del viaggio, alla disattivazione o, al più tardi, alla scadenza della posizione da cui sono ricavati.
 - Ore di lavoro, timbrature, correzioni, ore presso altri datori e trasferte con le loro rettifiche: 5 anni dalla fine del mese a cui si riferiscono, poi cancellazione automatica.
 - Presa visione dell'informativa: l'ultima versione e la data, finché dura il contratto tra il Titolare e Carbon Stealth; lo storico è nel registro di audit.
 - Altri dati: [per categoria].

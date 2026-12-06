@@ -241,6 +241,14 @@ data class ProfileDto(
     val routeReconstruction: Boolean? = null,
     val accessPurposes: List<String>? = null,
     val disciplinaryUse: Boolean? = null,
+    /**
+     * Server inv. 107: the estimated arrival and the arrival close to a stop, from the accepted positions. null = an
+     * older server: the app says nothing about them.
+     */
+    val etaFromPositions: Boolean? = null,
+    val arrivalDetection: Boolean? = null,
+    val arrivalRadiusM: Int? = null,
+    val positionUseClause: String? = null,
     /** Server inv. 86: „Letta“ is on (with the notice date) or off (null) — STOP_READ goes out only when on. */
     val readReceipts: ReadReceiptsDto? = null,
 )

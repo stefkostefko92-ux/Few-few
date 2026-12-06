@@ -197,6 +197,13 @@
     <string name="rule_disciplinary">Utilizare disciplinară</string>
     <string name="rule_disciplinary_no">Nu</string>
     <string name="rule_disciplinary_yes">Doar pentru pozițiile colectate după ce informarea o prevede; contează punctele înregistrate, nu reconstrucția</string>
+    <string name="rule_eta">Sosirea estimată la opriri</string>
+    <string name="rule_eta_on">Rotta estimează ora de sosire la opriri pe baza ultimelor tale poziții. Biroul o vede; clientul vede doar ora rotunjită în sus la următorul sfert de oră, niciodată poziția. Nu se folosește pentru orele tale de lucru, deplasări sau măsuri disciplinare.</string>
+    <string name="rule_eta_off">Dezactivată: pozițiile tale nu sunt folosite pentru a estima sosirea.</string>
+    <string name="rule_arrival">Sosirea aproape de oprire</string>
+    <string name="rule_arrival_on">Când una dintre pozițiile tale este la cel mult %1$d m de o oprire, doar cei din birou care văd pozițiile văd că ești în zonă. Nu se folosește pentru orele tale de lucru, deplasări sau măsuri disciplinare.</string>
+    <string name="rule_arrival_off">Dezactivată: biroul nu vede când ajungi aproape de o oprire.</string>
+    <string name="rule_position_clause">Prevăzut de: %1$s.</string>
     <string name="role_OWNER">titularul</string>
     <string name="role_ADMIN">administratorii</string>
     <string name="role_MANAGER">managerii</string>

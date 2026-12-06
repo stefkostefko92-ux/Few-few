@@ -71,7 +71,11 @@ export function apiTripView(t: ApiTripRow, scope: string | null, now: Date) {
       windowTo: iso(s.windowTo),
       completedAt: iso(s.completedAt),
       outcomeCode: s.outcomeCode,
-      etaAt: etaOf({ ...s, gps: s.gps && { etaAt: s.gps.etaAt, basisAt: s.gps.etaBasisAt } }, now),
+      etaAt: etaOf(
+        { ...s, gps: s.gps && { etaAt: s.gps.etaAt, basisAt: s.gps.etaBasisAt } },
+        now,
+        t.status,
+      ),
       pod: s.kind === 'DELIVERY' && s.status === 'DONE',
     })),
   };

@@ -197,6 +197,13 @@
     <string name="rule_disciplinary">Uso disciplinario</string>
     <string name="rule_disciplinary_no">No</string>
     <string name="rule_disciplinary_yes">Solo para las ubicaciones registradas después de que la información lo prevea; cuentan los puntos registrados, no la reconstrucción</string>
+    <string name="rule_eta">Llegada estimada a las paradas</string>
+    <string name="rule_eta_on">Rotta estima tu hora de llegada a las paradas a partir de tus últimas ubicaciones. La oficina la ve; el cliente solo ve la hora redondeada al siguiente cuarto de hora, nunca la ubicación. No se usa para tus horas trabajadas, viajes de trabajo ni medidas disciplinarias.</string>
+    <string name="rule_eta_off">Desactivada: tus ubicaciones no se usan para estimar la llegada.</string>
+    <string name="rule_arrival">Llegada cerca de la parada</string>
+    <string name="rule_arrival_on">Cuando una de tus ubicaciones está a %1$d m o menos de una parada, solo quien en la oficina ve las ubicaciones ve que estás en la zona. No se usa para tus horas trabajadas, viajes de trabajo ni medidas disciplinarias.</string>
+    <string name="rule_arrival_off">Desactivada: la oficina no ve cuándo llegas cerca de una parada.</string>
+    <string name="rule_position_clause">Previsto en: %1$s.</string>
     <string name="role_OWNER">el titular</string>
     <string name="role_ADMIN">los administradores</string>
     <string name="role_MANAGER">los responsables</string>

@@ -237,6 +237,82 @@ describe('Arrivi stimati (M40)', { skip }, () => {
     assert.equal(await h.db.stopGps.count({ where: { stopId: stopIds[2]! } }), 0, 'срокът изтече');
   });
 
+  test('107: a closed trip shows no estimate to the customer and the job writes none', async () => {
+    const customer = (
+      await call(h, 'POST', '/api/v1/customers', {
+        cookie: disp,
+        body: { name: 'Ceramiche Sassuolo', address: 'x' },
+      })
+    ).json.customer as { id: string };
+    const t = await createTrip(h, disp, A.drivers[1]!.id, 2);
+    await h.db.trip.update({ where: { id: t.tripId }, data: { customerId: customer.id } });
+    await h.db.stop.update({ where: { id: t.stopIds[1]! }, data: STOP2 });
+    const etaAt = new Date(clock.getTime() + 30 * MIN);
+    await h.db.stopGps.create({
+      data: {
+        stopId: t.stopIds[1]!,
+        companyId: A.id,
+        tripId: t.tripId,
+        etaAt,
+        etaBasisAt: clock,
+        purgeAt: new Date(clock.getTime() + 60 * MIN),
+      },
+    });
+    const link = await call(h, 'POST', `/api/v1/customers/${customer.id}/portal-link`, {
+      cookie: disp,
+    });
+    const path = new URL(String(link.json.url)).pathname;
+    const etaOn = async () => {
+      const r = await call(h, 'GET', path, { origin: null });
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      const trip = (r.json.trips as { id: string; stops: { etaAt: string | null }[] }[]).find(
+        (x) => x.id === t.tripId,
+      );
+      return trip?.stops.at(-1)?.etaAt ?? null;
+    };
+    assert.ok(await etaOn(), 'отворен курс — пресната ETA');
+
+    await h.db.trip.update({ where: { id: t.tripId }, data: { status: 'CANCELLED' } });
+    assert.equal(await etaOn(), null, 'отменен — без ETA');
+    assert.equal(await computeTripEta(h.db, routing(), t.tripId, clock), 0);
+    assert.equal(
+      (await h.db.stopGps.findUniqueOrThrow({ where: { stopId: t.stopIds[1]! } })).etaAt?.getTime(),
+      etaAt.getTime(),
+      'задачата не пише за затворен курс',
+    );
+  });
+
+  test('107: a trip closed or a newer position while OSRM computes — nothing is written', async () => {
+    const { status } = await h.db.trip.findUniqueOrThrow({ where: { id: tripId } });
+    const written = () => h.db.stopGps.count({ where: { tripId, etaAt: { not: null } } });
+    tick(6);
+    assert.equal((await post(STOP1.lat - 0.05, STOP1.lng)).json.accepted, 1);
+    const before = await written();
+    osrm.beforeAnswer = async () => {
+      await h.db.trip.update({ where: { id: tripId }, data: { status: 'CANCELLED' } });
+    };
+    try {
+      assert.equal(
+        await computeTripEta(h.db, routing(), tripId, clock),
+        0,
+        'отменен междувременно',
+      );
+    } finally {
+      osrm.beforeAnswer = null;
+      await h.db.trip.update({ where: { id: tripId }, data: { status } });
+    }
+    const at = clock;
+    osrm.beforeAnswer = async () => {
+      osrm.beforeAnswer = null;
+      tick(6);
+      assert.equal((await post(STOP1.lat - 0.04, STOP1.lng)).json.accepted, 1);
+    };
+    assert.equal(await computeTripEta(h.db, routing(), tripId, at), 0, 'по-нова позиция');
+    assert.equal(await written(), before);
+    assert.ok((await computeTripEta(h.db, routing(), tripId, clock)) > 0, 'без състезание — пише');
+    await h.db.stopGps.deleteMany({ where: { tripId } });
+  });
+
   test('107: turning the module off drops the flags and the estimates', async () => {
     await h.db.stopGps.create({
       data: { stopId: stopIds[2]!, companyId: A.id, tripId, nearAt: clock, purgeAt: clock },

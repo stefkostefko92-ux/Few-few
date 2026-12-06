@@ -41,6 +41,14 @@ async function lockFlags(tx: Tx, companyId: string): Promise<GpsFlags | null> {
   return rows[0] ?? null;
 }
 
+/** Курсът под заключване (първото в реда); приключен или отменен → false и нищо не се пише. */
+async function lockOpenTrip(tx: Tx, tripId: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ status: string }[]>`
+    SELECT "status"::text AS "status" FROM "Trip" WHERE "id" = ${tripId}::uuid FOR NO KEY UPDATE`;
+  const status = rows[0]?.status;
+  return status === 'PLANNED' || status === 'IN_PROGRESS';
+}
+
 /**
  * Пристигането в зоната при самото приемане: първата приета позиция до радиуса от точката на чакаща спирка (без
  * „Rientro in sede“), с точност до радиуса. `nearAt` се пише веднъж; срокът на реда не се удължава.
@@ -54,6 +62,8 @@ export async function noteArrivals(
   if (!samples.length) return 0;
   const ordered = [...samples].sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime());
   return db.$transaction(async (tx) => {
+    // Същият ред на заключванията като в computeTripEta: курс → модул → профил.
+    if (!(await lockOpenTrip(tx, tripId))) return 0;
     const flags = await lockFlags(tx, companyId);
     if (!flags?.arrivalDetection) return 0;
     const stops = await tx.stop.findMany({
@@ -66,6 +76,7 @@ export async function noteArrivals(
         lng: { not: null },
         OR: [{ gps: { is: null } }, { gps: { is: { nearAt: null } } }],
       },
+      orderBy: { seq: 'asc' },
       select: { id: true, lat: true, lng: true },
     });
     let noted = 0;
@@ -118,7 +129,8 @@ const stopSelect = {
 
 /**
  * ETA на чакащите спирки от последната приета позиция на курса, ако е пресна. Пише само за спирки, които още
- * чакат; ако спирките са се сменили, докато OSRM е смятал, не пише нищо — следващата задача ще смята.
+ * чакат; ако курсът е приключил или спирките или последната позиция са се сменили, докато OSRM е смятал, не пише
+ * нищо — следващата задача ще смята.
  */
 export async function computeTripEta(
   db: PrismaClient,
@@ -153,9 +165,16 @@ export async function computeTripEta(
     legSeconds: legs.map((l) => l.durationS),
   });
   return db.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT 1 FROM "Trip" WHERE "id" = ${tripId}::uuid FOR NO KEY UPDATE`;
+    // Докато OSRM е смятал, курсът може да е приключил, а позициите и спирките — да са се сменили.
+    if (!(await lockOpenTrip(tx, tripId))) return 0;
     const flags = await lockFlags(tx, companyId);
     if (!flags?.etaFromPositions) return 0;
+    const newest = await tx.positionSample.findFirst({
+      where: { companyId, tripId },
+      orderBy: { recordedAt: 'desc' },
+      select: { recordedAt: true },
+    });
+    if (newest?.recordedAt.getTime() !== last.recordedAt.getTime()) return 0;
     if (JSON.stringify(await read(tx)) !== JSON.stringify(stops)) return 0;
     // Спирка извън веригата (след спирка без точка) няма ETA — старото не остава.
     await tx.stopGps.updateMany({

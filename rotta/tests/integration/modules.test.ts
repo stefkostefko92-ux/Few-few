@@ -72,6 +72,7 @@ describe('модулите с приемане на версията (инв. 10
       { module: 'FUEL_TOLL', enabled: false, contractVersion: null, enabledAt: null },
       { module: 'API', enabled: false, contractVersion: null, enabledAt: null },
       { module: 'SDI', enabled: false, contractVersion: null, enabledAt: null },
+      { module: 'GPS_ETA', enabled: false, contractVersion: null, enabledAt: null },
     ]);
     for (const [method, path] of [
       ['GET', '/api/v1/pallets/vouchers'],

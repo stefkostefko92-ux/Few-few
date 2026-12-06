@@ -95,6 +95,10 @@ object Samples {
         routeReconstruction = true,
         accessPurposes = listOf("OPERATIONS", "CUSTOMER_CLAIM"),
         disciplinaryUse = false,
+        etaFromPositions = true,
+        arrivalDetection = true,
+        arrivalRadiusM = 300,
+        positionUseClause = "Accordo RSU 2026, art. 5",
         readReceipts = eu.carbonstealth.rotta.net.ReadReceiptsDto(noticeDate = "2026-12-01"),
     )
 

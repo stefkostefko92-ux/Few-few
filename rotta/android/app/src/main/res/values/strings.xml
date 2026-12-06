@@ -209,6 +209,13 @@
     <string name="rule_disciplinary">Uso disciplinare</string>
     <string name="rule_disciplinary_no">No</string>
     <string name="rule_disciplinary_yes">Solo per le posizioni raccolte dopo che l\'informativa lo prevede; contano i punti rilevati, non la ricostruzione</string>
+    <string name="rule_eta">Arrivo stimato alle fermate</string>
+    <string name="rule_eta_on">Rotta stima l\'orario di arrivo alle fermate dalle tue ultime posizioni. L\'ufficio lo vede; il cliente vede solo l\'orario arrotondato al quarto d\'ora successivo, mai la posizione. Non viene usato per le tue ore di lavoro, le trasferte o provvedimenti disciplinari.</string>
+    <string name="rule_eta_off">Non attivo: le tue posizioni non servono a stimare l\'arrivo.</string>
+    <string name="rule_arrival">Arrivo vicino alla fermata</string>
+    <string name="rule_arrival_on">Quando una tua posizione è entro %1$d m da una fermata, solo chi in ufficio vede le posizioni vede che sei in zona. Non viene usato per le tue ore di lavoro, le trasferte o provvedimenti disciplinari.</string>
+    <string name="rule_arrival_off">Non attivo: l\'ufficio non vede quando arrivi vicino a una fermata.</string>
+    <string name="rule_position_clause">Previsto da: %1$s.</string>
     <string name="role_OWNER">titolare</string>
     <string name="role_ADMIN">amministratori</string>
     <string name="role_MANAGER">responsabili</string>

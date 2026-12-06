@@ -196,7 +196,7 @@ export const openApiDocument = {
           etaAt: nullable('string', {
             format: 'date-time',
             description:
-              'Indicative arrival: the driver-reported delay or, if the carrier enabled it, the estimate from recent positions rounded up to 15 minutes.',
+              'Indicative arrival for a pending stop of an open trip: the driver-reported delay or, if the carrier enabled it, the estimate from recent positions rounded up to 15 minutes. Null once the trip is completed or cancelled.',
           }),
           pod: { type: 'boolean' },
         },

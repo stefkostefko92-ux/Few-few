@@ -42,12 +42,18 @@ export function visibleStops<S extends { kind: string; customerId: string | null
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 
-/** ETA за клиента: пресната от позициите (закръглена, инв. 107), иначе сигналът за закъснение (инв. 57). */
+/**
+ * ETA за клиента: пресната от позициите (закръглена, инв. 107), иначе сигналът за закъснение (инв. 57). Само за
+ * чакаща спирка на отворен курс — приключен или отменен курс няма ETA, както в линка (`public-view`).
+ */
 export function etaOf(
   s: PortalTrip['stops'][number] & { status: string },
   now: Date,
+  tripStatus: string,
 ): string | null {
-  if (s.status !== 'PENDING') return null;
+  if (s.status !== 'PENDING' || (tripStatus !== 'PLANNED' && tripStatus !== 'IN_PROGRESS')) {
+    return null;
+  }
   const gps = customerEta({ ...s, status: 'PENDING', gps: s.gps ?? null }, now);
   return gps ? gps.etaAt.toISOString() : iso(s.delayEtaAt);
 }
@@ -73,7 +79,7 @@ export function portalView(customerId: string, trips: PortalTrip[], now: Date) {
           plannedAt: iso(s.requiredAt ?? s.windowFrom),
           windowTo: iso(s.windowTo),
           completedAt: iso(s.completedAt),
-          etaAt: etaOf(s, now),
+          etaAt: etaOf(s, now, t.status),
           pod: s.kind === 'DELIVERY' && s.status === 'DONE',
         })),
       })),

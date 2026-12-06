@@ -12,7 +12,7 @@ import {
   type EtaStop,
 } from '../src/domain/eta.js';
 import { publicTripView } from '../src/domain/public-view.js';
-import { portalView } from '../src/domain/portal-view.js';
+import { etaOf, portalView } from '../src/domain/portal-view.js';
 
 /** ETA от позициите и пристигането в зоната (SPEC инв. 107): чисто, без база и без OSRM. */
 
@@ -165,6 +165,29 @@ test('107: линкът и порталът показват пресната ET
   const p = portal.trips[0]!.stops[0]!;
   assert.equal(p.etaAt, min(45).toISOString());
   assert.ok(!JSON.stringify(portal).includes('gps'));
+
+  for (const status of ['COMPLETED', 'CANCELLED']) {
+    const closed = portalView(
+      'c1',
+      [
+        {
+          id: 't1',
+          date: T,
+          reference: null,
+          status,
+          customerId: 'c1',
+          stops: [{ ...s, id: 'p1', name: 'X', customerId: null, gps, delayEtaAt: min(50) }],
+        },
+      ],
+      T,
+    );
+    assert.equal(closed.trips[0]!.stops[0]!.etaAt, null, `${status}: без ETA, както в линка`);
+    assert.equal(etaOf({ ...s, id: 'p1', name: 'X', customerId: null, gps }, T, status), null);
+  }
+  assert.equal(
+    etaOf({ ...s, id: 'p1', name: 'X', customerId: null, gps }, T, 'PLANNED'),
+    min(45).toISOString(),
+  );
 });
 
 test('107: заплатите, командировките и сигналите не четат StopGps', async () => {

@@ -22,14 +22,14 @@ export const etaRulesOf = (p: Profile): EtaRules => ({
   positionUseClause: p.positionUseClause ?? '',
 });
 
-/** Тялото за PUT: клаузата отива само при включен флаг. */
+/** Тялото за PUT: клаузата отива само при включен флаг; радиусът — както е въведен. */
 export function etaRulesBody(r: EtaRules) {
   const on = r.etaFromPositions || r.arrivalDetection;
-  const radius = Number(r.arrivalRadiusM);
   return {
     etaFromPositions: r.etaFromPositions,
     arrivalDetection: r.arrivalDetection,
-    arrivalRadiusM: Number.isInteger(radius) ? radius : 300,
+    // Както е въведен: грешен радиус връща 400 от сървъра, не тихо 300 m.
+    arrivalRadiusM: Number(r.arrivalRadiusM),
     ...(on && r.positionUseClause.trim() ? { positionUseClause: r.positionUseClause.trim() } : {}),
   };
 }
