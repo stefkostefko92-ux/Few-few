@@ -33,8 +33,7 @@ const FIXTURES = [
      <div id="r2" data-component-type="s-search-result" style="display:block">USB-C cable 2 m</div>`,
     ["sponsoredProducts_1"], ["r1", "r2", "sp"]],
   ["https://www.linkedin.com/feed/",
-    // `:has(…:has-text(/Sponsored|Promoted|…40 languages/))` is AdGuard's text rule for the feed — content.js cannot run an
-    // operator inside :has() (the build leaves those rows out and counts them), so the two structural rows are what is proven here
+    // the text rule (`:has(…:has-text(/Sponsored|Promoted|…/))`) is proven in procedural_has.browser.mjs — the two structural rows here
     `<div class="feed-container"><div class="feed-item" id="fi-ad"><article data-is-sponsored="true" id="art-ad" style="display:block">sponsored article</article></div>
      <div class="feed-item" id="fi-org"><article id="art-org" style="display:block">organic article</article></div></div>
      <div class="feeds"><ol id="feed-container"><li id="li-ad" data-sponsored-sequence-number="1" style="display:block">sponsored li</li><li id="li-org" style="display:block">organic li</li></ol></div>`,

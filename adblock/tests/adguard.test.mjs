@@ -64,8 +64,18 @@ ok("a non-ASCII selector outside :has-text and an invisible (ZWJ/bidi) one are s
   convertCosmetic("a.com##.реклама").specific.size === 0 && convertCosmetic("a.com##.x:has-text(/a‍b/)").specific.size === 0 && convertCosmetic("a.com##.x:has-text(/‮a/)").specific.size === 0);
 ok("AdGuard's `:contains(...)` is read as `:has-text(...)`; `:-abp-contains` is not touched",
   [...convertCosmetic("a.com##p:contains(/Ad/)").specific.get("a.com")].join() === "p:has-text(/Ad/)" && ![...(convertCosmetic("a.com##p:-abp-contains(Ad)").specific.get("a.com") || [])].some((x) => /has-text/.test(x)));
-// content.js has no operator inside :has(...) — those AdGuard rows (LinkedIn's 40-language "Sponsored", 850 in all) are left out, counted by the build
-ok("no shipped selector keeps a procedural operator inside :has(...) (content.js would never run it)", !specific.some(([, x]) => /:has\((?:[^()]|\([^()]*\))*:(?:has-text|matches-css|upward|xpath)\(/.test(x)));
+// content.js runs a procedural operator inside :has(...) (6.2.3): AdGuard's rows of that shape (LinkedIn's 40-language "Sponsored"…)
+// ship, except the few shapes it cannot run (a combinator after the :has(), a sibling `:has(+ …)`, an action inside) — the build
+// asks content.js's own parser, so a row shipped here is a row the engine runs
+{
+  const src = readFileSync(join(ROOT, "content.js"), "utf8");
+  const doc = { createElement: () => ({ querySelector(q) { if (/:has-text\(|\($|^\s*$/.test(q)) throw new SyntaxError(q); return null; } }) };
+  const c = { document: doc, location: { pathname: "/", search: "" }, window: {}, XPathResult: {}, result: null };
+  runInNewContext(`${src.slice(src.indexOf("// <proc-engine>"), src.indexOf("// </proc-engine>"))}\nresult = parseProcedural;`, c);
+  const nested = specific.filter(([, x]) => /:has\((?:[^()]|\([^()]*\))*:(?:has-text|matches-css|upward|xpath)\(/.test(x));
+  ok(`${nested.length} AdGuard rows with an operator inside :has(...) ship, and content.js runs every one of them`, nested.length >= 600 && nested.every(([, x]) => c.result(x)));
+  ok("LinkedIn's `.feed-shared-update-v2:has(… :has-text(/Sponsored|Promoted|…/))` is among them", (all[0].specific["linkedin.com"] || []).some((x) => /^\.feed-shared-update-v2:has\(.*:has-text\(\/Sponsored\|Promoted\|/.test(x)));
+}
 ok("the one known-too-broad Reddit row (bare div[data-before-content]) is left out", !(all[0].specific["reddit.com"] || []).includes("div[data-before-content]"));
 ok("4 platform rows from the audit are present (Reddit, Amazon, LinkedIn, Bing)", [["reddit.com", "shreddit-comment-tree-ad"], ["amazon.com", 'div[id^="sponsoredProducts"]'], ["linkedin.com", ".feeds > ol#feed-container > li[data-sponsored-sequence-number]"], ["bing.com", ".mmaAdCard"]]
   .every(([h, s]) => (all[0].specific[h] || []).includes(s)));

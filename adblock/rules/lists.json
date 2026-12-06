@@ -36,7 +36,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 2000,
-  "cosmetic": 53393
+  "cosmetic": 53901
  },
  {
   "id": "ag-base-more",
@@ -62,7 +62,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 612,
-  "cosmetic": 25450
+  "cosmetic": 25706
  },
  {
   "id": "focus-social",

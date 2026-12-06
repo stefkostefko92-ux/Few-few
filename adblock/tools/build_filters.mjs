@@ -300,9 +300,21 @@ function splitByCap(rules, cap) {
   return { keep: renumber(keep), rest: renumber(rest) };
 }
 // Selectors an AdGuard list carries that are too broad for us (one bare attribute on a whole site).
-// content.js runs `css:op(arg)` chains, not a procedural operator INSIDE `:has(...)` (`div:has(> h4:has-text(Ad))`):
-// AdGuard writes many rows that way. They would only throw in querySelectorAll, so they are left out and counted.
+// content.js runs a procedural operator inside `:has(...)` (`div:has(> h4:has-text(Ad))`) — AdGuard writes many rows that way.
+// What it cannot run (a combinator after the :has(), a sibling `:has(+ …)`, an action inside) would only throw in
+// querySelectorAll, so exactly those are left out and counted. The judge is content.js's own parser, not a copy of its rules.
 const PROC_IN_HAS = /:has\((?:[^()]|\([^()]*\))*:(?:has-text|matches-css|matches-attr|matches-path|matches-media|matches-prop|watch-attr|min-text-length|upward|xpath|remove-attr|remove-class|remove|style)\(/;
+const parseProcedural = (() => {
+  const src = readFileSync(join(ROOT, "content.js"), "utf8");
+  const a = src.indexOf("// <proc-engine>"), b = src.indexOf("// </proc-engine>");
+  if (a < 0 || b < a) { console.error("ERROR: content.js has no <proc-engine> block"); process.exit(1); }
+  // the engine only needs a document to ask "does the browser accept this selector"; here: the obvious rejects
+  const doc = { createElement: () => ({ querySelector(q) { if (/:has-text\(|\($|^\s*$/.test(q)) throw new SyntaxError(q); return null; } }) };
+  const ctx = { document: doc, location: { pathname: "/", search: "" }, window: {}, XPathResult: {}, result: null };
+  runInNewContext(`${src.slice(a, b)}\nresult = parseProcedural;`, ctx, { filename: "content.js" });
+  return ctx.result;
+})();
+const unrunnable = (s) => PROC_IN_HAS.test(s) && !parseProcedural(s);
 const AG_COSMETIC_DENY = new Set(["reddit.com\u0000div[data-before-content]"]);
 
 const listCatalog = [];
@@ -349,7 +361,7 @@ for (const entry of CATALOG) {
     for (const s of [...cos.generic]) if (BASE_COSMETIC.generic.has(s)) cos.generic.delete(s);
     for (const [d, set] of cos.specific) {
       for (const s of [...set]) {
-        if (PROC_IN_HAS.test(s)) { nestedProc++; set.delete(s); }
+        if (unrunnable(s)) { nestedProc++; set.delete(s); }
         else if (AG_COSMETIC_DENY.has(d + "\u0000" + s) || (BASE_COSMETIC.specific.get(d) || new Set()).has(s)) set.delete(s);
       }
       if (!set.size) cos.specific.delete(d);
@@ -413,7 +425,7 @@ for (const entry of CATALOG) {
     counts["list_" + mid] = moreRules.length;
     console.log(`${mid}: ${moreRules.length} DNR правила (остатъкът на ${entry.id} над ${entry.netCap}), изключен по подразбиране`);
   }
-  if (deduped) console.log(`${entry.id}: ${deduped} дубликата на вече включени правила махнати; ${nestedProc} козметични с процедурен оператор във :has() пропуснати (content.js не ги изпълнява)`);
+  if (deduped) console.log(`${entry.id}: ${deduped} дубликата на вече включени правила махнати; ${nestedProc} козметични с процедурен оператор във :has(), който content.js не изпълнява, пропуснати`);
   meta.network = rules.length;
   meta.cosmetic = gen.length + Object.values(spec).reduce((n, v) => n + v.length, 0);
   listCatalog.push(meta);
