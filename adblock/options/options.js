@@ -164,8 +164,9 @@ function renderHealth() {
     if (c) {
       const n = (v) => Number(v || 0).toLocaleString(UI_LANG);
       rows.push([L("opt_h_capacity", "Rule capacity"),
-        n(c.dynamic) + " / " + n(c.dynamicMax) + " dynamic · " + n(c.regex) + " / " + n(c.regexMax) + " regex" + (c.staticLeft != null ? " · " + n(c.staticLeft) + " static to spare" : ""),
-        c.dynamic < c.dynamicMax * 0.9 && c.regex < c.regexMax * 0.9]);
+        n(c.dynamic) + " / " + n(c.dynamicMax) + " dynamic · " + n(c.regex) + " / " + n(c.regexMax) + " regex" + (c.staticLeft != null ? " · " + n(c.staticLeft) + " static to spare" : "") +
+        (h.listsDropped && h.listsDropped.length ? " · lists switched off to fit Chrome's static budget: " + h.listsDropped.join(", ") : ""),
+        c.dynamic < c.dynamicMax * 0.9 && c.regex < c.regexMax * 0.9 && !(h.listsDropped && h.listsDropped.length)]);
     }
     for (const [k, v, good] of rows) {
       const li = document.createElement("li");

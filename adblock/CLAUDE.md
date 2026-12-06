@@ -187,7 +187,11 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
   top frame + cookies.js в рамките на CMP-тата (`CMP_FRAME_HOSTS` == регекса в cookies.js, гейт); Strict — всички
   рамки (поведението на 5.8). **main.js следва същия план** (`-content` записите: Standard — главната рамка,
   Strict — всички, id `sa-scriptlets[-strict|-standard]`); uBO парчетата остават във всички рамки (поправки по
-  хост). Нов страницов скрипт = ред в `PAGE_SCRIPTS`, не в manifest-а. Всяко писане на mode/siteModes вика
+  хост). **Изключение от Basic (честно):** uBO entity данните
+  (`scriptlets/ubo/entities.js`, `example.*`) са статичен manifest скрипт с ~1 600 `include_globs` (MAIN, всички рамки) и се
+  зареждат на съвпадащите хостове и при Basic — по-тесен механизъм няма (`registerContentScripts` няма `includeGlobs`, а
+  шаблон за съвпадение не замества наставката). Преместването им при `main.js` (6.2.3 опит) струваше +0,7 MB на всяка Standard
+  страница и CPU на всяко зареждане — отхвърлено. Нов страницов скрипт = ред в `PAGE_SCRIPTS`, не в manifest-а. Всяко писане на mode/siteModes вика
   `syncPageScripts` + `syncScriptlets` само (без storage слушател — двойна работа: всяко scripting извикване
   струва на Chrome ~0,6 s, смяна на режим ≈ 2 s). И двете минават през ЕДНА опашка (`scriptingChain`), всяко
   извикване — през `scripting()` с таймаут 20 s (обещание, което Chrome не разреши, не държи опашката вечно), и
@@ -209,6 +213,11 @@ PW_ROOT=$(npm root -g) node tools/twitch_check.mjs  # ПРЕДИ издание,
 - **Вложени нива (6.1).** `excludeMatches` винаги бие `matches`: планът в `lib/modes.js` е по региони с отделна
   регистрация за всяко ниво на влагане (`sa-page-<ниво>[N]-*`); uBO парчетата/gpc изключват Basic родител само
   точно, ако под него има сайт с друго ниво (`basicExcludes`). Гейт: случайните дървета в tests/modes.test.mjs.
+- **Препълване на статичните правила (6.2.3).** `applyState`: при отказ на Chrome листите падат по стъпки (`listDropLadder`):
+  `ag-base-more` → регионалните (най-голямата първа, по `network` в lists.json) → `ag-base`, `ag-social` → всички; ядрото никога.
+  Паднало = `listsDropped` в storage → health. Нов списък с рулсет влиза в стълбата по `group` — не го оставяй без `network`.
+  Гейт: tests/overflow.test.mjs.
+
 - **Политики за организации (6.1, `docs/ENTERPRISE.md`).** `chrome.storage.managed` → `lib/managed.js`
   (`clean` → `apply` в storage.local → `allows` във всеки обработчик, `locks` за UI). Налага се при инсталация,
   старт, внос, синхронизация и промяна на политиката (`storage.onChanged` area "managed"). Нов потребителски път към
