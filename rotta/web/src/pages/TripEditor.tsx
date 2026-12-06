@@ -15,11 +15,13 @@ import {
   emptyStop,
   isCargo,
   mergeStops,
+  reorderStops,
   toInput,
   validate,
   type DraftErrors,
   type StopDraft,
 } from '@/editor/model';
+import { OptimizePanel } from '@/editor/OptimizePanel';
 import { ReturnRow } from '@/editor/ReturnRow';
 import { StopCard } from '@/editor/StopCard';
 import { TripFields, type TripHead } from '@/editor/TripFields';
@@ -203,6 +205,7 @@ export function TripEditor() {
     );
   }
   const started = Boolean(id) && Boolean(existing.data) && existing.data?.status !== 'PLANNED';
+  const closed = existing.data?.status === 'COMPLETED' || existing.data?.status === 'CANCELLED';
 
   return (
     <form onSubmit={submit} noValidate>
@@ -236,6 +239,14 @@ export function TripEditor() {
         onPicked={onPicked}
       />
       <h2 className="mb-3 text-xl font-bold">{t('editor.stops')}</h2>
+      {/* Курс в ход също се пренарежда: прозорците се смятат от сега (инв. 99). */}
+      {id && !closed && (
+        <OptimizePanel
+          tripId={id}
+          stops={stops}
+          onApply={(order) => setStops((all) => reorderStops(all, order))}
+        />
+      )}
       {stops.length === 0 && !commessaIds.length && (
         <p className="mb-3 text-ink-3">{t('editor.noStops')}</p>
       )}
@@ -261,9 +272,7 @@ export function TripEditor() {
         <ReturnRow
           depot={depot.data ?? null}
           saved={savedReturn}
-          tripClosed={
-            existing.data?.status === 'COMPLETED' || existing.data?.status === 'CANCELLED'
-          }
+          tripClosed={closed}
           on={wantReturn}
           onChange={setReturnOn}
         />

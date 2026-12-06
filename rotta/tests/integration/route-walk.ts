@@ -30,14 +30,22 @@ function collect(stack: Layer[], prefix: string, out: Set<string>): void {
   }
 }
 
-export function officeRoutePaths(h: Harness): string[] {
+/** Маршрутите под `mount` („METHOD /път“, относително към него), обходени по стека на Express. */
+export function mountedRoutePaths(h: Harness, mount: string): string[] {
   const sink = new Writable({ write: (_c, _e, cb) => cb() });
   const app = createApp({ config: h.config, db: h.db, logger: createLogger(sink) }) as unknown as {
     router: { stack: Layer[] };
   };
-  const office = app.router.stack.find((l) => l.rawPath === '/api/v1' && l.handle?.stack);
-  if (!office?.handle?.stack) throw new Error('офисът не е намерен в стека');
   const out = new Set<string>();
-  collect(office.handle.stack, '', out);
-  return [...out].filter((p) => !PRE_SESSION.some((re) => re.test(p.split(' ')[1] ?? ''))).sort();
+  for (const l of app.router.stack) {
+    if (l.rawPath === mount && l.handle?.stack) collect(l.handle.stack, '', out);
+  }
+  if (!out.size) throw new Error(`${mount} не е намерен в стека`);
+  return [...out].sort();
+}
+
+export function officeRoutePaths(h: Harness): string[] {
+  return mountedRoutePaths(h, '/api/v1').filter(
+    (p) => !PRE_SESSION.some((re) => re.test(p.split(' ')[1] ?? '')),
+  );
 }

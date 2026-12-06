@@ -40,6 +40,10 @@ const stop = (over: Partial<StopData>): StopData => ({
   packaging: 'Pallet',
   marks: null,
   dangerousGoods: null,
+  palletType: null,
+  palletTypeName: null,
+  palletCount: null,
+  palletTerms: null,
   packageCount: 12,
   grossWeightGrams: 8_450_500,
   expectedCents: null,
@@ -158,4 +162,24 @@ test('70: само за доставка от същия курс', () => {
     buildConsignment(trip([pickup, d]), carrier, '00000000-0000-4000-8000-0000000000ff'),
     null,
   );
+});
+
+test('100: the exchange pallets go on the note — from the delivery, otherwise from the loading', () => {
+  const d = stop({ seq: 2, palletType: 'EPAL', palletCount: 12, palletTerms: 'EXCHANGE' });
+  assert.equal(
+    buildConsignment(trip([pickup, d]), carrier, d.id)?.goods.pallets,
+    '12 EPAL (interscambio)',
+  );
+  const loaded = {
+    ...pickup,
+    palletType: 'EUR_UIC' as const,
+    palletCount: 3,
+    palletTerms: 'SOLD' as const,
+  };
+  const plain = stop({ seq: 2 });
+  assert.equal(
+    buildConsignment(trip([loaded, plain]), carrier, plain.id)?.goods.pallets,
+    '3 EUR-UIC (venduti)',
+  );
+  assert.equal(buildConsignment(trip([pickup, plain]), carrier, plain.id)?.goods.pallets, null);
 });

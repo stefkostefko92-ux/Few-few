@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 import { join, resolve, sep } from 'node:path';
+import { precompressed } from '../precompressed.js';
 
 /**
  * Уебът за офиса от `dist/web` на същия адрес (SPEC инв. 49): файловете с хеш — immutable за година,
@@ -16,6 +17,7 @@ const WEEK_CACHE = /\.(woff2|webp|png)$/i;
 
 export function webRoutes(dir: string): Router {
   const r = Router();
+  r.use('/assets', precompressed(join(dir, 'assets')));
   r.use(
     '/assets',
     express.static(join(dir, 'assets'), {

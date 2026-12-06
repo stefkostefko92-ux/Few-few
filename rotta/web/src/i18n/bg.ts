@@ -1,6 +1,7 @@
 import type { Messages } from './it';
 import { billingBg } from './billing.bg';
 import { contractBg } from './contract.bg';
+import { noticeBg } from './notice.bg';
 import { deadlinesBg } from './deadlines.bg';
 import { tachoBg } from './tacho.bg';
 import { documentsBg } from './documents.bg';
@@ -24,10 +25,19 @@ import { absencesBg } from './absences.bg';
 import { trasferteBg } from './trasferte.bg';
 import { maintenanceBg } from './maintenance.bg';
 import { paymentsBg } from './payments.bg';
+import { etaBg } from './eta.bg';
+import { teleBg } from './telematics.bg';
 import { masterBg } from './master.bg';
 import { tripsBg } from './trips.bg';
 import { teamBg } from './team.bg';
 import { setupBg } from './setup.bg';
+import { tariffsBg } from './tariffs.bg';
+import { optimizeBg } from './optimize.bg';
+import { palletsBg } from './pallets.bg';
+import { fuelTollBg } from './fueltoll.bg';
+import { integrationsBg } from './integrations.bg';
+import { sdiBg } from './sdi.bg';
+import { aiBg } from './ai.bg';
 
 export const bg: Messages = {
   appName: 'Rotta',
@@ -35,6 +45,9 @@ export const bg: Messages = {
   'common.cancel': 'Отказ',
   'common.close': 'Затвори',
   'common.loading': 'Зарежда се…',
+  'common.pageFailed':
+    'Страницата не можа да се зареди: вероятно е излязла нова версия на Rotta. Презаредете, за да я обновите.',
+  'common.reload': 'Презареди',
   'common.retry': 'Опитай пак',
   'common.add': 'Добави',
   'common.edit': 'Промени',
@@ -171,8 +184,16 @@ export const bg: Messages = {
   ...tripsBg,
   ...teamBg,
   ...setupBg,
+  ...tariffsBg,
+  ...optimizeBg,
+  ...palletsBg,
+  ...fuelTollBg,
+  ...integrationsBg,
+  ...sdiBg,
+  ...aiBg,
   ...billingBg,
   ...contractBg,
+  ...noticeBg,
   ...deadlinesBg,
   ...tachoBg,
   ...documentsBg,
@@ -196,4 +217,6 @@ export const bg: Messages = {
   ...trasferteBg,
   ...maintenanceBg,
   ...paymentsBg,
+  ...etaBg,
+  ...teleBg,
 };

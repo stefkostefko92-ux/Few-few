@@ -4,6 +4,18 @@ import { AccessPurpose, Role } from './session-schemas';
 /** Външен адрес, който се отваря в нов прозорец: само https (`javascript:` и `http:` не минават). */
 export const HttpsUrl = z.url().refine((u) => u.startsWith('https://'));
 
+/** Класът Евро на камиона (SPEC инв. 103) — като `EuroClass` в сървъра. */
+export const EURO_CLASSES = [
+  'EURO0',
+  'EURO1',
+  'EURO2',
+  'EURO3',
+  'EURO4',
+  'EURO5',
+  'EURO6',
+] as const;
+export type EuroClass = (typeof EURO_CLASSES)[number];
+
 /** Формата на отговорите на /api/v1 (сървър src/http/routes). Непознатите полета се изпускат. */
 
 export * from './session-schemas';
@@ -44,6 +56,10 @@ export const Vehicle = z.object({
   active: z.boolean(),
   /** Само камионите: масата при пълно натоварване за класа на MIT (SPEC инв. 90). */
   massKg: z.number().nullable().optional(),
+  /** Само камионите: класът Евро за справката за акциза (SPEC инв. 103). */
+  euroClass: z.enum(EURO_CLASSES).nullable().optional(),
+  /** Уредът на телематиката (SPEC инв. 109). */
+  telematicsUnit: z.string().nullable().optional(),
 });
 export type Vehicle = z.infer<typeof Vehicle>;
 export const VehicleList = z.object({ items: z.array(Vehicle) });
@@ -122,6 +138,14 @@ export const Profile = z.object({
   routeClause: z.string().nullable().default(null),
   routeReconstruction: z.boolean().default(false),
   disciplinaryUse: z.boolean().default(false),
+  /** ETA от позициите и пристигането в зоната (SPEC инв. 107, модулът GPS_ETA). */
+  etaFromPositions: z.boolean().default(false),
+  arrivalDetection: z.boolean().default(false),
+  arrivalRadiusM: z.number().default(300),
+  positionUseClause: z.string().nullable().default(null),
+  /** Позициите от уреда на камиона (SPEC инв. 109, модулът TELEMATICS). */
+  telematicsPositions: z.boolean().default(false),
+  telematicsClause: z.string().nullable().default(null),
 });
 export type Profile = z.infer<typeof Profile>;
 export const ExportStatus = z.object({

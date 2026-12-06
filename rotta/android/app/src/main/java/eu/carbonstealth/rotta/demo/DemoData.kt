@@ -138,6 +138,9 @@ object DemoData {
         routeReconstruction = true,
         accessPurposes = listOf("OPERATIONS", "CUSTOMER_CLAIM"),
         disciplinaryUse = false,
+        // Server inv. 107: off, as a company starts — the demo says so instead of staying silent.
+        etaFromPositions = false,
+        arrivalDetection = false,
         readReceipts = ReadReceiptsDto(noticeDate = "2026-12-01"),
     )
 

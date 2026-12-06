@@ -1,18 +1,25 @@
 import { invoicePdfUrl, invoiceXmlUrl, useInvoiceStatus, type Invoice } from '@/api/invoices';
-import { errorKey } from '@/api/errors';
+import { locksManualMark, useInvoiceSdi } from '@/api/sdi';
 import { useI18n } from '@/i18n/I18n';
 import { money } from '@/lib/format';
 import { Icon } from '@/ui/Icon';
+import { SdiPanel } from '@/sdi/SdiPanel';
+import { sdiErrorKey } from '@/sdi/shared';
 import { Chip, Notice, Panel } from '@/ui/Page';
 import { useFuelText } from './FuelLine';
 import { Payments } from './Payments';
 import { Totals } from './Totals';
 
-/** Издадената фактура: само за четене, файловете, отметката „изпратена“ и плащанията (SPEC инв. 95). */
+/**
+ * Издадената фактура: само за четене, файловете, изпращането към SdI (инв. 106), отметката „изпратена“ — заключена,
+ * докато SdI движи състоянието — и плащанията (SPEC инв. 95).
+ */
 export function Issued({ inv }: { inv: Invoice }) {
   const { t, tag } = useI18n();
   const status = useInvoiceStatus();
   const fuelText = useFuelText();
+  const sdi = useInvoiceSdi(inv.id, true);
+  const locked = sdi.data?.some(locksManualMark) ?? false;
   const link = 'inline-flex items-center gap-2 font-semibold text-sky-ink hover:underline';
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
@@ -60,7 +67,9 @@ export function Issued({ inv }: { inv: Invoice }) {
             <Icon name="PictureAsPdf" size={18} />
             {t('invoice.pdf')}
           </a>
-          <p className="text-[13px] text-ink-2">{t('invoice.sdiHelp')}</p>
+        </Panel>
+        <Panel className="p-5">
+          <SdiPanel inv={inv} />
         </Panel>
         <Panel className="flex flex-col gap-3 p-5">
           <label className="flex items-center gap-3">
@@ -68,12 +77,13 @@ export function Issued({ inv }: { inv: Invoice }) {
               type="checkbox"
               className="h-5 w-5 accent-[var(--sky-ink)]"
               checked={Boolean(inv.sentAt)}
-              disabled={status.isPending}
+              disabled={status.isPending || locked}
               onChange={(e) => status.mutate({ id: inv.id, sent: e.target.checked })}
             />
             <span className="font-semibold">{t('invoice.sent')}</span>
           </label>
-          {status.error && <Notice tone="error">{t(errorKey(status.error))}</Notice>}
+          {locked && <p className="text-[13px] text-ink-3">{t('sdi.managed')}</p>}
+          {status.error && <Notice tone="error">{t(sdiErrorKey(status.error))}</Notice>}
         </Panel>
         <Payments key={inv.id} inv={inv} />
       </div>

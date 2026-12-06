@@ -72,12 +72,14 @@ export const invoicesBg: Record<keyof typeof invoicesIt, string> = {
   'invoice.problem.cessionario.address': 'Адресът на клиента',
   'invoice.problem.cessionario.postalCode': 'Пощенският код на клиента (5 цифри)',
   'invoice.problem.cessionario.city': 'Населеното място на клиента',
+  'invoice.problem.cessionario.sdiCodePa':
+    '6-знаковият код на получателя е на публична администрация: Rotta издава само фактури между частни лица (FPR12)',
   'invoice.problem.cessionario.missing': 'Клиентът вече не съществува',
   'invoice.xml': 'Свали XML файла (FatturaPA)',
   'invoice.pdf': 'Копие за удобство (PDF)',
   'invoice.sent': 'Изпратена към SdI',
   'invoice.sdiHelp':
-    'Rotta не изпраща към SdI: качете XML файла в портала „Fatture e Corrispettivi“ на Agenzia delle Entrate или го пратете чрез посредника си.',
+    'Без модула SdI Rotta не изпраща: качете XML файла в портала „Fatture e Corrispettivi“ на Agenzia delle Entrate или го пратете чрез посредника си. Собственикът може да включи изпращането през Invoicetronic в „Интеграции“.',
   'invoice.err.DATE_ORDER': 'Датата е преди последната издадена фактура тази година.',
   'invoice.err.FUTURE_DATE': 'Датата на фактурата не може да е в бъдещето.',
   'invoice.err.INVOICE_DATA': 'Липсват задължителни данни.',

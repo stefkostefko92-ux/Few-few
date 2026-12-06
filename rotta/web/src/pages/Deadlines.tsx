@@ -14,6 +14,8 @@ import {
 import { can, useSession } from '@/app/session';
 import { DeadlineDialog } from '@/deadlines/DeadlineDialog';
 import { OpenItems } from '@/payments/OpenItems';
+import { DueVouchers } from '@/pallets/DueVouchers';
+import { Settle } from '@/ui/Settle';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { matches } from '@/lib/search';
@@ -178,32 +180,35 @@ export function Deadlines() {
           </Button>
         )}
       </PageHeader>
-      <QueryState query={list} className="mb-4" />
-      {list.data && items.length === 0 ? (
-        <Panel>
-          {ofType.length > 0 ? (
-            <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
-          ) : (
-            <Empty icon="Schedule" text={t('dl.empty')} />
-          )}
-        </Panel>
-      ) : (
-        <div className="flex flex-col gap-6">
-          {groups
-            .filter(([, g]) => g.length > 0)
-            .map(([title, g]) => (
-              <Panel key={title} className="p-6">
-                <h2 className="mb-1 text-lg font-bold">{t(title)}</h2>
-                <ul className="divide-y divide-line">
-                  {g.map((d) => (
-                    <Row key={d.id} d={d} editable={editable} />
-                  ))}
-                </ul>
-              </Panel>
-            ))}
-        </div>
-      )}
-      {editable && <OpenItems />}
+      <Settle>
+        <QueryState query={list} className="mb-4" />
+        {list.data && items.length === 0 ? (
+          <Panel>
+            {ofType.length > 0 ? (
+              <Empty icon="Search" text={t('common.noMatches', { q: query.trim() })} />
+            ) : (
+              <Empty icon="Schedule" text={t('dl.empty')} />
+            )}
+          </Panel>
+        ) : (
+          <div className="flex flex-col gap-6">
+            {groups
+              .filter(([, g]) => g.length > 0)
+              .map(([title, g]) => (
+                <Panel key={title} className="p-6">
+                  <h2 className="mb-1 text-lg font-bold">{t(title)}</h2>
+                  <ul className="divide-y divide-line">
+                    {g.map((d) => (
+                      <Row key={d.id} d={d} editable={editable} />
+                    ))}
+                  </ul>
+                </Panel>
+              ))}
+          </div>
+        )}
+        <DueVouchers />
+        {editable && <OpenItems />}
+      </Settle>
       {adding && <DeadlineDialog onClose={() => setAdding(false)} />}
     </>
   );

@@ -1,5 +1,6 @@
 import { billingIt } from './billing.it';
 import { contractIt } from './contract.it';
+import { noticeIt } from './notice.it';
 import { deadlinesIt } from './deadlines.it';
 import { tachoIt } from './tacho.it';
 import { documentsIt } from './documents.it';
@@ -23,10 +24,19 @@ import { absencesIt } from './absences.it';
 import { trasferteIt } from './trasferte.it';
 import { maintenanceIt } from './maintenance.it';
 import { paymentsIt } from './payments.it';
+import { etaIt } from './eta.it';
+import { teleIt } from './telematics.it';
 import { masterIt } from './master.it';
 import { tripsIt } from './trips.it';
 import { teamIt } from './team.it';
 import { setupIt } from './setup.it';
+import { tariffsIt } from './tariffs.it';
+import { optimizeIt } from './optimize.it';
+import { palletsIt } from './pallets.it';
+import { fuelTollIt } from './fueltoll.it';
+import { integrationsIt } from './integrations.it';
+import { sdiIt } from './sdi.it';
+import { aiIt } from './ai.it';
 
 /** Italiano — la fonte delle chiavi: en e bg devono avere le stesse (verificato dal compilatore). */
 export const it = {
@@ -35,6 +45,9 @@ export const it = {
   'common.cancel': 'Annulla',
   'common.close': 'Chiudi',
   'common.loading': 'Caricamento…',
+  'common.pageFailed':
+    'Non è stato possibile caricare la pagina: probabilmente è uscita una nuova versione di Rotta. Ricarica per aggiornarla.',
+  'common.reload': 'Ricarica',
   'common.retry': 'Riprova',
   'common.add': 'Aggiungi',
   'common.edit': 'Modifica',
@@ -174,8 +187,16 @@ export const it = {
   ...tripsIt,
   ...teamIt,
   ...setupIt,
+  ...tariffsIt,
+  ...optimizeIt,
+  ...palletsIt,
+  ...fuelTollIt,
+  ...integrationsIt,
+  ...sdiIt,
+  ...aiIt,
   ...billingIt,
   ...contractIt,
+  ...noticeIt,
   ...deadlinesIt,
   ...tachoIt,
   ...documentsIt,
@@ -199,6 +220,8 @@ export const it = {
   ...trasferteIt,
   ...maintenanceIt,
   ...paymentsIt,
+  ...etaIt,
+  ...teleIt,
 } as const;
 
 export type MessageKey = keyof typeof it;

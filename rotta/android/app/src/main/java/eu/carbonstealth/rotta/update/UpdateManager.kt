@@ -53,6 +53,9 @@ interface ApkInstaller {
  * match the release, its versionCode must be the one announced, and its signer must be ours; anything else is
  * deleted, never installed. A file with the installed version would install, restart the app and ask again:
  * the driver would be stuck in that loop.
+ *
+ * `enabled = false` is the Google Play build: Play alone updates an app it distributes, so this one never asks our
+ * server, never downloads and never installs (android/SPEC inv. 41).
  */
 class UpdateManager(
     private val api: DriverApi,
@@ -60,6 +63,7 @@ class UpdateManager(
     private val currentCode: Int,
     private val check: ApkCheck,
     private val installer: ApkInstaller,
+    val enabled: Boolean = true,
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.None)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -68,6 +72,7 @@ class UpdateManager(
 
     /** At start and then every few hours while the app is used; the server is asked at most that often. */
     suspend fun checkIfDue(now: Long = System.currentTimeMillis()) {
+        if (!enabled) return
         if (now - checkedAt < CHECK_EVERY_MS) return
         checkedAt = now
         check()
@@ -75,6 +80,7 @@ class UpdateManager(
 
     /** The server's answer; null when it could not be asked (no network or an error) — the state stays as it was. */
     suspend fun check(): UpdateState? {
+        if (!enabled) return UpdateState.None
         val r = api.appLatest()
         if (r !is ApiResult.Ok) return null
         _state.value = UpdatePolicy.decide(currentCode, r.value.latest)
@@ -82,6 +88,7 @@ class UpdateManager(
     }
 
     suspend fun install(): InstallOutcome {
+        if (!enabled) return InstallOutcome.Nothing
         val release = when (val s = _state.value) {
             is UpdateState.Available -> s.release
             is UpdateState.Required -> s.release

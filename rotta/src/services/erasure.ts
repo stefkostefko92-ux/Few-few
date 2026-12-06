@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
 import type { AppConfig } from '../config.js';
 import { sha256Hex } from '../auth/crypto.js';
+import { startAcceptanceDeadline } from './acceptance.js';
 
 /**
  * Изтриване на фирма в края на договора (SPEC инв. 32; чл. 28(3)(g) GDPR). Изтрива всичко на фирмата —
@@ -33,6 +34,8 @@ export async function eraseCompany(
         tx.attachment.count({ where }),
       ]);
       const audit = await tx.auditLog.deleteMany({ where });
+      // Доказателствата за приемане на договора остават 5 години (условия т. 8.3, 9.2).
+      await startAcceptanceDeadline(tx, companyId, now);
       await tx.company.delete({ where: { id: companyId } });
       const users = await tx.user.deleteMany({
         where: { id: { in: userIds }, platformAdmin: false, memberships: { none: {} } },

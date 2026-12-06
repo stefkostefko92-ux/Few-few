@@ -123,11 +123,11 @@ class DriverApi(private val http: HttpCore, private val json: Json = RottaJson) 
 
     suspend fun history(): ApiResult<HistoryResponse> = authed(get("tracking/history"), decoder(HistoryResponse.serializer()))
 
-    suspend fun uploadImage(stopId: String, kind: String, bytes: ByteArray, mime: String): ApiResult<AttachmentResponse> =
-        authed(
-            post("attachments", bytes.toRequestBody(mime.toMediaType()), mapOf("stopId" to stopId, "kind" to kind)),
-            decoder(AttachmentResponse.serializer()),
-        )
+    /** [clientId] is the proof's own id: a repeated request (a retry after a cut connection) returns the same file. */
+    suspend fun uploadImage(stopId: String, kind: String, bytes: ByteArray, mime: String, clientId: String): ApiResult<AttachmentResponse> =
+        withAuth(post("attachments", bytes.toRequestBody(mime.toMediaType()), mapOf("stopId" to stopId, "kind" to kind, "clientId" to clientId))) {
+            http.executeUpload(it, decoder(AttachmentResponse.serializer()))
+        }
 
     suspend fun logout(): ApiResult<Unit> = authed(post("logout", empty)) { }
 

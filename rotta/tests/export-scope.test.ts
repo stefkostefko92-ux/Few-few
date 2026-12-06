@@ -8,7 +8,10 @@ import { readFileSync } from 'node:fs';
  */
 
 const schema = readFileSync(new URL('../prisma/schema.prisma', import.meta.url), 'utf8');
-const source = readFileSync(new URL('../src/services/export.ts', import.meta.url), 'utf8');
+// Износът е разделен: заявките са в export-snapshot.ts, логото и архивът — в export-store.ts.
+const source = ['export.ts', 'export-snapshot.ts', 'export-store.ts']
+  .map((f) => readFileSync(new URL(`../src/services/${f}`, import.meta.url), 'utf8'))
+  .join('\n');
 
 /** Изключени нарочно: тайни за достъп, технически записи или данни, които износът вече носи иначе. */
 const EXCLUDED: Record<string, string> = {
@@ -20,8 +23,16 @@ const EXCLUDED: Record<string, string> = {
   SyncOp: 'ключовете за идемпотентност на синхронизацията',
   InvoiceCounter: 'броячът се извежда от фактурите в износа',
   CommessaCounter: 'броячът се извежда от commesse в износа',
+  PalletVoucherCounter: 'броячът се извежда от ваучерите за палети в износа',
   SupportGrant: 'всеки достъп на поддръжката е в одита, който износът носи',
   Payment: 'абонаментът към доставчика, не данни от услугата; фактурите му клиентът вече има',
+};
+
+/** Влизат без тайното поле (т. 6.5 от условията): тайна за достъп в архива = превзет акаунт. */
+const SECRET_FIELDS: Record<string, string> = {
+  ApiKey: 'secretHash',
+  WebhookEndpoint: 'secretEnc',
+  SdiAccount: 'keyEnc',
 };
 
 /** Влизат чрез `include` на родителя. */
@@ -59,5 +70,14 @@ test('27/67: изключенията са истински модели на ф
       new RegExp(`db\\.${accessor(m)}\\.findMany`),
       `${m} е изключен, а е в износа`,
     );
+  }
+});
+
+test('67: моделите с тайни влизат без тайното поле', () => {
+  for (const [m, field] of Object.entries(SECRET_FIELDS)) {
+    const call = new RegExp(
+      `db\\.${accessor(m)}\\.findMany\\(\\{[^)]*omit: \\{ ${field}: true \\}`,
+    );
+    assert.match(source, call, `${m} се изнася без ${field}`);
   }
 });

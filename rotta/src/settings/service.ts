@@ -7,6 +7,8 @@ import { FcmPush } from '../push/fcm.js';
 import { NoopPush, type PushProvider } from '../push/provider.js';
 import type { GeocoderConfig } from '../routing/geocode.js';
 import { isInternalUrl } from '../routing/internal-url.js';
+import type { VertexSettings } from '../ai/vertex.js';
+import { envStatus } from './env-status.js';
 import {
   FirebaseValue,
   HAS_SECRET,
@@ -15,6 +17,7 @@ import {
   SETTING_KEYS,
   SmtpValue,
   VALUE_SCHEMAS,
+  VertexValue,
   type ServiceAccount,
   type SettingKey,
 } from './schema.js';
@@ -40,6 +43,8 @@ export interface Integrations {
   smtp: SmtpConfig | null;
   routing: RoutingSettings;
   firebase: FirebaseSettings | null;
+  /** Vertex AI за поръчките от документи (инв. 108) — само от панела. */
+  vertex: VertexSettings | null;
 }
 
 export type Source = 'panel' | 'env' | 'none';
@@ -87,6 +92,7 @@ export class Settings {
         geocoder: this.geocoderOf(byKey.get('opencage')) ?? this.config.routing.geocoder,
       },
       firebase: this.firebaseOf(byKey.get('firebase')) ?? (await this.envFirebase()),
+      vertex: this.vertexOf(byKey.get('vertex')),
     };
     this.cache = { at: now, value };
     return value;
@@ -126,7 +132,7 @@ export class Settings {
         })
       ).map((u) => [u.id, u.name]),
     );
-    const env = await this.envStatus();
+    const env = envStatus(this.config, await this.envFirebase());
     const out = {} as Record<SettingKey, SettingStatus>;
     for (const key of SETTING_KEYS) {
       const row = byKey.get(key);
@@ -159,7 +165,7 @@ export class Settings {
       const plain = secret?.trim() ? SECRET_SCHEMAS[key].safeParse(secret) : null;
       if (plain && !plain.success) throw new HttpError(400, 'BAD_SECRET');
       if (plain?.success) {
-        if (key === 'firebase') {
+        if (key === 'firebase' || key === 'vertex') {
           const sa = parseServiceAccount(plain.data);
           if (!sa) throw new HttpError(400, 'BAD_SERVICE_ACCOUNT');
           if (sa.project_id !== (value as { projectId?: string }).projectId) {
@@ -169,7 +175,7 @@ export class Settings {
         secretEnc = encryptSecret(plain.data, this.config.settingsKey, `setting:${key}`);
       } else if (before?.secretEnc) {
         secretEnc = before.secretEnc;
-        if (key === 'firebase') {
+        if (key === 'firebase' || key === 'vertex') {
           const sa = parseServiceAccount(this.open(key, before.secretEnc) ?? '');
           if (sa && sa.project_id !== (value as { projectId?: string }).projectId) {
             throw new HttpError(400, 'PROJECT_MISMATCH');
@@ -236,6 +242,14 @@ export class Settings {
     return { account, app: app.data };
   }
 
+  private vertexOf(row: Row | undefined): VertexSettings | null {
+    if (!row?.secretEnc) return null;
+    const v = VertexValue.safeParse(row.value);
+    const account = parseServiceAccount(this.open('vertex', row.secretEnc) ?? '');
+    if (!v.success || !account || account.project_id !== v.data.projectId) return null;
+    return { projectId: v.data.projectId, account };
+  }
+
   /** Файлът от средата се чете веднъж; без него — няма push. */
   private envFirebase(): Promise<FirebaseSettings | null> {
     const file = this.config.pushProvider === 'fcm' ? this.config.fcmServiceAccountFile : null;
@@ -251,40 +265,5 @@ export class Settings {
       })
       .catch(() => null);
     return this.fileAccount;
-  }
-
-  private async envStatus(): Promise<Record<SettingKey, SettingStatus>> {
-    const none: SettingStatus = {
-      source: 'none',
-      value: null,
-      secretSet: false,
-      updatedAt: null,
-      updatedBy: null,
-    };
-    const env = (value: Record<string, unknown>, secretSet: boolean): SettingStatus => ({
-      ...none,
-      source: 'env',
-      value,
-      secretSet,
-    });
-    const m = this.config.mail;
-    const fb = await this.envFirebase();
-    return {
-      smtp: m
-        ? env(
-            {
-              host: m.host,
-              port: m.port,
-              user: m.user,
-              fromEmail: m.from.email,
-              fromName: m.from.name,
-            },
-            true,
-          )
-        : none,
-      opencage: this.config.routing.geocoder ? env({}, true) : none,
-      osrm: this.config.routing.osrmUrl ? env({ url: this.config.routing.osrmUrl }, false) : none,
-      firebase: fb ? env({ projectId: fb.account.project_id }, true) : none,
-    };
   }
 }

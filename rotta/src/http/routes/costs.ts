@@ -4,6 +4,7 @@ import {
   COST_KINDS,
   marginCsv,
   marginReport,
+  type ImportedCost,
   type MaintenanceCost,
   type MarginTrip,
 } from '../../domain/margin.js';
@@ -13,6 +14,7 @@ import { isoDate } from '../../domain/worktime/time.js';
 import { contractAt } from '../../invoicing/fuel-quota.js';
 import { historyRow, historySelect } from '../../services/odometer.js';
 import { audit } from '../../services/audit.js';
+import { isModuleOn } from '../../services/modules.js';
 import { badRequest, HttpError, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, requireRole } from '../guards.js';
 import type { AppDeps } from '../deps.js';
@@ -206,7 +208,31 @@ export function costRoutes(deps: AppDeps): Router {
         ? { subject: 'VEHICLE', ...m.vehicle, costCents: m.costCents ?? 0 }
         : { subject: 'TRAILER', ...m.trailer!, costCents: m.costCents ?? 0 },
     );
-    const report = marginReport(input, maintenance);
+    // Картите за гориво и пътните такси (SPEC инв. 103) — само при включен модул.
+    const txOn = await isModuleOn(deps.db, companyId, 'FUEL_TOLL');
+    const txRows = txOn
+      ? await deps.db.vehicleTx.groupBy({
+          by: ['vehicleId', 'kind', 'product'],
+          where: { companyId, day: { gte: from, lte: to } },
+          _sum: { netCents: true, ml: true },
+        })
+      : [];
+    const plates = new Map(
+      (
+        await deps.db.vehicle.findMany({
+          where: { companyId, id: { in: [...new Set(txRows.map((x) => x.vehicleId))] } },
+          select: { id: true, plate: true },
+        })
+      ).map((v) => [v.id, v.plate]),
+    );
+    const imported: ImportedCost[] = txRows.map((x) => ({
+      vehicleId: x.vehicleId,
+      plate: plates.get(x.vehicleId) ?? '',
+      kind: x.kind,
+      netCents: x._sum.netCents ?? 0,
+      dieselMl: x.product === 'DIESEL' ? (x._sum.ml ?? 0) : 0,
+    }));
+    const report = marginReport(input, maintenance, imported);
     if (q.format === 'csv') {
       // CSV-то не може да каже „отрязано“ — по-голям период е грешка, не тихо непълен сбор (ревюто от 02.12.2026).
       if (trips.length > MAX_ROWS) throw badRequest('RANGE');

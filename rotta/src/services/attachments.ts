@@ -27,6 +27,8 @@ export interface StoreInput {
   createdByUserId?: string | null;
   /** Снимка към запис за сервиз (SPEC инв. 94) — тогава `stopId` е null. */
   maintenanceId?: string | null;
+  /** Идентификаторът от телефона (инв. 23): уникален по устройство. */
+  clientId?: string | null;
 }
 
 export async function storeImage(
@@ -59,6 +61,7 @@ export async function storeImage(
         sha256: sha256Hex(img.data),
         createdByDeviceId: input.createdByDeviceId ?? null,
         createdByUserId: input.createdByUserId ?? null,
+        clientId: input.clientId ?? null,
       },
     });
   } catch (e) {

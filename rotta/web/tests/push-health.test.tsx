@@ -20,7 +20,7 @@ const firebase = {
   updatedAt: '2026-12-02T10:00:00.000Z',
   updatedBy: 'Stefan',
 };
-const settings = { settings: { smtp: none, opencage: none, osrm: none, firebase } };
+const settings = { settings: { smtp: none, opencage: none, osrm: none, firebase, vertex: none } };
 const health = (over: Record<string, unknown> = {}) => ({
   enabled: true,
   appConfigured: true,

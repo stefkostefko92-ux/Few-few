@@ -1,8 +1,9 @@
 import { centsText } from './money.js';
 
 /**
- * Разходите и маржът по курс (SPEC инв. 72) и по камион със сервиза (инв. 94). Чиста логика: цели евроцентове,
- * без float; процентът е в промили (726 = 72,6 %), на км — центове, закръглени половината нагоре.
+ * Разходите и маржът по курс (SPEC инв. 72) и по камион със сервиза (инв. 94) и внесените карти за гориво и пътни
+ * такси (инв. 103). Чиста логика: цели евроцентове, без float; процентът е в промили (726 = 72,6 %), на км —
+ * центове, закръглени половината нагоре.
  */
 export const COST_KINDS = ['FUEL', 'TOLL', 'SUBCONTRACT', 'DRIVER', 'OTHER'] as const;
 export type CostKind = (typeof COST_KINDS)[number];
@@ -29,6 +30,16 @@ export interface MaintenanceCost {
   costCents: number;
 }
 
+/** Внесена транзакция от карта за гориво или пътна такса в периода (инв. 103). */
+export interface ImportedCost {
+  vehicleId: string;
+  plate: string;
+  kind: 'FUEL' | 'TOLL';
+  netCents: number;
+  /** Литрите дизел в милилитри (0 за друг продукт и за пътна такса). */
+  dieselMl: number;
+}
+
 export interface MarginRow {
   id: string;
   date: string;
@@ -50,7 +61,11 @@ function divRound(a: number, b: number): number {
   return sign * Math.floor((Math.abs(a) * 2 + b) / (2 * b));
 }
 
-export function marginReport(trips: MarginTrip[], maintenance: MaintenanceCost[] = []) {
+export function marginReport(
+  trips: MarginTrip[],
+  maintenance: MaintenanceCost[] = [],
+  imported: ImportedCost[] = [],
+) {
   const kept = trips.filter(
     (t) => !(t.status === 'CANCELLED' && t.priceCents === null && !t.costs.length),
   );
@@ -118,27 +133,36 @@ export function marginReport(trips: MarginTrip[], maintenance: MaintenanceCost[]
       marginCents: revenueCents - costCents,
     },
     byCustomer,
-    ...byVehicleOf(kept, rows, maintenance),
+    ...byVehicleOf(kept, rows, maintenance, imported),
   };
 }
 export type MarginReport = ReturnType<typeof marginReport>;
 
 /**
- * Маржът по камион: курсовете му, разходите им и сервизът в периода; камион само със сервиз също е ред. Курсовете
- * без камион са ред „—“. Ремаркетата — само разходът за сервиз.
+ * Маржът по камион: курсовете му, разходите им, сервизът и внесените карти и пътни такси в периода; камион само
+ * със сервиз или с внесени също е ред. Курсовете без камион са ред „—“. Ремаркетата — само разходът за сервиз.
+ * Ръчен разход по курс и внесен от същия вид → `overlap` (възможно двойно броене); нищо не се маха.
  */
-function byVehicleOf(kept: MarginTrip[], rows: MarginRow[], maintenance: MaintenanceCost[]) {
-  const vehicles = new Map<
-    string,
-    {
-      vehicleId: string | null;
-      plate: string;
-      trips: number;
-      revenueCents: number;
-      tripCostCents: number;
-      maintenanceCents: number;
-    }
-  >();
+function byVehicleOf(
+  kept: MarginTrip[],
+  rows: MarginRow[],
+  maintenance: MaintenanceCost[],
+  imported: ImportedCost[],
+) {
+  interface Acc {
+    vehicleId: string | null;
+    plate: string;
+    trips: number;
+    revenueCents: number;
+    tripCostCents: number;
+    maintenanceCents: number;
+    fuelCardCents: number;
+    tollCents: number;
+    dieselMl: number;
+    km: number;
+    manual: Set<CostKind>;
+  }
+  const vehicles = new Map<string, Acc>();
   const vehicle = (id: string | null, plate: string) => {
     const key = id ?? '';
     const v = vehicles.get(key) ?? {
@@ -148,6 +172,11 @@ function byVehicleOf(kept: MarginTrip[], rows: MarginRow[], maintenance: Mainten
       revenueCents: 0,
       tripCostCents: 0,
       maintenanceCents: 0,
+      fuelCardCents: 0,
+      tollCents: 0,
+      dieselMl: 0,
+      km: 0,
+      manual: new Set<CostKind>(),
     };
     vehicles.set(key, v);
     return v;
@@ -157,7 +186,15 @@ function byVehicleOf(kept: MarginTrip[], rows: MarginRow[], maintenance: Mainten
     v.trips += 1;
     v.revenueCents += t.priceCents ?? 0;
     v.tripCostCents += rows[i]!.totalCostCents;
+    if (t.km !== null && t.km > 0) v.km += t.km;
+    for (const c of t.costs) if (c.amountCents > 0) v.manual.add(c.kind);
   });
+  for (const x of imported) {
+    const v = vehicle(x.vehicleId, x.plate);
+    if (x.kind === 'FUEL') v.fuelCardCents += x.netCents;
+    else v.tollCents += x.netCents;
+    v.dieselMl += x.dieselMl;
+  }
   const trailers = new Map<
     string,
     { trailerId: string; plate: string; maintenanceCents: number }
@@ -174,7 +211,19 @@ function byVehicleOf(kept: MarginTrip[], rows: MarginRow[], maintenance: Mainten
   const byPlate = (a: { plate: string }, b: { plate: string }) => a.plate.localeCompare(b.plate);
   return {
     byVehicle: [...vehicles.values()]
-      .map((v) => ({ ...v, marginCents: v.revenueCents - v.tripCostCents - v.maintenanceCents }))
+      .map(({ manual, ...v }) => {
+        const km = Math.round(v.km);
+        return {
+          ...v,
+          km,
+          dieselMlPer100Km: km > 0 && v.dieselMl > 0 ? divRound(v.dieselMl * 100, km) : null,
+          overlap: (['FUEL', 'TOLL'] as const).filter(
+            (k) => manual.has(k) && (k === 'FUEL' ? v.fuelCardCents : v.tollCents) > 0,
+          ),
+          marginCents:
+            v.revenueCents - v.tripCostCents - v.maintenanceCents - v.fuelCardCents - v.tollCents,
+        };
+      })
       .sort((a, b) => b.marginCents - a.marginCents || byPlate(a, b)),
     trailers: [...trailers.values()].sort(
       (a, b) => b.maintenanceCents - a.maintenanceCents || byPlate(a, b),

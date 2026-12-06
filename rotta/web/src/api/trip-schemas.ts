@@ -1,3 +1,4 @@
+import { AdrBlock, PalletStopFields } from './cargo-schemas';
 import { z } from 'zod';
 
 /** Курсът, спирките и таблото „Oggi“ — отделени от schemas.ts заради размера (под 300 реда). */
@@ -39,6 +40,10 @@ export const BoardStop = z.object({
   delay: z
     .object({ reason: z.string(), note: z.string().nullable(), at: z.string(), etaAt: z.string() })
     .nullable(),
+  /** ETA от позициите, закръглено до 15 мин (SPEC инв. 107); липсва при стар сървър. */
+  eta: z.string().nullable().optional(),
+  /** Пристигането в зоната — само за ролите, които виждат позициите (инв. 107). */
+  nearAt: z.string().nullable().optional(),
 });
 export type BoardStop = z.infer<typeof BoardStop>;
 export const BoardTrip = z.object({
@@ -78,10 +83,13 @@ export const TripRow = z.object({
   durationS: z.number().optional(),
   /** Номерата на commesse в курса — планът назовава курс без референция по тях. */
   commesse: z.array(z.object({ number: z.number(), year: z.number() })).optional(),
+  /** Курс с опасни товари (SPEC инв. 101). */
+  adr: z.boolean().optional(),
   _count: z.object({ stops: z.number() }),
 });
 export type TripRow = z.infer<typeof TripRow>;
-export const TripList = z.object({ trips: z.array(TripRow) });
+/** `truncated`: periodo con più di 500 viaggi — il server manda i più recenti. */
+export const TripList = z.object({ trips: z.array(TripRow), truncated: z.boolean().optional() });
 
 export const Attachment = z.object({
   id,
@@ -152,6 +160,9 @@ export const Stop = z.object({
   /** Изискванията на мястото, метрите от пода в десети и видяната версия (SPEC инв. 86, без час). */
   needs: z.array(z.string()).optional(),
   loadingDm: z.number().nullable().optional(),
+  /** Палетите за размяна и върнатите на място (SPEC инв. 100). */
+  ...PalletStopFields,
+  palletsReturned: z.number().nullable().optional(),
   readVersion: z.number().nullable().optional(),
   version: z.number().optional(),
 });
@@ -161,6 +172,7 @@ export const TripDetail = z.object({
     trailer: Plate.nullable(),
     stops: z.array(Stop),
     commesse: z.array(TripCommessa).optional(),
+    adr: AdrBlock.nullable().optional(),
   }),
 });
 export type TripDetail = z.infer<typeof TripDetail>['trip'];

@@ -42,6 +42,7 @@ import eu.carbonstealth.rotta.ui.AppViewModel
 import eu.carbonstealth.rotta.ui.components.MapScreen
 import eu.carbonstealth.rotta.ui.home.CommesseContent
 import eu.carbonstealth.rotta.ui.home.DocumentsContent
+import eu.carbonstealth.rotta.ui.home.EndTripDialog
 import eu.carbonstealth.rotta.ui.home.StopsHomeContent
 import eu.carbonstealth.rotta.ui.home.Tab
 import eu.carbonstealth.rotta.ui.home.TabBar
@@ -49,6 +50,8 @@ import eu.carbonstealth.rotta.ui.home.TodayActions
 import eu.carbonstealth.rotta.ui.home.TodayUi
 import eu.carbonstealth.rotta.ui.theme.MapStop
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 
 fun mapStops(stops: List<StopView>): List<MapStop> {
@@ -142,8 +145,15 @@ fun HomeRoute(
             else -> openDisclosure(tripId)
         }
     }
-    val endTrip: (String) -> Unit = { localId ->
-        if (needsOdo(OdometerKind.END)) odoAsk = OdometerKind.END to { app.end(localId) } else app.end(localId)
+    // Ending is not undone from the phone: every „Fine viaggio“ (screen, options, notification) asks first.
+    var endAsk by rememberSaveable { mutableStateOf<String?>(null) }
+    val endTrip: (String) -> Unit = { localId -> endAsk = localId }
+    val askEnd by app.askEndTrip.collectAsStateWithLifecycle()
+    LaunchedEffect(askEnd) {
+        if (!askEnd) return@LaunchedEffect
+        app.askEndTrip.value = false
+        // After a cold start the run is read from the database a moment later; nothing running, nothing to ask.
+        withTimeoutOrNull(3_000) { app.session.first { it != null } }?.let { endAsk = it.localId }
     }
     val todayActions = TodayActions(
         openStop = openStop,
@@ -208,7 +218,7 @@ fun HomeRoute(
                 )
                 Tab.COMMESSE -> CommesseContent(upcoming, openTrips, openDeliveries)
                 Tab.HOURS -> eu.carbonstealth.rotta.ui.hours.HoursRoute(app)
-                Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name })
+                Tab.DOCUMENTS -> DocumentsContent(proofs, stops.associate { it.id to it.name }, openChat = openChat)
                 Tab.OPTIONS -> OptionsRoute(app, profile, session, identity?.companyName.orEmpty(), notificationsOn, endTrip, openHistory, openHoursInfo = {
                     app.hoursInfoRequested.value = true
                     tab = Tab.HOURS
@@ -222,6 +232,15 @@ fun HomeRoute(
         }
         TabBar(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 10.dp), hours = hoursOn)
         MessageOverlay(app)
+        endAsk?.let { localId ->
+            EndTripDialog(
+                onConfirm = {
+                    endAsk = null
+                    if (needsOdo(OdometerKind.END)) odoAsk = OdometerKind.END to { app.end(localId) } else app.end(localId)
+                },
+                onDismiss = { endAsk = null },
+            )
+        }
         odoAsk?.let { (kind, then) ->
             val t = trip
             OdometerDialog(

@@ -42,6 +42,9 @@ x-app-env: &app-env
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
   OSRM_URL: ${OSRM_URL:-}
   OPENCAGE_API_KEY: ${OPENCAGE_API_KEY:-}
+  # Таваните на „Commesse da documenti“ (SPEC инв. 108); празно — по подразбиране 100 на фирма и 2000 общо.
+  AI_ORDERS_DAILY_LIMIT: ${AI_ORDERS_DAILY_LIMIT:-}
+  AI_PLATFORM_DAILY_LIMIT: ${AI_PLATFORM_DAILY_LIMIT:-}
   APP_RELEASE_DIR: /app/releases
 
 services:

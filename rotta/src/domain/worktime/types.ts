@@ -37,6 +37,8 @@ export const DEFAULT_WORKTIME: WorktimeConfig = {
 /** Сигналите — само „indicativo“, без автоматично действие (чл. 1-bis D.Lgs. 152/1997). */
 export const WARNINGS = [
   'OPEN_SHIFT',
+  // Затворена смяна над 15 ч: броят се всички минути, офисът проверява късно натиснат „Fine turno“.
+  'LONG_SHIFT',
   'PUNCH_TACHO_MISMATCH',
   'NEGATIVE_ADJUSTED',
   'NO_BREAK_6H',

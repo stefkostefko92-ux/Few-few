@@ -4,7 +4,7 @@
  */
 export const REGISTRY_TEMPLATES = {
   drivers: 'nome;cognome;telefono;lingua\n',
-  vehicles: 'targa;descrizione\n',
+  vehicles: 'targa;descrizione;massa_kg;classe_euro\n',
   trailers: 'targa;descrizione\n',
   customers:
     'ragione_sociale;partita_iva;codice_fiscale;codice_sdi;pec;email;telefono;indirizzo;cap;citta;provincia;nazione\n',
@@ -12,7 +12,7 @@ export const REGISTRY_TEMPLATES = {
 
 export const REGISTRY_FIELDS = {
   drivers: ['firstName', 'lastName', 'phone', 'locale'],
-  vehicles: ['plate', 'description'],
+  vehicles: ['plate', 'description', 'massKg', 'euroClass'],
   trailers: ['plate', 'description'],
   customers: [
     'name',

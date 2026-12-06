@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthRange, romeMonth, shiftMonth } from '../src/domain/month.js';
+import { monthRange, romeInstant, romeMonth, shiftMonth } from '../src/domain/month.js';
+import { romeDate } from '../src/domain/deadlines.js';
 
 /** Календарният месец по Europe/Rome (SPEC инв. 78): границите са полунощ в Италия, не UTC. */
 
@@ -42,5 +43,27 @@ test('78, 91: границите на месеца при смяна на час
     const r = monthRange(m);
     assert.equal(r.from.toISOString(), from, `${m} от`);
     assert.equal(r.to.toISOString(), to, `${m} до`);
+  }
+});
+
+test('91: отместването на Рим е вярно за всеки час от 2026–2028 (и при повторно извикване от кеша)', () => {
+  const ref = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Rome',
+    timeZoneName: 'shortOffset',
+  });
+  const offsetMin = (at: Date): number => {
+    const name = ref.formatToParts(at).find((p) => p.type === 'timeZoneName')!.value;
+    return Number(/GMT\+(\d)/.exec(name)![1]) * 60;
+  };
+  for (const pass of [1, 2]) {
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2029, 0, 1); t += 3_600_000) {
+      const at = new Date(t);
+      const date = romeDate(at);
+      const minute = (((at.getUTCHours() * 60 + offsetMin(at)) % 1440) + 1440) % 1440;
+      // В нощта на есенната смяна стенният час 02:00–02:59 се среща два пъти; romeInstant дава втория (CET).
+      const back = romeInstant(date, minute);
+      const ambiguous = offsetMin(at) === 120 && offsetMin(new Date(t + 3_600_000)) === 60;
+      assert.equal(back.getTime(), ambiguous ? t + 3_600_000 : t, `${pass}: ${at.toISOString()}`);
+    }
   }
 });

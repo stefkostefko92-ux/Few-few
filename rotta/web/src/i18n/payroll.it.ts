@@ -45,6 +45,7 @@ export const payrollIt = {
   'pay.warnCount': '{n} segnalazioni',
   'pay.warnCount.one': '{n} segnalazione',
   'pay.warn.OPEN_SHIFT': 'Turno non chiuso',
+  'pay.warn.LONG_SHIFT': 'Turno oltre 15 ore: verifica l’orario di fine',
   'pay.warn.PUNCH_TACHO_MISMATCH': 'App e tachigrafo non coincidono',
   'pay.warn.NEGATIVE_ADJUSTED': 'Rettifica sotto zero',
   'pay.warn.NO_BREAK_6H': 'Più di 6 ore senza pausa',
@@ -53,6 +54,7 @@ export const payrollIt = {
   'pay.warn.WEEK_OVER_60': 'Oltre 60 ore nella settimana',
   'pay.warn.AVG_OVER_48': 'Media oltre 48 ore',
   'pay.warn.OVERTIME_YEAR_165': 'Oltre 165 ore di straordinario nell’anno',
+  'pay.warn.ABSENCE_WITH_WORK': 'Assenza per l’intera giornata e lavoro nello stesso giorno',
   'pay.drivers.title': 'Matricole e rapporto di lavoro',
   'pay.drivers.hint':
     'Nei file per le paghe entrano solo i dipendenti. La matricola è quella del consulente del lavoro.',
@@ -115,8 +117,9 @@ export const payrollIt = {
   'pay.set.intro':
     'Rileva le ore degli autisti dal tachigrafo e dalle timbrature dell’app, per il consulente del lavoro. È spento finché il titolare non lo attiva.',
   'pay.set.accept':
-    'Accetto la versione {v} dell’accordo sul trattamento dei dati (Allegato A), che descrive questi dati.',
+    'Accetto la versione {v} delle condizioni e dell’accordo sul trattamento dei dati (Allegato A), che descrive questi dati: vale da subito per tutto il servizio (art. 8.3).',
   'pay.set.readDpa': 'Leggi l’accordo (PDF)',
+  'pay.set.readConditions': 'Leggi le condizioni (PDF)',
   'pay.set.password': 'Password',
   'pay.set.totp': 'Codice di verifica (TOTP)',
   'pay.set.enable': 'Attiva Presenze',

@@ -9,6 +9,7 @@ import {
   paidAtOf,
   paymentStage,
   subcontractWarnings,
+  termsWarnings,
 } from '../src/domain/payments.js';
 
 /** Плащанията и подизпълнителите (SPEC инв. 95): чистата логика. */
@@ -36,14 +37,43 @@ test('95: падежът по условията — дни от датата и
     '2027-01-04',
   );
   assert.equal(
-    defaultDueDate('2026-12-05', { paymentDays: 60, paymentEndOfMonth: true }),
-    '2027-03-01',
-  );
-  assert.equal(
     defaultDueDate('2026-02-10', { paymentDays: 0, paymentEndOfMonth: true }),
     '2026-02-28',
   );
   assert.equal(defaultDueDate('2026-12-05', { paymentDays: null, paymentEndOfMonth: true }), null);
+});
+
+test('95: DFFM пада винаги в последния ден на месец — 30/60/90 са търговски месеци („fine mese successivo“)', () => {
+  const fm = (date: string, days: number) =>
+    defaultDueDate(date, { paymentDays: days, paymentEndOfMonth: true });
+  // Таблицата на Данъчника (05.12.2026): падежът никога не е „края на месеца + дни“ (02.03 за 31.01).
+  assert.equal(fm('2026-01-31', 30), '2026-02-28');
+  assert.equal(fm('2026-01-15', 30), '2026-02-28');
+  assert.equal(fm('2026-11-30', 30), '2026-12-31');
+  assert.equal(fm('2026-01-31', 60), '2026-03-31');
+  assert.equal(fm('2026-01-15', 60), '2026-03-31');
+  assert.equal(fm('2026-11-30', 60), '2027-01-31');
+  assert.equal(fm('2026-01-31', 90), '2026-04-30');
+  assert.equal(fm('2026-11-30', 90), '2027-02-28');
+  assert.equal(fm('2027-12-31', 60), '2028-02-29');
+  // Примерът от практиката: фактура от 26.05 — 30 gg → 30.06, 60 gg → 31.07, 120 gg → 30.09.
+  assert.equal(fm('2026-05-26', 30), '2026-06-30');
+  assert.equal(fm('2026-05-26', 60), '2026-07-31');
+  assert.equal(fm('2026-05-26', 120), '2026-09-30');
+  // Дни извън кратните на 30: датата + дните, после краят на онзи месец.
+  assert.equal(fm('2026-01-20', 45), '2026-03-31');
+  assert.equal(fm('2026-01-10', 15), '2026-01-31');
+});
+
+test('95: условията предупреждават, ако падежът може да мине 60 дни за някоя дата в годината', () => {
+  const w = (days: number, eom: boolean) =>
+    termsWarnings({ paymentDays: days, paymentEndOfMonth: eom });
+  assert.deepEqual(w(60, false), []);
+  assert.deepEqual(w(61, false), ['DUE_OVER_60']);
+  // 30 DFFM: най-лошото е фактура от 1-во число на 31-дневен месец, последван от 31-дневен (01.07 → 31.08 = 61).
+  assert.deepEqual(w(30, true), ['DUE_OVER_60']);
+  assert.deepEqual(w(15, true), []);
+  assert.deepEqual(w(60, true), ['DUE_OVER_60']);
 });
 
 test('95: над 60 дни от датата на фактурата → предупреждение (чл. 83-bis, ал. 12)', () => {

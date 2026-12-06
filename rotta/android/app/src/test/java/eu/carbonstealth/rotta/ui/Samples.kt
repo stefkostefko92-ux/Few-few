@@ -95,12 +95,19 @@ object Samples {
         routeReconstruction = true,
         accessPurposes = listOf("OPERATIONS", "CUSTOMER_CLAIM"),
         disciplinaryUse = false,
+        etaFromPositions = true,
+        arrivalDetection = true,
+        arrivalRadiusM = 300,
+        positionUseClause = "Accordo RSU 2026, art. 5",
         readReceipts = eu.carbonstealth.rotta.net.ReadReceiptsDto(noticeDate = "2026-12-01"),
+        telematicsPositions = true,
+        telematics = eu.carbonstealth.rotta.net.TelematicsDto("WEBFLEET"),
     )
 
     val proofs = listOf(
         ProofEntity("P1", "S1", "SIGNATURE", "p1.png", "image/png", at(6, 31), ProofEntity.SENT),
         ProofEntity("P2", "S1", "SCAN", "p2.jpg", "image/jpeg", at(6, 30), ProofEntity.SENT),
         ProofEntity("P3", "S2", "PHOTO", "p3.jpg", "image/jpeg", at(7, 52), ProofEntity.PENDING),
+        ProofEntity("P4", "S1", "PHOTO", "p4.jpg", "image/jpeg", at(7, 50), ProofEntity.REJECTED),
     )
 }

@@ -131,7 +131,7 @@ export const landingBg: LandingText = {
     items: [
       {
         q: 'Rotta праща ли фактурите към SdI?',
-        a: 'Не. Rotta прави XML файла FatturaPA от курсовете; качвате го сами в портала „Fatture e Corrispettivi“ на Agenzia delle Entrate или го пращате чрез посредника си.',
+        a: 'Да, ако го включите: с модула „Fatture elettroniche SdI“ Rotta праща издадената фактура през Invoicetronic, с ключа от вашия договор с тях, следи резултата и чете получените фактури. Без модула сваляте XML файла FatturaPA и го качвате в портала „Fatture e Corrispettivi“ или го давате на посредника си.',
       },
       {
         q: 'GPS-ът на шофьорите спазва ли правилата за дистанционен контрол?',

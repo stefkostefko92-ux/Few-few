@@ -148,6 +148,9 @@
     <string name="proof_pending">За изпращане</string>
     <string name="proof_sent">Изпратено</string>
     <string name="proof_rejected">Отхвърлено от сървъра</string>
+    <string name="proof_rejected_hint">Не стигна до офиса: файлът не беше валиден. Кажи на офиса.</string>
+    <string name="end_trip_confirm_title">Да приключа ли курса?</string>
+    <string name="end_trip_confirm_text">Позицията вече не се записва за този курс.</string>
     <string name="privacy_title">Позиция и поверителност</string>
     <string name="trip_state_running">На курс</string>
     <string name="trip_state_paused">Пауза</string>
@@ -185,6 +188,16 @@
     <string name="rule_disciplinary">Дисциплинарна употреба</string>
     <string name="rule_disciplinary_no">Не</string>
     <string name="rule_disciplinary_yes">Само за позициите, събрани след като информацията я предвижда; броят се записаните точки, не възстановеният път</string>
+    <string name="rule_eta">Очаквано пристигане на спирките</string>
+    <string name="rule_eta_on">Rotta изчислява часа на пристигане на спирките от последните ти позиции. Офисът го вижда; клиентът вижда само часа, закръглен нагоре до следващия четвърт час, никога позицията. Не се използва за работното ти време, командировките или дисциплинарни мерки.</string>
+    <string name="rule_eta_off">Изключено: позициите ти не се използват за изчисляване на часа на пристигане.</string>
+    <string name="rule_arrival">Пристигане близо до спирката</string>
+    <string name="rule_arrival_on">Когато някоя от позициите ти е на не повече от %1$d м от спирка, само тези в офиса, които виждат позициите, виждат, че си в зоната. Не се използва за работното ти време, командировките или дисциплинарни мерки.</string>
+    <string name="rule_arrival_off">Изключено: офисът не вижда кога наближаваш спирка.</string>
+    <string name="rule_position_clause">Предвидено в: %1$s.</string>
+    <string name="rule_telematics">Позиции от камиона</string>
+    <string name="rule_telematics_on">Докато сесията на курса е отворена и не си в почивка, Rotta може да чете позициите от уреда на камиона чрез %1$s: само номера на уреда, координатите и часа. Важат същите правила като за позициите от телефона.</string>
+    <string name="rule_telematics_off">Изключено: позициите идват само от телефона.</string>
     <string name="role_OWNER">собственикът</string>
     <string name="role_ADMIN">администраторите</string>
     <string name="role_MANAGER">мениджърите</string>
@@ -397,6 +410,15 @@
     <string name="info_title">Информация</string>
     <string name="info_version">Версия %1$s</string>
     <string name="info_check">Провери за обновявания</string>
+    <string name="info_play">Обновяванията идват от Google Play.</string>
+    <string name="lock_option_title">Заключване на приложението</string>
+    <string name="lock_option_text">Иска пръстов отпечатък, лице или ПИН на телефона, когато отвориш Rotta или се върнеш след 5 минути. GPS-ът на курса и изпращането на данни продължават.</string>
+    <string name="lock_turn_on">Включи заключването</string>
+    <string name="lock_turn_off">Изключи заключването</string>
+    <string name="lock_needs_screen_lock">За да го ползваш, първо сложи заключване на екрана на телефона.</string>
+    <string name="lock_title">Rotta е заключено</string>
+    <string name="lock_text">Отключи с пръстов отпечатък, лице или ПИН на телефона.</string>
+    <string name="lock_unlock">Отключи</string>
     <string name="info_uptodate">Това е последната версия.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

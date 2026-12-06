@@ -24,14 +24,21 @@ export interface FakeOsrm {
   url: string;
   seen: URL[];
   down: boolean;
+  /** Пуска се, преди фалшивият OSRM да отговори — за състезание по време на сметката. */
+  beforeAnswer: (() => Promise<void>) | null;
   close: () => Promise<void>;
 }
 
 export async function fakeOsrm(): Promise<FakeOsrm> {
-  const state = { seen: [] as URL[], down: false };
-  const server: Server = createServer((req, res) => {
+  const state: Pick<FakeOsrm, 'seen' | 'down' | 'beforeAnswer'> = {
+    seen: [],
+    down: false,
+    beforeAnswer: null,
+  };
+  const server: Server = createServer(async (req, res) => {
     const u = new URL(req.url ?? '/', 'http://x');
     state.seen.push(u);
+    if (state.beforeAnswer) await state.beforeAnswer();
     if (state.down) {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end('{}');
