@@ -92,7 +92,7 @@ CREATE INDEX "WebhookDelivery_companyId_idx" ON "WebhookDelivery"("companyId");
 CREATE INDEX "WebhookDelivery_createdAt_idx" ON "WebhookDelivery"("createdAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Commessa_companyId_externalId_key" ON "Commessa"("companyId", "externalId");
+CREATE UNIQUE INDEX "Commessa_companyId_customerId_externalId_key" ON "Commessa"("companyId", "customerId", "externalId");
 
 -- AddForeignKey
 ALTER TABLE "ApiKey" ADD CONSTRAINT "ApiKey_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;

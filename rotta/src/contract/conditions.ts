@@ -37,7 +37,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '1.5',
-    '«Contratto» indica il rapporto regolato da queste condizioni; «Periodo» il tempo pagato in anticipo con un piano.',
+    '«Contratto» indica il rapporto regolato da queste condizioni; «Periodo» il tempo pagato in anticipo con un piano. Il «titolare dell’account» è l’utente che nel servizio ha il ruolo «Titolare» e agisce per il Cliente; non coincide con il «Titolare» del trattamento, che è il Cliente.',
   );
 
   h('2. Prova gratuita');
@@ -119,7 +119,7 @@ export function conditions(c: Ctx): Block[] {
   );
   p(
     '6.5',
-    'Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, commesse e contratti di trasporto, prove di consegna e file, posizioni registrate, messaggi, controlli pre-partenza e segnalazioni degli autisti, scadenze, file e attività della carta del conducente (gli originali nella cartella tacho/), fatture (anche i file XML nella cartella fatture/) e relativi incassi, costi dei viaggi, subvettori e loro fatture, rifornimenti delle carte carburante e transiti dei pedaggi importati, interventi di manutenzione, tariffe e loro regole, buoni pallet emessi e ricevuti con resi, richieste di restituzione, pagamenti e annullamenti, valori di mercato dei pallet, funzioni facoltative attivate con la versione accettata, chiavi API (senza il segreto) e indirizzi dei webhook (senza il segreto di firma), rilevazione dell’orario (timbrature, rettifiche, mesi chiusi e confermati), assenze, trasferte e loro rettifiche, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, hash e segreti delle chiavi API, segreti di firma dei webhook, chiavi di cifratura e token di accesso (art. 26 Reg. (UE) 2023/2854). Non è incluso lo storico degli invii dei webhook, registro tecnico conservato 30 giorni i cui eventi riguardano viaggi e fermate già inclusi.',
+    'Dati esportabili: anagrafiche (autisti, mezzi, rimorchi, clienti), viaggi e fermate, commesse e contratti di trasporto, prove di consegna e file, posizioni registrate, messaggi, controlli pre-partenza e segnalazioni degli autisti, scadenze, file e attività della carta del conducente (gli originali nella cartella tacho/), fatture (anche i file XML nella cartella fatture/) e relativi incassi, costi dei viaggi, subvettori e loro fatture, rifornimenti delle carte carburante e transiti dei pedaggi importati, interventi di manutenzione, tariffe e loro regole, buoni pallet emessi e ricevuti con resi, richieste di restituzione, pagamenti e annullamenti, valori di mercato dei pallet, funzioni facoltative attivate con la versione accettata, chiavi API (senza il segreto) e indirizzi dei webhook (senza il segreto di firma), invii dei webhook degli ultimi 30 giorni (evento, contenuto inviato, esito e tipo di errore), rilevazione dell’orario (timbrature, rettifiche, mesi chiusi e confermati), assenze, trasferte e loro rettifiche, registro di audit. Formato: archivio tar.gz con il file data.json (JSON, UTF-8, una sezione per ogni tipo di dato) e i file in formato WebP; il marchio dell’azienda come brand/logo.webp. Esclusi: hash delle password, segreti TOTP, hash e segreti delle chiavi API, segreti di firma dei webhook, chiavi di cifratura e token di accesso (art. 25, par. 2, lett. f Reg. (UE) 2023/2854).',
   );
   p(
     '6.6',

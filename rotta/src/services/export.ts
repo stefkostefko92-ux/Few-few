@@ -1,11 +1,6 @@
-import { mkdir, rename, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
 import type { AppConfig } from '../config.js';
-import { encryptFile } from '../auth/crypto.js';
-import { buildTarGz, type TarFile } from '../export/tar.js';
-import { exportFiles } from './export-files.js';
-import { exportPath } from './export-store.js';
+import { writeExportArchive } from './export-store.js';
 import { kindOf, protocolOf } from '../payroll/absences.js';
 import { audit } from './audit.js';
 
@@ -79,6 +74,7 @@ export async function buildExport(
       vehicleTxs,
       apiKeys,
       webhookEndpoints,
+      webhookDeliveries,
     ] = await db.$transaction(
       [
         db.company.findUniqueOrThrow({ where: { id: companyId } }),
@@ -182,6 +178,8 @@ export async function buildExport(
           orderBy: { createdAt: 'asc' },
           omit: { secretEnc: true },
         }),
+        // Изпращанията на уебхуците за 30-те дни, в които се пазят (Data Act, чл. 2, т. 38): тайна в тях няма.
+        db.webhookDelivery.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -247,18 +245,13 @@ export async function buildExport(
       vehicleTxs,
       apiKeys,
       webhookEndpoints,
+      webhookDeliveries,
     };
-    const files: TarFile[] = [{ name: 'data.json', data: Buffer.from(json(data), 'utf8') }];
-    const logo = await db.companyLogo.findUnique({ where: { companyId } });
-    if (logo) files.push({ name: 'brand/logo.webp', data: Buffer.from(logo.data) });
-    files.push(...(await exportFiles(config, { attachments, invoices, tachoFiles })));
-    const gz = buildTarGz(files);
-    const path = exportPath(config.mediaDir, companyId, exportId);
-    await mkdir(join(config.mediaDir, 'exports', companyId), { recursive: true, mode: 0o700 });
-    await writeFile(`${path}.tmp`, encryptFile(gz, config.mediaKey, companyId, exportId), {
-      mode: 0o600,
+    await writeExportArchive(db, config, { companyId, exportId }, json(data), {
+      attachments,
+      invoices,
+      tachoFiles,
     });
-    await rename(`${path}.tmp`, path);
 
     await db.$transaction(async (tx) => {
       await tx.exportJob.update({

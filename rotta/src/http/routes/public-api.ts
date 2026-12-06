@@ -6,7 +6,7 @@ import { isUniqueViolation } from '../../db-errors.js';
 import { audit } from '../../services/audit.js';
 import { commessaInclude, commessaStopRows, reserveNumbers } from '../../services/commesse.js';
 import { renderPod } from '../../services/pod.js';
-import { HttpError, badRequest, conflict, notFound, parse, uuidParam } from '../errors.js';
+import { HttpError, badRequest, notFound, parse, uuidParam } from '../errors.js';
 import { nowOf, type AppDeps } from '../deps.js';
 import {
   apiAccessLog,
@@ -153,23 +153,27 @@ export function publicApiRoutes(deps: AppDeps): Router {
     const body = parse(OrderBody, req.body);
     checkCommessa(body);
     const c = key.customerId;
+    // Ключ за един клиент: само за него, спирки без друг клиент и без цена — цената определя превозвачът.
     if (
       c &&
-      (body.customerId !== c || body.stops.some((s) => s.customerId && s.customerId !== c))
+      (body.customerId !== c ||
+        body.stops.some((s) => s.customerId && s.customerId !== c) ||
+        (body.priceCents ?? null) !== null)
     ) {
       throw customerScope();
     }
+    // Спирка без клиент получава клиента на ключа: така той я вижда и в курс на друг възложител (инв. 73).
+    const stops = c ? body.stops.map((s) => ({ ...s, customerId: s.customerId ?? c })) : body.stops;
     const replay = async (): Promise<boolean> => {
       if (!body.externalId) return false;
+      // externalId е уникален за клиента: системите на двама клиенти номерират поотделно.
       const found = await deps.db.commessa.findFirst({
-        where: { companyId, externalId: body.externalId },
+        where: { companyId, customerId: body.customerId, externalId: body.externalId },
         include: commessaInclude,
       });
       if (!found) return false;
-      // Номерът е зает от поръчка на друг клиент: нищо за нея не излиза към този ключ.
-      if (c && found.customerId !== c) throw conflict('EXTERNAL_ID');
       res.setHeader('Idempotent-Replayed', 'true');
-      res.json({ order: apiOrderView(found) });
+      res.json({ order: apiOrderView(found, c) });
       return true;
     };
     if (await replay()) return;
@@ -178,8 +182,8 @@ export function publicApiRoutes(deps: AppDeps): Router {
       .$transaction(async (tx) => {
         await assertCommessaCustomers(tx, companyId, body);
         const number = await reserveNumbers(tx, companyId, year, 1);
-        const { stops, ...fields } = body;
-        const c = await tx.commessa.create({
+        const { stops: _stops, ...fields } = body;
+        const row = await tx.commessa.create({
           data: {
             ...fields,
             companyId,
@@ -194,13 +198,13 @@ export function publicApiRoutes(deps: AppDeps): Router {
           companyId,
           action: 'commessa.create',
           entity: 'Commessa',
-          entityId: c.id,
+          entityId: row.id,
           meta: { stops: stops.length, apiKeyId: key.id },
         });
-        return c;
+        return row;
       })
       .catch((e: unknown) => {
-        // Два едновременни повтора: уникалното (фирма, externalId) пуска само първия.
+        // Два едновременни повтора: уникалното (фирма, клиент, externalId) пуска само първия.
         if (body.externalId && isUniqueViolation(e)) return null;
         throw e;
       });
@@ -209,7 +213,7 @@ export function publicApiRoutes(deps: AppDeps): Router {
       throw notFound();
     }
     commesseChanged(deps, companyId);
-    res.status(201).json({ order: apiOrderView(made) });
+    res.status(201).json({ order: apiOrderView(made, c) });
   });
 
   r.get('/orders/:id', requireScope('orders:write'), async (req, res) => {
@@ -223,7 +227,7 @@ export function publicApiRoutes(deps: AppDeps): Router {
       include: commessaInclude,
     });
     if (!order) throw notFound();
-    res.json({ order: apiOrderView(order) });
+    res.json({ order: apiOrderView(order, key.customerId) });
   });
 
   return r;

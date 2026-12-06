@@ -39,6 +39,9 @@ const WORDS: Record<
     instruction: string;
     workers: string;
     deliveryLog: string;
+    citation: string;
+    holder: string;
+    podScope: string;
   }
 > = {
   it: {
@@ -60,7 +63,11 @@ const WORDS: Record<
       'Una chiave o un indirizzo limitati a un cliente ricevono solo ciò che quel cliente vede nel suo portale',
     instruction: 'art. 28, par. 3, secondo comma',
     workers: 'art. 1-bis D.Lgs. 152/1997',
-    deliveryLog: 'lo storico degli invii dei webhook',
+    deliveryLog:
+      'invii dei webhook degli ultimi 30 giorni (evento, contenuto inviato, esito e tipo di errore)',
+    citation: '(art. 25, par. 2, lett. f Reg. (UE) 2023/2854)',
+    holder: 'Il «titolare dell’account» è l’utente che nel servizio ha il ruolo «Titolare»',
+    podScope: 'anche se il destinatario è un altro cliente',
   },
   en: {
     purpose:
@@ -80,7 +87,11 @@ const WORDS: Record<
       'A key or an address limited to one customer receives only what that customer sees in its portal',
     instruction: 'art. 28(3), second subparagraph',
     workers: 'art. 1-bis of Legislative Decree 152/1997',
-    deliveryLog: 'the history of webhook deliveries',
+    deliveryLog:
+      'webhook deliveries of the last 30 days (event, content sent, outcome and type of error)',
+    citation: '(art. 25(2)(f) of Regulation (EU) 2023/2854)',
+    holder: 'The “account holder” is the user who has the “Owner” role in the service',
+    podScope: 'even when the recipient is another customer',
   },
   bg: {
     purpose:
@@ -100,7 +111,11 @@ const WORDS: Record<
       'Ключ или адрес, ограничени до един клиент, получават само това, което този клиент вижда в портала си',
     instruction: 'чл. 28, пар. 3, втора алинея',
     workers: 'чл. 1-bis от Законодателен декрет 152/1997',
-    deliveryLog: 'историята на изпращанията на уебхуците',
+    deliveryLog:
+      'изпращанията на уебхуците за последните 30 дни (събитие, изпратено съдържание, резултат и вид на грешката)',
+    citation: '(чл. 25, пар. 2, буква е) от Регламент (ЕС) 2023/2854)',
+    holder: '„Титулярят на акаунта“ е потребителят, който в услугата има ролята „Собственик“',
+    podScope: 'дори когато получателят е друг клиент',
   },
 };
 
@@ -126,8 +141,16 @@ for (const l of LANGS) {
     assert.ok(all.includes(w.workers), `${l}: шофьорите и свързаните системи (чл. 3)`);
     assert.ok(
       cond.includes(w.deliveryLog),
-      `${l}: дневникът на изпращанията — изрично извън износа`,
+      `${l}: изпращанията за 30 дни са в износа (чл. 2, т. 38)`,
     );
+    assert.ok(cond.includes(w.citation), `${l}: изключенията — по чл. 25, пар. 2, буква е)`);
+    assert.doesNotMatch(
+      cond,
+      /(art\.|чл\.) 26/,
+      `${l}: чл. 26 е задължението за информация, не изключение`,
+    );
+    assert.ok(cond.includes(w.holder), `${l}: „титулярят на акаунта“ е определен (т. 1.5)`);
+    assert.ok(all.includes(w.podScope), `${l}: POD-ът на чужд получател в курс на клиента`);
   });
 }
 

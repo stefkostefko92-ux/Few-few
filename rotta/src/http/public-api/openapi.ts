@@ -42,7 +42,8 @@ export const openApiDocument = {
       `ambiti: ${API_SCOPES.join(', ')}. Webhook: ${WEBHOOK_EVENTS.join(', ')} — ` +
       'firma Rotta-Signature: t=<secondi>,v1=HMAC-SHA256(segreto, "t.corpo"). ' +
       'Una chiave o un webhook per un solo cliente vede quello che vede il suo portale: i viaggi che ha ' +
-      'commissionato, le fermate di cui è cliente, senza targa; gli ordini solo per sé.',
+      'commissionato, le fermate di cui è cliente, senza targa; gli ordini solo per sé e senza prezzo. ' +
+      'L’externalId è unico per cliente.',
   },
   servers: [{ url: '/api/public/v1' }],
   security: [{ bearer: [] }],
@@ -141,11 +142,9 @@ export const openApiDocument = {
           '404': err('Cliente non trovato'),
           ...common,
           '403': err(
-            'Ambito mancante (SCOPE) o cliente diverso da quello della chiave (CUSTOMER_SCOPE)',
+            'Ambito mancante (SCOPE), oppure cliente diverso da quello della chiave o prezzo indicato con una chiave per un solo cliente (CUSTOMER_SCOPE)',
           ),
-          '409': err(
-            'Modulo API disattivato (MODULE_OFF) o externalId già usato per un altro cliente (EXTERNAL_ID)',
-          ),
+          '409': err('Modulo API disattivato (MODULE_OFF)'),
         },
       },
     },

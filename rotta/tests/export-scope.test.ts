@@ -8,7 +8,10 @@ import { readFileSync } from 'node:fs';
  */
 
 const schema = readFileSync(new URL('../prisma/schema.prisma', import.meta.url), 'utf8');
-const source = readFileSync(new URL('../src/services/export.ts', import.meta.url), 'utf8');
+// Износът е разделен: данните са в export.ts, логото и архивът — в export-store.ts.
+const source = ['export.ts', 'export-store.ts']
+  .map((f) => readFileSync(new URL(`../src/services/${f}`, import.meta.url), 'utf8'))
+  .join('\n');
 
 /** Изключени нарочно: тайни за достъп, технически записи или данни, които износът вече носи иначе. */
 const EXCLUDED: Record<string, string> = {
@@ -23,8 +26,6 @@ const EXCLUDED: Record<string, string> = {
   PalletVoucherCounter: 'броячът се извежда от ваучерите за палети в износа',
   SupportGrant: 'всеки достъп на поддръжката е в одита, който износът носи',
   Payment: 'абонаментът към доставчика, не данни от услугата; фактурите му клиентът вече има',
-  WebhookDelivery:
-    'технически дневник на доставките за 30 дни; събитията в него са курсовете и спирките, които износът носи',
 };
 
 /** Влизат чрез `include` на родителя. */

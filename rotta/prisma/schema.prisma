@@ -1478,7 +1478,7 @@ model Commessa {
   tripStops Stop[]
 
   @@unique([companyId, year, number])
-  @@unique([companyId, externalId])
+  @@unique([companyId, customerId, externalId])
   @@index([companyId, status, loadDate])
   @@index([tripId])
   @@index([customerId])

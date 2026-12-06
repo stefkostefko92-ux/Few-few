@@ -44,7 +44,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '1.5',
-    '“Contract” means the relationship governed by these terms; “Period” means the time paid in advance under a plan.',
+    '“Contract” means the relationship governed by these terms; “Period” means the time paid in advance under a plan. The “account holder” is the user who has the “Owner” role in the service and acts for the Customer; it is not the “Controller” of the processing, which is the Customer.',
   );
 
   h('2. Free trial');
@@ -126,7 +126,7 @@ export function conditionsEn(): Block[] {
   );
   p(
     '6.5',
-    'Exportable data: master data (drivers, vehicles, trailers, customers), trips and stops, orders (commesse) and transport contracts, proofs of delivery and files, recorded positions, messages, pre-departure checks and driver reports, deadlines, driver card files and activities (the originals in the tacho/ folder), invoices (including the XML files in the fatture/ folder) and their payments, trip costs, subcontracted carriers and their invoices, imported fuel card refuellings and toll transits, maintenance work, tariffs and their rules, pallet vouchers issued and received with returns, return requests, payments and cancellations, pallet market values, optional features turned on with the accepted version, API keys (without the secret) and webhook addresses (without the signing secret), working time records (clock-ins, corrections, closed and confirmed months), absences, business trips (trasferte) and their corrections, audit log. Format: tar.gz archive with the data.json file (JSON, UTF-8, one section per data type) and files in WebP format; the company logo as brand/logo.webp. Excluded: password hashes, TOTP secrets, API key hashes and secrets, webhook signing secrets, encryption keys and access tokens (art. 26 of Regulation (EU) 2023/2854). Not included: the history of webhook deliveries, a technical log kept for 30 days whose events concern trips and stops that are already included.',
+    'Exportable data: master data (drivers, vehicles, trailers, customers), trips and stops, orders (commesse) and transport contracts, proofs of delivery and files, recorded positions, messages, pre-departure checks and driver reports, deadlines, driver card files and activities (the originals in the tacho/ folder), invoices (including the XML files in the fatture/ folder) and their payments, trip costs, subcontracted carriers and their invoices, imported fuel card refuellings and toll transits, maintenance work, tariffs and their rules, pallet vouchers issued and received with returns, return requests, payments and cancellations, pallet market values, optional features turned on with the accepted version, API keys (without the secret) and webhook addresses (without the signing secret), webhook deliveries of the last 30 days (event, content sent, outcome and type of error), working time records (clock-ins, corrections, closed and confirmed months), absences, business trips (trasferte) and their corrections, audit log. Format: tar.gz archive with the data.json file (JSON, UTF-8, one section per data type) and files in WebP format; the company logo as brand/logo.webp. Excluded: password hashes, TOTP secrets, API key hashes and secrets, webhook signing secrets, encryption keys and access tokens (art. 25(2)(f) of Regulation (EU) 2023/2854).',
   );
   p(
     '6.6',

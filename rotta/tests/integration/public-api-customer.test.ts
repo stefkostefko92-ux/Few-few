@@ -150,7 +150,7 @@ describe('публичното API: ключ и уебхук за един кл�
     ]);
   });
 
-  test('104: orders — only for itself (403 CUSTOMER_SCOPE otherwise); another customer’s order → 404; its externalId → 409', async () => {
+  test('104: orders — only for itself (403 CUSTOMER_SCOPE otherwise); another customer’s order → 404; externalId is per customer', async () => {
     const wrong = await api(h, 'POST', '/orders', key.token, orderBody(other));
     assert.equal(wrong.status, 403);
     assert.equal(wrong.json.error, 'CUSTOMER_SCOPE');
@@ -169,10 +169,56 @@ describe('публичното API: ключ и уебхук за един кл�
     assert.equal(theirs.status, 201);
     const id = (theirs.json.order as { id: string }).id;
     assert.equal((await api(h, 'GET', `/orders/${id}`, key.token)).status, 404);
-    const taken = await api(h, 'POST', '/orders', key.token, orderBody(mine, 'ALTRO-1'));
-    assert.equal(taken.status, 409);
-    assert.equal(taken.json.error, 'EXTERNAL_ID');
-    assert.ok(!JSON.stringify(taken.json).includes(id), 'nothing about the other order leaks');
+    const same = await api(h, 'POST', '/orders', key.token, orderBody(mine, 'ALTRO-1'));
+    assert.equal(same.status, 201, 'the two customers number their orders separately');
+    assert.notEqual((same.json.order as { id: string }).id, id);
+    assert.ok(!JSON.stringify(same.json).includes(id), 'nothing about the other order leaks');
+    const again = await api(h, 'POST', '/orders', key.token, orderBody(mine, 'ALTRO-1'));
+    assert.equal(again.status, 200);
+    assert.equal(again.headers.get('idempotent-replayed'), 'true');
+  });
+
+  test('104: a customer key sets no price; its stops get its customer; the office’s stops and notes stay hidden', async () => {
+    const priced = await api(h, 'POST', '/orders', key.token, {
+      ...orderBody(mine),
+      priceCents: 1,
+    });
+    assert.equal(priced.status, 403);
+    assert.equal(priced.json.error, 'CUSTOMER_SCOPE');
+    const made = await api(h, 'POST', '/orders', key.token, {
+      ...orderBody(mine, 'MIO-NOTE'),
+      priceCents: null,
+    });
+    assert.equal(made.status, 201, JSON.stringify(made.json));
+    const id = (made.json.order as { id: string }).id;
+    const rows = await h.db.commessaStop.findMany({ where: { commessaId: id } });
+    assert.deepEqual(
+      rows.map((r) => r.customerId),
+      [mine, mine],
+      'visible to it even in a trip ordered by someone else',
+    );
+    await h.db.commessa.update({ where: { id }, data: { notes: 'interna: cliente lento' } });
+    await h.db.commessaStop.create({
+      data: {
+        companyId: A.id,
+        commessaId: id,
+        seq: 3,
+        kind: 'DELIVERY',
+        customerId: other,
+        name: 'Altro destinatario',
+        address: 'Via Altra 9',
+        city: 'Parma',
+      },
+    });
+    const got = await api(h, 'GET', `/orders/${id}`, key.token);
+    assert.equal(got.status, 200);
+    const order = got.json.order as { notes: unknown; stops: { name: string }[] };
+    assert.equal(order.notes, null, 'the note belongs to the office');
+    assert.deepEqual(
+      order.stops.map((x) => x.name),
+      ['Magazzino', 'Negozio'],
+    );
+    assert.ok(!JSON.stringify(got.json).includes('Altro destinatario'));
   });
 
   test('105: a webhook for one customer gets only the events its portal would show', async () => {

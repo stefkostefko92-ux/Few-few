@@ -77,9 +77,13 @@ export function apiTripView(t: ApiTripRow, scope: string | null = null) {
 
 type CommessaRow = Prisma.CommessaGetPayload<{ include: typeof commessaInclude }>;
 
-/** Поръчката, както я е пратил клиентът, със състоянието ѝ и курса, ако е планирана — без шофьора и камиона. */
-export function apiOrderView(c: CommessaRow) {
+/**
+ * Поръчката, както я е пратил клиентът, със състоянието ѝ и курса, ако е планирана — без шофьора и камиона.
+ * Ключ за един клиент (`scope`) не вижда спирките на друг клиент, които офисът е добавил, нито бележката на офиса.
+ */
+export function apiOrderView(c: CommessaRow, scope: string | null = null) {
   const v = commessaView(c);
+  const stops = scope ? v.stops.filter((s) => !s.customerId || s.customerId === scope) : v.stops;
   return {
     id: v.id,
     code: v.code,
@@ -90,8 +94,8 @@ export function apiOrderView(c: CommessaRow) {
     loadDate: v.loadDate.toISOString().slice(0, 10),
     deliveryDate: v.deliveryDate?.toISOString().slice(0, 10) ?? null,
     priceCents: v.priceCents,
-    notes: v.notes,
-    stops: v.stops.map((s) => ({
+    notes: scope ? null : v.notes,
+    stops: stops.map((s) => ({
       seq: s.seq,
       kind: s.kind,
       name: s.name,
