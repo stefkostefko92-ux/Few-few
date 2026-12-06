@@ -61,3 +61,15 @@ test('OSRM само на вътрешен адрес (SPEC инв. 83): публ
   for (const url of ['https://router.project-osrm.org', 'http://93.184.216.34:5000'])
     assert.throws(() => loadConfig({ ...env, OSRM_URL: url }), url);
 });
+
+test('таваните на AI (инв. 108) стигат до контейнера: compose ги подава, празното е по подразбиране', async () => {
+  const { readFileSync } = await import('node:fs');
+  const compose = readFileSync(new URL('../docker-compose.yml', import.meta.url), 'utf8');
+  for (const k of ['AI_ORDERS_DAILY_LIMIT', 'AI_PLATFORM_DAILY_LIMIT']) {
+    assert.match(compose, new RegExp(`^  ${k}: \\$\\{${k}:-\\}$`, 'm'), k);
+  }
+  const c = loadConfig({ ...env, AI_ORDERS_DAILY_LIMIT: '', AI_PLATFORM_DAILY_LIMIT: '' });
+  assert.equal(c.aiOrdersDailyLimit, 100);
+  assert.equal(c.aiPlatformDailyLimit, 2000);
+  assert.equal(loadConfig({ ...env, AI_PLATFORM_DAILY_LIMIT: '500' }).aiPlatformDailyLimit, 500);
+});

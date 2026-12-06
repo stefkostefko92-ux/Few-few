@@ -124,7 +124,7 @@ export const billingBg: Record<keyof typeof billingIt, string> = {
   'master.pay.refund': 'Отбележи връщане',
   'master.pay.refundTitle': 'Връщане — {name}',
   'master.pay.refundWhat':
-    'Парите се връщат от Revolut Business. Тук само се отбелязва; за периода решавате с удължаването на фирмата.',
+    'Парите се връщат от Revolut Business. Тук се отбелязва веднъж, със сумата; за периода решавате с удължаването на фирмата. Ако фактурата е издадена, следва кредитно известие (чл. 115 ЗДДС).',
   'master.pay.review.ORDER_MISMATCH': 'Друга сума или reference в Revolut',
   'master.pay.review.CLOSING': 'Фирмата се закрива',
   'master.pay.review.NO_COMPANY': 'Фирмата е изтрита',
@@ -148,4 +148,18 @@ export const billingBg: Record<keyof typeof billingIt, string> = {
   'master.pay.noDisputes': 'Няма спорове.',
   'master.pay.respondBy': 'отговор до {at}',
   'master.pay.err.NOT_PAID': 'Това плащане не е платено.',
+  'master.pay.refundAmount': 'Върната сума в евро, с ДДС',
+  'master.pay.refundAmountHint':
+    'Празно = цялата сума ({total}). Частичното връщане (т. 7.1, б. b и т. 8.2 от условията) е делът на неизползваните дни.',
+  'master.pay.refunded': 'върнати {amount}',
+  'master.pay.toCreditNote': 'Кредитни известия за издаване',
+  'master.pay.toCreditNoteWhat':
+    'Връщане по вече фактурирано плащане: кредитното известие се издава до 5 дни (чл. 115 ЗДДС). Тук срокът тече от отбелязването на връщането; дали тече от отказа, потвърждава счетоводителят.',
+  'master.pay.creditNote': 'Отбележи известие',
+  'master.pay.creditNoteTitle': 'Кредитно известие — {name}',
+  'master.pay.creditNoteNumber': 'Номер на известието',
+  'master.pay.creditNoteDate': 'Дата на известието',
+  'master.pay.creditNoteData': 'Върнати {amount}, от тях ДДС {vat}. Фактура {invoice}.',
+  'master.pay.creditNoteShort': 'Известие {number} · {at}',
+  'master.pay.err.REFUND_TOO_HIGH': 'Сумата е над платеното.',
 };

@@ -20,6 +20,8 @@ export const noticeEn: Record<keyof typeof noticeIt, string> = {
   'notice.err.NO_OWNER': 'no active account holder',
   'notice.err.SEND_FAILED': 'sending failed',
   'notice.resend': 'Send again',
+  'notice.later': 'Sent late: for them the new version applies from a later date',
+  'notice.laterItem': '{company} — {email}: from {date}',
   'notice.resent': 'Retrying: emails already sent do not go out again.',
   'notice.done': 'The notice for version {version} has already been sent.',
   'notice.e.NOTICE_TOO_SOON': 'The date must be at least 30 days from today.',

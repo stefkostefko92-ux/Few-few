@@ -11,19 +11,16 @@ import {
 } from '../../billing/revolut.js';
 import { audit } from '../../services/audit.js';
 import { Reauth } from '../../settings/schema.js';
-import { badRequest, conflict, HttpError, notFound, parse, uuidParam } from '../errors.js';
+import { badRequest, HttpError, notFound, parse, uuidParam } from '../errors.js';
 import { officeOf, requirePlatformAdmin } from '../guards.js';
 import { builtInTerms } from './legal.js';
 import { nowOf, type AppDeps } from '../deps.js';
 
 /**
  * Плащанията от мастър панела (SPEC инв. 66): настройката на Revolut (с повторен вход; ключът се проверява,
- * webhook-ът се регистрира сам), плановете, плащанията с „Da fatturare“ и споровете. Ключът и тайната на
+ * webhook-ът се регистрира сам) и плановете; плащанията и споровете са в master-payments.ts. Ключът и тайната на
  * webhook-а не излизат в отговор, лог или одит.
  */
-
-const INVOICE_DAYS = 5;
-const DAY = 86_400_000;
 
 const ConfigBody = z
   .strictObject({
@@ -39,18 +36,6 @@ const PlanBody = z.strictObject({
   priceCents: z.number().int().min(100).max(10_000_000),
 });
 const PlanPatch = z.strictObject({ active: z.boolean() });
-
-const InvoiceBody = z.strictObject({
-  invoiceNumber: z.string().trim().min(1).max(40),
-  invoiceDate: z.iso.date(),
-});
-const RefundBody = z
-  .strictObject({ reason: z.string().trim().min(3).max(200) })
-  .extend(Reauth.shape);
-
-/** Парите са дошли: платено, или за проверка след прочетена платена поръчка (не „непрочетено“). */
-const moneyIn = (p: { status: string; reviewReason: string | null }) =>
-  p.status === 'COMPLETED' || (p.status === 'TO_REVIEW' && p.reviewReason !== 'UNREAD');
 
 const webhookUrl = (publicUrl: string) => `${publicUrl}/api/revolut/webhook`;
 
@@ -227,101 +212,6 @@ export function masterBillingRoutes(deps: AppDeps): Router {
       return p;
     });
     res.json({ plan });
-  });
-
-  r.get('/master/billing/payments', async (_req, res) => {
-    const rows = await deps.db.payment.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 500,
-      omit: { createdById: true },
-    });
-    res.json({
-      payments: rows.map((p) => ({
-        ...p,
-        // Фактурата — до 5 дни от плащането (чл. 113, ал. 4 ЗДДС).
-        // Срокът тече от получаването на парите — и за платено, което е за проверка.
-        invoiceDue:
-          moneyIn(p) && p.completedAt && !p.invoicedAt
-            ? new Date(p.completedAt.getTime() + INVOICE_DAYS * DAY)
-            : null,
-      })),
-    });
-  });
-
-  r.post('/master/billing/payments/:id/invoice', async (req, res) => {
-    const id = uuidParam(req);
-    const body = parse(InvoiceBody, req.body);
-    const o = officeOf(res);
-    const now = nowOf(deps);
-    await deps.db.$transaction(async (tx) => {
-      const p = await tx.payment.findUnique({
-        where: { id },
-        select: { status: true, reviewReason: true, companyId: true },
-      });
-      if (!p) throw notFound();
-      if (!moneyIn(p) && p.status !== 'REFUNDED') throw conflict('NOT_PAID');
-      await tx.payment.update({
-        where: { id },
-        data: {
-          invoiceNumber: body.invoiceNumber,
-          invoiceDate: new Date(`${body.invoiceDate}T00:00:00Z`),
-          invoicedAt: now,
-        },
-      });
-      await audit(tx, {
-        companyId: p.companyId,
-        action: 'master.billing.invoice',
-        entity: 'Payment',
-        entityId: id,
-        actorUserId: o.userId,
-        meta: { invoiceNumber: body.invoiceNumber, invoiceDate: body.invoiceDate },
-      });
-    });
-    res.json({ ok: true });
-  });
-
-  /** Връщането на парите е в Revolut; тук се отбелязва. Периодът се решава с удължаването (инв. 65). */
-  r.post('/master/billing/payments/:id/refunded', async (req, res) => {
-    const id = uuidParam(req);
-    const { reason, password, totpCode } = parse(RefundBody, req.body);
-    const o = officeOf(res);
-    const now = nowOf(deps);
-    await requireReauth(deps.db, deps.config.totpKey, o.userId, password, totpCode, now);
-    await deps.db.$transaction(async (tx) => {
-      const p = await tx.payment.findUnique({ where: { id }, select: { companyId: true } });
-      if (!p) throw notFound();
-      const done = await tx.payment.updateMany({
-        // Парите са дошли: платено, или за проверка след прочетена платена поръчка (не „непрочетено“).
-        where: {
-          id,
-          OR: [{ status: 'COMPLETED' }, { status: 'TO_REVIEW', reviewReason: { not: 'UNREAD' } }],
-        },
-        data: { status: 'REFUNDED', refundedAt: now },
-      });
-      if (done.count !== 1) throw conflict('NOT_PAID');
-      await audit(tx, {
-        companyId: p.companyId,
-        action: 'master.billing.refunded',
-        entity: 'Payment',
-        entityId: id,
-        actorUserId: o.userId,
-        meta: { reason },
-      });
-    });
-    res.json({ ok: true });
-  });
-
-  r.get('/master/billing/disputes', async (_req, res) => {
-    const rows = await deps.db.dispute.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-      include: {
-        payment: {
-          select: { id: true, companyName: true, totalCents: true, revolutOrderId: true },
-        },
-      },
-    });
-    res.json({ disputes: rows });
   });
 
   return r;

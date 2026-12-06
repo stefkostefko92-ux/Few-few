@@ -5,6 +5,7 @@ import { CONTRACT_CHANGES, NOTICE_LANGS } from '../src/contract/changes.js';
 import { CONTRACT_VERSION, contractDocument, type Block } from '../src/contract/document.js';
 import { contractNoticeMail, formatNoticeDate } from '../src/contract/notice-mail.js';
 import { CONTRACT_TRANSLATIONS } from '../src/landing/legal/contract.js';
+import { recipientEffectiveOn } from '../src/services/contract-notice.js';
 
 /** Известието за нова версия на договора (условия т. 8.2; SPEC инв. 110). */
 
@@ -97,4 +98,12 @@ test('110: датата е календарна (без часова зона) �
   assert.equal(formatNoticeDate('2027-03-01', 'it'), '1 marzo 2027');
   assert.equal(formatNoticeDate('2027-03-01', 'en'), '1 March 2027');
   assert.equal(formatNoticeDate('2027-03-01', 'bg'), '1 март 2027 г.');
+});
+
+test('110: датата за получателя — поне 30 дни от изпращането в Рим, иначе тази на известието', () => {
+  // 23:30 UTC на 30.11 е вече 1.12 в Рим.
+  const sent = new Date('2026-11-30T23:30:00Z');
+  assert.equal(recipientEffectiveOn('2027-01-15', sent), '2027-01-15');
+  assert.equal(recipientEffectiveOn('2026-12-20', sent), '2026-12-31');
+  assert.equal(recipientEffectiveOn('2026-12-31', sent), '2026-12-31');
 });

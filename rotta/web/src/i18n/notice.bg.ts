@@ -20,6 +20,8 @@ export const noticeBg: Record<keyof typeof noticeIt, string> = {
   'notice.err.NO_OWNER': 'няма активен титуляр',
   'notice.err.SEND_FAILED': 'неуспешно пращане',
   'notice.resend': 'Прати пак',
+  'notice.later': 'Пратени със закъснение: за тях новата версия важи от по-късна дата',
+  'notice.laterItem': '{company} — {email}: от {date}',
   'notice.resent': 'Нов опит: вече пратените писма не тръгват пак.',
   'notice.done': 'За версия {version} известието вече е пратено.',
   'notice.e.NOTICE_TOO_SOON': 'Датата трябва да е поне 30 дни от днес.',

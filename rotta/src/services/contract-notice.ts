@@ -2,12 +2,14 @@ import type { PrismaClient } from '@prisma/client';
 import { ARCHIVED_CONTRACTS } from '../contract/archive/index.js';
 import { CONTRACT_CHANGES, NOTICE_LANGS, type NoticeLang } from '../contract/changes.js';
 import { contractNoticeMail } from '../contract/notice-mail.js';
+import { addDays, romeDate } from '../domain/deadlines.js';
 import type { SendMail } from '../mail/send.js';
 
 /**
  * Известието за нова версия на договора (условия т. 8.2; SPEC инв. 110): писмо до всеки активен OWNER на всяка
  * фирма, на езика му, и доказателство за изпращането (т. 9.2). Изпратеното не се праща втори път; грешките се
- * записват и задачата пада, за да опита пак.
+ * записват и задачата пада, за да опита пак. Всеки получател има своите 30 дни: писмо, тръгнало късно, носи
+ * по-късна дата на влизане в сила.
  */
 
 export const NOTICE_MIN_DAYS = 30;
@@ -24,8 +26,14 @@ const langOf = (locale: string): NoticeLang =>
 export const archivedVersion = (v: string | null | undefined): string | null =>
   v && v in ARCHIVED_CONTRACTS ? v : null;
 
+/** Датата за получателя: не по-рано от 30 дни след изпращането (т. 8.2), а и не преди тази на известието. */
+export function recipientEffectiveOn(noticeOn: string, sentAt: Date): string {
+  const earliest = addDays(romeDate(sentAt), NOTICE_MIN_DAYS);
+  return earliest > noticeOn ? earliest : noticeOn;
+}
+
 export async function sendContractNotice(
-  deps: { db: PrismaClient; publicUrl: string; send: SendMail },
+  deps: { db: PrismaClient; publicUrl: string; send: SendMail; now?: () => Date },
   noticeId: string,
 ): Promise<{ sent: number; failed: number }> {
   const notice = await deps.db.contractNotice.findUnique({ where: { id: noticeId } });
@@ -71,13 +79,14 @@ export async function sendContractNotice(
     for (const { user } of c.memberships) {
       if (sentTo.has(`${c.id}:${user.id}`)) continue;
       const lang = langOf(user.locale);
+      const effectiveOn = recipientEffectiveOn(notice.effectiveOn, deps.now?.() ?? new Date());
       const mail = contractNoticeMail({
         lang,
         name: user.name,
         companyName,
         version: notice.version,
         previousVersion: archivedVersion(notice.previousVersion),
-        effectiveOn: notice.effectiveOn,
+        effectiveOn,
         publicUrl: deps.publicUrl,
         changes: changes[lang],
       });
@@ -94,7 +103,7 @@ export async function sendContractNotice(
         ok = false;
       }
       const result = ok
-        ? { sentAt: new Date(), error: null }
+        ? { sentAt: new Date(), error: null, effectiveOn }
         : { sentAt: null, error: 'SEND_FAILED' };
       await deps.db.contractNoticeDelivery.upsert({
         where: { noticeId_companyRef_userRef: key },
@@ -118,6 +127,8 @@ export interface NoticeSummary {
   createdAt: Date;
   counts: { sent: number; pending: number; failed: number };
   failed: { companyName: string; email: string | null; error: string }[];
+  /** Изпратени късно: тяхната дата е след тази на известието. */
+  later: { companyName: string; email: string | null; effectiveOn: string }[];
 }
 
 /** Известията за мастър панела: броят изпратени, чакащи (без ред още) и с грешка, и редовете с грешка. */
@@ -127,7 +138,7 @@ export async function noticeSummaries(db: PrismaClient): Promise<NoticeSummary[]
     take: 20,
     include: {
       deliveries: {
-        select: { companyName: true, email: true, sentAt: true, error: true },
+        select: { companyName: true, email: true, sentAt: true, error: true, effectiveOn: true },
         orderBy: { companyName: 'asc' },
       },
     },
@@ -155,6 +166,9 @@ export async function noticeSummaries(db: PrismaClient): Promise<NoticeSummary[]
         email: d.email,
         error: d.error ?? 'SEND_FAILED',
       })),
+      later: n.deliveries
+        .filter((d) => d.sentAt && d.effectiveOn && d.effectiveOn > n.effectiveOn)
+        .map((d) => ({ companyName: d.companyName, email: d.email, effectiveOn: d.effectiveOn! })),
     };
   });
 }

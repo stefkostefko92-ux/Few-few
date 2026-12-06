@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/api/client';
-import { useBillingConfig, useSaveTerms, type Terms } from '@/api/billing';
+import type { Terms } from '@/api/billing';
+import { useBillingConfig, useSaveTerms } from '@/api/master-billing';
 import type { Reauth } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
 import { Button } from '@/ui/Button';

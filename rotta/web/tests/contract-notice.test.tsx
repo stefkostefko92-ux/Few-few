@@ -28,6 +28,7 @@ const NOTICE = {
     { companyName: 'Trasporti Senza Titolare', email: null, error: 'NO_OWNER' },
     { companyName: 'Autotrasporti Neri', email: 'neri@example.invalid', error: 'SEND_FAILED' },
   ],
+  later: [],
 };
 const list = (notices: object[]) => ({
   status: 200,
@@ -110,4 +111,33 @@ test('110: the sent notice lists what did not leave and sends it again', async (
   await confirm('123456');
   expect(await screen.findByText(/Nuovo tentativo in corso/)).toBeVisible();
   expect(server.calls.some((c) => c.key === 'POST /master/contract-notices/n1/resend')).toBe(true);
+});
+
+test('110: a mail sent late shows its own, later date', async () => {
+  mockServer({
+    'GET /master/contract-notices': () =>
+      list([
+        {
+          ...NOTICE,
+          failed: [],
+          later: [
+            {
+              companyName: 'Autotrasporti Neri',
+              email: 'neri@example.invalid',
+              effectiveOn: '2027-01-25',
+            },
+          ],
+        },
+      ]),
+  });
+  render();
+  expect(
+    await screen.findByText(
+      'Inviate in ritardo: per loro la nuova versione vale da una data successiva',
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByText('Autotrasporti Neri — neri@example.invalid: dal 25 gennaio 2027'),
+  ).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Invia di nuovo' })).toBeNull();
 });

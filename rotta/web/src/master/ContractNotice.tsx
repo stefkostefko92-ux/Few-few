@@ -36,6 +36,22 @@ function Sent({ n, onResend }: { n: ContractNotice; onResend: (id: string) => vo
     <li className="rounded-lg border border-line p-4">
       <p className="font-semibold">{t('notice.item', { version: n.version, date })}</p>
       <p className="num text-[13px] text-ink-3">{t('notice.counts', n.counts)}</p>
+      {n.later.length > 0 && (
+        <>
+          <p className="mt-2 text-[13px] font-semibold">{t('notice.later')}</p>
+          <ul className="num text-[13px]">
+            {n.later.map((l, i) => (
+              <li key={`${l.companyName}-${i}`}>
+                {t('notice.laterItem', {
+                  company: l.companyName,
+                  email: l.email ?? '—',
+                  date: dayLabel(l.effectiveOn, tag, { weekday: undefined, year: 'numeric' }),
+                })}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {n.failed.length > 0 && (
         <>
           <p className="mt-2 text-[13px] font-semibold">{t('notice.failed')}</p>

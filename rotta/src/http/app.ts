@@ -44,6 +44,7 @@ import { masterCompanyRoutes } from './routes/master-companies.js';
 import { inviteRoutes } from './routes/invite.js';
 import { billingRoutes } from './routes/billing.js';
 import { masterBillingRoutes } from './routes/master-billing.js';
+import { masterPaymentRoutes } from './routes/master-payments.js';
 import { masterContractRoutes } from './routes/master-contracts.js';
 import { masterTermsRoutes } from './routes/master-terms.js';
 import { deadlineRoutes } from './routes/deadlines.js';
@@ -261,6 +262,7 @@ export function createApp(input: AppDeps): express.Express {
   office.use(masterReleaseRoutes(deps));
   office.use(masterCompanyRoutes(deps));
   office.use(masterBillingRoutes(deps));
+  office.use(masterPaymentRoutes(deps));
   office.use(masterContractRoutes(deps));
   office.use(masterTermsRoutes(deps));
   office.use(masterFuelRoutes(deps));

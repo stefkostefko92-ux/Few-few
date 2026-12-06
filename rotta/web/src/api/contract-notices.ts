@@ -19,6 +19,10 @@ const Notice = z.object({
       error: z.enum(['NO_OWNER', 'SEND_FAILED']),
     }),
   ),
+  /** Пратените по-късно: за тях версията важи от по-късна дата — 30 дни от пращането (т. 8.2). */
+  later: z.array(
+    z.object({ companyName: z.string(), email: z.string().nullable(), effectiveOn: z.string() }),
+  ),
 });
 export type ContractNotice = z.infer<typeof Notice>;
 

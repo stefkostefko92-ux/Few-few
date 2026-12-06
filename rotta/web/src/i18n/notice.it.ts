@@ -18,6 +18,8 @@ export const noticeIt = {
   'notice.err.NO_OWNER': 'nessun titolare attivo',
   'notice.err.SEND_FAILED': 'invio non riuscito',
   'notice.resend': 'Invia di nuovo',
+  'notice.later': 'Inviate in ritardo: per loro la nuova versione vale da una data successiva',
+  'notice.laterItem': '{company} — {email}: dal {date}',
   'notice.resent': 'Nuovo tentativo in corso: le email già inviate non partono di nuovo.',
   'notice.done': 'Per la versione {version} l’avviso è già stato inviato.',
   'notice.e.NOTICE_TOO_SOON': 'La data deve essere almeno 30 giorni da oggi.',

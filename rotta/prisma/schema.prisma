@@ -300,44 +300,51 @@ model SubscriptionPlan {
 
 /// Плащане на план (SPEC инв. 66). Сумите са смятани на сървъра; правата — само след прочетената поръчка.
 model Payment {
-  id             String            @id @default(uuid()) @db.Uuid
-  companyId      String?           @db.Uuid
-  company        Company?          @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  id               String            @id @default(uuid()) @db.Uuid
+  companyId        String?           @db.Uuid
+  company          Company?          @relation(fields: [companyId], references: [id], onDelete: SetNull)
   /// Данните за фактурата остават и след изтриването на фирмата (счетоводство, 10 години).
-  companyName    String
-  planId         String?           @db.Uuid
-  plan           SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
-  maxDrivers     Int?
-  months         Int
-  netCents       Int
-  vatCents       Int
-  totalCents     Int
-  vatRegime      VatRegime
-  vatNumber      String
-  billingName    String
-  billingAddress String
-  viesName       String?
-  viesAddress    String?
-  viesRequestId  String?
-  viesCheckedAt  DateTime?
-  environment    RevolutEnv
-  revolutOrderId String?           @unique
-  status         PaymentStatus     @default(PENDING)
-  reviewReason   String?
-  periodFrom     DateTime?
-  periodTo       DateTime?
-  createdAt      DateTime          @default(now())
-  createdById    String?           @db.Uuid
-  completedAt    DateTime?
-  invoiceNumber  String?
-  invoiceDate    DateTime?
-  invoicedAt     DateTime?
-  refundedAt     DateTime?
+  companyName      String
+  planId           String?           @db.Uuid
+  plan             SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  maxDrivers       Int?
+  months           Int
+  netCents         Int
+  vatCents         Int
+  totalCents       Int
+  vatRegime        VatRegime
+  vatNumber        String
+  billingName      String
+  billingAddress   String
+  viesName         String?
+  viesAddress      String?
+  viesRequestId    String?
+  viesCheckedAt    DateTime?
+  environment      RevolutEnv
+  revolutOrderId   String?           @unique
+  status           PaymentStatus     @default(PENDING)
+  reviewReason     String?
+  periodFrom       DateTime?
+  periodTo         DateTime?
+  createdAt        DateTime          @default(now())
+  createdById      String?           @db.Uuid
+  completedAt      DateTime?
+  invoiceNumber    String?
+  invoiceDate      DateTime?
+  invoicedAt       DateTime?
+  refundedAt       DateTime?
+  /// Върнатото (евроцентове, с ДДС) и ДДС частта му — пишат се веднъж при връщането (SPEC инв. 66).
+  refundedCents    Int?
+  refundedVatCents Int?
+  /// Кредитното известие по връщането (чл. 115 ЗДДС) — издава се извън Rotta, тук се отбелязва.
+  creditNoteNumber String?
+  creditNoteDate   DateTime?
+  creditNotedAt    DateTime?
   /// Последният опит на сверката да прочете поръчката — подредбата, за да не остават едни и същи начело.
-  checkedAt      DateTime?
+  checkedAt        DateTime?
   /// Версията на условията, приети при поръчката.
-  termsVersion   String?
-  disputes       Dispute[]
+  termsVersion     String?
+  disputes         Dispute[]
 
   @@index([planId])
   @@index([companyId, createdAt])
@@ -2260,6 +2267,9 @@ model ContractNoticeDelivery {
   userRef     String?        @db.Uuid
   email       String?
   sentAt      DateTime?
+  /// Денят на влизане в сила за този получател (Рим, YYYY-MM-DD): по-късният от датата на известието и деня на
+  /// изпращане + 30 (т. 8.2). Пише се при изпращането.
+  effectiveOn String?
   /// `SEND_FAILED` или `NO_OWNER`; изчиства се при изпращане.
   error       String?
   purgeAt     DateTime?

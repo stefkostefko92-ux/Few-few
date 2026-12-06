@@ -126,7 +126,7 @@ export const billingEn: Record<keyof typeof billingIt, string> = {
   'master.pay.refund': 'Mark as refunded',
   'master.pay.refundTitle': 'Refund — {name}',
   'master.pay.refundWhat':
-    'The refund is made in Revolut Business. Here you record it; decide the period with the company extension.',
+    'The refund is made in Revolut Business. Here you record it once, with the amount; decide the period with the company extension. If the invoice was issued, a credit note follows (Art. 115 ZDDS).',
   'master.pay.review.ORDER_MISMATCH': 'Different amount or reference in Revolut',
   'master.pay.review.CLOSING': 'Company closing',
   'master.pay.review.NO_COMPANY': 'Company deleted',
@@ -150,4 +150,18 @@ export const billingEn: Record<keyof typeof billingIt, string> = {
   'master.pay.noDisputes': 'No disputes.',
   'master.pay.respondBy': 'answer by {at}',
   'master.pay.err.NOT_PAID': 'This payment is not paid.',
+  'master.pay.refundAmount': 'Refunded amount in euro, VAT included',
+  'master.pay.refundAmountHint':
+    'Empty = the whole amount ({total}). A partial refund (cl. 7.1 b and 8.2 of the terms) is the share of unused days.',
+  'master.pay.refunded': 'refunded {amount}',
+  'master.pay.toCreditNote': 'Credit notes to issue',
+  'master.pay.toCreditNoteWhat':
+    'A refund on an invoiced payment: the credit note is due within 5 days (Art. 115 ZDDS). Here the term runs from recording the refund; whether it runs from the withdrawal, your accountant confirms.',
+  'master.pay.creditNote': 'Mark credit note',
+  'master.pay.creditNoteTitle': 'Credit note — {name}',
+  'master.pay.creditNoteNumber': 'Credit note number',
+  'master.pay.creditNoteDate': 'Credit note date',
+  'master.pay.creditNoteData': 'Refunded {amount}, of which VAT {vat}. Invoice {invoice}.',
+  'master.pay.creditNoteShort': 'Credit note {number} · {at}',
+  'master.pay.err.REFUND_TOO_HIGH': 'The amount exceeds what was paid.',
 };
