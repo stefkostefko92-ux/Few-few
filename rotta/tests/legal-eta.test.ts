@@ -170,5 +170,8 @@ test('107: информацията към шофьорите и DPIA покри
   assert.match(info, /entro un'ora/);
   assert.match(dpia, /VIEWER compreso, vedono l'orario stimato arrotondato/);
   assert.match(dpia, /\| Arrivo in zona consultato senza motivo \|/);
-  assert.match(dpia, /salvo i sistemi collegati con la funzione «API e webhook»/);
+  assert.match(
+    dpia,
+    /e i sistemi collegati con la funzione «API e webhook», che sceglie il Titolare/,
+  );
 });

@@ -29,6 +29,8 @@ interface Words {
   session: string;
   reads: string;
   discarded: string;
+  /** Правният Разбирач M3: отговорът носи повече, отколкото се ползва — казано е. */
+  whole: string;
   same: string;
   notSub: string;
   never: string;
@@ -47,7 +49,9 @@ const WORDS: Record<Lang, Words> = {
       'Autisti, tramite il dispositivo telematico del mezzo, se il Titolare attiva la funzione «Telematica del veicolo»:',
     session: 'solo mentre l’autista ha aperto la sessione del viaggio nell’app e non è in pausa',
     reads: 'solo il numero del dispositivo, le coordinate e l’ora',
-    discarded: 'sono scartate senza essere salvate',
+    discarded:
+      'scarta tutto il resto, comprese le posizioni dei dispositivi senza una sessione aperta, senza salvarlo né scriverlo nei log',
+    whole: 'la risposta del fornitore può comprendere tutti i dispositivi dell’account',
     same: 'come le posizioni del telefono',
     notSub: 'il fornitore di telematica non è sub-responsabile del Responsabile',
     never: 'non scrive nulla nel sistema del fornitore',
@@ -65,7 +69,9 @@ const WORDS: Record<Lang, Words> = {
       'Drivers, through the vehicle’s telematics device, if the Controller enables the “Telematica del veicolo” function:',
     session: 'only while the driver has opened the trip session in the app and is not on a break',
     reads: 'only the device number, the coordinates and the time',
-    discarded: 'are discarded without being saved',
+    discarded:
+      'discards everything else, including the positions of devices without an open session, without saving it or writing it to the logs',
+    whole: 'the provider’s response may include all devices in the account',
     same: 'like the positions from the phone',
     notSub: 'the telematics provider is not a sub-processor of the Processor',
     never: 'writes nothing in the provider’s system',
@@ -83,7 +89,9 @@ const WORDS: Record<Lang, Words> = {
       'Шофьорите, чрез телематичния уред на превозното средство, ако Администраторът включи функцията „Telematica del veicolo“:',
     session: 'само докато шофьорът е отворил сесията на курса в приложението и не е в почивка',
     reads: 'само номера на уреда, координатите и часа',
-    discarded: 'се изхвърлят, без да се записват',
+    discarded:
+      'изхвърля всичко останало, включително позициите на уредите без отворена сесия, без да го записва или да го пише в дневниците',
+    whole: 'отговорът на доставчика може да включва всички уреди в акаунта',
     same: 'както позициите от телефона',
     notSub: 'доставчикът на телематика не е подизпълнител на Обработващия',
     never: 'не записва нищо в системата на доставчика',
@@ -107,6 +115,7 @@ for (const l of LANGS) {
     assert.ok(all.includes(w.session), `${l}: само в отворена сесия, без почивка`);
     assert.ok(all.includes(w.reads), `${l}: от доставчика — само номер, координати и час`);
     assert.ok(all.includes(w.discarded), `${l}: позициите без сесия не се пазят`);
+    assert.ok(all.includes(w.whole), `${l}: отговорът може да носи всички уреди и други данни`);
     assert.ok(all.includes(w.same), `${l}: същите правила като позициите от телефона`);
     assert.ok(all.includes(w.notSub), `${l}: доставчикът не е наш подизпълнител (чл. 4)`);
     assert.ok(all.includes(w.never), `${l}: само четене`);
@@ -138,4 +147,7 @@ test('109: информацията към шофьорите и DPIA покри
   assert.match(info, /fornitore di telematica \(\[Webfleet \/ Geotab\]\)/);
   assert.match(dpia, /Posizioni dal dispositivo del camion \(funzione «Telematica del veicolo»/);
   assert.match(dpia, /\| Lettura dal camion fuori dalla sessione \|/);
+  // M3: и шаблоните казват, че отговорът може да носи всички уреди и (при Geotab) скорост и шофьор.
+  assert.match(info, /La risposta del fornitore può comprendere tutti i dispositivi dell'account/);
+  assert.match(dpia, /la risposta può comprendere tutti i dispositivi dell'account/);
 });

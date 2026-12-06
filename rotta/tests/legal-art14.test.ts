@@ -32,7 +32,21 @@ test('чл. 14: ролите, функциите по избор и изключ
   assert.match(doc, /Google Cloud EMEA Limited/);
   assert.match(doc, /solo se il Titolare ha attivato la funzione «Commesse da documenti»/);
   assert.match(doc, /non è usata per decisioni automatizzate/);
-  assert.match(doc, /art\. 14, par\. 5, lett\. b/);
+  // M4: изключението по б. „a“ през възложителя; б. „b“ само за лицата без връзка.
+  assert.match(doc, /art\. 14, par\. 5, lett\. a GDPR/);
+  assert.match(
+    doc,
+    /L'eccezione della lett\. b\s+\(sforzo sproporzionato\) si valuta solo per le persone\s+che non contattiamo/,
+  );
+  // Трите срока по чл. 14(3), трансферите по чл. 14(1)(f), отделното право на възражение (чл. 21(4)).
+  assert.match(
+    doc,
+    /al più tardi entro un mese[\s\S]*al più tardi al primo contatto[\s\S]*al più tardi alla prima comunicazione/,
+  );
+  assert.match(doc, /EU-US Data Privacy Framework \(art\. 45 GDPR\)/);
+  assert.match(doc, /multi-regione UE/);
+  assert.match(doc, /\*\*Diritto di opposizione\.\*\*/);
+  assert.match(doc, /portabilità \(art\. 20\)/);
   assert.match(doc, /firma/);
   assert.match(doc, /Bozza — non costituisce consulenza legale; da rivedere con un avvocato\./);
   // Без лични данни на когото и да е: само места за попълване.

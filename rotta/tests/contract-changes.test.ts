@@ -78,6 +78,10 @@ test('110: писмото на италиански — дата, точки, н
   assert.match(m.text, /parte non goduta del Periodo pagato/);
   assert.match(m.text, /artt\. 7\.1, lett\. b, e 8\.2/);
   assert.match(m.text, /scaricare tutti i tuoi dati dal servizio \(art\. 6\.5\)/);
+  // Данъчника: частта е от платената сума; Правния Разбирач L2: износът остава и след отказа (т. 6.4).
+  assert.match(m.text, /la quota dell’importo pagato in proporzione ai giorni/);
+  assert.match(m.text, /se lo chiedi, da una data anteriore/);
+  assert.match(m.text, /dopo il recesso restano disponibili per i termini dell’art\. 6\.4/);
   assert.doesNotMatch(m.text, /binding|Обвързващ/);
 });
 
@@ -85,6 +89,9 @@ test('110: en и bg казват, че обвързващ е италианск�
   const en = contractNoticeMail({ ...base, lang: 'en', previousVersion: null });
   assert.match(en.text, /version 2026-12\.6 takes effect on 15 January 2027/);
   assert.match(en.text, /The Italian text of the terms and of Annex A is the binding one/);
+  assert.match(en.text, /you may withdraw on or before 15 January 2027/);
+  assert.match(en.text, /the share of the amount paid/);
+  assert.match(en.text, /remain available for the periods of art\. 6\.4/);
   assert.doesNotMatch(en.text, /previous version/);
   assert.doesNotMatch(en.text, /2026-12\.5/);
   const bg = contractNoticeMail({ ...base, lang: 'bg' });
@@ -92,6 +99,8 @@ test('110: en и bg казват, че обвързващ е италианск�
   assert.match(bg.text, /влиза в сила на 15 януари 2027 г\./);
   assert.match(bg.text, /Обвързващ е италианският текст/);
   assert.match(bg.text, /можете да прекратите договора до 15 януари 2027 г\./);
+  assert.match(bg.text, /частта от платената сума/);
+  assert.match(bg.text, /остават достъпни в сроковете по т\. 6\.4/);
 });
 
 test('110: датата е календарна (без часова зона) на трите езика', () => {

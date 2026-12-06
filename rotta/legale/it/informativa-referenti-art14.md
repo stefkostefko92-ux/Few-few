@@ -11,7 +11,7 @@ o un professionista. Le parti tra parentesi quadre le completa il Titolare con i
 ## 2. Da dove vengono i dati
 - Dall'ordine di trasporto del committente (email, PDF, portale o sistema collegato), che indica le persone da
   contattare o a cui consegnare: i dati non sono raccolti presso di te (art. 14 GDPR).
-- Alla consegna, da te: nome e firma su chi riceve la merce, raccolti dall'autista nell'app. Per questi dati vale
+- Alla consegna, da te: nome e firma di chi riceve la merce, raccolti dall'autista nell'app. Per questi dati vale
   l'art. 13 GDPR: [indicare come sono informate le persone al momento della firma, ad esempio un avviso breve
   sull'app dell'autista o sul documento di trasporto, con il rinvio a questa informativa].
 
@@ -41,10 +41,12 @@ La valutazione del legittimo interesse è del Titolare: [indicare dove è docume
   responsabile del trattamento (art. 28 GDPR); i server sono nell'UE (Germania).
 - **Google Cloud EMEA Limited**, solo se il Titolare ha attivato la funzione «Commesse da documenti»: l'ordine
   caricato dall'ufficio è letto da un modello di intelligenza artificiale (Claude) su Google Cloud Vertex AI nella
-  regione UE, solo per preparare una bozza di commessa che una persona dell'ufficio controlla e salva. Il documento e
+  multi-regione UE, solo per preparare una bozza di commessa che una persona dell'ufficio controlla e salva. Il documento e
   la bozza non sono conservati. Google Cloud EMEA Limited appartiene a un gruppo con sede negli Stati Uniti, la cui
-  legge può imporre la comunicazione di dati anche se trattati nell'UE.
-  La bozza non è usata per decisioni automatizzate che ti riguardano.
+  legge può imporre la comunicazione di dati anche se trattati nell'UE. Eventuali trasferimenti verso
+  sub-responsabili di Google fuori dal SEE si basano sull'EU-US Data Privacy Framework (art. 45 GDPR) o sulle
+  clausole contrattuali tipo della Commissione (art. 46 GDPR). La bozza non è usata per decisioni automatizzate che
+  ti riguardano.
 - Il committente dell'ordine: vede lo stato della spedizione e, per le consegne concluse, la prova di consegna con
   la firma, nel portale o tramite i sistemi collegati che il Titolare ha scelto [indicare quali].
 - Autisti e personale dell'ufficio del Titolare, per quanto serve al trasporto.
@@ -58,19 +60,24 @@ La valutazione del legittimo interesse è del Titolare: [indicare dove è docume
   giorni; restano gli obblighi di conservazione del Titolare.
 
 ## 7. I tuoi diritti
-Accesso, rettifica, cancellazione, limitazione e opposizione ai trattamenti basati sul legittimo interesse
-(artt. 15–18 e 21 GDPR), scrivendo a [contatto]: rispondiamo entro un mese.
+Accesso, rettifica, cancellazione e limitazione (artt. 15–18 GDPR) e portabilità (art. 20), se la base è il
+contratto con te, scrivendo a [contatto]: rispondiamo entro un mese.
+
+**Diritto di opposizione.** Puoi opporti in qualsiasi momento, per motivi legati alla tua situazione particolare, ai
+trattamenti basati sul legittimo interesse (art. 21 GDPR), scrivendo a [contatto]: il Titolare smette di trattare i
+tuoi dati per quello scopo, salvo motivi legittimi cogenti che prevalgono o la difesa di un diritto.
+
 Puoi proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
 
 ## 8. Quando e come ricevi questa informativa
-- Per i dati presi dall'ordine (art. 14, par. 3 GDPR): al primo contatto con te o, se non ti contattiamo, entro un
-  mese dalla ricezione dell'ordine. [Indicare come: ad esempio un link nell'email o nell'SMS al referente, nel
-  documento di trasporto o sul sito.]
-- Se informare ogni referente indicato negli ordini richiede uno sforzo sproporzionato, il Titolare può valutare
-  l'eccezione dell'art. 14, par. 5, lett. b GDPR: la valutazione va documentata e questa informativa va comunque
-  resa pubblica, ad esempio sul sito del Titolare [indicare l'indirizzo]. Un modo semplice: chiedere ai committenti,
-  nel contratto o nelle condizioni di trasporto, di informare i propri referenti e destinatari rinviando a questa
-  pagina.
+- Per i dati presi dall'ordine (art. 14, par. 3 GDPR): entro un termine ragionevole e al più tardi entro un mese
+  dalla ricezione dell'ordine; se ti contattiamo prima, al più tardi al primo contatto; se i dati sono comunicati a
+  un altro destinatario, al più tardi alla prima comunicazione. [Indicare come: ad esempio un link nell'email o
+  nell'SMS al referente, nel documento di trasporto o sul sito.]
+- Se il committente, in base al contratto o alle condizioni di trasporto, fornisce questa informativa ai referenti e
+  ai destinatari che indica, l'informazione è già resa (art. 14, par. 5, lett. a GDPR). L'eccezione della lett. b
+  (sforzo sproporzionato) si valuta solo per le persone che non contattiamo e di cui non abbiamo un recapito; la
+  valutazione è documentata e questa informativa è comunque pubblicata [indicare l'indirizzo].
 
 Data e versione: [___]
 

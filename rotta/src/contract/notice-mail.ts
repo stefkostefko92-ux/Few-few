@@ -63,7 +63,7 @@ const WORDS: Record<NoticeLang, Words> = {
     accept:
       'La nuova versione si accetta nel servizio al primo pagamento successivo a questo avviso. Le modifiche non toccano il Periodo già pagato in corso, salvo obblighi di legge.',
     refuse: (d) =>
-      `Se non accetti le modifiche, puoi recedere entro il ${d} scrivendo a ${SUPPLIER.email}: ti rimborsiamo la parte non goduta del Periodo pagato, in proporzione ai giorni (artt. 7.1, lett. b, e 8.2). Prima puoi scaricare tutti i tuoi dati dal servizio (art. 6.5).`,
+      `Se non accetti le modifiche, puoi recedere entro il ${d} scrivendo a ${SUPPLIER.email}. Il recesso ha effetto da quella data o, se lo chiedi, da una data anteriore; ti rimborsiamo la parte non goduta del Periodo pagato: la quota dell’importo pagato in proporzione ai giorni che restano dalla data in cui il recesso ha effetto (artt. 7.1, lett. b, e 8.2). Prima puoi scaricare tutti i tuoi dati dal servizio (art. 6.5); dopo il recesso restano disponibili per i termini dell’art. 6.4.`,
     binding: null,
   },
   en: {
@@ -79,7 +79,7 @@ const WORDS: Record<NoticeLang, Words> = {
     accept:
       'You accept the new version in the service at the first payment after this notice. The changes do not affect the Period already paid and running, unless the law requires otherwise.',
     refuse: (d) =>
-      `If you do not accept the changes, you may withdraw by ${d} by writing to ${SUPPLIER.email}: we refund the unused part of the paid Period, in proportion to the days (arts. 7.1(b) and 8.2). Before that you can download all your data from the service (art. 6.5).`,
+      `If you do not accept the changes, you may withdraw on or before ${d} by writing to ${SUPPLIER.email}. The withdrawal takes effect on that date or, if you ask, on an earlier date; we refund the unused part of the paid Period: the share of the amount paid in proportion to the days left from the date the withdrawal takes effect (arts. 7.1(b) and 8.2). Before that you can download all your data from the service (art. 6.5); after the withdrawal they remain available for the periods of art. 6.4.`,
     binding:
       'The Italian text of the terms and of Annex A is the binding one; this email and the translations are for convenience.',
   },
@@ -96,7 +96,7 @@ const WORDS: Record<NoticeLang, Words> = {
     accept:
       'Новата версия се приема в услугата при първото плащане след това известие. Промените не засягат текущия вече платен Период, освен ако законът изисква друго.',
     refuse: (d) =>
-      `Ако не приемате промените, можете да прекратите договора до ${d}, като пишете на ${SUPPLIER.email}: връщаме неизползваната част от платения Период, пропорционално на дните (т. 7.1, буква b, и т. 8.2). Преди това можете да изтеглите всички свои данни от услугата (т. 6.5).`,
+      `Ако не приемате промените, можете да прекратите договора до ${d}, като пишете на ${SUPPLIER.email}. Прекратяването има действие от тази дата или, ако поискате, от по-ранна дата; връщаме неизползваната част от платения Период: частта от платената сума, пропорционална на дните, оставащи от датата, от която прекратяването има действие (т. 7.1, буква „б“, и т. 8.2). Преди това можете да изтеглите всички свои данни от услугата (т. 6.5); след прекратяването те остават достъпни в сроковете по т. 6.4.`,
     binding:
       'Обвързващ е италианският текст на условията и на Приложение A; това писмо и преводите са за удобство.',
   },
