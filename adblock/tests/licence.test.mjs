@@ -20,4 +20,38 @@ const claims = /(free and open[- ]source|open[- ]source \(MIT\)|MIT licen[cs]ed|
 const bad = files.filter((f) => claims.test(read(f)));
 ok(`no claim that Supreme AdBlock is open source or MIT (${bad.join(", ") || "none"})`, bad.length === 0);
 ok("the permissions FAQ answers „No“", /Is Supreme AdBlock open source\?", "No\./.test(read("tools/site-pages/pages.mjs")));
+// THIRD_PARTY_NOTICES.txt is GENERATED (tools/build_filters.mjs): it names third-party MIT lists legitimately,
+// but about OUR code it must say proprietary — never MIT / open source. GPL §5: the notice states the conversion.
+{
+  const n = read("THIRD_PARTY_NOTICES.txt"), g = read("tools/build_filters.mjs");
+  const SENT = "The extension's code is proprietary (see LICENSE); the filter-list conversion tools (lib/abp2dnr.js, tools/build_filters.mjs, tools/generic_css.mjs) are MIT.";
+  ok("THIRD_PARTY_NOTICES.txt: extension proprietary; ONLY the three conversion tools are MIT (exact sentence)", n.replace(/\n/g, " ").includes(SENT));
+  ok("the generator writes that sentence and no other MIT/open-source claim about our code", /extension's code is proprietary \(see LICENSE\); the filter-list conversion tools/.test(g) && !/extension's code is (MIT|open)/i.test(g));
+  ok("the notice has no open-source claim about the extension", !claims.test(n));
+  ok("GPL §5(b)/(c): converted rules are licensed under their source list's licence", /rules\/list_<id>\.json and rules\/cosmetic_<id>\.json are converted from the lists below and are licensed under the licence of the list they come from\./.test(n));
+  ok("GPL §5(a): date and version of the conversion", /Converted on \d{4}-\d{2}-\d{2} for version \d+\.\d+\.\d+/.test(n) && n.includes("for version " + JSON.parse(read("package.json")).version));
+  ok("build_filters.mjs header no longer calls URLhaus CC0", !/URLhaus \(abuse\.ch\) е CC0/.test(g));
+}
+// MIT is allowed in EXACTLY these places (owner, 2026-12-06; GPL-3.0 §6 — Corresponding Source of the conversion):
+// the three conversion tools' headers, the exception in LICENSE, its licence text, and the notice sentence above.
+// Everywhere else (site, store listing, docs, package.json UNLICENSED) MIT / open source stays forbidden (the scan above).
+{
+  const TOOLS = ["lib/abp2dnr.js", "tools/build_filters.mjs", "tools/generic_css.mjs"];
+  for (const f of TOOLS) {
+    const head = read(f).split("\n").slice(0, 4).join("\n");
+    ok(`${f}: SPDX MIT + copyright header`, /^\/\/ SPDX-License-Identifier: MIT$/m.test(head) && /^\/\/ Copyright \(c\) 2026 Carbon Stealth VCC$/m.test(head));
+  }
+  const others = [];
+  const scan = (d) => { for (const f of readdirSync(join(ROOT, d))) { const p = join(d, f); const st = statSync(join(ROOT, p));
+    if (st.isDirectory()) { if (!["node_modules", "dist", "sources", "licenses", "tests"].includes(f)) scan(p); }
+    else if (/\.(m?js|py|sh|css|html)$/.test(f) && !TOOLS.includes(p) && /SPDX-License-Identifier:\s*MIT/.test(read(p))) others.push(p); } };
+  scan(".");
+  ok(`no other file of ours declares MIT (${others.join(", ") || "none"})`, others.length === 0);
+  ok("LICENSE stays proprietary and carries the exact exception for the three tools",
+    /All rights reserved/.test(lic) && /not open source/.test(lic) &&
+    lic.replace(/\s+/g, " ").includes("Exception: lib/abp2dnr.js, tools/build_filters.mjs and tools/generic_css.mjs (the filter-list conversion tools) are licensed under the MIT licence — see licenses/MIT-conversion-tools.txt."));
+  const mit = read("licenses/MIT-conversion-tools.txt");
+  ok("licenses/MIT-conversion-tools.txt: MIT text, Carbon Stealth VCC, 2026", /Permission is hereby granted, free of charge/.test(mit) && /Copyright \(c\) 2026 Carbon Stealth VCC/.test(mit) && /THE SOFTWARE IS PROVIDED "AS IS"/.test(mit));
+  ok("docs/LICENSES.md explains it (GPL-3.0 §6, not legal advice)", /§\s?6/.test(read("docs/LICENSES.md")) && /MIT-conversion-tools/.test(read("docs/LICENSES.md")) && /не е правен съвет/i.test(read("docs/LICENSES.md")));
+}
 done();

@@ -53,7 +53,8 @@ developer docs):
   HTTPS филтриране, надеждно блокира YouTube, DNS филтриране. **Разширение не
   може това** — не е нашата лига (ние сме extension). Позиционираме се като
   „най-добрият extension“, не „като desktop app“.
-- **Процедурни козметични селектори (uBO):** `:has()`, `:has-text()`,
+- **Процедурни козметични селектори (uBO):** *(направено — всички оператори в content.js; 2026-12-06 и многоезичните
+  `:has-text` с не-ASCII, напр. X „Promoted“. Текстът долу е историческа мотивация.)* `:has()`, `:has-text()`,
   `:matches-css()`, `:matches-attr()`, `:matches-path()`, `:xpath()`,
   `:upward()`, `:watch-attr()` + action оператори `:remove()`, `:style()`,
   `:remove-attr()`, `:remove-class()`. **MV3-съвместими** (JS в content script,

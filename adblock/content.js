@@ -18,6 +18,8 @@
   let smartEnabled = true;
   let customSelectors = [];
   let procSelectors = [];
+  let procLegacy = 0; // chains that need the whole page (xpath, plain has-text …)
+  let procIncCss = []; // base css of the chains with a procedural :has() — those are judged on added subtrees only
   let unhideSelectors = [];
   let genericHideHost = false; // EasyList $generichide за този хост (и YouTube — виж isYouTube)
 
@@ -109,6 +111,7 @@
     ".promoted-content",
   ];
 
+  // <proc-engine> (tests/procedural_has.test.mjs loads this block on its own)
   // ---- Procedural selectors (uBlock-style, data-driven) ----
   // Действия (модифицират елемента) — стоят само на края на веригата.
   const ACTION_OPS = new Set(["remove", "style", "remove-attr", "remove-class"]);
@@ -116,9 +119,73 @@
   const PROC_RE = new RegExp(":(" + OPS + ")\\(");
   const OP_HEAD = new RegExp("^:(" + OPS + ")\\(");
 
-  // "css:op(arg):op(arg)" -> { css, ops } or null when it's plain CSS.
-  function parseProcedural(raw) {
-    if (typeof raw !== "string" || !PROC_RE.test(raw)) return null;
+  const HAS_DEPTH = 3; // :has(:has(:has(…))) — deeper is a list we do not trust
+  const HAS_LIMIT = 4; // procedural :has() per selector
+  let cssProbe = null;
+  // A selector the browser's own parser rejects must not become a rule that throws on every pass.
+  const cssOk = (css, rel) => {
+    try {
+      cssProbe = cssProbe || document.createElement("i");
+      cssProbe.querySelector((rel === ">" ? ":scope > " : ":scope ") + (css || "*"));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // The index just past the `)` that closes the `(` before `from` (quotes, [..] and \x are skipped), or -1.
+  function closeParen(raw, from) {
+    let depth = 1, q = "", br = 0;
+    for (let j = from; j < raw.length; j++) {
+      const ch = raw[j];
+      if (ch === "\\") { j++; continue; }
+      if (q) { if (ch === q) q = ""; continue; }
+      if (ch === '"' || ch === "'") q = ch;
+      else if (ch === "[") br++;
+      else if (ch === "]") br = Math.max(0, br - 1);
+      else if (!br && ch === "(") depth++;
+      else if (!br && ch === ")" && !--depth) return j + 1;
+    }
+    return -1;
+  }
+
+  // Takes the `:has(<procedural>)` parts out of `raw` (a plain `:has(` stays: the browser runs it).
+  // → { rest, inners } | null (not supported) | false (none of those in there).
+  function splitHas(raw) {
+    let rest = "", i = 0, q = "", br = 0, sawOp = false;
+    const inners = [];
+    while (i < raw.length) {
+      const ch = raw[i];
+      if (q) { rest += ch; if (ch === "\\") rest += raw[++i] || ""; else if (ch === q) q = ""; i++; continue; }
+      if (ch === '"' || ch === "'") { q = ch; rest += ch; i++; continue; }
+      if (ch === "[") br++;
+      else if (ch === "]") br = Math.max(0, br - 1);
+      if (!br && ch === ",") return inners.length || PROC_RE.test(raw) ? null : false;
+      if (!br && ch === ":") {
+        const head = OP_HEAD.exec(raw.slice(i)) || (raw.startsWith(":has(", i) ? [":has("] : null);
+        if (head) {
+          const end = closeParen(raw, i + head[0].length);
+          if (end < 0) return null;
+          const whole = raw.slice(i, end), inner = raw.slice(i + head[0].length, end - 1);
+          if (head[0] !== ":has(" || !PROC_RE.test(inner)) { if (head[0] !== ":has(") sawOp = true; rest += whole; i = end; continue; } // an operator: parseChain reads it
+          if (sawOp) return null; // `…:upward(2):has(P)` — the order matters there, and we run the :has() first
+          // `A:has(P)B` is `AB` filtered by has(P) — only while B stays in the same compound
+          if (end < raw.length && !/[:[.#]/.test(raw[end])) return null;
+          if (/[\s>+~]$/.test(rest)) rest += "*"; // `a > :has(P)`
+          else if (!rest) return null; // `:has(P)` alone would be every element
+          inners.push(inner);
+          i = end;
+          continue;
+        }
+      }
+      rest += ch;
+      i++;
+    }
+    return inners.length ? { rest, inners } : false;
+  }
+
+  // "css:op(arg):op(arg)" -> { css, ops } or null. `inner`: the selector inside a :has() (css may be empty = any descendant).
+  function parseChain(raw, inner) {
     const ops = [];
     let css = "";
     let buf = "";
@@ -146,25 +213,69 @@
         j++;
       }
       if (depth) return null; // небалансирани скоби
-      ops.push({ op: m[1], arg: arg.trim() });
+      const o = { op: m[1], arg: arg.trim() };
+      // a descendant's text sits inside its ancestors' text, so the ancestor can be pre-checked — unless the pattern
+      // looks at where the text starts/ends or around it (^ $ \b lookarounds)
+      if (o.op === "has-text") o.pre = !/[\^$\\]|\(\?<?[=!]/.test(o.arg);
+      ops.push(o);
       i = j + 1;
     }
-    if (buf.trim() || !ops.length) return null;
+    if (!ops.length) css = buf.trim();
+    else if (buf.trim()) return null;
     // Действие (remove/style/remove-attr/remove-class) стои само на края.
     if (ops.slice(0, -1).some((o) => ACTION_OPS.has(o.op))) return null;
-    // Изискваме CSS основа (перф), освен когато веригата тръгва от :xpath().
-    if (!css && ops[0].op !== "xpath") return null;
+    // Изискваме CSS основа (перф), освен когато веригата тръгва от :xpath() (или е вътре в :has(): „всеки наследник“).
+    if (!css && !inner && ops.length && ops[0].op !== "xpath") return null;
     return { css, ops };
   }
 
+  // `:has(> sel:has-text(x))` → { rel, p } (rel "" = a descendant, ">" = a child); null when we cannot run it.
+  function parseInner(raw, depth) {
+    const m = /^\s*([>+~])?\s*([\s\S]*)$/.exec(raw);
+    if (m[1] === "+" || m[1] === "~" || !m[2].trim()) return null; // a sibling :has() needs the parent's children — not supported
+    const p = parseProcedural(m[2].trim(), depth + 1, true);
+    if (!p || p.ops.some((o) => ACTION_OPS.has(o.op) || o.op === "xpath") || /,/.test(p.css) || !cssOk(p.css, m[1] || "")) return null;
+    return { rel: m[1] || "", p };
+  }
+
+  // "css:op(arg):op(arg)" (+ `:has(css:op(arg))`) -> { css, ops, inc } or null when it's plain CSS.
+  // inc: has a procedural :has() — it can be judged on the subtrees the page just added (a legacy chain needs the whole page).
+  function parseProcedural(raw, depth = 0, inner = false) {
+    if (typeof raw !== "string" || !PROC_RE.test(raw) || depth > HAS_DEPTH) return null;
+    const sp = splitHas(raw);
+    if (sp === null || (sp && (sp.inners.length > HAS_LIMIT || depth >= HAS_DEPTH))) return null;
+    const chain = parseChain(sp ? sp.rest : raw, inner);
+    if (!chain) return null;
+    if (!sp) return chain.ops.length ? chain : null;
+    if (!chain.css && !inner) return null;
+    const has = [];
+    for (const r of sp.inners) {
+      const x = parseInner(r, depth);
+      if (!x) return null;
+      has.push({ op: "has", arg: r.trim(), inner: x });
+    }
+    // :has() are filters, so they commute with the other filters; the action (if any) stays last
+    return { css: chain.css, ops: has.concat(chain.ops), inc: depth === 0 };
+  }
+
+  const reCache = new Map();
   const toRegex = (s) => {
+    if (reCache.has(s)) return reCache.get(s);
+    const re = toRegexRaw(s);
+    if (reCache.size > 300) reCache.clear();
+    reCache.set(s, re);
+    return re;
+  };
+  const toRegexRaw = (s) => {
     const m = /^\/(.+)\/(i?)$/.exec(s);
     if (!m) return null;
     // ReDoS guard: капваме дължината И броя квантори (*, +, {n}). Един квантор
     // е линеен; два+ подредени (напр. [a-z]*[a-z]*x) дават полиномиален/
     // катастрофичен backtracking, който замразява таба.
     const q = (m[1].match(/[*+?]|\{\d/g) || []).length;
-    if (m[1].length > 200 || q > 1) return null;
+    // A plain list of words (`/Sponsored|Promoted|…/`, AdGuard's has 40 languages) has no quantifier and is linear:
+    // it may be long. Anything with a quantifier keeps the 200-character cap.
+    if (m[1].length > (q === 0 ? 2000 : 200) || q > 1) return null;
     if (/\)[*+?{]/.test(m[1])) return null; // any quantified group is ReDoS-prone (nested parens hide from [^)]* scans)
     try {
       return new RegExp(m[1], m[2]);
@@ -188,11 +299,36 @@
     return out;
   }
 
-  // Изпълнява една процедурна верига; връща { els, remove }.
-  function evalProcedural(p, root) {
+  // Work a pass may spend on the inside of :has() (elements looked at), so a huge page costs a bounded slice of a frame.
+  // A pass that runs out does not guess: what it did not reach stays visible and the caller is told (procExhausted).
+  let procBudget = 0;
+  let procExhausted = false;
+  const textTest = (arg, text) => { const re = toRegex(arg); return re ? re.test(text) : text.includes(arg); };
+
+  // `:has(inner)` for one element, uBO's way: does anything inside it (a child for `>`) pass the inner chain?
+  function hasInner(el, x) {
+    if (procBudget <= 0) { procExhausted = true; return false; }
+    const f = x.p.ops[0];
+    // the ancestor's text contains every descendant's text: one test on it spares walking the subtree of a post that says nothing
+    if (f && f.op === "has-text" && f.pre) {
+      procBudget--;
+      if (!textTest(f.arg, textOf(el))) return false;
+    }
+    let list;
+    try { list = el.querySelectorAll((x.rel === ">" ? ":scope > " : ":scope ") + (x.p.css || "*")); } catch { return false; }
+    const n = Math.min(list.length, 400);
+    procBudget -= n + 1;
+    if (!n) return false;
+    return runOps(Array.prototype.slice.call(list, 0, n), x.p.ops, 0).els.length > 0;
+  }
+
+  // Изпълнява една процедурна верига; връща { els, remove }. `cands`: elements to judge (a pass over added subtrees).
+  function evalProcedural(p, root, cands) {
     let els;
     let start = 0;
-    if (!p.css && p.ops[0].op === "xpath") {
+    if (cands) {
+      els = cands;
+    } else if (!p.css && p.ops[0].op === "xpath") {
       els = xpathAll(p.ops[0].arg, root === document ? document : root);
       start = 1;
     } else {
@@ -203,10 +339,18 @@
       }
     }
     if (els.length > 1000) els = els.slice(0, 1000);
+    // what a rule already hid needs no second look (and no second budget) — unless the rule acts, not hides
+    if (p.inc && !p.ops.some((o) => ACTION_OPS.has(o.op))) els = els.filter((el) => !el.dataset || !el.dataset.tbabHidden);
+    return runOps(els, p.ops, start);
+  }
+
+  function runOps(els, ops, start) {
     let action = null;
-    for (let k = start; k < p.ops.length && els.length; k++) {
-      const { op, arg } = p.ops[k];
-      if (op === "has-text") {
+    for (let k = start; k < ops.length && els.length; k++) {
+      const { op, arg } = ops[k];
+      if (op === "has") {
+        els = els.filter((el) => hasInner(el, ops[k].inner));
+      } else if (op === "has-text") {
         const re = toRegex(arg);
         els = els.filter((el) => (re ? re.test(textOf(el)) : textOf(el).includes(arg)));
       } else if (op === "matches-attr") {
@@ -302,6 +446,8 @@
     }
     return { els, action };
   }
+
+  // </proc-engine>
 
   // Прилага CSS декларации от :style(...) на елемент (напр. "display: block !important").
   function applyStyle(el, decl) {
@@ -413,7 +559,7 @@
   let attrTargets = new WeakSet();
   function hideAdded(nodes, attrOnly = new WeakSet()) {
     if (!enabled || allowed || cosmeticsOff) return;
-    if (procSelectors.length || unhideSelectors.length) return hide();
+    if (procLegacy || unhideSelectors.length) return hide();
     for (const n of nodes) {
       if (!n.isConnected) continue;
       for (const list of genericHideHost ? [customSelectors] : [AD_SELECTORS, customSelectors]) {
@@ -422,6 +568,43 @@
         hideAncestors(n, list);
       }
     }
+    return procIncCss.length ? hideProcAdded(nodes, attrOnly) : false;
+  }
+
+  // The ancestors of `n` that match the list (a post that was there before the "Sponsored" label was added to it).
+  function ancestorsOf(n, list, out) {
+    const sel = listSel(list);
+    const walk = (one) => {
+      try { for (let a = n.parentElement && n.parentElement.closest(one); a; a = a.parentElement && a.parentElement.closest(one)) out.add(a); } catch {}
+    };
+    if (sel !== null) walk(sel);
+    else for (const one of list) walk(one);
+  }
+
+  // Procedural :has() rules on what the page just added: candidates are the added nodes, what is inside them and the
+  // ancestors that match the rule's base css — one joined query for all rules, then each rule judges only its own.
+  // Returns true when the work budget ran out (the caller then asks for one throttled whole-page pass).
+  function hideProcAdded(nodes, attrOnly) {
+    const cand = new Set();
+    for (const n of nodes) {
+      if (!n.isConnected || n.nodeType !== 1) continue;
+      if (matchesList(n, procIncCss)) cand.add(n);
+      if (!attrOnly.has(n)) for (const el of queryList(n, procIncCss)) { cand.add(el); if (cand.size >= 600) break; }
+      ancestorsOf(n, procIncCss, cand);
+      if (cand.size >= 600) break;
+    }
+    if (!cand.size) return false;
+    procBudget = 4000;
+    procExhausted = false;
+    const all = [...cand];
+    for (const p of procSelectors) {
+      if (!p.inc) continue;
+      const mine = all.filter((el) => { try { return el.matches(p.css); } catch { return false; } });
+      if (!mine.length) continue;
+      const { els, action } = evalProcedural(p, document, mine);
+      applyProc(els, action);
+    }
+    return procExhausted || cand.size >= 600;
   }
 
   function hide(root = document) {
@@ -431,28 +614,34 @@
     // bundled AD_SELECTORS are generic too (Google sign-in, Ads Manager…).
     if (!genericHideHost) for (const el of queryList(root, AD_SELECTORS)) hideEl(el);
     for (const el of queryList(root, customSelectors)) hideEl(el);
+    procBudget = 30000;
+    procExhausted = false;
     for (const p of procSelectors) {
       const { els, action } = evalProcedural(p, root);
-      for (const el of els) {
-        if (el === document.documentElement || el === document.body) continue;
-        if (!action) {
-          hideEl(el);
-        } else if (action.op === "remove") {
-          if (!el.dataset.tbabUnhide) el.remove();
-        } else if (action.op === "style") {
-          // No url()/image-set()/attr()/escapes: a cosmetic rule must not beacon.
-          if (SA_POLICY.styleOk(action.arg)) applyStyle(el, action.arg);
-        } else if (action.op === "remove-attr") {
-          // Security-relevant attributes (sandbox, src, href, integrity…) are
-          // never stripped, whatever the rule's source (lists, live, My filters).
-          const re = toRegex(action.arg);
-          for (const a of (el.getAttributeNames ? el.getAttributeNames() : []))
-            if ((re ? re.test(a) : a === action.arg.toLowerCase()) && !SA_POLICY.ATTR_DENY.test(a)) { try { el.removeAttribute(a); } catch {} }
-        } else if (action.op === "remove-class") {
-          const re = toRegex(action.arg);
-          for (const c of [...el.classList])
-            if (re ? re.test(c) : c === action.arg) el.classList.remove(c);
-        }
+      applyProc(els, action);
+    }
+  }
+
+  function applyProc(els, action) {
+    for (const el of els) {
+      if (el === document.documentElement || el === document.body) continue;
+      if (!action) {
+        hideEl(el);
+      } else if (action.op === "remove") {
+        if (!el.dataset.tbabUnhide) el.remove();
+      } else if (action.op === "style") {
+        // No url()/image-set()/attr()/escapes: a cosmetic rule must not beacon.
+        if (SA_POLICY.styleOk(action.arg)) applyStyle(el, action.arg);
+      } else if (action.op === "remove-attr") {
+        // Security-relevant attributes (sandbox, src, href, integrity…) are
+        // never stripped, whatever the rule's source (lists, live, My filters).
+        const re = toRegex(action.arg);
+        for (const a of (el.getAttributeNames ? el.getAttributeNames() : []))
+          if ((re ? re.test(a) : a === action.arg.toLowerCase()) && !SA_POLICY.ATTR_DENY.test(a)) { try { el.removeAttribute(a); } catch {} }
+      } else if (action.op === "remove-class") {
+        const re = toRegex(action.arg);
+        for (const c of [...el.classList])
+          if (re ? re.test(c) : c === action.arg) el.classList.remove(c);
       }
     }
   }
@@ -581,7 +770,10 @@
   function addSelector(sel) {
     const p = parseProcedural(sel);
     if (p) {
-      if (procSelectors.length < 400) procSelectors.push(p);
+      if (procSelectors.length < 400) {
+        procSelectors.push(p);
+        if (p.inc) { if (!procIncCss.includes(p.css)) procIncCss.push(p.css); } else procLegacy++;
+      }
     } else {
       customSelectors.push(sel);
     }
@@ -590,6 +782,8 @@
   function rebuildSelectors() {
     customSelectors = [];
     procSelectors = [];
+    procLegacy = 0;
+    procIncCss = [];
     for (const sel of bundleCosmetic) addSelector(sel);
     for (const sel of liveCosmetic) addSelector(sel);
     for (const [domain, sels] of Object.entries(pickerMap || {})) {
@@ -771,6 +965,7 @@
     new MutationObserver((records) => {
       if (!enabled) return;
       let added = false;
+      let textAdded = false; // a text node arrived (a label filled in): only for the :has() rules, and only its parent matters
       for (const r of records) {
         if (r.type === "attributes") {
           // an existing element that just became an ad slot (`el.className = "ad-slot"`)
@@ -782,7 +977,15 @@
           continue;
         }
         for (const n of r.addedNodes) {
-          if (n.nodeType !== 1) continue;
+          if (n.nodeType !== 1) {
+            const t = r.target;
+            if (procIncCss.length && n.nodeType === 3 && t.nodeType === 1 && !pending.has(t) && !t.dataset.tbabHidden) {
+              textAdded = true;
+              attrTargets.add(t); // the parent and its ancestors, never its subtree
+              if (pending.size < 300) pending.add(t); else fullPass = true;
+            }
+            continue;
+          }
           added = true;
           attrTargets.delete(n);
           if (pending.size < 300) pending.add(n);
@@ -790,8 +993,8 @@
         }
       }
       if (!added) {
-        if (!procSelectors.length) return;
-        fullPass = true;
+        if (procLegacy) fullPass = true;
+        else if (!textAdded) return;
       }
       if (scheduled) return;
       scheduled = true;
@@ -805,8 +1008,8 @@
         attrTargets = new WeakSet();
         // procedural / #@# rules need the whole page: at most one full pass per
         // 250 ms (trailing), never one per animation frame on a busy page
-        if (full || procSelectors.length || unhideSelectors.length) fullSoon();
-        else hideAdded(nodes, attrs);
+        if (full || procLegacy || unhideSelectors.length) fullSoon();
+        else if (hideAdded(nodes, attrs)) fullSoon(); // :has() work budget spent: one throttled, budgeted whole-page pass
         smartSoon();
       });
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "id"] });

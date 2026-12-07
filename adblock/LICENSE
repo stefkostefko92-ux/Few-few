@@ -15,3 +15,5 @@ in THIRD_PARTY_NOTICES.txt, with their licence texts in the licenses/ folder. No
 notice limits the rights those licences give for their parts.
 
 Contact: info@carbonstealth.eu — https://carbonstealth.eu
+
+Exception: lib/abp2dnr.js, tools/build_filters.mjs and tools/generic_css.mjs (the filter-list conversion tools) are licensed under the MIT licence — see licenses/MIT-conversion-tools.txt.
