@@ -29,7 +29,7 @@
   "dependencies": {
     "@prisma/client": "^5.10.0",
     "@sentry/node": "^10.62.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "connect-pg-simple": "^9.0.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.4",
