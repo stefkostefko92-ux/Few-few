@@ -44,7 +44,7 @@ YOU STAY IN CONTROL
 - Focus mode: hide chat bubbles, newsletter pop-ups, notification prompts, AI pop-ups and YouTube Shorts
 - "Blocked on this page" shows how much each filter list stopped, with live counters for data and time saved and a chart of the last 30 days
 - "Who we stopped" in Settings: the companies your browser was kept from contacting in the last 30 days, counted on your device only
-- Dark and light themes; the interface is available in 70 languages
+- Dark and light themes; the interface is available in 63 languages
 
 PRIVACY
 Your browsing data never leaves your device: no account, no analytics, no telemetry. The browser's own ad-targeting features (Topics, interest groups, attribution reporting) are switched off on every page, and Global Privacy Control asks every site not to sell or share your data. We take no money from advertisers and let no ad through for a fee.
@@ -88,7 +88,7 @@ Supreme AdBlock е блокер на реклами за Chrome: маха рек
 - Избор на елемент и собствени филтри, включително процедурни селектори
 - Режим „Фокус“: скрива чат балончета, прозорци за бюлетини, покани за известия, AI прозорци и YouTube Shorts
 - „Блокирано на тази страница“ показва колко е спрял всеки филтър-лист, с броячи на спестените данни и време и графика за последните 30 дни
-- Тъмна и светла тема, интерфейс на 70 езика
+- Тъмна и светла тема, интерфейс на 63 езика
 
 ПОВЕРИТЕЛНОСТ
 Данните ви от сърфирането не напускат устройството ви: без акаунт, без аналитика, без телеметрия. Рекламните функции на самия браузър (Topics, interest groups, attribution reporting) се изключват на всяка страница, а Global Privacy Control моли всеки сайт да не продава и да не споделя данните ви. Не вземаме пари от рекламодатели и не пропускаме реклами срещу заплащане.
@@ -127,7 +127,7 @@ DECIDI TU
 - Selettore di elementi e filtri personali, anche con selettori procedurali
 - Modalità Focus: nasconde bolle di chat, pop-up delle newsletter, richieste di notifiche, pop-up IA e YouTube Shorts
 - «Bloccato in questa pagina» mostra quanto ha fermato ogni lista di filtri, con i contatori di dati e tempo risparmiati e un grafico degli ultimi 30 giorni
-- Tema scuro e chiaro, interfaccia in 70 lingue
+- Tema scuro e chiaro, interfaccia in 63 lingue
 
 PRIVACY
 I tuoi dati di navigazione non lasciano mai il dispositivo: nessun account, nessuna analitica, nessuna telemetria. Le funzioni pubblicitarie del browser stesso (Topics, interest groups, attribution reporting) vengono disattivate su ogni pagina, e Global Privacy Control chiede a ogni sito di non vendere né condividere i tuoi dati. Non prendiamo denaro dagli inserzionisti e nessun annuncio passa a pagamento.
@@ -166,7 +166,7 @@ SIE BEHALTEN DIE KONTROLLE
 - Element-Picker und eigene Filter, auch mit prozeduralen Selektoren
 - Fokusmodus: blendet Chat-Blasen, Newsletter-Pop-ups, Benachrichtigungs-Aufforderungen, KI-Pop-ups und YouTube Shorts aus
 - „Auf dieser Seite blockiert“ zeigt, wie viel jede Filterliste gestoppt hat, mit Zählern für gesparte Daten und Zeit und einer Grafik der letzten 30 Tage
-- Dunkles und helles Design, Oberfläche in 70 Sprachen
+- Dunkles und helles Design, Oberfläche in 63 Sprachen
 
 DATENSCHUTZ
 Ihre Browsing-Daten verlassen nie Ihr Gerät: kein Konto, keine Analyse, keine Telemetrie. Die Werbefunktionen des Browsers selbst (Topics, Interest Groups, Attribution Reporting) werden auf jeder Seite abgeschaltet, und Global Privacy Control bittet jede Website, Ihre Daten nicht zu verkaufen oder weiterzugeben. Wir nehmen kein Geld von Werbetreibenden und lassen keine Werbung gegen Bezahlung durch.
