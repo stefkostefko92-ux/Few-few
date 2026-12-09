@@ -1229,3 +1229,5 @@
 {"t":"handoff","ts":"2026-12-02T12:24:22.897Z","id":"rc0c4817c","from":"pravniyat-razbirach","to":"strazhata","status":"има бележки","run":"54c53737"}
 {"t":"start","ts":"2026-12-05T21:36:07.346Z","id":"r57177810","flow":"авто","lead":"hromadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-05T21:36:07.346Z","id":"r57177810","from":"hromadjiyata","to":"човек","status":"има бележки","run":"6d07bdeb"}
+{"t":"start","ts":"2026-12-09T09:23:41.922Z","id":"r78e8d9ca","flow":"авто","lead":"ai-djiyata","auto":true}
+{"t":"handoff","ts":"2026-12-09T09:23:41.922Z","id":"r78e8d9ca","from":"ai-djiyata","to":"човек","status":"има бележки","run":"f7de8a5e"}
