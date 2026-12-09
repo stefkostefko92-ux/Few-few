@@ -31,6 +31,7 @@ npm run test:e2e                                # E2E през браузър (P
 npm run webhook                                 # доставя известията (cron 5 мин)
 npm run notifiche                               # праща пощата от опашката (cron 15 мин)
 npm run verifica:backup -- <файл>               # РЕАЛНО възстановяване на бекъпа
+npm run pdf:galleria                            # всеки вид PDF с примерни данни → ../.tmp/galleria-pdf/erp (PDF + PNG)
 ```
 
 Демо вход след seed: `master@erp-ascensori.local` / `Ascensori!2026` (по един
@@ -109,6 +110,16 @@ npm run verifica:backup -- <файл>               # РЕАЛНО възста�
   на файла (реквизити, REA/капитал, ДДС обобщение, предупреждения, заглавието
   на фактурата) — нов вид документ или ново поле = там. Логото е в базата,
   PNG/JPEG по съдържание, без метаданни (`logo.ts`); SVG — никога.
+  **Обликът е този на Rilievi** (`docs/spec/pdf-stile-rilievi.md`, собственикът,
+  2 декември 2026): общите части — `parti.ts` (главата, рамките, долният ред
+  „Generato con ERP Ascensori…“ + „Pagina n di N“), документите — `documento.ts`,
+  досието — `libretto-pdf.ts` (чисто; `libretto.ts` само чете базата).
+  Подразбирането — DejaVu Sans, вграден от `PDF_FONT_DIR` (`carattere.ts`; в
+  образа `fonts-dejavu-core`; без файловете — Helvetica, документът не пада),
+  черно, полета 32 pt. Сумите НЕ се смятат там — печата се даденото. Проверка:
+  `pdf-stile.test.ts` чете готовия файл с poppler (`pdftotext -raw`,
+  `pdffonts`) — без poppler тестът пада, не се прескача; окото —
+  `npm run pdf:galleria` в двата продукта.
 - **Външен ключ от клиента = проверка по фирма** (`verificaRiferimenti`,
   `src/lib/riferimenti.ts`): FK ограничението в базата проверява само
   съществуване и минава покрай RLS. Нов външен ключ в схема на вход = ред в

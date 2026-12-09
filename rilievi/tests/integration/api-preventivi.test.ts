@@ -276,4 +276,25 @@ describe('a new survey from the gestionale', () => {
     assert.match(lungo.body, new RegExp(`name="matricola"[^>]*value="${'X'.repeat(40)}"`));
     assert.match(lungo.body, /name="indirizzo"[^>]*value="a b"/);
   });
+
+  it('fills the technical data too (path A of stage 3), only well-formed numbers', async () => {
+    const azienda = await makeAzienda('Nuovo Rilievo Dati Tecnici');
+    const { browser } = await signedIn('TECNICO', azienda.id);
+    const r = await browser.get(
+      '/schede/nuova?matricola=MI-9&marca=%20Otis%20&portataKg=630&capienzaPersone=8&fermate=6&annoInstallazione=1998',
+    );
+    assert.equal(r.status, 200);
+    assert.match(r.body, /name="marca"[^>]*value="Otis"/);
+    assert.match(r.body, /name="portataKg"[^>]*value="630"/);
+    assert.match(r.body, /name="capienzaPersone"[^>]*value="8"/);
+    assert.match(r.body, /name="fermate"[^>]*value="6"/);
+    assert.match(r.body, /name="annoInstallazione"[^>]*value="1998"/);
+    // Not a whole number: left empty, never an error page; the form checks everything again on save.
+    const storti = await browser.get(
+      '/schede/nuova?portataKg=6%2C5&fermate=-2&annoInstallazione=19x8',
+    );
+    assert.equal(storti.status, 200);
+    for (const campo of ['portataKg', 'fermate', 'annoInstallazione'])
+      assert.doesNotMatch(storti.body, new RegExp(`name="${campo}"[^>]*value="[^"]+"`), campo);
+  });
 });

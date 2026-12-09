@@ -1,0 +1,92 @@
+package eu.carbonstealth.rotta.data
+
+import android.content.Context
+import eu.carbonstealth.rotta.core.ServerClock
+import eu.carbonstealth.rotta.net.ApiResult
+import eu.carbonstealth.rotta.net.DriverApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+/** Photos, scans and signatures kept in app-private storage until the server has them (android/SPEC inv. 23). */
+class ProofRepository(context: Context, private val db: RottaDatabase, private val clock: ServerClock) {
+    private val dir = File(context.filesDir, "proofs").apply { mkdirs() }
+
+    fun forStop(stopId: String): Flow<List<ProofEntity>> = db.proofs().observeForStop(stopId)
+
+    fun since(from: Long): Flow<List<ProofEntity>> = db.proofs().observeSince(from)
+
+    /** A file the camera app may write into (shared through the FileProvider only for that capture). */
+    fun newCaptureFile(): File = File(dir, "capture-${UUID.randomUUID()}.jpg")
+
+    suspend fun addJpeg(stopId: String, kind: String, raw: ByteArray): Boolean = withContext(Dispatchers.Default) {
+        val clean = ImageNormalizer.normalizeJpeg(raw) ?: return@withContext false
+        store(stopId, kind, clean, "jpg", "image/jpeg")
+        true
+    }
+
+    suspend fun addFromCapture(stopId: String, capture: File): Boolean {
+        val ok = try {
+            addJpeg(stopId, "PHOTO", withContext(Dispatchers.IO) { capture.readBytes() })
+        } catch (_: java.io.IOException) {
+            false
+        }
+        capture.delete()
+        return ok
+    }
+
+    /** The id of the stored signature, so a close that did not go through can take it back ([discard]). */
+    suspend fun addSignature(stopId: String, png: ByteArray): String = store(stopId, "SIGNATURE", png, "png", "image/png")
+
+    /** Removes a proof that was never sent (the row and the file). */
+    suspend fun discard(id: String) {
+        val p = db.proofs().byId(id) ?: return
+        db.proofs().delete(id)
+        withContext(Dispatchers.IO) { File(dir, p.fileName).delete() }
+    }
+
+    private suspend fun store(stopId: String, kind: String, bytes: ByteArray, ext: String, mime: String): String {
+        val id = UUID.randomUUID().toString()
+        val name = "$id.$ext"
+        withContext(Dispatchers.IO) { File(dir, name).writeBytes(bytes) }
+        db.proofs().insert(ProofEntity(id, stopId, kind, name, mime, clock.now()))
+        return id
+    }
+
+    /** Sends the pending proofs; false when the network asks to stop and retry later. */
+    suspend fun upload(api: DriverApi): Boolean {
+        for (p in db.proofs().pending()) {
+            val file = File(dir, p.fileName)
+            if (!file.exists()) {
+                db.proofs().setState(p.id, ProofEntity.REJECTED)
+                continue
+            }
+            val bytes = withContext(Dispatchers.IO) { file.readBytes() }
+            when (val r = api.uploadImage(p.stopId, p.kind, bytes, p.mime)) {
+                is ApiResult.Ok -> {
+                    db.proofs().setState(p.id, ProofEntity.SENT)
+                    file.delete()
+                }
+                is ApiResult.Failure -> if (r.status in 400..499 && r.status != 401 && r.status != 429) {
+                    db.proofs().setState(p.id, ProofEntity.REJECTED)
+                    file.delete()
+                } else {
+                    return false
+                }
+                ApiResult.Offline, ApiResult.Unauthorized -> return false
+            }
+        }
+        db.proofs().purgeSettled(clock.now() - KEEP_SETTLED_MS)
+        return true
+    }
+
+    fun wipeFiles() {
+        dir.listFiles()?.forEach { it.delete() }
+    }
+
+    private companion object {
+        const val KEEP_SETTLED_MS = 2 * 86_400_000L
+    }
+}

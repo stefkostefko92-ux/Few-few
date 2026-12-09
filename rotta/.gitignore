@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+*.log
+/media/
+sbom.cdx.json
+*.tsbuildinfo

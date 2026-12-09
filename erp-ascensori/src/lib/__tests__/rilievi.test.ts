@@ -113,11 +113,39 @@ describe("адресът и ключът", () => {
     );
     // Етап 2: нов оглед с попълнени матрикула и адрес; без адрес — само матрикулата.
     assert.equal(
-      linkNuovoRilievo("https://r.it", "MI 2019/42", "Via Roma 1, Milano"),
+      linkNuovoRilievo("https://r.it", {
+        matricola: "MI 2019/42",
+        indirizzo: "Via Roma 1, Milano",
+      }),
       "https://r.it/schede/nuova?matricola=MI+2019%2F42&indirizzo=Via+Roma+1%2C+Milano",
     );
     assert.equal(
-      linkNuovoRilievo("https://r.it", "MI-1", null),
+      linkNuovoRilievo("https://r.it", { matricola: "MI-1", indirizzo: null }),
+      "https://r.it/schede/nuova?matricola=MI-1",
+    );
+    // Етап 3 (път A): и техническите данни, с имената на полетата в Rilievi;
+    // празно, нецяло или отрицателно число не тръгва.
+    assert.equal(
+      linkNuovoRilievo("https://r.it", {
+        matricola: "MI-1",
+        indirizzo: null,
+        marca: " Otis ",
+        portata: 630,
+        persone: 8,
+        fermate: 6,
+        anno: 1998,
+      }),
+      "https://r.it/schede/nuova?matricola=MI-1&marca=Otis&portataKg=630&capienzaPersone=8&fermate=6&annoInstallazione=1998",
+    );
+    assert.equal(
+      linkNuovoRilievo("https://r.it", {
+        matricola: "MI-1",
+        marca: "",
+        portata: 630.5,
+        persone: -1,
+        fermate: null,
+        anno: undefined,
+      }),
       "https://r.it/schede/nuova?matricola=MI-1",
     );
   });

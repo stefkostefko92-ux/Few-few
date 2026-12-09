@@ -1,0 +1,134 @@
+# Rotta в продукция: база + приложение + worker. TLS и публичният вход са в nginx на ХОСТА —
+# конфигът е deploy/nginx/rotta.carbonstealth.eu.conf в това репо.
+# Тайните идват от `.env` до този файл (mode 600 на сървъра, никога в репото; deploy/setup-env.sh):
+# POSTGRES_PASSWORD (hex) · OFFICE_JWT_SECRET · DEVICE_JWT_SECRET · TOTP_KEY · MEDIA_KEY · APP_ORIGIN.
+# По избор: HTTP_PORT (4390), PUBLIC_URL, LOG_LEVEL.
+name: rotta
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+x-hardening: &hardening
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 256
+
+x-app-env: &app-env
+  NODE_ENV: production
+  HTTP_PORT: '4390'
+  DATABASE_URL: postgresql://rotta:${POSTGRES_PASSWORD:?липсва POSTGRES_PASSWORD}@db:5432/rotta
+  OFFICE_JWT_SECRET: ${OFFICE_JWT_SECRET:?липсва OFFICE_JWT_SECRET}
+  DEVICE_JWT_SECRET: ${DEVICE_JWT_SECRET:?липсва DEVICE_JWT_SECRET}
+  TOTP_KEY: ${TOTP_KEY:?липсва TOTP_KEY}
+  MEDIA_KEY: ${MEDIA_KEY:?липсва MEDIA_KEY}
+  SETTINGS_KEY: ${SETTINGS_KEY:?липсва SETTINGS_KEY}
+  MEDIA_DIR: /app/media
+  APP_ORIGIN: ${APP_ORIGIN:?липсва APP_ORIGIN}
+  PUBLIC_URL: ${PUBLIC_URL:-}
+  COOKIE_SECURE: 'true'
+  TRUST_PROXY: 'true'
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  PUSH_PROVIDER: ${PUSH_PROVIDER:-none}
+  FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+  OSRM_URL: ${OSRM_URL:-}
+  OPENCAGE_API_KEY: ${OPENCAGE_API_KEY:-}
+  APP_RELEASE_DIR: /app/releases
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    <<: *hardening
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    tmpfs:
+      - /var/run/postgresql:size=4m
+      - /tmp:size=64m
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rotta
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?липсва POSTGRES_PASSWORD}
+      POSTGRES_DB: rotta
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rotta -d rotta']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+  app:
+    build:
+      context: .
+      target: runner
+    image: rotta-app:latest
+    <<: *hardening
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - media:/app/media
+      # Изданията на приложението (SPEC инв. 61, 64): APK + release.json; мастър панелът ги качва и публикува.
+      - ${APP_RELEASE_HOST_DIR:-./releases}:/app/releases
+    ports:
+      - '127.0.0.1:${HTTP_PORT:-4390}:4390'
+    depends_on:
+      db: { condition: service_healthy }
+    logging: *logging
+
+  # Фоновият процес: износ, самозатваряне на сесии, срокове. Без миграции — те са на app.
+  worker:
+    image: rotta-app:latest
+    <<: *hardening
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    environment: *app-env
+    entrypoint: ['node', 'dist/worker.js']
+    command: []
+    healthcheck:
+      disable: true
+    volumes:
+      - media:/app/media
+    depends_on:
+      app: { condition: service_healthy }
+    logging: *logging
+
+  # Маршрутите за Италия (SPEC инв. 59, 75) — по избор, профил „osrm“. Данните ги подготвя
+  # deploy/osrm/setup.sh в OSRM_DATA_DIR; в мастър панела адресът е http://osrm:5000 (същата мрежа).
+  osrm:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v5.27.1}
+    profiles: [osrm]
+    <<: *hardening
+    cap_drop: [ALL]
+    mem_limit: ${OSRM_MEM:-3g}
+    cpus: 1
+    restart: unless-stopped
+    command:
+      ['osrm-routed', '--algorithm', 'mld', '--max-table-size', '1000', '/data/italy-latest.osrm']
+    volumes:
+      - ${OSRM_DATA_DIR:-/srv/rotta-osrm}:/data:ro
+    logging: *logging
+
+volumes:
+  db-data:
+  media:
