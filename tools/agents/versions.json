@@ -5,116 +5,116 @@
     {
       "id": "next",
       "npm": "next",
-      "current": "16.4.3",
-      "checkedAt": "2026-10-24"
+      "current": "16.5.1",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "react",
       "npm": "react",
       "current": "19.3.1",
-      "checkedAt": "2026-10-24"
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "prisma",
       "npm": "prisma",
       "current": "7.10.1",
-      "checkedAt": "2026-10-24"
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "discord.js",
       "npm": "discord.js",
-      "current": "14.27.0",
-      "checkedAt": "2026-10-24"
+      "current": "14.28.1",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "three",
       "npm": "three",
-      "current": "0.186.1",
-      "checkedAt": "2026-10-24"
+      "current": "0.187.0",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "gsap",
       "npm": "gsap",
-      "current": "3.15.0",
-      "checkedAt": "2026-10-24"
+      "current": "3.15.1",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "pixi.js",
       "npm": "pixi.js",
-      "current": "8.22.0",
-      "checkedAt": "2026-10-24"
+      "current": "8.23.0",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "animejs",
       "npm": "animejs",
-      "current": "4.5.0",
-      "checkedAt": "2026-10-24"
+      "current": "5.0.1",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "tailwindcss",
       "npm": "tailwindcss",
-      "current": "4.3.3",
-      "checkedAt": "2026-10-24"
+      "current": "4.3.5",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "typescript",
       "npm": "typescript",
       "current": "7.0.2",
-      "checkedAt": "2026-10-24"
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "vite",
       "npm": "vite",
-      "current": "8.3.5",
-      "checkedAt": "2026-10-24"
+      "current": "8.4.2",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "vitest",
       "npm": "vitest",
-      "current": "5.0.5",
-      "checkedAt": "2026-10-24"
+      "current": "5.1.2",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "ccxt",
       "npm": "ccxt",
-      "current": "4.5.90",
-      "checkedAt": "2026-10-24"
+      "current": "4.5.96",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "stripe-node",
       "npm": "stripe",
-      "current": "23.0.1",
-      "checkedAt": "2026-10-24"
+      "current": "23.3.0",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "express",
       "npm": "express",
       "current": "5.3.0",
-      "checkedAt": "2026-10-24"
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "electron",
       "npm": "electron",
-      "current": "45.0.0",
-      "checkedAt": "2026-10-24"
+      "current": "45.6.2",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "lighthouse",
       "npm": "lighthouse",
-      "current": "13.5.0",
-      "checkedAt": "2026-10-24"
+      "current": "13.7.0",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "playwright",
       "npm": "playwright",
-      "current": "1.64.1",
-      "checkedAt": "2026-10-24"
+      "current": "1.65.2",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "axe-core",
       "npm": "axe-core",
-      "current": "4.14.0",
-      "checkedAt": "2026-10-24"
+      "current": "4.14.1",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "lighthouse-scoring",
@@ -160,14 +160,14 @@
     {
       "id": "anthropic-sdk",
       "npm": "@anthropic-ai/sdk",
-      "current": "1.5.0",
-      "checkedAt": "2026-11-19"
+      "current": "1.18.0",
+      "checkedAt": "2026-12-09"
     },
     {
       "id": "anthropic-vertex-sdk",
       "npm": "@anthropic-ai/vertex-sdk",
-      "current": "1.1.2",
-      "checkedAt": "2026-11-19"
+      "current": "1.1.5",
+      "checkedAt": "2026-12-09"
     }
   ]
 }
