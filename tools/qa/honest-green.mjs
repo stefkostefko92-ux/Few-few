@@ -70,17 +70,36 @@ const EXCUSE_RE = /честно-зелено:\s*(\S.{7,})/;
 // Пускането назад върху 50 слети PR-а (09.12.2026): точно тези бяха шумът в бележките.
 const TOOL_REASON_RE = /\s--\s+(\S.{7,}?)\s*(?:\*\/\s*\}?)?$/;
 
+/** Път, който git е сложил в кавички (core.quotePath: кирилица, кавички, контролни знаци) — C-escape-и,
+ *  осмичните са байтове на UTF-8. Прегледът на #612 (Кодаджията): без това файловете се сливаха. */
+function cUnquote(body) {
+  const ESC = { n: 10, t: 9, '"': 34, "\\": 92, a: 7, b: 8, f: 12, r: 13, v: 11 };
+  const bytes = [];
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] !== "\\") { bytes.push(...Buffer.from(body[i], "utf8")); continue; }
+    const n = body[i + 1];
+    if (/[0-7]/.test(n)) { bytes.push(parseInt(body.slice(i + 1, i + 4), 8)); i += 3; }
+    else { bytes.push(ESC[n] ?? n.charCodeAt(0)); i += 1; }
+  }
+  return Buffer.from(bytes).toString("utf8");
+}
+const HEADER_RE = /^diff --git (?:"a\/((?:[^"\\]|\\.)*)"|a\/(.+?)) (?:"b\/((?:[^"\\]|\\.)*)"|b\/(.+))$/;
+
 /** Unified diff → [{path, oldPath, created, deleted, binary, added: [{line, text}], removed: [text]}] */
 export function parseDiff(text) {
   const files = [];
   let f = null, inHunk = false, newLine = 0;
   for (const raw of String(text || "").split("\n")) {
-    const m = raw.match(/^diff --git a\/(.+?) b\/(.+)$/);
-    if (m) { f = { path: m[2], oldPath: m[1], created: false, deleted: false, binary: false, added: [], removed: [] }; files.push(f); inHunk = false; continue; }
+    const m = raw.match(HEADER_RE);
+    if (m) {
+      const oldPath = m[1] != null ? cUnquote(m[1]) : m[2], path = m[3] != null ? cUnquote(m[3]) : m[4];
+      f = { path, oldPath, created: false, deleted: false, binary: false, added: [], removed: [] }; files.push(f); inHunk = false; continue;
+    }
     if (!f) continue;
     if (!inHunk) {
       if (/^new file mode/.test(raw) || raw === "--- /dev/null") f.created = true;
       else if (/^deleted file mode/.test(raw) || raw === "+++ /dev/null") { f.deleted = true; f.path = f.oldPath; }
+      else if (raw.startsWith('+++ "b/')) f.path = cUnquote(raw.slice(7, -1));
       else if (raw.startsWith("+++ b/")) f.path = raw.slice(6);
       else if (/^Binary files /.test(raw)) f.binary = true;
     }
@@ -135,7 +154,13 @@ export function selftest() {
 }
 
 function gitDiff(args) {
-  return execFileSync("git", ["diff", "--no-color", "--no-ext-diff", "-M", "-U0", ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  return execFileSync("git", ["-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "-M", "-U0", ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+}
+
+/** `A..B` и `A...B` отиват към git както са (прегледът на #612: split("..") чупеше трите точки); само `A` → A срещу HEAD. */
+export function rangeArgs(spec) {
+  const s = String(spec || "");
+  return /\.{2,3}/.test(s) ? [s] : [s, "HEAD"];
 }
 
 function main(argv) {
@@ -152,10 +177,17 @@ function main(argv) {
   if (file) text = readFileSync(file === "-" ? 0 : file, "utf8");
   else if (argv.includes("--staged")) text = gitDiff(["--cached"]);
   else if (argv.includes("--worktree")) text = gitDiff(["HEAD"]);
-  else if (val("--range")) { const [a, b] = val("--range").split(".."); text = gitDiff([a, b || "HEAD"]); }
+  else if (val("--range")) text = gitDiff(rangeArgs(val("--range")));
   else {
     // По подразбиране: работното дърво (commit-нато + незапазено) спрямо общия предшественик с основата.
-    const mb = execFileSync("git", ["merge-base", val("--base") || "origin/main", "HEAD"], { encoding: "utf8" }).trim();
+    const base = val("--base") || "origin/main";
+    let mb;
+    try { mb = execFileSync("git", ["merge-base", base, "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); }
+    catch {
+      console.error(`honest-green: няма основа „${base}“ (плитко копие или CI без fetch) — ползвай --staged, --worktree или --base <ref>`);
+      process.exitCode = 2;
+      return;
+    }
     text = gitDiff([mb]);
   }
   const r = audit(parseDiff(text));

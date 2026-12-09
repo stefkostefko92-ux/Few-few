@@ -123,6 +123,9 @@ test("--patch върху източник на доктрината преген
     assert.throws(() => applyArm(dir, [".claude/agents/_memory/PROCEDURE.md::# Обща процедура на агентите::# Процедура"]), /не стига до агентите/);
     // Рамо без източник на доктрината не пипа умението.
     assert.deepEqual(applyArm(dir, []), []);
+    // Прегледът на #612 (Кодаджията): „./“ в пътя не бива да заобикаля генерирането.
+    const t2 = applyArm(dir, ["./.claude/agents/_memory/PROCEDURE.md::- **Ходовете са твои:**::- **Ходовете са на агента:**"]);
+    assert.ok(t2.includes(".claude/skills/agent-doctrine/SKILL.md") && readFileSync(skill, "utf8").includes("- **Ходовете са на агента:**"));
   } finally { cleanup(); }
 });
 

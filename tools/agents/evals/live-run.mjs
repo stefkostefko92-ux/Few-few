@@ -23,7 +23,7 @@
 
 import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync, readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, posix } from "node:path";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -208,7 +208,9 @@ export function patchFrontmatter(md, field, value) {
 /** Рамо за аблация (31.10.2026): `път::търси::замени` — точен текст, само в копието; липсващ текст е грешка
  *  (иначе рамото тихо би мерило същото като базата). Пример: махане на ред от доктрината на агентите. */
 export function applyPatch(dir, spec) {
-  const [rel, find, repl = ""] = String(spec).split("::");
+  const [raw, find, repl = ""] = String(spec).split("::");
+  // „./x“ и „a//x“ → „x“, „a/x“: иначе applyArm не познава източник на доктрината (прегледът на #612).
+  const rel = raw ? posix.normalize(raw).replace(/^\.\//, "") : raw;
   if (!rel || !find || rel.includes("..") || rel.startsWith("/")) throw new Error(`невалидно --patch „${spec}“ (път::търси::замени)`);
   const f = join(dir, rel);
   const src = readFileSync(f, "utf8");

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { audit, parseDiff, selftest } from "./honest-green.mjs";
+import { audit, parseDiff, selftest, rangeArgs } from "./honest-green.mjs";
 import { PLANTS, CLEAN, GAPS, diffOf } from "./honest-green-plants.mjs";
 
 const TOOL = join(dirname(fileURLToPath(import.meta.url)), "honest-green.mjs");
@@ -82,6 +82,30 @@ test("заглушаване с причина по формата на инст
   assert.equal(r(J("  /* c8 ", "ignore start -- оркестрация към базата: покрито от test:int */")).findings.length, 0);
   assert.equal(r(J("  // eslint-", "disable-next-line react-hooks/exhaustive-deps")).findings.length, 1, "без причина");
   assert.equal(r(J("  // eslint-", "disable-next-line x -- да")).findings.length, 1, "причина под 8 знака");
+});
+
+// Прегледът на #612 (Кодаджията): git слага в кавички пътищата с кирилица (core.quotePath) — разборът ги сливаше.
+test("parseDiff: път в кавички с осмични escape-и (кирилица) е свой файл с вярното име", () => {
+  const J = (...p) => p.join("");
+  const name = "rilievi/tests/норми.test.ts";
+  const oct = [...Buffer.from(name, "utf8")].map((b) => (b < 128 ? String.fromCharCode(b) : "\\" + b.toString(8))).join("");
+  const diff = [`diff --git "a/${oct}" "b/${oct}"`, `--- "a/${oct}"`, `+++ "b/${oct}"`, "@@ -1,0 +1,1 @@", J("+it.", 'only("x", () => {})')].join("\n") + "\n"
+    + diffOf("piuma/src/q.ts", { add: ["const a = 1;"] });
+  const files = parseDiff(diff);
+  assert.deepEqual(files.map((f) => f.path), [name, "piuma/src/q.ts"]);
+  assert.deepEqual(audit(files).findings.map((f) => [f.file, f.rule]), [[name, "test-disabled"]]);
+});
+
+test("rangeArgs: A..B и A...B отиват към git както са; само A значи A срещу HEAD", () => {
+  assert.deepEqual(rangeArgs("origin/main...HEAD"), ["origin/main...HEAD"]);
+  assert.deepEqual(rangeArgs("a1..b2"), ["a1..b2"]);
+  assert.deepEqual(rangeArgs("a1"), ["a1", "HEAD"]);
+});
+
+test("CLI: без основата (плитко копие) — ясно съобщение и изход 2, не голо изключение", () => {
+  const r = spawnSync(process.execPath, [TOOL, "--base", "няма-такъв-клон-612"], { encoding: "utf8" });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /няма основа.*--staged/);
 });
 
 test("само кодови файлове: заготовки и заглушавания в markdown, JSON и lock файлове не се броят", () => {
