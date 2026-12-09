@@ -1300,7 +1300,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 910
+        "lessons": 911
       },
       "evolution": [
         {
@@ -2184,9 +2184,20 @@
           "date": "2026-12-09",
           "event": "v86.0 — учене",
           "detail": "Научи: HMAC печат, който покрива хеша на образ, но не и самия образ, не лови подмяна на образа… (+19 още)"
+        },
+        {
+          "version": "86.1.0",
+          "date": "2026-12-09",
+          "event": "v86.1 — учене",
+          "detail": "Научи: В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с…\""
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
