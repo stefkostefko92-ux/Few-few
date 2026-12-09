@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-02",
+    "updated": "2026-12-09",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -14849,7 +14849,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 438
+        "lessons": 441
       },
       "evolution": [
         {
@@ -15037,9 +15037,20 @@
           "date": "2026-12-02",
           "event": "v42.4 — учене",
           "detail": "Научи: Правилата с тежест info в tools/ci/workflow-audit.mjs не влияят на изходния код, защото… (+3 още)"
+        },
+        {
+          "version": "42.7.0",
+          "date": "2026-12-09",
+          "event": "v42.7 — учене",
+          "detail": "Научи: В Claude Code PostToolBatch тича веднъж след цялата партида инструменти, преди следваща… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „В Claude Code PostToolBatch тича веднъж след цялата партида инструменти, преди следваща…\" (+2 още)"
+        },
         {
           "date": "2026-12-02",
           "type": "learning",
