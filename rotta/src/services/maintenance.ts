@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { closeSessions } from './devices.js';
+import { stopGpsExpired } from './stop-gps.js';
 
 /** Периодичните задачи на worker-а: самозатваряне на сесии и срокове за съхранение (SPEC инв. 13, 17). */
 
@@ -34,6 +35,12 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     absences,
     trasfertaCorrections,
     memberInvites,
+    acceptances,
+    noticeDeliveries,
+    vehicleTxs,
+    vehicleTxImports,
+    webhookDeliveries,
+    stopGps,
   ] = await db.$transaction([
     db.positionSample.deleteMany({ where: { purgeAt: { lt: now } } }),
     db.syncOp.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } }),
@@ -53,6 +60,22 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     db.trasfertaCorrection.deleteMany({ where: { purgeAt: { lt: now } } }),
     // Неприетите покани за членство: 14 дни (SPEC инв. 44).
     db.memberInvite.deleteMany({ where: { expiresAt: { lt: now } } }),
+    // Доказателствата за приемане на договора: 5 години след изтриването на фирмата (условия т. 9.2).
+    db.contractAcceptance.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Доказателствата за известията по т. 8.2: също 5 години след изтриването (т. 9.2; SPEC инв. 110).
+    db.contractNoticeDelivery.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Картите за гориво и пътните такси: краят на годината на транзакцията + 5 години (SPEC инв. 103).
+    db.vehicleTx.deleteMany({ where: { purgeAt: { lt: now } } }),
+    // Вносът без транзакции (изтекли са): след ден, за да не се хване внос, чиито редове още се пишат.
+    db.vehicleTxImport.deleteMany({
+      where: { tx: { none: {} }, createdAt: { lt: new Date(now.getTime() - DAY_MS) } },
+    }),
+    // Доставките на уебхуците: 30 дни след създаването (SPEC инв. 105).
+    db.webhookDelivery.deleteMany({
+      where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } },
+    }),
+    // ETA и пристигането в зоната: спирката не чака, курсът е приключил или срокът на позицията е минал (инв. 107).
+    db.stopGps.deleteMany({ where: stopGpsExpired(now) }),
   ]);
   return {
     positions: positions.count,
@@ -67,5 +90,11 @@ export async function purgeExpired(db: PrismaClient, now: Date): Promise<Record<
     absences: absences.count,
     trasfertaCorrections: trasfertaCorrections.count,
     memberInvites: memberInvites.count,
+    contractAcceptances: acceptances.count,
+    contractNoticeDeliveries: noticeDeliveries.count,
+    vehicleTxs: vehicleTxs.count,
+    vehicleTxImports: vehicleTxImports.count,
+    webhookDeliveries: webhookDeliveries.count,
+    stopGps: stopGps.count,
   };
 }

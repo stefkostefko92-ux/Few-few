@@ -122,7 +122,7 @@ export function Margins() {
           ) : (
             <>
               {customers.length > 0 && (
-                <Panel className="overflow-x-auto p-5">
+                <Panel className="overflow-x-auto p-5" scrollLabel={t('margin.byCustomer')}>
                   <h2 className="mb-3 font-bold">{t('margin.byCustomer')}</h2>
                   <table className="num w-full min-w-[520px] text-[14px]">
                     <thead className="text-left text-[12px] text-ink-3">
@@ -153,7 +153,7 @@ export function Margins() {
                 </Panel>
               )}
               {trips.length > 0 && (
-                <Panel className="overflow-x-auto p-5">
+                <Panel className="overflow-x-auto p-5" scrollLabel={t('margin.byTrip')}>
                   <h2 className="mb-3 font-bold">{t('margin.byTrip')}</h2>
                   <table className="num w-full min-w-[720px] text-[14px]">
                     <thead className="text-left text-[12px] text-ink-3">

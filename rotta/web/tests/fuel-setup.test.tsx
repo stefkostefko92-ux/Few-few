@@ -49,6 +49,7 @@ test('fleet: the truck’s mass gives the MIT class; a wrong mass is said and no
       plate: 'GG456CD',
       description: null,
       massKg: 18_000,
+      euroClass: null,
     }),
   );
 });

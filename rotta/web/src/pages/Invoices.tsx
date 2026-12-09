@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client';
 import { errorKey } from '@/api/errors';
 import { useCustomers } from '@/api/queries';
 import { useBillableTrips, useCreateInvoice, useInvoices, type Invoice } from '@/api/invoices';
+import { useModule } from '@/api/modules';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';
 import { money, todayIso } from '@/lib/format';
@@ -170,6 +171,8 @@ export function Invoices() {
   const [query, setQuery] = useState('');
   // „Da completare“ (SPEC инв. 90): издадените с ред, в който делът на горивото не е посочен.
   const [onlyFuel, setOnlyFuel] = useState(false);
+  // Получените фактури (SPEC инв. 106) — връзката е само при включен модул SDI.
+  const sdiOn = useModule('SDI').row?.enabled === true;
   const fuelPending = (list.data ?? []).filter((i) => i.fuelPending).length;
   const rows = (list.data ?? []).filter(
     (i) =>
@@ -207,6 +210,14 @@ export function Invoices() {
           >
             {t('invoices.onlyFuelPending')} ({fuelPending})
           </Button>
+        )}
+        {sdiOn && (
+          <Link
+            to="/fatture/ricevute"
+            className="font-semibold text-sky-ink underline underline-offset-2"
+          >
+            {t('sdi.inbox.link')}
+          </Link>
         )}
         <Button variant="primary" icon="Add" onClick={() => setCreating(true)}>
           {t('invoices.new')}

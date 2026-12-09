@@ -10,6 +10,9 @@ import type { Settings } from '../settings/service.js';
 import { settingsOf } from '../http/deps.js';
 import { sendPodEmail } from '../services/pod-email.js';
 import { geocodeStop, routeTrip } from '../routing/jobs.js';
+import { computeTripEta } from '../services/stop-gps.js';
+import { sendContractNotice } from '../services/contract-notice.js';
+import { mailSender, type SendMail } from '../mail/send.js';
 import { claimNext, finish } from './queue.js';
 
 export interface RunnerDeps {
@@ -54,6 +57,21 @@ export async function runPendingJobs(deps: RunnerDeps, max = 50): Promise<number
         await geocodeStop(deps.db, routing, String(payload.stopId), deps.logger);
       } else if (job.kind === 'ROUTE_TRIP' && str(payload.tripId)) {
         await routeTrip(deps.db, await settingsOf(deps).routing(), String(payload.tripId));
+      } else if (job.kind === 'ETA_TRIP' && str(payload.tripId)) {
+        const routing = await settingsOf(deps).routing();
+        await computeTripEta(deps.db, routing, String(payload.tripId), new Date());
+      } else if (job.kind === 'CONTRACT_NOTICE' && str(payload.noticeId)) {
+        const { mailer } = deps;
+        const send: SendMail = mailer
+          ? async (m) => {
+              await mailer.send(m);
+              return true;
+            }
+          : mailSender(settingsOf(deps), deps.mailerFactory);
+        await sendContractNotice(
+          { db: deps.db, publicUrl: deps.config.publicUrl, send },
+          String(payload.noticeId),
+        );
       } else if (job.kind === 'POD_EMAIL' && str(payload.stopId) && str(payload.companyId)) {
         const smtp = (await settingsOf(deps).current()).smtp;
         const mailer = deps.mailer ?? (smtp ? (deps.mailerFactory ?? smtpMailer)(smtp) : null);

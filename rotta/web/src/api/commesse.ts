@@ -1,3 +1,4 @@
+import { PalletStopFields } from './cargo-schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api, csvBlob, upload } from './client';
@@ -50,6 +51,10 @@ export const CommessaStop = z.object({
   /** Изискванията на мястото и метрите от пода (SPEC инв. 86). */
   needs: z.array(z.string()).optional(),
   loadingDm: z.number().nullable().optional(),
+  ...PalletStopFields,
+  /** Координатите от геокодирането (сървърът); цената от тарифата ги ползва само при непроменен адрес. */
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
 });
 export type CommessaStop = z.infer<typeof CommessaStop>;
 
@@ -65,6 +70,8 @@ export const Commessa = z.object({
   priceCents: z.number().nullable(),
   notes: text,
   tripId: text,
+  /** Записана от чернова на AI (инв. 108). */
+  aiDraft: z.boolean().default(false),
   customerId: z.string(),
   customer: z.object({ id: z.string(), name: z.string() }),
   trip: z
@@ -95,6 +102,8 @@ export interface CommessaInput {
   priceCents: number | null;
   notes: string | null;
   stops: Omit<StopInput, 'id'>[];
+  /** Само при създаване от черновата на AI (инв. 108). */
+  aiDraft?: true;
 }
 
 const ALL = ['commesse'] as const;

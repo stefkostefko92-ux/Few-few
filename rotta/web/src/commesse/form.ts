@@ -1,6 +1,8 @@
 import { ApiError } from '@/api/client';
 import { errorKey } from '@/api/errors';
 import type { Commessa, CommessaInput } from '@/api/commesse';
+import type { QuoteInput } from '@/api/tariffs';
+import { needsOf } from '@/editor/needs';
 import type { Translate } from '@/i18n/I18n';
 import { centsToInput, isIsoDate, parseEuroToCents } from '@/lib/format';
 import { draftOf, toInput, validate, type DraftErrors, type StopDraft } from '@/editor/model';
@@ -40,11 +42,21 @@ export function headOf(c: Commessa): CommessaHead {
   };
 }
 
+/** Адресът на спирката като ключ: координатите важат, докато той не се смени. */
+export const placeKey = (
+  d: Pick<StopDraft, 'address' | 'city' | 'postalCode' | 'province' | 'country'>,
+): string =>
+  [d.address, d.city, d.postalCode, d.province, d.country]
+    .map((x) => x.trim().toUpperCase())
+    .join('|');
+
 /** Спирките на шаблона в редактора: без id — записът сменя всички наведнъж. */
 export const draftsOf = (c: Commessa): StopDraft[] =>
   c.stops.map((s) => {
     const { id: _drop, ...d } = draftOf(s);
-    return d;
+    return s.lat != null && s.lng != null
+      ? { ...d, geo: { lat: s.lat, lng: s.lng, at: placeKey(d) } }
+      : d;
   });
 
 export function checkCommessa(
@@ -84,6 +96,33 @@ export function toCommessaInput(h: CommessaHead, stops: readonly StopDraft[]): C
         i + 1,
       );
       return input;
+    }),
+  };
+}
+
+/**
+ * Входът за цената от тарифата (SPEC инв. 98); null — без клиент или дата на товарене. Записаните координати
+ * отиват само със спирка, чийто адрес не е сменен — тогава km идват от OSRM като при „Applica tariffa“.
+ */
+export function quoteInputOf(
+  h: CommessaHead,
+  stops: readonly StopDraft[],
+): Omit<QuoteInput, 'km'> | null {
+  if (!h.customerId || !isIsoDate(h.loadDate)) return null;
+  return {
+    customerId: h.customerId,
+    date: h.loadDate,
+    stops: stops.map((s, i) => {
+      const x = toInput(s, h.loadDate, i + 1);
+      const geo = s.geo && s.geo.at === placeKey(s) ? { lat: s.geo.lat, lng: s.geo.lng } : {};
+      return {
+        kind: x.kind,
+        country: x.country,
+        province: x.province,
+        grossWeightGrams: x.grossWeightGrams,
+        needs: needsOf(x.needs),
+        ...geo,
+      };
     }),
   };
 }

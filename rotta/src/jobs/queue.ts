@@ -4,7 +4,16 @@ import type { Tx } from '../http/deps.js';
 /** Опашка в PostgreSQL: SELECT … FOR UPDATE SKIP LOCKED — няколко worker-а не взимат една задача. */
 
 export type JobKind =
-  'EXPORT' | 'ERASE_COMPANY' | 'PUSH_SYNC' | 'POD_EMAIL' | 'GEOCODE_STOP' | 'ROUTE_TRIP';
+  | 'EXPORT'
+  | 'ERASE_COMPANY'
+  | 'PUSH_SYNC'
+  | 'POD_EMAIL'
+  | 'GEOCODE_STOP'
+  | 'ROUTE_TRIP'
+  /** ETA от позициите (SPEC инв. 107). */
+  | 'ETA_TRIP'
+  /** Писмата за нова версия на договора (SPEC инв. 110). */
+  | 'CONTRACT_NOTICE';
 export const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 10;
 
@@ -100,4 +109,17 @@ export function waitingJob(kind: JobKind, key: string, value: string): Prisma.Jo
     attempts: { lt: MAX_ATTEMPTS },
     payload: { path: [key], equals: value },
   };
+}
+
+/** Нова задача, освен ако една още чака — задача в ход или паднала 5 пъти не замества новото планиране. */
+export async function enqueueOnce(
+  db: PrismaClient | Tx,
+  kind: JobKind,
+  key: string,
+  value: string,
+): Promise<boolean> {
+  const pending = await db.job.count({ where: waitingJob(kind, key, value) });
+  if (pending) return false;
+  await enqueue(db, kind, { [key]: value });
+  return true;
 }

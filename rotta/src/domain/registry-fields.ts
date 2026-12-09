@@ -36,6 +36,23 @@ const description: FieldDef = {
 };
 const PLATE = ['targa', 'plate', 'numberplate', 'licenseplate', 'registration'];
 
+/** „18.000“, „7500 kg“ → цифрите; друго остава, за да го хване схемата. */
+const massPrep = (v: string): string => {
+  const s = v.replace(/\s*kg$/i, '').replace(/\s+/g, '');
+  return /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s;
+};
+const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+/** „Euro 6“, „EURO VI“, „euro6d-temp“, „5“ → `EURO6`, `EURO5`; друго остава, за да го хване схемата. */
+const euroPrep = (v: string): string => {
+  const s = v
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .replace(/^EURO/, '');
+  const m = /^(VI|IV|V|I{1,3}|[0-6])(?:[A-E](?:TEMP)?)?$/.exec(s);
+  if (!m?.[1]) return v;
+  return `EURO${ROMAN[m[1]] ?? m[1]}`;
+};
+
 export const FIELD_DEFS: { [K in RegistryKind]: readonly FieldDef[] } = {
   drivers: [
     {
@@ -77,6 +94,36 @@ export const FIELD_DEFS: { [K in RegistryKind]: readonly FieldDef[] } = {
       required: true,
     },
     description,
+    {
+      key: 'massKg',
+      header: 'massa_kg',
+      aliases: [
+        'massakg',
+        'massa',
+        'massacomplessiva',
+        'massacomplessivakg',
+        'ptt',
+        'mtt',
+        'pesocomplessivo',
+        'masskg',
+        'grossweight',
+        'gvw',
+      ],
+      prep: massPrep,
+    },
+    {
+      key: 'euroClass',
+      header: 'classe_euro',
+      aliases: [
+        'classeeuro',
+        'euro',
+        'categoriaeuro',
+        'classeambientale',
+        'euroclass',
+        'emissionclass',
+      ],
+      prep: euroPrep,
+    },
   ],
   trailers: [
     {

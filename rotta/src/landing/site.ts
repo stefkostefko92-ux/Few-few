@@ -36,7 +36,7 @@ const feature = (it: string, en: string, bg: string, updated = '2026-12-04'): Pa
 });
 const legal = (it: string, en: string, bg: string): PageDef => ({
   paths: { it: `/${it}`, en: `/en/${en}`, bg: `/bg/${bg}` },
-  updated: '2026-12-04',
+  updated: '2026-12-06',
   priority: '0.3',
   changefreq: 'yearly',
 });

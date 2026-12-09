@@ -4,7 +4,7 @@ import {
   useBillingConfig,
   useSaveBillingConfig,
   type BillingConfig as Config,
-} from '@/api/billing';
+} from '@/api/master-billing';
 import type { Reauth } from '@/api/master';
 import { useI18n } from '@/i18n/I18n';
 import type { MessageKey } from '@/i18n/it';

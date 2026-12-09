@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { driverCap } from '../billing/cap.js';
 import type { ImportError } from '../domain/csv-import.js';
-import { CustomerBody, DriverBody, VehicleBody } from '../domain/registry-schemas.js';
+import { CustomerBody, DriverBody, TruckBody, VehicleBody } from '../domain/registry-schemas.js';
 import {
   createMatcher,
   previewValues,
@@ -182,7 +182,7 @@ async function insert<K extends RegistryKind>(
       return (await tx.driver.createMany({ data: own(DriverBody.array().parse(data)) })).count;
     }
     case 'vehicles':
-      return (await tx.vehicle.createMany({ data: own(VehicleBody.array().parse(data)) })).count;
+      return (await tx.vehicle.createMany({ data: own(TruckBody.array().parse(data)) })).count;
     case 'trailers':
       return (await tx.trailer.createMany({ data: own(VehicleBody.array().parse(data)) })).count;
     case 'customers':

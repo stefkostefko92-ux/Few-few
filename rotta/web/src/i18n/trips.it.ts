@@ -34,6 +34,8 @@ export const tripsIt = {
   'outcome.ABSENT': 'Destinatario assente',
   'plan.title': 'Piano dei viaggi',
   'plan.unassigned': 'Da assegnare',
+  'plan.truncated':
+    'La settimana ha più di 500 viaggi: i primi giorni possono essere incompleti. Apri Viaggi per un periodo più breve.',
   'plan.hint':
     'Trascina un viaggio su un’altra ora, un altro autista o un giorno della settimana. Le commesse a destra vanno su un autista e un’ora.',
   'plan.moved': 'Viaggio spostato.',
@@ -45,6 +47,8 @@ export const tripsIt = {
   'trips.from': 'Dal',
   'trips.to': 'Al',
   'trips.emptyPeriod': 'Nessun viaggio dal {from} al {to}.',
+  'trips.truncated':
+    'Il periodo ha più di 500 viaggi: sono mostrati i 500 più recenti. Restringi le date per vederli tutti.',
   'trips.err.period': 'Indica le due date del periodo.',
   'trips.err.span': 'Scegli un periodo di {n} giorni al massimo.',
   'trips.col.date': 'Data',

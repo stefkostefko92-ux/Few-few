@@ -132,7 +132,7 @@ export const landingIt: LandingText = {
     items: [
       {
         q: 'Rotta invia le fatture allo SdI?',
-        a: 'No. Rotta genera il file XML FatturaPA dai viaggi; lo carichi tu nel portale «Fatture e Corrispettivi» dell’Agenzia delle Entrate o lo invii tramite il tuo intermediario.',
+        a: 'Sì, se lo attivi: con il modulo «Fatture elettroniche SdI» Rotta invia la fattura emessa tramite Invoicetronic, con la chiave del tuo contratto con loro, ne segue l’esito e legge le fatture ricevute. Senza il modulo scarichi il file XML FatturaPA e lo carichi nel portale «Fatture e Corrispettivi» o lo passi al tuo intermediario.',
       },
       {
         q: 'Il GPS degli autisti rispetta le regole sul controllo a distanza?',

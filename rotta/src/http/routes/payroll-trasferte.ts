@@ -18,6 +18,7 @@ import { HttpError, conflict, notFound, parse, uuidParam } from '../errors.js';
 import { companyOf, officeOf, presenzeReaders, requireExactly, requireRole } from '../guards.js';
 import { driverEventsOf, eventsOf, nowOf, type AppDeps, type Tx } from '../deps.js';
 import { DisableBody, EnableBody, monthParam } from './payroll.js';
+import { recordAcceptance } from '../../services/acceptance.js';
 
 /**
  * Presenze — командировките (SPEC инв. 93): включването, дните на шофьора (на живо или от снимката), поправката на
@@ -120,6 +121,7 @@ export function payrollTrasferteRoutes(deps: AppDeps, on: RequestHandler): Route
         actorUserId: o.userId,
         meta: { contractVersion: CONTRACT_VERSION },
       });
+      await recordAcceptance(tx, { companyId, userId: o.userId, subject: 'TRASFERTE', at: now });
       return CONTRACT_VERSION;
     });
     res.json({ enabled: true, contractVersion: version });

@@ -155,6 +155,9 @@
     <string name="proof_pending">Por enviar</string>
     <string name="proof_sent">Enviado</string>
     <string name="proof_rejected">Rechazado por el servidor</string>
+    <string name="proof_rejected_hint">No llegó a la oficina: el archivo no era válido. Avisa a la oficina.</string>
+    <string name="end_trip_confirm_title">¿Terminar el viaje?</string>
+    <string name="end_trip_confirm_text">Tu ubicación ya no se registra para este viaje.</string>
     <string name="privacy_title">Ubicación y privacidad</string>
     <string name="trip_state_running">En viaje</string>
     <string name="trip_state_paused">En pausa</string>
@@ -194,6 +197,16 @@
     <string name="rule_disciplinary">Uso disciplinario</string>
     <string name="rule_disciplinary_no">No</string>
     <string name="rule_disciplinary_yes">Solo para las ubicaciones registradas después de que la información lo prevea; cuentan los puntos registrados, no la reconstrucción</string>
+    <string name="rule_eta">Llegada estimada a las paradas</string>
+    <string name="rule_eta_on">Rotta estima tu hora de llegada a las paradas a partir de tus últimas ubicaciones. La oficina la ve; el cliente solo ve la hora redondeada al siguiente cuarto de hora, nunca la ubicación. No se usa para tus horas trabajadas, viajes de trabajo ni medidas disciplinarias.</string>
+    <string name="rule_eta_off">Desactivada: tus ubicaciones no se usan para estimar la llegada.</string>
+    <string name="rule_arrival">Llegada cerca de la parada</string>
+    <string name="rule_arrival_on">Cuando una de tus ubicaciones está a %1$d m o menos de una parada, solo quien en la oficina ve las ubicaciones ve que estás en la zona. No se usa para tus horas trabajadas, viajes de trabajo ni medidas disciplinarias.</string>
+    <string name="rule_arrival_off">Desactivada: la oficina no ve cuándo llegas cerca de una parada.</string>
+    <string name="rule_position_clause">Previsto en: %1$s.</string>
+    <string name="rule_telematics">Ubicaciones del camión</string>
+    <string name="rule_telematics_on">Mientras la sesión del viaje esté abierta y no estés en pausa, Rotta puede leer las ubicaciones desde el dispositivo del camión a través de %1$s: solo el número del dispositivo, las coordenadas y la hora. Se aplican las mismas reglas que a las ubicaciones del teléfono.</string>
+    <string name="rule_telematics_off">Desactivada: las ubicaciones solo vienen del teléfono.</string>
     <string name="role_OWNER">el titular</string>
     <string name="role_ADMIN">los administradores</string>
     <string name="role_MANAGER">los responsables</string>
@@ -418,6 +431,15 @@
     <string name="info_title">Información</string>
     <string name="info_version">Versión %1$s</string>
     <string name="info_check">Buscar actualizaciones</string>
+    <string name="info_play">Las actualizaciones llegan desde Google Play.</string>
+    <string name="lock_option_title">Bloqueo de la app</string>
+    <string name="lock_option_text">Pide la huella, el rostro o el PIN del teléfono cuando abres Rotta o vuelves después de 5 minutos. El GPS del viaje y el envío de datos continúan.</string>
+    <string name="lock_turn_on">Activar el bloqueo</string>
+    <string name="lock_turn_off">Desactivar el bloqueo</string>
+    <string name="lock_needs_screen_lock">Para usarlo, primero configura un bloqueo de pantalla en el teléfono.</string>
+    <string name="lock_title">Rotta está bloqueada</string>
+    <string name="lock_text">Desbloquea con la huella, el rostro o el PIN del teléfono.</string>
+    <string name="lock_unlock">Desbloquear</string>
     <string name="info_uptodate">Es la última versión.</string>
 
     <!-- "Le mie consegne" (android/SPEC inv. 43) -->

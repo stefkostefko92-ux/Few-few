@@ -5,7 +5,7 @@ import { ContractParty } from './contract';
 
 /** Мастър панелът — интеграциите (SPEC инв. 63). Тайните не идват никога: само дали ги има. */
 
-export const SETTING_KEYS = ['smtp', 'opencage', 'osrm', 'firebase'] as const;
+export const SETTING_KEYS = ['smtp', 'opencage', 'osrm', 'firebase', 'vertex'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 const Status = z.object({
@@ -17,7 +17,13 @@ const Status = z.object({
 });
 export type SettingStatus = z.infer<typeof Status>;
 const Statuses = z.object({
-  settings: z.object({ smtp: Status, opencage: Status, osrm: Status, firebase: Status }),
+  settings: z.object({
+    smtp: Status,
+    opencage: Status,
+    osrm: Status,
+    firebase: Status,
+    vertex: Status,
+  }),
 });
 export type Statuses = z.infer<typeof Statuses>['settings'];
 const Probe = z.object({ ok: z.boolean(), error: z.string().nullable() });

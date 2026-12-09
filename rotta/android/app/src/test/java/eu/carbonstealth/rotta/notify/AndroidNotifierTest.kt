@@ -51,6 +51,7 @@ class AndroidNotifierTest {
     @Test fun `only the chat and the day open from a notification`() {
         assertEquals("chat", AndroidNotifier.knownTarget("chat"))
         assertEquals("today", AndroidNotifier.knownTarget("today"))
+        assertEquals("end_trip", AndroidNotifier.knownTarget("end_trip"))
         assertNull(AndroidNotifier.knownTarget("settings"))
         assertNull(AndroidNotifier.knownTarget("../chat"))
         assertNull(AndroidNotifier.knownTarget(""))

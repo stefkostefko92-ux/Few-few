@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { Segmented, TextField } from '@/ui/Field';
 import { Notice, PageHeader, Panel } from '@/ui/Page';
 import { QueryState } from '@/ui/QueryState';
+import { Settle } from '@/ui/Settle';
 import { BrandSettings } from '@/settings/Brand';
 import { ChecklistEditor } from '@/settings/Checklist';
 import { Closure } from '@/settings/Closure';
@@ -18,6 +19,7 @@ import { CompanySettings } from '@/settings/Company';
 import { DepotSettings } from '@/settings/Depot';
 import { Export } from '@/settings/Export';
 import { GpsEditor, GpsSummary } from '@/settings/Gps';
+import { EtaSwitch } from '@/settings/GpsEta';
 import { Members } from '@/settings/Members';
 import { PayrollSettings } from '@/settings/Payroll';
 import { ReadReceipts } from '@/settings/ReadReceipts';
@@ -113,120 +115,123 @@ export function Settings() {
   return (
     <>
       <PageHeader title={t('settings.title')} />
-      <div className="flex flex-col gap-6">
-        <Section title={t('settings.appearance')}>
-          {prefs.error && (
-            <div className="mb-4">
-              <Notice tone="error">{t(errorKey(prefs.error))}</Notice>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-6">
-            <Segmented<Theme>
-              label={t('settings.appearance')}
-              value={me.prefs.theme}
-              onChange={(theme) => prefs.mutate({ theme })}
-              options={[
-                { value: 'light', label: t('settings.theme.light') },
-                { value: 'dark', label: t('settings.theme.dark') },
-                { value: 'system', label: t('settings.theme.system') },
-              ]}
-            />
-            <Segmented<Locale>
-              label={t('settings.language')}
-              value={me.prefs.locale}
-              onChange={(locale) => prefs.mutate({ locale })}
-              options={[
-                { value: 'it', label: 'Italiano' },
-                { value: 'en', label: 'English' },
-                { value: 'bg', label: 'Български' },
-              ]}
-            />
-          </div>
-        </Section>
-        <Section title={t('settings.password')}>
-          <PasswordForm />
-        </Section>
-        {office && (
-          <Section title={t('settings.company')}>
-            <CompanySettings />
-          </Section>
-        )}
-        {office && (
-          <Section title={t('settings.depot')}>
-            <DepotSettings />
-          </Section>
-        )}
-        {office && (
-          <Section title={t('settings.brand')}>
-            <BrandSettings />
-          </Section>
-        )}
-        {profile.data && (
-          <Section title={t('settings.gps')}>
-            {editingGps ? (
-              <GpsEditor p={profile.data} onDone={() => setEditingGps(false)} />
-            ) : (
-              <>
-                <GpsSummary p={profile.data} />
-                {owner ? (
-                  <Button className="mt-4" icon="Edit" onClick={() => setEditingGps(true)}>
-                    {t('gps.edit')}
-                  </Button>
-                ) : (
-                  <p className="mt-2 text-[13px] text-ink-3">{t('settings.gpsOwner')}</p>
-                )}
-              </>
+      <Settle>
+        <div className="flex flex-col gap-6">
+          <Section title={t('settings.appearance')}>
+            {prefs.error && (
+              <div className="mb-4">
+                <Notice tone="error">{t(errorKey(prefs.error))}</Notice>
+              </div>
             )}
+            <div className="flex flex-wrap gap-6">
+              <Segmented<Theme>
+                label={t('settings.appearance')}
+                value={me.prefs.theme}
+                onChange={(theme) => prefs.mutate({ theme })}
+                options={[
+                  { value: 'light', label: t('settings.theme.light') },
+                  { value: 'dark', label: t('settings.theme.dark') },
+                  { value: 'system', label: t('settings.theme.system') },
+                ]}
+              />
+              <Segmented<Locale>
+                label={t('settings.language')}
+                value={me.prefs.locale}
+                onChange={(locale) => prefs.mutate({ locale })}
+                options={[
+                  { value: 'it', label: 'Italiano' },
+                  { value: 'en', label: 'English' },
+                  { value: 'bg', label: 'Български' },
+                ]}
+              />
+            </div>
           </Section>
-        )}
-        {me.company && can(me, 'MANAGER') && (
-          <Section title={t('pay.set.title')}>
-            <PayrollSettings />
+          <Section title={t('settings.password')}>
+            <PasswordForm />
           </Section>
-        )}
-        {me.company && can(me, 'MANAGER') && (
-          <Section title={t('reads.title')}>
-            <ReadReceipts />
-          </Section>
-        )}
-        {can(me, 'DISPATCHER') && (
-          <Section title={t('settings.checklist')}>
-            <ChecklistEditor />
-          </Section>
-        )}
-        {admin && (
-          <Section title={t('settings.members')}>
-            <Members />
-          </Section>
-        )}
-        {owner && (
-          <Section title={t('export.title')}>
-            <Export />
-          </Section>
-        )}
-        {owner && (
-          <Section title={t('closure.title')}>
-            <Closure />
-          </Section>
-        )}
-        {admin && (
-          <Section title={t('settings.audit')}>
-            <QueryState query={audit} />
-            {audit.data?.length === 0 && <p className="text-ink-3">{t('settings.auditEmpty')}</p>}
-            <ul className="num max-h-96 divide-y divide-line overflow-y-auto text-[13px]">
-              {(audit.data ?? []).map((e) => (
-                <li key={e.id} className="flex flex-wrap gap-4 py-2">
-                  <span className="w-40 text-ink-3">
-                    {new Date(e.at).toLocaleString(tag, { timeZone: COMPANY_TZ })}
-                  </span>
-                  <span className="font-semibold">{e.action}</span>
-                  <span className="text-ink-3">{e.entity}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-      </div>
+          {office && (
+            <Section title={t('settings.company')}>
+              <CompanySettings />
+            </Section>
+          )}
+          {office && (
+            <Section title={t('settings.depot')}>
+              <DepotSettings />
+            </Section>
+          )}
+          {office && (
+            <Section title={t('settings.brand')}>
+              <BrandSettings />
+            </Section>
+          )}
+          {profile.data && (
+            <Section title={t('settings.gps')}>
+              {editingGps ? (
+                <GpsEditor p={profile.data} onDone={() => setEditingGps(false)} />
+              ) : (
+                <>
+                  <GpsSummary p={profile.data} />
+                  {owner ? (
+                    <Button className="mt-4" icon="Edit" onClick={() => setEditingGps(true)}>
+                      {t('gps.edit')}
+                    </Button>
+                  ) : (
+                    <p className="mt-2 text-[13px] text-ink-3">{t('settings.gpsOwner')}</p>
+                  )}
+                  {can(me, 'DISPATCHER') && <EtaSwitch />}
+                </>
+              )}
+            </Section>
+          )}
+          {me.company && can(me, 'MANAGER') && (
+            <Section title={t('pay.set.title')}>
+              <PayrollSettings />
+            </Section>
+          )}
+          {me.company && can(me, 'MANAGER') && (
+            <Section title={t('reads.title')}>
+              <ReadReceipts />
+            </Section>
+          )}
+          {can(me, 'DISPATCHER') && (
+            <Section title={t('settings.checklist')}>
+              <ChecklistEditor />
+            </Section>
+          )}
+          {admin && (
+            <Section title={t('settings.members')}>
+              <Members />
+            </Section>
+          )}
+          {owner && (
+            <Section title={t('export.title')}>
+              <Export />
+            </Section>
+          )}
+          {owner && (
+            <Section title={t('closure.title')}>
+              <Closure />
+            </Section>
+          )}
+          {admin && (
+            <Section title={t('settings.audit')}>
+              <QueryState query={audit} />
+              {audit.data?.length === 0 && <p className="text-ink-3">{t('settings.auditEmpty')}</p>}
+              <ul className="num max-h-96 divide-y divide-line overflow-y-auto text-[13px]">
+                {(audit.data ?? []).map((e) => (
+                  <li key={e.id} className="flex flex-wrap gap-4 py-2">
+                    <span className="w-40 text-ink-3">
+                      {new Date(e.at).toLocaleString(tag, { timeZone: COMPANY_TZ })}
+                    </span>
+                    <span className="font-semibold">{e.action}</span>
+                    <span className="text-ink-3">{e.entity}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </div>
+      </Settle>
     </>
   );
 }

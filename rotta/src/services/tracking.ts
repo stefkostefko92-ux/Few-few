@@ -1,9 +1,10 @@
 import type { ComplianceProfile, PrismaClient } from '@prisma/client';
-import { decideSample, type RejectReason, type SampleInput } from '../domain/tracking.js';
+import type { SampleInput } from '../domain/tracking.js';
 import { conflict, notFound } from '../http/errors.js';
 import type { DeviceContext, OfficeContext } from '../http/guards.js';
 import { audit } from './audit.js';
 import { closeSessions } from './devices.js';
+import { storeSamples, type Ingested } from './position-ingest.js';
 
 /** Сесиите и позициите (SPEC инв. 12–20). Сесията се отваря и затваря САМО от устройството (H4). */
 
@@ -24,6 +25,14 @@ export interface ProfileView {
   routeReconstruction: boolean;
   disciplinaryUse: boolean;
   disciplinarySince: Date | null;
+  /** Инв. 107: ETA от позициите и пристигането в зоната (модулът GPS_ETA). */
+  etaFromPositions: boolean;
+  arrivalDetection: boolean;
+  arrivalRadiusM: number;
+  positionUseClause: string | null;
+  /** Инв. 109 (модулът TELEMATICS): позициите от уреда на камиона и клаузата, която ги покрива. */
+  telematicsPositions: boolean;
+  telematicsClause: string | null;
 }
 
 export const DEFAULT_PROFILE: ProfileView = {
@@ -43,6 +52,12 @@ export const DEFAULT_PROFILE: ProfileView = {
   routeReconstruction: false,
   disciplinaryUse: false,
   disciplinarySince: null,
+  etaFromPositions: false,
+  arrivalDetection: false,
+  arrivalRadiusM: 300,
+  positionUseClause: null,
+  telematicsPositions: false,
+  telematicsClause: null,
 };
 
 export function profileView(p: ComplianceProfile | null): ProfileView {
@@ -63,6 +78,12 @@ export function profileView(p: ComplianceProfile | null): ProfileView {
     routeReconstruction: p.routeReconstruction,
     disciplinaryUse: p.disciplinaryUse,
     disciplinarySince: p.disciplinarySince,
+    etaFromPositions: p.etaFromPositions,
+    arrivalDetection: p.arrivalDetection,
+    arrivalRadiusM: p.arrivalRadiusM,
+    positionUseClause: p.positionUseClause,
+    telematicsPositions: p.telematicsPositions,
+    telematicsClause: p.telematicsClause,
   };
 }
 
@@ -154,19 +175,25 @@ export async function setBreak(
   now: Date,
 ): Promise<Date> {
   const s = await openSession(db, dev, sessionId);
-  const openBreak = await db.trackingBreak.findFirst({ where: { sessionId: s.id, endedAt: null } });
-  if (on && !openBreak)
-    await db.trackingBreak.create({ data: { sessionId: s.id, startedAt: now } });
-  if (!on && openBreak) {
-    await db.trackingBreak.update({ where: { id: openBreak.id }, data: { endedAt: now } });
-  }
-  await audit(db, {
-    companyId: dev.companyId,
-    action: on ? 'tracking.break' : 'tracking.resume',
-    entity: 'TrackingSession',
-    entityId: s.id,
-    actorDeviceId: dev.deviceId,
-    subjectDriverId: dev.driverId,
+  await db.$transaction(async (tx) => {
+    // Под заключването на сесията (като `storeSamples`): позиция не се приема между решението и почивката.
+    await tx.$queryRaw`SELECT "id" FROM "TrackingSession" WHERE "id" = ${s.id}::uuid FOR UPDATE`;
+    const openBreak = await tx.trackingBreak.findFirst({
+      where: { sessionId: s.id, endedAt: null },
+    });
+    if (on && !openBreak)
+      await tx.trackingBreak.create({ data: { sessionId: s.id, startedAt: now } });
+    if (!on && openBreak) {
+      await tx.trackingBreak.update({ where: { id: openBreak.id }, data: { endedAt: now } });
+    }
+    await audit(tx, {
+      companyId: dev.companyId,
+      action: on ? 'tracking.break' : 'tracking.resume',
+      entity: 'TrackingSession',
+      entityId: s.id,
+      actorDeviceId: dev.deviceId,
+      subjectDriverId: dev.driverId,
+    });
   });
   return now;
 }
@@ -189,61 +216,27 @@ export async function stopSession(
   });
 }
 
-export interface IngestResult {
-  accepted: number;
-  rejected: { index: number; reason: RejectReason }[];
-}
+export type { IngestResult, Ingested } from './position-ingest.js';
 
+/** Позициите от телефона: само в отворената сесия на това устройство (инв. 17); приемането — `storeSamples`. */
 export async function ingestPositions(
   db: PrismaClient,
   dev: DeviceContext,
   sessionId: string,
   samples: SampleInput[],
   now: Date,
-): Promise<IngestResult> {
+): Promise<Ingested> {
   const profile = await loadProfile(db, dev.companyId);
   if (!profile.active) throw notAuthorized();
   const session = await openSession(db, dev, sessionId);
-  const breaks = await db.trackingBreak.findMany({ where: { sessionId: session.id } });
-  const order = samples
-    .map((s, index) => ({ s, index }))
-    .sort((a, b) => a.s.recordedAt.getTime() - b.s.recordedAt.getTime());
-  let last = session.lastAcceptedAt;
-  const rows: {
-    companyId: string;
-    sessionId: string;
-    tripId: string;
-    driverId: string;
-    recordedAt: Date;
-    lat: number;
-    lng: number;
-    accuracyM: number | null;
-    purgeAt: Date;
-    receivedAt: Date;
-  }[] = [];
-  const rejected: IngestResult['rejected'] = [];
-  for (const { s, index } of order) {
-    const d = decideSample({ profile, session, breaks, lastAcceptedRecordedAt: last, now }, s);
-    if (!d.accept) {
-      rejected.push({ index, reason: d.reason });
-      continue;
-    }
-    rows.push({
-      companyId: dev.companyId,
-      sessionId: session.id,
-      tripId: session.tripId,
-      driverId: dev.driverId,
-      receivedAt: now,
-      ...d.sample,
-    });
-    last = d.sample.recordedAt;
-  }
-  if (rows.length) {
-    await db.$transaction([
-      db.positionSample.createMany({ data: rows }),
-      db.trackingSession.update({ where: { id: session.id }, data: { lastAcceptedAt: last } }),
-    ]);
-  }
-  rejected.sort((a, b) => a.index - b.index);
-  return { accepted: rows.length, rejected };
+  const out = await storeSamples(db, {
+    companyId: dev.companyId,
+    sessionId: session.id,
+    source: 'PHONE',
+    samples,
+    profile,
+    now,
+  });
+  if (!out) throw conflict('NO_SESSION');
+  return out;
 }

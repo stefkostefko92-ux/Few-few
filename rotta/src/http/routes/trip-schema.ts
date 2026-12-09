@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { centsSchema } from '../../domain/money.js';
 import { optText } from '../../domain/registry-schemas.js';
 import { MAX_LOADING_DM, STOP_NEEDS, normalizeNeeds } from '../../domain/stop-needs.js';
+import { MAX_PALLETS, PALLET_TERMS, PALLET_TYPES } from '../../domain/pallets.js';
 import { conflict, notFound } from '../errors.js';
 import type { Tx } from '../deps.js';
 
@@ -40,8 +41,39 @@ export const StopFields = {
   /** Caratteristiche и метрите от пода в десети (SPEC инв. 86). */
   needs: z.array(z.enum(STOP_NEEDS)).max(20).transform(normalizeNeeds).optional(),
   loadingDm: z.number().int().min(1).max(MAX_LOADING_DM).nullable().optional(),
+  /** Палетите за размяна (SPEC инв. 100); `palletsReturned` е отделно (`PUT /stops/:id/pallets`). */
+  palletType: z.enum(PALLET_TYPES).nullable().optional(),
+  /** OTHER иска име: празното не е име (ревюто от 06.12.2026). */
+  palletTypeName: z.string().trim().min(1).max(40).nullable().optional(),
+  palletCount: z.number().int().min(1).max(MAX_PALLETS).nullable().optional(),
+  palletQuality: optText(40),
+  palletTerms: z.enum(PALLET_TERMS).nullable().optional(),
 };
-export const StopBody = z.strictObject(StopFields);
+
+export interface PalletFields {
+  palletType?: string | null;
+  palletTypeName?: string | null;
+  palletCount?: number | null;
+  palletQuality?: string | null;
+  palletTerms?: string | null;
+}
+
+/** Видът и броят — заедно; OTHER иска име, другите — не; условието и класът — само с вид (като CHECK). */
+export function palletsValid(p: PalletFields): boolean {
+  const type = p.palletType ?? null;
+  if ((type === null) !== (p.palletCount == null)) return false;
+  if ((type === 'OTHER') !== (p.palletTypeName != null)) return false;
+  return type !== null || (p.palletTerms == null && p.palletQuality == null);
+}
+
+/** Размяна по подразбиране, когато има палети, а условието не е казано. */
+export const withPalletTerms = <T extends PalletFields>(s: T): T =>
+  s.palletType && !s.palletTerms ? { ...s, palletTerms: 'EXCHANGE' } : s;
+
+export const StopBody = z
+  .strictObject(StopFields)
+  .refine(palletsValid, { message: 'PALLETS', path: ['palletType'] })
+  .transform(withPalletTerms);
 export const StopPatch = z.strictObject(StopFields).partial();
 
 /** Началото по план — минутата от деня, Europe/Rome (SPEC инв. 85; CHECK в базата). */

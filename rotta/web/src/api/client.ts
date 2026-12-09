@@ -42,7 +42,14 @@ async function errorOf(res: Response): Promise<ApiError> {
         .filter((i): i is string => typeof i === 'string')
         .map((i) => i.slice(0, Math.max(0, i.lastIndexOf(':'))))
         .filter((f) => f.length > 0);
-      return new ApiError(res.status, body.error, [...new Set(fields)]);
+      // Липсващите данни от домейна (напр. 409 PROFILE_INCOMPLETE `{ fields: ['taxId'] }`) — само имена.
+      const named =
+        'fields' in body && Array.isArray(body.fields)
+          ? (body.fields as unknown[]).filter(
+              (f): f is string => typeof f === 'string' && /^[A-Za-z]{1,40}$/.test(f),
+            )
+          : [];
+      return new ApiError(res.status, body.error, [...new Set([...fields, ...named])]);
     }
   } catch {
     // тялото не е JSON — остава кодът по статуса
@@ -69,7 +76,9 @@ export async function api<T>(
     throw new ApiError(0, 'OFFLINE');
   }
   if (!res.ok) throw await errorOf(res);
-  const parsed = schema.safeParse(await res.json());
+  // 204 (изтрито) е без тяло: отговорът е null, а не грешка при разчитането.
+  const data: unknown = res.status === 204 ? null : await res.json();
+  const parsed = schema.safeParse(data);
   if (!parsed.success) throw new ApiError(res.status, 'BAD_RESPONSE');
   return parsed.data;
 }
@@ -118,6 +127,20 @@ export async function download(path: string, body: unknown): Promise<Blob> {
   }
   if (!res.ok) throw await errorOf(res);
   return res.blob();
+}
+
+/** Сваляне на файл с GET (получена фактура от SdI): байтовете и името от `Content-Disposition`. */
+export async function downloadGet(path: string): Promise<{ blob: Blob; name: string | null }> {
+  const url = urlOf(path);
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'GET', credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, 'OFFLINE');
+  }
+  if (!res.ok) throw await errorOf(res);
+  const m = /filename="([A-Za-z0-9._-]{1,100})"/.exec(res.headers.get('Content-Disposition') ?? '');
+  return { blob: await res.blob(), name: m?.[1] ?? null };
 }
 
 export const isUnauthorized = (e: unknown): boolean => e instanceof ApiError && e.status === 401;

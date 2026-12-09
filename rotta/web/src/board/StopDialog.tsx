@@ -44,9 +44,15 @@ export function StopDialog({
               {t(`stop.status.${s.status}`)}
             </Chip>
             {late && <Chip tone="danger">{t('stop.late')}</Chip>}
+            {s.status === 'PENDING' && s.nearAt && <Chip tone="sky">{t('eta.near')}</Chip>}
             {outcome && <span className="text-[14px] font-semibold">{t(outcome)}</span>}
           </div>
           {s.delay && <DelayNote delay={s.delay} />}
+          {s.status === 'PENDING' && s.eta && (
+            <p className="num text-[14px] text-ink-2">
+              {t('eta.board', { time: timeOf(s.eta, tag) })}
+            </p>
+          )}
           {(s.city || s.province) && (
             <p className="text-ink-2">
               {s.city}

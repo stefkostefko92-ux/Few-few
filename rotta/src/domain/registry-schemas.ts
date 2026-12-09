@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EURO_CLASSES } from './excise.js';
 import { MASS_KG_MAX, MASS_KG_MIN } from './fuel-class.js';
 import { isItalianTaxCode, isVatNumber } from './italy.js';
 
@@ -27,9 +28,24 @@ const plate = z
 
 export const VehicleBody = z.strictObject({ plate, description: optText(200) });
 
-/** Камионът носи и масата при пълно натоварване — за класа тегло на MIT (SPEC инв. 90); ремаркето — не. */
+/**
+ * Камионът носи масата при пълно натоварване — за класа тегло на MIT (SPEC инв. 90) — и класа Евро за справката
+ * за акциза (инв. 103); ремаркето — не.
+ */
 export const TruckBody = VehicleBody.extend({
   massKg: z.number().int().min(MASS_KG_MIN).max(MASS_KG_MAX).nullable().optional(),
+  euroClass: z.enum(EURO_CLASSES).nullable().optional(),
+});
+
+/** Същото при пренасянето (инв. 82): клетките са текст, подготвен от полетата (registry-fields). */
+export const TruckImportBody = VehicleBody.extend({
+  massKg: z
+    .string()
+    .regex(/^\d{1,6}$/)
+    .transform(Number)
+    .pipe(z.number().int().min(MASS_KG_MIN).max(MASS_KG_MAX))
+    .optional(),
+  euroClass: z.enum(EURO_CLASSES).optional(),
 });
 
 export const CustomerBody = z.strictObject({

@@ -128,7 +128,7 @@ export const billingIt = {
   'master.pay.refund': 'Segna rimborsato',
   'master.pay.refundTitle': 'Rimborso — {name}',
   'master.pay.refundWhat':
-    'Il rimborso si fa in Revolut Business. Qui lo segni; il periodo lo decidi con la proroga dell’azienda.',
+    'Il rimborso si fa in Revolut Business. Qui lo segni una volta, con l’importo; il periodo lo decidi con la proroga dell’azienda. Se la fattura è già emessa, segue la nota di credito (art. 115 ZDDS).',
   'master.pay.review.ORDER_MISMATCH': 'In Revolut importo o riferimento diversi',
   'master.pay.review.CLOSING': 'Azienda in chiusura',
   'master.pay.review.NO_COMPANY': 'Azienda cancellata',
@@ -152,4 +152,21 @@ export const billingIt = {
   'master.pay.noDisputes': 'Nessuna contestazione.',
   'master.pay.respondBy': 'rispondi entro il {at}',
   'master.pay.err.NOT_PAID': 'Questo pagamento non risulta pagato.',
+  'master.pay.refundAmount': 'Importo rimborsato in euro, IVA inclusa',
+  'master.pay.refundAmountHint':
+    'Vuoto = tutto ({total}). Il rimborso parziale (art. 7.1 b e 8.2 delle condizioni) è la quota dei giorni non goduti.',
+  'master.pay.refunded': 'rimborsati {amount}',
+  'master.pay.toCreditNote': 'Note di credito da emettere',
+  'master.pay.toCreditNoteWhat':
+    'Rimborso su un pagamento già fatturato: la nota di credito va emessa entro 5 giorni (art. 115 ZDDS). Qui il termine decorre dalla registrazione del rimborso; se decorre dal recesso lo conferma il commercialista.',
+  'master.pay.creditNote': 'Segna nota di credito',
+  'master.pay.creditNoteTitle': 'Nota di credito — {name}',
+  'master.pay.creditNoteNumber': 'Numero della nota di credito',
+  'master.pay.creditNoteDate': 'Data della nota di credito',
+  'master.pay.creditNoteData': 'Rimborsati {amount}, di cui IVA {vat}. Fattura {invoice}.',
+  'master.pay.creditNoteShort': 'NC {number} · {at}',
+  'master.pay.err.REFUND_TOO_HIGH': 'L’importo supera quanto pagato.',
+  'master.pay.err.CREDIT_NOTE_EXISTS': 'La nota di credito è già registrata.',
+  'master.pay.err.NOT_REFUNDED': 'Il pagamento non risulta rimborsato.',
+  'master.pay.err.NO_INVOICE': 'Prima registra la fattura del pagamento.',
 } as const;

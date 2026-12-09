@@ -18,6 +18,9 @@ test('конфигурацията: по подразбиране порт 4390,
   assert.equal(c.httpPort, 4390);
   assert.equal(c.appOrigin, 'https://rotta.example');
   assert.equal(c.cookieSecure, true);
+  // Без nginx отпред X-Forwarded-For е на клиента: доверието е изрично (compose), не по подразбиране.
+  assert.equal(c.trustProxy, false);
+  assert.equal(loadConfig({ ...env, TRUST_PROXY: 'true' }).trustProxy, true);
 });
 
 test('процесът не тръгва с къса тайна или еднакви тайни за офис и устройство (H1)', () => {
@@ -57,4 +60,16 @@ test('OSRM само на вътрешен адрес (SPEC инв. 83): публ
     assert.equal(loadConfig({ ...env, OSRM_URL: url }).routing.osrmUrl, url);
   for (const url of ['https://router.project-osrm.org', 'http://93.184.216.34:5000'])
     assert.throws(() => loadConfig({ ...env, OSRM_URL: url }), url);
+});
+
+test('таваните на AI (инв. 108) стигат до контейнера: compose ги подава, празното е по подразбиране', async () => {
+  const { readFileSync } = await import('node:fs');
+  const compose = readFileSync(new URL('../docker-compose.yml', import.meta.url), 'utf8');
+  for (const k of ['AI_ORDERS_DAILY_LIMIT', 'AI_PLATFORM_DAILY_LIMIT']) {
+    assert.match(compose, new RegExp(`^  ${k}: \\$\\{${k}:-\\}$`, 'm'), k);
+  }
+  const c = loadConfig({ ...env, AI_ORDERS_DAILY_LIMIT: '', AI_PLATFORM_DAILY_LIMIT: '' });
+  assert.equal(c.aiOrdersDailyLimit, 100);
+  assert.equal(c.aiPlatformDailyLimit, 2000);
+  assert.equal(loadConfig({ ...env, AI_PLATFORM_DAILY_LIMIT: '500' }).aiPlatformDailyLimit, 500);
 });
