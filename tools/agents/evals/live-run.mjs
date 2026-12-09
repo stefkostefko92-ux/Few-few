@@ -217,6 +217,29 @@ export function applyPatch(dir, spec) {
   return rel;
 }
 
+/** Източниците на доктрината. До агентите тя стига като умението agent-doctrine, генерирано от тях
+ *  (`tools/agents/doctrine-skill.mjs`), не направо от файловете. */
+export const DOCTRINE_SOURCES = [".claude/agents/_memory/SECURITY.md", ".claude/agents/_memory/PROCEDURE.md"];
+const DOCTRINE_SKILL = ".claude/skills/agent-doctrine/SKILL.md";
+
+/** Прилага рамото в копието. Ако кръпка пипа източник на доктрината, умението agent-doctrine се генерира
+ *  наново в копието; ако то не се промени, рамото не стига до агентите → грешка, не тихо същото рамо.
+ *  Хванато на 09.12.2026 (подготовката на аблацията по Freehand): рамо върху PROCEDURE.md мереше базата.
+ *  Връща сменените пътища. */
+export function applyArm(dir, patches) {
+  const touched = (patches || []).map((p) => applyPatch(dir, p));
+  if (!touched.some((rel) => DOCTRINE_SOURCES.includes(rel))) return touched;
+  const skill = join(dir, DOCTRINE_SKILL);
+  const before = existsSync(skill) ? readFileSync(skill, "utf8") : "";
+  try {
+    execFileSync(process.execPath, [join(dir, "tools", "agents", "doctrine-skill.mjs"), "--write"], { cwd: dir, stdio: "pipe" });
+  } catch (e) {
+    throw new Error(`doctrine-skill в копието: ${String(e.stderr || e.message).trim()}`);
+  }
+  if (readFileSync(skill, "utf8") === before) throw new Error("--patch смени източник на доктрината, но умението agent-doctrine е същото — рамото не стига до агентите");
+  return [...touched, DOCTRINE_SKILL];
+}
+
 /** `kodadjiyata.effort=medium,seo.model=sonnet` → [{agent, field, value}] */
 export function parseSets(spec) {
   return String(spec || "").split(",").filter(Boolean).map((s) => {
@@ -372,7 +395,7 @@ async function main(argv) {
   // Рамото се строи наново във всяко копие: всяко пускане пише в свое (виж wtFor в runJobs).
   const arm = (log) => {
     const w = makeWorktree(val("--ref") || "HEAD", null, { memory: val("--memory") || "on" });
-    for (const p of patches) { const r = applyPatch(w.dir, p); if (log) console.log(`рамо: --patch ${r} (само в копието)`); }
+    for (const r of applyArm(w.dir, patches)) if (log) console.log(`рамо: --patch ${r} (само в копието)`);
     for (const s of sets) {
       const f = join(w.dir, ".claude", "agents", `${s.agent}.md`);
       writeFileSync(f, patchFrontmatter(readFileSync(f, "utf8"), s.field, s.value));
