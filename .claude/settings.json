@@ -100,7 +100,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-prompt.mjs\"",
-            "timeout": 10,
+            "timeout": 30,
             "onFailure": "block"
           },
           {

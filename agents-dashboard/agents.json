@@ -2180,28 +2180,17 @@
           "detail": "Научи: Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр… (+1 още)"
         },
         {
-          "version": "86.0.0",
-          "date": "2026-12-09",
-          "event": "v86.0 — учене",
-          "detail": "Научи: HMAC печат, който покрива хеша на образ, но не и самия образ, не лови подмяна на образа… (+19 още)"
-        },
-        {
           "version": "86.1.0",
           "date": "2026-12-09",
           "event": "v86.1 — учене",
-          "detail": "Научи: В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с…"
+          "detail": "Научи: В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с… (+20 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-09",
           "type": "learning",
-          "summary": "Научи: „В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с…\""
-        },
-        {
-          "date": "2026-12-09",
-          "type": "learning",
-          "summary": "Научи: „HMAC печат, който покрива хеша на образ, но не и самия образ, не лови подмяна на образа…\" (+19 още) · 6 в карантина"
+          "summary": "Научи: „В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с…\" (+20 още) · 6 в карантина"
         },
         {
           "date": "2026-12-01",
@@ -15077,28 +15066,17 @@
           "detail": "Научи: Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения … (+1 още)"
         },
         {
-          "version": "43.0.0",
-          "date": "2026-12-09",
-          "event": "v43.0 — учене",
-          "detail": "Научи: Когато .pr-review/<n>.diff има с един блок diff --git по-малко от броя файлове в .pr-re… (+9 още)"
-        },
-        {
           "version": "43.1.0",
           "date": "2026-12-09",
           "event": "v43.1 — учене",
-          "detail": "Научи: Полето agent в tools/agents/evals/usage.jsonl носи освен имената на нашите дефиниции и …"
+          "detail": "Научи: Полето agent в tools/agents/evals/usage.jsonl носи освен имената на нашите дефиниции и … (+10 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-09",
           "type": "learning",
-          "summary": "Научи: „Полето agent в tools/agents/evals/usage.jsonl носи освен имената на нашите дефиниции и …\""
-        },
-        {
-          "date": "2026-12-09",
-          "type": "learning",
-          "summary": "Научи: „Когато .pr-review/<n>.diff има с един блок diff --git по-малко от броя файлове в .pr-re…\" (+9 още) · 1 в карантина"
+          "summary": "Научи: „Полето agent в tools/agents/evals/usage.jsonl носи освен имената на нашите дефиниции и …\" (+10 още) · 1 в карантина"
         },
         {
           "date": "2026-12-01",
