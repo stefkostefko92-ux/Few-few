@@ -46,17 +46,17 @@ proprietarie e da quadri+drive integrati molto economici.
                                    ▲  solo in uscita, APN privato
                                    │
  ┌──────────────── QUADRO ─────────┼────────────────────────────────────────┐
- │  Router CE di terzi (LTE + AP Wi-Fi spento di default) ◄─ chiave in quadro│
+ │  Router CE di terzi (LTE + AP Wi-Fi spento di default) ◄ chiave in quadro│
  │                                 │ Ethernet                               │
- │  RevPi Connect 5 (100418) ─ Rust: nucleo di manovra no_std + gateway API  │
- │    ├─ CAN FD ── CiA 417: inverter · posizionamento SIL3 · porte · piani   │
- │    ├─ RS485 ── DCP3/4 o Modbus RTU (inverter senza CiA 417, retrofit)     │
- │    └─ PiBridge ── DI/DO: lettura isolata dei tratti di catena, comandi    │
+ │  RevPi Connect 5 (100418) ─ Rust: nucleo di manovra no_std + gateway API │
+ │    ├─ CAN FD ── CiA 417: inverter · posizionamento SIL3 · porte · piani  │
+ │    ├─ RS485 ── DCP3/4 o Modbus RTU (inverter senza CiA 417, retrofit)    │
+ │    └─ PiBridge ── DI/DO: lettura isolata dei tratti di catena, comandi   │
  │                                                                          │
- │  SICUREZZA (fuori dal software): catena 48 V c.c. cablata · STO SIL 3 o   │
+ │  SICUREZZA (fuori dal software): catena 48 V c.c. cablata · STO SIL 3 o  │
  │  2 contattori · unità di valutazione SIL3 del posizionamento · moduli    │
  │  certificati bypass/UCM · limitatore e paracadute                        │
- │  Teleallarme EN 81-28 4G VoLTE con SIM e batteria proprie (separato)      │
+ │  Teleallarme EN 81-28 4G VoLTE con SIM e batteria proprie (separato)     │
  └──────────────────────────────────────────────────────────────────────────┘
         ▲ in loco: app (HTTPS con certificato del quadro fissato, ticket offline)
 ```

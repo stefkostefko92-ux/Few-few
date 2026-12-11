@@ -21,17 +21,19 @@ smartphone** (impostazioni sbloccate per ruolo) e **accesso remoto via modem 5G*
 | [`08-inverter-bus-diagnostica.md`](08-inverter-bus-diagnostica.md) | inverter per ascensori, CiA 417, DCP, Modbus, diagnostica via bus, posizionamento SIL 3, concorrenti integrati |
 | [`09-app-portale-sicurezza.md`](09-app-portale-sicurezza.md) | app ibrida, Wi-Fi locale, LTE, portale MQTT, comandi firmati, OTA, modello delle minacce, stima app/portale |
 | [`10-permessi-e-conformita.md`](10-permessi-e-conformita.md) | norme ascensori per remoto/inverter, percorso autorizzativo, PESSRAL e organismi; CRA, RED, Data Act, responsabilità prodotti, GDPR, NIS2, AI Act |
+| [`Studio-fattibilita-quadro-PLC.pdf`](Studio-fattibilita-quadro-PLC.pdf) | **tutto lo studio in un PDF**: indice con pagine, file 06–10 e 01–05, appendice con le 16 tavole A3 |
 | [`schemi/`](schemi/) | 16 tavole A3 in SVG + `index.html` (galleria) |
 | [`Tavole-quadro-PLC.pdf`](Tavole-quadro-PLC.pdf) | le 16 tavole in un PDF A3 orizzontale |
 | [`tools/`](tools/) | generatore delle tavole (Node ≥ 20, nessuna dipendenza) |
 
-## Rigenerare le tavole
+## Rigenerare le tavole e il PDF dello studio
 
 ```bash
 cd research/ascensori-quadro-plc
 node tools/build.mjs          # SVG in schemi/
 node tools/gallery.mjs        # schemi/index.html
 node tools/pdf.mjs            # PDF (richiede Playwright e Chromium; CHROMIUM_PATH opzionale)
+node tools/studio-pdf.mjs     # tutto lo studio in un PDF (Playwright, Chromium, pypdf; dopo pdf.mjs)
 ```
 
 ## Regole di questo studio
