@@ -5,7 +5,7 @@
 // `portraits.json` (0,9 MB). Публикуващият трябва да ПРОЧЕТЕ всичко, което публикува, а ≈6 MB текст не се
 // чете — правилото „поука ⇒ артефактът се публикува“ (Stop куката artifact-sync) стана неизпълнимо.
 // Тук всяка страница е тънка обвивка (разметка + връзки), кодът е във файлове, които се качват само при
-// смяна, а данните са ПО АГЕНТ: поука на един агент = неговите файлове + двата индекса (десетки KB).
+// смяна, а данните са ПО АГЕНТ: поука на един агент = неговият файл + индексът (десетки KB).
 // Artifact пази непраснатите файлове при качване в режим patch, затова се качва само разликата.
 //
 //   node tools/docs/artifact-dir.mjs <папка> [--ref <ref> | --worktree] [--live <list_files.json>] [--batch-kb 150]
@@ -24,11 +24,10 @@
 //   galaxy.js, mascot3d.js, waiting.js   както са в таблото; galaxy.jpg — фонът (беше base64)
 //   docs.js                  ИНДЕКС на CLAUDE.md файловете (път, заглавие, редове) с адрес в GitHub —
 //                            пълните текстове (1,25 MB) не влизат
-//   data/app.json            индекс на „Агентите“: екипи, реда на агентите, пътищата на маскотите
-//   data/app/<id>.json       картата и профилът на агента
-//   data/persona/<id>.json   личността за чата — тегли се при първото отваряне на чат с агента
-//   data/index.json          индекс на галактиката: meta + реда на агентите
-//   data/agents/<id>.json    агентът за галактиката, изрязан до полетата, които кодът ѝ чете
+//   data/index.json          ЕДИН индекс: meta + реда на агентите + `app` (екипи, маскоти, описания на уменията)
+//   data/agents/<id>.json    ЕДИН файл на агент за двете страници (изрязан до обединението на ползваното);
+//                            личността за чата НЕ е файл — app.html я сглобява от профила (personaText)
+//   (лек артефакт, 11.12.2026: без data/app/ и data/persona/ — първото качване ≈ половината)
 //   mascots/<id>-icon3d.webp, mascots/<id>-portrait3d.webp   само растер (никога SVG)
 
 import { createHash } from "node:crypto";
@@ -41,7 +40,7 @@ import {
   ARTIFACT_URL, dashReader, repoReader, memoryTip, statePath, stripDocumentWrapper, galaxyDocument,
   assertPublishable, fastForwardLocalMemory,
 } from "./build-artifact.mjs";
-import { buildAppData } from "./agents-app.mjs";
+import { buildAppData, TOOL_INFO } from "./agents-app.mjs";
 import { findFallbackBlock } from "../lib/dashboard-fallback.mjs";
 import { isMain } from "../lib/is-main.mjs";
 
@@ -60,8 +59,9 @@ export const AGENTS_LOAD = 'fetch("./agents.json").then(r => { if (!r.ok) throw 
 export const AGENTS_LOAD_DIR = `// Артефактът е папка (tools/docs/artifact-dir.mjs): данните са по агент, качват се само сменените.
 function fetchAgents() {
   const get = (p) => fetch(p).then((r) => { if (!r.ok) throw new Error(p + ": " + r.status); return r.json(); });
+  // Файлът на агента е общ със страницата „Агентите“: нейното поле \`app\` не влиза в таблото (същото като agents.json).
   return get("./data/index.json").then((ix) => Promise.all((ix.agents || []).filter((id) => /^[a-z0-9-]+$/.test(id))
-    .map((id) => get("./data/agents/" + id + ".json"))).then((agents) => ({ ...ix, agents })));
+    .map((id) => get("./data/agents/" + id + ".json"))).then((agents) => ({ meta: ix.meta || {}, agents: agents.map(({ app, ...a }) => a) })));
 }
 function agentsLoadFailed() {
   const n = document.createElement("div");
@@ -84,19 +84,47 @@ const GEN_BLOCKS = [
 export const SPLIT_BEFORE = "/* ============================ Интерактивен слой";
 
 /**
- * Полетата на агент, които кодът на галактиката ДОКАЗАНО чете (grep 11.12.2026 по index.html, galaxy.js,
- * waiting.js, mascot3d.js): `evolution` — само последният елемент и `.slice(-6)`; `activity` — `.slice(-8)`;
- * `knowledge` — `lessons ?? sources`. Останалите полета са малки и се ползват (търсене, карти, профил).
- * Изрязването пази реда на масивите, затова „последният“ и „последните N“ са същите.
+ * ЕДИН файл на агент за двете страници (data/agents/<id>.json) — записът от agents.json, изрязан до
+ * обединението на това, което страниците ДОКАЗАНО четат (grep 11.12.2026):
+ *   галактиката (index.html, galaxy.js, waiting.js, mascot3d.js): `evolution` — последният елемент и
+ *     `.slice(-6)`; `activity` — `.slice(-8)`; `knowledge` — `lessons ?? sources`; `recentLessons` — всички;
+ *   „Агентите“ (cardOf в app.html = buildAppData): `evolution` по номер на версия — последните 8 и най-новите
+ *     „Научи:“ до 12 поуки; `knowledge.priorArt`; плюс `app` — полетата, които не се извеждат от записа.
+ * От `evolution` остават само нужните елементи, в реда на масива — „последните N“ и за двете са същите.
  */
 export const GALAXY_KEEP = { evolution: 6, activity: 8 };
-export function trimGalaxyAgent(a) {
-  const out = { ...a };
-  for (const [k, n] of Object.entries(GALAXY_KEEP)) if (Array.isArray(a[k])) out[k] = a[k].slice(-n);
+const APP_EVO = 8, APP_LESSONS = 12;
+/** Полетата на картата от дефиницията/екипите/уменията — единствените, които отиват в `app` на файла. */
+const APP_ONLY = new Set(["when", "team", "skills", "model", "effort", "tools"]);
+const verNum = (v) => String(v || "0").split(".").map(Number).reduce((a, n, i) => a + n / 1000 ** i, 0);
+
+/** Елементите на `evolution`, нужни на някоя от страниците (в реда на масива). */
+export function evolutionKeep(evo = []) {
+  const keep = new Set();
+  for (let i = Math.max(0, evo.length - GALAXY_KEEP.evolution); i < evo.length; i++) keep.add(i);
+  const sorted = evo.map((_, i) => i).sort((x, y) => verNum(evo[x].version) - verNum(evo[y].version));
+  for (const i of sorted.slice(-APP_EVO)) keep.add(i);
+  const seen = new Set(); // freshLessons: най-новите „Научи:“ до 12 различни (по първите 60 знака)
+  for (const i of [...sorted].reverse()) {
+    if (seen.size >= APP_LESSONS) break;
+    const d = String(evo[i].detail || "");
+    if (!/^Научи:/.test(d)) continue;
+    keep.add(i);
+    const key = d.replace(/^Научи:\s*/, "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (key) seen.add(key);
+  }
+  return evo.filter((_, i) => keep.has(i));
+}
+
+/** Изрязаният запис без `app` (полетата, които и двете страници четат от agents.json). */
+export function trimAgent(a) {
+  if ("app" in a) throw new Error(`${a.id}: agents.json има поле „app“ — сблъсък с общия файл на артефакта`);
+  const out = { ...a, evolution: evolutionKeep(a.evolution || []) };
+  if (Array.isArray(a.activity)) out.activity = a.activity.slice(-GALAXY_KEEP.activity);
   if (a.knowledge && typeof a.knowledge === "object") {
     const k = {};
-    if (a.knowledge.lessons !== undefined) k.lessons = a.knowledge.lessons;
-    if (a.knowledge.sources !== undefined) k.sources = a.knowledge.sources;
+    for (const f of ["lessons", "sources"]) if (a.knowledge[f] !== undefined) k[f] = a.knowledge[f];
+    if (Array.isArray(a.knowledge.priorArt) && a.knowledge.priorArt.length) k.priorArt = a.knowledge.priorArt;
     out.knowledge = k;
   }
   return out;
@@ -104,14 +132,51 @@ export function trimGalaxyAgent(a) {
 
 const json = (v) => `${JSON.stringify(v)}\n`;
 const checkId = (id) => { if (!ID_RE.test(String(id))) throw new Error(`неочаквано id на агент: ${id}`); return id; };
+/** JSON с подредени ключове — за сравнение на карти (редът на ключовете не е поведение). */
+const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 
-/** data/index.json + data/agents/<id>.json (изрязани). */
-export function galaxyDataFiles(agentsJson) {
-  const { agents = [], ...rest } = agentsJson;
-  return [
-    { path: "data/index.json", data: json({ ...rest, agents: agents.map((a) => checkId(a.id)) }) },
-    ...agents.map((a) => ({ path: `data/agents/${a.id}.json`, data: json(trimGalaxyAgent(a)) })),
-  ];
+/** cardOf и personaText от app.html (блокът CARD) — същият код, който тече в браузъра. */
+export function appCode(appHtml) {
+  const b = appHtml.indexOf("/* CARD:BEGIN"), e = appHtml.indexOf("/* CARD:END */");
+  if (b === -1 || e === -1 || e < b) throw new Error("app.html няма блока CARD (cardOf/personaText) — страницата е сменена");
+  return new Function(`"use strict";\n${appHtml.slice(b, e)}\nreturn { cardOf, personaText };`)();
+}
+
+/**
+ * data/index.json (meta + реда на агентите + `app`: екипи, маскоти, описания на уменията, инструментите) и
+ * data/agents/<id>.json. Fail closed: картата, която app.html сглобява от файла, трябва да е ТОЧНО картата от
+ * buildAppData — иначе „Агентите“ би показала друго от вградения вид.
+ */
+export function dataFiles(roster, appData, mascots, toolInfo, cardOf) {
+  const cards = new Map(appData.agents.map(({ persona, ...c }) => [c.id, c]));
+  const skills = {};
+  for (const c of cards.values()) for (const s of c.skills) {
+    if (s.id in skills && skills[s.id] !== s.desc) throw new Error(`умението ${s.id} има две описания`);
+    skills[s.id] = s.desc;
+  }
+  const ixApp = { updated: appData.updated, teams: appData.teams, mascots, skills, toolInfo };
+  const files = [{ path: "data/index.json", data: json({ meta: roster.meta || {}, agents: roster.agents.map((a) => checkId(a.id)), app: ixApp }) }];
+  for (const a of roster.agents) {
+    const card = cards.get(a.id);
+    if (!card) throw new Error(`${a.id}: няма карта от buildAppData`);
+    const u = trimAgent(a), derived = cardOf(u, ixApp), app = {};
+    for (const [k, v] of Object.entries(card)) {
+      if (k === "skills") { if (v.length) app.skills = v.map(({ id, owner, preload }) => ({ id, owner, preload })); continue; }
+      if (canon(v) !== canon(derived[k])) app[k] = v;
+    }
+    // Само полетата, които НЕ се извеждат от agents.json (дефиницията, екипите, уменията). Друго поле тук значи,
+    // че cardOf в app.html вече смята различно от buildAppData — спри, не го пренасяй тихо (и по-тежко).
+    const extra = Object.keys(app).filter((k) => !APP_ONLY.has(k));
+    if (extra.length) throw new Error(`${a.id}: картата от общия файл ≠ buildAppData (${extra.join(", ")}) — провери cardOf в app.html`);
+    if (Object.keys(app).length) u.app = app;
+    const back = cardOf(u, ixApp);
+    if (canon(back) !== canon(card)) {
+      const diff = Object.keys(card).filter((k) => canon(back[k]) !== canon(card[k]));
+      throw new Error(`${a.id}: картата от общия файл ≠ buildAppData (${diff.join(", ") || "ключове"}) — провери cardOf в app.html`);
+    }
+    files.push({ path: `data/agents/${a.id}.json`, data: json(u) });
+  }
+  return files;
 }
 
 /**
@@ -183,7 +248,7 @@ export function docsIndex(docsJs, repoBlob = REPO_BLOB) {
 
 // ── Страницата „Агентите“ ─────────────────────────────────────────────────────────────────────────────
 const APP_DATA_RE = /<script type="application\/json" id="app-data">[\s\S]*?<\/script>/;
-export const APP_INDEX = "data/app.json";
+export const APP_INDEX = "data/index.json";
 
 /** app.html → тънка обвивка: `app-data` носи само адреса на индекса; стилът и кодът — във файлове. */
 export function appPage(appHtml) {
@@ -191,17 +256,6 @@ export function appPage(appHtml) {
   if (!APP_DATA_RE.test(html)) throw new Error("app.html няма място за данни (app-data) — страницата е сменена");
   html = html.replace(APP_DATA_RE, () => `<script type="application/json" id="app-data">${JSON.stringify({ from: APP_INDEX })}</script>`);
   return splitInline(html, "app");
-}
-
-/** data/app.json, data/app/<id>.json, data/persona/<id>.json от buildAppData. */
-export function appDataFiles(data, mascots) {
-  const files = [{ path: APP_INDEX, data: json({ updated: data.updated, teams: data.teams, agents: data.agents.map((a) => checkId(a.id)), mascots }) }];
-  for (const a of data.agents) {
-    const { persona, ...card } = a;
-    files.push({ path: `data/app/${a.id}.json`, data: json(card) });
-    files.push({ path: `data/persona/${a.id}.json`, data: json({ id: a.id, persona: String(persona || "") }) });
-  }
-  return files;
 }
 
 // ── Целият билд ───────────────────────────────────────────────────────────────────────────────────────
@@ -229,7 +283,6 @@ export function buildDir({ dash, repo, appHtml }) {
     map[id] = `mascots/${f}`;
     bin(`mascots/${f}`, dash.readBuf(`mascots/${f}`));
   }
-  for (const f of appDataFiles(buildAppData(repo), mascots)) text(f.path, f.data);
 
   // Галактиката
   const g = galaxyPage(dash.read("index.html"));
@@ -239,7 +292,7 @@ export function buildDir({ dash, repo, appHtml }) {
   const code = [g.html, ...g.assets.map((a) => a.data)].join("\n");
   for (const f of ["galaxy.js", "mascot3d.js", "waiting.js"]) if (code.includes(`./${f}`)) text(f, dash.read(f));
   if (code.includes("./docs.js")) text("docs.js", docsIndex(dash.read("docs.js")));
-  for (const f of galaxyDataFiles(roster)) text(f.path, f.data);
+  for (const f of dataFiles(roster, buildAppData(repo), mascots, TOOL_INFO, appCode(appHtml).cardOf)) text(f.path, f.data);
 
   assertDir(files);
   return { files, missing };
@@ -317,7 +370,7 @@ export function diffManifest(prev, next) {
  */
 export function rankOf(path) {
   if (!/\.(json|js|css|html)$/.test(path)) return 0;
-  if (/^data\/(agents|app|persona)\//.test(path)) return 1;
+  if (/^data\/agents\//.test(path)) return 1;
   if (path.startsWith("data/")) return 2;
   if (/\.(js|css)$/.test(path)) return 3;
   if (path === "galaxy.html") return 4;

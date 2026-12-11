@@ -377,11 +377,12 @@ Lessons left in task branches are invisible to new sessions (measured 2026-09-23
 **Learning ⇒ the fleet Artifact is republished, always** (owner's rule, 2026-09-23): `tools/docs/artifact-dir.mjs`
 builds a FOLDER of small files from the `agents/memory` tip (2026-12-11: the three monoliths of
 `build-artifact.mjs`, ≈6 MB, could not be read before publishing, so publishing stalled). Both pages are thin
-shells; code is in files; data is per agent (`data/agents|app|persona/<id>.json`; the chat persona loads only
-when a chat opens); mascots are `.webp`; `docs.js` is an index linking to GitHub. Flow: list the live files
+shells; code is in files; data is ONE file per agent for both pages (`data/agents/<id>.json`, trimmed to the
+union of what the pages read) plus one `data/index.json`; the chat persona is assembled in the browser from the
+profile (no file); mascots are `.webp`; `docs.js` is an index linking to GitHub. Flow: list the live files
 (`list_files` → JSON) → `artifact-dir.mjs <dir> --live <json>` prints new/changed files, KB to read, `remove`
 paths and batches ≤150 KB in safe order (data → code → shells) → `publish_files` (patch) at the same URL →
-`artifact-dir.mjs --mark-published <sha> <dir>`. One agent's lesson ≈ its three files + two indexes (tens of KB).
+`artifact-dir.mjs --mark-published <sha> <dir>`. One agent's lesson ≈ its file + the index (tens of KB).
 The `artifact-sync.mjs` Stop hook sends a session back once when this clone learned something not yet published.
 Details → `.claude/hooks/README.md`.
 

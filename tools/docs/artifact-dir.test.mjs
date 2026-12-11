@@ -12,10 +12,11 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  buildDir, trimGalaxyAgent, splitInline, galaxyPage, docsIndex, parseLive, diffManifest, manifestOf,
+  buildDir, trimAgent, evolutionKeep, appCode, splitInline, galaxyPage, docsIndex, parseLive, diffManifest, manifestOf,
   planBatches, rankOf, report, AGENTS_LOAD, BATCH_KB, REPO_BLOB,
 } from "./artifact-dir.mjs";
 import { dashReader, repoReader } from "./build-artifact.mjs";
+import { buildAppData, personaFor } from "./agents-app.mjs";
 import { launchChromium } from "../lib/browser.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -42,36 +43,60 @@ const roster = JSON.parse(readFileSync(join(ROOT, "agents-dashboard", "agents.js
 test("папката: тънки обвивки, код и данни във файлове под лимита, растерни маскоти, без SVG и base64", () => {
   const ids = roster.agents.map((a) => a.id);
   for (const id of ids) {
-    for (const p of [`data/app/${id}.json`, `data/persona/${id}.json`, `data/agents/${id}.json`, `mascots/${id}-icon3d.webp`, `mascots/${id}-portrait3d.webp`])
+    for (const p of [`data/agents/${id}.json`, `mascots/${id}-icon3d.webp`, `mascots/${id}-portrait3d.webp`])
       assert.ok(byPath.has(p), `липсва ${p}`);
   }
+  assert.deepEqual(base.files.filter((f) => /^data\//.test(f.path) && !/^data\/agents\//.test(f.path)).map((f) => f.path), ["data/index.json"],
+    "лекият артефакт: един индекс и един файл на агент — без data/app/ и data/persona/");
   const index = byPath.get("index.html").data, galaxy = byPath.get("galaxy.html").data;
   assert.ok(size(byPath.get("index.html")) < 8 * 1024, `index.html е обвивка: ${size(byPath.get("index.html"))} B`);
   assert.ok(size(byPath.get("galaxy.html")) < 16 * 1024, `galaxy.html е обвивка: ${size(byPath.get("galaxy.html"))} B`);
   assert.doesNotMatch(index, /<!doctype|<html|<head>|<body/i, "главната страница е без обвивка — публикуването я слага");
   assert.match(galaxy, /^<!doctype html>/i, "galaxy.html е цял документ");
-  assert.match(index, /<script type="application\/json" id="app-data">\{"from":"data\/app\.json"\}<\/script>/);
+  assert.match(index, /<script type="application\/json" id="app-data">\{"from":"data\/index\.json"\}<\/script>/);
   for (const f of base.files) {
     assert.doesNotMatch(f.path, /\.svg$/i, "само растер");
     if (f.text) assert.ok(size(f) <= BATCH_KB * 1024, `${f.path}: ${(size(f) / 1024).toFixed(1)} KB > ${BATCH_KB} KB`);
     if (f.text && /\.(html|json)$/.test(f.path)) assert.doesNotMatch(f.data, /data:image\/[a-z+]+;base64,/i, `${f.path}: base64`);
   }
   assert.ok(!byPath.has("portraits.json"), "портретите са файлове в mascots/, не portraits.json");
-  const app = JSON.parse(byPath.get("data/app.json").data);
-  assert.deepEqual(app.agents, ids);
-  assert.equal(app.mascots.portraits.kodadjiyata, "mascots/kodadjiyata-portrait3d.webp");
+  const ix = JSON.parse(byPath.get("data/index.json").data);
+  assert.deepEqual(ix.agents, ids);
+  assert.equal(ix.app.mascots.portraits.kodadjiyata, "mascots/kodadjiyata-portrait3d.webp");
   assert.equal(base.missing.length, 0, `липсващи маскоти: ${base.missing}`);
 });
 
-test("личността е отделно, по агент — не е в картата и не е в първото зареждане", () => {
-  for (const a of roster.agents) {
-    assert.equal(JSON.parse(byPath.get(`data/app/${a.id}.json`).data).persona, undefined, `${a.id}: личността е в картата`);
-    const p = JSON.parse(byPath.get(`data/persona/${a.id}.json`).data);
-    assert.equal(p.id, a.id);
-    assert.match(p.persona, /Нямаш инструменти/, "правилата на чата са вътре");
+// Картите на „Агентите“ от общия файл = buildAppData (вграденият вид) — иначе двата вида показват различно.
+const appData = buildAppData(repoReader(null, ROOT));
+const { cardOf, personaText } = appCode(APP_HTML);
+const ixApp = JSON.parse(byPath.get("data/index.json").data).app;
+
+test("един файл на агент: app.html сглобява от него ТОЧНО картата от buildAppData; галактиката не вижда `app`", () => {
+  for (const a of appData.agents) {
+    const { persona, ...card } = a;
+    const u = JSON.parse(byPath.get(`data/agents/${a.id}.json`).data);
+    assert.deepEqual(cardOf(u, ixApp), card, a.id);
+    assert.equal(u.persona, undefined);
   }
-  const app = byPath.get("app-2.js").data;
-  assert.match(app, /data\/persona\/\$\{encodeURIComponent\(a\.id\)\}\.json/, "кодът тегли личността по агент");
+  assert.match(byPath.get("galaxy-3.js").data, /agents\.map\(\(\{ app, \.\.\.a \}\) => a\)/, "fetchAgents маха полето на „Агентите“");
+  // МУТАЦИЯ: cardOf, който изрязва различно от buildAppData, спира билда (тестът хапе)
+  const bad = APP_HTML.replace("evo.slice(-8).reverse()", "evo.slice(-7).reverse()");
+  assert.throws(() => buildDir({ ...readers(), appHtml: bad }), /картата от общия файл ≠ buildAppData \(evolution\)/);
+});
+
+test("личността: сглобява се в браузъра; правилата са ДОСЛОВНО тези от personaFor", () => {
+  const cut = (s) => [s.slice(0, s.indexOf("=== ТВОЯТА ДЕФИНИЦИЯ ===")), s.slice(s.indexOf("=== ПОСЛЕДНИТЕ ТИ ПОУКИ ==="))];
+  for (const a of appData.agents) {
+    const card = cardOf(JSON.parse(byPath.get(`data/agents/${a.id}.json`).data), ixApp);
+    const mine = personaText(card), ref = personaFor({ ...card, prompt: "" });
+    assert.deepEqual(cut(mine), cut(ref), `${a.id}: правилата/поуките се разминават с personaFor`);
+    assert.match(mine, new RegExp(`Мисия: ${card.mission.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  }
+  // МУТАЦИЯ: една сменена дума в правилата на app.html → разминаване
+  const drift = appCode(APP_HTML.replace("Не твърди, че си проверил нещо.", "Не твърди, че си проверил."));
+  const card = cardOf(JSON.parse(byPath.get("data/agents/kodadjiyata.json").data), ixApp);
+  assert.notDeepEqual(cut(drift.personaText(card)), cut(personaFor({ ...card, prompt: "" })));
+  assert.doesNotMatch(byPath.get("app-2.js").data, /data\/persona/, "няма заявка за личност");
 });
 
 test("пълните CLAUDE.md текстове не влизат: docs.js е индекс с адрес в GitHub", () => {
@@ -83,13 +108,21 @@ test("пълните CLAUDE.md текстове не влизат: docs.js е и
   assert.throws(() => docsIndex("window.X = 1;"), /формата/);
 });
 
-test("галактиката: изрязани са само полета, които кодът не чете; редът е запазен", () => {
+test("изрязване: обединението на ползваното от двете страници; редът на масивите е запазен", () => {
   const a = { id: "x", evolution: Array.from({ length: 20 }, (_, i) => ({ version: `${i}.0.0` })), activity: Array.from({ length: 30 }, (_, i) => ({ i })),
     knowledge: { lessons: 5, sources: 9, priorArt: ["много"], researchToolUses: 3 }, recentLessons: [{ text: "a" }], capabilities: ["c"], mission: "m" };
-  const t = trimGalaxyAgent(a);
-  assert.deepEqual(t.evolution.map((e) => e.version), ["14.0.0", "15.0.0", "16.0.0", "17.0.0", "18.0.0", "19.0.0"], "slice(-6) и последната версия");
+  const t = trimAgent(a);
+  assert.deepEqual(t.evolution.map((e) => e.version), ["12.0.0", "13.0.0", "14.0.0", "15.0.0", "16.0.0", "17.0.0", "18.0.0", "19.0.0"], "„Агентите“: последните 8; галактиката: slice(-6) от тях");
+  assert.deepEqual(t.evolution.slice(-6), a.evolution.slice(-6));
   assert.deepEqual(t.activity, a.activity.slice(-8));
-  assert.deepEqual(t.knowledge, { lessons: 5, sources: 9 });
+  assert.deepEqual(t.knowledge, { lessons: 5, sources: 9, priorArt: ["много"] });
+  // разбъркан ред: последните 6 по масив + последните 8 по версия + най-новите „Научи:“ до 12 различни
+  const evo = [{ version: "9.0.0", detail: "Научи: z" }, ...Array.from({ length: 14 }, (_, i) => ({ version: `1.${i}.0`, detail: `Научи: поука ${i}` })), { version: "0.5.0" }];
+  const k = evolutionKeep(evo);
+  assert.equal(k[0].version, "9.0.0", "най-високата версия остава, макар да е първа в масива");
+  assert.deepEqual(k.slice(-6), evo.slice(-6));
+  assert.equal(k.filter((e) => /^Научи:/.test(e.detail || "")).length, 12);
+  assert.throws(() => trimAgent({ id: "x", app: {} }), /сблъсък/);
   assert.deepEqual([t.recentLessons, t.capabilities, t.mission], [a.recentLessons, a.capabilities, a.mission]);
   // кодът на галактиката чете точно тези граници — ако се смени, изрязването трябва да се преразгледа
   const code = base.files.filter((f) => /^galaxy-\d+\.js$/.test(f.path)).map((f) => f.data).join("\n");
@@ -118,7 +151,7 @@ test("splitInline: `<style>` в низ вътре в скрипт не се пи
   assert.match(r.html, /<script type="application\/json" id="d">\{\}<\/script>/);
 });
 
-test("поука на ЕДИН агент → качват се само неговите файлове + индексите (десетки KB, не MB)", () => {
+test("поука на ЕДИН агент → качват се само неговият файл + индексът (десетки KB, не MB)", () => {
   const next = buildDir(readers((r) => {
     const a = r.agents.find((x) => x.id === "kodadjiyata");
     a.evolution = [...a.evolution, { version: "999.0.0", date: "2026-12-11", event: "учене", detail: "Научи: тестова поука за папката" }];
@@ -129,12 +162,12 @@ test("поука на ЕДИН агент → качват се само нег�
     return r;
   }));
   const r = report({ files: next.files, prev: manifestOf(base.files) });
-  assert.deepEqual([...r.up].sort(), ["data/agents/kodadjiyata.json", "data/app.json", "data/app/kodadjiyata.json", "data/index.json", "data/persona/kodadjiyata.json"]);
+  assert.deepEqual([...r.up].sort(), ["data/agents/kodadjiyata.json", "data/index.json"]);
   assert.deepEqual(r.removed, []);
-  assert.ok(r.textUp < 100 * 1024, `текст за прочит: ${(r.textUp / 1024).toFixed(1)} KB`);
+  assert.ok(r.textUp < 40 * 1024, `текст за прочит: ${(r.textUp / 1024).toFixed(1)} KB`);
   assert.equal(r.binUp, 0);
   assert.equal(r.batches.length, 1);
-  assert.deepEqual(r.batches[0].paths.slice(-2), ["data/app.json", "data/index.json"], "индексите след файловете по агент");
+  assert.deepEqual(r.batches[0].paths, ["data/agents/kodadjiyata.json", "data/index.json"], "индексът след файла на агента");
 });
 
 test("тайна в поука на агент → билдът спира и казва файла, не стойността (fail closed)", () => {
@@ -142,7 +175,7 @@ test("тайна в поука на агент → билдът спира и к
   assert.throws(() => buildDir(readers((r) => {
     r.agents.find((x) => x.id === "seo").recentLessons = [{ date: "2026-12-11", text: `ключ ${fake}`, source: "тест" }];
     return r;
-  })), (e) => /шаблон за тайна/.test(e.message) && /data\/agents\/seo\.json|data\/app\/seo\.json|data\/persona\/seo\.json/.test(e.message) && !e.message.includes(fake));
+  })), (e) => /шаблон за тайна/.test(e.message) && /data\/agents\/seo\.json/.test(e.message) && !e.message.includes(fake));
 });
 
 test("спрямо живия списък: монолитите и старите файлове отиват в remove; партидите са в безопасен ред", () => {
@@ -151,7 +184,7 @@ test("спрямо живия списък: монолитите и старит
   const r = report({ files: base.files, prev: live });
   assert.ok(r.removed.includes("portraits.json") && r.removed.includes("page-1.css") && r.removed.includes("page-2.js"));
   assert.ok(!r.removed.includes("index.html") && !r.removed.includes("galaxy.html"), "обвивките се подменят, не се трият");
-  assert.ok(r.added.includes("data/persona/kodadjiyata.json") && r.changed.includes("index.html"));
+  assert.ok(r.added.includes("data/agents/frezadjiyata.json") && r.changed.includes("data/agents/kodadjiyata.json") && r.changed.includes("index.html"));
   for (const b of r.batches) assert.ok(b.text <= BATCH_KB * 1024 || b.paths.length === 1, `партида ${(b.text / 1024).toFixed(0)} KB`);
   const order = r.batches.flatMap((b) => b.paths);
   assert.deepEqual(order.slice(-2), ["galaxy.html", "index.html"], "обвивките последни");
@@ -165,8 +198,8 @@ test("спрямо живия списък: монолитите и старит
 
 test("planBatches: голям текст се реже на партиди ≤ лимита, обвивките са в последната", () => {
   const f = (path, kb, text = true) => ({ path, data: Buffer.alloc(kb * 1024, 97).toString(), text });
-  const files = [f("index.html", 2), f("galaxy.html", 5), f("data/app.json", 10), f("app-2.js", 90), f("mascots/a-icon3d.webp", 40, false),
-    ...Array.from({ length: 10 }, (_, i) => f(`data/persona/a${i}.json`, 30))];
+  const files = [f("index.html", 2), f("galaxy.html", 5), f("data/index.json", 10), f("app-2.js", 90), f("mascots/a-icon3d.webp", 40, false),
+    ...Array.from({ length: 10 }, (_, i) => f(`data/agents/a${i}.json`, 30))];
   const b = planBatches(files, files.map((x) => x.path), 150);
   assert.ok(b.every((x) => x.text <= 150 * 1024));
   assert.deepEqual(b.at(-1).paths.slice(-2), ["galaxy.html", "index.html"]);
@@ -177,7 +210,7 @@ test("planBatches: голям текст се реже на партиди ≤ �
 let server, url, browser, skip = null;
 const reqs = [];
 const MOCK = `window.__sampled = 0; window.claude = { use: async (cap) => {
-  if (cap === "sample") return async () => { window.__sampled++; return { text: "x", truncated: false }; };
+  if (cap === "sample") return async (input) => { window.__sampled++; window.__persona = input[0].content; return { text: "x", truncated: false }; };
   if (cap === "db") return { collection: () => ({ doc: () => ({ get: async () => ({ exists: false }), set: async () => {} }) }) };
   if (cap === "user") return { id: async () => "u1" };
   return null; } };`;
@@ -199,7 +232,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-test("в Chromium: „Агентите“ от папката — всички карти, портрет в профила, личността идва чак с чата", async (t) => {
+test("в Chromium: „Агентите“ от папката — всички карти, портрет в профила, личността се сглобява без заявка", async (t) => {
   if (skip) return t.skip(skip);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const p = await ctx.newPage();
@@ -212,11 +245,17 @@ test("в Chromium: „Агентите“ от папката — всички �
   await p.waitForSelector(".card");
   assert.equal(await p.$$eval(".card", (n) => n.length), roster.agents.length);
   await p.waitForFunction(() => { const i = document.querySelector(".hero .ava img"); return i && /portrait3d\.webp$/.test(i.getAttribute("src")) && i.naturalWidth > 0; });
-  assert.equal(reqs.filter((r) => r.startsWith("data/persona/")).length, 0, "личността не е в първото зареждане");
+  const before = reqs.length;
   await p.click('.tab >> text="Чат"');
   await p.waitForFunction(() => /пази само за теб/.test(document.querySelector(".chat-tools")?.textContent || ""));
-  assert.deepEqual(reqs.filter((r) => r.startsWith("data/persona/")), ["data/persona/kodadjiyata.json"]);
-  assert.equal(await p.evaluate(() => window.__sampled), 0, "моделът не е викан");
+  assert.deepEqual(reqs.slice(before), [], "отварянето на чата не тегли нищо");
+  // мокът на sample (не модел) записва входа: първата реплика е сглобената личност
+  await p.fill(".composer textarea", "здрасти"); await p.click(".composer .btn:not(.ghost)");
+  await p.waitForFunction(() => typeof window.__persona === "string");
+  const persona = await p.evaluate(() => window.__persona);
+  assert.match(persona, /^Ти си „Кодаджията“ — /);
+  assert.match(persona, /=== ТВОЯТА ДЕФИНИЦИЯ ===\nКодаджията — [\s\S]*Мисия: [\s\S]*=== ПОСЛЕДНИТЕ ТИ ПОУКИ ===\n- /);
+  assert.ok(!reqs.some((r) => r.includes("persona")), "без заявка за личност");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
