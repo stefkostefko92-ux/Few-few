@@ -1233,3 +1233,9 @@
 {"t":"handoff","ts":"2026-12-09T09:23:41.922Z","id":"r78e8d9ca","from":"ai-djiyata","to":"човек","status":"има бележки","run":"f7de8a5e"}
 {"t":"start","ts":"2026-12-09T09:58:49.809Z","id":"r66624b51","flow":"авто","lead":"mobildjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-09T09:58:49.809Z","id":"r66624b51","from":"mobildjiyata","to":"човек","status":"има бележки","run":"705b3374"}
+{"t":"start","ts":"2026-12-11T06:39:11.367Z","id":"r6f452df8","flow":"авто","lead":"mobildjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-11T06:39:11.367Z","id":"r6f452df8","from":"mobildjiyata","to":"kodadjiyata","status":"има бележки","run":"514bb618"}
+{"t":"start","ts":"2026-12-11T06:43:48.586Z","id":"r99811be2","flow":"авто","lead":"strazhata","auto":true}
+{"t":"handoff","ts":"2026-12-11T06:43:48.586Z","id":"r99811be2","from":"strazhata","to":"kodadjiyata","status":"блокер. Докладът е доставен като чернова. По `model-na-zaplahite` (стъпка 6, предпазител 5) трите допускания (a)–(c) трябва да ги потвърди човек, преди докладът да стане окончателен.","run":"b1c37240"}
+{"t":"start","ts":"2026-12-11T06:48:46.338Z","id":"r4f3f4829","flow":"авто","lead":"asansyorchika","auto":true}
+{"t":"handoff","ts":"2026-12-11T06:48:46.338Z","id":"r4f3f4829","from":"asansyorchika","to":"оркестратор","status":"има бележки","run":"3b74a216"}
