@@ -374,9 +374,16 @@ are never touched — a bare `git commit` once swallowed an open 746-commit merg
 `main` in and pushes, one standing PR brings it home, and `memory-preload` reads pending lessons meanwhile.
 Lessons left in task branches are invisible to new sessions (measured 2026-09-23: 562 verified lessons in
 32 branches); `tools/agents/harvest-memory.mjs` recovers them and the gate's `harvest` check keeps it visible.
-**Learning ⇒ the fleet Artifact is republished, always** (owner's rule, 2026-09-23): `tools/docs/build-artifact.mjs`
-builds from the `agents/memory` tip, and the `artifact-sync.mjs` Stop hook sends a session back once when
-this clone learned something not yet published (same URL, then `--mark-published <sha>`).
+**Learning ⇒ the fleet Artifact is republished, always** (owner's rule, 2026-09-23): `tools/docs/artifact-dir.mjs`
+builds a FOLDER of small files from the `agents/memory` tip (2026-12-11: the three monoliths of
+`build-artifact.mjs`, ≈6 MB, could not be read before publishing, so publishing stalled). Both pages are thin
+shells; code is in files; data is ONE file per agent for both pages (`data/agents/<id>.json`, trimmed to the
+union of what the pages read) plus one `data/index.json`; the chat persona is assembled in the browser from the
+profile (no file); mascots are `.webp`; `docs.js` is an index linking to GitHub. Flow: list the live files
+(`list_files` → JSON) → `artifact-dir.mjs <dir> --live <json>` prints new/changed files, KB to read, `remove`
+paths and batches ≤150 KB in safe order (data → code → shells) → `publish_files` (patch) at the same URL →
+`artifact-dir.mjs --mark-published <sha> <dir>`. One agent's lesson ≈ its file + the index (tens of KB).
+The `artifact-sync.mjs` Stop hook sends a session back once when this clone learned something not yet published.
 Details → `.claude/hooks/README.md`.
 
 *Reserve for someday (not adopted):* the `awesome-claude-skills` catalog lists 78+ Composio SaaS
