@@ -14904,7 +14904,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 447
+        "lessons": 448
       },
       "evolution": [
         {
@@ -15098,9 +15098,20 @@
           "date": "2026-12-11",
           "event": "v43.3 — учене",
           "detail": "Научи: Генериран top-level `const` блок, изнесен в отделен класически `<script src>` ПРЕДИ гла… (+1 още)"
+        },
+        {
+          "version": "43.4.0",
+          "date": "2026-12-11",
+          "event": "v43.4 — учене",
+          "detail": "Научи: Кодиране „общ запис + поле с разликите“ (полетата, които клиентската функция не възпрои…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „Кодиране „общ запис + поле с разликите“ (полетата, които клиентската функция не възпрои…\""
+        },
         {
           "date": "2026-12-11",
           "type": "learning",
