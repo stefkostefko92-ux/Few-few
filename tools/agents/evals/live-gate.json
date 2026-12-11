@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-09",
-  "ref": "d64ea9ecbcdbbfdacc5c0a2a1311963fe27360d0",
-  "cli": "2.1.340 (Claude Code)",
-  "summary": "проба 5/5 · оценки 8/8 · pass^k 4/4 · verifier ✓",
-  "costUsd": 9.12,
-  "criticalAt": "2026-12-09",
+  "date": "2026-12-11",
+  "ref": "ad1e69ba90a2fc9bb7108f43e6345f37ddc3cf46",
+  "cli": "2.1.345 (Claude Code)",
+  "summary": "проба 3/3 · оценки 6/6 · pass^k 2/2 · verifier ✓",
+  "costUsd": 8.25,
+  "criticalAt": "2026-12-11",
   "probe": [
     {
       "agent": "seo",
@@ -20,19 +20,9 @@
       "agent": "dizayner",
       "ok": true,
       "problems": []
-    },
-    {
-      "agent": "izpitatelya",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "mobildjiyata",
-      "ok": true,
-      "problems": []
     }
   ],
-  "inputsHash": "ebb6395b4bc88b63d65853fc2a71b9f6cc265afa2596aa5788dee1615299b01e",
+  "inputsHash": "10ded936d377bc7e09f92482e07de48b5b715e5a6380060c054f0e85da60a2ed",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -74,7 +64,7 @@
     ".claude/agents/vps-adjiyata.md": "676a67dc7a5b1587b832fb77771bdba55f147050d5d93701c9db6bccc893d32b",
     ".claude/hooks/agent-cap.mjs": "5ae3058b6929423114920ee2deb8f5ce783e18a2e776e4cbd12f418ba66e0178",
     ".claude/hooks/agent-return.mjs": "e9b76f4e211ad024fc6bf02c6f088f6474ef7232dea8401841efcd17d54615f8",
-    ".claude/hooks/artifact-sync.mjs": "28f19c432edca12ff578971ac9cfc5a21760d2b6b9caf1cc83727e73874688eb",
+    ".claude/hooks/artifact-sync.mjs": "f52a89fc53a142bd9403a3ccf2fafed38a8d910f0b9dfd84c4d0336dd5238e5f",
     ".claude/hooks/budget.mjs": "852f0055195ac4ed24c8ef3f04bef89ea254ce5142c4b996a57837772139a3d4",
     ".claude/hooks/dod-check.mjs": "0894630c593574889b2b355e4abd6c4bdc68d461c3f1675d84d65b8d51587c81",
     ".claude/hooks/format-on-edit.mjs": "d4f5c6bfd6296f2cc6f64c05927c72a2c71f0f17f5ade5b4b5930b8a60164c4c",
