@@ -17971,7 +17971,7 @@
           "Нашите пластове: tools/security/secret-scan.mjs, guard-куките, .github/workflows/security.yml",
           "Границата: Наблюдателя (SRE здраве), VPS-аджията (машина), Правния Разбирач (правен текст)"
         ],
-        "lessons": 248
+        "lessons": 251
       },
       "evolution": [
         {
@@ -17991,9 +17991,20 @@
           "date": "2026-12-01",
           "event": "v24.4 — учене",
           "detail": "Научи: По Рег. за изпълнение (ЕС) 2025/847 чл. 4(3) и 5(1) при спиране на портфейл държавата в… (+5 още)"
+        },
+        {
+          "version": "24.7.0",
+          "date": "2026-12-11",
+          "event": "v24.7 — учене",
+          "detail": "Научи: MITRE ATT&CK for ICS пренасочва старите ID към нови подтехники - T0855 Unauthorized Com… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „MITRE ATT&CK for ICS пренасочва старите ID към нови подтехники - T0855 Unauthorized Com…\" (+2 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
