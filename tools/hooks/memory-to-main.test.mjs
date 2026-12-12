@@ -31,6 +31,15 @@ test("lagFrom: чакащи поуки над 2 дни → дължимо; по-
   assert.equal(lagFrom([], "2026-12-12", 2).due, false);
 });
 
+// Прегледът на #616: „по-стара от 2 дни“ — точно 2 дни не е изоставане (Кодаджията); поука, махната нарочно
+// от main (курирана), не е чакаща — иначе куката напомня до безкрай (AI-джията).
+test("lagFrom: границата е строга; курирана в main поука (има я в общия предшественик) не чака", () => {
+  assert.equal(lagFrom([{ file: "a.md", main: mem(), mem: mem(L("2026-12-10", "точно 2 дни")) }], "2026-12-12", 2).due, false);
+  assert.equal(lagFrom([{ file: "a.md", main: mem(), mem: mem(L("2026-12-09", "3 дни")) }], "2026-12-12", 2).due, true);
+  const cur = L("2026-11-01", "свалена при пресверка");
+  assert.equal(lagFrom([{ file: "a.md", main: mem(), mem: mem(cur), base: mem(cur) }], "2026-12-12", 2).count, 0);
+});
+
 function fixture({ mainLessons, memLessons }) {
   const work = mkdtempSync(join(tmpdir(), "mem2main-"));
   const f = join(work, ".claude/agents/_memory/testagent.md");
