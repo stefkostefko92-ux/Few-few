@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-01",
+    "updated": "2026-12-11",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 539
+        "lessons": 550
       },
       "evolution": [
         {
@@ -669,9 +669,31 @@
           "date": "2026-12-01",
           "event": "v49.2 — учене",
           "detail": "Научи: Рег. за изпълнение (ЕС) 2025/848 за регистрация на доверяващи се страни (приет 06.05.20… (+2 още)"
+        },
+        {
+          "version": "49.8.0",
+          "date": "2026-12-09",
+          "event": "v49.8 — учене",
+          "detail": "Научи: AdGuard Base filter (id 2) includes EasyList via @include plus AdGuard's own CyrillicFi… (+5 още)"
+        },
+        {
+          "version": "50.3.0",
+          "date": "2026-12-11",
+          "event": "v50.3 — учене",
+          "detail": "Научи: Делегиран рег. (ЕС) 2026/339 (16.02.2026, ОВ 29.4.2026) отменя Рег. 2022/30 (RED киберс… (+4 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „Делегиран рег. (ЕС) 2026/339 (16.02.2026, ОВ 29.4.2026) отменя Рег. 2022/30 (RED киберс…\" (+4 още) · 1 в карантина"
+        },
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „AdGuard Base filter (id 2) includes EasyList via @include plus AdGuard's own CyrillicFi…\" (+5 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -1289,7 +1311,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 890
+        "lessons": 911
       },
       "evolution": [
         {
@@ -2167,9 +2189,20 @@
           "date": "2026-12-01",
           "event": "v84.0 — учене",
           "detail": "Научи: Поток „преглед → прилагане“ в React е WYSIWYG-безопасен само ако прилагането праща замр… (+1 още)"
+        },
+        {
+          "version": "86.1.0",
+          "date": "2026-12-09",
+          "event": "v86.1 — учене",
+          "detail": "Научи: В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с… (+20 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с…\" (+20 още) · 6 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -3040,7 +3073,7 @@
           "Sandi Metz „The Wrong Abstraction“ + Page-Jones connascence",
           "Google eng-practices (code review/readability); граница спрямо .claude/agents/kodadjiyata.md"
         ],
-        "lessons": 147
+        "lessons": 148
       },
       "evolution": [
         {
@@ -3120,9 +3153,20 @@
           "date": "2026-11-29",
           "event": "v23.3 — учене",
           "detail": "Научи: В fakturist функциите за адрес за връщане след вход/приемане са три с различни правила,… (+1 още)"
+        },
+        {
+          "version": "23.4.0",
+          "date": "2026-12-09",
+          "event": "v23.4 — учене",
+          "detail": "Научи: В monorepo-то guard-readonly блокира и смесена Bash команда, която само чете git (remot…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „В monorepo-то guard-readonly блокира и смесена Bash команда, която само чете git (remot…\""
+        },
         {
           "date": "2026-11-29",
           "type": "learning",
@@ -7150,7 +7194,7 @@
           "medqr/deploy (systemd unit, nginx/caddy, DEPLOY.md)",
           "deploy/autodeploy.sh — собственият автоматизиран поток"
         ],
-        "lessons": 339
+        "lessons": 342
       },
       "evolution": [
         {
@@ -7578,9 +7622,20 @@
           "date": "2026-12-01",
           "event": "v30.6 — учене",
           "detail": "Научи: health() в deploy/autodeploy.sh прави 10 опита с sleep 3 и curl --max-time 5, затова пр… (+10 още)"
+        },
+        {
+          "version": "30.9.0",
+          "date": "2026-12-09",
+          "event": "v30.9 — учене",
+          "detail": "Научи: erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „erp-ascensori/scripts/setup-env.sh дописва нови тайни (riempi, вкл. CHIAVE_CIFRATURA) П…\" (+2 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
@@ -9747,7 +9802,7 @@
           "rshah515 payment-expert + wshobson stripe-integration SKILL — таксономия + Checkout-vs-PaymentIntent рубрика",
           "Stripe docs + EUR-Lex/ЗЗП — webhook/PCI/Billing + право на ЕС за дистанционни продажби"
         ],
-        "lessons": 341
+        "lessons": 342
       },
       "evolution": [
         {
@@ -10133,9 +10188,20 @@
           "date": "2026-12-01",
           "event": "v32.4 — учене",
           "detail": "Научи: EBA Q&A 2020_5133 - ако окончателната сума е по-висока от автентикираната, PSP на плате… (+2 още)"
+        },
+        {
+          "version": "32.5.0",
+          "date": "2026-12-09",
+          "event": "v32.5 — учене",
+          "detail": "Научи: В linketto normalizeSlug и transliterate от src/lib/slug.ts се ползват само при регистр…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „В linketto normalizeSlug и transliterate от src/lib/slug.ts се ползват само при регистр…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -10574,7 +10640,7 @@
           "developer.apple.com / developer.android.com — App Review, Privacy Manifest, AAB, target API, Data Safety",
           "Bubblewrap / Capacitor / EAA (EN 301 549) — двата пътя на обвиване + достъпност"
         ],
-        "lessons": 223
+        "lessons": 227
       },
       "evolution": [
         {
@@ -10912,9 +10978,31 @@
           "date": "2026-12-01",
           "event": "v21.4 — учене",
           "detail": "Научи: Android Key Attestation се проверява на отделен доверен сървър, не на устройството; Goo… (+3 още)"
+        },
+        {
+          "version": "21.5.0",
+          "date": "2026-12-09",
+          "event": "v21.5 — учене",
+          "detail": "Научи: Capacitor 9 е стабилен (npm latest 9.1.1; 9.0.0 от 30.11.2026), а v7 е EOL след 08.12.2…"
+        },
+        {
+          "version": "21.8.0",
+          "date": "2026-12-11",
+          "event": "v21.8 — учене",
+          "detail": "Научи: Android WifiNetworkSpecifier (API 29+) иска одобрение от потребителя, помни одобрението… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „Android WifiNetworkSpecifier (API 29+) иска одобрение от потребителя, помни одобрението…\" (+2 още)"
+        },
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „Capacitor 9 е стабилен (npm latest 9.1.1; 9.0.0 от 30.11.2026), а v7 е EOL след 08.12.2…\""
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -12931,7 +13019,7 @@
           "Mozilla web-ext lint — статична проверка (валидна и за Chrome пакети)",
           "chromestatus.com — наличност на API по Chrome milestone"
         ],
-        "lessons": 233
+        "lessons": 249
       },
       "evolution": [
         {
@@ -13329,9 +13417,20 @@
           "date": "2026-12-01",
           "event": "v21.8 — учене",
           "detail": "Научи: Предупреждения при инсталация (официален списък): history = „Read and change your brows… (+2 още)"
+        },
+        {
+          "version": "23.4.0",
+          "date": "2026-12-09",
+          "event": "v23.4 — учене",
+          "detail": "Научи: content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P… (+15 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „content.js toRegex отхвърляше регекс над 200 знака, затова дългият списък „/Sponsored|P…\" (+15 още) · 3 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -14805,7 +14904,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 434
+        "lessons": 448
       },
       "evolution": [
         {
@@ -14987,9 +15086,42 @@
           "date": "2026-12-01",
           "event": "v42.0 — учене",
           "detail": "Научи: Frontmatter полето skills в субагент инжектира пълното съдържание на изброените умения … (+1 още)"
+        },
+        {
+          "version": "43.1.0",
+          "date": "2026-12-09",
+          "event": "v43.1 — учене",
+          "detail": "Научи: Полето agent в tools/agents/evals/usage.jsonl носи освен имената на нашите дефиниции и … (+10 още)"
+        },
+        {
+          "version": "43.3.0",
+          "date": "2026-12-11",
+          "event": "v43.3 — учене",
+          "detail": "Научи: Генериран top-level `const` блок, изнесен в отделен класически `<script src>` ПРЕДИ гла… (+1 още)"
+        },
+        {
+          "version": "43.4.0",
+          "date": "2026-12-11",
+          "event": "v43.4 — учене",
+          "detail": "Научи: Кодиране „общ запис + поле с разликите“ (полетата, които клиентската функция не възпрои…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „Кодиране „общ запис + поле с разликите“ (полетата, които клиентската функция не възпрои…\""
+        },
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „Генериран top-level `const` блок, изнесен в отделен класически `<script src>` ПРЕДИ гла…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „Полето agent в tools/agents/evals/usage.jsonl носи освен имената на нашите дефиниции и …\" (+10 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -15747,7 +15879,7 @@
           "Playwright CI docs; setup-node caching в монорепо; dorny/paths-filter; nektos/act",
           "Това репо: CLAUDE.md (path-filtered CI, security.yml hard-gate, deploy границата), deploy/README.md"
         ],
-        "lessons": 237
+        "lessons": 240
       },
       "evolution": [
         {
@@ -15833,9 +15965,20 @@
           "date": "2026-12-01",
           "event": "v22.7 — учене",
           "detail": "Научи: PR 560 (portfolio.yml) повтаря дефектите на PR 232/44/307 — checkout/setup-node по @v4 … (+3 още)"
+        },
+        {
+          "version": "23.0.0",
+          "date": "2026-12-09",
+          "event": "v23.0 — учене",
+          "detail": "Научи: Тестове, които викат poppler (pdftotext/pdffonts/pdfinfo), се пускат само от job-а qual… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „Тестове, които викат poppler (pdftotext/pdffonts/pdfinfo), се пускат само от job-а qual…\" (+2 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
@@ -16925,7 +17068,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 285
+        "lessons": 297
       },
       "evolution": [
         {
@@ -17053,9 +17196,20 @@
           "date": "2026-12-01",
           "event": "v38.0 — учене",
           "detail": "Научи: OpenID4VP 1.0 §14.1.2 изисква доказателството в представянето да е вързано към nonce на… (+5 още)"
+        },
+        {
+          "version": "39.2.0",
+          "date": "2026-12-09",
+          "event": "v39.2 — учене",
+          "detail": "Научи: Отпечатък на документ, който PDF-ът рисува с join към променими справочници (артикул, с… (+11 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „Отпечатък на документ, който PDF-ът рисува с join към променими справочници (артикул, с…\" (+11 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -17413,7 +17567,7 @@
           "DPR 162/1999 · DM 236/1989 · DM 23/07/2009",
           "Индекс без съдържание: research/norme-ascensori/README.md (нормите — в частното репо)"
         ],
-        "lessons": 226
+        "lessons": 236
       },
       "evolution": [
         {
@@ -17457,9 +17611,31 @@
           "date": "2026-12-01",
           "event": "v22.7 — учене",
           "detail": "Научи: Таблиците A–C на DM 23/07/2009 сочат номерата на опасностите по UNI EN 81-80 (1–74); но… (+1 още)"
+        },
+        {
+          "version": "23.2.0",
+          "date": "2026-12-09",
+          "event": "v23.2 — учене",
+          "detail": "Научи: DPR 162/1999 в сила, чл. 12, ал. 2 — съобщението до Comune е до 60 дни от декларацията … (+4 още)"
+        },
+        {
+          "version": "23.7.0",
+          "date": "2026-12-11",
+          "event": "v23.7 — учене",
+          "detail": "Научи: DPR 162/1999 testo vigente su Normattiva — art. 2 c.1 lett. cc) n.5 (in vigore dal 16/3… (+4 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „DPR 162/1999 testo vigente su Normattiva — art. 2 c.1 lett. cc) n.5 (in vigore dal 16/3…\" (+4 още)"
+        },
+        {
+          "date": "2026-12-09",
+          "type": "learning",
+          "summary": "Научи: „DPR 162/1999 в сила, чл. 12, ал. 2 — съобщението до Comune е до 60 дни от декларацията …\" (+4 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -17839,7 +18015,7 @@
           "Нашите пластове: tools/security/secret-scan.mjs, guard-куките, .github/workflows/security.yml",
           "Границата: Наблюдателя (SRE здраве), VPS-аджията (машина), Правния Разбирач (правен текст)"
         ],
-        "lessons": 248
+        "lessons": 251
       },
       "evolution": [
         {
@@ -17859,9 +18035,20 @@
           "date": "2026-12-01",
           "event": "v24.4 — учене",
           "detail": "Научи: По Рег. за изпълнение (ЕС) 2025/847 чл. 4(3) и 5(1) при спиране на портфейл държавата в… (+5 още)"
+        },
+        {
+          "version": "24.7.0",
+          "date": "2026-12-11",
+          "event": "v24.7 — учене",
+          "detail": "Научи: MITRE ATT&CK for ICS пренасочва старите ID към нови подтехники - T0855 Unauthorized Com… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-11",
+          "type": "learning",
+          "summary": "Научи: „MITRE ATT&CK for ICS пренасочва старите ID към нови подтехники - T0855 Unauthorized Com…\" (+2 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
