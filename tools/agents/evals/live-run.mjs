@@ -33,7 +33,7 @@ import { extractBlock } from "../handoff.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(HERE, "..", "..", "..");
-export const ORCHESTRATOR_STOP_HOOKS = /session-dod|artifact-sync/;
+export const ORCHESTRATOR_STOP_HOOKS = /session-dod|artifact-sync|memory-to-main/;
 export const ALLOWED = ["Agent", "Read", "Grep", "Glob", "WebFetch", "WebSearch"];
 
 /**

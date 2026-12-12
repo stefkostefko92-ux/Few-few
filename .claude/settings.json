@@ -137,6 +137,11 @@
           },
           {
             "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/memory-to-main.mjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/usage-capture.mjs\"",
             "timeout": 10
           }
