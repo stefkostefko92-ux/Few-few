@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-09",
-  "ref": "d64ea9ecbcdbbfdacc5c0a2a1311963fe27360d0",
-  "cli": "2.1.340 (Claude Code)",
-  "summary": "проба 5/5 · оценки 8/8 · pass^k 4/4 · verifier ✓",
-  "costUsd": 9.12,
-  "criticalAt": "2026-12-09",
+  "date": "2026-12-12",
+  "ref": "d532a53343b19167104ee3b64fea88c8550cc6f2",
+  "cli": "2.1.346 (Claude Code)",
+  "summary": "проба 3/3 · оценки 6/6 · pass^k 2/2 · verifier ✓",
+  "costUsd": 6.76,
+  "criticalAt": "2026-12-12",
   "probe": [
     {
       "agent": "seo",
@@ -20,19 +20,9 @@
       "agent": "dizayner",
       "ok": true,
       "problems": []
-    },
-    {
-      "agent": "izpitatelya",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "mobildjiyata",
-      "ok": true,
-      "problems": []
     }
   ],
-  "inputsHash": "ebb6395b4bc88b63d65853fc2a71b9f6cc265afa2596aa5788dee1615299b01e",
+  "inputsHash": "9c5d7ed02cccb8adfdb7fb9d4a1c979dfb96d381cad3bdec294151b0ad00be6d",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -90,6 +80,7 @@
     ".claude/hooks/guard-self.mjs": "5695be4cfb7f760e06f3a9bf01207bd591b9b494991ccfac2b9fa7e053ef505e",
     ".claude/hooks/memory-capture.mjs": "4d306e6be02b975e15509d3c7dd9d0e9f29afc14305001dcb871c2d5a6fc8448",
     ".claude/hooks/memory-preload.mjs": "72f1682b3552179dcecc10214c7fce93f1c90d6186655b6c97630c1ca9ae57d7",
+    ".claude/hooks/memory-to-main.mjs": "9a66a079b39337796cefafedf9ee9772adf122c9166f0d376577fd43669f07dc",
     ".claude/hooks/pii.mjs": "fdb278d0e918a21cdadbafc150ceeb3ecdd24b6c769f8b5de81cc32657e3553f",
     ".claude/hooks/precompact-save.mjs": "cf0a353414c61ce2385238ec86e7b72f5044b5a660a2d8a2c9a808cd73b5dccc",
     ".claude/hooks/route-hint.mjs": "3e08a41a31192edb5053a67e5a2e8a6ab8d05d5d884211365b99396e285a8abb",
@@ -97,7 +88,7 @@
     ".claude/hooks/session-restore.mjs": "cf1d4a2d2bc545ae5a3778d1cb170e2f53e6db733c618ee3baf525b7a75d5faa",
     ".claude/hooks/stop-failure.mjs": "84adc72d569483635018a406ae63c583e279fe3eb390f69bf42b826f2bdfa6ba",
     ".claude/hooks/usage-capture.mjs": "b6dee83a4a53f425c0e8dfab3c8b050e36b7c70b4f45c8dd9d041a5780530981",
-    ".claude/settings.json": "5298202abeb06bc4beef7ee85aae1651e3e4bef043fdd27067b0091319d722e2",
+    ".claude/settings.json": "22c41643bca584cc2a8220565efdba6c3cc3192dfb2833659e3d8e60100ca3a1",
     ".claude/skills/agent-doctrine/SKILL.md": "9e910f00f812006d9e59f6a40e77ca38835fdf8d19eab7be3219d0aaea8e3411",
     "tools/agents/handoff.mjs": "088afa443cf1c3a6325b28a80bc74426aba907a1d7c287d0add05497b29dcba3",
     "tools/agents/teams.mjs": "31fec0c4ecaa86a8778f7b1d7eb823c84aa3d8c8a9ebdf509a82d6904907abc7",

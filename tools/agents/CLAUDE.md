@@ -377,6 +377,11 @@ Lessons left in task branches are invisible to new sessions (measured 2026-09-23
 **Learning ⇒ the fleet Artifact is republished, always** (owner's rule, 2026-09-23): `tools/docs/build-artifact.mjs`
 builds from the `agents/memory` tip, and the `artifact-sync.mjs` Stop hook sends a session back once when
 this clone learned something not yet published (same URL, then `--mark-published <sha>`).
+**Learning ⇒ `main` within 2 days** (owner, 2026-12-12): the „standing“ memory PR was never automatic — after #572
+(01.12) none was opened and 129 records sat only in `agents/memory` until #615 (12.12); agents saw them (pending
+lessons), but `main` and everything built from it lagged. The `memory-to-main.mjs` Stop hook compares the
+lesson files of `origin/main` and `agents/memory` by CONTENT (cloud clones are shallow) and sends the session back
+once when a verified lesson older than 2 days is missing from `main`: PR, gate on a copy, merge with `sha=`.
 Details → `.claude/hooks/README.md`.
 
 *Reserve for someday (not adopted):* the `awesome-claude-skills` catalog lists 78+ Composio SaaS
