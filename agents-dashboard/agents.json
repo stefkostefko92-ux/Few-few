@@ -4,7 +4,7 @@
     "subtitle": "Тук живеят персонализираните Claude Code агенти. Всеки има анимационно лице, времева линия (v0.1 нагоре без таван), памет и поток на дейността.",
     "note": "",
     "repo": "stefkostefko92-ux/Few-few",
-    "updated": "2026-12-11",
+    "updated": "2026-12-12",
     "definitionsDir": ".claude/agents/"
   },
   "agents": [
@@ -1311,7 +1311,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 911
+        "lessons": 912
       },
       "evolution": [
         {
@@ -2195,9 +2195,20 @@
           "date": "2026-12-09",
           "event": "v86.1 — учене",
           "detail": "Научи: В live-run worktree за преглед на PR guard-readonly третира `git config <ключ>` (дори с… (+20 още)"
+        },
+        {
+          "version": "86.2.0",
+          "date": "2026-12-12",
+          "event": "v86.2 — учене",
+          "detail": "Научи: .pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-12",
+          "type": "learning",
+          "summary": "Научи: „.pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове…\""
+        },
         {
           "date": "2026-12-09",
           "type": "learning",
