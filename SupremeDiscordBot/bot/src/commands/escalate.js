@@ -16,6 +16,7 @@ import { describeActionConflict } from "../utils/ticketErrors.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("escalate")
+    .setDMPermission(false)
     .setDescription("Move this ticket to a different panel / support team")
     .setDescriptionLocalizations(CMD_DESC_L10N.escalate)
     .addStringOption((opt) =>

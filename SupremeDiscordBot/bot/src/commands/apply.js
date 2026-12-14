@@ -7,6 +7,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("apply")
+    .setDMPermission(false)
     .setDescription("Submit an application")
     .setDescriptionLocalizations(CMD_DESC_L10N.apply)
     .addStringOption((opt) =>

@@ -19,6 +19,19 @@ import { SUCCESS, DANGER } from "./colors.js";
 
 import { sessionStore } from "./sessionStore.js";
 import { t, resolveLang } from "../i18n/index.js";
+import { randomUUID } from "node:crypto";
+
+/**
+ * Идентификатор на този процес. Ключалката на DM формата живее в Redis (15 мин), а
+ * колекторите — в паметта: след рестарт ключалка от предишния процес е мъртва и само
+ * заключваше човека („вече е активна“) — одит за готовност 14.12.2026.
+ */
+export const BOOT_ID = randomUUID();
+
+/** true = ключалката е от друг (предишен) процес → колекторите ѝ вече ги няма. */
+export function isStaleFormLock(lock) {
+  return !!lock && lock.boot !== BOOT_ID;
+}
 
 // ─── Споделена regex валидация (DM сесия + modal път) ────────────────────────
 // ReDoS защита (OWASP A05): validationRegex идва от конфигурацията на формата
@@ -154,6 +167,13 @@ export async function runFormSession(interaction, form, panel) {
   // една активна форма на потребител — с изричен ключ-ключалка.
   const userLockKey = `lock:${interaction.user.id}`;
 
+  // Мъртва ключалка от предишен процес (рестарт по средата на формата) се чисти заедно
+  // със сесията си — иначе човекът остава заключен до изтичането ѝ.
+  const existingLock = await sessionStore.get(userLockKey);
+  if (isStaleFormLock(existingLock)) {
+    await sessionStore.delete(userLockKey);
+    if (existingLock.formId) await sessionStore.delete(`${interaction.user.id}:${existingLock.formId}`);
+  }
   if (await sessionStore.has(sessionKey) || await sessionStore.has(userLockKey)) {
     try {
       const dmChannel = await interaction.user.createDM();
@@ -182,7 +202,7 @@ export async function runFormSession(interaction, form, panel) {
   };
 
   await sessionStore.set(sessionKey, session);
-  await sessionStore.set(userLockKey, { formId: form.id });
+  await sessionStore.set(userLockKey, { formId: form.id, boot: BOOT_ID });
 
   try {
     const dmChannel = await interaction.user.createDM();

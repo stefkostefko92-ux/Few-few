@@ -24,7 +24,15 @@ These ports avoid conflicts with other services on the same host: `3002` (syndic
 ## Quick Deploy on the server (`vps.carbonstealth.eu`)
 
 > The canonical production path is `deploy/fetch-deploy.sh` → `deploy/autodeploy.sh`
-> (see the root `CLAUDE.md`). The manual steps below are for a fresh box only.
+> (see the root `CLAUDE.md`). Those two scripts live at the **root of the Few-few
+> monorepo**, not inside `SupremeDiscordBot/` — a copy of this folder alone does not
+> include them. Standalone installs use `./deploy.sh` in this folder (Docker Compose,
+> with the placeholder-secret checks) or the manual steps below for a fresh box.
+>
+> **Before the first start:** the backend refuses to boot with the example values from
+> `backend/.env.example` (secrets, `ENCRYPTION_KEY`, Discord IDs), and the production
+> frontend build refuses the example company name / legal e-mail / client ID from
+> `frontend/.env.example` — set real values first.
 
 ```bash
 # 1. Upload from your local machine

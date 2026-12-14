@@ -9,6 +9,7 @@ import api, { logTicketMessage } from "../utils/api.js";
 import { onMessageForXp, getGameSettings } from "../utils/game.js";
 import { onCounting } from "../utils/minigames.js";
 import { firstSeen } from "../utils/messageDedupe.js";
+import { scheduleStickyRepost } from "../utils/stickyRepost.js";
 import { onBaitMessage } from "../utils/bait.js";
 import {
   ticketChannelCache,
@@ -39,8 +40,9 @@ export default {
     }).catch(() => {});
 
     // ═══ v1.8 Sticky Messages ═══
-    // Check if this channel has a sticky message. If so, delete previous
-    // sticky post and re-send at the bottom of the channel.
+    // Ако каналът има sticky — преизпраща го най-долу. С debounce и заключване по канал
+    // (utils/stickyRepost.js, одит за готовност 14.12.2026): рояк съобщения → едно
+    // преизпращане, без дубликати от едновременни съобщения.
     try {
       let sticky;
       const cachedSticky = stickyCache.get(message.channelId);
@@ -51,25 +53,29 @@ export default {
         stickyCache.set(message.channelId, { sticky: sticky || null, expiresAt: Date.now() + STICKY_CACHE_TTL });
       }
       if (sticky && sticky.enabled && sticky.content) {
-        // Delete previous sticky post
-        if (sticky.currentMessageId) {
-          try {
-            const old = await message.channel.messages.fetch(sticky.currentMessageId);
-            await old.delete();
-          } catch { /* already gone */ }
-        }
-        // Post fresh sticky
-        const embed = {
-          description: sticky.content,
-          color: parseInt((sticky.embedColor || "#00e5ff").replace("#", ""), 16),
-        };
-        if (sticky.embedTitle) embed.title = sticky.embedTitle;
-        embed.footer = { text: "📌 Sticky" };
-        const msg = await message.channel.send({ embeds: [embed] }).catch(() => null);
-        if (msg) {
-          sticky.currentMessageId = msg.id; // keep the cached copy in sync
-          await api.patch(`/bot/sticky/channel/${message.channelId}`, { currentMessageId: msg.id }).catch(() => {});
-        }
+        const channel = message.channel;
+        scheduleStickyRepost(message.channelId, async () => {
+          // Най-новото копие от кеша — може да е сменено между съобщенията.
+          const cur = stickyCache.get(channel.id)?.sticky || sticky;
+          if (!cur?.enabled || !cur.content) return;
+          if (cur.currentMessageId) {
+            try {
+              const old = await channel.messages.fetch(cur.currentMessageId);
+              await old.delete();
+            } catch { /* already gone */ }
+          }
+          const embed = {
+            description: cur.content,
+            color: parseInt((cur.embedColor || "#00e5ff").replace("#", ""), 16),
+          };
+          if (cur.embedTitle) embed.title = cur.embedTitle;
+          embed.footer = { text: "📌 Sticky" };
+          const msg = await channel.send({ embeds: [embed] }).catch(() => null);
+          if (msg) {
+            cur.currentMessageId = msg.id; // keep the cached copy in sync
+            await api.patch(`/bot/sticky/channel/${channel.id}`, { currentMessageId: msg.id }).catch(() => {});
+          }
+        });
       }
     } catch { /* non-fatal */ }
 

@@ -23,7 +23,7 @@ import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { requireBotSecret } from "../middleware/auth.js";
-import { planFromDiscordSku, syncServerPaidFlag } from "../lib/premium.js";
+import { planFromDiscordSku, planConfig, syncServerPaidFlag } from "../lib/premium.js";
 import { reconcileWhitelabel } from "../services/botNotifier.js";
 
 const router = Router();
@@ -95,7 +95,7 @@ function isExpired(ent, now = new Date()) {
  * Grant a plan for one active entitlement. Idempotent; never overwrites a
  * Stripe-provisioned server. Returns a small outcome object for logging.
  */
-async function grantEntitlement(ent, via) {
+async function grantEntitlement(ent, via, { activeIds = null } = {}) {
   const plan = planFromDiscordSku(ent.skuId);
   // Hard-guard: only per-guild SKUs (premium/whitelabel) are Discord-grantable;
   // Agency stays Stripe-only even if an agency SKU env were mis-configured.
@@ -121,6 +121,23 @@ async function grantEntitlement(ent, via) {
   // duplicate audit rows on redelivered gateway events / every reconcile).
   if (server.planSource === "discord" && server.discordEntitlementId === ent.id && server.plan === plan) {
     return { alreadyGranted: true };
+  }
+
+  // Ранг: друг активен Discord entitlement с ПО-ВИСОК план не се сваля от по-евтин.
+  // Иначе отказан стар Premium (ENTITLEMENT_UPDATE с бъдещ endsAt) сваляше платения
+  // White-label до premium, а при изтичането си — до free (одит за готовност 14.12.2026).
+  // Ако по-високият после изтече, по-ниският се връща при следващия reconcile.
+  // В reconcile гардът важи само ако записаният по-висок entitlement е в АКТИВНИЯ набор:
+  // изтекъл без събитие W иначе блокираше активния P, а после същият reconcile отнемаше W
+  // → сървърът оставаше free до 6 ч (червен екип F1, 14.12.2026).
+  if (
+    server.planSource === "discord" &&
+    server.discordEntitlementId &&
+    server.discordEntitlementId !== ent.id &&
+    (!activeIds || activeIds.has(server.discordEntitlementId)) &&
+    planConfig(server.plan).rank > planConfig(plan).rank
+  ) {
+    return { ignored: "lower plan than the active Discord entitlement" };
   }
 
   try {
@@ -318,7 +335,7 @@ router.post("/entitlements/reconcile", async (req, res, next) => {
 
     // 1) Grant every active entitlement (idempotent per server).
     for (const ent of active) {
-      const outcome = await grantEntitlement(ent, "reconcile");
+      const outcome = await grantEntitlement(ent, "reconcile", { activeIds });
       if (outcome.granted) result.granted++;
       else result.ignored++;
     }

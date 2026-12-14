@@ -813,12 +813,14 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
     const permissionOverwrites = [
       { id: guild.id, deny: ["ViewChannel"] },
       { id: creator.id, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles", "EmbedLinks"] },
-      ...(panel.supportRoleIds || []).map((roleId) => ({
+      // Изтрита роля (id още в конфига на панела) не е в кеша → discord.js хвърля
+      // InvalidType и целият channels.create пада; затова само съществуващите роли.
+      ...(panel.supportRoleIds || []).filter((roleId) => guild.roles.cache.has(roleId)).map((roleId) => ({
         id: roleId,
         allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "ManageMessages", "AttachFiles", "EmbedLinks"],
       })),
       // Observer roles — can see but not talk
-      ...(panel.observerRoleIds || []).map((roleId) => ({
+      ...(panel.observerRoleIds || []).filter((roleId) => guild.roles.cache.has(roleId)).map((roleId) => ({
         id: roleId,
         allow: ["ViewChannel", "ReadMessageHistory"],
         deny: ["SendMessages"],

@@ -11,6 +11,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("stats")
+    .setDMPermission(false)
     .setDescription("Show ticket + staff performance stats for this server")
     .setDescriptionLocalizations(CMD_DESC_L10N.stats)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
