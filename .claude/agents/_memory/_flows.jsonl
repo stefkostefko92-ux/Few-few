@@ -1237,3 +1237,4 @@
 {"t":"handoff","ts":"2026-12-14T15:46:15.724Z","id":"r267561cb","from":"kodadjiyata","to":"kachestveniyat","status":"блокер","run":"e3a34add"}
 {"t":"handoff","ts":"2026-12-14T15:47:02.927Z","id":"r267561cb","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"ed75d056"}
 {"t":"handoff","ts":"2026-12-14T15:51:40.007Z","id":"r267561cb","from":"diskordjiyata","to":"човек","status":"има бележки","run":"1ae5adbc"}
+{"t":"handoff","ts":"2026-12-14T16:08:03.121Z","id":"r267561cb","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"dea1c303"}
