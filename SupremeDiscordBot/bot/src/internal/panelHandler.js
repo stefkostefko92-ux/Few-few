@@ -21,16 +21,17 @@ export async function handlePanelSpawn(client, { panelId, serverId, channelId })
   return { channelId, messageId: msg.id };
 }
 
+// Връща true само ако съобщението реално е редактирано (/setup sync брои по това).
 export async function handlePanelUpdate(client, { panelId, serverId }) {
   const panel = await getPanel(panelId, { withSiblings: true, serverId });
-  if (!panel.channelId || !panel.messageId) return;
+  if (!panel.channelId || !panel.messageId) return false;
 
   const channel = client.channels.cache.get(panel.channelId)
     || await client.channels.fetch(panel.channelId).catch(() => null);
-  if (!channel) return;
+  if (!channel) return false;
 
   const msg = await channel.messages.fetch(panel.messageId).catch(() => null);
-  if (!msg) return;
+  if (!msg) return false;
 
   // Съобщението може да е ГРУПОВО (няколко панела в едно). Тогава редакцията
   // трябва да го пресглоби ЦЯЛОТО — иначе запис на един панел би изтрил
@@ -45,11 +46,12 @@ export async function handlePanelUpdate(client, { panelId, serverId }) {
     // разпаднала слятото меню обратно на отделни блокове.
     const { embeds, components } = buildMultiPanelMessage(group, { mode: panel.groupMode || "STACK" });
     await msg.edit({ embeds, components });
-    return;
+    return true;
   }
 
   const { embeds, components } = buildPanelMessage(panel);
   await msg.edit({ embeds, components });
+  return true;
 }
 
 /**

@@ -5,7 +5,7 @@ import {
   RoleSelectMenuBuilder, ChannelSelectMenuBuilder,
 } from "discord.js";
 import api from "../utils/api.js";
-import { buildPanelMessage } from "../utils/embed.js";
+import { handlePanelUpdate } from "../internal/panelHandler.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS } from "../utils/colors.js";
 import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
@@ -16,6 +16,7 @@ const DASHBOARD_URL = process.env.DASHBOARD_URL || "https://supremebot.carbonste
 export default {
   data: new SlashCommandBuilder()
     .setName("setup")
+    .setDMPermission(false)
     .setDescription("Server setup commands")
     .setDescriptionLocalizations(CMD_DESC_L10N.setup)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -41,19 +42,17 @@ export default {
       // Fetch fresh server config from API
       const { data: server } = await api.get(`/bot/server/${interaction.guildId}`);
 
-      // Re-post all spawned panels
+      // Re-post all spawned panels. Групов панел (няколко панела в едно съобщение, общ
+      // messageId) минава през същия път като таблото (handlePanelUpdate + siblings) и
+      // всяко съобщение се редактира ВЕДНЪЖ — иначе последният панел би презаписал групата.
       let updated = 0;
+      const seen = new Set();
       for (const panel of server.panels || []) {
         if (panel.channelId && panel.messageId) {
+          if (seen.has(panel.messageId)) continue;
+          seen.add(panel.messageId);
           try {
-            const channel = interaction.guild.channels.cache.get(panel.channelId);
-            if (!channel) continue;
-            const msg = await channel.messages.fetch(panel.messageId).catch(() => null);
-            if (!msg) continue;
-
-            const { embeds, components } = buildPanelMessage(panel);
-            await msg.edit({ embeds, components });
-            updated++;
+            if (await handlePanelUpdate(interaction.client, { panelId: panel.id, serverId: interaction.guildId })) updated++;
           } catch (e) {
             console.error(`Failed to update panel ${panel.id}:`, e.message);
           }
@@ -209,7 +208,7 @@ async function finishWizard(interaction, lang) {
         components: [dashboardRow(interaction, lang)],
       });
     }
-    return interaction.editReply({ content: friendlyError(err, interaction), embeds: [], components: [] });
+    return interaction.editReply({ embeds: [], components: [], ...friendlyError(err, interaction) });
   }
 }
 

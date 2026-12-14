@@ -1567,6 +1567,15 @@ async function shutdown(signal) {
   } catch (err) {
     console.error("Error shutting down custom clients:", err.message);
   }
+  // В8: буферираният XP се изпраща преди client.destroy() (applyLevelUp ползва клиента),
+  // но с таймаут — иначе недостъпен backend би провесил спирането.
+  try {
+    const { flushXp } = await import("./utils/game.js");
+    const { flushWithTimeout } = await import("./utils/shutdownFlush.js");
+    await flushWithTimeout(flushXp, client);
+  } catch (err) {
+    console.error("Error flushing XP on shutdown:", err.message);
+  }
   client.destroy();
   process.exit(0);
 }

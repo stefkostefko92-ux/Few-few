@@ -16,7 +16,8 @@ vi.mock("../i18n/index.js", () => ({
   resolveLang: async () => "en",
   resolveLangForGuild: async () => "bg",
 }));
-const friendlyError = vi.fn(() => "friendly");
+// Реалната форма: friendlyError връща payload-обект, не низ (М1).
+const friendlyError = vi.fn(() => ({ content: "friendly", components: [] }));
 vi.mock("../utils/friendlyError.js", () => ({ friendlyError: (...a) => friendlyError(...a) }));
 
 const { startSetupWizard, handleSetupComponent } = await import("../commands/setup.js");
@@ -149,6 +150,8 @@ describe("Б5 друга грешка", () => {
     const fin = await u.act("setup:wizard:finish");
     expect(friendlyError).toHaveBeenCalled();
     expect(json(fin.editReply.mock.calls[0][0])).toContain("friendly");
+    // М1: payload-ът се разпъва — content е низ, не вложен обект.
+    expect(fin.editReply.mock.calls[0][0].content).toBe("friendly");
   });
 });
 

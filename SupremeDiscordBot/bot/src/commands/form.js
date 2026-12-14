@@ -8,6 +8,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("form")
+    .setDMPermission(false)
     .setDescription("Manage application forms")
     .setDescriptionLocalizations(CMD_DESC_L10N.form)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)

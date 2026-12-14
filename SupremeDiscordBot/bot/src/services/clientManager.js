@@ -167,6 +167,21 @@ async function createConfiguredClient(mainClient, boundServerId) {
  * Fetches the decrypted token from the backend, logs in, registers commands
  * under the white-label bot's own application ID.
  */
+/**
+ * Регистрира slash командите на основния бот като guild команди на white-label клиента.
+ * Вика се при ClientReady и при GuildCreate за собствения сървър (покана след старта).
+ */
+async function registerWhiteLabelCommands(client, mainClient, serverId, token) {
+  const commands = [...mainClient.commands.values()].map((c) => c.data.toJSON());
+  try {
+    const rest = new REST().setToken(token);
+    await rest.put(Routes.applicationGuildCommands(client.user.id, serverId), { body: commands });
+    console.log(`   ↳ ${commands.length} slash commands registered for ${serverId}`);
+  } catch (err) {
+    console.error(`[ClientManager] Command registration failed for ${serverId}:`, err?.message);
+  }
+}
+
 export async function bootCustomClient(serverId, mainClient, { force = false } = {}) {
   // Already running — reuse. ОСВЕН при force: рестартът след смяна на токена
   // минаваше точно оттук и връщаше СТАРИЯ жив клиент, тоест новият токен
@@ -204,17 +219,7 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
     client.once(Events.ClientReady, async () => {
       console.log(`🤖 White-label ready for ${serverId}: ${client.user.tag}`);
 
-      const commands = [...mainClient.commands.values()].map((c) => c.data.toJSON());
-      try {
-        const rest = new REST().setToken(data.token);
-        await rest.put(
-          Routes.applicationGuildCommands(client.user.id, serverId),
-          { body: commands }
-        );
-        console.log(`   ↳ ${commands.length} slash commands registered for ${serverId}`);
-      } catch (err) {
-        console.error(`[ClientManager] Command registration failed for ${serverId}:`, err?.message);
-      }
+      await registerWhiteLabelCommands(client, mainClient, serverId, data.token);
 
       // Брандиране: само името при вдигане. Аватарът иска изрична промяна —
       // виж applyBranding защо (лимит ~2 смени/час и невъзможно сравнение).
@@ -222,6 +227,12 @@ export async function bootCustomClient(serverId, mainClient, { force = false } =
 
       // В5: кеш на членовете за сървъра на бранд бота — само при включено запазване на роли.
       memberCacheWarmer.warmAll(client).catch(() => {});
+    });
+
+    // Покана на бранд бота в сървъра СЛЕД старта: при ClientReady Discord е върнал 50001
+    // (Missing Access), затова командите се регистрират пак тук (одит за готовност 14.12.2026).
+    client.on(Events.GuildCreate, (guild) => {
+      if (guild.id === serverId) registerWhiteLabelCommands(client, mainClient, serverId, data.token).catch(() => {});
     });
 
     await client.login(data.token);
