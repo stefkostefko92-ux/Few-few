@@ -8,6 +8,7 @@ import { runRetentionJob } from "../jobs/dataRetention.js";
 import { runDunningJob } from "../jobs/dunning.js";
 import { prisma } from "../lib/prisma.js";
 import { pushPollUpdate } from "../lib/pollUpdate.js";
+import { announceGiveaway, retryUnannounced } from "../lib/announce.js";
 import { effectivePremiumWhere, effectiveFreeWhere, inExportWindow } from "../lib/premium.js";
 import { drawWinners } from "../lib/giveawayDraw.js";
 import { firePollClosed, fireGiveawayEnded } from "../lib/webhookEvents.js";
@@ -289,7 +290,6 @@ cron.schedule("* * * * *", job("giveaway-autoend", async () => {
       include: { entries: true },
     });
     if (!due.length) return;
-    const { notifyBot } = await import("./botNotifier.js");
     for (const g of due) {
       // Същото теглене като ръчното приключване (lib/giveawayDraw.js): печелят само
       // хора, които още са в сървъра (А4).
@@ -297,11 +297,24 @@ cron.schedule("* * * * *", job("giveaway-autoend", async () => {
       // Условен запис: ако ръчен /giveaway end вече го е приключил, не обявяваме втори път.
       const won = await prisma.giveaway.updateMany({ where: { id: g.id, endedAt: null }, data: { endedAt: new Date(), winnerIds: winners } });
       if (won.count === 0) continue;
-      await notifyBot("GIVEAWAY_ENDED", { serverId: g.serverId, giveawayId: g.id, channelId: g.channelId, messageId: g.messageId, prize: g.prize, winners }).catch(()=>{});
+      // Потвърдено обявяване (lib/announce.js): при недостъпен бот announcedAt остава
+      // празен и минутната задача „announce-retry“ преобявява със същите победители.
+      await announceGiveaway(g, winners);
       // Webhook-ът тръгва от ВСИЧКИ пътища на приключване (А2) — и от автоматичния.
       fireGiveawayEnded(g, winners, g.entries.length).catch(() => {});
     }
   } catch (err) { await jobFail("giveaway-autoend", err); }
+}), TZ);
+
+// ─── Job 5a: Повторно обявяване на непотвърдени раздавания и анкети ─────────
+// Одит за готовност (14.12.2026): обявяването беше fire-and-forget — бот, рестартиран
+// в минутата на приключването, губеше победителите завинаги. Тук — същите победители,
+// без ново теглене, между 1 мин и 24 ч след края (lib/announce.js).
+cron.schedule("* * * * *", job("announce-retry", async () => {
+  try {
+    const r = await retryUnannounced();
+    if (r.giveaways || r.polls) console.log(`[Scheduler] announce-retry: ${r.giveaways} giveaway(s), ${r.polls} poll(s)`);
+  } catch (err) { await jobFail("announce-retry", err); }
 }), TZ);
 
 // ─── Job 5b: Poll auto-close ───────────────────

@@ -23,7 +23,7 @@ import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { requireBotSecret } from "../middleware/auth.js";
-import { planFromDiscordSku, syncServerPaidFlag } from "../lib/premium.js";
+import { planFromDiscordSku, planConfig, syncServerPaidFlag } from "../lib/premium.js";
 import { reconcileWhitelabel } from "../services/botNotifier.js";
 
 const router = Router();
@@ -121,6 +121,19 @@ async function grantEntitlement(ent, via) {
   // duplicate audit rows on redelivered gateway events / every reconcile).
   if (server.planSource === "discord" && server.discordEntitlementId === ent.id && server.plan === plan) {
     return { alreadyGranted: true };
+  }
+
+  // Ранг: друг активен Discord entitlement с ПО-ВИСОК план не се сваля от по-евтин.
+  // Иначе отказан стар Premium (ENTITLEMENT_UPDATE с бъдещ endsAt) сваляше платения
+  // White-label до premium, а при изтичането си — до free (одит за готовност 14.12.2026).
+  // Ако по-високият после изтече, по-ниският се връща при следващия reconcile.
+  if (
+    server.planSource === "discord" &&
+    server.discordEntitlementId &&
+    server.discordEntitlementId !== ent.id &&
+    planConfig(server.plan).rank > planConfig(plan).rank
+  ) {
+    return { ignored: "lower plan than the active Discord entitlement" };
   }
 
   try {
