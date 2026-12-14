@@ -6,7 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { forwardEntitlement, ENTITLEMENT_RETRY_DELAYS_MS } from "../utils/entitlementForward.js";
+import { forwardEntitlement, ENTITLEMENT_RETRY_DELAYS_MS, markEntitlementDeleted, _resetDeleted } from "../utils/entitlementForward.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENT = { id: "e1", skuId: "sku", guildId: "g1" };
@@ -36,6 +36,25 @@ describe("препращане на entitlement с повторни опити",
     const send = vi.fn().mockRejectedValue(net());
     await expect(forwardEntitlement("delete", ENT, { send, sleep: async () => {} })).rejects.toThrow("ECONNREFUSED");
     expect(send).toHaveBeenCalledTimes(ENTITLEMENT_RETRY_DELAYS_MS.length + 1);
+  });
+  // Червен екип F2 (14.12.2026): create 503 → delete минава → повторът на create даваше
+  // White-label без валиден entitlement до следващия reconcile (6 ч).
+  it("delete по време на чакането → повторът на create НЕ се праща", async () => {
+    _resetDeleted();
+    const send = vi.fn().mockRejectedValueOnce(http(503));
+    const sleep = vi.fn(async () => { markEntitlementDeleted("e1"); });
+    const r = await forwardEntitlement("create", ENT, { send, sleep });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ ignored: "deleted meanwhile" });
+  });
+  it("delete и update с deleted:true се помнят; самият delete винаги се праща", async () => {
+    _resetDeleted();
+    const send = vi.fn().mockResolvedValue({ ok: true });
+    await forwardEntitlement("delete", ENT, { send, sleep: async () => {} });
+    expect(await forwardEntitlement("create", ENT, { send, sleep: async () => {} })).toMatchObject({ ignored: "deleted meanwhile" });
+    _resetDeleted();
+    await forwardEntitlement("update", { ...ENT, id: "e2", deleted: true }, { send, sleep: async () => {} });
+    expect(await forwardEntitlement("create", { ...ENT, id: "e2" }, { send, sleep: async () => {} })).toMatchObject({ ignored: "deleted meanwhile" });
   });
   it("и трите събития минават през forwardEntitlement", () => {
     for (const f of ["entitlementCreate.js", "entitlementUpdate.js", "entitlementDelete.js"]) {

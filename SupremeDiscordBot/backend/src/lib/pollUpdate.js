@@ -11,7 +11,7 @@ import { notifyBotVerbose } from "../services/botNotifier.js";
  * анкета потвърждението пише announcedAt; непотвърдена се прерисува от минутната
  * задача (lib/announce.js → retryUnannounced) — одит за готовност 14.12.2026.
  */
-export async function pushPollUpdate(pollId) {
+export async function pushPollUpdate(pollId, { detailed = false } = {}) {
   const poll = await prisma.poll.findUnique({
     where: { id: pollId },
     include: { votes: true },
@@ -36,7 +36,12 @@ export async function pushPollUpdate(pollId) {
     multiChoice: poll.multiChoice,
     closed: !!poll.closedAt,
   });
-  if (!r || r.botError) return false;
+  if (!r || r.botError || r.ok === false) {
+    // detailed: повторът (lib/announce.js) различава 4xx (съобщението/каналът ги няма —
+    // окончателно) от временен провал. Останалите повикващи получават просто false.
+    if (detailed && r?.botStatus >= 400 && r.botStatus < 500) return { final: true, botStatus: r.botStatus };
+    return false;
+  }
   if (poll.closedAt) await prisma.poll.updateMany({ where: { id: poll.id }, data: { announcedAt: new Date() } });
   return true;
 }

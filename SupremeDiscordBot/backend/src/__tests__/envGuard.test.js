@@ -56,6 +56,11 @@ describe("отказ при старт с примерни тайни", () => {
     expect(r.fatal).toEqual([]);
     expect(r.warn.join()).toContain("API_SECRET");
   });
+  it("истински домейн, който съдържа „changeme“ (exchangemedia), НЕ спира сървъра (червен екип F6)", () => {
+    const r = envProblems({ ...GOOD, FRONTEND_URL: "https://dash.exchangemedia.bg", DISCORD_REDIRECT_URI: "https://dash.exchangemedia.bg/api/auth/callback" });
+    expect(r.fatal).toEqual([]);
+    expect(envProblems({ ...GOOD, API_SECRET: "changeme" }).fatal.join()).toContain("API_SECRET");
+  });
   it("index.js вика проверката и спира процеса при фатална находка", () => {
     const src = readFileSync(join(ROOT, "src", "index.js"), "utf8");
     expect(src).toMatch(/envProblems\(process\.env\)/);
