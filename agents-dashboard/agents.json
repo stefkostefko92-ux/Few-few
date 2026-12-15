@@ -2203,28 +2203,17 @@
           "detail": "Научи: .pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове… (+2 още)"
         },
         {
-          "version": "87.0.0",
-          "date": "2026-12-15",
-          "event": "v87.0 — учене",
-          "detail": "Научи: permissionOverwrites.edit в discord.js добавя към съществуващия запис, не го заменя; за… (+5 още)"
-        },
-        {
           "version": "87.1.0",
           "date": "2026-12-15",
           "event": "v87.1 — учене",
-          "detail": "Научи: Prisma 5.22 генерира за `String[] @default([])` колона `TEXT[] DEFAULT ARRAY[]::TEXT[]`…"
+          "detail": "Научи: Prisma 5.22 генерира за `String[] @default([])` колона `TEXT[] DEFAULT ARRAY[]::TEXT[]`… (+6 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-15",
           "type": "learning",
-          "summary": "Научи: „Prisma 5.22 генерира за `String[] @default([])` колона `TEXT[] DEFAULT ARRAY[]::TEXT[]`…\""
-        },
-        {
-          "date": "2026-12-15",
-          "type": "learning",
-          "summary": "Научи: „permissionOverwrites.edit в discord.js добавя към съществуващия запис, не го заменя; за…\" (+5 още)"
+          "summary": "Научи: „Prisma 5.22 генерира за `String[] @default([])` колона `TEXT[] DEFAULT ARRAY[]::TEXT[]`…\" (+6 още)"
         },
         {
           "date": "2026-12-15",
@@ -14259,33 +14248,17 @@
           "detail": "Научи: discord.js EmbedBuilder валидира при setTitle/setDescription и хвърля при заглавие >256… (+2 още)"
         },
         {
-          "version": "23.2.0",
-          "date": "2026-12-15",
-          "event": "v23.2 — учене",
-          "detail": "Научи: Remove Thread Member и Add Thread Member изискват нишката да НЕ е архивирана (грешка 50… (+2 още)"
-        },
-        {
           "version": "23.3.0",
           "date": "2026-12-15",
           "event": "v23.3 — учене",
-          "detail": "Научи: Синтетичен панел за тикет без панел променя поведение навсякъде, където ботът прави раз…"
+          "detail": "Научи: Синтетичен панел за тикет без панел променя поведение навсякъде, където ботът прави раз… (+3 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-15",
-          "type": "quarantine",
-          "summary": "Хипотеза → карантина: „Редакция на съобщение с msg.edit({embeds, components}) без content запазва content и пи…\""
-        },
-        {
-          "date": "2026-12-15",
           "type": "learning",
-          "summary": "Научи: „Синтетичен панел за тикет без панел променя поведение навсякъде, където ботът прави раз…\""
-        },
-        {
-          "date": "2026-12-15",
-          "type": "learning",
-          "summary": "Научи: „Remove Thread Member и Add Thread Member изискват нишката да НЕ е архивирана (грешка 50…\" (+2 още)"
+          "summary": "Научи: „Синтетичен панел за тикет без панел променя поведение навсякъде, където ботът прави раз…\" (+3 още) · 1 в карантина"
         },
         {
           "date": "2026-12-15",

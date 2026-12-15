@@ -1263,3 +1263,7 @@
 {"t":"handoff","ts":"2026-12-15T21:00:23.424Z","id":"rb2096f37","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"29071f09"}
 {"t":"handoff","ts":"2026-12-15T21:00:32.574Z","id":"rb2096f37","from":"kodadjiyata","to":"izpitatelya","status":"блокер","run":"2ee614b6"}
 {"t":"handoff","ts":"2026-12-15T21:09:33.979Z","id":"rb2096f37","from":"kodadjiyata","to":"diskordjiyata","status":"има бележки","run":"379be2d6"}
+{"t":"start","ts":"2026-12-15T21:55:09.510Z","id":"rd1ff7145","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-15T21:55:09.510Z","id":"rd1ff7145","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"e7728741"}
+{"t":"handoff","ts":"2026-12-15T22:45:07.235Z","id":"rd1ff7145","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"ac1b8e0a"}
+{"t":"handoff","ts":"2026-12-15T22:46:07.931Z","id":"rd1ff7145","from":"kodadjiyata","to":"друг","status":"има бележки","run":"fd94203f","toRaw":"Изпитателя"}

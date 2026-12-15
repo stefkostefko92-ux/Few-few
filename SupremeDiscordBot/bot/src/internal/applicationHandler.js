@@ -1,6 +1,7 @@
 // bot/src/internal/applicationHandler.js
 import { buildStatusEmbed } from "../utils/embed.js";
 import { SUCCESS, DANGER, MUTED } from "../utils/colors.js";
+import { decidedReviewMessage } from "../utils/applicationReview.js";
 
 export async function handleApplicationReviewed(client, {
   serverId, applicationId, action, reviewMessageId, reviewChannelId, reviewerTag, note
@@ -15,13 +16,9 @@ export async function handleApplicationReviewed(client, {
   const msg = await channel.messages.fetch(reviewMessageId).catch(() => null);
   if (!msg) return;
 
-  // Disable all buttons on the review embed
-  const disabledComponents = msg.components.map((row) => ({
-    ...row.toJSON(),
-    components: row.components.map((btn) => ({ ...btn.toJSON(), disabled: true })),
-  }));
-
-  await msg.edit({ components: disabledComponents }).catch(() => {});
+  // А1/А2 (3.13.0): зелено/червено по решението, бутоните за решение изключени —
+  // „History“ и линкът към таблото остават. Същото като решение от бутон в Discord.
+  await msg.edit(decidedReviewMessage(msg, action)).catch(() => {});
 
   const actionConfig = {
     approve: { title: "✅ Application Approved", color: SUCCESS },

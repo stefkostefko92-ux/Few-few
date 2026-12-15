@@ -93,6 +93,10 @@ const createFormSchema = z.object({
   removeRoleIds:   z.array(z.string()).optional(),
   managerRoleIds:  z.array(z.string()).optional(),
   pingRoleIds:     z.array(z.string()).optional(),
+  // v61 — напомняне за нерешена кандидатура (docs/APPLICATION_REVIEW_SPEC.md, А8). Ролите са
+  // snowflake-и (никакво „@everyone“ през текст); часовете 1–720, null = изключено.
+  reminderRoleIds:    z.array(z.string().regex(/^\d{17,20}$/)).max(10).optional(),
+  reminderAfterHours: z.number().int().min(1).max(720).nullable().optional(),
   acceptMessage:   z.string().max(2000).optional().nullable(),
   denyMessage:     z.string().max(2000).optional().nullable(),
   cooldownSeconds: z.number().int().min(0).max(86400 * 30).optional(),

@@ -4,6 +4,7 @@ import api from "../utils/api.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { INFO } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
+import { markReviewMessageDecided } from "../utils/applicationReview.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -116,7 +117,7 @@ export default {
       const note = interaction.options.getString("note");
 
       try {
-        await api.post(`/bot/application/${appId}/review`, {
+        const { data } = await api.post(`/bot/application/${appId}/review`, {
           action,
           note,
           serverId: interaction.guildId,
@@ -124,6 +125,8 @@ export default {
           reviewerTag: interaction.user.username,
           reviewerIsAdmin: !!interaction.member?.permissions?.has("ManageGuild"),
         });
+        // А1 (3.13.0): и решението с команда оцветява съобщението за преглед.
+        await markReviewMessageDecided(interaction.guild, data, action);
         await interaction.editReply(`✅ Application **${appId}** ${action}d successfully.`);
       } catch (err) {
         await interaction.editReply(friendlyError(err, interaction));

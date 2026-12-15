@@ -35,6 +35,11 @@ import { roleAssignabilityReason } from "./utils/reactionRoles.js";
 import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
 import { invalidateVerificationPanel } from "./utils/verificationPanelCache.js";
+import { discussionWelcome, discussionDecisionText } from "./utils/applicationDiscussion.js";
+import { reminderMessage, createReminderLedger } from "./utils/applicationReview.js";
+
+// А10: пратените напомняния (id на кандидатура + номер) — повторен опит след късен отговор не тагва пак.
+const reminderLedger = createReminderLedger();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -705,7 +710,7 @@ app.post("/internal/application-discuss", async (req, res) => {
   try {
     const {
       serverId, applicantId, applicantTag, reviewerId, reviewerTag,
-      applicationId, formName, managerRoleIds = [], discussCategoryId, transcript,
+      applicationId, formName, managerRoleIds = [], discussCategoryId, transcript, ticketId,
     } = req.body;
 
     const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
@@ -757,22 +762,13 @@ app.post("/internal/application-discuss", async (req, res) => {
       reason: `Application discussion: ${String(formName || "").slice(0, 400)} #${applicationId.slice(-8)}`,
     });
 
-    // Welcome embed with context
-    await channel.send({
-      content: `<@${applicantId}> <@${reviewerId}>`,
-      allowedMentions: { parse: ["users", "roles"] }, // само споменатите users/roles, без @everyone
-      embeds: [{
-        title: `📋 Application Discussion — ${formName}`,
-        description:
-          `Hi ${applicantUser ? `<@${applicantId}>` : "applicant"}! ` +
-          `Staff (<@${reviewerId}>${managerRoleIds.length ? ` + ${managerRoleIds.map((r) => `<@&${r}>`).join(" ")}` : ""}) ` +
-          `want to discuss your application before making a decision.\n\n` +
-          `Feel free to answer any follow-up questions here. This channel will be closed once a decision is made.`,
-        color: BRAND,
-        footer: { text: `Application ID: ${applicationId}` },
-        timestamp: new Date().toISOString(),
-      }],
-    });
+    // Приветствие + бутон „Затвори“ (3.12.1): каналът не се затваря при решение — затваря
+    // екипът на формата по общия път на тикетите (бекендът дава панел от managerRoleIds).
+    const lang = await resolveLangForGuild(serverId);
+    await channel.send(discussionWelcome({
+      applicantId, applicantKnown: Boolean(applicantUser), reviewerId, managerRoleIds,
+      formName, applicationId, ticketId, lang,
+    }));
 
     // Application transcript for context
     if (transcript) {
@@ -1158,25 +1154,46 @@ app.post("/internal/guild-member-roles", async (req, res) => {
   }
 });
 
-// ── Т6: след решението каналът за обсъждане на кандидатурата се затваря (заключва за кандидата).
-app.post("/internal/application-discussion-close", async (req, res) => {
+// ── 3.13.0 (А9–А11): напомняне за нерешена кандидатура — тагва ролите на формата в канала
+// за преглед (отговор на съобщението ѝ). Каналът — в същия сървър; ролите — само от гилдията.
+// `{ok:false}` = трайна пречка (бекендът не повтаря); грешка (5xx) = опитай пак по-късно.
+app.post("/internal/application-reminder", async (req, res) => {
+  const { applicationId, serverId, channelId, messageId, roleIds = [], applicantId, formName, waitingHours, reminder, max } = req.body || {};
+  // Вече пратено (бекендът е изтекъл на 10 s и опитва пак) → „пратено“, без втори таг.
+  if (reminderLedger.seen(applicationId, reminder)) return res.json({ ok: true, duplicate: true });
+  try {
+    const channel = await guildChannel(serverId, channelId);
+    if (!channel?.send) return res.json({ ok: false, reason: "channel not found" });
+    const guild = channel.guild;
+    const lang = await resolveLangForGuild(serverId);
+    const payload = reminderMessage({
+      roleIds: Array.isArray(roleIds) ? roleIds : [], guildRoleIds: guild.roles.cache,
+      applicantId, formName, waitingHours, reminder, max, lang, messageId,
+    });
+    if (!payload) return res.json({ ok: false, reason: "no valid roles" });
+    await channel.send(payload);
+    reminderLedger.mark(applicationId, reminder);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[application-reminder]", err.message);
+    // Отказ от Discord (липсващи права, изтрит канал) е трайна пречка — без повторение на 5 мин.
+    if (typeof err?.code === "number") return res.json({ ok: false, reason: `discord ${err.code}` });
+    res.status(500).json({ ok: false, error: "internal error" });
+  }
+});
+
+// ── Т6 / 3.12.1: решението се обявява в канала за обсъждане. Каналът НЕ се заключва и тикетът
+// остава отворен — затваря го екипът с бутона „Затвори“ (docs/APPLICATION_DISCUSSION_SPEC.md, Д5).
+app.post("/internal/application-discussion-decision", async (req, res) => {
   const { serverId, channelId, outcome } = req.body || {};
   try {
     const channel = await guildChannel(serverId, channelId);
     if (!channel) return res.json({ ok: false, reason: "channel not found" });
     const lang = await resolveLangForGuild(serverId);
-    // Заключваме (не трием): разговорът остава за екипа; кандидатът вече не може да пише.
-    // Само „user“ записите — ролите на мениджърите и @everyone не се пипат.
-    const { PermissionFlagsBits } = await import("discord.js");
-    for (const [id, ow] of channel.permissionOverwrites?.cache ?? []) {
-      if (ow.type === 1 && ow.allow?.has?.(PermissionFlagsBits.SendMessages) && id !== client.user?.id) {
-        await channel.permissionOverwrites.edit(id, { SendMessages: false }).catch(() => {});
-      }
-    }
-    await channel.send({ content: t(outcome === "approve" ? "app.review.discussionClosedApproved" : "app.review.discussionClosedDenied", lang), allowedMentions: { parse: [] } });
+    await channel.send({ content: discussionDecisionText(outcome, lang), allowedMentions: { parse: [] } });
     res.json({ ok: true });
   } catch (err) {
-    console.error("[application-discussion-close]", err.message);
+    console.error("[application-discussion-decision]", err.message);
     res.status(500).json({ ok: false, error: "internal error" });
   }
 });

@@ -15,6 +15,7 @@ import { useToast } from "../contexts/ToastContext";
 import TicketSettingsFields from "../components/TicketSettingsFields";
 import HelpTip from "../components/HelpTip";
 import { TICKET_UI_DEFAULTS, settingsToUi, uiToSettings } from "../components/ticketSettings";
+import { reminderHoursToPayload, reminderIncomplete } from "../components/applicationReminder";
 
 // value → преводен ключ; label се резолвва при рендиране (t() е hook, живее
 // в компонента, не на модулно ниво).
@@ -52,6 +53,9 @@ function formToState(f) {
     removeRoleIds:  (f.removeRoleIds || []).join(","),
     managerRoleIds: (f.managerRoleIds || []).join(","),
     pingRoleIds:    (f.pingRoleIds || []).join(","),
+    // 3.13.0 — напомняне за нерешена кандидатура (празно = изключено).
+    reminderRoleIds:    (f.reminderRoleIds || []).join(","),
+    reminderAfterHours: f.reminderAfterHours ? String(f.reminderAfterHours) : "",
     acceptMessage:  f.acceptMessage || "",
     denyMessage:    f.denyMessage || "",
     cooldownSeconds: f.cooldownSeconds || 0,
@@ -87,6 +91,8 @@ const defaultForm = () => ({
   removeRoleIds:  "",
   managerRoleIds: "",
   pingRoleIds:    "",
+  reminderRoleIds:    "",
+  reminderAfterHours: "",
   acceptMessage:  "",
   denyMessage:    "",
   cooldownSeconds: 0,
@@ -221,6 +227,8 @@ export default function FormsPage() {
       removeRoleIds:  csvToArray(form.removeRoleIds),
       managerRoleIds: csvToArray(form.managerRoleIds),
       pingRoleIds:    csvToArray(form.pingRoleIds),
+      reminderRoleIds:    csvToArray(form.reminderRoleIds),
+      reminderAfterHours: reminderHoursToPayload(form.reminderAfterHours),
       acceptMessage:  form.acceptMessage || null,
       denyMessage:    form.denyMessage || null,
       cooldownSeconds: Number(form.cooldownSeconds) || 0,
@@ -443,6 +451,27 @@ export default function FormsPage() {
                 {form.isApplication && (
                   <RoleField label={t("ui.pingRolesOnSubmit")} help="help.forms.pingRoles" multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
                     requireAssignable={false} requireMentionable />
+                )}
+
+                {/* 3.13.0 — никоя кандидатура не потъва: без решение след X часа ботът
+                    тагва тези роли под съобщението за преглед (до 3 пъти). */}
+                {form.isApplication && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <RoleField label={t("ui.reminderRoles")} help="help.forms.reminderRoles" multi value={form.reminderRoleIds} onChange={(v) => setForm((f) => ({ ...f, reminderRoleIds: v }))}
+                        requireAssignable={false} requireMentionable />
+                    </div>
+                    <label className="block">
+                      <span className="cs-label">{t("ui.reminderAfterHours")}<HelpTip k="help.forms.reminderAfterHours" /></span>
+                      <input className="cs-input" type="number" min="1" max="720" step="1" inputMode="numeric"
+                        value={form.reminderAfterHours}
+                        onChange={(e) => setForm((f) => ({ ...f, reminderAfterHours: e.target.value }))}
+                        placeholder={t("ui.ph.reminderOff")} />
+                    </label>
+                    {reminderIncomplete(form.reminderRoleIds, form.reminderAfterHours) && (
+                      <p className="sm:col-span-3 text-xs text-warning" role="status">{t("forms.reminderIncomplete")}</p>
+                    )}
+                  </div>
                 )}
 
                 {/* Категорията, в която пада „Open a ticket“ от ревюто. Беше поле за
