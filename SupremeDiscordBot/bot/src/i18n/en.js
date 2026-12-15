@@ -511,6 +511,6 @@ export default {
   "app.review.error": "❌ Could not complete the review. Please try again later.",
   "app.review.logUnpostable": "⚠️ An application from {{user}} was saved, but its review message could not be posted. Check the review channel and the bot's permissions, then review it in the dashboard.",
   "app.review.logNoChannel": "⚠️ An application from {{user}} was saved, but the form has no review channel, so nobody on the team was notified. Pick a review channel in the dashboard → Forms, then review the application there.",
-  "app.review.discussionClosedApproved": "🔒 The application was approved — this discussion channel is now closed.",
-  "app.review.discussionClosedDenied": "🔒 The application was denied — this discussion channel is now closed.",
+  "app.review.discussionDecisionApproved": "✅ The application was approved. A staff member will close this channel when the conversation is over.",
+  "app.review.discussionDecisionDenied": "❌ The application was denied. A staff member will close this channel when the conversation is over.",
 };

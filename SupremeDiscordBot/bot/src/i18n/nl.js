@@ -500,6 +500,6 @@ export default {
   "app.review.error": "❌ De beoordeling kon niet worden voltooid. Probeer het later opnieuw.",
   "app.review.logUnpostable": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het beoordelingsbericht kon niet worden geplaatst. Controleer het beoordelingskanaal en de botrechten en beoordeel de sollicitatie in het dashboard.",
   "app.review.logNoChannel": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het formulier heeft geen beoordelingskanaal, dus niemand in het team kreeg een melding. Kies een beoordelingskanaal in het dashboard → Formulieren en beoordeel de sollicitatie daar.",
-  "app.review.discussionClosedApproved": "🔒 De sollicitatie is goedgekeurd — dit discussiekanaal is nu gesloten.",
-  "app.review.discussionClosedDenied": "🔒 De sollicitatie is afgewezen — dit discussiekanaal is nu gesloten.",
+  "app.review.discussionDecisionApproved": "✅ De sollicitatie is goedgekeurd. Het team sluit dit kanaal zodra het gesprek is afgerond.",
+  "app.review.discussionDecisionDenied": "❌ De sollicitatie is afgewezen. Het team sluit dit kanaal zodra het gesprek is afgerond.",
 };

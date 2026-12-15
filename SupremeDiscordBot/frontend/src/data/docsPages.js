@@ -617,7 +617,7 @@ export const DOCS_PAGES = [
         body: ["Each submission appears in the review channel with three buttons, and on the page Support → Applications."],
         list: [
           "Approve or Deny: opens a box for a note. The applicant receives the note in a direct message.",
-          "Open a ticket: opens a private discussion channel with the applicant before you decide. The application stays pending. The channel closes after the decision.",
+          "Open a ticket: opens a private discussion channel with the applicant before you decide. The application stays pending. The decision is posted in the channel; it stays open until a reviewer (a manager role of the form or Manage Server) presses Close — the applicant cannot close it.",
           "In the dashboard: open the application, press Review application, then Confirm approval or Confirm denial. The applicant history shows earlier applications.",
           "In Discord, `/form review` with the application ID and the action approve or deny does the same.",
         ],

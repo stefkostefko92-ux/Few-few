@@ -1340,8 +1340,9 @@ async function handleTicketAction(interaction, action, ticketId) {
     // Всяко действие, което променя/чете тикета, изисква права на support
     // екипа. Изключение: създателят на тикета може да затвори СОБСТВЕНИЯ си
     // тикет, но не чужди (reopen/transcript/delete остават само за екипа).
+    // Обсъждане на кандидатура (3.12.1): затваря само екипът на формата — кандидатът не.
     const isStaff = isTicketStaff(interaction, panel);
-    const isCreator = ticket.creatorId && interaction.user.id === ticket.creatorId;
+    const isCreator = !ticket.applicationId && ticket.creatorId && interaction.user.id === ticket.creatorId;
 
     switch (action) {
       case "close":

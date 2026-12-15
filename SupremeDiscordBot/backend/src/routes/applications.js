@@ -11,7 +11,7 @@ import { getServerTier, sanitizeFormForTier } from "../lib/premium.js";
 // маршрутът е резервен, но счупен резерв е по-лош от никакъв. Един източник.
 import { submitApplication } from "../services/applicationSubmit.js";
 import { ensureUserStub } from "../lib/ensureUser.js";
-import { claimApplicationReview, closeApplicationDiscussion, openApplicationDiscussion, requireApplicationReviewer } from "../lib/applicationReview.js";
+import { claimApplicationReview, announceApplicationDecision, openApplicationDiscussion, requireApplicationReviewer } from "../lib/applicationReview.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
 
 const router = Router();
@@ -179,7 +179,7 @@ router.post("/:serverId/:appId/review", requireAuth, loadUser, requireApplicatio
     if (!won) return res.status(409).json({ error: "Application already reviewed", code: "ALREADY_REVIEWED" });
     const updated = { ...application, status: statusMap[action], reviewerId: req.user.id, reviewNote: note ?? null };
     delete updated.form; delete updated.user;
-    closeApplicationDiscussion({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
+    announceApplicationDecision({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
     // v50 — XP за одобрена кандидатура (веднъж на кандидатура).
     if (action === "approve") grantXpOnce(application.serverId, application.userId, `app:${application.id}`, XP_REWARDS.APPLICATION_APPROVED).catch(() => {});
 

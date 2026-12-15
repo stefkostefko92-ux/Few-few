@@ -14,7 +14,7 @@ import { generateAutoReply, aiRateLimitOk, AI_MODEL_NAME } from "../services/aiR
 import { getServerTier, planHasFeature, sanitizePanelForTier, sanitizeFormForTier } from "../lib/premium.js";
 import { buildTranscript } from "../lib/appTranscript.js";
 import { submitApplication } from "../services/applicationSubmit.js";
-import { claimApplicationReview, closeApplicationDiscussion, openApplicationDiscussion } from "../lib/applicationReview.js";
+import { claimApplicationReview, announceApplicationDecision, openApplicationDiscussion } from "../lib/applicationReview.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/backups.js";
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
@@ -23,7 +23,7 @@ import { sealTranscript } from "../lib/transcriptAtRest.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
 import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketClose.js";
-import { loadSanitizedPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
+import { loadTicketPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
 import { checkTicketLimits } from "../lib/ticketLimits.js";
 import { normalizeTicketSettings, prepareFormTicketSettings } from "../lib/ticketSettings.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
@@ -664,9 +664,8 @@ router.post("/ticket/:ticketId/close", async (req, res, next) => {
 
     // Изчистеният по план панел — ботът затваря по НЕГО (ЛС, оценка, лог, категория).
     // v60: тикет от форма — по настройките на формата (транскрипт, ЛС, оценка, категория).
-    const panel = ticket.panelId || ticket.formId
-      ? await loadSanitizedPanel(ticket.panelId, ticket.serverId, ticket.formId)
-      : null;
+    // 3.12.1: обсъждане на кандидатура — по екипа на формата (кой остава да вижда канала).
+    const panel = await loadTicketPanel(ticket);
 
     console.log(`[ticket:close] Saved transcript for ${ticket.id}, source=${source || "manual"}`);
 
@@ -1400,7 +1399,7 @@ router.post("/application/:appId/review", async (req, res, next) => {
     }
     const updated = { ...application, status: statusMap[action], reviewerId: reviewerId || null, reviewNote: note || null };
     delete updated.form; delete updated.user;
-    closeApplicationDiscussion({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
+    announceApplicationDecision({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
 
     await writeAudit({
       actorId: reviewerId || null,

@@ -500,6 +500,6 @@ export default {
   "app.review.error": "❌ L'examen n'a pas pu être terminé. Réessaie plus tard.",
   "app.review.logUnpostable": "⚠️ Une candidature de {{user}} a été enregistrée, mais son message d'examen n'a pas pu être publié. Vérifie le salon d'examen et les permissions du bot, puis examine-la depuis le tableau de bord.",
   "app.review.logNoChannel": "⚠️ Une candidature de {{user}} a été enregistrée, mais le formulaire n'a pas de salon d'examen : personne dans l'équipe n'a été averti. Choisis un salon d'examen dans le tableau de bord → Formulaires, puis examine la candidature depuis là.",
-  "app.review.discussionClosedApproved": "🔒 La candidature a été approuvée — ce salon de discussion est maintenant fermé.",
-  "app.review.discussionClosedDenied": "🔒 La candidature a été refusée — ce salon de discussion est maintenant fermé.",
+  "app.review.discussionDecisionApproved": "✅ La candidature a été approuvée. L'équipe fermera ce salon une fois la discussion terminée.",
+  "app.review.discussionDecisionDenied": "❌ La candidature a été refusée. L'équipe fermera ce salon une fois la discussion terminée.",
 };

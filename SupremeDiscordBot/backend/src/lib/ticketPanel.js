@@ -48,11 +48,38 @@ export async function loadSanitizedPanel(panelId, serverId, formId = null) {
   return eff;
 }
 
+/**
+ * Тикет на кандидатура (каналът за обсъждане, 3.12.1) няма нито панел, нито форма. Неговият
+ * „панел“ е екипът на формата на кандидатурата: `supportRoleIds = Form.managerRoleIds` — те виждат
+ * канала и ревюират, те и го затварят (бутонът „Затвори“, `/ticket close`, скриването при
+ * затваряне). Кандидатурата се търси в сървъра на тикета — никога чужда; няма я → без панел.
+ */
+async function applicationDiscussionPanel(applicationId, serverId) {
+  if (!applicationId || !serverId) return null;
+  const app = await prisma.application.findFirst({
+    where: { id: applicationId, serverId },
+    select: { form: { select: { name: true, managerRoleIds: true } } },
+  });
+  if (!app?.form) return null;
+  const srv = await prisma.server.findUnique({ where: { id: serverId }, select: { logChannelId: true } }).catch(() => null);
+  return withServerLogFallback({
+    serverId,
+    name: app.form.name,
+    supportRoleIds: [...(app.form.managerRoleIds || [])],
+    observerRoleIds: [],
+  }, srv?.logChannelId);
+}
+
+/** Панелът, по който ботът работи с тикета: панел/форма, екипът на кандидатурата или null. */
+export async function loadTicketPanel(ticket) {
+  if (!ticket) return null;
+  if (ticket.panelId || ticket.formId) return loadSanitizedPanel(ticket.panelId, ticket.serverId, ticket.formId);
+  if (ticket.applicationId) return applicationDiscussionPanel(ticket.applicationId, ticket.serverId);
+  return null;
+}
+
 /** Тикет + изчистения му панел (`ticket.panel`) — с настройките на формата, ако има. */
 export async function withSanitizedPanel(ticket) {
   if (!ticket) return ticket;
-  const panel = ticket.panelId || ticket.formId
-    ? await loadSanitizedPanel(ticket.panelId, ticket.serverId, ticket.formId)
-    : null;
-  return { ...ticket, panel };
+  return { ...ticket, panel: await loadTicketPanel(ticket) };
 }

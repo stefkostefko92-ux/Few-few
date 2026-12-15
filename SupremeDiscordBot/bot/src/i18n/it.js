@@ -498,6 +498,6 @@ export default {
   "app.review.error": "❌ Non è stato possibile completare l'esame. Riprova più tardi.",
   "app.review.logUnpostable": "⚠️ Una candidatura di {{user}} è stata salvata, ma il messaggio di revisione non è stato pubblicato. Controlla il canale di revisione e i permessi del bot, poi esaminala dalla dashboard.",
   "app.review.logNoChannel": "⚠️ Una candidatura di {{user}} è stata salvata, ma il modulo non ha un canale di revisione e nessuno del team è stato avvisato. Scegli un canale di revisione nella dashboard → Moduli, poi esamina la candidatura da lì.",
-  "app.review.discussionClosedApproved": "🔒 La candidatura è stata approvata — questo canale di discussione è ora chiuso.",
-  "app.review.discussionClosedDenied": "🔒 La candidatura è stata rifiutata — questo canale di discussione è ora chiuso.",
+  "app.review.discussionDecisionApproved": "✅ La candidatura è stata approvata. Lo staff chiuderà questo canale al termine della conversazione.",
+  "app.review.discussionDecisionDenied": "❌ La candidatura è stata rifiutata. Lo staff chiuderà questo canale al termine della conversazione.",
 };
