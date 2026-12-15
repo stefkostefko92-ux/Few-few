@@ -247,6 +247,17 @@ describe("А13 — лимитите на Discord и след решението"
     expect(out.embeds[0].description).toMatch(/…/);
     expect(out.embeds[0].fields.length).toBe(before);
   });
+  it("отрязаната причина не разполовява емоджи", () => {
+    const many = Array.from({ length: 50 }, (_, i) => ({ id: `q${i}`, label: `Въпрос ${i}`.repeat(4) }));
+    const answers = Object.fromEntries(many.map((q) => [q.id, "x".repeat(400)]));
+    const b = buildReviewEmbed({ id: "a", answers }, "F", user, many, { guildId: GUILD, startedAt: 1, submittedAt: 2 });
+    const message = { embeds: b.embeds.map((e) => ({ toJSON: () => json(e) })), components: [] };
+    for (const pad of ["", "a"]) {
+      const d = decidedReviewMessage(message, "deny", { by: "mod", note: pad + "😀".repeat(600) }).embeds[0].description;
+      expect(d).toMatch(/…/);
+      expect(d).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    }
+  });
   it("къса причина в малък embed → цялата", () => {
     const out = decidedReviewMessage(discordMessage(), "approve", { by: "mod", note: "Добре дошъл" });
     expect(out.embeds[0].description).toContain("Добре дошъл");
@@ -289,6 +300,45 @@ describe("А15/А16 — нишка към всяка кандидатура", ()
     expect(await startApplicationThread({}, { channel: perms(true), me: {}, username: "u", formName: "F" })).toBeNull();
     expect(await startApplicationThread(null, {})).toBeNull();
     warn.mockRestore();
+  });
+  it("студен кеш (`me` липсва): взима се с fetchMe; не се намери → не опитва (fail-closed, ревю на Дискорджията)", async () => {
+    const msg = { startThread: vi.fn(async () => ({ id: "th1" })) };
+    const cold = { members: { me: null, fetchMe: vi.fn(async () => null) } };
+    expect(await startApplicationThread(msg, { channel: perms(true), guild: cold, username: "u", formName: "F" })).toBeNull();
+    expect(msg.startThread).not.toHaveBeenCalled();
+    const warm = { members: { me: null, fetchMe: vi.fn(async () => ({ id: "bot" })) } };
+    expect(await startApplicationThread(msg, { channel: perms(true), guild: warm, username: "u", formName: "F" })).toMatchObject({ id: "th1" });
+    // канал без permissionsFor (не можем да проверим) → не опитва
+    expect(await startApplicationThread({ startThread: vi.fn() }, { channel: {}, me: {}, username: "u", formName: "F" })).toBeNull();
+  });
+  it("канал, който не поддържа нишки от съобщение (не текстов/обявления) → не опитва, без лог", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const msg = { startThread: vi.fn() };
+    expect(await startApplicationThread(msg, { channel: { ...perms(true), type: 2 }, me: {}, username: "u", formName: "F" })).toBeNull();
+    expect(msg.startThread).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    const ok = { startThread: vi.fn(async () => ({ id: "t" })) };
+    expect(await startApplicationThread(ok, { channel: { ...perms(true), type: 5 }, me: {}, username: "u", formName: "F" })).toMatchObject({ id: "t" });
+    warn.mockRestore();
+  });
+  it("името не разполовява емоджи", async () => {
+    const msg = { startThread: vi.fn(async (o) => o) };
+    await startApplicationThread(msg, { channel: perms(true), me: {}, username: "u", formName: "😀".repeat(80) });
+    const { name } = msg.startThread.mock.calls[0][0];
+    expect(name.length).toBeLessThanOrEqual(100);
+    expect(name).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/); // без висящ суроген
+  });
+  it("потвърждението до кандидата не чака нишката (ревю на Дискорджията)", async () => {
+    post.mockResolvedValue({ data: { id: "a1", pingRoleIds: [] } });
+    patch.mockResolvedValue({ data: {} });
+    const reviewMsg = { id: "m1", startThread: vi.fn(() => new Promise(() => {})) }; // Discord „виси“ (429)
+    const review = { id: "rc", send: vi.fn(async () => reviewMsg), ...perms(true) };
+    const guild = { id: GUILD, channels: { fetch: vi.fn(async () => review) }, roles: { cache: new Map() }, members: { me: {}, fetch: vi.fn(async () => null) } };
+    const client = { guilds: { cache: new Map([[GUILD, guild]]) }, users: { fetch: vi.fn(async () => ({ id: USER, username: "u", displayAvatarURL: () => null })) } };
+    const r = await submitFormAnswers(client, { guildId: GUILD, userId: USER, lang: "en", panel: null,
+      form: { id: "f1", name: "W", isApplication: true, reviewChannelId: "rc" }, questions, answers: { q1: "ок" } });
+    expect(r.ok).toBe(true);
+    expect(reviewMsg.startThread).toHaveBeenCalled();
   });
   it("подаването публикува съобщението и отваря нишка от него", async () => {
     post.mockResolvedValue({ data: { id: "a1", pingRoleIds: [] } });

@@ -665,10 +665,11 @@ async function handleApplicationSubmission(client, session) {
     await updateApplicationReviewMessage(application.id, msg.id, reviewChannelId);
 
     // А15/А16 (3.14.0): „Направи нишка към всяка кандидатура като Appy“ — публична нишка от
-    // съобщението за обсъждане в екипа. Без правото или при грешка — тихо; кандидатурата е подадена.
-    await startApplicationThread(msg, {
+    // съобщението за обсъждане в екипа. Не се чака: кандидатурата е подадена и потвърждението не
+    // бива да виси заради второстепенна заявка (429). Без правото или при грешка — тихо, не хвърля.
+    void startApplicationThread(msg, {
       channel: reviewChannel,
-      me: guild?.members?.me,
+      guild,
       username: discordUserName,
       formName: session.form.name,
     });

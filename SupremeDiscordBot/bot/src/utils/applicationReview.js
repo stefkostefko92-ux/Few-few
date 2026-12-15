@@ -6,7 +6,7 @@
 // 3.14.0: „Тези два ембеда трябва да са в 1 и вторият да излиза при приета или отхвърлена
 // апликация.“ — решението влиза в същия embed (А12/А13); „Направи нишка към всяка кандидатура като
 // Appy“ — нишка от съобщението (А15/А16); времето за попълване и при модал (А18).
-import { ThreadAutoArchiveDuration, PermissionFlagsBits, escapeMarkdown } from "discord.js";
+import { ThreadAutoArchiveDuration, PermissionFlagsBits, ChannelType, escapeMarkdown } from "discord.js";
 import { t } from "../i18n/index.js";
 import { SUCCESS, DANGER, INFO } from "./colors.js";
 
@@ -15,6 +15,19 @@ const plain = (x) => (typeof x?.toJSON === "function" ? x.toJSON() : { ...(x || 
 /** Бутон, който остава активен след решение: „History“ и линковете (таблото). */
 function staysEnabled(c) {
   return c.style === 5 || String(c.custom_id || "").endsWith(":history");
+}
+
+/**
+ * Първите знаци на текста, които се събират в `units` UTF-16 единици, без да се разполовява
+ * емоджи (сурогатна двойка). Лимитите на Discord се мерят с `.length` — така сме под тях.
+ */
+function cutUnits(text, units) {
+  let out = "";
+  for (const ch of text) {
+    if (out.length + ch.length > units) break;
+    out += ch;
+  }
+  return out;
 }
 
 // Discord: описание ≤4096, сборът от всички embed-и в съобщението ≤6000 знака.
@@ -46,7 +59,7 @@ function decisionText(action, { by, note, at = Date.now(), lang = "en" }, room) 
   // Колко от причината се събира: махаме излишъка и слагаме „…“.
   const keep = reason.length - (full.length - room) - 1;
   if (keep < 1) return head.slice(0, room);
-  return `${head}\n${t("app.review.reasonLine", lang, { note: `${reason.slice(0, keep)}…` })}`;
+  return `${head}\n${t("app.review.reasonLine", lang, { note: `${cutUnits(reason, keep)}…` })}`;
 }
 
 /**
@@ -98,20 +111,29 @@ export async function markReviewMessageDecided(guild, { reviewChannelId, reviewM
 function threadName(username, formName) {
   const one = (x) => String(x ?? "").replace(/\s+/g, " ").trim();
   const name = `${one(username) || "applicant"} — ${one(formName) || "Application"}`;
-  return name.length > 100 ? `${name.slice(0, 99)}…` : name;
+  return name.length > 100 ? `${cutUnits(name, 99)}…` : name;
 }
+
+// Нишка от съобщение става само в текстов канал и в канал за обявления (discord.js хвърля иначе).
+const THREADABLE = new Set([ChannelType.GuildText, ChannelType.GuildAnnouncement]);
 
 /**
  * А15/А16: публична нишка от съобщението за преглед — място за обсъждане в екипа, като в Appy.
- * Без право „Create Public Threads“ не опитваме (403-ите към Discord се броят към лимита за
- * невалидни заявки). Всяка грешка → null и лог; подаването на кандидатурата никога не пада.
+ * Опитва САМО когато знае, че може: ботът е намерен (при студен кеш — `fetchMe`), правото
+ * „Create Public Threads“ е налице в канала и каналът поддържа нишки. Иначе — null без заявка
+ * (403-ите към Discord се броят към лимита за невалидни заявки). Всяка грешка → null и лог;
+ * подаването на кандидатурата никога не пада.
  * @returns {Promise<object|null>} нишката или null
  */
-export async function startApplicationThread(message, { channel, me, username, formName } = {}) {
+export async function startApplicationThread(message, { channel, me, guild, username, formName } = {}) {
   if (typeof message?.startThread !== "function") return null;
+  if (channel?.type !== undefined && !THREADABLE.has(channel.type)) return null;
   try {
-    const perms = me && typeof channel?.permissionsFor === "function" ? channel.permissionsFor(me) : null;
-    if (perms && !perms.has(PermissionFlagsBits.CreatePublicThreads)) return null;
+    const bot = me ?? guild?.members?.me ?? await Promise.resolve()
+      .then(() => guild.members.fetchMe()).catch(() => null);
+    // Без бота или без начин да проверим правата — не опитваме (fail-closed).
+    if (!bot || typeof channel?.permissionsFor !== "function") return null;
+    if (!channel.permissionsFor(bot)?.has(PermissionFlagsBits.CreatePublicThreads)) return null;
     return await message.startThread({
       name: threadName(username, formName),
       autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
