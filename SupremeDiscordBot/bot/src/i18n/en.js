@@ -118,6 +118,15 @@ export default {
   "setup.limit.title": "Panel limit reached",
   "setup.expired": "This setup session has expired (10 minutes). Run `/setup wizard` again.",
   "setup.openDashboard": "Open dashboard",
+  "setup.footer": "Quick Setup · Step {{step}}/4",
+  "setup.step1.placeholder": "Select support role(s) — or leave empty",
+  "setup.step2.placeholder": "Select a category for open tickets",
+  "setup.step3.placeholder": "Select a log channel (optional)",
+  "setup.summary.roles": "Support roles",
+  "setup.summary.category": "Ticket category",
+  "setup.summary.log": "Log channel",
+  "setup.summary.none": "none selected",
+  "setup.summary.noRolesWarn": "⚠️ No support roles — nobody will be notified about new tickets. You can add them later: dashboard → Panels → Team & pings.",
 
   // Cooldowns
   "cooldown.newTicket": "⏳ Please wait {{seconds}}s before opening another ticket this way.",
@@ -500,6 +509,7 @@ export default {
   "app.review.selfReview": "❌ You can't decide your own application. Ask someone with the Manage Server permission.",
   "app.review.error": "❌ Could not complete the review. Please try again later.",
   "app.review.logUnpostable": "⚠️ An application from {{user}} was saved, but its review message could not be posted. Check the review channel and the bot's permissions, then review it in the dashboard.",
+  "app.review.logNoChannel": "⚠️ An application from {{user}} was saved, but the form has no review channel, so nobody on the team was notified. Pick a review channel in the dashboard → Forms, then review the application there.",
   "app.review.discussionClosedApproved": "🔒 The application was approved — this discussion channel is now closed.",
   "app.review.discussionClosedDenied": "🔒 The application was denied — this discussion channel is now closed.",
 };

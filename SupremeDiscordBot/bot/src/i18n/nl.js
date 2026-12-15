@@ -108,6 +108,15 @@ export default {
   "setup.limit.title": "Panellimiet bereikt",
   "setup.expired": "Deze setup-sessie is verlopen (10 minuten). Voer `/setup wizard` opnieuw uit.",
   "setup.openDashboard": "Dashboard openen",
+  "setup.footer": "Snelle setup · Stap {{step}}/4",
+  "setup.step1.placeholder": "Kies supportrol(len) — of laat leeg",
+  "setup.step2.placeholder": "Kies een categorie voor open tickets",
+  "setup.step3.placeholder": "Kies een logkanaal (optioneel)",
+  "setup.summary.roles": "Supportrollen",
+  "setup.summary.category": "Ticketcategorie",
+  "setup.summary.log": "Logkanaal",
+  "setup.summary.none": "niet gekozen",
+  "setup.summary.noRolesWarn": "⚠️ Geen supportrollen — niemand krijgt een melding van nieuwe tickets. Je kunt ze later toevoegen: dashboard → Panelen → Team & pings.",
 
   "cooldown.newTicket": "⏳ Wacht {{seconds}}s voordat je op deze manier nog een ticket opent.",
 
@@ -489,6 +498,7 @@ export default {
   "app.review.selfReview": "❌ Je kunt niet over je eigen sollicitatie beslissen. Vraag iemand met de permissie Manage Server.",
   "app.review.error": "❌ De beoordeling kon niet worden voltooid. Probeer het later opnieuw.",
   "app.review.logUnpostable": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het beoordelingsbericht kon niet worden geplaatst. Controleer het beoordelingskanaal en de botrechten en beoordeel de sollicitatie in het dashboard.",
+  "app.review.logNoChannel": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het formulier heeft geen beoordelingskanaal, dus niemand in het team kreeg een melding. Kies een beoordelingskanaal in het dashboard → Formulieren en beoordeel de sollicitatie daar.",
   "app.review.discussionClosedApproved": "🔒 De sollicitatie is goedgekeurd — dit discussiekanaal is nu gesloten.",
   "app.review.discussionClosedDenied": "🔒 De sollicitatie is afgewezen — dit discussiekanaal is nu gesloten.",
 };

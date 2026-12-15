@@ -22,6 +22,7 @@ import { describeTicketError, limitText, describeActionConflict } from "../utils
 import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
+import { ticketPingPayload } from "../utils/ticketPing.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -905,8 +906,13 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   const welcomeContent = interpolate(panel.welcomeMessage || defaultWelcomeMessage(), ctx);
   const welcomeColor   = parseColor(panel.welcomeEmbedColor || "#00e5ff");
 
-  // Staff mention above the embed (so they get notified)
-  const staffMention = (panel.supportRoleIds || []).map((r) => `<@&${r}>`).join(" ");
+  // Таг над embed-а — кого известява зависи от панела (pingMode: SUPPORT/CUSTOM/NONE).
+  const ping = ticketPingPayload(panel, {
+    guildId: guild.id,
+    hasRole: (id) => guild.roles.cache.has(id),
+    // Частна нишка: таг може да добави хора → само ролите, които и без това са вътре.
+    restrictTo: isThreadMode ? (panel.supportRoleIds || []) : undefined,
+  });
 
   // Action buttons (Close, Claim, Transcript) — на езика на сървъра (Т17)
   const actionRow = new ActionRowBuilder().addComponents(
@@ -930,8 +936,8 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   const openField = priorityField(ticketResult?.priority);
 
   const welcomeMessage = await channel.send({
-    content: staffMention || undefined,
-    allowedMentions: { parse: ["roles"] },
+    content: ping.content,
+    allowedMentions: ping.allowedMentions,
     embeds: [{
       title: `Ticket #${String(ticketNumber ?? "").padStart(padding, "0")}`,
       description: welcomeContent,

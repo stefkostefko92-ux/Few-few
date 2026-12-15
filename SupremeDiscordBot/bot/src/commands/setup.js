@@ -212,14 +212,14 @@ async function finishWizard(interaction, lang) {
   }
 }
 
-function progressFooter(step) {
-  return { text: `Quick Setup · Step ${step}/4` };
+function progressFooter(step, lang) {
+  return { text: t("setup.footer", lang, { step }) };
 }
 
 function buildStep1(lang) {
   const select = new RoleSelectMenuBuilder()
     .setCustomId("setup:wizard:roles")
-    .setPlaceholder("Select support role(s) — leave empty to skip")
+    .setPlaceholder(t("setup.step1.placeholder", lang))
     .setMinValues(0)
     .setMaxValues(5);
 
@@ -228,7 +228,7 @@ function buildStep1(lang) {
       title: t("setup.step1.title", lang),
       description: t("setup.step1.desc", lang),
       color: BRAND,
-      footer: progressFooter(1),
+      footer: progressFooter(1, lang),
     }],
     components: [new ActionRowBuilder().addComponents(select)],
   };
@@ -237,7 +237,7 @@ function buildStep1(lang) {
 function buildStep2(lang) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId("setup:wizard:category")
-    .setPlaceholder("Select a category for open tickets")
+    .setPlaceholder(t("setup.step2.placeholder", lang))
     .setChannelTypes(ChannelType.GuildCategory)
     .setMinValues(1)
     .setMaxValues(1);
@@ -251,7 +251,7 @@ function buildStep2(lang) {
       title: t("setup.step1.title", lang),
       description: t("setup.step2.desc", lang),
       color: BRAND,
-      footer: progressFooter(2),
+      footer: progressFooter(2, lang),
     }],
     components: [new ActionRowBuilder().addComponents(select), skipRow],
   };
@@ -260,7 +260,7 @@ function buildStep2(lang) {
 function buildStep3(lang) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId("setup:wizard:log")
-    .setPlaceholder("Select a log channel (optional)")
+    .setPlaceholder(t("setup.step3.placeholder", lang))
     .setChannelTypes(ChannelType.GuildText)
     .setMinValues(0)
     .setMaxValues(1);
@@ -274,18 +274,22 @@ function buildStep3(lang) {
       title: t("setup.step1.title", lang),
       description: t("setup.step3.desc", lang),
       color: BRAND,
-      footer: progressFooter(3),
+      footer: progressFooter(3, lang),
     }],
     components: [new ActionRowBuilder().addComponents(select), skipRow],
   };
 }
 
 function buildStep4(interaction, session, lang) {
-  const summary = [
-    `**Support roles**: ${session.roleIds.length ? session.roleIds.map((r) => `<@&${r}>`).join(", ") : "_none selected_"}`,
-    `**Ticket category**: ${session.categoryId ? `<#${session.categoryId}>` : "_none selected_"}`,
-    `**Log channel**: ${session.logChannelId ? `<#${session.logChannelId}>` : "_none selected_"}`,
-  ].join("\n");
+  const none = `_${t("setup.summary.none", lang)}_`;
+  const lines = [
+    `**${t("setup.summary.roles", lang)}**: ${session.roleIds.length ? session.roleIds.map((r) => `<@&${r}>`).join(", ") : none}`,
+    `**${t("setup.summary.category", lang)}**: ${session.categoryId ? `<#${session.categoryId}>` : none}`,
+    `**${t("setup.summary.log", lang)}**: ${session.logChannelId ? `<#${session.logChannelId}>` : none}`,
+  ];
+  // Без роли тагът при нов тикет е празен — никой не научава (одит 15.12.2026).
+  if (!session.roleIds.length) lines.push("", t("setup.summary.noRolesWarn", lang));
+  const summary = lines.join("\n");
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("setup:wizard:finish").setLabel(t("setup.doneButton", lang)).setStyle(ButtonStyle.Success),
@@ -300,7 +304,7 @@ function buildStep4(interaction, session, lang) {
       title: t("setup.step4.title", lang),
       description: `${summary}\n\n${t("setup.step4.body", lang)}`,
       color: BRAND,
-      footer: progressFooter(4),
+      footer: progressFooter(4, lang),
     }],
     components: [row],
   };

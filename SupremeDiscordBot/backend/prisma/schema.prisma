@@ -368,6 +368,10 @@ model Panel {
   // Ticket settings
   categoryId                String? // Discord category for new tickets (legacy, use categoryOpenId)
   supportRoleIds            String[] // Roles that can see tickets
+  // v59 — кого тагва ботът при нов тикет: SUPPORT (ролите за поддръжка — както
+  // досега) | CUSTOM (pingRoleIds) | NONE. Видимостта на тикета НЕ зависи от това.
+  pingMode                  String         @default("SUPPORT")
+  pingRoleIds               String[]       @default([])
   maxOpenPerUser            Int            @default(1)
   namingTemplate            String         @default("ticket-{username}")
   // ─── TicketTool-style v1.5 additions ─────────────────────────────────────────
