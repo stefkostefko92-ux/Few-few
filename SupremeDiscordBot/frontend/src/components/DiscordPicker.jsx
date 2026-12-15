@@ -21,7 +21,7 @@
 //     функция, с която ботът реално отказва (`roleAssignabilityReason`).
 //   • Запазена стойност за изчезнал канал/роля не се губи мълчаливо.
 //   • Всеки видим низ минава през `t()`.
-import { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
+import { Component, useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
@@ -128,6 +128,56 @@ export default function DiscordChannelSelect({ kind = "text", value, onChange, e
   );
 }
 
+// ─── Падащият списък извън модала: своя кутия + предпазител ─────────────────
+//
+// Собственикът, 15.12.2026: избор на роля в „Екип и тагване“ → „Something went
+// wrong“, `NotFoundError: Failed to execute 'removeChild' on 'Node'`. Рамките на
+// грешката показват точно кое: React трие портала и вика
+// `document.body.removeChild(списъка)`, а списъкът вече НЕ е дете на <body>.
+// Нашият код не мести този възел никъде, а в чист Chromium със същия билд
+// грешката я няма. Значи го мести нещо в браузъра (разширение, което пипа
+// плаващи елементи или полето с фокус). Резултатът беше срив на целия редактор
+// с всичко попълнено. Чуждото разширение не можем да оправим, затова:
+//   1. Порталът е в НАША кутия (`usePortalHost`), закачена за <body>, докато
+//      полето живее. React вади списъка само от нея, а кутията я маха нашият
+//      `remove()`, който не хвърля, където и да е отишла.
+//   2. Ако все пак преместят самия списък, предпазителят (`DropdownBoundary`)
+//      хваща грешката при триенето. Затваря се само списъкът, без редактора.
+// Доказателство в браузър: scripts/mobile-proof.mjs мести списъка като чуждо
+// разширение и проверява, че страницата оцелява.
+
+/** Празна кутия в <body> за портала, жива колкото полето (не колкото списъка). */
+function usePortalHost() {
+  // Създава се веднъж. Закача се в layout ефект при монтиране, а не при отваряне:
+  // autoFocus на търсачката иска списъкът вече да е в документа.
+  const [host] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
+  useLayoutEffect(() => {
+    if (!host) return undefined;
+    host.setAttribute("data-picker-host", "");
+    document.body.appendChild(host);
+    return () => host.remove();
+  }, [host]);
+  return host;
+}
+
+/** Предпазител само за падащия списък: грешка в него не сваля страницата. */
+class DropdownBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error) {
+    console.warn("[DiscordPicker] падащият списък е преместен от външен код; затварям го", error);
+    this.props.onFail?.();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 // ─── Роли ────────────────────────────────────────────────────────────────────
 
 /** Причината, поради която ботът НЕ може да раздаде тази роля. */
@@ -166,7 +216,19 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
   const boxRef = useRef(null);
   const btnRef = useRef(null);
   const listRef = useRef(null);
+  // Последният възел на списъка: React нулира listRef ПРЕДИ да го трие, а след
+  // хваната грешка трябва да махнем възела, където и да са го преместили.
+  const lastListRef = useRef(null);
   const [pos, setPos] = useState(null);
+  const host = usePortalHost();
+  // Нов ключ = нов предпазител след хваната грешка, за да може списъкът да се отвори пак.
+  const [guardKey, setGuardKey] = useState(0);
+  const onDropdownFail = () => {
+    lastListRef.current?.remove();
+    lastListRef.current = null;
+    setOpen(false);
+    setGuardKey((k) => k + 1);
+  };
 
   const roles = data?.roles;
   const selected = useMemo(
@@ -179,9 +241,13 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
   // проверяват се и двете дървета, иначе клик в самия списък го затваря.
   useEffect(() => {
     if (!open) return;
+    // composedPath, не само e.target: ако списъкът попадне в shadow DOM (пак
+    // чуждо разширение), e.target на ниво документ е „домакинът“ и кликът в
+    // списъка изглеждаше като клик извън него.
+    const within = (el, e) => !!el && (el.contains(e.target) || (e.composedPath?.() || []).includes(el));
     const onDoc = (e) => {
-      if (boxRef.current?.contains(e.target)) return;
-      if (listRef.current?.contains(e.target)) return;
+      if (within(boxRef.current, e)) return;
+      if (within(listRef.current, e)) return;
       setOpen(false);
     };
     // capture + preventDefault: Escape затваря само списъка. Модалът слуша в
@@ -280,9 +346,10 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
         <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
-      {open && pos && createPortal(
+      <DropdownBoundary key={guardKey} onFail={onDropdownFail}>
+      {open && pos && host && createPortal(
         <div
-          ref={listRef}
+          ref={(n) => { listRef.current = n; if (n) lastListRef.current = n; }}
           /* z над .cs-overlay (z-50): списъкът трябва да стои над модала, в
              който живее полето му. fixed + портал = никой overflow не го реже. */
           data-picker-portal=""
@@ -316,8 +383,9 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
             })}
           </ul>
         </div>,
-        document.body,
+        host,
       )}
+      </DropdownBoundary>
 
       {/* Обобщено предупреждение под полето — избраното вече е направено, но
           човекът трябва да види ЗАЩО няма да сработи, преди да натисне „Запази". */}

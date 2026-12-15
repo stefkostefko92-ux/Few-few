@@ -25,6 +25,7 @@ import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/web
 import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketClose.js";
 import { loadSanitizedPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
 import { checkTicketLimits } from "../lib/ticketLimits.js";
+import { normalizeTicketSettings, prepareFormTicketSettings } from "../lib/ticketSettings.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
 
 const router = Router();
@@ -86,9 +87,16 @@ router.get("/server/:serverId", async (req, res, next) => {
     for (const panel of server.panels || []) {
       sanitizePanelForTier(panel, tier.plan);
       withServerLogFallback(panel, server.logChannelId); // Т19
-      for (const btn of panel.buttons || []) sanitizeFormForTier(btn.form, tier.plan);
+      for (const btn of panel.buttons || []) {
+        sanitizeFormForTier(btn.form, tier.plan);
+        // v60 — същото като в GET /panel/:id.
+        if (btn.form) btn.form.ticketSettings = prepareFormTicketSettings(btn.form.ticketSettings, { plan: tier.plan, serverLogChannelId: server.logChannelId });
+      }
     }
-    for (const form of server.forms || []) sanitizeFormForTier(form, tier.plan);
+    for (const form of server.forms || []) {
+      sanitizeFormForTier(form, tier.plan);
+      form.ticketSettings = prepareFormTicketSettings(form.ticketSettings, { plan: tier.plan, serverLogChannelId: server.logChannelId });
+    }
 
     res.json({ ...server, isPremium: tier.isPremium, plan: tier.plan, hasWhiteLabel: tier.hasWhiteLabel });
   } catch (err) {
@@ -376,51 +384,70 @@ router.get("/ticket/precheck", async (req, res, next) => {
   const serverId = String(req.query.serverId || "");
   const creatorId = String(req.query.creatorId || "");
   const panelId = req.query.panelId ? String(req.query.panelId) : null;
+  const formId = req.query.formId ? String(req.query.formId) : null;
   if (!BOT_SNOWFLAKE.test(serverId) || !BOT_SNOWFLAKE.test(creatorId)) {
     return res.status(400).json({ error: "serverId and creatorId required" });
   }
   try {
-    const panel = panelId
-      ? await prisma.panel.findFirst({
-          where: { id: panelId, serverId },
-          select: { id: true, name: true, maxOpenPerUser: true, maxOpenPerUserPanel: true },
-        })
-      : null;
-    if (panelId && !panel) return res.status(404).json({ error: "Panel not found", code: "PANEL_NOT_FOUND" });
-    const limit = await checkTicketLimits(prisma, { serverId, panelId, creatorId, panel });
+    const cfg = await ticketOpenConfig(serverId, panelId, formId);
+    if (cfg.error) return res.status(404).json(cfg.error);
+    const limit = await checkTicketLimits(prisma, { serverId, panelId, formId: cfg.form?.id || null, creatorId, panel: cfg.limits });
     res.json(limit);
   } catch (err) { next(err); }
 });
+
+/**
+ * v60 — откъде идват лимитите и приоритетът на нов тикет: от ФОРМАТА, ако е
+ * отворен от форма (docs/FORM_TICKET_SETTINGS_SPEC.md), иначе от колоните на панела.
+ * formId идва от бота и не се вярва: формата трябва да е от същия сървър, да не е
+ * кандидатура и да стои на бутон от ТОЗИ панел — иначе 404 FORM_NOT_FOUND.
+ * @returns {Promise<{error?:object, panel?:object|null, form?:object|null, limits?:object|null}>}
+ */
+async function ticketOpenConfig(serverId, panelId, formId) {
+  const panel = panelId
+    ? await prisma.panel.findFirst({
+        where: { id: panelId, serverId },
+        select: { id: true, name: true, maxOpenPerUser: true, maxOpenPerUserPanel: true, defaultPriority: true },
+      })
+    : null;
+  if (panelId && !panel) return { error: { error: "Panel not found", code: "PANEL_NOT_FOUND" } };
+  if (formId == null || formId === "") return { panel, form: null, limits: panel };
+  const form = panel && typeof formId === "string" && formId.length <= 64
+    ? await prisma.form.findFirst({
+        where: { id: formId, serverId, isApplication: false, panelButtons: { some: { panelId: panel.id } } },
+        select: { id: true, name: true, ticketSettings: true },
+      })
+    : null;
+  if (!form) return { error: { error: "Form not found", code: "FORM_NOT_FOUND" } };
+  const s = normalizeTicketSettings(form.ticketSettings);
+  return {
+    panel, form,
+    limits: { name: form.name, maxOpenPerUser: s.maxOpenPerUser, maxOpenPerUserPanel: s.maxOpenPerUserPanel, defaultPriority: s.defaultPriority },
+  };
+}
 
 // ─── POST /api/bot/ticket/create ─────────────────────────────────────────────
 // Bot creates a ticket record after creating the Discord channel.
 // Handles: maxOpenPerUser enforcement, round-robin assignment, AI auto-reply trigger.
 
 router.post("/ticket/create", async (req, res, next) => {
-  const { serverId, panelId, creatorId, channelId, firstMessage } = req.body;
+  const { serverId, panelId, creatorId, channelId, firstMessage, formId } = req.body;
 
   if (typeof serverId !== "string" || typeof creatorId !== "string" || !serverId || !creatorId) {
     return res.status(400).json({ error: "serverId and creatorId are required" });
   }
 
   try {
-    // Load full panel config (v1.5 — we need many more fields now).
-    // Скоуп по serverId: panelId идва от тялото и не се вярва (изолация).
-    const panel = panelId
-      ? await prisma.panel.findFirst({
-          where: { id: panelId, serverId },
-          select: {
-            id: true, name: true,
-            maxOpenPerUser: true, maxOpenPerUserPanel: true,
-            supportRoleIds: true, counterPadding: true, defaultPriority: true,
-          },
-        })
-      : null;
-    if (panelId && !panel) return res.status(404).json({ error: "Panel not found", code: "PANEL_NOT_FOUND" });
+    // Скоуп по serverId: panelId и formId идват от тялото и не се вярват (изолация).
+    // v60: тикет от форма взима лимитите и приоритета от формата.
+    const cfg = await ticketOpenConfig(serverId, panelId || null, formId ?? null);
+    if (cfg.error) return res.status(404).json(cfg.error);
+    const limits = cfg.limits;
+    const openFormId = cfg.form?.id || null;
 
-    // ── 1. Лимити на отворени тикети (сървър + панел) ───────────────────────
-    const maxOpen = panel?.maxOpenPerUser ?? 1;
-    const limit = await checkTicketLimits(prisma, { serverId, panelId, creatorId, panel });
+    // ── 1. Лимити на отворени тикети (сървър + панел/форма) ─────────────────
+    const maxOpen = limits?.maxOpenPerUser ?? 1;
+    const limit = await checkTicketLimits(prisma, { serverId, panelId, formId: openFormId, creatorId, panel: limits });
     if (!limit.allowed) {
       return res.status(429).json({
         error: limit.code === "PANEL_LIMIT_REACHED"
@@ -471,11 +498,12 @@ router.post("/ticket/create", async (req, res, next) => {
         data: {
           serverId,
           panelId: panelId || null,
+          formId: openFormId,
           creatorId,
           channelId: channelId || null,
           status: assigneeId ? "CLAIMED" : "OPEN",
           assigneeId: assigneeId || null,
-          priority: panel?.defaultPriority || "NORMAL",
+          priority: limits?.defaultPriority || "NORMAL",
           number: nextNumber,
           lastActivityAt: new Date(),
         },
@@ -532,6 +560,7 @@ router.post("/ticket/create", async (req, res, next) => {
       number: ticket.number,
       creatorId,
       panelId: panelId || null,
+      formId: openFormId,
       channelId: channelId || null,
     })?.catch?.(() => {});
 
@@ -634,7 +663,10 @@ router.post("/ticket/:ticketId/close", async (req, res, next) => {
     const base = archiveBase(req);
 
     // Изчистеният по план панел — ботът затваря по НЕГО (ЛС, оценка, лог, категория).
-    const panel = ticket.panelId ? await loadSanitizedPanel(ticket.panelId, ticket.serverId) : null;
+    // v60: тикет от форма — по настройките на формата (транскрипт, ЛС, оценка, категория).
+    const panel = ticket.panelId || ticket.formId
+      ? await loadSanitizedPanel(ticket.panelId, ticket.serverId, ticket.formId)
+      : null;
 
     console.log(`[ticket:close] Saved transcript for ${ticket.id}, source=${source || "manual"}`);
 
@@ -976,9 +1008,11 @@ router.post("/ticket/:ticketId/escalate", async (req, res, next) => {
       return res.status(400).json({ error: "Cannot escalate to a panel in a different server" });
     }
 
+    // v60: тикетът минава ИЗЦЯЛО под новия панел — formId се чисти, иначе ролите и
+    // каналите пак биха идвали от формата на стария панел.
     const updated = await prisma.ticket.update({
       where: { id: req.params.ticketId },
-      data: { panelId: newPanelId, lastActivityAt: new Date() },
+      data: { panelId: newPanelId, formId: null, lastActivityAt: new Date() },
     });
 
     await writeAudit({
@@ -1064,8 +1098,19 @@ router.get("/user/:userId/open-tickets/:guildId", async (req, res, next) => {
         creatorId: req.params.userId,
         status: { in: ["OPEN", "CLAIMED"] },
       },
-      include: { panel: { select: { autoCloseOnLeave: true, counterPadding: true } } },
+      include: {
+        panel: { select: { autoCloseOnLeave: true, counterPadding: true } },
+        form: { select: { ticketSettings: true } },
+      },
     });
+    // v60: тикет от форма — по настройките на формата.
+    for (const t of tickets) {
+      if (t.formId && t.form) {
+        const s = normalizeTicketSettings(t.form.ticketSettings);
+        t.panel = { ...(t.panel || {}), autoCloseOnLeave: s.autoCloseOnLeave, counterPadding: s.counterPadding };
+      }
+      delete t.form;
+    }
     // autoCloseOnLeave е premium — ботът затваря тикета, когато създателят
     // напусне. Без tier проверка запазеният флаг работеше на free сървър.
     const tier = await getServerTier(req.params.guildId);
@@ -1114,6 +1159,14 @@ router.get("/panel/:panelId", async (req, res, next) => {
       for (const btn of panel.buttons || []) sanitizeFormForTier(btn.form, effectivePlan);
     }
     withServerLogFallback(panel, panel.server?.logChannelId); // Т19
+    // v60 — настройките на тикета от всяка форма: нормализирани, изчистени по плана
+    // (само при ЗНАЕН план) и с резервния лог канал. Ботът само ги слага отгоре.
+    const prepForms = (p) => {
+      for (const btn of p.buttons || []) {
+        if (btn.form) btn.form.ticketSettings = prepareFormTicketSettings(btn.form.ticketSettings, { plan: effectivePlan, serverLogChannelId: panel.server?.logChannelId });
+      }
+    };
+    prepForms(panel);
 
     // Групово съобщение: няколко панела делят един messageId. Редакцията на
     // ЕДИН панел трябва да пресглоби ЦЯЛОТО съобщение, иначе останалите
@@ -1141,6 +1194,7 @@ router.get("/panel/:panelId", async (req, res, next) => {
               return sib;
             })
           : siblings;
+        for (const sib of panel.siblings) prepForms(sib);
       }
     }
 

@@ -13,6 +13,7 @@ import { sealTranscript } from "./transcriptAtRest.js";
 import { awardTicketSlaXp } from "./game/xp.js";
 import { writeAudit } from "./auditLog.js";
 import { fireWebhooks } from "../services/webhooks.js";
+import { normalizeTicketSettings } from "./ticketSettings.js";
 
 export const CLOSEABLE_STATUSES = ["OPEN", "CLAIMED"];
 export const CLOSE_REASON_MAX = 1000;
@@ -62,9 +63,21 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
       creator: true,
       assignee: true,
       panel: { select: { transcriptChannelId: true, name: true, slaFirstResponseMinutes: true, slaResolutionMinutes: true } },
+      form: { select: { ticketSettings: true } },
       server: { select: { archiveChannelId: true, name: true, customBotName: true } },
     },
   });
+  // v60: тикет от форма — транскриптът и SLA (за XP) са на формата.
+  if (ticket.formId && ticket.form) {
+    const s = normalizeTicketSettings(ticket.form.ticketSettings);
+    ticket.panel = {
+      ...(ticket.panel || {}),
+      transcriptChannelId: s.transcriptChannelId,
+      slaFirstResponseMinutes: s.slaFirstResponseMinutes,
+      slaResolutionMinutes: s.slaResolutionMinutes,
+    };
+  }
+  delete ticket.form;
 
   // v50 — XP за персонал, затворил тикет без пробив на SLA.
   if (closedById) awardTicketSlaXp(ticket, closedById)?.catch?.(() => {});
