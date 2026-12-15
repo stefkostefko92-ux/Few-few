@@ -7,3 +7,6 @@ ALTER TABLE "forms" ADD COLUMN "reminderAfterHours" INTEGER;
 
 ALTER TABLE "applications" ADD COLUMN "remindersSent" INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE "applications" ADD COLUMN "lastRemindedAt" TIMESTAMP(3);
+
+-- Напомнянето търси чакащите кандидатури по форма на всеки 5 минути.
+CREATE INDEX "applications_formId_status_idx" ON "applications"("formId", "status");

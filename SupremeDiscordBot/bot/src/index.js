@@ -36,7 +36,10 @@ import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
 import { invalidateVerificationPanel } from "./utils/verificationPanelCache.js";
 import { discussionWelcome, discussionDecisionText } from "./utils/applicationDiscussion.js";
-import { reminderMessage } from "./utils/applicationReview.js";
+import { reminderMessage, createReminderLedger } from "./utils/applicationReview.js";
+
+// А10: пратените напомняния (id на кандидатура + номер) — повторен опит след късен отговор не тагва пак.
+const reminderLedger = createReminderLedger();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -1155,7 +1158,9 @@ app.post("/internal/guild-member-roles", async (req, res) => {
 // за преглед (отговор на съобщението ѝ). Каналът — в същия сървър; ролите — само от гилдията.
 // `{ok:false}` = трайна пречка (бекендът не повтаря); грешка (5xx) = опитай пак по-късно.
 app.post("/internal/application-reminder", async (req, res) => {
-  const { serverId, channelId, messageId, roleIds = [], applicantId, formName, waitingHours, reminder, max } = req.body || {};
+  const { applicationId, serverId, channelId, messageId, roleIds = [], applicantId, formName, waitingHours, reminder, max } = req.body || {};
+  // Вече пратено (бекендът е изтекъл на 10 s и опитва пак) → „пратено“, без втори таг.
+  if (reminderLedger.seen(applicationId, reminder)) return res.json({ ok: true, duplicate: true });
   try {
     const channel = await guildChannel(serverId, channelId);
     if (!channel?.send) return res.json({ ok: false, reason: "channel not found" });
@@ -1167,6 +1172,7 @@ app.post("/internal/application-reminder", async (req, res) => {
     });
     if (!payload) return res.json({ ok: false, reason: "no valid roles" });
     await channel.send(payload);
+    reminderLedger.mark(applicationId, reminder);
     res.json({ ok: true });
   } catch (err) {
     console.error("[application-reminder]", err.message);

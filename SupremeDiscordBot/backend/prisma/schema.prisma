@@ -749,6 +749,7 @@ model Application {
 
   @@index([serverId, status])
   @@index([userId])
+  @@index([formId, status]) // v61: напомнянето търси чакащите по форма на всеки 5 мин
   @@map("applications")
 }
 

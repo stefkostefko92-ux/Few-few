@@ -135,6 +135,18 @@ describe("А9/А10 — напомнянето тагва ролите, дока�
     await runApplicationReminders(new Date(Date.now() + 5 * 60 * 1000));
     expect(reminders()).toHaveLength(2);
     expect(await prisma.application.findUnique({ where: { id: a.id } })).toMatchObject({ remindersSent: 1 });
+    // Ревю на Кодаджията: ботът може да е пратил, но да е отговорил късно. Повторният опит носи
+    // СЪЩИЯ id и номер — ботът разпознава вече пратеното и не тагва втори път (таванът издържа).
+    expect(reminders()[0][1]).toMatchObject({ applicationId: a.id, reminder: 1 });
+    expect(reminders()[1][1]).toMatchObject({ applicationId: a.id, reminder: 1 });
+  });
+  it("едно минаване праща най-много `budget` напомняния; останалите — при следващото", async () => {
+    const f = await mkForm(SID, { reminderRoleIds: [ROLE], reminderAfterHours: 1 });
+    for (let i = 0; i < 3; i++) await mkApp(f, { createdAt: new Date(Date.now() - (5 + i) * HOUR) });
+    expect(await runApplicationReminders(new Date(), { budget: 2 })).toBe(2);
+    expect(reminders()).toHaveLength(2);
+    expect(await runApplicationReminders(new Date(Date.now() + 60 * 1000), { budget: 2 })).toBe(1);
+    expect(new Set(reminders().map(([, d]) => d.applicationId)).size).toBe(3);
   });
   it("трайна пречка (ботът: няма канал) → броено, без повторение веднага", async () => {
     const f = await mkForm(SID, { reminderRoleIds: [ROLE], reminderAfterHours: 24 });

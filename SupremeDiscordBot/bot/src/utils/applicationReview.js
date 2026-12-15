@@ -46,6 +46,40 @@ export async function markReviewMessageDecided(guild, { reviewChannelId, reviewM
   }
 }
 
+/**
+ * А10 (ревю на Кодаджията): бекендът връща напомнянето назад, ако ботът не отговори за 10 s —
+ * но ботът може да е пратил и просто да е закъснял. Повторният опит носи същия id и номер;
+ * тази памет го разпознава и не тагва втори път. В паметта на процеса (рестарт я губи — тогава
+ * най-много още един таг), с TTL и таван.
+ */
+export function createReminderLedger({ ttlMs = 6 * 60 * 60 * 1000, max = 5000, now = Date.now } = {}) {
+  const sent = new Map(); // ключ → кога изтича
+  const key = (id, n) => (id && Number.isInteger(n) ? `${id}:${n}` : null);
+  const prune = () => {
+    const t = now();
+    for (const [k, exp] of sent) if (exp <= t) sent.delete(k);
+    while (sent.size > max) sent.delete(sent.keys().next().value); // най-старите първи
+  };
+  return {
+    seen(id, n) {
+      const k = key(id, n);
+      if (!k) return false;
+      const exp = sent.get(k);
+      if (exp === undefined) return false;
+      if (exp <= now()) { sent.delete(k); return false; }
+      return true;
+    },
+    mark(id, n) {
+      const k = key(id, n);
+      if (!k) return;
+      sent.delete(k);
+      sent.set(k, now() + ttlMs);
+      prune();
+    },
+    size: () => sent.size,
+  };
+}
+
 /** „25m 48s“ / „42s“ / „2h 1m“ — времето за попълване в „Submission stats“. */
 export function formatDuration(ms) {
   const s = Math.max(0, Math.round(Number(ms) / 1000));

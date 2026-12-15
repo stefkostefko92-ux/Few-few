@@ -16,7 +16,7 @@ vi.mock("axios", () => ({
 
 const { t } = await import("../i18n/index.js");
 const { buildReviewEmbed } = await import("../utils/embed.js");
-const { decidedReviewMessage, historyEmbed, reminderMessage, formatDuration, markReviewMessageDecided } = await import("../utils/applicationReview.js");
+const { decidedReviewMessage, historyEmbed, reminderMessage, formatDuration, markReviewMessageDecided, createReminderLedger } = await import("../utils/applicationReview.js");
 const { SUCCESS, DANGER, WARNING } = await import("../utils/colors.js");
 const handler = (await import("../events/interactionCreate.js")).default;
 const { handleApplicationReviewed } = await import("../internal/applicationHandler.js");
@@ -248,5 +248,38 @@ describe("А1 — `/form review` също оцветява съобщениет�
     const r = src.slice(start, start + 1500);
     expect(r).toMatch(/const \{ data \} = await api\.post\(`\/bot\/application\/\$\{appId\}\/review`/);
     expect(r).toMatch(/markReviewMessageDecided\(interaction\.guild, data, action\)/);
+  });
+});
+
+describe("А10 — късен отговор на бота не носи втори таг (ревю на Кодаджията)", () => {
+  it("пратено напомняне се помни по кандидатура и номер", () => {
+    let t = 1000;
+    const ledger = createReminderLedger({ ttlMs: 60_000, max: 3, now: () => t });
+    expect(ledger.seen("app1", 1)).toBe(false);
+    ledger.mark("app1", 1);
+    expect(ledger.seen("app1", 1)).toBe(true);
+    expect(ledger.seen("app1", 2)).toBe(false);
+    expect(ledger.seen("app2", 1)).toBe(false);
+    t += 60_001;
+    expect(ledger.seen("app1", 1), "след TTL се забравя").toBe(false);
+  });
+  it("без id или номер не помни нищо (стар бекенд) и паметта е с таван", () => {
+    const ledger = createReminderLedger({ ttlMs: 60_000, max: 2 });
+    ledger.mark(undefined, 1);
+    expect(ledger.seen(undefined, 1)).toBe(false);
+    ledger.mark("a", 1); ledger.mark("b", 1); ledger.mark("c", 1);
+    expect(ledger.size()).toBeLessThanOrEqual(2);
+    expect(ledger.seen("c", 1)).toBe(true);
+  });
+  it("маршрутът пита паметта ПРЕДИ канала и записва СЛЕД успешното пращане", () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.js"), "utf-8");
+    const start = src.indexOf('app.post("/internal/application-reminder"');
+    const r = src.slice(start, src.indexOf("\napp.", start + 10));
+    expect(r).toMatch(/applicationId/);
+    const seen = r.indexOf("reminderLedger.seen(applicationId, reminder)");
+    expect(seen, "няма проверка за вече пратено").toBeGreaterThan(0);
+    expect(seen).toBeLessThan(r.indexOf("guildChannel("));
+    const mark = r.indexOf("reminderLedger.mark(applicationId, reminder)");
+    expect(mark).toBeGreaterThan(r.indexOf("await channel.send(payload)"));
   });
 });
