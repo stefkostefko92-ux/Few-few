@@ -9,6 +9,7 @@ import Modal from "../Modal";
 import { setTicketPriority, unclaimTicket, renameTicket, moveTicket, ticketMember, searchServerMembers, getPanels } from "../../api";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
+import HelpTip from "../HelpTip";
 
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 
@@ -67,7 +68,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
   return (
     <Modal open onClose={onClose} title={t("tickets.manage.title", { number })} maxWidth="max-w-xl">
       <div>
-        <label className="cs-label" htmlFor="tm-priority">{t("tickets.manage.priority")}</label>
+        <label className="cs-label" htmlFor="tm-priority">{t("tickets.manage.priority")}<HelpTip k="help.ticketManage.priority" /></label>
         <div className="flex flex-wrap gap-2">
           <select id="tm-priority" className="cs-input flex-1 min-w-[10rem]" value={priority} onChange={(e) => setPriority(e.target.value)}>
             {PRIORITIES.map((p) => <option key={p} value={p}>{t(`priority.${p.toLowerCase()}`)}</option>)}
@@ -86,8 +87,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
       )}
 
       <div className={section}>
-        <label className="cs-label" htmlFor="tm-name">{t("tickets.manage.rename")}</label>
-        <p className="text-xs text-cs-dim mb-2">{t("tickets.manage.renameHint")}</p>
+        <label className="cs-label" htmlFor="tm-name">{t("tickets.manage.rename")}<HelpTip k="help.ticketManage.rename" /></label>
         <div className="flex flex-wrap gap-2">
           <input id="tm-name" className="cs-input flex-1 min-w-[10rem]" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           <button type="button" className="cs-btn-secondary" disabled={rename.isPending || !name.trim()} onClick={() => rename.mutate()}>{t("tickets.manage.renameSave")}</button>
@@ -96,8 +96,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
 
       {otherPanels.length > 0 && (
         <div className={section}>
-          <label className="cs-label" htmlFor="tm-move">{t("tickets.manage.move")}</label>
-          <p className="text-xs text-cs-dim mb-2">{t("tickets.manage.moveHint")}</p>
+          <label className="cs-label" htmlFor="tm-move">{t("tickets.manage.move")}<HelpTip k="help.ticketManage.move" /></label>
           <div className="flex flex-wrap gap-2">
             <select id="tm-move" className="cs-input flex-1 min-w-[10rem]" value={panelId} onChange={(e) => setPanelId(e.target.value)}>
               <option value="">{t("tickets.manage.movePick")}</option>
@@ -109,8 +108,7 @@ export default function TicketManageDialog({ serverId, ticket, onClose }) {
       )}
 
       <div className={section}>
-        <p className="cs-label">{t("tickets.manage.people")}</p>
-        <p className="text-xs text-cs-dim mb-2">{t("tickets.manage.peopleHint")}</p>
+        <p className="cs-label">{t("tickets.manage.people")}<HelpTip k="help.ticketManage.people" /></p>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setSearchFor(query.trim()); }}>
           <input className="cs-input flex-1 min-w-[10rem]" aria-label={t("tickets.manage.searchLabel")} placeholder={t("tickets.manage.searchLabel")} maxLength={32} value={query} onChange={(e) => setQuery(e.target.value)} />
           <button type="submit" className="cs-btn-secondary" disabled={query.trim().length < 2}>{t("tickets.manage.search")}</button>

@@ -27,6 +27,7 @@ import { useParams } from "react-router-dom";
 import { AlertTriangle, X, ChevronDown, Search } from "./icons";
 import api from "../api";
 import { useT } from "../contexts/I18nContext";
+import HelpTip from "./HelpTip";
 
 const SNOWFLAKE = /^\d{17,20}$/;
 
@@ -330,11 +331,11 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId,
  * препраща към първия бутон вътре (махаше първата роля). Надписът е <span id>, а
  * изборът го сочи с aria-labelledby. `children` — подсказка/бележка под полето.
  */
-export function RoleField({ label, className = "block", children, ...props }) {
+export function RoleField({ label, help, className = "block", children, ...props }) {
   const labelId = useId();
   return (
     <div className={className}>
-      <span id={labelId} className="cs-label">{label}</span>
+      <span id={labelId} className="cs-label">{label}{help && <HelpTip k={help} />}</span>
       <DiscordRoleSelect {...props} labelId={labelId} />
       {children}
     </div>

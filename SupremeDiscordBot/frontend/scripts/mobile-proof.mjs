@@ -625,6 +625,93 @@ for (const view of [
     await page.keyboard.press("Escape");
   } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“`);
 
+  // ─── „?“ до всяка опция (3.11.0) ─────────────────────────────────────────
+  // Собственикът, 15.12.2026: „I want a ? close to every single option that explains what
+  // that option is used for“. Статичният договор (helpEverywhere.test.js) казва, че „?“ го
+  // има; тук се доказва, че работи: клик и клавиатура отварят обяснението на езика на
+  // акаунта, „?“ в надписа не фокусира полето, „?“ в ред с отметка не я превключва, а
+  // отвореното обяснение не прелива на телефон.
+  // Банерът за бисквитки (fixed, отдолу) покрива реда с отметка на 390px — човек го приема
+  // първо, затова записваме съгласие като реален втори визит (виж и стъпката за лентата).
+  await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm2 = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm2.count()) {
+    await newForm2.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    const helps = dialog.locator("[data-help]");
+    note(await helps.count() >= 15, `${view.tag}: редакторът на форма има „?“ до опциите (${await helps.count()})`);
+    const HELP_TEXTS = new Set(Object.entries(DICT).filter(([k]) => k.startsWith("help.")).map(([, v]) => v));
+
+    // Клик → обяснението се отваря под надписа, на езика на акаунта; полето НЕ получава фокус.
+    const first = helps.first();
+    await first.scrollIntoViewIfNeeded();
+    await first.click();
+    await page.waitForTimeout(200);
+    const noteEl = dialog.locator("[data-help-text]");
+    const shown = await noteEl.count() === 1 ? (await noteEl.first().innerText()).trim() : "";
+    note(HELP_TEXTS.has(shown) && await first.getAttribute("aria-expanded") === "true",
+      `${view.tag}: клик по „?“ показва обяснението („${shown.slice(0, 40)}…“)`);
+    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
+    note(focusedTag !== "INPUT" && focusedTag !== "TEXTAREA" && focusedTag !== "SELECT",
+      `${view.tag}: „?“ в надписа не фокусира полето (фокус: ${focusedTag})`);
+    const fit = await page.evaluate(() => {
+      const d = document.querySelector("[role=dialog]");
+      const n = d?.querySelector("[data-help-text]");
+      const r = n?.getBoundingClientRect();
+      return { dsw: d?.scrollWidth, dcw: d?.clientWidth, right: r ? Math.round(r.right) : 0, left: r ? Math.round(r.left) : 0, vw: window.innerWidth };
+    });
+    note(fit.dsw <= fit.dcw + 1 && fit.left >= 0 && fit.right <= fit.vw,
+      `${view.tag}: отвореното обяснение е в екрана, без прелив (${fit.left}–${fit.right} от ${fit.vw}, редактор ${fit.dsw}/${fit.dcw})`);
+    await shot(page, join(SHOTS, `${view.tag}-help-open.png`));
+    if (view.tag === "desktop") {
+      await page.evaluate(AXE_SRC);
+      const a11y = await page.evaluate(async () => {
+        const r = await window.axe.run(document.querySelector("[role=dialog]"), { resultTypes: ["violations"], rules: { "color-contrast": { enabled: false } } });
+        return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ×${v.nodes.length}`);
+      });
+      note(a11y.length === 0, `${view.tag}: достъпност с отворено обяснение — ${a11y.length ? a11y.join(", ") : "нула сериозни"}`);
+    }
+    await first.click();
+    await page.waitForTimeout(200);
+    note(await noteEl.count() === 0, `${view.tag}: втори клик по „?“ скрива обяснението`);
+
+    // Клавиатура: Tab до „?“ и Enter.
+    await first.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    note(await noteEl.count() === 1, `${view.tag}: Enter върху „?“ отваря обяснението`);
+    await page.keyboard.press(" ");
+    await page.waitForTimeout(200);
+    note(await noteEl.count() === 0, `${view.tag}: интервал върху „?“ го затваря`);
+
+    // Ред с отметка: „?“ не я превключва.
+    // Само видим ред: част от отметките са в свити секции (Playwright `:visible`).
+    const rowHelp = dialog.locator("label:has(input[type=checkbox]) [data-help]:visible").first();
+    if (await rowHelp.count()) {
+      const box = rowHelp.locator("xpath=ancestor::label[1]//input[@type='checkbox']").first();
+      const before = await box.isChecked();
+      await rowHelp.scrollIntoViewIfNeeded();
+      await rowHelp.click({ timeout: 5000 }).catch((e) => note(false, `${view.tag}: „?“ в ред с отметка не се кликва (${e.message.split("\n").filter((x) => /intercept|not visible|not stable|outside/.test(x)).slice(-2).join(" ")})`));
+      await page.waitForTimeout(200);
+      note(await box.isChecked() === before && await noteEl.count() === 1,
+        `${view.tag}: „?“ в ред с отметка показва обяснението и не я превключва (${before}→${await box.isChecked()})`);
+      // Отметката и „?“ остават на един ред, обяснението е под тях (не бута надписа надолу).
+      const yBox = (await box.boundingBox())?.y ?? 0, hBox = (await box.boundingBox())?.height ?? 0;
+      const tipBox = await rowHelp.boundingBox();
+      const sameLine = !!tipBox && Math.abs((yBox + hBox / 2) - (tipBox.y + tipBox.height / 2)) <= 12;
+      note(sameLine, `${view.tag}: отметката и „?“ са на един ред при отворено обяснение`);
+      await noteEl.first().click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(200);
+      note(await box.isChecked() === before && await noteEl.count() === 1,
+        `${view.tag}: клик по текста на обяснението не превключва отметката`);
+      await shot(page, join(SHOTS, `${view.tag}-help-checkbox.png`));
+    } else note(false, `${view.tag}: в редактора няма ред с отметка и „?“`);
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ („?“)`);
+
   // ─── Долният блок на страничната лента: името и менюто за език ──────────
   // Собственикът, снимка 17.09.2026: името се режеше до една буква („Z"), а
   // списъкът с езици — отляво („ски", „ch", „ol"). Причина: с четвъртата икона

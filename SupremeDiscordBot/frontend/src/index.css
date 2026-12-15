@@ -1119,3 +1119,13 @@ html, body {
   .tk-btn-press { animation: tk-press 0.9s ease-in-out; }
 }
 @keyframes tk-press { 0%, 100% { transform: scale(1); } 45% { transform: scale(0.94); filter: brightness(1.2); } }
+
+/* „?“ (HelpTip): ред с отметка и ОТВОРЕНО обяснение се подравнява горе — иначе items-center
+   сваля отметката в средата на високия блок с обяснението (видяно на телефон, 15.12.2026).
+   Затворено — редът си остава центриран. */
+label:has([data-help-text]) {
+  align-items: flex-start;
+}
+label:has([data-help-text]) > input[type="checkbox"] {
+  margin-top: 0.15rem;
+}

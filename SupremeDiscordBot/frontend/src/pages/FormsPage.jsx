@@ -13,6 +13,7 @@ import EmptyState from "../components/EmptyState";
 import { useT } from "../contexts/I18nContext";
 import { useToast } from "../contexts/ToastContext";
 import TicketSettingsFields from "../components/TicketSettingsFields";
+import HelpTip from "../components/HelpTip";
 import { TICKET_UI_DEFAULTS, settingsToUi, uiToSettings } from "../components/ticketSettings";
 
 // value → преводен ключ; label се резолвва при рендиране (t() е hook, живее
@@ -364,6 +365,7 @@ export default function FormsPage() {
                       >
                         <Send className="w-3.5 h-3.5" aria-hidden="true" /> {t("common.postToChannel")}
                       </button>
+                      <HelpTip k="help.forms.post" />
                       <button
                         aria-label={t("forms.edit")}
                         title={t("forms.edit")}
@@ -407,11 +409,11 @@ export default function FormsPage() {
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="cs-label">{t("ui.formNameReq")}</span>
+                    <span className="cs-label">{t("ui.formNameReq")}<HelpTip k="help.forms.name" /></span>
                     <input className="cs-input" required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder={t("forms.ph.staffApp")} />
                   </label>
                   <label className="block">
-                    <span className="cs-label">{t("ui.type")}</span>
+                    <span className="cs-label">{t("ui.type")}<HelpTip k="help.forms.type" /></span>
                     <select className="cs-input" value={String(form.isApplication)} onChange={(e) => setForm((f) => ({ ...f, isApplication: e.target.value === "true" }))}>
                       <option value="false">{t("forms.type.ticket")}</option>
                       <option value="true">{t("forms.type.application")}</option>
@@ -419,12 +421,12 @@ export default function FormsPage() {
                   </label>
                 </div>
                 <label className="block">
-                  <span className="cs-label">{t("common.description")}</span>
+                  <span className="cs-label">{t("common.description")}<HelpTip k="help.forms.description" /></span>
                   <input className="cs-input" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder={t("forms.ph.shortDesc")} />
                 </label>
                 {form.isApplication && (
                   <label className="block">
-                    <span className="cs-label">{t("forms.reviewChannel")}</span>
+                    <span className="cs-label">{t("forms.reviewChannel")}<HelpTip k="help.forms.reviewChannel" /></span>
                     <DiscordChannelSelect
                       kind="text"
                       value={form.reviewChannelId}
@@ -439,10 +441,8 @@ export default function FormsPage() {
                 {/* Кого тагва ботът при нова кандидатура — беше скрито в „Разширени“,
                     макар да не е Premium (заявка 15.12.2026). */}
                 {form.isApplication && (
-                  <RoleField label={t("ui.pingRolesOnSubmit")} multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
-                    requireAssignable={false} requireMentionable>
-                    <p className="text-xs text-cs-dim mt-1">{t("forms.pingHint")}</p>
-                  </RoleField>
+                  <RoleField label={t("ui.pingRolesOnSubmit")} help="help.forms.pingRoles" multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
+                    requireAssignable={false} requireMentionable />
                 )}
 
                 {/* Категорията, в която пада „Open a ticket“ от ревюто. Беше поле за
@@ -450,14 +450,13 @@ export default function FormsPage() {
                     минава през Developer Mode, за да я намери. (08.08.2026) */}
                 {form.isApplication && (
                   <label className="block">
-                    <span className="cs-label">{t("forms.discussCategory")}</span>
+                    <span className="cs-label">{t("forms.discussCategory")}<HelpTip k="help.forms.discussCategory" /></span>
                     <DiscordChannelSelect
                       kind="category"
                       value={form.discussCategoryId}
                       onChange={(v) => setForm((f) => ({ ...f, discussCategoryId: v }))}
                       emptyLabel={t("picker.autoPick")}
                     />
-                    <p className="text-xs text-cs-dim mt-1">{t("forms.discussCategoryHint")}</p>
                   </label>
                 )}
 
@@ -465,13 +464,12 @@ export default function FormsPage() {
                     „Настройки на тикета“ — два канала един до друг объркваха (v60). */}
                 {form.isApplication && (
                   <label className="block">
-                    <span className="cs-label">{t("forms.transcriptChannel")}</span>
+                    <span className="cs-label">{t("forms.transcriptChannel")}<HelpTip k="help.forms.transcriptChannel" /></span>
                     <DiscordChannelSelect
                       kind="text"
                       value={form.transcriptChannelId}
                       onChange={(v) => setForm((f) => ({ ...f, transcriptChannelId: v }))}
                     />
-                    <p className="text-xs text-cs-dim mt-1">{t("ui.hint.transcriptOff")}</p>
                   </label>
                 )}
 
@@ -489,31 +487,31 @@ export default function FormsPage() {
                         </div>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <RoleField label={t("ui.acceptAddRoles")} multi value={form.acceptRoleIds} onChange={(v) => setForm((f) => ({ ...f, acceptRoleIds: v }))} />
-                        <RoleField label={t("ui.acceptRemoveRoles")} multi value={form.removeRoleIds} onChange={(v) => setForm((f) => ({ ...f, removeRoleIds: v }))} requireAssignable={false} />
+                        <RoleField label={t("ui.acceptAddRoles")} help="help.forms.acceptAdd" multi value={form.acceptRoleIds} onChange={(v) => setForm((f) => ({ ...f, acceptRoleIds: v }))} />
+                        <RoleField label={t("ui.acceptRemoveRoles")} help="help.forms.acceptRemove" multi value={form.removeRoleIds} onChange={(v) => setForm((f) => ({ ...f, removeRoleIds: v }))} requireAssignable={false} />
                       </div>
-                      <RoleField label={t("ui.denyAddRoles")} multi value={form.denyRoleIds} onChange={(v) => setForm((f) => ({ ...f, denyRoleIds: v }))} />
-                      <RoleField label={t("ui.appManagers")} multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
+                      <RoleField label={t("ui.denyAddRoles")} help="help.forms.denyAdd" multi value={form.denyRoleIds} onChange={(v) => setForm((f) => ({ ...f, denyRoleIds: v }))} />
+                      <RoleField label={t("ui.appManagers")} help="help.forms.managers" multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
                       <label className="block">
-                        <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}</span>
+                        <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}<HelpTip k="help.forms.acceptDm" /></span>
                         <textarea className="cs-textarea" rows={3} value={form.acceptMessage} onChange={(e) => setForm((f) => ({ ...f, acceptMessage: e.target.value }))} placeholder={t("ui.ph.acceptDm")} />
                       </label>
                       <label className="block">
-                        <span className="cs-label">{t("ui.denyDmMessage")}</span>
+                        <span className="cs-label">{t("ui.denyDmMessage")}<HelpTip k="help.forms.denyDm" /></span>
                         <textarea className="cs-textarea" rows={3} value={form.denyMessage} onChange={(e) => setForm((f) => ({ ...f, denyMessage: e.target.value }))} placeholder={t("ui.ph.denyDm")} />
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <label className="block">
-                          <span className="cs-label">{t("ui.cooldownSec")}</span>
+                          <span className="cs-label">{t("ui.cooldownSec")}<HelpTip k="help.forms.cooldown" /></span>
                           <input className="cs-input" type="number" min="0" value={form.cooldownSeconds} onChange={(e) => setForm((f) => ({ ...f, cooldownSeconds: e.target.value }))} placeholder={t("ui.zeroNone")} />
                         </label>
                         <label className="block">
-                          <span className="cs-label">{t("ui.maxSubmissions")}</span>
+                          <span className="cs-label">{t("ui.maxSubmissions")}<HelpTip k="help.forms.maxSubmissions" /></span>
                           <input className="cs-input" type="number" min="0" value={form.maxSubmissions} onChange={(e) => setForm((f) => ({ ...f, maxSubmissions: e.target.value }))} placeholder={t("forms.ph.maxSub")} />
                         </label>
-                        <label className="flex items-center gap-2 mt-6">
+                        <label className="flex flex-wrap items-center gap-2 mt-6">
                           <input type="checkbox" checked={form.closed} onChange={(e) => setForm((f) => ({ ...f, closed: e.target.checked }))} className="accent-cs-cyan" />
-                          <span className="text-sm text-cs-muted">{t("forms.appsClosed")}</span>
+                          <span className="flex-1 min-w-0 text-sm text-cs-muted">{t("forms.appsClosed")}<HelpTip k="help.forms.closed" /></span>
                         </label>
                       </div>
                     </div>
@@ -571,11 +569,11 @@ export default function FormsPage() {
                         <div className="px-3 pb-3 border-t border-white/5 pt-3 space-y-3">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label className="block">
-                              <span className="cs-label text-xs">{t("forms.questionLabel")}</span>
+                              <span className="cs-label text-xs">{t("forms.questionLabel")}<HelpTip k="help.forms.qLabel" /></span>
                               <input className="cs-input py-1.5 text-sm" required value={q.label} onChange={(e) => updateQuestion(i, "label", e.target.value)} placeholder={t("forms.ph.question")} />
                             </label>
                             <label className="block">
-                              <span className="cs-label text-xs">{t("ui.type")}</span>
+                              <span className="cs-label text-xs">{t("ui.type")}<HelpTip k="help.forms.qType" /></span>
                               <select className="cs-input py-1.5 text-sm" value={q.type} onChange={(e) => updateQuestion(i, "type", e.target.value)}>
                                 {QUESTION_TYPES.map((qt) => <option key={qt.value} value={qt.value}>{t(qt.key)}</option>)}
                               </select>
@@ -583,35 +581,34 @@ export default function FormsPage() {
                           </div>
 
                           <label className="block">
-                            <span className="cs-label text-xs">{t("forms.placeholder")}</span>
+                            <span className="cs-label text-xs">{t("forms.placeholder")}<HelpTip k="help.forms.qPlaceholder" /></span>
                             <input className="cs-input py-1.5 text-sm" value={q.placeholder} onChange={(e) => updateQuestion(i, "placeholder", e.target.value)} placeholder={t("forms.ph.hint")} />
                           </label>
 
                           <div className="flex items-center gap-3">
-                            <label className="flex items-center gap-2 text-sm text-cs-text cursor-pointer">
+                            <label className="flex flex-wrap items-center gap-2 text-sm text-cs-text cursor-pointer">
                               <input type="checkbox" className="rounded" checked={q.required} onChange={(e) => updateQuestion(i, "required", e.target.checked)} />
-                              {t("forms.required")}
+                              <span className="flex-1 min-w-0">{t("forms.required")}<HelpTip k="help.forms.qRequired" /></span>
                             </label>
                             <label className="block flex-1">
-                              <span className="cs-label text-xs">{t("forms.minLength")}</span>
+                              <span className="cs-label text-xs">{t("forms.minLength")}<HelpTip k="help.forms.qMin" /></span>
                               <input type="number" className="cs-input py-1 text-sm" value={q.minLength} onChange={(e) => updateQuestion(i, "minLength", e.target.value)} placeholder="0" />
                             </label>
                             <label className="block flex-1">
-                              <span className="cs-label text-xs">{t("forms.maxLength")}</span>
+                              <span className="cs-label text-xs">{t("forms.maxLength")}<HelpTip k="help.forms.qMax" /></span>
                               <input type="number" className="cs-input py-1 text-sm" value={q.maxLength} onChange={(e) => updateQuestion(i, "maxLength", e.target.value)} placeholder="1000" />
                             </label>
                           </div>
 
                           {(q.type === "SELECT" || q.type === "MULTI_SELECT") && (
                             <label className="block">
-                              <span className="cs-label text-xs flex items-center gap-1">
-                                <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}
+                              <span className="cs-label text-xs flex flex-wrap items-center gap-1">
+                                <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}<HelpTip k="help.forms.qChoices" />
                               </span>
                               <textarea className="cs-input text-sm" rows={4} value={q._choicesText} onChange={(e) => updateQuestion(i, "_choicesText", e.target.value)} placeholder={t("forms.choicesPh")} />
                               {choicesOverLimit(q._choicesText) && (
                                 <p className="text-xs text-warning mt-1" role="status">{t("forms.choicesLimit")}</p>
                               )}
-                              <p className="text-xs text-cs-muted mt-1">{t("forms.choicesHint")}</p>
                             </label>
                           )}
                         </div>

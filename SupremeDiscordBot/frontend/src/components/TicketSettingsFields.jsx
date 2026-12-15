@@ -10,6 +10,7 @@ import DiscordChannelSelect, { RoleField } from "./DiscordPicker";
 import { AlertTriangle } from "./icons";
 import { PremiumBadge } from "./PremiumBadge";
 import { useT } from "../contexts/I18nContext";
+import HelpTip from "./HelpTip";
 
 const PING_MODES = ["SUPPORT", "CUSTOM", "NONE"];
 const csvIds = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -45,14 +46,12 @@ function TeamPingSection({ value, set, t }) {
     <details open className="cs-card !p-4 !bg-cs-panel">
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.team")}</summary>
       <div className="pt-4 space-y-4">
-        <RoleField label={t("ui.supportRolesFull")} multi value={value.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
-          requireAssignable={false} requireMentionable={mode === "SUPPORT"}>
-          <p className="text-xs text-cs-dim mt-1">{t("panels.team.supportHint")}</p>
-        </RoleField>
-        <RoleField label={t("ui.observerRoles")} multi value={value.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
+        <RoleField label={t("ui.supportRolesFull")} help="help.ticket.supportRoles" multi value={value.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
+          requireAssignable={false} requireMentionable={mode === "SUPPORT"} />
+        <RoleField label={t("ui.observerRoles")} help="help.ticket.observerRoles" multi value={value.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
 
         <fieldset className="space-y-2">
-          <legend className="cs-label">{t("panels.ping.label")}</legend>
+          <legend className="cs-label">{t("panels.ping.label")}<HelpTip k="help.ticket.pingMode" /></legend>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {PING_MODES.map((m) => {
               const checked = mode === m;
@@ -72,7 +71,7 @@ function TeamPingSection({ value, set, t }) {
           </div>
 
           {mode === "CUSTOM" && (
-            <RoleField className="block pt-1" label={t("panels.ping.roles")} multi value={value.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
+            <RoleField className="block pt-1" label={t("panels.ping.roles")} help="help.ticket.pingRoles" multi value={value.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
               requireAssignable={false} requireMentionable />
           )}
 
@@ -91,10 +90,9 @@ function VerifyGateSection({ value, set, t, open = false }) {
     <details open={open} className="cs-card !p-4 !bg-cs-panel">
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.verifyGate")}</summary>
       <div className="pt-4 space-y-3">
-        <p className="text-xs text-cs-dim">{t("ui.hint.requireRoles")}</p>
-        <RoleField label={t("ui.requiredRolesAll")} multi value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
+        <RoleField label={t("ui.requiredRolesAll")} help="help.ticket.requiredRoles" multi value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
         <label className="block">
-          <span className="cs-label">{t("ui.customDeniedMsg")}</span>
+          <span className="cs-label">{t("ui.customDeniedMsg")}<HelpTip k="help.ticket.deniedMessage" /></span>
           <textarea className="cs-textarea" rows={3} value={value.verificationDeniedMessage}
             onChange={(e) => set({ verificationDeniedMessage: e.target.value })}
             placeholder={t("panels.ph.verifyGate")} />
@@ -128,27 +126,24 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
   return (
     <section className="space-y-4" aria-labelledby="form-ticket-settings-title">
       <div>
-        <h3 id="form-ticket-settings-title" className="font-semibold text-cs-text">{t("forms.ticket.title")}</h3>
-        <p className="text-xs text-cs-dim mt-1">{t("forms.ticket.hint")}</p>
+        <h3 id="form-ticket-settings-title" className="font-semibold text-cs-text">{t("forms.ticket.title")}<HelpTip k="help.ticket.settings" /></h3>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span className="cs-label">{t("panels.namingTemplate")}</span>
+          <span className="cs-label">{t("panels.namingTemplate")}<HelpTip k="help.ticket.namingTemplate" /></span>
           <input className="cs-input" maxLength={100} value={value.namingTemplate}
             onChange={(e) => set({ namingTemplate: e.target.value })}
             placeholder={t("panels.ph.namingTemplate")} />
-          <p className="text-xs text-cs-muted mt-1">{t("panels.varsSimple")}</p>
         </label>
         <label className="block">
-          <span className="cs-label">{t("ui.maxOpenPerUser")}</span>
+          <span className="cs-label">{t("ui.maxOpenPerUser")}<HelpTip k="help.ticket.maxOpenPerUser" /></span>
           <input type="number" className="cs-input" min={1} max={10}
             value={value.maxOpenPerUser}
             onChange={(e) => set({ maxOpenPerUser: e.target.value })} />
-          <p className="text-xs text-cs-dim mt-1">{t("ui.maxOpenPerUserHint")}</p>
         </label>
         <label className="block">
-          <span className="cs-label">{t("ui.defaultPriority")}</span>
+          <span className="cs-label">{t("ui.defaultPriority")}<HelpTip k="help.ticket.defaultPriority" /></span>
           <select className="cs-input" value={value.defaultPriority}
             onChange={(e) => set({ defaultPriority: e.target.value })}>
             <option value="LOW">{t("priority.low")}</option>
@@ -156,14 +151,12 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
             <option value="HIGH">{t("priority.high")}</option>
             <option value="URGENT">{t("priority.urgent")}</option>
           </select>
-          <p className="text-xs text-cs-dim mt-1">{t("ui.defaultPriorityHint")}</p>
         </label>
         <label className="block">
-          <span className="cs-label">{t("forms.ticket.maxPerForm")}</span>
+          <span className="cs-label">{t("forms.ticket.maxPerForm")}<HelpTip k="help.ticket.maxPerForm" /></span>
           <input type="number" className="cs-input" min={0} max={100} value={value.maxOpenPerUserPanel}
             onChange={(e) => set({ maxOpenPerUserPanel: e.target.value })}
             placeholder={t("panels.ph.limit")} />
-          <p className="text-xs text-cs-dim mt-1">{t("forms.ticket.maxPerFormHint")}</p>
         </label>
       </div>
 
@@ -175,25 +168,25 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
         <div className="pt-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="cs-label">{t("panels.openCategory")}</span>
+              <span className="cs-label">{t("panels.openCategory")}<HelpTip k="help.ticket.openCategory" /></span>
               <DiscordChannelSelect kind="category" value={value.categoryOpenId}
                 onChange={(v) => set({ categoryOpenId: v })} />
             </label>
             <label className="block">
-              <span className="cs-label">{t("panels.closedCategory")} {!isPremium && <PremiumBadge small />}</span>
+              <span className="cs-label">{t("panels.closedCategory")}<HelpTip k="help.ticket.closedCategory" /> {!isPremium && <PremiumBadge small />}</span>
               <DiscordChannelSelect kind="category" value={value.categoryClosedId}
                 onChange={(v) => set({ categoryClosedId: v })} />
             </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="cs-label">{t("panels.logChannel")}</span>
+              <span className="cs-label">{t("panels.logChannel")}<HelpTip k="help.ticket.logChannel" /></span>
               <DiscordChannelSelect kind="text" value={value.logChannelId}
                 onChange={(v) => set({ logChannelId: v })}
                 placeholder={t("panels.ph.staffLog")} />
             </label>
             <label className="block">
-              <span className="cs-label">{t("panels.transcriptChannel")}</span>
+              <span className="cs-label">{t("panels.transcriptChannel")}<HelpTip k="help.ticket.transcriptChannel" /></span>
               <DiscordChannelSelect kind="text" value={value.transcriptChannelId}
                 onChange={(v) => set({ transcriptChannelId: v })}
                 placeholder={t("panels.ph.htmlTranscripts")} />
@@ -201,16 +194,15 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block">
-              <span className="cs-label">{t("panels.channelPrefix")}</span>
+              <span className="cs-label">{t("panels.channelPrefix")}<HelpTip k="help.ticket.channelPrefix" /></span>
               <input className="cs-input" maxLength={30} value={value.channelNamePrefix}
                 onChange={(e) => set({ channelNamePrefix: e.target.value })}
                 placeholder={t("panels.ph.prefix")} />
             </label>
             <label className="block">
-              <span className="cs-label">{t("panels.counterPadding")}</span>
+              <span className="cs-label">{t("panels.counterPadding")}<HelpTip k="help.ticket.counterPadding" /></span>
               <input type="number" className="cs-input" min={1} max={8} value={value.counterPadding}
                 onChange={(e) => set({ counterPadding: e.target.value })} />
-              <p className="text-xs text-cs-dim mt-1">4 = "0042"</p>
             </label>
           </div>
         </div>
@@ -220,14 +212,13 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
         <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.welcome")}</summary>
         <div className="pt-4 space-y-3">
           <label className="block">
-            <span className="cs-label">{t("ui.welcomeMsgMd")}</span>
+            <span className="cs-label">{t("ui.welcomeMsgMd")}<HelpTip k="help.ticket.welcomeMessage" /></span>
             <textarea className="cs-textarea" rows={4} value={value.welcomeMessage}
               onChange={(e) => set({ welcomeMessage: e.target.value })}
               placeholder={t("panels.ph.welcomeDm")} />
-            <p className="text-xs text-cs-dim mt-1">{t("panels.varsFull")}</p>
           </label>
           <label className="block sm:w-1/2">
-            <span className="cs-label">{t("panels.welcomeEmbedColor")}</span>
+            <span className="cs-label">{t("panels.welcomeEmbedColor")}<HelpTip k="help.ticket.welcomeColor" /></span>
             <input type="color" className="cs-input h-10" value={value.welcomeEmbedColor}
               onChange={(e) => set({ welcomeEmbedColor: e.target.value })} />
           </label>
@@ -237,15 +228,15 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
       <details className="cs-card !p-4 !bg-cs-panel">
         <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.close")} {!isPremium && <PremiumBadge small />}</summary>
         <div className="pt-4 space-y-3">
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={value.closeAskEnabled}
               onChange={(e) => set({ closeAskEnabled: e.target.checked })}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("panels.twoStepClose")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("panels.twoStepClose")}<HelpTip k="help.ticket.twoStepClose" /></span>
           </label>
           {value.closeAskEnabled && (
             <label className="block">
-              <span className="cs-label">{t("panels.closeConfirm")}</span>
+              <span className="cs-label">{t("panels.closeConfirm")}<HelpTip k="help.ticket.closeConfirm" /></span>
               <textarea className="cs-textarea" rows={2} value={value.closeAskMessage}
                 onChange={(e) => set({ closeAskMessage: e.target.value })}
                 placeholder={t("panels.ph.closeConfirm")} />
@@ -257,29 +248,29 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
       <details className="cs-card !p-4 !bg-cs-panel">
         <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.dm")} {!isPremium && <PremiumBadge small />}</summary>
         <div className="pt-4 space-y-3">
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={value.dmOnOpen}
               onChange={(e) => set({ dmOnOpen: e.target.checked })}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("panels.dmOnOpen")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("panels.dmOnOpen")}<HelpTip k="help.ticket.dmOnOpen" /></span>
           </label>
           {value.dmOnOpen && (
             <label className="block">
-              <span className="cs-label">{t("panels.openDm")}</span>
+              <span className="cs-label">{t("panels.openDm")}<HelpTip k="help.ticket.openDm" /></span>
               <textarea className="cs-textarea" rows={3} value={value.dmOnOpenMessage}
                 onChange={(e) => set({ dmOnOpenMessage: e.target.value })}
                 placeholder={t("panels.ph.openDm")} />
             </label>
           )}
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={value.dmOnClose}
               onChange={(e) => set({ dmOnClose: e.target.checked })}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("panels.dmOnClose")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("panels.dmOnClose")}<HelpTip k="help.ticket.dmOnClose" /></span>
           </label>
           {value.dmOnClose && (
             <label className="block">
-              <span className="cs-label">{t("panels.closeDm")}</span>
+              <span className="cs-label">{t("panels.closeDm")}<HelpTip k="help.ticket.closeDm" /></span>
               <textarea className="cs-textarea" rows={3} value={value.dmOnCloseMessage}
                 onChange={(e) => set({ dmOnCloseMessage: e.target.value })}
                 placeholder={t("panels.ph.closeDm")} />
@@ -292,36 +283,34 @@ export default function TicketSettingsFields({ value, onChange, isPremium, only 
         <summary className="cursor-pointer text-xs text-cs-cyan">{t("nav.automation")} {!isPremium && <PremiumBadge small />}</summary>
         <div className="pt-4 space-y-3">
           <label className="block">
-            <span className="cs-label">{t("ui.inactivityAutoClose")}</span>
+            <span className="cs-label">{t("ui.inactivityAutoClose")}<HelpTip k="help.ticket.inactivity" /></span>
             <input type="number" className="cs-input" min={1} max={720} value={value.inactivityCloseHours}
               onChange={(e) => set({ inactivityCloseHours: e.target.value })}
               placeholder={t("panels.ph.inactivity")} />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="cs-label">{t("ui.slaFirstResponse")}</span>
+              <span className="cs-label">{t("ui.slaFirstResponse")}<HelpTip k="help.ticket.slaFirstResponse" /></span>
               <input type="number" className="cs-input" min={1} max={20160} value={value.slaFirstResponseMinutes}
                 onChange={(e) => set({ slaFirstResponseMinutes: e.target.value })} />
-              <p className="text-xs text-cs-dim mt-1">{t("ui.slaFirstResponseHint")}</p>
             </label>
             <label className="block">
-              <span className="cs-label">{t("ui.slaResolution")}</span>
+              <span className="cs-label">{t("ui.slaResolution")}<HelpTip k="help.ticket.slaResolution" /></span>
               <input type="number" className="cs-input" min={1} max={20160} value={value.slaResolutionMinutes}
                 onChange={(e) => set({ slaResolutionMinutes: e.target.value })} />
-              <p className="text-xs text-cs-dim mt-1">{t("ui.slaResolutionHint")}</p>
             </label>
           </div>
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={value.autoCloseOnLeave}
               onChange={(e) => set({ autoCloseOnLeave: e.target.checked })}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("panels.autoCloseOnLeave")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("panels.autoCloseOnLeave")}<HelpTip k="help.ticket.autoCloseOnLeave" /></span>
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={value.feedbackEnabled}
               onChange={(e) => set({ feedbackEnabled: e.target.checked })}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("panels.feedbackDm")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("panels.feedbackDm")}<HelpTip k="help.ticket.feedback" /></span>
           </label>
         </div>
       </details>

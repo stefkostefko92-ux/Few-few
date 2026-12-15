@@ -17,6 +17,7 @@ import { AiRepliesForm } from "../components/settings/AiRepliesCard";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
+import HelpTip from "../components/HelpTip";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 4000;
@@ -207,14 +208,14 @@ export default function KnowledgeBasePage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="block">
-            <span className="cs-label">{t("ui.title")}</span>
+            <span className="cs-label">{t("ui.title")}<HelpTip k="help.kb.title" /></span>
             <input className="cs-input" required maxLength={TITLE_MAX} value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder={t("kb.ph.title")} />
           </label>
 
           <label className="block">
-            <span className="cs-label">{t("ui.content")}</span>
+            <span className="cs-label">{t("ui.content")}<HelpTip k="help.kb.content" /></span>
             <textarea className="cs-input min-h-[140px]" required maxLength={CONTENT_MAX} value={form.content}
               onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
               placeholder={t("kb.ph.content")} />
@@ -222,7 +223,7 @@ export default function KnowledgeBasePage() {
           </label>
 
           <div className="block">
-            <span className="cs-label" id="kb-keywords-label">{t("kb.keywords", { n: KEYWORDS_MAX })}</span>
+            <span className="cs-label" id="kb-keywords-label">{t("kb.keywords", { n: KEYWORDS_MAX })}<HelpTip k="help.kb.keywords" /></span>
             <div className="flex flex-wrap gap-2 mt-2 mb-2">
               {form.keywords.map((kw) => (
                 <span key={kw} className="cs-badge flex items-center gap-1">
@@ -243,14 +244,13 @@ export default function KnowledgeBasePage() {
               aria-labelledby="kb-keywords-label"
               placeholder={t("kb.ph.keyword")}
             />
-            <p className="text-xs text-cs-dim mt-1">{t("ui.hint.kbMatch")}</p>
           </div>
 
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={form.enabled}
               onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
               className="accent-cs-cyan" />
-            <span className="text-sm text-cs-text">{t("common.enabled")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("common.enabled")}<HelpTip k="help.kb.enabled" /></span>
           </label>
 
           {formError && (

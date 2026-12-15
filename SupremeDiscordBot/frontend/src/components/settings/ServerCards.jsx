@@ -7,6 +7,7 @@ import DiscordChannelSelect, { RoleField } from "../DiscordPicker";
 import SettingsCard from "./SettingsCard";
 import { useT } from "../../contexts/I18nContext";
 import { LANGUAGE_OPTIONS } from "../../i18n/dashboard";
+import HelpTip from "../HelpTip";
 
 export function TicketChannelsCard({ form, set }) {
   const { t } = useT();
@@ -14,14 +15,12 @@ export function TicketChannelsCard({ form, set }) {
     <SettingsCard icon={Hash} title={t("settings.general")} description={t("settings.general.desc")}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
-          <span className="cs-label">{t("settings.logChannel")}</span>
+          <span className="cs-label">{t("settings.logChannel")}<HelpTip k="help.server.logChannel" /></span>
           <DiscordChannelSelect kind="text" value={form.logChannelId} onChange={(v) => set("logChannelId", v)} />
-          <p className="text-xs text-cs-dim mt-1">{t("settings.logChannel.hint")}</p>
         </label>
         <label className="block">
-          <span className="cs-label">{t("settings.archiveChannel")}</span>
+          <span className="cs-label">{t("settings.archiveChannel")}<HelpTip k="help.server.archiveChannel" /></span>
           <DiscordChannelSelect kind="text" value={form.archiveChannelId} onChange={(v) => set("archiveChannelId", v)} />
-          <p className="text-xs text-cs-dim mt-1">{t("settings.archiveChannel.hint")}</p>
         </label>
       </div>
     </SettingsCard>
@@ -33,7 +32,7 @@ export function BotLanguageCard({ form, set }) {
   return (
     <SettingsCard icon={Globe} title={t("language.botForServer")} description={t("language.botForServer.hint")}>
       <label className="block max-w-xs">
-        <span className="cs-label">{t("language.label")}</span>
+        <span className="cs-label">{t("language.label")}<HelpTip k="help.server.language" /></span>
         <select className="cs-input" value={form.language} onChange={(e) => set("language", e.target.value)}>
           {LANGUAGE_OPTIONS.map((o) => (
             <option key={o.code} value={o.code}>{o.label}</option>
@@ -53,7 +52,7 @@ export function RoundRobinCard({ form, set, isPremium }) {
       title={t("settings.rr.title")}
       lockedLabel={isPremium ? null : t("verify.premiumOnly")}
     >
-      <label className="flex items-center gap-3 cursor-pointer">
+      <label className="flex flex-wrap items-center gap-3 cursor-pointer">
         <input
           type="checkbox"
           className="w-4 h-4 rounded accent-discord-500"
@@ -62,13 +61,11 @@ export function RoundRobinCard({ form, set, isPremium }) {
           disabled={!isPremium}
           tabIndex={isPremium ? undefined : -1}
         />
-        <span className="text-sm text-cs-text">{t("settings.rr.toggle")}</span>
+        <span className="flex-1 min-w-0 text-sm text-cs-text">{t("settings.rr.toggle")}<HelpTip k="help.server.roundRobin" /></span>
       </label>
 
       {form.roundRobinEnabled && (
-        <RoleField className="block max-w-md" label={t("ui.supportRole")} value={form.roundRobinRoleId} onChange={(v) => set("roundRobinRoleId", v)} requireAssignable={false}>
-          <p className="text-xs text-cs-muted mt-1">{t("settings.rr.hint")}</p>
-        </RoleField>
+        <RoleField className="block max-w-md" label={t("ui.supportRole")} help="help.server.roundRobinRole" value={form.roundRobinRoleId} onChange={(v) => set("roundRobinRoleId", v)} requireAssignable={false} />
       )}
     </SettingsCard>
   );
@@ -90,7 +87,7 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
-          <span className="cs-label">{t("settings.customBotName")}</span>
+          <span className="cs-label">{t("settings.customBotName")}<HelpTip k="help.server.botName" /></span>
           <input
             className="cs-input"
             placeholder={t("ui.ph.botName")}
@@ -101,7 +98,7 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
           />
         </label>
         <label className="block">
-          <span className="cs-label">{t("settings.customBotAvatar")}</span>
+          <span className="cs-label">{t("settings.customBotAvatar")}<HelpTip k="help.server.botAvatar" /></span>
           <input
             className="cs-input"
             placeholder="https://example.com/avatar.png"
@@ -113,7 +110,7 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
         </label>
       </div>
       <label className="block">
-        <span className="cs-label">{t("settings.customBotToken")}</span>
+        <span className="cs-label">{t("settings.customBotToken")}<HelpTip k="help.server.botToken" /></span>
         <input
           className="cs-input font-mono text-sm"
           type="password"
@@ -124,7 +121,6 @@ export function WhiteLabelCard({ form, set, hasWhiteLabel }) {
           disabled={off}
           tabIndex={off ? -1 : undefined}
         />
-        <p className="text-xs text-cs-muted mt-1">{t("settings.wl.tokenHint")}</p>
       </label>
     </SettingsCard>
   );
