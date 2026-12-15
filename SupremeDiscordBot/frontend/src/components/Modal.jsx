@@ -56,7 +56,9 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
         // затваря само себе си. Затова модалът слуша в bubble фаза: преди
         // слушаше в capture и, закачен по-рано, печелеше → Escape в избора на
         // емоджи затваряше целия редактор с всичко попълнено.
-        if (e.defaultPrevented) return;
+        // Синтетичен Escape (разширение в браузъра) не е човекът: затваряше редактора
+        // точно когато се появи търсачката в избора на роля (mobile-proof, 15.12.2026).
+        if (e.defaultPrevented || !e.isTrusted) return;
         e.stopPropagation();
         tryCloseRef.current("escape");
         return;
@@ -91,7 +93,7 @@ export default function Modal({ open, onClose, title, children, maxWidth = "max-
   return (
     <div
       className="cs-overlay"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) tryClose("backdrop"); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget && e.nativeEvent.isTrusted) tryClose("backdrop"); }}
     >
       <div
         ref={dialogRef}

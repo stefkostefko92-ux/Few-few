@@ -9,6 +9,19 @@ import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
+import HelpTip from "../components/HelpTip";
+
+// Литерални ключове: договорът helpEverywhere ги проверява на 8-те езика.
+const SCOPE_HELP = {
+  "server:read": "help.apikeys.scope.server",
+  "tickets:read": "help.apikeys.scope.tickets",
+  "forms:read": "help.apikeys.scope.forms",
+  "applications:read": "help.apikeys.scope.applications",
+  "panels:read": "help.apikeys.scope.panels",
+  "polls:read": "help.apikeys.scope.polls",
+  "giveaways:read": "help.apikeys.scope.giveaways",
+  "analytics:read": "help.apikeys.scope.analytics",
+};
 
 export default function ApiKeysPage() {
   const { t, lang } = useT();
@@ -119,25 +132,25 @@ export default function ApiKeysPage() {
           className="cs-card mb-6 space-y-4"
         >
           <label className="block">
-            <span className="text-xs text-cs-muted block mb-1">{t("common.name")}</span>
+            <span className="text-xs text-cs-muted block mb-1">{t("common.name")}<HelpTip k="help.apikeys.name" /></span>
             <input required className="cs-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder={t("apikeys.ph.name")} />
           </label>
 
           <fieldset>
-            <legend className="text-xs text-cs-muted block mb-2">{t("apikeys.scopes")}</legend>
+            <legend className="text-xs text-cs-muted block mb-2">{t("apikeys.scopes")}<HelpTip k="help.apikeys.scopes" /></legend>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {(scopes?.scopes || []).map((s) => (
-                <label key={s} className="flex items-center gap-2 text-sm text-cs-text">
+                <label key={s} className="flex flex-wrap items-center gap-2 text-sm text-cs-text">
                   <input type="checkbox" checked={form.scopes.includes(s)} onChange={() => toggleScope(s)} className="accent-cs-cyan" />
-                  <code className="text-xs">{s}</code>
+                  <code className="text-xs">{s}</code><HelpTip k={SCOPE_HELP[s]} />
                 </label>
               ))}
             </div>
           </fieldset>
 
           <label className="block">
-            <span className="text-xs text-cs-muted block mb-1">{t("apikeys.expiresIn")}</span>
+            <span className="text-xs text-cs-muted block mb-1">{t("apikeys.expiresIn")}<HelpTip k="help.apikeys.expires" /></span>
             <input type="number" min={1} max={3650} className="cs-input" value={form.expiresInDays}
               onChange={(e) => setForm({ ...form, expiresInDays: e.target.value })}
               placeholder={t("apikeys.ph.expiry")} />

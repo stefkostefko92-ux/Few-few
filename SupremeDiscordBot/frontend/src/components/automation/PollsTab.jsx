@@ -11,6 +11,7 @@ import ConfirmDialog from "../ConfirmDialog";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import { mutErr, Empty, ErrorCard } from "./shared";
+import HelpTip from "../HelpTip";
 
 const defaultPollForm = () => ({ channelId: "", question: "", optionsText: "", multiChoice: false, durationHours: "" });
 
@@ -50,30 +51,30 @@ export default function PollsTab() {
     <Modal open={creating} onClose={() => setCreating(false)} title={t("auto.polls.new")} maxWidth="max-w-lg">
       <form onSubmit={submitPoll} className="space-y-3">
         <label className="block">
-          <span className="cs-label">{t("ui.channelReq")}</span>
+          <span className="cs-label">{t("ui.channelReq")}<HelpTip k="help.poll.channel" /></span>
           <DiscordChannelSelect kind="text" value={form.channelId}
             onChange={(v) => setForm((f) => ({ ...f, channelId: v }))} />
         </label>
         <label className="block">
-          <span className="cs-label">{t("ui.questionReq")}</span>
+          <span className="cs-label">{t("ui.questionReq")}<HelpTip k="help.poll.question" /></span>
           <input className="cs-input" required maxLength={256} value={form.question}
             onChange={(e) => setForm((f) => ({ ...f, question: e.target.value }))}
             placeholder={t("ui.ph.pollQuestion")} />
         </label>
         <label className="block">
-          <span className="cs-label">{t("ui.optionsReq")}</span>
+          <span className="cs-label">{t("ui.optionsReq")}<HelpTip k="help.poll.options" /></span>
           <textarea className="cs-textarea" rows={4} required value={form.optionsText}
             onChange={(e) => setForm((f) => ({ ...f, optionsText: e.target.value }))}
             placeholder={"Minecraft\nValorant\nAmong Us"} />
         </label>
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex flex-wrap items-center gap-2">
             <input type="checkbox" className="accent-cs-cyan" checked={form.multiChoice}
               onChange={(e) => setForm((f) => ({ ...f, multiChoice: e.target.checked }))} />
-            <span className="text-sm text-cs-text">{t("auto.polls.multi")}</span>
+            <span className="flex-1 min-w-0 text-sm text-cs-text">{t("auto.polls.multi")}<HelpTip k="help.poll.multi" /></span>
           </label>
           <label className="block flex-1">
-            <span className="cs-label">{t("ui.autoCloseAfterH")}</span>
+            <span className="cs-label">{t("ui.autoCloseAfterH")}<HelpTip k="help.poll.autoClose" /></span>
             <input type="number" min="1" max="720" className="cs-input" value={form.durationHours}
               onChange={(e) => setForm((f) => ({ ...f, durationHours: e.target.value }))}
               placeholder={t("ui.ph.leaveEmptyManual")} />

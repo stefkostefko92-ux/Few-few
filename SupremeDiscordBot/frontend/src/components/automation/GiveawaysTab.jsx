@@ -2,7 +2,7 @@
 // Раздавания — раздел на страницата „Анкети и раздавания“.
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Gift, Trash2, Plus, RefreshCw } from "../icons";
 import { getGiveaways, createGiveaway, endGiveaway, rerollGiveaway, deleteGiveaway } from "../../api";
@@ -11,6 +11,7 @@ import ConfirmDialog from "../ConfirmDialog";
 import { useT } from "../../contexts/I18nContext";
 import { useToast } from "../../contexts/ToastContext";
 import { mutErr, Empty, ErrorCard } from "./shared";
+import HelpTip from "../HelpTip";
 
 const defaultGiveawayForm = () => ({
   channelId: "", prize: "", description: "", winnerCount: 1, durationMinutes: 60, requiredRoleIds: "",
@@ -53,38 +54,35 @@ export default function GiveawaysTab() {
     <Modal open={creating} onClose={() => setCreating(false)} title={t("auto.give.new")} maxWidth="max-w-lg">
       <form onSubmit={submitGiveaway} className="space-y-3">
         <label className="block">
-          <span className="cs-label">{t("ui.channelReq")}</span>
+          <span className="cs-label">{t("ui.channelReq")}<HelpTip k="help.giveaway.channel" /></span>
           <DiscordChannelSelect kind="text" value={form.channelId}
             onChange={(v) => setForm((f) => ({ ...f, channelId: v }))} />
         </label>
         <label className="block">
-          <span className="cs-label">{t("ui.prizeReq")}</span>
+          <span className="cs-label">{t("ui.prizeReq")}<HelpTip k="help.giveaway.prize" /></span>
           <input className="cs-input" required maxLength={256} value={form.prize}
             onChange={(e) => setForm((f) => ({ ...f, prize: e.target.value }))}
             placeholder={t("ui.ph.prize")} />
         </label>
         <label className="block">
-          <span className="cs-label">{t("ui.description")}</span>
+          <span className="cs-label">{t("ui.description")}<HelpTip k="help.giveaway.description" /></span>
           <textarea className="cs-textarea" rows={2} maxLength={2000} value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             placeholder={t("ui.ph.giveawayDetails")} />
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="cs-label">{t("ui.winners")}</span>
+            <span className="cs-label">{t("ui.winners")}<HelpTip k="help.giveaway.winners" /></span>
             <input type="number" min="1" max="20" className="cs-input" value={form.winnerCount}
               onChange={(e) => setForm((f) => ({ ...f, winnerCount: e.target.value }))} />
           </label>
           <label className="block">
-            <span className="cs-label">{t("ui.durationMinReq")}</span>
+            <span className="cs-label">{t("ui.durationMinReq")}<HelpTip k="help.giveaway.duration" /></span>
             <input type="number" min="1" max="43200" required className="cs-input" value={form.durationMinutes}
               onChange={(e) => setForm((f) => ({ ...f, durationMinutes: e.target.value }))} />
           </label>
         </div>
-        <label className="block">
-          <span className="cs-label">{t("ui.requiredRolesOpt")}</span>
-          <DiscordRoleSelect multi value={form.requiredRoleIds} onChange={(v) => setForm((f) => ({ ...f, requiredRoleIds: v }))} requireAssignable={false} />
-        </label>
+        <RoleField label={t("ui.requiredRolesOpt")} help="help.giveaway.requiredRoles" multi value={form.requiredRoleIds} onChange={(v) => setForm((f) => ({ ...f, requiredRoleIds: v }))} requireAssignable={false} />
         {createM.isError && (
           <p className="text-danger text-sm" role="alert">
             {typeof createM.error?.response?.data?.error === "string" ? createM.error.response.data.error : t("auto.give.createFailed")}

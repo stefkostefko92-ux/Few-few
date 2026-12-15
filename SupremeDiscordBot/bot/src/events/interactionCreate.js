@@ -24,6 +24,7 @@ import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
+import { buildTicketWelcomeMessages } from "../utils/ticketWelcome.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -947,23 +948,35 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
 
   const openField = priorityField(ticketResult?.priority);
 
+  // Приветствието и отговорите от формата са ЕДИН embed (собственикът, 15.12.2026: „I want
+  // these two to be in 1 embed in every ticket“). Тук минават и модалът, и формата в лични
+  // съобщения (formSession.js). Дълги отговори продължават в следващ embed/съобщение — без
+  // рязане (виж utils/ticketWelcome.js).
+  const [welcomeFirst, ...welcomeRest] = buildTicketWelcomeMessages({
+    title: `Ticket #${String(ticketNumber ?? "").padStart(padding, "0")}`,
+    welcome: welcomeContent,
+    color: welcomeColor,
+    fields: openField ? [openField] : undefined,
+    footer: { text: `${panel.name} · Ticket ID: ${ticketResult.id.slice(0, 8)}` },
+    timestamp: new Date().toISOString(),
+    answers: formAnswers,
+    answersTitle: t("tkt.formSubmission", guildLang),
+  });
   const welcomeMessage = await channel.send({
     content: ping.content,
     allowedMentions: ping.allowedMentions,
-    embeds: [{
-      title: `Ticket #${String(ticketNumber ?? "").padStart(padding, "0")}`,
-      description: welcomeContent,
-      color: welcomeColor,
-      fields: openField ? [openField] : undefined,
-      footer: { text: `${panel.name} · Ticket ID: ${ticketResult.id.slice(0, 8)}` },
-      timestamp: new Date().toISOString(),
-    }],
+    embeds: welcomeFirst.embeds,
     components: [actionRow],
   });
 
   // Закачване на приветствието: тих провал. От 2026 закачането иска правото
   // PinMessages (не Manage Messages) — добавя се в поканата/проверката от З12.
   welcomeMessage?.pin?.()?.catch?.(() => {});
+
+  // Продължение на отговорите, само ако не са се побрали в първото съобщение.
+  for (const more of welcomeRest) {
+    await channel.send({ embeds: more.embeds, allowedMentions: { parse: [] } }).catch(() => {});
+  }
 
   // ─── On-behalf-of note (User context menu "Open ticket for user") ─────────
   if (onBehalfOf) {
@@ -981,21 +994,6 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
       embeds: [{
         title: "💬 Quoted Message",
         description: quotedMessage.slice(0, 4096),
-        color: welcomeColor,
-      }],
-    }).catch(() => {});
-  }
-
-  // ─── Form answers (if this panel button opened a form first) ───────────────
-  if (formAnswers && Object.keys(formAnswers).length) {
-    const transcript = Object.entries(formAnswers)
-      .map(([question, answer]) => `**${question}**\n${answer}`)
-      .join("\n\n");
-
-    await channel.send({
-      embeds: [{
-        title: t("tkt.formSubmission", guildLang),
-        description: transcript.slice(0, 4096),
         color: welcomeColor,
       }],
     }).catch(() => {});

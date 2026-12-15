@@ -1,7 +1,7 @@
 // frontend/src/pages/VerificationPage.jsx
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../components/DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Send, Pencil, ShieldCheck } from "../components/icons";
 import {
@@ -16,8 +16,9 @@ import EmojiPicker from "../components/EmojiPicker";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
+import HelpTip from "../components/HelpTip";
 
-// Етикетите са в речника: verify.type.* · verify.hint.* · verify.diff.* · ui.style.*
+// Етикетите са в речника: verify.type.* · verify.diff.* · ui.style.*; обясненията — help.verify.*
 const TYPES = ["BUTTON", "MATH", "REACTION"];
 const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"];
 const BUTTON_STYLES = ["PRIMARY", "SECONDARY", "SUCCESS", "DANGER"];
@@ -176,7 +177,7 @@ export default function VerificationPage() {
                 {t("verify.stats", { ok: p.successCount, failed: p.failCount, roles: p.grantRoleIds?.length || 0 })}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {!p.channelId && (
                 <>
                   <div className="w-44">
@@ -192,6 +193,7 @@ export default function VerificationPage() {
                   >
                     <Send className="w-4 h-4" />
                   </button>
+                  <HelpTip k="help.verify.post" />
                 </>
               )}
               <button onClick={() => openEdit(p)} aria-label={t("verify.edit")} title={t("verify.edit")} className="text-cs-cyan hover:opacity-80 p-2">
@@ -223,45 +225,44 @@ export default function VerificationPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block">
-                <span className="cs-label">{t("ui.nameInternal")}</span>
+                <span className="cs-label">{t("ui.nameInternal")}<HelpTip k="help.verify.name" /></span>
                 <input className="cs-input" required value={form.name} onChange={(e) => set("name", e.target.value)} />
               </label>
               <label className="block">
-                <span className="cs-label flex items-center gap-2">
-                  {t("ui.type")}
+                <span className="cs-label flex flex-wrap items-center gap-2">
+                  {t("ui.type")}<HelpTip k="help.verify.type" />
                 </span>
                 <select className="cs-select" value={form.type} onChange={(e) => set("type", e.target.value)}>
                   {TYPES.map((v) => (
                     <option key={v} value={v}>{t(`verify.type.${v}`)}</option>
                   ))}
                 </select>
-                <p className="text-xs text-cs-dim mt-1">{TYPES.includes(form.type) ? t(`verify.hint.${form.type}`) : ""}</p>
               </label>
             </div>
 
             <label className="block">
-              <span className="cs-label">{t("ui.embedTitle")}</span>
+              <span className="cs-label">{t("ui.embedTitle")}<HelpTip k="help.verify.title" /></span>
               <input className="cs-input" required value={form.title} onChange={(e) => set("title", e.target.value)} />
             </label>
             <label className="block">
-              <span className="cs-label">{t("ui.embedDescription")}</span>
+              <span className="cs-label">{t("ui.embedDescription")}<HelpTip k="help.verify.description" /></span>
               <textarea className="cs-textarea" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} />
             </label>
             <BannerPicker idPrefix="verify-banner" value={form.imageUrl} onChange={(v) => set("imageUrl", v)} />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block">
-                <span className="cs-label">{t("ui.color")}</span>
+                <span className="cs-label">{t("ui.color")}<HelpTip k="help.verify.color" /></span>
                 <input type="color" className="cs-input h-10" value={form.color} onChange={(e) => set("color", e.target.value)} />
               </label>
               <label className="block">
-                <span className="cs-label">{t("ui.buttonLabel")}</span>
+                <span className="cs-label">{t("ui.buttonLabel")}<HelpTip k="help.verify.buttonLabel" /></span>
                 <input className="cs-input" value={form.buttonLabel} onChange={(e) => set("buttonLabel", e.target.value)} />
               </label>
               {/* buttonEmoji живееше в state-а и се пращаше към API-то, но нямаше
                   НИКАКЪВ вход — полето беше недостижимо от дашборда. */}
               <label className="block">
-                <span className="cs-label">{t("verify.buttonEmoji")}</span>
+                <span className="cs-label">{t("verify.buttonEmoji")}<HelpTip k="help.verify.buttonEmoji" /></span>
                 <div className="flex items-center gap-2">
                   <input className="cs-input w-24" value={form.buttonEmoji}
                     onChange={(e) => set("buttonEmoji", e.target.value)}
@@ -273,7 +274,7 @@ export default function VerificationPage() {
                 </div>
               </label>
               <label className="block">
-                <span className="cs-label">{t("ui.buttonStyle")}</span>
+                <span className="cs-label">{t("ui.buttonStyle")}<HelpTip k="help.verify.buttonStyle" /></span>
                 <select className="cs-select" value={form.buttonStyle} onChange={(e) => set("buttonStyle", e.target.value)}>
                   {BUTTON_STYLES.map((s) => <option key={s} value={s}>{t(`ui.style.${s}`)}</option>)}
                 </select>
@@ -282,7 +283,7 @@ export default function VerificationPage() {
 
             {form.type === "MATH" && (
               <label className="block">
-                <span className="cs-label">{t("ui.mathDifficulty")}</span>
+                <span className="cs-label">{t("ui.mathDifficulty")}<HelpTip k="help.verify.mathDifficulty" /></span>
                 <select className="cs-select" value={form.mathDifficulty} onChange={(e) => set("mathDifficulty", e.target.value)}>
                   {DIFFICULTIES.map((d) => <option key={d} value={d}>{t(`verify.diff.${d}`)}</option>)}
                 </select>
@@ -290,22 +291,16 @@ export default function VerificationPage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block">
-                <span className="cs-label">{t("ui.rolesOnVerify")}</span>
-                <DiscordRoleSelect multi value={form.grantRoleIds} onChange={(v) => set("grantRoleIds", v)} />
-              </label>
-              <label className="block">
-                <span className="cs-label">{t("ui.rolesToRemove")}</span>
-                <DiscordRoleSelect multi value={form.removeRoleIds} onChange={(v) => set("removeRoleIds", v)} requireAssignable={false} />
-              </label>
+              <RoleField label={t("ui.rolesOnVerify")} help="help.verify.grantRoles" multi value={form.grantRoleIds} onChange={(v) => set("grantRoleIds", v)} />
+              <RoleField label={t("ui.rolesToRemove")} help="help.verify.removeRoles" multi value={form.removeRoleIds} onChange={(v) => set("removeRoleIds", v)} requireAssignable={false} />
             </div>
 
             <label className="block">
-              <span className="cs-label">{t("ui.successMessage")}</span>
+              <span className="cs-label">{t("ui.successMessage")}<HelpTip k="help.verify.success" /></span>
               <textarea className="cs-textarea" rows={2} value={form.successMessage} onChange={(e) => set("successMessage", e.target.value)} placeholder={t("ui.ph.verifySuccess")} />
             </label>
             <label className="block">
-              <span className="cs-label">{t("ui.failureMsgMath")}</span>
+              <span className="cs-label">{t("ui.failureMsgMath")}<HelpTip k="help.verify.failure" /></span>
               <textarea className="cs-textarea" rows={2} value={form.failureMessage} onChange={(e) => set("failureMessage", e.target.value)} placeholder={t("ui.ph.verifyFailure")} />
             </label>
 
@@ -314,8 +309,8 @@ export default function VerificationPage() {
               <div className="pt-3 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="block">
-                    <span className="cs-label flex items-center gap-1.5">
-                      {t("verify.minAccountAge")}
+                    <span className="cs-label flex flex-wrap items-center gap-1.5">
+                      {t("verify.minAccountAge")}<HelpTip k="help.verify.minAccountAge" />
                     </span>
                     <input
                       type="number" min={0} className="cs-input disabled:opacity-50 disabled:cursor-not-allowed"
@@ -326,25 +321,25 @@ export default function VerificationPage() {
                     />
                   </label>
                   <label className="block">
-                    <span className="cs-label">{t("ui.maxAttempts")}</span>
+                    <span className="cs-label">{t("ui.maxAttempts")}<HelpTip k="help.verify.maxAttempts" /></span>
                     <input type="number" min={1} max={100} className="cs-input" value={form.maxAttempts} onChange={(e) => set("maxAttempts", e.target.value)} />
                   </label>
                   <label className="block">
-                    <span className="cs-label">{t("ui.cooldownMin")}</span>
+                    <span className="cs-label">{t("ui.cooldownMin")}<HelpTip k="help.verify.cooldown" /></span>
                     <input type="number" min={1} className="cs-input" value={form.cooldownMinutes} onChange={(e) => set("cooldownMinutes", e.target.value)} />
                   </label>
                 </div>
                 <label className="block">
-                  <span className="cs-label">{t("ui.logChannel")}</span>
+                  <span className="cs-label">{t("ui.logChannel")}<HelpTip k="help.verify.logChannel" /></span>
                   <DiscordChannelSelect kind="text" value={form.logChannelId} onChange={(v) => set("logChannelId", v)} />
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex flex-wrap items-center gap-2">
                   <input type="checkbox" checked={form.dmOnSuccess} onChange={(e) => set("dmOnSuccess", e.target.checked)} className="accent-cs-cyan" />
-                  <span className="text-sm text-cs-text">{t("verify.dmOnSuccess")}</span>
+                  <span className="flex-1 min-w-0 text-sm text-cs-text">{t("verify.dmOnSuccess")}<HelpTip k="help.verify.dmOnSuccess" /></span>
                 </label>
                 {form.dmOnSuccess && (
                   <label className="block">
-                    <span className="cs-label">{t("ui.dmMessage")}</span>
+                    <span className="cs-label">{t("ui.dmMessage")}<HelpTip k="help.verify.dmMessage" /></span>
                     <textarea className="cs-textarea" rows={2} value={form.dmSuccessMessage} onChange={(e) => set("dmSuccessMessage", e.target.value)} />
                   </label>
                 )}

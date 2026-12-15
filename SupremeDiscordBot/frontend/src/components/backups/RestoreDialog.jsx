@@ -9,6 +9,7 @@ import { useT } from "../../contexts/I18nContext";
 import { botInviteUrl } from "../../lib/invite";
 import { backupError, fmtDate } from "./backupText";
 import RestoreProgress from "./RestoreProgress";
+import HelpTip from "../HelpTip";
 
 const WARNINGS = new Set(["COMMUNITY_REQUIRED", "ROLE_LIMIT", "CHANNEL_LIMIT"]);
 const BLOCKERS = new Set(["BOT_NOT_IN_SERVER", "BOT_NOT_ADMIN", "NOTHING_MISSING"]);
@@ -81,7 +82,7 @@ export default function RestoreDialog({ targetId, targetName, backup, onClose })
 
           {plan.blockers.length === 0 && (
             <div>
-              <label className="cs-label" htmlFor="restore-confirm">{t("restore.confirmLabel", { name: targetName })}</label>
+              <label className="cs-label" htmlFor="restore-confirm">{t("restore.confirmLabel", { name: targetName })}<HelpTip k="help.backups.confirm" /></label>
               <input id="restore-confirm" className="cs-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
             </div>
           )}
