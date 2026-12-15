@@ -5369,7 +5369,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 323
+        "lessons": 325
       },
       "evolution": [
         {
@@ -5911,9 +5911,20 @@
           "date": "2026-12-01",
           "event": "v34.9 — учене",
           "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+8 още)"
+        },
+        {
+          "version": "35.1.0",
+          "date": "2026-12-15",
+          "event": "v35.1 — учене",
+          "detail": "Научи: В SupremeDiscordBot dashboard речника de.js обръщението е смесено по раздели — „Sie“ в … (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-15",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot dashboard речника de.js обръщението е смесено по раздели — „Sie“ в …\" (+1 още)"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
