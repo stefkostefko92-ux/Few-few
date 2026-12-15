@@ -45,6 +45,7 @@ function formOf(p) {
     dmOnOpen: !!p.dmOnOpen, dmOnOpenMessage: p.dmOnOpenMessage || "",
     dmOnClose: !!p.dmOnClose, dmOnCloseMessage: p.dmOnCloseMessage || "",
     observerRoleIds: (p.observerRoleIds || []).join(","), supportRoleIds: (p.supportRoleIds || []).join(","),
+    pingMode: p.pingMode || "SUPPORT", pingRoleIds: (p.pingRoleIds || []).join(","),
     maxOpenPerUserPanel: p.maxOpenPerUserPanel ?? "", buttonStyle: p.buttonStyle || "BUTTON",
     inactivityCloseHours: p.inactivityCloseHours ?? "", slaFirstResponseMinutes: p.slaFirstResponseMinutes ?? "",
     slaResolutionMinutes: p.slaResolutionMinutes ?? "", autoCloseOnLeave: !!p.autoCloseOnLeave,
@@ -60,6 +61,7 @@ function payloadOf(form) {
   return {
     ...form,
     observerRoleIds: csv(form.observerRoleIds), supportRoleIds: csv(form.supportRoleIds),
+    pingRoleIds: csv(form.pingRoleIds),
     requireVerifiedRoleIds: csv(form.requireVerifiedRoleIds),
     verificationDeniedMessage: form.verificationDeniedMessage || null,
     maxOpenPerUserPanel: form.maxOpenPerUserPanel === "" ? null : Number(form.maxOpenPerUserPanel),
@@ -124,5 +126,58 @@ describe("редакция на панел — жива база", () => {
     const r = await put(payloadOf(f2));
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect((await load()).buttons.map((b) => b.label).sort()).toEqual(["Open ticket", "бутон3"]);
+  });
+});
+
+// v59 — кого тагва ботът при нов тикет (15.12.2026).
+describe("таг при нов тикет — жива база", () => {
+  const A = "111111111111111111";
+  const B = "222222222222222222";
+
+  it("заварен/нов панел е SUPPORT без избрани роли (поведението отпреди)", async () => {
+    const p = await load();
+    expect(p.pingMode).toBe("SUPPORT");
+    expect(p.pingRoleIds).toEqual([]);
+  });
+
+  it("CUSTOM с роли се записва и се чете обратно във формата", async () => {
+    const form = formOf(await load());
+    form.pingMode = "CUSTOM";
+    form.pingRoleIds = `${A}, ${B}`;
+    const r = await put(payloadOf(form));
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const p = await load();
+    expect(p.pingMode).toBe("CUSTOM");
+    expect(p.pingRoleIds).toEqual([A, B]);
+    expect(formOf(p).pingRoleIds).toBe(`${A},${B}`);
+  });
+
+  it("NONE се записва; непознат режим и невалидна роля — 400 без запис", async () => {
+    const form = formOf(await load());
+    expect((await put(payloadOf({ ...form, pingMode: "NONE" }))).status).toBe(200);
+    expect((await load()).pingMode).toBe("NONE");
+    expect((await put(payloadOf({ ...form, pingMode: "EVERYONE" }))).status).toBe(400);
+    expect((await put(payloadOf({ ...form, pingRoleIds: "@everyone" }))).status).toBe(400);
+    expect((await load()).pingMode).toBe("NONE");
+  });
+});
+
+// Одит 15.12.2026 (№1): изтрито съобщение на публикуван панел → честно предупреждение.
+describe("публикуван панел, чието съобщение е изтрито", () => {
+  it("записът минава, но отговорът носи botWarningCode „stale“", async () => {
+    const { notifyBotVerbose } = await import("../../services/botNotifier.js");
+    await prisma.panel.update({ where: { id: panelId }, data: { channelId: "555555555555555555", messageId: "666666666666666666" } });
+    notifyBotVerbose.mockResolvedValueOnce({ ok: false, stale: true });
+    const r = await put(payloadOf(formOf(await load())));
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.botWarningCode).toBe("stale");
+    expect(r.body.botWarning).toBeTruthy();
+  });
+
+  it("обновено съобщение — без предупреждение", async () => {
+    await prisma.panel.update({ where: { id: panelId }, data: { channelId: "555555555555555555", messageId: "666666666666666666" } });
+    const r = await put(payloadOf(formOf(await load())));
+    expect(r.status).toBe(200);
+    expect(r.body.botWarning).toBeUndefined();
   });
 });

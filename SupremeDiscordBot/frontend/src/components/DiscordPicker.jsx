@@ -154,8 +154,11 @@ function RoleDot({ color }) {
  *                                 вече държат, за да не пипаме логиката на запис
  * @param {boolean} [requireAssignable] маркирай ролите, които ботът не може да
  *                                 РАЗДАДЕ (за „изисква роля" това е без значение)
+ * @param {boolean} [requireMentionable] маркирай ролите, които ботът НЕ може да
+ *                                 тагне с известие (не са „mentionable“ и ботът
+ *                                 няма Mention Everyone) — за полетата „тагни при…“
  */
-export function DiscordRoleSelect({ multi = false, value, onChange, id, requireAssignable = true }) {
+export function DiscordRoleSelect({ multi = false, value, onChange, id, requireAssignable = true, requireMentionable = false }) {
   const { t } = useT();
   const { data, isLoading, isError } = useGuildDirectory();
   const [open, setOpen] = useState(false);
@@ -233,6 +236,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
   }
 
   const byId = (rid) => roles?.find((r) => r.id === rid);
+  // `=== false`: по-стар бот без полето не бива да вдига фалшива тревога.
+  const silent = (r) => requireMentionable && !data?.canMentionAll && r?.mentionable === false;
   const emit = (ids) => onChange(ids.join(","));
   const toggle = (rid) => {
     if (!multi) { emit(selected[0] === rid ? [] : [rid]); setOpen(false); return; }
@@ -295,7 +300,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
             {shown.length === 0 && <li className="px-3 py-3 text-xs text-cs-dim">{t("picker.noMatch")}</li>}
             {shown.map((r) => {
               const on = selected.includes(r.id);
-              const warn = requireAssignable ? roleWarning(r, t) : null;
+              const warn = (requireAssignable ? roleWarning(r, t) : null)
+                || (silent(r) ? t("picker.role.notMentionable") : null);
               return (
                 <li key={r.id} role="option" aria-selected={on}>
                   <button type="button" onClick={() => toggle(r.id)}
@@ -317,6 +323,9 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
           човекът трябва да види ЗАЩО няма да сработи, преди да натисне „Запази". */}
       {requireAssignable && selected.some((rid) => byId(rid) && !byId(rid).assignable) && (
         <Warn>{t("picker.someUnassignable")}</Warn>
+      )}
+      {selected.some((rid) => silent(byId(rid))) && (
+        <Warn>{t("picker.someUnmentionable")}</Warn>
       )}
     </div>
   );

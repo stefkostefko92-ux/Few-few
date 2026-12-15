@@ -106,6 +106,15 @@ export default {
   "setup.limit.title": "Limite di pannelli raggiunto",
   "setup.expired": "Questa sessione di configurazione è scaduta (10 minuti). Esegui di nuovo `/setup wizard`.",
   "setup.openDashboard": "Apri la dashboard",
+  "setup.footer": "Configurazione rapida · Passo {{step}}/4",
+  "setup.step1.placeholder": "Scegli i ruoli di supporto — o lascia vuoto",
+  "setup.step2.placeholder": "Scegli una categoria per i ticket aperti",
+  "setup.step3.placeholder": "Scegli un canale log (facoltativo)",
+  "setup.summary.roles": "Ruoli di supporto",
+  "setup.summary.category": "Categoria ticket",
+  "setup.summary.log": "Canale log",
+  "setup.summary.none": "non scelto",
+  "setup.summary.noRolesWarn": "⚠️ Nessun ruolo di supporto: nessuno riceverà avvisi per i nuovi ticket. Puoi aggiungerli dopo: dashboard → Pannelli → Team e menzioni.",
 
   "cooldown.newTicket": "⏳ Attendi {{seconds}}s prima di aprire un altro ticket in questo modo.",
 
@@ -487,6 +496,7 @@ export default {
   "app.review.selfReview": "❌ Non puoi decidere sulla tua stessa candidatura. Chiedi a qualcuno con il permesso Manage Server.",
   "app.review.error": "❌ Non è stato possibile completare l'esame. Riprova più tardi.",
   "app.review.logUnpostable": "⚠️ Una candidatura di {{user}} è stata salvata, ma il messaggio di revisione non è stato pubblicato. Controlla il canale di revisione e i permessi del bot, poi esaminala dalla dashboard.",
+  "app.review.logNoChannel": "⚠️ Una candidatura di {{user}} è stata salvata, ma il modulo non ha un canale di revisione e nessuno del team è stato avvisato. Scegli un canale di revisione nella dashboard → Moduli, poi esamina la candidatura da lì.",
   "app.review.discussionClosedApproved": "🔒 La candidatura è stata approvata — questo canale di discussione è ora chiuso.",
   "app.review.discussionClosedDenied": "🔒 La candidatura è stata rifiutata — questo canale di discussione è ora chiuso.",
 };

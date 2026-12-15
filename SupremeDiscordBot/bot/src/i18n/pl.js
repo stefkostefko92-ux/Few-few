@@ -108,6 +108,15 @@ export default {
   "setup.limit.title": "Osiągnięto limit paneli",
   "setup.expired": "Ta sesja konfiguracji wygasła (10 minut). Uruchom `/setup wizard` ponownie.",
   "setup.openDashboard": "Otwórz panel zarządzania",
+  "setup.footer": "Szybka konfiguracja · Krok {{step}}/4",
+  "setup.step1.placeholder": "Wybierz role wsparcia — albo zostaw puste",
+  "setup.step2.placeholder": "Wybierz kategorię dla otwartych zgłoszeń",
+  "setup.step3.placeholder": "Wybierz kanał logów (opcjonalnie)",
+  "setup.summary.roles": "Role wsparcia",
+  "setup.summary.category": "Kategoria zgłoszeń",
+  "setup.summary.log": "Kanał logów",
+  "setup.summary.none": "nie wybrano",
+  "setup.summary.noRolesWarn": "⚠️ Brak ról wsparcia — nikt nie dostanie powiadomienia o nowych zgłoszeniach. Możesz je dodać później: panel → Panele → Zespół i oznaczenia.",
 
   "cooldown.newTicket": "⏳ Odczekaj {{seconds}}s, zanim otworzysz w ten sposób kolejny ticket.",
 
@@ -489,6 +498,7 @@ export default {
   "app.review.selfReview": "❌ Nie możesz rozstrzygać własnego podania. Poproś osobę z uprawnieniem Manage Server.",
   "app.review.error": "❌ Nie udało się zakończyć oceny. Spróbuj ponownie później.",
   "app.review.logUnpostable": "⚠️ Podanie od {{user}} zostało zapisane, ale nie udało się opublikować wiadomości do oceny. Sprawdź kanał oceny i uprawnienia bota, a następnie oceń podanie w panelu.",
+  "app.review.logNoChannel": "⚠️ Podanie od {{user}} zostało zapisane, ale formularz nie ma kanału oceny, więc nikt z zespołu nie dostał powiadomienia. Wybierz kanał oceny w panelu → Formularze i oceń podanie tam.",
   "app.review.discussionClosedApproved": "🔒 Podanie zostało zatwierdzone — ten kanał dyskusji jest już zamknięty.",
   "app.review.discussionClosedDenied": "🔒 Podanie zostało odrzucone — ten kanał dyskusji jest już zamknięty.",
 };

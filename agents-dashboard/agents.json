@@ -2203,28 +2203,17 @@
           "detail": "Научи: .pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове… (+2 още)"
         },
         {
-          "version": "86.5.0",
-          "date": "2026-12-15",
-          "event": "v86.5 — учене",
-          "detail": "Научи: В SupremeDiscordBot handlePanelUpdate поглъща всяка грешка от channels.fetch/messages.f…"
-        },
-        {
           "version": "86.6.0",
           "date": "2026-12-15",
           "event": "v86.6 — учене",
-          "detail": "Научи: В zod/v3 `.partial()` обвива всяко поле в ZodOptional, а то връща undefined, без да вик…"
+          "detail": "Научи: В zod/v3 `.partial()` обвива всяко поле в ZodOptional, а то връща undefined, без да вик… (+1 още)"
         }
       ],
       "activity": [
         {
           "date": "2026-12-15",
           "type": "learning",
-          "summary": "Научи: „В zod/v3 `.partial()` обвива всяко поле в ZodOptional, а то връща undefined, без да вик…\""
-        },
-        {
-          "date": "2026-12-15",
-          "type": "learning",
-          "summary": "Научи: „В SupremeDiscordBot handlePanelUpdate поглъща всяка грешка от channels.fetch/messages.f…\""
+          "summary": "Научи: „В zod/v3 `.partial()` обвива всяко поле в ZodOptional, а то връща undefined, без да вик…\" (+1 още)"
         },
         {
           "date": "2026-12-15",

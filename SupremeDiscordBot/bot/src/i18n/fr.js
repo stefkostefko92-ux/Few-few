@@ -108,6 +108,15 @@ export default {
   "setup.limit.title": "Limite de panneaux atteinte",
   "setup.expired": "Cette session de configuration a expiré (10 minutes). Relancez `/setup wizard`.",
   "setup.openDashboard": "Ouvrir le tableau de bord",
+  "setup.footer": "Configuration rapide · Étape {{step}}/4",
+  "setup.step1.placeholder": "Choisis le ou les rôles support — ou laisse vide",
+  "setup.step2.placeholder": "Choisis une catégorie pour les tickets ouverts",
+  "setup.step3.placeholder": "Choisis un salon de logs (facultatif)",
+  "setup.summary.roles": "Rôles support",
+  "setup.summary.category": "Catégorie des tickets",
+  "setup.summary.log": "Salon de logs",
+  "setup.summary.none": "non choisi",
+  "setup.summary.noRolesWarn": "⚠️ Aucun rôle support : personne ne sera averti des nouveaux tickets. Tu peux les ajouter plus tard : tableau de bord → Panneaux → Équipe et mentions.",
 
   "cooldown.newTicket": "⏳ Veuillez patienter {{seconds}}s avant d'ouvrir un autre ticket de cette façon.",
 
@@ -489,6 +498,7 @@ export default {
   "app.review.selfReview": "❌ Tu ne peux pas statuer sur ta propre candidature. Demande à quelqu'un qui a la permission Manage Server.",
   "app.review.error": "❌ L'examen n'a pas pu être terminé. Réessaie plus tard.",
   "app.review.logUnpostable": "⚠️ Une candidature de {{user}} a été enregistrée, mais son message d'examen n'a pas pu être publié. Vérifie le salon d'examen et les permissions du bot, puis examine-la depuis le tableau de bord.",
+  "app.review.logNoChannel": "⚠️ Une candidature de {{user}} a été enregistrée, mais le formulaire n'a pas de salon d'examen : personne dans l'équipe n'a été averti. Choisis un salon d'examen dans le tableau de bord → Formulaires, puis examine la candidature depuis là.",
   "app.review.discussionClosedApproved": "🔒 La candidature a été approuvée — ce salon de discussion est maintenant fermé.",
   "app.review.discussionClosedDenied": "🔒 La candidature a été refusée — ce salon de discussion est maintenant fermé.",
 };

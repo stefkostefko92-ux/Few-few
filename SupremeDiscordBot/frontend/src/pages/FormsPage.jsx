@@ -90,6 +90,15 @@ const defaultForm = () => ({
   questions: [defaultQuestion()],
 });
 
+// Discord: падащо меню с до 25 опции по 100 знака, без повторени стойности.
+// Ботът реже и маха излишното (selectChoiceValues) — тук човекът го вижда ПРЕДИ
+// кандидатите да видят непълен списък (одит 15.12.2026).
+function choicesOverLimit(text) {
+  const list = (text || "").split("\n").map((c) => c.trim()).filter(Boolean);
+  const cut = list.map((c) => c.slice(0, 100));
+  return list.length > 25 || list.some((c) => c.length > 100) || new Set(cut).size !== cut.length;
+}
+
 export default function FormsPage() {
   const { serverId } = useParams();
   const { t } = useT();
@@ -415,6 +424,20 @@ export default function FormsPage() {
                       value={form.reviewChannelId}
                       onChange={(v) => setForm((f) => ({ ...f, reviewChannelId: v }))}
                     />
+                    {!form.reviewChannelId && (
+                      <p className="text-xs text-warning mt-1" role="status">{t("forms.noReviewChannel")}</p>
+                    )}
+                  </label>
+                )}
+
+                {/* Кого тагва ботът при нова кандидатура — беше скрито в „Разширени“,
+                    макар да не е Premium (заявка 15.12.2026). */}
+                {form.isApplication && (
+                  <label className="block">
+                    <span className="cs-label">{t("ui.pingRolesOnSubmit")}</span>
+                    <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
+                      requireAssignable={false} requireMentionable />
+                    <p className="text-xs text-cs-dim mt-1">{t("forms.pingHint")}</p>
                   </label>
                 )}
 
@@ -474,10 +497,6 @@ export default function FormsPage() {
                       <label className="block">
                         <span className="cs-label">{t("ui.appManagers")}</span>
                         <DiscordRoleSelect multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
-                      </label>
-                      <label className="block">
-                        <span className="cs-label">{t("ui.pingRolesOnSubmit")}</span>
-                        <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))} requireAssignable={false} />
                       </label>
                       <label className="block">
                         <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}</span>
@@ -584,6 +603,9 @@ export default function FormsPage() {
                                 <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}
                               </span>
                               <textarea className="cs-input text-sm" rows={4} value={q._choicesText} onChange={(e) => updateQuestion(i, "_choicesText", e.target.value)} placeholder={t("forms.choicesPh")} />
+                              {choicesOverLimit(q._choicesText) && (
+                                <p className="text-xs text-warning mt-1" role="status">{t("forms.choicesLimit")}</p>
+                              )}
                               <p className="text-xs text-cs-muted mt-1">{t("forms.choicesHint")}</p>
                             </label>
                           )}
