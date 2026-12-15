@@ -502,4 +502,9 @@ export default {
   "app.review.logNoChannel": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber das Formular hat keinen Prüfkanal, daher wurde niemand im Team benachrichtigt. Wähle im Dashboard → Formulare einen Prüfkanal und bearbeite die Bewerbung dort.",
   "app.review.discussionDecisionApproved": "✅ Die Bewerbung wurde angenommen. Das Team schließt diesen Kanal, sobald das Gespräch beendet ist.",
   "app.review.discussionDecisionDenied": "❌ Die Bewerbung wurde abgelehnt. Das Team schließt diesen Kanal, sobald das Gespräch beendet ist.",
+  "app.history.title": "🕘 Bewerbungsverlauf",
+  "app.history.summary": "{{total}} Bewerbung(en) auf diesem Server · ✅ {{approved}} angenommen · ❌ {{denied}} abgelehnt · ⏳ {{pending}} offen",
+  "app.history.thisOne": "diese",
+  "app.history.more": "+{{count}} ältere — siehe Dashboard.",
+  "app.reminder.text": "⏰ Die Bewerbung von {{user}} für **{{form}}** wartet seit {{hours}} Std. auf eine Entscheidung (Erinnerung {{n}}/{{max}}).",
 };

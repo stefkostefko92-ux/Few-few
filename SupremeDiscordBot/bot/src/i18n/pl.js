@@ -502,4 +502,9 @@ export default {
   "app.review.logNoChannel": "⚠️ Podanie od {{user}} zostało zapisane, ale formularz nie ma kanału oceny, więc nikt z zespołu nie dostał powiadomienia. Wybierz kanał oceny w panelu → Formularze i oceń podanie tam.",
   "app.review.discussionDecisionApproved": "✅ Podanie zostało zatwierdzone. Zespół zamknie ten kanał po zakończeniu rozmowy.",
   "app.review.discussionDecisionDenied": "❌ Podanie zostało odrzucone. Zespół zamknie ten kanał po zakończeniu rozmowy.",
+  "app.history.title": "🕘 Historia podań",
+  "app.history.summary": "{{total}} podań na tym serwerze · ✅ {{approved}} zatwierdzone · ❌ {{denied}} odrzucone · ⏳ {{pending}} oczekujące",
+  "app.history.thisOne": "to",
+  "app.history.more": "+{{count}} starszych — zobacz panel.",
+  "app.reminder.text": "⏰ Podanie {{user}} do **{{form}}** czeka na decyzję od {{hours}} godz. (przypomnienie {{n}}/{{max}}).",
 };

@@ -502,4 +502,9 @@ export default {
   "app.review.logNoChannel": "⚠️ Een sollicitatie van {{user}} is opgeslagen, maar het formulier heeft geen beoordelingskanaal, dus niemand in het team kreeg een melding. Kies een beoordelingskanaal in het dashboard → Formulieren en beoordeel de sollicitatie daar.",
   "app.review.discussionDecisionApproved": "✅ De sollicitatie is goedgekeurd. Het team sluit dit kanaal zodra het gesprek is afgerond.",
   "app.review.discussionDecisionDenied": "❌ De sollicitatie is afgewezen. Het team sluit dit kanaal zodra het gesprek is afgerond.",
+  "app.history.title": "🕘 Sollicitatiegeschiedenis",
+  "app.history.summary": "{{total}} sollicitatie(s) op deze server · ✅ {{approved}} goedgekeurd · ❌ {{denied}} afgewezen · ⏳ {{pending}} open",
+  "app.history.thisOne": "deze",
+  "app.history.more": "+{{count}} oudere — zie het dashboard.",
+  "app.reminder.text": "⏰ De sollicitatie van {{user}} voor **{{form}}** wacht al {{hours}} u op een beslissing (herinnering {{n}}/{{max}}).",
 };

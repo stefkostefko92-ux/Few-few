@@ -16,6 +16,7 @@ import { nextOccurrence } from "../lib/recurrence.js";
 import { planDueMessages } from "../lib/scheduledPlan.js";
 import { eachPage } from "../lib/paginate.js";
 import { listInactivityTargets, listSlaTargets } from "../lib/ticketSettings.js";
+import { runApplicationReminders } from "../lib/applicationReminders.js";
 
 // ─── Обвивка на планираните задачи ───────────────────────────────────────────
 // node-cron НЕ чака предното изпълнение: три от задачите тук вървят всяка минута
@@ -531,6 +532,12 @@ async function notifySlaBreach({ ticket, panel, type, minutesLate }) {
   if (delivery == null) return "retry";
   return delivery.ok === false ? "permanent" : "sent";
 }
+
+// v61 — напомняне за нерешени кандидатури (docs/APPLICATION_REVIEW_SPEC.md, А9–А10).
+cron.schedule("*/5 * * * *", job("application-reminders", async () => {
+  const sent = await runApplicationReminders(new Date());
+  if (sent) console.log(`[application-reminders] ${sent} reminder(s) sent`);
+}), TZ);
 
 cron.schedule("*/10 * * * *", job("sla-watch", async () => {
   try {

@@ -36,6 +36,7 @@ import { presentMembers } from "./utils/giveawayMembers.js";
 import { memberCacheWarmer } from "./utils/memberCacheWarm.js";
 import { invalidateVerificationPanel } from "./utils/verificationPanelCache.js";
 import { discussionWelcome, discussionDecisionText } from "./utils/applicationDiscussion.js";
+import { reminderMessage } from "./utils/applicationReview.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -1146,6 +1147,31 @@ app.post("/internal/guild-member-roles", async (req, res) => {
     res.json({ ok: true, member: true, roleIds: [...m.roles.cache.keys()].filter((id) => id !== guild.id) });
   } catch (err) {
     console.error("[guild-member-roles]", err.message);
+    res.status(500).json({ ok: false, error: "internal error" });
+  }
+});
+
+// ── 3.13.0 (А9–А11): напомняне за нерешена кандидатура — тагва ролите на формата в канала
+// за преглед (отговор на съобщението ѝ). Каналът — в същия сървър; ролите — само от гилдията.
+// `{ok:false}` = трайна пречка (бекендът не повтаря); грешка (5xx) = опитай пак по-късно.
+app.post("/internal/application-reminder", async (req, res) => {
+  const { serverId, channelId, messageId, roleIds = [], applicantId, formName, waitingHours, reminder, max } = req.body || {};
+  try {
+    const channel = await guildChannel(serverId, channelId);
+    if (!channel?.send) return res.json({ ok: false, reason: "channel not found" });
+    const guild = channel.guild;
+    const lang = await resolveLangForGuild(serverId);
+    const payload = reminderMessage({
+      roleIds: Array.isArray(roleIds) ? roleIds : [], guildRoleIds: guild.roles.cache,
+      applicantId, formName, waitingHours, reminder, max, lang, messageId,
+    });
+    if (!payload) return res.json({ ok: false, reason: "no valid roles" });
+    await channel.send(payload);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[application-reminder]", err.message);
+    // Отказ от Discord (липсващи права, изтрит канал) е трайна пречка — без повторение на 5 мин.
+    if (typeof err?.code === "number") return res.json({ ok: false, reason: `discord ${err.code}` });
     res.status(500).json({ ok: false, error: "internal error" });
   }
 });

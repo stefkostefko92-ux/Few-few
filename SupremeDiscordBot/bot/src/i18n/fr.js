@@ -502,4 +502,9 @@ export default {
   "app.review.logNoChannel": "⚠️ Une candidature de {{user}} a été enregistrée, mais le formulaire n'a pas de salon d'examen : personne dans l'équipe n'a été averti. Choisis un salon d'examen dans le tableau de bord → Formulaires, puis examine la candidature depuis là.",
   "app.review.discussionDecisionApproved": "✅ La candidature a été approuvée. L'équipe fermera ce salon une fois la discussion terminée.",
   "app.review.discussionDecisionDenied": "❌ La candidature a été refusée. L'équipe fermera ce salon une fois la discussion terminée.",
+  "app.history.title": "🕘 Historique des candidatures",
+  "app.history.summary": "{{total}} candidature(s) sur ce serveur · ✅ {{approved}} acceptées · ❌ {{denied}} refusées · ⏳ {{pending}} en attente",
+  "app.history.thisOne": "celle-ci",
+  "app.history.more": "+{{count}} plus anciennes — voir le tableau de bord.",
+  "app.reminder.text": "⏰ La candidature de {{user}} pour **{{form}}** attend une décision depuis {{hours}} h (rappel {{n}}/{{max}}).",
 };

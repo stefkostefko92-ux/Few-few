@@ -782,6 +782,45 @@ for (const view of [
     await page.keyboard.press("Escape");
   } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ (забранени роли)`);
 
+  // ─── Напомняне за кандидатура без решение (3.13.0) ───────────────────────
+  // Собственикът, 15.12.2026: „tag a certain role if a decision hasn't been taken in a
+  // certain time, so no application gets forgotten“. Тук: кандидатура → двете полета с „?“
+  // видими (не в „Разширени“); часове без роли → жълто предупреждение; нищо не прелива.
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm4 = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm4.count()) {
+    await newForm4.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    await dialog.locator('select:has(option[value="true"])').first().selectOption("true");
+    await page.waitForTimeout(300);
+    const rolesLabel = dialog.getByText(DICT["ui.reminderRoles"], { exact: false }).first();
+    const hoursLabel = dialog.getByText(DICT["ui.reminderAfterHours"], { exact: false }).first();
+    note(await rolesLabel.isVisible().catch(() => false), `${view.tag}: кандидатурата има поле „${DICT["ui.reminderRoles"]}“`);
+    note(await hoursLabel.isVisible().catch(() => false), `${view.tag}: кандидатурата има поле „${DICT["ui.reminderAfterHours"]}“`);
+    const hours = dialog.locator('input[type=number][max="720"]').first();
+    const incomplete = dialog.getByText(DICT["forms.reminderIncomplete"], { exact: false });
+    note(await incomplete.count() === 0, `${view.tag}: празно напомняне — без предупреждение`);
+    await hours.scrollIntoViewIfNeeded().catch(() => {});
+    await hours.fill("24");
+    await page.waitForTimeout(200);
+    note(await incomplete.first().isVisible().catch(() => false), `${view.tag}: часове без роли → предупреждение „${DICT["forms.reminderIncomplete"].slice(0, 30)}…“`);
+    // „?“ до часовете: посочване/докосване показва точно своето обяснение.
+    const hoursRow = hoursLabel.locator("xpath=ancestor::label[1]");
+    const tip = hoursRow.locator("[data-help]").first();
+    if (await tip.count()) {
+      if (view.tag === "mobile") await tip.tap().catch(() => {}); else await tip.hover().catch(() => {});
+      await page.waitForTimeout(300);
+      note(await page.getByRole("tooltip").filter({ hasText: DICT["help.forms.reminderAfterHours"].slice(0, 25) }).first().isVisible().catch(() => false),
+        `${view.tag}: „?“ до „${DICT["ui.reminderAfterHours"]}“ показва обяснението`);
+    } else note(false, `${view.tag}: до „${DICT["ui.reminderAfterHours"]}“ няма „?“`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    note(overflow <= 1, `${view.tag}: напомнянето не прелива (${overflow}px)`);
+    await shot(page, join(SHOTS, `${view.tag}-forms-reminder.png`));
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ (напомняне)`);
+
   // ─── Долният блок на страничната лента: името и менюто за език ──────────
   // Собственикът, снимка 17.09.2026: името се режеше до една буква („Z"), а
   // списъкът с езици — отляво („ски", „ch", „ol"). Причина: с четвъртата икона

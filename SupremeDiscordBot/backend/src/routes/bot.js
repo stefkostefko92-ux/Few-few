@@ -1644,6 +1644,40 @@ router.get("/application/:appId/reviewers", async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ─── GET /api/bot/application/:appId/history?serverId= (3.13.0, А6–А7) ──────────
+// Бутонът „History“: предишните кандидатури на СЪЩИЯ човек в СЪЩИЯ сървър. Кандидатурата
+// се търси по id И сървър (чужда → 404). Ботът пуска бутона само на ревюъри.
+const HISTORY_LIMIT = 10;
+router.get("/application/:appId/history", async (req, res, next) => {
+  const serverId = req.query.serverId;
+  if (typeof serverId !== "string" || !/^\d{17,20}$/.test(serverId)) return res.status(400).json({ error: "serverId required" });
+  try {
+    const row = await prisma.application.findFirst({ where: { id: req.params.appId, serverId }, select: { userId: true } });
+    if (!row) return res.status(404).json({ error: "Application not found" });
+    const where = { serverId, userId: row.userId };
+    const [items, grouped] = await Promise.all([
+      prisma.application.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: HISTORY_LIMIT,
+        select: { id: true, status: true, createdAt: true, reviewerId: true, reviewNote: true, form: { select: { name: true } } },
+      }),
+      prisma.application.groupBy({ by: ["status"], where, _count: { _all: true } }),
+    ]);
+    const counts = { PENDING: 0, APPROVED: 0, DENIED: 0 };
+    for (const g of grouped) counts[g.status] = g._count._all;
+    res.json({
+      userId: row.userId,
+      total: Object.values(counts).reduce((a, b) => a + b, 0),
+      counts,
+      items: items.map((a) => ({
+        id: a.id, status: a.status, createdAt: a.createdAt, reviewerId: a.reviewerId,
+        reviewNote: a.reviewNote ? a.reviewNote.slice(0, 200) : null, formName: a.form?.name || null,
+      })),
+    });
+  } catch (err) { next(err); }
+});
+
 // ─── GET /api/bot/application/:appId ─────────────────────────────────────────
 // Bot fetches application details
 router.get("/application/:appId", async (req, res, next) => {

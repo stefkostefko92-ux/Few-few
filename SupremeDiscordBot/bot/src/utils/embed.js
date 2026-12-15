@@ -4,6 +4,7 @@ import { priorityField } from "./priority.js";
 // Палитрата и помощниците живеят в colors.js — един източник за цвят, аватар,
 // таг и релативно време, за да не се дублират из файловете.
 import { BRAND, SUCCESS, WARNING, withFooter, brandEmbed, avatarUrl, userTag } from "./colors.js";
+import { formatDuration } from "./applicationReview.js";
 
 /**
  * Build the Discord embed + button rows for a Panel.
@@ -275,10 +276,14 @@ function embedCharCount(embed) {
 }
 
 /**
- * Build an application review embed (Approve / Deny buttons).
+ * Съобщението за преглед на кандидатура (3.13.0 — като в Appy, docs/APPLICATION_REVIEW_SPEC.md):
+ * отговорите, „Submission stats“ и два реда бутони — решение с един клик и с причина; после
+ * „History“, „Open a ticket“ и линк към кандидатурите в таблото.
+ * @param {object} [opts] { guildId, member, startedAt, submittedAt } — статистиката и линкът
  */
-export function buildReviewEmbed(application, formName, user, questions) {
+export function buildReviewEmbed(application, formName, user, questions, opts = {}) {
   const answers = application.answers || {};
+  const { guildId, member, startedAt, submittedAt = Date.now() } = opts;
 
   const title = `📋 New Application — ${formName}`;
   const authorName = userTag(user);
@@ -286,7 +291,7 @@ export function buildReviewEmbed(application, formName, user, questions) {
 
   const embed = new EmbedBuilder()
     .setTitle(title)
-    // WARNING = „чака решение“ от единната палитра (преди беше сурово 0xffd700).
+    // WARNING = „чака решение“ от единната палитра; след решение — зелено/червено (А1).
     .setColor(WARNING)
     .setAuthor({ name: authorName, iconURL: avatarUrl(user) })
     .setThumbnail(avatarUrl(user) || null)
@@ -298,17 +303,30 @@ export function buildReviewEmbed(application, formName, user, questions) {
     embed.addFields({ name: "Applicant", value: `<@${user.id}>`, inline: true });
   }
 
+  // А5: „Submission stats“ като в Appy. Времето за попълване — само когато началото е
+  // известно (ЛС сесия); „в сървъра от“ — само когато членът е намерен.
+  const sec = (ms) => Math.floor(Number(ms) / 1000);
+  const statLines = [
+    user?.id && `User ID: \`${user.id}\``,
+    user?.username && `Username: \`${String(user.username).replace(/`/g, "")}\``,
+    member?.joinedTimestamp && `Joined server: <t:${sec(member.joinedTimestamp)}:R>`,
+    user?.createdTimestamp && `Account created: <t:${sec(user.createdTimestamp)}:R>`,
+    startedAt && submittedAt > startedAt && `Duration: ${formatDuration(submittedAt - startedAt)}`,
+    `Submitted: <t:${sec(submittedAt)}:R>`,
+  ].filter(Boolean);
+  const statsValue = statLines.join("\n").slice(0, 1024);
+  embed.addFields({ name: "Submission stats", value: statsValue });
+
   // Discord embed лимити: макс 25 полета И сумарно ≤6000 знака (title + author.name
   // + footer.text + всички field.name + field.value). Ако надхвърлим тихо, цялото
   // review съобщение изчезва. Акумулираме дължината и спираме при ~5900 (буфер за
   // бележката), като добавяме поле-индикатор колко въпроса са пропуснати.
   const TOTAL_CAP = 5900;
-  // „Applicant“ полето по-горе вече яде от двата бюджета: ~30 знака и 1 слот.
-  // Затова таванът на отговорите пада на 23 → 1 (applicant) + 23 + 1
-  // (truncated) = 25, точно лимита на Discord.
+  // „Applicant“ и „Submission stats“ ядат от двата бюджета. Таванът на отговорите:
+  // 1 (applicant) + 1 (stats) + 22 + 1 (truncated) = 25, точно лимита на Discord.
   const APPLICANT_FIELD_LEN = user?.id ? 30 : 0;
-  const MAX_ANSWER_FIELDS = user?.id ? 23 : 24;
-  let total = title.length + authorName.length + footerText.length + APPLICANT_FIELD_LEN;
+  const MAX_ANSWER_FIELDS = user?.id ? 22 : 23;
+  let total = title.length + authorName.length + footerText.length + APPLICANT_FIELD_LEN + "Submission stats".length + statsValue.length;
   let fieldCount = 0;
   let skipped = 0;
   for (const q of questions) {
@@ -331,29 +349,32 @@ export function buildReviewEmbed(application, formName, user, questions) {
     });
   }
 
-  const approveBtn = new ButtonBuilder()
-    .setCustomId(`app_review:${application.id}:approve`)
-    .setLabel("Approve")
-    .setStyle(ButtonStyle.Success)
-    .setEmoji("👍");
+  const id = application.id;
+  const btn = (action, label, style, emoji) =>
+    new ButtonBuilder().setCustomId(`app_review:${id}:${action}`).setLabel(label).setStyle(style).setEmoji(emoji);
 
-  const denyBtn = new ButtonBuilder()
-    .setCustomId(`app_review:${application.id}:deny`)
-    .setLabel("Deny")
-    .setStyle(ButtonStyle.Danger)
-    .setEmoji("👎");
+  // А3/А4: решение с един клик (`quick_*`) и с причина (`approve`/`deny` → модал — същите
+  // customId-та като старите съобщения, затова те пазят модала).
+  const decide = new ActionRowBuilder().addComponents(
+    btn("quick_approve", "Approve", ButtonStyle.Success, "👍"),
+    btn("quick_deny", "Deny", ButtonStyle.Danger, "👎"),
+    btn("approve", "Approve with reason", ButtonStyle.Success, "📝"),
+    btn("deny", "Deny with reason", ButtonStyle.Danger, "📝"),
+  );
+  // А6: „History“ остава активен и след решение. „Open a ticket“ — discussion канал с
+  // кандидата ПРЕДИ решение (status остава PENDING), същият flow като в таблото.
+  const more = new ActionRowBuilder().addComponents(
+    btn("history", "History", ButtonStyle.Primary, "🕘"),
+    btn("discuss", "Open a ticket", ButtonStyle.Secondary, "🎫"),
+  );
+  if (guildId) {
+    const base = (process.env.DASHBOARD_URL || "https://supremebot.carbonstealth.eu").replace(/\/+$/, "");
+    more.addComponents(
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("View on dashboard").setURL(`${base}/dashboard/${guildId}/applications`),
+    );
+  }
 
-  // Отваря личен discussion канал с кандидата ПРЕДИ решение (status остава
-  // PENDING) — същият flow като „Open discussion“ в dashboard-а.
-  const discussBtn = new ButtonBuilder()
-    .setCustomId(`app_review:${application.id}:discuss`)
-    .setLabel("Open a ticket")
-    .setStyle(ButtonStyle.Secondary)
-    .setEmoji("🎫");
-
-  const row = new ActionRowBuilder().addComponents(approveBtn, denyBtn, discussBtn);
-
-  return { embeds: [embed], components: [row] };
+  return { embeds: [embed], components: [decide, more] };
 }
 
 /**
