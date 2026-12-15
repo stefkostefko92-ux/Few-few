@@ -30,6 +30,12 @@ export function checkAccessGate({ member, settings, lang }) {
     ? s.verificationDeniedMessage
     : null;
 
+  // Без член ролите не могат да се проверят → отказ (fail closed): иначе забранените
+  // роли биха минали (ревю на 3.12 — празен кеш, напуснал сървъра).
+  if (!member?.roles?.cache) {
+    return { allowed: false, reason: "missing", missing: required, message: custom || t("verify.gateBlocked", lang) };
+  }
+
   if (blocked.some(has)) {
     return { allowed: false, reason: "blocked", message: custom || t("verify.gateForbidden", lang) };
   }
@@ -44,4 +50,10 @@ export function checkAccessGate({ member, settings, lang }) {
 export function formGateSettings(form) {
   const s = form?.ticketSettings;
   return s && typeof s === "object" && !Array.isArray(s) ? s : {};
+}
+
+/** Има ли изобщо врата (за да не се взима членът по мрежата без нужда). */
+export function hasAccessGate(settings) {
+  const s = settings && typeof settings === "object" ? settings : {};
+  return roleSet(s.blockedRoleIds).length > 0 || roleSet(s.requireVerifiedRoleIds).length > 0;
 }

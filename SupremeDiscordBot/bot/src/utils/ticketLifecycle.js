@@ -71,7 +71,8 @@ const staffRoleSet = (panel) => new Set([...(panel?.supportRoleIds || []), ...(p
 /** "staff" | "outsider" (не е от екипа или вече не е в сървъра) | "unknown" (временна грешка). */
 async function staffVerdict(guild, userId, staffRoles) {
   let member = guild?.members?.cache?.get?.(userId) || null;
-  if (!member) {
+  // Частичен член (Partials.GuildMember) може да е без роли → взимаме го наново.
+  if (!member || member.partial) {
     try {
       member = (await guild?.members?.fetch?.(userId)) || null;
     } catch (e) {
@@ -94,6 +95,9 @@ function closeVerdictToChange(verdict, isCreator) {
   return { ViewChannel: false, SendMessages: false };
 }
 
+/** Временна грешка за човек извън създателя: не се пипа, но екипът научава (`permissions`). */
+const unverified = (verdict, isCreator) => verdict === "unknown" && !isCreator;
+
 async function hideClosedChannel(client, guild, channel, ticket, panel) {
   const po = channel?.permissionOverwrites;
   if (!po?.edit) return { failed: false };
@@ -106,7 +110,10 @@ async function hideClosedChannel(client, guild, channel, ticket, panel) {
   let failed = false;
   for (const id of ids) {
     if (id === botId) continue;
-    const change = closeVerdictToChange(await staffVerdict(guild, id, staffRoles), id === ticket?.creatorId);
+    const isCreator = id === ticket?.creatorId;
+    const verdict = await staffVerdict(guild, id, staffRoles);
+    if (unverified(verdict, isCreator)) { failed = true; continue; }
+    const change = closeVerdictToChange(verdict, isCreator);
     if (!change) continue;
     await po.edit(id, change, MEMBER_OVERWRITE)
       .catch((e) => { failed = true; console.warn(`[ticket:close] overwrites ${id}: ${e?.message}`); });
@@ -118,18 +125,31 @@ async function hideClosedThread(client, guild, thread, ticket, panel) {
   const tm = thread?.members;
   if (!tm?.remove) return { failed: false };
   const botId = client?.user?.id || null;
+  let failed = false;
+  // Discord не маха и не добавя членове на архивирана нишка (грешка 50083), а
+  // съобщението „Ticket Closed“ после я разархивира — създателят би останал вътре.
+  // Краят на затварянето я заключва и архивира пак.
+  if (thread.archived && thread.setArchived) {
+    await Promise.resolve().then(() => thread.setArchived(false))
+      .catch((e) => { failed = true; console.warn(`[ticket:close] unarchive: ${e?.message}`); });
+  }
   let ids;
   try {
     const fetched = await tm.fetch?.();
     ids = fetched ? [...fetched.keys()] : null;
   } catch { ids = null; }
-  // Без списък (липсващо право/кеш) — поне създателят.
-  if (!ids) ids = ticket?.creatorId ? [ticket.creatorId] : [];
+  // Без списък (липсващо право/кеш) — поне създателят; другите остават → предупреждение.
+  if (!ids) {
+    failed = true;
+    ids = ticket?.creatorId ? [ticket.creatorId] : [];
+  }
   const staffRoles = staffRoleSet(panel);
-  let failed = false;
   for (const id of ids) {
     if (!id || id === botId) continue;
-    const change = closeVerdictToChange(await staffVerdict(guild, id, staffRoles), id === ticket?.creatorId);
+    const isCreator = id === ticket?.creatorId;
+    const verdict = await staffVerdict(guild, id, staffRoles);
+    if (unverified(verdict, isCreator)) { failed = true; continue; }
+    const change = closeVerdictToChange(verdict, isCreator);
     if (!change || change.ViewChannel !== false) continue; // в нишка: или вътре, или вън
     await Promise.resolve().then(() => tm.remove(id))
       .catch((e) => { failed = true; console.warn(`[ticket:close] thread member ${id}: ${e?.message}`); });
@@ -385,12 +405,15 @@ export async function reopenTicketChannel(channel, panel, ticket) {
     await channel.setParent(openCategory, { lockPermissions: false }).catch(() => warnings.push("category"));
   }
   // 3.12: създателят и всеки скрит при затваряне потребител виждат и пишат пак.
+  // Затварянето отказва ЗАЕДНО „вижда“ и „пише“; запис само с „вижда“ е ръчно скриване
+  // от администратор и не се връща (ревю на 3.12).
   const po = channel?.permissionOverwrites;
   if (po?.edit) {
     const botId = channel.client?.user?.id || null;
     const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
+    const hiddenOnClose = (ow) => !!ow.deny?.has?.(PermissionFlagsBits.ViewChannel) && !!ow.deny?.has?.(PermissionFlagsBits.SendMessages);
     for (const [id, ow] of po.cache ?? []) {
-      if (ow?.type === OverwriteType.Member && id !== botId && ow.deny?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
+      if (ow?.type === OverwriteType.Member && id !== botId && hiddenOnClose(ow)) ids.add(id);
     }
     for (const id of ids) {
       await po.edit(id, { ViewChannel: true, SendMessages: true }, MEMBER_OVERWRITE).catch(() => warnings.push("permissions"));

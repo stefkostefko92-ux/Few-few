@@ -19,6 +19,7 @@ import { SUCCESS, DANGER } from "./colors.js";
 
 import { sessionStore } from "./sessionStore.js";
 import { t, resolveLang } from "../i18n/index.js";
+import { checkAccessGate, formGateSettings, hasAccessGate } from "./accessGate.js";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -550,11 +551,26 @@ export async function openTicketFromForm(client, session, ctx) {
 
 // ─── Application submission ───────────────────────────────────────────────────
 
+/** Текстът на отказа от вратата на формата или null. Без член (напуснал) → отказ. */
+async function applicationGateDenial(client, session) {
+  const settings = formGateSettings(session.form);
+  if (!hasAccessGate(settings)) return null;
+  const guild = client.guilds?.cache?.get(session.guildId)
+    || await client.guilds?.fetch?.(session.guildId).catch(() => null);
+  const member = guild ? await guild.members.fetch(session.userId).catch(() => null) : null;
+  const gate = checkAccessGate({ member, settings, lang: session.lang || "en" });
+  return gate.allowed ? null : gate.message;
+}
+
 /**
  * @returns {Promise<{ok:true}|{ok:false, code?:string, remainingSeconds?:number}>}
  *   Отказът се ВРЪЩА, за да може викащият да каже на човека какво е станало.
  */
 async function handleApplicationSubmission(client, session) {
+  // 3.12 (ревю): вратата пак при подаване — член, получил забранена роля по време на
+  // DM сесията (до 15 мин), не подава. Членът се взима само ако формата има врата.
+  const denied = await applicationGateDenial(client, session);
+  if (denied) return { ok: false, code: "ACCESS_DENIED", error: denied };
   try {
     // Step 1: Create the application record first to get its real DB ID.
     // We pass null for reviewMessageId — we'll update it after posting the embed.

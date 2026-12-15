@@ -309,7 +309,7 @@ describe("З4 — затваряне на нишка", () => {
 describe("З6 — отваряне наново", () => {
   it("канал: създателят и скритите потребители виждат и пишат пак; ролите и ботът не се пипат", async () => {
     const ch = overwritesChannel([]);
-    const deny = (id) => ({ id, type: 1, deny: { has: (f) => f === "ViewChannel" || f === 1024n } });
+    const deny = (id) => ({ id, type: 1, deny: { has: (f) => f === 1024n || f === 2048n } }); // затварянето: „вижда“ + „пише“
     ch.permissionOverwrites.cache = new Map([
       [USER, deny(USER)],
       [OTHER, deny(OTHER)],
@@ -361,5 +361,186 @@ describe("Дневник — името на канала вместо <#id>", (
     const sent = [];
     await logTicketEvent(logGuild(sent), "log1", "CLOSE", { ticketNumber: 5, channel: null, user: { id: USER } });
     expect(sent[0].embeds[0].title).toBe("🔒 Ticket close - #0005");
+  });
+});
+
+// ─── Ревю на 3.12 (Кодаджията, Дискорджията) — регресии ─────────────────────
+const { submitFormAnswers, rejectionText } = await import("../utils/formSession.js");
+
+describe("В1б — без член вратата не пуска", () => {
+  it("зададена врата и липсващ член → отказ; без врата → минава", () => {
+    expect(checkAccessGate({ member: null, settings: { blockedRoleIds: [BAN] }, lang: "en" }).allowed).toBe(false);
+    expect(checkAccessGate({ member: undefined, settings: { requireVerifiedRoleIds: [NEED] }, lang: "en" }).allowed).toBe(false);
+    expect(checkAccessGate({ member: null, settings: {}, lang: "en" }).allowed).toBe(true);
+  });
+});
+
+describe("В7 — контекстното меню „Create ticket from message“", () => {
+  const ctxInteraction = (roleIds) => ({
+    id: `ctx${Math.random()}`, guildId: GUILD, channelId: "c1", locale: "en",
+    user: { id: `u${Math.random()}`, username: "bob", tag: "bob", createDM: vi.fn(async () => { throw new Error("no dm"); }) },
+    member: memberWith(roleIds),
+    guild: { id: GUILD, name: "G", memberCount: 5, roles: { cache: new Map() }, channels: { create: vi.fn(), cache: new Map() } },
+    client: {},
+    targetMessage: { author: { tag: "eve" }, content: "помощ" },
+    deferReply: vi.fn(async () => {}), editReply: vi.fn(async () => {}), reply: vi.fn(async () => {}),
+  });
+  const mockPanels = (summaries, panelsById) => get.mockImplementation(async (url) => {
+    const u = String(url);
+    if (u.endsWith("/panels")) return { data: summaries };
+    const m = u.match(/\/bot\/panel\/([^/?]+)/);
+    if (m) {
+      if (panelsById[m[1]]) return { data: panelsById[m[1]] };
+      throw Object.assign(new Error("Not found"), { response: { status: 404, data: { error: "Panel not found" } } });
+    }
+    return { data: { blacklisted: false, allowed: true } };
+  });
+  const ticketCreated = () => post.mock.calls.find(([u]) => u === "/bot/ticket/create");
+
+  it("един панел само с форма + забранена роля → отказ, без тикет и без DM", async () => {
+    mockPanels([{ id: "pc1", name: "Поддръжка" }], { pc1: panelWithForm("pc1", { blockedRoleIds: [BAN] }) });
+    const i = ctxInteraction([BAN]);
+    await ic.handleCreateTicketFromMessageContextMenu(i);
+    expect(said(i)).toContain(FORBIDDEN_EN.slice(2, 30));
+    expect(ticketCreated()).toBeUndefined();
+    expect(i.guild.channels.create).not.toHaveBeenCalled();
+    expect(i.user.createDM).not.toHaveBeenCalled();
+  });
+  it("позволен член → формата (DM сесия), не тикет без отговорите", async () => {
+    mockPanels([{ id: "pc2", name: "Поддръжка" }], { pc2: panelWithForm("pc2", { blockedRoleIds: [BAN] }) });
+    const i = ctxInteraction([NEED]);
+    await ic.handleCreateTicketFromMessageContextMenu(i);
+    expect(said(i)).toContain(t("form.dmCheck", "en").slice(2, 20));
+    expect(ticketCreated()).toBeUndefined();
+    expect(i.guild.channels.create).not.toHaveBeenCalled();
+  });
+  it("панел с две различни форми → към бутона на панела", async () => {
+    const p = panelWithForm("pc3", {});
+    p.buttons.push({ id: "b2", formId: "f2", form: { id: "f2", name: "Other", isApplication: false, questions, ticketSettings: {} } });
+    mockPanels([{ id: "pc3", name: "Поддръжка" }], { pc3: p });
+    const i = ctxInteraction([]);
+    await ic.handleCreateTicketFromMessageContextMenu(i);
+    expect(said(i)).toContain(t("tkt.useButtonForForm", "en").slice(2, 30));
+    expect(ticketCreated()).toBeUndefined();
+  });
+  it("грешка при зареждане на панела → отказ, не тикет по обобщението без бутоните", async () => {
+    mockPanels([{ id: "pc4", name: "Поддръжка" }], {});
+    const i = ctxInteraction([]);
+    await ic.handleCreateTicketFromMessageContextMenu(i);
+    expect(ticketCreated()).toBeUndefined();
+    expect(i.guild.channels.create).not.toHaveBeenCalled();
+  });
+  it("избор на панел (сървър с няколко панела) → същата врата", async () => {
+    mockPanels([{ id: "pc5", name: "A" }, { id: "pc6", name: "B" }], { pc5: panelWithForm("pc5", { blockedRoleIds: [BAN] }) });
+    const first = ctxInteraction([BAN]);
+    await ic.handleCreateTicketFromMessageContextMenu(first);
+    const pick = componentInteraction(`ctxticket_panel:${first.id}`, [BAN], {
+      isButton: () => false, isStringSelectMenu: () => true, values: ["pc5"],
+      deferUpdate: vi.fn(async () => {}), update: vi.fn(async () => {}),
+      guild: first.guild,
+    });
+    await handler.execute(pick);
+    expect(said(pick)).toContain(FORBIDDEN_EN.slice(2, 30));
+    expect(ticketCreated()).toBeUndefined();
+    expect(first.guild.channels.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("В8 — кандидатура: вратата пак при подаване", () => {
+  const appSession = (ticketSettings) => ({
+    form: { id: "f9", name: "Staff application", isApplication: true, ticketSettings },
+    panel: { id: null }, questions, answers: { q1: "a" }, userId: USER, guildId: GUILD, lang: "en",
+  });
+  const appClient = (member) => {
+    const guild = { id: GUILD, members: { cache: new Map(), fetch: vi.fn(async () => member) }, channels: { fetch: vi.fn(async () => null) } };
+    return { guild, client: { guilds: { cache: new Map([[GUILD, guild]]) }, users: { fetch: vi.fn(async () => ({ id: USER })) } } };
+  };
+  it("получил забранена роля по време на DM сесията → не се подава, причината стига до човека", async () => {
+    const { client } = appClient(memberWith([BAN]));
+    const r = await submitFormAnswers(client, appSession({ blockedRoleIds: [BAN] }));
+    expect(r.ok).toBe(false);
+    expect(rejectionText(r, "en")).toContain(FORBIDDEN_EN.slice(2, 30));
+    expect(post.mock.calls.find(([u]) => u === "/bot/application/submit")).toBeUndefined();
+  });
+  it("напуснал сървъра (няма член) при зададена врата → не се подава", async () => {
+    const { client, guild } = appClient(null);
+    guild.members.fetch.mockRejectedValue(Object.assign(new Error("Unknown Member"), { code: 10007 }));
+    const r = await submitFormAnswers(client, appSession({ requireVerifiedRoleIds: [NEED] }));
+    expect(r.ok).toBe(false);
+    expect(post.mock.calls.find(([u]) => u === "/bot/application/submit")).toBeUndefined();
+  });
+  it("без врата → без излишно взимане на члена; подаването тръгва", async () => {
+    const { client, guild } = appClient(memberWith([]));
+    post.mockResolvedValue({ data: { id: "a1" } });
+    get.mockResolvedValue({ data: {} });
+    await submitFormAnswers(client, appSession({}));
+    expect(guild.members.fetch).not.toHaveBeenCalled();
+    expect(post.mock.calls.find(([u]) => u === "/bot/application/submit")).toBeDefined();
+  });
+});
+
+describe("З7 — затваряне: дупките от ревюто", () => {
+  const ticket = { id: "t1", number: 1, creatorId: USER, channelId: "ch1" };
+
+  it("нишка, вече архивирана → разархивира се ПРЕДИ махането на членовете", async () => {
+    const order = [];
+    const th = {
+      id: "th2", guildId: GUILD, isThread: () => true, archived: true,
+      members: {
+        add: vi.fn(),
+        fetch: vi.fn(async () => new Map([[USER, { id: USER }], [STAFF, { id: STAFF }]])),
+        remove: vi.fn(async (id) => { order.push(`remove:${id}`); }),
+      },
+      messages: { fetch: vi.fn(async () => new Map()) },
+      send: vi.fn(async () => { order.push("send"); return {}; }),
+      setLocked: vi.fn(async () => { order.push("lock"); }),
+      setArchived: vi.fn(async (v) => { order.push(`archived:${v}`); th.archived = v; }),
+    };
+    await finalizeTicketClose(closeClient, { guild: closeGuild(membersFixture()), channel: th, ticket, panel: staffPanel, lang: "en" });
+    expect(order.indexOf("archived:false")).toBeGreaterThan(-1);
+    expect(order.indexOf("archived:false")).toBeLessThan(order.indexOf(`remove:${USER}`));
+  });
+
+  it("временна грешка за добавен потребител → не се пипа, но екипът получава предупреждение", async () => {
+    const ch = overwritesChannel([[USER, 1], [OTHER, 1]]);
+    const g = closeGuild({ [USER]: memberWith([]) });
+    g.members.fetch = vi.fn(async (id) => { if (id === USER) return memberWith([]); throw Object.assign(new Error("Service Unavailable"), { status: 503 }); });
+    const r = await finalizeTicketClose(closeClient, { guild: g, channel: ch, ticket, panel: staffPanel, lang: "en" });
+    expect(ch.permissionOverwrites.edit.mock.calls.map(([id]) => id)).not.toContain(OTHER);
+    expect(r.warnings).toContain("permissions");
+  });
+
+  it("нишка без списък на членовете → поне създателят, с предупреждение", async () => {
+    const th = {
+      id: "th3", guildId: GUILD, isThread: () => true,
+      members: { add: vi.fn(), fetch: vi.fn(async () => { throw new Error("Missing Access"); }), remove: vi.fn(async () => {}) },
+      messages: { fetch: vi.fn(async () => new Map()) },
+      send: vi.fn(async () => ({})), setLocked: vi.fn(async () => {}), setArchived: vi.fn(async () => {}),
+    };
+    const r = await finalizeTicketClose(closeClient, { guild: closeGuild(membersFixture()), channel: th, ticket, panel: staffPanel, lang: "en" });
+    expect(th.members.remove.mock.calls.map(([id]) => id)).toEqual([USER]);
+    expect(r.warnings).toContain("permissions");
+  });
+
+  it("частичен член в кеша (без роли) → взима се наново; служителят не се скрива", async () => {
+    const ch = overwritesChannel([[USER, 1], [STAFF, 1]]);
+    const g = closeGuild(membersFixture());
+    g.members.cache.set(STAFF, { partial: true, roles: { cache: new Map() }, permissions: { has: () => false } });
+    g.members.fetch = vi.fn(async (id) => (id === STAFF ? memberWith([SUPPORT]) : membersFixture()[id]));
+    await finalizeTicketClose(closeClient, { guild: g, channel: ch, ticket, panel: staffPanel, lang: "en" });
+    expect(ch.permissionOverwrites.edit.mock.calls.map(([id]) => id)).not.toContain(STAFF);
+  });
+});
+
+describe("З6б — отваряне наново не връща ръчно скрити", () => {
+  it("връщат се създателят и скритите от затварянето (без „вижда“ и „пише“); ръчно скритият (само „вижда“) — не", async () => {
+    const ch = overwritesChannel([]);
+    const both = (id) => ({ id, type: 1, deny: { has: (f) => f === 1024n || f === 2048n } });
+    const viewOnly = (id) => ({ id, type: 1, deny: { has: (f) => f === 1024n } });
+    ch.permissionOverwrites.cache = new Map([[USER, viewOnly(USER)], [OTHER, both(OTHER)], [GONE, viewOnly(GONE)]]);
+    ch.client = { user: { id: BOT } };
+    await reopenTicketChannel(ch, staffPanel, { id: "t1", creatorId: USER });
+    const restored = ch.permissionOverwrites.edit.mock.calls.filter(([, o]) => o.ViewChannel === true).map(([id]) => id).sort();
+    expect(restored).toEqual([USER, OTHER].sort());
   });
 });

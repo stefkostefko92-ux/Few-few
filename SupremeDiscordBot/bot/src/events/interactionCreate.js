@@ -550,7 +550,15 @@ export async function handleCreateTicketFromMessageContextMenu(interaction) {
   const quotedMessage = `**${target.author?.tag || "Unknown user"}**: ${target.content || "*[no text content]*"}`;
 
   if (panels.length === 1) {
-    const panel = await getPanel(panels[0].id, { serverId: interaction.guildId }).catch(() => panels[0]);
+    // 3.12 (ревю): без резервен вариант „обобщението“ — то е без бутоните и формите,
+    // т.е. без вратата на формата (fail-open). Грешка → отказ.
+    let panel;
+    try {
+      panel = await getPanel(panels[0].id, { serverId: interaction.guildId });
+    } catch (err) {
+      return interaction.editReply(friendlyError(err, interaction, "Panel not found."));
+    }
+    if (await routeFormOnlyPanel(interaction, panel)) return;
     return createTicketFromPanel(interaction, panel, null, { quotedMessage });
   }
 
@@ -586,7 +594,12 @@ export async function handleOpenTicketForUserContextMenu(interaction) {
   const onBehalfOf = interaction.targetUser;
 
   if (panels.length === 1) {
-    const panel = await getPanel(panels[0].id, { serverId: interaction.guildId }).catch(() => panels[0]);
+    let panel;
+    try {
+      panel = await getPanel(panels[0].id, { serverId: interaction.guildId });
+    } catch (err) {
+      return interaction.editReply(friendlyError(err, interaction, "Panel not found."));
+    }
     return createTicketFromPanel(interaction, panel, null, { onBehalfOf });
   }
 
@@ -621,7 +634,35 @@ async function handleCtxTicketPanelSelect(interaction) {
     return createTicketFromPanel(interaction, panel, null, { onBehalfOf });
   }
 
+  if (await routeFormOnlyPanel(interaction, panel)) return;
   return createTicketFromPanel(interaction, panel, null, { quotedMessage: pending.quotedMessage });
+}
+
+/**
+ * Панел, на който ВСЕКИ бутон е с форма (входове без бутон: /new и контекстното меню).
+ * Тикет без отговорите би заобиколил формата и вратата ѝ — настройките на тикета от
+ * v60 живеят във формата, а вратата на самия панел е празна (ревю на 3.12).
+ * Една форма → вратата на формата + DM сесията, както при бутона; няколко → към бутона.
+ * Викащият вече е отговорил с defer. @returns {Promise<boolean>} true = обработено тук.
+ */
+export async function routeFormOnlyPanel(interaction, panel) {
+  const buttons = panel?.buttons || [];
+  if (!buttons.length || !buttons.every((b) => b.formId && b.form)) return false;
+  const lang = await resolveLang(interaction);
+  const forms = [...new Map(buttons.map((b) => [b.form.id, b.form])).values()];
+  if (forms.length !== 1) {
+    await interaction.editReply(t("tkt.useButtonForForm", lang));
+    return true;
+  }
+  const effective = effectivePanelForForm(panel, forms[0]);
+  const gate = checkVerificationGate(interaction, effective);
+  if (!gate.allowed) {
+    await interaction.editReply({ content: gate.message });
+    return true;
+  }
+  await interaction.editReply(t("form.dmCheck", lang));
+  await runFormSession(interaction, forms[0], effective);
+  return true;
 }
 
 // Message context menu: "Reply with tag" — staff-only. Posts a saved canned
