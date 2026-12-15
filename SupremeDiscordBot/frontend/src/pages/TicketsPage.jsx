@@ -10,6 +10,7 @@ import EmptyState from "../components/EmptyState";
 import { useToast } from "../contexts/ToastContext";
 import TicketManageDialog from "../components/tickets/TicketManageDialog";
 import { useT } from "../contexts/I18nContext";
+import HelpTip from "../components/HelpTip";
 
 // Статусът — точка + ДУМА в хапче (концепцията, 10.10.2026), никога само цвят.
 const STATUS_STYLE = {
@@ -452,7 +453,7 @@ export default function TicketsPage() {
       {/* Reply Modal — same pattern as the close modal (closingId/closeReason) */}
       <Modal open={!!replyingId} onClose={() => setReplyingId(null)} title={t("tickets.reply")} maxWidth="max-w-md">
         <label className="block mb-1">
-          <span className="cs-label">{t("common.reply")}</span>
+          <span className="cs-label">{t("common.reply")}<HelpTip k="help.tickets.reply" /></span>
           <textarea
             className="cs-input min-h-[110px] resize-y"
             placeholder={t("tickets.replyPlaceholder")}
@@ -478,7 +479,7 @@ export default function TicketsPage() {
       {/* Close Ticket Modal */}
       <Modal open={!!closingId} onClose={() => setClosingId(null)} title={t("tickets.close")} maxWidth="max-w-md">
         <label className="block mb-4">
-          <span className="cs-label">{t("ui.closeReasonOpt")}</span>
+          <span className="cs-label">{t("ui.closeReasonOpt")}<HelpTip k="help.tickets.closeReason" /></span>
           <input
             className="cs-input"
             placeholder={t("ui.ph.closeReason")}

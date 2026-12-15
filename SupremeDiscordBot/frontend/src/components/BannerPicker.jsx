@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useT } from "../contexts/I18nContext.jsx";
 import { SITE } from "./Seo.jsx";
+import HelpTip from "./HelpTip";
 
 export const BANNER_IDS = ["reactor", "armor", "shield", "gold"];
 
@@ -39,8 +40,7 @@ export default function BannerPicker({ value, onChange, idPrefix = "banner" }) {
   ];
   return (
     <fieldset>
-      <legend className="cs-label">{t("banner.label")}</legend>
-      <p className="text-xs text-cs-dim mb-2">{t("banner.hint")}</p>
+      <legend className="cs-label">{t("banner.label")}<HelpTip k="help.panels.banner" /></legend>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {options.map((o) => {
           const checked = current === o.id;

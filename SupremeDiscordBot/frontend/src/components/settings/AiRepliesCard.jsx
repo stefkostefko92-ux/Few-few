@@ -7,6 +7,7 @@ import { Zap } from "../icons";
 import SettingsCard, { SaveBar, SettingsSkeleton } from "./SettingsCard";
 import { useServerSettings } from "../../hooks/useServerSettings";
 import { useT } from "../../contexts/I18nContext";
+import HelpTip from "../HelpTip";
 
 const PROMPT_MAX = 1000;
 
@@ -20,7 +21,7 @@ export default function AiRepliesCard({ form, set, isPremium }) {
       description={t("settings.ai.desc")}
       lockedLabel={isPremium ? null : t("verify.premiumOnly")}
     >
-      <label className="flex items-center gap-3 cursor-pointer">
+      <label className="flex flex-wrap items-center gap-3 cursor-pointer">
         <input
           type="checkbox"
           className="w-4 h-4 rounded accent-discord-500"
@@ -29,12 +30,12 @@ export default function AiRepliesCard({ form, set, isPremium }) {
           disabled={!isPremium}
           tabIndex={isPremium ? undefined : -1}
         />
-        <span className="text-sm text-cs-text">{t("settings.ai.toggle")}</span>
+        <span className="flex-1 min-w-0 text-sm text-cs-text">{t("settings.ai.toggle")}<HelpTip k="help.ai.toggle" /></span>
       </label>
 
       {form.aiRepliesEnabled && (
         <label className="block">
-          <span className="cs-label">{t("ui.customSystemPrompt")}</span>
+          <span className="cs-label">{t("ui.customSystemPrompt")}<HelpTip k="help.ai.prompt" /></span>
           <textarea
             className="cs-input text-sm"
             rows={4}

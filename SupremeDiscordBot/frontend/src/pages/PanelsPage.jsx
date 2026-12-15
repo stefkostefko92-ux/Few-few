@@ -14,6 +14,7 @@ import EmojiPicker from "../components/EmojiPicker";
 import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
+import HelpTip from "../components/HelpTip";
 
 // Discord таван: 25 опции в падащо меню, 25 бутона (5 реда × 5). Ботът вече
 // реди бутоните по редове (utils/embed.js), а backend-ът валидира същото число
@@ -272,9 +273,9 @@ export default function PanelsPage() {
           {panels.length >= 2 && (
             <div className="cs-card border-cs-cyan/30">
               <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <LayoutIcon className="w-4 h-4 text-cs-cyan" aria-hidden="true" />
-                  <span className="font-semibold text-cs-text">{t("panels.group.title")}</span>
+                  <span className="font-semibold text-cs-text">{t("panels.group.title")}<HelpTip k="help.panels.group" /></span>
                 </div>
                 <button
                   type="button"
@@ -284,7 +285,6 @@ export default function PanelsPage() {
                   {groupMode ? t("common.cancel") : t("panels.group.start")}
                 </button>
               </div>
-              <p className="text-xs text-cs-dim">{t("panels.group.hint")}</p>
 
               {groupMode && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -303,6 +303,7 @@ export default function PanelsPage() {
                     <option value="BUTTONS">{t("panels.group.style.buttons")}</option>
                     <option value="STACK">{t("panels.group.style.stack")}</option>
                   </select>
+                  <HelpTip k="help.panels.groupStyle" />
                   <span className="text-xs text-cs-muted tabular-nums">
                     {t("panels.group.selected", { n: groupIds.length })}
                   </span>
@@ -323,7 +324,7 @@ export default function PanelsPage() {
           {panels.map((panel) => (
             <div key={panel.id} className={`cs-card ${groupMode && groupIds.includes(panel.id) ? "border-cs-cyan" : ""}`}>
               {groupMode && (
-                <label className="flex items-center gap-2 mb-2 text-sm text-cs-text cursor-pointer">
+                <label className="flex flex-wrap items-center gap-2 mb-2 text-sm text-cs-text cursor-pointer">
                   <input
                     type="checkbox"
                     className="accent-cs-cyan"
@@ -331,7 +332,7 @@ export default function PanelsPage() {
                     onChange={() => setGroupIds((ids) =>
                       ids.includes(panel.id) ? ids.filter((x) => x !== panel.id) : [...ids, panel.id])}
                   />
-                  {t("panels.group.include")}
+                  <span className="flex-1 min-w-0">{t("panels.group.include")}<HelpTip k="help.panels.groupInclude" /></span>
                   {groupIds.includes(panel.id) && (
                     <span className="text-xs text-cs-cyan tabular-nums">#{groupIds.indexOf(panel.id) + 1}</span>
                   )}
@@ -370,6 +371,7 @@ export default function PanelsPage() {
                     >
                       <Send className="w-3 h-3" aria-hidden="true" /> {t("common.postToChannel")}
                     </button>
+                    <HelpTip k="help.panels.post" />
                   </div>
 
                   <button
@@ -430,27 +432,27 @@ export default function PanelsPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="cs-label">{t("ui.internalNameReq")}</span>
+                  <span className="cs-label">{t("ui.internalNameReq")}<HelpTip k="help.panels.name" /></span>
                   <input className="cs-input" required maxLength={50} value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                     placeholder={t("panels.ph.supportPanel")} />
                 </label>
                 <label className="block">
-                  <span className="cs-label">{t("panels.embedColor")}</span>
+                  <span className="cs-label">{t("panels.embedColor")}<HelpTip k="help.panels.color" /></span>
                   <input type="color" className="cs-input h-10 cursor-pointer" value={form.color}
                     onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} />
                 </label>
               </div>
 
               <label className="block">
-                <span className="cs-label">{t("ui.embedTitleReq")}</span>
+                <span className="cs-label">{t("ui.embedTitleReq")}<HelpTip k="help.panels.title" /></span>
                 <input className="cs-input" required value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder={t("panels.ph.title")} />
               </label>
 
               <label className="block">
-                <span className="cs-label">{t("panels.embedDescription")}</span>
+                <span className="cs-label">{t("panels.embedDescription")}<HelpTip k="help.panels.description" /></span>
                 <textarea className="cs-input" rows={2} value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   placeholder={t("panels.ph.clickButton")} />
@@ -472,27 +474,22 @@ export default function PanelsPage() {
                     никой не го намираше. Той диктува и тавана: Discord дава 25
                     опции в падащо меню и 25 бутона (5 реда × 5). */}
                 <label className="block mb-3">
-                  <span className="cs-label">{t("panels.displayStyle")}</span>
+                  <span className="cs-label">{t("panels.displayStyle")}<HelpTip k="help.panels.displayStyle" /></span>
                   <select className="cs-select" value={form.buttonStyle}
                     onChange={(e) => setForm((f) => ({ ...f, buttonStyle: e.target.value }))}>
                     <option value="BUTTON">{t("panels.style.buttons")}</option>
                     <option value="DROPDOWN">{t("panels.style.dropdown")}</option>
                     <option value="THREAD">{t("panels.style.threads")}</option>
                   </select>
-                  <p className="text-xs text-cs-dim mt-1">
-                    {form.buttonStyle === "DROPDOWN"
-                      ? t("panels.style.dropdownHint")
-                      : t("panels.style.buttonsHint")}
-                  </p>
                   {/* Ботът показва меню само при 2+ опции (bot/src/utils/embed.js). */}
                   {form.buttonStyle === "DROPDOWN" && form.buttons.length === 1 && (
                     <p className="text-xs text-cs-cyan mt-1">{t("panels.style.dropdownSingle")}</p>
                   )}
                 </label>
 
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between mb-2">
                   <span className="cs-label">
-                    {form.buttonStyle === "DROPDOWN" ? t("panels.options") : t("panels.buttonsLabel")} ({form.buttons.length}/{MAX_PANEL_BUTTONS})
+                    {form.buttonStyle === "DROPDOWN" ? t("panels.options") : t("panels.buttonsLabel")} ({form.buttons.length}/{MAX_PANEL_BUTTONS})<HelpTip k="help.panels.buttons" />
                   </span>
                   <button type="button" onClick={addButton}
                     disabled={form.buttons.length >= MAX_PANEL_BUTTONS}
@@ -537,8 +534,9 @@ export default function PanelsPage() {
                           {t("panels.emojiInvalid")}
                         </p>
                       )}
-                      <div className="flex gap-2 items-center">
+                      <div className="flex flex-wrap gap-2 items-center">
                         <label className="text-xs text-cs-muted whitespace-nowrap" htmlFor={`button-action-${i}`}>{t("panels.action")}</label>
+                        <HelpTip k="help.panels.action" />
                         <select
                           id={`button-action-${i}`}
                           className="cs-input py-1 text-sm flex-1"

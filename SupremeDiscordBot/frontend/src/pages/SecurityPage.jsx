@@ -16,6 +16,7 @@ import { useT } from "../contexts/I18nContext";
 import PageHeader from "../components/PageHeader";
 import { useToast } from "../contexts/ToastContext";
 import Modal from "../components/Modal";
+import HelpTip from "../components/HelpTip";
 
 function BackupCodes({ codes }) {
   const { t } = useT();
@@ -170,7 +171,7 @@ export default function SecurityPage() {
           <form onSubmit={(e) => { e.preventDefault(); enableMut.mutate(); }} className="space-y-3">
             <p className="font-semibold text-cs-text">{t("security.step2")}</p>
             <label className="block max-w-xs">
-              <span className="cs-label">{t("security.codeLabel")}</span>
+              <span className="cs-label">{t("security.codeLabel")}<HelpTip k="help.security.code" /></span>
               <input className="cs-input font-mono tracking-widest text-lg" value={code} onChange={(e) => setCode(e.target.value)}
                 inputMode="numeric" autoComplete="one-time-code" placeholder={t("security.codePh")} maxLength={8} />
             </label>
@@ -196,11 +197,10 @@ export default function SecurityPage() {
         <p className="text-sm text-cs-muted mb-4">{modal === "disable" ? t("security.disableBody") : t("security.regenerateBody")}</p>
         <form onSubmit={(e) => { e.preventDefault(); (modal === "disable" ? disableMut : regenMut).mutate(); }} className="space-y-3">
           <label className="block">
-            <span className="cs-label">{t("security.codeLabel")}</span>
+            <span className="cs-label">{t("security.codeLabel")}<HelpTip k="help.security.codeOrBackup" /></span>
             <input className="cs-input font-mono tracking-widest text-lg" value={modalCode} onChange={(e) => setModalCode(e.target.value)}
               inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder={t("security.codePh")} maxLength={16} />
           </label>
-          <p className="text-xs text-cs-dim">{t("security.useBackup")}</p>
           {modalError && <p role="alert" className="text-danger text-sm">{modalError}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setModal(null)} className="cs-btn-secondary">{t("common.cancel")}</button>
