@@ -81,6 +81,13 @@ print/, public/      print assets and static files
   any password change revokes every other session at once. `/admin/profil` — own email/password with the
   current password. Seed never creates a second ADMIN from `.env` once an admin exists
   (`prisma/admin-seed-core.ts`); `ADMIN_PASSWORD` is needed only for the very first admin.
+- **Празнична украса (сезон)**: `src/lib/season-core.ts` (чисто: прозорец 1.12–7.01 по софийско време,
+  режим `auto|on|off`, пожеланието за деня) + `season.ts` (SiteSetting `seasonal_theme`, `/admin/nastroyki`).
+  `layout.tsx` вика `connection()` — всяка страница се рисува при заявка, затова украсата изчезва сама след
+  7 януари без деплой; `<html data-season="christmas">`. Компоненти в `src/components/festive/`, стилове
+  `.xmas-*` в `globals.css` (без SVG; 3D топките са растер от `scripts/brand/gen-festive.js`). Снегът не
+  тръгва при `prefers-reduced-motion`; „Без движение“ в лентата за четене (клас `still`, WCAG 2.2.2);
+  при висок контраст и печат украсата я няма. Тестове: `season.test.ts`.
 - **React #418 patch:** `npm run build`/`dev` first run `scripts/patch-react-replay.mjs`
   (React 19.3 hydration-replay fix inserted into Next's bundled react-dom; fails the build
   if the spot is missing). Remove it once Next ships React ≥ 19.3.
