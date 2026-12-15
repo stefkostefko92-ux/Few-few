@@ -1238,3 +1238,11 @@
 {"t":"handoff","ts":"2026-12-14T15:47:02.927Z","id":"r267561cb","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"ed75d056"}
 {"t":"handoff","ts":"2026-12-14T15:51:40.007Z","id":"r267561cb","from":"diskordjiyata","to":"човек","status":"има бележки","run":"1ae5adbc"}
 {"t":"handoff","ts":"2026-12-14T16:08:03.121Z","id":"r267561cb","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"dea1c303"}
+{"t":"start","ts":"2026-12-11T06:39:11.367Z","id":"r6f452df8","flow":"авто","lead":"mobildjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-11T06:39:11.367Z","id":"r6f452df8","from":"mobildjiyata","to":"kodadjiyata","status":"има бележки","run":"514bb618"}
+{"t":"start","ts":"2026-12-11T06:43:48.586Z","id":"r99811be2","flow":"авто","lead":"strazhata","auto":true}
+{"t":"handoff","ts":"2026-12-11T06:43:48.586Z","id":"r99811be2","from":"strazhata","to":"kodadjiyata","status":"блокер. Докладът е доставен като чернова. По `model-na-zaplahite` (стъпка 6, предпазител 5) трите допускания (a)–(c) трябва да ги потвърди човек, преди докладът да стане окончателен.","run":"b1c37240"}
+{"t":"start","ts":"2026-12-11T06:48:46.338Z","id":"r4f3f4829","flow":"авто","lead":"asansyorchika","auto":true}
+{"t":"handoff","ts":"2026-12-11T06:48:46.338Z","id":"r4f3f4829","from":"asansyorchika","to":"оркестратор","status":"има бележки","run":"3b74a216"}
+{"t":"start","ts":"2026-12-11T08:00:09.197Z","id":"r412e0b4d","flow":"авто","lead":"ai-djiyata","auto":true}
+{"t":"handoff","ts":"2026-12-11T08:00:09.197Z","id":"r412e0b4d","from":"ai-djiyata","to":"друг","status":"има бележки","run":"c7a39937","toRaw":"главната сесия"}

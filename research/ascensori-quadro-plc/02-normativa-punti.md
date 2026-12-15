@@ -7,6 +7,11 @@ _Data: 2026-10-07 · Fonte: base privata `norme-ascensori` (clonata in sessione;
 tabella o figura delle norme. Per il contenuto leggere la nota indicata. Il giudizio di conformità è del progettista,
 dell'installatore (che firma la dichiarazione) e dell'organismo di verifica.
 
+> **Correzioni 2026-12-11** (da [`10-permessi-e-conformita.md`](10-permessi-e-conformita.md) §A): la verifica del
+> rallentamento ai piani estremi (81-20 5.12.1.3, SIL 3) serve **solo con ammortizzatori a corsa ridotta** (5.8.2.2.2,
+> v > 2,5 m/s); il DPR 162/1999 vigente colloca la sostituzione del quadro all'art. 2 c. 1 **lett. cc) n. 5**; EN ISO 8100-1/-2
+> non risultano ancora citate in GUUE (P). Remoto, inverter e percorso autorizzativo sono integrati in 10 §A.
+
 ## 0. Quale norma vale (ottobre 2026)
 
 | Caso | Riferimento | Nota |
