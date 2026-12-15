@@ -13890,7 +13890,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 232
+        "lessons": 235
       },
       "evolution": [
         {
@@ -14246,9 +14246,20 @@
           "date": "2026-12-15",
           "event": "v22.9 — учене",
           "detail": "Научи: discord.js EmbedBuilder валидира при setTitle/setDescription и хвърля при заглавие >256… (+2 още)"
+        },
+        {
+          "version": "23.2.0",
+          "date": "2026-12-15",
+          "event": "v23.2 — учене",
+          "detail": "Научи: Remove Thread Member и Add Thread Member изискват нишката да НЕ е архивирана (грешка 50… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-15",
+          "type": "learning",
+          "summary": "Научи: „Remove Thread Member и Add Thread Member изискват нишката да НЕ е архивирана (грешка 50…\" (+2 още)"
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
