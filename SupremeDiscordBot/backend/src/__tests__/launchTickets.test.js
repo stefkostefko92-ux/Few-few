@@ -340,6 +340,30 @@ describe("Т14 — отговор от таблото", () => {
   });
 });
 
+// ─── Тестер 15.12.2026: отказ от бота ≠ „ботът е недостъпен“ ─────────────────
+describe("отговор от таблото — честна причина при провал", () => {
+  const open = { id: "t1", status: "OPEN", channelId: "c1", number: 1, firstResponseAt: null };
+  it("ботът отказва → 502 с причината му, без „unreachable“, нищо не се записва", async () => {
+    const { sendTicketReply } = await import("../services/botNotifier.js");
+    sendTicketReply.mockResolvedValueOnce({ ok: false, reason: "Discord refused the message: Missing Permissions" });
+    prismaMock.ticket.findFirst.mockResolvedValue(open);
+    prismaMock.ticketMessage.create.mockClear();
+    const res = await request(app()).post(`/api/tickets/${GUILD}/t1/reply`).send({ content: "здравей" });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toMatch(/Missing Permissions/);
+    expect(res.body.error).not.toMatch(/unreachable/i);
+    expect(prismaMock.ticketMessage.create).not.toHaveBeenCalled();
+  });
+  it("ботът не отговаря → 502 „unreachable“", async () => {
+    const { sendTicketReply } = await import("../services/botNotifier.js");
+    sendTicketReply.mockResolvedValueOnce(null);
+    prismaMock.ticket.findFirst.mockResolvedValue(open);
+    const res = await request(app()).post(`/api/tickets/${GUILD}/t1/reply`).send({ content: "здравей" });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toMatch(/unreachable/i);
+  });
+});
+
 // ─── Т16: стабилни ID на бутоните ────────────────────────────────────────────
 describe("Т16 — редакция на панел пази ID-тата на бутоните", () => {
   const existing = [{ id: "b1", label: "Support" }, { id: "b2", label: "Billing" }];

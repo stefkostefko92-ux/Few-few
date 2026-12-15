@@ -533,6 +533,7 @@ app.post("/internal/ticket-reply", async (req, res) => {
     }
 
     const pad = number != null ? `#${String(number).padStart(4, "0")}` : ticketId ? `· ${ticketId.slice(-8)}` : "";
+    let sendError = null;
     const sent = await channel
       .send({
         embeds: [{
@@ -548,10 +549,18 @@ app.post("/internal/ticket-reply", async (req, res) => {
       })
       .catch((err) => {
         console.error(`[ticket-reply] ${ticketId ?? channelId}: ${err?.code ?? "?"} ${err?.message ?? err}`);
+        sendError = err;
         return null;
       });
 
-    if (!sent) return res.status(502).json({ ok: false, reason: "Failed to send the reply to Discord" });
+    // Причината от Discord („Missing Permissions“, „Missing Access“) стига до
+    // таблото — иначе човекът вижда „ботът е недостъпен“ и не знае какво да поправи.
+    if (!sent) {
+      return res.status(502).json({
+        ok: false,
+        reason: `Discord refused the message: ${String(sendError?.message || "unknown error").slice(0, 200)}`,
+      });
+    }
     res.json({ ok: true, messageId: sent.id });
   } catch (err) {
     res.status(502).json({ ok: false, reason: err.message });

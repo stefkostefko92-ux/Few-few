@@ -760,6 +760,10 @@ export default function PanelsPage() {
                       ? t("panels.style.dropdownHint")
                       : t("panels.style.buttonsHint")}
                   </p>
+                  {/* Ботът показва меню само при 2+ опции (bot/src/utils/embed.js). */}
+                  {form.buttonStyle === "DROPDOWN" && form.buttons.length === 1 && (
+                    <p className="text-xs text-cs-cyan mt-1">{t("panels.style.dropdownSingle")}</p>
+                  )}
                 </label>
 
                 <div className="flex items-center justify-between mb-2">

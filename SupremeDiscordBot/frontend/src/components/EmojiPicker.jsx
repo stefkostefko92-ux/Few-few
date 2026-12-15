@@ -54,10 +54,11 @@ export default function EmojiPicker({ onSelect, buttonLabel }) {
     const onDocClick = (e) => {
       if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     };
-    // capture + stopPropagation: Modal слуша Escape СЪЩО в capture фаза, а той
-    // е монтиран по-рано, значи щеше да спечели и да затвори ЦЕЛИЯ модал —
-    // потребителят губеше несъхранената форма само защото е искал да откаже
-    // избора на емоджи. Тук поглъщаме клавиша, докато picker-ът е отворен.
+    // capture + preventDefault: Escape затваря само избора. Модалът слуша в
+    // bubble фаза и пропуска поет клавиш (e.defaultPrevented). Докато и двамата
+    // бяха в capture на document, модалът — закачен по-рано — печелеше
+    // (stopPropagation не спира слушатели на СЪЩИЯ възел) и затваряше целия
+    // редактор с несъхранената форма (тестер, 15.12.2026).
     const onKey = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();

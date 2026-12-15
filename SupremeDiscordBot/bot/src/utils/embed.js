@@ -75,7 +75,9 @@ export function buildPanelMessage(panel) {
   const mode = (panel.buttonStyle || "BUTTON").toUpperCase();
 
   // ─── DROPDOWN mode ──────────────────────────────────────────────────────────
-  if (mode === "DROPDOWN" && (panel.buttons || []).length > 0) {
+  // Само при 2+ опции. Меню с един избор е излишна стъпка, а избраната опция не
+  // може да се избере пак (собственикът, 15.12.2026) — една опция става бутон.
+  if (mode === "DROPDOWN" && (panel.buttons || []).length > 1) {
     const select = new StringSelectMenuBuilder()
       .setCustomId(`panel_select:${panel.id}`)
       .setPlaceholder("Select a ticket type…")
@@ -214,7 +216,8 @@ function buildMergedPanelMessage(panels, mode) {
     SUCCESS: ButtonStyle.Success, DANGER: ButtonStyle.Danger,
   };
 
-  if (mode === "DROPDOWN") {
+  // Една опция общо → бутон (виж buildPanelMessage).
+  if (mode === "DROPDOWN" && entries.length > 1) {
     const fit = entries.slice(0, 25);
     for (const e of entries.slice(25)) {
       skipped.push({ id: e.panel.id, name: `${e.panel.name} → ${e.btn.label}`, reason: "options" });
