@@ -28,8 +28,12 @@ export async function logTicketEvent(guild, logChannelId, eventType, data) {
     TRANSCRIPT: "📜",
   };
 
+  // 3.12: името на канала като текст, не <#id>. Връзката става „#unknown“ щом каналът
+  // бъде изтрит, а дневникът трябва да се чете и после (заявка на собственика,
+  // пример: „Ticket other-testerinodriverino24 delete - #XXXX“).
+  const channelName = typeof channel?.name === "string" ? channel.name.replace(/[\r\n]+/g, " ").trim().slice(0, 100) : "";
+
   const lines = [
-    channel ? `**Channel**: ${channel}` : null,
     user ? `**User**: <@${user.id}>${user.username ? ` (${user.username})` : ""}` : null,
     actor && (!user || actor.id !== user.id) ? `**By**: <@${actor.id}>` : null,
     reason ? `**Reason**: ${reason}` : null,
@@ -38,8 +42,8 @@ export async function logTicketEvent(guild, logChannelId, eventType, data) {
 
   await logChannel.send({
     embeds: [{
-      title: `${icons[eventType] || "ℹ️"} Ticket ${eventType} · ${ticketTag}`,
-      description: lines,
+      title: `${icons[eventType] || "ℹ️"} Ticket ${channelName ? `${channelName} ` : ""}${String(eventType).toLowerCase()} - ${ticketTag}`.slice(0, 256),
+      description: lines || undefined, // празно описание Discord отхвърля
       color: color ?? BRAND,
       timestamp: new Date().toISOString(),
     }],

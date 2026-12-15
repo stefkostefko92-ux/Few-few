@@ -332,3 +332,34 @@ describe("З6 — отваряне наново", () => {
     expect(th.members.add).toHaveBeenCalledWith(USER);
   });
 });
+
+// ─── Дневникът на тикета: името на канала, не връзка (3.12.0) ───────────────
+// Собственикът (снимка „🔒 Ticket CLOSE · #0005 / Channel: # unknown“): „you have to put
+// the ticket channel name instead of tagging the channel … For example Ticket
+// other-testerinodriverino24 delete - #XXXX“.
+const { logTicketEvent } = await import("../utils/ticketLog.js");
+describe("Дневник — името на канала вместо <#id>", () => {
+  const logGuild = (sent) => ({ channels: { cache: new Map([["log1", { send: vi.fn(async (m) => { sent.push(m); }) }]]), fetch: vi.fn() } });
+  const deleted = { id: "555555555555555555", name: "other-testerinodriverino24", toString: () => "<#555555555555555555>" };
+
+  it("заглавието е „Ticket <име> <действие> - #номер“ и в текста няма връзка към канала", async () => {
+    const sent = [];
+    await logTicketEvent(logGuild(sent), "log1", "DELETE", { ticketNumber: 24, padding: 4, channel: deleted, actor: { id: STAFF } });
+    const e = sent[0].embeds[0];
+    expect(e.title).toBe("🗑️ Ticket other-testerinodriverino24 delete - #0024");
+    expect(JSON.stringify(e)).not.toContain("<#");
+  });
+  it("всички действия ползват името (OPEN, CLAIM, CLOSE, REOPEN)", async () => {
+    for (const ev of ["OPEN", "CLAIM", "CLOSE", "REOPEN"]) {
+      const sent = [];
+      await logTicketEvent(logGuild(sent), "log1", ev, { ticketNumber: 5, channel: deleted, user: { id: USER } });
+      expect(sent[0].embeds[0].title).toContain(`Ticket other-testerinodriverino24 ${ev.toLowerCase()} - #0005`);
+      expect(JSON.stringify(sent[0])).not.toContain("<#");
+    }
+  });
+  it("без канал (вече изтрит преди затварянето) → само номерът, без „unknown“", async () => {
+    const sent = [];
+    await logTicketEvent(logGuild(sent), "log1", "CLOSE", { ticketNumber: 5, channel: null, user: { id: USER } });
+    expect(sent[0].embeds[0].title).toBe("🔒 Ticket close - #0005");
+  });
+});
