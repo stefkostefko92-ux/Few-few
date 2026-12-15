@@ -63,6 +63,7 @@ export default {
   "verify.error": "❌ La vérification a échoué. Réessaie plus tard ou contacte l'équipe.",
   "verify.accountTooNewHere": "❌ Votre compte doit avoir au moins **{{days}} jours** pour vous vérifier ici.",
   "verify.gateBlocked": "❌ Vous devez d'abord vous vérifier. Rendez-vous dans le salon de vérification.",
+  "verify.gateForbidden": "❌ Vous ne pouvez pas utiliser ceci : l'un de vos rôles n'est pas autorisé ici.",
   "verify.panelNotFound": "❌ Panneau de vérification introuvable.",
   "verify.challengeExpired": "⏰ Le défi de vérification a expiré. Cliquez à nouveau sur Vérifier.",
   "verify.modalTitle": "Défi de vérification",

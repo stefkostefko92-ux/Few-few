@@ -11,6 +11,7 @@ import { AlertTriangle } from "./icons";
 import { PremiumBadge } from "./PremiumBadge";
 import { useT } from "../contexts/I18nContext";
 import HelpTip from "./HelpTip";
+import { gateRoleOverlap } from "./ticketSettings";
 
 const PING_MODES = ["SUPPORT", "CUSTOM", "NONE"];
 const csvIds = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -91,6 +92,8 @@ function VerifyGateSection({ value, set, t, open = false }) {
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.verifyGate")}</summary>
       <div className="pt-4 space-y-3">
         <RoleField label={t("ui.requiredRolesAll")} help="help.ticket.requiredRoles" multi value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
+        <RoleField label={t("ui.blockedRolesAny")} help="help.ticket.blockedRoles" multi value={value.blockedRoleIds} onChange={(v) => set({ blockedRoleIds: v })} requireAssignable={false} />
+        {gateRoleOverlap(value).length > 0 && <PingWarn>{t("panels.gate.overlap")}</PingWarn>}
         <label className="block">
           <span className="cs-label">{t("ui.customDeniedMsg")}<HelpTip k="help.ticket.deniedMessage" /></span>
           <textarea className="cs-textarea" rows={3} value={value.verificationDeniedMessage}

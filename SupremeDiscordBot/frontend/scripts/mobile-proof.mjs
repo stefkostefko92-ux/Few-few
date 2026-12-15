@@ -712,6 +712,52 @@ for (const view of [
     await page.keyboard.press("Escape");
   } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ („?“)`);
 
+  // ─── Забранени роли във вратата (3.12.0) ─────────────────────────────────
+  // Собственикът, 15.12.2026: „an option in every verification gate for forms and
+  // applications that forbid users to open tickets if they have certain role“. Тук:
+  // кандидатура → „Изискване за верификация“ → полето за забранени роли с „?“; една и
+  // съща роля и в двата списъка → жълто предупреждение; нищо не прелива на телефон.
+  await page.goto(`${base}/dashboard/${SID}/forms`, { waitUntil: "load" }).catch(() => {});
+  await page.waitForTimeout(900);
+  const newForm3 = page.getByRole("button", { name: new RegExp(`^${DICT["forms.new"]}$`) }).first();
+  if (await newForm3.count()) {
+    await newForm3.click();
+    await page.waitForTimeout(600);
+    const dialog = page.locator("[role=dialog]").first();
+    await dialog.locator('select:has(option[value="true"])').first().selectOption("true");
+    await page.waitForTimeout(300);
+    const gate = dialog.locator("details", { has: page.locator(`summary:has-text("${DICT["panels.sec.verifyGate"]}")`) }).first();
+    await gate.locator("summary").first().click();
+    await page.waitForTimeout(300);
+    const blockedLabel = gate.getByText(DICT["ui.blockedRolesAny"], { exact: false }).first();
+    note(await blockedLabel.isVisible().catch(() => false), `${view.tag}: кандидатурата има поле „${DICT["ui.blockedRolesAny"]}“`);
+    note(await gate.locator("[data-help]").count() >= 3, `${view.tag}: във вратата има „?“ и за забранените роли`);
+
+    const list = page.locator("[data-picker-list]");
+    const adds = gate.locator(`button:has-text("${ADD_ROLE}")`);
+    const pickFirst = async (n) => {
+      await adds.nth(n).scrollIntoViewIfNeeded();
+      await adds.nth(n).click();
+      await page.waitForTimeout(300);
+      await list.first().locator("[role=option] button:not([disabled])").first().click().catch(() => {});
+      await page.waitForTimeout(200);
+      await dialog.locator("h2").first().click();
+      await page.waitForTimeout(200);
+    };
+    const warn = gate.getByText(DICT["panels.gate.overlap"], { exact: false });
+    note(await warn.count() === 0, `${view.tag}: без обща роля няма предупреждение`);
+    if (await adds.count() >= 2) {
+      await pickFirst(0);
+      await pickFirst(1);
+      note(await warn.first().isVisible().catch(() => false), `${view.tag}: една роля и изискана, и забранена → предупреждение`);
+    } else note(false, `${view.tag}: във вратата няма два бутона „${ADD_ROLE}“`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    note(overflow <= 1, `${view.tag}: вратата не прелива (${overflow}px)`);
+    await (await warn.count() ? warn.first() : gate).scrollIntoViewIfNeeded().catch(() => {});
+    await shot(page, join(SHOTS, `${view.tag}-forms-blocked-roles.png`));
+    await page.keyboard.press("Escape");
+  } else note(false, `${view.tag}: бутонът „${DICT["forms.new"]}“ липсва на „Формуляри“ (забранени роли)`);
+
   // ─── Долният блок на страничната лента: името и менюто за език ──────────
   // Собственикът, снимка 17.09.2026: името се режеше до една буква („Z"), а
   // списъкът с езици — отляво („ски", „ch", „ol"). Причина: с четвъртата икона

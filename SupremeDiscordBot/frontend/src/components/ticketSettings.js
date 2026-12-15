@@ -14,11 +14,11 @@ export const TICKET_SETTING_KEYS = Object.freeze([
   "closeAskEnabled", "closeAskMessage",
   "dmOnOpen", "dmOnOpenMessage", "dmOnClose", "dmOnCloseMessage",
   "inactivityCloseHours", "autoCloseOnLeave", "feedbackEnabled",
-  "requireVerifiedRoleIds", "verificationDeniedMessage",
+  "requireVerifiedRoleIds", "blockedRoleIds", "verificationDeniedMessage",
   "defaultPriority", "slaFirstResponseMinutes", "slaResolutionMinutes",
 ]);
 
-const ROLE_KEYS = ["supportRoleIds", "observerRoleIds", "pingRoleIds", "requireVerifiedRoleIds"];
+const ROLE_KEYS = ["supportRoleIds", "observerRoleIds", "pingRoleIds", "requireVerifiedRoleIds", "blockedRoleIds"];
 const TEXT_KEYS = ["welcomeMessage", "closeAskMessage", "dmOnOpenMessage", "dmOnCloseMessage", "verificationDeniedMessage"];
 const CHANNEL_KEYS = ["categoryOpenId", "categoryClosedId", "logChannelId", "transcriptChannelId"];
 const OPTIONAL_INT_KEYS = ["maxOpenPerUserPanel", "inactivityCloseHours", "slaFirstResponseMinutes", "slaResolutionMinutes"];
@@ -51,6 +51,7 @@ export const TICKET_UI_DEFAULTS = Object.freeze({
   autoCloseOnLeave: false,
   feedbackEnabled: false,
   requireVerifiedRoleIds: "",
+  blockedRoleIds: "",
   verificationDeniedMessage: "",
   defaultPriority: "NORMAL",
   slaFirstResponseMinutes: "",
@@ -106,9 +107,16 @@ export function uiToSettings(raw) {
     autoCloseOnLeave: !!ui.autoCloseOnLeave,
     feedbackEnabled: !!ui.feedbackEnabled,
     requireVerifiedRoleIds: csv(ui.requireVerifiedRoleIds),
+    blockedRoleIds: csv(ui.blockedRoleIds),
     verificationDeniedMessage: ui.verificationDeniedMessage || null,
     defaultPriority: ui.defaultPriority || "NORMAL",
     slaFirstResponseMinutes: ui.slaFirstResponseMinutes === "" ? null : num(ui.slaFirstResponseMinutes, null),
     slaResolutionMinutes: ui.slaResolutionMinutes === "" ? null : num(ui.slaResolutionMinutes, null),
   };
+}
+
+/** 3.12: роли, които са и изискани, и забранени — с тях никой не минава (предупреждение). */
+export function gateRoleOverlap(ui) {
+  const blocked = new Set(csv(ui?.blockedRoleIds));
+  return csv(ui?.requireVerifiedRoleIds).filter((r) => blocked.has(r));
 }

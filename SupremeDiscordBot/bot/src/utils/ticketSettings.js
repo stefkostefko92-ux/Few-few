@@ -13,7 +13,7 @@ export const TICKET_SETTING_KEYS = Object.freeze([
   "closeAskEnabled", "closeAskMessage",
   "dmOnOpen", "dmOnOpenMessage", "dmOnClose", "dmOnCloseMessage",
   "inactivityCloseHours", "autoCloseOnLeave", "feedbackEnabled",
-  "requireVerifiedRoleIds", "verificationDeniedMessage",
+  "requireVerifiedRoleIds", "blockedRoleIds", "verificationDeniedMessage",
   "defaultPriority", "slaFirstResponseMinutes", "slaResolutionMinutes",
 ]);
 

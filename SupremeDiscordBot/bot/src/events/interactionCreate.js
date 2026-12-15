@@ -9,6 +9,7 @@ import api, {
 import { buildTicketOpenEmbed, buildStatusEmbed } from "../utils/embed.js";
 import { runFormSession, submitFormAnswers, validateAnswerAgainstRegex, rejectionText } from "../utils/formSession.js";
 import { effectivePanelForForm } from "../utils/ticketSettings.js";
+import { checkAccessGate, formGateSettings } from "../utils/accessGate.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO } from "../utils/colors.js";
 import { priorityField } from "../utils/priority.js";
@@ -701,7 +702,13 @@ async function handleFormDirectClick(interaction, formId) {
   const form = serverData?.forms?.find((f) => f.id === formId);
   if (!form) return interaction.editReply("❌ Form not found.");
 
-  await interaction.editReply(t("form.dmCheck", await resolveLang(interaction)));
+  // 3.12: вратата на формата важи и за бутона от /form spawn и таблото (досега тук
+  // не се проверяваше нищо — нито задължителните, нито забранените роли).
+  const lang = await resolveLang(interaction);
+  const gate = checkAccessGate({ member: interaction.member, settings: formGateSettings(form), lang });
+  if (!gate.allowed) return interaction.editReply({ content: gate.message });
+
+  await interaction.editReply(t("form.dmCheck", lang));
   await runFormSession(interaction, form, { id: null, name: form.name, supportRoleIds: [], categoryId: null });
 }
 
@@ -1780,24 +1787,11 @@ async function postVerifyLog(interaction, logChannelId, { description, color }) 
   } catch { /* лог каналът е само сигнал */ }
 }
 
-// ─── Panel handler: verification gate (v1.7) ─────────────────────────────────
-// Called from createTicketFromPanel — checks user has required verification roles.
-// Exported so createTicketFromPanel can call it before attempting channel creation.
+// ─── Panel handler: verification gate (v1.7, 3.12 — забранени роли) ──────────
+// Обвивка над utils/accessGate.js с ефективния панел (настройките на формата върху
+// панела). Синхронна: вика се преди всеки defer, в рамките на 3-те секунди.
 export function checkVerificationGate(interaction, panel) {
-  const required = panel.requireVerifiedRoleIds || [];
-  if (!required.length) return { allowed: true };
-
-  const member = interaction.member;
-  const missing = required.filter((r) => !member.roles.cache.has(r));
-  if (missing.length === 0) return { allowed: true };
-
-  return {
-    allowed: false,
-    missing,
-    // Sync-only locale guess (interaction.locale) — this check runs before
-    // any defer, so it must stay synchronous to not eat into the 3s budget.
-    message: panel.verificationDeniedMessage || t("verify.gateBlocked", resolveLangSync(interaction)),
-  };
+  return checkAccessGate({ member: interaction.member, settings: panel, lang: resolveLangSync(interaction) });
 }
 
 // ─── Internal: VERIFICATION_SPAWN / VERIFICATION_UPDATE handlers ─────────────

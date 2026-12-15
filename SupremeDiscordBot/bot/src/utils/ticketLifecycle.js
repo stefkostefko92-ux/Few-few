@@ -9,7 +9,7 @@
 //
 // ThreadChannel няма `setParent` и `permissionOverwrites` (discord.js 14.26.4),
 // затова всяко действие върху канала има клон по `channel.isThread()`.
-import { ActionRowBuilder, ButtonBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, OverwriteType, PermissionFlagsBits } from "discord.js";
 import api from "./api.js";
 import { t, resolveLangForGuild } from "../i18n/index.js";
 import { BRAND, DANGER } from "./colors.js";
@@ -52,6 +52,91 @@ export async function setClaimButtonDisabled(channel, ticketId, disabled) {
   return false;
 }
 
+// ─── 3.12: затворен тикет само за екипа (docs/BLOCKED_ROLES_SPEC.md, §2) ─────
+// Discord не може да скрие едно съобщение от човек, който вижда канала. Затова при
+// затваряне каналът (нишката) се скрива от всички извън екипа ПРЕДИ съобщението
+// „Ticket Closed“ с Reopen / Delete / View Transcript.
+//
+// Екип = роля за поддръжка или наблюдател на тикета (панела или формата) или
+// „Управление на сървъра“ — правилото на бутоните Reopen/Delete плюс наблюдателите,
+// които и досега виждат канала през ролята си.
+//
+// Записите са с изричен тип „потребител“: без него discord.js хвърля InvalidType за
+// потребител извън кеша (след рестарт, при автоматично затваряне).
+const MEMBER_OVERWRITE = { type: OverwriteType.Member };
+const UNKNOWN_MEMBER_CODES = new Set([10007, 10013]);
+
+const staffRoleSet = (panel) => new Set([...(panel?.supportRoleIds || []), ...(panel?.observerRoleIds || [])]);
+
+/** "staff" | "outsider" (не е от екипа или вече не е в сървъра) | "unknown" (временна грешка). */
+async function staffVerdict(guild, userId, staffRoles) {
+  let member = guild?.members?.cache?.get?.(userId) || null;
+  if (!member) {
+    try {
+      member = (await guild?.members?.fetch?.(userId)) || null;
+    } catch (e) {
+      return UNKNOWN_MEMBER_CODES.has(e?.code) ? "outsider" : "unknown";
+    }
+  }
+  if (!member) return "outsider";
+  for (const r of staffRoles) if (member.roles?.cache?.has?.(r)) return "staff";
+  return member.permissions?.has?.("ManageGuild") ? "staff" : "outsider";
+}
+
+/**
+ * Какво става с един потребител при затваряне: null = не се пипа.
+ * Създателят винаги спира да пише; извън екипа — и не вижда. При временна грешка
+ * другите не се пипат (по-добре видим, отколкото отрязан служител), създателят — скрит.
+ */
+function closeVerdictToChange(verdict, isCreator) {
+  if (verdict === "staff") return isCreator ? { SendMessages: false } : null;
+  if (verdict === "unknown" && !isCreator) return null;
+  return { ViewChannel: false, SendMessages: false };
+}
+
+async function hideClosedChannel(client, guild, channel, ticket, panel) {
+  const po = channel?.permissionOverwrites;
+  if (!po?.edit) return { failed: false };
+  const botId = client?.user?.id || null;
+  const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
+  for (const [id, ow] of po.cache ?? []) {
+    if (ow?.type === OverwriteType.Member && id !== botId) ids.add(id);
+  }
+  const staffRoles = staffRoleSet(panel);
+  let failed = false;
+  for (const id of ids) {
+    if (id === botId) continue;
+    const change = closeVerdictToChange(await staffVerdict(guild, id, staffRoles), id === ticket?.creatorId);
+    if (!change) continue;
+    await po.edit(id, change, MEMBER_OVERWRITE)
+      .catch((e) => { failed = true; console.warn(`[ticket:close] overwrites ${id}: ${e?.message}`); });
+  }
+  return { failed };
+}
+
+async function hideClosedThread(client, guild, thread, ticket, panel) {
+  const tm = thread?.members;
+  if (!tm?.remove) return { failed: false };
+  const botId = client?.user?.id || null;
+  let ids;
+  try {
+    const fetched = await tm.fetch?.();
+    ids = fetched ? [...fetched.keys()] : null;
+  } catch { ids = null; }
+  // Без списък (липсващо право/кеш) — поне създателят.
+  if (!ids) ids = ticket?.creatorId ? [ticket.creatorId] : [];
+  const staffRoles = staffRoleSet(panel);
+  let failed = false;
+  for (const id of ids) {
+    if (!id || id === botId) continue;
+    const change = closeVerdictToChange(await staffVerdict(guild, id, staffRoles), id === ticket?.creatorId);
+    if (!change || change.ViewChannel !== false) continue; // в нишка: или вътре, или вън
+    await Promise.resolve().then(() => tm.remove(id))
+      .catch((e) => { failed = true; console.warn(`[ticket:close] thread member ${id}: ${e?.message}`); });
+  }
+  return { failed };
+}
+
 /** Резолвира канала В РАМКИТЕ на сървъра (никога чужд guild). */
 async function resolveTicketChannel(client, guildId, channelId, given) {
   if (given) return given;
@@ -86,11 +171,13 @@ export async function finalizeTicketClose(client, {
       await channel.setParent(panel.categoryClosedId, { lockPermissions: false })
         .catch((e) => { warnings.push("category"); console.warn(`[ticket:close] setParent: ${e?.message}`); });
     }
-    // Създателят не пише след затваряне.
-    if (ticket.creatorId && channel.permissionOverwrites) {
-      await channel.permissionOverwrites.edit(ticket.creatorId, { SendMessages: false })
-        .catch((e) => { warnings.push("permissions"); console.warn(`[ticket:close] overwrites: ${e?.message}`); });
-    }
+    // 3.12: създателят не пише, а който не е от екипа — и не вижда (преди съобщението).
+    const hidden = await hideClosedChannel(client, guild, channel, ticket, panel);
+    if (hidden.failed) warnings.push("permissions");
+  }
+  if (channel && thread) {
+    const hidden = await hideClosedThread(client, guild, channel, ticket, panel);
+    if (hidden.failed) warnings.push("permissions");
   }
 
   // Транскрипт в канала за транскрипти.
@@ -286,6 +373,10 @@ export async function reopenTicketChannel(channel, panel, ticket) {
   if (isThreadChannel(channel)) {
     await channel.setArchived(false);
     await channel.setLocked(false);
+    // 3.12: при затваряне създателят е махнат от нишката — връщаме го.
+    if (ticket?.creatorId && channel.members?.add) {
+      try { await channel.members.add(ticket.creatorId); } catch { warnings.push("permissions"); }
+    }
     if (ticket?.id) await setClaimButtonDisabled(channel, ticket.id, false);
     return { warnings };
   }
@@ -293,8 +384,17 @@ export async function reopenTicketChannel(channel, panel, ticket) {
   if (openCategory && channel?.parent?.id !== openCategory) {
     await channel.setParent(openCategory, { lockPermissions: false }).catch(() => warnings.push("category"));
   }
-  if (ticket?.creatorId && channel?.permissionOverwrites) {
-    await channel.permissionOverwrites.edit(ticket.creatorId, { SendMessages: true }).catch(() => warnings.push("permissions"));
+  // 3.12: създателят и всеки скрит при затваряне потребител виждат и пишат пак.
+  const po = channel?.permissionOverwrites;
+  if (po?.edit) {
+    const botId = channel.client?.user?.id || null;
+    const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
+    for (const [id, ow] of po.cache ?? []) {
+      if (ow?.type === OverwriteType.Member && id !== botId && ow.deny?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
+    }
+    for (const id of ids) {
+      await po.edit(id, { ViewChannel: true, SendMessages: true }, MEMBER_OVERWRITE).catch(() => warnings.push("permissions"));
+    }
   }
   if (ticket?.id) await setClaimButtonDisabled(channel, ticket.id, false);
   return { warnings };

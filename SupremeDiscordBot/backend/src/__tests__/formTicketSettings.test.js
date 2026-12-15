@@ -18,9 +18,9 @@ const B = "222222222222222222";
 const C = "333333333333333333";
 
 describe("ключовете — точно секциите от редактора на панела", () => {
-  it("29 ключа, без дубли, всеки има подразбиране", () => {
-    expect(TICKET_SETTING_KEYS).toHaveLength(29);
-    expect(new Set(TICKET_SETTING_KEYS).size).toBe(29);
+  it("30 ключа (3.12: + blockedRoleIds), без дубли, всеки има подразбиране", () => {
+    expect(TICKET_SETTING_KEYS).toHaveLength(30);
+    expect(new Set(TICKET_SETTING_KEYS).size).toBe(30);
     for (const k of TICKET_SETTING_KEYS) expect(TICKET_SETTING_DEFAULTS, k).toHaveProperty(k);
     expect(Object.keys(TICKET_SETTING_DEFAULTS).sort()).toEqual([...TICKET_SETTING_KEYS].sort());
   });
