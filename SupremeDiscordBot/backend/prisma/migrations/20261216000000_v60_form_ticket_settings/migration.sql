@@ -52,6 +52,9 @@ FROM (
     )) AS settings
   FROM "panel_buttons" AS b
   JOIN "panels" AS p ON p."id" = b."panelId"
+  -- Само форма от сървъра на панела: стар бутон към чужда форма (отпреди F6 в
+  -- routes/panels.js) не бива да изнесе настройките на един сървър в друг.
+  JOIN "forms" AS fx ON fx."id" = b."formId" AND fx."serverId" = p."serverId"
   WHERE b."formId" IS NOT NULL
   ORDER BY b."formId", p."createdAt" ASC, p."id" ASC
 ) AS s

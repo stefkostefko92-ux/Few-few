@@ -28,6 +28,8 @@ vi.mock("../../services/webhooks.js", async (orig) => ({ ...(await orig()), fire
 
 const forms = (await import("../../routes/forms.js")).default;
 const bot = (await import("../../routes/bot.js")).default;
+const tickets = (await import("../../routes/tickets.js")).default;
+const { notifyBotVerbose } = await import("../../services/botNotifier.js");
 const { listInactivityTargets, listSlaTargets, TICKET_SETTING_KEYS } = await import("../../lib/ticketSettings.js");
 const { effectivePremiumWhere } = await import("../../lib/premium.js");
 const { deleteFormCascade } = await import("../../lib/formDelete.js");
@@ -37,6 +39,7 @@ const app = () => {
   a.use(express.json());
   a.use("/api/forms", forms);
   a.use("/api/bot", bot);
+  a.use("/api/tickets", tickets);
   a.use((e, _q, r, _n) => r.status(500).json({ error: e.message }));
   return a;
 };
@@ -110,7 +113,7 @@ describe("К3 — API на формите пази ticketSettings", () => {
     expect(row.ticketSettings).toMatchObject({ supportRoleIds: [B], pingMode: "NONE", categoryOpenId: null, welcomeMessage: "Здрасти" });
   });
 
-  it("PUT без ticketSettings не ги пипа; PUT с тях ги заменя", async () => {
+  it("PUT без ticketSettings не ги пипа; PUT с непълни сменя само подадените ключове", async () => {
     let r = await request(app()).put(`/api/forms/${SID}/${form.id}`).send({ name: "NLR Report 2" });
     expect(r.status).toBe(200);
     let row = await prisma.form.findUnique({ where: { id: form.id } });
@@ -118,7 +121,8 @@ describe("К3 — API на формите пази ticketSettings", () => {
     r = await request(app()).put(`/api/forms/${SID}/${form.id}`).send({ ticketSettings: { supportRoleIds: [A] } });
     expect(r.status).toBe(200);
     row = await prisma.form.findUnique({ where: { id: form.id } });
-    expect(row.ticketSettings).toEqual({ supportRoleIds: [A] });
+    // Ревю на Кодаджията: непълен обект нулираше останалите 28 ключа.
+    expect(row.ticketSettings).toMatchObject({ supportRoleIds: [A], pingMode: "CUSTOM", pingRoleIds: [C], defaultPriority: "HIGH", transcriptChannelId: T2, inactivityCloseHours: 6 });
   });
 
   it("невалидни настройки → 400 и нищо не се записва", async () => {
@@ -263,12 +267,33 @@ describe("К9 — планировчикът: всеки тикет по сво�
   });
 
   it("SLA: формата има само resolution; панелът — само first response", async () => {
+    for (const formId of [form.id, form2.id]) {
+      await prisma.ticket.create({ data: { serverId: SID, panelId: panel.id, formId, creatorId: USER, channelId: nextChannel() } });
+    }
     const targets = await listSlaTargets(prisma, effectivePremiumWhere());
     const p = targets.find((t) => t.where.panelId === panel.id);
     const f = targets.find((t) => t.where.formId === form.id);
     expect(p).toMatchObject({ firstResponseMinutes: 30, resolutionMinutes: null, name: "Поддръжка", where: { panelId: panel.id, formId: null } });
     expect(f).toMatchObject({ firstResponseMinutes: null, resolutionMinutes: 60, name: "NLR Report" });
     expect(targets.filter((t) => t.where.formId === form2.id)).toEqual([]);
+  });
+
+  it("форма без незатворен тикет не се зарежда (планировчикът няма какво да гледа там)", async () => {
+    const t = await prisma.ticket.create({ data: { serverId: SID, panelId: panel.id, formId: form.id, creatorId: USER, channelId: nextChannel() } });
+    expect((await listInactivityTargets(prisma, effectivePremiumWhere())).some((x) => x.where.formId === form.id)).toBe(true);
+    await prisma.ticket.update({ where: { id: t.id }, data: { status: "CLOSED" } });
+    expect((await listInactivityTargets(prisma, effectivePremiumWhere())).some((x) => x.where.formId === form.id)).toBe(false);
+    expect((await listSlaTargets(prisma, effectivePremiumWhere())).some((x) => x.where.formId === form.id)).toBe(false);
+  });
+
+  it("форма, сменена на кандидатура след отварянето: тикетите ѝ не изпадат", async () => {
+    const t = await prisma.ticket.create({ data: { serverId: SID, panelId: panel.id, formId: form.id, creatorId: USER, channelId: nextChannel() } });
+    await prisma.form.update({ where: { id: form.id }, data: { isApplication: true } });
+    const inact = (await listInactivityTargets(prisma, effectivePremiumWhere())).find((x) => x.where.formId === form.id);
+    expect(inact).toMatchObject({ hours: 6 });
+    expect((await prisma.ticket.findMany({ where: inact.where, select: { id: true } })).map((x) => x.id)).toEqual([t.id]);
+    const sla = (await listSlaTargets(prisma, effectivePremiumWhere())).find((x) => x.where.formId === form.id);
+    expect(sla).toMatchObject({ resolutionMinutes: 60 });
   });
 
   it("free сървър → нито една цел", async () => {
@@ -290,6 +315,46 @@ describe("К11 — /escalate към друг панел чисти formId", () =
   });
 });
 
+describe("К11 — „Премести“ в таблото", () => {
+  let other, ticketId;
+  beforeEach(async () => {
+    await seed();
+    other = await prisma.panel.create({ data: { serverId: SID, name: "Ескалация", title: "Е", supportRoleIds: [C] } });
+    ticketId = (await create({ formId: form.id, channelId: nextChannel() })).body.id;
+    notifyBotVerbose.mockClear();
+  });
+
+  it("сегашният екип и категорията са на формата; formId се чисти", async () => {
+    const m = await request(app()).post(`/api/tickets/${SID}/${ticketId}/move`).send({ panelId: other.id });
+    expect(m.status).toBe(200);
+    const call = notifyBotVerbose.mock.calls.find(([type]) => type === "TICKET_MANAGE");
+    expect(call[1]).toMatchObject({
+      action: "move",
+      currentPanel: { supportRoleIds: [B], categoryOpenId: CAT },
+      targetPanel: { supportRoleIds: [C] },
+    });
+    expect(await prisma.ticket.findUnique({ where: { id: ticketId } })).toMatchObject({ panelId: other.id, formId: null });
+  });
+
+  it("Discord отказва → панелът и формата се връщат", async () => {
+    notifyBotVerbose.mockResolvedValueOnce({ botError: "Missing Permissions" });
+    const m = await request(app()).post(`/api/tickets/${SID}/${ticketId}/move`).send({ panelId: other.id });
+    expect(m.status).toBe(502);
+    expect(await prisma.ticket.findUnique({ where: { id: ticketId } })).toMatchObject({ panelId: panel.id, formId: form.id });
+  });
+});
+
+describe("К4 — GET /api/bot/server/:id носи нормализираните настройки и в server.forms", () => {
+  it("free: всички ключове, премиум ключовете изчистени", async () => {
+    await seed({ plan: "free" });
+    const r = await request(app()).get(`/api/bot/server/${SID}`);
+    expect(r.status).toBe(200);
+    const f = r.body.forms.find((x) => x.id === form.id);
+    expect(Object.keys(f.ticketSettings).sort()).toEqual([...TICKET_SETTING_KEYS].sort());
+    expect(f.ticketSettings).toMatchObject({ supportRoleIds: [B], inactivityCloseHours: null, autoCloseOnLeave: false, dmOnOpen: false });
+  });
+});
+
 describe("К12 — миграцията v60 копира настройките на панела във формите", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const migDir = join(here, "../../../prisma/migrations");
@@ -300,6 +365,20 @@ describe("К12 — миграцията v60 копира настройките 
   it("миграцията има обособена стъпка за копиране", () => {
     expect(dir).toBeTruthy();
     expect(copy && copy.trim().length).toBeTruthy();
+  });
+
+  it("бутон към форма на друг сървър (стар ред отпреди F6) не изнася настройки натам", async () => {
+    await makeServer({ id: SID });
+    await makeServer({ id: OTHER });
+    const victim = await prisma.form.create({ data: { serverId: OTHER, name: "Чужда" } });
+    await prisma.panel.create({
+      data: {
+        serverId: SID, name: "Атакуващ", title: "А", createdAt: new Date("2025-01-01T00:00:00Z"),
+        supportRoleIds: [A], welcomeMessage: "чужд текст", buttons: { create: [{ label: "x", formId: victim.id }] },
+      },
+    });
+    await prisma.$executeRawUnsafe(copy);
+    expect((await prisma.form.findUnique({ where: { id: victim.id } })).ticketSettings).toEqual({});
   });
 
   it("най-старият панел печели; categoryId е резервен; празното не се записва; невързаната форма остава {}", async () => {

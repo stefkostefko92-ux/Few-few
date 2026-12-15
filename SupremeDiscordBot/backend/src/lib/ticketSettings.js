@@ -193,6 +193,12 @@ export function changedTicketSettings(stored, incoming) {
 // ─── Планировчикът ─────────────────────────────────────────────────────────
 // Всеки тикет по своите настройки и само веднъж: панелът покрива тикетите БЕЗ
 // formId, формата — своите. Връща цели с готов `where` за prisma.ticket.
+//
+// Само форми с поне един незатворен тикет: планировчикът гледа OPEN/CLAIMED, а
+// иначе всеки ход зареждаше всички форми на всички премиум сървъри. Без филтър
+// по `isApplication`: форма, сменена на кандидатура след отварянето, пак има
+// тикети с нейния formId и те не бива да изпадат (ревю на Кодаджията, 15.12.2026).
+const FORM_WITH_OPEN_TICKETS = { tickets: { some: { status: { in: ["OPEN", "CLAIMED"] } } } };
 
 export async function listInactivityTargets(db, serverWhere) {
   const out = [];
@@ -204,7 +210,7 @@ export async function listInactivityTargets(db, serverWhere) {
     out.push({ kind: "panel", id: p.id, name: p.name, hours: p.inactivityCloseHours, where: { panelId: p.id, formId: null } });
   }
   const forms = await db.form.findMany({
-    where: { isApplication: false, server: serverWhere },
+    where: { ...FORM_WITH_OPEN_TICKETS, server: serverWhere },
     select: { id: true, name: true, ticketSettings: true },
   });
   for (const f of forms) {
@@ -231,7 +237,7 @@ export async function listSlaTargets(db, serverWhere) {
     });
   }
   const forms = await db.form.findMany({
-    where: { isApplication: false, server: serverWhere },
+    where: { ...FORM_WITH_OPEN_TICKETS, server: serverWhere },
     select: { id: true, name: true, ticketSettings: true },
   });
   for (const f of forms) {

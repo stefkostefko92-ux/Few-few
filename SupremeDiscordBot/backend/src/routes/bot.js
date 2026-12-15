@@ -93,7 +93,10 @@ router.get("/server/:serverId", async (req, res, next) => {
         if (btn.form) btn.form.ticketSettings = prepareFormTicketSettings(btn.form.ticketSettings, { plan: tier.plan, serverLogChannelId: server.logChannelId });
       }
     }
-    for (const form of server.forms || []) sanitizeFormForTier(form, tier.plan);
+    for (const form of server.forms || []) {
+      sanitizeFormForTier(form, tier.plan);
+      form.ticketSettings = prepareFormTicketSettings(form.ticketSettings, { plan: tier.plan, serverLogChannelId: server.logChannelId });
+    }
 
     res.json({ ...server, isPremium: tier.isPremium, plan: tier.plan, hasWhiteLabel: tier.hasWhiteLabel });
   } catch (err) {

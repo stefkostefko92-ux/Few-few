@@ -7,7 +7,7 @@ import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js
 import { validatePremiumFields, getServerTier } from "../lib/premium.js";
 import { notifyBot, notifyBotVerbose } from "../services/botNotifier.js";
 import { createWithinLimit } from "../lib/withinLimit.js";
-import { ticketSettingsSchema, TICKET_SETTINGS_PREMIUM_FIELDS, changedTicketSettings } from "../lib/ticketSettings.js";
+import { ticketSettingsSchema, TICKET_SETTINGS_PREMIUM_FIELDS, changedTicketSettings, normalizeTicketSettings } from "../lib/ticketSettings.js";
 
 // ─── Premium field map ──────────────────────────────────────────────────────
 const FORM_PREMIUM_FIELDS = {
@@ -236,6 +236,11 @@ router.put("/:serverId/:formId", requireServerAdmin, async (req, res, next) => {
     if (rest.discussCategoryId === "") rest.discussCategoryId = null;
     if (rest.acceptMessage === "")   rest.acceptMessage   = null;
     if (rest.denyMessage === "")     rest.denyMessage     = null;
+    // v60 — непълен обект сменя само подадените ключове; останалите остават записани
+    // (иначе `{pingMode:"NONE"}` нулираше другите 28 — ревю на Кодаджията, 15.12.2026).
+    if (rest.ticketSettings) {
+      rest.ticketSettings = { ...normalizeTicketSettings(owned.ticketSettings), ...rest.ticketSettings };
+    }
 
     const form = await prisma.form.update({
       where: { id: req.params.formId },
