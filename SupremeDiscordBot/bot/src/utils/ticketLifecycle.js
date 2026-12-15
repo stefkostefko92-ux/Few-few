@@ -103,8 +103,10 @@ async function hideClosedChannel(client, guild, channel, ticket, panel) {
   if (!po?.edit) return { failed: false };
   const botId = client?.user?.id || null;
   const ids = new Set(ticket?.creatorId ? [ticket.creatorId] : []);
+  // Запис, който вече отказва „вижда“, е ръчно скриване — не се пипа: edit слива битовете
+  // и „вижда“ би станало „вижда + пише“, а „Отвори отново“ връща точно тази двойка.
   for (const [id, ow] of po.cache ?? []) {
-    if (ow?.type === OverwriteType.Member && id !== botId) ids.add(id);
+    if (ow?.type === OverwriteType.Member && id !== botId && !ow.deny?.has?.(PermissionFlagsBits.ViewChannel)) ids.add(id);
   }
   const staffRoles = staffRoleSet(panel);
   let failed = false;

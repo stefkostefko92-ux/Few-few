@@ -544,3 +544,30 @@ describe("З6б — отваряне наново не връща ръчно с�
     expect(restored).toEqual([USER, OTHER].sort());
   });
 });
+
+describe("З6в — ръчно скритият остава скрит след затваряне → отваряне", () => {
+  it("затварянето не пипа запис, който вече отказва „вижда“; отварянето не го връща", async () => {
+    // Записи като в discord.js: edit СЛИВА с наличния отказ, не го заменя.
+    const VIEW = 1024n, SEND = 2048n;
+    const mk = (id, deny = 0n) => ({ id, type: 1, deny: { bits: deny, has(f) { return (this.bits & f) === f; } } });
+    const cache = new Map([[USER, mk(USER)], [OTHER, mk(OTHER, VIEW)]]);
+    const toBits = (o) => (o.ViewChannel === false ? VIEW : 0n) | (o.SendMessages === false ? SEND : 0n);
+    const ch = overwritesChannel([]);
+    ch.permissionOverwrites.cache = cache;
+    ch.permissionOverwrites.edit = vi.fn(async (id, o) => {
+      const ow = cache.get(id) || mk(id); cache.set(id, ow);
+      ow.deny.bits |= toBits(o);
+      if (o.ViewChannel === true) ow.deny.bits &= ~VIEW;
+      if (o.SendMessages === true) ow.deny.bits &= ~SEND;
+    });
+    ch.client = { user: { id: BOT } };
+    const ticket = { id: "t1", number: 1, creatorId: USER, channelId: "ch1" };
+    await finalizeTicketClose(closeClient, { guild: closeGuild(membersFixture()), channel: ch, ticket, panel: staffPanel, lang: "en" });
+    expect(ch.permissionOverwrites.edit.mock.calls.map(([id]) => id)).not.toContain(OTHER);
+    ch.permissionOverwrites.edit.mockClear();
+    await reopenTicketChannel(ch, staffPanel, ticket);
+    const restored = ch.permissionOverwrites.edit.mock.calls.filter(([, o]) => o.ViewChannel === true).map(([id]) => id);
+    expect(restored).toEqual([USER]);
+    expect(cache.get(OTHER).deny.has(VIEW)).toBe(true);
+  });
+});
