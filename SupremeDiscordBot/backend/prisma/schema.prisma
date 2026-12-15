@@ -525,6 +525,10 @@ model Form {
   requireVerification Boolean   @default(false) // Captcha-style "solve to submit"
   transcriptChannelId String? // Where to post application transcript on approve/deny
   discussCategoryId   String? // v34 — Discord category where discuss channels open (null = auto-pick)
+  // v60 — настройките на тикета, отворен от тази форма (екип, таг, категории,
+  // съобщения, автоматизация, врата). Ключовете и правилото: lib/ticketSettings.js.
+  // JSON, не колони: апликационните pingRoleIds/transcriptChannelId горе значат друго.
+  ticketSettings      Json      @default("{}")
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -533,6 +537,7 @@ model Form {
   applications Application[]
   panelButtons PanelButton[]
   cooldowns    FormCooldown[]
+  tickets      Ticket[]
 
   @@index([serverId])
   @@map("forms")
@@ -591,6 +596,9 @@ model Ticket {
   id                      String         @id @default(cuid())
   serverId                String
   panelId                 String?
+  // v60 — формата, от която е отворен тикетът. Настройките му идват от нея
+  // (lib/ticketSettings.js); NULL = бутон без форма → колоните на панела.
+  formId                  String?
   creatorId               String
   assigneeId              String?
   status                  TicketStatus   @default(OPEN)
@@ -632,6 +640,7 @@ model Ticket {
 
   server      Server          @relation(fields: [serverId], references: [id], onDelete: Cascade)
   panel       Panel?          @relation(fields: [panelId], references: [id], onDelete: SetNull)
+  form        Form?           @relation(fields: [formId], references: [id], onDelete: SetNull)
   creator     User            @relation("TicketCreator", fields: [creatorId], references: [id])
   assignee    User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
   application Application?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
@@ -657,6 +666,8 @@ model Ticket {
   // creatorId свежда до шепа редове, status довършва брояча без връщане към
   // таблицата. (Скоростника, одит кръг 2, 07.08.2026)
   @@index([panelId, creatorId, status])
+  // v60 — същият гейт „на тази форма“ при отваряне от форма.
+  @@index([formId, creatorId, status])
   @@index([panelId, number])
   @@index([status, lastActivityAt])
   @@map("tickets")

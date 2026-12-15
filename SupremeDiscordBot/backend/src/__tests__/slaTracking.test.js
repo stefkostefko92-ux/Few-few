@@ -119,6 +119,9 @@ describe("SLA breach scheduler job", () => {
     }));
 
     await import("../services/scheduler.js");
+    // v60: задачата чете и формите (тикет от форма — по нейното SLA). Тук формите
+    // нямат SLA; техният път е в integration/formTicketSettings.integration.test.js.
+    prismaMock.form.findMany.mockResolvedValue([]);
   });
 
   function runBreachJob() {
