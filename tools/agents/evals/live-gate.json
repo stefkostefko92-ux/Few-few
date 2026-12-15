@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-12",
-  "ref": "d532a53343b19167104ee3b64fea88c8550cc6f2",
-  "cli": "2.1.346 (Claude Code)",
+  "date": "2026-12-15",
+  "ref": "a1dc6b64fad1b146714703b326f53b176bb8d652",
+  "cli": "2.1.347 (Claude Code)",
   "summary": "проба 3/3 · оценки 6/6 · pass^k 2/2 · verifier ✓",
-  "costUsd": 6.76,
-  "criticalAt": "2026-12-12",
+  "costUsd": 8.05,
+  "criticalAt": "2026-12-15",
   "probe": [
     {
       "agent": "seo",
@@ -22,7 +22,7 @@
       "problems": []
     }
   ],
-  "inputsHash": "9c5d7ed02cccb8adfdb7fb9d4a1c979dfb96d381cad3bdec294151b0ad00be6d",
+  "inputsHash": "71f12beff5d41a5d4e94bb2c17579925c0509b52d8a400d3689a133844a59983",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -64,7 +64,7 @@
     ".claude/agents/vps-adjiyata.md": "676a67dc7a5b1587b832fb77771bdba55f147050d5d93701c9db6bccc893d32b",
     ".claude/hooks/agent-cap.mjs": "5ae3058b6929423114920ee2deb8f5ce783e18a2e776e4cbd12f418ba66e0178",
     ".claude/hooks/agent-return.mjs": "e9b76f4e211ad024fc6bf02c6f088f6474ef7232dea8401841efcd17d54615f8",
-    ".claude/hooks/artifact-sync.mjs": "28f19c432edca12ff578971ac9cfc5a21760d2b6b9caf1cc83727e73874688eb",
+    ".claude/hooks/artifact-sync.mjs": "f52a89fc53a142bd9403a3ccf2fafed38a8d910f0b9dfd84c4d0336dd5238e5f",
     ".claude/hooks/budget.mjs": "852f0055195ac4ed24c8ef3f04bef89ea254ce5142c4b996a57837772139a3d4",
     ".claude/hooks/dod-check.mjs": "0894630c593574889b2b355e4abd6c4bdc68d461c3f1675d84d65b8d51587c81",
     ".claude/hooks/format-on-edit.mjs": "d4f5c6bfd6296f2cc6f64c05927c72a2c71f0f17f5ade5b4b5930b8a60164c4c",
