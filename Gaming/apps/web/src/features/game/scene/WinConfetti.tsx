@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useEquippedCosmetic } from "../../shop/useEquippedCosmetic";
 
 /**
  * Brass confetti burst for the win moment (Дизайнера #6). A single 2D canvas
@@ -31,10 +32,18 @@ function reducedMotion(): boolean {
   );
 }
 
+/** Палитрата на „победната заря“ (козметика): двата цвята + светли отблясъци. */
+export function confettiPalette(fx?: { a: string; b: string }): string[] {
+  return fx ? [fx.a, fx.b, fx.a, "#fff3d8", fx.b] : PALETTE;
+}
+
 export function WinConfetti() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const winFx = useEquippedCosmetic("PROFILE", "WINFX");
+  const paletteKey = confettiPalette(winFx?.colors).join(",");
 
   useEffect(() => {
+    const palette = paletteKey.split(",");
     if (reducedMotion()) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -62,7 +71,7 @@ export function WinConfetti() {
         h: 6 + Math.random() * 8,
         rot: Math.random() * Math.PI,
         vr: (Math.random() - 0.5) * 0.35,
-        color: PALETTE[i % PALETTE.length]!,
+        color: palette[i % palette.length]!,
         drag: 0.985 - Math.random() * 0.01,
       });
     }
@@ -92,7 +101,7 @@ export function WinConfetti() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [paletteKey]);
 
   if (reducedMotion()) return null;
   return (

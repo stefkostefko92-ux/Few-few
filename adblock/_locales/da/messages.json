@@ -885,7 +885,7 @@
     "message": "Anbefalet: fuld beskyttelse på selve siden."
   },
   "modeStrictDesc": {
-    "message": "Også inde i indlejrede rammer: skjuler mest, bruger mest hukommelse."
+    "message": "Også inde i indlejrede rammer, og Googles annonce- og analysescripts blokeres direkte i stedet for at blive erstattet: blokerer mest, kan få enkelte websites til at gå i stykker."
   },
   "opt_who": {
     "message": "Hvem vi stoppede"
@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Angivet af din organisation"
+  },
+  "searchTrackersBadge": {
+    "message": "Trackere: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Gennemsnitligt antal trackere pr. side på dette websted — data fra WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Trackere i søgeresultater"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Viser ved hvert resultat i Google, Bing og DuckDuckGo, hvor mange trackere webstedet indlæser på en gennemsnitlig side (data fra WhoTracks.me). Det virker på denne enhed; intet sendes."
   }
 }

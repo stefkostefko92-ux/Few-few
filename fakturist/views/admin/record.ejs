@@ -2,7 +2,8 @@
 <p><a href="/admin/r/<%= resource.slug %>">← <%= resource.label[lang] %></a></p>
 <h1><%= resource.label[lang] %></h1>
 <%- include('_nav') %>
-<% if (error) { %><p class="error" role="alert"><%= error.startsWith('grant.') ? tOr('admin.grant.errors.' + error.slice(6), t('auth.errors.invalid')) : error.startsWith('handover.') ? tOr('admin.handover.errors.' + error.slice(9), t('auth.errors.invalid')) : error.startsWith('profile.') ? tOr('admin.profile.errors.' + error.slice(8), tOr('app.settings.profile.errors.' + error.slice(8), t('auth.errors.invalid'))) : tOr('admin.transfer.errors.' + error, tOr('admin.ownership.errors.' + error, tOr('app.termination.err.' + error, t('auth.errors.invalid')))) %></p><% } %>
+<% if (verificationDone) { %><p class="ok" role="status"><%= t('admin.verification.done.' + verificationDone) %></p><% } %>
+<% if (error) { %><p class="error" role="alert"><%= error.startsWith('verification.') ? tOr('admin.verification.err.' + error.slice(13), t('auth.errors.invalid')) : error.startsWith('grant.') ? tOr('admin.grant.errors.' + error.slice(6), t('auth.errors.invalid')) : error.startsWith('handover.') ? tOr('admin.handover.errors.' + error.slice(9), t('auth.errors.invalid')) : error.startsWith('profile.') ? tOr('admin.profile.errors.' + error.slice(8), tOr('app.settings.profile.errors.' + error.slice(8), t('auth.errors.invalid'))) : tOr('admin.transfer.errors.' + error, tOr('admin.ownership.errors.' + error, tOr('app.termination.err.' + error, t('auth.errors.invalid')))) %></p><% } %>
 <% if (locals.planFlash) { %><p class="ok" role="status"><%= t('admin.grant.' + (planFlash === 'ok' ? 'done' : 'ended')) %></p><% } %>
 <% if (locals.profileDone) { %><p class="ok" role="status"><%= t('admin.profile.done') %></p><% } %>
 <% if (locals.handoverDone) { %><p class="ok" role="status"><%= t('admin.handover.done') %></p><% } %>
@@ -78,6 +79,7 @@
 <%- include('_plan-grant', { grant, orgId: row.id, terminated: Boolean(row.terminatedAt) }) %>
 <% if (!row.deletedAt && !row.terminatedAt) { %><%- include('_company-profile', { org: row }) %><%- include('_handover', { orgId: row.id, isCompany: row.kind === 'COMPANY' }) %><% } %>
 <% } %>
+<% if (resource.model === 'Organization' && !row.deletedAt && !row.terminatedAt) { %><%- include('_verification', { org: row, verification }) %><% } %>
 <% if (resource.model === 'Organization' && !row.deletedAt) { %>
 <section class="panel stack narrow-form" aria-labelledby="h-terminate">
   <h2 id="h-terminate"><%= t('admin.termination.title') %></h2>

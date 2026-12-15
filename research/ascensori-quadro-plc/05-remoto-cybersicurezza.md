@@ -2,6 +2,12 @@
 
 _Data: 2026-10-07 · Fonti: `mercato.md` (ricerca del 2026-10-07; date da riverificare nella Gazzetta Ufficiale UE)._
 
+> **Superato in parte il 2026-12-11** da [`09-app-portale-sicurezza.md`](09-app-portale-sicurezza.md) e
+> [`10-permessi-e-conformita.md`](10-permessi-e-conformita.md): (1) niente VPN WireGuard permanente per impianto → **MQTT 5 +
+> TLS 1.3 + mTLS** come unico canale, tunnel solo su richiesta; (2) manca **ISO 8102-20** (cybersicurezza ascensori);
+> (3) EN 18031 citate **con restrizioni** (Dec. 2025/138); (4) il Reg. del. 2022/30 è abrogato dall'11/12/2027 (Reg. 2026/339);
+> (5) CRA: organismi notificati dall'11/6/2026; (6) EN ISO 8100: citazione in GUUE **non** confermata; (7) NIS2 e GDPR in 10 §B.
+
 ## 1. Principio
 
 Il collegamento 5G serve a **vedere e a regolare parametri non critici**, non a muovere né a proteggere l'impianto. Il router

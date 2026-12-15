@@ -43,8 +43,11 @@ if grep -q "YOUR_DISCORD_BOT_TOKEN\|CHANGE_THIS" bot/.env 2>/dev/null; then
   exit 1
 fi
 # frontend/.env is baked into the production bundle at build time — a leftover
-# placeholder ships silently as broken invite links
-if grep -q "YOUR_DISCORD_CLIENT_ID\|YOUR_DOMAIN" frontend/.env 2>/dev/null; then
+# placeholder ships silently as broken invite links and as a fake data controller
+# ("YourCompanyName", legal@yourdomain.com) in the legal pages. Case-insensitive:
+# the old pattern missed "yourdomain" (readiness audit 14.12.2026). The build itself
+# refuses these too (frontend/scripts/env-guard.mjs).
+if grep -qi "YOUR_DISCORD_CLIENT_ID\|YOUR_DOMAIN\|yourdomain\|YourCompanyName" frontend/.env 2>/dev/null; then
   echo -e "${RED}ERROR: Placeholder values still present in frontend/.env${NC}"
   exit 1
 fi

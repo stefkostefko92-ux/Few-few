@@ -1,0 +1,366 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Дизайн система от Дизайнера — индустриално-техническа, светла + тъмна тема */
+
+:root {
+  --font-sans:
+    "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Светла — повърхности */
+  --bg: oklch(98% 0.003 250);
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(96.5% 0.004 250);
+  --surface-3: oklch(94% 0.006 250);
+  --border: oklch(89% 0.006 250);
+  --border-strong: oklch(80% 0.008 250);
+
+  /* Текст
+   *
+   * `--text-3` е „тихият" цвят — етикети на групи, подзаглавия, второстепенни
+   * редове. Точно затова беше и СЧУПЕНИЯТ: на 58% даваше 4,05:1 върху фона и
+   * 4,23:1 върху `--surface-3`, тоест под 4,5:1 по WCAG 1.4.3 (AA) — а той се
+   * ползва и върху `surface-3` (значките в /utenti и /scadenze).
+   *
+   * 51% е измерено, не подбрано на око: най-лошата двойка (върху `--surface-3`)
+   * дава 4,79:1. Проверява се от `tests/e2e/accessibilita.spec.ts` в двете теми.
+   * При смяна на КОЯТО И ДА Е повърхност това число се преизчислява. */
+  --text-1: oklch(20% 0.01 250);
+  /* 38 %, не 42 %: след затъмняването на `--text-3` до 51 % разликата между
+   * второто и третото ниво падна на 1,47:1 — съседни етикети на 11 px (типът
+   * и заглавието в клетка на календара) вече не се различаваха. Мрежата от
+   * тестове мери текст срещу ПОВЪРХНОСТ и този вид сплескване не го вижда. */
+  --text-2: oklch(38% 0.012 250);
+  --text-3: oklch(51% 0.012 250);
+  --text-inverse: oklch(98% 0.003 250);
+
+  /* Accent — стоманено/индустриално синьо */
+  --accent: oklch(52% 0.14 250);
+  --accent-hover: oklch(46% 0.15 250);
+  --accent-active: oklch(40% 0.15 250);
+  --accent-subtle: oklch(94% 0.03 250);
+  --accent-text: oklch(38% 0.15 250);
+
+  /* Семантични */
+  --success: oklch(52% 0.14 150);
+  --success-subtle: oklch(94% 0.045 150);
+  --success-text: oklch(35% 0.13 150);
+  --warning: oklch(68% 0.15 75);
+  --warning-subtle: oklch(94% 0.06 80);
+  --warning-text: oklch(42% 0.13 70);
+  --danger: oklch(53% 0.2 25);
+  --danger-subtle: oklch(94% 0.045 25);
+  --danger-text: oklch(42% 0.19 25);
+
+  --ring: oklch(52% 0.14 250 / 0.5);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--ring);
+
+  /* 8 категорийни цвята — валидирани (CVD ΔE≥8, контраст ≥3:1, фиксиран ред,
+     светлотна алтернация: червено и зелено разделени по L за деутанопия) */
+  --chart-1: oklch(50% 0.16 250);
+  --chart-2: oklch(66% 0.14 80);
+  --chart-3: oklch(48% 0.15 305);
+  --chart-4: oklch(64% 0.14 150);
+  --chart-5: oklch(50% 0.19 25);
+  --chart-6: oklch(64% 0.12 190);
+  --chart-7: oklch(52% 0.12 40);
+  --chart-8: oklch(66% 0.14 350);
+
+  /* Растерът на графиките е СОБСТВЕН токен, не --border: линията трябва да е
+     еднакво силна на светло и на тъмно, а еднаквата разлика в светлота се чете
+     по-слабо върху тъмен фон. Затова тъмната стойност е вдигната отделно. */
+  --chart-grid: oklch(88% 0.006 250);
+
+  --shadow-xs: 0 1px 2px oklch(0% 0 0 / 0.04);
+  --shadow-sm: 0 1px 3px oklch(0% 0 0 / 0.06), 0 1px 2px oklch(0% 0 0 / 0.04);
+  --shadow-md: 0 4px 8px oklch(0% 0 0 / 0.06), 0 2px 4px oklch(0% 0 0 / 0.04);
+  --shadow-lg: 0 12px 24px oklch(0% 0 0 / 0.08), 0 4px 8px oklch(0% 0 0 / 0.04);
+
+  /* ── Течно стъкло ─────────────────────────────────────────────────────────
+   * Фонът е шахтата: студена светлина от тавана на кабината и топъл отблясък
+   * от бутона на етажа. Стъклото е над нея. Алфите и светлините се проверяват
+   * от `contrasto.test.ts` срещу СМЕСЕНИЯ цвят — смяна тук без зелен тест
+   * чупи 4,5:1 мълчаливо, защото axe не смята фон от градиент. */
+  --luce-fredda: oklch(92% 0.07 238 / 0.95);
+  --luce-calda: oklch(94% 0.08 78 / 0.9);
+  /* Картите: полупрозрачни, без размазване (зад тях е само гладък фон). */
+  --vetro: oklch(100% 0 0 / 0.5);
+  /* Рамката (странично меню, горна лента, диалог): зад нея минава съдържание,
+   * затова е по-плътна и размазва. 0,9 е ДОЛНАТА граница: при 0,86 непрозрачен
+   * акцентен бутон точно под текста сваля `--text-3` до 4,46:1 (тестът го
+   * мери, в двете теми). */
+  --vetro-cornice: oklch(99.5% 0.002 250 / 0.9);
+  --vetro-hover: oklch(100% 0 0 / 0.7);
+  --vetro-bordo: oklch(100% 0 0 / 0.8);
+  --vetro-luce: oklch(100% 0 0 / 0.95);
+  --vetro-ombra-interna: oklch(40% 0.02 250 / 0.06);
+  --vetro-contorno: oklch(45% 0.03 250 / 0.12);
+  --vetro-ombra:
+    0 1px 2px oklch(30% 0.03 250 / 0.05),
+    0 12px 32px -12px oklch(30% 0.04 250 / 0.22);
+  --velo: oklch(25% 0.03 250 / 0.32);
+  /* Бутонът: долният край потъмнява — при светъл текст това само вдига контраста. */
+  --lustro: linear-gradient(
+    180deg,
+    oklch(100% 0 0 / 0.1),
+    oklch(0% 0 0 / 0.14)
+  );
+  --bagliore-accento: oklch(52% 0.14 250 / 0.45);
+}
+
+.dark {
+  --bg: oklch(16% 0.006 250);
+  --surface: oklch(20% 0.007 250);
+  --surface-2: oklch(23.5% 0.008 250);
+  --surface-3: oklch(27% 0.009 250);
+  --border: oklch(32% 0.01 250);
+  --border-strong: oklch(40% 0.012 250);
+
+  --text-1: oklch(96% 0.003 250);
+  --text-2: oklch(80% 0.008 250);
+  /* Същата сметка, обърната: 62% даваше 4,03:1 върху `--surface-3`. 66% дава
+   * 4,85:1 при най-лошата двойка. Тъмната тема се проверява ОТДЕЛНО — контрастът
+   * е единственото изискване, което се чупи от смяна на цвят, не на код, тоест
+   * не се вижда при преглед на промяната.
+   *
+   * ТРИТЕ НИВА ТУК СА В РАВНОВЕСИЕ, НЕ СЛУЧАЙНО. 96/80/66 дава 1,66:1 и за
+   * двете съседни двойки — симетрично. Изкушението „вдигни `--text-2`, за да
+   * се отдели от `--text-3`" е измерено и е ГРЕШНО: при 82 % долната двойка
+   * става 1,78:1, но горната пада на 1,55:1, тоест под прага. А сваляне на
+   * `--text-3` под 66 % чупи 4,5:1 срещу повърхността. Скалата може да се
+   * разтегне само ако се разтегнат и самите повърхности. */
+  --text-3: oklch(66% 0.01 250);
+  --text-inverse: oklch(18% 0.006 250);
+
+  --accent: oklch(70% 0.13 250);
+  --accent-hover: oklch(76% 0.12 250);
+  --accent-active: oklch(64% 0.14 250);
+  --accent-subtle: oklch(26% 0.05 250);
+  --accent-text: oklch(82% 0.09 250);
+
+  --success: oklch(70% 0.15 150);
+  --success-subtle: oklch(26% 0.05 150);
+  --success-text: oklch(82% 0.13 150);
+  --warning: oklch(76% 0.14 80);
+  --warning-subtle: oklch(28% 0.05 80);
+  --warning-text: oklch(84% 0.13 80);
+  --danger: oklch(68% 0.19 25);
+  --danger-subtle: oklch(28% 0.06 25);
+  --danger-text: oklch(84% 0.13 25);
+
+  --ring: oklch(70% 0.13 250 / 0.5);
+
+  --chart-1: oklch(54% 0.13 250);
+  --chart-2: oklch(66% 0.13 80);
+  --chart-3: oklch(52% 0.13 305);
+  --chart-4: oklch(66% 0.13 150);
+  --chart-5: oklch(54% 0.17 25);
+  --chart-6: oklch(66% 0.11 190);
+  --chart-7: oklch(51% 0.11 40);
+  --chart-8: oklch(67% 0.14 340);
+
+  --chart-grid: oklch(38% 0.012 250);
+
+  --shadow-xs: 0 1px 2px oklch(0% 0 0 / 0.06);
+  --shadow-sm: 0 1px 3px oklch(0% 0 0 / 0.09), 0 1px 2px oklch(0% 0 0 / 0.06);
+  --shadow-md: 0 4px 8px oklch(0% 0 0 / 0.09), 0 2px 4px oklch(0% 0 0 / 0.06);
+  --shadow-lg: 0 12px 24px oklch(0% 0 0 / 0.12), 0 4px 8px oklch(0% 0 0 / 0.06);
+
+  /* На тъмно светлините са тихи: `--text-3` на 66 % понася фон най-много около
+   * 27 % светлота (виж горе), тоест шахтата не бива да свети повече от това. */
+  --luce-fredda: oklch(31% 0.09 252 / 0.85);
+  --luce-calda: oklch(28% 0.06 60 / 0.75);
+  --vetro: oklch(24% 0.012 250 / 0.55);
+  --vetro-cornice: oklch(19% 0.01 250 / 0.9);
+  --vetro-hover: oklch(100% 0 0 / 0.06);
+  --vetro-bordo: oklch(100% 0 0 / 0.08);
+  --vetro-luce: oklch(100% 0 0 / 0.11);
+  --vetro-ombra-interna: oklch(0% 0 0 / 0.25);
+  --vetro-contorno: oklch(0% 0 0 / 0.45);
+  --vetro-ombra:
+    0 1px 2px oklch(0% 0 0 / 0.3), 0 16px 40px -16px oklch(0% 0 0 / 0.6);
+  --velo: oklch(8% 0.01 250 / 0.55);
+  /* Тук текстът на бутона е ТЪМЕН — затова лъскавината изсветлява горния край. */
+  --lustro: linear-gradient(
+    180deg,
+    oklch(100% 0 0 / 0.16),
+    oklch(100% 0 0 / 0)
+  );
+  --bagliore-accento: oklch(70% 0.13 250 / 0.35);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+  body {
+    @apply bg-bg text-text-1 antialiased;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    min-height: 100vh;
+    /* Шахтата: светлина отгоре вляво и топъл отблясък долу вдясно. Само
+     * градиенти — без изображение, без SVG шум, нула заявки. */
+    background-image:
+      radial-gradient(
+        ellipse 95rem 60rem at 6% -14%,
+        var(--luce-fredda),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 72rem 50rem at 100% 110%,
+        var(--luce-calda),
+        transparent 74%
+      );
+    background-attachment: fixed;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1 {
+    letter-spacing: -0.02em;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Специфичността е НАРОЧНА — (0,2,0) чрез `[tabindex]` в `:is()`: в
+   * Tailwind 3 utilities идват СЛЕД base, и `shadow-sm` (0,1,0) върху активната
+   * връзка изтриваше пръстена (преглед на Кодаджията, PR #565). Така никоя
+   * сянка с един клас не може да скрие фокуса (WCAG 2.4.7). */
+  :focus-visible,
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-text-inverse transition-[background-color,box-shadow,transform] duration-150 hover:bg-accent-hover active:translate-y-px active:bg-accent-active disabled:pointer-events-none disabled:opacity-45;
+    background-image: var(--lustro);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.22),
+      0 1px 2px oklch(0% 0 0 / 0.12),
+      0 6px 16px -6px var(--bagliore-accento);
+  }
+  .btn-secondary {
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium text-text-1 transition-[background-color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45;
+    background-color: var(--vetro-cornice);
+    border-color: var(--vetro-bordo);
+    box-shadow:
+      inset 0 1px 0 var(--vetro-luce),
+      0 0 0 1px var(--vetro-contorno),
+      0 1px 2px oklch(0% 0 0 / 0.06);
+  }
+  .btn-secondary:hover {
+    @apply bg-surface;
+  }
+  .btn-ghost {
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-text-2 transition-colors duration-150 hover:text-text-1 disabled:pointer-events-none disabled:opacity-45;
+  }
+  .btn-ghost:hover {
+    background-color: var(--vetro-hover);
+  }
+  .btn-danger {
+    @apply inline-flex h-9 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-danger px-4 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90 disabled:pointer-events-none disabled:opacity-45;
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.2);
+  }
+  .input {
+    @apply h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text-1 transition-[border-color,box-shadow] duration-150 placeholder:text-text-3 hover:border-border-strong;
+    box-shadow: inset 0 1px 2px oklch(0% 0 0 / 0.05);
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium leading-4 text-text-2;
+  }
+
+  /* Картата е стъкло без размазване: зад нея е само гладкият фон, а размит
+   * гладък градиент изглежда същият — тоест `backdrop-filter` тук би бил
+   * чиста цена в GPU на всяка карта на таблото. Ръбът е три слоя: светла
+   * горна линия (отражение), бяла рамка и тънък тъмен контур навън. */
+  .card {
+    @apply rounded-xl border;
+    background-color: var(--vetro);
+    border-color: var(--vetro-bordo);
+    box-shadow:
+      inset 0 1px 0 var(--vetro-luce),
+      inset 0 -1px 0 var(--vetro-ombra-interna),
+      0 0 0 1px var(--vetro-contorno),
+      var(--vetro-ombra);
+  }
+  /* Рамката: там, където съдържание минава ЗАД стъклото (менюто над
+   * страницата на телефон, горната лента, диалогът) — тук размазването е
+   * смисълът. */
+  .vetro {
+    background-color: var(--vetro-cornice);
+    border-color: var(--vetro-bordo);
+    box-shadow:
+      inset 0 1px 0 var(--vetro-luce),
+      0 0 0 1px var(--vetro-contorno),
+      var(--vetro-ombra);
+    -webkit-backdrop-filter: blur(24px) saturate(1.7);
+    backdrop-filter: blur(24px) saturate(1.7);
+  }
+
+  /* Фокусът е по-силен от сянката на бутона: без това `box-shadow` на
+   * компонента (по-късен слой) изтрива пръстена от `:focus-visible` в base —
+   * клавиатурата губи къде е (WCAG 2.4.7). */
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .btn-ghost:focus-visible,
+  .btn-danger:focus-visible,
+  .card:focus-visible,
+  .vetro:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+  .input:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* БЕЗ СТЪКЛО, когато то пречи или го няма:
+ * — браузър без `backdrop-filter` — рамката става плътна, иначе текстът стои
+ *   върху несмесено съдържание;
+ * — „по-малко прозрачност" в системата (macOS/iOS, Windows) — човекът го е
+ *   поискал заради четимостта;
+ * — принудени цветове (Windows High Contrast) — сенките изчезват, рамката
+ *   остава системна. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .vetro {
+    background-color: var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body {
+    background-image: none;
+  }
+  .card,
+  .vetro,
+  .btn-secondary {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .card,
+  .vetro {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: CanvasText;
+    /* Браузърът сменя цвета със системния, но ЗАПАЗВА алфата — без това
+     * диалогът остава прозрачен и формата се чете върху страницата отзад. */
+    background-color: Canvas;
+  }
+}
+
+/* Микро-интеракции — само при позволено движение */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

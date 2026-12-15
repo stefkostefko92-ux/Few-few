@@ -1,0 +1,255 @@
+/* Вход, регистрация, нова парола: една спретната карта по средата */
+main > section.narrow {
+  width: 100%;
+  margin: clamp(0rem, 3vw, 1.5rem) auto 0;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+main > section.narrow > .ribbon {
+  width: calc(100% + 2 * clamp(1.25rem, 4vw, 2rem));
+  margin: calc(-1 * clamp(1.25rem, 4vw, 2rem)) calc(-1 * clamp(1.25rem, 4vw, 2rem)) 1.5rem;
+}
+main > section.narrow h1 {
+  margin-bottom: 1.25rem;
+}
+main > section.narrow > p:last-child {
+  margin: 1.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+main > section.narrow fieldset {
+  background: transparent;
+}
+main > section.narrow button[type='submit'] {
+  justify-self: stretch;
+  padding: 0.7rem 1.1rem;
+  text-align: center;
+}
+main > section.narrow .check input {
+  flex: none;
+}
+.has-error :is(input, select, textarea) {
+  border-width: 2px;
+}
+
+/* Страницата „Инсталирай приложението“ */
+.install {
+  max-width: 44rem;
+}
+.install .lead {
+  max-width: 60ch;
+  margin: 0 0 1.5rem;
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
+.install-ready {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-left-color: var(--brand);
+}
+.install-ready[hidden],
+.install [hidden] {
+  display: none;
+}
+.install-ready p {
+  margin: 0;
+}
+.install-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.5rem 0;
+}
+details.install-os {
+  padding: 0;
+}
+details.install-os summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.85rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+details.install-os summary::-webkit-details-marker {
+  display: none;
+}
+details.install-os summary::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+details.install-os[open] summary::after {
+  content: '\2212';
+}
+details.install-os[open] summary {
+  border-bottom: 1px solid var(--rule);
+}
+details.install-os ol {
+  margin: 0;
+  padding: 0.85rem 1rem 1rem 2.6rem;
+  display: grid;
+  gap: 0.5rem;
+}
+details.install-os li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.badge {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.install .panel ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.install .panel li {
+  padding: 0.15rem 0;
+}
+
+/* Шкафче и пълномощни */
+tr.unread td:first-child a {
+  font-weight: 600;
+}
+.panel {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+/* Самостоятелните карти (интеграции, прехвърляне) не се долепват до съседа си — и формата след тях. */
+section.panel,
+section.panel + .panel {
+  margin-top: 1.5rem;
+}
+.panel > h2:first-child,
+.panel > h3:first-child,
+.panel > input[type='hidden']:first-child + :is(h2, h3) {
+  margin-top: 0;
+}
+.panel > .hint,
+.panel > p {
+  margin: 0;
+}
+td.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Поканата към собственика в таблицата с клиенти на кантората: поле и бутон на един ред, на телефон — един под друг. */
+.invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+}
+.invite-row input[type='email'] {
+  flex: 1 1 12rem;
+  width: auto;
+}
+
+/* Таблица, която на телефон става карти: всеки ред е блок, а заглавието на колоната е над стойността. */
+@media (max-width: 40rem) {
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+    width: 100%;
+  }
+  .stack-table tr {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .stack-table td {
+    border: 0;
+    padding: 0.25rem 0.75rem;
+  }
+  .stack-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.78rem;
+    color: var(--ink-2);
+  }
+}
+
+/* Редовете на документа на телефон (Дизайнера, 25.11.2026): вместо таблица с хоризонтален скрол, в която се
+   виждат само „#“ и „Стока“ — карта на ред: наименованието на цял ред, останалите полета по две, с етикет над
+   всяко (`data-label`; полетата пазят и `aria-label`). */
+@media (max-width: 40rem) {
+  table.lines thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table.lines,
+  table.lines tbody {
+    display: block;
+    width: 100%;
+  }
+  table.lines tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.lines td {
+    display: block;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  table.lines td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--ink-2);
+  }
+  table.lines td.line-no {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  table.lines td.line-no::before {
+    content: '#';
+    display: inline;
+  }
+  table.lines td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  table.lines input,
+  table.lines select,
+  table.lines input.s,
+  table.lines input.xs,
+  table.lines td:nth-child(2) input {
+    width: 100%;
+    min-width: 0;
+  }
+}

@@ -1,30 +1,24 @@
 import type { ViewHelpers } from '../http/view.js';
 import type { Translator } from '../i18n.js';
 import { pathFirma, FIRMA_H, FIRMA_W, type Firma } from '../interventi/firma.js';
-import { inRighe, INK, MUTED, tickAt, unaRiga } from '../interventi/pdf-parti.js';
+import { inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
 import { dateFromDay } from '../time.js';
-import type { Esito } from './voci.js';
 
 /**
- * Листът на PDF-а на „Buono di lavoro“ (pdf.ts): мерките на A4, клетката, лентата на раздела, подписът в
- * кутия, „OK / NON OK“ и новата страница, когато нещо не се побира — частите, от които pdf-sezioni.ts
- * сглобява разделите.
+ * Листът на PDF-а на „Buono di lavoro“ (pdf.ts): мерките на A4 и частите, от които pdf-sezioni.ts сглобява
+ * разделите — заглавие на раздел над тънка линия, двойки „надпис — стойност“ с подравнени стойности, таблица с
+ * глава и линии между редовете, подпис в поле, нова страница, когато нещо не се побира. Същият облик като
+ * „Rapporto di intervento“ (interventi/pdf.ts): без сиви ленти и без клетки.
  */
 
 export const PAGE = { width: 595.28, height: 841.89 };
-export const M = 26;
+export const M = 32;
 export const W = PAGE.width - M * 2;
 /** Долната граница на съдържанието — под нея стоят номерът на страницата и редът „Generato con…“. */
-export const FONDO = PAGE.height - M - 14;
-const LINE = 0.6;
-/** Височината на ред с данни, на ред с работа (най-малко) и на проверка; на подписите долу. */
-export const RIGA = 22;
-export const RIGA_SEQ = 22;
-export const RIGA_CTL = 20;
-export const RIGA_FIRME = 54;
-/** Най-малката височина на бележка (празната — място за писане на ръка). */
-export const NOTE_MIN = 26;
-const FILL = '#ececec';
+export const FONDO = PAGE.height - M - 16;
+/** Основният размер на текста. */
+export const FS = 8.5;
+const GRIGIO = '#c4c4c4';
 
 export interface FirmaPdf {
   firma: Firma | null;
@@ -45,6 +39,13 @@ export interface BuonoPdfOptions {
 
 export type Doc = PDFKit.PDFDocument;
 
+/** Колона на таблица: ключ, ширина и надпис в главата. */
+export interface Colonna {
+  k: string;
+  w: number;
+  label: string;
+}
+
 export class Foglio {
   y = M;
   constructor(
@@ -60,56 +61,124 @@ export class Foglio {
     dopo?.();
   }
 
-  rect(x: number, y: number, w: number, h: number, fill = false): void {
-    const d = this.doc.save().lineWidth(LINE).strokeColor(INK);
-    if (fill) d.fillColor(FILL).rect(x, y, w, h).fillAndStroke(FILL, INK);
-    else d.rect(x, y, w, h).stroke();
-    d.restore();
+  linea(y: number, colore = GRIGIO, spessore = 0.4, x = M, w = W): void {
+    this.doc
+      .save()
+      .lineWidth(spessore)
+      .strokeColor(colore)
+      .moveTo(x, y)
+      .lineTo(x + w, y)
+      .stroke()
+      .restore();
   }
 
-  /** Лентата със заглавието на раздела. */
-  titolo(testo: string): void {
-    this.spazio(40);
-    this.rect(M, this.y, W, 13, true);
+  /** Заглавието на раздел: малки удебелени главни букви над тънка линия. */
+  titolo(testo: string, minimo = 40): void {
+    this.spazio(minimo);
+    this.y += 6;
     this.doc
       .font('Sans-Bold')
-      .fontSize(8)
+      .fontSize(FS)
       .fillColor(INK)
-      .text(testo.toUpperCase(), M + 5, this.y + 3, { width: W - 10, lineBreak: false });
-    this.y += 13;
+      .text(testo.toUpperCase(), M, this.y, { width: W, characterSpacing: 0.6, lineBreak: false });
+    this.y += FS + 3;
+    this.linea(this.y, INK, 0.5);
+    this.y += 5;
   }
 
-  /** Клетка: надписът горе вляво, стойността под него (в `righe` реда, съкратена с „…“). */
-  cella(x: number, w: number, h: number, label: string, value: string | null, righe = 1): void {
+  /** Ширината на колоната с надписите на група двойки: най-дългият надпис, най-много `max`. */
+  colonnaEtichette(etichette: readonly string[], max: number): number {
+    this.doc.font('Sans').fontSize(FS);
+    return Math.min(max, Math.max(...etichette.map((e) => this.doc.widthOfString(e))) + 10);
+  }
+
+  /** „Надпис — стойност“ на `y`: стойността в най-много `righe` реда. Връща y под реда (без да мести `this.y`). */
+  voce(
+    etichetta: string,
+    valore: string | null,
+    x: number,
+    y: number,
+    w: number,
+    eW: number,
+    righe = 1,
+  ): number {
     const { doc } = this;
-    this.rect(x, this.y, w, h);
-    doc.font('Sans').fontSize(6).fillColor(MUTED);
-    doc.text(unaRiga(doc, label, w - 6), x + 3, this.y + 2, { lineBreak: false });
-    if (!value) return;
-    doc.font('Sans').fontSize(8.5).fillColor(INK);
-    if (righe === 1) doc.text(unaRiga(doc, value, w - 6), x + 3, this.y + 10, { lineBreak: false });
-    else doc.text(inRighe(doc, value, w - 6, righe), x + 3, this.y + 10, { width: w - 6 });
+    doc.font('Sans').fontSize(FS).fillColor(MUTED);
+    doc.text(unaRiga(doc, etichetta, eW - 6), x, y, { width: eW - 6, lineBreak: false });
+    doc.font('Sans-Bold').fillColor(INK);
+    const vW = w - eW;
+    const testo =
+      righe === 1 ? unaRiga(doc, valore || '—', vW) : inRighe(doc, valore || '—', vW, righe);
+    doc.text(testo, x + eW, y, { width: vW });
+    return Math.max(doc.y, y + FS + 2) + 2;
   }
 
-  /** Клетка с дълъг текст: височината по текста (до `maxRighe` реда), поне `min`. */
-  cellaTesto(label: string, value: string | null, min = 30, maxRighe = 8): void {
+  /** Главата на таблица: надписите в сиво и линия под тях. */
+  intestazione(colonne: readonly Colonna[]): void {
     const { doc } = this;
-    doc.font('Sans').fontSize(8.5);
-    const testo = value ? inRighe(doc, value, W - 6, maxRighe) : '';
-    const h = Math.max(min, testo ? doc.heightOfString(testo, { width: W - 6 }) + 14 : 0);
-    this.spazio(h);
-    this.cella(M, W, h, label, testo || null, maxRighe);
-    this.y += h;
+    let x = M;
+    doc
+      .font('Sans')
+      .fontSize(FS - 1)
+      .fillColor(MUTED);
+    for (const c of colonne) {
+      doc.text(unaRiga(doc, c.label, c.w - 6), x, this.y, { width: c.w - 6, lineBreak: false });
+      x += c.w;
+    }
+    this.y += FS + 2;
+    this.linea(this.y, INK, 0.5);
+    this.y += 1;
   }
 
-  /** Подписът в кутия: центриран и вписан; невалидният — с думи; липсващият — нищо (на ръка). */
+  /**
+   * Един ред на таблица: текстовете по колоните (до `righe` реда на клетка), `disegna` — каквото колоните рисуват
+   * сами (подписът); височината — по най-високата клетка, поне `min`. На нова страница главата се повтаря.
+   */
+  riga(
+    colonne: readonly Colonna[],
+    valori: Readonly<Record<string, string | null>>,
+    opzioni: { min?: number; righe?: number; grassetto?: readonly string[] } = {},
+    disegna?: (x: (k: string) => number, y: number, h: number) => void,
+  ): void {
+    const { doc } = this;
+    const righe = opzioni.righe ?? 3;
+    const testi = colonne.map((c) => {
+      doc.font(opzioni.grassetto?.includes(c.k) ? 'Sans-Bold' : 'Sans').fontSize(FS);
+      const v = valori[c.k];
+      return v ? inRighe(doc, v, c.w - 6, righe) : '';
+    });
+    const alto = Math.max(
+      opzioni.min ?? 0,
+      FS + 8,
+      ...testi.map((tx, i) => (tx ? doc.heightOfString(tx, { width: colonne[i]!.w - 6 }) + 8 : 0)),
+    );
+    this.spazio(alto, () => this.intestazione(colonne));
+    let x = M;
+    const xs: Record<string, number> = {};
+    colonne.forEach((c, i) => {
+      xs[c.k] = x;
+      if (testi[i]) {
+        doc
+          .font(opzioni.grassetto?.includes(c.k) ? 'Sans-Bold' : 'Sans')
+          .fontSize(FS)
+          .fillColor(INK)
+          .text(testi[i]!, x, this.y + 4, { width: c.w - 6 });
+      }
+      x += c.w;
+    });
+    disegna?.((k) => xs[k] ?? M, this.y, alto);
+    this.y += alto;
+    this.linea(this.y);
+  }
+
+  /** Подписът в поле: вписан и центриран; невалидният — с думи; липсващият — нищо (подписва се на ръка). */
   firma(posto: string, x: number, y: number, w: number, h: number): void {
     const stato = this.o.firme.get(posto);
     if (!stato) return;
     if (!stato.valida || !stato.firma) {
       this.doc
         .font('Sans')
-        .fontSize(6.5)
+        .fontSize(FS - 2)
         .fillColor(MUTED)
         .text(this.o.t('buoni.pdfTesto.nonValida'), x, y + h / 2 - 4, {
           width: w,
@@ -129,13 +198,6 @@ export class Foglio {
       .strokeColor(INK)
       .stroke()
       .restore();
-  }
-
-  /** „OK □ NON OK □“ — избраното с отметка. */
-  esito(x: number, y: number, value: Esito | null): void {
-    const { t } = this.o;
-    tickAt(this.doc, x, y, value === 'ok', t('buoni.esito.ok'));
-    tickAt(this.doc, x + 27, y, value === 'nonOk', t('buoni.esito.nonOk'));
   }
 }
 

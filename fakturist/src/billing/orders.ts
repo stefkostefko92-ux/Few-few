@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { prisma } from '../db.js';
+import { canIssue, verificationEnforced } from '../verification/status.js';
 import { audit } from '../audit.js';
 import { setting } from '../admin/settings.js';
 import { issueSettings } from '../documents/issue.js';
@@ -110,6 +111,15 @@ export async function createOrder(input: {
     // активиране (subscription.create → FOR KEY SHARE на фирмата) — иначе deadlock с activatePayment.
     await tx.$queryRaw`
       SELECT "id" FROM "Organization" WHERE "id" = ${input.organizationId} FOR NO KEY UPDATE`;
+    // Поръчка на план — само проверена фирма (SPEC 101; Разбивача, Н3): нашата фактура не отива към
+    // непроверена. Вече платена поръчка се активира (activatePayment не минава оттук).
+    if (verificationEnforced()) {
+      const buyer = await tx.organization.findUniqueOrThrow({
+        where: { id: input.organizationId },
+        select: { verificationStatus: true },
+      });
+      if (!canIssue(buyer.verificationStatus)) throw new BillingError('unverified');
+    }
     // Заменената поръчка е CANCELLED, не FAILED: ако все пак се плати (картата е вече в Revolut,
     // преводът — в банката), activatePayment я активира — парите не се губят.
     await tx.payment.updateMany({

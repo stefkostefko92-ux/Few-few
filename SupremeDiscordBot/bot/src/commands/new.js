@@ -16,6 +16,7 @@ const COOLDOWN_SECONDS = 10;
 export default {
   data: new SlashCommandBuilder()
     .setName("new")
+    .setDMPermission(false)
     .setDescription("Open a new support ticket")
     .setDescriptionLocalizations(CMD_DESC_L10N.new)
     .addStringOption((opt) =>

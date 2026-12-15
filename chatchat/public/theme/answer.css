@@ -1,0 +1,109 @@
+/* Risposta dell'assistente: Esito/Affidabilità agganciati in alto, passi con filo, blocchi di
+   sicurezza (colore + icona piena + testo, mai solo colore), fonti con citazione. */
+
+.messages {
+  gap: 0.9rem;
+}
+.msg-human {
+  max-width: min(40rem, 88%);
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.msg-head {
+  font-size: 0.8125rem;
+}
+.who {
+  font-weight: 600;
+}
+.msg-pending {
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.msg-ai {
+  max-width: 62rem;
+  gap: 0.9rem;
+  padding: 0 1rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-left: 5px solid var(--accent);
+  border-radius: var(--radius);
+}
+.msg-ai > .msg-head {
+  padding-top: 0.65rem;
+  color: var(--ink-2);
+}
+.ai-tag {
+  font: 600 0.75rem var(--mono);
+  color: var(--accent);
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  gap: 0.3rem;
+}
+.ai-tag-mark {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+.ai-note {
+  font-size: 0.75rem;
+}
+
+/* Esito + Affidabilità: sempre visibili mentre si scorre la risposta */
+.blk-outcome {
+  position: sticky;
+  top: var(--stick-top, 0);
+  z-index: 3;
+  margin: 0 -1rem;
+  padding: 0.65rem 1rem;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.outcome-status {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.conf {
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.conf strong {
+  color: var(--ink);
+}
+.conf-meter {
+  gap: 3px;
+}
+.conf-meter i {
+  width: 18px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 1px;
+}
+.conf-high .conf-meter i,
+.conf-medium .conf-meter i:nth-child(-n + 2),
+.conf-low .conf-meter i:first-child {
+  background: var(--accent);
+}
+.summary {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  max-width: 58rem;
+}
+.reason {
+  font-size: 0.875rem;
+}
+.blk-title {
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}

@@ -4,6 +4,7 @@
 import { request as httpsRequest } from 'node:https';
 import { request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
+import { isDiscordWebhook } from './discord.js';
 
 const SEV_EMOJI = { critical: '🔴', warning: '🟠', info: '🔵', ok: '🟢' };
 
@@ -204,6 +205,32 @@ function sendEmail(cfg, alert) {
   });
 }
 
+// Discord е със СЪСТОЯНИЕ (опашка по уебхук, id-та на таблото и нишките), затова
+// е инстанция, закачена от server.js — не функция на конфига като останалите.
+let discord = null;
+export function attachDiscord(d) {
+  discord = d;
+}
+// Събитие с тежест info (алармите не го пращат на телефона): само в СОБСТВЕН
+// Discord канал на темата му (сигурност, журнал) — като дневник, без пинг.
+export async function notifyDiscordFeed(alert) {
+  if (!discord) return null;
+  return withDeadline(discord.notify(alert, { ownOnly: true }));
+}
+// Краен срок за Discord: опашката му (429, бавен отговор) не бива да заковава
+// `notify()` — а оттам оценката на алармите, която го чака с await. Неотговорил
+// навреме = неприет (ok:false), значи следващият каданс опитва пак.
+const DISCORD_DEADLINE_MS = 20000;
+function withDeadline(p) {
+  let timer;
+  const ms = discord?.deadlineMs ?? DISCORD_DEADLINE_MS;
+  const late = new Promise((r) => {
+    timer = setTimeout(() => r({ channel: 'discord', ok: false, error: `Discord не прие за ${Math.round(ms / 1000)} s` }), ms);
+    timer.unref?.();
+  });
+  return Promise.race([Promise.resolve(p).catch((e) => ({ channel: 'discord', ok: false, error: e.message })), late]).finally(() => clearTimeout(timer));
+}
+
 // Праща по ВСИЧКИ конфигурирани канали. Никога не хвърля — връща резултатите.
 export async function notify(cfg, alert) {
   // `detail` носи СУРОВИЯ изход на чужд инструмент (systemd, openssl). Държи се
@@ -216,6 +243,7 @@ export async function notify(cfg, alert) {
     sendNtfy(cfg, alert).catch((e) => ({ channel: 'ntfy', ok: false, error: e.message })),
     sendWebhook(cfg, alert).catch((e) => ({ channel: 'webhook', ok: false, error: e.message })),
     sendEmail(cfg, alert).catch((e) => ({ channel: 'email', ok: false, error: e.message })),
+    discord ? withDeadline(discord.notify(alert)) : null,
   ]);
   return results.filter(Boolean);
 }
@@ -227,6 +255,9 @@ export function configuredChannels(cfg) {
     ntfy: Boolean(n.ntfy?.topic),
     webhook: Boolean(n.webhook?.url),
     email: Boolean(n.email?.to),
+    // Само „Аларми" носи ВСИЧКИ аларми. Табло или одит не са канал за известия —
+    // иначе „Няма настроен канал" изчезва, а алармата за диска не стига никъде.
+    discord: isDiscordWebhook(n.discord?.alerts),
   };
 }
 

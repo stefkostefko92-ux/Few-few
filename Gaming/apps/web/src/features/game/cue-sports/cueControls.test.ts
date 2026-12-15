@@ -108,9 +108,9 @@ describe("spaceShoots — Space стреля, освен при писане", (
     expect(spaceShoots({ tagName: "SELECT" })).toBe(false);
     expect(spaceShoots({ tagName: "DIV", isContentEditable: true })).toBe(false);
   });
-  it("бутон, ефект (svg) или нищо на фокус → удар", () => {
+  it("бутон, ефект (div) или нищо на фокус → удар", () => {
     expect(spaceShoots({ tagName: "BUTTON" })).toBe(true);
-    expect(spaceShoots({ tagName: "svg" })).toBe(true);
+    expect(spaceShoots({ tagName: "DIV" })).toBe(true);
     expect(spaceShoots({ tagName: "BODY" })).toBe(true);
   });
   it("бутон в прозореца за решение или в диалог → Space натиска него, не удря", () => {

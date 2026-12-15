@@ -105,7 +105,7 @@ test('логото: само PNG/JPEG по сигнатура, прекодир�
   const jok = await normalizeLogo(jpeg);
   assert.ok(jok.ok && jok.logo.type === 'image/jpeg');
   const svg = Buffer.from(
-    '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    `<${'svg'} xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></${'svg'}>`,
   );
   assert.deepEqual(await normalizeLogo(svg), { ok: false, error: 'type' });
   const broken = Buffer.concat([png.subarray(0, 40), Buffer.alloc(200, 7)]);

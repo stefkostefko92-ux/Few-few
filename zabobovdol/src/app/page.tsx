@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { SITE, PRIMARY_NAV, QUICK_DAILY } from "@/lib/site";
 import { SearchBar } from "@/components/SearchBar";
 import { Section, SectionHeader, EmptyState, FilterChips } from "@/components/ui";
 import { JsonLd } from "@/components/JsonLd";
-import { faqPageLd } from "@/lib/seo";
+import { canonical, itemListLd } from "@/lib/seo";
 import { plainText } from "@/lib/markdown";
 import { SERVICE_CATEGORY_LABELS, SERVICE_CATEGORY_ORDER } from "@/lib/categories";
 import { BannerCard, BannerEmptySlot } from "@/components/BannerCard";
@@ -37,6 +38,18 @@ import { formatPhoneBg, isDialablePhone, nationalDigits } from "@/lib/phone";
 import { ChevronRight, Inbox, MapPin, Phone, Plus } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
+
+// canonical е само тук, за да не го наследяват страниците без свой (клиентските форми сочеха
+// към началната — #315). Метаданните на страницата заменят alternates от layout-а, затова
+// и RSS връзката е тук.
+export const metadata: Metadata = {
+  alternates: {
+    canonical: canonical("/"),
+    types: {
+      "application/rss+xml": [{ url: "/novini/rss.xml", title: `Новини — ${SITE.name}` }],
+    },
+  },
+};
 
 // Иконните квадратчета са в ЕДИН тон (brand). Червено — само „Пазете се от
 // измами“ (опасност), сиво — некролозите (траур). Пълни имена на класовете,
@@ -182,13 +195,14 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* Карти-връзки към ръководствата (въпрос + кратък откъс), а не страница с
+          въпроси и пълни отговори — затова ItemList, не FAQPage (структурираните
+          данни трябва да съвпадат с видимото съдържание). */}
       {topFaqs.length > 0 && (
         <JsonLd
-          data={faqPageLd(
-            topFaqs.map((f) => ({
-              question: f.question,
-              answerText: plainText(f.answer, 300),
-            })),
+          data={itemListLd(
+            topFaqs.map((f) => ({ name: f.question, path: `/kak-da/${f.slug}` })),
+            "Популярни въпроси „Как да…“",
           )}
         />
       )}
@@ -218,7 +232,7 @@ export default async function HomePage() {
           />
         </svg>
 
-        {/* От xl гербът-воден знак е СОБСТВЕНА клетка на мрежата (не absolute
+        {/* От xl знакът-воден знак е СОБСТВЕНА клетка на мрежата (не absolute
             над текста) — до увода и търсачката, над реда с чиповете. Не може да
             застъпи нищо при никоя ширина и размер на шрифта. Под xl го няма. */}
         <div className="container-content relative pb-10 pt-8 sm:pb-20 sm:pt-14 lg:pb-16 lg:pt-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-12">
@@ -259,15 +273,15 @@ export default async function HomePage() {
               Височина в px: не расте с шрифта от „Настройки за четене“. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/bobov-dol-grb-mark.png"
+            src="/brand/za-bobov-dol-mark.png"
             alt=""
             aria-hidden
             className="pointer-events-none hidden h-[320px] w-auto select-none opacity-[0.07] xl:block"
             width={320}
-            height={460}
+            height={320}
           />
           {/* Ежедневните неща, които ги няма в картите отдолу — само от sm.
-              От xl редът е под герба, на цялата ширина (не се пренася). */}
+              От xl редът е под знака, на цялата ширина (не се пренася). */}
           <nav aria-label="Всеки ден" className="relative mt-4 hidden sm:block xl:col-span-2">
             <ul className="flex flex-wrap gap-2">
               {QUICK_DAILY.map((item) => (

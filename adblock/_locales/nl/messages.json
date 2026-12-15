@@ -885,7 +885,7 @@
     "message": "Aanbevolen: volledige bescherming op de pagina zelf."
   },
   "modeStrictDesc": {
-    "message": "Ook binnen ingesloten frames: verbergt het meest, gebruikt het meeste geheugen."
+    "message": "Ook binnen ingesloten frames, en de advertentie- en analysescripts van Google worden direct geblokkeerd in plaats van vervangen: blokkeert het meest, kan enkele sites verstoren."
   },
   "opt_who": {
     "message": "Wie we hebben tegengehouden"
@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Ingesteld door uw organisatie"
+  },
+  "searchTrackersBadge": {
+    "message": "Trackers: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Gemiddeld aantal trackers per pagina op deze website — gegevens van WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Trackers in zoekresultaten"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Toont naast elk resultaat in Google, Bing en DuckDuckGo hoeveel trackers die website op een gemiddelde pagina laadt (gegevens van WhoTracks.me). Werkt op dit apparaat; er wordt niets verzonden."
   }
 }

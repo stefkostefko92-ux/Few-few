@@ -9,7 +9,7 @@ import { ErrorPanel, errorMessage } from "./load";
 import { UserDetailModal } from "./AdminUsers";
 
 // „refunding“ = заседнало връщане (срив след Stripe) — довършва се със същия бутон.
-const STATUSES = ["", "completed", "refunding", "refunded"] as const;
+const STATUSES = ["", "pending", "completed", "failed", "refunding", "refunded", "disputed"] as const;
 
 /** Global orders + refunds (§14). Read for staff; refund is ADMIN/OWNER. */
 export function AdminOrders() {

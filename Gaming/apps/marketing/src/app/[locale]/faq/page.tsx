@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SITE } from "../../../lib/site";
-import { alternatesFor } from "../../../lib/seo";
+import { alternatesFor, ogFor } from "../../../lib/seo";
 import { getDict } from "../../../i18n/dictionaries";
 import type { Locale } from "../../../i18n/locales";
 import { localizedSiteFaq } from "../../../i18n/content";
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: t.faqPage.heading,
     description: t.faqPage.sub,
     alternates: alternatesFor(locale as Locale, "/faq/"),
+    openGraph: ogFor(locale as Locale, "/faq/", t.faqPage.heading, t.faqPage.sub),
   };
 }
 

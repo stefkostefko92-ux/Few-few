@@ -28,6 +28,8 @@ const YT_BYPASS_RULE_ID = 70000; // YouTube session bypass (allowAllRequests); b
 const PAUSE_RULE_ID = 69999;      // off / paused: one allowAllRequests rule above everything (dynamic rules too)
 const PAUSE_ALLOW_RULE_ID = 69997; // …and a plain allow for every request (6.1: allowAllRequests alone races — see setPauseRule)
 const FAKE_GV_RULE_ID = 69998;    // YouTube's fake googlevideo request (expire time in the past) — see fakeGvRule
+const STRICT_STANDIN_BASE = 69900;  // 6.2.1 Strict: one block per stand-in — global level BASE+i, sites set to Strict BASE+SPAN+i
+const STRICT_STANDIN_SPAN = 40;     // ≤ 40 stand-ins (rules/surrogates.json has 14) → ids 69900…69979
 const DANGER_RULE_BASE = 69000;   // malware sites: the navigation goes to the warning page (≤ 50 rules)
 const DANGER_RULE_END = 69050;
 const SITE_BLOCK_BASE = 60000;    // "Connections on this page" → blocked on that site (one rule per site)
@@ -77,6 +79,10 @@ function domainBlockRules(domains, base, cap) {
 // still fast-forwards them). It auto-expires so blocking retries later —
 // enforcement comes in waves, so we don't give up ad blocking permanently.
 const YT_BYPASS_MS = 6 * 60 * 60 * 1000; // 6h
+// 6.2.3: a bypass asked for by the stall watchdog (youtube_skip, reason "stall") is the weakest evidence — a slow
+// network looks the same — so it lasts 30 min, not 6 h. The enforcement dialog and a repeated Playback ID error
+// keep the full window.
+const YT_BYPASS_STALL_MS = 30 * 60 * 1000;
 
 // Ed25519 подпис на filters.json (data-only канала). Публичният ключ е вграден;
 // приватният живее само на сървъра (deploy-ът подписва при качване). Ако .sig
@@ -148,7 +154,7 @@ const DEFAULTS = {
   smartBlocked: 0,
   smartLog: [],
   allowlist: [],
-  features: { cookies: true, antiAdblock: true, meta: true, youtube: true, smart: true, removeparam: true, malware: true, topics: true, privacy: true, gpc: true },
+  features: { cookies: true, antiAdblock: true, meta: true, youtube: true, smart: true, removeparam: true, malware: true, topics: true, privacy: true, gpc: true, searchTrackers: true },
   customHidden: {},
   userFilters: "",
   theme: "carbon",
@@ -732,7 +738,49 @@ function syncScriptlets(on) {
 // themselves off and on again without a reload, as before.
 function syncPageScripts() {
   scriptingChain = scriptingChain.then(doSyncPageScripts).catch((e) => console.warn("page scripts", e));
-  return scriptingChain;
+  return Promise.all([scriptingChain, syncStandins()]).then(() => {});
+}
+
+// ---- Stand-ins at Strict (6.2.1) ----
+// rules/surrogates.json (priority 5) answers Google's ad and analytics scripts with harmless stand-ins, so pages that
+// wait for them keep working (a conversion link that navigates only in gtag's callback, an anti-adblock check). That
+// is the default. At Strict the user asked for the most blocking: those scripts are blocked outright — a dynamic
+// block at priority 6 beats the redirect, while the allowlist (10000), the pause (69999) and YouTube's own allows (10)
+// stay above it. The video SDK (IMA) keeps its stand-in even there: without it many players never start.
+// The block copies each stand-in's own condition (rules/surrogates.json — the one list), so it replaces exactly the
+// redirect and nothing else: the lists' exceptions for other files on those hosts (priority 2) and the user's own @@
+// rules keep working (review 6.2.1). IMA keeps its stand-in.
+const STRICT_KEEP_STANDINS = ["/resources/ima3.js"];
+let standinConds = null;
+async function standinConditions() {
+  if (!standinConds) {
+    const rules = await (await fetch(chrome.runtime.getURL("rules/surrogates.json"))).json();
+    standinConds = rules.filter((r) => r.action && r.action.type === "redirect" && !STRICT_KEEP_STANDINS.includes(r.action.redirect.extensionPath) &&
+      !r.condition.initiatorDomains && !r.condition.excludedInitiatorDomains).map((r) => r.condition).slice(0, STRICT_STANDIN_SPAN);
+  }
+  return standinConds;
+}
+function strictStandinRules(mode, siteModes, conds) {
+  const sm = SA_MODES.cleanSiteModes(siteModes), sites = Object.keys(sm);
+  const lower = sites.filter((h) => sm[h] !== "strict"), strict = sites.filter((h) => sm[h] === "strict");
+  const under = (h, parents) => parents.some((p) => h.endsWith("." + p));
+  const rules = (base, extra) => conds.map((c, i) => ({ id: base + i, priority: 6, action: { type: "block" }, condition: Object.assign({}, c, extra) }));
+  const out = [];
+  if (SA_MODES.normMode(mode) === "strict") out.push(...rules(STRICT_STANDIN_BASE, lower.length ? { excludedInitiatorDomains: lower } : {}));
+  // a site set to Strict on its own (also under a parent set lower — its own entry is the more specific one); a
+  // subdomain of it set lower again keeps the stand-ins (Chrome decides by the most specific listed domain)
+  if (strict.length) {
+    const back = lower.filter((h) => under(h, strict));
+    out.push(...rules(STRICT_STANDIN_BASE + STRICT_STANDIN_SPAN, Object.assign({ initiatorDomains: strict }, back.length ? { excludedInitiatorDomains: back } : {})));
+  }
+  return out;
+}
+function syncStandins() {
+  return inDnrQueue(async () => {
+    const { mode, siteModes } = await chrome.storage.local.get(["mode", "siteModes"]);
+    const ids = Array.from({ length: 2 * STRICT_STANDIN_SPAN }, (_, i) => STRICT_STANDIN_BASE + i);
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids, addRules: strictStandinRules(mode, siteModes, await standinConditions()) });
+  }).catch((e) => console.warn("stand-ins", e));
 }
 // 6.0: one site's mode (the popup's "Protection here", the repair page); the global mode clears the entry
 async function setSiteMode(host, want) {
@@ -1195,6 +1243,11 @@ function sanitizeConfig(cfg) {
       noShapes: yt.noShapes === true,
       noSsapJump: yt.noSsapJump === true,
     },
+    // 6.2.0: the result-link selector of a search engine for search_trackers.js, when the engine renames its page
+    // (data: a CSS selector, checked like every other one; only the three engines it knows)
+    search: Object.fromEntries(["google", "bing", "ddg"]
+      .map((k) => [k, cfg && cfg.search && typeof cfg.search === "object" ? cfg.search[k] : undefined])
+      .filter(([, v]) => typeof v === "string" && SEARCH_SELECTOR_RE.test(v) && safeSelector(v))),
   };
 }
 
@@ -1882,6 +1935,7 @@ function logListKey(rule) {
   if (rs === "_dynamic") {
     if (id === YT_BYPASS_RULE_ID || id === PAUSE_RULE_ID || id === PAUSE_ALLOW_RULE_ID || (id >= ALLOW_RULE_BASE && id < LIVE_RULE_BASE)) return null;
     if (id === FAKE_GV_RULE_ID) return "youtube";
+    if (id >= STRICT_STANDIN_BASE && id < STRICT_STANDIN_BASE + 2 * STRICT_STANDIN_SPAN) return "core";
     if (id >= DANGER_RULE_BASE && id < DANGER_RULE_END) return "malware";
     if (id >= REMOTE_RULE_BASE) return "lists";
     if (id >= LIVE_RULE_BASE) return "live";
@@ -1906,6 +1960,59 @@ function hostFromUrl(url) {
   }
 }
 
+// 6.2.0 „Trackers in search results“ (search_trackers.js): the average trackers per page of a result's site, from
+// WhoTracks.me (rules/site_trackers.json, CC BY 4.0) — read from the package, never the network; the page's domains
+// never leave the browser. A host not in the data falls back to its parent domain (news.bbc.co.uk → bbc.co.uk).
+let siteTrackersP = null;
+function siteTrackers() {
+  if (!siteTrackersP) {
+    siteTrackersP = fetch(chrome.runtime.getURL("rules/site_trackers.json")).then((r) => r.json())
+      .then((d) => (d && d.sites && typeof d.sites === "object" ? Object.assign(d, { sharedSet: new Set(Array.isArray(d.shared) ? d.shared : []) }) : null))
+      .catch(() => { siteTrackersP = null; return null; });
+  }
+  return siteTrackersP;
+}
+// A parent that hosts other people's sites (wordpress.com, vercel.app…, `shared` in the data) is never used for a
+// subdomain: someone.wordpress.com is not wordpress.com.
+function siteTrackerCount(sites, host, shared) {
+  let h = String(host || "").toLowerCase().replace(/^www\./, "");
+  let first = true;
+  while (h.indexOf(".") > 0) {
+    if (Object.prototype.hasOwnProperty.call(sites, h) && (first || !(shared && shared.has(h)))) return sites[h];
+    if (!first && shared && shared.has(h)) return null;
+    first = false;
+    h = h.slice(h.indexOf(".") + 1);
+  }
+  return null;
+}
+// The search page itself: protection on and not paused, the feature on, the search site not allowed and not on Basic.
+async function searchTrackersOn(host) {
+  const st = await chrome.storage.local.get(["enabled", "pausedUntil", "features", "allowlist", "mode", "siteModes"]);
+  if (st.enabled === false || (st.pausedUntil || 0) > Date.now() || (st.features || {}).searchTrackers === false) return false;
+  if (!host || (st.allowlist || []).some((d) => host === d || host.endsWith("." + d))) return false;
+  return SA_MODES.effectiveMode(host, st.mode, st.siteModes) !== "basic";
+}
+const SEARCH_SELECTOR_RE = /^[^<>{}]{1,300}$/;
+async function searchTrackersAnswer(host, msg) {
+  if (!(await searchTrackersOn(host))) return { ok: false };
+  const data = await siteTrackers();
+  if (!data) return { ok: false };
+  const out = { ok: true, month: String(data.month || ""), counts: {} };
+  const hosts = Array.isArray(msg.hosts) ? msg.hosts.slice(0, 60) : [];
+  for (const h of hosts) {
+    if (typeof h !== "string" || !HOST_RE.test(h)) continue;
+    const n = siteTrackerCount(data.sites, h, data.sharedSet);
+    if (typeof n === "number") out.counts[h] = n;
+  }
+  // live data may replace an engine's result-link selector (data, not code) when the engine renames its page
+  if (typeof msg.engine === "string") {
+    const { liveConfig } = await chrome.storage.local.get("liveConfig");
+    const sel = liveConfig && liveConfig.search && liveConfig.search[msg.engine];
+    if (typeof sel === "string" && SEARCH_SELECTOR_RE.test(sel)) out.selector = sel;
+  }
+  return out;
+}
+
 async function isAllowlisted(host) {
   if (!host) return false;
   const { allowlist = [] } = await chrome.storage.local.get("allowlist");
@@ -1925,7 +2032,7 @@ function savedStats(bytes, count) {
 // subscriptions, filters, import, logs of other tabs, …) only from our own
 // extension pages (popup / options): Chrome's threat model treats content-script
 // messages as untrusted — a compromised renderer of any site can send them.
-const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "cookieRejected"]);
+const CONTENT_MESSAGES = new Set(["smartHit", "getCosmetic", "saveCustomSelector", "ytBypass", "cookieRejected", "searchTrackers"]);
 const EXT_ORIGIN = chrome.runtime.getURL("");
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -2207,11 +2314,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const ytHost = hostFromUrl(sender.url || "");
       const isYt = !!ytHost && /(^|\.)youtube(-nocookie)?\.com$/.test(ytHost);
       if (!isYt) { sendResponse({ ok: false, reason: "not youtube" }); return false; }
-      chrome.storage.local.set({ ytBypassUntil: Date.now() + YT_BYPASS_MS }, async () => {
-        await setYtBypassRule(true);
-        await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
-        chrome.alarms.create("yt-bypass-expire", { when: Date.now() + YT_BYPASS_MS });
-        sendResponse({ ok: true });
+      chrome.storage.local.get("ytBypassUntil", ({ ytBypassUntil }) => {
+        // a shorter (stall) request never cuts a longer bypass that is already running
+        const until = Math.max(Number(ytBypassUntil) || 0, Date.now() + (msg.reason === "stall" ? YT_BYPASS_STALL_MS : YT_BYPASS_MS));
+        chrome.storage.local.set({ ytBypassUntil: until }, async () => {
+          await setYtBypassRule(true);
+          await syncScriptlets(); // nothing of ours in YouTube pages during the bypass
+          chrome.alarms.create("yt-bypass-expire", { when: until });
+          sendResponse({ ok: true });
+        });
       });
       return true;
     }
@@ -2474,6 +2585,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (items.length) recordSmart(fromExtensionPage ? claimedHost(msg.host) : senderHost, items);
       return false;
     }
+
+    case "searchTrackers":
+      if (fromExtensionPage) return false;
+      searchTrackersAnswer(senderHost, msg).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
 
     case "cookieRejected":
       // One per page at most (cookies.js), serialised with the stats writes.

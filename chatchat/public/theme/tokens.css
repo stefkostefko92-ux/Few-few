@@ -1,0 +1,107 @@
+/* ChatChat — „Sala di controllo“. Plex Sans + JetBrains Mono (self-hosted, OFL) · grafite e ciano ·
+   densa, raggi 3-4 px, filetti. Token condivisi da workspace e console (light/dark per
+   prefers-color-scheme). L'accento viene dal pannello master: /brand.css dà --brand-accent e
+   --brand-on-accent (predefinito #0a6285); nel tema scuro l'accento è una versione più chiara. */
+@font-face {
+  font-family: 'Plex';
+  src: url('/theme/fonts/plex-sans.woff2') format('woff2');
+  font-weight: 400 650;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JB';
+  src: url('/theme/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #e3e8ed;
+  --surface: #fbfcfd;
+  --surface-2: #eef2f5;
+  --ink: #0e1620;
+  --ink-2: #425261;
+  --line: #c9d2da;
+  --line-strong: #6b7c8b; /* contorni dei controlli: >= 3:1 */
+
+  --accent: var(--brand-accent, #0a6285);
+  --accent-ink: var(--brand-on-accent, #ffffff);
+  --accent-lift: color-mix(in oklab, var(--brand-accent, #0a6285) 45%, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --focus: var(--accent);
+
+  --ai-bg: var(--surface);
+  --ai-line: var(--accent);
+  --human-bg: var(--surface);
+  --warn-bg: #fff1cf;
+  --warn-ink: #4d3000;
+  --warn-line: #a35f00;
+  --stop-bg: #fbe1e3;
+  --stop-ink: #6e0d1b;
+  --stop-line: #b3162b;
+  --stop-solid: #a8132a;
+  --stop-solid-ink: #ffffff;
+  --ok-bg: #dff3e6;
+  --ok-ink: #0d5a2c;
+  --err-ink: #8a1020;
+  --backdrop: rgb(8 16 22 / 0.62);
+
+  --bar: #0b1218;
+  --bar-ink: #e4ebf1;
+  --bar-ink-2: #a9b8c5;
+  --bar-line: #3c4b58;
+
+  --font: 'Plex', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'JB', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --tap: 2.75rem;
+  --side: 15rem;
+
+  --chart-1: var(--accent);
+  --chart-2: #a35f00;
+  --chart-grid: #cfd7de;
+  --chart-fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* Versione chiara dell'accento (tema scuro e barra): stessa tinta e croma, luminosità fissa. */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --accent-lift: oklch(from var(--brand-accent, #0a6285) 0.78 calc(c + 0.04) h);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #090d11;
+    --surface: #10161c;
+    --surface-2: #172029;
+    --ink: #e4ebf1;
+    --ink-2: #a9b8c5;
+    --line: #26323d;
+    --line-strong: #7a8c9b;
+
+    --accent: var(--accent-lift);
+    --accent-ink: #04212a;
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+
+    --warn-bg: #3a2c08;
+    --warn-ink: #ffe3a6;
+    --warn-line: #e3a42c;
+    --stop-bg: #4a1019;
+    --stop-ink: #ffdadd;
+    --stop-line: #ff7684;
+    --stop-solid: #ff7684;
+    --stop-solid-ink: #2c050b;
+    --ok-bg: #12301f;
+    --ok-ink: #7fdba0;
+    --err-ink: #ff9aa5;
+    --backdrop: rgb(0 0 0 / 0.7);
+
+    --bar: #05080b;
+    --chart-2: #e3a42c;
+    --chart-grid: #26323d;
+  }
+}

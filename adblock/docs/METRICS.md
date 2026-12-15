@@ -34,6 +34,7 @@ UTM-ите са само в линковете **към** магазина; ст
 | `reddit` | Reddit |
 | `lemmy` | Lemmy |
 | `mastodon` | Mastodon |
+| `youtube` | YouTube: описанието и закаченият коментар под нашите клипове |
 | `alternativeto` | AlternativeTo |
 | `slant` | Slant |
 | `press` | прессъобщение, fact sheet, статия |
@@ -56,9 +57,19 @@ UTM-ите са само в линковете **към** магазина; ст
 | `method` | /how-we-measure |
 | `press` | /press (и fact sheet-ът) |
 | `test` | /test (демонстрацията) |
+| `permissions` | /permissions |
+| `shorts` | /block-youtube-shorts |
+| `popups` | /pop-up-blocker |
+| `malware` | /malware-protection |
+| `trackers` | /block-trackers |
+| `mv3` | /manifest-v3-ad-blockers |
+| `twitch` | /twitch-ad-blocker |
+| `compare` | /compare |
+| `vs_ghostery` · `vs_adguard` · `vs_abp` | /vs-ghostery · /vs-adguard · /vs-adblock-plus |
 | `readme` | README.md |
 | `llms` | llms.txt |
 | `post` · `comment` · `profile` · `listing` | външните места: пост, коментар, профил, запис в каталог (напр. `utm_source=hn&utm_medium=post`) |
+| `video` | описание или закачен коментар под видео (напр. `utm_source=youtube&utm_medium=video`) |
 
 `utm_campaign` не ползваме: при тези числа всяка кампания е един ред шум.
 

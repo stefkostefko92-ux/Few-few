@@ -137,7 +137,7 @@ export function AdminMatches() {
         </Panel>
       )}
 
-      {error && items.length > 0 ? <p className="text-center text-sm text-loss">{errorMessage(error)}</p> : null}
+      {error && items.length > 0 ? <p className="text-center text-sm text-loss-ink">{errorMessage(error)}</p> : null}
       {cursor && !loading ? (
         <Button variant="ghost" onClick={() => void load(cursor)}>
           {t("admin.loadMore")}
@@ -220,7 +220,7 @@ function MatchDetailModal({
                       {p.displayName ?? p.userId.slice(0, 8)}
                     </button>
                   </td>
-                  <td className={p.result === "win" ? "py-1 text-win" : p.result === "loss" ? "py-1 text-loss" : "py-1"}>
+                  <td className={p.result === "win" ? "py-1 text-win" : p.result === "loss" ? "py-1 text-loss-ink" : "py-1"}>
                     {p.result ?? "—"}
                   </td>
                   <td className="py-1 text-right tnum">{p.mmrDelta > 0 ? `+${p.mmrDelta}` : p.mmrDelta}</td>

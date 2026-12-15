@@ -7,14 +7,14 @@
 //    art. 2 c. 1 lett. i) n. 5) → new notice (art. 12 c. 4) and extraordinary check (art. 14 c. 3);
 // 4. a stop for danger (art. 15 c. 7): the owner, the checking body and the Comune must be told;
 // 5. the sizes of D.M. 236/1989, 8.1.12, written as constants and a check;
-// 6. item 90 of the intervention sheet named only the notified body — art. 13 c. 1 names three.
+// 6. item 90 of the old intervention sheet named only the notified body — art. 13 c. 1 names three; the
+//    intervention report that replaced it (30 November 2026) names no single body.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { modificheCostruttive } from '../src/cartelli/da-scheda.js';
 import { comunicazioniMancanti, parseCartello } from '../src/cartelli/form.js';
 import { translatorFor } from '../src/i18n.js';
-import { CAMBI_TESTO_VOCI, gruppiVoci, VOCI } from '../src/interventi/voci.js';
 import {
   BOTTONIERA_DM236,
   CABINA_DM236,
@@ -285,44 +285,12 @@ describe('5. D.M. 236/1989, 8.1.12 — the lift sizes', () => {
   });
 });
 
-describe('6. item 90 of the intervention sheet (D.P.R. 162/1999, art. 13 c. 1)', () => {
-  it('names the three bodies that may do the check, not only the notified body', () => {
-    const testo = VOCI.find((v) => v.n === 90)!.testo;
-    for (const nome of ['ASL', 'ARPA', 'DPL', 'Organismo Notificato'])
-      assert.ok(testo.includes(nome), nome);
-  });
-
-  // The seal of a confirmed sheet covers numbers and values, not the text (src/interventi/sigillo.ts):
-  // a sheet confirmed before the change is drawn again with the words it was signed with.
-  const vecchio =
-    "Assistenza Tecnica all'Ingegnere dell'Organismo Notificato durante l'esecuzione della Verifica Periodica/Straordinaria";
-  const testo90 = (al: Date) =>
-    gruppiVoci(al)
-      .flatMap((g) => g.voci)
-      .find((v) => v.n === 90)!.testo;
-
-  it('keeps the old words, word for word, on a sheet confirmed before the change', () => {
-    const cambio = CAMBI_TESTO_VOCI.find((c) => c.n === 90)!;
-    assert.equal(cambio.prima, vecchio);
-    assert.equal(testo90(new Date(cambio.dal.getTime() - 1)), vecchio);
-    assert.equal(testo90(new Date('2026-11-01T10:00:00Z')), vecchio);
-  });
-
-  it('uses the new words on a sheet confirmed from the change on', () => {
-    const cambio = CAMBI_TESTO_VOCI.find((c) => c.n === 90)!;
-    const nuovo = VOCI.find((v) => v.n === 90)!.testo;
-    assert.notEqual(nuovo, vecchio);
-    assert.equal(testo90(cambio.dal), nuovo);
-    assert.equal(testo90(new Date('2027-01-01T00:00:00Z')), nuovo);
-    // The other items and the groups do not move.
-    const prima = gruppiVoci(new Date(cambio.dal.getTime() - 1));
-    assert.deepEqual(
-      prima.map((g) => [g.titolo, g.voci.map((v) => v.n)]),
-      gruppiVoci(cambio.dal).map((g) => [g.titolo, g.voci.map((v) => v.n)]),
-    );
-    const altri = (gs: ReturnType<typeof gruppiVoci>) =>
-      gs.flatMap((g) => g.voci).filter((v) => v.n !== 90);
-    assert.deepEqual(altri(prima), altri(gruppiVoci(cambio.dal)));
+describe('6. the periodic check in the intervention report (D.P.R. 162/1999, art. 13 c. 1)', () => {
+  it('names no single body: art. 13 c. 1 lets ASL, ARPA, DPL or a notified body do the check', () => {
+    const testi = JSON.stringify(t('interventi'));
+    assert.match(t('interventi.motivo.verifica'), /verifica/i);
+    for (const nome of ['Organismo Notificato', 'ASL', 'ARPA', 'DPL'])
+      assert.equal(testi.includes(nome), false, nome);
   });
 });
 

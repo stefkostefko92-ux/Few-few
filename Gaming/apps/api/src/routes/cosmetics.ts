@@ -6,8 +6,8 @@ import {
   equipCosmeticSchema,
   cosmeticById,
   cosmeticsForGame,
+  isCosmeticScope,
   isCustomCosmeticId,
-  isGameKey,
   parseCosmetic,
   VIP_PERKS,
   type VipTier,
@@ -29,12 +29,13 @@ function slotPrefix(id: string): string {
 /** Whether a tier may own/equip VIP-exclusive cosmetics (SILVER+). */
 const canUseExclusive = (tier: VipTier): boolean => VIP_PERKS[tier].exclusiveCosmetics;
 
-/** GET /api/cosmetics?game=CHESS — catalog for a game with owned/equipped flags. */
+/** GET /api/cosmetics?game=CHESS — catalog for a game (or `PROFILE`: avatar
+ *  frames, win effects) with owned/equipped flags. */
 cosmeticsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const game = String(req.query.game ?? "").toUpperCase();
-    if (!isGameKey(game)) throw badRequest("bad_game", "Непозната игра");
+    if (!isCosmeticScope(game)) throw badRequest("bad_game", "Непозната игра");
 
     const userId = req.user!.sub;
     const [user, inventory] = await Promise.all([

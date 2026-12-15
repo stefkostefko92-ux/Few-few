@@ -9,10 +9,16 @@ import { MUTED, BRAND } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 
 const COOLDOWN_SECONDS = 10;
+// Заглавието на embed-а е „📊 “ (3 UTF-16 знака) + въпроса и Discord го ограничава до 256;
+// опциите отиват в описанието (≤4096). Проверката е ПРЕДИ api.post — иначе backend
+// записва анкетата, а publish-ът пада и остава осиротял ред.
+const QUESTION_MAX = 253;
+const OPTION_MAX = 100;
 
 export default {
   data: new SlashCommandBuilder()
     .setName("poll")
+    .setDMPermission(false)
     .setDescription("Create a poll")
     .setDescriptionLocalizations(CMD_DESC_L10N.poll)
     // Анкетата кара БОТА да публикува съобщение — тоест текст на всеки член
@@ -25,7 +31,7 @@ export default {
     // отпусне за конкретни роли от Настройки → Интеграции, ако иска анкети от
     // модератори. Затворено по подразбиране, отваря се съзнателно.
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    .addStringOption((o) => o.setName("question").setDescription("Poll question").setRequired(true).setMaxLength(256))
+    .addStringOption((o) => o.setName("question").setDescription("Poll question").setRequired(true).setMaxLength(QUESTION_MAX))
     .addStringOption((o) => o.setName("options").setDescription("Comma-separated options (2-9)").setRequired(true))
     .addBooleanOption((o) => o.setName("multi_choice").setDescription("Allow voting for multiple options").setRequired(false))
     .addIntegerOption((o) => o.setName("duration_hours").setDescription("Auto-close after N hours").setRequired(false).setMinValue(1).setMaxValue(24 * 30)),
@@ -44,6 +50,20 @@ export default {
     const options = optionsRaw.split(",").map((o) => o.trim()).filter(Boolean).slice(0, 9);
     if (options.length < 2) {
       return interaction.reply({ content: "❌ Provide at least 2 options separated by commas.", flags: MessageFlags.Ephemeral });
+    }
+
+    const tooLong = options.find((o) => o.length > OPTION_MAX);
+    if (question.length > QUESTION_MAX || tooLong) {
+      const msg = question.length > QUESTION_MAX
+        ? `❌ The question is too long (max ${QUESTION_MAX} characters).`
+        : `❌ Each option can be at most ${OPTION_MAX} characters.`;
+      return interaction.reply({ content: msg, flags: MessageFlags.Ephemeral });
+    }
+    // Пробно изграждане с реалния builder: EmbedBuilder хвърля при описание >4096 или заглавие >256.
+    try {
+      buildPollMessage({ id: "preview", question, options, multiChoice, closesAt: durationHours ? new Date() : null }, options.map(() => 0));
+    } catch {
+      return interaction.reply({ content: "❌ The poll is too long. Shorten the question or the options.", flags: MessageFlags.Ephemeral });
     }
 
     await interaction.deferReply();

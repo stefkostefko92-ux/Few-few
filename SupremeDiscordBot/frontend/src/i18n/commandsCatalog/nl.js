@@ -35,7 +35,7 @@ export default {
     "/tag list": "Toont alle standaardantwoorden en hoe vaak elk is gebruikt.",
     "Reply with tag": "Kies uit de 25 meestgebruikte antwoorden en plaats het in dit kanaal.",
     "/panel spawn": "Plaatst een in het dashboard gemaakt paneel in het huidige kanaal.",
-    "/setup wizard": "Interactieve snelstartwizard — kies supportrollen, een ticketcategorie en optioneel een logkanaal, en maak daarna je eerste paneel in het dashboard.",
+    "/setup wizard": "Interactieve snelstartwizard — kies supportrollen, een ticketcategorie en optioneel een logkanaal en maak daarmee je eerste ticketpanel. Het panel wordt opgeslagen maar niet geplaatst; plaats het via het dashboard of met /panel spawn.",
     "/setup sync": "Synchroniseert alle geplaatste panelen geforceerd met hun huidige dashboardinstellingen.",
     "/form spawn": "Plaatst in dit kanaal een knop voor een aanmeldformulier.",
     "/form review": "Keurt een aanmelding op ID handmatig goed of af. Zelfde effect als de knoppen Approve/Deny in het beoordelingsbericht.",
@@ -77,7 +77,7 @@ export default {
     "/wyr": "Wat heb je liever… — plaatst een vraag met twee keuzes en stemknoppen 🅰️/🅱️ uit onze SFW-verzameling.",
     "/tod": "Truth or dare — een willekeurige SFW-opdracht voor jou uit onze verzameling.",
     "/privacy info": "Toont wat Supreme Bot over je bewaart (tickets, berichten, aanmeldingen, momentopnamen van rollen) en waar het privacybeleid staat.",
-    "/privacy delete": "Verwijdert / anonimiseert de gegevens die Supreme Bot op alle servers over je bewaart (bevestigingsknop). De tickettekst blijft als vastlegging van de server — mail voor volledige verwijdering naar privacy@carbonstealth.eu.",
+    "/privacy delete": "Verwijdert / anonimiseert de gegevens die Supreme Bot op alle servers over je bewaart (bevestigingsknop). De tickettekst blijft als vastlegging van de server — mail voor volledige verwijdering naar info@carbonstealth.eu.",
   },
   features: {
     "Create verification panel": ["Verificatiepaneel maken", "Knop / reken-captcha / reactie. Stel de toegekende rollen, minimale accountleeftijd en wachttijden in."],

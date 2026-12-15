@@ -23,16 +23,16 @@ export function SpinPad({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
-  const ref = useRef<SVGSVGElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
   const set = (x: number, y: number) => onChange(snapSpin(x, y));
 
   function fromPointer(e: React.PointerEvent) {
-    const svg = ref.current;
-    if (!svg) return;
-    const r = svg.getBoundingClientRect();
-    // viewBox −1.25..1.25; позволеният радиус = 1. Екранното „горе“ е +y на ефекта.
+    const pad = ref.current;
+    if (!pad) return;
+    const r = pad.getBoundingClientRect();
+    // Падът е −1.25..1.25; позволеният радиус = 1. Екранното „горе“ е +y на ефекта.
     const x = ((e.clientX - r.left) / r.width) * 2.5 - 1.25;
     const y = -(((e.clientY - r.top) / r.height) * 2.5 - 1.25);
     set(x, y);
@@ -77,13 +77,13 @@ export function SpinPad({
 
   return (
     <div className="aso-cue__spin">
-      <svg
+      <div
         ref={ref}
         className="aso-cue__spinpad"
         data-control="spin"
         data-spin-x={value.x}
         data-spin-y={value.y}
-        viewBox="-1.25 -1.25 2.5 2.5"
+        title={valueText}
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label={t("cue.spin")}
@@ -112,21 +112,15 @@ export function SpinPad({
         }}
         onDoubleClick={() => !disabled && set(0, 0)}
       >
-        <title>{valueText}</title>
-        <defs>
-          <radialGradient id="asoSpinBall" cx="38%" cy="32%" r="75%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="70%" stopColor="#ece6d6" />
-            <stop offset="100%" stopColor="#b9b2a0" />
-          </radialGradient>
-        </defs>
-        <circle r={1.2} fill="url(#asoSpinBall)" stroke="rgba(0,0,0,.45)" strokeWidth={0.04} />
-        {/* позволен радиус (по-навън — miscue) */}
-        <circle r={1} fill="none" stroke="rgba(0,0,0,.28)" strokeWidth={0.03} strokeDasharray="0.08 0.08" />
-        <line x1={-1} y1={0} x2={1} y2={0} stroke="rgba(0,0,0,.14)" strokeWidth={0.02} />
-        <line x1={0} y1={-1} x2={0} y2={1} stroke="rgba(0,0,0,.14)" strokeWidth={0.02} />
-        <circle cx={value.x} cy={-value.y} r={0.2} fill="#c0241f" stroke="#fff" strokeWidth={0.05} />
-      </svg>
+        {/* Топката, позволеният радиус (по-навън — miscue), кръстът и точката. */}
+        <span className="aso-cue__spinball" />
+        <span className="aso-cue__spinlimit" />
+        <span className="aso-cue__spincross" />
+        <span
+          className="aso-cue__spindot"
+          style={{ left: `${((value.x + 1.25) / 2.5) * 100}%`, top: `${((1.25 - value.y) / 2.5) * 100}%` }}
+        />
+      </div>
       <div className="aso-cue__spinmeta">
         <span className="text-sm text-ink-muted">{t("cue.spin")}</span>
         <span className="text-xs text-ink-300" aria-hidden="true">

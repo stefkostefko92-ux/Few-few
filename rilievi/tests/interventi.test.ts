@@ -1,6 +1,6 @@
-// The intervention form ("Servizio assistenza elevatori · Modulo di pronto intervento", the owner, 30
-// October 2026): the items of the paper pad, what the form may send, the finger signatures and the PDF,
-// always one A4 page.
+// The intervention report ("Rapporto di intervento", the owner, 30 November 2026 — redone from scratch so
+// that it has nothing in common with the paper pad it replaced): the rows of work, what the form may send,
+// the finger signatures, the seal and the PDF, always one A4 page.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { assertPdfA2b } from './pdfa.js';
@@ -11,6 +11,19 @@ import { viewHelpers } from '../src/http/view.js';
 import { parseConferma } from '../src/interventi/conferma.js';
 import { firmaDalForm, firmaSalvata, pathFirma } from '../src/interventi/firma.js';
 import { formValuesFromIntervento, parseIntervento } from '../src/interventi/form.js';
+import {
+  AZIONI,
+  ESITI,
+  lavoriDalForm,
+  lavoriInForm,
+  lavoriSalvati,
+  MAX,
+  MAX_LAVORI,
+  MOTIVI,
+  PARTI,
+  righeForm,
+  TROVATO,
+} from '../src/interventi/lavori.js';
 import { FONDO_PAGINA, fineFoglio, renderInterventoPdf } from '../src/interventi/pdf.js';
 import { numeroModulo, type InterventoFull } from '../src/interventi/service.js';
 import {
@@ -20,18 +33,11 @@ import {
   sigilloValido,
   type ContenutoIntervento,
 } from '../src/interventi/sigillo.js';
-import {
-  codiceVoce,
-  GRUPPI_VOCI,
-  MAX_CAMPO,
-  valoriVoci,
-  VOCI,
-  vociDalForm,
-} from '../src/interventi/voci.js';
 import { pdfFontPaths } from '../src/schede/pdf.js';
 
 const fontDir = process.env.PDF_FONT_DIR ?? '/usr/share/fonts/truetype/dejavu';
 const fontsHere = existsSync(pdfFontPaths(fontDir).regular);
+const t = translatorFor('it');
 const FIRMA = JSON.stringify({
   s: [
     [10, 150, 120, 40, 260, 160],
@@ -40,59 +46,127 @@ const FIRMA = JSON.stringify({
 });
 const FIRMA_CLIENTE = JSON.stringify({ s: [[30, 120, 200, 60, 420, 150]] });
 
-describe('the items of the paper pad', () => {
-  it('are the 97 numbers of the photo, in its five groups, each once', () => {
-    assert.deepEqual(
-      GRUPPI_VOCI.map((g) => [g.titolo, g.voci[0]!.n, g.voci.at(-1)!.n, g.voci.length]),
-      [
-        ['Quadro di manovra', 1, 14, 14],
-        ['Cabina mobile', 21, 29, 9],
-        ['Porte', 31, 48, 18],
-        ['Vano', 51, 64, 14],
-        ['Locale argano + vari', 71, 97, 27],
-      ],
+describe('the rows of work', () => {
+  it('have our own words for every choice, and nothing of the old pad', () => {
+    for (const [gruppo, valori] of [
+      ['motivo', MOTIVI],
+      ['trovato', TROVATO],
+      ['esito', ESITI],
+      ['parte', PARTI],
+      ['azione', AZIONI],
+    ] as const) {
+      for (const v of valori) {
+        const label = t(`interventi.${gruppo}.${v}`);
+        assert.notEqual(label, `interventi.${gruppo}.${v}`, `${gruppo}.${v} has no text`);
+      }
+    }
+    assert.equal(numeroModulo(42), '42', 'the number is the plain number, no zero padding');
+    // The words of the paper pad the report replaced never come back.
+    const testi = JSON.stringify(
+      ['titolo', 'list', 'listSub', 'new', 'sezione', 'campo', 'colonnaLavori'].map((k) =>
+        t(`interventi.${k}`),
+      ),
     );
-    assert.equal(new Set(VOCI.map((v) => v.n)).size, VOCI.length);
-    // A blank on the line is a field: exactly the items with "{q}" have one.
-    for (const voce of VOCI)
-      assert.equal(voce.testo.includes('{q}'), Boolean(voce.campo), String(voce.n));
-    assert.deepEqual(VOCI.find((v) => v.n === 84)?.scelte, ['C', 'P']);
-    assert.equal(codiceVoce(5), '05');
-    assert.equal(numeroModulo(42), '000042');
+    for (const old of [
+      'pronto intervento',
+      'Servizio assistenza',
+      'Matt.',
+      'Pom.',
+      'Effettuato il',
+    ])
+      assert.equal(testi.includes(old), false, old);
   });
 
-  it('keep from the form only known items, their blanks and C/P — over-long or forged is an error', () => {
-    const ok = vociDalForm({
-      'v-05': 'si',
-      'q-05': '  2 ',
-      'v-84': 'si',
-      'q-84': 'piano 3',
-      'c-84': ['P', 'C'],
-      'v-99': 'si',
-      'q-01': 'nessun campo qui',
+  it('keep from the form only started rows, in order — a started row needs the part and the action', () => {
+    const ok = lavoriDalForm({
+      'l-0-parte': 'quadro',
+      'l-0-azione': 'sostituzione',
+      'l-0-descrizione': '  Scheda   di controllo\nporte ',
+      'l-0-quantita': ' 1 pz ',
+      'l-1-parte': '',
+      'l-1-azione': '',
+      'l-1-descrizione': '   ',
+      'l-3-parte': 'funi',
+      'l-3-azione': 'controllo',
+      'l-99-parte': 'vano',
+      'l-99-azione': 'pulizia',
     });
     assert.ok(ok.ok);
-    assert.deepEqual(ok.ok && ok.voci, {
-      '05': { x: true, q: '2' },
-      '84': { x: true, q: 'piano 3', c: ['P', 'C'] },
-    });
-    const bad = vociDalForm({
-      'v-01': 'yes',
-      'q-05': 'x'.repeat(MAX_CAMPO.n + 1),
-      'c-84': 'Z',
-      'q-42': ['a'],
+    assert.deepEqual(ok.ok && ok.lavori, [
+      {
+        parte: 'quadro',
+        azione: 'sostituzione',
+        descrizione: 'Scheda di controllo porte',
+        quantita: '1 pz',
+      },
+      { parte: 'funi', azione: 'controllo', descrizione: '', quantita: '' },
+    ]);
+    const bad = lavoriDalForm({
+      'l-0-descrizione': 'senza parte',
+      'l-1-parte': 'tetto',
+      'l-1-azione': 'smontato',
+      'l-2-parte': 'cabina',
+      'l-2-azione': 'pulizia',
+      'l-2-descrizione': 'x'.repeat(MAX.descrizione + 1),
+      'l-2-quantita': 'y'.repeat(MAX.quantita + 1),
+      'l-3-parte': ['cabina'],
+      'l-3-azione': 'pulizia',
     });
     assert.equal(bad.ok, false);
     assert.deepEqual(!bad.ok && bad.errors, {
-      'v-01': 'invalid',
-      'q-05': 'tooLong',
-      'c-84': 'invalid',
-      'q-42': 'invalid',
+      'l-0-parte': 'required',
+      'l-0-azione': 'required',
+      'l-1-parte': 'option',
+      'l-1-azione': 'option',
+      'l-2-descrizione': 'tooLong',
+      'l-2-quantita': 'tooLong',
+      'l-3-parte': 'required',
     });
-    // What comes back from the database is read the same careful way.
-    assert.deepEqual(valoriVoci({ '05': { x: true, q: 'a\u0000b' }, '06': 'x', constructor: {} }), {
-      '05': { x: true, q: 'a b' },
-    });
+    const troppi: Record<string, string> = {};
+    for (let i = 0; i <= MAX_LAVORI; i += 1) {
+      troppi[`l-${i}-parte`] = 'cabina';
+      troppi[`l-${i}-azione`] = 'controllo';
+    }
+    assert.deepEqual(lavoriDalForm(troppi), { ok: false, errors: { lavori: 'troppi' } });
+  });
+
+  it('are read from the database with distrust and shown back in the shape of the form', () => {
+    const salvati = lavoriSalvati([
+      { parte: 'argano', azione: 'regolazione', descrizione: 'Freno\u0000 regolato', quantita: '' },
+      { parte: 'argano', azione: 'esploso', descrizione: '', quantita: '' },
+      'broken',
+      {
+        parte: 'luci',
+        azione: 'sostituzione',
+        descrizione: 'x'.repeat(MAX.descrizione + 1),
+        quantita: '',
+      },
+      { parte: 'luci', azione: 'sostituzione', descrizione: 'Lampada', quantita: '2', extra: 1 },
+    ]);
+    assert.deepEqual(salvati, [
+      { parte: 'argano', azione: 'regolazione', descrizione: 'Freno regolato', quantita: '' },
+      { parte: 'luci', azione: 'sostituzione', descrizione: 'Lampada', quantita: '2' },
+    ]);
+    assert.deepEqual(lavoriSalvati({ parte: 'luci' }), []);
+    assert.equal(
+      lavoriSalvati(
+        Array.from({ length: MAX_LAVORI + 5 }, () => ({
+          parte: 'cabina',
+          azione: 'pulizia',
+          descrizione: '',
+          quantita: '',
+        })),
+      ).length,
+      MAX_LAVORI,
+    );
+    const form = lavoriInForm(salvati);
+    assert.equal(form['l-1-descrizione'], 'Lampada');
+    const back = lavoriDalForm(form);
+    assert.deepEqual(back.ok && back.lavori, salvati);
+    // The saved rows and three empty ones; a new report shows four.
+    assert.equal(righeForm(form), 5);
+    assert.equal(righeForm({}), 4);
+    assert.equal(righeForm({ 'l-39-parte': 'cabina' }), 40);
   });
 });
 
@@ -162,137 +236,215 @@ describe('the finger signatures', () => {
   });
 });
 
-describe('the intervention form', () => {
+describe('the report form', () => {
   const body = {
-    data: '2026-10-30',
-    turno: 'MATTINA',
+    data: '2026-11-30',
+    oraArrivo: '08:30',
+    oraFine: '10:15',
+    tecnici: 'Mario Rossi\nLuca Verdi',
     indirizzo: ' Via Roma  12 ',
     citta: 'Milano',
-    tecnici: 'Mario Rossi\nLuca Verdi',
     matricola: 'MI 4521',
-    'v-60': 'si',
-    'q-60': '3,5',
-    altro: 'Sostituito pulsante.',
+    numeroImpianto: '0042',
+    motivo: 'guasto',
+    segnalazione: 'La porta al piano 3 non chiude.',
+    trovato: 'fermo',
+    'l-0-parte': 'portePiano',
+    'l-0-azione': 'regolazione',
+    'l-0-descrizione': 'Serratura piano 3',
+    esito: 'servizio',
     prove: 'si',
     oreTecnico: '1,5',
     oreTotali: '3',
+    note: 'Consigliata la sostituzione dei pattini.',
     // Sent anyway (an old page, a forged form): the draft takes no signature and no name.
     firmaTecnico: FIRMA,
     firmaTecnicoNome: 'Mario Rossi',
     firmaClienteNome: 'Anna Bianchi',
   };
 
-  it('reads the header, the items and the hours — never a signature', () => {
+  it('reads the header, the call, the rows and the outcome — never a signature', () => {
     const parsed = parseIntervento(body);
     assert.ok(parsed.ok);
     if (!parsed.ok) return;
     assert.equal(parsed.data.indirizzo, 'Via Roma 12');
     assert.equal(parsed.data.tecnici, 'Mario Rossi\nLuca Verdi');
-    assert.equal(parsed.data.turno, 'MATTINA');
-    assert.deepEqual(parsed.data.voci, { '60': { x: true, q: '3,5' } });
+    assert.deepEqual([parsed.data.oraArrivo, parsed.data.oraFine], ['08:30', '10:15']);
+    assert.equal(parsed.data.numeroImpianto, '0042', 'the leading zero stays');
+    assert.deepEqual(
+      [parsed.data.motivo, parsed.data.trovato, parsed.data.esito],
+      ['guasto', 'fermo', 'servizio'],
+    );
+    assert.deepEqual(parsed.data.lavori, [
+      {
+        parte: 'portePiano',
+        azione: 'regolazione',
+        descrizione: 'Serratura piano 3',
+        quantita: '',
+      },
+    ]);
     assert.equal(parsed.data.prove, true);
     assert.deepEqual([parsed.data.oreTecnico, parsed.data.oreTotali], ['1.50', '3.00']);
     for (const key of ['firmaTecnico', 'firmaTecnicoNome', 'firmaCliente', 'firmaClienteNome'])
       assert.equal(key in parsed.data, false, key);
+    // A draft may be saved half-done: only the date is required.
+    const vuoto = parseIntervento({ data: '2026-11-30' });
+    assert.ok(vuoto.ok);
+    assert.deepEqual(vuoto.ok && [vuoto.data.esito, vuoto.data.lavori, vuoto.data.oraArrivo], [
+      null,
+      [],
+      null,
+    ]);
   });
 
   it('reports every error at once, under the name of its field', () => {
     const parsed = parseIntervento({
       ...body,
       data: '',
-      turno: 'NOTTE',
+      oraArrivo: '25:00',
+      motivo: 'noia',
+      esito: ['servizio'],
       oreTecnico: 'tre',
       matricola: 'x'.repeat(41),
+      numeroImpianto: '12a',
       prove: 'yes',
+      'l-0-azione': 'x',
     });
     assert.equal(parsed.ok, false);
     assert.deepEqual(!parsed.ok && parsed.errors, {
       data: 'required',
-      turno: 'option',
-      oreTecnico: 'decimal',
+      oraArrivo: 'invalid',
       matricola: 'tooLong',
+      numeroImpianto: 'digitsOnly',
+      motivo: 'option',
+      esito: 'invalid',
+      oreTecnico: 'decimal',
       prove: 'invalid',
+      'l-0-azione': 'option',
     });
+    // A night call past midnight (the review of Kodadjiyata): 23:30 – 00:40 is a valid report of one day.
+    const notte = parseIntervento({ ...body, oraArrivo: '23:30', oraFine: '00:40' });
+    assert.deepEqual(notte.ok && [notte.data.oraArrivo, notte.data.oraFine], ['23:30', '00:40']);
   });
 
   it('opens a saved draft in the shape of the form', () => {
     const values = formValuesFromIntervento({
-      data: new Date('2026-10-30T00:00:00Z'),
-      turno: null,
+      data: new Date('2026-11-30T00:00:00Z'),
+      oraArrivo: '08:30',
+      oraFine: null,
+      tecnici: null,
       indirizzo: 'Via Roma 12',
       citta: null,
-      tecnici: null,
       matricola: null,
-      voci: { '84': { x: true, q: 'piano 3', c: ['P'] } },
-      altro: null,
+      numeroImpianto: '0042',
+      motivo: 'guasto',
+      segnalazione: null,
+      trovato: null,
+      lavori: [{ parte: 'cabina', azione: 'pulizia', descrizione: 'Pavimento', quantita: '' }],
+      esito: null,
       prove: false,
       oreTecnico: { toString: () => '1.50' },
       oreTotali: null,
+      note: null,
     });
-    assert.equal(values.data, '2026-10-30');
-    assert.equal(values['v-84'], 'si');
-    assert.deepEqual(values['c-84'], ['P']);
+    assert.equal(values.data, '2026-11-30');
+    assert.equal(values.oraArrivo, '08:30');
+    assert.equal(values.numeroImpianto, '0042');
+    assert.equal(values['l-0-parte'], 'cabina');
+    assert.equal(values['l-0-descrizione'], 'Pavimento');
+    assert.equal(values.prove, '');
     assert.equal(values.oreTecnico, '1,5');
   });
 });
 
-describe('the seal of a confirmed sheet', () => {
+describe('the seal of a confirmed report', () => {
   const KEY = Buffer.alloc(32, 7);
   const content: ContenutoIntervento = {
     id: 'cm0intervento',
     aziendaId: 'cm0azienda',
     numero: 42,
-    data: new Date('2026-10-30T00:00:00Z'),
-    turno: 'MATTINA',
+    data: new Date('2026-11-30T00:00:00Z'),
+    oraArrivo: '08:30',
+    oraFine: '10:15',
+    tecnici: 'Mario Rossi',
     indirizzo: 'Via Roma 12',
     citta: 'Milano',
-    tecnici: 'Mario Rossi',
     matricola: 'MI 4521',
-    voci: { '84': { x: true, q: 'piano 3', c: ['P'] }, '05': { x: true, q: '2' } },
-    altro: 'Sostituito pulsante.',
+    numeroImpianto: '0042',
+    motivo: 'guasto',
+    segnalazione: 'La porta al piano 3 non chiude.',
+    trovato: 'fermo',
+    lavori: [
+      {
+        parte: 'portePiano',
+        azione: 'regolazione',
+        descrizione: 'Serratura piano 3',
+        quantita: '',
+      },
+      { parte: 'cabina', azione: 'sostituzione', descrizione: 'Pattini', quantita: '4' },
+    ],
+    esito: 'servizio',
     prove: true,
     oreTecnico: { toString: () => '1.5' },
     oreTotali: { toString: () => '3' },
+    note: 'Consigliata la sostituzione dei pattini.',
   };
   const firme = {
     firmaTecnico: JSON.parse(FIRMA) as { s: number[][] },
     firmaTecnicoNome: 'Mario Rossi',
     firmaCliente: JSON.parse(FIRMA_CLIENTE) as { s: number[][] },
     firmaClienteNome: 'Anna Bianchi',
-    confermatoAt: new Date('2026-10-30T14:32:00.123Z'),
+    confermatoAt: new Date('2026-11-30T10:20:00.123Z'),
     confermatoById: 'cm0utente',
   };
   const impronta = improntaContenuto(content);
   const sealed = { ...content, ...firme, impronta, sigillo: sigilloDi(KEY, impronta, firme) };
+  const lavori = content.lavori as Array<Record<string, string>>;
 
-  it('fingerprints exactly what the sheet says, whatever the order of the items in the database', () => {
+  it('fingerprints exactly what the report shows', () => {
     assert.match(impronta, /^[0-9a-f]{64}$/);
     assert.equal(
       improntaContenuto({
         ...content,
-        voci: { '05': { q: '2', x: true }, '84': { c: ['P'], q: 'piano 3', x: true }, xx: 1 },
+        lavori: [
+          {
+            quantita: '',
+            descrizione: 'Serratura piano 3',
+            azione: 'regolazione',
+            parte: 'portePiano',
+          },
+          'broken',
+          { ...lavori[1], extra: 'not shown' },
+        ],
         oreTecnico: { toString: () => '1.50' },
       }),
       impronta,
-      'same content, other order, unknown key, "1.50" — the same fingerprint',
+      'same rows in other key order, a row the report does not show, "1.50" — the same fingerprint',
     );
     const changes: Array<Partial<ContenutoIntervento>> = [
       { id: 'cm0altro' },
       { aziendaId: 'cm0altra' },
       { numero: 43 },
-      { data: new Date('2026-10-31T00:00:00Z') },
-      { turno: 'POMERIGGIO' },
+      { data: new Date('2026-12-01T00:00:00Z') },
+      { oraArrivo: '08:31' },
+      { oraFine: null },
+      { tecnici: 'Luca Verdi' },
       { indirizzo: 'Via Roma 13' },
       { citta: 'Monza' },
-      { tecnici: 'Luca Verdi' },
       { matricola: 'MI 4522' },
-      { voci: { '84': { x: true, q: 'piano 3', c: ['C'] }, '05': { x: true, q: '2' } } },
-      { voci: { '84': { x: true, q: 'piano 3', c: ['P'] }, '05': { x: true, q: '3' } } },
-      { voci: { '84': { x: true, q: 'piano 3', c: ['P'] } } },
-      { altro: 'Sostituito pulsante di piano.' },
+      { numeroImpianto: '42' },
+      { motivo: 'programmata' },
+      { segnalazione: null },
+      { trovato: 'anomalie' },
+      { lavori: [lavori[1], lavori[0]] },
+      { lavori: [lavori[0]] },
+      { lavori: [lavori[0], { ...lavori[1], quantita: '5' }] },
+      { lavori: [lavori[0], { ...lavori[1], azione: 'montaggio' }] },
+      { esito: 'ricontrollo' },
       { prove: false },
       { oreTecnico: { toString: () => '2' } },
       { oreTotali: null },
+      { note: 'Altro.' },
     ];
     for (const change of changes)
       assert.notEqual(
@@ -307,12 +459,13 @@ describe('the seal of a confirmed sheet', () => {
     assert.equal(sigilloValido(Buffer.alloc(32, 8), sealed), false, 'another key');
     const broken: Array<Partial<typeof sealed>> = [
       { citta: 'Monza' },
-      { voci: {} },
+      { lavori: [] },
+      { esito: 'sicurezza' },
       { firmaClienteNome: 'Altra Persona' },
       { firmaTecnicoNome: 'Mario Rossi.' },
       { firmaCliente: { s: [[30, 120, 200, 60, 420, 151]] } },
       { firmaTecnico: JSON.parse(FIRMA_CLIENTE) as { s: number[][] } },
-      { confermatoAt: new Date('2026-10-30T14:32:00.124Z') },
+      { confermatoAt: new Date('2026-11-30T10:20:00.124Z') },
       { confermatoById: 'cm0altro' },
       { sigillo: sealed.sigillo.replace(/^./, (c) => (c === '0' ? '1' : '0')) },
       { sigillo: sealed.sigillo.slice(0, 62) },
@@ -320,22 +473,22 @@ describe('the seal of a confirmed sheet', () => {
     ];
     for (const change of broken)
       assert.equal(sigilloValido(KEY, { ...sealed, ...change }), false, JSON.stringify(change));
-    // A sheet confirmed before the seal existed, or a damaged signature: not verified, never "ok".
+    // A damaged signature or a report never confirmed: not verified, never "ok".
     assert.equal(sigilloValido(KEY, { ...sealed, impronta: null, sigillo: null }), false);
     assert.equal(sigilloValido(KEY, { ...sealed, firmaCliente: 'broken' }), false);
     assert.equal(sigilloValido(KEY, { ...sealed, confermatoAt: null }), false);
     assert.equal(sigilloValido(KEY, { ...sealed, confermatoById: null }), false);
   });
 
-  it('keeps its canon: the fingerprints and the seal of a fixed sheet never move', () => {
+  it('keeps its canon: the fingerprints and the seal of a fixed report never move', () => {
     // A change here invalidates every seal already in the database (their PDF and email stop): a new
-    // canon needs a new label ("v2") and the old one kept for checking — never an edit of these values.
-    assert.equal(impronta, '697321ad3741ec726ad9bff035ee7640c360ebc046906f9056a14ec7e2c2e309');
+    // canon needs a new label ("v3") and the old one kept for checking — never an edit of these values.
+    assert.equal(impronta, '3a7a416104aedf0fc1deedba4875ea407f42502554c8b6cf6a2b1d2162ba5781');
     assert.equal(
       sealed.sigillo,
-      'ad9b0a342ba4a2dfcbbf6da965598695829f6f430a1f971056cdc52c40814ee9',
+      'b9b2367b666e1d918766e80cb6d31330b049a93b885b9baa1eb975daf0a83a58',
     );
-    // The same string PostgreSQL builds in the migration: replace(("firmaTecnico" -> 's')::text, ' ', '').
+    // The same string PostgreSQL builds: replace(("firmaTecnico" -> 's')::text, ' ', '').
     assert.equal(
       improntaFirma(firme.firmaTecnico),
       'dd17b62727793691e2d850eab2abc84c5a4673e003b06b8f0bfdf3c34b198f4d',
@@ -343,37 +496,40 @@ describe('the seal of a confirmed sheet', () => {
   });
 });
 
-/** The fullest sheet possible: every item ticked, every blank and text at its maximum. */
+/** The fullest report possible: every row and every text at its maximum. */
 function fullest(): InterventoFull {
-  const voci: Record<string, unknown> = {};
-  for (const voce of VOCI) {
-    voci[codiceVoce(voce.n)] = {
-      x: true,
-      ...(voce.campo ? { q: 'W'.repeat(MAX_CAMPO[voce.campo]) } : {}),
-      ...(voce.scelte ? { c: [...voce.scelte] } : {}),
-    };
-  }
   const firma = JSON.parse(FIRMA) as object;
   return {
     id: 'x',
     aziendaId: 'a',
     numero: 999999,
-    data: new Date('2026-10-30T00:00:00Z'),
-    turno: 'POMERIGGIO',
+    data: new Date('2026-11-30T00:00:00Z'),
+    oraArrivo: '23:58',
+    oraFine: '23:59',
+    tecnici: 'W'.repeat(300),
     indirizzo: 'W'.repeat(200),
     citta: 'W'.repeat(120),
-    tecnici: 'W'.repeat(300),
     matricola: 'W'.repeat(40),
-    voci,
-    altro: 'W '.repeat(500),
+    numeroImpianto: '9'.repeat(20),
+    motivo: 'verifica',
+    segnalazione: 'W '.repeat(250),
+    trovato: 'anomalie',
+    lavori: Array.from({ length: MAX_LAVORI }, (_, i) => ({
+      parte: PARTI[i % PARTI.length],
+      azione: AZIONI[i % AZIONI.length],
+      descrizione: 'W'.repeat(MAX.descrizione),
+      quantita: 'W'.repeat(MAX.quantita),
+    })),
+    esito: 'sicurezza',
     prove: true,
     oreTecnico: '9999.99',
     oreTotali: '9999.99',
+    note: 'W '.repeat(500),
     firmaTecnico: firma,
     firmaTecnicoNome: 'W'.repeat(120),
     firmaCliente: firma,
     firmaClienteNome: 'W'.repeat(120),
-    confermatoAt: new Date('2026-10-30T14:32:00Z'),
+    confermatoAt: new Date('2026-11-30T14:32:00Z'),
     impronta: 'f'.repeat(64),
     sigillo: 'f'.repeat(64),
     confermatoById: null,
@@ -395,27 +551,44 @@ function fullest(): InterventoFull {
   } as unknown as InterventoFull;
 }
 
-describe(
-  'the intervention PDF',
-  { skip: !fontsHere && 'DejaVu fonts are not installed here' },
-  () => {
-    const options = { t: translatorFor('it'), fmt: viewHelpers('it'), fontDir, logo: null };
+describe('the report PDF', { skip: !fontsHere && 'DejaVu fonts are not installed here' }, () => {
+  const options = { t, fmt: viewHelpers('it'), fontDir, logo: null };
 
-    it('is one A4 page even when every line is full', async () => {
-      const row = fullest();
-      assert.ok(fineFoglio(row, options) <= FONDO_PAGINA, `${fineFoglio(row, options)}`);
-      const bytes = await renderInterventoPdf(row, options);
-      // Confirmed documents are archival: PDF/A-2b (owner, 12 November 2026 — point D6).
-      await assertPdfA2b(bytes);
-      const doc = await PDFDocument.load(bytes);
-      assert.equal(doc.getPageCount(), 1);
-      assert.deepEqual(doc.getPage(0).getSize(), { width: 595.28, height: 841.89 });
-      assert.equal(doc.getTitle(), 'Modulo di pronto intervento n. 999999');
-    });
+  it('is one A4 page even when every row and text is full', async () => {
+    const row = fullest();
+    const misura = fineFoglio(row, options);
+    assert.ok(misura.fine <= FONDO_PAGINA, JSON.stringify(misura));
+    const bytes = await renderInterventoPdf(row, options);
+    // Confirmed documents are archival: PDF/A-2b (owner, 12 November 2026 — point D6).
+    await assertPdfA2b(bytes);
+    const doc = await PDFDocument.load(bytes);
+    assert.equal(doc.getPageCount(), 1);
+    assert.deepEqual(doc.getPage(0).getSize(), { width: 595.28, height: 841.89 });
+    assert.equal(doc.getTitle(), 'Rapporto di intervento n. 999999');
+  });
 
-    it('keeps the usual size for an ordinary sheet', () => {
-      const row = { ...fullest(), voci: { '05': { x: true, q: '2' } }, indirizzo: 'Via Roma 12' };
-      assert.ok(fineFoglio(row as InterventoFull, options, 7) <= FONDO_PAGINA);
-    });
-  },
-);
+  it('keeps the usual size for an ordinary report', () => {
+    const row = {
+      ...fullest(),
+      indirizzo: 'Via Roma 12',
+      segnalazione: 'La porta al piano 3 non chiude.',
+      note: null,
+      lavori: [
+        {
+          parte: 'portePiano',
+          azione: 'regolazione',
+          descrizione: 'Serratura piano 3',
+          quantita: '',
+        },
+        { parte: 'cabina', azione: 'sostituzione', descrizione: 'Pattini', quantita: '4' },
+      ],
+    } as unknown as InterventoFull;
+    assert.deepEqual(fineFoglio(row, options).corpo, 8.5);
+  });
+
+  it('says so when no work was written', async () => {
+    const row = { ...fullest(), lavori: [] } as unknown as InterventoFull;
+    const bytes = await renderInterventoPdf(row, options);
+    assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
+  });
+});

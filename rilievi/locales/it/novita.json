@@ -25,6 +25,46 @@
       "ok": "Ho capito"
     },
     "voci": {
+      "2026-12-02-versione-6-4": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.4: la scheda nuova parte dall'impianto del gestionale",
+        "testo": "Dal gestionale ERP Ascensori, «Nuovo rilievo in Rilievi» apre la scheda nuova con matricola, indirizzo, marca, portata, persone, fermate e anno già compilati. Nel portale, se l'amministratore salva in «Chiavi API» la chiave del gestionale, la scheda nuova ha «Cerca nel gestionale»: scrivi la matricola e la scheda si apre compilata, oppure scegli tra gli impianti che somigliano. Il portale legge solo gli impianti, solo quando lo chiedi, e non salva nulla finché non premi «Salva scheda»."
+      },
+      "2026-12-02-versione-6-3": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.3: i preventivi passano al gestionale",
+        "testo": "Una chiave API può ora leggere anche i preventivi, ma solo se la crei con il permesso «Preventivi»: le chiavi che hai già continuano a leggere soltanto le schede. Il gestionale ERP Ascensori importa così i preventivi inviati e accettati, con le righe e i totali al centesimo; le bozze non escono mai. Dal gestionale puoi anche aprire un nuovo rilievo con la matricola e l'indirizzo già scritti."
+      },
+      "2026-12-01-versione-6-2": {
+        "area": "Collegamenti",
+        "titolo": "Versione 6.2: «Apri nel gestionale» dalla scheda",
+        "testo": "Se l'azienda usa ERP Ascensori, l'amministratore scrive l'indirizzo del gestionale in «Impostazioni» → «Chiavi API». Da quel momento la pagina di ogni scheda con la matricola ha «Apri nel gestionale»: apre lo stesso impianto nel gestionale, senza cercarlo a mano. Il portale non invia nulla al gestionale: è solo un collegamento. Nell'altra direzione il gestionale legge i dati del rilievo con una chiave API, in sola lettura."
+      },
+      "2026-12-01-versione-6-1": {
+        "area": "Foto",
+        "titolo": "Versione 6.1: «Annota» anche nella pagina della scheda",
+        "testo": "Quando scatti una foto dalla pagina della scheda, sotto la foto pronta trovi «Annota»: si apre la tavola degli schizzi sopra la foto, come in «Modifica». Prima il pulsante c'era solo nella modifica della scheda. Chi può solo leggere la scheda vede le annotazioni, ma non il pulsante."
+      },
+      "2026-11-30-versione-6-0": {
+        "area": "Documenti di assistenza",
+        "titolo": "Versione 6.0: i documenti di assistenza rifatti da capo",
+        "testo": "I tre documenti di assistenza hanno una struttura e un aspetto nuovi, uguali sullo schermo e nel PDF. Il rapporto di intervento (prima «foglio di intervento») racconta la chiamata, com'era l'impianto all'arrivo, i lavori fatti parte per parte e come lo lasci. Il buono di lavoro segue il cantiere: lavori per parte con il loro stato, materiali installati, verifiche alla riconsegna, sicurezza e interruzioni, due firme in fondo (responsabile dei lavori e committente). Il verbale di chiusura cantiere elenca le parti consegnate, i documenti consegnati, l'esito e le riserve, ed è firmato per l'impresa e per il committente. I rapporti, i buoni e i verbali salvati prima di oggi sono stati cancellati; la numerazione dei rapporti riparte da 1."
+      },
+      "2026-11-30-versione-5-10": {
+        "area": "Calcolo limitatore",
+        "titolo": "Versione 5.10: calcolo limitatore rifatto secondo il collaudo",
+        "testo": "Il calcolo limitatore è rifatto da capo. Scrivi l'anno di collaudo, la velocità e il paracadute: la norma la sceglie il portale (fino al 1963 D.Lgt. 600/1945, fino al 1987 D.P.R. 1497/1963, fino al 1999 D.M. 587/1987) e il risultato dice se il paracadute è ammesso e tra quali valori tarare V1. Se scegli anche il limitatore e la sua fune, il foglio verifica diametro, coefficiente di sicurezza, forza di trazione e rapporto D/d. Per gli impianti collaudati dopo il 1999 il calcolo si fa con la UNI 10411-11. I calcoli limitatore salvati prima di oggi sono stati cancellati."
+      },
+      "2026-11-28-versione-5-9": {
+        "area": "Portale",
+        "titolo": "Versione 5.9: cartelli nuovi, account cancellabili, nuove condizioni",
+        "testo": "I cinque modelli del cartello di fermo impianto sono disegnati da noi da capo: stessi nomi e stessi colori, e il modello scelto nelle impostazioni resta. Un account disattivato ora si può cancellare dalla sua pagina, con la tua password: restano solo i nomi scritti nei documenti firmati e le voci del registro. Le condizioni di servizio del 29 novembre 2026 e le regole d'uso sono aggiornate: la prova gratuita spetta una sola volta, le firme sullo schermo sono firme elettroniche semplici, le copie di sicurezza sono anche su un secondo server. L'amministratore di ogni azienda accetta le nuove condizioni con il codice che arriva per email; ogni persona rilegge le regole d'uso al primo accesso."
+      },
+      "2026-11-26-versione-5-8": {
+        "area": "Portale",
+        "titolo": "Versione 5.8: i moduli dei fornitori e le nuove condizioni",
+        "testo": "Accanto a ogni modulo d'ordine di un fornitore il portale ora ricorda di chi è il modulo: lo usi solo per chiedere un preventivo o fare un ordine a quel fornitore. La pagina «Invia al fornitore» lo ricorda anche lei. Le condizioni di servizio del 29 novembre 2026 lo scrivono all'articolo 6 e dicono che possiamo aggiornare o togliere un modulo, anche su richiesta del fornitore; i dati che hai già scritto restano nella scheda. L'amministratore di ogni azienda accetta le nuove condizioni con il codice che arriva per email."
+      },
       "2026-11-21-versione-5-7": {
         "area": "Portale",
         "titolo": "Versione 5.7: etichetta QR e tabelle più comode",

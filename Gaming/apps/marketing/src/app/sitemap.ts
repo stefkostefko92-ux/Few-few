@@ -12,7 +12,8 @@ export const dynamic = "force-static";
  * translations correctly.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+  // Без lastModified: „сега“ при всеки билд обявяваше всяка страница за
+  // променена и търсачките спират да вярват на полето. Точна дата няма — по-добре нищо.
 
   const bareEntries: Array<{ path: string; changeFrequency: "weekly" | "monthly"; priority: number }> = [
     { path: "/", changeFrequency: "weekly", priority: 1 },
@@ -34,7 +35,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     languages["x-default"] = `${SITE.url}${localeHref(DEFAULT_LOCALE, path)}`;
     return LOCALES.map((l) => ({
       url: `${SITE.url}${localeHref(l, path)}`,
-      lastModified: now,
       changeFrequency,
       priority,
       alternates: { languages },

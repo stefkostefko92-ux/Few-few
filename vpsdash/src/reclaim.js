@@ -154,6 +154,41 @@ async function deployBackups(cfg) {
   };
 }
 
+// Бекъпите на carbonstealth.eu: `cs-revolution/deploy-all.sh` прави
+// /root/cs-backup-<ГГГГММДД-ччммсс> преди всяко качване (webroot + nginx) и нищо не
+// ги чисти — а с бутона в „Деплой" (v1.22) растат с всеки клик. Носят и api/logs
+// (заявките от формите — лични данни), значи старите копия и без това не бива да
+// се трупат. Най-новият се ПАЗИ: той е връщането назад след последното качване.
+// Само ИСТИНСКИ папки с точното име — символна връзка с това име не е бекъп.
+const SITE_BACKUP_RX = /^cs-backup-\d{8}-\d{6}$/;
+const SITE_BACKUP_ROOT = '/root';
+export function pickSiteBackups(names, keep = 1) {
+  const all = names.filter((n) => SITE_BACKUP_RX.test(n)).sort(); // датата в името е подредима като низ
+  return all.slice(0, Math.max(0, all.length - keep));
+}
+export async function siteBackups(root = SITE_BACKUP_ROOT) {
+  let entries = [];
+  try {
+    entries = await fs.promises.readdir(root, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  const dirs = entries.filter((e) => e.isDirectory() && !e.isSymbolicLink()).map((e) => e.name);
+  const old = pickSiteBackups(dirs).map((n) => path.join(root, n));
+  if (!old.length) return null;
+  const bytes = (await Promise.all(old.map(duBytes))).reduce((a, b) => a + b, 0);
+  return {
+    id: 'site-backups',
+    title: 'Стари бекъпи на сайта (carbonstealth.eu)',
+    why: 'Копия на сайта и nginx, които deploy-all.sh прави преди всяко качване. Носят и заявките от формите (лични данни). Най-новият се ПАЗИ — той е връщането назад.',
+    bytes,
+    count: old.length,
+    safety: 'safe',
+    sudo: false,
+    paths: old,
+  };
+}
+
 // Release-ите, които НЕ бива да се трият, каквато и възраст да имат: този, към който сочи `current`, и
 // всеки, от който контейнер (работещ или спрян) монтира файлове. Инцидент 11.10.2026: zabobovdol беше
 // вдигнат от release на 18.09, а той беше изтрит като „стар“ — при рестарт nginx (./nginx/*.conf) и
@@ -582,7 +617,7 @@ export function isEditorBackup(p) {
 // ── Събирането ───────────────────────────────────────────────────────────────
 export async function reclaimable(cfg) {
   const tasks = [
-    aptCache(), rotatedLogs(), deployBackups(cfg), oldReleases(cfg), uploadedArchives(cfg), crashDumps(), danglingImages(), buildCache(),
+    aptCache(), rotatedLogs(), deployBackups(cfg), siteBackups(), oldReleases(cfg), uploadedArchives(cfg), crashDumps(), danglingImages(), buildCache(),
     coreDumps(), packageCaches(), restorePreviews(), editorBackups(), oldSnaps(), fileTrash(cfg),
   ];
   const settled = await Promise.allSettled(tasks);
@@ -613,7 +648,8 @@ function assertSafePath(p) {
   const ok =
     /^\/opt\/[\w.-]+\.bak-\d{8}-\d{6}$/.test(s) ||
     /^\/opt\/few-few\/releases\/\d{8}-\d{6}$/.test(s) ||
-    /^\/root\/[\w.-]+\.(zip|tar\.gz|tgz)$/i.test(s);
+    /^\/root\/[\w.-]+\.(zip|tar\.gz|tgz)$/i.test(s) ||
+    /^\/root\/cs-backup-\d{8}-\d{6}$/.test(s);
   if (!ok) throw Object.assign(new Error(`Пътят не е в позволените: ${s.slice(0, 80)}`), { status: 400 });
   return s;
 }
@@ -725,13 +761,14 @@ export function reclaimSpec(id, item, cfg) {
       };
 
     case 'deploy-backups':
+    case 'site-backups':
     case 'old-releases':
     case 'uploaded-archives': {
       const paths = (item?.paths || []).map(assertSafePath);
       if (!paths.length) throw Object.assign(new Error('Няма какво да се чисти.'), { status: 400 });
       const quoted = paths.map((p) => JSON.stringify(p)).join(' ');
       return {
-        title: `Освобождавам: ${{ 'deploy-backups': 'копия от деплоя', 'old-releases': 'стари releases', 'uploaded-archives': 'стари архиви' }[id]}`,
+        title: `Освобождавам: ${{ 'deploy-backups': 'копия от деплоя', 'site-backups': 'стари бекъпи на сайта', 'old-releases': 'стари releases', 'uploaded-archives': 'стари архиви' }[id]}`,
         shell: `du -shx ${quoted} 2>/dev/null; rm -rf ${quoted} && echo "✔ Готово"`,
         exclusive: 'system',
         timeoutMs: 10 * 60 * 1000,

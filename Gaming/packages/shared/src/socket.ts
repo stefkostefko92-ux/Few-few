@@ -66,6 +66,8 @@ export interface MatchPlayerInfo {
   seat: number;
   displayName: string;
   isBot: boolean;
+  /** Сложената рамка на аватара (`PROFILE.FRAME.<вариант>`) — виждат я всички на масата. */
+  frame?: string;
 }
 
 export interface MatchFoundMsg {

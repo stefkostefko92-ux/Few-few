@@ -25,8 +25,9 @@
       <th scope="col"><%= t('verbali.colonna.data') %></th>
       <th scope="col"><%= t('verbali.colonna.indirizzo') %></th>
       <th scope="col"><%= t('verbali.colonna.buono') %></th>
+      <th scope="col"><%= t('verbali.colonna.esito') %></th>
       <% if (showAzienda) { %><th scope="col"><%= t('scheda.field.azienda') %></th><% } %>
-      <th scope="col"><%= t('verbali.stato.label') %></th>
+      <th scope="col"><%= t('verbali.statoVerbale.label') %></th>
     </tr>
   </thead>
   <tbody>
@@ -34,8 +35,9 @@
       <td class="date" data-label="<%= t('verbali.colonna.data') %>"><a class="row-link" href="/verbali/<%= row.id %>"><%= fmt.day(row.data) %></a></td>
       <td class="wide" data-label="<%= t('verbali.colonna.indirizzo') %>"><%= row.indirizzo || '—' %></td>
       <td class="num" data-label="<%= t('verbali.colonna.buono') %>"><%= row.buono || '—' %></td>
+      <td data-label="<%= t('verbali.colonna.esito') %>"><%= row.esito ? t('verbali.esito.' + row.esito) : '—' %></td>
       <% if (showAzienda) { %><td data-label="<%= t('scheda.field.azienda') %>"><%= row.azienda.name %></td><% } %>
-      <td data-label="<%= t('verbali.stato.label') %>"><span class="stato<%= row.confermatoAt ? ' stato--chiuso' : '' %>"><%= t(row.confermatoAt ? 'verbali.stato.chiuso' : 'verbali.stato.bozza') %></span></td>
+      <td data-label="<%= t('verbali.statoVerbale.label') %>"><span class="stato<%= row.confermatoAt ? ' stato--chiuso' : '' %>"><%= t(row.confermatoAt ? 'verbali.statoVerbale.chiuso' : 'verbali.statoVerbale.bozza') %></span></td>
     </tr>
     <% } %>
   </tbody>

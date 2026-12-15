@@ -3,8 +3,9 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import DiscordChannelSelect, { DiscordRoleSelect, ChannelName } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Send, Pencil, Copy, Layout as LayoutIcon } from "lucide-react";
+import { Plus, Trash2, Send, Pencil, Copy, Layout as LayoutIcon, AlertTriangle } from "../components/icons";
 import { getPanels, createPanel, updatePanel, deletePanel, spawnPanel, spawnPanelGroup, duplicatePanel, getForms } from "../api";
+import BannerPicker from "../components/BannerPicker";
 import { usePremium } from "../hooks/usePremium";
 import { PremiumBadge } from "../components/PremiumBadge";
 import Modal from "../components/Modal";
@@ -56,6 +57,7 @@ const STYLE_COLORS = {
 // Етикетът на първия бутон е на езика на таблото — отива направо в Discord.
 const defaultForm = (t) => ({
   name: "", title: "", description: "", color: "#5865F2",
+  imageUrl: "", // банерът в Discord (BannerPicker)
   // Legacy
   namingTemplate: "ticket-{username}",
   maxOpenPerUser: 1,
@@ -77,6 +79,9 @@ const defaultForm = (t) => ({
   dmOnCloseMessage: "",
   observerRoleIds: "",
   supportRoleIds: "",
+  // v59 — кого тагва ботът при нов тикет (SUPPORT | CUSTOM | NONE)
+  pingMode: "SUPPORT",
+  pingRoleIds: "",
   maxOpenPerUserPanel: "",
   buttonStyle: "BUTTON",
   inactivityCloseHours: "",
@@ -96,6 +101,7 @@ function panelToForm(panel) {
     title: panel.title,
     description: panel.description || "",
     color: panel.color || "#5865F2",
+    imageUrl: panel.imageUrl || "",
     namingTemplate: panel.namingTemplate || "ticket-{username}",
     maxOpenPerUser: panel.maxOpenPerUser || 1,
     defaultPriority: panel.defaultPriority || "NORMAL",
@@ -115,6 +121,8 @@ function panelToForm(panel) {
     dmOnCloseMessage: panel.dmOnCloseMessage || "",
     observerRoleIds: (panel.observerRoleIds || []).join(","),
     supportRoleIds: (panel.supportRoleIds || []).join(","),
+    pingMode: panel.pingMode || "SUPPORT",
+    pingRoleIds: (panel.pingRoleIds || []).join(","),
     maxOpenPerUserPanel: panel.maxOpenPerUserPanel ?? "",
     buttonStyle: panel.buttonStyle || "BUTTON",
     inactivityCloseHours: panel.inactivityCloseHours ?? "",
@@ -132,6 +140,87 @@ function panelToForm(panel) {
       formId: b.formId || "",
     })),
   };
+}
+
+const PING_MODES = ["SUPPORT", "CUSTOM", "NONE"];
+const csvIds = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
+
+function PingWarn({ children }) {
+  return (
+    <p className="text-xs text-warning flex items-start gap-1.5" role="status">
+      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/**
+ * „Екип и тагване“ — кой вижда тикета и кого ботът тагва при отваряне.
+ * Тагът НЕ дава достъп: роля извън поддръжката/наблюдателите няма да вижда
+ * тикета, затова се предупреждава, вместо достъпът да се разширява тихо.
+ */
+function TeamPingSection({ form, setForm, t }) {
+  const support = csvIds(form.supportRoleIds);
+  const observers = csvIds(form.observerRoleIds);
+  const custom = csvIds(form.pingRoleIds);
+  const mode = PING_MODES.includes(form.pingMode) ? form.pingMode : "SUPPORT";
+  // Нишка: вътре са само ролите за поддръжка (наблюдателите не се добавят), а ботът
+  // тагва САМО тях — таг в частна нишка би дал достъп.
+  const thread = form.buttonStyle === "THREAD";
+  const outside = mode === "CUSTOM"
+    && custom.some((id) => !support.includes(id) && (thread || !observers.includes(id)));
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+  return (
+    <details open className="cs-card !p-4 !bg-cs-panel">
+      <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.team")}</summary>
+      <div className="pt-4 space-y-4">
+        <label className="block">
+          <span className="cs-label">{t("ui.supportRolesFull")}</span>
+          <DiscordRoleSelect multi value={form.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
+            requireAssignable={false} requireMentionable={mode === "SUPPORT"} />
+          <p className="text-xs text-cs-dim mt-1">{t("panels.team.supportHint")}</p>
+        </label>
+        <label className="block">
+          <span className="cs-label">{t("ui.observerRoles")}</span>
+          <DiscordRoleSelect multi value={form.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
+        </label>
+
+        <fieldset className="space-y-2">
+          <legend className="cs-label">{t("panels.ping.label")}</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {PING_MODES.map((m) => {
+              const checked = mode === m;
+              return (
+                <label key={m}
+                  className={`relative block cursor-pointer rounded border px-3 py-2 transition-[border-color,box-shadow] ${
+                    checked ? "border-cs-cyan shadow-[0_0_14px_rgba(143,230,0,0.25)]" : "border-cs-border hover:border-cs-cyan/50"
+                  }`}>
+                  <input type="radio" className="sr-only peer" name="panel-ping-mode" value={m}
+                    checked={checked} onChange={() => set({ pingMode: m })} />
+                  <span className={`block text-sm font-semibold ${checked ? "text-cs-cyan" : "text-cs-text"}`}>{t(`panels.ping.mode.${m}`)}</span>
+                  <span className="block text-xs text-cs-dim mt-0.5">{t(`panels.ping.modeHint.${m}`)}</span>
+                  <span className="pointer-events-none absolute inset-0 rounded peer-focus-visible:ring-2 peer-focus-visible:ring-cs-cyan" aria-hidden="true" />
+                </label>
+              );
+            })}
+          </div>
+
+          {mode === "CUSTOM" && (
+            <label className="block pt-1">
+              <span className="cs-label">{t("panels.ping.roles")}</span>
+              <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
+                requireAssignable={false} requireMentionable />
+            </label>
+          )}
+
+          {mode === "SUPPORT" && support.length === 0 && <PingWarn>{t("panels.ping.noSupport")}</PingWarn>}
+          {mode === "CUSTOM" && custom.length === 0 && <PingWarn>{t("panels.ping.customEmpty")}</PingWarn>}
+          {outside && <PingWarn>{t(thread ? "panels.ping.outsideThread" : "panels.ping.outside")}</PingWarn>}
+        </fieldset>
+      </div>
+    </details>
+  );
 }
 
 export default function PanelsPage() {
@@ -182,7 +271,8 @@ export default function PanelsPage() {
       setEditing(null);
       // botWarning = записът мина, но живото Discord съобщение НЕ се обнови —
       // казваме го честно, вместо да рапортуваме пълен успех (лъжещ успех).
-      if (data?.botWarning) toast.error(data.botWarning);
+      if (data?.botWarningCode === "stale") toast.error(t("panels.staleMessage"));
+      else if (data?.botWarning) toast.error(data.botWarning);
       else toast.success(t("panels.updated"));
     },
     onError: (err) => toast.error(mutErrorMsg(err, t("panels.updateFailed"))),
@@ -242,6 +332,8 @@ export default function PanelsPage() {
       ...form,
       observerRoleIds: csvToArray(form.observerRoleIds),
       supportRoleIds:  csvToArray(form.supportRoleIds),
+      // Само снежинки: скритото поле (режим ≠ CUSTOM) не бива да чупи записа с 400.
+      pingRoleIds:     csvToArray(form.pingRoleIds).filter((x) => /^\d{17,20}$/.test(x)),
       requireVerifiedRoleIds: csvToArray(form.requireVerifiedRoleIds),
       verificationDeniedMessage: form.verificationDeniedMessage || null,
       maxOpenPerUserPanel:  form.maxOpenPerUserPanel  === "" ? null : Number(form.maxOpenPerUserPanel),
@@ -413,8 +505,9 @@ export default function PanelsPage() {
                     ))}
                   </div>
 
-                  {/* Spawn input */}
-                  <div className="flex items-center gap-1">
+                  {/* Spawn input — пренася бутона на нов ред на телефон: главните
+                      букви на бронята са по-широки и той излизаше от картата. */}
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="flex-1 min-w-[11rem] sm:flex-none sm:w-44">
                       <DiscordChannelSelect kind="text" ariaLabel={t("panels.spawnChannelAria")} value={spawnInputs[panel.id] || ""}
                         onChange={(v) => setSpawnInputs((s) => ({ ...s, [panel.id]: v }))} />
@@ -512,6 +605,9 @@ export default function PanelsPage() {
                   placeholder={t("panels.ph.clickButton")} />
               </label>
 
+              <BannerPicker idPrefix="panel-banner" value={form.imageUrl}
+                onChange={(v) => setForm((f) => ({ ...f, imageUrl: v }))} />
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="cs-label">{t("panels.namingTemplate")}</span>
@@ -539,6 +635,10 @@ export default function PanelsPage() {
                   <p className="text-xs text-cs-dim mt-1">{t("ui.defaultPriorityHint")}</p>
                 </label>
               </div>
+
+              {/* ═══════ v59 — Екип и тагване: отворено, защото без него никой
+                  не вижда и не научава за новия тикет (заявка 15.12.2026). ═══════ */}
+              <TeamPingSection form={form} setForm={setForm} t={t} />
 
               {/* ═══════ v1.5 — TicketTool Parity ═══════ */}
 
@@ -614,14 +714,6 @@ export default function PanelsPage() {
                       <p className="text-xs text-cs-dim mt-1">{t("ui.maxPerUserPanelHint")}</p>
                     </label>
                   </div>
-                  <label className="block">
-                    <span className="cs-label">{t("ui.supportRolesFull")}</span>
-                    <DiscordRoleSelect multi value={form.supportRoleIds} onChange={(v) => setForm((f) => ({ ...f, supportRoleIds: v }))} requireAssignable={false} />
-                  </label>
-                  <label className="block">
-                    <span className="cs-label">{t("ui.observerRoles")}</span>
-                    <DiscordRoleSelect multi value={form.observerRoleIds} onChange={(v) => setForm((f) => ({ ...f, observerRoleIds: v }))} requireAssignable={false} />
-                  </label>
                 </div>
               </details>
 
@@ -753,6 +845,10 @@ export default function PanelsPage() {
                       ? t("panels.style.dropdownHint")
                       : t("panels.style.buttonsHint")}
                   </p>
+                  {/* Ботът показва меню само при 2+ опции (bot/src/utils/embed.js). */}
+                  {form.buttonStyle === "DROPDOWN" && form.buttons.length === 1 && (
+                    <p className="text-xs text-cs-cyan mt-1">{t("panels.style.dropdownSingle")}</p>
+                  )}
                 </label>
 
                 <div className="flex items-center justify-between mb-2">

@@ -8,6 +8,7 @@ import { runRetentionJob } from "../jobs/dataRetention.js";
 import { runDunningJob } from "../jobs/dunning.js";
 import { prisma } from "../lib/prisma.js";
 import { pushPollUpdate } from "../lib/pollUpdate.js";
+import { announceGiveaway, retryUnannounced } from "../lib/announce.js";
 import { effectivePremiumWhere, effectiveFreeWhere, inExportWindow } from "../lib/premium.js";
 import { drawWinners } from "../lib/giveawayDraw.js";
 import { firePollClosed, fireGiveawayEnded } from "../lib/webhookEvents.js";
@@ -289,7 +290,6 @@ cron.schedule("* * * * *", job("giveaway-autoend", async () => {
       include: { entries: true },
     });
     if (!due.length) return;
-    const { notifyBot } = await import("./botNotifier.js");
     for (const g of due) {
       // Същото теглене като ръчното приключване (lib/giveawayDraw.js): печелят само
       // хора, които още са в сървъра (А4).
@@ -297,11 +297,24 @@ cron.schedule("* * * * *", job("giveaway-autoend", async () => {
       // Условен запис: ако ръчен /giveaway end вече го е приключил, не обявяваме втори път.
       const won = await prisma.giveaway.updateMany({ where: { id: g.id, endedAt: null }, data: { endedAt: new Date(), winnerIds: winners } });
       if (won.count === 0) continue;
-      await notifyBot("GIVEAWAY_ENDED", { serverId: g.serverId, giveawayId: g.id, channelId: g.channelId, messageId: g.messageId, prize: g.prize, winners }).catch(()=>{});
+      // Потвърдено обявяване (lib/announce.js): при недостъпен бот announcedAt остава
+      // празен и минутната задача „announce-retry“ преобявява със същите победители.
+      await announceGiveaway(g, winners);
       // Webhook-ът тръгва от ВСИЧКИ пътища на приключване (А2) — и от автоматичния.
       fireGiveawayEnded(g, winners, g.entries.length).catch(() => {});
     }
   } catch (err) { await jobFail("giveaway-autoend", err); }
+}), TZ);
+
+// ─── Job 5a: Повторно обявяване на непотвърдени раздавания и анкети ─────────
+// Одит за готовност (14.12.2026): обявяването беше fire-and-forget — бот, рестартиран
+// в минутата на приключването, губеше победителите завинаги. Тук — същите победители,
+// без ново теглене, между 1 мин и 24 ч след края (lib/announce.js).
+cron.schedule("* * * * *", job("announce-retry", async () => {
+  try {
+    const r = await retryUnannounced();
+    if (r.giveaways || r.polls) console.log(`[Scheduler] announce-retry: ${r.giveaways} giveaway(s), ${r.polls} poll(s)`);
+  } catch (err) { await jobFail("announce-retry", err); }
 }), TZ);
 
 // ─── Job 5b: Poll auto-close ───────────────────
@@ -640,6 +653,24 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
 // зона. Тоест ЗАКОНОВОТО изтриване и ПАРИТЕ бяха точно в неохранявания
 // планировчик. Тук минават през job() като всички останали; часовете са
 // разместени спрямо archive-cleanup (03:00), защото двата пипат същите редове.
+
+// ─── v57 Резервни копия на сървъра (docs/BACKUP_SPEC.md) ────────────────────
+// Всеки час — автоматичните копия по плана; на всеки 2 мин — пазачът на възстановяванията;
+// всяка нощ — изтеклите копия (90 дни след махането на бота) и старата история.
+cron.schedule("17 * * * *", job("server-backups", async () => {
+  const { runAutoBackups } = await import("../jobs/backups.js");
+  const r = await runAutoBackups();
+  if (r.created || r.failed) console.log(`[Scheduler] server-backups: ${JSON.stringify(r)}`);
+}), TZ);
+cron.schedule("*/2 * * * *", job("backup-restore-watchdog", async () => {
+  const { runRestoreWatchdog } = await import("../jobs/backups.js");
+  await runRestoreWatchdog();
+}), TZ);
+cron.schedule("35 3 * * *", job("backup-retention", async () => {
+  const { purgeExpiredBackups } = await import("../lib/backups.js");
+  const r = await purgeExpiredBackups();
+  if (r.backups || r.restores) console.log(`[Scheduler] backup-retention: ${JSON.stringify(r)}`);
+}), TZ);
 
 cron.schedule("15 3 * * *", job("gdpr-retention", async () => {
   const r = await runRetentionJob();

@@ -17,7 +17,7 @@ const argv = process.argv.slice(2);
 const JSON_OUT = argv.includes("--json");
 const fileArg = argv.find((a) => !a.startsWith("--"));
 let input = {};
-try { input = JSON.parse(fileArg ? readFileSync(fileArg, "utf8") : readFileSync(0, "utf8")); } catch { /* */ }
+try { input = JSON.parse(fileArg ? readFileSync(fileArg, "utf8") : readFileSync(0, "utf8")); } catch (e) { console.error("Невалиден или нечетим JSON вход: " + e.message); process.exit(1); }
 
 let { lambdaHome, lambdaAway } = input;
 if ((lambdaHome == null || lambdaAway == null) && input.ratings) ({ lambdaHome, lambdaAway } = lambdaFromRatings(input.ratings));
@@ -29,6 +29,10 @@ if (!Number.isFinite(lambdaHome) || !Number.isFinite(lambdaAway) || lambdaHome <
 
 const rho = input.rho ?? -0.12;
 const totalsLine = input.totalsLine ?? 2.5;
+if (typeof totalsLine !== "number" || !Number.isFinite(totalsLine) || Math.abs(totalsLine * 4 - Math.round(totalsLine * 4)) > 1e-9) {
+  console.error(`totalsLine трябва да е число, кратно на 0.25 (2, 2.25, 2.5…), не ${JSON.stringify(input.totalsLine)}.`);
+  process.exit(1);
+}
 const method = input.devigMethod ?? "power";
 const w = input.blendWeight ?? 0.4;
 const kOpts = { fraction: input.kelly?.fraction ?? 0.25, cap: input.kelly?.cap ?? 0.03 };
@@ -64,7 +68,7 @@ if (Array.isArray(input.odds1x2) && input.odds1x2.length === 3 && input.odds1x2.
 const out = {
   note: "Смятащ инструмент — НЕ бетинг съвет. λ тегли от xG и цитирай източниците. 18+, риск от загуба.",
   lambdaHome, lambdaAway, rho,
-  model: { "1": pModel[0], X: pModel[1], "2": pModel[2], over: mk.over, under: mk.under, bttsYes: mk.bttsYes, totalsLine },
+  model: { "1": pModel[0], X: pModel[1], "2": pModel[2], over: mk.over, under: mk.under, totalsPush: mk.totalsPush, bttsYes: mk.bttsYes, totalsLine },
   topScores: topScores(M, 5),
   value,
 };
@@ -74,7 +78,7 @@ if (JSON_OUT) { await emitJsonNow(out, 0); }
 const pct = (x) => (x * 100).toFixed(1) + "%";
 console.log(`\n⚽ Голаджията · прецизен модел (λ_дом=${lambdaHome.toFixed(2)} λ_гост=${lambdaAway.toFixed(2)} · ρ=${rho} · DC)\n`);
 console.log(`  1X2 (модел):  1 ${pct(pModel[0])} · X ${pct(pModel[1])} · 2 ${pct(pModel[2])}`);
-console.log(`  Над/Под ${totalsLine}: над ${pct(mk.over)} · под ${pct(mk.under)}   BTTS да: ${pct(mk.bttsYes)}`);
+console.log(`  Над/Под ${totalsLine}: над ${pct(mk.over)} · под ${pct(mk.under)}${mk.totalsPush > 0 ? ` · връща се ${pct(mk.totalsPush)}` : ""}   BTTS да: ${pct(mk.bttsYes)}`);
 console.log(`  Топ резултати: ${topScores(M, 5).map((s) => s.score + " " + pct(s.p)).join(" · ")}`);
 if (value) {
   console.log(`\n  Стойност (обезмаржване=${method}, overround=${pct(value.overround)}, смес w=${w}, EV праг=${pct(evThreshold)}):`);

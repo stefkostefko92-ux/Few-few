@@ -4,7 +4,7 @@
 // vm в tests/managed.test.mjs). Невалидна стойност се пропуска — никога не проваля цялата политика.
 (function (root) {
   const MODES = ["basic", "standard", "strict"];
-  const FEATURES = ["cookies", "antiAdblock", "meta", "youtube", "smart", "removeparam", "malware", "topics", "privacy", "gpc", "twitch"];
+  const FEATURES = ["cookies", "antiAdblock", "meta", "youtube", "smart", "removeparam", "malware", "topics", "privacy", "gpc", "twitch", "searchTrackers"];
   const BOOLS = ["autoUpdate", "reviewAsk", "sync", "disablePause", "disableUserExceptions"];
   const MAX_SITES = 2000;
   const MAX_ALLOW = 5000;

@@ -1,6 +1,6 @@
 {
   "name": "rilievi",
-  "version": "5.7.0",
+  "version": "6.4.0",
   "private": true,
   "type": "module",
   "description": "Rilievi Impianti by Carbon Stealth VCC — портал само с покана за схеми на асансьорни уредби: попълване, търсене, печат и PDF.",
@@ -33,6 +33,7 @@
     "format:check": "prettier --check .",
     "lint": "prettier --check .",
     "test": "tsx --test tests/*.test.ts",
+    "pdf:galleria": "tsx tests/galleria-pdf.ts",
     "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
     "test:e2e": "node tests/e2e/run.mjs",
     "prisma:generate": "prisma generate",
@@ -42,6 +43,7 @@
     "brand:logo": "node scripts/logo/encode.mjs",
     "moduli:disegna": "node scripts/moduli/2sg.mjs && node scripts/moduli/ami100.mjs && prettier --write assets/moduli/2sg-ordine-porte.json assets/moduli/ami100-mono-*.json",
     "moduli:dmg": "node scripts/moduli/dmg.mjs && prettier --write assets/moduli/dmg-*.json",
+    "moduli:sigilla": "tsx src/scripts/moduli-sigilla.ts",
     "moduli:geat": "node scripts/moduli/geat.mjs && prettier --write assets/moduli/geat-*.json",
     "render:encode": "node scripts/render/encode.mjs"
   },

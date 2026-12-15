@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SITE } from "../../../lib/site";
-import { alternatesFor } from "../../../lib/seo";
+import { alternatesFor, ogFor } from "../../../lib/seo";
 import { getDict } from "../../../i18n/dictionaries";
 import type { Locale } from "../../../i18n/locales";
 import { localizedGames } from "../../../i18n/content";
@@ -15,6 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: t.games.indexTitle,
     description: t.games.indexLead,
     alternates: alternatesFor(locale as Locale, "/games/"),
+    openGraph: ogFor(locale as Locale, "/games/", t.games.indexTitle, t.games.indexLead),
   };
 }
 

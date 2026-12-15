@@ -1,8 +1,8 @@
-// "Buono di lavoro" in a real browser (the owner, 12 November 2026): the button on the scheda opens the form
-// with the N° buono, matricola, location and the works of the scheda as rows; "Aggiungi una sequenza" adds a
-// row; a row is signed with the mouse (optional: the other rows stay unsigned); on the page of the sheet the
-// bottom signatures are optional too, and the first one closes the data until it is removed. axe and the
-// three-lines alignment on every page of it.
+// "Buono di lavoro" in a real browser (the owner, 12 November 2026; redone on 30 November 2026): the button on
+// the scheda opens the form with the number, matricola, address and the works of the scheda as rows to do;
+// "Aggiungi un lavoro" and "Aggiungi un materiale" add rows; a work row is signed with the mouse (optional: the
+// other rows stay unsigned); on the page of the sheet the two bottom signatures are optional too, and the first
+// one closes the data until it is removed. axe and the three-lines alignment on every page of it.
 import { join } from 'node:path';
 import { aligned, audit, fail, tick } from './helpers.mjs';
 
@@ -31,25 +31,30 @@ export async function checkBuoni(page, { base, shots, scheme, sheetUrl }) {
   if (group !== 'nav-documenti') fail(`${name}: "/buoni" is in "${group}"`);
   await audit(page, `${name} list`);
 
-  // From the scheda: N° buono, matricola, location and the works as rows.
+  // From the scheda: number, matricola, address and the works as rows to do.
   await page.goto(sheetUrl);
   await page.click('a[href^="/buoni/nuovo?scheda="]');
   await page.waitForURL(/\/buoni\/nuovo\?scheda=/);
-  if (!(await page.inputValue('#f-ubicazione'))) fail(`${name}: the location is not filled in`);
-  const prima = await page.locator('[data-buono-riga]').count();
-  await page.click('[data-buono-aggiungi]');
-  if ((await page.locator('[data-buono-riga]').count()) !== prima + 1)
-    fail(`${name}: "Aggiungi una sequenza" adds no row`);
-  await page.fill('#f-seq-0-descrizione', 'Smontaggio del quadro esistente');
-  await tick(page, 'seq-0-esito', 'ok');
-  await page.fill('#f-seq-0-fornitore', 'Pelazza');
-  await page.locator('#seq-0 .buono-firma > summary').click();
-  await sign(page, page.locator('#seq-0 [data-firma-canvas]'));
-  if (!/^\{"s":\[\[\d/.test(await page.inputValue('input[name="seq-0-firma"]')))
-    fail(`${name}: the row signature is not recorded`);
-  await page.fill('#f-geometra', 'Geom. E2E');
+  if (!(await page.inputValue('#f-indirizzo'))) fail(`${name}: the address is not filled in`);
+  for (const tipo of ['lavoro', 'materiale']) {
+    const righe = page.locator(`[data-buono-righe="${tipo}"] > [data-buono-riga]`);
+    const prima = await righe.count();
+    await page.click(`[data-buono-aggiungi="${tipo}"]`);
+    if ((await righe.count()) !== prima + 1) fail(`${name}: "Aggiungi" adds no ${tipo} row`);
+  }
+  await page.fill('#f-committente', 'Condominio E2E');
+  await page.selectOption('#f-lav-0-parte', 'quadro');
+  await page.fill('#f-lav-0-descrizione', 'Smontaggio del quadro esistente');
+  await page.selectOption('#f-lav-0-stato', 'fatto');
+  await page.locator('#lav-0 .buono-firma > summary').click();
+  await sign(page, page.locator('#lav-0 [data-firma-canvas]'));
+  if (!/^\{"s":\[\[\d/.test(await page.inputValue('input[name="lav-0-firma"]')))
+    fail(`${name}: the work row signature is not recorded`);
+  await page.fill('#f-mat-0-descrizione', 'Quadro di manovra VVVF');
+  await page.fill('#f-mat-0-quantita', '1');
+  await page.fill('#f-responsabile', 'Responsabile E2E');
   await tick(page, 'pos', 'si');
-  await tick(page, 'ctl-limitatore-esito', 'nonOk');
+  await tick(page, 'ver-paracadute-esito', 'positivo');
   await page.fill('#f-tecnici', 'Bianchi, Verdi');
   await audit(page, `${name} form`);
   await aligned(page, `${name} form`);
@@ -69,7 +74,7 @@ export async function checkBuoni(page, { base, shots, scheme, sheetUrl }) {
     fail(`${name}: the signed row offers no "Togli la firma"`);
   await audit(page, `${name} edit`);
 
-  // A bottom signature (the custodian): the data close until it is removed.
+  // A bottom signature (the person responsible for the works): the data close until it is removed.
   await page.goto(url);
   await page.locator('#firme .buono-firma > summary').first().click();
   await sign(page, page.locator('#firme [data-firma-canvas]').first());

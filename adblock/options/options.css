@@ -430,7 +430,7 @@ html[data-theme="light"] .badge-lang {
 /* 6.1: an administrator's policy — the banner and the locked rows */
 .managed-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line);
   border-radius: 12px; background: var(--panel); color: var(--text); font-weight: 600; }
-.managed-banner svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--accent-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.managed-banner .ico { width: 18px; height: 18px; flex: none; background-color: var(--accent-2); }
 .row.managed { opacity: 0.7; }
 
 /* Who we stopped (6.0): company, count, a bar relative to the first */
@@ -492,3 +492,14 @@ html[data-theme="light"] .badge-lang {
   html[data-theme="carbon"] { --line: rgba(245, 245, 240, 0.5); }
   html[data-theme="light"] { --line: #4a535c; }
 }
+
+/* Иконите са PNG маски (icons/ui/*.png ← tools/ui_icons.mjs), не инлайн SVG: цветът идва от background-color и следва темата */
+.ico {
+  display: inline-block; flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+}
+.ic-building { -webkit-mask-image: url(../icons/ui/building.png); mask-image: url(../icons/ui/building.png); }
+@media (forced-colors: active) { .ico { forced-color-adjust: none; background-color: currentColor !important; } }

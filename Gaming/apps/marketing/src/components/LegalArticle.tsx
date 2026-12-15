@@ -19,11 +19,14 @@ const PATHS: Record<LegalKey, string> = {
   accessibility: "/accessibility/",
 };
 
-/** Split on `**bold**` and render the bold runs as <strong>. */
+/** Split on `**bold**` and `` `code` `` (имена на бисквитки) and render them as
+ *  <strong> / <code> — обратните апострофи се виждаха буквално. */
 function renderBold(text: string, keyPrefix: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
     const m = part.match(/^\*\*([^*]+)\*\*$/);
     if (m) return <strong key={`${keyPrefix}-b${i}`}>{m[1]}</strong>;
+    const c = part.match(/^`([^`]+)`$/);
+    if (c) return <code key={`${keyPrefix}-c${i}`}>{c[1]}</code>;
     return <Fragment key={`${keyPrefix}-t${i}`}>{part}</Fragment>;
   });
 }

@@ -1,11 +1,15 @@
 <%
-  // Едно поле от данните на листа: текст, ден, час или бележка (`textarea`); `wide` — на целия ред.
+  // Едно поле от данните на листа: текст, ден, час или бележка (`textarea`); `wide` — на целия ред, `aiuto` —
+  // подсказка под полето. Подножието (`field__piede`) държи грешката на общата линия на реда (`grid--righe`).
+  const hint = typeof aiuto === 'string' && aiuto ? aiuto : '';
+  const described = [hint ? 'h-' + key : '', errore ? 'err-' + key : ''].filter(Boolean).join(' ');
+  const attr = (errore ? ' aria-invalid="true"' : '') + (described ? ' aria-describedby="' + described + '"' : '');
 %><div class="field<%= wide ? ' field--wide' : '' %>">
   <label class="field__label" for="f-<%= key %>"><%= t('buoni.campo.' + key) %></label>
-  <% if (tipo === 'textarea') { %><textarea class="textarea" id="f-<%= key %>" name="<%= key %>" rows="3" maxlength="<%= maxLength %>"<% if (errore) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>><%= valore %></textarea>
-  <% } else if (tipo === 'date') { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="date" min="1950-01-01" max="2099-12-31" value="<%= valore %>"<% if (errore) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
-  <% } else if (tipo === 'time') { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="time" value="<%= valore %>"<% if (errore) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
-  <% } else { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="text" maxlength="<%= maxLength %>" autocomplete="off" value="<%= valore %>"<% if (errore) { %> aria-invalid="true" aria-describedby="err-<%= key %>"<% } %>>
+  <% if (tipo === 'textarea') { %><textarea class="textarea" id="f-<%= key %>" name="<%= key %>" rows="3" maxlength="<%= maxLength %>"<%- attr %>><%= valore %></textarea>
+  <% } else if (tipo === 'date') { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="date" min="1950-01-01" max="2099-12-31" value="<%= valore %>"<%- attr %>>
+  <% } else if (tipo === 'time') { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="time" value="<%= valore %>"<%- attr %>>
+  <% } else { %><input class="input" id="f-<%= key %>" name="<%= key %>" type="text" maxlength="<%= maxLength %>" autocomplete="off" value="<%= valore %>"<%- attr %>>
   <% } %>
-  <% if (errore) { %><p class="field__error" id="err-<%= key %>"><%= errore %></p><% } %>
+  <div class="field__piede"><% if (hint) { %><p class="field__hint" id="h-<%= key %>"><%= hint %></p><% } %><% if (errore) { %><p class="field__error" id="err-<%= key %>"><%= errore %></p><% } %></div>
 </div>

@@ -196,7 +196,7 @@ button.bingo-cell {
 .bingo-penalty {
   margin-top: 0.35rem;
   font-size: 0.8rem;
-  color: var(--loss);
+  color: var(--loss-ink);
 }
 
 /* Телефон: барабанът става компактен ред (топка вляво, брой и последни числа

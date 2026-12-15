@@ -1,7 +1,7 @@
 {
   "verbali": {
     "list": "Verbali di chiusura cantiere",
-    "listSub": "I verbali di chiusura cantiere, dal più recente. Dopo le due firme si scaricano due PDF: copia azienda e copia installatore.",
+    "listSub": "La riconsegna dell'impianto alla fine dei lavori, dal più recente. Dopo le due firme si scaricano due PDF: copia azienda e copia installatore.",
     "new": "Nuovo verbale",
     "titolo": "Verbale di chiusura cantiere",
     "indietro": "Torna ai verbali",
@@ -10,56 +10,67 @@
     "colonna": {
       "data": "Data",
       "indirizzo": "Indirizzo",
-      "buono": "N° buono"
+      "buono": "Buono di lavoro",
+      "esito": "Esito",
+      "parte": "Parte dell'impianto",
+      "stato": "Stato alla riconsegna",
+      "nota": "Note",
+      "documento": "Documento",
+      "consegnato": "Consegnato"
     },
     "campo": {
-      "data": "Data",
-      "indirizzo": "Indirizzo",
-      "buono": "N° buono"
+      "data": "Data della riconsegna",
+      "indirizzo": "Indirizzo dell'impianto",
+      "buono": "Buono di lavoro n.",
+      "esito": "Esito della riconsegna",
+      "riserve": "Riserve e lavori da completare"
+    },
+    "aiuto": {
+      "riserve": "Cosa resta da fare o da sistemare, e chi se ne occupa."
     },
     "sezione": {
-      "testata": "Cantiere",
-      "locale": "Locale macchina",
-      "vano": "Vano corsa",
-      "cabina": "Cabina",
-      "finiture": "Finiture",
+      "cantiere": "Cantiere",
+      "parti": "Parti dell'impianto",
+      "documenti": "Documenti consegnati",
       "esito": "Esito"
     },
-    "voce": {
-      "quadro": "Quadro",
-      "argano": "Argano/centralina",
-      "funi": "Funi/tubazione",
-      "impiantoElettrico": "Impianto elettrico",
-      "limitatore": "Limitatore",
-      "varieLocale": "Varie",
-      "lineeElettriche": "Linee elettriche",
-      "cavi": "Cavi",
-      "serrature": "Serrature/sospensioni",
-      "luceVano": "Luce vano",
-      "varieVano": "Varie",
-      "circuitoCabina": "Circuito cabina",
-      "bottoniera": "Bottoniera",
-      "tettoCabina": "Tetto cabina",
-      "varieCabina": "Varie",
-      "bottoniere": "Bottoniere",
-      "imbotti": "Imbotti",
-      "varieFiniture": "Varie"
+    "parte": {
+      "macchinario": "Macchina di trazione o centralina",
+      "quadro": "Quadro di manovra",
+      "sospensione": "Funi, catene o tubazioni",
+      "sicurezze": "Paracadute, limitatore e ammortizzatori",
+      "porte": "Porte di piano e di cabina, serrature",
+      "cabina": "Cabina e pulsantiera di cabina",
+      "piani": "Pulsantiere e segnalazioni ai piani",
+      "vano": "Vano, fossa e testata",
+      "elettrico": "Linee e impianto elettrico",
+      "finiture": "Finiture e pulizia del cantiere"
     },
-    "voceDi": "{voce} — {sezione}",
-    "certificato": "Certificato",
-    "certificatoDi": "Certificato: {voce}",
-    "si": "SÌ",
-    "no": "NO",
-    "carta": {
-      "si": "Si",
-      "no": "No",
-      "siPositivo": "SI",
-      "noPositivo": "NO"
-    },
-    "positivo": "Verbale positivo",
-    "segue": "segue",
-    "pagina": "Pagina {n} di {tot}",
     "stato": {
+      "completo": "Completato",
+      "riserva": "Con riserva",
+      "nonPrevisto": "Non previsto"
+    },
+    "documento": {
+      "schemi": "Schemi elettrici aggiornati",
+      "manuale": "Libretto d'uso e manutenzione",
+      "dichiarazione": "Dichiarazione di conformità",
+      "certificati": "Certificati dei componenti",
+      "chiavi": "Chiavi e attrezzi di manovra"
+    },
+    "risposta": {
+      "si": "Sì",
+      "no": "No",
+      "na": "Non previsto"
+    },
+    "esito": {
+      "consegnato": "Impianto riconsegnato",
+      "conRiserve": "Riconsegnato con riserve",
+      "nonConsegnato": "Non riconsegnato"
+    },
+    "parteHint": "Per ogni parte su cui si è lavorato: lo stato alla riconsegna e, se serve, una nota. Le parti non toccate restano vuote o «Non previsto».",
+    "pagina": "Pagina {n} di {tot}",
+    "statoVerbale": {
       "label": "Stato",
       "bozza": "Bozza",
       "chiuso": "Firmato"
@@ -67,8 +78,8 @@
     "salva": "Salva verbale",
     "modifica": "Modifica",
     "copia": {
-      "azienda": "COPIA AZIENDA",
-      "installatore": "COPIA INSTALLATORE"
+      "azienda": "Copia azienda",
+      "installatore": "Copia installatore"
     },
     "pdf": {
       "azienda": "PDF copia azienda",
@@ -76,21 +87,22 @@
     },
     "confermato": "Firmato e confermato il {at} da {name}",
     "chiuso": "Verbale firmato e confermato: non si può più modificare.",
-    "dataMancante": "Indica la data del verbale.",
-    "positivoMancante": "Prima di firmare indica se il verbale è positivo (SÌ o NO).",
+    "dataMancante": "Indica la data della riconsegna.",
+    "esitoMancante": "Prima di firmare indica l'esito della riconsegna: apri «Modifica» e sceglilo.",
+    "riserveMancanti": "Con «Riconsegnato con riserve» scrivi quali sono le riserve.",
     "daScheda": {
-      "testo": "Cerca la scheda: indirizzo e N° buono si compilano da soli. Impianto senza scheda? Compila i campi qui sotto.",
+      "testo": "Cerca la scheda: indirizzo e numero del buono si compilano da soli. Impianto senza scheda? Compila i campi qui sotto.",
       "nessuna": "Nessuna scheda trovata: compila il verbale a mano qui sotto.",
       "crea": "Verbale di chiusura cantiere",
       "dellaScheda": "Verbali di chiusura cantiere"
     },
     "firma": {
-      "tecnico": "Firma tecnico esecutore",
-      "supervisore": "Firma supervisore",
+      "tecnico": "Per l'impresa",
+      "supervisore": "Per il committente",
       "errore": {
         "mancante": "Manca la firma nel riquadro.",
         "invalid": "Firma non leggibile: cancellala e rifalla.",
-        "uguale": "Le due firme sono identiche: il supervisore deve firmare nel proprio riquadro.",
+        "uguale": "Le due firme sono identiche: il committente deve firmare nel proprio riquadro.",
         "nome": "Scrivi nome e cognome.",
         "ripetuta": "Questa firma è già presente su un altro documento: va tracciata di nuovo, a mano, qui."
       }
@@ -99,7 +111,7 @@
       "titolo": "Firma e conferma",
       "testo": "Quando il verbale è completo, rileggetelo insieme e firmate: la firma vale per il contenuto mostrato e dopo la conferma il verbale non si può più modificare.",
       "pulsante": "Firma e conferma",
-      "leggi": "Rileggete il verbale qui sotto: le firme del tecnico esecutore e del supervisore si riferiscono esattamente a questo contenuto. Dopo la conferma non si potrà più modificare; resteranno i due PDF, copia azienda e copia installatore.",
+      "leggi": "Rileggete il verbale qui sotto: le firme per l'impresa e per il committente valgono esattamente per questo contenuto. Dopo la conferma non si modifica più; restano i due PDF, copia azienda e copia installatore.",
       "invio": "Firma e conferma il verbale",
       "cambiato": "Il verbale è stato modificato dopo l'apertura di questa pagina: rileggetelo e firmate di nuovo.",
       "torna": "Torna al verbale"
@@ -120,7 +132,7 @@
     },
     "email": {
       "oggetto": "Verbale di chiusura cantiere del {data} — {azienda}",
-      "corpo": "Buongiorno,\n\nin allegato le due copie (azienda e installatore) del verbale di chiusura cantiere del {data}, firmato e confermato con {azienda}.\n\nI PDF sono in formato PDF/A; sotto il riquadro trovate la data della conferma e l'impronta del documento firmato.\n\nEmail inviata dal portale Rilievi Impianti per conto di {azienda}. L'indirizzo è stato usato solo per questo invio."
+      "corpo": "Buongiorno,\n\nin allegato le due copie (azienda e installatore) del verbale di chiusura cantiere del {data}, firmato e confermato con {azienda}.\n\nI PDF sono in formato PDF/A; in fondo al documento trovate la data della conferma e l'impronta del documento firmato.\n\nEmail inviata dal portale Rilievi Impianti per conto di {azienda}. L'indirizzo è stato usato solo per questo invio."
     }
   }
 }

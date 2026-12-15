@@ -14,6 +14,7 @@ import {
 } from './transfer-core.js';
 import type { Locale } from '../i18n.js';
 import { isOwner } from './transfer-open.js';
+import { setVerification } from '../verification/status.js';
 
 /** Нов профил — на езика на страницата, от която е приета поканата. */
 type Acceptor = { userId: string } | { name: string; password: string; locale?: Locale };
@@ -216,6 +217,20 @@ export async function acceptTransferInvite(input: {
           ? { ownerReviewPendingAt: now }
           : { ownerReviewPendingAt: null, ownershipLockedAt: null },
       });
+      // Проверката на фирмата (SPEC 106): собственост, предадена от собственика на друг човек — новият
+      // собственик минава проверката; покана от мастъра (след документ за представителство) — проверена.
+      // Поканен от кантора — „за проверка“ по-горе (не издава пряко до потвърждението на мастъра).
+      if (invite.fromUserId) {
+        await setVerification(tx, invite.organizationId, 'REQUIRED', now);
+      } else if (!invite.mandate) {
+        const target = await tx.organization.findUniqueOrThrow({
+          where: { id: invite.organizationId },
+          select: { verificationStatus: true },
+        });
+        if (target.verificationStatus !== 'EXEMPT') {
+          await setVerification(tx, invite.organizationId, 'APPROVED', now);
+        }
+      }
       if (invite.mandate) {
         const masters = await tx.user.findMany({
           where: { platformRole: 'MASTER', disabledAt: null },

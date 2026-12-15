@@ -1,9 +1,10 @@
-// Annotations on the photos of a scheda (the owner, 12 November 2026 — point C5), on the page of the form,
-// where the sketch editor is: "Annota" on a ready photo opens the editor full screen with the photo under
+// Annotations on the photos of a scheda (the owner, 12 November 2026 — point C5), on the page of the form and
+// on the page of the scheda (1 December 2026 — the photo taken there with "Scatta foto"), both with the sketch
+// editor for who writes: "Annota" on a ready photo opens the editor full screen with the photo under
 // the sheet (whole and centred — the place the server gives it, src/allegati/annotazioni.ts); "Fatto" sends
 // the sheet on its own (fetch — the form of the scheda stays open with what is written in it) and the tile
 // shows the drawing over the photo. The buttons are in the gallery for the people who write; without this
-// file (or on the page of the scheda, without the editor) they stay hidden.
+// file (or without the editor) they stay hidden.
 (() => {
   'use strict';
 

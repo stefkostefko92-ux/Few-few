@@ -6,6 +6,7 @@ import { logger } from "./logger.js";
 import { rolloverSeasons } from "./jobs/seasons.js";
 import { cleanupQuests } from "./jobs/quests.js";
 import { detectCollusion } from "./jobs/collusion.js";
+import { pruneRetention } from "./jobs/retention.js";
 import { recordJob, startMetricsServer } from "./prometheus.js";
 
 const QUEUE_NAME = "aso-maintenance";
@@ -19,6 +20,10 @@ const handlers: Record<string, () => Promise<void>> = {
   "collusion-scan": async () => {
     await detectCollusion();
   },
+  // Сроковете от политиката за поверителност (раздел 5) — всяка нощ.
+  retention: async () => {
+    await pruneRetention();
+  },
 };
 
 async function main(): Promise<void> {
@@ -29,6 +34,7 @@ async function main(): Promise<void> {
   await queue.add("quest-cleanup", {}, { repeat: { pattern: "5 0 * * *" }, jobId: "quest-cleanup" });
   // Collusion scan every 6h — writes moderator flags only (§13.5).
   await queue.add("collusion-scan", {}, { repeat: { every: 6 * 60 * 60 * 1000 }, jobId: "collusion-scan" });
+  await queue.add("retention", {}, { repeat: { pattern: "17 3 * * *" }, jobId: "retention" });
 
   // Run a rollover immediately at boot so there is always an active season.
   await rolloverSeasons().catch((err) => logger.error({ err }, "initial rollover failed"));

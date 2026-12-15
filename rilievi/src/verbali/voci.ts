@@ -1,133 +1,118 @@
 import { textParser } from '../schede/field-parsers.js';
 
 /**
- * Редовете на „Verbale di chiusura cantiere“ — разделите и редовете на хартиения лист на собственика (5
- * ноември 2026): „Locale macchina“, „Vano corsa“, „Cabina“, „Finiture“, всеки с „Varie“ накрая. Всеки ред
- * е текст (какво е направено, в какво състояние е); редовете с „Certificato“ имат и SÌ/NO вдясно, другите
- * — нищо (собственикът: „Нищо — само текст“). Ключовете са формата на записа и на отпечатъка: смяна на
- * ключ обезсилва печатите на потвърдените протоколи. Надписите са в речника (`verbali.voce.<ключ>`).
+ * „Verbale di chiusura cantiere“, направен наново (собственикът, 30 ноември 2026 — „Sì, rifallo anche lui“, със
+ * същата цел като рапорта и бона: нищо общо с хартиения лист, за да няма проблеми с авторско право). Всички думи
+ * и подредбата са наши, без база:
+ * - частите на уредбата, по които е работено (`PARTI_VERBALE`) — за всяка докъде е предадена (`STATI_PARTE`) и
+ *   бележка;
+ * - документите, предадени на комитента (`DOCUMENTI`) — „Sì / No / Non previsto“;
+ * - изходът на предаването (`ESITI_VERBALE`) и резервите.
+ * Ключовете са формата на записа и на отпечатъка: смяна на ключ обезсилва печатите на потвърдените протоколи.
+ * Надписите са в речника (`verbali.parte.<ключ>`, `verbali.documento.<ключ>`).
  */
 
-export interface VoceVerbale {
-  key: string;
-  /** „Certificato“ SÌ/NO вдясно. */
-  certificato?: boolean;
-  /** „Varie“ — няколко реда текст. */
-  varie?: boolean;
+export const PARTI_VERBALE = [
+  'macchinario',
+  'quadro',
+  'sospensione',
+  'sicurezze',
+  'porte',
+  'cabina',
+  'piani',
+  'vano',
+  'elettrico',
+  'finiture',
+] as const;
+export type ParteVerbale = (typeof PARTI_VERBALE)[number];
+
+export const STATI_PARTE = ['completo', 'riserva', 'nonPrevisto'] as const;
+export type StatoParte = (typeof STATI_PARTE)[number];
+
+export const DOCUMENTI = ['schemi', 'manuale', 'dichiarazione', 'certificati', 'chiavi'] as const;
+export type Documento = (typeof DOCUMENTI)[number];
+
+export const RISPOSTE = ['si', 'no', 'na'] as const;
+export type Risposta = (typeof RISPOSTE)[number];
+
+export const ESITI_VERBALE = ['consegnato', 'conRiserve', 'nonConsegnato'] as const;
+export type EsitoVerbale = (typeof ESITI_VERBALE)[number];
+
+export const MAX_NOTA = 300;
+export const MAX_RISERVE = 1000;
+
+/** Записаното за една част: докъде е предадена и бележката. Празното не се пази. */
+export interface ValoreParte {
+  s?: StatoParte;
+  n?: string;
 }
+export type PartiVerbale = Partial<Record<ParteVerbale, ValoreParte>>;
+export type DocumentiVerbale = Partial<Record<Documento, Risposta>>;
 
-export interface SezioneVerbale {
-  key: 'locale' | 'vano' | 'cabina' | 'finiture';
-  voci: readonly VoceVerbale[];
-}
+export type ErroreVoce = 'invalid' | 'tooLong' | 'option';
 
-export const SEZIONI_VERBALE: readonly SezioneVerbale[] = [
-  {
-    key: 'locale',
-    voci: [
-      { key: 'quadro', certificato: true },
-      { key: 'argano', certificato: true },
-      { key: 'funi', certificato: true },
-      { key: 'impiantoElettrico' },
-      { key: 'limitatore', certificato: true },
-      { key: 'varieLocale', varie: true },
-    ],
-  },
-  {
-    key: 'vano',
-    voci: [
-      { key: 'lineeElettriche' },
-      { key: 'cavi' },
-      { key: 'serrature', certificato: true },
-      { key: 'luceVano' },
-      { key: 'varieVano', varie: true },
-    ],
-  },
-  {
-    key: 'cabina',
-    voci: [
-      { key: 'circuitoCabina' },
-      { key: 'bottoniera' },
-      { key: 'tettoCabina' },
-      { key: 'varieCabina', varie: true },
-    ],
-  },
-  {
-    key: 'finiture',
-    voci: [{ key: 'bottoniere' }, { key: 'imbotti' }, { key: 'varieFiniture', varie: true }],
-  },
-];
-
-export const VOCI_VERBALE: readonly VoceVerbale[] = SEZIONI_VERBALE.flatMap((s) => s.voci);
-
-/** Таваните на текста: редът — кратко описание; „Varie“ — няколко реда. */
-export const MAX_RIGA = 300;
-export const MAX_VARIE = 1000;
-export const maxDi = (voce: VoceVerbale): number => (voce.varie ? MAX_VARIE : MAX_RIGA);
-
-export type Certificato = 'si' | 'no';
-export const CERTIFICATI: readonly Certificato[] = ['si', 'no'];
-
-/** Записаното за един ред: текстът и (само при „Certificato“) SÌ/NO. Празното не се пази. */
-export interface ValoreVoce {
-  t?: string;
-  c?: Certificato;
-}
-export type ValoriVerbale = Record<string, ValoreVoce>;
-
-export type ErroreVoce = 'invalid' | 'tooLong';
-
-/** Текстът на реда — същото чистене като на картата: редът в един ред, „Varie“ пази новите редове. */
-const PARSER = {
-  riga: textParser({ kind: 'text', maxLength: MAX_RIGA }),
-  varie: textParser({ kind: 'textarea', maxLength: MAX_VARIE }),
-};
-const parserDi = (voce: VoceVerbale) => (voce.varie ? PARSER.varie : PARSER.riga);
+const NOTA = textParser({ kind: 'text', maxLength: MAX_NOTA });
+const incluso = <T extends string>(list: readonly T[], value: unknown): value is T =>
+  typeof value === 'string' && (list as readonly string[]).includes(value);
 
 /**
- * Редовете от пратеното от формата: `t-<ключ>` — текстът, `c-<ключ>` — „si“/„no“ (само при „Certificato“).
- * Непознати ключове не се четат; грешка — твърде дълъг текст, нещо различно от низ, друга стойност на
- * „Certificato“ или „Certificato“ на ред без него.
+ * Частите и документите от пратеното от формата: `p-<част>-stato`, `p-<част>-nota`, `d-<документ>`. Непознати
+ * ключове не се четат; грешка — твърде дълга бележка, нещо различно от низ, непознат избор.
  */
-export function vociDalForm(
+export function partiDalForm(
   raw: Record<string, unknown>,
-): { ok: true; voci: ValoriVerbale } | { ok: false; errors: Record<string, ErroreVoce> } {
-  const voci: ValoriVerbale = {};
+):
+  | { ok: true; parti: PartiVerbale; documenti: DocumentiVerbale }
+  | { ok: false; errors: Record<string, ErroreVoce> } {
+  const parti: PartiVerbale = {};
+  const documenti: DocumentiVerbale = {};
   const errors: Record<string, ErroreVoce> = {};
-  for (const voce of VOCI_VERBALE) {
-    const testo = raw[`t-${voce.key}`];
-    const scelta = raw[`c-${voce.key}`];
-    const value: ValoreVoce = {};
-    const t = parserDi(voce).safeParse(testo);
-    if (!t.success)
-      errors[`t-${voce.key}`] = t.error.issues[0]?.message === 'tooLong' ? 'tooLong' : 'invalid';
-    else if (t.data !== null) value.t = t.data;
-    if (scelta !== undefined && scelta !== '') {
-      if (!voce.certificato || !CERTIFICATI.includes(scelta as Certificato))
-        errors[`c-${voce.key}`] = 'invalid';
-      else value.c = scelta as Certificato;
+  for (const key of PARTI_VERBALE) {
+    const value: ValoreParte = {};
+    const stato = raw[`p-${key}-stato`];
+    if (stato !== undefined && stato !== '') {
+      if (incluso(STATI_PARTE, stato)) value.s = stato;
+      else errors[`p-${key}-stato`] = 'option';
     }
-    if (value.t !== undefined || value.c !== undefined) voci[voce.key] = value;
+    const nota = NOTA.safeParse(raw[`p-${key}-nota`]);
+    if (!nota.success)
+      errors[`p-${key}-nota`] = nota.error.issues[0]?.message === 'tooLong' ? 'tooLong' : 'invalid';
+    else if (nota.data !== null) value.n = nota.data;
+    if (value.s !== undefined || value.n !== undefined) parti[key] = value;
   }
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, voci };
+  for (const key of DOCUMENTI) {
+    const risposta = raw[`d-${key}`];
+    if (risposta === undefined || risposta === '') continue;
+    if (incluso(RISPOSTE, risposta)) documenti[key] = risposta;
+    else errors[`d-${key}`] = 'option';
+  }
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, parti, documenti };
 }
 
 /**
- * Записаното в базата, прочетено с недоверие: само познатите ключове, само низове в таваните, „Certificato“
- * само където го има. Каквото не минава — не се показва, не се подписва и не влиза в PDF-а.
+ * Записаното в базата, прочетено с недоверие: само познатите ключове и стойности, бележките — низове в тавана.
+ * Каквото не минава — не се показва, не се подписва и не влиза в PDF-а.
  */
-export function valoriVerbale(json: unknown): ValoriVerbale {
+export function partiSalvate(json: unknown): PartiVerbale {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return {};
   const raw = json as Record<string, unknown>;
-  const out: ValoriVerbale = {};
-  for (const voce of VOCI_VERBALE) {
-    const value = raw[voce.key];
+  const out: PartiVerbale = {};
+  for (const key of PARTI_VERBALE) {
+    const value = raw[key];
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
-    const { t, c } = value as Record<string, unknown>;
-    const entry: ValoreVoce = {};
-    if (typeof t === 'string' && t !== '' && t.length <= maxDi(voce)) entry.t = t;
-    if (voce.certificato && (c === 'si' || c === 'no')) entry.c = c;
-    if (entry.t !== undefined || entry.c !== undefined) out[voce.key] = entry;
+    const { s, n } = value as Record<string, unknown>;
+    const entry: ValoreParte = {};
+    if (incluso(STATI_PARTE, s)) entry.s = s;
+    if (typeof n === 'string' && n !== '' && n.length <= MAX_NOTA) entry.n = n;
+    if (entry.s !== undefined || entry.n !== undefined) out[key] = entry;
   }
+  return out;
+}
+
+export function documentiSalvati(json: unknown): DocumentiVerbale {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return {};
+  const raw = json as Record<string, unknown>;
+  const out: DocumentiVerbale = {};
+  for (const key of DOCUMENTI) if (incluso(RISPOSTE, raw[key])) out[key] = raw[key] as Risposta;
   return out;
 }

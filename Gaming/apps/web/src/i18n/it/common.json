@@ -13,7 +13,8 @@
     "menu": "Menu",
     "responsible": "Gioco responsabile",
     "account": "Account",
-    "levelProgress": "Livello {{level}} · {{into}}/{{needed}} XP"
+    "levelProgress": "Livello {{level}} · {{into}}/{{needed}} XP",
+    "cosmetics": "Stili"
   },
   "friends": {
     "title": "Amici",
@@ -31,7 +32,9 @@
     "online": "Online",
     "offline": "Offline",
     "invite": "Invita",
-    "remove": "Rimuovi"
+    "remove": "Rimuovi",
+    "inviteGame": "Gioco per l'invito a {{name}}",
+    "invited": "Invitato ✓"
   },
   "notif": {
     "title": "Notifiche",
@@ -40,7 +43,8 @@
     "friendAccepted": "Richiesta di amicizia accettata",
     "system": "Avviso di sistema",
     "achievement": "Obiettivo sbloccato 🏆",
-    "paymentFailed": "Un pagamento non è andato a buon fine — controlla il metodo di pagamento nel negozio"
+    "paymentFailed": "Un pagamento non è andato a buon fine — controlla il metodo di pagamento nel negozio",
+    "titleUnread": "Notifiche: {{count}} non lette"
   },
   "invite": {
     "received": "{{name}} ti ha invitato a {{game}}",
@@ -317,7 +321,9 @@
         "validation_error": "Controlla i campi.",
         "rate_limited": "Troppi tentativi — aspetta un po'."
       }
-    }
+    },
+    "order_pending": "In attesa di pagamento",
+    "order_failed": "Non riuscita"
   },
   "auth": {
     "loginTitle": "Accedi",
@@ -342,10 +348,10 @@
     "emailUnverified": "La tua email non è ancora verificata.",
     "resend": "Invia di nuovo il link",
     "resendSent": "Abbiamo inviato un nuovo link di verifica.",
-    "consentPre": "Ho 18+ e accetto i",
+    "consentPre": "Ho almeno 18 anni e accetto i",
     "consentTerms": "Termini di servizio",
     "consentAnd": "e la",
-    "consentPrivacy": "Privacy Policy",
+    "consentPrivacy": "Informativa sulla privacy",
     "oauthConsent": "Continuando con Google o Facebook, dichiari di avere 18+ e accetti i",
     "errorBanned": "Questo account è bloccato.",
     "banReason": "Motivo: {{reason}}.",
@@ -372,7 +378,10 @@
     "deleteBody": "Questo anonimizza i tuoi dati personali e termina l'accesso. Gettoni, gemme e cosmetici virtuali andranno persi per sempre. Sei sicuro?",
     "cancel": "Annulla",
     "confirmDelete": "Sì, elimina",
-    "achievements": "Obiettivi"
+    "achievements": "Obiettivi",
+    "deleteFailed": "L'account non è stato eliminato. Riprova o contattaci.",
+    "logoutAll": "Esci da tutti i dispositivi",
+    "logoutAllHint": "Telefono perso o accesso da un computer altrui? Questo chiude tutte le sessioni, compresa questa."
   },
   "cookie": {
     "text": "Usiamo solo cookie strettamente necessari per l'accesso.",
@@ -510,7 +519,7 @@
   },
   "shop": {
     "payButton": "Acquista e paga · {{price}}",
-    "disclaimer": "Il denaro acquista solo cosmetici, comfort e fiche d'ingresso. Le fiche non vengono mai riconvertite in denaro.",
+    "disclaimer": "Il denaro acquista solo oggetti estetici, comfort e gettoni d'ingresso. I gettoni non vengono mai riconvertiti in denaro.",
     "purchaseSuccess": "Grazie! Acquisto completato.",
     "purchaseCancel": "Acquisto annullato.",
     "unavailable": "I pagamenti non sono attivi al momento.",
@@ -605,7 +614,8 @@
     "privacy": "Privacy",
     "terms": "Termini",
     "cookies": "Cookie",
-    "responsible": "Gioco responsabile"
+    "responsible": "Gioco responsabile",
+    "accessibility": "Accessibilità"
   },
   "cosmetics": {
     "title": "Personalizza",
@@ -624,9 +634,94 @@
       "CARDBACK": "Dorso delle carte",
       "BOARD": "Tabellone",
       "CUE": "Panno biliardo",
-      "ESTATE": "Panno del tabellone"
+      "ESTATE": "Panno del tabellone",
+      "FRAME": "Cornice dell'avatar",
+      "WINFX": "Esplosione di vittoria"
     },
-    "buyGems": "Compra gemme"
+    "buyGems": "Compra gemme",
+    "buyLabel": "Acquista «{{name}}» per {{price}} gemme",
+    "boughtNotEquipped": "Acquistato, ma non equipaggiato — equipaggialo manualmente.",
+    "profile": "Profilo",
+    "shopTitle": "Stili per gemme",
+    "shopHint": "Una cornice per l'avatar che tutti al tavolo vedono, un'esplosione di vittoria e stili per ogni gioco. Nessuno dà vantaggi nel gioco.",
+    "typeHint": {
+      "FRAME": "Appare intorno alla tua iniziale — nella barra in alto, al tavolo davanti agli avversari e in classifica.",
+      "WINFX": "I colori dei coriandoli quando vinci."
+    },
+    "names": {
+      "FELT": {
+        "sapphire": "Panno zaffiro",
+        "bordeaux": "Panno bordeaux",
+        "midnight": "Panno mezzanotte",
+        "emerald": "Panno smeraldo",
+        "graphite": "Panno grafite",
+        "amethyst": "Panno ametista",
+        "teal-abyss": "Abisso turchese",
+        "royal": "Viola reale",
+        "crimson-gold": "Cremisi e oro",
+        "cosmos": "Panno cosmico"
+      },
+      "CARDBACK": {
+        "ruby": "Dorso rubino",
+        "sapphire": "Dorso zaffiro",
+        "malachite": "Dorso malachite",
+        "obsidian": "Dorso ossidiana",
+        "ivory": "Avorio",
+        "brocade": "Dorso broccato",
+        "peacock": "Dorso pavone",
+        "nebula": "Dorso nebulosa",
+        "carbon": "Dorso carbonio",
+        "aurum": "Dorso aurum"
+      },
+      "BOARD": {
+        "marble": "Scacchiera di marmo",
+        "walnut": "Scacchiera di noce",
+        "ocean": "Scacchiera oceano",
+        "onyx": "Scacchiera di onice",
+        "rose-gold": "Oro rosa",
+        "cobalt": "Scacchiera cobalto",
+        "verdant": "Scacchiera verde smeraldo"
+      },
+      "CUE": {
+        "british-green": "Verde inglese",
+        "tournament-blue": "Blu torneo",
+        "burgundy": "Panno borgogna",
+        "charcoal": "Antracite",
+        "royal-purple": "Viola reale",
+        "midnight-slate": "Blu mezzanotte",
+        "carbon-cloth": "Panno carbonio"
+      },
+      "ESTATE": {
+        "classic-green": "Verde classico",
+        "royal-blue": "Blu reale",
+        "burgundy": "Borgogna",
+        "slate": "Grigio ardesia",
+        "imperial-gold": "Oro imperiale",
+        "cosmos-estate": "Campo cosmico",
+        "teal-estate": "Campo turchese"
+      },
+      "FRAME": {
+        "brass": "Cornice in ottone",
+        "silver": "Cornice d'argento",
+        "obsidian": "Cornice di ossidiana",
+        "ruby": "Cornice di rubino",
+        "emerald": "Cornice di smeraldo",
+        "sapphire": "Cornice di zaffiro",
+        "amethyst": "Cornice di ametista",
+        "aurora": "Aurora",
+        "phoenix": "Fenice",
+        "cosmos": "Cosmo",
+        "royal": "Cornice reale"
+      },
+      "WINFX": {
+        "gold": "Esplosione d'oro",
+        "ruby": "Pioggia di rubini",
+        "emerald": "Scintille di smeraldo",
+        "sapphire": "Polvere di zaffiro",
+        "aurora": "Aurora boreale",
+        "royal": "Fuochi d'artificio reali"
+      }
+    }
   },
   "outOfChips": {
     "title": "Gettoni esauriti",
@@ -670,7 +765,9 @@
   "common": {
     "loading": "Caricamento…",
     "dismiss": "Chiudi",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "loadFailed": "Non siamo riusciti a caricare. Riprova.",
+    "retry": "Riprova"
   },
   "a11y": {
     "skipToContent": "Vai al contenuto",
@@ -1395,7 +1492,7 @@
   },
   "responsible": {
     "title": "Gioco responsabile",
-    "hint": "Strumenti che ti aiutano a tenere d'occhio il tempo su АСО. Il gioco è per divertimento — con fiches virtuali.",
+    "hint": "Strumenti che ti aiutano a tenere d'occhio il tempo su АСО. Il gioco è per divertimento — con gettoni virtuali.",
     "realityLabel": "Promemoria del tempo di gioco",
     "realityHint": "Mostriamo «Stai giocando da X min» all'intervallo scelto.",
     "off": "Disattivato",
@@ -1428,7 +1525,8 @@
     "keepPlaying": "Continua",
     "limitTitle": "Limite giornaliero raggiunto",
     "limitBody": "Oggi hai giocato il limite di {{n}} min che hai scelto. Nuovi tavoli e code riaprono domani — un buon momento per una pausa.",
-    "understood": "Ho capito"
+    "understood": "Ho capito",
+    "saveFailed": "La modifica non è stata salvata. Riprova."
   },
   "decision": {
     "minimize": "Mostra il tavolo",

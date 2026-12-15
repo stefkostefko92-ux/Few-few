@@ -10,6 +10,7 @@ import { useGameAnnouncements, Announcements } from "../anim/useTableFx";
 import { Scene, ScorePill } from "../scene/SceneShell";
 import { FeltTable } from "../table/FeltTable";
 import { BattleshipPlacement } from "./Placement";
+import { columnLetters } from "./keys";
 import "./battleship.css";
 
 interface BattleshipState {
@@ -29,11 +30,9 @@ type BattleshipAction =
   | { type: "PLACE_RANDOM"; seat: number };
 
 const SIZE = 10;
-// БГ convention: columns А–К (Й is skipped), rows 1–10.
-const COL_LETTERS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "К"];
 
 export function BattleshipView({ title }: { title: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const m = useMatch<BattleshipState, BattleshipAction>("BATTLESHIP");
   const { state, legal, seat, phase, result, players } = m;
@@ -107,7 +106,7 @@ export function BattleshipView({ title }: { title: string }) {
     <div className="bs-board">
       <span className="bs-corner" />
       <div className="bs-coords bs-coords--top">
-        {COL_LETTERS.map((l) => (
+        {columnLetters(i18n.language).map((l) => (
           <span key={l}>{l}</span>
         ))}
       </div>

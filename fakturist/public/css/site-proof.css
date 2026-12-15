@@ -99,13 +99,18 @@
   display: none;
 }
 
+.st .ico {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
 .is-bad .st {
   background: var(--bad-bg);
   color: var(--bad);
 }
 
 .is-bad .st-bad {
-  display: inline;
+  display: inline-block;
 }
 
 .ln dl {
@@ -238,4 +243,21 @@
   margin: 1.5rem 0 0;
   color: var(--code-dim);
   font-size: 0.85rem;
+}
+
+/* Печатът на звеното: гилош от отпечатъка (public/js/guilloche.js); панелът е тъмен и в двете теми. */
+.trial {
+  --intaglio: #7fd6cb;
+  --tq: #3fb0a5;
+}
+
+.ln .seal {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.ln.is-bad .seal {
+  opacity: 0.3;
 }

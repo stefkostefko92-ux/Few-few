@@ -48,7 +48,7 @@ export function ResetPassword() {
   if (!token) {
     return (
       <AuthShell title={t("reset.title")}>
-        <p role="alert" className="text-loss">
+        <p role="alert" className="text-loss-ink">
           {t("reset.invalid")}
         </p>
         <Link
@@ -87,7 +87,7 @@ export function ResetPassword() {
             required
           />
           {error ? (
-            <p role="alert" className="text-sm text-loss">
+            <p role="alert" className="text-sm text-loss-ink">
               {error}
             </p>
           ) : null}

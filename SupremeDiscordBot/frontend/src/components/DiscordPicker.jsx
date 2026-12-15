@@ -25,7 +25,7 @@ import { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { AlertTriangle, X, ChevronDown, Search } from "lucide-react";
+import { AlertTriangle, X, ChevronDown, Search } from "./icons";
 import api from "../api";
 import { useT } from "../contexts/I18nContext";
 
@@ -154,8 +154,11 @@ function RoleDot({ color }) {
  *                                 вече държат, за да не пипаме логиката на запис
  * @param {boolean} [requireAssignable] маркирай ролите, които ботът не може да
  *                                 РАЗДАДЕ (за „изисква роля" това е без значение)
+ * @param {boolean} [requireMentionable] маркирай ролите, които ботът НЕ може да
+ *                                 тагне с известие (не са „mentionable“ и ботът
+ *                                 няма Mention Everyone) — за полетата „тагни при…“
  */
-export function DiscordRoleSelect({ multi = false, value, onChange, id, requireAssignable = true }) {
+export function DiscordRoleSelect({ multi = false, value, onChange, id, requireAssignable = true, requireMentionable = false }) {
   const { t } = useT();
   const { data, isLoading, isError } = useGuildDirectory();
   const [open, setOpen] = useState(false);
@@ -181,10 +184,17 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
       if (listRef.current?.contains(e.target)) return;
       setOpen(false);
     };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    // capture + preventDefault: Escape затваря само списъка. Модалът слуша в
+    // bubble фаза и пропуска поет клавиш — иначе затваряше целия редактор.
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    };
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+    document.addEventListener("keydown", onKey, true);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey, true); };
   }, [open]);
 
   // ─── Позициониране през портал ────────────────────────────────────────────
@@ -226,6 +236,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
   }
 
   const byId = (rid) => roles?.find((r) => r.id === rid);
+  // `=== false`: по-стар бот без полето не бива да вдига фалшива тревога.
+  const silent = (r) => requireMentionable && !data?.canMentionAll && r?.mentionable === false;
   const emit = (ids) => onChange(ids.join(","));
   const toggle = (rid) => {
     if (!multi) { emit(selected[0] === rid ? [] : [rid]); setOpen(false); return; }
@@ -275,7 +287,7 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
              който живее полето му. fixed + портал = никой overflow не го реже. */
           data-picker-portal=""
           style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxH, zIndex: 60 }}
-          className="overflow-y-auto rounded-xl border border-cs-border bg-cs-bg shadow-2xl"
+          className="overflow-y-auto cs-dropdown"
         >
           <div className="sticky top-0 bg-cs-bg border-b border-cs-border p-2">
             <div className="relative">
@@ -288,7 +300,8 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
             {shown.length === 0 && <li className="px-3 py-3 text-xs text-cs-dim">{t("picker.noMatch")}</li>}
             {shown.map((r) => {
               const on = selected.includes(r.id);
-              const warn = requireAssignable ? roleWarning(r, t) : null;
+              const warn = (requireAssignable ? roleWarning(r, t) : null)
+                || (silent(r) ? t("picker.role.notMentionable") : null);
               return (
                 <li key={r.id} role="option" aria-selected={on}>
                   <button type="button" onClick={() => toggle(r.id)}
@@ -310,6 +323,9 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
           човекът трябва да види ЗАЩО няма да сработи, преди да натисне „Запази". */}
       {requireAssignable && selected.some((rid) => byId(rid) && !byId(rid).assignable) && (
         <Warn>{t("picker.someUnassignable")}</Warn>
+      )}
+      {selected.some((rid) => silent(byId(rid))) && (
+        <Warn>{t("picker.someUnmentionable")}</Warn>
       )}
     </div>
   );

@@ -11,7 +11,7 @@ Group Policy / Intune / macOS профил). Chrome ги дава на разш�
 | `mode` | `"basic" \| "standard" \| "strict"` | нивото за всички сайтове; Настройки го показват заключено |
 | `siteModes` | `{ хост: ниво }` (≤ 2000) | нивото на тези сайтове; popup-ът ги показва заключени |
 | `allowlist` | `[хост]` (≤ 5000) | винаги разрешени сайтове; потребителят не може да ги махне |
-| `features` | `{ ключ: bool }` | известните функции (cookies, antiAdblock, meta, youtube, smart, removeparam, malware, topics, privacy, gpc, twitch) |
+| `features` | `{ ключ: bool }` | известните функции (cookies, antiAdblock, meta, youtube, smart, removeparam, malware, topics, privacy, gpc, twitch, searchTrackers) |
 | `lists` | `{ id: bool }` | листи от каталога (`rules/lists.json`); непознат id се пропуска |
 | `autoUpdate` | bool | обновяването на филтрите (`filters.json`) |
 | `reviewAsk` | bool | молбата за отзив в Chrome Web Store |

@@ -1,3 +1,4 @@
+import { newOrganizationVerification } from '../verification/status.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { LEGAL_DOCUMENTS } from '../legal/documents.js';
@@ -125,6 +126,8 @@ export function appClientsRouter(): Router {
               eAddressScheme: data.vatNumber ? '9926' : null,
               eAddressValue: data.vatNumber ?? null,
               createdByFirmId: firm.id,
+              // Клиент, създаден от кантора — проверява се по пълномощното ѝ (SPEC 106).
+              ...newOrganizationVerification(),
             },
           }));
         if (!existing) {

@@ -19,7 +19,7 @@
   <% } else { %>
     <% if (currentUser.platformRole !== 'NONE') { %><p class="callout"><%= t('app.security.required') %></p><% } %>
     <p><%= t('app.security.setup') %></p>
-    <div class="qr"><%- qr %></div>
+    <div class="qr"><img src="<%= qr %>" width="200" height="200" alt="<%= t('app.security.qrAlt') %>"></div>
     <p><%= t('app.security.key') %>: <code class="mono"><%= readable %></code></p>
     <form method="post" action="/app/sigurnost/2fa" class="stack narrow-form">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">

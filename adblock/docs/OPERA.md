@@ -15,7 +15,8 @@ Guidelines“ и „Acceptance Criteria“); сверено на 6 ноемвр�
    - **Description:** `docs/listing/en.txt` (не говори за друг браузър).
    - **Category:** *Productivity* (в списъка на Opera няма отделна категория за поверителност; ако портала
      предлага *Privacy & Security* — нея).
-   - **License:** MIT. Без избран лиценз Opera слага CC BY-NC-ND 4.0.
+   - **License:** не MIT — разширението не е open source (решение на собственика, 2026-12-01). Избери „All rights reserved“ или
+     най-ограничителната опция в списъка на Opera; без избран лиценз Opera слага CC BY-NC-ND 4.0 — провери при качването.
    - **Support page:** `https://adblock.carbonstealth.eu/support`.
    - **Icon:** `store/store_icon_128.png`.
    - **Screenshots:** от кита — `store-kit/opera/screenshot-1…5.png` (800×500; Opera иска до 800×600,

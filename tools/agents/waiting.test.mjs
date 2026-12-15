@@ -11,7 +11,7 @@ test("prItems: готовите PR-и са преди черновите; depend
     { number: 1, title: "чернова", draft: true, head: { ref: "claude/x" }, updated_at: "2026-11-20T10:00:00Z" },
     { number: 2, title: "готов", draft: false, head: { ref: "fix/y" }, updated_at: "2026-11-22T10:00:00Z" },
     { number: 3, title: "bump", draft: false, head: { ref: "dependabot/npm/z" }, updated_at: "2026-11-01T10:00:00Z" },
-  ]);
+  ], { now: NOW }); // 09.12.2026: без `now` черновата от 20.11 ставаше „стара“ (>14 дни) — тестът зависеше от датата
   assert.deepEqual(items.map((i) => i.ref), ["#2", "#3", "#1"]);
   assert.equal(items[0].level, "действие");
   assert.match(items[1].title, /зависимост/i);

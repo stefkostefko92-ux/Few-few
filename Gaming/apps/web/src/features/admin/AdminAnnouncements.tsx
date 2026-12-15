@@ -155,7 +155,7 @@ export function AdminAnnouncements() {
         </ul>
       )}
 
-      {notice ? <p className="text-center text-sm text-loss">{notice}</p> : null}
+      {notice ? <p className="text-center text-sm text-loss-ink">{notice}</p> : null}
     </div>
   );
 }

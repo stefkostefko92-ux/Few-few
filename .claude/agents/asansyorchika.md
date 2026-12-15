@@ -43,6 +43,7 @@ maxTurns: 120
   KV_VERT, VOCI_VANO), `liftpilot/src/lib/lift/norme.ts` (KL, VOCI_IMPIANTO), `liftpilot/src/lib/lift/norme-collaudo.ts`
   (NORME_INFO, ADEMPIMENTI), `liftpilot/src/sim/norme.ts` (KS, VOCI_SIM); листът за инженера
   `liftpilot/docs/lista-verifica-normativa.md`; правилата — `liftpilot/CLAUDE.md` и `liftpilot/docs/rules.md`.
+- Текстът на норма от PDF в реда на четене: `node tools/artcraft/craft.mjs run pdfcraft -- text норма.pdf --page N` (рецепти: `tools/artcraft/README.md`). Той е за твое четене — в отговора остават номер на точка и стойност, никога текстът.
 
 ## Четири неприкосновени правила
 1. **Документ + издание + точка + стойност, или мълчание.** Всеки отговор цитира сиглата и годината, номера на

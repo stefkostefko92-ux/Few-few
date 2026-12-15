@@ -45,10 +45,12 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   manifest: "/manifest.webmanifest",
-  // RSS се вижда на страниците без собствени alternates (напр. началната);
-  // /novini го задава сам.
+  // БЕЗ `alternates.canonical` тук: коренният layout се наследява от ВСЯКА
+  // страница, която не задава свой canonical (напр. клиентските форми), и тя
+  // погрешно сочеше към началната страница. Всяка страница си задава свой
+  // (buildMetadata / собствен layout), началната — в app/page.tsx.
+  // RSS се вижда на страниците без собствени alternates (напр. началната); /novini го задава сам.
   alternates: {
-    canonical: SITE.url,
     types: {
       "application/rss+xml": [{ url: "/novini/rss.xml", title: `Новини — ${SITE.name}` }],
     },

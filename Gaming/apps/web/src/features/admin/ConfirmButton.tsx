@@ -31,14 +31,14 @@ export function ConfirmButton({
         disabled={disabled}
         loading={busy}
         onClick={() => setAsking(true)}
-        className={cn("!text-loss", className)}
+        className={cn("!text-loss-ink", className)}
       >
         {label}
       </Button>
     );
   }
   return (
-    <span role="group" className="inline-flex flex-wrap items-center gap-2 text-xs text-loss">
+    <span role="group" className="inline-flex flex-wrap items-center gap-2 text-xs text-loss-ink">
       <span>{question ?? t("admin.confirmQuestion", "Сигурен ли си?")}</span>
       <Button
         loading={busy}

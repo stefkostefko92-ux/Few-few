@@ -67,7 +67,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bg">
+    // lang е „bg“ тук; страниците под /en/ и /it/ получават своя при билда
+    // (scripts/html-lang.mjs), а I18nProvider го държи верен при навигация.
+    <html lang="bg" suppressHydrationWarning>
       <head>
         <JsonLd data={[organizationLd(), websiteLd(), webAppLd()]} />
         <Analytics />

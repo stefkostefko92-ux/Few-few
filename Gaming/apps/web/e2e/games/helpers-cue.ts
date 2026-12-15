@@ -240,7 +240,7 @@ export async function openCueGame(
 
 export const cueTable = (page: Page): Locator => page.getByTestId("cue-table");
 export const feltOf = (page: Page): Locator =>
-  page.locator('[data-table="svg"], [data-table="gl"]');
+  page.locator('[data-table="dom"], [data-table="gl"]');
 
 type Box = { x: number; y: number; width: number; height: number };
 const centre = (b: Box): Pt => ({
@@ -278,7 +278,7 @@ async function frameAndMap(page: Page, pts: Pt[]): Promise<Framed> {
       }
       const p = document.querySelector('[data-testid="match-probe"]');
       const fb = document
-        .querySelector('[data-table="svg"], [data-table="gl"]')
+        .querySelector('[data-table="dom"], [data-table="gl"]')
         ?.getBoundingClientRect();
       const snap = {
         phase: p?.getAttribute("data-phase") ?? null,
@@ -292,7 +292,7 @@ async function frameAndMap(page: Page, pts: Pt[]): Promise<Framed> {
       };
       const cue = (window as unknown as E2EWindow).__asoE2E?.cue;
       const gl = document.querySelector('[data-table="gl"]');
-      const r = document.querySelector('[data-table="svg"]')?.getBoundingClientRect();
+      const r = document.querySelector('[data-table="dom"]')?.getBoundingClientRect();
       const toClient = (x: number, y: number): Pt => {
         if (gl) return cue!.toClient!(x, y)!;
         return { x: r!.left + (x / w) * r!.width, y: r!.top + (y / h) * r!.height };
@@ -337,7 +337,7 @@ async function feltUnder(page: Page, pxs: Pt[]): Promise<Pt[]> {
     ([list, w, h]) => {
       const cue = (window as unknown as E2EWindow).__asoE2E?.cue;
       const gl = document.querySelector('[data-table="gl"]');
-      const r = document.querySelector('[data-table="svg"]')?.getBoundingClientRect();
+      const r = document.querySelector('[data-table="dom"]')?.getBoundingClientRect();
       return list.map((p) =>
         gl
           ? cue!.toWorld!(p.x, p.y)!
@@ -386,7 +386,7 @@ async function snapshot(page: Page): Promise<Snapshot> {
     const p = document.querySelector('[data-testid="match-probe"]');
     const root = document.querySelector('[data-testid="cue-table"]');
     const b = document
-      .querySelector('[data-table="svg"], [data-table="gl"]')
+      .querySelector('[data-table="dom"], [data-table="gl"]')
       ?.getBoundingClientRect();
     return {
       phase: p?.getAttribute("data-phase") ?? null,
@@ -414,7 +414,7 @@ async function frameTable(t: CueTable): Promise<Snapshot> {
     }
     const p = document.querySelector('[data-testid="match-probe"]');
     const b = document
-      .querySelector('[data-table="svg"], [data-table="gl"]')
+      .querySelector('[data-table="dom"], [data-table="gl"]')
       ?.getBoundingClientRect();
     return {
       phase: p?.getAttribute("data-phase") ?? null,
@@ -1113,18 +1113,15 @@ export async function expectNoCutReplays(t: CueTable): Promise<void> {
 }
 
 /** After the animation the 2D felt shows the server's resting layout. */
-export async function expectSvgMatchesServer(t: CueTable): Promise<void> {
+export async function expectFeltMatchesServer(t: CueTable): Promise<void> {
   if (t.gl) return;
   const st = t.wire.last().state;
   const drawn = await t.page.evaluate(() =>
-    [...document.querySelectorAll('[data-table="svg"] [data-ball]')].map((g) => {
-      const c = g.querySelector("circle")!;
-      return [
-        Number(g.getAttribute("data-ball")),
-        Number(c.getAttribute("cx")),
-        Number(c.getAttribute("cy")),
-      ];
-    }),
+    [...document.querySelectorAll('[data-table="dom"] [data-ball]')].map((b) => [
+      Number(b.getAttribute("data-ball")),
+      Number(b.getAttribute("data-x")),
+      Number(b.getAttribute("data-y")),
+    ]),
   );
   const want = st.balls.filter((b) => !b.potted).map((b) => [b.id, b.x, b.y]);
   const byId = (a: number[], b: number[]) => a[0]! - b[0]!;
@@ -1178,7 +1175,7 @@ async function decisionView(page: Page): Promise<DecisionView> {
         cb.x + cb.width <= innerWidth &&
         cb.y + cb.height <= innerHeight,
       controls,
-      miniTable: !!card?.querySelector("[data-decision-table] svg"),
+      miniTable: !!card?.querySelector("[data-decision-table] .aso-cue-mini__table"),
     };
   });
 }
@@ -1439,7 +1436,7 @@ export async function playMatch(t: CueTable, plan: MatchPlan): Promise<MatchRepo
       }
     }
     await expectFullClockAfterReplay(t);
-    await expectSvgMatchesServer(t);
+    await expectFeltMatchesServer(t);
     const st = t.wire.last().state;
     if (t.game === "SNOOKER" && st.foulChoice) {
       // The first time the offender plays again (or replays); later „Играя аз“.
@@ -1552,7 +1549,7 @@ export async function checkLayout(t: CueTable, info: TestInfo, name: string): Pr
     const vw = innerWidth;
     const vh = innerHeight;
     const controls: Record<string, string> = {
-      felt: '[data-table="svg"], [data-table="gl"]',
+      felt: '[data-table="dom"], [data-table="gl"]',
       power: '[data-control="power"]',
       spin: '[data-control="spin"]',
       shoot: '[data-action="shoot"]',

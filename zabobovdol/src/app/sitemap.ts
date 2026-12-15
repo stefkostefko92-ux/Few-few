@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
-import { latestDate } from "@/lib/seo";
+import { latestDate, postHasBody } from "@/lib/seo";
 import { getGuideIndex } from "@/lib/howto-index";
 import { categoryPath } from "@/lib/howto";
 
@@ -51,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/pravila", STATIC_LASTMOD, "yearly", 0.3),
     page("/poveritelnost", STATIC_LASTMOD, "yearly", 0.3),
     page("/biskvitki", STATIC_LASTMOD, "yearly", 0.3),
+    page("/iztochnici", STATIC_LASTMOD, "yearly", 0.2),
     // Нови във вълната за растеж.
     page("/instaliraj", WAVE_LASTMOD, "monthly", 0.6),
     page("/za-blizkite", WAVE_LASTMOD, "monthly", 0.6),
@@ -103,7 +104,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         where: { published: true },
         select: { slug: true, updatedAt: true, startAt: true },
       }),
-      prisma.post.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
+      // Новина само със заглавие + връзка (без текст и резюме) е noindex — не влиза в sitemap-а (#315).
+      prisma.post
+        .findMany({
+          where: { published: true },
+          select: { slug: true, updatedAt: true, content: true, excerpt: true },
+        })
+        .then((rows) => rows.filter(postHasBody)),
       prisma.listing.findMany({
         where: { published: true, ...notExpired },
         select: { slug: true, updatedAt: true },

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
+import { newOrganizationVerification } from '../verification/status.js';
 import { audit } from '../audit.js';
 import { hashPassword, passwordProblem, PASSWORD_MAX_LENGTH } from '../auth/password.js';
 import { isValidBgVat, isValidEik, normalizeVat } from '../einvoice/bg-ids.js';
@@ -115,6 +116,8 @@ export async function register(
           signupCampaign: campaign?.campaign ?? null,
           signupContent: campaign?.content ?? null,
           signupTerm: campaign?.term ?? null,
+          // Проверката на фирмата (SPEC 100): нова регистрация не издава до одобрението.
+          ...newOrganizationVerification(),
         },
       });
       await tx.membership.create({

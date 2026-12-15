@@ -1,0 +1,121 @@
+/* Иконите — PNG маски. Генерира се от scripts/build-icons.ts; не се редактира на ръка. */
+.ico {
+  display: inline-block;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}
+.ico-menu {
+  --ico: url('/img/ico/menu.png');
+}
+.ico-close {
+  --ico: url('/img/ico/close.png');
+}
+.ico-chevron {
+  --ico: url('/img/ico/chevron.png');
+}
+.ico-overview {
+  --ico: url('/img/ico/overview.png');
+}
+.ico-inbox {
+  --ico: url('/img/ico/inbox.png');
+}
+.ico-incoming {
+  --ico: url('/img/ico/incoming.png');
+}
+.ico-proforma {
+  --ico: url('/img/ico/proforma.png');
+}
+.ico-parties {
+  --ico: url('/img/ico/parties.png');
+}
+.ico-items {
+  --ico: url('/img/ico/items.png');
+}
+.ico-series {
+  --ico: url('/img/ico/series.png');
+}
+.ico-bank {
+  --ico: url('/img/ico/bank.png');
+}
+.ico-plan {
+  --ico: url('/img/ico/plan.png');
+}
+.ico-recurring {
+  --ico: url('/img/ico/recurring.png');
+}
+.ico-api {
+  --ico: url('/img/ico/api.png');
+}
+.ico-network {
+  --ico: url('/img/ico/network.png');
+}
+.ico-export {
+  --ico: url('/img/ico/export.png');
+}
+.ico-members {
+  --ico: url('/img/ico/members.png');
+}
+.ico-mandates {
+  --ico: url('/img/ico/mandates.png');
+}
+.ico-settings {
+  --ico: url('/img/ico/settings.png');
+}
+.ico-features {
+  --ico: url('/img/ico/features.png');
+}
+.ico-tag {
+  --ico: url('/img/ico/tag.png');
+}
+.ico-chain {
+  --ico: url('/img/ico/chain.png');
+}
+.ico-crown {
+  --ico: url('/img/ico/crown.png');
+}
+.ico-building {
+  --ico: url('/img/ico/building.png');
+}
+.ico-shield {
+  --ico: url('/img/ico/shield.png');
+}
+.ico-shieldCheck {
+  --ico: url('/img/ico/shieldCheck.png');
+}
+.ico-help {
+  --ico: url('/img/ico/help.png');
+}
+.ico-install {
+  --ico: url('/img/ico/install.png');
+}
+.ico-logout {
+  --ico: url('/img/ico/logout.png');
+}
+.ico-accounts {
+  --ico: url('/img/ico/accounts.png');
+}
+.ico-documents {
+  --ico: url('/img/ico/documents.png');
+}
+.ico-billing {
+  --ico: url('/img/ico/billing.png');
+}
+.ico-platform {
+  --ico: url('/img/ico/platform.png');
+}
+.ico-check {
+  --ico: url('/img/ico/check.png');
+}
+.ico-ok {
+  --ico: url('/img/ico/ok.png');
+}
+.ico-warn {
+  --ico: url('/img/ico/warn.png');
+}
+.ico-info {
+  --ico: url('/img/ico/info.png');
+}

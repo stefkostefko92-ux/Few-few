@@ -19,7 +19,7 @@ const router = Router();
 export { VALID_SCOPES } from "../lib/apiKeyAuth.js";
 import { VALID_SCOPES } from "../lib/apiKeyAuth.js";
 import { bruteForceGuard, recordFailure, recordSuccess } from "../lib/bruteForce.js";
-import { ipKey } from "../lib/ipKey.js";
+import { ipKey, ipLimiterOptions } from "../lib/ipKey.js";
 import { parsePaging, parseEnum, parseDate, parseExpiresInDays, publicTicket } from "../lib/publicApiQuery.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -132,6 +132,7 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => req.apiKey?.id || ipKey(req.ip),
+  validate: ipLimiterOptions.validate, // IPv6 по /56 сами (lib/ipKey.js)
   message: { error: "API rate limit exceeded" },
 });
 
@@ -224,6 +225,7 @@ const preAuthLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => ipKey(req.ip),
+  validate: ipLimiterOptions.validate, // IPv6 по /56 сами (lib/ipKey.js)
   skipSuccessfulRequests: true,
   requestWasSuccessful: (_req, res) => res.statusCode !== 401,
   message: { error: "Too many requests — please slow down" },

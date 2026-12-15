@@ -24,6 +24,9 @@ test("текущият модел е последният обслужен по 
     { model: "opus-6", ts: "2026-11-09T09:00" }, { model: "sonnet-5-5", ts: "2026-11-01T09:00" }, { model: "x", ts: "2026-12-01" },
   ];
   assert.deepEqual(currentModels(recs), { opus: "opus-6", sonnet: "sonnet-5-5" });
+  // 09.12.2026: „флотът върви на … haiku-4-5“ идваше от общи и вградени агенти (юни–септ.), не от нашите.
+  const mixed = [...recs.map((r) => ({ ...r, agent: "kodadjiyata" })), { model: "haiku-4-5", ts: "2026-09-24T13:02", agent: "claude-code-guide" }, { model: "haiku-4-5", ts: "2026-07-02T07:21", agent: "общ" }];
+  assert.deepEqual(currentModels(mixed, new Set(["kodadjiyata"])), { opus: "opus-6", sonnet: "sonnet-5-5" });
 });
 
 test("нов модел в печатано семейство → дължимо; непечатано семейство не тригерира", () => {

@@ -4917,5 +4917,31 @@
     "other"
    ]
   }
+ },
+ {
+  "id": 240,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "||adblock.turtlecute.org/js/pagead.js",
+   "resourceTypes": [
+    "script"
+   ]
+  }
+ },
+ {
+  "id": 241,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "||adblock.turtlecute.org/js/widget/ads.js",
+   "resourceTypes": [
+    "script"
+   ]
+  }
  }
 ]

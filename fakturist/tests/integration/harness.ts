@@ -16,6 +16,8 @@ export function prepareTestDatabase(): void {
   process.env['PUBLIC_BASE_URL'] ??= 'http://127.0.0.1:4340';
   process.env['JWT_SECRET'] ??= randomBytes(32).toString('hex');
   process.env['LEDGER_SEAL_KEY'] ??= randomBytes(32).toString('hex');
+  // Проверката на фирмите (SPEC 100) — изключена за останалите тестове; тестовете ѝ я включват преди това.
+  process.env['VERIFICATION_REQUIRED'] ??= 'false';
   execFileSync('npx', ['prisma', 'migrate', 'deploy'], { env: process.env, stdio: 'ignore' });
 }
 

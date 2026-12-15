@@ -19,7 +19,7 @@
 
   <main>
     <p class="managed-banner" id="managedBanner" role="note" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/></svg>
+      <span class="ico ic-building" aria-hidden="true"></span>
       <span data-i18n="managedNote">Set by your organization</span>
     </p>
     <section class="card stat-grid">
@@ -157,6 +157,13 @@
           <div class="row-sub" data-i18n="opt_gpc_sub">Asks every site you visit not to sell or share your data (the Sec-GPC signal, which some privacy laws make sites honour). Not sent on sites you allow.</div>
         </div>
         <label class="switch"><input type="checkbox" id="featGpc" /><span class="slider"></span></label>
+      </label>
+      <label class="row">
+        <div>
+          <div class="row-title" data-i18n="opt_search_trackers">Trackers in search results</div>
+          <div class="row-sub" data-i18n="opt_search_trackers_sub">Shows next to each Google, Bing and DuckDuckGo result how many trackers that site loads on an average page (WhoTracks.me data). It works on this device; nothing is sent.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="featSearchTrackers" /><span class="slider"></span></label>
       </label>
       <label class="row">
         <div>

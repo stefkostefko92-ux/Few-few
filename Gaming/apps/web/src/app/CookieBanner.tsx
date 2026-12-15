@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { legalHref } from "../lib/legalHref";
 
 const KEY = "aso_cookie_ok";
 
@@ -13,7 +14,7 @@ export function CookieBanner() {
   // A game fills the screen: a floating layer over it would cover the hand or
   // the controls (and swallow their clicks). The footer still carries both.
   const onTable = useLocation().pathname.startsWith("/play/");
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function CookieBanner() {
       <div className="flex w-full max-w-2xl flex-wrap items-center gap-3 rounded-panel border border-brass-400/25 bg-felt-900/95 px-4 py-3 shadow-lift backdrop-blur">
         <p className="flex-1 text-sm text-ink-300">
           {t("cookie.text")}{" "}
-          <a href="/cookies/" target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
+          <a href={legalHref("/cookies/", i18n.language)} target="_blank" rel="noreferrer" className="text-brass-300 hover:text-brass-100">
             {t("cookie.learn")}
           </a>
         </p>

@@ -376,6 +376,7 @@ const stripeCancel = vi.fn(async () => ({}));
 let stripeOn = false;
 vi.mock("../economy/stripe.js", () => ({
   stripeEnabled: () => stripeOn,
+  stripeKeyConfigured: () => stripeOn,
   getStripe: () => ({ subscriptions: { cancel: stripeCancel } }),
 }));
 

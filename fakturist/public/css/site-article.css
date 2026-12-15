@@ -1,0 +1,221 @@
+/* Въпроси */
+
+.faq-list {
+  border-bottom: 1px solid var(--rule);
+}
+
+.faq details {
+  border-top: 1px solid var(--rule);
+}
+
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: '+';
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.faq details[open] summary::after {
+  content: '\2212';
+}
+
+.faq summary:hover {
+  color: var(--accent);
+}
+
+.faq details p {
+  padding-bottom: 0.5rem;
+  max-width: 60ch;
+}
+
+/* Затваряща лента: вторият тъмен панел, един на страница */
+
+.closing {
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+
+.closing .wrap {
+  align-items: center;
+}
+
+.closing p {
+  margin: 0.75rem 0 0;
+  color: var(--code-dim);
+}
+
+.closing .muted {
+  color: var(--code-dim);
+}
+
+.closing-act {
+  display: flex;
+}
+
+.closing .btn {
+  background: var(--on-code-accent);
+  border-color: var(--on-code-accent);
+  color: var(--on-code-accent-ink);
+}
+
+.closing .btn:hover {
+  background: transparent;
+  color: var(--on-code-accent);
+}
+
+.closing :focus-visible {
+  outline-color: var(--on-code-accent);
+}
+
+@media (min-width: 60rem) {
+  .closing-act {
+    justify-content: flex-end;
+  }
+}
+
+/* Статията */
+
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 1.25rem 0 0;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.article-grid {
+  display: grid;
+  gap: 1.5rem var(--gap);
+  padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+@media (min-width: 64rem) {
+  .article-grid {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .toc {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.toc {
+  font-size: var(--step--1);
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--ink);
+}
+
+.toc-title {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.toc ol {
+  padding-left: 1.2rem;
+}
+
+.toc li {
+  padding: 0.2rem 0;
+}
+
+.prose {
+  max-width: var(--measure);
+  min-width: 0;
+}
+
+.prose p,
+.prose li {
+  max-width: none;
+  line-height: 1.65;
+}
+
+.prose h2 {
+  margin: 2.6rem 0 0.9rem;
+  scroll-margin-top: 1rem;
+}
+
+.summary {
+  margin: 0 0 1rem;
+  padding: 1.1rem 0;
+  border-block: 2px solid var(--ink);
+  font-size: var(--step-1);
+  line-height: 1.55;
+}
+
+.prose .timeline {
+  margin: 1.2rem 0;
+}
+
+.prose .xml {
+  margin: 1.4rem 0;
+}
+
+.codes {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: var(--step--1);
+}
+
+.codes th,
+.codes td {
+  padding: 0.6rem 0.8rem 0.6rem 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.codes thead th {
+  border-top: 0;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.codes tbody tr:last-child th,
+.codes tbody tr:last-child td {
+  border-bottom: 1px solid var(--rule);
+}
+
+.codes .bt {
+  margin: 0;
+}
+
+.check {
+  list-style: none;
+}
+
+.check li {
+  position: relative;
+  padding: 0.3rem 0 0.3rem 2rem;
+}
+
+.check li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--ink);
+}

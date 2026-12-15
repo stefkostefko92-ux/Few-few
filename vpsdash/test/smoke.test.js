@@ -91,7 +91,7 @@ const GET_ROUTES = [
   '/api/compose/ps?project=demo', '/api/compose/logs?project=demo&lines=5', '/api/docker/logs?id=demo&lines=5',
   '/api/databases/sqlite/check?file=/tmp/csd-smoke-няма.db',
   '/api/accesslog', '/api/accesslog/files', '/api/backups/health', '/api/redis', '/api/volumes',
-  '/api/alerts/maintenance', '/api/alerts/digest', '/api/backups/schedule', '/api/backups/panel',
+  '/api/alerts/maintenance', '/api/alerts/digest', '/api/alerts/business', '/api/backups/schedule', '/api/backups/panel',
   '/api/disk', '/api/reclaim', '/api/traffic', '/api/ports', '/api/desktop', '/api/updates/health',
   '/api/volumes/archives', '/api/files?path=/tmp', '/api/services/status?unit=cron.service',
   '/api/webserver/coverage',
@@ -100,6 +100,7 @@ const GET_ROUTES = [
   '/api/files/info?path=/etc/hostname&hash=1', '/api/files/du?path=/tmp', '/api/files/search?root=/tmp&q=csd',
   '/api/files/trash', '/api/files/download?path=/etc/hostname&check=1', '/api/files/big?root=/tmp&minMb=50&days=0',
   '/api/machine', '/api/machine/packages?q=bash', '/api/machine/packages/search?q=htop', '/api/machine/packages/remove-plan?name=htop',
+  '/api/machine/packages/install-plan?name=htop',
   '/api/machine/timezones',
   '/api/selfcheck', '/api/settings/peer', '/api/agent/actions', '/api/agent/proposals', '/api/agent/proposals/0123456789abcdef', '/api/agent/key',
   // `/api/domains/preflight` съзнателно НЕ влиза: прави реален DNS + HTTP навън и

@@ -47,6 +47,7 @@
     </fieldset>
     <% if (errors.acceptTerms) { %><p class="error" id="e-terms" role="alert"><%= t('auth.invite.errors.acceptTerms') %></p><% } %>
     <%- include('../partials/legal-accept', { orgName: v('legalName'), invalid: Boolean(errors.acceptTerms), describedBy: 'e-terms', autofocus: first === 'acceptTerms' }) %>
+    <p class="hint"><%= t('auth.verifyNote') %></p>
     <button type="submit"><%= t('auth.create') %></button>
   </form>
   <% } %>

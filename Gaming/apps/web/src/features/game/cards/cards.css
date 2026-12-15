@@ -213,7 +213,7 @@ button.aso-card:not(:disabled):hover {
   font-weight: 700;
   color: #2a0a0d;
   /* the house arms: a gilded heater shield carrying the initial */
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23f4e3b6'/><stop offset='.45' stop-color='%23d9b25f'/><stop offset='1' stop-color='%238a6a35'/></linearGradient></defs><path d='M3 3h34v19c0 12-8 19-17 23C11 41 3 34 3 22z' fill='url(%23g)' stroke='%232a0a0d' stroke-width='1.5'/></svg>")
+  background: url("./img/crest.png")
     center / 52% auto no-repeat;
   text-shadow: 0 1px 0 rgba(255, 236, 190, 0.45);
 }

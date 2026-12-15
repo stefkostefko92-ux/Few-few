@@ -10,8 +10,8 @@ body { display: grid; place-items: center; min-height: 100vh; padding: 32px 16px
   border-radius: 16px;
   padding: 32px 28px;
 }
-.sign { display: block; margin: 0 auto; width: 56px; height: 56px; fill: none; stroke: #ff5a5a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-html[data-theme="light"] .sign { stroke: #b42318; }
+.ico.sign { display: block; margin: 0 auto; width: 56px; height: 56px; background-color: #ff5a5a; }
+html[data-theme="light"] .ico.sign { background-color: #b42318; }
 html[data-theme="light"] .danger { border-top-color: #b42318; }
 h1 { font-size: 22px; margin: 14px 0 10px; line-height: 1.25; }
 .host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700; word-break: break-all; margin-bottom: 10px; }
@@ -23,8 +23,19 @@ h1 { font-size: 22px; margin: 14px 0 10px; line-height: 1.25; }
 
 @media (forced-colors: active) {
   .danger { border-color: CanvasText; border-top-color: Mark; }
-  .sign { stroke: CanvasText; }
+  .ico.sign { background-color: CanvasText; }
 }
 @media (prefers-contrast: more) {
   html[data-theme] { --muted: var(--text); }
 }
+
+/* Иконите са PNG маски (icons/ui/*.png ← tools/ui_icons.mjs), не инлайн SVG: цветът идва от background-color и следва темата */
+.ico {
+  display: inline-block; flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+}
+.ic-shield-alert { -webkit-mask-image: url(../icons/ui/shield-alert.png); mask-image: url(../icons/ui/shield-alert.png); }
+@media (forced-colors: active) { .ico { forced-color-adjust: none; background-color: currentColor !important; } }

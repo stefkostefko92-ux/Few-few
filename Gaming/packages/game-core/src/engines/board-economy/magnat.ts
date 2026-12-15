@@ -8,6 +8,7 @@ import {
   HOTEL_LIMIT,
   HOUSE_COST_BY_GROUP,
   HOUSE_LIMIT,
+  MAGNAT_TRADE_OFFERS_PER_TURN,
   STATIONS,
   UTILITIES,
   isOwnable,
@@ -475,6 +476,7 @@ function validBundle(s: MagnatState, owner: Seat, b: TradeBundle): boolean {
 /** Full TRADE_OFFER validation over untrusted input: shapes first, rules after. */
 function canOffer(s: MagnatState, seat: Seat, to: unknown, give: unknown, want: unknown): boolean {
   if (!s.config.trading || s.phase !== "MANAGE" || seat !== s.turn) return false;
+  if ((s.tradeOffers ?? 0) >= MAGNAT_TRADE_OFFERS_PER_TURN) return false;
   if (typeof to !== "number" || !Number.isInteger(to)) return false;
   if (to === seat || to < 0 || to >= s.seats || s.bankrupt[to]) return false;
   if (!isBundleShape(give) || !isBundleShape(want)) return false;
@@ -542,6 +544,7 @@ function endTurn(s: MagnatState): void {
   s.doubles = 0;
   s.extraRoll = false;
   s.pendingBuy = null;
+  s.tradeOffers = 0;
   s.phase = "ROLL";
   s.turns++;
   if (checkEnd(s)) return;
@@ -984,6 +987,7 @@ export const magnatEngine: GameEngine<MagnatState, MagnatAction, MagnatEvent> = 
           want: { cash: action.want.cash, tiles: [...action.want.tiles] },
           resumeTurn: seat,
         };
+        s.tradeOffers = (s.tradeOffers ?? 0) + 1;
         s.phase = "TRADE";
         s.turn = action.to;
         events.push({ type: "TRADE_OFFER", from: seat, to: action.to });

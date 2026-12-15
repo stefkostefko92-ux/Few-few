@@ -1,7 +1,7 @@
 import { LOCALES } from '@/i18n/locales';
 
-// Slug на профила: латиница, цифри и тирета; кирилицата се транслитерира,
-// за да може българин да напише „Мария“ и да получи linketto.bio/u/mariya.
+// Slug на профила: латиница, цифри и тирета; кирилицата се транслитерира по Закона за транслитерацията
+// (ДВ 19/2009), за да може българин да напише „Мария“ и да получи linketto.bio/u/maria — както в паспорта.
 
 const BG_MAP: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z',
@@ -22,12 +22,23 @@ export const RESERVED_SLUGS = new Set([
   ...LOCALES,
 ]);
 
+// Граница на дума: всичко, което не е буква (интервал, тире, цифра, край на низа).
+const WORD_END = '(?=$|[^\\p{L}])';
+
 export function transliterate(input: string): string {
-  return input
-    .toLowerCase()
-    .split('')
-    .map((ch) => BG_MAP[ch] ?? ch)
-    .join('');
+  return (
+    input
+      // „й“ може да дойде разложено (и + U+0306) — без NFC картата не го познава и става „i“.
+      .normalize('NFC')
+      .toLowerCase()
+      // чл. 6: името на държавата следва традицията.
+      .replace(new RegExp(`(^|[^\\p{L}])българия${WORD_END}`, 'gu'), '$1bulgaria')
+      // чл. 5(2): „ия“ в края на думата е „ia“ (тирето също е край на дума — „София-юг“ → „Sofia-yug“).
+      .replace(new RegExp(`ия${WORD_END}`, 'gu'), 'ia')
+      .split('')
+      .map((ch) => BG_MAP[ch] ?? ch)
+      .join('')
+  );
 }
 
 export function normalizeSlug(input: string): string {

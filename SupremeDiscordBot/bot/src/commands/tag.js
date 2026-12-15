@@ -22,6 +22,7 @@ function denyStaff(interaction) {
 export default {
   data: new SlashCommandBuilder()
     .setName("tag")
+    .setDMPermission(false)
     .setDescription("Manage canned responses (saved replies)")
     .setDescriptionLocalizations(CMD_DESC_L10N.tag)
     .addSubcommand((s) =>

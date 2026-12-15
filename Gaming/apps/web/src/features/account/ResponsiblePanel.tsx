@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { legalHref } from "../../lib/legalHref";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   DAILY_LIMIT_OPTIONS,
@@ -46,7 +47,7 @@ export function ResponsiblePanel() {
         {until ? <Badge tone="felt">{t("responsible.excludedBadge")}</Badge> : null}
       </div>
       <p className="mt-1 text-sm text-ink-muted">{t("responsible.hint")}</p>
-      {isError ? <p className="mt-2 text-sm text-loss">{t("errors.generic")}</p> : null}
+      {isError ? <p className="mt-2 text-sm text-loss-ink">{t("errors.generic")}</p> : null}
 
       {/* Напомняне за време в играта */}
       <fieldset className="mt-4">
@@ -97,6 +98,12 @@ export function ResponsiblePanel() {
         </select>
       </label>
       <p className="mt-1 text-xs text-ink-muted">{t("responsible.limitRule")}</p>
+      {/* Неуспешно запазване: селектът се връща към старото — казваме защо. */}
+      {save.isError ? (
+        <p className="mt-2 text-sm text-loss-ink" role="alert">
+          {t("responsible.saveFailed")}
+        </p>
+      ) : null}
       {pending ? (
         <p className="mt-2 text-sm text-ink-300" role="status" data-testid="limit-pending">
           {pending.minutes === null
@@ -131,7 +138,7 @@ export function ResponsiblePanel() {
                   </option>
                 ))}
               </select>
-              <Button variant="ghost" disabled={!data} onClick={() => setConfirmOpen(true)} className="!text-loss">
+              <Button variant="ghost" disabled={!data} onClick={() => setConfirmOpen(true)} className="!text-loss-ink">
                 {t("responsible.excludeCta")}
               </Button>
             </div>
@@ -139,7 +146,7 @@ export function ResponsiblePanel() {
         )}
       </div>
 
-      <a href="/responsible" className="mt-4 inline-block text-sm text-brass-300 underline-offset-2 hover:underline">
+      <a href={legalHref("/responsible", i18n.language)} className="mt-4 inline-block text-sm text-brass-300 underline-offset-2 hover:underline">
         {t("responsible.learnMore")}
       </a>
 
@@ -147,7 +154,7 @@ export function ResponsiblePanel() {
         <p className="text-ink-300">
           {t("responsible.confirmBody", { period: t(`responsible.period.${period}`) })}
         </p>
-        {exclude.isError ? <p className="mt-2 text-sm text-loss">{t("errors.generic")}</p> : null}
+        {exclude.isError ? <p className="mt-2 text-sm text-loss-ink">{t("errors.generic")}</p> : null}
         <div className="mt-6 flex gap-3">
           <Button variant="ghost" onClick={() => setConfirmOpen(false)} className="flex-1">
             {t("account.cancel")}

@@ -1,15 +1,16 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { firmaSalvata, type Firma } from '../interventi/firma.js';
 import { improntaFirma } from '../interventi/sigillo.js';
-import type { BuonoData, ControlloBuono, RigaSequenza } from './form.js';
-import { postoControllo, postoRiga, tipoPosto } from './posti.js';
-import { CONTROLLO_KEYS, type ControlloKey } from './voci.js';
+import type { BuonoData, Lavoro, Verifica } from './form.js';
+import { postoLavoro, postoVerifica, tipoPosto } from './posti.js';
+import { VERIFICHE, type VerificaKey } from './voci.js';
 
 /**
  * Подписите на „Buono di lavoro“ — по избор и вързани за това, което подписват (собственикът, 12 ноември
- * 2026; без база — тества се само):
- * - подписът на ред с работа е за този ред (описание, изход, ден, доставчик), на проверка — за изхода и
- *   деня ѝ; подписите долу — за целия лист (всичко писано и подписите по редовете, без самите тях);
+ * 2026; канонът v2 — новият лист от 30 ноември 2026; без база — тества се само):
+ * - подписът на ред с работа е за този ред (частта, описанието, състоянието, денят), на проверка при
+ *   предаването — за изхода и деня ѝ; подписите долу — за целия лист (всичко писано и подписите по редовете,
+ *   без самите тях);
  * - подписаното не се сменя мълчаливо: промяна на подписан ред без „Togli la firma“ е грешка
  *   (`modificata`), а махнат подписан ред — `tolta`; докато има подпис долу, листът не се пише изобщо
  *   (service.ts — `chiuso`);
@@ -22,11 +23,11 @@ import { CONTROLLO_KEYS, type ControlloKey } from './voci.js';
 const sha = (value: unknown): string =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
-export const improntaRiga = (r: RigaSequenza): string =>
-  sha(['rilievi/buono/riga/v1', r.id, r.descrizione, r.esito, r.data, r.fornitore]);
+export const improntaLavoro = (l: Lavoro): string =>
+  sha(['rilievi/buono/lavoro/v2', l.id, l.parte, l.descrizione, l.stato, l.data]);
 
-export const improntaControllo = (key: ControlloKey, c: ControlloBuono): string =>
-  sha(['rilievi/buono/controllo/v1', key, c.esito, c.data]);
+export const improntaVerifica = (key: VerificaKey, v: Verifica): string =>
+  sha(['rilievi/buono/verifica/v2', key, v.esito, v.data]);
 
 export interface FirmaHash {
   posto: string;
@@ -36,27 +37,27 @@ export interface FirmaHash {
 /** Целият лист: всичко писано и подписите по редовете и проверките (по отпечатъка), без тези долу. */
 export function improntaBuono(d: BuonoData, firme: readonly FirmaHash[]): string {
   return sha([
-    'rilievi/buono/v1',
+    'rilievi/buono/v2',
     d.numero,
-    d.dataConferma,
-    d.geometra,
-    d.ordine,
-    d.offerta,
+    d.committente,
+    d.indirizzo,
+    d.matricola,
+    d.riferimento,
+    d.responsabile,
     d.inizioPrevisto,
     d.finePrevista,
-    d.matricola,
-    d.ubicazione,
+    d.lavori.map((l) => [l.id, l.parte, l.descrizione, l.stato, l.data]),
+    d.materiali.map((m) => [m.descrizione, m.quantita, m.fornitore]),
+    VERIFICHE.map((k) => [k, d.verifiche[k].esito, d.verifiche[k].data]),
     d.pos,
-    d.note,
-    d.sequenze.map((r) => [r.id, r.descrizione, r.esito, r.data, r.fornitore]),
-    CONTROLLO_KEYS.map((k) => [k, d.controlli[k].esito, d.controlli[k].data]),
-    d.noteControlli,
+    d.sicurezza,
+    d.interruzioni,
     d.inizioLavori,
     d.inizioOra,
     d.fineLavori,
     d.fineOra,
-    d.sospensioni,
     d.tecnici,
+    d.note,
     firme
       .filter((f) => tipoPosto(f.posto) !== 'finale')
       .map((f) => [f.posto, f.hash])
@@ -71,13 +72,13 @@ export function improntaDelPosto(
   firme: readonly FirmaHash[],
 ): string | null {
   const tipo = tipoPosto(posto);
-  if (tipo === 'riga') {
-    const riga = d.sequenze.find((r) => postoRiga(r.id) === posto);
-    return riga ? improntaRiga(riga) : null;
+  if (tipo === 'lavoro') {
+    const lavoro = d.lavori.find((l) => postoLavoro(l.id) === posto);
+    return lavoro ? improntaLavoro(lavoro) : null;
   }
-  if (tipo === 'controllo') {
-    const key = CONTROLLO_KEYS.find((k) => postoControllo(k) === posto);
-    return key ? improntaControllo(key, d.controlli[key]) : null;
+  if (tipo === 'verifica') {
+    const key = VERIFICHE.find((k) => postoVerifica(k) === posto);
+    return key ? improntaVerifica(key, d.verifiche[key]) : null;
   }
   return tipo === 'finale' ? improntaBuono(d, firme) : null;
 }
@@ -98,12 +99,12 @@ export type PianoFirme =
   | { ok: false; errori: Record<string, ErroreFirma> };
 
 /**
- * Какво става с подписите при записа. `ambito`: `lavoro` — формата (редовете и проверките; подписите
+ * Какво става с подписите при записа. `ambito`: `modulo` — формата (редовете и проверките; подписите
  * долу не се пипат и не трябва да ги има); `finali` — страницата на листа (само подписите долу, листът е
  * записаният). Подпис, пратен за чуждо на обхвата място, не се чете.
  */
 export function pianoFirme(options: {
-  ambito: 'lavoro' | 'finali';
+  ambito: 'modulo' | 'finali';
   salvate: readonly FirmaRegistrata[];
   data: BuonoData;
   nuove: ReadonlyMap<string, Firma>;
@@ -112,13 +113,13 @@ export function pianoFirme(options: {
   const { ambito, salvate, data } = options;
   const delAmbito = (posto: string) => {
     const tipo = tipoPosto(posto);
-    return ambito === 'finali' ? tipo === 'finale' : tipo === 'riga' || tipo === 'controllo';
+    return ambito === 'finali' ? tipo === 'finale' : tipo === 'lavoro' || tipo === 'verifica';
   };
   const errori: Record<string, ErroreFirma> = {};
   const togli = salvate.filter((f) => delAmbito(f.posto) && options.togli.has(f.posto));
   const restano = salvate.filter((f) => !togli.includes(f));
 
-  if (ambito === 'lavoro') {
+  if (ambito === 'modulo') {
     for (const f of restano) {
       if (!delAmbito(f.posto)) continue;
       const ora = improntaDelPosto(f.posto, data, restano);
@@ -144,7 +145,7 @@ export function pianoFirme(options: {
   if (Object.keys(errori).length > 0) return { ok: false, errori };
 
   // Подписаното от новите — след всичко друго: подписите долу виждат и новите по редовете (няма ги
-  // в `lavoro`, но редът е един и същ).
+  // в `modulo`, но редът е един и същ).
   const dopo: FirmaHash[] = [...restano, ...candidate];
   const aggiungi = candidate.map((c) => ({
     ...c,
@@ -162,7 +163,7 @@ export interface SigillabileFirma extends FirmaRegistrata {
 /** Печатът на подписа — само сървърът с ключа го прави. */
 export function sigilloFirma(key: Buffer, f: SigillabileFirma): string {
   const canon = [
-    'rilievi/buono/firma/v1',
+    'rilievi/buono/firma/v2',
     f.buonoId,
     f.posto,
     f.hash,

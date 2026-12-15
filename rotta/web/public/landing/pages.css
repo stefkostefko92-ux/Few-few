@@ -1,0 +1,326 @@
+/* Страниците на функциите, разделът и правните страници (SPEC инв. 88). Същите токени като landing.css:
+   оранжевата линия на курса е единственият силен акцент — тук води стъпките „как се прави“. */
+
+.crumbs {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4px 24px 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crumbs li + li::before {
+  content: '/';
+  margin: 0 10px;
+  color: var(--line);
+}
+.crumbs a {
+  color: var(--ink-2);
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 72px;
+}
+.page .intro {
+  padding: 24px 0 40px;
+}
+.page .intro h1 {
+  font-size: clamp(34px, 5vw, 60px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  max-width: 20ch;
+}
+.page .intro.with-shot {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 48px;
+  align-items: center;
+}
+.page .intro .phone {
+  width: min(100%, 300px);
+}
+.page h2 {
+  font-size: clamp(24px, 2.8vw, 34px);
+  max-width: 30ch;
+}
+
+.body section {
+  max-width: 760px;
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+}
+.body section > p,
+.legal .body > p {
+  margin-top: 12px;
+}
+
+.points {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.points li {
+  position: relative;
+  padding: 6px 0 6px 26px;
+}
+.points li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.95em;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--route);
+}
+
+/* Как се прави: истинска последователност — възлите са на линията на курса. */
+.howto {
+  max-width: 760px;
+  padding: 40px 0 16px;
+  border-top: 1px solid var(--line);
+}
+.howto ol {
+  position: relative;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.howto ol::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 20px;
+  bottom: 20px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--route);
+}
+.howto li {
+  position: relative;
+  padding: 0 0 28px 64px;
+  counter-increment: step;
+}
+.howto li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 4px solid var(--route);
+  font-weight: 800;
+}
+.howto li p {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.faq-list {
+  max-width: 820px;
+  padding: 40px 0 8px;
+  border-top: 1px solid var(--line);
+}
+.faq-list details {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+.faq-list details:first-of-type {
+  margin-top: 24px;
+}
+.faq-list summary {
+  cursor: pointer;
+  list-style: none;
+}
+.faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.faq-list summary h3 {
+  display: inline;
+  font-size: 19px;
+}
+.faq-list details p {
+  margin-top: 10px;
+  color: var(--ink-2);
+}
+
+.others {
+  padding: 40px 0 0;
+  border-top: 1px solid var(--line);
+}
+.others ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px 40px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.others li a {
+  font-weight: 700;
+}
+.others li span {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.others > p {
+  margin-top: 24px;
+}
+
+/* Разделът: списък в две колони с линия отгоре, цялата клетка води към страницата. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 56px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cards li {
+  position: relative;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+.cards h2 {
+  font-size: clamp(22px, 2.4vw, 28px);
+}
+.cards h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.cards h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cards li:hover h2 a,
+.cards h2 a:focus-visible {
+  color: var(--sky);
+}
+.cards p {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.cards .more {
+  margin-top: 12px;
+  color: var(--sky);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* Правните страници */
+.legal .intro h1 {
+  font-size: clamp(30px, 4.2vw, 48px);
+}
+.subtitle {
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+.party {
+  margin-top: 12px;
+  max-width: 80ch;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.translation-note {
+  margin-top: 20px;
+  max-width: 80ch;
+  padding: 12px 16px;
+  border-left: 4px solid var(--route);
+  background: var(--panel);
+  font-size: 15px;
+}
+.pdf {
+  margin-top: 20px;
+}
+.toc {
+  max-width: 760px;
+  padding: 20px 0 28px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.toc ol {
+  columns: 2;
+  column-gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.toc li {
+  break-inside: avoid;
+  padding: 3px 0;
+}
+.legal .body {
+  max-width: 80ch;
+}
+.legal .body > h2 {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(22px, 2.4vw, 28px);
+  scroll-margin-top: 16px;
+}
+.legal .body section {
+  max-width: none;
+}
+.legal .body h2 {
+  max-width: none;
+}
+.clauses {
+  margin: 12px 0 0;
+  padding-left: 1.2em;
+}
+.clauses li {
+  padding: 4px 0;
+}
+.see {
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.notfound .intro {
+  padding: 64px 0 96px;
+}
+
+@media (max-width: 960px) {
+  .page .intro.with-shot {
+    grid-template-columns: 1fr;
+  }
+  .page .intro .phone {
+    width: min(78%, 300px);
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .toc ol {
+    columns: 1;
+  }
+}
+@media (max-width: 520px) {
+  .crumbs,
+  .page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .howto li {
+    padding-left: 58px;
+  }
+}

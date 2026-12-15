@@ -42,13 +42,17 @@ function getTransport(p: SmtpParams): Transporter {
   return transport.t;
 }
 
+/** Only the recipient's domain goes to the logs (enough to spot a bouncing
+ *  provider; the address itself is personal data). */
+const recipientDomain = (to: string) => to.slice(to.lastIndexOf("@") + 1) || "?";
+
 export async function sendEmail(msg: OutgoingEmail): Promise<void> {
   const p = await smtpParams();
   if (!p) {
     // No SMTP configured: surface the link so dev/test can complete the flow.
     // The body carries verification/reset tokens, so never log it in production.
     if (env.isProd) {
-      logger.warn({ to: msg.to, subject: msg.subject }, "email dropped (smtp disabled in prod)");
+      logger.warn({ toDomain: recipientDomain(msg.to), subject: msg.subject }, "email dropped (smtp disabled in prod)");
     } else {
       logger.info({ to: msg.to, subject: msg.subject, body: msg.text }, "email (smtp disabled)");
     }
@@ -57,10 +61,10 @@ export async function sendEmail(msg: OutgoingEmail): Promise<void> {
 
   try {
     await getTransport(p).sendMail({ from: p.from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html });
-    logger.info({ to: msg.to, subject: msg.subject, source: p.source }, "email sent");
+    logger.info({ toDomain: recipientDomain(msg.to), subject: msg.subject, source: p.source }, "email sent");
   } catch (err) {
     // Never fail the request because email delivery hiccupped; log for ops.
-    logger.error({ err, to: msg.to, source: p.source }, "email send failed");
+    logger.error({ err, toDomain: recipientDomain(msg.to), source: p.source }, "email send failed");
   }
 }
 

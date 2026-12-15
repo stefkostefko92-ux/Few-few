@@ -33,9 +33,9 @@
 //       "SSAP, AD") is jumped over to its end — the response holds nothing to prune;
 //     - a refusal (UNPLAYABLE, pointing at the ad-blocker help page) or a player
 //       stuck at 0x0 with an empty buffer is retried in place (loadVideoById) with
-//       the next request shape — 6.1.1, as the uBO quick fixes of 2026-11: a watch
-//       page tries clientScreen CHANNEL, params YAHI, isInlinePlaybackNoAd, params
-//       oAEBogYBLg; an embed CHANNEL and params eAFgAQ; each with a "#reloadxhr"
+//       the next request shape — 6.1.1, as the uBO quick fixes (6.2.3: of 2026-12-04): a watch
+//       page tries clientScreen CHANNEL, params oAEBogYBLg, params eAFgAQ;
+//       an embed CHANNEL and params eAFgAQ; each with a "#reloadxhr"
 //       referer. A refusal ends with one more try as sent; a stuck start, its shapes
 //       tried, goes back to requests as built and leaves the rest to youtube_skip.
 //       A stuck start is retried as soon as the player itself says so (a second of
@@ -72,7 +72,8 @@
   let requestFlags = [];
   // uBO: no-xhr-if /\/api\/stats\/atr\?…/ method:POST — the ATR ping that carries the ad state.
   const ATR_RE = /\/api\/stats\/atr\?.+?&rt=\d+\.\d+.+?&volume=\d+&cbr=.+?&fexp=v1%[-%0-9C]{300,}&.+?&muted=\d(&vis=3)?&docid=/;
-  const PLAYER_RE = /\/youtubei\/v1\/(player|get_watch)(\?|$)|\/playlist\?list=|\/watch\?[tv]=/;
+  // + navigation/resolve_url: its endpoint.watchEndpoint.unserializedPrefetchData.playerResponse carries the ads (uBO, 2026-12)
+  const PLAYER_RE = /\/youtubei\/v1\/(player|get_watch|navigation\/resolve_url)(\?|$)|\/playlist\?list=|\/watch\?[tv]=/;
   const PLAYER_REQ_RE = /\/youtubei\/v1\/player(\?|$)/;
   const FEED_RE = /\/youtubei\/v1\/(browse|search|next|guide|reel\/reel_watch_sequence)(\?|$)/;
   let RENDERER_RE = null;
@@ -101,10 +102,14 @@
   const rethrow = (e) => { throw scrub(e); };
 
   // ---- request shapes after a refusal or a stuck start (www.youtube.com) -------
-  // The order of the uBO quick fixes (2026-11; "lactmilli" — params 8AUB with a fresh lactMilliseconds —
-  // was dropped there for "oaeb"). Every shaped request also carries the "#reloadxhr" referer; the player's
-  // tracking URL then says so, which tells a stuck answer to a shaped request from one to a request as built.
-  const WATCH_SHAPES = ["channel", "yahi", "inline", "oaeb"];
+  // The order of the uBO quick fixes (2026-12-04: watch channel, oaeb, eafg; embed channel, eafg). "yahi" and
+  // "inline" (isInlinePlaybackNoAd) are gone from there — each was a retry that cost a stuck start of 1–10 s on a
+  // flagged client, and isInlinePlaybackNoAd on a watch page is itself a signal. "lactmilli" went earlier.
+  // uBO carries the shape in the user-agent of ytcfg (hence its rule that strips it again from comment requests);
+  // we only edit the /player body and never write to the user-agent, so nothing needs stripping.
+  // Every shaped request also carries the "#reloadxhr" referer; the player's tracking URL then says so, which
+  // tells a stuck answer to a shaped request from one to a request as built.
+  const WATCH_SHAPES = ["channel", "oaeb", "eafg"];
   const EMBED_SHAPES = ["channel", "eafg"];
   let shape = "";        // what /player requests carry now ("" = exactly as YouTube built them)
   let left = null;       // the shapes still to try on this page (null = the full list for its kind)
@@ -142,9 +147,8 @@
     if (!watch && !embed && !embedCfg) return text;
     if (watch) {
       if (shape === "channel" && client && client.clientName === "WEB") client.clientScreen = "CHANNEL";
-      if (shape === "yahi") o.params = "YAHI";
       if (shape === "oaeb") o.params = "oAEBogYBLg";
-      if (shape === "inline" && cpc && typeof cpc === "object") cpc.isInlinePlaybackNoAd = true;
+      if (shape === "eafg") o.params = "eAFgAQ";
     }
     if (embedCfg) {
       if (shape === "channel" && client && client.clientName === "WEB_EMBEDDED_PLAYER") client.clientScreen = "CHANNEL";

@@ -4,6 +4,7 @@ import { DAY, HOUR } from './time.js';
 import { purgeBankData } from './bank/retention.js';
 import { purgeTerminated } from './accounts/termination-purge.js';
 import { purgeLegalRecords } from './legal/retention.js';
+import { expireUnverified, purgeVerificationRecords } from './verification/lifecycle.js';
 
 /**
  * Сроковете от политиката за поверителност (views/legal/privacy): изтеклите сесии и връзките по имейл
@@ -92,8 +93,11 @@ export function startMaintenanceLoop(): NodeJS.Timeout {
     purgeExpired()
       .then(async (result) => ({
         ...result,
+        // Непроверените регистрации (SPEC 107): напомняне на 23-тия ден, изтриване на 30-тия.
+        verification: await expireUnverified(),
         organizations: await purgeTerminated(),
         legal: await purgeLegalRecords(),
+        verificationRecords: await purgeVerificationRecords(),
       }))
       .then((result) => logger.info(result, 'почистване по сроковете'))
       .catch((error: unknown) =>

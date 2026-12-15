@@ -52,6 +52,7 @@ const LIST_SELECT = {
   data: true,
   indirizzo: true,
   buono: true,
+  esito: true,
   confermatoAt: true,
   aziendaId: true,
   azienda: { select: { name: true } },
@@ -64,8 +65,10 @@ function persisted(data: VerbaleData) {
     data: data.data,
     indirizzo: data.indirizzo,
     buono: data.buono,
-    voci: data.voci as Prisma.InputJsonObject,
-    positivo: data.positivo,
+    parti: data.parti as Prisma.InputJsonObject,
+    documenti: data.documenti as Prisma.InputJsonObject,
+    esito: data.esito,
+    riserve: data.riserve,
   };
 }
 

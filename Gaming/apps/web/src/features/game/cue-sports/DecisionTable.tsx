@@ -1,6 +1,8 @@
 import { POCKETS, TABLE } from "@aso/shared";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { feltOnScreen, pocketForSlot } from "./cueControls";
+import { at, clothBackground, cqw, disc, type FeltBox } from "./feltDom";
 
 /** Топка за умалената маса — вече оцветена от изгледа. */
 export interface MiniBall {
@@ -13,6 +15,8 @@ export interface MiniBall {
 
 /** Рамка около сукното в единиците на масата (джобовете стърчат в нея). */
 const PAD = 0.09;
+/** Кутията на умалената маса: сукното + рамката. */
+const BOX: FeltBox = { x0: -PAD, y0: -PAD, w: TABLE.w + 2 * PAD, h: TABLE.h + 2 * PAD };
 
 /**
  * Умалена маса В прозореца за решение (обявен джоб, push-out, избор след фал).
@@ -54,64 +58,64 @@ export function DecisionTable({
   return (
     <div className="aso-cue-mini" data-decision-table={rotated ? "3d" : "2d"}>
       <div className="aso-cue-mini__frame">
-        <svg
-          className="aso-cue-mini__svg"
-          viewBox={`${-PAD} ${-PAD} ${W + 2 * PAD} ${H + 2 * PAD}`}
+        <div
+          className="aso-cue-mini__table"
           aria-hidden="true"
+          style={{
+            aspectRatio: `${BOX.w} / ${BOX.h}`,
+            borderRadius: `${(0.07 / BOX.w) * 100}% / ${(0.07 / BOX.h) * 100}%`,
+          }}
         >
-          <defs>
-            <radialGradient id="asoCueMiniCloth" cx="40%" cy="35%" r="80%">
-              <stop offset="0%" stopColor={cloth.a} />
-              <stop offset="100%" stopColor={cloth.b} />
-            </radialGradient>
-          </defs>
-          <rect
-            x={-PAD}
-            y={-PAD}
-            width={W + 2 * PAD}
-            height={H + 2 * PAD}
-            rx={0.07}
-            fill="#3a2616"
+          {/* латунният кант и сукното */}
+          <span
+            className="aso-cue-mini__brass"
+            style={{
+              ...at(BOX, -0.012, -0.012),
+              width: `${((W + 0.024) / BOX.w) * 100}%`,
+              height: `${((H + 0.024) / BOX.h) * 100}%`,
+              borderRadius: `${(0.02 / BOX.w) * 100}% / ${(0.02 / BOX.h) * 100}%`,
+            }}
           />
-          <rect
-            x={-0.012}
-            y={-0.012}
-            width={W + 0.024}
-            height={H + 0.024}
-            rx={0.02}
-            fill="#d9b25f"
-            opacity={0.7}
+          <span
+            className="aso-cue-mini__cloth"
+            style={{
+              ...at(BOX, 0, 0),
+              width: `${(W / BOX.w) * 100}%`,
+              height: `${(H / BOX.h) * 100}%`,
+              background: clothBackground(cloth),
+            }}
           />
-          <rect x={0} y={0} width={W} height={H} fill="url(#asoCueMiniCloth)" />
           {POCKETS.map(([px, py], i) => (
-            <circle key={i} cx={px} cy={py} r={TABLE.pocketR} fill="#0a0a0a" />
+            <span key={i} className="aso-cue-mini__hole" style={disc(BOX, px, py, TABLE.pocketR)} />
           ))}
           {balls.map((b) => {
             const [x, y] = screen(b.x, b.y);
             return (
-              <g key={b.id} data-mini-ball={b.id}>
+              <Fragment key={b.id}>
                 {b.id === ring ? (
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={r * 1.9}
-                    fill="none"
-                    stroke="#f2cf7a"
-                    strokeWidth={0.014}
+                  <span
+                    className="aso-cue-mini__ring"
+                    style={{ ...disc(BOX, x, y, r * 1.9 + 0.007), borderWidth: cqw(BOX, 0.014) }}
                   />
                 ) : null}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={r}
-                  fill={b.stripe ? "#f4f1e8" : b.color}
-                  stroke={b.stripe ? b.color : "rgba(0,0,0,.45)"}
-                  strokeWidth={b.stripe ? r * 0.55 : 0.005}
+                {/* ивица: бяла топка с дебел цветен пръстен (както досега) */}
+                <span
+                  className="aso-cue-mini__ball"
+                  data-mini-ball={b.id}
+                  style={
+                    b.stripe
+                      ? {
+                          ...disc(BOX, x, y, r * 1.275),
+                          background: "#f4f1e8",
+                          border: `${cqw(BOX, r * 0.55)} solid ${b.color}`,
+                        }
+                      : { ...disc(BOX, x, y, r), background: b.color }
+                  }
                 />
-              </g>
+              </Fragment>
             );
           })}
-        </svg>
+        </div>
         {onPocket ? (
           <div className="aso-cue-mini__pockets" role="group" aria-label={t("cue.callPocket")}>
             {/* Бутоните са по ЕКРАННО място (горе вляво … долу вдясно). */}

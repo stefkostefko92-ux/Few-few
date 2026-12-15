@@ -1,28 +1,37 @@
 <%
-  // Формата на черновата на листа за интервенция — разделите като хартиения блок: главата, петте групи с
-  // точките (кутийка, номер, текстът, празното място на реда като поле), „Altro“ с пробите и часовете.
-  // Подписите не са тук: слагат се на страницата „Firma e conferma“ върху окончателния лист (firma.ejs).
+  // Формата на черновата на „Rapporto di intervento“ (src/interventi/lavori.ts): интервенцията, уредбата,
+  // поводът, редовете с работата (част, действие, описание, количество), изходът и бележката. Подписите не са
+  // тук: слагат се на страницата „Firma e conferma“ върху окончателния рапорт (firma.ejs).
   const isEdit = intervento !== null;
   const action = isEdit ? '/interventi/' + intervento.id : '/interventi';
   const errorKeys = Object.keys(errors);
-  const vocePrefixes = ['v-', 'q-', 'c-'];
+  const rigaDi = (key) => /^l-(\d+)-(parte|azione|descrizione|quantita)$/.exec(key);
+  const maxOf = (key) => {
+    const r = rigaDi(key);
+    if (r) return maxRiga[r[2]] || 0;
+    return { indirizzo: 200, citta: 120, tecnici: 300, matricola: 40, numeroImpianto: 20, segnalazione: 500, note: 1000 }[key];
+  };
   const labelOf = (key) => {
     if (key === 'azienda') return t('scheda.field.azienda');
-    if (vocePrefixes.includes(key.slice(0, 2))) return t('interventi.voce', { n: key.slice(2) });
+    if (key === 'lavori') return t('interventi.campo.lavori');
+    const r = rigaDi(key);
+    if (r) return t('interventi.lavoro.riga', { n: Number(r[1]) + 1 }) + ' — ' + t('interventi.colonnaLavori.' + r[2]);
     return t('interventi.campo.' + key);
   };
-  const maxOf = (key) => key.startsWith('q-') ? maxCampo[gruppi.flatMap((g) => g.voci).find((v) => codice(v.n) === key.slice(2))?.campo || 'n'] : { indirizzo: 200, citta: 120, tecnici: 300, matricola: 40, altro: 1000 }[key];
-  const messageOf = (key) => key === 'data' && errors[key] === 'required' ? t('interventi.dataMancante') : t('scheda.error.' + errors[key], { maxLength: maxOf(key), min: 0, max: 9999 });
-  const anchorOf = (key) => '#f-' + key;
+  const messageOf = (key) => {
+    if (key === 'data' && errors[key] === 'required') return t('interventi.dataMancante');
+    if (key === 'lavori') return t('interventi.lavoro.troppi', { n: maxLavori });
+    return t('scheda.error.' + errors[key], { maxLength: maxOf(key), min: 0, max: 9999 });
+  };
   const str = (key) => typeof values[key] === 'string' ? values[key] : '';
-  const list = (key) => Array.isArray(values[key]) ? values[key] : [];
-  const campo = (key, label, kind, maxLength, extra = {}) => include('_campo', { key, label, kind, maxLength, values, errors, ...extra });
+  const campo = (key, kind, extra = {}) => include('_campo', { key, label: t('interventi.campo.' + key), kind, maxLength: maxOf(key), values, errors, opzioni: null, wide: false, ...extra });
+  const opzioni = (gruppo) => scelte[gruppo].map((v) => ({ value: v, label: t('interventi.' + gruppo + '.' + v) }));
 %><%- include('../partials/top', { titleKey: 'interventi.new', title: typeof title !== 'undefined' ? title : undefined, scripts }) %>
 <div class="page-head">
   <div>
     <a href="<%= isEdit ? '/interventi/' + intervento.id : '/interventi' %>"><%= t('interventi.indietro') %></a>
     <h1><%= t('interventi.titolo') %><% if (numero) { %> <span class="intervento__num">n. <%= numero %></span><% } %></h1>
-    <p class="page-head__sub"><%= numero ? t('interventi.servizio') : t('interventi.numeroNuovo') %></p>
+    <% if (!numero) { %><p class="page-head__sub"><%= t('interventi.numeroNuovo') %></p><% } %>
   </div>
 </div>
 <div class="stack-gap">
@@ -33,12 +42,12 @@
   <div class="errors" role="alert" id="error-summary" tabindex="-1">
     <h2><%= t('scheda.errorSummary', { n: errorKeys.length }) %></h2>
     <ul>
-      <% for (const key of errorKeys) { %><li><a href="<%= anchorOf(key) %>"><%= labelOf(key) %>: <%= messageOf(key) %></a></li>
+      <% for (const key of errorKeys) { %><li><a href="#f-<%= key === 'lavori' ? 'l-0-parte' : key %>"><%= labelOf(key) %>: <%= messageOf(key) %></a></li>
       <% } %>
     </ul>
   </div>
 <% } %>
-<form class="form intervento-form" method="post" action="<%= action %>" novalidate>
+<form class="form rapporto-form" method="post" action="<%= action %>" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <% if (isEdit) { %><input type="hidden" name="base" value="<%= base %>"><% } %>
   <% if (!isEdit && aziende.length > 0) { %>
@@ -54,50 +63,66 @@
   <% } %>
 
   <fieldset class="section">
-    <legend class="section__title"><%= t('interventi.sezione.testata') %></legend>
-    <div class="grid">
-      <%- campo('data', t('interventi.campo.data'), 'date') %>
-      <fieldset class="choice field" id="f-turno">
-        <legend><%= t('interventi.campo.turno') %></legend>
-        <div class="choice__opts">
-          <% for (const turno of turni) { %><label class="tick"><input type="radio" name="turno" value="<%= turno %>" data-clearable<% if (str('turno') === turno) { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('interventi.turno.' + turno) %></span></label>
-          <% } %>
-        </div>
-      </fieldset>
-      <%- campo('indirizzo', t('interventi.campo.indirizzo'), 'text', 200, { wide: true, autocomplete: 'street-address' }) %>
-      <%- campo('citta', t('interventi.campo.citta'), 'text', 120, { autocomplete: 'address-level2' }) %>
-      <%- campo('matricola', t('interventi.campo.matricola'), 'text', 40) %>
-      <%- campo('tecnici', t('interventi.campo.tecnici'), 'textarea', 300, { wide: true }) %>
+    <legend class="section__title"><%= t('interventi.sezione.intervento') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('data', 'date') %><%- campo('oraArrivo', 'time') %><%- campo('oraFine', 'time') %>
+      <%- campo('tecnici', 'textarea', { wide: true }) %>
     </div>
   </fieldset>
 
-  <p class="voci__lead"><%= t('interventi.eseguite') %></p>
-  <% for (const gruppo of gruppi) { %>
-  <fieldset class="section voci">
-    <legend class="section__title"><%= gruppo.titolo %></legend>
-    <ul class="voci__list">
-      <% for (const voce of gruppo.voci) {
-           const key = codice(voce.n);
-           const [prima, dopo] = voce.testo.split('{q}');
-           const errQ = errors['q-' + key]; %>
-      <li class="voce">
-        <label class="tick voce__tick"><input type="checkbox" id="f-v-<%= key %>" name="v-<%= key %>" value="si"<% if (str('v-' + key) === 'si') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><b class="voce__n"><%= key %></b> <%= prima.trim() %></span></label>
-        <% if (voce.campo) { %><input class="input voce__q<%= voce.campo === 'testo' ? ' voce__q--testo' : '' %>" id="f-q-<%= key %>" name="q-<%= key %>" type="text" maxlength="<%= maxCampo[voce.campo] %>" autocomplete="off"<% if (voce.campo === 'n') { %> inputmode="decimal"<% } %> value="<%= str('q-' + key) %>" aria-label="<%= t('interventi.campo.quantita', { n: key }) %>"<% if (errQ) { %> aria-invalid="true"<% } %> data-voce="<%= key %>"><% } %>
-        <% if (dopo && dopo.trim()) { %><span class="voce__dopo"><%= dopo.trim() %></span><% } %>
-        <% for (const scelta of voce.scelte || []) { %><label class="tick tick--sm voce__scelta"><input type="checkbox" name="c-<%= key %>" value="<%= scelta %>"<% if (list('c-' + key).includes(scelta)) { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= scelta %></span></label><% } %>
-      </li>
-      <% } %>
-    </ul>
+  <fieldset class="section">
+    <legend class="section__title"><%= t('interventi.sezione.impianto') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('indirizzo', 'text', { wide: true, autocomplete: 'street-address' }) %>
+      <%- campo('citta', 'text', { autocomplete: 'address-level2' }) %><%- campo('matricola', 'text') %><%- campo('numeroImpianto', 'digits') %>
+    </div>
   </fieldset>
-  <% } %>
 
   <fieldset class="section">
-    <legend class="section__title"><%= t('interventi.sezione.altro') %></legend>
-    <div class="grid">
-      <%- campo('altro', t('interventi.campo.altro'), 'textarea', 1000, { wide: true }) %>
-      <div class="field field--wide"><label class="tick"><input type="checkbox" id="f-prove" name="prove" value="si"<% if (str('prove') === 'si') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('interventi.campo.prove') %></span></label></div>
-      <%- campo('oreTecnico', t('interventi.campo.oreTecnico'), 'decimal') %>
-      <%- campo('oreTotali', t('interventi.campo.oreTotali'), 'decimal') %>
+    <legend class="section__title"><%= t('interventi.sezione.chiamata') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('motivo', 'select', { opzioni: opzioni('motivo') }) %><%- campo('trovato', 'select', { opzioni: opzioni('trovato') }) %>
+      <%- campo('segnalazione', 'textarea', { wide: true }) %>
+    </div>
+  </fieldset>
+
+  <fieldset class="section rapporto-lavori">
+    <legend class="section__title"><%= t('interventi.sezione.lavori') %></legend>
+    <p class="muted"><%= t('interventi.lavoro.hint') %></p>
+    <ol class="rapporto-lavori__lista">
+      <% for (let i = 0; i < righe; i += 1) { %><li class="rapporto-lavori__riga">
+        <fieldset>
+          <legend class="rapporto-lavori__titolo"><%= t('interventi.lavoro.riga', { n: i + 1 }) %></legend>
+          <div class="grid grid--righe">
+            <% for (const [col, gruppo] of [['parte', 'parte'], ['azione', 'azione']]) { const k = 'l-' + i + '-' + col; %><div class="field field--doppia field--riga-telefono">
+              <label class="field__label" for="f-<%= k %>"><%= t('interventi.colonnaLavori.' + col) %></label>
+              <select class="select" id="f-<%= k %>" name="<%= k %>"<% if (errors[k]) { %> aria-invalid="true" aria-describedby="err-<%= k %>"<% } %>>
+                <option value="">—</option>
+                <% for (const o of opzioni(gruppo)) { %><option value="<%= o.value %>"<% if (str(k) === o.value) { %> selected<% } %>><%= o.label %></option>
+                <% } %>
+              </select>
+              <div class="field__piede"><% if (errors[k]) { %><p class="field__error" id="err-<%= k %>"><%= messageOf(k) %></p><% } %></div>
+            </div><% } %>
+            <% for (const col of ['descrizione', 'quantita']) { const k = 'l-' + i + '-' + col; %><div class="field<%= col === 'descrizione' ? ' field--wide' : '' %>">
+              <label class="field__label" for="f-<%= k %>"><%= t('interventi.colonnaLavori.' + col) %></label>
+              <input class="input" id="f-<%= k %>" name="<%= k %>" type="text" maxlength="<%= maxRiga[col] %>" autocomplete="off" value="<%= str(k) %>"<% if (errors[k]) { %> aria-invalid="true" aria-describedby="err-<%= k %>"<% } %>>
+              <div class="field__piede"><% if (errors[k]) { %><p class="field__error" id="err-<%= k %>"><%= messageOf(k) %></p><% } %></div>
+            </div><% } %>
+          </div>
+        </fieldset>
+      </li><% } %>
+    </ol>
+  </fieldset>
+
+  <fieldset class="section">
+    <legend class="section__title"><%= t('interventi.sezione.esito') %></legend>
+    <div class="grid grid--righe">
+      <%- campo('esito', 'select', { opzioni: opzioni('esito') }) %>
+      <%# Отметката — две колони (на телефон — цял ред): в една колона надписът ѝ се пренасяше на три реда и
+          разтягаше избора и часовете до нея. %>
+      <div class="field field--doppia field--riga-telefono"><span class="field__label" aria-hidden="true">&nbsp;</span><label class="tick"><input type="checkbox" id="f-prove" name="prove" value="si"<% if (str('prove') === 'si') { %> checked<% } %>><span class="tick__box" aria-hidden="true"></span><span><%= t('interventi.campo.prove') %></span></label><div class="field__piede"></div></div>
+      <%- campo('oreTecnico', 'decimal') %><%- campo('oreTotali', 'decimal') %>
+      <%- campo('note', 'textarea', { wide: true }) %>
     </div>
   </fieldset>
 

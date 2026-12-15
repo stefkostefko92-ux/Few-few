@@ -58,7 +58,7 @@ export async function fileGeneratiDi(
   const out: FileGenerato[] = [];
   for (const r of interventi) {
     out.push({
-      nome: `documenti/interventi/modulo-${numeroModulo(r.numero)}-${dayFromDate(r.data)}.pdf`,
+      nome: `documenti/interventi/rapporto-${numeroModulo(r.numero)}-${dayFromDate(r.data)}.pdf`,
       genera: async () => {
         const row = await interventoPerId(r.id);
         return row && sigilloIntatto(row) ? renderInterventoPdf(row, opzioni) : null;

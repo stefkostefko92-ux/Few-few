@@ -45,6 +45,14 @@ lib/who.js · rules/who.json  6.0 „Кого спряхме“ (Настрой�
                         се ГЕНЕРИРА: `node tools/build_who.mjs` след build_filters/generate_rules и след промяна на
                         popup/companies.js (`--check` е в tests/who.test.mjs); броенето е в refreshBadge (getMatchedRules,
                         по timeStamp, белегът на раздела в storage.session), картата — options/who.js
+search_trackers.js · rules/site_trackers.json  6.2.0 „Тракери в търсенето“: значка „Тракери: N“ до резултатите в
+                        Google/Bing/DuckDuckGo (manifest, include_globs, idle, само top frame). Данните — WhoTracks.me
+                        (CC BY 4.0) през `node tools/build_search_trackers.mjs` (пише и блока в THIRD_PARTY_NOTICES;
+                        build_filters го пази). Страницата пита SW (`searchTrackers` — content-script съобщение); SW
+                        отговаря само от пакета и само ако функцията е включена, няма пауза, сайтът не е разрешен и не
+                        е на Basic. Селекторите могат да дойдат от liveConfig.search (данни, без `<>{}`).
+icons/ui/ · server/img/ PNG маски вместо SVG (правилото „никога SVG“, 6.2.0): `tools/ui_icons.mjs` ги рисува (Path2D в
+                        Chromium); `tests/no-svg.test.mjs` пада при `<svg`/`.svg`. Нова икона = ред в ui_icons.mjs.
 lib/managed.js          6.1 политики за организации (managed_schema.json): clean/apply/allows/locks; UI — options/managed.js
 lib/modes.js            6.0 режими Basic/Standard/Strict (глобално + `siteModes` по сайт): чист планер (SA_MODES) —
                         кои страницови скриптове къде (`pageScriptPlan`, id `sa-page-*`); SW, Firefox background,
@@ -60,8 +68,12 @@ popup/ · options/       UI (popup + настройки; карти „Филт�
                         WebGL2 (без библиотека) САМО за преосветяване по курсора — след първото
                         рисуване, не при reduced-motion/-data/автоматизация/софтуерен GL. Състоянието
                         идва от `#hero[data-state]` (protected|paused|off|allowed), пише го popup.js.
-                        Liquid Glass: стъклото е само CSS (backdrop-filter + маскиран ръб ::after + --mx/--my
-                        от popup.js), сиянието е body::before; prefers-reduced-transparency → плътни панели.
+                        Liquid Glass 2: фонът е жив — popup/aurora.js (canvas 2D, метабол петна, зарежда го
+                        popup.js СЛЕД първото рисуване; първият кадър е CSS body::before; reduced-motion → статичен кадър;
+                        палитрата се чете от --lq-* ) + стъкло с дебелина (::before тяло + ::after ръб със свой backdrop-filter —
+                        НЕ влагай backdrop-filter в родител с backdrop-filter: би бил корен и детето не вижда фона) +
+                        --mx/--my от popup.js. Текстът върху петната се мери по пиксели (--plate), не само с axe.
+                        prefers-reduced-transparency → плътни панели.
                         НЕ ползвай localStorage в popup-а (първият достъп ~40 ms) и не връщай three.js в пакета.
                         **↶ N** (5.5.0, отмяна на picker-а) е бутон до „Скрий елемент“, не отделен ред: пълното
                         изречение е aria-label/title; ако редът прелее, `.actions.squeeze` оставя на Settings само
@@ -102,6 +114,15 @@ tools/                  build_filters.mjs (EasyList→DNR + каталога too
                         версия, нито при промяна в popup-а/сайта/текстовете — не пускай render.mjs, не предлагай
                         нов рендер и не пиши стъпки „смени клипа“ в кита/документите. Последният рендер е store
                         cut 5.1.8. Инструментите остават в репото само за изрично искане на собственика.
+                        Изрично искане 2026-12-01 → cut `youtube` (film-youtube.html + .js, 42 s, ъпдейтите
+                        6.0 → 6.2.0, по-грубият: удари/тръс/тъмен удар, бийт; без SVG — пукнатините са canvas;
+                        сравнението с източник и дата; гейт tests/promo.test.mjs). Новите звуци в audio.py
+                        (slam/hit/riser/glitch, beat, ducks, rain/drone) са само за cut, който ги поиска —
+                        звукът на старите три е байт по байт същият. Музиката (`music.py`, хибриден трейлър:
+                        струнни ostinato, валдхорни/тромбони, брас, хор, тимпани/тайко, барабани, пиано) е
+                        композирана в код и се свири от ЗАПИСАНИ инструменти — MuseScore General през FluidSynth
+                        (`midi.py`; `apt-get install fluidsynth musescore-general-soundfont`); синтезът звучеше като
+                        игра от 80-те (собственикът, 2026-12-01) — не връщай осцилаторите за мелодия/акорди.
                         + popup_shield3d.mjs (three.js от CDN САМО в инструмента → popup/img/; `PW_ROOT=$(npm root -g) node tools/popup_shield3d.mjs`;
                         `--hero <png>` = голям щит за промото)
                         + store_promo.mjs (промо плочка 440×280 + marquee 1400×560: 3D щитът, ударен от мълния — БЕЗ текст,
@@ -116,7 +137,11 @@ store/ · docs/          store графики + листинг/submission тек
                         popup на съответния език. store/cws-unlisted.json = 10-те езика, които магазинът не показва.
 server/                 сайтът adblock.carbonstealth.eu: index, privacy, support, youtube-ad-blocker,
                         cookie-banner-blocker, ublock-origin-alternative, for-it-admins, how-we-measure, accessibility,
-                        press, status, bye (+ sitemap, llms.txt, robots, filters.json, sources/). **Нова страница =**
+                        press, status, bye (+ sitemap, llms.txt, robots, filters.json, sources/). Страниците по намерение
+                        (permissions, block-youtube-shorts, pop-up-blocker, malware-protection, block-trackers,
+                        manifest-v3-ad-blockers, twitch-ad-blocker, compare, vs-*) се ГЕНЕРИРАТ: `node tools/site_pages.mjs`
+                        от tools/site-pages/pages.mjs (`--check` в site.test) — не ги пипай на ръка; твърдения за
+                        конкуренти — само с източник и дата. **Нова страница =**
                         кратък адрес в nginx.conf И Caddyfile + файлът в списъка на deploy/autodeploy.sh + IndexNow
                         `urlList` там + llms.txt + `node tools/sitemap.mjs` (sitemap.xml се ГЕНЕРИРА от страниците: без
                         noindex, lastmod = dateModified, hreflang на езиковата група) — `tests/site.test.mjs` гейтва
@@ -201,6 +226,10 @@ bash tools/package.sh                         # билд + самопровер�
   нито директиви идват от мрежата; engine-ът не слуша никакво DOM събитие, а ключ
   `scriptlets` във `filters.json` се игнорира (CWS: нищо изтеглено не управлява MAIN
   world). Нула eval.
+  **Веригата от хостове (6.2.0):** пълният хост, после родителите (`www.reddit.com` → `www.reddit.com`,
+  `reddit.com`); дубликат тича веднъж. Хостове, чиято работа върши наш код, се махат от uBO парчетата при билда
+  (`OWN_HOSTS` в build_scriptlets: днес `www.youtube.com` → `youtube_main.js`). `set-constant` по верига слага
+  капана и върху обекта, който страницата присвоява по-късно (тест в engine.test).
   Билд-валидаторът е allowlist на имена + строга проверка на аргументите;
   `set-constant` стойностите — само от фиксиран речник. **След промяна на
   engine.js или list.txt пусни `node tools/build_scriptlets.mjs`** и препакетирай.
@@ -224,15 +253,19 @@ bash tools/package.sh                         # билд + самопровер�
   „продължителността на рекламата“ е тази на клипа; `<video>` не се пипа. Отказ (UNPLAYABLE → answer/3037019 +
   WEB_PAGE_TYPE_UNKNOWN, без captcha) или засядане на 0x0 → `loadVideoById` на място със следващата форма, всяка
   веднъж, изчаква новия отговор (8 s); ПРЕДИ отказ/засядане заявката не се пипа. **6.1.1 — формите са тези на uBO
-  quick-fixes (2026-11):** watch channel → yahi → inline (isInlinePlaybackNoAd) → oaeb (params oAEBogYBLg) → както е;
-  embed channel → eafg (eAFgAQ); всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
+  quick-fixes (6.2.3: 2026-12-04):** watch channel → oaeb (params oAEBogYBLg) → eafg (eAFgAQ) → както е; embed channel →
+  eafg; `yahi`/`inline` са махнати (uBO ги няма; провален опит = 1–10 s черен екран, isInlinePlaybackNoAd е сигнал).
+  uBO носи формата в userAgent на ytcfg (и чисти `createCommentParams`); ние пипаме само тялото на /player и
+  **никога user-agent-а** — не го променяй (тест „no marker“). Всяка с `#reloadxhr` referer (по него отговор на оформена заявка се познава в
   `videostatsPlaybackUrl`). Смени ли uBO реда — същото тук + tests/youtube.test.mjs. Засядането: щом плейърът го
   каже (`Map.prototype.has("onSnackbarMessage")` или самостоятелен Uint8Array от 104/105 байта в `push` — куките
   само записват часа, четат през родните getter-и) и засядането се задържи 1 s, иначе след 10 s; дума отпреди
   отговора на последния опит не се брои. Куките стоят САМО докато клипът тръгва (watch/embed, нов клип, опит) и се
   махат след 2 s игра — `push` е най-горещата функция на страницата. Списъкът с форми е по клип. Всеки опит праща `tbab-yt-retry` на документа
   (родният dispatchEvent, взет преди страницата) → `youtube_skip` рестартира часовника си (25 s спиране и 8 s
-  Playback ID; най-много 1/s и 20 на страница): bypass-ът от 6 ч е само след изчерпани опити. Отказ завършва с
+  Playback ID; най-много 1/s и 20 на страница): bypass-ът е само след изчерпани опити. **6.2.3:** засядане и Playback ID са „два удара“ (първият е един обикновен
+  reload, вторият в 3 мин → bypass); bypass по засядане е **30 мин** (`reason:"stall"`, `YT_BYPASS_STALL_MS`, отделен
+  брояч до 12), Playback ID/enforcement — 6 ч; скрит таб не е засядане. Отказ завършва с
   един опит „както е“; засядане — с формите и после заявки както са, без нов опит. След опит в плейлист плейлистът се връща.
   **Вграденият `ytInitialPlayerResponse` (пълно зареждане)** го чисти `youtube_main` при присвояване (неприсвоен
   капан се маха при DOMContentLoaded) — правилата на uBO
@@ -299,9 +332,10 @@ bash tools/package.sh                         # билд + самопровер�
   винаги `build_scriptlets.mjs` (uBO листът се сменя). Един
   невалиден `urlFilter` проваля ЦЕЛИЯ ruleset в Chrome — `tests/rules.test.mjs` и
   реалното зареждане в browser теста го пазят.
-- **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти — твърдим
-  броя ЕЗИЦИ, гейт в `tests/store.test.mjs`; магазинът показва 63, защото af, be, bs, cy, gl, is, kk, km, mn,
-  zu не са в листинга му — Chrome пак ги ползва), всеки с пълни ключове и същите `$1` плейсхолдъри
+- **Езици:** ≥54 (днес **70 езика = 73 папки**: es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти; магазинът
+  показва 63, защото af, be, bs, cy, gl, is, kk, km, mn, zu не са в листинга му — Chrome пак ги ползва). **Сайтът,
+  llms.txt и описанието за магазина твърдят 63** — числото на самия магазин (собственикът, 2026-12-09; папките без
+  `store/cws-unlisted.json`, гейт в `tests/store.test.mjs`). Всеки език е с пълни ключове и същите `$1` плейсхолдъри
   (`tests/i18n.test.mjs`). Нов ключ → във ВСИЧКИ `_locales`. CSS — логически свойства
   (`margin-inline-start`, `inset-inline-*`), за да работи RTL.
 - **Името (`extName` = заглавието в магазина):** марката „Supreme AdBlock“ не се превежда; от 5.5.1 само

@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Activity, ShieldCheck, ShieldAlert, KeyRound, Ban, RefreshCw, Trash2, Search, Server, CreditCard, Bot, FileText, AlertTriangle, Sparkles, Plus, LifeBuoy, ExternalLink,
-} from "lucide-react";
+} from "../components/icons";
 import {
   getAdminSystem, getAdminSecurity, getAdminSupportInvite, setAdminSupportInvite, adminUnblock, adminRevokeApiKey, getAdminBilling, adminReconcileBilling,
   getAdminFleet, adminReconcileFleet, getAdminFleetBots, adminFleetAction, adminFleetBranding, adminFleetRemoveToken, getDsrRequests, getDsrSummary, dsrErase, adminResetUserMfa,
@@ -229,7 +229,7 @@ export function SecurityTab() {
           <form onSubmit={(e) => { e.preventDefault(); resetMut.mutate({ id: resetTarget.id, reason: resetReason }); }} className="mt-3 flex flex-wrap items-end gap-2 bg-cs-bg rounded-lg p-3">
             <span className="text-sm text-cs-text">Reset second factor for <strong>{resetTarget.username}</strong>:</span>
             <input className="cs-input !w-80" value={resetReason} onChange={(e) => setResetReason(e.target.value)} placeholder="reason (verified identity by voice call, ticket #…)" minLength={3} maxLength={300} required />
-            <button type="submit" className="cs-btn-primary bg-warning border-warning text-black" disabled={resetMut.isPending || resetReason.trim().length < 3}>Confirm reset</button>
+            <button type="submit" className="cs-btn-warning-solid" disabled={resetMut.isPending || resetReason.trim().length < 3}>Confirm reset</button>
             <button type="button" onClick={() => setResetTarget(null)} className="cs-btn-secondary">Cancel</button>
           </form>
         )}
@@ -486,7 +486,7 @@ export function ComplianceTab() {
                   </select></label>
                 <label className="block flex-1 min-w-[16rem]"><span className="cs-label">Request reference (audit note)</span>
                   <input className="cs-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. email of 2026-09-13, ticket #42" /></label>
-                <button type="button" onClick={() => setConfirm(true)} className="cs-btn-primary bg-danger border-danger flex items-center gap-2" disabled={erase.isPending || (summary.user && ["MAIN_OWNER", "SUPER_USER", "SUPPORT_STAFF"].includes(summary.user.globalRole))}>
+                <button type="button" onClick={() => setConfirm(true)} className="cs-btn-danger-solid flex items-center gap-2" disabled={erase.isPending || (summary.user && ["MAIN_OWNER", "SUPER_USER", "SUPPORT_STAFF"].includes(summary.user.globalRole))}>
                   <Trash2 className="w-4 h-4" /> Erase data
                 </button>
               </div>

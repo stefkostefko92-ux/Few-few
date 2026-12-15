@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import DiscordChannelSelect, { DiscordRoleSelect } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, GitBranch, ChevronDown, ChevronUp, Pencil, FileText, Send } from "lucide-react";
+import { Plus, Trash2, GitBranch, ChevronDown, ChevronUp, Pencil, FileText, Send } from "../components/icons";
 import { getForms, createForm, updateForm, deleteForm, spawnForm } from "../api";
 import { usePremium } from "../hooks/usePremium";
 import { PremiumBadge } from "../components/PremiumBadge";
@@ -90,6 +90,15 @@ const defaultForm = () => ({
   questions: [defaultQuestion()],
 });
 
+// Discord: падащо меню с до 25 опции по 100 знака, без повторени стойности.
+// Ботът реже и маха излишното (selectChoiceValues) — тук човекът го вижда ПРЕДИ
+// кандидатите да видят непълен списък (одит 15.12.2026).
+function choicesOverLimit(text) {
+  const list = (text || "").split("\n").map((c) => c.trim()).filter(Boolean);
+  const cut = list.map((c) => c.slice(0, 100));
+  return list.length > 25 || list.some((c) => c.length > 100) || new Set(cut).size !== cut.length;
+}
+
 export default function FormsPage() {
   const { serverId } = useParams();
   const { t } = useT();
@@ -104,6 +113,7 @@ export default function FormsPage() {
   const [confirmState, setConfirmState] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [spawnInputs, setSpawnInputs] = useState({}); // formId → channelId
+  const [labelInputs, setLabelInputs] = useState({}); // formId → текст на бутона (като /form spawn button_label)
 
   const { data: forms = [], isLoading } = useQuery({
     queryKey: ["forms", serverId],
@@ -143,9 +153,10 @@ export default function FormsPage() {
   });
 
   const spawnMut = useMutation({
-    mutationFn: ({ formId, channelId }) => spawnForm(serverId, formId, channelId),
+    mutationFn: ({ formId, channelId, buttonLabel }) => spawnForm(serverId, formId, channelId, buttonLabel),
     onSuccess: (_data, { formId }) => {
       setSpawnInputs((s) => ({ ...s, [formId]: "" }));
+      setLabelInputs((s) => ({ ...s, [formId]: "" }));
       toast.success(t("forms.posted"));
     },
     onError: (err) => toast.error(err?.response?.data?.error || t("forms.postFailed")),
@@ -332,10 +343,18 @@ export default function FormsPage() {
                         <DiscordChannelSelect kind="text" ariaLabel={t("forms.spawnChannelAria")} value={spawnInputs[f.id] || ""}
                           onChange={(v) => setSpawnInputs((s) => ({ ...s, [f.id]: v }))} />
                       </div>
+                      <input
+                        className="cs-input flex-1 min-w-[9rem] sm:flex-none sm:w-36"
+                        maxLength={80}
+                        aria-label={t("forms.spawn.buttonLabel")}
+                        placeholder={t("forms.spawn.buttonPlaceholder")}
+                        value={labelInputs[f.id] || ""}
+                        onChange={(e) => setLabelInputs((s) => ({ ...s, [f.id]: e.target.value }))}
+                      />
                       <button
                         className="cs-btn-primary cs-btn-sm flex items-center gap-1 disabled:opacity-40"
                         disabled={!spawnInputs[f.id] || spawnMut.isPending}
-                        onClick={() => spawnMut.mutate({ formId: f.id, channelId: spawnInputs[f.id].trim() })}
+                        onClick={() => spawnMut.mutate({ formId: f.id, channelId: spawnInputs[f.id].trim(), buttonLabel: (labelInputs[f.id] || "").trim() })}
                       >
                         <Send className="w-3.5 h-3.5" aria-hidden="true" /> {t("common.postToChannel")}
                       </button>
@@ -405,6 +424,20 @@ export default function FormsPage() {
                       value={form.reviewChannelId}
                       onChange={(v) => setForm((f) => ({ ...f, reviewChannelId: v }))}
                     />
+                    {!form.reviewChannelId && (
+                      <p className="text-xs text-warning mt-1" role="status">{t("forms.noReviewChannel")}</p>
+                    )}
+                  </label>
+                )}
+
+                {/* Кого тагва ботът при нова кандидатура — беше скрито в „Разширени“,
+                    макар да не е Premium (заявка 15.12.2026). */}
+                {form.isApplication && (
+                  <label className="block">
+                    <span className="cs-label">{t("ui.pingRolesOnSubmit")}</span>
+                    <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
+                      requireAssignable={false} requireMentionable />
+                    <p className="text-xs text-cs-dim mt-1">{t("forms.pingHint")}</p>
                   </label>
                 )}
 
@@ -464,10 +497,6 @@ export default function FormsPage() {
                       <label className="block">
                         <span className="cs-label">{t("ui.appManagers")}</span>
                         <DiscordRoleSelect multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
-                      </label>
-                      <label className="block">
-                        <span className="cs-label">{t("ui.pingRolesOnSubmit")}</span>
-                        <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))} requireAssignable={false} />
                       </label>
                       <label className="block">
                         <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}</span>
@@ -574,6 +603,9 @@ export default function FormsPage() {
                                 <GitBranch className="w-3 h-3 text-cs-cyan" aria-hidden="true" /> {t("forms.choices")}
                               </span>
                               <textarea className="cs-input text-sm" rows={4} value={q._choicesText} onChange={(e) => updateQuestion(i, "_choicesText", e.target.value)} placeholder={t("forms.choicesPh")} />
+                              {choicesOverLimit(q._choicesText) && (
+                                <p className="text-xs text-warning mt-1" role="status">{t("forms.choicesLimit")}</p>
+                              )}
                               <p className="text-xs text-cs-muted mt-1">{t("forms.choicesHint")}</p>
                             </label>
                           )}

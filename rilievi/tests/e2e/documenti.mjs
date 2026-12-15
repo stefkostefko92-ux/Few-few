@@ -1,4 +1,4 @@
-// The documents of the "Documenti" menu, in the order of the work: the intervention sheet, the stop sign,
+// The documents of the "Documenti" menu, in the order of the work: the intervention report, the stop sign,
 // the closing report, the work order, the quote and the customers registry that lives with the quotes (each
 // module checks its own pages).
 import { checkBuoni } from './buoni.mjs';

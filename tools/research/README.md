@@ -9,6 +9,8 @@
 | `yt.mjs` | `search` · `video` · `comments` през YouTube Data API v3 (`YOUTUBE_API_KEY`) |
 | `reddit.mjs` | `top` · `search` · `thread` през Reddit Data API — само с одобрен OAuth app |
 | `sources.test.mjs` | Договорът (без мрежа) |
+| `mirror.mjs` | **Закотвено копие на чуждо репо за учене** (пълен sha, без `.git`, чуждите агентски инструкции → `*.as-data.txt` / `_x-as-data`, манифест със sha256, статичен скан). Поука, цитирала закотвения GitHub адрес на отворен файл от копието, остава проверена (`source-provenance`). Учебните сесии — `tools/agents/study.mjs` |
+| `mirror.test.mjs` | Договорът: пълен sha, инструкциите като данни, манифест, скан, откази |
 | `video-notes.mjs` | „Гледа“ видео **локално**: листове с кадри (ffmpeg) + транскрипт (faster-whisper по избор) — само наш файл, файл от автора или с писмено разрешение |
 | `video-notes.test.mjs` | Договорът му: отказ на адрес, задължителен `--source`, нищо в репото, плик |
 
@@ -43,3 +45,18 @@ node tools/research/video-notes.mjs ~/Downloads/reel.mp4 --source author \
 - `YOUTUBE_API_KEY` по `legal/youtube-key.md`;
 - Reddit: първо дали приемът на заявки е още отворен (по вторичен източник е затворен от 31.10.2026),
   после писмено одобрение по Responsible Builder Policy (`legal/reddit-application.md`).
+
+## `doc.mjs` — официална документация като текст (за всички агенти)
+
+WebFetch реже дългите страници (`ffmpeg-filters.html` е ~600 000 знака) и получава 403 от някои сайтове
+(docs.blender.org). Разрешеният път е само за четене, без шел и без интерпретатор с код в аргумент. Изходът е в
+плика „недоверено съдържание“, а адресът стои буквално в командата, затова source-provenance го признава.
+
+```bash
+node tools/research/doc.mjs 'https://ffmpeg.org/ffmpeg-filters.html' --find '#scale-1' --chars 20000
+node tools/research/doc.mjs 'https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html' --find 'Render Options'
+node tools/research/doc.mjs '<URL>' --offset 30000   # следващото парче (номерът е в заглавката)
+```
+
+Само https към публичен хост. Нищо не се записва. PDF не се чете тук — свали го в scratchpad и ползвай
+`pdftotext -f N -l M`. Страница, рисувана с JavaScript, излиза празна и не се брои за прочетена.

@@ -37,6 +37,23 @@ function walk(dir, acc = [], depth = 0) {
   return acc;
 }
 
+// Вграден <script> без src и с непразно тяло. Линейно (12.12.2026): старият шаблон
+// /<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/ беше квадратичен — при много „<script“ без
+// затварящ таг (agents-dashboard/docs.js носи текста на всички CLAUDE.md) вземаше 97 s от 100 s.
+function hasInlineScript(t) {
+  const lower = t.toLowerCase();
+  const open = /<script\b([^>]{0,500})>/gi;
+  let m;
+  while ((m = open.exec(t))) {
+    if (/\bsrc\s*=/i.test(m[1])) continue;
+    const end = lower.indexOf("</script>", open.lastIndex);
+    if (end < 0) return false; // без затварящ таг нататък няма и тяло
+    if (/\S/.test(t.slice(open.lastIndex, end))) return true;
+    open.lastIndex = end + 9;
+  }
+  return false;
+}
+
 const files = walk(root);
 const texts = new Map();
 for (const f of files) { try { texts.set(f, readFileSync(f, "utf8")); } catch { /* skip */ } }
@@ -75,7 +92,7 @@ for (const [f, t] of texts) {
   }
 
   // 4. Inline <script> с тяло (CSP риск — medqr ползва nonce, без inline)
-  const inlineScript = /<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i.test(t);
+  const inlineScript = hasInlineScript(t);
   if (inlineScript && !/nonce=/.test(t))
     add("MED", "inline-script-csp", f, "Inline <script> без nonce — чупи CSP (medqr). Изнеси логиката в public/app.js.");
 

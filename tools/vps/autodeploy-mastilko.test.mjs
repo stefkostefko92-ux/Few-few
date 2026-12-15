@@ -4,7 +4,7 @@
 //
 // Тестът е ИЗПЪЛНИМ (по модела на autodeploy-korpora.test.mjs): реже реалните функции
 // deploy_mastilko и mastilko_rollback от скрипта и ги пуска с bash под `set -euo pipefail` върху
-// временна файлова система. npm/systemctl/sudo/rsync/install/chown са заглушки — проверяваме
+// временна файлова система. npm/systemctl/as_user/rsync/install/chown са заглушки — проверяваме
 // ПОТОКА (продължава ли пробегът, вдига ли се deploy_failed, връща ли се кодът), не самите инструменти.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -45,7 +45,7 @@ function run(fail) {
       'id(){ return 0; }; useradd(){ return 0; }; chown(){ return 0; }; sleep(){ :; }',
       'install(){ return 0; }',
       'systemctl(){ echo "systemctl $*" >> "$L"; }',
-      'sudo(){ shift 2; "$@"; }',
+      'as_user(){ shift; "$@"; }',
       'npm(){ case "$1 ${2:-}" in "ci "*) [ "$FAIL" = ci ] && return 1; rm -rf node_modules ;; "run build") [ "$FAIL" = build ] && return 1 ;; esac; return 0; }',
       'health(){ [ "$FAIL" != health ]; }',
       // rsync: последните два аргумента са източник/цел; --delete чисти целта без .env и data/.

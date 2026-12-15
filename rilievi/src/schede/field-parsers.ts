@@ -85,7 +85,7 @@ export function textParser(field: { kind: 'text' | 'textarea'; maxLength: number
   );
 }
 
-function digitsParser(field: { maxLength: number }) {
+export function digitsParser(field: { maxLength: number }) {
   return z.preprocess(
     asText,
     str

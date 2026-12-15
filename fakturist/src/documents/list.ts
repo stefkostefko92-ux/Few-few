@@ -103,6 +103,7 @@ export const LIST_SELECT = {
   payableCents: true,
   currency: true,
   paymentState: true,
+  sha256: true,
   createdAt: true,
 } as const;
 

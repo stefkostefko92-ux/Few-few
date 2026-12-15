@@ -2,6 +2,7 @@ import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import { HttpError } from '../auth/guards.js';
 import { lockOrganization } from './transfer-core.js';
+import { setVerification } from '../verification/status.js';
 
 /**
  * Решение по пълномощно на кантора (чл. 113, ал. 7 ЗДДС). Потвърждава собственикът/администраторът на
@@ -74,10 +75,21 @@ export async function decideMandate(input: {
       input.clientOrgId === null &&
       mandate.client._count.memberships === 0
     ) {
-      await tx.organization.updateMany({
-        where: { id: mandate.clientId, verifiedAt: null },
-        data: { verifiedAt: new Date() },
+      // Проверката на фирмата (SPEC 106): един преход за статуса и `verifiedAt`.
+      const client = await tx.organization.findUniqueOrThrow({
+        where: { id: mandate.clientId },
+        select: { verificationStatus: true, verifiedAt: true },
       });
+      if (client.verificationStatus === 'EXEMPT') {
+        if (!client.verifiedAt) {
+          await tx.organization.update({
+            where: { id: mandate.clientId },
+            data: { verifiedAt: new Date() },
+          });
+        }
+      } else {
+        await setVerification(tx, mandate.clientId, 'APPROVED');
+      }
     }
     await audit(tx, {
       actorId: input.actorId,

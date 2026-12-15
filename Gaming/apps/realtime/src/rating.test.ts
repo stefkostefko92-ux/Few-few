@@ -306,3 +306,62 @@ describe("Elo: таван на разликата, закръгляне, дол�
     vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue(null as never);
   });
 });
+
+describe("противниците са другите отбори; ботът не е безкраен извор на рейтинг", () => {
+  it("Белот: партньорът с 1800 не се брои за противник (+20, не +30)", async () => {
+    const { prisma } = await import("@aso/db");
+    for (const id of ["a", "b", "c", "d"]) users.set(id, { chips: 0n, xp: 0, level: 1, vipTier: "NONE", vipUntil: null });
+    vi.mocked(prisma.ratingPerGame.findUnique).mockImplementation((async (args: {
+      where: { userId_game: { userId: string } };
+    }) => (args.where.userId_game.userId === "b" ? { mmr: 1800, games: 5 } : { mmr: 1200, games: 5 })) as never);
+    // Места 0 и 2 са отбор, 1 и 3 — другият отбор.
+    const r = await finalizeMatch({
+      matchId: "team",
+      game: "BELOTE",
+      seats: [
+        { seat: 0, userId: "a", isBot: false },
+        { seat: 1, userId: "c", isBot: false },
+        { seat: 2, userId: "b", isBot: false },
+        { seat: 3, userId: "d", isBot: false },
+      ],
+      score: [
+        { seat: 0, result: "win" },
+        { seat: 1, result: "loss" },
+        { seat: 2, result: "win" },
+        { seat: 3, result: "loss" },
+      ],
+    });
+    expect(r.deltas[0]).toBe(20); // K=40 × (1 − 0,5): противниците са по 1200
+    vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue(null as never);
+  });
+
+  it("срещу ботове рейтингът спира да расте на BOT_RATING_CEILING", async () => {
+    const { prisma } = await import("@aso/db");
+    const { BOT_RATING_CEILING } = await import("./rating.js");
+    users.set("a", { chips: 0n, xp: 0, level: 1, vipTier: "NONE", vipUntil: null });
+    vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue({ mmr: BOT_RATING_CEILING - 1, games: 50 } as never);
+    expect((await win("ceil-1")).deltas[0]).toBe(1); // беше +2
+    matchOpen = true;
+    vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue({ mmr: BOT_RATING_CEILING, games: 50 } as never);
+    expect((await win("ceil-0")).deltas[0]).toBe(0); // беше +2 завинаги
+    vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue(null as never);
+  });
+
+  it("загубата от бот над тавана се брои нормално", async () => {
+    const { prisma } = await import("@aso/db");
+    const { BOT_RATING_CEILING } = await import("./rating.js");
+    users.set("a", { chips: 0n, xp: 0, level: 1, vipTier: "NONE", vipUntil: null });
+    vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue({ mmr: BOT_RATING_CEILING, games: 50 } as never);
+    const r = await finalizeMatch({
+      matchId: "ceil-loss",
+      game: "CHESS",
+      seats,
+      score: [
+        { seat: 0, result: "loss" },
+        { seat: 1, result: "win" },
+      ],
+    });
+    expect(r.deltas[0]).toBeLessThan(0);
+    vi.mocked(prisma.ratingPerGame.findUnique).mockResolvedValue(null as never);
+  });
+});

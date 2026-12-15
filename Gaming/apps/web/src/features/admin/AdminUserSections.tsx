@@ -60,7 +60,7 @@ function useAction(reload: () => void) {
     }
   }
   const view = msg ? (
-    <p className={cn("mt-2 text-xs", msg.tone === "ok" ? "text-win" : "text-loss")}>{msg.text}</p>
+    <p className={cn("mt-2 text-xs", msg.tone === "ok" ? "text-win" : "text-loss-ink")}>{msg.text}</p>
   ) : null;
   return { busy, run, view };
 }
@@ -69,7 +69,7 @@ function LoadState({ error, onRetry }: { error: unknown; onRetry: () => void }) 
   const { t } = useTranslation();
   if (!error) return <p className="text-xs text-ink-muted">{t("common.loading")}</p>;
   return (
-    <p className="text-xs text-loss">
+    <p className="text-xs text-loss-ink">
       {errorMessage(error)}{" "}
       <button type="button" className="underline" onClick={onRetry}>
         {t("admin.retry", "Опитай пак")}
@@ -497,14 +497,14 @@ function DeleteAccountSection({
 
   if (!open) {
     return (
-      <Button variant="ghost" onClick={() => setOpen(true)} className="w-full !text-loss">
+      <Button variant="ghost" onClick={() => setOpen(true)} className="w-full !text-loss-ink">
         {t("admin.eraseOpen", "Изтрий акаунта")}
       </Button>
     );
   }
   return (
     <div className="flex flex-col gap-2 rounded-card border border-loss/40 bg-loss/5 p-3" role="alert">
-      <p className="text-sm font-semibold text-loss">{t("admin.eraseTitle", "Необратимо изтриване на акаунт")}</p>
+      <p className="text-sm font-semibold text-loss-ink">{t("admin.eraseTitle", "Необратимо изтриване на акаунт")}</p>
       <p className="text-xs text-ink-300">
         {t(
           "admin.eraseWarning",
@@ -526,7 +526,7 @@ function DeleteAccountSection({
           {t("admin.cancel", "Отказ")}
         </Button>
       </div>
-      {err ? <p className="text-xs text-loss">{err}</p> : null}
+      {err ? <p className="text-xs text-loss-ink">{err}</p> : null}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { getSocket } from "../../lib/socket";
 import { useLobbyStore } from "../../lib/store";
 import { lobbyActions } from "./lobbyActions";
 import { gameTitle } from "./games";
+import { INVITE_TOAST_TTL_MS, Toasts } from "../../ui";
 
 /**
  * App-wide lobby socket watcher (mounted in Layout). Mirrors LOBBY_STATE into
@@ -50,6 +51,9 @@ export function LobbyWatcher() {
     };
     const onInvite = (msg: LobbyInviteReceivedMsg) => {
       setInvites((prev) => (prev.some((i) => i.lobbyId === msg.lobbyId) ? prev : [...prev, msg]));
+      // Изтича като поканата на сървъра — иначе стоеше до безкрай и приемането
+      // по-късно тихо не правеше нищо.
+      window.setTimeout(() => setInvites((prev) => prev.filter((i) => i !== msg)), INVITE_TOAST_TTL_MS);
     };
 
     socket.on(SOCKET_EVENTS.LOBBY_STATE, onState);
@@ -75,7 +79,7 @@ export function LobbyWatcher() {
   if (invites.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-[61] flex flex-col gap-2">
+    <Toasts>
       {invites.map((inv) => {
         const title = gameTitle(t, inv.game);
         return (
@@ -104,6 +108,6 @@ export function LobbyWatcher() {
           </div>
         );
       })}
-    </div>
+    </Toasts>
   );
 }

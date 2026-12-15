@@ -138,6 +138,9 @@ export async function issueHandler(req: Request, res: Response): Promise<void> {
     }
     if (error instanceof SeriesExhausted) return fail(res, 409, 'seriesExhausted');
     if (error instanceof HttpError && error.status === 404) return fail(res, 403, 'access');
+    // Фирмата (или кантората) чака проверка — SPEC 101.
+    if (error instanceof HttpError && error.message === 'unverified')
+      return fail(res, 403, 'unverified');
     throw error;
   }
 }

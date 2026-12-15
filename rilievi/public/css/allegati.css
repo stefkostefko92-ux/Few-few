@@ -338,7 +338,8 @@ a.galleria__media:hover {
   white-space: normal;
 }
 
-/* „Annota“ — само на страницата на формата, където е редакторът (public/js/annotazioni.js слага `annota`). */
+/* „Annota“ — само където е редакторът (формата и страницата на картата за който пише; public/js/annotazioni.js
+   слага `annota`). */
 html:not(.annota) [data-annota] {
   display: none;
 }

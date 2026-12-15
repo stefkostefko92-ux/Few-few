@@ -87,9 +87,9 @@ describe('the notice and the copy for the signer', () => {
       data: '2026-11-05',
       indirizzo: 'Via Monte Santo 8',
       buono: 'BL 2026/118',
-      't-quadro': 'Quadro nuovo installato',
-      'c-quadro': 'si',
-      positivo: 'si',
+      'p-quadro-stato': 'completo',
+      'p-quadro-nota': 'Quadro nuovo installato',
+      esito: 'consegnato',
     });
     assert.equal(nuovo.status, 303);
     const id = nuovo.location.split('/').pop()!;

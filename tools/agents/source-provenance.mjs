@@ -9,6 +9,11 @@
 // прочетен или попаднал в изход на инструмент (Read/Grep/Glob/Bash/Edit, или път в tool_result).
 // Без транскрипт проверката не се прави (ръчен запис от оркестратора) — решава `isRealSource`.
 
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { localPath, TOOL_ID } from "../research/mirror.mjs";
+
 const URL_RE = /https?:\/\/[^\s)<>"'`,;]+/gi;
 const FILE_RE = /(?<![\w/.-])((?:\.{0,2}\/)?(?:[\w@.-]+\/)*[\w@.-]+\.[a-z][a-z0-9]{0,5})(?::\d+(?:[-,]\d+)*)?(?![\w/])/gi;
 
@@ -33,6 +38,7 @@ export function refsOf(source) {
 export function seenIn(jsonlText) {
   const fetched = [];
   const seen = [];
+  const opened = []; // само файловете, прочетени с Read/Edit/NotebookEdit — никога изход на инструмент (01.12.2026, F2)
   for (const line of String(jsonlText || "").split("\n")) {
     if (!line.trim()) continue;
     let e;
@@ -46,13 +52,64 @@ export function seenIn(jsonlText) {
       if (b.type === "tool_use") {
         const raw = JSON.stringify(b.input ?? {});
         seen.push(raw);
+        // Ретест на Разбивача (F2-остатък): „отворен“ е само файл, прочетен с инструмент за четене/редакция —
+        // `echo <път>` или Grep по пътя не доказват, че съдържанието е видяно.
+        if (/^(?:Read|Edit|MultiEdit|NotebookEdit|NotebookRead)$/.test(b.name)) opened.push(String(b.input?.file_path ?? b.input?.notebook_path ?? ""));
         if (/^(WebFetch|Bash|Monitor)$/.test(b.name) || /^mcp__/.test(b.name)) fetched.push(raw);
       } else if (b.type === "tool_result") {
         seen.push(typeof b.content === "string" ? b.content : JSON.stringify(b.content ?? ""));
       }
     }
   }
-  return { fetched: fetched.join("\n").toLowerCase(), seen: seen.join("\n") };
+  return { fetched: fetched.join("\n").toLowerCase(), seen: seen.join("\n"), opened: opened.join("\n") };
+}
+
+// Закотвено копие (tools/research/mirror.mjs, 01.12.2026): адрес github.com/<o>/<r>/(blob|tree|raw)/<40 hex>/<път>
+// е „видян“, ако агентът е отворил локалния файл от копие с `.mirror.json` за същото репо и същия commit, а файлът
+// още е байт по байт този от манифеста. Кратък sha, клон или подменен файл → не. Маркерът пази срещу сглобен
+// адрес, не срещу агент, който пише фалшиви копия — затова копията се правят само от mirror.mjs, извън репото.
+const PIN_RE = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/(blob|tree|raw)\/([0-9a-f]{40})\/([^#?\s]*)/i;
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const sha256 = (b) => createHash("sha256").update(b).digest("hex");
+
+/** Видян ли е закотвеният адрес през закотвено локално копие. */
+export function mirrorSeen(url, seenView, { read = (p) => readFileSync(p) } = {}) {
+  const m = String(url).match(PIN_RE);
+  if (!m) return false;
+  const repo = `github.com/${m[1]}/${m[2]}`.toLowerCase(), sha = m[4].toLowerCase(), kind = m[3].toLowerCase();
+  let path;
+  try { path = decodeURIComponent(m[5]).replace(/^\/+|\/+$/g, ""); } catch { return false; }
+  if (!path || path.split("/").includes("..")) return false;
+  const local = localPath(path);
+  // Разбивача, 01.12.2026 (F2): коренът идва само от входа на инструментите (какво агентът сам е отворил) — пътят,
+  // споменат в уеб съдържание или в резултат от търсене, не доказва нищо.
+  const seen = String(seenView.opened || "");
+  const openedSet = new Set(seen.split("\n"));
+  // Прегледът на #574: корен вътре в друго закотвено копие е вложен маркер от чуждото репо, не копие от mirror.mjs.
+  const nested = (root) => {
+    for (let d = dirname(root); d !== dirname(d); d = dirname(d)) { try { read(join(d, ".mirror.json")); return true; } catch { /* няма */ } }
+    return false;
+  };
+  const tail = kind === "tree" ? "(?:/|[\"'\\s]|$)" : "(?![\\w./-])";
+  const roots = new Set([...seen.matchAll(new RegExp(`(/[^\\s"'\`,;<>]*?)/${esc(local)}${tail}`, "g"))].map((x) => x[1]));
+  for (const root of roots) {
+    let mk;
+    try { mk = JSON.parse(read(join(root, ".mirror.json")).toString("utf8")); } catch { continue; }
+    if (mk?.tool !== TOOL_ID || String(mk.repo).toLowerCase() !== repo || String(mk.sha).toLowerCase() !== sha || !mk.manifest) continue;
+    if (nested(root)) continue;
+    if (kind === "tree") {
+      // F3: папката е видяна, ако поне един файл в нея е отворен от агента и още е байт по байт от манифеста.
+      for (const [k, e] of Object.entries(mk.manifest)) {
+        if (!k.startsWith(path + "/") || !openedSet.has(join(root, e.local))) continue;
+        try { if (sha256(read(join(root, e.local))) === e.sha256) return true; } catch { /* липсва */ }
+      }
+      continue;
+    }
+    const e = mk.manifest[path];
+    if (!e || e.local !== local) continue;
+    try { if (sha256(read(join(root, local))) === e.sha256) return true; } catch { /* липсва */ }
+  }
+  return false;
 }
 
 /** Цитатите, които агентът не е отворил. Празно = произходът е доказан. */
@@ -60,7 +117,10 @@ export function unseenRefs(source, seenView) {
   const { urls, files } = refsOf(source);
   const missing = [];
   const fetched = seenView.fetched;
+  // refsOf нормализира (малки букви, без .md и #); пътят в GitHub е чувствителен към регистъра — оригиналът е тук.
+  const orig = new Map([...String(source || "").matchAll(URL_RE)].map((x) => [normUrl(x[0]), x[0].replace(/[).,;:]+$/, "")]));
   for (const u of urls) {
+    if (orig.has(u) && mirrorSeen(orig.get(u), seenView)) continue;
     const bare = u.replace(/^https?:\/\//, "");
     if (fetched.includes(bare) || fetched.replace(/\.md\b/g, "").includes(bare)) continue;
     // Адрес, сглобен в цикъл на обвивката (`for p in routines …; do curl …/$p.md`): хостът и последният

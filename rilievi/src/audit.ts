@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   'USER_EDIT',
   'USER_DEACTIVATE',
   'USER_REACTIVATE',
+  'USER_DELETE',
   'PASSWORD_CHANGE',
   'PASSWORD_RESET_LINK',
   'PASSWORD_RESET',
@@ -129,6 +130,9 @@ export const AUDIT_ACTIONS = [
   // Ключовете за API (src/api/chiavi.ts): кой ред — без ключа.
   'API_CHIAVE_CREATA',
   'API_CHIAVE_REVOCATA',
+  // Адресът на гестионала на фирмата (src/aziende/gestionale.ts): само хостът.
+  'AZIENDA_GESTIONALE',
+  'AZIENDA_GESTIONALE_CHIAVE',
   // Входът с доставчика на самоличност (D1): свързването и откачането (доставчикът, без самоличността)
   // и настройката на фирмата (включено ли е — без директорията и домейна).
   'ACCESSO_ESTERNO_COLLEGATO',
@@ -158,6 +162,8 @@ export const AUDIT_ACTIONS = [
   'PAGAMENTO_RIMBORSO_AVVIATO',
   'PAGAMENTO_RIMBORSO_FALLITO',
   'PAGAMENTO_CONTESTATO',
+  // Изборът на MASTER за изгубен спор: кредитно известие (разваляне) или никакво (неплащане) — без сумата.
+  'CONTESTAZIONE_DECISA',
   // Алармите към Discord (src/allarmi/): включени ли са и нов ли е адресът — без адреса; пробата — само изходът.
   'ALLARMI_IMPOSTATI',
   'ALLARMI_PROVA',

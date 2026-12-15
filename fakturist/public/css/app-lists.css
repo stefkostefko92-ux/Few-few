@@ -1,0 +1,229 @@
+/* Съобщения */
+.error,
+.ok,
+.callout,
+.error-box {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  border-left: 4px solid currentColor;
+  margin: 0 0 1rem;
+}
+/* Иконата казва вида на съобщението и без цвета (WCAG 1.4.1); рисунката е маска — цветът е на текста. */
+p:is(.ok, .error, .callout),
+div.error-box {
+  position: relative;
+  padding-left: 2.6rem;
+}
+p:is(.ok, .error, .callout)::before,
+div.error-box::before {
+  content: '';
+  position: absolute;
+  left: 0.85rem;
+  top: 0.85rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  background-color: currentColor;
+  -webkit-mask: var(--msg-icon) center / contain no-repeat;
+  mask: var(--msg-icon) center / contain no-repeat;
+}
+p.ok {
+  --msg-icon: url('/img/ico/ok.png');
+}
+p.ok::before {
+  background-color: var(--brand);
+}
+p.error,
+div.error-box {
+  --msg-icon: url('/img/ico/warn.png');
+}
+p.callout {
+  --msg-icon: url('/img/ico/info.png');
+}
+.ok {
+  border-left-color: var(--brand);
+}
+.error,
+.error-box {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.error-box ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+.ok {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.callout {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+/* Таблици и списъци */
+.table-wrap {
+  position: relative; /* .sr-only в клетка (абсолютен) иначе излиза от прокрутката и ражда скрол на страницата */
+  overflow-x: auto;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  /* Сянка по ръба показва, че има още колони (скрол вляво/вдясно): само когато има какво да се превърти. */
+  background:
+    linear-gradient(to right, var(--sheet) 30%, transparent) left / 2rem 100% local no-repeat,
+    linear-gradient(to left, var(--sheet) 30%, transparent) right / 2rem 100% local no-repeat,
+    linear-gradient(to right, var(--shade), transparent) left / 0.6rem 100% scroll no-repeat,
+    linear-gradient(to left, var(--shade), transparent) right / 0.6rem 100% scroll no-repeat,
+    var(--sheet);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+/* Регистър: заглавията са тънки, с гравюрна линия отдолу — не сив пласт. */
+th {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  background: transparent;
+  border-bottom: 1.5px solid var(--accent);
+  white-space: nowrap;
+}
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--paper-2) 55%, transparent);
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+table.lines input.s,
+table.lines input.xs {
+  text-align: right;
+}
+table.lines input,
+table.lines select {
+  padding: 0.35rem 0.45rem;
+}
+table.lines input.s {
+  width: 7rem;
+}
+table.lines input.xs {
+  width: 4.5rem;
+}
+table.lines td:nth-child(2) input {
+  min-width: 14rem;
+}
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.cards li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+}
+.card-link {
+  color: var(--ink);
+}
+/* Състоянието: точка (пълна — свършено, празна — чака) и текст; цветът не е единственият знак. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  min-width: 0;
+  color: var(--ink-2);
+}
+.tag::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex: none;
+}
+.tag-active {
+  color: var(--ok);
+}
+.tag-active::before {
+  background: currentColor;
+}
+.tag-pending {
+  color: var(--warn);
+}
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.facts,
+.record,
+.kpis {
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 1.5rem 0;
+}
+.facts div,
+.record div,
+.kpis div {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.5rem;
+  min-width: 0;
+}
+dt {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+.kpis dd {
+  font-family: var(--font-serif);
+  color: var(--accent);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-feature-settings: 'lnum', 'tnum';
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chain {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.qr img {
+  width: 200px;
+  height: 200px;
+  background: #fff;
+  padding: 8px;
+  image-rendering: pixelated;
+}

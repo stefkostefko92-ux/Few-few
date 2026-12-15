@@ -1,6 +1,6 @@
 import { prisma } from "@aso/db";
 import { revokeUser } from "../auth/revocation.js";
-import { getStripe, stripeEnabled } from "../economy/stripe.js";
+import { getStripe, stripeKeyConfigured } from "../economy/stripe.js";
 import { logger } from "../logger.js";
 
 /**
@@ -14,9 +14,10 @@ import { logger } from "../logger.js";
  */
 export async function eraseUser(id: string): Promise<void> {
   // Отменяме живия Stripe абонамент, за да не се таксува изтрит акаунт
-  // (best-effort; никога не блокира изтриването).
+  // (best-effort; никога не блокира изтриването). Стига ключът — отмяната не
+  // зависи от уебхука, а изтрит акаунт не бива да остане с жив абонамент.
   const sub = await prisma.subscription.findUnique({ where: { userId: id } });
-  if (sub && stripeEnabled()) {
+  if (sub && stripeKeyConfigured()) {
     try {
       await getStripe().subscriptions.cancel(sub.stripeSubId);
     } catch (err) {

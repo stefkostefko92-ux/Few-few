@@ -26,6 +26,8 @@ export interface HelpSection {
 
 export const HELP_SECTIONS: readonly HelpSection[] = [
   { id: 'start', audience: 'both', capability: null, feature: null },
+  // Проверката на фирмата (SPEC 102–108) — преди първия документ.
+  { id: 'verification', audience: 'both', capability: null, feature: null },
   { id: 'company-data', audience: 'both', capability: 'org.settings', feature: null },
   { id: 'issue', audience: 'both', capability: 'documents.issue', feature: 'invoices' },
   { id: 'notes', audience: 'both', capability: 'documents.issue', feature: 'credit-debit-notes' },
@@ -36,7 +38,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   { id: 'payments', audience: 'both', capability: 'documents.read', feature: null },
   { id: 'recurring', audience: 'both', capability: 'documents.issue', feature: 'recurring' },
   { id: 'inbox', audience: 'both', capability: 'documents.read', feature: 'inbox' },
-  { id: 'journals', audience: 'both', capability: 'documents.read', feature: null },
+  { id: 'journals', audience: 'both', capability: 'documents.read', feature: 'vat-ledgers' },
   { id: 'team', audience: 'both', capability: 'members.manage', feature: null },
   { id: 'mandates', audience: 'company', capability: 'mandates.manage', feature: null },
   {

@@ -53,7 +53,8 @@ export default function NotificationBell(): React.ReactElement | null {
     const m = n.ref.match(/^char:(.+)$/);
     if (m) { nav(`/app/player/${encodeURIComponent(m[1])}`); return; }
     if (n.ref.startsWith('dm:')) { nav(`/app/chat?dm=${encodeURIComponent(n.ref.slice(3))}`); return; }
-    if (n.ref.startsWith('trade:')) nav('/app/social');
+    // Покана за размяна → страницата за размяна (не социалната).
+    if (n.ref.startsWith('trade:')) nav('/app/trade');
   };
 
   return (
@@ -81,7 +82,7 @@ export default function NotificationBell(): React.ReactElement | null {
               <div
                 key={n.id}
                 onClick={() => go(n)}
-                style={{ padding: '10px 12px', borderBottom: '1px solid var(--border, #2a2f3a)', cursor: n.ref ? 'pointer' : 'default', background: n.read_at ? 'transparent' : 'rgba(214,161,61,.06)' }}
+                style={{ padding: '10px 12px', borderBottom: '1px solid var(--border, #2a2f3a)', cursor: n.ref ? 'pointer' : 'default', background: n.read_at ? 'transparent' : 'rgba(103,230,239,.06)' }}
               >
                 <div style={{ fontSize: 13 }}>{n.message}</div>
                 <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>{new Date(n.created_at).toLocaleString(i18n.language)}</div>

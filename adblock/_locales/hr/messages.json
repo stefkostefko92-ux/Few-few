@@ -885,7 +885,7 @@
     "message": "Preporučeno: potpuna zaštita na samoj stranici."
   },
   "modeStrictDesc": {
-    "message": "I unutar ugrađenih okvira: skriva najviše, troši najviše memorije."
+    "message": "I unutar ugrađenih okvira, a Googleove skripte za oglase i analitiku blokiraju se izravno umjesto da se zamijene: blokira najviše, može pokvariti poneku stranicu."
   },
   "opt_who": {
     "message": "Koga smo zaustavili"
@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Postavila vaša organizacija"
+  },
+  "searchTrackersBadge": {
+    "message": "Tragači: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Prosječan broj tragača po stranici na ovoj web-lokaciji — podaci WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Tragači u rezultatima pretraživanja"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Pokraj svakog rezultata na Google, Bing i DuckDuckGo prikazuje koliko tragača ta web-lokacija učitava na prosječnoj stranici (podaci WhoTracks.me). Radi na ovom uređaju; ništa se ne šalje."
   }
 }

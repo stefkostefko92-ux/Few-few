@@ -113,6 +113,39 @@ export const encryptMemberInviteToken = (token: string, inviteId: string): strin
 export const decryptMemberInviteToken = (payload: string, inviteId: string): string =>
   decrypt('member-invite-token-v1', payload, `member-invite:${inviteId}`);
 
+/**
+ * Файловете за проверка на фирмата (SPEC 103): документи за представителство — двоично, AES-256-GCM,
+ * вързано с id-то на файла И на фирмата (копие в чужд ред или чужда фирма не се дешифрира).
+ */
+export function encryptVerificationFile(
+  plain: Buffer,
+  fileId: string,
+  organizationId: string,
+): Buffer {
+  const iv = randomBytes(IV_BYTES);
+  const cipher = createCipheriv('aes-256-gcm', derived('verification-file-v1'), iv);
+  cipher.setAAD(Buffer.from(`verification:${fileId}:${organizationId}`, 'utf8'));
+  const ciphertext = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
+}
+
+export function decryptVerificationFile(
+  sealed: Buffer,
+  fileId: string,
+  organizationId: string,
+): Buffer {
+  if (sealed.length <= IV_BYTES + TAG_BYTES) throw new Error('Повреден шифрован файл');
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    derived('verification-file-v1'),
+    sealed.subarray(0, IV_BYTES),
+    { authTagLength: TAG_BYTES },
+  );
+  decipher.setAAD(Buffer.from(`verification:${fileId}:${organizationId}`, 'utf8'));
+  decipher.setAuthTag(sealed.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
+  return Buffer.concat([decipher.update(sealed.subarray(IV_BYTES + TAG_BYTES)), decipher.final()]);
+}
+
 /** Подписът на бисквитката за доверено устройство (src/auth/device.ts) — свой ключ. */
 export function deviceHmac(content: string): string {
   return createHmac('sha256', derived('device-cookie-v1'))

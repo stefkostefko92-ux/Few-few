@@ -111,13 +111,20 @@ export async function openGame3D(browser: Browser, baseURL: string, game: string
 
 /**
  * „Намалено движение“ е включено: приложението е взело системната настройка
- * (бутонът в горната лента е натиснат), иначе го натиска както играч. Залата
- * зад масата стои, а 3D сцената рисува само при промяна (gl/loopGate.ts).
+ * (бутонът е натиснат), иначе го натиска както играч. За влязъл играч бутонът
+ * е в менюто на профила (горе вдясно) — отваря се и после се затваря с Escape.
+ * Залата зад масата стои, а 3D сцената рисува само при промяна (gl/loopGate.ts).
  */
 export async function reduceMotion(page: Page): Promise<void> {
   const btn = page.getByRole("button", { name: "Намалено движение" });
+  const viaMenu = !(await btn.isVisible());
+  if (viaMenu) await page.getByTestId("profile-button").click();
   if ((await btn.getAttribute("aria-pressed")) !== "true") await btn.click();
   await expect(btn).toHaveAttribute("aria-pressed", "true");
+  if (viaMenu) {
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#profile-menu")).toHaveCount(0);
+  }
 }
 
 /** Платното на 3D масата на играта (не фоновата зала зад сцената). */

@@ -8,9 +8,10 @@ import { requireAuth, requireRole } from "../middleware/requireAuth.js";
 import { revokeUser, unrevokeUser } from "../auth/revocation.js";
 import { discordEnabled, notifyBroadcast, sendTest } from "../integrations/discord.js";
 import { getDiscordConfig, setDiscordConfig } from "../settings.js";
-import { getStripe, stripeEnabled } from "../economy/stripe.js";
+import { getStripe, stripeKeyConfigured } from "../economy/stripe.js";
 import { env } from "../env.js";
 import { logger } from "../logger.js";
+import { smtpParams } from "../email/settings.js";
 import { audit, notFoundError, resolveActorName } from "./adminShared.js";
 import { adminCrudRouter } from "./adminCrud.js";
 import { adminMailRouter } from "./adminMail.js";
@@ -26,8 +27,8 @@ const STAFF_WRITE = requireRole("ADMIN", "OWNER");
 const MOD_WRITE = requireRole("MODERATOR", "ADMIN", "OWNER");
 
 /**
- * First-run owner bootstrap (§14): if BOOTSTRAP_OWNER_EMAIL is set, promote
- * that account to OWNER at boot (idempotent). Registration always grants
+ * First-run owner bootstrap (§14): if BOOTSTRAP_OWNER_EMAIL is set and there is
+ * no OWNER yet, promote that account to OWNER at boot (idempotent). Registration always grants
  * PLAYER, so a fresh deploy would otherwise need manual SQL before anyone can
  * open the admin panel. The user must re-login for the new role to enter the
  * access-token claims.
@@ -35,12 +36,25 @@ const MOD_WRITE = requireRole("MODERATOR", "ADMIN", "OWNER");
 export async function bootstrapOwner(): Promise<void> {
   const email = env.BOOTSTRAP_OWNER_EMAIL.trim().toLowerCase();
   if (!email) return;
+  // First run ONLY: once an owner exists the env var never mints another. It
+  // used to re-promote at every restart (= every deploy), so whoever later
+  // registered that address — while it was free — became a second OWNER.
+  if ((await prisma.user.count({ where: { role: "OWNER" } })) > 0) return;
+  // With mail working the address must also be proven by its owner. If the mail
+  // settings can't even be read, promote nobody this boot (fail closed).
+  let mailOn: boolean;
+  try {
+    mailOn = (await smtpParams()) !== null;
+  } catch (err) {
+    logger.warn({ err }, "bootstrap: mail settings unreadable — owner not promoted this boot");
+    return;
+  }
   const res = await prisma.user.updateMany({
-    where: { email, role: { not: "OWNER" } },
+    where: { email, role: { not: "OWNER" }, deletedAt: null, ...(mailOn ? { emailVerified: true } : {}) },
     data: { role: "OWNER" },
   });
   if (res.count > 0) {
-    logger.info({ email }, "bootstrap: promoted BOOTSTRAP_OWNER_EMAIL to OWNER");
+    logger.info("bootstrap: promoted BOOTSTRAP_OWNER_EMAIL to OWNER");
     await prisma.adminAudit.create({
       data: {
         actorId: "system",
@@ -837,7 +851,9 @@ adminRouter.patch(
 // ── Orders / refunds (read: staff; refund: ADMIN/OWNER) ──────────────────────
 
 // „refunding“ — видимо, за да се довърши заседнало връщане (виж refund маршрута).
-const ORDER_STATUSES = ["completed", "refunding", "refunded"] as const;
+// Всички статуси на покупката — и чакащите/провалените/оспорените, за да се
+// намерят без ръчен SQL.
+const ORDER_STATUSES = ["pending", "completed", "failed", "refunding", "refunded", "disputed"] as const;
 
 /** GET /api/admin/orders?status=&take=&cursor= — global purchase list with the
  *  buyer + product joined, cursor-paginated like the other queues. */
@@ -907,7 +923,8 @@ adminRouter.post(
     if (!resuming && purchase.status !== "completed") {
       throw badRequest("not_refundable", "Само завършени поръчки могат да се връщат");
     }
-    if (!stripeEnabled()) throw new HttpError(503, "stripe_not_configured", "Stripe не е конфигуриран");
+    // Връщането иска само ключа — и при затворен магазин платеното се връща.
+    if (!stripeKeyConfigured()) throw new HttpError(503, "stripe_not_configured", "Stripe не е конфигуриран");
 
     // Claim: completed → refunding (атомарно). Докато е „refunding“, webhook-ът
     // charge.refunded не пипа покупката (той взема обратно само от „completed“),

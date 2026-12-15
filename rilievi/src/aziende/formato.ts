@@ -51,6 +51,7 @@ export const SELECT_AZIENDA = {
   preventiviArchivio: true,
   preventiviNumero: true,
   preventivoCondizioni: true,
+  urlGestionale: true,
   createdAt: true,
   deactivatedAt: true,
 } as const satisfies Prisma.AziendaSelect;

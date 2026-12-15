@@ -34,7 +34,8 @@
   --suit-heart: var(--suit-red);
   --suit-diamond: var(--suit-red);
   --win: #4ea96b;
-  --loss: #c2362f;
+  --loss: #c2362f; /* фон (бял текст върху него) и рамки */
+  --loss-ink: #ec706a; /* ТЕКСТ за грешка: 6.52:1 върху felt-900, 5.42:1 върху felt-700 (WCAG AA) */
   --vip: #e7c87b;
 
   /* Text */

@@ -84,16 +84,18 @@ const tight = Object.entries({ full: promoTL, ...promoTL.cuts }).filter(([, c]) 
 ok(`promo: lightning strikes ≥ 2 s apart in every cut (${tight.join(",") || "all"})`, tight.length === 0);
 
 // Сайтът: badge-ът „Established Publisher“ води към листинга (проверимо твърдение), а броят езици
-// на страницата, в llms.txt и в описанието за магазина е броят ЕЗИЦИ, не папки: 73 папки в _locales = 70 езика
-// (es/es_419, pt_BR/pt_PT, zh_CN/zh_TW са варианти). 5.1.5–5.1.8 казваха „73“ — грешно.
+// на сайта, в llms.txt и в описанието за магазина е броят, който показва САМИЯТ магазин (собственикът, 2026-12-09):
+// папките в _locales без store/cws-unlisted.json (73 − 10 = 63; магазинът брои es/es_419, pt_BR/pt_PT,
+// zh_CN/zh_TW поотделно). Човек, дошъл от сайта, вижда в листинга същото число. Chrome ползва и другите 10.
 const listing = "https://chromewebstore.google.com/detail/chbjbiabkgocfbbfhednpbhfeipjcclk";
 const pills = [...idxHtml.matchAll(/<a class="verified" href="([^"]+)"[\s\S]*?<\/a>/g)];
 ok("site: the Established Publisher mark links to the store listing", pills.length >= 1 && pills.every((m) => m[1] === listing + "?utm_source=site&amp;utm_medium=home" && /Established Publisher/.test(m[0])));
 const llms = readFileSync(join(ROOT, "server", "llms.txt"), "utf8");
 const storeListing = readFileSync(join(ROOT, "docs", "STORE_LISTING.md"), "utf8");
-const langCount = new Set(locs.map((l) => l.split("_")[0])).size;
-const langClaims = [...(idxHtml + llms + storeListing).matchAll(/(\d+) (?:languages|езика|lingue|Sprachen)/g)].map((m) => +m[1]).filter((n) => n !== 31);
-ok(`site + store listing: “N languages” = ${langCount} languages (${locs.length} locale folders) everywhere (${[...new Set(langClaims)].join(",")})`, langClaims.length >= 6 && langClaims.every((n) => n === langCount));
+const langCount = storeLocales.length + 1; // + en
+const langPages = ["press.html", "support.html", "ublock-origin-alternative.html", "accessibility.html"].map((f) => readFileSync(join(ROOT, "server", f), "utf8")).join("\n");
+const langClaims = [...(idxHtml + llms + storeListing + langPages).matchAll(/(\d+) (?:languages|езика|lingue|Sprachen)/g)].map((m) => +m[1]).filter((n) => n !== 31);
+ok(`site + store listing: “N languages” = ${langCount} (the store's own count: ${locs.length} locale folders − ${cwsUnlisted.length} it does not list) everywhere (${[...new Set(langClaims)].join(",")})`, langClaims.length >= 9 && langClaims.every((n) => n === langCount));
 
 // PageSpeed/Lighthouse тичат без GPU (SwiftShader): WebGL бурята там правеше ~4,9 s дълги задачи за 9 s при 4× CPU
 // (мобилно 75/100). Без GPU декоративната буря не тръгва изобщо — същото правило като щита в popup-а.

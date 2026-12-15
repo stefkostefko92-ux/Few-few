@@ -169,6 +169,7 @@ ${JSON.stringify(ld, null, 2)}
       <a href="/support">Support</a>
       <a href="/privacy">Privacy</a>
       <a href="${STORE}" target="_blank" rel="noopener">Chrome Web Store</a>
+      <span>Created and Designed by <a href="https://carbonstealth.eu" target="_blank" rel="noopener">Carbon Stealth VCC</a></span>
     </div>
   </footer>
   <script>

@@ -185,8 +185,10 @@
   color: var(--muted);
 }
 
-/* Изчислението за ограничителя (views/limitatore/calcolo.ejs): резултатът е едно голямо число — между кои
-   стойности се настройва V1, — под него границата на нормата и контактът; недопустимият вид — удебелено. */
+/* Изчислението за ограничителя (views/limitatore/calcolo.ejs, по листа „Limitatore“ на RT-E): данните, голямото
+   число — между кои стойности се настройва V1, — скоростта с нормата, предупрежденията, ограничителят и въжето с
+   OK/NO (с думи; „NO“ — удебелено и подчертано, не само с цвят) и новият ограничител. Недопустимият парашут —
+   удебелено, в рамка. */
 .limitatore__risultato {
   display: grid;
   gap: 14px;
@@ -231,10 +233,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.limitatore__esito--no {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .limitatore__no {
   margin: 0;
   padding: 18px 20px;
   border: 1.5px solid var(--fg);
   border-radius: var(--radius);
   font-weight: 700;
+}
+
+.limitatore__avvisi,
+.limitatore__requisiti {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.limitatore__sotto {
+  margin: 8px 0 0;
+  font-size: 1rem;
 }

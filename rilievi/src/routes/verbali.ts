@@ -15,7 +15,17 @@ import {
 } from '../verbali/form.js';
 import { COPIE } from '../verbali/pdf.js';
 import { getVerbale, listVerbali, updateVerbale, type VerbaleFull } from '../verbali/service.js';
-import { SEZIONI_VERBALE, valoriVerbale, maxDi } from '../verbali/voci.js';
+import {
+  documentiSalvati,
+  DOCUMENTI,
+  ESITI_VERBALE,
+  MAX_NOTA,
+  MAX_RISERVE,
+  PARTI_VERBALE,
+  partiSalvate,
+  RISPOSTE,
+  STATI_PARTE,
+} from '../verbali/voci.js';
 import type { Ricerca, SchedaScelta } from './cartelli-nuovo.js';
 import { scope } from './interventi.js';
 import { aziendaFilterOf, aziendeOf, notFound } from './schede-shared.js';
@@ -53,8 +63,13 @@ export interface VerbaleFormView {
 export function renderVerbaleForm(res: Response, status: number, view: VerbaleFormView): void {
   res.status(status).render('verbali/form', {
     titleKey: view.verbale ? 'verbali.modifica' : 'verbali.new',
-    sezioni: SEZIONI_VERBALE,
-    maxDi,
+    elencoParti: PARTI_VERBALE,
+    stati: STATI_PARTE,
+    elencoDocumenti: DOCUMENTI,
+    risposte: RISPOSTE,
+    esiti: ESITI_VERBALE,
+    maxNota: MAX_NOTA,
+    maxRiserve: MAX_RISERVE,
     maxIndirizzo: MAX_INDIRIZZO,
     maxBuono: MAX_BUONO,
     scheda: null,
@@ -64,9 +79,15 @@ export function renderVerbaleForm(res: Response, status: number, view: VerbaleFo
   });
 }
 
-/** Каквото листът като на хартия (`_foglio.ejs`) иска — и на страницата, и при подписа. */
+/** Каквото протоколът само за четене (`_foglio.ejs`) иска — и на страницата, и при подписа. */
 export function vistaFoglio(row: VerbaleFull) {
-  return { verbale: row, sezioni: SEZIONI_VERBALE, voci: valoriVerbale(row.voci) };
+  return {
+    verbale: row,
+    elencoParti: PARTI_VERBALE,
+    elencoDocumenti: DOCUMENTI,
+    parti: partiSalvate(row.parti),
+    documenti: documentiSalvati(row.documenti),
+  };
 }
 
 verbaliRouter.get('/verbali', read, async (req, res) => {

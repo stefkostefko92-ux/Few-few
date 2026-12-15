@@ -1,0 +1,167 @@
+/* Coda ticket, elenchi (notifiche, cronologia, ricerca) e flusso dei passi. */
+
+.pane-list {
+  background: var(--bg);
+}
+.pane-list .list-head {
+  margin: -1rem -1.25rem 1rem;
+  padding: 0.8rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.pane-list .list-head h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.queue-views {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.queue-views .btn {
+  min-height: 2.25rem;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  border-radius: 0;
+}
+.queue-views .btn:last-child {
+  border-right: 0;
+}
+.queue-views .btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.queue-filter {
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.queue-filter select {
+  min-height: 2.25rem;
+}
+
+.list-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+.list-body > p.muted {
+  font-size: 0.875rem;
+}
+.queue-list {
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.queue-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  padding: 0.15rem 0.75rem 0.15rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.queue-row:last-child {
+  border-bottom: 0;
+}
+.queue-row .conv-item {
+  padding: 0.55rem 0.75rem;
+  border-color: transparent;
+  background: none;
+}
+.queue-row .conv-item:hover {
+  background: var(--surface-2);
+  border-left-color: var(--accent);
+}
+.queue-row .conv-title-text {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.queue-row .conv-preview {
+  font-size: 0.8125rem;
+  white-space: normal;
+}
+
+/* Autorizzazioni in attesa: richiedono una decisione -> icona + testo, in cima alla coda */
+.list-body > h3 {
+  order: -2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.65rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: 2px solid var(--warn-line);
+  border-left-width: 10px;
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.list-body > h3::before {
+  content: '';
+  width: 1.4rem;
+  height: 1.4rem;
+  background: var(--warn-line);
+  -webkit-mask: url('/theme/ico/warn.png') center / contain no-repeat;
+  mask: url('/theme/ico/warn.png') center / contain no-repeat;
+}
+.list-body > h3 + .queue-list {
+  order: -1;
+  margin-top: -0.75rem;
+  border: 2px solid var(--warn-line);
+  border-left-width: 10px;
+  border-top: 1px solid var(--warn-line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+/* Notifiche e ricerche */
+.notif {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.notif.is-unread {
+  border-color: var(--accent);
+  border-left: 4px solid var(--accent);
+}
+.search-hit {
+  border-radius: var(--radius);
+}
+
+/* ---- flusso dei passi e ticket ---- */
+.step-ctl {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--line-strong);
+}
+.step-status {
+  font-size: 0.9rem;
+}
+.btn-step {
+  min-height: 2.5rem;
+}
+.step-approval-box,
+.ticket-panel,
+.flow-note {
+  border-radius: var(--radius);
+}
+.ticket-panel {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-left: 5px solid var(--accent);
+}
+.dock .btn {
+  min-height: 2rem;
+}
+
+#list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+}

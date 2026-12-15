@@ -99,6 +99,7 @@ standalone + SOLIDWORKS plug-in — sweet spot за хибрид.
 - **CadQuery / build123d** — параметричен BREP (OpenCASCADE): скица-extrude/revolve, fillet, offset (ply), draft, износ STEP.
 - **FreeCAD (Python)** — пълен open-source CAD (Part/Surface, NURBS, draft, offset, STEP/IGES) — end-to-end скриптуемо.
 Типична верига: Open3D/PyMeshLab (почисти+подравни+реконструирай) → trimesh (валидирай) → CadQuery/build123d/FreeCAD (параметричен solid, ply offset, draft, износ).
+- **CADCraft · TextureCraft · MaterialCraft** (ArtCraft): DXF/DWG → PNG за преглед, текстури, PBR материали — `node tools/artcraft/craft.mjs run <занаят> -- …` (рецепти: `tools/artcraft/README.md`). CNC остава зад Фрезаджията.
 
 Когато потребителят иска код, цели **изпълним параметричен CAD** (CadQuery/build123d) и
 прилагай цикъла **построй → провери deviation → рафинирай**. Където QuickSurface UI имена

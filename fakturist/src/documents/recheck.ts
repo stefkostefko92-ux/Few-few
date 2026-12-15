@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { HttpError, type OrgAccess } from '../auth/guards.js';
 import { roleCan, weaker, type MemberRole } from '../auth/roles.js';
+import { assertIssuable } from '../verification/status.js';
 
 /**
  * Правото се проверява наново под заключването на фирмата: достъпът е сметнат от сесията в началото на
@@ -19,6 +20,9 @@ export async function recheckAccess(
     where: { id: { in: ids }, OR: [{ terminatedAt: { not: null } }, { deletedAt: { not: null } }] },
   });
   if (stopped > 0) throw new HttpError(409, 'terminated');
+  // Проверката на фирмата (SPEC 100–101): и фирмата, и кантората, през която се издава; собственик
+  // „за проверка“ не издава пряко (Разбивача, Н4).
+  await assertIssuable(tx, ids, { direct: access.viaFirmId === null });
   if (access.viaFirmId === null) {
     const member = await tx.membership.findUnique({
       where: { userId_organizationId: { userId: actorId, organizationId: access.organizationId } },

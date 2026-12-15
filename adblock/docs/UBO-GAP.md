@@ -95,7 +95,7 @@ HTML filtering `##^`/`filterResponseData`, `$replace=` (response body rewrite),
 
 ### Scriptlet engine — как е реализиран (v4.4.0)
 Точно uBOL моделът: КОДЪТ е в пакета, per-site ДАННИТЕ се пекат при билда.
-- `scriptlets/engine.js` — clean-room (MIT) имплементации на 12 scriptlet-а +
+- `scriptlets/engine.js` — clean-room (собствени, не копирани) имплементации на 12 scriptlet-а +
   bootstrap. Шаблон с `/*__SCRIPTLET_MAP__*/` инжекционна точка.
 - `scriptlets/list.txt` — курирани `##+js(...)` директиви (данни). Консервативен:
   само неутрализация на анти-адблок детектори (не чупи легитимно съдържание).

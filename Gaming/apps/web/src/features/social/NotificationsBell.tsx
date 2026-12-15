@@ -58,8 +58,15 @@ export function NotificationsBell() {
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   function toggle() {
@@ -96,12 +103,15 @@ export function NotificationsBell() {
       <button
         type="button"
         onClick={toggle}
-        aria-label={t("notif.title")}
+        // Броят е в името: значката сама не се чете от екранния четец.
+        aria-label={unread > 0 ? t("notif.titleUnread", { count: unread }) : t("notif.title")}
+        aria-expanded={open}
+        aria-haspopup="true"
         className="relative grid size-9 place-items-center rounded-full border border-brass-400/20 text-ink-300 hover:border-brass-300 hover:text-ink-100"
       >
         🔔
         {unread > 0 ? (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-loss px-1 text-[10px] font-bold text-white">
+          <span aria-hidden className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-loss px-1 text-[10px] font-bold text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         ) : null}

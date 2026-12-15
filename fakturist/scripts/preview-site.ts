@@ -14,6 +14,10 @@ import { DEFAULT_PLANS } from '../src/billing/plans.js';
 import { formatEuro } from '../src/routes/site.js';
 import { safeJson } from '../src/http/json-ld.js';
 import { demoChain } from '../src/site-demo-chain.js';
+import { isLanding, landingParams, landingSections } from '../src/seo/landing.js';
+import { byDay, LAST_UPDATE, NEWS } from '../src/news/entries.js';
+import { NEWS_FEED_PATHS } from '../src/news/feed.js';
+import { SOFTWARE_VERSION } from '../src/version.js';
 import { pageUrl, SITE_PAGES, type SitePageId } from '../src/seo/pages.js';
 import { faqItems, structuredData } from '../src/seo/structured-data.js';
 import { helpFaq, publicHelp } from '../src/help/content.js';
@@ -46,6 +50,7 @@ function commonLocals(locale: Locale): Record<string, unknown> {
     urls: Object.fromEntries(SITE_PAGES.map((p) => [p.id, p.paths[locale]])),
     registrationOpen: !closed,
     demoChain: demoChain(),
+    appUrls: { register: '/registraciya', login: '/vhod' },
     cspNonce: NONCE,
     v: 'preview',
   };
@@ -57,8 +62,15 @@ async function renderPage(id: SitePageId, locale: Locale): Promise<string> {
   const keywords = t(`site.${id}.meta.keywords`)
     .split(',')
     .map((w) => w.trim());
+  const params = isLanding(id) ? landingParams(locale, t, plans) : {};
   const locals = {
     ...commonLocals(locale),
+    landingParams: params,
+    sections: isLanding(id) ? landingSections(locale, t, id, params) : [],
+    newsDays: byDay(NEWS),
+    newsUpdated: LAST_UPDATE,
+    newsFeed: NEWS_FEED_PATHS[locale],
+    softwareVersion: SOFTWARE_VERSION,
     contentUpdated: CONTENT_UPDATED,
     articlePublished: ARTICLE_PUBLISHED,
     page: id,
@@ -66,7 +78,7 @@ async function renderPage(id: SitePageId, locale: Locale): Promise<string> {
     features: FEATURES,
     featureGroups: FEATURE_GROUPS,
     formatEuro: (cents: number) => formatEuro(cents, locale),
-    faq: id === 'help' ? helpFaq(locale) : faqItems(locale, t, id),
+    faq: id === 'help' ? helpFaq(locale) : faqItems(locale, t, id, params),
     helpSections: id === 'help' ? publicHelp(locale) : [],
     seo: {
       title: t(`site.${id}.meta.title`),
@@ -80,7 +92,10 @@ async function renderPage(id: SitePageId, locale: Locale): Promise<string> {
       jsonLd: safeJson(structuredData({ base: BASE, locale, t, page: id, plans: pagePlans ?? [] })),
     },
   };
-  return ejs.renderFile(join(ROOT, 'views', 'site', `${id}.ejs`), locals);
+  return ejs.renderFile(
+    join(ROOT, 'views', 'site', `${isLanding(id) ? 'landing' : id}.ejs`),
+    locals,
+  );
 }
 
 async function renderError(code: 404 | 500, locale: Locale): Promise<string> {

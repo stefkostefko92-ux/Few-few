@@ -1,0 +1,263 @@
+/* „Преглед“ на фирмата: обобщението с „номинала“, гилошните ленти и микротекстът; печатите в регистъра. */
+
+.ribbon {
+  display: block;
+  width: 100%;
+  height: 16px;
+}
+
+.serial {
+  font-family: var(--font-serial);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+td.serial a {
+  color: inherit;
+  text-decoration: none;
+}
+
+td.serial a:hover {
+  text-decoration: underline;
+}
+
+.sum {
+  margin: 1.5rem 0 1.25rem;
+  padding: 0 1.25rem 0.9rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+}
+
+.sum .ribbon {
+  margin: 0 -1.25rem 0.9rem;
+  width: calc(100% + 2.5rem);
+}
+
+.sum-in {
+  display: grid;
+  gap: 1.1rem 2rem;
+  align-items: end;
+}
+
+@media (min-width: 52rem) {
+  .sum-in {
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sum p {
+  margin: 0;
+  max-width: none;
+}
+
+.lab {
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+
+.nominal {
+  margin-top: 0.2rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 1.4rem + 3vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--accent);
+  font-feature-settings: 'lnum', 'tnum';
+  white-space: nowrap;
+}
+
+.fig {
+  margin-top: 0.2rem;
+  font-family: var(--font-serif);
+  font-size: 1.8rem;
+  font-weight: 500;
+  line-height: 1.1;
+  font-feature-settings: 'lnum', 'tnum';
+}
+
+.sum-sub {
+  margin-top: 0.3rem;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
+.late {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.micro {
+  display: block;
+  height: 10px;
+  margin-top: 0.9rem;
+  overflow: hidden;
+  border-block: 1px solid var(--rule);
+  color: var(--tq);
+  font: 600 5.5px/8px var(--font-sans);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sum-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+}
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.1rem 0.6rem 0.1rem 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.stamp::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--accent) 0 0.8px, transparent 0.8px 2.6px);
+}
+
+@media (max-width: 70rem) {
+  th.hs,
+  td.hs {
+    display: none;
+  }
+}
+
+/* Филтрите — по-компактни: един ред на широк екран. */
+.doc-filter {
+  padding: 0.6rem 0.8rem;
+  gap: 0.4rem 0.6rem;
+}
+
+.doc-filter label {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.doc-filter input,
+.doc-filter select {
+  padding: 0.4rem 0.55rem;
+  min-height: 2.5rem;
+  color: var(--ink);
+}
+
+/* Проверката на фирмата (views/partials/verification-bar.ejs, views/app/verification*.ejs). */
+.verification-bar {
+  padding: 0.7rem max(16px, env(safe-area-inset-left, 0px));
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+  border-left: 4px solid var(--tq);
+}
+
+.verification-bar p {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.verification-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.verification-state::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.verification-state.is-ok,
+.verification-state[data-state='verified'] {
+  color: var(--ok);
+}
+
+.verification-state.is-ok::before,
+.verification-state[data-state='verified']::before {
+  background: currentColor;
+}
+
+.steps {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0;
+  margin: 1.25rem 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps > li {
+  position: relative;
+  padding: 0.2rem 0 0.2rem 3rem;
+  counter-increment: step;
+}
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  font: 500 1.2rem/1 var(--font-serif);
+  color: var(--accent);
+  background: var(--sheet);
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+  gap: 0;
+  margin: 1.25rem 0;
+}
+
+.pairs dt,
+.pairs dd {
+  margin: 0;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pairs dd {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .pairs {
+    grid-template-columns: 1fr;
+  }
+
+  .pairs dt {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+.plain {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.plain li {
+  padding: 0.15rem 0;
+}

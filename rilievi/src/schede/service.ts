@@ -36,6 +36,7 @@ const WITH_PEOPLE = {
       schizzi: true,
       approvazioneSchede: true,
       preventiviAttivi: true,
+      urlGestionale: true,
     },
   },
 } satisfies Prisma.SchedaInclude;

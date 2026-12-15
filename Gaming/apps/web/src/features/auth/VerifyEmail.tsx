@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { AuthShell } from "./AuthShell";
+import { refreshUser } from "../progression/userRefresh";
 
 type Status = "verifying" | "success" | "failed";
 
@@ -23,7 +24,12 @@ export function VerifyEmail() {
     }
     api
       .verifyEmail(token)
-      .then(() => setStatus("success"))
+      .then(() => {
+        setStatus("success");
+        // Влезлият вижда веднага „потвърден“ (банерът и значката в профила) —
+        // /me при старта може да е минал преди потвърждението.
+        void refreshUser(true);
+      })
       .catch(() => setStatus("failed"));
   }, [params]);
 
@@ -46,7 +52,7 @@ export function VerifyEmail() {
 
       {status === "failed" ? (
         <div className="flex flex-col gap-4">
-          <p role="alert" className="text-loss">
+          <p role="alert" className="text-loss-ink">
             {t("verify.failed")}
           </p>
           <Link to="/login" className="text-center text-sm text-brass-300 hover:text-brass-100">

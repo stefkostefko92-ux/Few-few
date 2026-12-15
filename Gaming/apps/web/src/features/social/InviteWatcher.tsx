@@ -5,6 +5,7 @@ import { SOCKET_EVENTS, type InviteReceivedMsg, type MatchFoundMsg } from "@aso/
 import { getSocket } from "../../lib/socket";
 import { useMatchStore } from "../../lib/store";
 import { gameTitle } from "../lobby/games";
+import { INVITE_TOAST_TTL_MS, Toasts } from "../../ui";
 
 /**
  * App-wide socket watcher (mounted in Layout). Routes both players into a
@@ -44,6 +45,9 @@ export function InviteWatcher() {
     };
     const onInvite = (msg: InviteReceivedMsg) => {
       setInvites((prev) => (prev.some((i) => i.fromUserId === msg.fromUserId) ? prev : [...prev, msg]));
+      // Изтича като поканата на сървъра — иначе стоеше до безкрай и приемането
+      // по-късно тихо не правеше нищо.
+      window.setTimeout(() => setInvites((prev) => prev.filter((i) => i !== msg)), INVITE_TOAST_TTL_MS);
     };
 
     socket.on(SOCKET_EVENTS.MATCH_FOUND, onFound);
@@ -65,7 +69,7 @@ export function InviteWatcher() {
   if (invites.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-[61] flex flex-col gap-2">
+    <Toasts>
       {invites.map((inv) => {
         const title = gameTitle(t, inv.game);
         return (
@@ -94,6 +98,6 @@ export function InviteWatcher() {
           </div>
         );
       })}
-    </div>
+    </Toasts>
   );
 }

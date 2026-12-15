@@ -19,6 +19,7 @@ import { pubClient, redis, subClient } from "./redis.js";
 import { scheduleExpiryDisconnect, verifyHandshake, type VerifiedClaims } from "./auth.js";
 import { Matchmaker } from "./matchmaking.js";
 import { LobbyManager } from "./lobby.js";
+import { consumeInvite, rememberInvite, socketOriginAllowed } from "./invites.js";
 import { metricsText, registerRealtimeGauges } from "./prometheus.js";
 import type { GameRoom } from "./room.js";
 import { sanitizeChat, chatRateOk, socketRateOk } from "./chat.js";
@@ -153,6 +154,9 @@ async function main(): Promise<void> {
     httpServer as unknown as ConstructorParameters<typeof Server>[0],
     {
       cors: { origin: env.corsOrigins, credentials: true },
+      // `cors` covers only polling; the WebSocket upgrade is checked here, so a
+      // page on another (even same-site) origin can't open a socket as the player.
+      allowRequest: (req, cb) => cb(null, socketOriginAllowed(req.headers.origin, env.corsOrigins)),
       // Game actions are tiny; cap the per-message buffer to blunt memory-flood
       // vectors, and detect dead sockets promptly (disconnect-grace relies on it).
       maxHttpBufferSize: 16_384,
@@ -537,9 +541,10 @@ async function main(): Promise<void> {
         const sockets = await io.in(userRoom(toUserId)).fetchSockets();
         if (sockets.length === 0) return; // offline
         const me = await prisma.user.findUnique({ where: { id: userId }, select: { displayName: true } });
+        await rememberInvite(redis, userId, toUserId, game);
         const msg: InviteReceivedMsg = { fromUserId: userId, fromName: me?.displayName ?? "Играч", game };
         io.to(userRoom(toUserId)).emit(SOCKET_EVENTS.INVITE_RECEIVED, msg);
-      });
+      }).catch((err) => logger.error({ err }, "invite send failed"));
     });
 
     // Accept an invite: seat both friends into a private match now.
@@ -548,12 +553,13 @@ async function main(): Promise<void> {
       const parsed = inviteAcceptSchema.safeParse(payload);
       if (!parsed.success || !isGameKey(parsed.data.game)) return;
       const { fromUserId, game } = parsed.data;
-      void areFriends(userId, fromUserId).then((ok) => {
-        if (!ok) return;
-        void matchmaker.createPrivateMatch([fromUserId, userId], game).catch((err) =>
-          logger.error({ err }, "createPrivateMatch failed"),
-        );
-      });
+      void areFriends(userId, fromUserId)
+        .then(async (ok) => {
+          // Only an invite the friend really sent (and that hasn't expired) seats them.
+          if (!ok || !(await consumeInvite(redis, fromUserId, userId, game))) return;
+          await matchmaker.createPrivateMatch([fromUserId, userId], game);
+        })
+        .catch((err) => logger.error({ err }, "invite accept failed"));
     });
 
     socket.on("disconnect", () => {

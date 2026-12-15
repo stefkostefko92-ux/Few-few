@@ -3,8 +3,8 @@
 // в agents-dashboard/docs.js (`window.__DOCS__`), за да се виждат живи в таблото.
 //
 // Зарежда се през <script src="./docs.js"> — работи и по http, и по file:// (за разлика
-// от fetch, който file:// блокира). Netlify го регенерира на всеки деплой (виж netlify.toml
-// `command`), така че таблото никога не показва остаряло CLAUDE.md.
+// от fetch, който file:// блокира). Влиза в артефакта на флота (build-artifact.mjs); на main го
+// регенерира docs-sync.yml, а гейтът `docs-fresh` показва, когато е остарял. Netlify е махнат (12.12.2026).
 //
 // Употреба:  node tools/docs/collect-claude-md.mjs
 //            node tools/docs/collect-claude-md.mjs --check   # само проверка, без запис

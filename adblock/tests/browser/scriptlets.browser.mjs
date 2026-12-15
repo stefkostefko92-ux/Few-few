@@ -224,7 +224,9 @@ try {
     r.setHeader("content-type", "text/html");
     r.end(`<!doctype html><title>e</title><script>
       let threw = false; try { void window.ads_block; } catch (e) { threw = e instanceof ReferenceError; }
-      document.title = JSON.stringify({ threw, leftover: "__tbabScriptletEntities" in document });
+      let evaled = 0; try { eval("evaled = 1; /* tigervip2 */"); } catch (e) {}
+      let other = 0; try { eval("other = 1;"); } catch (e) {}
+      document.title = JSON.stringify({ threw, leftover: "__tbabScriptletEntities" in document, evaled, other });
     </script>`);
   });
   await new Promise((res) => entSrv.listen(0, "127.0.0.1", res));
@@ -233,7 +235,7 @@ try {
   const ectx = await chromium.launchPersistentContext(prof2, {
     channel: "chromium", headless: true,
     args: ["--no-sandbox", `--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`,
-      `--host-resolver-rules=MAP www.123link.co 127.0.0.1:${ep}, MAP www.not123link-site.org 127.0.0.1:${ep}`, "--no-proxy-server"],
+      `--host-resolver-rules=MAP www.123link.co 127.0.0.1:${ep}, MAP www.not123link-site.org 127.0.0.1:${ep}, MAP www.cambe.pr.gov.br 127.0.0.1:${ep}`, "--no-proxy-server"],
   });
   try {
     const sw = ectx.serviceWorkers()[0] || await ectx.waitForEvent("serviceworker");
@@ -249,7 +251,12 @@ try {
     ok("extension: an entity directive from the shipped uBO list runs on www.123link.co", hit.threw === true);
     ok("extension: the entity data is consumed, nothing left on the page", hit.leftover === false);
     const miss = await look("www.not123link-site.org");
-    ok("extension: not on an unrelated host", miss.threw === false && miss.leftover === false);
+    ok("extension: not on an unrelated host", miss.threw === false && miss.leftover === false && miss.evaled === 1);
+    // 6.2.0: a uBO rule written for www.<site> runs there (www.cambe.pr.gov.br##+js(noeval-if, tigervip2) — until 6.2.0
+    // the engine dropped "www." first and never saw it; most such hosts are HSTS-preloaded, this one serves plain http here)
+    const www = await look("www.cambe.pr.gov.br");
+    ok(`extension: the uBO rule for www.cambe.pr.gov.br runs there — that eval is refused, any other runs (${JSON.stringify(www)})`,
+      www.evaled === 0 && www.other === 1);
     void sw;
   } finally {
     await ectx.close();

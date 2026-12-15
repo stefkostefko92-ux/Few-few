@@ -74,7 +74,7 @@ export function SubscriptionPanel({ vip, className = "" }: { vip: VipStatus | nu
         {t("shop.sub.manage")}
       </Button>
       {error ? (
-        <p role="alert" className="mt-2 text-sm text-loss">
+        <p role="alert" className="mt-2 text-sm text-loss-ink">
           {error}
         </p>
       ) : null}

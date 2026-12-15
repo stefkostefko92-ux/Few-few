@@ -1,10 +1,9 @@
-import { timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { isGameKey } from "@aso/shared";
-import { asyncHandler, badRequest, forbidden, unauthorized } from "../http.js";
+import { asyncHandler, badRequest, forbidden, HttpError, unauthorized } from "../http.js";
+import { internalSecretOk, viaPublicProxy } from "../middleware/internalSecret.js";
 import { requireAuth } from "../middleware/requireAuth.js";
-import { env } from "../env.js";
 import {
   claimDaily,
   ensureQuests,
@@ -41,18 +40,12 @@ const matchSchema = z.object({
   displayName: z.string().min(1),
 });
 
-/** Constant-time secret comparison (avoids timing side-channels). */
-function secretOk(provided: unknown): boolean {
-  if (typeof provided !== "string") return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(env.INTERNAL_API_SECRET);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 progressionRouter.post(
   "/internal/match",
   asyncHandler(async (req, res) => {
-    if (!secretOk(req.headers["x-internal-secret"])) throw forbidden("Bad internal secret");
+    // Reached through nginx = from the internet: not an internal call at all.
+    if (viaPublicProxy(req)) throw new HttpError(404, "not_found", "Not found");
+    if (!internalSecretOk(req.headers["x-internal-secret"])) throw forbidden("Bad internal secret");
     const input = matchSchema.parse(req.body);
     if (!isGameKey(input.game)) throw badRequest("unknown_game", "Непозната игра");
     await recordMatchResult({ ...input, game: input.game });

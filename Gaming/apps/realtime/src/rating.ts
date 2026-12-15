@@ -7,6 +7,7 @@ import {
   applyXpMultiplier,
   isBettingGame,
   levelFromXp,
+  teamOfSeat,
   vipPerksFor,
   type SeatReward,
 } from "@aso/shared";
@@ -21,6 +22,14 @@ export interface SeatInfo {
 /** Таван на разликата в рейтингите при сметката на очаквания резултат
  *  (FIDE Rating Regulations 8.3.1: разлика над 400 т. се третира като 400). */
 const MAX_RATING_DIFF = 400;
+
+/**
+ * Срещу маса само с ботове рейтингът не расте над това. Ботът носи фиксиран
+ * STARTING_MMR, а таванът на разликата държи очаквания резултат ≤ 0,909 — всяка
+ * победа над бот на „Лесно“ носеше +2…+4 завинаги и върхът на класацията се
+ * стигаше само с повтаряне. Загубите срещу ботове се броят нормално.
+ */
+export const BOT_RATING_CEILING = STARTING_MMR + MAX_RATING_DIFF;
 
 /**
  * Очакван резултат по логистична крива с таван на разликата ±400 т.
@@ -126,7 +135,10 @@ export async function finalizeMatch(opts: {
       if (!result) continue;
       const userId = seat.userId;
 
-      const opponents = seats.filter((o) => o.seat !== seat.seat);
+      // Противници са другите ОТБОРИ: в Белот/Бридж/Кент партньорът не е противник
+      // (броеше се и вдигаше/сваляше очаквания резултат по рейтинга си).
+      const myTeam = teamOfSeat(game, seat.seat);
+      const opponents = seats.filter((o) => teamOfSeat(game, o.seat) !== myTeam);
       const oppAvg =
         opponents.reduce((a, o) => a + (before.get(o.seat) ?? STARTING_MMR), 0) /
         Math.max(opponents.length, 1);
@@ -137,7 +149,10 @@ export async function finalizeMatch(opts: {
       // Рейтингът не пада под MIN_MMR: делтата се реже, за да не потъва под пода —
       // подът само ограничава загубата, никога не я превръща в печалба.
       const rawDelta = roundHalfAwayFromZero(k * (numericResult(result) - expectedScore(myMmr, oppAvg)));
-      const delta = Math.max(rawDelta, Math.min(0, MIN_MMR - current.mmr));
+      const floored = Math.max(rawDelta, Math.min(0, MIN_MMR - current.mmr));
+      const vsBotsOnly = opponents.length > 0 && opponents.every((o) => o.isBot || !o.userId);
+      const delta =
+        vsBotsOnly && floored > 0 ? Math.min(floored, Math.max(0, BOT_RATING_CEILING - current.mmr)) : floored;
       deltas[seat.seat] = delta;
 
       const updated = await tx.ratingPerGame.upsert({

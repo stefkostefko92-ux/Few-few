@@ -112,52 +112,8 @@ const SCENES: { label: string; scene: CueScene }[] = [
   },
 ];
 
-/* ── tiny SVG re-implementation of the old renderer for an A/B comparison ── */
-const POOL_HUES = ["#e8b923", "#1f4fb0", "#c0241f", "#5a2a7a", "#e07a1f", "#1f8a3a", "#7a1f2a"];
-function svgColor(id: number): string {
-  if (id === 0) return "#f4f1e8";
-  if (id === 8) return "#15171a";
-  const hue = id <= 7 ? id : id - 8;
-  return POOL_HUES[hue - 1] ?? "#ccc";
-}
-function svgTable(scene: CueScene): string {
-  const r = R;
-  const balls = scene.balls
-    .map((b) => {
-      const c = svgColor(b.id);
-      const num = b.id !== 0 ? `<circle cx="${b.x}" cy="${b.y}" r="${r * 0.42}" fill="#fffdf6"/>` : "";
-      const hl = b.id === 0 ? `<circle cx="${b.x - r * 0.3}" cy="${b.y - r * 0.3}" r="${r * 0.22}" fill="#fff" opacity="0.8"/>` : "";
-      return `<circle cx="${b.x}" cy="${b.y}" r="${r}" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="0.003"/>${num}${hl}`;
-    })
-    .join("");
-  const pockets = [
-    [0, 0],
-    [1, 0],
-    [2, 0],
-    [0, 1],
-    [1, 1],
-    [2, 1],
-  ]
-    .map(([px, py]) => `<circle cx="${px}" cy="${py}" r="${TABLE.pocketR}" fill="#0a0a0a" opacity="0.92"/>`)
-    .join("");
-  return `<svg viewBox="0 0 2 1" style="width:100%;height:auto;aspect-ratio:2/1;border-radius:11px">
-    <defs><radialGradient id="g" cx="40%" cy="35%" r="80%"><stop offset="0%" stop-color="${scene.cloth.a}"/><stop offset="100%" stop-color="${scene.cloth.b}"/></radialGradient></defs>
-    <rect x="0" y="0" width="2" height="1" fill="url(#g)"/>${pockets}${balls}</svg>`;
-}
-
 async function main() {
   const root = document.getElementById("root")!;
-
-  // A/B header comparison on the first scene.
-  const ab = document.createElement("div");
-  ab.innerHTML = `<h2>SVG/CSS (before) &nbsp;vs&nbsp; WebGL (after) — same 8-ball rack</h2>
-    <div class="ab">
-      <div><div class="rim">${svgTable(SCENES[0]!.scene)}</div><p class="cap">SVG/CSS renderer</p></div>
-      <div><div class="rim"><canvas id="ab-gl"></canvas></div><p class="cap">WebGL renderer (PixiJS)</p></div>
-    </div>`;
-  root.appendChild(ab);
-  const abGl = await GLTable.create(document.getElementById("ab-gl") as HTMLCanvasElement, 520);
-  abGl.render(SCENES[0]!.scene);
 
   for (const { label, scene } of SCENES) {
     const h = document.createElement("h2");

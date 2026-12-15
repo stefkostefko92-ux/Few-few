@@ -1,9 +1,16 @@
+/** Подзаглавието под „АСО“ на всеки език (SITE.tagline е българското). */
+export const TAGLINE = {
+  bg: "Премиум игри на карти и маса",
+  en: "Premium card and table games",
+  it: "Giochi di carte e da tavolo premium",
+} as const;
+
 /** Site-wide constants for the marketing layer (§14, §15). */
 export const SITE = {
   name: "АСО",
   url: "https://gaming.carbonstealth.eu",
   playUrl: "https://gaming.carbonstealth.eu/app/login",
-  tagline: "Премиум игри на карти и маса",
+  tagline: TAGLINE.bg,
   description:
     "АСО — премиум браузърен портал за карти и игри на маса. Белот, Сантасе, Шах, Табла и още, в реално време срещу приятели и ботове.",
   locales: ["bg", "it", "en"] as const,

@@ -109,6 +109,11 @@ export class Jobs {
 
     this.map.set(id, job);
     this.audit?.log({ action: 'job.start', jobId: id, title: job.title, cmd: job.display, ...meta });
+    try {
+      this.onStart?.(job);
+    } catch {
+      /* известието никога не чупи задачата */
+    }
     return this.describe(job);
   }
 

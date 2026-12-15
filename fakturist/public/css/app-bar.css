@@ -1,0 +1,197 @@
+/* Лентата */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem max(16px, env(safe-area-inset-right, 0px)) 0.75rem
+    max(16px, env(safe-area-inset-left, 0px));
+  background: var(--sheet);
+  border-top: 3px solid var(--brand);
+  border-bottom: 1px solid var(--rule);
+}
+.mark {
+  color: var(--ink);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.logo {
+  display: block;
+  min-width: 0;
+}
+.logo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.bar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  order: 3;
+  width: 100%;
+}
+.bar-nav a,
+.logout button.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.bar-nav a:hover,
+.logout button.link:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.bar-nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.ico {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.logout {
+  margin-left: auto;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.who {
+  display: none;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 52rem) {
+  .bar-nav {
+    order: 0;
+    width: auto;
+  }
+  .who {
+    display: inline;
+  }
+}
+/* Езикът BG/EN в лентата (views/partials/app-head.ejs): влязъл — форма към профила, гост — връзки. */
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 0 0 auto;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.lang-switch + .logout {
+  margin-left: 0;
+}
+.lang-switch a,
+.lang-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+.lang-switch a:hover,
+.lang-switch button:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.lang-switch [aria-current='true'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+/* Тесен екран: само бутонът за другия език — лентата остава на един ред с „Изход“. */
+@media (max-width: 51.99rem) {
+  .lang-switch {
+    padding: 0;
+    border: 0;
+  }
+  .lang-switch [aria-current='true'] {
+    display: none;
+  }
+}
+.notice {
+  margin: 0;
+  padding: 0.6rem max(16px, env(safe-area-inset-left, 0px));
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+/* Лентата „Потвърдете имейла“ (views/partials/verify-bar.ejs): дългият имейл се пренася. */
+.verify-bar {
+  padding: 0.6rem max(16px, env(safe-area-inset-left, 0px));
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-bottom: 1px solid var(--rule);
+}
+.verify-bar form {
+  margin: 0;
+}
+.verify-bar p {
+  max-width: 72rem;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.verify-bar button.link {
+  color: inherit;
+  font-weight: 600;
+}
+
+.wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem max(16px, env(safe-area-inset-right, 0px)) 3rem
+    max(16px, env(safe-area-inset-left, 0px));
+}
+.narrow {
+  max-width: 26rem;
+}
+.wide-ish {
+  max-width: 40rem;
+}
+.narrow-form {
+  max-width: 28rem;
+}
+.foot {
+  border-top: 1px solid var(--brand);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem max(16px, env(safe-area-inset-left, 0px));
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.1rem;
+}
+.foot-links a,
+.foot a {
+  padding: 0.25rem 0;
+}

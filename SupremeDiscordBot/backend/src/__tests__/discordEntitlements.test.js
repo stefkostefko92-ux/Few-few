@@ -82,6 +82,79 @@ describe("POST /entitlement — grant", () => {
   });
 });
 
+// Одит за готовност (14.12.2026): сървър с White-label (W), чийто собственик откаже стария
+// си Premium (P), получаваше ENTITLEMENT_UPDATE за P с бъдещ endsAt → grant го сваляше до
+// premium, а при изтичане на P revoke-ът го сваляше до free, въпреки че плаща W.
+describe("POST /entitlement — по-нисък план не сваля по-висок (ранг)", () => {
+  it("update на по-евтин entitlement НЕ презаписва активен по-висок план от друг entitlement", async () => {
+    prismaMock.server.findUnique.mockResolvedValue({
+      id: "g1", plan: "whitelabel", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: "entW",
+    });
+    const res = await authed("post", "/api/discord/entitlement").send({
+      type: "update",
+      entitlement: { id: "entP", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: "2099-01-01T00:00:00Z" },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ ok: true, ignored: "lower plan than the active Discord entitlement" });
+    expect(prismaMock.server.update).not.toHaveBeenCalled();
+  });
+  it("по-висок план от нов entitlement надгражда (premium → whitelabel)", async () => {
+    prismaMock.server.findUnique.mockResolvedValue({
+      id: "g1", plan: "premium", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: "entP",
+    });
+    const res = await authed("post", "/api/discord/entitlement").send({
+      type: "create",
+      entitlement: { id: "entW", skuId: "sku_wl", guildId: "g1", userId: "u1", endsAt: null },
+    });
+    expect(res.body).toMatchObject({ ok: true, granted: true, plan: "whitelabel" });
+  });
+  it("същият план с нов entitlement id (подновяване) сменя id-то", async () => {
+    prismaMock.server.findUnique.mockResolvedValue({
+      id: "g1", plan: "premium", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: "entOld",
+    });
+    const res = await authed("post", "/api/discord/entitlement").send({
+      type: "create",
+      entitlement: { id: "entNew", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: null },
+    });
+    expect(res.body).toMatchObject({ ok: true, granted: true, plan: "premium" });
+    expect(prismaMock.server.update.mock.calls[0][0].data.discordEntitlementId).toBe("entNew");
+  });
+  it("reconcile с два активни entitlement-а на един сървър: печели по-високият, независимо от реда", async () => {
+    let server = { id: "g1", plan: "free", planSource: null, stripeSubscriptionId: null, discordEntitlementId: null };
+    prismaMock.server.findUnique.mockImplementation(async () => ({ ...server }));
+    prismaMock.server.update.mockImplementation(async ({ data }) => { server = { ...server, ...data }; return server; });
+    prismaMock.server.findMany.mockImplementation(async () => [{ id: "g1", discordEntitlementId: server.discordEntitlementId }]);
+    const res = await authed("post", "/api/discord/entitlements/reconcile").send({
+      entitlements: [
+        { id: "entW", skuId: "sku_wl", guildId: "g1", userId: "u1", endsAt: null },
+        { id: "entP", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: null },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(server.plan).toBe("whitelabel");
+    expect(server.discordEntitlementId).toBe("entW");
+    expect(res.body.revoked).toBe(0);
+  });
+});
+
+// Червен екип F1 (14.12.2026): записаният по-висок W е изтекъл, без да дойде събитие; P е активен.
+// Гардът по ранг игнорираше P, после същият reconcile отнемаше W → free за до 6 ч.
+describe("reconcile: остарял по-висок план не блокира активния по-нисък", () => {
+  it("W го няма в активните, P е активен → premium/P, без прозорец до free", async () => {
+    let server = { id: "g1", plan: "whitelabel", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: "entW" };
+    prismaMock.server.findUnique.mockImplementation(async () => ({ ...server }));
+    prismaMock.server.update.mockImplementation(async ({ data }) => { server = { ...server, ...data }; return server; });
+    prismaMock.server.findMany.mockImplementation(async () => [{ id: "g1", discordEntitlementId: server.discordEntitlementId }]);
+    const res = await authed("post", "/api/discord/entitlements/reconcile").send({
+      entitlements: [{ id: "entP", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: null }],
+    });
+    expect(res.status).toBe(200);
+    expect(server.plan).toBe("premium");
+    expect(server.discordEntitlementId).toBe("entP");
+    expect(res.body.revoked).toBe(0);
+  });
+});
+
 describe("POST /entitlement — revoke", () => {
   it("revokes only when planSource=discord AND the entitlementId matches exactly", async () => {
     // Стейтфул мок: реалният Prisma чете ОБНОВЕНИЯ ред вътре в транзакцията,

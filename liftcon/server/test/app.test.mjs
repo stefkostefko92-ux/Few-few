@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import pino from "pino";
 import { createApp } from "../dist/app.js";
 import { fixedWindowLimiter, clientKey } from "../dist/rate-limit.js";
-import { riga } from "../dist/richiesta.js";
+import { riga } from "../dist/richieste/schema.js";
 import { loadConfig } from "../dist/config.js";
 
 const ORIGIN = "https://liftcon.it";

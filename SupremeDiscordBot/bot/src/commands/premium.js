@@ -10,6 +10,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("premium")
+    .setDMPermission(false)
     .setDescription("⭐ Premium server commands")
     .setDescriptionLocalizations(CMD_DESC_L10N.premium)
     .addSubcommand((sub) =>
@@ -126,7 +127,17 @@ export default {
           ...(name && { customBotName: name }),
           ...(avatar && { customBotAvatar: avatar }),
         });
-        await interaction.editReply("✅ White-label bot settings updated! Changes will apply on next bot restart.");
+        if (interaction.client?.isWhiteLabel === true) {
+          // Работим ВЕЧЕ през бранд бота → прилагаме веднага (име+аватар в една PATCH /users/@me).
+          // Отговорът се праща първо: Discord ограничава смените на профил (~2/час) и
+          // заявката може да се забави; applyBranding сам логва провала и никога не хвърля.
+          await interaction.editReply("✅ Saved. Applying the new look to this bot now — Discord limits profile changes to about 2 per hour, so it may take a while to show up.");
+          const { applyBranding } = await import("../services/clientManager.js");
+          await applyBranding(interaction.client, interaction.guildId, { withAvatar: Boolean(avatar) })
+            .catch((e) => console.warn(`[premium] custombot branding: ${e?.message}`));
+        } else {
+          await interaction.editReply("✅ Saved. The name and avatar are applied when your white-label bot (re)starts — for example after you update its settings in the dashboard.");
+        }
       } catch (err) {
         await interaction.editReply(friendlyError(err, interaction));
       }

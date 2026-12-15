@@ -10,6 +10,8 @@ export default {
   data: new SlashCommandBuilder()
     .setName("admin")
     .setDescription("Admin tools (Manage Server)")
+    // Само в сървър: в ЛС няма канал за sticky/график (одит за готовност 14.12.2026).
+    .setDMPermission(false)
     .setDescriptionLocalizations(CMD_DESC_L10N.admin)
     // Проверката за ManageGuild беше САМО в execute(). autocomplete() обаче е
     // отделен тип взаимодействие, което Discord доставя независимо — затова
@@ -95,7 +97,8 @@ export default {
       if (sub === "remove") {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         try {
-          await api.delete(`/bot/sticky/${interaction.channelId}`);
+          // serverId: бекендът трие само в рамките на този сървър (одит 14.12.2026).
+          await api.delete(`/bot/sticky/${interaction.channelId}`, { data: { serverId: interaction.guildId } });
           await interaction.editReply("🗑️ Sticky removed.");
         } catch (err) {
           await interaction.editReply(friendlyError(err, interaction));

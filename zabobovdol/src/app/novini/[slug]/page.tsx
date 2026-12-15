@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { DetailActions, PageHero, Prose, safeHttpUrl } from "@/components/ui";
-import { buildMetadata, newsArticleLd, canonical } from "@/lib/seo";
+import {
+  buildMetadata,
+  newsArticleLd,
+  canonical,
+  postDescription,
+  postHasBody,
+} from "@/lib/seo";
 import { renderMarkdown, plainText } from "@/lib/markdown";
 import { JsonLd } from "@/components/JsonLd";
 import { newsDate } from "@/lib/news";
@@ -24,7 +30,7 @@ export async function generateMetadata({
   if (!p) return buildMetadata({ title: "Не е намерено", noindex: true });
   return buildMetadata({
     title: p.seoTitle || p.title,
-    description: p.seoDescription || p.excerpt || plainText(p.content, 155),
+    description: postDescription(p),
     path: `/novini/${p.slug}`,
     type: "article",
     keywords: [
@@ -34,6 +40,10 @@ export async function generateMetadata({
       p.source ? `${p.source} съобщение` : "За Бобов дол новини",
       "граждански портал Бобов дол",
     ],
+    // Само заглавие + връзка към източника, без собствен текст → празна за
+    // читателя страница: не я индексираме (и не е в sitemap-а), докато
+    // редакцията не добави резюме или текст.
+    noindex: !postHasBody(p),
   });
 }
 
@@ -77,7 +87,15 @@ export default async function PostPage({
             <time dateTime={isoDate(d)}>{formatDate(d)}</time>
           </p>
           <div className="mt-4">
-            <Prose html={renderMarkdown(p.content)} />
+            {p.content.trim() ? (
+              <Prose html={renderMarkdown(p.content)} />
+            ) : (
+              p.excerpt.trim() && (
+                // Внесените новини носят само кратко резюме от източника — показваме го, за да
+                // съвпада видимото съдържание с описанието на страницата (прегледът по SEO, #315).
+                <p className="text-lg text-slate-700">{p.excerpt.trim()}</p>
+              )
+            )}
           </div>
           {p.source && (
             <p className="mt-8 border-t border-slate-200 pt-5 text-base text-slate-700">

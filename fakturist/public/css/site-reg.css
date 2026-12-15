@@ -1,0 +1,184 @@
+/* Облик „Гилош“ за вътрешните страници и за „Кантори“ на началната: регистър с номинали, лист-кутия, печат на пълномощно. */
+
+/* Серийният номер „като номинал“: тясна гравюрна цифра (на началната е и в site-home.css). */
+.serial {
+  font-family: var(--font-serial);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+}
+
+/* Регистър на последователност: цифрата е „номинал“ (тясна гравюрна). */
+.reg {
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.reg > li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.reg-no {
+  font-size: 2.6rem;
+  line-height: 0.95;
+}
+
+.reg h3 {
+  margin-bottom: 0.25rem;
+  font-size: var(--step-1);
+}
+
+.reg p {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* Лист: подчертава таблица или списък като документ. */
+.sheet-box {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--intaglio);
+}
+
+.sheet-box .calc {
+  max-width: none;
+}
+
+/* Печатът на пълномощно: номинал с гилошен печат, фирма, основание и състояние. */
+.pw {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+}
+
+.pw .seal {
+  width: 4.25rem;
+  height: 4.25rem;
+}
+
+.pw-firm {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.pw-basis {
+  margin: 0.15rem 0 0.4rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.pw-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pw-st .ico {
+  width: 1rem;
+  height: 1rem;
+}
+
+.pw-pending {
+  border-style: dashed;
+  border-color: var(--field-line);
+}
+
+.pw-pending .seal {
+  opacity: 0.4;
+}
+
+.pw-pending .pw-st {
+  color: var(--warn);
+}
+
+/* „Кантори“ на началната: две колони-листове, вторият е плътният (гравюрно зелен). */
+.who {
+  display: grid;
+  gap: 1.5rem var(--gap);
+}
+
+@media (min-width: 60rem) {
+  .who {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: stretch;
+  }
+}
+
+.who-co,
+.who-firm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2.1rem);
+}
+
+.who-co {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+}
+
+.who-co p,
+.who-firm p {
+  margin: 0;
+}
+
+.who-firm {
+  background: var(--intaglio);
+  color: var(--on-intaglio);
+}
+
+.who-firm h2,
+.who-firm a {
+  color: var(--on-intaglio);
+}
+
+.who-firm .link {
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+}
+
+.who-firm .link:focus-visible {
+  outline-color: var(--on-intaglio);
+}
+
+.who-price {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid currentcolor;
+  font-size: var(--step--1);
+}
+
+.who-seals {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+}
+
+.who-seals .seal {
+  width: 3.4rem;
+  height: 3.4rem;
+  --intaglio: var(--on-intaglio);
+  --tq: var(--on-intaglio);
+}

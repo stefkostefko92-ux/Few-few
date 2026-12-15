@@ -885,7 +885,7 @@
     "message": "Recomendada: proteção completa na própria página."
   },
   "modeStrictDesc": {
-    "message": "Também dentro de frames incorporados: oculta mais e usa mais memória."
+    "message": "Também dentro de frames incorporados, e os scripts de anúncios e análise do Google são bloqueados diretamente em vez de substituídos: bloqueia mais e pode quebrar alguns sites."
   },
   "opt_who": {
     "message": "Quem nós barramos"
@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Definido pela sua organização"
+  },
+  "searchTrackersBadge": {
+    "message": "Rastreadores: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Média de rastreadores por página neste site — dados do WhoTracks.me, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Rastreadores nos resultados de busca"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Mostra ao lado de cada resultado do Google, Bing e DuckDuckGo quantos rastreadores esse site carrega em uma página média (dados do WhoTracks.me). Funciona neste dispositivo; nada é enviado."
   }
 }

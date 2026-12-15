@@ -1,0 +1,283 @@
+/* styles.css, част 3 от 5 — зарежда се веднага след част 2; редът на зареждане е част от каскадата. */
+.msg-human {
+  align-self: flex-end;
+  max-width: min(46rem, 92%);
+  background: var(--human-bg);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 0.65rem 0.85rem;
+}
+.msg-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg-system {
+  align-self: center;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.sys-tag {
+  font-weight: 700;
+}
+.msg-pending {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--ai-bg);
+  border: 2px dashed var(--ai-line);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.pending-bar {
+  flex: none;
+  width: 2.5rem;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: var(--accent);
+}
+
+/* Messaggio AI: fondo e bordo diversi + etichetta esplicita (AI Act art. 50) */
+.msg-ai {
+  align-self: stretch;
+  max-width: 52rem;
+  background: var(--ai-bg);
+  border: 2px solid var(--ai-line);
+  border-left-width: 8px;
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem 1rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.msg-ai .msg-head {
+  margin: 0;
+}
+.ai-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 800;
+}
+.ai-tag-mark {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 0.3rem;
+  padding: 0 0.4rem;
+  font-size: 0.85rem;
+}
+.ai-note {
+  color: var(--ink-2);
+}
+
+.blk-title {
+  font-size: 1rem;
+  margin-bottom: 0.35rem;
+}
+.plain {
+  list-style: disc;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.outcome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.outcome-status {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.conf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.conf-meter {
+  display: inline-flex;
+  gap: 3px;
+}
+.conf-meter i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+}
+.conf-high .conf-meter i,
+.conf-medium .conf-meter i:nth-child(-n + 2),
+.conf-low .conf-meter i:first-child {
+  background: var(--ink);
+}
+.summary {
+  margin-top: 0.4rem;
+  font-size: 1.05rem;
+}
+.reason {
+  margin-top: 0.3rem;
+  color: var(--ink-2);
+}
+
+/* Sicurezza: l'unico elemento forte */
+.safety {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+}
+.safety-title {
+  font-size: 1.1rem;
+  margin-bottom: 0.3rem;
+}
+.safety-caution {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 3px solid var(--warn-line);
+}
+.safety-blocked {
+  background: var(--stop-bg);
+  color: var(--stop-ink);
+  border: 4px solid var(--stop-line);
+  padding: 1.1rem 1.1rem;
+}
+.safety-blocked .safety-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.safety-blocked .plain {
+  font-weight: 600;
+}
+.ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.ico-warn {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.85rem;
+  background: var(--warn-line);
+  color: #000;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  padding-top: 0.35rem;
+}
+.safety-caution .ico-warn {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.1rem;
+  padding-top: 0.6rem;
+}
+.ico-stop {
+  width: 3rem;
+  height: 3rem;
+  font-size: 2rem;
+  background: var(--stop-solid);
+  color: var(--stop-solid-ink);
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+/* Controlli */
+.checks {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.check {
+  position: relative;
+  padding: 0.7rem 0.8rem 0.7rem 3.4rem;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.check::before {
+  content: attr(value);
+  position: absolute;
+  left: 0.7rem;
+  top: 0.6rem;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 50%;
+  font-weight: 800;
+}
+.check-critical {
+  border-color: var(--warn-line);
+  border-width: 3px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.check-critical::before {
+  background: var(--warn-ink);
+  color: var(--warn-bg);
+}
+@supports not (content: attr(value)) {
+  .check::before {
+    content: '';
+  }
+}
+.check-action {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.check-expected {
+  margin-top: 0.3rem;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border: 2px solid currentColor;
+  border-radius: 0.3rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.tag .ico-warn {
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 0.7rem;
+  padding-top: 0.25rem;
+}
+.tag-confirm {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.tick {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+}
+
+.decisions {
+  list-style: none;
+  padding: 0;
+}
+.decisions li {
+  padding: 0.5rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.arrow {
+  font-weight: 800;
+}

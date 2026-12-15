@@ -33,10 +33,12 @@ node tools/agents/gate.mjs                       # пълният гейт на 
 node --test $(find tools -name '*.test.mjs')     # тестовете се пускат отделно от gate.mjs
 ```
 
-## Сигурност (винаги преди commit)
+## Сигурност и честно зелено (винаги преди commit)
 ```bash
 node tools/security/secret-scan.mjs              # нула тайни/PII в diff-а
+node tools/qa/honest-green.mjs --strict          # зелено без измама: без .only/.skip, заготовки и махнати проверки (спрямо origin/main)
 ```
+Блокерът на `honest-green` се поправя; изключение — само с „честно-зелено: <причина>“ на същия ред.
 
 ## Дефиниция на „готово"
 Всяка стъпка от гейта на продукта е пусната и **зелена** (покажи изхода) + secret-scan чисто.

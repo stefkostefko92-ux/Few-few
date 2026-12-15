@@ -885,7 +885,7 @@
     "message": "Gomendatua: babes osoa orrian bertan."
   },
   "modeStrictDesc": {
-    "message": "Txertatutako markoen barruan ere bai: gehien ezkutatzen du, memoria gehien erabiltzen du."
+    "message": "Txertatutako markoen barruan ere bai, eta Google-ren iragarki- eta analitika-scriptak zuzenean blokeatzen dira, ordezkatu beharrean: gehien blokeatzen du, webgune batzuk hautsi ditzake."
   },
   "opt_who": {
     "message": "Nor gelditu dugu"
@@ -901,5 +901,27 @@
   },
   "managedNote": {
     "message": "Zure erakundeak ezarria"
+  },
+  "searchTrackersBadge": {
+    "message": "Jarraipen-elementuak: $1",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "searchTrackersTitle": {
+    "message": "Webgune honetako orri bakoitzeko batez besteko jarraipen-elementuak — WhoTracks.me-ren datuak, $1",
+    "placeholders": {
+      "month": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_search_trackers": {
+    "message": "Jarraipen-elementuak bilaketa-emaitzetan"
+  },
+  "opt_search_trackers_sub": {
+    "message": "Google, Bing eta DuckDuckGo-ko emaitza bakoitzaren ondoan erakusten du webgune horrek batez beste zenbat jarraipen-elementu kargatzen dituen orri bakoitzean (WhoTracks.me-ren datuak). Gailu honetan funtzionatzen du; ez da ezer bidaltzen."
   }
 }

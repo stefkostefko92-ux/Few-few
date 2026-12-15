@@ -39,7 +39,7 @@ export function AdminRooms() {
       </div>
 
       {!data.reachable ? (
-        <Panel className="py-6 text-center text-sm text-loss">
+        <Panel className="py-6 text-center text-sm text-loss-ink">
           {t("admin.roomsUnreachable", "Realtime сървърът е недостъпен.")}
         </Panel>
       ) : data.rooms.length === 0 ? (
@@ -68,7 +68,7 @@ export function AdminRooms() {
                           ? "text-ink-muted"
                           : s.connected && !s.substituted
                             ? "text-win"
-                            : "text-loss"
+                            : "text-loss-ink"
                       }
                       aria-hidden
                     >

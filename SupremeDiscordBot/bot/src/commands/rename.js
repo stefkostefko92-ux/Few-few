@@ -8,6 +8,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("rename")
+    .setDMPermission(false)
     .setDescription("Rename the current ticket channel")
     .setDescriptionLocalizations(CMD_DESC_L10N.rename)
     .addStringOption((opt) =>
@@ -40,7 +41,8 @@ export default {
     }
 
     const rawName = interaction.options.getString("name");
-    const cleanName = rawName.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 100);
+    // Същото чистене като в таблото (backend/src/routes/tickets.js → cleanTicketName).
+    const cleanName = rawName.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
     if (!cleanName) {
       return interaction.editReply(t("tkt.renameInvalid", lang));
     }

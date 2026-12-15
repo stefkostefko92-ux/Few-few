@@ -70,8 +70,8 @@ export default {
         sans: ['"Inter Tight"', "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
         mono: ['"Space Mono"', '"JetBrains Mono"', "Consolas", "monospace"],
         display: ['"Inter Tight"', "Inter", "sans-serif"],
-        // Широките заглавия от концепцията (Montserrat 800/900, OFL; с кирилица).
-        wide: ['"Montserrat"', '"Inter Tight"', "sans-serif"],
+        // Заглавията на кокпита (Exo 2 700–900 + курсив, OFL; с кирилица; 28.11.2026).
+        wide: ['"Exo 2"', '"Inter Tight"', "sans-serif"],
       },
       letterSpacing: {
         "tight-2": "-0.02em",

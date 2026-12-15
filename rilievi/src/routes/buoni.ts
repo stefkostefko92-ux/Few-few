@@ -5,10 +5,20 @@ import { datiDi } from '../buoni/dati.js';
 import { firmeVista, improntaFinale, type FirmaVista } from '../buoni/documento.js';
 import { formValuesDaBuono, formValuesDalBody, indiciRighe } from '../buoni/form-valori.js';
 import { parseBuono, type ErroriBuono } from '../buoni/form.js';
-import { postoControllo, postoFinale, postoRiga } from '../buoni/posti.js';
+import { postoFinale, postoLavoro, postoVerifica } from '../buoni/posti.js';
 import { chiuso, getBuono, listBuoni, type BuonoFull } from '../buoni/elenco.js';
 import { updateBuono } from '../buoni/service.js';
-import { CONTROLLI, FIRME_FINALI, MAX, MAX_SEQUENZE, RIGHE_VUOTE } from '../buoni/voci.js';
+import {
+  ESITI,
+  FIRME_FINALI,
+  MAX,
+  MAX_LAVORI,
+  MAX_MATERIALI,
+  PARTI,
+  RIGHE_VUOTE,
+  STATI,
+  VERIFICHE,
+} from '../buoni/voci.js';
 import { setFlash } from '../http/flash.js';
 import type { FormValues } from '../schede/field-parsers.js';
 import { MAX_QUERY_LENGTH } from '../schede/search.js';
@@ -50,27 +60,34 @@ export interface BuonoFormView {
   puoCercare?: boolean;
 }
 
-/** Местата на редовете във формата: пратените/записаните и още няколко празни (до 30 общо). */
-function righeForm(values: FormValues): number[] {
-  const piene = indiciRighe(values);
+/** Местата на редовете във формата: пратените/записаните и още няколко празни (до тавана общо). */
+function righeForm(values: FormValues, prefisso: 'lav' | 'mat', max: number): number[] {
+  const piene = indiciRighe(values, prefisso);
   const prossimo = piene.length ? piene.at(-1)! + 1 : 0;
-  const vuote = Math.max(0, Math.min(RIGHE_VUOTE, MAX_SEQUENZE - piene.length));
+  const vuote = Math.max(0, Math.min(RIGHE_VUOTE, max - piene.length));
   return [...piene, ...Array.from({ length: vuote }, (_, i) => prossimo + i)];
 }
 
 export function renderBuonoForm(res: Response, status: number, view: BuonoFormView): void {
   const firme = view.buono ? firmeVista(view.buono) : new Map<string, FirmaVista>();
-  const righe = righeForm(view.values);
+  const righeLavori = righeForm(view.values, 'lav', MAX_LAVORI);
+  const righeMateriali = righeForm(view.values, 'mat', MAX_MATERIALI);
   res.status(status).render('buoni/form', {
     titleKey: view.buono ? 'buoni.modifica' : 'buoni.new',
-    controlli: CONTROLLI,
-    righe,
-    prossimo: righe.length ? righe.at(-1)! + 1 : 0,
+    verifiche: VERIFICHE,
+    parti: PARTI,
+    stati: STATI,
+    esiti: ESITI,
+    righeLavori,
+    prossimoLavoro: righeLavori.length ? righeLavori.at(-1)! + 1 : 0,
+    righeMateriali,
+    prossimoMateriale: righeMateriali.length ? righeMateriali.at(-1)! + 1 : 0,
     max: MAX,
-    maxSequenze: MAX_SEQUENZE,
+    maxLavori: MAX_LAVORI,
+    maxMateriali: MAX_MATERIALI,
     firme,
-    postoRiga,
-    postoControllo,
+    postoLavoro,
+    postoVerifica,
     scheda: null,
     ricerca: null,
     puoCercare: false,
@@ -84,11 +101,11 @@ export function vistaFoglio(row: BuonoFull) {
   return {
     buono: row,
     dati: datiDi(row),
-    controlli: CONTROLLI,
+    verifiche: VERIFICHE,
     finali: FIRME_FINALI,
     firme: firmeVista(row),
-    postoRiga,
-    postoControllo,
+    postoLavoro,
+    postoVerifica,
     postoFinale,
   };
 }
@@ -199,9 +216,9 @@ buoniRouter.post('/buoni/:id', write, requireCsrf, async (req, res) => {
   if (parsed.firme.togli.size > 0) {
     const posto = [...parsed.firme.togli][0]!;
     setFlash(res, 'ok', 'buoni.flash.firmaTolta');
-    const anchor = posto.startsWith('s-')
-      ? `riga-${posto.slice(2)}`
-      : `controllo-${posto.slice(2)}`;
+    const anchor = posto.startsWith('l-')
+      ? `lavoro-${posto.slice(2)}`
+      : `verifica-${posto.slice(2)}`;
     res.redirect(303, `/buoni/${row.id}/modifica#${anchor}`);
     return;
   }

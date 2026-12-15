@@ -58,7 +58,7 @@ export const ACCESSIBILITY: Record<Locale, LegalPage> = {
       { type: "h2", text: "Ако отговорът не ви удовлетворява" },
       {
         type: "p",
-        text: "Можете да се обърнете към националния орган, който в държавата ви надзирава изискванията за достъпност на продукти и услуги.",
+        text: "Ако смятате, че АСО не отговаря на изискванията за достъпност, можете да подадете жалба или сигнал до **Комисията за защита на потребителите (КЗП)**, kzp.bg. В България КЗП контролира достъпността на услугите за електронна търговия (чл. 54, ал. 1, т. 10 от Закона за изискванията за достъпност на продукти и услуги). Жалбата се подава писмено, на хартия или по електронен път, и съдържа: до кой орган е; вашето име и пощенски или електронен адрес; срещу кого е ({org}, услугата АСО); оплакването и искането ви; подпис, ако е на хартия; и доказателствата, с които разполагате (чл. 62 от същия закон). Анонимни жалби не се разглеждат. Ако живеете в друга държава от ЕС, можете да се обърнете и към органа за достъпност там.",
       },
       { type: "h2", text: "Как е изготвена декларацията" },
       {
@@ -113,7 +113,7 @@ export const ACCESSIBILITY: Record<Locale, LegalPage> = {
       { type: "h2", text: "If our answer does not satisfy you" },
       {
         type: "p",
-        text: "You can contact the national authority that supervises the accessibility requirements for products and services in your country.",
+        text: "If you believe that ASO does not meet the accessibility requirements, you can file a complaint or a report with the **Bulgarian Commission for Consumer Protection (CCP)**, kzp.bg. In Bulgaria, the KZP supervises the accessibility of e-commerce services (Art. 54, para. 1, item 10 of the Bulgarian Act on the Accessibility Requirements for Products and Services). The complaint is made in writing, on paper or electronically, and states: the authority it is addressed to; your name and postal or email address; who it is against ({org}, the ASO service); your complaint and your request; your signature, if it is on paper; and the evidence you have (Art. 62 of the same Act). Anonymous complaints are not considered. If you live in another EU country, you can also contact the accessibility authority there.",
       },
       { type: "h2", text: "How this statement was prepared" },
       {
@@ -168,7 +168,7 @@ export const ACCESSIBILITY: Record<Locale, LegalPage> = {
       { type: "h2", text: "Se la risposta non ti soddisfa" },
       {
         type: "p",
-        text: "Puoi rivolgerti all’autorità nazionale che nel tuo Paese vigila sui requisiti di accessibilità di prodotti e servizi.",
+        text: "Se ritieni che ASO non rispetti i requisiti di accessibilità, puoi presentare un reclamo o una segnalazione alla **Commissione bulgara per la tutela dei consumatori (CCP)**, kzp.bg. In Bulgaria la KZP vigila sull’accessibilità dei servizi di commercio elettronico (art. 54, comma 1, punto 10, della legge bulgara sui requisiti di accessibilità dei prodotti e dei servizi). Il reclamo si presenta per iscritto, su carta o per via elettronica, e indica: l’autorità a cui è rivolto; il tuo nome e il tuo indirizzo postale o email; contro chi è presentato ({org}, il servizio ASO); la contestazione e la tua richiesta; la firma, se è su carta; e le prove di cui disponi (art. 62 della stessa legge). I reclami anonimi non vengono esaminati. Se vivi in un altro Paese dell’UE, puoi rivolgerti anche all’autorità per l’accessibilità di quel Paese.",
       },
       { type: "h2", text: "Come è stata redatta la dichiarazione" },
       {

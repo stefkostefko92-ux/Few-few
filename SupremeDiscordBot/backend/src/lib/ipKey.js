@@ -29,3 +29,13 @@ export function ipKey(ip) {
 
 /** keyGenerator за express-rate-limit — по IP (IPv6 по /56). */
 export const ipKeyGenerator = (req) => ipKey(req.ip);
+
+/**
+ * Общите опции на лимитерите по IP. express-rate-limit 8 проверява дали custom keyGenerator вика
+ * ТЕХНИЯ ipKeyGenerator и иначе пише ValidationError (ERR_ERL_KEY_GEN_IPV6) при всеки лимитер —
+ * ние групираме IPv6 по /56 сами (ipKey по-горе, тествано), затова се изключва само тази проверка.
+ */
+export const ipLimiterOptions = Object.freeze({
+  keyGenerator: ipKeyGenerator,
+  validate: { keyGeneratorIpFallback: false },
+});

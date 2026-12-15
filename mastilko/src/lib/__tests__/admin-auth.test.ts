@@ -20,7 +20,13 @@ test("сесия: липсващ токен → null", async () => {
 
 test("сесия: подправен подпис → null", async () => {
   const token = await createSession("stefan");
-  const bad = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
+  // Знак от СРЕДАТА на подписа: последният знак на 32-байтов HMAC в base64url носи само 4 бита и
+  // „a“↔„b“ се различават в игнорирания бит — така подписът се декодира до същите байтове и тестът
+  // понякога минава с „подправен“ токен (нестабилен: 17 от 300 пускания).
+  const [h, p, s] = token.split(".");
+  const i = Math.floor(s!.length / 2);
+  const bad = `${h}.${p}.${s!.slice(0, i)}${s![i] === "A" ? "Q" : "A"}${s!.slice(i + 1)}`;
+  assert.notEqual(bad, token);
   assert.equal(await verifySession(bad), null);
 });
 

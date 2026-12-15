@@ -1,0 +1,232 @@
+/* Правила: книга с редове */
+
+.ledger {
+  border-bottom: 1px solid var(--rule);
+}
+
+.ledger-row {
+  display: grid;
+  gap: 0.2rem 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.ledger dt {
+  font-weight: 600;
+}
+
+.ledger dd {
+  max-width: 55ch;
+}
+
+.ledger-ref {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+@media (min-width: 40rem) {
+  .ledger-row {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .ledger-ref {
+    grid-column: 2;
+  }
+}
+
+/* Дати */
+
+.timeline-label {
+  margin-bottom: 1rem;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.timeline {
+  list-style: none;
+  border-left: 2px solid var(--ink);
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 1.5rem 1.4rem;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: -0.45rem;
+  top: 0.35rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.section-tint .timeline li::before {
+  background: var(--tint);
+}
+
+.timeline p {
+  margin: 0;
+}
+
+.tl-date {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.tl-title {
+  font-weight: 600;
+}
+
+.tl-text {
+  max-width: 48ch;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+/* Цени накратко */
+
+.mini {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mini tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.mini tr:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.mini th {
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.mini tr.is-hl {
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 0.9rem;
+}
+
+.mini-limits {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.mini-price {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
+}
+
+@media (min-width: 40rem) {
+  .mini tr {
+    grid-template-columns: 10rem minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .mini-limits {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mini-price {
+    grid-column: 3;
+    min-width: 10rem;
+  }
+}
+
+.price-net {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-unit {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.price-gross {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--ink);
+  background: var(--sheet);
+  max-width: none;
+}
+
+/* Сигурност, роли */
+
+.trio {
+  display: grid;
+  gap: 1.5rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.trio dt,
+.roles dt {
+  font-weight: 600;
+}
+
+.trio dd,
+.roles dd {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  max-width: 34ch;
+}
+
+.roles {
+  display: grid;
+  gap: 0;
+}
+
+.roles > div {
+  display: grid;
+  gap: 0.1rem 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.roles > div:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (min-width: 30rem) {
+  .roles > div {
+    grid-template-columns: 9rem 1fr;
+  }
+}
+
+.h-quiet {
+  margin-bottom: 0.75rem;
+}
+
+.mini-price .price-net {
+  font-family: var(--font-serif);
+  font-size: 1.8rem;
+  font-weight: 500;
+  color: var(--accent);
+  font-feature-settings: 'lnum', 'tnum';
+}

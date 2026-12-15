@@ -9,7 +9,7 @@
 // зависи подаването от това дали сървърът стига собствения си публичен адрес.
 //
 // Тестът е ИЗПЪЛНИМ (по модела на autodeploy-mastilko.test.mjs): реже реалните функции от скрипта и
-// ги пуска с bash под `set -euo pipefail` върху временна файлова система. npm/systemctl/sudo/rsync/
+// ги пуска с bash под `set -euo pipefail` върху временна файлова система. npm/systemctl/as_user/rsync/
 // install/chown са заглушки, а `tools/seo/indexnow.mjs` в release-а е заглушка, която записва от
 // коя директория и с какви аргументи е извикана. Проверява се ПОТОКЪТ: подава ли се само след
 // минала сонда, точната команда, и че провал на подаването не е провал на деплоя.
@@ -42,7 +42,7 @@ const cfgLine = (name) => {
 // Ключ, различен от истинския: доказва, че името идва от файла в архива, а не е вписано в скрипта.
 const KEY = "0123456789abcdef0123456789abcdef";
 
-// `fail` — "health" | "indexnow" | "";  `env` — променливи на средата за пробега;
+// `fail` — "health" | "indexnow" | "ci" | "";  `env` — променливи на средата за пробега;
 // `keyFile` / `sitemap` — false: release без ключов файл / без sitemap.xml;
 // `firstDeploy` — в /opt/panev няма предишен код и база (няма към какво да се върне).
 function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy = false } = {}) {
@@ -71,6 +71,8 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
       writeFileSync(join(live, "package.json"), "{}\n");
       writeFileSync(join(live, "VERSION"), "old\n");
       writeFileSync(join(live, "data", "panev.db"), "db\n");
+      mkdirSync(join(live, "node_modules"), { recursive: true });
+      writeFileSync(join(live, "node_modules", "MARKER"), "old-deps\n");
     }
     mkdirSync(dirname(envFile), { recursive: true });
     writeFileSync(envFile, "SMTP_PASS=set\n");
@@ -84,11 +86,11 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
       // Заглушки: само потокът, без системни ефекти.
       'id(){ return 0; }; useradd(){ return 0; }; chown(){ return 0; }; sleep(){ :; }; install(){ return 0; }',
       'systemctl(){ echo "systemctl $*" >> "$L"; }',
-      'sudo(){ shift 2; "$@"; }',
-      'npm(){ return 0; }; sqlite3(){ return 1; }',
+      'as_user(){ shift; "$@"; }',
+      'npm(){ if [ "$FAIL" = ci ]; then rm -rf node_modules; return 1; fi; }; sqlite3(){ return 1; }',
       'health(){ echo "health $1" >> "$L"; [ "$FAIL" != health ]; }',
       // rsync: последните два аргумента са източник/цел; --delete чисти целта без data/ и node_modules/.
-      'rsync(){ local a=("$@"); local n=${#a[@]}; local s="${a[n-2]}" d="${a[n-1]}";',
+      'rsync(){ echo "rsync $*" >> "$L"; local a=("$@"); local n=${#a[@]}; local s="${a[n-2]}" d="${a[n-1]}";',
       '  find "$d" -mindepth 1 -maxdepth 1 ! -name data ! -name node_modules -exec rm -rf {} +;',
       '  cp -a "$s". "$d"; }',
       fn("panev_ping_indexnow"), fn("deploy_panev"),
@@ -101,7 +103,10 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
     if (fail === "indexnow") procEnv.INDEXNOW_RC = "1";
     try { execFileSync("bash", ["-c", cfg], { encoding: "utf8", stdio: "pipe", env: procEnv }); }
     catch (e) { code = e.status; }
-    return { code, src, log: readFileSync(log, "utf8"), version: readFileSync(join(live, "VERSION"), "utf8").trim() };
+    const deps = join(live, "node_modules", "MARKER");
+    let nodeModules = null;
+    try { nodeModules = readFileSync(deps, "utf8").trim(); } catch { /* няма node_modules */ }
+    return { code, src, log: readFileSync(log, "utf8"), version: readFileSync(join(live, "VERSION"), "utf8").trim(), nodeModules };
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
@@ -129,6 +134,30 @@ test("провалена сонда: без IndexNow — към търсачки
   assert.match(r.log, /NEXT_PRODUCT_RAN failed=1/);
   assert.doesNotMatch(r.log, /indexnow/);
   assert.equal(r.version, "old", "кодът е върнат от бекъпа");
+});
+
+// 30.11.2026: `npm ci` падна (sudo под NoNewPrivileges на таблото) СЛЕД rsync-а, а клонът само
+// предупреждаваше. На диска остана новият код при стария процес: nginx и Express сервираха новите
+// страници със старата CSP. medqr, vizitka и mastilko връщат кода в този случай — вече и panev.
+test("провал на `npm ci`: предишният код е върнат, без рестарт и без IndexNow — пробегът продължава", () => {
+  const r = run({ fail: "ci" });
+  assert.equal(r.code, 0);
+  assert.match(r.log, /NEXT_PRODUCT_RAN failed=1/);
+  assert.equal(r.version, "old", "кодът на диска е върнат от бекъпа");
+  assert.equal(r.nodeModules, "old-deps", "node_modules, изтрити от npm ci, са върнати от бекъпа");
+  // Заглушката на rsync не прилага --exclude, затова договорът се сверява по аргументите: връща се
+  // ВСИЧКО освен data/ — и node_modules, които истинският `npm ci` вече е изтрил.
+  assert.match(r.log, /^rsync -a --delete --exclude data\/ \S+\/opt\/panev\.bak-20261113-000000\/ \S+\/opt\/panev\/$/m);
+  assert.doesNotMatch(r.log, /systemctl restart/, "услугата не е рестартирана");
+  assert.doesNotMatch(r.log, /^indexnow /m);
+});
+
+test("първи деплой с провален `npm ci`: няма какво да се върне — кодът остава, деплоят е провален", () => {
+  const r = run({ fail: "ci", firstDeploy: true });
+  assert.equal(r.code, 0);
+  assert.match(r.log, /NEXT_PRODUCT_RAN failed=1/);
+  assert.equal(r.version, "new");
+  assert.doesNotMatch(r.log, /systemctl restart/);
 });
 
 test("провал на подаването: предупреждение, не провал на деплоя — пробегът продължава", () => {

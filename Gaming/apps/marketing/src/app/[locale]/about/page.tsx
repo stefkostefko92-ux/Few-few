@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SITE } from "../../../lib/site";
-import { alternatesFor } from "../../../lib/seo";
+import { alternatesFor, ogFor } from "../../../lib/seo";
 import { getDict } from "../../../i18n/dictionaries";
 import type { Locale } from "../../../i18n/locales";
 import { JsonLd } from "../../../components/JsonLd";
@@ -14,6 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: t.about.heading,
     description: t.about.p1,
     alternates: alternatesFor(locale as Locale, "/about/"),
+    openGraph: ogFor(locale as Locale, "/about/", t.about.heading, t.about.p1),
   };
 }
 

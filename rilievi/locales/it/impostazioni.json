@@ -45,7 +45,7 @@
       },
       "firme": {
         "titolo": "Informativa per chi firma",
-        "desc": "Il testo sul trattamento dei dati (art. 13 GDPR) che il cliente legge prima di firmare il foglio di intervento o il verbale."
+        "desc": "Il testo sul trattamento dei dati (art. 13 GDPR) che il cliente legge prima di firmare il rapporto di intervento o il verbale."
       },
       "fornitori": {
         "titolo": "Fornitori",
@@ -94,7 +94,7 @@
       "regoleN": "{n} persone su {totale} le hanno accettate"
     },
     "firme": {
-      "intro": "Chi firma sullo schermo (il cliente sul foglio di intervento, il supervisore sul verbale) legge questo testo prima della firma. Il titolare del trattamento è l'azienda: verifica e adatta il testo alla tua realtà, in particolare la base giuridica e la conservazione.",
+      "intro": "Chi firma sullo schermo (il cliente sul rapporto di intervento, il committente sul verbale) legge questo testo prima della firma. Il titolare del trattamento è l'azienda: verifica e adatta il testo alla tua realtà, in particolare la base giuridica e la conservazione.",
       "modello": "Il testo qui sotto è il modello, già compilato con i dati dell'azienda. Finché non lo salvi, sulla pagina della firma compare il modello aggiornato con i dati di quel momento.",
       "propria": "Sulla pagina della firma compare il testo salvato dall'azienda.",
       "etichetta": "Testo dell'informativa",

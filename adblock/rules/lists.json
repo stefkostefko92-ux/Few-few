@@ -9,8 +9,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/uBlockOrigin/uAssets",
   "ruleset": true,
-  "network": 7115,
-  "cosmetic": 11979
+  "network": 7057,
+  "cosmetic": 11831
  },
  {
   "id": "plowe",
@@ -36,7 +36,7 @@
   "homepage": "https://easylist.to/",
   "ruleset": true,
   "network": 593,
-  "cosmetic": 17230
+  "cosmetic": 17275
  },
  {
   "id": "focus-chat",
@@ -48,7 +48,7 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://easylist.to/",
   "ruleset": true,
-  "network": 68,
+  "network": 70,
   "cosmetic": 37
  },
  {
@@ -61,8 +61,8 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://easylist.to/",
   "ruleset": true,
-  "network": 168,
-  "cosmetic": 9197
+  "network": 170,
+  "cosmetic": 9219
  },
  {
   "id": "focus-notifications",
@@ -88,7 +88,7 @@
   "homepage": "https://easylist.to/",
   "ruleset": true,
   "network": 12,
-  "cosmetic": 310
+  "cosmetic": 312
  },
  {
   "id": "focus-other",
@@ -100,8 +100,8 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://easylist.to/",
   "ruleset": true,
-  "network": 426,
-  "cosmetic": 4270
+  "network": 430,
+  "cosmetic": 4284
  },
  {
   "id": "focus-shorts",
@@ -171,8 +171,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
-  "network": 6150,
-  "cosmetic": 9459
+  "network": 6154,
+  "cosmetic": 9480
  },
  {
   "id": "reg-cs",
@@ -202,8 +202,8 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://easylist.to/",
   "ruleset": true,
-  "network": 1832,
-  "cosmetic": 6077
+  "network": 1833,
+  "cosmetic": 6111
  },
  {
   "id": "reg-et",
@@ -233,7 +233,7 @@
   "homepage": "https://github.com/finnish-easylist-addition/finnish-easylist-addition",
   "ruleset": true,
   "network": 175,
-  "cosmetic": 1522
+  "cosmetic": 1525
  },
  {
   "id": "reg-fr",
@@ -247,8 +247,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
-  "network": 4924,
-  "cosmetic": 5278
+  "network": 4930,
+  "cosmetic": 5294
  },
  {
   "id": "reg-el",
@@ -262,8 +262,8 @@
   "license": "CC BY-SA 4.0",
   "homepage": "https://github.com/kargig/greek-adblockplus-filter",
   "ruleset": true,
-  "network": 443,
-  "cosmetic": 772
+  "network": 450,
+  "cosmetic": 786
  },
  {
   "id": "reg-hu",
@@ -278,7 +278,7 @@
   "homepage": "https://github.com/hufilter/hufilter",
   "ruleset": true,
   "network": 238,
-  "cosmetic": 1773
+  "cosmetic": 1779
  },
  {
   "id": "reg-id",
@@ -293,8 +293,8 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://github.com/ABPindo/indonesianadblockrules",
   "ruleset": true,
-  "network": 3279,
-  "cosmetic": 6724
+  "network": 3301,
+  "cosmetic": 6788
  },
  {
   "id": "reg-in",
@@ -318,8 +318,8 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://github.com/mediumkreation/IndianList",
   "ruleset": true,
-  "network": 5351,
-  "cosmetic": 11322
+  "network": 5391,
+  "cosmetic": 11410
  },
  {
   "id": "reg-fa",
@@ -363,8 +363,8 @@
   "license": "GPL-3.0 / CC BY-SA 3.0",
   "homepage": "https://github.com/easylist/EasyListHebrew",
   "ruleset": true,
-  "network": 296,
-  "cosmetic": 1354
+  "network": 297,
+  "cosmetic": 1370
  },
  {
   "id": "reg-it",
@@ -379,7 +379,7 @@
   "homepage": "https://easylist.to/",
   "ruleset": true,
   "network": 1055,
-  "cosmetic": 5192
+  "cosmetic": 5195
  },
  {
   "id": "reg-ja",
@@ -393,8 +393,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
-  "network": 2018,
-  "cosmetic": 13998
+  "network": 2022,
+  "cosmetic": 14030
  },
  {
   "id": "reg-ko",
@@ -408,8 +408,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/FilteringDev/filterslists-KO",
   "ruleset": true,
-  "network": 988,
-  "cosmetic": 2326
+  "network": 992,
+  "cosmetic": 2330
  },
  {
   "id": "reg-lt",
@@ -453,8 +453,8 @@
   "license": "MIT",
   "homepage": "https://github.com/DeepSpaceHarbor/Macedonian-adBlock-Filters",
   "ruleset": true,
-  "network": 142,
-  "cosmetic": 502
+  "network": 144,
+  "cosmetic": 507
  },
  {
   "id": "reg-nl",
@@ -471,7 +471,7 @@
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
   "network": 528,
-  "cosmetic": 2077
+  "cosmetic": 2085
  },
  {
   "id": "reg-ro",
@@ -486,7 +486,7 @@
   "homepage": "https://github.com/tcptomato/ROad-Block",
   "ruleset": true,
   "network": 469,
-  "cosmetic": 1374
+  "cosmetic": 1380
  },
  {
   "id": "reg-ru",
@@ -503,8 +503,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
-  "network": 5462,
-  "cosmetic": 14446
+  "network": 5471,
+  "cosmetic": 14467
  },
  {
   "id": "reg-es",
@@ -523,7 +523,7 @@
   "homepage": "https://easylist.to/",
   "ruleset": true,
   "network": 1684,
-  "cosmetic": 7834
+  "cosmetic": 7840
  },
  {
   "id": "reg-sl",
@@ -552,8 +552,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/lassekongo83/Frellwits-filter-lists",
   "ruleset": true,
-  "network": 1458,
-  "cosmetic": 3346
+  "network": 1459,
+  "cosmetic": 3344
  },
  {
   "id": "reg-th",
@@ -582,8 +582,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
-  "network": 1503,
-  "cosmetic": 10509
+  "network": 1505,
+  "cosmetic": 10342
  },
  {
   "id": "reg-uk",
@@ -597,8 +597,8 @@
   "license": "GPL-3.0",
   "homepage": "https://github.com/AdguardTeam/AdguardFilters",
   "ruleset": true,
-  "network": 2822,
-  "cosmetic": 3408
+  "network": 2823,
+  "cosmetic": 3410
  },
  {
   "id": "reg-vi",
@@ -613,7 +613,7 @@
   "homepage": "https://github.com/abpvn/abpvn",
   "ruleset": true,
   "network": 305,
-  "cosmetic": 846
+  "cosmetic": 844
  },
  {
   "id": "reg-bg",

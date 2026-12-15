@@ -81,6 +81,10 @@ export async function checkAttachments(page, { sheetUrl, shots, scheme = 'light'
     .first()
     .evaluate((img) => img.decode().then(() => img.naturalHeight > img.naturalWidth));
   if (!upright) fail('the phone photo held upright is not upright');
+  // "Annota" on the scheda page too (the owner, 1 December 2026 — "Su iPhone dopo aver scattato una foto non vedo
+  // il pulsante annota"): the photo is taken here, the editor is here as on the form.
+  if (!(await block.locator('[data-foto] [data-annota]').first().isVisible()))
+    fail('"Annota" hidden on the scheda page');
 
   // The edit page: Enter in the second caption saves that one, and the sheet is not "changed" by it.
   await page.goto(`${sheetUrl}/modifica`);

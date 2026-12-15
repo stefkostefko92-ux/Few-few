@@ -7,7 +7,36 @@
   </div>
   <% if (canIssue) { %><a class="button" href="/app/o/<%= org.id %>/nov"><%= t('app.org.new') %></a><% } %>
 </div>
-<p class="muted"><%= t('app.org.usage', { count: usage.issued }) %></p>
+<%
+  const sm = summary;
+  const monthName = new Intl.DateTimeFormat(lang === 'bg' ? 'bg-BG' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(sm.month + 'T00:00:00Z'));
+  const lastHash = documents.length && documents[0].sha256 ? documents[0].sha256 : null;
+  const shortHash = (h) => h.slice(0, 4) + '…' + h.slice(-4);
+%>
+<section class="sum" aria-labelledby="sum-h">
+  <canvas class="ribbon" aria-hidden="true"></canvas>
+  <h2 id="sum-h" class="sr-only"><%= t('app.org.summary.title') %></h2>
+  <div class="sum-in">
+    <div>
+      <p class="lab"><%= t('app.org.summary.issued', { month: monthName }) %></p>
+      <p class="nominal"><%= money(sm.netCents, 'EUR') %></p>
+      <p class="sum-sub"><%= t('app.org.summary.documents', { count: sm.issued }) %></p>
+    </div>
+    <div>
+      <p class="lab"><%= t('app.org.summary.unpaid') %></p>
+      <p class="fig"><%= money(sm.unpaidCents, 'EUR') %></p>
+      <p class="sum-sub"><%= t('app.org.summary.unpaidCount', { count: sm.unpaidCount }) %><% if (sm.overdueCount > 0) { %> · <span class="late"><%= t('app.org.summary.overdue', { count: sm.overdueCount }) %></span><% } %></p>
+    </div>
+    <div>
+      <p class="lab"><%= t('app.org.summary.vat') %></p>
+      <p class="fig"><%= money(sm.vatCents, 'EUR') %></p>
+    </div>
+  </div>
+<% if (lastHash) { -%>
+  <span class="micro" aria-hidden="true"><%= Array(6).fill((lang === 'bg' ? 'ФАКТУРИСТ' : 'FAKTURIST') + ' EN 16931 ' + lastHash).join(' ') %></span>
+<% } -%>
+  <p class="sum-note muted"><%= t('app.org.summary.eurOnly') %> <%= t('app.org.usage', { count: usage.issued }) %></p>
+</section>
 <% if (usage.overLimit) { %><p class="callout"><%= t('app.org.limit', { limit: usage.limit }) %></p><% } %>
 <h2><%= t('app.org.documents') %></h2>
 <form method="get" class="doc-filter" role="search" aria-label="<%= t('app.org.filter.label') %>">
@@ -36,17 +65,18 @@
 <div class="table-wrap"><table class="stack-table">
   <thead><tr>
     <th scope="col"><%= t('app.org.number') %></th><th scope="col"><%= t('app.org.type') %></th><th scope="col"><%= t('app.org.date') %></th>
-    <th scope="col"><%= t('app.org.buyer') %></th><th scope="col" class="num"><%= t('app.org.total') %></th><th scope="col"><%= t('app.payment.title') %></th>
+    <th scope="col"><%= t('app.org.buyer') %></th><th scope="col" class="num"><%= t('app.org.total') %></th><th scope="col"><%= t('app.payment.title') %></th><th scope="col" class="hs"><%= t('app.org.summary.stamp') %></th>
   </tr></thead>
   <tbody>
   <% documents.forEach((d) => { %>
     <tr>
-      <td data-label="<%= t('app.org.number') %>" class="mono"><a href="/app/o/<%= org.id %>/d/<%= d.id %>"><%= d.number || '—' %></a></td>
+      <td data-label="<%= t('app.org.number') %>" class="serial"><a href="/app/o/<%= org.id %>/d/<%= d.id %>"><%= d.number || '—' %></a></td>
       <td data-label="<%= t('app.org.type') %>"><%= t('app.types.' + d.typeCode) %><% if (d.status !== 'ISSUED') { %> · <%= t('app.statuses.' + d.status) %><% } %></td>
       <td data-label="<%= t('app.org.date') %>" class="mono"><%= d.issueDate.toISOString().slice(0, 10) %></td>
       <td data-label="<%= t('app.org.buyer') %>"><%= d.buyerName %></td>
       <td data-label="<%= t('app.org.total') %>" class="num mono"><%= money(d.payableCents, d.currency) %></td>
       <td data-label="<%= t('app.payment.title') %>"><% if (d.badge) { %><span class="tag<%= d.badge === 'overdue' ? ' tag-pending' : d.badge === 'PAID' ? ' tag-active' : '' %>"><%= d.badge === 'overdue' ? t('app.org.filter.overdue') : t('app.payment.states.' + d.badge) %></span><% } else { %>—<% } %></td>
+      <td data-label="<%= t('app.org.summary.stamp') %>" class="hs"><% if (d.sha256) { %><span class="stamp" title="<%= t('app.org.summary.stampTitle') %>"><%= shortHash(d.sha256) %></span><% } else { %>—<% } %></td>
     </tr>
   <% }) %>
   </tbody>

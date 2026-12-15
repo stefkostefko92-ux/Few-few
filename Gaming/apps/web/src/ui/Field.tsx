@@ -41,7 +41,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} aria-live="polite" className="text-sm text-loss">
+        <p id={errorId} aria-live="polite" className="text-sm text-loss-ink">
           {error}
         </p>
       ) : null}

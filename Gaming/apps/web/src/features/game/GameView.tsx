@@ -123,6 +123,8 @@ export function GameView() {
   // "Play again" bumps the epoch; keying the stage remounts the game view, so
   // useMatch cleanly re-enters the queue for a fresh match.
   const epoch = useMatchStore((s) => s.epoch);
+  // A bound match (playing or just finished) — the buy-in gate is for SEATING only.
+  const seated = useMatchStore((s) => s.matchId !== null);
 
   const gameKey = game?.toUpperCase();
   const meta = GAME_CATALOG.find((g) => g.key === gameKey);
@@ -159,9 +161,11 @@ export function GameView() {
 
   const key = gameKey as GameKey;
 
-  // Gate betting tables: don't seat a player who can't cover the buy-in.
+  // Gate betting tables: don't seat a player who can't cover the buy-in. Only
+  // before a match: after a lost stake the wallet refresh dips under the buy-in
+  // and used to swap the result card („Играй пак“, „Към стаята“) for this screen.
   const buyIn = buyInFor(key);
-  if (buyIn !== undefined && user && Number(user.chips) < buyIn) {
+  if (buyIn !== undefined && user && !seated && Number(user.chips) < buyIn) {
     return <OutOfChips minBuyIn={buyIn} chips={Number(user.chips)} />;
   }
 

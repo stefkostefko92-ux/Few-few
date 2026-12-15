@@ -1,36 +1,21 @@
 import PDFDocument from 'pdfkit';
 import type { ViewHelpers } from '../http/view.js';
 import type { Translator } from '../i18n.js';
-import { firmaSalvata, FIRMA_H, FIRMA_W, pathFirma, type Firma } from '../interventi/firma.js';
-import { inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import { firmaSalvata } from '../interventi/firma.js';
+import { drawFirma, inRighe, INK, MUTED, unaRiga } from '../interventi/pdf-parti.js';
+import { fontsOf } from '../interventi/pdf.js';
 import { improntaLeggibile } from '../interventi/sigillo.js';
-import {
-  altezzaRiga,
-  cornice,
-  FONDO,
-  FONDO_CORNICE,
-  fontsVerbale,
-  intestazione,
-  intestazioneSezione,
-  M,
-  PAGE,
-  PAD,
-  riga,
-  siNo,
-  W,
-} from './pdf-parti.js';
-import type { VerbaleFull } from './service.js';
-import { SEZIONI_VERBALE, valoriVerbale } from './voci.js';
 import { OPZIONI_PDFA } from '../legale/pdfa.js';
+import type { VerbaleFull } from './service.js';
+import { documentiSalvati, DOCUMENTI, PARTI_VERBALE, partiSalvate } from './voci.js';
 
 /**
- * PDF-ът на „Verbale di chiusura cantiere“ — „uguale identico“ на хартиения лист на собственика (5 ноември
- * 2026): две страници A4 в рамка, на всяка логото на фирмата горе в средата. Първата: заглавието,
- * „Indirizzo“ / „N° buono“, „Locale macchina“ и „Vano corsa“. Втората: „Cabina“, „Finiture“, „Verbale
- * positivo SI NO“, подписите над черта (вляво техникът изпълнител, вдясно супервайзърът), „Data:“ долу
- * вляво и „COPIA AZIENDA“ / „COPIA INSTALLATORE“ долу в средата. Дълъг текст прелива на следваща страница
- * („segue“); подписите не се делят. Под рамката, дребно — кога е потвърден и отпечатъкът на подписаното
- * (листът на хартия ги няма; печатът е на портала). Шрифтът — serif като на листа.
+ * PDF-ът на „Verbale di chiusura cantiere“ (30 ноември 2026, наш облик — като „Rapporto di intervento“ и „Buono di
+ * lavoro“): горе логото на фирмата, вдясно заглавието, копието („Copia azienda“ / „Copia installatore“) и денят;
+ * „Cantiere“, частите на уредбата с докъде са предадени и бележката, предадените документи, изходът и резервите,
+ * двата подписа (за изпълняващата фирма и за комитента), под тях — кога е потвърден и отпечатъкът. Обичайният
+ * протокол е една страница; по-дълъг продължава на следваща, долу на всяка — копието и „Pagina n di N“.
+ * PDF/A-2b, DejaVu Sans вграден.
  */
 
 export const COPIE = ['azienda', 'installatore'] as const;
@@ -44,192 +29,200 @@ export interface VerbalePdfOptions {
   copia: Copia;
 }
 
-/** От кой раздел започва втората страница — като на листа. */
-const SECONDA_PAGINA = 'cabina';
-/** Колко място искат „Verbale positivo“, подписите, датата и копието. */
-const CHIUSURA_H = 300;
-const FIRMA_BOX = { width: 180, height: 60 };
+const PAGE = { width: 595.28, height: 841.89 };
+const M = 36;
+const W = PAGE.width - M * 2;
+const FONDO = PAGE.height - M - 14;
+const FS = 9;
+const GRIGIO = '#c4c4c4';
 
 function nuovoDoc(options: VerbalePdfOptions, azienda: string): PDFKit.PDFDocument {
-  const fonts = fontsVerbale(options.fontDir);
+  const fonts = fontsOf(options.fontDir);
   const doc = new PDFDocument({
     // Потвърденият документ е за архива: PDF/A-2b (legale/pdfa.ts).
     ...OPZIONI_PDFA,
     size: 'A4',
-    // Без автоматични страници: всичко се реди на ръка; долното поле е за реда под рамката.
     margins: { top: M, left: M, right: M, bottom: 4 },
+    bufferPages: true,
     info: {
       Title: `${options.t('verbali.titolo')} — ${options.t(`verbali.copia.${options.copia}`)}`,
       Author: azienda,
       Creator: 'Rilievi Impianti — Carbon Stealth VCC',
     },
   });
-  doc.registerFont('Serif', fonts.regular);
-  doc.registerFont('Serif-Bold', fonts.bold);
+  doc.registerFont('Sans', fonts.regular);
+  doc.registerFont('Sans-Bold', fonts.bold);
   // Без шрифт по подразбиране (PDF/A): вграденият — преди всеки текст.
-  doc.font('Serif');
+  doc.font('Sans');
   return doc;
 }
 
-/** Подписът над чертата, името под нея. */
-function firmaSuRiga(
-  doc: PDFKit.PDFDocument,
-  label: string,
-  nome: string | null,
-  firma: Firma | null,
-  x: number,
-  y: number,
-): number {
-  doc
-    .font('Serif')
-    .fontSize(10.5)
-    .fillColor(INK)
-    .text(label, x, y, { width: FIRMA_BOX.width, align: 'center', lineBreak: false });
-  const top = y + 16;
-  if (firma) {
-    const scale = Math.min(FIRMA_BOX.width / FIRMA_W, FIRMA_BOX.height / FIRMA_H);
-    doc
+class Pagina {
+  y = M;
+  constructor(readonly doc: PDFKit.PDFDocument) {}
+
+  spazio(h: number): void {
+    if (this.y + h <= FONDO) return;
+    this.doc.addPage();
+    this.y = M;
+  }
+
+  linea(y: number, colore = GRIGIO, spessore = 0.4, x = M, w = W): void {
+    this.doc
       .save()
-      .translate(x + (FIRMA_BOX.width - FIRMA_W * scale) / 2, top)
-      .scale(scale)
-      .path(pathFirma(firma))
-      .lineWidth(4)
-      .lineCap('round')
-      .lineJoin('round')
-      .strokeColor(INK)
+      .lineWidth(spessore)
+      .strokeColor(colore)
+      .moveTo(x, y)
+      .lineTo(x + w, y)
       .stroke()
       .restore();
   }
-  const linea = top + FIRMA_BOX.height + 4;
-  doc
-    .save()
-    .lineWidth(0.7)
-    .strokeColor(INK)
-    .moveTo(x, linea)
-    .lineTo(x + FIRMA_BOX.width, linea)
-    .stroke()
-    .restore();
-  if (nome) {
-    doc.font('Serif').fontSize(8.5).fillColor(INK);
-    doc.text(unaRiga(doc, nome, FIRMA_BOX.width), x, linea + 3, {
-      width: FIRMA_BOX.width,
-      align: 'center',
-      lineBreak: false,
-    });
+
+  titolo(testo: string, minimo: number): void {
+    this.spazio(minimo);
+    this.y += 8;
+    this.doc
+      .font('Sans-Bold')
+      .fontSize(FS)
+      .fillColor(INK)
+      .text(testo.toUpperCase(), M, this.y, { width: W, characterSpacing: 0.6, lineBreak: false });
+    this.y += FS + 3;
+    this.linea(this.y, INK, 0.5);
+    this.y += 5;
   }
-  return linea + 14;
+
+  /** „Надпис — стойност“ на целия ред; стойността в най-много `righe` реда. */
+  voce(etichetta: string, valore: string | null, eW: number, righe = 1): void {
+    const { doc } = this;
+    doc.font('Sans-Bold').fontSize(FS);
+    const testo =
+      righe === 1
+        ? unaRiga(doc, valore || '—', W - eW)
+        : inRighe(doc, valore || '—', W - eW, righe);
+    const h = Math.max(doc.heightOfString(testo, { width: W - eW }), FS + 2) + 3;
+    this.spazio(h);
+    doc
+      .font('Sans')
+      .fillColor(MUTED)
+      .text(unaRiga(doc, etichetta, eW - 6), M, this.y, { lineBreak: false });
+    doc
+      .font('Sans-Bold')
+      .fillColor(INK)
+      .text(testo, M + eW, this.y, { width: W - eW });
+    this.y += h;
+  }
 }
 
 function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfOptions): void {
   const { t, fmt } = options;
-  // Всяка страница: рамката и логото горе.
-  const pagina = (nuova: boolean): number => {
-    if (nuova) doc.addPage();
-    cornice(doc);
-    return intestazione(doc, options.logo, row.azienda.name) + 18;
-  };
-  let y = pagina(false);
+  const p = new Pagina(doc);
 
+  // Горе: логото (без лого — името на фирмата) вляво; заглавието, копието и денят вдясно.
+  if (options.logo) doc.image(options.logo, M, M, { fit: [170, 44] });
+  else
+    doc
+      .font('Sans-Bold')
+      .fontSize(13)
+      .fillColor(INK)
+      .text(unaRiga(doc, row.azienda.name, 220), M, M + 4, { lineBreak: false });
+  const destra = { width: 260, align: 'right' } as const;
+  const xd = M + W - 260;
+  doc.font('Sans-Bold').fontSize(14).fillColor(INK).text(t('verbali.titolo'), xd, M, destra);
   doc
-    .font('Serif-Bold')
-    .fontSize(14)
-    .fillColor(INK)
-    .text(t('verbali.titolo'), M, y, { width: W, align: 'center', lineBreak: false });
-  y += 30;
-
-  // „Indirizzo“ — ред през цялата ширина; под него адресът вляво и „N° buono“ вдясно.
-  const meta = W / 2;
-  const testa = 15;
-  const corpo = 32;
-  doc.lineWidth(0.7).strokeColor(INK);
-  doc.rect(M, y, W, testa + corpo).stroke();
-  doc
-    .moveTo(M, y + testa)
-    .lineTo(M + W, y + testa)
-    .stroke();
-  doc
-    .moveTo(M + meta, y + testa)
-    .lineTo(M + meta, y + testa + corpo)
-    .stroke();
-  doc
-    .font('Serif')
+    .font('Sans-Bold')
     .fontSize(10)
-    .fillColor(INK)
-    .text(t('verbali.campo.indirizzo'), M + PAD, y + 2.5, { lineBreak: false });
-  doc.text(t('verbali.campo.buono'), M + meta + PAD, y + testa + 2.5, { lineBreak: false });
-  doc.font('Serif-Bold').fontSize(10);
-  doc.text(inRighe(doc, row.indirizzo ?? '', meta - PAD * 2, 2), M + PAD, y + testa + 4, {
-    width: meta - PAD * 2,
-  });
-  doc.text(unaRiga(doc, row.buono ?? '', meta - PAD * 2), M + meta + PAD, y + testa + 16, {
-    lineBreak: false,
-  });
-  y += testa + corpo + 22;
+    .text(t(`verbali.copia.${options.copia}`), xd, doc.y + 2, destra);
+  doc
+    .font('Sans')
+    .fontSize(9)
+    .fillColor(MUTED)
+    .text(fmt.day(row.data), xd, doc.y + 1, destra);
+  p.y = Math.max(M + 48, doc.y + 6);
+  p.linea(p.y, INK, 1.4);
+  p.y += 4;
 
-  const voci = valoriVerbale(row.voci);
-  for (const sezione of SEZIONI_VERBALE) {
-    const titolo = t(`verbali.sezione.${sezione.key}`);
-    const prima = altezzaRiga(doc, t, sezione.voci[0]!, voci[sezione.voci[0]!.key]?.t ?? '');
-    // „Cabina“ започва втората страница (като на листа); заглавие не остава само в края на страницата.
-    if (sezione.key === SECONDA_PAGINA || y + 17 + prima > FONDO) y = pagina(true);
-    y = intestazioneSezione(doc, titolo, y);
-    for (const voce of sezione.voci) {
-      const h = altezzaRiga(doc, t, voce, voci[voce.key]?.t ?? '');
-      if (y + h > FONDO) {
-        y = pagina(true);
-        y = intestazioneSezione(doc, `${titolo} (${t('verbali.segue')})`, y);
-      }
-      riga(doc, t, voce, voci, y, h);
-      y += h;
+  const c = (k: string) => t(`verbali.campo.${k}`);
+  p.titolo(t('verbali.sezione.cantiere'), 60);
+  const eC = 140;
+  p.voce(c('indirizzo'), row.indirizzo, eC, 2);
+  p.voce(c('buono'), row.buono, eC);
+
+  // Частите: таблица „Parte — Stato — Note“.
+  const cols = { parte: W * 0.39, stato: W * 0.2, nota: W * 0.41 };
+  const intestazione = () => {
+    doc
+      .font('Sans')
+      .fontSize(FS - 1)
+      .fillColor(MUTED);
+    doc.text(t('verbali.colonna.parte'), M, p.y, { width: cols.parte - 6, lineBreak: false });
+    doc.text(t('verbali.colonna.stato'), M + cols.parte, p.y, {
+      width: cols.stato - 6,
+      lineBreak: false,
+    });
+    doc.text(t('verbali.colonna.nota'), M + cols.parte + cols.stato, p.y, {
+      width: cols.nota,
+      lineBreak: false,
+    });
+    p.y += FS + 2;
+    p.linea(p.y, INK, 0.5);
+    p.y += 1;
+  };
+  p.titolo(t('verbali.sezione.parti'), 80);
+  intestazione();
+  const parti = partiSalvate(row.parti);
+  for (const key of PARTI_VERBALE) {
+    const v = parti[key];
+    doc.font('Sans').fontSize(FS);
+    const nota = v?.n ? inRighe(doc, v.n, cols.nota - 4, 3) : '';
+    const h = Math.max(FS + 8, nota ? doc.heightOfString(nota, { width: cols.nota - 4 }) + 8 : 0);
+    if (p.y + h > FONDO) {
+      doc.addPage();
+      p.y = M;
+      intestazione();
     }
-    y += 26;
+    doc.font('Sans').fontSize(FS).fillColor(INK);
+    doc.text(unaRiga(doc, t(`verbali.parte.${key}`), cols.parte - 6), M, p.y + 4, {
+      lineBreak: false,
+    });
+    doc.font('Sans-Bold').text(v?.s ? t(`verbali.stato.${v.s}`) : '—', M + cols.parte, p.y + 4, {
+      width: cols.stato - 6,
+      lineBreak: false,
+    });
+    if (nota)
+      doc.font('Sans').text(nota, M + cols.parte + cols.stato, p.y + 4, { width: cols.nota - 4 });
+    p.y += h;
+    p.linea(p.y);
   }
 
-  // „Verbale positivo SI NO“, подписите, датата и копието — заедно, на една страница.
-  if (y + CHIUSURA_H > FONDO) y = pagina(true);
-  y += 12;
-  doc.font('Serif-Bold').fontSize(12).fillColor(INK);
-  const positivo = t('verbali.positivo');
-  const larghezza = doc.widthOfString(positivo) + 40 + 2 * 62;
-  const x0 = M + (W - larghezza) / 2;
-  doc.text(positivo, x0, y, { lineBreak: false });
-  siNo(
-    doc,
-    { si: t('verbali.carta.siPositivo'), no: t('verbali.carta.noPositivo') },
-    x0 + doc.widthOfString(positivo) + 40,
-    y,
-    row.positivo === null ? null : row.positivo ? 'si' : 'no',
-    62,
-    12,
-    'Serif-Bold',
-  );
-  y += 40;
+  // Документите: „Documento — Sì / No / Non previsto“.
+  p.titolo(t('verbali.sezione.documenti'), 60);
+  const documenti = documentiSalvati(row.documenti);
+  const eD = W * 0.5;
+  for (const key of DOCUMENTI) {
+    const r = documenti[key];
+    p.voce(t(`verbali.documento.${key}`), r ? t(`verbali.risposta.${r}`) : null, eD);
+  }
+
+  p.titolo(t('verbali.sezione.esito'), 50);
+  const eE = 160;
+  p.voce(c('esito'), row.esito ? t(`verbali.esito.${row.esito}`) : null, eE);
+  p.voce(c('riserve'), row.riserve, eE, 8);
+
+  // Подписите — заедно, на една страница: за фирмата вляво, за комитента вдясно.
+  p.spazio(100);
+  p.y += 12;
+  const firmaW = (W - 30) / 2;
   const firme = [
     [t('verbali.firma.tecnico'), row.firmaTecnicoNome, firmaSalvata(row.firmaTecnico)],
     [t('verbali.firma.supervisore'), row.firmaSupervisoreNome, firmaSalvata(row.firmaSupervisore)],
   ] as const;
+  let end = p.y;
   firme.forEach(([label, nome, firma], i) => {
-    firmaSuRiga(doc, label, nome, firma, i === 0 ? M + 6 : M + W - FIRMA_BOX.width - 6, y);
+    end = Math.max(end, drawFirma(doc, label, nome, firma, M + i * (firmaW + 30), p.y, firmaW));
   });
+  p.y = end + 8;
 
-  // „Data:“ долу вляво и копието долу в средата — като на листа.
-  doc
-    .font('Serif')
-    .fontSize(10.5)
-    .fillColor(INK)
-    .text(`${t('verbali.campo.data')}: ${fmt.day(row.data)}`, M + 6, FONDO - 62, {
-      lineBreak: false,
-    });
-  doc
-    .font('Serif-Bold')
-    .fontSize(11)
-    .text(t(`verbali.copia.${options.copia}`), M, FONDO - 24, {
-      width: W,
-      align: 'center',
-      lineBreak: false,
-    });
-
-  // Под рамката: кога е потвърден и отпечатъкът — по тях се сверява подписаното.
+  // Кога е потвърден и отпечатъкът — по тях се сверява подписаното.
   if (row.confermatoAt) {
     const sotto = [
       t('verbali.confermato', {
@@ -237,14 +230,26 @@ function disegna(doc: PDFKit.PDFDocument, row: VerbaleFull, options: VerbalePdfO
         name: row.confermatoBy?.name ?? '—',
       }),
       row.impronta ? t('verbali.sigillo.pdf', { impronta: improntaLeggibile(row.impronta) }) : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    doc.font('Serif').fontSize(5.5).fillColor(MUTED);
-    doc.text(inRighe(doc, sotto, PAGE.width - 56, 2), 28, FONDO_CORNICE + 4, {
-      width: PAGE.width - 56,
-      align: 'center',
-    });
+    ].filter(Boolean);
+    doc.font('Sans').fontSize(6.5).fillColor(MUTED);
+    for (const riga of sotto) {
+      p.spazio(9);
+      doc.text(unaRiga(doc, riga, W), M, p.y, { width: W, align: 'center', lineBreak: false });
+      p.y += 9;
+    }
+  }
+
+  // Долу на всяка страница: копието и номерът на страницата.
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i += 1) {
+    doc.switchToPage(i);
+    doc.font('Sans').fontSize(6.5).fillColor(MUTED);
+    doc.text(
+      `${t(`verbali.copia.${options.copia}`)} · ${t('verbali.pagina', { n: i + 1, tot: range.count })}`,
+      M,
+      PAGE.height - M - 4,
+      { width: W, align: 'right', lineBreak: false },
+    );
   }
 }
 

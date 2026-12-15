@@ -80,15 +80,11 @@ main {
   border-radius: 14px;
   padding: 16px;
 }
-.steps svg {
+.steps .ico {
   flex: none;
   width: 24px;
   height: 24px;
-  fill: none;
-  stroke: var(--accent-2);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  background-color: var(--accent-2);
 }
 /* the pin tip: highlighted while the icon isn't pinned, ticked once it is (welcome.js) */
 .steps li {
@@ -247,3 +243,17 @@ kbd {
   .card, .steps li, .opt, kbd, .btn.ghost { border-color: var(--text); }
   .opt input:not(:checked) { border-color: var(--text); }
 }
+
+/* Иконите са PNG маски (icons/ui/*.png ← tools/ui_icons.mjs), не инлайн SVG: цветът идва от background-color и следва темата */
+.ico {
+  display: inline-block; flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+}
+.ic-alert-w18 { -webkit-mask-image: url(../icons/ui/alert-w18.png); mask-image: url(../icons/ui/alert-w18.png); }
+.ic-check { -webkit-mask-image: url(../icons/ui/check.png); mask-image: url(../icons/ui/check.png); }
+.ic-puzzle { -webkit-mask-image: url(../icons/ui/puzzle.png); mask-image: url(../icons/ui/puzzle.png); }
+.ic-shield-check { -webkit-mask-image: url(../icons/ui/shield-check.png); mask-image: url(../icons/ui/shield-check.png); }
+@media (forced-colors: active) { .ico { forced-color-adjust: none; background-color: currentColor !important; } }

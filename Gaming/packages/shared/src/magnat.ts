@@ -140,6 +140,12 @@ export const CHEST: Card[] = [
   { text: "Училищна такса — плащаш 50", effect: { kind: "money", amount: -50 } },
 ];
 
+/** Предложения за сделка в един ход. Отказът връща хода на предложилия, а
+ *  предложението е безплатно — без таван губещият можеше да пращa сделки до
+ *  безкрай (масата не стига до тавана на ходовете, другият играч е тормозен,
+ *  а два неотговорени прозореца му дават пропуски и бот на мястото). */
+export const MAGNAT_TRADE_OFFERS_PER_TURN = 3;
+
 export interface MagnatState {
   seats: number;
   turn: number;
@@ -176,6 +182,9 @@ export interface MagnatState {
     want: TradeBundle; // to → from
     resumeTurn: number;
   } | null;
+  /** Колко сделки е предложил играчът на ход в този ход (таван MAGNAT_TRADE_OFFERS_PER_TURN).
+   *  Липсва в стари снимки = 0. */
+  tradeOffers?: number;
   /** Неплатени задължения (по ред): длъжникът сам избира какво да продаде или
    *  ипотекира във фаза „DEBT“, после плаща. Липсва в стари снимки. */
   debts?: MagnatDebt[];

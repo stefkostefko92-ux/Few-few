@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { reclaimSpec, assertSafePath } from '../src/reclaim.js';
+import os from 'node:os';
+import { reclaimSpec, assertSafePath, siteBackups, pickSiteBackups } from '../src/reclaim.js';
 
 // ── Затвореният списък от пътища ─────────────────────────────────────────────
-test('чистене: позволените пътища са ТОЧНО три шаблона', () => {
+test('чистене: позволените пътища са ТОЧНО четири шаблона', () => {
+  assert.equal(assertSafePath('/root/cs-backup-20261130-071002'), '/root/cs-backup-20261130-071002');
   assert.equal(assertSafePath('/opt/vps-dashboard.bak-20260802-153000'), '/opt/vps-dashboard.bak-20260802-153000');
   assert.equal(assertSafePath('/opt/few-few/releases/20260801-030000'), '/opt/few-few/releases/20260801-030000');
   assert.equal(assertSafePath('/root/Few-few.zip'), '/root/Few-few.zip');
@@ -260,4 +262,49 @@ test('чистене: snap — само изключените ревизии, �
 test('чистене: прегледите на бекъпи — само файлове в restore/', () => {
   const s = reclaimSpec('restore-previews', { paths: ['/var/lib/vps-dashboard/restore/medqr.db', '/var/lib/vps-dashboard/audit.jsonl', '/var/lib/vps-dashboard/restore/../config'] });
   assert.deepEqual(s.args, ['-f', '--', '/var/lib/vps-dashboard/restore/medqr.db']);
+});
+
+// ── Бекъпите на carbonstealth.eu (v1.22) ─────────────────────────────────────
+// deploy-all.sh прави /root/cs-backup-<дата> преди всяко качване (webroot +
+// nginx) и нищо не ги чистеше; с бутона в „Деплой" те растат с всеки клик. Носят
+// и api/logs (заявките от формите — лични данни), значи старите копия не бива да
+// се трупат. Най-новият се ПАЗИ — той е връщането назад след последното качване.
+test('бекъпи на сайта: пази НАЙ-НОВИЯ, по датата в името', () => {
+  const names = ['cs-backup-20261101-010101', 'cs-backup-20261130-071002', 'cs-backup-20261115-120000'];
+  assert.deepEqual(pickSiteBackups(names), ['cs-backup-20261101-010101', 'cs-backup-20261115-120000']);
+  assert.deepEqual(pickSiteBackups(['cs-backup-20261130-071002']), [], 'единственият бекъп се предложи за триене');
+  assert.deepEqual(pickSiteBackups([]), []);
+});
+
+test('бекъпи на сайта: само папки с точното име — не файл, не символна връзка, не друго име', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-sitebak-'));
+  for (const d of ['cs-backup-20261101-010101', 'cs-backup-20261115-120000', 'cs-backup-20261130-071002', 'cs-deploy', 'cs-site-deploy', 'cs-backup-2026']) {
+    fs.mkdirSync(path.join(root, d));
+    fs.writeFileSync(path.join(root, d, 'webroot.tar.gz'), Buffer.alloc(4096, 1));
+  }
+  fs.writeFileSync(path.join(root, 'cs-backup-20261120-000000'), 'файл, не папка');
+  const victim = fs.mkdtempSync(path.join(os.tmpdir(), 'csd-victim-'));
+  fs.symlinkSync(victim, path.join(root, 'cs-backup-20261125-000000'));
+  const item = await siteBackups(root);
+  assert.equal(item.id, 'site-backups');
+  assert.deepEqual(item.paths, [path.join(root, 'cs-backup-20261101-010101'), path.join(root, 'cs-backup-20261115-120000')]);
+  assert.equal(item.count, 2);
+  assert.ok(item.bytes >= 8192, String(item.bytes));
+  fs.rmSync(path.join(root, 'cs-backup-20261101-010101'), { recursive: true });
+  fs.rmSync(path.join(root, 'cs-backup-20261115-120000'), { recursive: true });
+  assert.equal(await siteBackups(root), null, 'с един бекъп категорията трябва да мълчи');
+  assert.equal(await siteBackups(path.join(root, 'няма-такава')), null);
+});
+
+test('бекъпи на сайта: rm стига само до /root/cs-backup-<дата>, цитирано', () => {
+  for (const bad of ['/root/cs-backup-20261101-010101/../.ssh', '/root/cs-backups-20261101-010101', '/root/cs-backup-2026', '/root/cs-backup-20261101-010101/webroot.tar.gz', '/root/x/cs-backup-20261101-010101']) {
+    assert.throws(() => assertSafePath(bad), `трябва да откаже: ${bad}`);
+  }
+  const spec = reclaimSpec('site-backups', { paths: ['/root/cs-backup-20261101-010101', '/root/cs-backup-20261115-120000'] });
+  assert.match(spec.title, /бекъпи на сайта/);
+  assert.match(spec.shell, /rm -rf "\/root\/cs-backup-20261101-010101" "\/root\/cs-backup-20261115-120000"/);
+  assert.equal(spec.exclusive, 'system', 'трие, докато deploy-all.sh пише нов бекъп');
+  execFileSync('bash', ['-n', '-c', spec.shell]);
+  assert.throws(() => reclaimSpec('site-backups', { paths: ['/root/.ssh'] }), /не е в позволените/);
+  assert.throws(() => reclaimSpec('site-backups', { paths: [] }), /Няма какво/);
 });

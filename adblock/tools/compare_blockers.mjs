@@ -23,6 +23,9 @@ for (let i = 0; i < process.argv.length; i++) {
   if (process.argv[i] === "--ext") { const [n, p] = process.argv[i + 1].split("="); exts.push([n, p]); }
 }
 const ROUNDS = Number((process.argv.find((a) => a.startsWith("--rounds=")) || "--rounds=1").split("=")[1]);
+// Supreme AdBlock's protection level for the run (6.2.1): --mode strict|standard|basic (default: the default, Standard).
+// Set through the Settings page's own message, as a user would; the other blockers keep their defaults.
+const MODE = (process.argv.find((a) => a.startsWith("--mode=")) || "").split("=")[1] || "";
 // Seconds each blocker gets to set itself up (download/compile its lists) before testing.
 const SETTLE = Number((process.argv.find((a) => a.startsWith("--settle=")) || "--settle=60").split("=")[1]);
 
@@ -43,6 +46,14 @@ async function run(name, ext) {
   const out = { name };
   try {
     if (ext) { await new Promise((r) => setTimeout(r, 9000)); await confirmOnboarding(ctx); await new Promise((r) => setTimeout(r, Math.max(0, SETTLE - 9) * 1000)); }
+    if (MODE && ext === ROOT) {
+      const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker"));
+      const op = await ctx.newPage();
+      await op.goto(`chrome-extension://${new URL(sw.url()).host}/options/options.html`);
+      const r = await op.evaluate((m) => chrome.runtime.sendMessage({ type: "setMode", mode: m }), MODE);
+      if (!r || !r.ok) throw new Error("setMode " + MODE + " refused");
+      await op.close();
+    }
     const p = await ctx.newPage();
     await p.goto("https://adblock.turtlecute.org/", { waitUntil: "load", timeout: 60000 });
     await p.waitForTimeout(30000);
@@ -62,7 +73,7 @@ async function run(name, ext) {
   return out;
 }
 
-console.log(`date ${new Date().toISOString().slice(0, 10)} · headless Chromium · default settings · ${SETTLE} s setup · rounds ${ROUNDS}`);
+console.log(`date ${new Date().toISOString().slice(0, 10)} · headless Chromium · ${MODE ? "Supreme AdBlock at " + MODE + ", others default" : "default settings"} · ${SETTLE} s setup · rounds ${ROUNDS}`);
 for (const [name, ext] of exts) {
   for (let r = 0; r < ROUNDS; r++) {
     const o = await run(name, ext);

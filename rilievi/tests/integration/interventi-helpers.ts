@@ -1,4 +1,4 @@
-// Shared by the integration tests of the intervention sheets: a filled draft, the two signatures, and the
+// Shared by the integration tests of the intervention reports: a filled draft, the two signatures, and the
 // signing page sent back exactly as it was shown (its version and the fingerprint of its content).
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
@@ -10,17 +10,25 @@ export const SEAL_KEY = () => Buffer.from(process.env.INTERVENTI_SEAL_KEY!, 'hex
 
 export const FORM = {
   data: '2026-10-30',
-  turno: 'MATTINA',
+  oraArrivo: '08:30',
+  oraFine: '10:15',
   indirizzo: 'Via Roma 12',
   citta: 'Milano',
   tecnici: 'Mario Rossi',
   matricola: 'MI 4521',
-  'v-05': 'si',
-  'q-05': '2',
-  'v-84': 'si',
-  'q-84': 'piano 3',
-  'c-84': ['P'],
-  altro: 'Sostituito pulsante di piano.',
+  numeroImpianto: '0042',
+  motivo: 'guasto',
+  segnalazione: 'La porta al piano 3 non chiude.',
+  trovato: 'fermo',
+  'l-0-parte': 'portePiano',
+  'l-0-azione': 'regolazione',
+  'l-0-descrizione': 'Serratura del piano 3',
+  'l-1-parte': 'bottoniere',
+  'l-1-azione': 'sostituzione',
+  'l-1-descrizione': 'Pulsante di piano',
+  'l-1-quantita': '1',
+  esito: 'servizio',
+  note: 'Consigliata la sostituzione dei pattini.',
   prove: 'si',
   oreTecnico: '1,5',
   oreTotali: '3',

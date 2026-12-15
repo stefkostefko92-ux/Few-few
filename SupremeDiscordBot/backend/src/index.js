@@ -14,6 +14,7 @@ import connectPgSimple from "connect-pg-simple";
 import rateLimit from "express-rate-limit";
 import { redisStore } from "./lib/rateLimitStore.js";
 import { redactSecretParams } from "./lib/redactUrl.js";
+import { envProblems } from "./lib/envGuard.js";
 
 // ─── Startup validation ───────────────────────────────────────────────────────
 const REQUIRED_ENV = ["DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URI", "MAIN_OWNER_ID", "API_SECRET", "FRONTEND_URL"];
@@ -56,6 +57,14 @@ if (process.env.GEMINI_API_KEY && String(process.env.AI_REPLY_TRAINING_ATTESTED 
 const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
 if (missing.length) {
   console.error(`❌ Missing required environment variables: ${missing.join(", ")}`);
+  process.exit(1);
+}
+// Примерни тайни от .env.example → отказ при старт (lib/envGuard.js). Преди сървърът
+// тръгваше „здрав“ с тях, а примерният API_SECRET отваряше вътрешните маршрути.
+const envCheck = envProblems(process.env);
+for (const w of envCheck.warn) console.warn(`⚠️  ${w}`);
+if (envCheck.fatal.length) {
+  console.error(`❌ Refusing to start with placeholder/invalid configuration: ${envCheck.fatal.join("; ")}`);
   process.exit(1);
 }
 
@@ -120,6 +129,9 @@ import statusRouter from "./routes/status.js";
 import publicApiRouter, { apiKeyManagementRouter } from "./routes/publicApi.js";
 import archiveRouter from "./routes/archive.js";
 import supportRouter from "./routes/support.js";
+import backupsRouter from "./routes/backups.js";
+import botBackupsRouter from "./routes/bot_backups.js";
+import botSetupRouter from "./routes/bot_setup.js";
 import v1Router from "./routes/v1.js";
 import gdprRouter from "./routes/gdpr.js";
 import kbRouter from "./routes/kb.js";
@@ -134,7 +146,7 @@ import botHoneypotRouter from "./routes/bot_honeypot.js";     // v52 — кап�
 import "./services/scheduler.js"; // Start background jobs
 import { prisma } from "./lib/prisma.js";
 import { csrfOriginGuard } from "./middleware/csrfOrigin.js";
-import { ipKeyGenerator } from "./lib/ipKey.js";
+import { ipKeyGenerator, ipLimiterOptions } from "./lib/ipKey.js";
 import { sessionCookieName, sessionCookieOptions, clearLegacySessionCookie } from "./lib/sessionCookie.js";
 
 const app = express();
@@ -227,6 +239,7 @@ app.use(
 // Global limiter: 200 req/min per IP for all API routes
 const globalLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 200,
   store: redisStore("rl:global"),
@@ -262,6 +275,7 @@ const globalLimiter = rateLimit({
 // NAT) заключваха входа за 15 минути (Кодаджията, 10.10.2026).
 const authLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
   store: redisStore("rl:auth"),
@@ -273,6 +287,7 @@ const authLimiter = rateLimit({
 // Strict limiter for bot-internal endpoints (should only be called by 1 bot process)
 const botLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 600, // 10/s — generous for message logging
   store: redisStore("rl:bot"),
@@ -288,6 +303,7 @@ const botLimiter = rateLimit({
 // пази ресурса: познат линк, пуснат в цикъл, е безплатен товар върху базата.
 const archiveLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 60,
   store: redisStore("rl:archive"),
@@ -300,6 +316,7 @@ const archiveLimiter = rateLimit({
 // Евтино е (стойността е в паметта), но анонимен адрес без таван е покана за цикъл.
 const supportLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 60 * 1000,
   max: 60,
   store: redisStore("rl:support"),
@@ -312,6 +329,7 @@ const supportLimiter = rateLimit({
 // гарда срещу налучкване по потребител в routes/mfa.js.
 const mfaLimiter = rateLimit({
   keyGenerator: ipKeyGenerator, // IPv6 по /56 (lib/ipKey.js)
+  validate: ipLimiterOptions.validate, // v8 не разпознава нашия /56 помощник
   windowMs: 15 * 60 * 1000,
   max: 30,
   store: redisStore("rl:mfa"),
@@ -392,6 +410,9 @@ app.use("/support", supportLimiter, supportRouter); // v56 Публично пр
 app.use("/api/canned", cannedRouter);        // v29 табло за готовите отговори (одит 09.08.2026)
 app.use("/api/v1", v1Router);                 // v2.1 Public API (bearer-authed)
 app.use("/api/gdpr", gdprRouter);             // GDPR Articles 15, 17, 20 + DSA abuse reports
+app.use("/api/backups", backupsRouter);       // v57 резервни копия на сървъра (docs/BACKUP_SPEC.md)
+app.use("/api/bot", botBackupsRouter);        // v57 резервни копия — страната на бота (bot secret)
+app.use("/api/bot", botSetupRouter);          // /setup wizard → чернова на тикет панел (bot secret)
 
 // ── webhooksRouter е ПОСЛЕДЕН, и това е СЪЩЕСТВЕНО ──────────────────────────
 // Той се монтира на ГОЛ "/api" (маршрутите му са с форма /api/:serverId/webhooks,

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { prisma } from "@aso/db";
-import { checkoutSchema, VIP_PERKS, type VipTier, effectiveVipTier } from "@aso/shared";
+import { CHECKOUT_CONSENT_VERSION, checkoutSchema, VIP_PERKS, type VipTier, effectiveVipTier } from "@aso/shared";
 import { asyncHandler, badRequest, conflict, unauthorized, HttpError } from "../http.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { listActiveProducts, toProductView, vipTierForSku } from "../economy/catalog.js";
-import { getStripe, stripeEnabled } from "../economy/stripe.js";
+import { getStripe, stripeEnabled, stripeKeyConfigured } from "../economy/stripe.js";
 import { env } from "../env.js";
 import { webUrl } from "../webUrl.js";
 import { assertNotSelfExcluded } from "../account/responsible.js";
@@ -105,6 +105,16 @@ shopRouter.post(
     const stripe = getStripe();
     const isSubscription = product.kind === "VIP_SUB";
     const consent = consentText(user.locale, isSubscription);
+    // Един 30-секунден прозорец за ключа за идемпотентност И за момента на
+    // съгласието: повторна заявка в прозореца (двоен клик, повтор на SDK-то) трябва
+    // да носи СЪЩИТЕ параметри — иначе Stripe отказва повторения ключ (→ 500).
+    const bucket = Math.floor(Date.now() / 30_000);
+    const consentProof = {
+      consentAt: new Date(bucket * 30_000).toISOString(),
+      consentVersion: CHECKOUT_CONSENT_VERSION,
+      consentLocale: user.locale ?? "bg",
+      consentKind: isSubscription ? "subscription" : "immediate",
+    };
 
     // Reuse one Stripe customer per user (no duplicate cus_… on guest checkout;
     // also lets the billing portal resolve the subscription reliably).
@@ -136,9 +146,11 @@ shopRouter.post(
           gems: String(row.gems ?? 0),
           chips: String(row.chips ?? 0),
           cosmeticId: row.cosmeticId ?? "",
+          // Доказателство за изричното съгласие (отметката в приложението).
+          ...consentProof,
         },
         ...(isSubscription
-          ? { subscription_data: { metadata: { userId, sku, vipTier: vipTier ?? "" } } }
+          ? { subscription_data: { metadata: { userId, sku, vipTier: vipTier ?? "", ...consentProof } } }
           : {}),
         // CRD art. 16: show the immediate-supply / withdrawal-right notice above
         // the pay button on every session (`submit`, no Dashboard config needed).
@@ -187,7 +199,7 @@ shopRouter.post(
       // the key: an admin price edit inside the bucket must not replay the old
       // session (Stripe rejects a reused key with different parameters).
       {
-        idempotencyKey: `checkout:${userId}:${sku}:${row.priceCents}:${Math.floor(Date.now() / 30_000)}`,
+        idempotencyKey: `checkout:${userId}:${sku}:${row.priceCents}:${bucket}`,
       },
     );
 
@@ -203,7 +215,9 @@ shopRouter.post(
 shopRouter.post(
   "/portal",
   asyncHandler(async (req, res) => {
-    if (!stripeEnabled()) throw serviceUnavailable();
+    // Само ключът: отказът от абонамента трябва да е достъпен и докато магазинът
+    // е затворен (напр. липсва webhook тайната).
+    if (!stripeKeyConfigured()) throw serviceUnavailable();
     const userId = req.user!.sub;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw unauthorized();

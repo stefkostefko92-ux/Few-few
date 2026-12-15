@@ -13,7 +13,8 @@
     "menu": "Menu",
     "responsible": "Responsible play",
     "account": "Account",
-    "levelProgress": "Level {{level}} · {{into}}/{{needed}} XP"
+    "levelProgress": "Level {{level}} · {{into}}/{{needed}} XP",
+    "cosmetics": "Looks"
   },
   "friends": {
     "title": "Friends",
@@ -31,7 +32,9 @@
     "online": "Online",
     "offline": "Offline",
     "invite": "Invite",
-    "remove": "Remove"
+    "remove": "Remove",
+    "inviteGame": "Game to invite {{name}} to",
+    "invited": "Invited ✓"
   },
   "notif": {
     "title": "Notifications",
@@ -40,7 +43,8 @@
     "friendAccepted": "Friend request accepted",
     "system": "System notice",
     "achievement": "Achievement unlocked 🏆",
-    "paymentFailed": "A payment didn't go through — check your payment method in the shop"
+    "paymentFailed": "A payment didn't go through — check your payment method in the shop",
+    "titleUnread": "Notifications: {{count}} unread"
   },
   "invite": {
     "received": "{{name}} invited you to {{game}}",
@@ -317,7 +321,9 @@
         "validation_error": "Check the fields.",
         "rate_limited": "Too many attempts — wait a little."
       }
-    }
+    },
+    "order_pending": "Awaiting payment",
+    "order_failed": "Failed"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -372,7 +378,10 @@
     "deleteBody": "This anonymizes your personal data and ends access. Virtual chips, gems, and cosmetics are lost permanently. Are you sure?",
     "cancel": "Cancel",
     "confirmDelete": "Yes, delete",
-    "achievements": "Achievements"
+    "achievements": "Achievements",
+    "deleteFailed": "Your account wasn't deleted. Try again or contact us.",
+    "logoutAll": "Sign out of all devices",
+    "logoutAllHint": "Lost a phone or signed in on someone else's computer? This ends every session, including this one."
   },
   "cookie": {
     "text": "We use only strictly necessary cookies for sign-in.",
@@ -605,7 +614,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "cookies": "Cookies",
-    "responsible": "Responsible gaming"
+    "responsible": "Responsible gaming",
+    "accessibility": "Accessibility"
   },
   "cosmetics": {
     "title": "Customize",
@@ -624,9 +634,94 @@
       "CARDBACK": "Card back",
       "BOARD": "Board",
       "CUE": "Cue cloth",
-      "ESTATE": "Board felt"
+      "ESTATE": "Board felt",
+      "FRAME": "Avatar frame",
+      "WINFX": "Victory burst"
     },
-    "buyGems": "Buy gems"
+    "buyGems": "Buy gems",
+    "buyLabel": "Buy “{{name}}” for {{price}} gems",
+    "boughtNotEquipped": "Bought, but it wasn't equipped — equip it manually.",
+    "profile": "Profile",
+    "shopTitle": "Looks for gems",
+    "shopHint": "An avatar frame everyone at the table sees, a victory burst and looks for every game. None of them gives an in-game advantage.",
+    "typeHint": {
+      "FRAME": "Shown around your initial — in the top bar, at the table to your opponents and on the leaderboard.",
+      "WINFX": "The colours of the confetti when you win."
+    },
+    "names": {
+      "FELT": {
+        "sapphire": "Sapphire felt",
+        "bordeaux": "Bordeaux felt",
+        "midnight": "Midnight felt",
+        "emerald": "Emerald felt",
+        "graphite": "Graphite felt",
+        "amethyst": "Amethyst felt",
+        "teal-abyss": "Teal abyss",
+        "royal": "Royal purple",
+        "crimson-gold": "Crimson and gold",
+        "cosmos": "Cosmic felt"
+      },
+      "CARDBACK": {
+        "ruby": "Ruby back",
+        "sapphire": "Sapphire back",
+        "malachite": "Malachite back",
+        "obsidian": "Obsidian back",
+        "ivory": "Ivory",
+        "brocade": "Brocade back",
+        "peacock": "Peacock back",
+        "nebula": "Nebula back",
+        "carbon": "Carbon back",
+        "aurum": "Aurum back"
+      },
+      "BOARD": {
+        "marble": "Marble board",
+        "walnut": "Walnut board",
+        "ocean": "Ocean board",
+        "onyx": "Onyx board",
+        "rose-gold": "Rose gold",
+        "cobalt": "Cobalt board",
+        "verdant": "Verdant board"
+      },
+      "CUE": {
+        "british-green": "British green",
+        "tournament-blue": "Tournament blue",
+        "burgundy": "Burgundy cloth",
+        "charcoal": "Charcoal",
+        "royal-purple": "Royal purple",
+        "midnight-slate": "Midnight blue",
+        "carbon-cloth": "Carbon cloth"
+      },
+      "ESTATE": {
+        "classic-green": "Classic green",
+        "royal-blue": "Royal blue",
+        "burgundy": "Burgundy",
+        "slate": "Slate grey",
+        "imperial-gold": "Imperial gold",
+        "cosmos-estate": "Cosmic field",
+        "teal-estate": "Teal field"
+      },
+      "FRAME": {
+        "brass": "Brass frame",
+        "silver": "Silver frame",
+        "obsidian": "Obsidian frame",
+        "ruby": "Ruby frame",
+        "emerald": "Emerald frame",
+        "sapphire": "Sapphire frame",
+        "amethyst": "Amethyst frame",
+        "aurora": "Aurora",
+        "phoenix": "Phoenix",
+        "cosmos": "Cosmos",
+        "royal": "Royal frame"
+      },
+      "WINFX": {
+        "gold": "Golden burst",
+        "ruby": "Ruby rain",
+        "emerald": "Emerald sparks",
+        "sapphire": "Sapphire dust",
+        "aurora": "Northern lights",
+        "royal": "Royal fireworks"
+      }
+    }
   },
   "outOfChips": {
     "title": "Out of chips",
@@ -670,7 +765,9 @@
   "common": {
     "loading": "Loading…",
     "dismiss": "Dismiss",
-    "close": "Close"
+    "close": "Close",
+    "loadFailed": "We couldn't load this. Please try again.",
+    "retry": "Try again"
   },
   "a11y": {
     "skipToContent": "Skip to content",
@@ -1394,7 +1491,7 @@
     "hard": "Hard"
   },
   "responsible": {
-    "title": "Responsible play",
+    "title": "Responsible gaming",
     "hint": "Tools that help you keep track of your time on АСО. The game is for fun — with virtual chips.",
     "realityLabel": "Play-time reminder",
     "realityHint": "We show “You've been playing for X min” at the chosen interval.",
@@ -1428,7 +1525,8 @@
     "keepPlaying": "Continue",
     "limitTitle": "Daily limit reached",
     "limitBody": "You've played the {{n}} min limit you set for today. New tables and queues open again tomorrow — a good moment for a break.",
-    "understood": "Got it"
+    "understood": "Got it",
+    "saveFailed": "Your change wasn't saved. Please try again."
   },
   "decision": {
     "minimize": "Show the table",

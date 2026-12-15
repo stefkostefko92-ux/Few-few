@@ -11,7 +11,7 @@ import { gameDataFor } from "../lib/game/privacy.js";
 import { eraseDiscordUser } from "../lib/dsr.js";
 import { requireAuth, loadUser } from "../middleware/auth.js";
 import { redisStore } from "../lib/rateLimitStore.js";
-import { ipKey } from "../lib/ipKey.js";
+import { ipKey, ipLimiterOptions } from "../lib/ipKey.js";
 
 const router = Router();
 router.use(requireAuth, loadUser);
@@ -30,6 +30,7 @@ const subjectRightsLimiter = rateLimit({
   max: 5,
   store: redisStore("rl:gdpr"),
   keyGenerator: (req) => req.user?.id || ipKey(req.ip),
+  validate: ipLimiterOptions.validate, // IPv6 по /56 сами (lib/ipKey.js)
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many data-subject requests. Try again in an hour." },
@@ -61,6 +62,8 @@ const CREATED_BY_MODELS = [
   ["cannedResponse", "createdBy", { id: true, serverId: true, name: true, createdAt: true }],
   ["webhook", "createdBy", { id: true, serverId: true, name: true, createdAt: true }],
   ["kbArticle", "createdBy", { id: true, serverId: true, title: true, createdAt: true }],
+  // v57 — ръчно направените резервни копия. Само сводка — никога `data` (съдържанието на сървъра).
+  ["serverBackup", "createdBy", { id: true, serverId: true, guildName: true, kind: true, createdAt: true }],
 ];
 export { CREATED_BY_MODELS };
 
@@ -81,7 +84,9 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
     const [user, servers, tickets, ticketMessages, applications, auditLogs, apiKeys, sessions,
            verificationAttempts, formCooldowns, pollVotes, giveawayEntries, memberships, roleSnapshots,
            // „Създадено от мен" — редът СЪВПАДА с масива CREATED_BY_MODELS по-долу.
-           polls, giveaways, scheduledMessages, stickyMessages, cannedResponses, webhooks, kbArticles] = await Promise.all([
+           polls, giveaways, scheduledMessages, stickyMessages, cannedResponses, webhooks, kbArticles, serverBackups,
+           // v57 — копията, на които човекът е собственик (само сводка)
+           serverBackupsOwned] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId } }),
       // Server membership — relation is `members` (ServerMember[]), not `users`
       prisma.server.findMany({
@@ -162,6 +167,8 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
           .then(() => prisma[model].findMany({ where: { [field]: userId }, select }))
           .catch(() => []),
       ),
+      Promise.resolve().then(() => prisma.serverBackup.findMany({ where: { ownerId: userId },
+        select: { id: true, serverId: true, guildName: true, kind: true, createdAt: true, expiresAt: true } })).catch(() => []),
     ]);
 
     const payload = {
@@ -221,7 +228,10 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
           canned_responses: cannedResponses,
           webhooks,
           kb_articles: kbArticles,
+          server_backups: serverBackups,
         },
+        // v57 — резервни копия на сървъри, на които човекът е бил собственик (само сводка).
+        server_backups_owned: serverBackupsOwned,
       },
       metadata: {
         gdpr_articles_addressed: ["Article 15 (right of access)", "Article 20 (right to data portability)"],
@@ -391,7 +401,7 @@ router.post("/report-abuse", async (req, res, next) => {
     });
 
     // Surface the report to operators immediately. Sentry is the alerting
-    // channel in production (routes to abuse@carbonstealth.eu via its rules);
+    // channel in production (routes to info@carbonstealth.eu via its rules);
     // the console line guarantees a record even when Sentry is not configured.
     console.warn(`[DSA] Abuse report ${report.id}: type=${targetType} target=${targetId || "n/a"} reporter=${req.user.id}`);
     if (process.env.SENTRY_DSN) {

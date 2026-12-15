@@ -142,7 +142,7 @@ describe('unsent forms on the device', () => {
     const firma = encodeURIComponent(JSON.stringify({ s: [[10, 150, 120, 40]] }));
     const event = post(
       BUONO,
-      `seq-0-descrizione=Quadro&seq-0-firma=${firma}&ctl-prova-firma=${firma}&ctl-prova-esito=ok&_csrf=t`,
+      `lav-0-descrizione=Quadro&lav-0-firma=${firma}&ver-porte-firma=${firma}&ver-porte-esito=positivo&_csrf=t`,
     );
     listeners.fetch!(event);
     const html = await (await event.answer!).text();
@@ -152,19 +152,19 @@ describe('unsent forms on the device', () => {
       Record<string, string>
     >;
     const corpo = new URLSearchParams(bozza!.corpo);
-    assert.equal(corpo.get('seq-0-descrizione'), 'Quadro');
-    assert.equal(corpo.get('ctl-prova-esito'), 'ok');
-    assert.equal(corpo.get('seq-0-firma'), '');
-    assert.equal(corpo.get('ctl-prova-firma'), '');
+    assert.equal(corpo.get('lav-0-descrizione'), 'Quadro');
+    assert.equal(corpo.get('ver-porte-esito'), 'positivo');
+    assert.equal(corpo.get('lav-0-firma'), '');
+    assert.equal(corpo.get('ver-porte-firma'), '');
     assert.doesNotMatch(String(bozza!.corpo), /150/);
     // A form without signatures says nothing about them.
     const { listeners: altri } = load(offline);
     await tell(altri, { tipo: 'autore', azione: BUONO, utente: UTENTE });
-    const senza = post(BUONO, 'seq-0-descrizione=Quadro&seq-0-firma=&_csrf=t');
+    const senza = post(BUONO, 'lav-0-descrizione=Quadro&lav-0-firma=&_csrf=t');
     altri.fetch!(senza);
     assert.doesNotMatch(await (await senza.answer!).text(), /Le firme non sono state salvate/);
     // Removing a signature is an action on a signature: not kept at all.
-    const togli = post(BUONO, 'seq-0-descrizione=Quadro&togli=s-0a1b2c3d&_csrf=t');
+    const togli = post(BUONO, 'lav-0-descrizione=Quadro&togli=l-0a1b2c3d&_csrf=t');
     altri.fetch!(togli);
     const risposta = await (await togli.answer!).text();
     assert.match(risposta, /<h1>Nessuna connessione<\/h1>/);

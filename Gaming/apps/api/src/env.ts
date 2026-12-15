@@ -117,6 +117,12 @@ function load() {
     console.error(parsed.error.flatten().fieldErrors);
     process.exit(1);
   }
+  // Half a Stripe setup keeps the shop closed (stripeEnabled) — say why, loudly.
+  if (Boolean(parsed.data.STRIPE_SECRET_KEY) !== Boolean(parsed.data.STRIPE_WEBHOOK_SECRET)) {
+    console.error(
+      "⚠ STRIPE_SECRET_KEY и STRIPE_WEBHOOK_SECRET трябва да са зададени заедно — магазинът остава затворен.",
+    );
+  }
   // Never ship the well-known dev secret to production.
   if (parsed.data.NODE_ENV === "production" && parsed.data.INTERNAL_API_SECRET === DEV_INTERNAL_SECRET) {
     console.error("❌ INTERNAL_API_SECRET must be set in production (still the dev default).");

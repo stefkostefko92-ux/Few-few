@@ -17,6 +17,9 @@ const { DEFAULT_SEASON } = await import("../lib/game/companions.js");
 const SID = "222222222222222222";
 const S1 = { id: "x1", code: "S1", name: "Season 1 — First Light", startsAt: new Date("2026-09-21T00:00:00Z"), endsAt: new Date("2026-12-14T00:00:00Z"), companionIds: ["gold-midas"] };
 const S2 = { id: "x2", code: "S2", name: "Season 2", startsAt: new Date("2026-12-14T00:00:00Z"), endsAt: new Date("2027-03-14T00:00:00Z"), companionIds: [] };
+// Фиксиран „сега“ в средата на S1. Без него тестовете зависеха от часовника и паднаха
+// точно на 14.12.2026, когато S1 свърши наистина (функциите приемат `now`).
+const MID_S1 = new Date("2026-10-01T00:00:00Z");
 
 beforeEach(() => { vi.clearAllMocks(); seasons.invalidateSeasonCache(); });
 
@@ -40,6 +43,32 @@ describe("сезоните в базата", () => {
     prismaMock.gameSeason.findMany.mockResolvedValueOnce([S1]);
     expect((await seasons.getCurrentSeason()).id).toBe("x1");
   });
+  // Одит за готовност (14.12.2026): вграденият S1 свършва на 14.12.2026 и всяка инсталация
+  // след това тръгваше с вече ПРИКЛЮЧИЛ сезон. Сега новата инсталация започва S1 от деня на
+  // първото четене, със същата дължина и същите сезонни спътници.
+  it("нова инсталация след края на вградения S1 → S1 започва днес (84 дни), не в миналото", async () => {
+    const lenMs = new Date(DEFAULT_SEASON.endsAt) - new Date(DEFAULT_SEASON.startsAt);
+    const now = new Date("2027-05-10T15:30:00Z");
+    const seed = seasons.seedSeasonFor(now);
+    expect(seed.code).toBe("S1");
+    expect(seed.startsAt.toISOString()).toBe("2027-05-10T00:00:00.000Z");
+    expect(seed.endsAt - seed.startsAt).toBe(lenMs);
+    expect(seed.endsAt > now).toBe(true);
+    expect(seed.companionIds).toEqual([...DEFAULT_SEASON.companionIds]);
+    expect(seasons.publicSeason(seed, now)).toMatchObject({ active: true, ended: false });
+
+    seasons.invalidateSeasonCache();
+    prismaMock.gameSeason.findMany.mockResolvedValueOnce([]);
+    prismaMock.gameSeason.findUnique.mockImplementationOnce(async () => ({ id: "seed", ...prismaMock.gameSeason.createMany.mock.calls.at(-1)[0].data[0] }));
+    const cur = await seasons.getCurrentSeason({ now, fresh: true });
+    expect(prismaMock.gameSeason.createMany.mock.calls.at(-1)[0].data[0].startsAt.toISOString()).toBe("2027-05-10T00:00:00.000Z");
+    expect(seasons.publicSeason(cur, now).ended).toBe(false);
+  });
+  it("преди края на вградения S1 семето е точно вграденият сезон", () => {
+    const seed = seasons.seedSeasonFor(new Date("2026-10-01T00:00:00Z"));
+    expect(seed.startsAt.toISOString()).toBe(new Date(DEFAULT_SEASON.startsAt).toISOString());
+    expect(seed.endsAt.toISOString()).toBe(new Date(DEFAULT_SEASON.endsAt).toISOString());
+  });
   it("валидация: код, дати, непознати/дублирани спътници; публичното представяне носи active/ended", () => {
     expect(seasons.validateSeasonInput({ code: "s2", name: "x", startsAt: "2027-01-01T00:00:00Z", endsAt: "2027-02-01T00:00:00Z" }).ok).toBe(false);
     expect(seasons.validateSeasonInput({ code: "S2", name: "x", startsAt: "2027-02-01T00:00:00Z", endsAt: "2027-01-01T00:00:00Z" }).ok).toBe(false);
@@ -51,14 +80,14 @@ describe("сезоните в базата", () => {
   });
   it("create: дубликат (P2002) → DUPLICATE; update: непознат → NOT_FOUND, слети дати се валидират", async () => {
     prismaMock.gameSeason.create.mockRejectedValueOnce({ code: "P2002" });
-    expect((await seasons.createSeason({ code: "S1", name: "x", startsAt: "2027-01-01T00:00:00Z", endsAt: "2027-02-01T00:00:00Z" })).code).toBe("DUPLICATE");
+    expect((await seasons.createSeason({ code: "S1", name: "x", startsAt: "2027-01-01T00:00:00Z", endsAt: "2027-02-01T00:00:00Z" }, MID_S1)).code).toBe("DUPLICATE");
     prismaMock.gameSeason.findUnique.mockResolvedValueOnce(null);
-    expect((await seasons.updateSeason("S9", { name: "y" })).code).toBe("NOT_FOUND");
+    expect((await seasons.updateSeason("S9", { name: "y" }, MID_S1)).code).toBe("NOT_FOUND");
     prismaMock.gameSeason.findUnique.mockResolvedValueOnce(S1);
-    expect((await seasons.updateSeason("S1", { endsAt: "2026-09-01T00:00:00Z" })).code).toBe("INVALID"); // край преди старта
+    expect((await seasons.updateSeason("S1", { endsAt: "2026-09-01T00:00:00Z" }, MID_S1)).code).toBe("INVALID"); // край преди старта
     prismaMock.gameSeason.findUnique.mockResolvedValueOnce(S1);
     prismaMock.gameSeason.update.mockImplementationOnce(async ({ data }) => ({ ...S1, ...data }));
-    const ok = await seasons.updateSeason("S1", { name: "  Renamed ", companionIds: ["ember-ignatius"] });
+    const ok = await seasons.updateSeason("S1", { name: "  Renamed ", companionIds: ["ember-ignatius"] }, MID_S1);
     expect(ok.ok).toBe(true); expect(ok.season.name).toBe("Renamed"); expect(ok.season.companionIds).toEqual(["ember-ignatius"]);
   });
 });
@@ -66,19 +95,19 @@ describe("сезоните в базата", () => {
 describe("сезоните не се застъпват (одит 25.09.2026)", () => {
   it("нов сезон, който се застъпва, → OVERLAP; допиращ се (край S1 = старт S2) минава", async () => {
     prismaMock.gameSeason.findMany.mockResolvedValue([S1]);
-    const bad = await seasons.createSeason({ code: "S2", name: "x", startsAt: "2026-12-01T00:00:00Z", endsAt: "2027-03-01T00:00:00Z" });
+    const bad = await seasons.createSeason({ code: "S2", name: "x", startsAt: "2026-12-01T00:00:00Z", endsAt: "2027-03-01T00:00:00Z" }, MID_S1);
     expect(bad).toMatchObject({ ok: false, code: "OVERLAP" });
     expect(prismaMock.gameSeason.create).not.toHaveBeenCalled();
     prismaMock.gameSeason.create.mockImplementationOnce(async ({ data }) => ({ id: "x2", ...data }));
-    const ok = await seasons.createSeason({ code: "S2", name: "x", startsAt: "2026-12-14T00:00:00Z", endsAt: "2027-03-14T00:00:00Z" });
+    const ok = await seasons.createSeason({ code: "S2", name: "x", startsAt: "2026-12-14T00:00:00Z", endsAt: "2027-03-14T00:00:00Z" }, MID_S1);
     expect(ok.ok).toBe(true);
   });
   it("удължаване на S1 върху вече създадения S2 → OVERLAP; промяна на самия S1 без застъпване минава", async () => {
     prismaMock.gameSeason.findMany.mockResolvedValue([S2, S1]);
     prismaMock.gameSeason.findUnique.mockResolvedValue(S1);
-    expect((await seasons.updateSeason("S1", { endsAt: "2027-01-01T00:00:00Z" })).code).toBe("OVERLAP");
+    expect((await seasons.updateSeason("S1", { endsAt: "2027-01-01T00:00:00Z" }, MID_S1)).code).toBe("OVERLAP");
     prismaMock.gameSeason.update.mockImplementationOnce(async ({ data }) => ({ ...S1, ...data }));
-    expect((await seasons.updateSeason("S1", { name: "Renamed" })).ok).toBe(true);
+    expect((await seasons.updateSeason("S1", { name: "Renamed" }, MID_S1)).ok).toBe(true);
   });
 });
 

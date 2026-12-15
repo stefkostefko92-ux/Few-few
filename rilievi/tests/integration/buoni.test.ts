@@ -1,5 +1,6 @@
-// "Buono di lavoro" (the owner, 12 November 2026): a new document from a scheda or free, with the general
-// data, the work sequences, the six checks, the report and the bottom signatures. Every signature is optional
+// "Buono di lavoro" (the owner, 12 November 2026; redone on 30 November 2026): a new document from a scheda or
+// free, with the site, the work part by part, the materials, our checks before hand-over, safety and the two
+// bottom signatures. Every signature is optional
 // and bound to what it signs: a signed row does not change silently ("Togli la firma" first), a bottom
 // signature closes the whole sheet until it is removed, a signature already on any document of the portal is
 // refused as copied. PDF/A, email, the company's code and clause, export and deletion with the company.
@@ -71,14 +72,17 @@ describe('buono di lavoro', () => {
       scheda: schedaId,
       numero: 'BL-118',
       matricola: 'MI 4455',
-      ubicazione: 'Via Verdi 9, Milano',
+      indirizzo: 'Via Verdi 9, Milano',
+      committente: 'Condominio Verdi 9',
       pos: 'si',
-      'seq-0-descrizione': 'Smontaggio quadro',
-      'seq-0-esito': 'ok',
-      'seq-0-data': '2026-11-16',
-      'seq-0-firma': FIRMA_A,
-      'seq-1-descrizione': 'Montaggio quadro nuovo',
-      'ctl-limitatore-esito': 'ok',
+      'lav-0-parte': 'quadro',
+      'lav-0-descrizione': 'Smontaggio quadro',
+      'lav-0-stato': 'fatto',
+      'lav-0-data': '2026-11-16',
+      'lav-0-firma': FIRMA_A,
+      'lav-1-descrizione': 'Montaggio quadro nuovo',
+      'mat-0-descrizione': 'Quadro di manovra VVVF',
+      'ver-paracadute-esito': 'positivo',
     });
     const row = await prisma.buonoLavoro.findUniqueOrThrow({
       where: { id },
@@ -87,8 +91,9 @@ describe('buono di lavoro', () => {
     assert.equal(row.schedaId, schedaId);
     assert.equal(row.aziendaId, azienda.id);
     assert.equal(row.firme.length, 1);
-    assert.match(row.firme[0]!.posto, /^s-[0-9a-f]{8}$/);
-    assert.equal((row.sequenze as unknown[]).length, 2);
+    assert.match(row.firme[0]!.posto, /^l-[0-9a-f]{8}$/);
+    assert.equal((row.lavori as unknown[]).length, 2);
+    assert.equal((row.materiali as unknown[]).length, 1);
     assert.equal(
       await prisma.auditLog.count({ where: { action: 'BUONO_CREATE', targetId: id } }),
       1,
@@ -97,10 +102,13 @@ describe('buono di lavoro', () => {
     const show = await browser.get(`/buoni/${id}`);
     assert.equal(show.status, 200);
     assert.match(show.body, /Smontaggio quadro/);
+    assert.match(show.body, /Quadro di manovra VVVF/);
+    assert.match(show.body, /Eseguito/);
     assert.match(show.body, /class="buono-firma-mini"/);
     assert.doesNotMatch(show.body, /firma non valida/);
     const list = await browser.get('/buoni?q=4455');
     assert.match(list.body, new RegExp(`/buoni/${id}`));
+    assert.match((await browser.get('/buoni?q=condominio verdi')).body, new RegExp(`/buoni/${id}`));
     assert.doesNotMatch(
       (await browser.get('/buoni?q=nessunrisultato')).body,
       new RegExp(`/buoni/${id}`),
@@ -118,9 +126,9 @@ describe('buono di lavoro', () => {
     const { browser } = await signedIn('TECNICO', azienda.id);
     const id = await crea(browser, {
       azienda: azienda.id,
-      'seq-0-descrizione': 'Prova freno',
-      'seq-0-esito': 'ok',
-      'seq-0-firma': FIRMA_B,
+      'lav-0-descrizione': 'Prova freno',
+      'lav-0-stato': 'fatto',
+      'lav-0-firma': FIRMA_B,
     });
     const firma = await prisma.buonoFirma.findFirstOrThrow({ where: { buonoId: id } });
     const rowId = firma.posto.slice(2);
@@ -128,35 +136,35 @@ describe('buono di lavoro', () => {
     // The form sends the signed row back as it is (hidden): saving it changes nothing of it.
     const page = await browser.get(`/buoni/${id}/modifica`);
     assert.match(page.body, /buono-riga--firmata/);
-    assert.match(page.body, new RegExp(`name="togli" value="s-${rowId}"`));
+    assert.match(page.body, new RegExp(`name="togli" value="l-${rowId}"`));
 
     const changed = await modifica(browser, id, {
-      'seq-0-id': rowId,
-      'seq-0-descrizione': 'Prova freno (rifatta)',
-      'seq-0-esito': 'ok',
+      'lav-0-id': rowId,
+      'lav-0-descrizione': 'Prova freno (rifatta)',
+      'lav-0-stato': 'fatto',
     });
     assert.equal(changed.status, 422);
     assert.match(changed.body, /La riga è firmata/);
     assert.equal(await prisma.buonoFirma.count({ where: { buonoId: id } }), 1);
 
     const tolta = await modifica(browser, id, {
-      'seq-0-id': rowId,
-      'seq-0-descrizione': 'Prova freno',
-      'seq-0-esito': 'ok',
-      togli: `s-${rowId}`,
+      'lav-0-id': rowId,
+      'lav-0-descrizione': 'Prova freno',
+      'lav-0-stato': 'fatto',
+      togli: `l-${rowId}`,
     });
     assert.equal(tolta.status, 303);
-    assert.equal(tolta.location, `/buoni/${id}/modifica#riga-${rowId}`);
+    assert.equal(tolta.location, `/buoni/${id}/modifica#lavoro-${rowId}`);
     assert.equal(await prisma.buonoFirma.count({ where: { buonoId: id } }), 0);
 
     const ok = await modifica(browser, id, {
-      'seq-0-id': rowId,
-      'seq-0-descrizione': 'Prova freno (rifatta)',
-      'seq-0-esito': 'nonOk',
+      'lav-0-id': rowId,
+      'lav-0-descrizione': 'Prova freno (rifatta)',
+      'lav-0-stato': 'nonEseguito',
     });
     assert.equal(ok.status, 303);
     const row = await prisma.buonoLavoro.findUniqueOrThrow({ where: { id } });
-    assert.equal((row.sequenze as Array<{ esito: string }>)[0]!.esito, 'nonOk');
+    assert.equal((row.lavori as Array<{ stato: string }>)[0]!.stato, 'nonEseguito');
   });
 
   it('the bottom signatures close the sheet until they are removed', async () => {
@@ -165,19 +173,19 @@ describe('buono di lavoro', () => {
     const id = await crea(browser, {
       azienda: azienda.id,
       tecnici: 'Bianchi',
-      'seq-0-descrizione': 'Collaudo',
+      'lav-0-descrizione': 'Collaudo',
     });
 
-    const firmata = await finali(browser, id, { 'fin-custode-firma': FIRMA_C });
+    const firmata = await finali(browser, id, { 'fin-responsabile-firma': FIRMA_C });
     assert.equal(firmata.status, 303);
     const f = await prisma.buonoFirma.findFirstOrThrow({ where: { buonoId: id } });
-    assert.equal(f.posto, 'f-custode');
+    assert.equal(f.posto, 'f-responsabile');
     assert.equal(
       await prisma.auditLog.count({ where: { action: 'BUONO_FIRME', targetId: id } }),
       1,
     );
     const show = await browser.get(`/buoni/${id}`);
-    assert.match(show.body, /Il buono ha firme in fondo/);
+    assert.match(show.body, /Il buono è firmato in fondo/);
     assert.doesNotMatch(show.body, new RegExp(`href="/buoni/${id}/modifica"`));
 
     const edit = await browser.get(`/buoni/${id}/modifica`);
@@ -198,12 +206,12 @@ describe('buono di lavoro', () => {
     // The bottom signatures from a page that is no longer current: sign again.
     const vecchia = await browser.submit(`/buoni/${id}`, `/buoni/${id}/firme`, {
       base: '2020-01-01T00:00:00.000Z',
-      'fin-geometra-firma': FIRMA_D,
+      'fin-committente-firma': FIRMA_D,
     });
     assert.equal(vecchia.status, 303);
     assert.equal(await prisma.buonoFirma.count({ where: { buonoId: id } }), 1);
 
-    const via = await finali(browser, id, { togli: 'f-custode' });
+    const via = await finali(browser, id, { togli: 'f-responsabile' });
     assert.equal(via.status, 303);
     assert.equal(await prisma.buonoFirma.count({ where: { buonoId: id } }), 0);
     assert.equal((await browser.get(`/buoni/${id}/modifica`)).status, 200);
@@ -212,20 +220,27 @@ describe('buono di lavoro', () => {
   it('refuses a signature copied from another document of the portal', async () => {
     const azienda = await makeAzienda('Buoni Copie');
     const { browser } = await signedIn('TECNICO', azienda.id);
-    await crea(browser, { azienda: azienda.id, 'seq-0-descrizione': 'A', 'seq-0-firma': FIRMA_D });
+    await crea(browser, {
+      azienda: azienda.id,
+      'lav-0-descrizione': 'A',
+      'lav-0-stato': 'fatto',
+      'lav-0-firma': FIRMA_D,
+    });
     const copia = await browser.submit('/buoni/nuovo', '/buoni', {
       azienda: azienda.id,
-      'seq-0-descrizione': 'B',
-      'seq-0-firma': FIRMA_D,
+      'lav-0-descrizione': 'B',
+      'lav-0-stato': 'fatto',
+      'lav-0-firma': FIRMA_D,
     });
     assert.equal(copia.status, 422);
     assert.match(copia.body, /già su un altro documento/);
     const doppia = await browser.submit('/buoni/nuovo', '/buoni', {
       azienda: azienda.id,
-      'seq-0-descrizione': 'B',
-      'seq-0-firma': FIRMA_A.replace('10', '11'),
-      'seq-1-descrizione': 'C',
-      'seq-1-firma': FIRMA_A.replace('10', '11'),
+      'lav-0-descrizione': 'B',
+      'lav-0-stato': 'fatto',
+      'lav-0-firma': FIRMA_A.replace('10', '11'),
+      'ver-porte-esito': 'positivo',
+      'ver-porte-firma': FIRMA_A.replace('10', '11'),
     });
     assert.equal(doppia.status, 422);
     assert.match(doppia.body, /La stessa firma compare due volte/);
@@ -251,7 +266,7 @@ describe('buono di lavoro', () => {
     const id = await crea(browser, {
       azienda: azienda.id,
       numero: 'MAIL-7',
-      'seq-0-descrizione': 'X',
+      'lav-0-descrizione': 'X',
     });
     const sent = await browser.submit(`/buoni/${id}`, `/buoni/${id}/invia`, {
       email: 'cantiere-buoni@example.com',
@@ -261,11 +276,11 @@ describe('buono di lavoro', () => {
     assert.ok(mail, 'the email with the PDF');
     assert.match(mail.subject, /MAIL-7/);
 
-    await finali(browser, id, { 'fin-capoOfficina-firma': FIRMA_B.replace('30', '31') });
+    await finali(browser, id, { 'fin-committente-firma': FIRMA_B.replace('30', '31') });
     const rifiuto = await browser.submit(`/buoni/${id}`, `/buoni/${id}/elimina`, {});
     assert.equal(rifiuto.status, 303);
     assert.ok(await prisma.buonoLavoro.findUnique({ where: { id } }));
-    await finali(browser, id, { togli: 'f-capoOfficina' });
+    await finali(browser, id, { togli: 'f-committente' });
     const via = await browser.submit(`/buoni/${id}`, `/buoni/${id}/elimina`, {});
     assert.equal(via.status, 303);
     assert.equal(via.location, '/buoni');
