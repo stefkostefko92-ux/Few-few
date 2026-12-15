@@ -18,6 +18,7 @@ const { t } = await import("../i18n/index.js");
 const { discussionWelcome, discussionDecisionText } = await import("../utils/applicationDiscussion.js");
 const handler = (await import("../events/interactionCreate.js")).default;
 const ticketCmd = (await import("../commands/ticket.js")).default;
+const escalateCmd = (await import("../commands/escalate.js")).default;
 
 const GUILD = "111111111111111111", APPLICANT = "222222222222222222", REVIEWER = "333333333333333333";
 const MGR_ROLE = "444444444444444444", MANAGER = "555555555555555555";
@@ -164,5 +165,29 @@ describe("Д6 — кой затваря тикет на кандидатура",
     await ticketCmd.execute(i);
     expect(i.editReply.mock.calls.map((c) => c[0])).not.toContain(t("tkt.closeStaffOrCreator", "en"));
     expect(i.editReply.mock.calls.map((c) => c[0])).not.toContain(t("ticket.staffOnly", "en"));
+  });
+});
+
+// Ревю на Дискорджията (15.12.2026, F1): синтетичният панел носи ролите-мениджъри и
+// `moveTicketToPanel` ги ТРИЕШЕ от канала при /escalate (преди панелът беше null → нищо).
+describe("Д7 — /escalate на канал за обсъждане не маха ролите-мениджъри", () => {
+  it("overwrite-ите на мениджърите остават; новият екип се добавя", async () => {
+    const TARGET_ROLE = "666666666666666666";
+    get.mockImplementation(async (url) => (String(url).includes("/bot/panel/")
+      ? { data: { id: "p2", name: "Escalation", supportRoleIds: [TARGET_ROLE] } }
+      : { data: { id: "t1", serverId: GUILD, creatorId: APPLICANT, applicationId: "a1", panelId: null, panel: { supportRoleIds: [MGR_ROLE], name: "Staff" } } }));
+    post.mockResolvedValue({ data: { ok: true } });
+    const channel = {
+      isThread: () => false, parent: null, setParent: vi.fn(async () => {}), send: vi.fn(async () => ({})),
+      permissionOverwrites: { delete: vi.fn(async () => {}), create: vi.fn(async () => {}) },
+    };
+    const i = {
+      options: { getString: (n) => (n === "panel" ? "p2" : null) }, deferReply: vi.fn(async () => {}), editReply: vi.fn(async () => {}),
+      locale: "en", guildId: GUILD, channelId: "dc1", channel, guild: { id: GUILD, roles: { cache: new Map() } },
+      user: { id: MANAGER, tag: "m" }, member: { roles: { cache: new Map([[MGR_ROLE, {}]]) }, permissions: { has: () => false } },
+    };
+    await escalateCmd.execute(i);
+    expect(channel.permissionOverwrites.delete).not.toHaveBeenCalled();
+    expect(channel.permissionOverwrites.create).toHaveBeenCalledWith(TARGET_ROLE, expect.anything());
   });
 });

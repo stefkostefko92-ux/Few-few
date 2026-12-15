@@ -94,9 +94,12 @@ export default {
 
     // Т3: нишка → без setParent/permissionOverwrites (ThreadChannel ги няма);
     // канал → нова категория + роли. Провал на Discord частта не е тих: казваме го.
+    // Канал за обсъждане на кандидатура (3.12.1): „панелът“ му е екипът на формата, не истински
+    // панел — ролите-мениджъри не се махат от канала (както преди, когато панелът беше null).
+    const sourcePanel = ticket.applicationId && !ticket.panelId ? null : currentPanel;
     let moved;
     try {
-      moved = await moveTicketToPanel(interaction.channel, interaction.guild, currentPanel, targetPanel);
+      moved = await moveTicketToPanel(interaction.channel, interaction.guild, sourcePanel, targetPanel);
     } catch (err) {
       console.error(`[escalate] Discord step failed: ${err?.code} ${err?.message}`);
       moved = { added: [], removed: [], warnings: ["discord"] };
