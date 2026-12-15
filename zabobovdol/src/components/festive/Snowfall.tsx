@@ -28,8 +28,10 @@ export function Snowfall({ density = 1 }: { density?: number }) {
     let slow = 0, frames = 0;
 
     const spawn = (y: number): Flake => {
-      const r = 0.7 + Math.random() ** 2 * 2.3;
-      return { x: Math.random() * w, y, r, vy: 14 + r * 11, amp: 6 + Math.random() * 14, ph: Math.random() * 6.28, fq: 0.3 + Math.random() * 0.5, a: 0.35 + (r / 3) * 0.55 };
+      // Дребни и бледи (r ≤ 2,2 px, прозрачност ≤ 0,65): по-едра бяла точка до
+      // текста се чете като запетая или ударение (преглед на Дизайнера).
+      const r = 0.7 + Math.random() ** 2 * 1.5;
+      return { x: Math.random() * w, y, r, vy: 14 + r * 12, amp: 6 + Math.random() * 14, ph: Math.random() * 6.28, fq: 0.3 + Math.random() * 0.5, a: 0.3 + (r / 2.2) * 0.35 };
     };
     const resize = () => {
       const rect = canvas.getBoundingClientRect();

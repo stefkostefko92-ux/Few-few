@@ -302,8 +302,10 @@ export function AccessibilityBar() {
             title="Помощ за достъпността и връзка без обаждане"
           >
             <Info className="h-5 w-5 shrink-0" aria-hidden />
+            {/* По празниците има и „Без движение“ — редът се събира само ако тук
+                остане „Помощ“ (пълното име — за екранния четец). */}
             <span>
-              Помощ<span className="max-[639px]:sr-only"> за достъпността</span>
+              Помощ<span className={festive ? "sr-only" : "max-[639px]:sr-only"}> за достъпността</span>
             </span>
           </Link>
         </div>

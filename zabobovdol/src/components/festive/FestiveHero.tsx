@@ -22,6 +22,8 @@ export function FestiveOrnaments() {
       aria-hidden
       width={330}
       height={385}
+      // lazy: под xl картинката е скрита и телефонът не бива да я тегли с LCP ресурсите.
+      loading="lazy"
       decoding="async"
       className="xmas-deco pointer-events-none hidden h-[385px] w-auto select-none xl:-mt-12 xl:block xl:self-start"
     />

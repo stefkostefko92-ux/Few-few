@@ -1471,18 +1471,19 @@ html[data-season="christmas"] .xmas-off {
 
 /* Гирлянд под хедъра: жица от провиснали дъги (през 32px) и три цвята крушки
    (злато, червено, ела), всеки цвят в свой слой с различен ритъм — бавно и
-   разминато, под 1 път в секунда (без строб, WCAG 2.3.1). */
+   разминато, под 1 път в секунда (без строб, WCAG 2.3.1). Слоят е по-висок от
+   сиянието (център 15,5 + радиус 11 < 28 px) — иначе то се реже с твърд ръб. */
 .xmas-lights {
   position: absolute;
   left: 0;
   right: 0;
   top: 100%;
   z-index: 1;
-  height: 22px;
+  height: 28px;
   pointer-events: none;
   background:
-    radial-gradient(3px 2.4px at 16px 9.6px, #1f3a2c 0 100%, transparent 105%) 0 0 / 32px 22px repeat-x,
-    radial-gradient(16px 8px at 50% 0, transparent 0 88%, #1f3a2c 90% 100%, transparent 103%) 0 0 / 32px 22px repeat-x;
+    radial-gradient(3px 2.4px at 16px 9.6px, #1f3a2c 0 100%, transparent 105%) 0 0 / 32px 28px repeat-x,
+    radial-gradient(16px 8px at 50% 0, transparent 0 88%, #1f3a2c 90% 100%, transparent 103%) 0 0 / 32px 28px repeat-x;
 }
 .xmas-lights::before,
 .xmas-lights::after,
@@ -1492,25 +1493,25 @@ html[data-season="christmas"] .xmas-off {
   inset: 0;
   display: block;
   background-repeat: repeat-x;
-  background-size: 96px 22px;
+  background-size: 96px 28px;
   animation: xmas-twinkle 3.6s ease-in-out infinite;
 }
 .xmas-lights::before {
   background-image:
     radial-gradient(4.2px 6.2px at 16px 15.5px, #fff6cf 0 22%, #fbc94a 42% 78%, transparent 100%),
-    radial-gradient(12px 12px at 16px 15.5px, rgb(251 201 74 / 0.5), transparent 100%);
+    radial-gradient(11px 11px at 16px 15.5px, rgb(251 201 74 / 0.5), transparent 100%);
 }
 .xmas-lights::after {
   background-image:
     radial-gradient(4.2px 6.2px at 48px 15.5px, #ffe1df 0 22%, #f0353a 42% 78%, transparent 100%),
-    radial-gradient(12px 12px at 48px 15.5px, rgb(240 53 58 / 0.45), transparent 100%);
+    radial-gradient(11px 11px at 48px 15.5px, rgb(240 53 58 / 0.45), transparent 100%);
   animation-duration: 4.4s;
   animation-delay: -1.3s;
 }
 .xmas-lights > span {
   background-image:
     radial-gradient(4.2px 6.2px at 80px 15.5px, #e2ffef 0 22%, #2fcf7a 42% 78%, transparent 100%),
-    radial-gradient(12px 12px at 80px 15.5px, rgb(47 207 122 / 0.45), transparent 100%);
+    radial-gradient(11px 11px at 80px 15.5px, rgb(47 207 122 / 0.45), transparent 100%);
   animation-duration: 5.2s;
   animation-delay: -2.6s;
 }
@@ -1552,11 +1553,23 @@ html:not(.hc) .xmas-sky .hero-valley path:first-child {
   height: 100%;
   pointer-events: none;
 }
+/* От lg текстът на героя е вляво — там снегът е приглушен, пълен е вдясно при топките. */
+@media (min-width: 1024px) {
+  .xmas-sky .xmas-snow {
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 0 50%, #000 72%);
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 0 50%, #000 72%);
+  }
+}
+/* Пожеланието е в своя светла лента — отделно от златния надпис под него. */
 .xmas-greeting {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.625rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.08);
   font-family: var(--font-serif), Georgia, serif;
   font-size: 1rem;
   font-weight: 700;
