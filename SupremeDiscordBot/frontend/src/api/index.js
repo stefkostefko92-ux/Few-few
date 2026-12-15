@@ -24,6 +24,19 @@ export function errorText(e, fallback = "Something went wrong") {
   return fallback;
 }
 
+/**
+ * 5xx → кодът на грешката към текста. Бекендът пише `[err <errorId>]` в лога и
+ * връща само общ текст (вътрешностите не излизат навън). Без кода в тоста
+ * „Internal Server Error“ при запис на панел (тестер, 15.12.2026) не можеше да
+ * се намери в логовете. 4xx не се пипа — те са предвидени, четими съобщения.
+ */
+export function withErrorRef(data, status) {
+  if (!data || typeof data !== "object" || !(status >= 500)) return data;
+  if (typeof data.error !== "string" || typeof data.errorId !== "string") return data;
+  if (!data.error.includes(`(ref ${data.errorId})`)) data.error = `${data.error} (ref ${data.errorId})`;
+  return data;
+}
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
@@ -32,6 +45,7 @@ api.interceptors.response.use(
       data.details = data.error;
       data.error = errorText(data.error, "Invalid input");
     }
+    withErrorRef(data, err.response?.status);
     if (err.response?.status === 401) {
       const isAuthCheck = err.config?.url?.includes("/auth/me");
       const isLoginPage = window.location.pathname === "/";

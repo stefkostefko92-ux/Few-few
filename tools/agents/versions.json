@@ -137,9 +137,9 @@
       "id": "wcag",
       "manual": true,
       "ttlDays": 45,
-      "current": "W3C REC: WCAG 2.2 (2023-10, обновена 2024-12-12). ПРАВНО хармонизиран за EAA остава EN 301 549 V3.2.1 → WCAG 2.1 AA, докато V4.1.1 (ETSI, 2026-09-02, носи WCAG 2.2 AA и Приложение ZB към EAA) не бъде цитиран в ОВ на ЕС (очаквано Q4 2026) — тогава правната опора става WCAG 2.2 AA",
-      "checkedAt": "2026-10-28",
-      "source": "https://www.w3.org/TR/WCAG22/ + https://www.deque.com/blog/en-301-549-v4-1-1-is-final-what-changed-what-it-means-and-what-you-should-do/ (сверявай цитирането в EUR-Lex)"
+      "current": "W3C REC: WCAG 2.2 (2023-10, обновена 2024-12-12); WCAG 3.0 е Working Draft (последна 2026-09-10) и не заменя 2.2. EN 301 549 V3.2.1 (→ WCAG 2.1 AA) е цитиран в ОВ САМО по Дир. 2016/2102 (Реш. 2018/2048, изм. 2021/1339). По EAA (Дир. 2019/882) към 15.12.2026 НЯМА цитиран хармонизиран стандарт: V4.1.1 (ETSI, 2026-09-02, WCAG 2.2 AA + Приложение ZB към EAA) чака цитиране в ОВ (очаквания: края на 2026 – 22.01.2027). Практическа цел: WCAG 2.2 AA",
+      "checkedAt": "2026-12-15",
+      "source": "https://www.w3.org/standards/history/WCAG22 + https://www.w3.org/TR/wcag-3.0/ + https://usableaccess.io/en-301-549-eaa-citation-status.html (вторичен; цитирането по Дир. 2019/882 се сверява в EUR-Lex)"
     },
     {
       "id": "claude-models",

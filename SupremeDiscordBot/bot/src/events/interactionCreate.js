@@ -21,6 +21,7 @@ import { logTicketEvent, parseColor } from "../utils/ticketLog.js";
 import { describeTicketError, limitText, describeActionConflict } from "../utils/ticketErrors.js";
 import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js";
+import { resetSelectMenu } from "../utils/selectReset.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -133,7 +134,10 @@ export default {
       if (interaction.isStringSelectMenu() && interaction.customId.startsWith("panel_select:")) {
         const panelId = interaction.customId.split(":")[1];
         const buttonId = interaction.values[0];
-        await handlePanelButtonClick(interaction, panelId, buttonId);
+        // finally: менюто се нулира и при провал — иначе избраната опция остава
+        // заключена (Discord не праща повторен избор на същата стойност).
+        try { await handlePanelButtonClick(interaction, panelId, buttonId); }
+        finally { void resetSelectMenu(interaction); }
         return;
       }
 
@@ -145,7 +149,8 @@ export default {
         if (!panelId || !buttonId) {
           return interaction.reply({ content: "❌ This option is no longer valid.", flags: MessageFlags.Ephemeral });
         }
-        await handlePanelButtonClick(interaction, panelId, buttonId);
+        try { await handlePanelButtonClick(interaction, panelId, buttonId); }
+        finally { void resetSelectMenu(interaction); }
         return;
       }
 
