@@ -1007,6 +1007,7 @@ export default {
   "auto.rr.addPair": "Dodaj parę",
   "auto.rr.emojiFor": "Emoji dla pary {n}",
   "auto.rr.labelFor": "Etykieta dla pary {n}",
+  "auto.rr.roleFor": "Rola dla pary {n}",
   "auto.rr.removePair": "Usuń parę {n}",
   "auto.rr.roleIdHint": "ID roli: kliknij rolę prawym przyciskiem w Discordzie → Kopiuj ID roli (rola bota musi być nad nią).",
   "auto.give.endNow": "Zakończ teraz",

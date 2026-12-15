@@ -3,7 +3,7 @@
 // разпределяне на тикети и собствен бот. Всичко друго, което живееше тук до
 // 12.11.2026, има своя страница (Посрещане и роли, Дневник, AI отговори).
 import { Hash, Globe, RefreshCw, Bot } from "../icons";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../DiscordPicker";
 import SettingsCard from "./SettingsCard";
 import { useT } from "../../contexts/I18nContext";
 import { LANGUAGE_OPTIONS } from "../../i18n/dashboard";
@@ -66,11 +66,9 @@ export function RoundRobinCard({ form, set, isPremium }) {
       </label>
 
       {form.roundRobinEnabled && (
-        <label className="block max-w-md">
-          <span className="cs-label">{t("ui.supportRole")}</span>
-          <DiscordRoleSelect value={form.roundRobinRoleId} onChange={(v) => set("roundRobinRoleId", v)} requireAssignable={false} />
+        <RoleField className="block max-w-md" label={t("ui.supportRole")} value={form.roundRobinRoleId} onChange={(v) => set("roundRobinRoleId", v)} requireAssignable={false}>
           <p className="text-xs text-cs-muted mt-1">{t("settings.rr.hint")}</p>
-        </label>
+        </RoleField>
       )}
     </SettingsCard>
   );

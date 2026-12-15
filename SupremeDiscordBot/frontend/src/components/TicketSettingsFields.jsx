@@ -6,7 +6,7 @@
 // Секциите са преместени едно към едно от редактора на панела. `value` е обектът от
 // components/ticketSettings.js (TICKET_UI_DEFAULTS); `onChange` получава функция
 // (стари → нови), за да не губи бързи поредни промени.
-import DiscordChannelSelect, { DiscordRoleSelect } from "./DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "./DiscordPicker";
 import { AlertTriangle } from "./icons";
 import { PremiumBadge } from "./PremiumBadge";
 import { useT } from "../contexts/I18nContext";
@@ -45,16 +45,11 @@ function TeamPingSection({ value, set, t }) {
     <details open className="cs-card !p-4 !bg-cs-panel">
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.team")}</summary>
       <div className="pt-4 space-y-4">
-        <label className="block">
-          <span className="cs-label">{t("ui.supportRolesFull")}</span>
-          <DiscordRoleSelect multi value={value.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
-            requireAssignable={false} requireMentionable={mode === "SUPPORT"} />
+        <RoleField label={t("ui.supportRolesFull")} multi value={value.supportRoleIds} onChange={(v) => set({ supportRoleIds: v })}
+          requireAssignable={false} requireMentionable={mode === "SUPPORT"}>
           <p className="text-xs text-cs-dim mt-1">{t("panels.team.supportHint")}</p>
-        </label>
-        <label className="block">
-          <span className="cs-label">{t("ui.observerRoles")}</span>
-          <DiscordRoleSelect multi value={value.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
-        </label>
+        </RoleField>
+        <RoleField label={t("ui.observerRoles")} multi value={value.observerRoleIds} onChange={(v) => set({ observerRoleIds: v })} requireAssignable={false} />
 
         <fieldset className="space-y-2">
           <legend className="cs-label">{t("panels.ping.label")}</legend>
@@ -77,11 +72,8 @@ function TeamPingSection({ value, set, t }) {
           </div>
 
           {mode === "CUSTOM" && (
-            <label className="block pt-1">
-              <span className="cs-label">{t("panels.ping.roles")}</span>
-              <DiscordRoleSelect multi value={value.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
-                requireAssignable={false} requireMentionable />
-            </label>
+            <RoleField className="block pt-1" label={t("panels.ping.roles")} multi value={value.pingRoleIds} onChange={(v) => set({ pingRoleIds: v })}
+              requireAssignable={false} requireMentionable />
           )}
 
           {mode === "SUPPORT" && support.length === 0 && <PingWarn>{t("panels.ping.noSupport")}</PingWarn>}
@@ -100,10 +92,7 @@ function VerifyGateSection({ value, set, t, open = false }) {
       <summary className="cursor-pointer text-xs text-cs-cyan">{t("panels.sec.verifyGate")}</summary>
       <div className="pt-4 space-y-3">
         <p className="text-xs text-cs-dim">{t("ui.hint.requireRoles")}</p>
-        <label className="block">
-          <span className="cs-label">{t("ui.requiredRolesAll")}</span>
-          <DiscordRoleSelect multi value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
-        </label>
+        <RoleField label={t("ui.requiredRolesAll")} multi value={value.requireVerifiedRoleIds} onChange={(v) => set({ requireVerifiedRoleIds: v })} requireAssignable={false} />
         <label className="block">
           <span className="cs-label">{t("ui.customDeniedMsg")}</span>
           <textarea className="cs-textarea" rows={3} value={value.verificationDeniedMessage}

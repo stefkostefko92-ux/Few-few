@@ -1007,6 +1007,7 @@ export default {
   "auto.rr.addPair": "Ajouter une paire",
   "auto.rr.emojiFor": "Emoji de la paire {n}",
   "auto.rr.labelFor": "Libellé de la paire {n}",
+  "auto.rr.roleFor": "Rôle de la paire {n}",
   "auto.rr.removePair": "Retirer la paire {n}",
   "auto.rr.roleIdHint": "ID du rôle : clic droit sur le rôle dans Discord → Copier l'identifiant du rôle (le rôle du bot doit être au-dessus).",
   "auto.give.endNow": "Terminer maintenant",

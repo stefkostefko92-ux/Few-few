@@ -1,7 +1,7 @@
 // frontend/src/pages/FormsPage.jsx
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../components/DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, GitBranch, ChevronDown, ChevronUp, Pencil, FileText, Send } from "../components/icons";
 import { getForms, createForm, updateForm, deleteForm, spawnForm } from "../api";
@@ -439,12 +439,10 @@ export default function FormsPage() {
                 {/* Кого тагва ботът при нова кандидатура — беше скрито в „Разширени“,
                     макар да не е Premium (заявка 15.12.2026). */}
                 {form.isApplication && (
-                  <label className="block">
-                    <span className="cs-label">{t("ui.pingRolesOnSubmit")}</span>
-                    <DiscordRoleSelect multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
-                      requireAssignable={false} requireMentionable />
+                  <RoleField label={t("ui.pingRolesOnSubmit")} multi value={form.pingRoleIds} onChange={(v) => setForm((f) => ({ ...f, pingRoleIds: v }))}
+                    requireAssignable={false} requireMentionable>
                     <p className="text-xs text-cs-dim mt-1">{t("forms.pingHint")}</p>
-                  </label>
+                  </RoleField>
                 )}
 
                 {/* Категорията, в която пада „Open a ticket“ от ревюто. Беше поле за
@@ -491,23 +489,11 @@ export default function FormsPage() {
                         </div>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label className="block">
-                          <span className="cs-label">{t("ui.acceptAddRoles")}</span>
-                          <DiscordRoleSelect multi value={form.acceptRoleIds} onChange={(v) => setForm((f) => ({ ...f, acceptRoleIds: v }))} />
-                        </label>
-                        <label className="block">
-                          <span className="cs-label">{t("ui.acceptRemoveRoles")}</span>
-                          <DiscordRoleSelect multi value={form.removeRoleIds} onChange={(v) => setForm((f) => ({ ...f, removeRoleIds: v }))} requireAssignable={false} />
-                        </label>
+                        <RoleField label={t("ui.acceptAddRoles")} multi value={form.acceptRoleIds} onChange={(v) => setForm((f) => ({ ...f, acceptRoleIds: v }))} />
+                        <RoleField label={t("ui.acceptRemoveRoles")} multi value={form.removeRoleIds} onChange={(v) => setForm((f) => ({ ...f, removeRoleIds: v }))} requireAssignable={false} />
                       </div>
-                      <label className="block">
-                        <span className="cs-label">{t("ui.denyAddRoles")}</span>
-                        <DiscordRoleSelect multi value={form.denyRoleIds} onChange={(v) => setForm((f) => ({ ...f, denyRoleIds: v }))} />
-                      </label>
-                      <label className="block">
-                        <span className="cs-label">{t("ui.appManagers")}</span>
-                        <DiscordRoleSelect multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
-                      </label>
+                      <RoleField label={t("ui.denyAddRoles")} multi value={form.denyRoleIds} onChange={(v) => setForm((f) => ({ ...f, denyRoleIds: v }))} />
+                      <RoleField label={t("ui.appManagers")} multi value={form.managerRoleIds} onChange={(v) => setForm((f) => ({ ...f, managerRoleIds: v }))} requireAssignable={false} />
                       <label className="block">
                         <span className="cs-label">{t("forms.acceptDm", { user: "{user}", note: "{note}" })}</span>
                         <textarea className="cs-textarea" rows={3} value={form.acceptMessage} onChange={(e) => setForm((f) => ({ ...f, acceptMessage: e.target.value }))} placeholder={t("ui.ph.acceptDm")} />

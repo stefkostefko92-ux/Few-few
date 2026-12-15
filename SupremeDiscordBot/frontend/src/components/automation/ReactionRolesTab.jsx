@@ -233,7 +233,7 @@ export default function ReactionRolesTab() {
                   <input className="cs-input text-center" placeholder="🎮" aria-label={t("auto.rr.emojiFor", { n: i + 1 })}
                     value={p.emoji} onChange={(e) => updatePair(i, "emoji", e.target.value)} />
                   <EmojiPicker buttonLabel={t("emoji.pickForPair", { n: i + 1 })} onSelect={(e) => updatePair(i, "emoji", e)} />
-                  <DiscordRoleSelect value={p.roleId} onChange={(v) => updatePair(i, "roleId", v)} />
+                  <DiscordRoleSelect value={p.roleId} onChange={(v) => updatePair(i, "roleId", v)} ariaLabel={t("auto.rr.roleFor", { n: i + 1 })} />
                   <input className="cs-input text-xs" placeholder={t("ui.labelOpt")} aria-label={t("auto.rr.labelFor", { n: i + 1 })}
                     value={p.label} onChange={(e) => updatePair(i, "label", e.target.value)} />
                   <button type="button" aria-label={t("auto.rr.removePair", { n: i + 1 })}

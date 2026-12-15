@@ -1007,6 +1007,7 @@ export default {
   "auto.rr.addPair": "Добави двойка",
   "auto.rr.emojiFor": "Емоджи за двойка {n}",
   "auto.rr.labelFor": "Етикет за двойка {n}",
+  "auto.rr.roleFor": "Роля за двойка {n}",
   "auto.rr.removePair": "Премахни двойка {n}",
   "auto.rr.roleIdHint": "ID на ролята: десен бутон върху ролята в Discord → Copy Role ID (ролята на бота трябва да е над нея).",
   "auto.give.endNow": "Приключи сега",

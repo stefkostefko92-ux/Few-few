@@ -11,7 +11,7 @@ import PageHeader from "../components/PageHeader";
 import PageTabs, { TabPanel, useTab } from "../components/PageTabs";
 import { useToast } from "../contexts/ToastContext";
 import { PremiumBadge } from "../components/PremiumBadge";
-import DiscordChannelSelect, { DiscordRoleSelect, ChannelName } from "../components/DiscordPicker";
+import DiscordChannelSelect, { DiscordRoleSelect, RoleField, ChannelName } from "../components/DiscordPicker";
 import MemberName, { useMemberNames } from "../components/MemberName";
 import RunNowCard from "../components/game/RunNowCard";
 import {
@@ -251,7 +251,7 @@ function LevelsTab({ data }) {
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-[6rem_1fr_auto] gap-2 items-center">
               <input className="cs-input" type="number" min={1} max={200} aria-label={t("game.levels.level")} value={r.level} onChange={(e) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, level: e.target.value } : x))} />
-              <DiscordRoleSelect value={r.roleId} onChange={(v) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, roleId: v || "" } : x))} />
+              <DiscordRoleSelect value={r.roleId} onChange={(v) => setRows((rs) => rs.map((x, j) => j === i ? { ...x, roleId: v || "" } : x))} ariaLabel={t("game.levels.roleId")} />
               <button type="button" className="cs-btn-ghost" aria-label={t("game.levels.remove")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
             </div>
           ))}
@@ -354,7 +354,7 @@ function ShopTab({ data }) {
                 <option value="CUSTOM">{t("game.shop.typeCustom")}</option>
               </select>
             </Field>
-            {form.type === "ROLE" && <Field label={t("game.shop.roleId")}><DiscordRoleSelect value={form.roleId} onChange={(v) => setForm((f) => ({ ...f, roleId: v || "" }))} /></Field>}
+            {form.type === "ROLE" && <RoleField label={t("game.shop.roleId")} value={form.roleId} onChange={(v) => setForm((f) => ({ ...f, roleId: v || "" }))} />}
             <Field label={t("game.shop.durationDays")}><input className="cs-input" type="number" min={1} max={365} value={form.durationDays} onChange={set("durationDays")} /></Field>
             <Field label={t("game.shop.stock")}><input className="cs-input" type="number" min={1} value={form.stock} onChange={set("stock")} /></Field>
             <label className="flex items-center gap-3 mt-6">

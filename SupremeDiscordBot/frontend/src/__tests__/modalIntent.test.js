@@ -28,9 +28,9 @@ describe("Modal.jsx ползва правилото", () => {
   const modal = src("../components/Modal.jsx");
   it("фонът и Escape минават през closeIntent, не викат onClose директно", () => {
     expect(modal).toMatch(/closeIntent\(\{\s*via,\s*hasFields,\s*dirty:\s*dirty\.current\s*\}\)/);
-    expect(modal).toMatch(/e\.target === e\.currentTarget\) tryClose\("backdrop"\)/);
+    expect(modal).toMatch(/e\.target === e\.currentTarget && e\.nativeEvent\.isTrusted\) tryClose\("backdrop"\)/);
     expect(modal).toMatch(/e\.key === "Escape"\)\s*\{[^}]*tryCloseRef\.current\("escape"\)/);
-    expect(modal).not.toMatch(/e\.target === e\.currentTarget\) onClose/);
+    expect(modal).not.toMatch(/e\.target === e\.currentTarget[^)]*\) onClose/);
   });
   it("промяната се засича по input/change в диалога и се нулира при отваряне", () => {
     expect(modal).toMatch(/onInputCapture=/);
@@ -40,11 +40,19 @@ describe("Modal.jsx ползва правилото", () => {
   it("Escape в избор (емоджи, канал, роля) затваря само избора, не редактора", () => {
     // Модалът — в bubble фаза и пропуска поет клавиш; изборите — в capture с preventDefault.
     expect(modal).toMatch(/addEventListener\("keydown", onKeyDown\);/);
-    expect(modal).toMatch(/if \(e\.defaultPrevented\) return;/);
+    expect(modal).toMatch(/if \(e\.defaultPrevented \|\| !e\.isTrusted\) return;/);
     for (const f of ["EmojiPicker.jsx", "DiscordPicker.jsx"]) {
       const s = src(`../components/${f}`);
       expect(s, f).toMatch(/addEventListener\("keydown", onKey, true\)/);
       expect(s, f).toMatch(/e\.key [!=]== "Escape"[\s\S]{0,120}e\.preventDefault\(\)/);
+    }
+  });
+  it("само човекът затваря редактора: синтетичен Escape/клик по фона (разширение) не го затваря", () => {
+    // Собственикът, 15.12.2026: „When I click on add role it waits 1 second and automatically
+    // closes“. scripts/mobile-proof.mjs показа, че синтетичен Escape затваряше целия редактор.
+    expect(modal).toMatch(/e\.target === e\.currentTarget && e\.nativeEvent\.isTrusted/);
+    for (const f of ["EmojiPicker.jsx", "DiscordPicker.jsx"]) {
+      expect(src(`../components/${f}`), f).toMatch(/e\.key !== "Escape" \|\| !e\.isTrusted/);
     }
   });
   it("въпросът е преведен на всичките 8 езика", () => {

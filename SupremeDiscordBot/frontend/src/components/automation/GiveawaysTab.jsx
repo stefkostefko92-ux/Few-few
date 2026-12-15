@@ -2,7 +2,7 @@
 // Раздавания — раздел на страницата „Анкети и раздавания“.
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Gift, Trash2, Plus, RefreshCw } from "../icons";
 import { getGiveaways, createGiveaway, endGiveaway, rerollGiveaway, deleteGiveaway } from "../../api";
@@ -81,10 +81,7 @@ export default function GiveawaysTab() {
               onChange={(e) => setForm((f) => ({ ...f, durationMinutes: e.target.value }))} />
           </label>
         </div>
-        <label className="block">
-          <span className="cs-label">{t("ui.requiredRolesOpt")}</span>
-          <DiscordRoleSelect multi value={form.requiredRoleIds} onChange={(v) => setForm((f) => ({ ...f, requiredRoleIds: v }))} requireAssignable={false} />
-        </label>
+        <RoleField label={t("ui.requiredRolesOpt")} multi value={form.requiredRoleIds} onChange={(v) => setForm((f) => ({ ...f, requiredRoleIds: v }))} requireAssignable={false} />
         {createM.isError && (
           <p className="text-danger text-sm" role="alert">
             {typeof createM.error?.response?.data?.error === "string" ? createM.error.response.data.error : t("auto.give.createFailed")}

@@ -2,7 +2,7 @@
 // Какво става, когато някой влезе в сървъра: поздравът, ролите, които получава,
 // и ролите, които му се връщат, ако се е върнал.
 import { MessageSquareHeart, UserPlus, History } from "../icons";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../DiscordPicker";
 import SettingsCard from "./SettingsCard";
 import { useT } from "../../contexts/I18nContext";
 
@@ -86,16 +86,12 @@ export function AutoRolesCard({ form, set }) {
   const { t } = useT();
   return (
     <SettingsCard icon={UserPlus} title={t("welcome.autoroles.title")} description={t("welcome.autoroles.desc")}>
-      <label className="block">
-        <span className="cs-label">{t("ui.autoroleMembers")}</span>
-        <DiscordRoleSelect multi value={form.autoroleIds} onChange={(v) => set("autoroleIds", v)} />
+      <RoleField label={t("ui.autoroleMembers")} multi value={form.autoroleIds} onChange={(v) => set("autoroleIds", v)}>
         <p className="text-xs text-cs-dim mt-1">{t("ui.hint.autoroleMembers")}</p>
-      </label>
-      <label className="block">
-        <span className="cs-label">{t("ui.autoroleBots")}</span>
-        <DiscordRoleSelect multi value={form.autoroleBotIds} onChange={(v) => set("autoroleBotIds", v)} />
+      </RoleField>
+      <RoleField label={t("ui.autoroleBots")} multi value={form.autoroleBotIds} onChange={(v) => set("autoroleBotIds", v)}>
         <p className="text-xs text-cs-dim mt-1">{t("ui.hint.autoroleBots")}</p>
-      </label>
+      </RoleField>
     </SettingsCard>
   );
 }

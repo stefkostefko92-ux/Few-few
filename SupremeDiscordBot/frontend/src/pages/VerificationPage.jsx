@@ -1,7 +1,7 @@
 // frontend/src/pages/VerificationPage.jsx
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import DiscordChannelSelect, { DiscordRoleSelect } from "../components/DiscordPicker";
+import DiscordChannelSelect, { RoleField } from "../components/DiscordPicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Send, Pencil, ShieldCheck } from "../components/icons";
 import {
@@ -290,14 +290,8 @@ export default function VerificationPage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block">
-                <span className="cs-label">{t("ui.rolesOnVerify")}</span>
-                <DiscordRoleSelect multi value={form.grantRoleIds} onChange={(v) => set("grantRoleIds", v)} />
-              </label>
-              <label className="block">
-                <span className="cs-label">{t("ui.rolesToRemove")}</span>
-                <DiscordRoleSelect multi value={form.removeRoleIds} onChange={(v) => set("removeRoleIds", v)} requireAssignable={false} />
-              </label>
+              <RoleField label={t("ui.rolesOnVerify")} multi value={form.grantRoleIds} onChange={(v) => set("grantRoleIds", v)} />
+              <RoleField label={t("ui.rolesToRemove")} multi value={form.removeRoleIds} onChange={(v) => set("removeRoleIds", v)} requireAssignable={false} />
             </div>
 
             <label className="block">
