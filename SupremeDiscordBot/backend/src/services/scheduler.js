@@ -15,6 +15,7 @@ import { firePollClosed, fireGiveawayEnded } from "../lib/webhookEvents.js";
 import { nextOccurrence } from "../lib/recurrence.js";
 import { planDueMessages } from "../lib/scheduledPlan.js";
 import { eachPage } from "../lib/paginate.js";
+import { listInactivityTargets, listSlaTargets } from "../lib/ticketSettings.js";
 
 // ─── Обвивка на планираните задачи ───────────────────────────────────────────
 // node-cron НЕ чака предното изпълнение: три от задачите тук вървят всяка минута
@@ -219,29 +220,25 @@ cron.schedule("0 4 * * 0", job("retention-weekly", async () => {
 
 // ─── Job 4: Inactivity auto-close (v1.5 — Premium) ───────────────────────────
 // Runs every 30 minutes. Closes tickets that have had no activity for X hours
-// (configured per panel via inactivityCloseHours).
+// (inactivityCloseHours). v60: тикет от форма — по формата; без форма — по панела
+// (lib/ticketSettings.js → listInactivityTargets, всеки тикет само веднъж).
 
 cron.schedule("*/30 * * * *", job("inactivity-autoclose", async () => {
   try {
-    // Get all panels that have inactivity close configured
-    const panels = await prisma.panel.findMany({
-      where: {
-        inactivityCloseHours: { not: null, gt: 0 },
-        server: effectivePremiumWhere(), // Premium-gated — вкл. agency/trial покритие
-      },
-      select: { id: true, inactivityCloseHours: true, logChannelId: true, counterPadding: true },
-    });
+    // Premium-gated — вкл. agency/trial покритие
+    const targets = await listInactivityTargets(prisma, effectivePremiumWhere());
 
-    if (!panels.length) return;
+    if (!targets.length) return;
 
     const { notifyBotVerbose } = await import("./botNotifier.js");
 
-    for (const panel of panels) {
-      const cutoff = new Date(Date.now() - panel.inactivityCloseHours * 60 * 60 * 1000);
+    for (const target of targets) {
+      const panel = { id: target.id, inactivityCloseHours: target.hours }; // за лога и известието
+      const cutoff = new Date(Date.now() - target.hours * 60 * 60 * 1000);
 
       const inactiveTickets = await prisma.ticket.findMany({
         where: {
-          panelId: panel.id,
+          ...target.where,
           status: { in: ["OPEN", "CLAIMED"] },
           lastActivityAt: { lt: cutoff },
         },
@@ -274,7 +271,7 @@ cron.schedule("*/30 * * * *", job("inactivity-autoclose", async () => {
       }
 
       if (closedNow > 0) {
-        console.log(`[Scheduler] Auto-closed ${closedNow} inactive tickets for panel ${panel.id}`);
+        console.log(`[Scheduler] Auto-closed ${closedNow} inactive tickets for ${target.kind} ${panel.id}`);
       }
     }
   } catch (err) {
@@ -538,31 +535,26 @@ async function notifySlaBreach({ ticket, panel, type, minutesLate }) {
 cron.schedule("*/10 * * * *", job("sla-watch", async () => {
   try {
     const now = new Date();
-    const panels = await prisma.panel.findMany({
-      where: {
-        OR: [
-          { slaFirstResponseMinutes: { not: null } },
-          { slaResolutionMinutes: { not: null } },
-        ],
-        server: effectivePremiumWhere(now), // SLA is a Premium feature — agency/trial covered too
-      },
-      select: {
-        id: true, name: true, serverId: true,
-        slaFirstResponseMinutes: true, slaResolutionMinutes: true,
-      },
-    });
+    // SLA is a Premium feature — agency/trial covered too. v60: тикет от форма — по
+    // формата; без форма — по панела (listSlaTargets, всеки тикет само веднъж).
+    const targets = await listSlaTargets(prisma, effectivePremiumWhere(now));
 
-    if (!panels.length) return;
+    if (!targets.length) return;
 
     let breached = 0;
 
-    for (const panel of panels) {
+    for (const target of targets) {
+      const panel = {
+        id: target.id, name: target.name,
+        slaFirstResponseMinutes: target.firstResponseMinutes, slaResolutionMinutes: target.resolutionMinutes,
+      };
+      const scopeMeta = target.kind === "form" ? { formId: target.id } : { panelId: target.id };
       // ── (a) First-response breach ──────────────────────────────────────
       if (panel.slaFirstResponseMinutes) {
         const cutoff = new Date(now.getTime() - panel.slaFirstResponseMinutes * 60 * 1000);
         const overdue = await prisma.ticket.findMany({
           where: {
-            panelId: panel.id,
+            ...target.where,
             status: { in: ["OPEN", "CLAIMED"] },
             firstResponseAt: null,
             slaBreachedAt: null,
@@ -588,7 +580,7 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
                 serverId: t.serverId,
                 action: "SLA_BREACH",
                 targetId: t.id,
-                metadata: { type: "first_response", panelId: panel.id, minutesLate },
+                metadata: { type: "first_response", ...scopeMeta, minutesLate },
               },
             });
             breached++;
@@ -603,7 +595,7 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
         const cutoff = new Date(now.getTime() - panel.slaResolutionMinutes * 60 * 1000);
         const overdue = await prisma.ticket.findMany({
           where: {
-            panelId: panel.id,
+            ...target.where,
             status: { in: ["OPEN", "CLAIMED"] },
             // v44: СОБСТВЕН маркер. Дотук филтрираше по slaBreachedAt — тоест
             // тикет с first-response пробив никога не вдигаше resolution аларма.
@@ -628,7 +620,7 @@ cron.schedule("*/10 * * * *", job("sla-watch", async () => {
                 serverId: t.serverId,
                 action: "SLA_BREACH",
                 targetId: t.id,
-                metadata: { type: "resolution", panelId: panel.id, minutesLate },
+                metadata: { type: "resolution", ...scopeMeta, minutesLate },
               },
             });
             breached++;

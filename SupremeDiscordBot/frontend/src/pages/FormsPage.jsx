@@ -12,6 +12,8 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
 import { useT } from "../contexts/I18nContext";
 import { useToast } from "../contexts/ToastContext";
+import TicketSettingsFields from "../components/TicketSettingsFields";
+import { TICKET_UI_DEFAULTS, settingsToUi, uiToSettings } from "../components/ticketSettings";
 
 // value → преводен ключ; label се резолвва при рендиране (t() е hook, живее
 // в компонента, не на модулно ниво).
@@ -54,6 +56,8 @@ function formToState(f) {
     cooldownSeconds: f.cooldownSeconds || 0,
     maxSubmissions:  f.maxSubmissions || "",
     closed:          !!f.closedAt,
+    // v60 — настройките на тикета, отворен от тази форма (липсващ ключ → подразбиране).
+    ticketSettings: settingsToUi(f.ticketSettings),
     questions: f.questions.map((q) => ({
       label: q.label,
       placeholder: q.placeholder || "",
@@ -87,6 +91,7 @@ const defaultForm = () => ({
   cooldownSeconds: 0,
   maxSubmissions:  "",
   closed:          false,
+  ticketSettings: { ...TICKET_UI_DEFAULTS },
   questions: [defaultQuestion()],
 });
 
@@ -220,6 +225,7 @@ export default function FormsPage() {
       cooldownSeconds: Number(form.cooldownSeconds) || 0,
       maxSubmissions:  form.maxSubmissions ? Number(form.maxSubmissions) : null,
       closed:          !!form.closed,
+      ticketSettings: uiToSettings(form.ticketSettings),
       questions: form.questions.map(({ _choicesText, choices: _c, ...q }) => ({
         ...q,
         minLength: q.minLength ? Number(q.minLength) : undefined,
@@ -457,15 +463,19 @@ export default function FormsPage() {
                   </label>
                 )}
 
-                <label className="block">
-                  <span className="cs-label">{t("forms.transcriptChannel")}</span>
-                  <DiscordChannelSelect
-                    kind="text"
-                    value={form.transcriptChannelId}
-                    onChange={(v) => setForm((f) => ({ ...f, transcriptChannelId: v }))}
-                  />
-                  <p className="text-xs text-cs-dim mt-1">{t("ui.hint.transcriptOff")}</p>
-                </label>
+                {/* Транскриптът на кандидатурата. Тикет-формата има свой канал в
+                    „Настройки на тикета“ — два канала един до друг объркваха (v60). */}
+                {form.isApplication && (
+                  <label className="block">
+                    <span className="cs-label">{t("forms.transcriptChannel")}</span>
+                    <DiscordChannelSelect
+                      kind="text"
+                      value={form.transcriptChannelId}
+                      onChange={(v) => setForm((f) => ({ ...f, transcriptChannelId: v }))}
+                    />
+                    <p className="text-xs text-cs-dim mt-1">{t("ui.hint.transcriptOff")}</p>
+                  </label>
+                )}
 
                 {/* ─── Appy.bot-style fields (application forms only) ─── */}
                 {form.isApplication && (
@@ -524,6 +534,15 @@ export default function FormsPage() {
                   </details>
                 )}
               </div>
+
+              {/* v60 — екипът, тагът, каналите, съобщенията и автоматизацията на тикета.
+                  Кандидатурата не отваря тикет — при нея важи само вратата за верификация. */}
+              <TicketSettingsFields
+                value={form.ticketSettings}
+                onChange={(fn) => setForm((f) => ({ ...f, ticketSettings: fn(f.ticketSettings) }))}
+                isPremium={isPremium}
+                only={form.isApplication ? "gate" : undefined}
+              />
 
               {/* Questions */}
               <div>

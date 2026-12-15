@@ -10,6 +10,7 @@ import { requirePremium } from "../lib/premium.js";
 import { tokenizedArchiveUrl, archiveTokenMatches } from "../lib/archiveToken.js";
 import { closeTicketIfOpen, archiveBase } from "../lib/ticketClose.js";
 import { writeAudit } from "../lib/auditLog.js";
+import { normalizeTicketSettings } from "../lib/ticketSettings.js";
 
 const router = Router();
 
@@ -154,7 +155,7 @@ const SNOWFLAKE = /^\d{15,22}$/;
 async function activeTicket(req, res) {
   const tk = await prisma.ticket.findFirst({
     where: { id: req.params.ticketId, serverId: req.params.serverId },
-    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, priority: true },
+    select: { id: true, serverId: true, status: true, channelId: true, panelId: true, formId: true, priority: true },
   });
   if (!tk) { res.status(404).json({ error: "Ticket not found" }); return null; }
   if (!ACTIVE_TICKET.includes(tk.status)) { res.status(409).json({ error: "This ticket is closed.", code: "TICKET_NOT_OPEN" }); return null; }
@@ -238,17 +239,26 @@ router.post("/:serverId/:ticketId/move", requireServerAdmin, requirePremium("tic
     if (!tk.channelId) return res.status(409).json({ error: "This ticket has no channel.", code: "NO_CHANNEL" });
     const current = tk.panelId ? await prisma.panel.findUnique({ where: { id: tk.panelId }, select: PANEL_ROUTING }) : null;
     const pick = (p) => (p ? { supportRoleIds: p.supportRoleIds || [], categoryOpenId: p.categoryOpenId || null, categoryId: p.categoryId || null } : null);
+    // v60: тикет от форма — сегашният екип и категорията са на ФОРМАТА (тях маха ботът).
+    const form = tk.formId
+      ? await prisma.form.findFirst({ where: { id: tk.formId, serverId: tk.serverId }, select: { ticketSettings: true } })
+      : null;
+    const fs = form ? normalizeTicketSettings(form.ticketSettings) : null;
+    const currentRouting = fs
+      ? { supportRoleIds: fs.supportRoleIds, categoryOpenId: fs.categoryOpenId, categoryId: fs.categoryOpenId }
+      : pick(current);
     // Първо се ЗАЕМА записът, условно по стария панел — така от две едновременни „премести“
     // само едното стига до Discord (иначе Discord остава на по-късното, а базата на по-ранното).
     // Ако Discord откаже, записът се връща (ревю на Кодаджията, 28.11.2026).
+    // v60: formId се чисти — тикетът минава изцяло под новия панел.
     const claim = await prisma.ticket.updateMany({
       where: { id: tk.id, serverId: tk.serverId, panelId: tk.panelId },
-      data: { panelId: target.id, lastActivityAt: new Date() },
+      data: { panelId: target.id, formId: null, lastActivityAt: new Date() },
     });
     if (!claim.count) return res.status(409).json({ error: "The ticket was moved by someone else.", code: "MOVED_ELSEWHERE" });
-    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, currentPanel: pick(current), targetPanel: pick(target), actorId: req.user.id });
+    const bot = await botTicketAction({ action: "move", serverId: tk.serverId, channelId: tk.channelId, currentPanel: currentRouting, targetPanel: pick(target), actorId: req.user.id });
     if (!bot.ok) {
-      await prisma.ticket.updateMany({ where: { id: tk.id, serverId: tk.serverId, panelId: target.id }, data: { panelId: tk.panelId } });
+      await prisma.ticket.updateMany({ where: { id: tk.id, serverId: tk.serverId, panelId: target.id }, data: { panelId: tk.panelId, formId: tk.formId ?? null } });
       return botFailed(res, bot.error);
     }
     await writeAudit({ actorId: req.user.id, serverId: tk.serverId, action: "TICKET_ESCALATED", targetId: tk.id, metadata: { fromPanelId: tk.panelId, toPanelId: target.id, via: "dashboard" } });
