@@ -205,8 +205,10 @@ app.post("/internal/panel-update", async (req, res) => {
   try {
     // Т13: кешираният панел (30 s) се чисти при редакция от таблото.
     invalidatePanel(req.body?.panelId);
-    await handlePanelUpdate(client, req.body);
-    res.json({ ok: true });
+    // false = каналът или съобщението са изтрити — таблото трябва да го каже,
+    // вместо „Запазено“ при липсващ панел в Discord (одит 15.12.2026).
+    const updated = await handlePanelUpdate(client, req.body);
+    res.json(updated ? { ok: true } : { ok: false, stale: true });
   } catch (err) {
     console.error("panel-update error:", err?.message);
     res.status(500).json({ error: err.message });
@@ -680,12 +682,19 @@ app.get("/internal/guild/:guildId/directory", async (req, res) => {
         position: role.rawPosition ?? 0,
         assignable: reason === null,
         reason,
+        // v59 — тагът известява ролята само ако е „mentionable“ (или ботът има
+        // Mention Everyone, виж canMentionAll). Таблото предупреждава при избора.
+        mentionable: !!role.mentionable,
       });
     }
     // Най-високата роля най-отгоре — така ги вижда и собственикът в Discord.
     roles.sort((a, b) => b.position - a.position || a.name.localeCompare(b.name));
 
-    res.json({ ok: true, ...out, roles });
+    // Изводът, не самите права: може ли ботът да тагне ВСЯКА роля. Гледа правото на
+    // ниво сървър — забрана на ниво канал/категория (напр. за THREAD панел) не се вижда.
+    const canMentionAll = !!me?.permissions?.has(PermissionsBitField.Flags.MentionEveryone);
+
+    res.json({ ok: true, ...out, roles, canMentionAll });
   } catch (err) {
     console.error("[guild-directory]", err.message);
     res.status(500).json({ ok: false, error: err.message });

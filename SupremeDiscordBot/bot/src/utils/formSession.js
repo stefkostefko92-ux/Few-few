@@ -248,8 +248,25 @@ async function sendQuestion(client, dmChannel, session, sessionKey) {
   }
 }
 
+/**
+ * Опциите на падащото меню: до 25, по 100 знака, без празни и без повторени
+ * СЛЕД рязането — Discord отхвърля меню с еднакви value-та и DM сесията
+ * замръзваше (одит 15.12.2026).
+ */
+export function selectChoiceValues(raw) {
+  const out = [];
+  for (const c of Array.isArray(raw) ? raw : []) {
+    if (c == null) continue;
+    const v = String(c).slice(0, 100);
+    if (!v.trim() || out.includes(v)) continue;
+    out.push(v);
+    if (out.length === 25) break;
+  }
+  return out;
+}
+
 async function sendSelectQuestion(client, dmChannel, session, sessionKey, question) {
-  const choices = (question.choices || []).slice(0, 25);
+  const choices = selectChoiceValues(question.choices);
   if (!choices.length) {
     // Misconfigured question — fall through as text
     await sendTextQuestion(client, dmChannel, session, sessionKey, question);
@@ -266,10 +283,7 @@ async function sendSelectQuestion(client, dmChannel, session, sessionKey, questi
     .setMinValues(1)
     .setMaxValues(maxValues)
     .addOptions(
-      choices.map((c) => ({
-        label: String(c).slice(0, 100),
-        value: String(c).slice(0, 100),
-      }))
+      choices.map((c) => ({ label: c, value: c }))
     );
 
   await dmChannel.send({ components: [new ActionRowBuilder().addComponents(menu)] });
@@ -565,14 +579,19 @@ async function handleApplicationSubmission(client, session) {
 
     // Step 2: Post review embed in the server using the REAL application ID.
     const reviewChannelId = session.form.reviewChannelId;
-    if (!reviewChannelId) return { ok: true }; // няма канал за ревю — записана е, без embed
+    const guild = client.guilds.cache.get(session.guildId);
+    if (!reviewChannelId) {
+      // Записана е, но няма къде да се покаже. Преди: тихо `ok` — кандидатът чуваше
+      // „подадена е“, а екипът не научаваше никога (одит 15.12.2026).
+      await warnUnpostableReview(guild, session, "app.review.logNoChannel");
+      return { ok: true };
+    }
 
     // Cross-tenant guard: reviewChannelId е нескопиран потребителски вход
     // (forms.js createFormSchema го приема като гол z.string()). Глобалният
     // channel кеш резолвва канал в ЧУЖД guild → кандидатура с лични данни би
     // се публикувала в чужд сървър. Резолвваме В РАМКИТЕ на guild-а на сесията
     // и проверяваме принадлежността, преди да пуснем PII навън. Одит 11.08.2026.
-    const guild = client.guilds.cache.get(session.guildId);
     const reviewChannel = guild
       ? await guild.channels.fetch(reviewChannelId).catch(() => null)
       : null;
@@ -630,7 +649,7 @@ async function handleApplicationSubmission(client, session) {
  * публикува (изтрит канал, липсващи права). Предупреждение в лог канала на
  * сървъра, на езика на сървъра. Никога не хвърля — това е известие, не работа.
  */
-async function warnUnpostableReview(guild, session) {
+async function warnUnpostableReview(guild, session, key = "app.review.logUnpostable") {
   if (!guild) return;
   try {
     const server = await getServer(guild.id);
@@ -638,7 +657,7 @@ async function warnUnpostableReview(guild, session) {
     const logChannel = await guild.channels.fetch(server.logChannelId).catch(() => null);
     if (!logChannel?.send) return;
     await logChannel.send({
-      content: t("app.review.logUnpostable", server.language || "en", { user: `<@${session.userId}>` }),
+      content: t(key, server.language || "en", { user: `<@${session.userId}>` }),
       allowedMentions: { parse: [] },
     });
   } catch (err) {

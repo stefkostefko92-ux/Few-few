@@ -21,16 +21,25 @@ export async function handlePanelSpawn(client, { panelId, serverId, channelId })
   return { channelId, messageId: msg.id };
 }
 
+// Discord „го няма“: 10003 Unknown Channel, 10008 Unknown Message. Всичко друго
+// (50001 Missing Access, 50013, 429, 5xx) НЕ е „изтрито“ — хвърля се, за да не каже
+// таблото „публикувай пак“ и в Discord да останат два живи панела (ревю 15.12.2026).
+const goneOr = (gone) => (err) => {
+  if (err?.code === gone) return null;
+  throw err;
+};
+
 // Връща true само ако съобщението реално е редактирано (/setup sync брои по това).
+// false = панелът не е публикуван или Discord потвърди, че каналът/съобщението ги няма.
 export async function handlePanelUpdate(client, { panelId, serverId }) {
   const panel = await getPanel(panelId, { withSiblings: true, serverId });
   if (!panel.channelId || !panel.messageId) return false;
 
   const channel = client.channels.cache.get(panel.channelId)
-    || await client.channels.fetch(panel.channelId).catch(() => null);
+    || await client.channels.fetch(panel.channelId).catch(goneOr(10003));
   if (!channel) return false;
 
-  const msg = await channel.messages.fetch(panel.messageId).catch(() => null);
+  const msg = await channel.messages.fetch(panel.messageId).catch(goneOr(10008));
   if (!msg) return false;
 
   // Съобщението може да е ГРУПОВО (няколко панела в едно). Тогава редакцията

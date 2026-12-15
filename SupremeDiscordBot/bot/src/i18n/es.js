@@ -108,6 +108,15 @@ export default {
   "setup.limit.title": "Límite de paneles alcanzado",
   "setup.expired": "Esta sesión de configuración ha caducado (10 minutos). Ejecuta `/setup wizard` de nuevo.",
   "setup.openDashboard": "Abrir el panel de control",
+  "setup.footer": "Configuración rápida · Paso {{step}}/4",
+  "setup.step1.placeholder": "Elige rol(es) de soporte — o déjalo vacío",
+  "setup.step2.placeholder": "Elige una categoría para los tickets abiertos",
+  "setup.step3.placeholder": "Elige un canal de registro (opcional)",
+  "setup.summary.roles": "Roles de soporte",
+  "setup.summary.category": "Categoría de tickets",
+  "setup.summary.log": "Canal de registro",
+  "setup.summary.none": "sin elegir",
+  "setup.summary.noRolesWarn": "⚠️ No hay roles de soporte: nadie recibirá aviso de los tickets nuevos. Puedes añadirlos después: panel → Paneles → Equipo y menciones.",
 
   "cooldown.newTicket": "⏳ Espera {{seconds}}s antes de abrir otro ticket de esta forma.",
 
@@ -489,6 +498,7 @@ export default {
   "app.review.selfReview": "❌ No puedes decidir sobre tu propia solicitud. Pídeselo a alguien con el permiso Manage Server.",
   "app.review.error": "❌ No se pudo completar la revisión. Inténtalo de nuevo más tarde.",
   "app.review.logUnpostable": "⚠️ Se guardó una solicitud de {{user}}, pero no se pudo publicar su mensaje de revisión. Revisa el canal de revisión y los permisos del bot, y revísala en el panel.",
+  "app.review.logNoChannel": "⚠️ Se guardó una solicitud de {{user}}, pero el formulario no tiene canal de revisión, así que nadie del equipo recibió aviso. Elige un canal de revisión en el panel → Formularios y revisa la solicitud allí.",
   "app.review.discussionClosedApproved": "🔒 La solicitud fue aprobada — este canal de discusión está cerrado.",
   "app.review.discussionClosedDenied": "🔒 La solicitud fue rechazada — este canal de discusión está cerrado.",
 };

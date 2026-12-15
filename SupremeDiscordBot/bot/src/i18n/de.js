@@ -108,6 +108,15 @@ export default {
   "setup.limit.title": "Panel-Limit erreicht",
   "setup.expired": "Diese Einrichtungssitzung ist abgelaufen (10 Minuten). Führe `/setup wizard` erneut aus.",
   "setup.openDashboard": "Dashboard öffnen",
+  "setup.footer": "Schnelleinrichtung · Schritt {{step}}/4",
+  "setup.step1.placeholder": "Support-Rolle(n) wählen — oder leer lassen",
+  "setup.step2.placeholder": "Kategorie für offene Tickets wählen",
+  "setup.step3.placeholder": "Log-Kanal wählen (optional)",
+  "setup.summary.roles": "Support-Rollen",
+  "setup.summary.category": "Ticket-Kategorie",
+  "setup.summary.log": "Log-Kanal",
+  "setup.summary.none": "nicht gewählt",
+  "setup.summary.noRolesWarn": "⚠️ Keine Support-Rollen — niemand wird über neue Tickets benachrichtigt. Du kannst sie später hinzufügen: Dashboard → Panels → Team & Pings.",
 
   "cooldown.newTicket": "⏳ Bitte warte {{seconds}}s, bevor du auf diesem Weg ein weiteres Ticket öffnest.",
 
@@ -489,6 +498,7 @@ export default {
   "app.review.selfReview": "❌ Du kannst nicht über deine eigene Bewerbung entscheiden. Bitte jemanden mit der Berechtigung Manage Server.",
   "app.review.error": "❌ Die Prüfung konnte nicht abgeschlossen werden. Versuche es später erneut.",
   "app.review.logUnpostable": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber die Prüfnachricht konnte nicht gepostet werden. Prüfe den Prüfkanal und die Bot-Rechte und bearbeite die Bewerbung im Dashboard.",
+  "app.review.logNoChannel": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber das Formular hat keinen Prüfkanal, daher wurde niemand im Team benachrichtigt. Wähle im Dashboard → Formulare einen Prüfkanal und bearbeite die Bewerbung dort.",
   "app.review.discussionClosedApproved": "🔒 Die Bewerbung wurde angenommen — dieser Diskussionskanal ist jetzt geschlossen.",
   "app.review.discussionClosedDenied": "🔒 Die Bewerbung wurde abgelehnt — dieser Diskussionskanal ist jetzt geschlossen.",
 };
