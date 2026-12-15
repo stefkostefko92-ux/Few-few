@@ -567,6 +567,7 @@ export default {
   "panels.style.dropdown": "Dropdown (eine Nachricht, viele Optionen)",
   "panels.style.threads": "Private Threads",
   "panels.style.dropdownHint": "Alle Optionen werden zu einem Dropdown zusammengefasst — ideal bei vielen Ticket-Arten.",
+  "panels.style.dropdownSingle": "Mit einer Option zeigt das Panel einen Button, der jedes Mal geklickt werden kann. Das Dropdown erscheint ab zwei Optionen.",
   "panels.style.buttonsHint": "Jede Option ist eine eigene Schaltfläche (Discord zeigt 5 pro Reihe).",
   "panels.options": "Optionen",
   "panels.buttonsLabel": "Schaltflächen",

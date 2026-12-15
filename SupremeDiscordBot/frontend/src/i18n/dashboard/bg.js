@@ -567,6 +567,7 @@ export default {
   "panels.style.dropdown": "Падащо меню (едно съобщение, много опции)",
   "panels.style.threads": "Лични нишки",
   "panels.style.dropdownHint": "Всички опции се събират в едно падащо меню — най-подходящо при много видове тикети.",
+  "panels.style.dropdownSingle": "С една опция панелът излиза като бутон, който може да се натиска всеки път. Падащото меню се показва при две или повече опции.",
   "panels.style.buttonsHint": "Всяка опция е отделен бутон (Discord показва по 5 на ред).",
   "panels.options": "Опции",
   "panels.buttonsLabel": "Бутони",

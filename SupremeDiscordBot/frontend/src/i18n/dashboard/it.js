@@ -567,6 +567,7 @@ export default {
   "panels.style.dropdown": "Menu a tendina (un messaggio, molte opzioni)",
   "panels.style.threads": "Thread privati",
   "panels.style.dropdownHint": "Tutte le opzioni si raccolgono in un menu a tendina — ideale con molti tipi di ticket.",
+  "panels.style.dropdownSingle": "Con una sola opzione il pannello mostra un pulsante cliccabile ogni volta. Il menu a tendina compare con due o più opzioni.",
   "panels.style.buttonsHint": "Ogni opzione è un pulsante a sé (Discord ne mostra 5 per riga).",
   "panels.options": "Opzioni",
   "panels.buttonsLabel": "Pulsanti",

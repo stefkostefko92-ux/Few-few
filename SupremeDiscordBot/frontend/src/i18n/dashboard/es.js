@@ -567,6 +567,7 @@ export default {
   "panels.style.dropdown": "Menú desplegable (un mensaje, muchas opciones)",
   "panels.style.threads": "Hilos privados",
   "panels.style.dropdownHint": "Todas las opciones se agrupan en un menú desplegable — ideal si tienes muchos tipos de ticket.",
+  "panels.style.dropdownSingle": "Con una sola opción el panel muestra un botón que se puede pulsar cada vez. El menú desplegable aparece con dos o más opciones.",
   "panels.style.buttonsHint": "Cada opción es su propio botón (Discord muestra 5 por fila).",
   "panels.options": "Opciones",
   "panels.buttonsLabel": "Botones",

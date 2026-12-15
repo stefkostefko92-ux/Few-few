@@ -567,6 +567,7 @@ export default {
   "panels.style.dropdown": "Menu déroulant (un message, plusieurs options)",
   "panels.style.threads": "Fils privés",
   "panels.style.dropdownHint": "Toutes les options sont regroupées dans un menu déroulant — idéal avec de nombreux types de tickets.",
+  "panels.style.dropdownSingle": "Avec une seule option, le panneau affiche un bouton cliquable à chaque fois. Le menu déroulant apparaît à partir de deux options.",
   "panels.style.buttonsHint": "Chaque option est un bouton distinct (Discord en affiche 5 par ligne).",
   "panels.options": "Options",
   "panels.buttonsLabel": "Boutons",
