@@ -500,6 +500,11 @@ export default {
   "app.review.error": "❌ No se pudo completar la revisión. Inténtalo de nuevo más tarde.",
   "app.review.logUnpostable": "⚠️ Se guardó una solicitud de {{user}}, pero no se pudo publicar su mensaje de revisión. Revisa el canal de revisión y los permisos del bot, y revísala en el panel.",
   "app.review.logNoChannel": "⚠️ Se guardó una solicitud de {{user}}, pero el formulario no tiene canal de revisión, así que nadie del equipo recibió aviso. Elige un canal de revisión en el panel → Formularios y revisa la solicitud allí.",
-  "app.review.discussionClosedApproved": "🔒 La solicitud fue aprobada — este canal de discusión está cerrado.",
-  "app.review.discussionClosedDenied": "🔒 La solicitud fue rechazada — este canal de discusión está cerrado.",
+  "app.review.discussionDecisionApproved": "✅ La solicitud fue aprobada. El equipo cerrará este canal cuando termine la conversación.",
+  "app.review.discussionDecisionDenied": "❌ La solicitud fue rechazada. El equipo cerrará este canal cuando termine la conversación.",
+  "app.history.title": "🕘 Historial de solicitudes",
+  "app.history.summary": "{{total}} solicitud(es) en este servidor · ✅ {{approved}} aprobadas · ❌ {{denied}} rechazadas · ⏳ {{pending}} pendientes",
+  "app.history.thisOne": "esta",
+  "app.history.more": "+{{count}} anteriores — consulta el panel.",
+  "app.reminder.text": "⏰ La solicitud de {{user}} para **{{form}}** lleva {{hours}} h esperando una decisión (recordatorio {{n}}/{{max}}).",
 };

@@ -26,6 +26,7 @@ import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js"
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
 import { buildTicketWelcomeMessages } from "../utils/ticketWelcome.js";
+import { decidedReviewMessage, historyEmbed } from "../utils/applicationReview.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -1211,6 +1212,29 @@ export async function handleAppReview(interaction, appId, action) {
     return;
   }
 
+  // ── 3.13.0 (А4): „Approve“ / „Deny“ — решение с един клик, без причина ─────
+  if (action === "quick_approve" || action === "quick_deny") {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    if (!(await canReviewApplications(interaction, appId))) {
+      return interaction.editReply(t("app.review.noPermission", lang));
+    }
+    return applyReviewDecision(interaction, appId, action === "quick_approve" ? "approve" : "deny", null, lang);
+  }
+
+  // ── 3.13.0 (А6): „History“ — предишните кандидатури на човека, само за ревюъри ─
+  if (action === "history") {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    if (!(await canReviewApplications(interaction, appId))) {
+      return interaction.editReply(t("app.review.noPermission", lang));
+    }
+    try {
+      const { data } = await api.get(`/bot/application/${appId}/history`, { params: { serverId: interaction.guildId } });
+      return interaction.editReply({ embeds: [historyEmbed(data, { currentId: appId, lang, applicantId: data?.userId || null })] });
+    } catch (err) {
+      return interaction.editReply(t(reviewErrorKey(err), lang)).catch(() => {});
+    }
+  }
+
   if (!(await canReviewApplications(interaction, appId))) {
     return interaction.reply({ content: t("app.review.noPermission", lang), flags: MessageFlags.Ephemeral });
   }
@@ -1242,7 +1266,14 @@ export async function handleAppReviewModalSubmit(interaction, appId, action) {
     return interaction.editReply(t("app.review.noPermission", lang));
   }
   const note = interaction.fields.getTextInputValue("reason")?.trim() || null;
+  return applyReviewDecision(interaction, appId, action, note, lang);
+}
 
+// Решението по ЕДИН път — модалът с причина и бутоните с един клик (3.13.0, А4).
+// Записът е условен (Т6: вторият ревюър чува „вече е прегледана“); след успех
+// съобщението става зелено/червено, решаващите бутони се изключват (А1/А2) и под него
+// излиза кой е решил. Викащият вече е отговорил с defer.
+async function applyReviewDecision(interaction, appId, action, note, lang) {
   try {
     await api.post(`/bot/application/${appId}/review`, {
       action,
@@ -1254,19 +1285,9 @@ export async function handleAppReviewModalSubmit(interaction, appId, action) {
       reviewerIsAdmin: !!interaction.member?.permissions?.has("ManageGuild"),
     });
 
-    // Disable all buttons on the review embed. Модалът е отворен от бутон на
-    // съобщение → interaction.message е наличен на ModalSubmitInteraction.
-    // Must use ButtonBuilder.from() — message components are read-only ButtonComponent, not ButtonBuilder
+    // Модалът и бутонът са от съобщението → interaction.message е наличен.
     if (interaction.message) {
-      const disabledRows = interaction.message.components.map((row) => {
-        const newRow = new ActionRowBuilder();
-        newRow.addComponents(
-          row.components.map((btn) => ButtonBuilder.from(btn).setDisabled(true))
-        );
-        return newRow;
-      });
-
-      await interaction.message.edit({ components: disabledRows }).catch(() => {});
+      await interaction.message.edit(decidedReviewMessage(interaction.message, action)).catch(() => {});
       await interaction.message.reply({
         embeds: [buildStatusEmbed(
           t(action === "approve" ? "app.review.approvedTitle" : "app.review.deniedTitle", lang),
@@ -1340,8 +1361,9 @@ async function handleTicketAction(interaction, action, ticketId) {
     // Всяко действие, което променя/чете тикета, изисква права на support
     // екипа. Изключение: създателят на тикета може да затвори СОБСТВЕНИЯ си
     // тикет, но не чужди (reopen/transcript/delete остават само за екипа).
+    // Обсъждане на кандидатура (3.12.1): затваря само екипът на формата — кандидатът не.
     const isStaff = isTicketStaff(interaction, panel);
-    const isCreator = ticket.creatorId && interaction.user.id === ticket.creatorId;
+    const isCreator = !ticket.applicationId && ticket.creatorId && interaction.user.id === ticket.creatorId;
 
     switch (action) {
       case "close":

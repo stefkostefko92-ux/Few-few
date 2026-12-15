@@ -200,6 +200,7 @@ export async function runFormSession(interaction, form, panel) {
     guildId: interaction.guildId,
     channelId: interaction.channelId,
     lang,
+    startedAt: Date.now(), // „Duration“ в съобщението за преглед (3.13.0, А5)
   };
 
   await sessionStore.set(sessionKey, session);
@@ -625,12 +626,18 @@ async function handleApplicationSubmission(client, session) {
     let msg;
     try {
       const discordUser = await client.users.fetch(session.userId);
+      // А5: „Joined server“ — членът се търси в СЪЩИЯ сървър; няма го → редът отпада.
+      // Липсващ член (или кеш без members) не спира публикуването — само редът липсва.
+      const member = await Promise.resolve()
+        .then(() => guild.members.fetch(session.userId))
+        .catch(() => null);
 
       const { embeds, components } = buildReviewEmbed(
         application,           // contains real .id used for button customIds
         session.form.name,
         discordUser,
-        session.questions
+        session.questions,
+        { guildId: session.guildId, member, startedAt: session.startedAt, submittedAt: Date.now() },
       );
 
       // Ролите за известяване от настройката на формуляра (`pingRoleIds`) — досега

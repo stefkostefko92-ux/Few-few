@@ -4,13 +4,12 @@
 //  * Т6: решението е условен запис по `status: "PENDING"` — вторият ревюър получава 409, роли и ЛС
 //    се дават веднъж. Каналът за обсъждане се създава най-много веднъж (мястото в базата се заема
 //    ПРЕДИ ботът да създаде канал, иначе две едновременни „discuss“ правеха два канала и P2002 с
-//    осиротял канал) и се затваря след решението.
+//    осиротял канал). Решението само се обявява в него — затваря го екипът (3.12.1).
 //  * Т11: „мениджърите на кандидатури“ (Form.managerRoleIds) могат да ревюират редом с админите.
 import { prisma } from "./prisma.js";
 import { notifyBot } from "../services/botNotifier.js";
 import { requireServerAdmin } from "../middleware/auth.js";
 import { ensureUserStub } from "./ensureUser.js";
-import { closeTicketIfOpen } from "./ticketClose.js";
 
 const STALE_RESERVATION_MS = 2 * 60 * 1000;
 
@@ -23,24 +22,23 @@ export async function claimApplicationReview({ id, serverId, status, reviewerId,
   return r.count === 1;
 }
 
-/** След решението каналът за обсъждане се затваря (условно по статус) и ботът го заключва/трие. */
-export async function closeApplicationDiscussion({ applicationId, serverId, outcome }) {
+/**
+ * След решението ботът го обявява в канала за обсъждане (3.12.1). Каналът НЕ се затваря:
+ * собственикът — „The applications discussion shouldn't be automatically closed, it should be
+ * manually closed by a member with the allowed roles like the tickets.“ Затваря екипът на формата
+ * с бутона „Затвори“ (панелът му идва от lib/ticketPanel.js). Затворен канал → нищо.
+ */
+export async function announceApplicationDecision({ applicationId, serverId, outcome }) {
   try {
     const ticket = await prisma.ticket.findFirst({
       where: { applicationId, serverId },
       select: { id: true, channelId: true, status: true },
     });
-    if (!ticket || !["OPEN", "CLAIMED"].includes(ticket.status)) return false;
-    // Същото затваряне като за всеки тикет (Т2, lib/ticketClose.js): условен запис,
-    // транскрипт, одит и webhook. Преди тук се сменяше само статусът и разговорът с
-    // кандидата не се архивираше (ревю на Кодаджията, 13.11.2026).
-    const closed = await closeTicketIfOpen(ticket.id, { serverId, source: "manual", reason: `Application ${outcome === "approve" ? "approved" : "denied"}` });
-    if (!closed.ok) return false;
-    if (!ticket.channelId) return true;
-    await notifyBot("APPLICATION_DISCUSSION_CLOSE", { serverId, channelId: ticket.channelId, ticketId: ticket.id, outcome });
+    if (!ticket?.channelId || !["OPEN", "CLAIMED"].includes(ticket.status)) return false;
+    await notifyBot("APPLICATION_DISCUSSION_DECISION", { serverId, channelId: ticket.channelId, ticketId: ticket.id, outcome });
     return true;
   } catch (err) {
-    console.warn("[applications] closing the discussion failed:", err?.message);
+    console.warn("[applications] announcing the decision failed:", err?.message);
     return false;
   }
 }
@@ -88,6 +86,7 @@ export async function openApplicationDiscussion({ app, serverId, reviewerId, rev
     reviewerId,
     reviewerTag: reviewerTag || "staff",
     applicationId: app.id,
+    ticketId: reserved.id, // бутонът „Затвори“ в приветствието (3.12.1)
     formName: app.form.name,
     managerRoleIds: app.form.managerRoleIds || [],
     discussCategoryId: app.form.discussCategoryId || null, // v34 — фиксирана категория

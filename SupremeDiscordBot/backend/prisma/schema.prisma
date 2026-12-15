@@ -525,6 +525,10 @@ model Form {
   requireVerification Boolean   @default(false) // Captcha-style "solve to submit"
   transcriptChannelId String? // Where to post application transcript on approve/deny
   discussCategoryId   String? // v34 — Discord category where discuss channels open (null = auto-pick)
+  // v61 — напомняне за нерешена кандидатура (docs/APPLICATION_REVIEW_SPEC.md, А8–А11): след
+  // `reminderAfterHours` без решение ботът тагва ролите в канала за преглед (повтаря до 3 пъти).
+  reminderRoleIds     String[]  @default([])
+  reminderAfterHours  Int? // 1–720; null = изключено
   // v60 — настройките на тикета, отворен от тази форма (екип, таг, категории,
   // съобщения, автоматизация, врата). Ключовете и правилото: lib/ticketSettings.js.
   // JSON, не колони: апликационните pingRoleIds/transcriptChannelId горе значат друго.
@@ -733,6 +737,9 @@ model Application {
   ticket          Ticket?
   reviewerId      String?
   reviewNote      String?
+  // v61 — колко напомняния за нерешена кандидатура са пратени и кога последното (А9/А10)
+  remindersSent   Int               @default(0)
+  lastRemindedAt  DateTime?
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
@@ -742,6 +749,7 @@ model Application {
 
   @@index([serverId, status])
   @@index([userId])
+  @@index([formId, status]) // v61: напомнянето търси чакащите по форма на всеки 5 мин
   @@map("applications")
 }
 

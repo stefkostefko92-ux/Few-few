@@ -14,7 +14,7 @@ import { generateAutoReply, aiRateLimitOk, AI_MODEL_NAME } from "../services/aiR
 import { getServerTier, planHasFeature, sanitizePanelForTier, sanitizeFormForTier } from "../lib/premium.js";
 import { buildTranscript } from "../lib/appTranscript.js";
 import { submitApplication } from "../services/applicationSubmit.js";
-import { claimApplicationReview, closeApplicationDiscussion, openApplicationDiscussion } from "../lib/applicationReview.js";
+import { claimApplicationReview, announceApplicationDecision, openApplicationDiscussion } from "../lib/applicationReview.js";
 import { writeAudit } from "../lib/auditLog.js";
 import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/backups.js";
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
@@ -23,7 +23,7 @@ import { sealTranscript } from "../lib/transcriptAtRest.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
 import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketClose.js";
-import { loadSanitizedPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
+import { loadTicketPanel, withSanitizedPanel, withServerLogFallback } from "../lib/ticketPanel.js";
 import { checkTicketLimits } from "../lib/ticketLimits.js";
 import { normalizeTicketSettings, prepareFormTicketSettings } from "../lib/ticketSettings.js";
 import { fireApplicationReviewed } from "../lib/webhookEvents.js";
@@ -664,9 +664,8 @@ router.post("/ticket/:ticketId/close", async (req, res, next) => {
 
     // Изчистеният по план панел — ботът затваря по НЕГО (ЛС, оценка, лог, категория).
     // v60: тикет от форма — по настройките на формата (транскрипт, ЛС, оценка, категория).
-    const panel = ticket.panelId || ticket.formId
-      ? await loadSanitizedPanel(ticket.panelId, ticket.serverId, ticket.formId)
-      : null;
+    // 3.12.1: обсъждане на кандидатура — по екипа на формата (кой остава да вижда канала).
+    const panel = await loadTicketPanel(ticket);
 
     console.log(`[ticket:close] Saved transcript for ${ticket.id}, source=${source || "manual"}`);
 
@@ -1400,7 +1399,7 @@ router.post("/application/:appId/review", async (req, res, next) => {
     }
     const updated = { ...application, status: statusMap[action], reviewerId: reviewerId || null, reviewNote: note || null };
     delete updated.form; delete updated.user;
-    closeApplicationDiscussion({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
+    announceApplicationDecision({ applicationId: application.id, serverId: application.serverId, outcome: action }).catch(() => {});
 
     await writeAudit({
       actorId: reviewerId || null,
@@ -1642,6 +1641,40 @@ router.get("/application/:appId/reviewers", async (req, res, next) => {
     });
     if (!row) return res.status(404).json({ error: "Application not found" });
     res.json({ managerRoleIds: row.form?.managerRoleIds || [] });
+  } catch (err) { next(err); }
+});
+
+// ─── GET /api/bot/application/:appId/history?serverId= (3.13.0, А6–А7) ──────────
+// Бутонът „History“: предишните кандидатури на СЪЩИЯ човек в СЪЩИЯ сървър. Кандидатурата
+// се търси по id И сървър (чужда → 404). Ботът пуска бутона само на ревюъри.
+const HISTORY_LIMIT = 10;
+router.get("/application/:appId/history", async (req, res, next) => {
+  const serverId = req.query.serverId;
+  if (typeof serverId !== "string" || !/^\d{17,20}$/.test(serverId)) return res.status(400).json({ error: "serverId required" });
+  try {
+    const row = await prisma.application.findFirst({ where: { id: req.params.appId, serverId }, select: { userId: true } });
+    if (!row) return res.status(404).json({ error: "Application not found" });
+    const where = { serverId, userId: row.userId };
+    const [items, grouped] = await Promise.all([
+      prisma.application.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: HISTORY_LIMIT,
+        select: { id: true, status: true, createdAt: true, reviewerId: true, reviewNote: true, form: { select: { name: true } } },
+      }),
+      prisma.application.groupBy({ by: ["status"], where, _count: { _all: true } }),
+    ]);
+    const counts = { PENDING: 0, APPROVED: 0, DENIED: 0 };
+    for (const g of grouped) counts[g.status] = g._count._all;
+    res.json({
+      userId: row.userId,
+      total: Object.values(counts).reduce((a, b) => a + b, 0),
+      counts,
+      items: items.map((a) => ({
+        id: a.id, status: a.status, createdAt: a.createdAt, reviewerId: a.reviewerId,
+        reviewNote: a.reviewNote ? a.reviewNote.slice(0, 200) : null, formName: a.form?.name || null,
+      })),
+    });
   } catch (err) { next(err); }
 });
 

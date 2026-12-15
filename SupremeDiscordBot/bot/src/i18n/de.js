@@ -500,6 +500,11 @@ export default {
   "app.review.error": "❌ Die Prüfung konnte nicht abgeschlossen werden. Versuche es später erneut.",
   "app.review.logUnpostable": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber die Prüfnachricht konnte nicht gepostet werden. Prüfe den Prüfkanal und die Bot-Rechte und bearbeite die Bewerbung im Dashboard.",
   "app.review.logNoChannel": "⚠️ Eine Bewerbung von {{user}} wurde gespeichert, aber das Formular hat keinen Prüfkanal, daher wurde niemand im Team benachrichtigt. Wähle im Dashboard → Formulare einen Prüfkanal und bearbeite die Bewerbung dort.",
-  "app.review.discussionClosedApproved": "🔒 Die Bewerbung wurde angenommen — dieser Diskussionskanal ist jetzt geschlossen.",
-  "app.review.discussionClosedDenied": "🔒 Die Bewerbung wurde abgelehnt — dieser Diskussionskanal ist jetzt geschlossen.",
+  "app.review.discussionDecisionApproved": "✅ Die Bewerbung wurde angenommen. Das Team schließt diesen Kanal, sobald das Gespräch beendet ist.",
+  "app.review.discussionDecisionDenied": "❌ Die Bewerbung wurde abgelehnt. Das Team schließt diesen Kanal, sobald das Gespräch beendet ist.",
+  "app.history.title": "🕘 Bewerbungsverlauf",
+  "app.history.summary": "{{total}} Bewerbung(en) auf diesem Server · ✅ {{approved}} angenommen · ❌ {{denied}} abgelehnt · ⏳ {{pending}} offen",
+  "app.history.thisOne": "diese",
+  "app.history.more": "+{{count}} ältere — siehe Dashboard.",
+  "app.reminder.text": "⏰ Die Bewerbung von {{user}} für **{{form}}** wartet seit {{hours}} Std. auf eine Entscheidung (Erinnerung {{n}}/{{max}}).",
 };

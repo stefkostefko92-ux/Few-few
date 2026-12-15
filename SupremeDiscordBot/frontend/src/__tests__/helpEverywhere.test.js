@@ -131,10 +131,30 @@ describe("„?“ до всяка опция в контролния панел"
     expect(tip).toMatch(/aria-expanded=\{open\}/);
     expect(tip).not.toMatch(/createPortal/);
     expect(tip).toMatch(/if \(!text \|\| text === k\) return null;/);
-    // Бележката е вътре в <label> — клик по текста ѝ не превключва отметката.
-    expect(tip).toMatch(/data-help-text=""[\s\S]*?onClick=\{\(e\) => e\.preventDefault\(\)\}/);
-    // Ред с отметка и отворено обяснение — подравнен горе (index.css).
+    // Балонът е вътре в <label> — клик по текста му не превключва отметката.
+    expect(tip).toMatch(/data-help-text=""[\s\S]*?onClick=\{\(e\) => \{ e\.preventDefault\(\); e\.stopPropagation\(\); \}\}/);
+  });
+
+  // 3.13.0 — собственикът: „The use of the ? around the whole panel should be on mouse hover and
+  // not on mouse click. On mouse click the UI gets pretty buggy.“
+  it("HelpTip: посочване показва, кликът с мишка не превключва, пръстът превключва", () => {
+    const tip = readFileSync(join(SRC, "components/HelpTip.jsx"), "utf8");
+    expect(tip).toMatch(/onPointerEnter=\{\(e\) => \{ if \(isHover\(e\)\) show\(SHOW_DELAY\); \}\}/);
+    expect(tip).toMatch(/onPointerLeave=\{\(e\) => \{ if \(isHover\(e\)\) hide\(HIDE_DELAY\); \}\}/);
+    expect(tip).toMatch(/const isHover = \(e\) => e\.pointerType !== "touch";/);
+    expect(tip).toMatch(/if \(!viaTouch\.current\) \{ show\(\); return; \}/);
+    // Фокусът от клавиатурата показва; с пръст отваря кликът (иначе отвори-затвори).
+    expect(tip).toMatch(/onFocus=\{\(\) => \{ if \(!viaTouch\.current\) show\(\); \}\}/);
+    expect(tip).toMatch(/role="tooltip"/);
+    expect(tip).toMatch(/aria-describedby=\{open \? id : undefined\}/);
+  });
+  it("HelpTip: балонът плава (fixed) и не бута съдържанието", () => {
+    const tip = readFileSync(join(SRC, "components/HelpTip.jsx"), "utf8");
+    expect(tip).toMatch(/className="help-tip fixed z-\[80\]/);
+    expect(tip).not.toMatch(/basis-full/);
     const css = readFileSync(join(SRC, "index.css"), "utf8");
-    expect(css).toMatch(/label:has\(\[data-help-text\]\) \{\s*align-items: flex-start;/);
+    // Старото подравняване на реда при отворено обяснение местеше отметката — няма го.
+    expect(css).not.toMatch(/label:has\(\[data-help-text\]\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.help-tip \{ animation:/);
   });
 });
