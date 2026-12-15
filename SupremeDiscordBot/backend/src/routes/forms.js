@@ -7,6 +7,7 @@ import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js
 import { validatePremiumFields, getServerTier } from "../lib/premium.js";
 import { notifyBot, notifyBotVerbose } from "../services/botNotifier.js";
 import { createWithinLimit } from "../lib/withinLimit.js";
+import { ticketSettingsSchema, TICKET_SETTINGS_PREMIUM_FIELDS, changedTicketSettings, normalizeTicketSettings } from "../lib/ticketSettings.js";
 
 // ─── Premium field map ──────────────────────────────────────────────────────
 const FORM_PREMIUM_FIELDS = {
@@ -103,6 +104,9 @@ const createFormSchema = z.object({
   // която не прави нищо, е по-лоша от липсваща: тя лъже интегратора.
   // (Одит 07.08.2026 — същият клас като белия етикет и лимитите на формите.)
   questions: z.array(questionSchema).min(1).max(50), // raised from 25 → 50 for Premium
+  // v60 — настройките на тикета, отворен от тази форма (lib/ticketSettings.js).
+  // По желание: стар payload без полето не ги пипа.
+  ticketSettings: ticketSettingsSchema.optional(),
 });
 
 router.post("/:serverId", requireServerAdmin, async (req, res, next) => {
@@ -131,6 +135,9 @@ router.post("/:serverId", requireServerAdmin, async (req, res, next) => {
         const qErr = await validatePremiumFields(req.params.serverId, q, QUESTION_PREMIUM_FIELDS);
         if (qErr) return res.status(qErr.status).json(qErr.body);
       }
+      // v60 — премиум ключовете на тикета (същата карта като при панела).
+      const tsErr = await validatePremiumFields(req.params.serverId, parsed.data.ticketSettings || {}, TICKET_SETTINGS_PREMIUM_FIELDS);
+      if (tsErr) return res.status(tsErr.status).json(tsErr.body);
     }
 
     const { questions, closed, ...rest } = parsed.data;
@@ -191,7 +198,7 @@ router.put("/:serverId/:formId", requireServerAdmin, async (req, res, next) => {
     // (same pattern as the GET handler and panels.js/panelBelongsToServer).
     const owned = await prisma.form.findFirst({
       where: { id: req.params.formId, serverId: req.params.serverId },
-      select: { id: true },
+      select: { id: true, ticketSettings: true },
     });
     if (!owned) return res.status(404).json({ error: "Form not found", code: "NOT_FOUND" });
 
@@ -214,6 +221,13 @@ router.put("/:serverId/:formId", requireServerAdmin, async (req, res, next) => {
         const qErr = await validatePremiumFields(req.params.serverId, q, QUESTION_PREMIUM_FIELDS);
         if (qErr) return res.status(qErr.status).json(qErr.body);
       }
+      // v60 — само ПРОМЕНЕНИТЕ премиум ключове: стар ключ от платения период, който
+      // клиентът не пипа, не блокира записа на свален сървър (ботът го чисти при четене).
+      if (parsed.data.ticketSettings) {
+        const changed = changedTicketSettings(owned.ticketSettings, parsed.data.ticketSettings);
+        const tsErr = await validatePremiumFields(req.params.serverId, changed, TICKET_SETTINGS_PREMIUM_FIELDS);
+        if (tsErr) return res.status(tsErr.status).json(tsErr.body);
+      }
     }
 
     const { questions, closed, ...rest } = parsed.data;
@@ -222,6 +236,11 @@ router.put("/:serverId/:formId", requireServerAdmin, async (req, res, next) => {
     if (rest.discussCategoryId === "") rest.discussCategoryId = null;
     if (rest.acceptMessage === "")   rest.acceptMessage   = null;
     if (rest.denyMessage === "")     rest.denyMessage     = null;
+    // v60 — непълен обект сменя само подадените ключове; останалите остават записани
+    // (иначе `{pingMode:"NONE"}` нулираше другите 28 — ревю на Кодаджията, 15.12.2026).
+    if (rest.ticketSettings) {
+      rest.ticketSettings = { ...normalizeTicketSettings(owned.ticketSettings), ...rest.ticketSettings };
+    }
 
     const form = await prisma.form.update({
       where: { id: req.params.formId },

@@ -8,6 +8,7 @@ import api, {
 } from "../utils/api.js";
 import { buildTicketOpenEmbed, buildStatusEmbed } from "../utils/embed.js";
 import { runFormSession, submitFormAnswers, validateAnswerAgainstRegex, rejectionText } from "../utils/formSession.js";
+import { effectivePanelForForm } from "../utils/ticketSettings.js";
 import { friendlyError } from "../utils/friendlyError.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO } from "../utils/colors.js";
 import { priorityField } from "../utils/priority.js";
@@ -362,9 +363,13 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
     return interaction.editReply(t("tkt.buttonNotFound", lang));
   }
 
+  // v60: бутон с форма → настройките на тикета са на ФОРМАТА (роли, таг, канали,
+  // съобщения, врата). Бутон без форма → колоните на панела, както досега.
+  const effective = button.formId && button.form ? effectivePanelForForm(panel, button.form) : panel;
+
   // Т9: верификационната врата и за бутон с формуляр (синхронна — няма мрежа),
   // ПРЕДИ modal/DM сесия; не само в createTicketFromPanel.
-  const gate = checkVerificationGate(interaction, panel);
+  const gate = checkVerificationGate(interaction, effective);
   if (!gate.allowed) {
     if (deferred) return interaction.editReply({ content: gate.message });
     return interaction.reply({ content: gate.message, flags: MessageFlags.Ephemeral });
@@ -377,7 +382,7 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
     }
     await ack();
     await interaction.editReply(t("form.dmCheck", await resolveLang(interaction)));
-    await runFormSession(interaction, button.form, panel);
+    await runFormSession(interaction, button.form, effective);
   } else {
     await ack();
     await createTicketFromPanel(interaction, panel, null);
@@ -438,9 +443,12 @@ async function handleFormModalSubmit(interaction) {
     return interaction.editReply(t("form.notAvailable", lang));
   }
 
+  // v60: настройките на тикета са на формата.
+  const effective = effectivePanelForForm(panel, form);
+
   // Т9: верификационната врата и тук (клиентът може да е изпратил модала със
   // стара версия на панела, а правата му да са се променили между двата клика).
-  const gate = checkVerificationGate(interaction, panel);
+  const gate = checkVerificationGate(interaction, effective);
   if (!gate.allowed) return interaction.editReply({ content: gate.message });
 
   const questions = [...form.questions].sort((a, b) => a.order - b.order).slice(0, MODAL_MAX_QUESTIONS);
@@ -465,7 +473,7 @@ async function handleFormModalSubmit(interaction) {
   // Same backend path as the DM session's finishSession() — submitApplication
   // for applications/no-category forms, createTicket + channel for the rest.
   const session = {
-    form, panel, questions, answers,
+    form, panel: effective, questions, answers,
     userId: interaction.user.id,
     guildId: interaction.guildId,
     channelId: interaction.channelId,
@@ -735,7 +743,10 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
   // (advisory lock) — тук е само бърза предварителна; при срив на проверката
   // продължаваме (fail-open), бекендът пак ще откаже.
   const limit = await api
-    .get("/bot/ticket/precheck", { params: { serverId: guild.id, panelId: panel.id, creatorId: creator.id }, timeout: 4000 })
+    .get("/bot/ticket/precheck", {
+      params: { serverId: guild.id, panelId: panel.id, creatorId: creator.id, ...(panel.formId && { formId: panel.formId }) },
+      timeout: 4000,
+    })
     .then((r) => r.data)
     .catch(() => ({ allowed: true }));
   if (limit && limit.allowed === false) {
@@ -861,7 +872,8 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
       panel.id,
       creator.id,
       channel.id,
-      openReason || null
+      openReason || null,
+      panel.formId || null, // v60: тикет от форма — лимитите и настройките са нейни
     );
   } catch (err) {
     console.error(`[ticket] регистрацията се провали за guild=${guild.id} panel=${panel.id}: ${err?.message}`);

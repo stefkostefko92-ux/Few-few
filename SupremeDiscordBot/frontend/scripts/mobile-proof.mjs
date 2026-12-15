@@ -269,6 +269,8 @@ const PAGES = [
   { path: `/dashboard/${SID}/backups`, name: "backups-open", click: BACKUP_VIEW },
   // Редакторите с избора „Банер в Discord“ (Токсична броня, 28.11.2026).
   { path: `/dashboard/${SID}/panels`, name: "panels-editor", click: `^${DICT["panels.new"]}$` },
+  // v60 — настройките на тикета са във формата: нова тикет-форма показва всички секции.
+  { path: `/dashboard/${SID}/forms`, name: "forms-editor", click: `^${DICT["forms.new"]}$` },
   { path: `/dashboard/${SID}/verification`, name: "verification-editor", click: `^${DICT["panels.new"]}$` },
   { path: "/dashboard/backups", name: "my-backups" },
   { path: `/dashboard/${SID}/kb?tab=ai`, name: "kb-ai" },
@@ -533,6 +535,33 @@ for (const view of [
       note(inside, `${view.tag}: списъкът с роли е изцяло във viewport (${Math.round(box.y)}+${Math.round(box.height)} от ${vp.height})`);
       note(box.height >= 150, `${view.tag}: списъкът е използваем на височина (${Math.round(box.height)}px)`);
       await shot(page, join(SHOTS, `${view.tag}-role-picker-open.png`));
+
+      // Чуждо разширение мести отворения списък (собственикът, 15.12.2026: избор на
+      // роля → „Something went wrong“, removeChild NotFoundError). Местим го като
+      // него, затваряме с Escape и искаме страницата да оцелее, а списъкът да се
+      // отваря пак. Със стария портал директно в <body> тази стъпка сриваше редактора.
+      const moved = await page.evaluate(() => {
+        const list = document.querySelector("[data-picker-portal]");
+        if (!list) return false;
+        const ext = document.createElement("div");
+        ext.setAttribute("data-mp-foreign-extension", "");
+        document.body.appendChild(ext);
+        ext.appendChild(list);
+        return true;
+      });
+      note(moved, `${view.tag}: списъкът е преместен като от чуждо разширение`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      const survived = await addRole.count() > 0 && await addRole.isVisible().catch(() => false);
+      note(survived, `${view.tag}: редакторът оцелява, когато чуждо разширение премести списъка с роли`);
+      const leftovers = await page.locator("[data-mp-foreign-extension] [data-picker-portal]").count();
+      note(leftovers === 0, `${view.tag}: преместеният списък е махнат след затваряне (${leftovers} остатъка)`);
+      if (survived) {
+        await addRole.evaluate((el) => el.click());
+        await page.waitForTimeout(250);
+        note(await page.locator("[data-picker-portal]").count() === 1, `${view.tag}: списъкът с роли се отваря пак след това`);
+        await page.keyboard.press("Escape");
+      }
     }
     await page.setViewportSize(view.viewport);
   } else note(false, `${view.tag}: бутонът „Add role…" липсва на „Посрещане и роли“`);
