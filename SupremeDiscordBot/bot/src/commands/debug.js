@@ -8,6 +8,7 @@ import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("debug")
+    .setDMPermission(false)
     .setDescription("Check the bot's permissions and status in this server")
     .setDescriptionLocalizations(CMD_DESC_L10N.debug)
     // Нямаше НИКАКВА авторизация, а commandsCatalog.js твърдеше „Manage Server“.

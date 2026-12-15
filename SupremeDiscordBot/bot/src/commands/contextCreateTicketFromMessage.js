@@ -10,6 +10,7 @@ import { CMD_NAME_L10N } from "../utils/commandLocalizations.js";
 export default {
   data: new ContextMenuCommandBuilder()
     .setName("Create ticket from message")
+    .setDMPermission(false)
     .setNameLocalizations(CMD_NAME_L10N["Create ticket from message"])
     .setType(ApplicationCommandType.Message),
 

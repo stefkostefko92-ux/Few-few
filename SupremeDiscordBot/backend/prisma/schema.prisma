@@ -825,6 +825,8 @@ model Poll {
   closesAt    DateTime?
   closedAt    DateTime?
   createdAt   DateTime  @default(now())
+  // v58: кога ботът е потвърдил прерисуването в затворено състояние (lib/announce.js).
+  announcedAt DateTime?
 
   votes PollVote[]
 
@@ -832,6 +834,7 @@ model Poll {
   // моделът нямаше НИТО ЕДИН индекс, тоест и двете бяха пълно сканиране.
   @@index([serverId])
   @@index([closesAt, closedAt])
+  @@index([announcedAt, closedAt])
   @@map("polls")
 }
 
@@ -867,10 +870,14 @@ model Giveaway {
   winnerIds       String[]  @default([])
   requiredRoleIds String[]  @default([])
   createdAt       DateTime  @default(now())
+  // v58: кога ботът е ПОТВЪРДИЛ обявяването (lib/announce.js). Празно при приключено
+  // раздаване → минутната задача преобявява със същите победители.
+  announcedAt     DateTime?
 
   entries GiveawayEntry[]
 
   @@index([endsAt, endedAt])
+  @@index([announcedAt, endedAt])
   @@map("giveaways")
 }
 

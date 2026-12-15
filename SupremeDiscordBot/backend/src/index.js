@@ -14,6 +14,7 @@ import connectPgSimple from "connect-pg-simple";
 import rateLimit from "express-rate-limit";
 import { redisStore } from "./lib/rateLimitStore.js";
 import { redactSecretParams } from "./lib/redactUrl.js";
+import { envProblems } from "./lib/envGuard.js";
 
 // ─── Startup validation ───────────────────────────────────────────────────────
 const REQUIRED_ENV = ["DATABASE_URL", "SESSION_SECRET", "ENCRYPTION_KEY", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URI", "MAIN_OWNER_ID", "API_SECRET", "FRONTEND_URL"];
@@ -56,6 +57,14 @@ if (process.env.GEMINI_API_KEY && String(process.env.AI_REPLY_TRAINING_ATTESTED 
 const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
 if (missing.length) {
   console.error(`❌ Missing required environment variables: ${missing.join(", ")}`);
+  process.exit(1);
+}
+// Примерни тайни от .env.example → отказ при старт (lib/envGuard.js). Преди сървърът
+// тръгваше „здрав“ с тях, а примерният API_SECRET отваряше вътрешните маршрути.
+const envCheck = envProblems(process.env);
+for (const w of envCheck.warn) console.warn(`⚠️  ${w}`);
+if (envCheck.fatal.length) {
+  console.error(`❌ Refusing to start with placeholder/invalid configuration: ${envCheck.fatal.join("; ")}`);
   process.exit(1);
 }
 

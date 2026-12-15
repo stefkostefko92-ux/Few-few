@@ -73,7 +73,9 @@ export async function notifyBotVerbose(event, data) {
   } catch (err) {
     const reason = err?.response?.data?.error || err?.message || "bot unreachable";
     console.error(`notifyBotVerbose [${event}]:`, reason);
-    return { botError: reason };
+    // botStatus: HTTP кодът от бота (няма отговор → null). lib/announce.js различава 4xx
+    // (окончателно — съобщението/каналът ги няма) от временен провал.
+    return { botError: reason, botStatus: err?.response?.status ?? null };
   }
 }
 
