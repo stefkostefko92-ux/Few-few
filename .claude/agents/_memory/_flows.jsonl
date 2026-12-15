@@ -1259,3 +1259,7 @@
 {"t":"handoff","ts":"2026-12-15T19:11:43.062Z","id":"r30c44b0c","from":"dizayner","to":"kodadjiyata","status":"има бележки","run":"2ffd72cb"}
 {"t":"start","ts":"2026-12-15T19:12:34.571Z","id":"r2b640c1e","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-15T19:12:34.571Z","id":"r2b640c1e","from":"kodadjiyata","to":"друг","status":"наред","run":"e54ef008","toRaw":"kachestveniya"}
+{"t":"start","ts":"2026-12-15T21:00:23.424Z","id":"rb2096f37","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-15T21:00:23.424Z","id":"rb2096f37","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"29071f09"}
+{"t":"handoff","ts":"2026-12-15T21:00:32.574Z","id":"rb2096f37","from":"kodadjiyata","to":"izpitatelya","status":"блокер","run":"2ee614b6"}
+{"t":"handoff","ts":"2026-12-15T21:09:33.979Z","id":"rb2096f37","from":"kodadjiyata","to":"diskordjiyata","status":"има бележки","run":"379be2d6"}

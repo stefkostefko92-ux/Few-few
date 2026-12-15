@@ -16,8 +16,8 @@ const A = "111111111111111111";
 const B = "222222222222222222";
 
 describe("К17 — какво отива към API-то от формата", () => {
-  it("29 ключа — същите като в бекенда", () => {
-    expect(TICKET_SETTING_KEYS).toHaveLength(29);
+  it("30 ключа — същите като в бекенда (3.12: + blockedRoleIds)", () => {
+    expect(TICKET_SETTING_KEYS).toHaveLength(30);
   });
 
   it("нова форма: подразбиранията на панела (SUPPORT, двустъпково затваряне, шаблон)", () => {

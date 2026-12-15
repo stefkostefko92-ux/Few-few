@@ -63,6 +63,7 @@ export default {
   "verify.error": "❌ Verificatie mislukt. Probeer het later opnieuw of neem contact op met het team.",
   "verify.accountTooNewHere": "❌ Je account moet minstens **{{days}} dagen oud** zijn om hier te verifiëren.",
   "verify.gateBlocked": "❌ Je moet je eerst verifiëren. Ga naar het verificatiekanaal.",
+  "verify.gateForbidden": "❌ Je kunt dit niet gebruiken: een van je rollen is hier niet toegestaan.",
   "verify.panelNotFound": "❌ Verificatiepanel niet gevonden.",
   "verify.challengeExpired": "⏰ De verificatieopdracht is verlopen. Klik opnieuw op Verifiëren.",
   "verify.modalTitle": "Verificatieopdracht",

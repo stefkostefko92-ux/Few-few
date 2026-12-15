@@ -61,6 +61,7 @@ export default {
   "verify.error": "❌ Verifica non riuscita. Riprova più tardi o contatta lo staff.",
   "verify.accountTooNewHere": "❌ Il tuo account deve avere almeno **{{days}} giorni** per verificarsi qui.",
   "verify.gateBlocked": "❌ Devi prima verificarti. Visita il canale di verifica.",
+  "verify.gateForbidden": "❌ Non puoi usarlo: uno dei tuoi ruoli non è ammesso qui.",
   "verify.panelNotFound": "❌ Pannello di verifica non trovato.",
   "verify.challengeExpired": "⏰ La sfida di verifica è scaduta. Clicca di nuovo su Verifica.",
   "verify.modalTitle": "Sfida di verifica",
