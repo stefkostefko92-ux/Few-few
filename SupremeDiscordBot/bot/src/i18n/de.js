@@ -63,6 +63,7 @@ export default {
   "verify.error": "❌ Die Verifizierung ist fehlgeschlagen. Versuche es später erneut oder wende dich an das Team.",
   "verify.accountTooNewHere": "❌ Dein Konto muss mindestens **{{days}} Tage alt** sein, um dich hier zu verifizieren.",
   "verify.gateBlocked": "❌ Du musst dich zuerst verifizieren. Besuche den Verifizierungs-Kanal.",
+  "verify.gateForbidden": "❌ Du kannst das nicht nutzen – eine deiner Rollen ist hier nicht zugelassen.",
   "verify.panelNotFound": "❌ Verifizierungs-Panel nicht gefunden.",
   "verify.challengeExpired": "⏰ Die Verifizierungs-Aufgabe ist abgelaufen. Klicke erneut auf Verifizieren.",
   "verify.modalTitle": "Verifizierungs-Aufgabe",
