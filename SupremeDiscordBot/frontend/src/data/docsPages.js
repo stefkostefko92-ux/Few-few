@@ -103,7 +103,7 @@ export const DOCS_PAGES = [
         steps: [
           "Open [the dashboard](/dashboard) and sign in with Discord.",
           "On the Your servers page, click Add to a server (or + Invite bot) and choose your server in Discord.",
-          "Leave every permission ticked. The invite asks for 13 permissions and never asks for Administrator. [Permissions](/docs/permissions) explains each one.",
+          "Leave every permission ticked. The invite asks for 14 permissions and never asks for Administrator. [Permissions](/docs/permissions) explains each one.",
           "Confirm. The bot joins and posts a welcome message with three buttons: Open Dashboard, a support link and Quick Setup. It uses the server's system channel, or the first channel where it can write. If it cannot write anywhere, it sends the message to the server owner by direct message.",
         ],
       },
@@ -114,7 +114,7 @@ export const DOCS_PAGES = [
           "In any channel, run `/debug`. Only members with Manage Server can use it, and only you see the answer. A green tick next to all 12 required permissions means you are ready.",
           "If a permission shows a red cross, use the re-invite link in the same message or edit the bot's role in Server Settings → Roles.",
         ],
-        note: "`/debug` checks the 12 required permissions. It does not report Pin Messages, Ban Members or Timeout Members. Those are covered in the permissions reference.",
+        note: "`/debug` checks the 12 required permissions. It does not report Pin Messages, Create Public Threads, Ban Members or Timeout Members. Those are covered in the permissions reference.",
       },
       {
         id: "quick-setup",
@@ -203,17 +203,17 @@ export const DOCS_PAGES = [
     nav: "Bot permissions",
     title: "Supreme Bot Permissions Reference",
     description:
-      "All 13 permissions in the Supreme Bot invite and what each is for, the role order the bot needs, when to add Ban Members and Timeout Members, and /debug.",
+      "All 14 permissions in the Supreme Bot invite and what each is for, the role order the bot needs, when to add Ban Members and Timeout Members, and /debug.",
     keywords: ["discord bot permissions", "supreme bot permissions", "discord role hierarchy bot", "discord bot missing permissions", "discord ticket bot permissions", "carbon stealth"],
     answer:
-      "The invite asks for 13 permissions: 12 the bot needs and one it only recommends. Administrator is never requested. Ban Members and Timeout Members are not in the invite; you give them by hand and only the bait channel uses them.",
-    updated: "2026-11-13",
+      "The invite asks for 14 permissions: 12 the bot needs and two it only recommends. Administrator is never requested. Ban Members and Timeout Members are not in the invite; you give them by hand and only the bait channel uses them.",
+    updated: "2026-12-15",
     sections: [
       {
         id: "invite-number",
         heading: "The invite",
         body: [
-          "The invite link requests the bot and applications.commands scopes and the permission value 2252160859499664. The dashboard, the welcome message and the re-invite link in `/debug` all use the same value.",
+          "The invite link requests the bot and applications.commands scopes and the permission value 2252195219238032. The dashboard, the welcome message and the re-invite link in `/debug` all use the same value.",
         ],
       },
       {
@@ -240,14 +240,15 @@ export const DOCS_PAGES = [
       },
       {
         id: "recommended-permission",
-        heading: "The recommended permission",
+        heading: "The recommended permissions",
         table: {
           head: ["Permission", "What it is used for", "Without it"],
           rows: [
             ["Pin Messages", "Pin the welcome message inside a new ticket. Since 2026 Discord treats pinning as its own permission; Manage Messages no longer covers it.", "Tickets work; the welcome message is not pinned."],
+            ["Create Public Threads", "Open a thread under every application in the review channel, so the team can talk about it.", "Applications are posted as usual, without a thread."],
           ],
         },
-        body: ["Older installations may not have it. Add it by re-inviting the bot or by editing its role."],
+        body: ["Older installations may not have them. Add them by re-inviting the bot or by editing its role."],
       },
       {
         id: "bait-permissions",
@@ -567,7 +568,7 @@ export const DOCS_PAGES = [
     keywords: ["discord application bot", "discord staff application", "discord form bot guide", "application review discord", "discord application cooldown", "carbon stealth"],
     answer:
       "How to collect applications in Discord: build the form, post its button, send each submission to a review channel, decide with Approve or Deny, talk to the applicant first if you need to, and limit repeat submissions.",
-    updated: "2026-11-13",
+    updated: "2026-12-15",
     requires: ["The bot is in your server", "A channel where your team reviews applications"],
     sections: [
       {
@@ -617,11 +618,11 @@ export const DOCS_PAGES = [
         heading: "Review an application",
         body: ["Each submission appears in the review channel and on the page Support → Applications. In Discord it shows the answers and Submission stats: user ID, username, when the applicant joined the server, when their account was created, how long they took and when they submitted."],
         list: [
-          "Approve or Deny: decides at once, without a note.",
-          "Approve with reason or Deny with reason: opens a box for a note. The applicant receives the note in a direct message.",
+          "Approve or Deny: opens a box for the reason. The applicant receives the reason in a direct message.",
           "History: shows only you this person's earlier applications in this server, with the decisions and notes.",
           "View on dashboard: opens Support → Applications.",
-          "After a decision the message turns green (approved) or red (denied) and the decision buttons are switched off. History and the dashboard link keep working.",
+          "The decision goes into the same message: it turns green (approved) or red (denied) and shows who decided, when and the reason. No second message is posted. The decision buttons are switched off; History and the dashboard link keep working.",
+          "Each submission gets its own thread under the message, named after the applicant and the form, for the team to talk it over. The thread archives itself after a week without messages; nobody has to close it. The bot needs Create Public Threads in the review channel. Without it the application is posted without a thread.",
           "Open a ticket: opens a private discussion channel with the applicant before you decide. The application stays pending. The decision is posted in the channel; it stays open until a reviewer (a manager role of the form or Manage Server) presses Close — the applicant cannot close it.",
           "In the dashboard: open the application, press Review application, then Confirm approval or Confirm denial. The applicant history shows earlier applications.",
           "In Discord, `/form review` with the application ID and the action approve or deny does the same.",
@@ -1532,7 +1533,7 @@ export const DOCS_PAGES = [
           "If the bot cannot create ticket channels, give it Manage Channels, including on the ticket category itself.",
           "If thread tickets fail, give it Create Private Threads and Manage Threads in the channel where the panel is posted.",
         ],
-        note: "`/debug` does not check Pin Messages, Ban Members or Timeout Members. See [Permissions](/docs/permissions).",
+        note: "`/debug` does not check Pin Messages, Create Public Threads, Ban Members or Timeout Members. See [Permissions](/docs/permissions).",
       },
       {
         id: "ai-replies",

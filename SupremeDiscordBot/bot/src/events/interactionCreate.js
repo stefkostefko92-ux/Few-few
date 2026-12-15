@@ -6,7 +6,7 @@ import {
 import api, {
   isBlacklisted, getPanel, createTicket, getTags, useTag, suggestKbArticle, sendKbFeedback,
 } from "../utils/api.js";
-import { buildTicketOpenEmbed, buildStatusEmbed } from "../utils/embed.js";
+import { buildTicketOpenEmbed } from "../utils/embed.js";
 import { runFormSession, submitFormAnswers, validateAnswerAgainstRegex, rejectionText } from "../utils/formSession.js";
 import { effectivePanelForForm } from "../utils/ticketSettings.js";
 import { checkAccessGate, formGateSettings } from "../utils/accessGate.js";
@@ -26,7 +26,7 @@ import { loadVerificationPanelCapped } from "../utils/verificationPanelCache.js"
 import { resetSelectMenu } from "../utils/selectReset.js";
 import { ticketPingPayload } from "../utils/ticketPing.js";
 import { buildTicketWelcomeMessages } from "../utils/ticketWelcome.js";
-import { decidedReviewMessage, historyEmbed } from "../utils/applicationReview.js";
+import { decidedReviewMessage, historyEmbed, createModalClock } from "../utils/applicationReview.js";
 
 // ─── Blacklist TTL кеш ──────────────────────────────────────────────────────
 // Всяка slash команда проверява blacklist статуса срещу backend-а. Синхронният
@@ -380,6 +380,8 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
 
   if (button.formId && button.form) {
     if (!deferred && isModalEligibleForm(button.form)) {
+      // А18 (3.14.0): кога е отворен модалът — за „Duration“ в съобщението за преглед.
+      modalClock.open(interaction.user.id, button.form.id);
       await interaction.showModal(buildFormModal(button.form, panelId, buttonId));
       return;
     }
@@ -398,6 +400,8 @@ async function handlePanelButtonClick(interaction, panelId, buttonId) {
 // using the DM session above (modals don't support select menus).
 const MODAL_TEXT_TYPES = new Set(["SHORT_TEXT", "PARAGRAPH", "NUMBER"]);
 const MODAL_MAX_QUESTIONS = 5;
+// А18 (3.14.0): кога е отворен модалът на формата (по потребител и форма) — „Duration“.
+const modalClock = createModalClock();
 
 function isModalEligibleForm(form) {
   const questions = form?.questions || [];
@@ -480,6 +484,8 @@ async function handleFormModalSubmit(interaction) {
     userId: interaction.user.id,
     guildId: interaction.guildId,
     channelId: interaction.channelId,
+    // А18: начало = отварянето на модала (няма го след рестарт → без „Duration“).
+    startedAt: modalClock.take(interaction.user.id, formId),
   };
 
   let result;
@@ -1188,12 +1194,17 @@ function reviewErrorKey(err) {
   return "app.review.error";
 }
 
-export async function handleAppReview(interaction, appId, action) {
-  const lang = await capped(resolveLang(interaction), 800, resolveLangSync(interaction));
+export async function handleAppReview(interaction, appId, rawAction) {
+  // А4 (3.14.0): старите бутони с един клик (`quick_*`, съобщения от 3.13.0) отварят същия модал
+  // като „Approve“/„Deny“ — собственикът махна решението без причина.
+  const action = rawAction === "quick_approve" ? "approve" : rawAction === "quick_deny" ? "deny" : rawAction;
+  // Езикът тръгва веднага, но не се чака тук: А19 — пред модала той и правата вървят паралелно.
+  const langP = capped(resolveLang(interaction), 800, resolveLangSync(interaction));
 
   // ── Open a ticket (discussion канал с кандидата, решението остава PENDING) ──
   if (action === "discuss") {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const lang = await langP;
     if (!(await canReviewApplications(interaction, appId))) {
       return interaction.editReply(t("app.review.noPermission", lang));
     }
@@ -1212,18 +1223,10 @@ export async function handleAppReview(interaction, appId, action) {
     return;
   }
 
-  // ── 3.13.0 (А4): „Approve“ / „Deny“ — решение с един клик, без причина ─────
-  if (action === "quick_approve" || action === "quick_deny") {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    if (!(await canReviewApplications(interaction, appId))) {
-      return interaction.editReply(t("app.review.noPermission", lang));
-    }
-    return applyReviewDecision(interaction, appId, action === "quick_approve" ? "approve" : "deny", null, lang);
-  }
-
   // ── 3.13.0 (А6): „History“ — предишните кандидатури на човека, само за ревюъри ─
   if (action === "history") {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const lang = await langP;
     if (!(await canReviewApplications(interaction, appId))) {
       return interaction.editReply(t("app.review.noPermission", lang));
     }
@@ -1235,7 +1238,10 @@ export async function handleAppReview(interaction, appId, action) {
     }
   }
 
-  if (!(await canReviewApplications(interaction, appId))) {
+  // Модалът трябва да е ПЪРВИЯТ отговор (до 3 s): езикът (≤0,8 s) и правата (≤2 s) — паралелно,
+  // не едно след друго (иначе до ~2,8 s).
+  const [lang, allowed] = await Promise.all([langP, canReviewApplications(interaction, appId)]);
+  if (!allowed) {
     return interaction.reply({ content: t("app.review.noPermission", lang), flags: MessageFlags.Ephemeral });
   }
 
@@ -1269,10 +1275,11 @@ export async function handleAppReviewModalSubmit(interaction, appId, action) {
   return applyReviewDecision(interaction, appId, action, note, lang);
 }
 
-// Решението по ЕДИН път — модалът с причина и бутоните с един клик (3.13.0, А4).
+// Решението по ЕДИН път — модалът с причина (3.14.0: „Approve“/„Deny“ и старите `quick_*`).
 // Записът е условен (Т6: вторият ревюър чува „вече е прегледана“); след успех
-// съобщението става зелено/червено, решаващите бутони се изключват (А1/А2) и под него
-// излиза кой е решил. Викащият вече е отговорил с defer.
+// съобщението става зелено/червено, решаващите бутони се изключват (А1/А2), а кой е решил,
+// кога и защо влиза в същия embed (А12) — отделно съобщение под него няма.
+// Викащият вече е отговорил с defer.
 async function applyReviewDecision(interaction, appId, action, note, lang) {
   try {
     await api.post(`/bot/application/${appId}/review`, {
@@ -1285,18 +1292,11 @@ async function applyReviewDecision(interaction, appId, action, note, lang) {
       reviewerIsAdmin: !!interaction.member?.permissions?.has("ManageGuild"),
     });
 
-    // Модалът и бутонът са от съобщението → interaction.message е наличен.
+    // Модалът е от бутон под съобщението → interaction.message е наличен. Текстът на решението
+    // е на езика на сървъра — съобщението го виждат всички ревюъри, не само този.
     if (interaction.message) {
-      await interaction.message.edit(decidedReviewMessage(interaction.message, action)).catch(() => {});
-      await interaction.message.reply({
-        embeds: [buildStatusEmbed(
-          t(action === "approve" ? "app.review.approvedTitle" : "app.review.deniedTitle", lang),
-          t(action === "approve" ? "app.review.approvedBy" : "app.review.deniedBy", lang, { user: interaction.user.username }) +
-            (note ? `\n${t("app.review.reasonLine", lang, { note: note.slice(0, 900) })}` : ""),
-          action === "approve" ? SUCCESS : action === "deny" ? DANGER : INFO,
-          { client: interaction.client }
-        )],
-      }).catch(() => {});
+      const decision = { by: interaction.user.username, note, at: Date.now(), lang: await resolveLangForGuild(interaction.guildId) };
+      await interaction.message.edit(decidedReviewMessage(interaction.message, action, decision)).catch(() => {});
     }
 
     await interaction.editReply(t("app.review.done", lang));
