@@ -407,6 +407,7 @@ export default {
   "common.confirm": "Потвърди",
   "common.working": "Обработва се…",
   "common.closeDialog": "Затвори диалога",
+  "common.discardChanges": "Имате незапазени промени. Да ги отхвърля ли и да затворя прозореца?",
   "premium.badge": "Premium",
   "premium.required": "Изисква се Premium",
   "premium.upgradeTo": "Надграждане: {feature}",

@@ -71,11 +71,15 @@ export async function notifyBotVerbose(event, data) {
     );
     return res.data;
   } catch (err) {
-    const reason = err?.response?.data?.error || err?.message || "bot unreachable";
+    // Някои маршрути на бота казват причината в `error`, други в `reason`.
+    const body = err?.response?.data;
+    const botReason = typeof body?.error === "string" ? body.error : typeof body?.reason === "string" ? body.reason : null;
+    const reason = botReason || err?.message || "bot unreachable";
     console.error(`notifyBotVerbose [${event}]:`, reason);
     // botStatus: HTTP кодът от бота (няма отговор → null). lib/announce.js различава 4xx
     // (окончателно — съобщението/каналът ги няма) от временен провал.
-    return { botError: reason, botStatus: err?.response?.status ?? null };
+    // botReason: само причина, казана от самия бот (не текстът на axios).
+    return { botError: reason, botStatus: err?.response?.status ?? null, botReason };
   }
 }
 
@@ -105,7 +109,13 @@ export async function dmUser(userId, embed) {
  */
 export async function sendTicketReply({ serverId, channelId, content, authorName, authorId, ticketId, number }) {
   if (!channelId || !content) return { ok: false, reason: "missing_channelId_or_content" };
-  return notifyBot("TICKET_REPLY", { serverId, channelId, content, authorName, authorId, ticketId, number });
+  // Тестер (15.12.2026): notifyBot смачкваше ВСЕКИ не-2xx до null, а ботът
+  // връща 502 { ok:false, reason } и когато е жив, но няма канал или права →
+  // таблото казваше „ботът е недостъпен“. Отказът с причина вече стига до човека.
+  const r = await notifyBotVerbose("TICKET_REPLY", { serverId, channelId, content, authorName, authorId, ticketId, number });
+  if (r?.ok) return r;
+  if (r?.botStatus && r.botReason) return { ok: false, reason: r.botReason };
+  return null;
 }
 
 /**

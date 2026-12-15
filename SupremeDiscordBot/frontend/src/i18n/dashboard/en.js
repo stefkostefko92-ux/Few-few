@@ -418,6 +418,7 @@ export default {
   "common.confirm": "Confirm",
   "common.working": "Working…",
   "common.closeDialog": "Close dialog",
+  "common.discardChanges": "You have unsaved changes. Discard them and close?",
   "premium.badge": "Premium",
   "premium.required": "Premium required",
   "premium.upgradeTo": "Upgrade: {feature}",

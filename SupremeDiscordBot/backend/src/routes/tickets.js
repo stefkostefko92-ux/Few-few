@@ -448,8 +448,12 @@ router.post("/:serverId/:ticketId/reply", requireServerAdmin, async (req, res, n
     });
 
     if (!result?.ok) {
+      // null = ботът не отговори; { ok:false, reason } = жив, но отказа (няма
+      // канал, няма права). Различни поправки → различни съобщения.
       return res.status(502).json({
-        error: "The bot is unreachable right now — the reply was not delivered. Please try again in a moment.",
+        error: result
+          ? `The reply was not delivered — the bot answered: ${String(result.reason).slice(0, 300)}`
+          : "The bot is unreachable right now — the reply was not delivered. Please try again in a moment.",
       });
     }
 

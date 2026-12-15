@@ -407,6 +407,7 @@ export default {
   "common.confirm": "Bevestigen",
   "common.working": "Bezig…",
   "common.closeDialog": "Dialoogvenster sluiten",
+  "common.discardChanges": "Je hebt niet-opgeslagen wijzigingen. Weggooien en sluiten?",
   "premium.badge": "Premium",
   "premium.required": "Premium vereist",
   "premium.upgradeTo": "Upgraden: {feature}",

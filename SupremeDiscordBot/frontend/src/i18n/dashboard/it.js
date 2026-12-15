@@ -407,6 +407,7 @@ export default {
   "common.confirm": "Conferma",
   "common.working": "Elaborazione…",
   "common.closeDialog": "Chiudi finestra di dialogo",
+  "common.discardChanges": "Hai modifiche non salvate. Scartarle e chiudere?",
   "premium.badge": "Premium",
   "premium.required": "Premium richiesto",
   "premium.upgradeTo": "Aggiorna: {feature}",

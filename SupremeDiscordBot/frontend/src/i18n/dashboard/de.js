@@ -407,6 +407,7 @@ export default {
   "common.confirm": "Bestätigen",
   "common.working": "Wird ausgeführt…",
   "common.closeDialog": "Dialog schließen",
+  "common.discardChanges": "Du hast ungespeicherte Änderungen. Verwerfen und schließen?",
   "premium.badge": "Premium",
   "premium.required": "Premium erforderlich",
   "premium.upgradeTo": "Upgrade: {feature}",

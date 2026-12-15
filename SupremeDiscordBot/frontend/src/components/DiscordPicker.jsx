@@ -181,10 +181,17 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, requireA
       if (listRef.current?.contains(e.target)) return;
       setOpen(false);
     };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    // capture + preventDefault: Escape затваря само списъка. Модалът слуша в
+    // bubble фаза и пропуска поет клавиш — иначе затваряше целия редактор.
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    };
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+    document.addEventListener("keydown", onKey, true);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey, true); };
   }, [open]);
 
   // ─── Позициониране през портал ────────────────────────────────────────────

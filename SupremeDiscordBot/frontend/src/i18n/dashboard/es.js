@@ -407,6 +407,7 @@ export default {
   "common.confirm": "Confirmar",
   "common.working": "Procesando…",
   "common.closeDialog": "Cerrar diálogo",
+  "common.discardChanges": "Tienes cambios sin guardar. ¿Descartarlos y cerrar?",
   "premium.badge": "Premium",
   "premium.required": "Se requiere Premium",
   "premium.upgradeTo": "Mejorar: {feature}",

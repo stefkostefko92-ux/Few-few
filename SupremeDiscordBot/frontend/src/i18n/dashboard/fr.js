@@ -407,6 +407,7 @@ export default {
   "common.confirm": "Confirmer",
   "common.working": "Traitement…",
   "common.closeDialog": "Fermer la boîte de dialogue",
+  "common.discardChanges": "Vous avez des modifications non enregistrées. Les abandonner et fermer ?",
   "premium.badge": "Premium",
   "premium.required": "Premium requis",
   "premium.upgradeTo": "Mise à niveau : {feature}",
