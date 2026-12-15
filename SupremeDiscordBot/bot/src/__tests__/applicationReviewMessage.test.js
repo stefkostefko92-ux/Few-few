@@ -1,6 +1,7 @@
 // bot/src/__tests__/applicationReviewMessage.test.js
 // Съобщението за преглед на кандидатура като в Appy — цвят по решение, история, статистика,
-// бутони и напомняне (docs/APPLICATION_REVIEW_SPEC.md, А1–А6, А11).
+// бутони и напомняне (docs/APPLICATION_REVIEW_SPEC.md, А1–А6, А11); 3.14.0 — решението в същия
+// embed, два бутона, нишка към всяка кандидатура, време за попълване и при модал (А3, А4, А12–А19).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -16,7 +17,10 @@ vi.mock("axios", () => ({
 
 const { t } = await import("../i18n/index.js");
 const { buildReviewEmbed } = await import("../utils/embed.js");
-const { decidedReviewMessage, historyEmbed, reminderMessage, formatDuration, markReviewMessageDecided, createReminderLedger } = await import("../utils/applicationReview.js");
+const { decidedReviewMessage, historyEmbed, reminderMessage, formatDuration, markReviewMessageDecided, createReminderLedger,
+  startApplicationThread, createModalClock } = await import("../utils/applicationReview.js");
+const { submitFormAnswers } = await import("../utils/formSession.js");
+const { PermissionFlagsBits } = await import("discord.js");
 const { SUCCESS, DANGER, WARNING } = await import("../utils/colors.js");
 const handler = (await import("../events/interactionCreate.js")).default;
 const { handleApplicationReviewed } = await import("../internal/applicationHandler.js");
@@ -32,14 +36,16 @@ const built = (opts = {}) => buildReviewEmbed(app, "Whitelist", user, questions,
 });
 const json = (x) => (typeof x?.toJSON === "function" ? x.toJSON() : x);
 
-describe("А3 — бутоните като в Appy", () => {
-  it("ред 1: Approve, Deny, с причина ×2; ред 2: History, Open a ticket, линк към таблото", () => {
+describe("А3 — бутоните (3.14.0: само Approve и Deny)", () => {
+  it("ред 1: Approve, Deny (двата с модал); ред 2: History, Open a ticket, линк към таблото", () => {
     const { components } = built();
     const rows = components.map((r) => json(r).components);
-    expect(rows[0].map((c) => c.custom_id)).toEqual(["app_review:app1:quick_approve", "app_review:app1:quick_deny", "app_review:app1:approve", "app_review:app1:deny"]);
+    expect(rows[0].map((c) => c.custom_id)).toEqual(["app_review:app1:approve", "app_review:app1:deny"]);
+    expect(rows[0].map((c) => c.label)).toEqual(["Approve", "Deny"]);
+    expect(rows[0].map((c) => c.style)).toEqual([3, 4]); // Success, Danger
     expect(rows[1].slice(0, 2).map((c) => c.custom_id)).toEqual(["app_review:app1:history", "app_review:app1:discuss"]);
     expect(rows[1][2]).toMatchObject({ style: 5, url: `https://dash.example/dashboard/${GUILD}/applications` });
-    expect(rows[0].map((c) => c.label)).toEqual(["Approve", "Deny", "Approve with reason", "Deny with reason"]);
+    expect(JSON.stringify(components.map(json))).not.toMatch(/quick_|with reason/);
   });
   it("без guildId (стар викащ) → без линк, бутоните пак работят", () => {
     const rows = built({ guildId: undefined }).components.map((r) => json(r).components);
@@ -58,7 +64,7 @@ describe("А5 — „Submission stats“", () => {
     expect(stats.value).toContain("25m 48s");
     expect(e.color).toBe(WARNING);
   });
-  it("без начало на сесията (модал) → без ред за времето; без член → без „в сървъра от“", () => {
+  it("без начало на сесията → без ред за времето; без член → без „в сървъра от“", () => {
     const stats = json(built({ startedAt: undefined, member: null }).embeds[0]).fields.find((f) => f.name === "Submission stats");
     expect(stats.value).not.toMatch(/Duration/);
     expect(stats.value).not.toMatch(/Joined server/);
@@ -105,7 +111,7 @@ describe("А1/А2 — решението оцветява и изключва", 
   });
   it("таблото (APPLICATION_REVIEWED) също оцветява съобщението", async () => {
     const msg = discordMessage();
-    const client = { channels: { cache: new Map([["rc", { messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
+    const client = { channels: { cache: new Map([["rc", { guildId: GUILD, messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
     await handleApplicationReviewed(client, { serverId: GUILD, applicationId: "app1", action: "deny", reviewMessageId: "m1", reviewChannelId: "rc", reviewerTag: "mod" });
     expect(msg.edit).toHaveBeenCalledWith(expect.objectContaining({ embeds: [expect.objectContaining({ color: DANGER })] }));
   });
@@ -125,33 +131,231 @@ const button = (customId, m, message = discordMessage()) => ({
   showModal: vi.fn(async () => {}), update: vi.fn(async () => {}),
 });
 
-describe("А4 — „Approve“/„Deny“ решават с един клик", () => {
-  it("ревюър → решение без модал и без причина; съобщението става зелено", async () => {
-    post.mockResolvedValue({ data: { ok: true } });
+describe("А4 — старите бутони с един клик (3.13.0) вече отварят модала", () => {
+  it("quick_approve от старо съобщение → модал за одобрение, нищо не се записва без причина", async () => {
     const i = button("app_review:app1:quick_approve", member([], ["ManageGuild"]));
     await handler.execute(i);
-    expect(i.showModal).not.toHaveBeenCalled();
-    expect(post).toHaveBeenCalledWith("/bot/application/app1/review", expect.objectContaining({ action: "approve", note: null, serverId: GUILD }));
-    expect(i.message.edit).toHaveBeenCalledWith(expect.objectContaining({ embeds: [expect.objectContaining({ color: SUCCESS })] }));
+    expect(post).not.toHaveBeenCalled();
+    expect(i.showModal).toHaveBeenCalledTimes(1);
+    expect(json(i.showModal.mock.calls[0][0]).custom_id).toBe("app_review_modal:app1:approve");
   });
-  it("не-ревюър → отказ, нищо не се записва", async () => {
+  it("quick_deny → модал за отказ", async () => {
+    const i = button("app_review:app1:quick_deny", member([], ["ManageGuild"]));
+    await handler.execute(i);
+    expect(json(i.showModal.mock.calls[0][0]).custom_id).toBe("app_review_modal:app1:deny");
+  });
+  it("не-ревюър → отказ, без модал и без запис", async () => {
     get.mockResolvedValue({ data: { managerRoleIds: [MGR] } });
     const i = button("app_review:app1:quick_deny", member());
     await handler.execute(i);
+    expect(i.showModal).not.toHaveBeenCalled();
     expect(post).not.toHaveBeenCalled();
-    expect(JSON.stringify(i.editReply.mock.calls)).toContain(t("app.review.noPermission", "en").slice(0, 20));
+    expect(JSON.stringify(i.reply.mock.calls)).toContain(t("app.review.noPermission", "en").slice(0, 20));
+  });
+  it("„Approve“ отваря модала", async () => {
+    const i = button("app_review:app1:approve", member([], ["ManageGuild"]));
+    await handler.execute(i);
+    expect(i.showModal).toHaveBeenCalled();
+  });
+});
+
+// Модалът за причина, изпратен от бутон под съобщението за преглед.
+const modalSubmit = (customId, reason, m = member([], ["ManageGuild"]), message = discordMessage()) => ({
+  ...button(customId, m, message),
+  isButton: () => false, isMessageComponent: () => false, isModalSubmit: () => true,
+  fields: { getTextInputValue: () => reason },
+});
+
+describe("А12 — решението влиза в същия embed, без отделно съобщение", () => {
+  it("модал „Approve“ → зелено, „кой“, кога и причината в описанието; reply няма", async () => {
+    post.mockResolvedValue({ data: { ok: true } });
+    const i = modalSubmit("app_review_modal:app1:approve", "Добър кандидат");
+    await handler.execute(i);
+    expect(post).toHaveBeenCalledWith("/bot/application/app1/review", expect.objectContaining({ action: "approve", note: "Добър кандидат", serverId: GUILD }));
+    const e = i.message.edit.mock.calls[0][0].embeds[0];
+    expect(e.color).toBe(SUCCESS);
+    expect(e.description).toContain(t("app.review.approvedTitle", "en"));
+    expect(e.description).toContain(t("app.review.approvedBy", "en", { user: "mod" }));
+    expect(e.description).toContain(t("app.review.reasonLine", "en", { note: "Добър кандидат" }));
+    expect(e.description).toMatch(/<t:\d+:R>/);
+    expect(e.fields.find((f) => f.name === "Как си")).toBeTruthy(); // отговорите остават
+    expect(i.message.reply).not.toHaveBeenCalled();
+  });
+  it("модал „Deny“ → червено, „отказана от“; reply няма", async () => {
+    post.mockResolvedValue({ data: { ok: true } });
+    const i = modalSubmit("app_review_modal:app1:deny", "Не сега");
+    await handler.execute(i);
+    const e = i.message.edit.mock.calls[0][0].embeds[0];
+    expect(e.color).toBe(DANGER);
+    expect(e.description).toContain(t("app.review.deniedBy", "en", { user: "mod" }));
+    expect(i.message.reply).not.toHaveBeenCalled();
   });
   it("409 (вече решена) → ясно съобщение, съобщението не се пипа", async () => {
     post.mockRejectedValue({ response: { status: 409 } });
-    const i = button("app_review:app1:quick_deny", member([], ["ManageGuild"]));
+    const i = modalSubmit("app_review_modal:app1:deny", "x");
     await handler.execute(i);
     expect(i.message.edit).not.toHaveBeenCalled();
     expect(JSON.stringify(i.editReply.mock.calls)).toContain(t("app.review.alreadyReviewed", "en").slice(0, 20));
   });
-  it("„с причина“ пак отваря модала", async () => {
-    const i = button("app_review:app1:approve", member([], ["ManageGuild"]));
-    await handler.execute(i);
-    expect(i.showModal).toHaveBeenCalled();
+  it("таблото: решението влиза в embed-а, отговор под съобщението няма", async () => {
+    const msg = discordMessage();
+    const client = { channels: { cache: new Map([["rc", { guildId: GUILD, messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
+    await handleApplicationReviewed(client, { serverId: GUILD, applicationId: "app1", action: "deny", reviewMessageId: "m1", reviewChannelId: "rc", reviewerTag: "boss", note: "Липсва опит" });
+    const e = msg.edit.mock.calls[0][0].embeds[0];
+    expect(e.color).toBe(DANGER);
+    expect(e.description).toContain(t("app.review.deniedBy", "en", { user: "boss" }));
+    expect(e.description).toContain("Липсва опит");
+    expect(msg.reply).not.toHaveBeenCalled();
+  });
+  it("`/form review`: помощникът слага кой и причината", async () => {
+    const msg = { embeds: [{ data: { title: "📋 New Application", color: WARNING } }], components: [], edit: vi.fn(async () => ({})) };
+    const guild = { channels: { fetch: vi.fn(async () => ({ messages: { fetch: vi.fn(async () => msg) } })) } };
+    await markReviewMessageDecided(guild, { reviewChannelId: "c1", reviewMessageId: "m1" }, "approve", { by: "mod", note: "ок" });
+    const e = msg.edit.mock.calls[0][0].embeds[0];
+    expect(e.description).toContain(t("app.review.approvedBy", "en", { user: "mod" }));
+    expect(e.description).toContain("ок");
+  });
+  it("името на ревюъра се екранира за Markdown", () => {
+    const out = decidedReviewMessage(discordMessage(), "approve", { by: "zero_fucks*given" });
+    expect(out.embeds[0].description).toContain("zero\\_fucks\\*given");
+  });
+  it("без данни за решението (стар викащ) → само цветът, описанието не се пипа", () => {
+    const out = decidedReviewMessage(discordMessage(), "approve");
+    expect(out.embeds[0].color).toBe(SUCCESS);
+    expect(out.embeds[0].description).toBeUndefined();
+  });
+  it("на езика на сървъра", () => {
+    const out = decidedReviewMessage(discordMessage(), "deny", { by: "mod", lang: "bg" });
+    expect(out.embeds[0].description).toContain(t("app.review.deniedBy", "bg", { user: "mod" }));
+  });
+});
+
+describe("А13 — лимитите на Discord и след решението", () => {
+  const count = (embeds) => embeds.reduce((n, d) => n + (d.title?.length || 0) + (d.description?.length || 0)
+    + (d.footer?.text?.length || 0) + (d.author?.name?.length || 0)
+    + (d.fields || []).reduce((s2, f) => s2 + f.name.length + f.value.length, 0), 0);
+  it("пълен embed (до тавана) + дълга причина → ≤6000 знака общо, причината отрязана с „…“", () => {
+    const many = Array.from({ length: 50 }, (_, i) => ({ id: `q${i}`, label: `Въпрос ${i}`.repeat(4) }));
+    const answers = Object.fromEntries(many.map((q) => [q.id, "x".repeat(400)]));
+    const b = buildReviewEmbed({ id: "a", answers }, "F", user, many, { guildId: GUILD, startedAt: 1, submittedAt: 2 });
+    const message = { embeds: b.embeds.map((e) => ({ toJSON: () => json(e) })), components: b.components.map((r) => ({ toJSON: () => json(r) })) };
+    const before = json(b.embeds[0]).fields.length;
+    const out = decidedReviewMessage(message, "deny", { by: "mod", note: "п".repeat(1000) });
+    expect(count(out.embeds)).toBeLessThanOrEqual(6000);
+    expect(out.embeds[0].description.length).toBeLessThanOrEqual(4096);
+    expect(out.embeds[0].description).toContain(t("app.review.deniedBy", "en", { user: "mod" }));
+    expect(out.embeds[0].description).toMatch(/…/);
+    expect(out.embeds[0].fields.length).toBe(before);
+  });
+  it("къса причина в малък embed → цялата", () => {
+    const out = decidedReviewMessage(discordMessage(), "approve", { by: "mod", note: "Добре дошъл" });
+    expect(out.embeds[0].description).toContain("Добре дошъл");
+    expect(out.embeds[0].description).not.toMatch(/…/);
+  });
+});
+
+describe("А14 — таблото пипа съобщението само в същия сървър", () => {
+  it("канал от чужд сървър → нищо", async () => {
+    const msg = discordMessage();
+    const client = { channels: { cache: new Map([["rc", { guildId: "999999999999999999", messages: { fetch: vi.fn(async () => msg) } }]]), fetch: vi.fn() } };
+    await handleApplicationReviewed(client, { serverId: GUILD, applicationId: "app1", action: "approve", reviewMessageId: "m1", reviewChannelId: "rc", reviewerTag: "x" });
+    expect(msg.edit).not.toHaveBeenCalled();
+  });
+});
+
+describe("А15/А16 — нишка към всяка кандидатура", () => {
+  const perms = (ok) => ({ permissionsFor: vi.fn(() => ({ has: (f) => (f === PermissionFlagsBits.CreatePublicThreads ? ok : true) })) });
+  it("отваря публична нишка от съобщението: „<потребител> — <форма>“, архив след седмица", async () => {
+    const msg = { startThread: vi.fn(async (o) => ({ id: "th1", ...o })) };
+    const th = await startApplicationThread(msg, { channel: perms(true), me: {}, username: "vonkata6", formName: "Whitelist" });
+    expect(th?.id).toBe("th1");
+    expect(msg.startThread).toHaveBeenCalledWith(expect.objectContaining({ name: "vonkata6 — Whitelist", autoArchiveDuration: 10080 }));
+  });
+  it("името е ≤100 знака и без нови редове", async () => {
+    const msg = { startThread: vi.fn(async (o) => o) };
+    await startApplicationThread(msg, { channel: perms(true), me: {}, username: "a\nb", formName: "Ф".repeat(300) });
+    const { name } = msg.startThread.mock.calls[0][0];
+    expect(name.length).toBeLessThanOrEqual(100);
+    expect(name).not.toMatch(/\n/);
+  });
+  it("без „Create Public Threads“ → не опитва (без 403 към Discord), връща null", async () => {
+    const msg = { startThread: vi.fn() };
+    expect(await startApplicationThread(msg, { channel: perms(false), me: {}, username: "u", formName: "F" })).toBeNull();
+    expect(msg.startThread).not.toHaveBeenCalled();
+  });
+  it("грешка от Discord или канал без нишки → null, без хвърляне", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await startApplicationThread({ startThread: vi.fn(async () => { throw new Error("Missing Access"); }) }, { channel: perms(true), me: {}, username: "u", formName: "F" })).toBeNull();
+    expect(await startApplicationThread({}, { channel: perms(true), me: {}, username: "u", formName: "F" })).toBeNull();
+    expect(await startApplicationThread(null, {})).toBeNull();
+    warn.mockRestore();
+  });
+  it("подаването публикува съобщението и отваря нишка от него", async () => {
+    post.mockResolvedValue({ data: { id: "a1", pingRoleIds: [] } });
+    patch.mockResolvedValue({ data: {} });
+    const reviewMsg = { id: "m1", startThread: vi.fn(async () => ({ id: "th1" })) };
+    const review = { id: "rc", send: vi.fn(async () => reviewMsg), ...perms(true) };
+    const guild = { id: GUILD, channels: { fetch: vi.fn(async () => review) }, roles: { cache: new Map() },
+      members: { me: {}, fetch: vi.fn(async () => null) } };
+    const client = { guilds: { cache: new Map([[GUILD, guild]]) }, users: { fetch: vi.fn(async () => ({ id: USER, username: "vonkata6", displayAvatarURL: () => null })) } };
+    const r = await submitFormAnswers(client, {
+      guildId: GUILD, userId: USER, lang: "en", panel: null,
+      form: { id: "f1", name: "Whitelist", isApplication: true, reviewChannelId: "rc" },
+      questions, answers: { q1: "ок" },
+    });
+    expect(r.ok).toBe(true);
+    expect(reviewMsg.startThread).toHaveBeenCalledWith(expect.objectContaining({ name: "vonkata6 — Whitelist" }));
+  });
+  it("нишката пада → подаването пак е успешно", async () => {
+    post.mockResolvedValue({ data: { id: "a1", pingRoleIds: [] } });
+    patch.mockResolvedValue({ data: {} });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const reviewMsg = { id: "m1", startThread: vi.fn(async () => { throw new Error("boom"); }) };
+    const review = { id: "rc", send: vi.fn(async () => reviewMsg), ...perms(true) };
+    const guild = { id: GUILD, channels: { fetch: vi.fn(async () => review) }, roles: { cache: new Map() }, members: { me: {}, fetch: vi.fn(async () => null) } };
+    const client = { guilds: { cache: new Map([[GUILD, guild]]) }, users: { fetch: vi.fn(async () => ({ id: USER, username: "u", displayAvatarURL: () => null })) } };
+    const r = await submitFormAnswers(client, { guildId: GUILD, userId: USER, lang: "en", panel: null,
+      form: { id: "f1", name: "W", isApplication: true, reviewChannelId: "rc" }, questions, answers: { q1: "ок" } });
+    expect(r.ok).toBe(true);
+    expect(patch).toHaveBeenCalled(); // reviewMessageId е записан
+    warn.mockRestore();
+  });
+});
+
+describe("А18 — „Duration“ и при модал", () => {
+  it("помни отварянето по потребител и форма; взимането го изтрива", () => {
+    let now = 1_000;
+    const clock = createModalClock({ now: () => now });
+    clock.open(USER, "f1");
+    now = 61_000;
+    expect(clock.take(USER, "f1")).toBe(1_000);
+    expect(clock.take(USER, "f1")).toBeUndefined();
+    expect(clock.take(USER, "f2")).toBeUndefined();
+  });
+  it("TTL и таван", () => {
+    let now = 0;
+    const clock = createModalClock({ ttlMs: 1000, max: 2, now: () => now });
+    clock.open("a", "f"); now = 2000;
+    expect(clock.take("a", "f")).toBeUndefined();
+    clock.open("b", "f"); clock.open("c", "f"); clock.open("d", "f");
+    expect(clock.size()).toBeLessThanOrEqual(2);
+  });
+  it("бутонът записва отварянето преди модала; подаването слага startedAt в сесията", () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "events", "interactionCreate.js"), "utf-8");
+    const open = src.indexOf("modalClock.open(interaction.user.id, button.form.id)");
+    expect(open).toBeGreaterThan(-1);
+    expect(src.indexOf("showModal(buildFormModal(", open)).toBeGreaterThan(open);
+    const sub = src.slice(src.indexOf("async function handleFormModalSubmit"));
+    expect(sub).toMatch(/startedAt: modalClock\.take\(interaction\.user\.id, formId\)/);
+  });
+});
+
+describe("А19 — модалът за причина под 3 s", () => {
+  it("езикът и правата се проверяват паралелно преди модала", () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "events", "interactionCreate.js"), "utf-8");
+    const h = src.slice(src.indexOf("export async function handleAppReview("), src.indexOf("export async function handleAppReviewModalSubmit"));
+    expect(h).toMatch(/await Promise\.all\(\[langP, canReviewApplications\(interaction, appId\)\]\)/);
+    expect(h.indexOf("Promise.all")).toBeLessThan(h.indexOf("showModal"));
   });
 });
 
@@ -247,7 +451,7 @@ describe("А1 — `/form review` също оцветява съобщениет�
     const start = src.indexOf('sub === "review"');
     const r = src.slice(start, start + 1500);
     expect(r).toMatch(/const \{ data \} = await api\.post\(`\/bot\/application\/\$\{appId\}\/review`/);
-    expect(r).toMatch(/markReviewMessageDecided\(interaction\.guild, data, action\)/);
+    expect(r).toMatch(/markReviewMessageDecided\(interaction\.guild, data, action, \{/);
   });
 });
 

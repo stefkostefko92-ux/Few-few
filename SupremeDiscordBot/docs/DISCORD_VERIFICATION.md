@@ -223,7 +223,7 @@ notice; Server Activity Logging settings with categories off by default;
 ## 5. Bot invite — правата, които искаме (без Administrator)
 
 Поканата (`bot/src/utils/permissionCheck.js`, `frontend/src/lib/invite.js`)
-иска `permissions=2252160859499664`, тоест точно тези 13 права:
+иска `permissions=2252195219238032`, тоест точно тези 14 права:
 
 | Право | За какво |
 |---|---|
@@ -233,6 +233,7 @@ notice; Server Activity Logging settings with categories off by default;
 | Manage Messages | лепкави съобщения, чистене на панели |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles |
 | View Audit Log | актьорът в Server Activity Logging |
+| Create Public Threads | нишка под всяко съобщение за преглед на кандидатура (3.14.0, `CREATE_PUBLIC_THREADS`, 1<<35). Препоръчително: без него кандидатурата се публикува, само нишка няма — ботът дори не опитва. |
 | Pin Messages | закачане на приветствието в тикета. От 2026 закачането е отделно право (`PIN_MESSAGES`, 1<<51) и не идва с Manage Messages. Препоръчително, не задължително: сървър, поканил бота по-рано, го няма и тикетите му работят — само приветствието не се закача. |
 
 За канал-стръвта (`/bait`) се искат още **Ban Members** (изгонване, бан) или **Timeout Members**

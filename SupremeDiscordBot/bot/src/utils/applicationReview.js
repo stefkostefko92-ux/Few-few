@@ -3,6 +3,10 @@
 // Собственикът: „If an application was accepted or refused the color of the embed should be Green
 // (Accepted) or Red (Refused).“ и „the applications submissions on Appy have the history of the
 // submissions of that user“. Тук: оцветяване след решение, историята и текстът на напомнянето.
+// 3.14.0: „Тези два ембеда трябва да са в 1 и вторият да излиза при приета или отхвърлена
+// апликация.“ — решението влиза в същия embed (А12/А13); „Направи нишка към всяка кандидатура като
+// Appy“ — нишка от съобщението (А15/А16); времето за попълване и при модал (А18).
+import { ThreadAutoArchiveDuration, PermissionFlagsBits, escapeMarkdown } from "discord.js";
 import { t } from "../i18n/index.js";
 import { SUCCESS, DANGER, INFO } from "./colors.js";
 
@@ -13,14 +17,58 @@ function staysEnabled(c) {
   return c.style === 5 || String(c.custom_id || "").endsWith(":history");
 }
 
+// Discord: описание ≤4096, сборът от всички embed-и в съобщението ≤6000 знака.
+const DESC_MAX = 4096;
+const MESSAGE_MAX = 6000;
+
+/** Знаците, които Discord брои към лимита от 6000 (без описанието, ако `withoutDescription`). */
+function charCount(d, withoutDescription = false) {
+  let n = (d.title?.length || 0) + (withoutDescription ? 0 : d.description?.length || 0)
+    + (d.footer?.text?.length || 0) + (d.author?.name?.length || 0);
+  for (const f of d.fields || []) n += (f.name?.length || 0) + (f.value?.length || 0);
+  return n;
+}
+
+/**
+ * А12/А13: текстът на решението в описанието на embed-а — „✅ Approved“, кой и кога, причината.
+ * Причината се реже с „…“, ако иначе описанието или сборът от embed-ите минат лимита.
+ * @param {number} room колко знака остават за описанието в цялото съобщение
+ */
+function decisionText(action, { by, note, at = Date.now(), lang = "en" }, room) {
+  const approve = action === "approve";
+  const who = escapeMarkdown(String(by).slice(0, 100));
+  const head = `**${t(approve ? "app.review.approvedTitle" : "app.review.deniedTitle", lang)}**\n`
+    + `${t(approve ? "app.review.approvedBy" : "app.review.deniedBy", lang, { user: who })} · <t:${Math.floor(at / 1000)}:R>`;
+  const reason = String(note ?? "").trim();
+  if (!reason) return head.slice(0, room);
+  const full = `${head}\n${t("app.review.reasonLine", lang, { note: reason })}`;
+  if (full.length <= room) return full;
+  // Колко от причината се събира: махаме излишъка и слагаме „…“.
+  const keep = reason.length - (full.length - room) - 1;
+  if (keep < 1) return head.slice(0, room);
+  return `${head}\n${t("app.review.reasonLine", lang, { note: `${reason.slice(0, keep)}…` })}`;
+}
+
 /**
  * А1/А2: съобщението след решение — първият embed в зелено (одобрена) или червено (отказана),
  * бутоните за решение и „Open a ticket“ изключени; „History“ и линкът към таблото остават.
+ * А12 (3.14.0): с `decision.by` решението влиза и в описанието на същия embed — отделно
+ * съобщение под кандидатурата вече няма. Без `decision` (стар викащ) → само цветът.
+ * @param {{by?: string, note?: string|null, at?: number, lang?: string}} [decision]
  * @returns {{embeds: object[], components: object[]}}
  */
-export function decidedReviewMessage(message, action) {
+export function decidedReviewMessage(message, action, decision = {}) {
   const color = action === "approve" ? SUCCESS : action === "deny" ? DANGER : INFO;
   const embeds = (message?.embeds || []).map((e, i) => (i === 0 ? { ...plain(e), color } : plain(e)));
+  if (embeds[0] && decision.by && (action === "approve" || action === "deny")) {
+    const first = embeds[0];
+    const others = embeds.reduce((n, d, i) => n + charCount(d, i === 0), 0);
+    // Съобщенията за преглед нямат описание; ако някое старо има — решението е отгоре.
+    const kept = first.description ? `\n\n${first.description}` : "";
+    const room = Math.max(0, Math.min(DESC_MAX, MESSAGE_MAX - others) - kept.length);
+    const text = decisionText(action, decision, room);
+    first.description = `${text}${kept}`.slice(0, Math.min(DESC_MAX, MESSAGE_MAX - others));
+  }
   const components = (message?.components || []).map((row) => {
     const r = plain(row);
     return { ...r, components: (r.components || []).map((c) => ({ ...plain(c), disabled: !staysEnabled(plain(c)) })) };
@@ -29,21 +77,78 @@ export function decidedReviewMessage(message, action) {
 }
 
 /**
- * А1 за `/form review`: оцветява записаното съобщение за преглед. Каналът се търси САМО в
- * гилдията на командата (никога глобален кеш). Липсва нещо или Discord откаже → false, тихо —
- * решението вече е записано, само цветът не се е сменил.
+ * А1 за `/form review`: оцветява записаното съобщение за преглед и слага решението в него (А12).
+ * Каналът се търси САМО в гилдията на командата (никога глобален кеш). Липсва нещо или Discord
+ * откаже → false, тихо — решението вече е записано, само съобщението не се е сменило.
  */
-export async function markReviewMessageDecided(guild, { reviewChannelId, reviewMessageId } = {}, action) {
+export async function markReviewMessageDecided(guild, { reviewChannelId, reviewMessageId } = {}, action, decision = {}) {
   if (!guild || !reviewChannelId || !reviewMessageId) return false;
   try {
     const channel = await guild.channels.fetch(reviewChannelId);
     const msg = await channel?.messages?.fetch(reviewMessageId);
     if (!msg) return false;
-    await msg.edit(decidedReviewMessage(msg, action));
+    await msg.edit(decidedReviewMessage(msg, action, decision));
     return true;
   } catch {
     return false;
   }
+}
+
+/** Името на нишката: „<потребител> — <форма>“, един ред, 1–100 знака (лимит на Discord). */
+function threadName(username, formName) {
+  const one = (x) => String(x ?? "").replace(/\s+/g, " ").trim();
+  const name = `${one(username) || "applicant"} — ${one(formName) || "Application"}`;
+  return name.length > 100 ? `${name.slice(0, 99)}…` : name;
+}
+
+/**
+ * А15/А16: публична нишка от съобщението за преглед — място за обсъждане в екипа, като в Appy.
+ * Без право „Create Public Threads“ не опитваме (403-ите към Discord се броят към лимита за
+ * невалидни заявки). Всяка грешка → null и лог; подаването на кандидатурата никога не пада.
+ * @returns {Promise<object|null>} нишката или null
+ */
+export async function startApplicationThread(message, { channel, me, username, formName } = {}) {
+  if (typeof message?.startThread !== "function") return null;
+  try {
+    const perms = me && typeof channel?.permissionsFor === "function" ? channel.permissionsFor(me) : null;
+    if (perms && !perms.has(PermissionFlagsBits.CreatePublicThreads)) return null;
+    return await message.startThread({
+      name: threadName(username, formName),
+      autoArchiveDuration: ThreadAutoArchiveDuration.OneWeek,
+      reason: "Application review thread",
+    });
+  } catch (err) {
+    console.warn(`[applications] нишката към кандидатурата не се отвори: ${err?.message}`);
+    return null;
+  }
+}
+
+/**
+ * А18: кога е отворен модалът на формата — за „Duration“ в „Submission stats“. По потребител и
+ * форма, в паметта на процеса (рестарт → редът просто липсва), с TTL и таван.
+ */
+export function createModalClock({ ttlMs = 60 * 60 * 1000, max = 5000, now = Date.now } = {}) {
+  const opened = new Map(); // ключ → кога е отворен
+  const key = (userId, formId) => `${userId}:${formId}`;
+  return {
+    open(userId, formId) {
+      if (!userId || !formId) return;
+      const k = key(userId, formId);
+      opened.delete(k);
+      opened.set(k, now());
+      const limit = now() - ttlMs;
+      for (const [k2, at] of opened) if (at <= limit) opened.delete(k2);
+      while (opened.size > max) opened.delete(opened.keys().next().value); // най-старите първи
+    },
+    take(userId, formId) {
+      const k = key(userId, formId);
+      const at = opened.get(k);
+      opened.delete(k);
+      if (at === undefined || at <= now() - ttlMs) return undefined;
+      return at;
+    },
+    size: () => opened.size,
+  };
 }
 
 /**

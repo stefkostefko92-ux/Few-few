@@ -15,6 +15,7 @@ import {
   getServer,
 } from "./api.js";
 import { buildReviewEmbed } from "./embed.js";
+import { startApplicationThread } from "./applicationReview.js";
 import { SUCCESS, DANGER } from "./colors.js";
 
 import { sessionStore } from "./sessionStore.js";
@@ -624,8 +625,10 @@ async function handleApplicationSubmission(client, session) {
     // „неуспех“ за кандидата — иначе чува „опитай пак“, а при лимит 1 няма втори
     // опит и екипът не вижда нищо. Човекът чува „подадена е“, екипът — предупреждение.
     let msg;
+    let discordUserName = null; // за името на нишката (А15)
     try {
       const discordUser = await client.users.fetch(session.userId);
+      discordUserName = discordUser?.username || null;
       // А5: „Joined server“ — членът се търси в СЪЩИЯ сървър; няма го → редът отпада.
       // Липсващ член (или кеш без members) не спира публикуването — само редът липсва.
       const member = await Promise.resolve()
@@ -660,6 +663,15 @@ async function handleApplicationSubmission(client, session) {
 
     // Step 3: Update the application with the Discord message reference
     await updateApplicationReviewMessage(application.id, msg.id, reviewChannelId);
+
+    // А15/А16 (3.14.0): „Направи нишка към всяка кандидатура като Appy“ — публична нишка от
+    // съобщението за обсъждане в екипа. Без правото или при грешка — тихо; кандидатурата е подадена.
+    await startApplicationThread(msg, {
+      channel: reviewChannel,
+      me: guild?.members?.me,
+      username: discordUserName,
+      formName: session.form.name,
+    });
     return { ok: true };
   } catch (err) {
     console.error("Failed to submit application:", err.message);

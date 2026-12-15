@@ -277,8 +277,9 @@ function embedCharCount(embed) {
 
 /**
  * Съобщението за преглед на кандидатура (3.13.0 — като в Appy, docs/APPLICATION_REVIEW_SPEC.md):
- * отговорите, „Submission stats“ и два реда бутони — решение с един клик и с причина; после
- * „History“, „Open a ticket“ и линк към кандидатурите в таблото.
+ * отговорите, „Submission stats“ и два реда бутони — „Approve“/„Deny“ (модал с причина); после
+ * „History“, „Open a ticket“ и линк към кандидатурите в таблото. След решение то влиза в
+ * описанието на същия embed (3.14.0, `decidedReviewMessage`).
  * @param {object} [opts] { guildId, member, startedAt, submittedAt } — статистиката и линкът
  */
 export function buildReviewEmbed(application, formName, user, questions, opts = {}) {
@@ -320,7 +321,7 @@ export function buildReviewEmbed(application, formName, user, questions, opts = 
   // Discord embed лимити: макс 25 полета И сумарно ≤6000 знака (title + author.name
   // + footer.text + всички field.name + field.value). Ако надхвърлим тихо, цялото
   // review съобщение изчезва. Акумулираме дължината и спираме при ~5900 (буфер за
-  // бележката), като добавяме поле-индикатор колко въпроса са пропуснати.
+  // бележката; след решение описанието взима останалото и реже причината — А13), като добавяме поле-индикатор колко въпроса са пропуснати.
   const TOTAL_CAP = 5900;
   // „Applicant“ и „Submission stats“ ядат от двата бюджета. Таванът на отговорите:
   // 1 (applicant) + 1 (stats) + 22 + 1 (truncated) = 25, точно лимита на Discord.
@@ -353,13 +354,12 @@ export function buildReviewEmbed(application, formName, user, questions, opts = 
   const btn = (action, label, style, emoji) =>
     new ButtonBuilder().setCustomId(`app_review:${id}:${action}`).setLabel(label).setStyle(style).setEmoji(emoji);
 
-  // А3/А4: решение с един клик (`quick_*`) и с причина (`approve`/`deny` → модал — същите
-  // customId-та като старите съобщения, затова те пазят модала).
+  // А3 (3.14.0): собственикът — „Премахни Approve и Deny, нека останат само другите 2 и ги
+  // преименувай на Approve и Deny.“ Двата отварят модала за причина (`approve`/`deny` — същите
+  // customId-та като старите съобщения). Старите `quick_*` бутони също отварят модала (А4).
   const decide = new ActionRowBuilder().addComponents(
-    btn("quick_approve", "Approve", ButtonStyle.Success, "👍"),
-    btn("quick_deny", "Deny", ButtonStyle.Danger, "👎"),
-    btn("approve", "Approve with reason", ButtonStyle.Success, "📝"),
-    btn("deny", "Deny with reason", ButtonStyle.Danger, "📝"),
+    btn("approve", "Approve", ButtonStyle.Success, "👍"),
+    btn("deny", "Deny", ButtonStyle.Danger, "👎"),
   );
   // А6: „History“ остава активен и след решение. „Open a ticket“ — discussion канал с
   // кандидата ПРЕДИ решение (status остава PENDING), същият flow като в таблото.

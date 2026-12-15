@@ -5,6 +5,7 @@ import { friendlyError } from "../utils/friendlyError.js";
 import { INFO } from "../utils/colors.js";
 import { CMD_DESC_L10N } from "../utils/commandLocalizations.js";
 import { markReviewMessageDecided } from "../utils/applicationReview.js";
+import { resolveLangForGuild } from "../i18n/index.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -125,8 +126,11 @@ export default {
           reviewerTag: interaction.user.username,
           reviewerIsAdmin: !!interaction.member?.permissions?.has("ManageGuild"),
         });
-        // А1 (3.13.0): и решението с команда оцветява съобщението за преглед.
-        await markReviewMessageDecided(interaction.guild, data, action);
+        // А1/А12: и решението с команда оцветява съобщението за преглед и слага в него кой,
+        // кога и защо (на езика на сървъра).
+        await markReviewMessageDecided(interaction.guild, data, action, {
+          by: interaction.user.username, note, at: Date.now(), lang: await resolveLangForGuild(interaction.guildId),
+        });
         await interaction.editReply(`✅ Application **${appId}** ${action}d successfully.`);
       } catch (err) {
         await interaction.editReply(friendlyError(err, interaction));
