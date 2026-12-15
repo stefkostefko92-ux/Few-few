@@ -13890,7 +13890,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 236
+        "lessons": 237
       },
       "evolution": [
         {
@@ -14252,9 +14252,20 @@
           "date": "2026-12-15",
           "event": "v23.3 — учене",
           "detail": "Научи: Синтетичен панел за тикет без панел променя поведение навсякъде, където ботът прави раз… (+3 още)"
+        },
+        {
+          "version": "23.4.0",
+          "date": "2026-12-15",
+          "event": "v23.4 — учене",
+          "detail": "Научи: discord.js 14.28.1 Message.startThread работи само в GuildText и GuildAnnouncement (ина…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-15",
+          "type": "learning",
+          "summary": "Научи: „discord.js 14.28.1 Message.startThread работи само в GuildText и GuildAnnouncement (ина…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
