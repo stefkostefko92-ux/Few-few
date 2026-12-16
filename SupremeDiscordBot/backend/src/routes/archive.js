@@ -7,7 +7,7 @@ import { Router } from "express";
 import { sealTranscript, openTranscript } from "../lib/transcriptAtRest.js";
 import { prisma } from "../lib/prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
-import { withTranscriptLock } from "../lib/transcriptLock.js";
+import { withTranscriptLock, isTranscriptBusy } from "../lib/transcriptLock.js";
 import { archiveTokenMatches, tokenizedArchiveUrl } from "../lib/archiveToken.js";
 import { check, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 
@@ -95,10 +95,12 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
           });
           return out;
         });
-      } catch {
-        // Изтриване по искане държи заключалката (или базата е заета). Резервен HTML извън
-        // заключалката би показал точно изтрития текст — редовете още не са записани.
-        // Затова честно „опитай след малко“ (ревю на Кодаджията 16.12.2026).
+      } catch (err) {
+        if (!isTranscriptBusy(err)) throw err;
+        // Изтриване по искане държи заключалката. Резервен HTML извън заключалката би показал
+        // точно изтрития текст — редовете още не са записани. Затова честно „опитай след
+        // малко“ (ревю на Кодаджията 16.12.2026). Всяка друга грешка отива в лога (горе).
+        console.warn(`[archive] ${req.params.ticketId}: заключалката е заета (${err.code})`);
         secureHtml(res);
         res.setHeader("Retry-After", "10");
         return res.status(503).send(notFoundPage("This transcript is being updated. Please try again in a few seconds.", "Transcript is being updated"));

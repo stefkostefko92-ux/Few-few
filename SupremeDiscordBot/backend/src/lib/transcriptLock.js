@@ -50,3 +50,15 @@ export function withTranscriptLock(fn) {
     return fn(tx);
   }, { timeout: TX_TIMEOUT_MS });
 }
+
+// Формата е проверена на живо (Prisma 5.22 + Postgres 16, 16.12.2026): изтеклото чакане на
+// заключалката идва като P2010 с meta.code 55P03, изтеклият срок на транзакцията — P2028.
+/** Изтекло чакане на заключалката (lock_timeout) — изтриване по искане я държи. */
+export function isLockTimeout(err) {
+  return err?.code === "P2010" && err?.meta?.code === "55P03";
+}
+
+/** Заключалката е заета: изтекло чакане или изтекъл срок на транзакцията. */
+export function isTranscriptBusy(err) {
+  return isLockTimeout(err) || err?.code === "P2028";
+}

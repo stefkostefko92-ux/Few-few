@@ -19,7 +19,7 @@ import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/back
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
 import { eraseDiscordUser, summarizeDiscordUser } from "../lib/dsr.js";
 import { sealTranscript } from "../lib/transcriptAtRest.js";
-import { withTranscriptLock } from "../lib/transcriptLock.js";
+import { withTranscriptLock, isLockTimeout } from "../lib/transcriptLock.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
 import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketClose.js";
@@ -839,31 +839,40 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
     // (lib/transcriptLock.js). Заварен транскрипт НЕ се записва обратно: прочетен преди
     // изтриването, той би върнал името върху вече регенерирания (ревю на Кодаджията
     // 16.12.2026). Само новогенерираният се шифрира — заварен вече е във формата при покой.
-    await withTranscriptLock(async (tx) => {
-      const cur = await tx.ticket.findUnique({ where: { id: req.params.ticketId }, select: { archiveHtml: true } });
-      let generated = null;
-      if (cur && !cur.archiveHtml) {
-        const fullTicket = await tx.ticket.findUnique({
+    const archived = {
+      status: "ARCHIVED",
+      channelId: null,
+      closedAt: existing.status === "CLOSED" ? undefined : new Date(),
+      archiveUrl,
+    };
+    try {
+      await withTranscriptLock(async (tx) => {
+        const cur = await tx.ticket.findUnique({ where: { id: req.params.ticketId }, select: { archiveHtml: true } });
+        let generated = null;
+        if (cur && !cur.archiveHtml) {
+          const fullTicket = await tx.ticket.findUnique({
+            where: { id: req.params.ticketId },
+            include: {
+              messages: { orderBy: { createdAt: "asc" } },
+              creator: true,
+              assignee: true,
+            },
+          });
+          if (fullTicket) generated = generateHtmlTranscript(fullTicket);
+        }
+        await tx.ticket.update({
           where: { id: req.params.ticketId },
-          include: {
-            messages: { orderBy: { createdAt: "asc" } },
-            creator: true,
-            assignee: true,
-          },
+          data: { ...archived, ...(generated && { archiveHtml: sealTranscript(generated) }) },
         });
-        if (fullTicket) generated = generateHtmlTranscript(fullTicket);
-      }
-      await tx.ticket.update({
-        where: { id: req.params.ticketId },
-        data: {
-          status: "ARCHIVED",
-          channelId: null,
-          closedAt: existing.status === "CLOSED" ? undefined : new Date(),
-          ...(generated && { archiveHtml: sealTranscript(generated) }),
-          archiveUrl,
-        },
       });
-    });
+    } catch (err) {
+      if (!isLockTimeout(err)) throw err;
+      // Изтриване по искане държи заключалката: архивираме БЕЗ да генерираме транскрипт (ботът
+      // трие канала — тикетът не бива да остане с несъществуващ канал). Липсващ транскрипт се
+      // генерира по-късно под заключалката: архивът при първо отваряне или нощната задача.
+      console.warn(`[ticket:delete] ${req.params.ticketId}: транскриптът се отлага — изтриване по искане държи заключалката`);
+      await prisma.ticket.update({ where: { id: req.params.ticketId }, data: { ...archived } });
+    }
 
     // А2: webhook на всеки път на изтриване.
     fireWebhooks(existing.serverId, "TICKET_DELETE", {

@@ -5,7 +5,7 @@
 // че (1) SQL-ът на миграция v63 пипа само платените със стария срок 30 и (2) заявката на
 // нощната задача е валидна по истинската схема (`messages: { some: {} }`, филтърът за
 // ефективно платен сървър) и връща транскрипт, който се отваря.
-import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,28 +143,34 @@ describe("restoreLostPremiumTranscripts", () => {
     expect(took).toBeLessThan(2000);
   });
 
-  // Ревю на Кодаджията: затваряне, записало CLOSED преди заключалката, оставаше наполовина
-  // при изтекло чакане. Сега CLOSED е в същата транзакция — при провал тикетът е отворен
-  // и следващият опит го затваря нормално.
-  it("изтекло чакане при затваряне: нищо не е записано, тикетът остава отворен", async () => {
+  // Ревю на Кодаджията: при изтекло чакане (изтриване по искане държи заключалката) затварянето
+  // не пада — тикетът се затваря без транскрипт, с одит; транскриптът се генерира по-късно под
+  // заключалката. Иначе тикет с изтрит канал оставаше OPEN (Discord праща събитието веднъж).
+  it("изтекло чакане при затваряне: затворен, с одит, без транскрипт от стария текст", async () => {
     const { LOCK_WAIT_MS } = await import("../../lib/transcriptLock.js");
     await makeServer({ id: "srvT" });
     const t = await prisma.ticket.create({ data: { serverId: "srvT", creatorId: UID, channelId: "900000000000000014", status: "OPEN" } });
+    await prisma.ticketMessage.create({ data: { ticketId: t.id, authorId: UID, authorTag: "member", content: "SECRET_NAME пише тук" } });
     let held;
     const heldP = new Promise((r) => { held = r; });
     const erase = prisma.$transaction(async (tx) => {
       await lockTranscripts(tx, { exclusive: true });
+      await tx.ticketMessage.updateMany({ where: { ticketId: t.id }, data: { content: "[erased]" } });
       held();
       await new Promise((r) => setTimeout(r, LOCK_WAIT_MS + 1500));
     }, { timeout: LOCK_WAIT_MS + 10_000 });
     await heldP;
-    await expect(closeTicketIfOpen(t.id, { source: "manual" })).rejects.toBeTruthy();
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const out = await closeTicketIfOpen(t.id, { source: "channel_deleted" });
+    log.mockRestore();
     await erase;
+    expect(out.ok).toBe(true);
+    expect(out.archiveUrl).toMatch(/^\/archive\//);
     const after = await prisma.ticket.findUnique({ where: { id: t.id } });
-    expect(after.status).toBe("OPEN");
+    expect(after.status).toBe("CLOSED");
     expect(after.archiveHtml).toBeNull();
-    const again = await closeTicketIfOpen(t.id, { source: "manual" });
-    expect(again.ok).toBe(true);
+    const audit = await prisma.auditLog.findFirst({ where: { targetId: t.id, action: "TICKET_CLOSED" } });
+    expect(audit).not.toBeNull();
   }, 30_000);
 
   it("платен сървър с краен срок (избор на оператора) не се възстановява", async () => {

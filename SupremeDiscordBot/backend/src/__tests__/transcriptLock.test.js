@@ -26,7 +26,7 @@ const prismaMock = {
 };
 vi.mock("../lib/prisma.js", () => ({ prisma: prismaMock }));
 
-const { lockTranscripts, withTranscriptLock, LOCK_WAIT_MS, TX_TIMEOUT_MS } = await import("../lib/transcriptLock.js");
+const { lockTranscripts, withTranscriptLock, isLockTimeout, isTranscriptBusy, LOCK_WAIT_MS, TX_TIMEOUT_MS } = await import("../lib/transcriptLock.js");
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const code = (rel) => readFileSync(join(SRC, rel), "utf8").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
@@ -58,6 +58,24 @@ describe("lockTranscripts", () => {
     expect(LOCK_WAIT_MS).toBeGreaterThan(0);
     expect(TX_TIMEOUT_MS).toBeGreaterThanOrEqual(LOCK_WAIT_MS + 3000);
     expect(TX_TIMEOUT_MS).toBeLessThan(botTimeout);
+  });
+});
+
+// Формата е проверена на живо (Prisma 5.22 + Postgres 16, 16.12.2026): изтекло чакане →
+// P2010 с meta.code 55P03; изтекъл срок на транзакцията → P2028.
+describe("разпознаване на заетата заключалка", () => {
+  const lockErr = Object.assign(new Error("Raw query failed. Code: `55P03`"), { code: "P2010", meta: { code: "55P03" } });
+  it("isLockTimeout: само P2010 с 55P03", () => {
+    expect(isLockTimeout(lockErr)).toBe(true);
+    expect(isLockTimeout({ code: "P2010", meta: { code: "23505" } })).toBe(false);
+    expect(isLockTimeout({ code: "P2028" })).toBe(false);
+    expect(isLockTimeout(new Error("55P03"))).toBe(false);
+    expect(isLockTimeout(null)).toBe(false);
+  });
+  it("isTranscriptBusy: изтекло чакане или изтекъл срок на транзакцията", () => {
+    expect(isTranscriptBusy(lockErr)).toBe(true);
+    expect(isTranscriptBusy({ code: "P2028" })).toBe(true);
+    expect(isTranscriptBusy(new TypeError("boom"))).toBe(false);
   });
 });
 
@@ -126,21 +144,47 @@ describe("гейт: всяко генериране на транскрипт о
 
   // Ревю на Кодаджията: затваряне, записало CLOSED преди заключалката, оставаше наполовина
   // при изтекло чакане — без транскрипт, одит и webhook, а нов опит казваше ALREADY_CLOSED.
-  it("ticketClose.js: CLOSED се записва в същата заключена транзакция (всичко или нищо)", () => {
+  // После: тикет с изтрит канал оставаше OPEN, защото Discord пращаше събитието веднъж.
+  it("ticketClose.js: CLOSED и транскриптът — в една заключена транзакция", () => {
     const src = code("lib/ticketClose.js");
     const [a, b] = lockedBodies(src)[0];
     const body = src.slice(a, b);
-    expect(body).toMatch(/status: "CLOSED"/);
-    expect(src.slice(0, a)).not.toMatch(/status: "CLOSED"/);
+    expect(body.indexOf("claimAndLoad(tx, claim)")).toBeGreaterThan(-1);
+    expect(body.indexOf("generateHtmlTranscript(")).toBeGreaterThan(body.indexOf("claimAndLoad(tx, claim)"));
+    const claim = src.slice(src.indexOf("async function claimAndLoad"), src.indexOf("export async function closeTicketIfOpen"));
+    expect(claim).toMatch(/status: "CLOSED"/);
     // Токенът — през транзакцията: глобален prisma на заключен от нея ред би чакал сам себе си.
-    expect(body).toMatch(/ensureArchiveToken\([^)]*, tx\)/);
+    expect(claim).toMatch(/ensureArchiveToken\([^)]*, tx\)/);
+  });
+
+  it("ticketClose.js: само при изтекло чакане затваря БЕЗ транскрипт; всяка друга грешка се хвърля", () => {
+    const src = code("lib/ticketClose.js");
+    const fn = src.slice(src.indexOf("export async function closeTicketIfOpen"));
+    const c = fn.match(/catch \(err\) \{([\s\S]*?)\n  \}/)[1];
+    expect(c).toMatch(/if \(!isLockTimeout\(err\)\) throw err;/);
+    expect(c).toMatch(/claimAndLoad\(tx, claim\)/);
+    expect(c).not.toMatch(/generateHtmlTranscript|archiveHtml/);
   });
 
   // Отговор, генериран извън заключалката по време на изтриване, би показал точно изтрития
   // текст (редовете още не са записани). Затова 503 „опитай след малко“, не резервен HTML.
-  it("archive.js: провал на заключването → 503 с Retry-After, без генериране извън заключалката", () => {
+  it("archive.js: заета заключалка → 503 с Retry-After, без генериране извън заключалката; друга грешка — лог и next", () => {
     const src = code("routes/archive.js");
-    expect(src).toMatch(/catch \{[\s\S]{0,400}?Retry-After[\s\S]{0,200}?status\(503\)/);
+    const c = src.match(/\} catch \(err\) \{\s*if \(!isTranscriptBusy\(err\)\)([\s\S]*?)\n      \}/);
+    expect(c, "catch с isTranscriptBusy").not.toBeNull();
+    expect(c[1]).toMatch(/throw err;/);
+    expect(c[1]).toMatch(/Retry-After[\s\S]{0,200}?status\(503\)/);
+    expect(c[1]).not.toMatch(/generateHtmlTranscript/);
+  });
+
+  it("bot.js при архивиране: само при изтекло чакане архивира БЕЗ транскрипт; друга грешка се хвърля", () => {
+    const src = code("routes/bot.js");
+    const route = src.slice(src.indexOf('router.post("/ticket/:ticketId/delete"'), src.indexOf('router.post("/ticket/:ticketId/transcript"'));
+    const c = route.match(/\} catch \(err\) \{\s*if \(!isLockTimeout\(err\)\) throw err;([\s\S]*?)\n    \}/);
+    expect(c, "catch с isLockTimeout").not.toBeNull();
+    expect(c[1]).toMatch(/data: \{ \.\.\.archived \}/);
+    expect(route).toMatch(/const archived = \{\s*status: "ARCHIVED",/);
+    expect(c[1]).not.toMatch(/generateHtmlTranscript|archiveHtml/);
   });
 
   it("bot.js при архивиране не записва обратно прочетения преди това транскрипт", () => {
