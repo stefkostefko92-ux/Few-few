@@ -12,7 +12,7 @@ Self-contained static HTML, no build step. Also writes sitemap-comparisons.xml.
 Only touches: scripts/generate-comparisons.py, public/confronti/**,
 public/en/comparisons/**, public/bg/sravneniya/**, public/sitemap-comparisons.xml
 """
-import os, html, json
+import os, html, json, re
 
 BASE = "https://carbonstealth.eu"
 DATE = "2026-07-17"
@@ -913,10 +913,13 @@ def write_sitemap():
         urls.append(f"{BASE}{L[lang]['hub']}")
         for cmp in CMP:
             urls.append(f"{BASE}{L[lang]['hub']}{cmp['slug']}/")
+    # lastmod само напред: по-нова дата в картата (друга промяна по страницата) остава
+    p = os.path.join("public", "sitemap-comparisons.xml")
+    old = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(p, encoding="utf-8").read())) if os.path.exists(p) else {}
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
-        lines.append(f'<url><loc>{u}</loc><lastmod>{DATE}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>')
+        lines.append(f'<url><loc>{u}</loc><lastmod>{max(old.get(u, DATE), DATE)}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>')
     lines.append('</urlset>')
     write(os.path.join("public", "sitemap-comparisons.xml"), "\n".join(lines) + "\n")
     return len(urls)
