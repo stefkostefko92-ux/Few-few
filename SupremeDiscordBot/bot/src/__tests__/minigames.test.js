@@ -50,6 +50,15 @@ describe("Counting", () => {
     expect(await mg.onCounting(msg("5", undefined, false), settings())).toBeNull(); // голо число без споменаване (3.17.0)
     expect(apiPost).not.toHaveBeenCalled();
   });
+  it("ревю на Дискорджията: отговор с пинг към бота и голо число НЕ се брои — нужно е „@бот“ в текста", async () => {
+    // Discord слага отговорения автор в `mentions` при reply с пинг; в текста няма `<@ID>`.
+    const reply = { ...msg("5"), content: "5" };
+    expect(await mg.onCounting(reply, settings())).toBeNull();
+    expect(mg.parseMentionCount("5", BOT)).toBeNull();
+    expect(mg.parseMentionCount(`<@${BOT}> 5`, BOT)).toBe(5);
+    expect(mg.parseMentionCount(`<@!${BOT}> 6`, BOT)).toBe(6);
+    expect(apiPost).not.toHaveBeenCalled();
+  });
   it("едновременни числа в един сървър стигат до backend-а ПО РЕД — второто чака първото (одит 25.09.2026)", async () => {
     const order = [];
     let release;

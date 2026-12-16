@@ -16,10 +16,13 @@ import { ticketChannelCache, CACHE_TTL } from "./ticketCaches.js";
 const ERROR_TTL = 30 * 1000;
 
 /**
- * Р6 (3.17.0): трите състояния, защото дневникът на сървъра („messages“) пише
+ * Р6 (3.17.0): състоянията, защото дневникът на сървъра („messages“) пише
  * текст САМО при „none“ — в тикет канал текстът е в транскрипта, а при „не знам“
  * (бекендът не отговаря) не рискуваме да изнесем текст от тикет в лог канал.
- * @returns {Promise<"ticket"|"none"|"unknown">}
+ * „closed“ (ревю на Дискорджията, 16.12.2026): затворен тикет, чийто канал още е в
+ * Discord — логът го прескача, а транскриптът вече е затворен, затова текст не тръгва
+ * никъде (`resolveTicketId` дава null, а пътищата към транскрипта искат „ticket“).
+ * @returns {Promise<"ticket"|"closed"|"none"|"unknown">}
  */
 export async function ticketChannelState(channelId) {
   if (!channelId) return "unknown";
@@ -42,7 +45,7 @@ async function lookup(channelId) {
   let ticket = null;
   let apiError = null;
   try {
-    const res = await api.get(`/bot/ticket/by-channel/${channelId}`);
+    const res = await api.get(`/bot/ticket/by-channel/${channelId}?includeClosed=1`);
     ticket = res.data;
   } catch (err) {
     apiError = err?.response?.status || err?.message;
@@ -51,9 +54,10 @@ async function lookup(channelId) {
       console.error(`[msg-log] API error looking up channel ${channelId}:`, apiError, err?.response?.data);
     }
   }
-  const ticketId = ticket?.id ?? null;
+  const closed = Boolean(ticket?.closed);
+  const ticketId = closed ? null : ticket?.id ?? null;
   const failed = Boolean(apiError && apiError !== 404);
-  const state = ticketId ? "ticket" : failed ? "unknown" : "none";
+  const state = closed ? "closed" : ticketId ? "ticket" : failed ? "unknown" : "none";
   const entry = { ticketId, state, expiresAt: now + (failed ? ERROR_TTL : CACHE_TTL) };
   ticketChannelCache.set(channelId, entry);
   return entry;

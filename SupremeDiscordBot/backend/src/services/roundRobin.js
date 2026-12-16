@@ -18,6 +18,18 @@ import { discordRequest } from "../lib/discordRest.js";
 // Колко души най-много се проверяват за един тикет. Напуснал човек в списъка струва една
 // заявка; таванът пази пътя за създаване на тикет от верига справки, когато списъкът е стар.
 const MAX_CHECKS = 5;
+// Общ бюджет за всички справки (ревю на Кодаджията, 16.12.2026). Ботът чака отговора на
+// POST /bot/ticket/create най-много 10 s (bot/src/utils/api.js); без бюджет 5 справки по 5 s
+// (плюс повторенията при 429 в discordRequest) го надхвърлят и остава тикет без канал.
+const BUDGET_MS = 4000;
+const MIN_TIMEOUT_MS = 500;
+
+/** Обещанието или `false`, ако не стигне за `ms` — без да оставя висящ таймер. */
+function withDeadline(promise, ms) {
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
 
 /**
  * Pick the next assignee for a ticket using round-robin over the explicit staff list.
@@ -52,9 +64,12 @@ export async function pickNextAssignee(serverId, botToken) {
     const n = staff.length;
     const start = ((updated.roundRobinIndex - 1) % n + n) % n;
 
+    const deadline = Date.now() + BUDGET_MS;
     for (let k = 0; k < Math.min(n, MAX_CHECKS); k++) {
+      const left = deadline - Date.now();
+      if (left <= 0) break; // бюджетът свърши — тикетът остава неназначен
       const userId = staff[(start + k) % n];
-      if (await isAssignable(serverId, userId, botToken)) return userId;
+      if (await withDeadline(isAssignable(serverId, userId, botToken, Math.max(MIN_TIMEOUT_MS, left)), left)) return userId;
     }
     return null;
   } catch (err) {
@@ -64,13 +79,13 @@ export async function pickNextAssignee(serverId, botToken) {
 }
 
 /** Още ли е в сървъра и човек ли е (не бот). Една заявка Get Guild Member. */
-async function isAssignable(guildId, userId, botToken) {
+async function isAssignable(guildId, userId, botToken, timeoutMs) {
   try {
     const res = await discordRequest({
       method: "get",
       url: `https://discord.com/api/v10/guilds/${guildId}/members/${userId}`,
       headers: { Authorization: `Bot ${botToken}` },
-      timeout: 5000,
+      timeout: Math.min(5000, timeoutMs),
     });
     return Boolean(res?.data?.user && !res.data.user.bot);
   } catch (err) {

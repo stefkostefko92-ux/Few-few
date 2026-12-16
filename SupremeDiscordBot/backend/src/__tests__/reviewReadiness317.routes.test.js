@@ -102,14 +102,43 @@ describe("Р2.2 — POST /api/bot/dsr/erase с обхват", () => {
   });
 });
 
+// ─── Ревю на Дискорджията: затворен тикет канал още е тикет за лога ──────────
+describe("GET /api/bot/ticket/by-channel/:channelId?includeClosed=1", () => {
+  beforeEach(() => { prismaMock.ticket.findFirst.mockReset(); });
+  it("затворен тикет → 200 само с id и closed: true (без панел и без съдържание)", async () => {
+    prismaMock.ticket.findFirst
+      .mockResolvedValueOnce(null) // няма активен
+      .mockResolvedValueOnce({ id: "t9" }); // има затворен
+    const r = await request(app()).get("/api/bot/ticket/by-channel/700000000000000009?includeClosed=1");
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ id: "t9", closed: true });
+    const where = prismaMock.ticket.findFirst.mock.calls[1][0].where;
+    expect(where).toEqual({ channelId: "700000000000000009", status: { in: ["CLOSED", "ARCHIVED"] } });
+  });
+
+  it("без параметъра затвореният остава 404 (командите /ticket, /rename, /escalate не се променят)", async () => {
+    prismaMock.ticket.findFirst.mockResolvedValueOnce(null);
+    const r = await request(app()).get("/api/bot/ticket/by-channel/700000000000000009");
+    expect(r.status).toBe(404);
+    expect(prismaMock.ticket.findFirst).toHaveBeenCalledTimes(1);
+  });
+
+  it("с параметъра, но без никакъв тикет → 404", async () => {
+    prismaMock.ticket.findFirst.mockResolvedValue(null);
+    const r = await request(app()).get("/api/bot/ticket/by-channel/700000000000000009?includeClosed=1");
+    expect(r.status).toBe(404);
+  });
+});
+
 // ─── Р3.1 ─────────────────────────────────────────────────────────────────────
 describe("Р3.1 — DELETE /api/tickets/:serverId/:ticketId", () => {
   it("затворен тикет от същия сървър → изтрит, одит TICKET_DELETED с номера, без съдържание", async () => {
     prismaMock.ticket.findUnique.mockResolvedValue({ id: "t1", serverId: SID, number: 42, status: "CLOSED", creatorId: "3", closeReason: "secret reason" });
-    prismaMock.ticket.delete.mockResolvedValue({ id: "t1" });
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 1 });
     const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
     expect(r.status).toBe(200);
-    expect(prismaMock.ticket.delete).toHaveBeenCalledWith({ where: { id: "t1" } });
+    // Ревю на Кодаджията: условието за сървъра и статуса е в самото триене (без TOCTOU).
+    expect(prismaMock.ticket.deleteMany).toHaveBeenCalledWith({ where: { id: "t1", serverId: SID, status: { in: ["CLOSED", "ARCHIVED"] } } });
     const audit = writeAudit.mock.calls.find((c) => c[0].action === "TICKET_DELETED")?.[0];
     expect(audit).toBeTruthy();
     expect(audit.serverId).toBe(SID);
@@ -121,7 +150,7 @@ describe("Р3.1 — DELETE /api/tickets/:serverId/:ticketId", () => {
     prismaMock.ticket.findUnique.mockResolvedValue({ id: "t1", serverId: OTHER, number: 1, status: "CLOSED" });
     const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
     expect(r.status).toBe(404);
-    expect(prismaMock.ticket.delete).not.toHaveBeenCalled();
+    expect(prismaMock.ticket.deleteMany).not.toHaveBeenCalled();
   });
 
   it("отворен тикет → 409 TICKET_OPEN", async () => {
@@ -129,12 +158,21 @@ describe("Р3.1 — DELETE /api/tickets/:serverId/:ticketId", () => {
     const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
     expect(r.status).toBe(409);
     expect(r.body.code).toBe("TICKET_OPEN");
-    expect(prismaMock.ticket.delete).not.toHaveBeenCalled();
+    expect(prismaMock.ticket.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("ревю на Кодаджията: отворен наново между проверката и триенето → 409, без одит", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue({ id: "t1", serverId: SID, number: 1, status: "CLOSED" });
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 0 });
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe("TICKET_OPEN");
+    expect(writeAudit.mock.calls.find((c) => c[0].action === "TICKET_DELETED")).toBeUndefined();
   });
 
   it("ARCHIVED също може", async () => {
     prismaMock.ticket.findUnique.mockResolvedValue({ id: "t2", serverId: SID, number: 2, status: "ARCHIVED" });
-    prismaMock.ticket.delete.mockResolvedValue({ id: "t2" });
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 1 });
     expect((await request(app()).delete(`/api/tickets/${SID}/t2`)).status).toBe(200);
   });
 });

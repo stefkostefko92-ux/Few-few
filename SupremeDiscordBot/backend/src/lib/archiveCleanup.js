@@ -11,6 +11,10 @@
 //   • сървър в 30-дневния прозорец за експорт след края на платения период се прескача
 //     (чл. 16(4) Дир. (ЕС) 2019/770 — клиентът си взема съдържанието ПРЕДИ метлата);
 //   • веднъж изчистен тикет не се избира пак (маркерът е изключен в заявката);
+//   • условието „затворен и изтекъл“ се проверява пак в самия запис (ревю на Кодаджията,
+//     16.12.2026): тикет, отворен наново между избора и чистенето, не губи съобщенията си.
+//     Условният `updateMany` взима заключването на реда, затова е ПРЕДИ триенето — отварянето
+//     наново (`routes/bot.js`, също условно) чака транзакцията;
 //   • по 500 тикета на сървър за обход — натрупаното се изчиства за няколко нощи.
 import { prisma } from "./prisma.js";
 import { inExportWindow } from "./premium.js";
@@ -34,11 +38,12 @@ export async function runArchiveCleanup(now = Date.now()) {
   for (const server of servers) {
     if (inExportWindow(server, now)) { deferred += 1; continue; }
     const days = server.archiveRetentionDays;
+    const cutoff = new Date(now - days * DAY_MS);
     const tickets = await prisma.ticket.findMany({
       where: {
         serverId: server.id,
         status: { in: ["CLOSED", "ARCHIVED"] },
-        closedAt: { lt: new Date(now - days * DAY_MS) },
+        closedAt: { lt: cutoff },
         // `NOT (col LIKE '…%')` при col IS NULL дава NULL → редът отпада; затова
         // изрично и `archiveHtml: null` (виж jobs/dataRetention.js, секция 1).
         OR: [
@@ -52,18 +57,20 @@ export async function runArchiveCleanup(now = Date.now()) {
 
     for (const t of tickets) {
       try {
-        await prisma.$transaction([
-          prisma.ticketMessage.deleteMany({ where: { ticketId: t.id } }),
-          prisma.ticket.update({
-            where: { id: t.id },
+        const done = await prisma.$transaction(async (tx) => {
+          const r = await tx.ticket.updateMany({
+            where: { id: t.id, status: { in: ["CLOSED", "ARCHIVED"] }, closedAt: { lt: cutoff } },
             data: {
               archiveHtml: `<!-- anonymized ${new Date(now).toISOString()} — retention ${days} days -->`,
               closeReason: null,
               feedbackComment: null,
             },
-          }),
-        ]);
-        cleaned += 1;
+          });
+          if (r.count !== 1) return false; // отворен наново междувременно — нищо не се трие
+          await tx.ticketMessage.deleteMany({ where: { ticketId: t.id } });
+          return true;
+        });
+        if (done) cleaned += 1;
       } catch (err) {
         errors += 1;
         console.error(`[archive-cleanup] тикет ${t.id}: ${err?.code || err?.name || "error"}`);

@@ -39,7 +39,8 @@ beforeEach(() => {
   // слага маркер (lib/archiveCleanup.js) — вместо да нулира само HTML-а с updateMany.
   prismaMock.ticket.findMany.mockResolvedValue([{ id: "t1" }]);
   prismaMock.ticketMessage.deleteMany.mockResolvedValue({ count: 3 });
-  prismaMock.ticket.update.mockResolvedValue({});
+  // Условен запис (ревю на Кодаджията, 16.12.2026): 1 = тикетът още е затворен и изтекъл.
+  prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
 });
 
 /** @param {Array} servers редовете, които заявката за метлата връща */
@@ -94,7 +95,7 @@ describe("самото чистене си остава вярно", () => {
     expect(args.where.status).toEqual({ in: ["CLOSED", "ARCHIVED"] });
     expect(JSON.stringify(args.where.OR)).toContain("<!-- anonymized");
     expect(prismaMock.ticketMessage.deleteMany).toHaveBeenCalledWith({ where: { ticketId: "t1" } });
-    const data = prismaMock.ticket.update.mock.calls[0][0].data;
+    const data = prismaMock.ticket.updateMany.mock.calls[0][0].data;
     expect(data.archiveHtml.startsWith("<!-- anonymized")).toBe(true);
     expect(data.closeReason).toBeNull();
     expect(data.feedbackComment).toBeNull();

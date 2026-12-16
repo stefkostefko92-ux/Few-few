@@ -85,7 +85,7 @@ export default function PrivacyPage() {
               <Tr>
                 <Td>Ticket & message data</Td>
                 <Td>Discord user IDs of ticket creators, message content, attachment URLs</Td>
-                <Td>Provide ticket system; generate transcripts</Td>
+                <Td>Provide ticket system; generate transcripts; if the server operator turns them on for a panel, send the member the ticket is for a direct message when it opens and closes and a rating request — also when staff opened the ticket on the member's behalf</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
                 <Td>The server operator chooses the period: 7, 14 or 30 days after the ticket closes on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it, the messages, the transcript, the close reason and the feedback comment are deleted; the ticket record itself (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once its 30-day export window has passed. The operator can delete a closed ticket at any time. Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
               </Tr>
@@ -199,6 +199,14 @@ export default function PrivacyPage() {
         with AES-256-GCM before they are stored; bot tokens, OAuth tokens, webhook secrets and
         two-factor secrets are encrypted the same way. Individual ticket messages are kept in the
         database without this extra layer until the retention rules in section 8 delete them.</p>
+
+        <p><strong>4.3b The bot's working memory.</strong> Like other bots built on the same
+        Discord library, the bot keeps recent messages (up to 200 per channel) in memory for the
+        channels it can see, and the server members it has seen — the full member list only on
+        servers where an administrator has turned on Sticky roles. This memory is never written to
+        disk, is cleared when the bot restarts, and is used only for the purposes in section 2: the
+        ticket record, the before and after text in a server's activity log, and giving roles back
+        to returning members.</p>
 
         <p><strong>4.4 Payment data.</strong> We do not store credit card numbers or payment
         instrument details. Subscriptions are purchased through Discord's store, where Discord

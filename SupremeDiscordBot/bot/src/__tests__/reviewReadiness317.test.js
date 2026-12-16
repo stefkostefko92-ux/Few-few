@@ -412,8 +412,8 @@ const DM_CALL = /\b(?:[\w]+\.)*(?:user|users|owner|creator|assignee)\.send\(|cre
 const DM_ALLOWED = {
   "utils/welcomeRules.js": { n: 1, why: "членът натисна „Send me the rules“" },
   "utils/bait.js": { n: 1, why: "изборно от оператора, изключено по подразбиране (v64); предупреждава преди действието в капана" },
-  "events/interactionCreate.js": { n: 2, why: "ЛС при отваряне на тикет (членът натисна бутона) и при успешна проверка (членът натисна бутона)" },
-  "utils/ticketLifecycle.js": { n: 2, why: "ЛС и оценка при затваряне към човека, отворил тикета" },
+  "events/interactionCreate.js": { n: 2, why: "изборно ЛС на панела при отваряне на тикет (членът натисна бутона или екипът го отвори от негово име) и при успешна проверка (членът натисна бутона)" },
+  "utils/ticketLifecycle.js": { n: 2, why: "изборни ЛС на панела при затваряне и за оценка — към човека, за когото е тикетът (сам го е отворил или екипът от негово име)" },
   "utils/formSession.js": { n: 2, why: "формуляр в ЛС — членът натисна бутона" },
   "index.js": { n: 3, why: "назначен тикет към екипа; решение по кандидатура към кандидата; служебни известия на бекенда към собственика/екипа" },
   "events/guildCreate.js": { n: 1, why: "резервен път към собственика, който току-що добави бота (няма канал за писане)" },
@@ -438,11 +438,14 @@ describe("Р6 — категорията „messages“ прескача тик�
   const TICKET_CH = "700000000000000001";
   const PLAIN_CH = "700000000000000002";
   const BROKEN_CH = "700000000000000003";
+  const CLOSED_CH = "700000000000000004";
+  const ch = (url) => url.split("?")[0].split("/").pop();
   beforeEach(() => {
     apiGet.mockImplementation(async (url) => {
-      if (url.endsWith(`/by-channel/${TICKET_CH}`)) return { data: { id: "t1" } };
-      if (url.endsWith(`/by-channel/${PLAIN_CH}`)) throw { response: { status: 404 } };
-      if (url.endsWith(`/by-channel/${BROKEN_CH}`)) throw { response: { status: 500 } };
+      if (ch(url) === TICKET_CH) return { data: { id: "t1" } };
+      if (ch(url) === CLOSED_CH) return { data: { id: "t9", closed: true } };
+      if (ch(url) === PLAIN_CH) throw { response: { status: 404 } };
+      if (ch(url) === BROKEN_CH) throw { response: { status: 500 } };
       return { data: null };
     });
   });
@@ -477,6 +480,20 @@ describe("Р6 — категорията „messages“ прескача тик�
     expect(logServerEvent).not.toHaveBeenCalled();
     await bulk.execute(messages, chan(PLAIN_CH));
     expect(logServerEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("ревю на Дискорджията: затворен тикет канал — без лог и без текст към бекенда", async () => {
+    const { ticketChannelState, resolveTicketId } = await import("../utils/ticketChannel.js");
+    expect(await ticketChannelState(CLOSED_CH)).toBe("closed");
+    expect(await resolveTicketId(CLOSED_CH)).toBeNull(); // messageCreate не записва в затворен тикет
+    expect(apiGet.mock.calls.some(([u]) => u.includes(`/by-channel/${CLOSED_CH}?includeClosed=1`))).toBe(true);
+    const del = (await import("../events/messageDelete.js")).default;
+    const upd = (await import("../events/messageUpdate.js")).default;
+    await del.execute(delMsg(CLOSED_CH));
+    await upd.execute({ partial: false, content: "old" }, { id: "e9", guild, guildId: SID, channelId: CLOSED_CH, author, partial: false, content: "new", url: "u", client: {} });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(logServerEvent).not.toHaveBeenCalled();
+    expect(markTicketMessage).not.toHaveBeenCalled();
   });
 
   it("Р6.2: определението „тикет ли е“ е едно — utils/ticketChannel.js и в трите", () => {

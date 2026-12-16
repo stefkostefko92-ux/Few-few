@@ -162,12 +162,15 @@ describe("DSR — транскрипти и reviewNote", () => {
       messages: [{ authorTag: "[deleted-user-123456]", content: "[erased]", createdAt: new Date(), attachments: [] }],
       creator: { username: "[deleted-user-123456]" }, assignee: null, server: { name: "S", customBotName: null },
     }));
-    prismaMock.ticket.update.mockResolvedValue({});
+    // 3.17.0: записът е условен — не презаписва маркера на метлата за срока (lib/dsr.js).
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
     const r = await eraseDiscordUser("123456", { scope: "full", via: "admin", requestedBy: "100000000000000001" });
     expect(r.ok).toBe(true);
     expect(r.counts.transcriptsRegenerated).toBe(2);
     expect(prismaMock.application.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ reviewNote: null }) }));
-    const written = prismaMock.ticket.update.mock.calls.map((c) => c[0].data.archiveHtml);
+    const rewrites = prismaMock.ticket.updateMany.mock.calls.filter((c) => c[0].data?.archiveHtml);
+    for (const c of rewrites) expect(c[0].where.NOT).toEqual({ archiveHtml: { startsWith: "<!-- anonymized" } });
+    const written = rewrites.map((c) => c[0].data.archiveHtml);
     expect(written).toHaveLength(2);
     for (const w of written) { expect(w).not.toContain("<html"); expect(decrypt(w)).toContain("<html"); }
   });

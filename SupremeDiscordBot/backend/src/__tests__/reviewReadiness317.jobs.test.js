@@ -76,6 +76,37 @@ describe("Р5 — pickNextAssignee по roundRobinStaffIds", () => {
     expect(discordRequest).not.toHaveBeenCalled();
   });
 
+  it("ревю на Кодаджията: бавен Discord → спира в бюджета от 4 s, а не след 5 × 5 s", async () => {
+    let clock = 1_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    discordRequest.mockImplementation(async () => {
+      clock += 2500; // всяка справка „трае“ 2.5 s и пак е неуспешна
+      throw Object.assign(new Error("timeout"), { code: "ECONNABORTED" });
+    });
+    prismaMock.server.findUnique.mockResolvedValue({ roundRobinEnabled: true, roundRobinStaffIds: [A, B, C, "300000000000000004", "300000000000000005"], roundRobinIndex: 0 });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await pickNextAssignee(SID, "tok")).toBeNull();
+    expect(discordRequest).toHaveBeenCalledTimes(2); // 0 s и 2.5 s; на 5 s бюджетът е свършил
+    const timeouts = discordRequest.mock.calls.map((c) => c[0].timeout);
+    expect(timeouts[0]).toBeLessThanOrEqual(4000);
+    expect(timeouts[1]).toBeLessThanOrEqual(1500);
+    nowSpy.mockRestore();
+    warn.mockRestore();
+  });
+
+  it("ревю на Кодаджията: справка, която виси (повторения при 429), не държи тикета над бюджета", async () => {
+    vi.useFakeTimers();
+    try {
+      discordRequest.mockImplementation(() => new Promise(() => {})); // никога не отговаря
+      let result = "чака";
+      pickNextAssignee(SID, "tok").then((r) => { result = r; });
+      await vi.advanceTimersByTimeAsync(4100);
+      expect(result).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("Р5.5: кодът не тегли списъка с членове и не чете ролята", () => {
     const src = readFileSync(join(HERE, "../services/roundRobin.js"), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/^\s*\*.*$/gm, "");
     expect(src).not.toMatch(/members\?limit/);
@@ -93,7 +124,7 @@ describe("Р3.5 — runArchiveCleanup", () => {
     prismaMock.server.findMany.mockResolvedValue([{ id: SID, archiveRetentionDays: 7, accessUntil: null, trialEndsAt: null, paidAccessEndedAt: null }]);
     prismaMock.ticket.findMany.mockResolvedValue([{ id: "t1" }, { id: "t2" }]);
     prismaMock.ticketMessage.deleteMany.mockResolvedValue({ count: 3 });
-    prismaMock.ticket.update.mockResolvedValue({});
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
     const now = Date.now();
     const out = await runArchiveCleanup(now);
     expect(out.cleaned).toBe(2);
@@ -105,10 +136,37 @@ describe("Р3.5 — runArchiveCleanup", () => {
 
     expect(prismaMock.ticketMessage.deleteMany).toHaveBeenCalledWith({ where: { ticketId: "t1" } });
     expect(prismaMock.ticketMessage.deleteMany).toHaveBeenCalledWith({ where: { ticketId: "t2" } });
-    const data = prismaMock.ticket.update.mock.calls[0][0].data;
+    const data = prismaMock.ticket.updateMany.mock.calls[0][0].data;
     expect(data.archiveHtml.startsWith("<!-- anonymized")).toBe(true);
     expect(data.closeReason).toBeNull();
     expect(data.feedbackComment).toBeNull();
+  });
+
+  it("ревю на Кодаджията: условието за статус и срок е в самия запис, преди триенето", async () => {
+    prismaMock.server.findMany.mockResolvedValue([{ id: SID, archiveRetentionDays: 7 }]);
+    prismaMock.ticket.findMany.mockResolvedValue([{ id: "t1" }]);
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.ticketMessage.deleteMany.mockResolvedValue({ count: 3 });
+    const now = Date.now();
+    await runArchiveCleanup(now);
+    const where = prismaMock.ticket.updateMany.mock.calls[0][0].where;
+    expect(where.id).toBe("t1");
+    expect(where.status).toEqual({ in: ["CLOSED", "ARCHIVED"] });
+    expect(where.closedAt.lt.getTime()).toBe(now - 7 * DAY);
+    // Записът (взима заключването на реда) идва ПРЕДИ триенето.
+    const upd = prismaMock.ticket.updateMany.mock.invocationCallOrder[0];
+    const del = prismaMock.ticketMessage.deleteMany.mock.invocationCallOrder[0];
+    expect(upd).toBeLessThan(del);
+  });
+
+  it("ревю на Кодаджията: тикет, отворен наново между избора и чистенето, пази съобщенията си", async () => {
+    prismaMock.server.findMany.mockResolvedValue([{ id: SID, archiveRetentionDays: 7 }]);
+    prismaMock.ticket.findMany.mockResolvedValue([{ id: "t1" }]);
+    // Отварянето наново е минало: статусът вече е OPEN, closedAt е null → условието не хваща нищо.
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 0 });
+    const out = await runArchiveCleanup();
+    expect(prismaMock.ticketMessage.deleteMany).not.toHaveBeenCalled();
+    expect(out.cleaned).toBe(0);
   });
 
   it("веднъж изчистеният не се избира пак (маркерът е изключен в заявката)", async () => {

@@ -108,8 +108,8 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 >    its default categories; only an administrator with Manage Server can turn it
 >    on. When it is on, the text of an edited message (before and after) and of a
 >    deleted message is posted as a summary to a log channel in the same server, so
->    that the server's moderators can review edits and deletions. Ticket channels
->    are skipped, because their text belongs to the ticket's own record, and so is
+>    that the server's moderators can review edits and deletions. Ticket channels,
+>    open or closed, are skipped, because their text belongs to the ticket's own record, and so is
 >    any channel whose status the bot cannot confirm. The text is not stored in our
 >    database and never shown in our dashboard; messages from bots are skipped.
 >
@@ -162,11 +162,15 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > the rating remain. If a paid plan ends, a longer period falls back to 30 days
 > once the 30-day export window has passed. Administrators can also delete any
 > closed ticket from the dashboard at any time. When the bot is removed from a
-> server, the server's personal data is purged 30 days later. Recent messages are
-> held in the bot's memory cache (the library default, up to 200 per channel) only
-> so that the "before" text of an edit or deletion can be shown; the cache is never
-> written to disk. Activity-log text is only posted to the server's own log
-> channel and is not stored by us. Any user can run `/privacy delete` in Discord
+> server, the server's personal data is purged 30 days later. The library keeps
+> recent messages in the bot's memory (its default: up to 200 per channel) for
+> every channel the app can see, whether or not the activity log is on. This cache
+> is never written to disk, and the bot reads message text from it only for the two uses above: the
+> ticket record and the "before" text in the activity log. When a message is
+> deleted, the bot sends our backend only the message id and the server id, so that
+> a reaction-role panel posted on that message can be marked as removed; no text.
+> Activity-log text is only posted to the server's own log channel and is not
+> stored by us. Any user can run `/privacy delete` in Discord
 > (no dashboard needed): one button removes their identity from our data across
 > all servers and regenerates the transcripts without it; a second button also
 > replaces the text of their ticket messages and their application answers with
@@ -307,14 +311,18 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 
 **Direct messages (all of them):**
 
-> Every direct message follows an action of the recipient or is a service notice
-> to the people who run the server. On a member's own action: the server's rules
-> after the member presses "Send me the rules" under the welcome; a confirmation
-> when they open a ticket or pass verification; a form that they start by pressing
-> a button; the decision on an application they submitted; the closing notice and
-> rating request for a ticket they opened. To the server's staff and owner: a
-> ticket assigned to them, service, billing and security notices, and setup
-> guidance to the owner who has just added the bot when no channel is writable.
+> Every direct message follows an action of the recipient, belongs to a ticket the
+> server's staff opened for that member, or is a service notice to the people who
+> run the server. On a member's own action: the server's rules after the member
+> presses "Send me the rules" under the welcome; a confirmation when they open a
+> ticket or pass verification; a form that they start by pressing a button; the
+> decision on an application they submitted; the closing notice and rating request
+> for a ticket they opened. When a staff member opens a ticket on a member's behalf,
+> the member receives the same optional ticket messages (opening notice, closing
+> notice, rating request) that the server's administrators set on that panel. To
+> the server's staff and owner: a ticket assigned to them, response-time (SLA)
+> alerts, service, billing and security notices, and setup guidance to the owner
+> who has just added the bot when no channel is writable.
 > Optional and off by default: a notice to an account caught in the spam-bot trap
 > channel, before the action the administrator configured. The bot sends no
 > direct message when a member joins, and no marketing.
@@ -361,14 +369,15 @@ Short screen recordings per feature are even better (§8).
 
 | Право | За какво |
 |---|---|
-| View Channels, Send Messages, Embed Links, Attach Files, Read Message History | тикети, панели, приветствия, транскрипти |
+| View Channels, Send Messages, Embed Links, Read Message History | тикети, панели, приветствия, транскрипти |
+| Attach Files | правото се дава на отворилия тикета, на екипа и на кандидата в техните канали, за да прикачват файлове (`interactionCreate.js`, `index.js`); ботът сам не качва файлове, но може да даде само право, което има |
 | Manage Channels | създаване/затваряне на тикет канали |
 | Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки |
-| Manage Messages | (1) триене на съобщението на спам бота в канала-капан (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) правото се дава на екипа в тикет каналите и на проверяващия в нишката на кандидатурата (`interactionCreate.js`, `ticketLifecycle.js`, `index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
+| Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) правото се дава на екипа в тикет каналите и на проверяващия в нишката на кандидатурата (`interactionCreate.js`, `ticketLifecycle.js`, `index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles |
 | View Audit Log | актьорът в Server Activity Logging |
 | Create Public Threads | нишка под всяко съобщение за преглед на кандидатура (3.14.0, `CREATE_PUBLIC_THREADS`, 1<<35). Препоръчително: без него кандидатурата се публикува, само нишка няма — ботът дори не опитва. |
-| Add Reactions | ✅/❌ под числото в канала за броене, ролите по реакция и анкетите (3.17.0, `ADD_REACTIONS`, 1<<6). Препоръчително: Discord го иска само за първата реакция с дадено емоджи под съобщение; без него тази реакция липсва, всичко останало работи. |
+| Add Reactions | ✅/❌ под числото в канала за броене и ролите по реакция (3.17.0, `ADD_REACTIONS`, 1<<6). Препоръчително: Discord го иска само за първата реакция с дадено емоджи под съобщение; без него тази реакция липсва, всичко останало работи. |
 | Pin Messages | закачане на приветствието в тикета. От 2026 закачането е отделно право (`PIN_MESSAGES`, 1<<51) и не идва с Manage Messages. Препоръчително, не задължително: сървър, поканил бота по-рано, го няма и тикетите му работят — само приветствието не се закача. |
 
 За канал-стръвта (`/bait`) се искат още **Ban Members** (изгонване, бан) или **Timeout Members**

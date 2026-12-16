@@ -33,11 +33,17 @@ export function mentionsMe(message) {
   return !!me && !!message?.mentions?.users?.has?.(me);
 }
 
-/** Числото след махане на споменаването на бота (`<@ID>` или `<@!ID>`); друго → null. */
+/**
+ * Числото след махане на споменаването на бота (`<@ID>` или `<@!ID>`); друго → null.
+ * Споменаването трябва да е В ТЕКСТА (ревю на Дискорджията, 16.12.2026): отговор с пинг
+ * към съобщение на бота слага бота в `mentions`, но „5“ там е голо число — не се брои.
+ */
 export function parseMentionCount(content, botId) {
   if (!botId) return null;
-  const rest = String(content ?? "").replace(new RegExp(`<@!?${botId}>`, "g"), " ");
-  return parseCount(rest);
+  const text = String(content ?? "");
+  const mention = new RegExp(`<@!?${botId}>`, "g");
+  if (!mention.test(text)) return null;
+  return parseCount(text.replace(mention, " "));
 }
 
 // Опашка по сървър: messageCreate идва по реда на Discord, но заявките към

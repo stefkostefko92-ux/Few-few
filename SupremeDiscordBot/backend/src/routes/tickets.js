@@ -296,7 +296,10 @@ router.delete("/:serverId/:ticketId", requireServerAdmin, async (req, res, next)
     });
     if (!t || t.serverId !== req.params.serverId) return res.status(404).json({ error: "Ticket not found" });
     if (!["CLOSED", "ARCHIVED"].includes(t.status)) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
-    await prisma.ticket.delete({ where: { id: t.id } }); // съобщенията падат с каскада
+    // Условно (ревю на Кодаджията, 16.12.2026): ако бутонът в Discord го е отворил наново
+    // между проверката и триенето, нищо не се трие. Съобщенията падат с каскада.
+    const del = await prisma.ticket.deleteMany({ where: { id: t.id, serverId: req.params.serverId, status: { in: ["CLOSED", "ARCHIVED"] } } });
+    if (del.count === 0) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
     await writeAudit({ actorId: req.user.id, serverId: t.serverId, action: "TICKET_DELETED", targetId: t.id, metadata: { number: t.number, creatorId: t.creatorId, via: "dashboard" } });
     res.json({ ok: true });
   } catch (err) { next(err); }

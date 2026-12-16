@@ -368,7 +368,20 @@ router.get("/ticket/by-channel/:channelId", async (req, res, next) => {
       // panel (supportRoleIds за „staff“ проверките и пълната конфигурация за
       // затваряне/escalate) се добавя долу от withSanitizedPanel.
     });
-    if (!ticket) return res.status(404).json({ error: "No active ticket for this channel" });
+    if (!ticket) {
+      // Ревю на Дискорджията (16.12.2026): затвореният тикет канал остава в Discord, а
+      // декларацията казва, че логът „messages“ прескача тикет каналите. Ботът пита с
+      // includeClosed=1 (utils/ticketChannel.js) и получава само id + closed — без панел и
+      // без съдържание. Командите (/ticket, /rename, /escalate) не подават параметъра.
+      if (req.query.includeClosed === "1") {
+        const closed = await prisma.ticket.findFirst({
+          where: { channelId: req.params.channelId, status: { in: ["CLOSED", "ARCHIVED"] } },
+          select: { id: true },
+        });
+        if (closed) return res.json({ id: closed.id, closed: true });
+      }
+      return res.status(404).json({ error: "No active ticket for this channel" });
+    }
     // Т5: пълен, изчистен по план панел (не само supportRoleIds).
     res.json(await withSanitizedPanel(ticket));
   } catch (err) {
