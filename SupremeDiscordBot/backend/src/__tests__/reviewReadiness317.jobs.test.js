@@ -55,6 +55,25 @@ describe("Р5 — pickNextAssignee по roundRobinStaffIds", () => {
     expect(await pickNextAssignee(SID, "tok")).toBe(B);
   });
 
+  // KD3 (финално ревю, Кодаджията): броячът се вдигаше с 1 на тикет, а прескоченият
+  // напуснал човек прехвърляше своя ред на следващия → той поемаше двоен дял.
+  it("KD3: напуснал в списъка не дава двоен дял на следващия — живите делят поравно", async () => {
+    prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
+    discordRequest.mockImplementation(async ({ url }) => {
+      if (url.endsWith(A)) throw Object.assign(new Error("Unknown Member"), { response: { status: 404 } });
+      return { data: { user: { id: url.split("/").pop(), bot: false }, roles: [] } };
+    });
+    const tally = { [B]: 0, [C]: 0 };
+    for (let i = 0; i < 30; i++) tally[await pickNextAssignee(SID, "tok")]++;
+    expect(tally).toEqual({ [B]: 15, [C]: 15 });
+  });
+
+  it("KD3: без прескачане броячът се вдига точно с 1 (без излишна заявка към базата)", async () => {
+    prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
+    expect(await pickNextAssignee(SID, "tok")).toBe(A);
+    expect(prismaMock.server.update).toHaveBeenCalledTimes(1);
+  });
+
   it("бот в списъка се прескача; всички напуснали → null", async () => {
     discordRequest.mockImplementation(async ({ url }) => ({ data: { user: { id: url.split("/").pop(), bot: url.endsWith(A) }, roles: [] } }));
     expect(await pickNextAssignee(SID, "tok")).toBe(B);

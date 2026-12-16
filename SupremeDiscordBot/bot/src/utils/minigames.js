@@ -65,11 +65,21 @@ function enqueueCount(gid, fn) {
  * обявеният И съобщението споменава този бот. Връща какво е направил (за тестове).
  */
 export function onCounting(message, settings) {
-  if (!settings?.enabled || !settings.countingChannelId || settings.countingChannelId !== message.channelId) return Promise.resolve(null);
-  if (!mentionsMe(message)) return Promise.resolve(null); // без споменаване текстът не се чете
-  const number = parseMentionCount(message.content, message.client.user.id);
+  const number = countNumberForMe(message, settings);
   if (number === null) return Promise.resolve(null); // чат в канала е позволен — не се брои и не се трие
   return enqueueCount(message.guildId, () => applyCountMessage(message, number));
+}
+
+/**
+ * Числото, което ТОЗИ клиент би преброил, иначе null. Същите пазачи като onCounting и в
+ * същия ред: обявеният канал → споменат е този клиент → едва тогава текстът се чете.
+ * RB1 (финално ревю, 16.12.2026): messageCreate заявява ключа срещу двойно броене само
+ * когато това върне число — иначе неспоменатият клиент взимаше ключа на споменатия.
+ */
+export function countNumberForMe(message, settings) {
+  if (!settings?.enabled || !settings.countingChannelId || settings.countingChannelId !== message?.channelId) return null;
+  if (!mentionsMe(message)) return null; // без споменаване текстът не се чете
+  return parseMentionCount(message.content, message.client.user.id);
 }
 
 /**

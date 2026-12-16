@@ -25,11 +25,16 @@ const del = (table) => ({
 
 vi.mock("../lib/prisma.js", () => ({
   prisma: {
-    server: { findMany: vi.fn((args) => { db.lastWhere = args?.where; return filterServers(args?.where); }) },
+    server: {
+      findMany: vi.fn((args) => { db.lastWhere = args?.where; return filterServers(args?.where); }),
+      update: vi.fn(({ where, data }) => { db.serverUpdates.push({ id: where.id, data }); return { id: where.id, ...data }; }),
+    },
     ticket: {
       ...del("ticket"),
       findMany: vi.fn(() => []),
       update: vi.fn(({ where, data }) => { db.ticketUpdates.push({ id: where.id, data }); return data; }),
+      // Секция 1 пише условно (финално ревю на 3.17.0): маркерът минава през updateMany.
+      updateMany: vi.fn(({ where, data }) => { db.ticketUpdates.push({ id: where.id, data }); return { count: 1 }; }),
     },
     application: del("application"),
     form: del("form"),
@@ -86,7 +91,8 @@ vi.mock("../lib/prisma.js", () => ({
         return data;
       }),
     },
-    $transaction: vi.fn(async (ops) => Promise.all(ops)),
+    // И двете форми: масив от заявки и интерактивна транзакция (callback с `tx` = същият мок).
+    $transaction: vi.fn(async function (ops) { return typeof ops === "function" ? ops(this) : Promise.all(ops); }),
   },
 }));
 
@@ -124,6 +130,7 @@ beforeEach(() => {
   db.auditCreated = [];
   db.snapshotCutoff = null;
   db.ticketUpdates = [];
+  db.serverUpdates = [];
 });
 
 // Безплатният план: „съобщенията и транскриптът се трият 30 дни след затварянето“.
@@ -164,6 +171,14 @@ describe("retention 3б — изчистване на сървъри без бо
     await runRetentionJob();
     const tables = db.deleted.filter((d) => d.serverId === "s1").map((d) => d.table);
     expect(tables).toContain("memberRoleSnapshot");
+  });
+
+  // PR1 (финално ревю, Правния): списъкът за round-robin (Discord ID-та на екипа) живее на
+  // реда Server, който нарочно оцелява — затова чистката го изпразва изрично.
+  it("PR1: изпразва списъка с хора за round-robin (roundRobinStaffIds)", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null });
+    await runRetentionJob();
+    expect(db.serverUpdates).toContainEqual({ id: "s1", data: { roundRobinStaffIds: [] } });
   });
 
   it("оставя следа SERVER_DATA_PURGED (дедуп + доказателство)", async () => {

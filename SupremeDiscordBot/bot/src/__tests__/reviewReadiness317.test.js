@@ -245,6 +245,47 @@ describe("Р1 — messageCreate", () => {
     vi.doUnmock("../utils/bait.js");
     vi.resetModules();
   });
+
+  // RB1 (финално ревю, Разбивача): главният и white-label ботът в един сървър получават
+  // едно и също съобщение (различни обекти, едно id). Ключът срещу двойно броене се
+  // заявяваше ПРЕДИ проверката „споменат ли съм“ — първият (неспоменат) клиент го
+  // взимаше и споменатият вече не броеше. Сега ключът го взима само клиентът, който брои.
+  it.each([
+    ["главният първи, споменат е white-label", [BOT, WL]],
+    ["white-label първи, споменат е главният", [WL, BOT]],
+  ])("RB1: %s → броенето стига до бекенда веднъж", async (_label, order) => {
+    vi.resetModules();
+    const post = vi.fn().mockResolvedValue({ data: { ok: true, number: 5, high: 5, record: false, milestone: false, xp: 0 } });
+    vi.doMock("../utils/api.js", () => ({ default: { post, get: vi.fn().mockResolvedValue({ data: null }), patch: vi.fn() }, logTicketMessage: vi.fn() }));
+    vi.doMock("../utils/game.js", async (orig) => ({
+      ...(await orig()),
+      getGameSettings: vi.fn().mockResolvedValue(settings()),
+      onMessageForXp: vi.fn().mockResolvedValue(undefined),
+    }));
+    vi.doMock("../utils/bait.js", () => ({ onBaitMessage: vi.fn().mockResolvedValue(false) }));
+    try {
+      const mc = (await import("../events/messageCreate.js")).default;
+      const target = order[1];
+      const id = `rb1-${order.join("-")}`;
+      for (const me of order) {
+        const m = msg(`<@${target}> 5`, { mentioned: [target], me });
+        m.id = id;
+        m.channel.messages = { fetch: vi.fn() };
+        await mc.execute(m);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(post.mock.calls.filter((c) => /counting/.test(c[0]))).toHaveLength(1);
+    } finally {
+      vi.doMock("../utils/api.js", () => ({
+        default: { post: (...a) => apiPost(...a), get: (...a) => apiGet(...a), patch: (...a) => apiPatch(...a) },
+        markTicketMessage: (...a) => markTicketMessage(...a),
+        logTicketMessage: vi.fn().mockResolvedValue({}),
+      }));
+      vi.doUnmock("../utils/game.js");
+      vi.doUnmock("../utils/bait.js");
+      vi.resetModules();
+    }
+  });
 });
 
 // ─── Р1.6 — текстът на съобщение се чете само в изброени файлове ───────────────
@@ -281,10 +322,13 @@ describe("Р1.6 — текстът на съобщение се чете сам�
     expect(offenders).toEqual([]);
   });
 
-  it("в onCounting проверката за споменаване стои ПРЕДИ четенето на текста", () => {
+  it("в onCounting проверката за споменаване стои ПРЕДИ четенето на текста (RB1: през countNumberForMe)", () => {
     const src = read("utils/minigames.js");
-    const body = src.slice(src.indexOf("export function onCounting"));
-    const fn = body.slice(0, body.indexOf("\n}\n"));
+    const fnOf = (name) => { const b = src.slice(src.indexOf(`export function ${name}`)); return b.slice(0, b.indexOf("\n}\n")); };
+    const on = fnOf("onCounting");
+    expect(on).toContain("countNumberForMe(message, settings)");
+    expect(on).not.toContain(".content");
+    const fn = fnOf("countNumberForMe");
     expect(fn.indexOf("mentionsMe(")).toBeGreaterThan(-1);
     expect(fn.indexOf("mentionsMe(")).toBeLessThan(fn.indexOf(".content"));
   });
@@ -430,6 +474,32 @@ describe("Р4.4 — всяко лично съобщение е в разреш�
     }
     expect(found["events/guildMemberAdd.js"], "приветствието не праща ЛС").toBeUndefined();
     expect(found).toEqual(Object.fromEntries(Object.entries(DM_ALLOWED).map(([k, v]) => [k, v.n])));
+  });
+
+  // KD4 (финално ревю, Дискорджията): DM_CALL хваща само изброени имена — ново
+  // `member.send(` или `message.author.send(` минаваше зелено. Тук всяко `.send(` е или
+  // към известен канал, или към получател, когото DM_CALL брои. Нов получател → червено.
+  const SEND_CALL = /([\w$\])]+)\??\.send\(/g;
+  const CHANNEL_RECEIVERS = new Set(["channel", "ch", "tch", "logCh", "logChannel", "reviewChannel", "thread", "dmChannel" /* formSession: каналът от createDM, броен горе */]);
+  const DM_RECEIVERS = new Set(["user", "users", "owner", "creator", "assignee"]);
+  const unknownSends = (src, rel) => [...src.matchAll(SEND_CALL)]
+    .map((m) => m[1])
+    .filter((r) => !CHANNEL_RECEIVERS.has(r) && !DM_RECEIVERS.has(r))
+    .map((r) => `${rel}: ${r}.send(`);
+
+  it("KD4: всяко .send( е към канал или към получател от списъка с ЛС", () => {
+    const unknown = [];
+    for (const f of walk(SRC)) {
+      const rel = relative(SRC, f).replaceAll("\\", "/");
+      const src = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\s*\n\s*\./g, ".");
+      unknown.push(...unknownSends(src, rel));
+    }
+    expect(unknown).toEqual([]);
+  });
+
+  it("KD4: гейтът хваща member/author/target и (await …).send(", () => {
+    const sample = "await member.send(x); message.author.send(y); target?.send(z); (await client.users.fetch(id)).send(w);";
+    expect(unknownSends(sample, "s")).toEqual(["s: member.send(", "s: author.send(", "s: target.send(", "s: id)).send("]);
   });
 });
 

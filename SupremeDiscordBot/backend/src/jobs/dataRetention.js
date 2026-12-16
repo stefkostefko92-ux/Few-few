@@ -97,11 +97,12 @@ export async function runRetentionJob() {
 
     for (const ticket of candidates) {
       try {
-        // Replace archive HTML with anonymization marker, delete message rows
-        await prisma.$transaction([
-          prisma.ticketMessage.deleteMany({ where: { ticketId: ticket.id } }),
-          prisma.ticket.update({
-            where: { id: ticket.id },
+        // Условно (финално ревю на 3.17.0 — същият клас като K1 в lib/archiveCleanup.js): бутонът
+        // „Отвори отново“ в Discord може да отвори тикета между четенето и записа. Първо маркерът
+        // САМО ако тикетът е още затворен и още стар; съобщенията — само ако записът е минал.
+        const done = await prisma.$transaction(async (tx) => {
+          const r = await tx.ticket.updateMany({
+            where: { id: ticket.id, status: { in: ["CLOSED", "ARCHIVED"] }, closedAt: { lt: thirtyDaysAgo } },
             data: {
               archiveHtml: `<!-- anonymized ${new Date().toISOString()} — 30-day retention for Free tier -->`,
               // Свободният текст по реда — причината за затваряне и коментарът към оценката —
@@ -110,9 +111,12 @@ export async function runRetentionJob() {
               closeReason: null,
               feedbackComment: null,
             },
-          }),
-        ]);
-        results.ticketsAnonymized++;
+          });
+          if (r.count !== 1) return false; // отворен наново междувременно — нищо не се трие
+          await tx.ticketMessage.deleteMany({ where: { ticketId: ticket.id } });
+          return true;
+        });
+        if (done) results.ticketsAnonymized++;
       } catch (err) {
         results.errors.push({ type: "ticket", id: ticket.id, error: err.message });
       }
@@ -243,6 +247,9 @@ export async function runRetentionJob() {
         // Р8.2 (3.17.0): снимките на ролите (Discord ID + роли) — лични данни; редът Server
         // нарочно оцелява, затова каскадата не ги стигаше и чакаха 180-дневната чистка.
         prisma.memberRoleSnapshot.deleteMany({ where: { serverId } }),
+        // PR1 (финално ревю на 3.17.0): списъкът за round-robin (Discord ID-та на екипа) е
+        // колона на самия ред Server, който оцелява — изпразваме я изрично.
+        prisma.server.update({ where: { id: serverId }, data: { roundRobinStaffIds: [] } }),
         // ─── Таблици БЕЗ външен ключ към Server ────────────────────────────
         // Тези седем носят `serverId` като гол низ, без релация и без каскада.
         // Затова нищо не ги достигаше: нито тази секция (не бяха изброени),

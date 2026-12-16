@@ -18,7 +18,7 @@ import { writeAudit } from "../lib/auditLog.js";
 import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/backups.js";
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
 import { eraseDiscordUser, summarizeDiscordUser } from "../lib/dsr.js";
-import { sealTranscript } from "../lib/transcriptAtRest.js";
+import { sealTranscript, notClearedByRetention } from "../lib/transcriptAtRest.js";
 import { withTranscriptLock, isLockTimeout } from "../lib/transcriptLock.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
@@ -873,10 +873,12 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
           });
           if (fullTicket) generated = generateHtmlTranscript(fullTicket);
         }
-        await tx.ticket.update({
-          where: { id: req.params.ticketId },
-          data: { ...archived, ...(generated && { archiveHtml: sealTranscript(generated) }) },
-        });
+        await tx.ticket.update({ where: { id: req.params.ticketId }, data: { ...archived } });
+        // Новият транскрипт — само ако още е празен: метлата може да е записала маркера и
+        // изтрила съобщенията след прочита (финално ревю на 3.17.0, Разбивача RB2).
+        if (generated) {
+          await tx.ticket.updateMany({ where: { id: req.params.ticketId, archiveHtml: null }, data: { archiveHtml: sealTranscript(generated) } });
+        }
       });
     } catch (err) {
       if (!isLockTimeout(err)) throw err;
@@ -907,19 +909,23 @@ router.post("/ticket/:ticketId/transcript", async (req, res, next) => {
     const token = await ensureArchiveToken(exists.id, exists.archiveToken);
 
     // Четене и запис под общата заключалка с изтриването по искане (lib/transcriptLock.js).
-    const ticket = await withTranscriptLock(async (tx) => {
+    // Метлата за срока не взима заключалката — затова записът е условен: изчистен от срока
+    // транскрипт не се връща от стария прочит (финално ревю на 3.17.0, Разбивача RB2).
+    const result = await withTranscriptLock(async (tx) => {
       const t = await tx.ticket.findUnique({
         where: { id: req.params.ticketId },
         include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true },
       });
       if (!t) return null;
-      await tx.ticket.update({
-        where: { id: t.id },
+      const r = await tx.ticket.updateMany({
+        where: { id: t.id, ...notClearedByRetention() },
         data: { archiveHtml: sealTranscript(generateHtmlTranscript(t)), archiveUrl: tokenizedArchiveUrl(t.id, token) },
       });
-      return t;
+      return { ticket: t, cleared: r.count === 0 };
     });
-    if (!ticket) return res.status(404).json({ error: "Ticket not found" });
+    if (!result) return res.status(404).json({ error: "Ticket not found" });
+    if (result.cleared) return res.status(410).json({ error: "The transcript was removed at the end of the retention period", code: "TRANSCRIPT_CLEARED" });
+    const { ticket } = result;
 
     const url = `${process.env.FRONTEND_URL || ""}${tokenizedArchiveUrl(ticket.id, token)}`;
     res.json({ ok: true, url });

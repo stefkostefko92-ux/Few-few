@@ -15,6 +15,17 @@ export const LOG_CATEGORIES = ["voice", "members", "moderation", "messages", "se
 export const RETENTION_FREE = [7, 14, 30];
 export const RETENTION_PAID_EXTRA = [90, 180, 365];
 export const RETENTION_FOREVER = "forever";
+
+/**
+ * Стойност от формата, която бекендът приема (servers.js RETENTION_PAID): 7/14/30, 90/180/365
+ * или „без срок“. KD2 (финално ревю): админ конзолата приема всеки срок 1–3650 — такъв не
+ * се праща, иначе PATCH връща 400 и блокира записа на цялата страница.
+ */
+export function isStandardRetention(value) {
+  if (value === RETENTION_FOREVER) return true;
+  const n = Number(value);
+  return RETENTION_FREE.includes(n) || RETENTION_PAID_EXTRA.includes(n);
+}
 export const ROUND_ROBIN_MAX = 25;
 
 export const SECTIONS = {
@@ -50,6 +61,7 @@ export const SECTIONS = {
       archiveRetentionDays: s.archiveRetentionDays === null ? RETENTION_FOREVER : String(s.archiveRetentionDays ?? 30),
     }),
     toPayload: (f, s) => {
+      if (!isStandardRetention(f.archiveRetentionDays)) return {}; // KD2: нестандартен срок от админ конзолата остава непипнат
       const v = f.archiveRetentionDays === RETENTION_FOREVER ? null : Number(f.archiveRetentionDays);
       if (!s.isPremium && !RETENTION_FREE.includes(v)) return {};
       return { archiveRetentionDays: v };

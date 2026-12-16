@@ -81,6 +81,30 @@ describe("изпълнение", () => {
     expect(JSON.stringify(body)).toContain("info@carbonstealth.eu");
   });
 
+  // Финално ревю на 3.17.0: KD1 (Дискорджията) — броенето чете споменаването в канала за
+  // броене, затова „текстът никога не се чете“ беше невярно. PR9 (Правния) — таблото трие
+  // само профила (identity); двата бутона са в /privacy delete; пълното копие е експортът.
+  it("info казва истината: обикновените съобщения не се четат, споменаването в канала за броене — да", async () => {
+    apiGet.mockResolvedValue({ data: { registered: false, counts: {} } });
+    const i = fakeInteraction("info");
+    await privacy.execute(i);
+    const text = JSON.stringify(i.editReply.mock.calls[0][0]);
+    expect(text).not.toMatch(/Message text is never read/);
+    expect(text).toMatch(/Ordinary messages are never read for the game/);
+    expect(text).toMatch(/mentions the bot in the counting channel/);
+  });
+
+  it("info не приписва двата бутона на таблото и сочи експорта за пълно копие", async () => {
+    apiGet.mockResolvedValue({ data: { registered: true, counts: {} } });
+    const i = fakeInteraction("info");
+    await privacy.execute(i);
+    const text = JSON.stringify(i.editReply.mock.calls[0][0]);
+    expect(text).not.toMatch(/dashboard \(Privacy settings\)\. It offers two buttons/);
+    expect(text).toMatch(/`\/privacy delete` here offers two buttons/);
+    expect(text).toMatch(/identity only/);
+    expect(text).toMatch(/Export your data/);
+  });
+
   it("delete без потвърждение (timeout) не трие", async () => {
     const i = fakeInteraction("delete");
     await privacy.execute(i);

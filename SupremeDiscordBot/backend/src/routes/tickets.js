@@ -288,11 +288,15 @@ router.post("/:serverId/:ticketId/members", requireServerAdmin, async (req, res,
 // сървър — заедно със съобщенията и транскрипта (каскада). Отвореният още има канал в
 // Discord: първо се затваря. Тикет на друг сървър → 404 (не издаваме, че съществува).
 // Одитът пази само номера и кой е отворил тикета — никакво съдържание.
+// RB3 (финално ревю, 16.12.2026): след записа в базата ботът трие и канала в Discord.
+// Без това каналът на затворен тикет оставаше с цялата история. Ботът не успя (няма
+// право, недостъпен) → редът пак е изтрит, а `channelDeleted: false` казва на таблото
+// да предупреди администратора. Каналът се трие САМО след успешно условно триене.
 router.delete("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) => {
   try {
     const t = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { id: true, serverId: true, number: true, status: true, creatorId: true },
+      select: { id: true, serverId: true, number: true, status: true, creatorId: true, channelId: true },
     });
     if (!t || t.serverId !== req.params.serverId) return res.status(404).json({ error: "Ticket not found" });
     if (!["CLOSED", "ARCHIVED"].includes(t.status)) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
@@ -301,7 +305,12 @@ router.delete("/:serverId/:ticketId", requireServerAdmin, async (req, res, next)
     const del = await prisma.ticket.deleteMany({ where: { id: t.id, serverId: req.params.serverId, status: { in: ["CLOSED", "ARCHIVED"] } } });
     if (del.count === 0) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
     await writeAudit({ actorId: req.user.id, serverId: t.serverId, action: "TICKET_DELETED", targetId: t.id, metadata: { number: t.number, creatorId: t.creatorId, via: "dashboard" } });
-    res.json({ ok: true });
+    let channelDeleted = null;
+    if (t.channelId) {
+      const bot = await notifyBotVerbose("TICKET_CHANNEL_DELETE", { serverId: t.serverId, channelId: t.channelId });
+      channelDeleted = bot?.ok === true;
+    }
+    res.json({ ok: true, channelDeleted });
   } catch (err) { next(err); }
 });
 

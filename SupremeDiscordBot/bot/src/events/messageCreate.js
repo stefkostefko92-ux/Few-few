@@ -7,7 +7,7 @@
 import * as Sentry from "@sentry/node";
 import api, { logTicketMessage } from "../utils/api.js";
 import { onMessageForXp, getGameSettings } from "../utils/game.js";
-import { onCounting } from "../utils/minigames.js";
+import { onCounting, countNumberForMe } from "../utils/minigames.js";
 import { firstSeen } from "../utils/messageDedupe.js";
 import { scheduleStickyRepost } from "../utils/stickyRepost.js";
 import { onBaitMessage } from "../utils/bait.js";
@@ -31,8 +31,11 @@ export default {
     // И3: едно съобщение се брои веднъж — event модулите работят и за главния, и
     // за white-label клиента (един процес); без заявка вторият клиент виждаше
     // „грешно число“ за същото съобщение и нулираше броенето.
+    // RB1: ключът го заявява само клиентът, който реално брои (споменат е и има число).
+    // Иначе неспоменатият клиент, стигнал пръв, го взимаше и броенето се губеше.
     getGameSettings(message.guildId).then((s) => {
-      if (s?.countingChannelId && s.countingChannelId === message.channelId && !firstSeen(`count:${message.id}`)) return null;
+      if (countNumberForMe(message, s) === null) return null;
+      if (!firstSeen(`count:${message.id}`)) return null;
       return onCounting(message, s);
     }).catch(() => {});
 

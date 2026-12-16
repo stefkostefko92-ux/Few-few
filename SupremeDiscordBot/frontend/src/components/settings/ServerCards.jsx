@@ -13,7 +13,7 @@ import { LANGUAGE_OPTIONS } from "../../i18n/dashboard";
 import HelpTip from "../HelpTip";
 import MemberName, { useMemberNames } from "../MemberName";
 import { searchServerMembers } from "../../api";
-import { RETENTION_FREE, RETENTION_PAID_EXTRA, RETENTION_FOREVER, ROUND_ROBIN_MAX } from "./fields";
+import { RETENTION_FREE, RETENTION_PAID_EXTRA, RETENTION_FOREVER, ROUND_ROBIN_MAX, isStandardRetention } from "./fields";
 
 export function TicketChannelsCard({ form, set }) {
   const { t } = useT();
@@ -169,6 +169,10 @@ export function TranscriptRetentionCard({ form, set, isPremium }) {
       <label className="block max-w-xs">
         <span className="cs-label">{t("settings.retention.label")}<HelpTip k="help.server.retention" /></span>
         <select className="cs-input" value={form.archiveRetentionDays} onChange={(e) => set("archiveRetentionDays", e.target.value)}>
+          {/* KD2: срок, зададен от поддръжката (напр. 60), се вижда както е, вместо „7 дни“. */}
+          {!isStandardRetention(form.archiveRetentionDays) && (
+            <option value={form.archiveRetentionDays}>{days(form.archiveRetentionDays)}</option>
+          )}
           {RETENTION_FREE.map((n) => <option key={n} value={String(n)}>{days(n)}</option>)}
           {paid.map((o) => (
             <option key={o.value} value={o.value} disabled={!isPremium}>

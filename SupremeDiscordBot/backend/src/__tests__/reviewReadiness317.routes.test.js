@@ -40,6 +40,7 @@ vi.mock("../services/botNotifier.js", () => ({
 vi.mock("../services/webhooks.js", () => ({ fireWebhooks: vi.fn(async () => {}), ssrfSafeAgent: {}, validateWebhookUrl: vi.fn(), VALID_EVENTS: [] }));
 vi.mock("axios", () => ({ default: Object.assign(vi.fn(), { get: vi.fn(), post: vi.fn() }), __esModule: true }));
 
+const { notifyBotVerbose } = await import("../services/botNotifier.js");
 const botRouter = (await import("../routes/bot.js")).default;
 const ticketsRouter = (await import("../routes/tickets.js")).default;
 const serversRouter = (await import("../routes/servers.js")).default;
@@ -177,6 +178,67 @@ describe("Р3.1 — DELETE /api/tickets/:serverId/:ticketId", () => {
   });
 });
 
+// ─── RB3 (финално ревю на Разбивача) ──────────────────────────────────────────
+// Триенето от таблото трие и канала в Discord през бота. Без това каналът на
+// затворен тикет оставаше с цялата история, а таблото казваше „изтрит“.
+describe("RB3 — DELETE от таблото трие и канала в Discord", () => {
+  const closed = (over = {}) => ({ id: "t1", serverId: SID, number: 7, status: "CLOSED", creatorId: "3", channelId: "333333333333333333", ...over });
+
+  it("каналът се трие през бота СЛЕД записа в базата; ботът потвърди → channelDeleted: true", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(closed());
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 1 });
+    notifyBotVerbose.mockResolvedValueOnce({ ok: true });
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, channelDeleted: true });
+    expect(notifyBotVerbose).toHaveBeenCalledWith("TICKET_CHANNEL_DELETE", { serverId: SID, channelId: "333333333333333333" });
+    expect(prismaMock.ticket.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(notifyBotVerbose.mock.invocationCallOrder[0]);
+    // findUnique трябва да вземе и канала.
+    expect(prismaMock.ticket.findUnique.mock.calls[0][0].select.channelId).toBe(true);
+  });
+
+  it("ботът не успя → редът пак е изтрит, 200 и channelDeleted: false (таблото предупреждава)", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(closed());
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 1 });
+    notifyBotVerbose.mockResolvedValueOnce({ botError: "Missing Permissions", botStatus: 502 });
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, channelDeleted: false });
+    expect(writeAudit.mock.calls.find((c) => c[0].action === "TICKET_DELETED")).toBeTruthy();
+  });
+
+  it("тикет без канал (вече архивиран) → без извикване на бота, channelDeleted: null", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(closed({ status: "ARCHIVED", channelId: null }));
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 1 });
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, channelDeleted: null });
+    expect(notifyBotVerbose).not.toHaveBeenCalled();
+  });
+
+  it("отворен наново между проверката и триенето → 409 и каналът НЕ се пипа", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(closed());
+    prismaMock.ticket.deleteMany.mockResolvedValue({ count: 0 });
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(409);
+    expect(notifyBotVerbose).not.toHaveBeenCalled();
+  });
+
+  it("тикет на друг сървър → 404 и каналът НЕ се пипа", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(closed({ serverId: OTHER }));
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(404);
+    expect(notifyBotVerbose).not.toHaveBeenCalled();
+  });
+
+  it("отворен тикет → 409 и каналът НЕ се пипа", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(closed({ status: "OPEN" }));
+    const r = await request(app()).delete(`/api/tickets/${SID}/t1`);
+    expect(r.status).toBe(409);
+    expect(notifyBotVerbose).not.toHaveBeenCalled();
+  });
+});
+
 // ─── Р3.3 ─────────────────────────────────────────────────────────────────────
 describe("Р3.3 — PATCH /api/servers/:id archiveRetentionDays", () => {
   const patch = (body) => request(app()).patch(`/api/servers/${SID}`).send(body);
@@ -259,5 +321,56 @@ describe("Р5.2 — PATCH /api/servers/:id roundRobinStaffIds", () => {
     const r = await patch({ roundRobinStaffIds: ids(1) });
     expect(r.status).toBe(403);
     expect(prismaMock.server.update).not.toHaveBeenCalled();
+  });
+});
+
+// ─── Финално ревю на 3.17.0 (Разбивача RB2, потвърдено) ─────────────────────────
+// Метлата не взима заключалката за транскриптите; регенерирането по заявка и архивирането от
+// бутона Delete четяха съобщенията и после пишеха archiveHtml БЕЗУСЛОВНО. Метла между четенето
+// и записа → съобщенията изтрити, а транскриптът с целия текст — върнат. Записът вече е условен.
+describe("RB2 — регенерирането не презаписва маркера на метлата", () => {
+  const TICKET = {
+    id: "t1", serverId: SID, number: 7, status: "CLOSED", archiveToken: "tok", archiveHtml: null,
+    createdAt: new Date("2026-12-01T10:00:00Z"), closedAt: new Date("2026-12-02T10:00:00Z"),
+    messages: [], creator: null, assignee: null,
+  };
+  beforeEach(() => {
+    prismaMock.ticket.findUnique.mockReset();
+    prismaMock.ticket.updateMany.mockReset();
+    prismaMock.ticket.update.mockReset();
+    prismaMock.ticket.update.mockResolvedValue({});
+  });
+
+  it("/transcript: условен запис (празен или без маркер); маркер → 410 TRANSCRIPT_CLEARED, без запис", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(TICKET);
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 0 });
+    const r = await request(app()).post("/api/bot/ticket/t1/transcript").send({});
+    expect(r.status).toBe(410);
+    expect(r.body.code).toBe("TRANSCRIPT_CLEARED");
+    expect(prismaMock.ticket.updateMany.mock.calls[0][0].where).toEqual({
+      id: "t1", OR: [{ archiveHtml: null }, { NOT: { archiveHtml: { startsWith: "<!-- anonymized" } } }],
+    });
+    const plain = prismaMock.ticket.update.mock.calls.map(([a]) => a.data);
+    expect(plain.some((d) => "archiveHtml" in d)).toBe(false);
+  });
+
+  it("/transcript: без маркер → записва и връща адреса", async () => {
+    prismaMock.ticket.findUnique.mockResolvedValue(TICKET);
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
+    const r = await request(app()).post("/api/bot/ticket/t1/transcript").send({});
+    expect(r.status).toBe(200);
+    expect(r.body.url).toContain("t1");
+    expect(typeof prismaMock.ticket.updateMany.mock.calls[0][0].data.archiveHtml).toBe("string");
+  });
+
+  it("/delete (бутонът в Discord): новият транскрипт се пише само ако още е празен", async () => {
+    prismaMock.ticket.findUnique.mockImplementation(async ({ select } = {}) => (select?.archiveHtml ? { archiveHtml: null } : TICKET));
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 0 }); // метлата е записала маркера междувременно
+    const r = await request(app()).post("/api/bot/ticket/t1/delete").send({ deleterId: "100000000000000009" });
+    expect(r.status).toBe(200);
+    const plain = prismaMock.ticket.update.mock.calls.map(([a]) => a.data);
+    expect(plain.some((d) => "archiveHtml" in d)).toBe(false);
+    const cond = prismaMock.ticket.updateMany.mock.calls.find(([a]) => "archiveHtml" in a.data);
+    expect(cond[0].where).toEqual({ id: "t1", archiveHtml: null });
   });
 });

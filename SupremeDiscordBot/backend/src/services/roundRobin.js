@@ -69,7 +69,15 @@ export async function pickNextAssignee(serverId, botToken) {
       const left = deadline - Date.now();
       if (left <= 0) break; // бюджетът свърши — тикетът остава неназначен
       const userId = staff[(start + k) % n];
-      if (await withDeadline(isAssignable(serverId, userId, botToken, Math.max(MIN_TIMEOUT_MS, left)), left)) return userId;
+      if (await withDeadline(isAssignable(serverId, userId, botToken, Math.max(MIN_TIMEOUT_MS, left)), left)) {
+        // KD3 (финално ревю, 16.12.2026): прескочихме k души → броячът отива след избрания.
+        // Иначе следващият тикет почваше пак от прескочения и същият човек поемаше двоен
+        // дял, докато напусналият стои в списъка. Атомарно, както горното вдигане.
+        if (k > 0) {
+          await prisma.server.update({ where: { id: serverId }, data: { roundRobinIndex: { increment: k } }, select: { roundRobinIndex: true } }).catch(() => {});
+        }
+        return userId;
+      }
     }
     return null;
   } catch (err) {

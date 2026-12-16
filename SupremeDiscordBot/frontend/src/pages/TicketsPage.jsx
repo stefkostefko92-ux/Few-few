@@ -94,9 +94,11 @@ export default function TicketsPage() {
   const deleteLabel = deleting ? (deleting.number != null ? String(deleting.number).padStart(4, "0") : deleting.id.slice(0, 6)) : "";
   const deleteMut = useMutation({
     mutationFn: (ticketId) => deleteTicket(serverId, ticketId),
-    onSuccess: () => {
+    onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ["tickets", serverId] });
       toast.success(t("tickets.delete.done", { number: deleteLabel }));
+      // RB3: ботът трие и канала; не успя (право, недостъпен) → администраторът го трие сам.
+      if (data?.channelDeleted === false) toast.error(t("tickets.delete.channelLeft"));
       setDeleting(null);
       setDeleteConfirm("");
     },

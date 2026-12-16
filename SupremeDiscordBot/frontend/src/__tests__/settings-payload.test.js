@@ -14,6 +14,7 @@
 // 3.17.0: разпределянето е по изричен списък с хора (ролята не се праща), а
 // срокът на транскриптите е нова част; платен срок не се праща на Free.
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { SECTIONS, buildForm, buildPayload } from "../components/settings/fields";
 
 const ALL = Object.keys(SECTIONS);
@@ -166,6 +167,31 @@ describe("срок на транскриптите (3.17.0, Р3.3)", () => {
   it("Premium: 365 дни се праща като число", () => {
     const s = server({ isPremium: true });
     expect(buildPayload({ archiveRetentionDays: "365" }, s, ["retention"])).toEqual({ archiveRetentionDays: 365 });
+  });
+
+  // KD2 (финално ревю, Кодаджията): админ конзолата приема всеки срок 1–3650 (напр. 60).
+  // Такава стойност се пращаше при всеки запис, бекендът връщаше 400 и операторът не
+  // можеше да запише НИЩО на страницата. Нестандартен срок не се праща, докато не се смени.
+  it("KD2: нестандартен срок (60) от админ конзолата не се праща и не блокира записа", () => {
+    for (const isPremium of [true, false]) {
+      const s = server({ isPremium, archiveRetentionDays: 60 });
+      const form = buildForm(s, ["retention"]);
+      expect(form.archiveRetentionDays).toBe("60");
+      expect(buildPayload(form, s, ["retention"]), String(isPremium)).toEqual({});
+    }
+  });
+
+  it("KD2: смени ли го с позволен срок — праща се", () => {
+    const s = server({ isPremium: true, archiveRetentionDays: 60 });
+    expect(buildPayload({ archiveRetentionDays: "90" }, s, ["retention"])).toEqual({ archiveRetentionDays: 90 });
+    expect(buildPayload({ archiveRetentionDays: "forever" }, s, ["retention"])).toEqual({ archiveRetentionDays: null });
+  });
+
+  it("KD2: картата показва текущия нестандартен срок вместо да подмени избора с „7 дни“", () => {
+    const src = readFileSync(new URL("../components/settings/ServerCards.jsx", import.meta.url), "utf8");
+    const card = src.slice(src.indexOf("export function TranscriptRetentionCard"), src.indexOf("export function WhiteLabelCard"));
+    expect(card).toMatch(/isStandardRetention\(/);
+    expect(card).toMatch(/<option[^>]*value=\{form\.archiveRetentionDays\}/);
   });
 });
 

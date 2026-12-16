@@ -70,10 +70,11 @@ export async function summarizeDiscordUser(userId) {
 
 /**
  * Записва регенерирания транскрипт САМО ако метлата за срока не го е изчистила междувременно
- * (3.17.0, ревю на сесията 16.12.2026). Метлата (lib/archiveCleanup.js) и регенерирането взимат
- * едната и съща споделена заключалка, затова не се чакат: регенерирането може да прочете стария
- * HTML, метлата да запише маркера, а регенерирането да го презапише — транскриптът на изтекъл
- * тикет се връща. Условният UPDATE чака заключването на реда и проверява условието срещу
+ * (3.17.0, ревю на сесията 16.12.2026). Метлата (lib/archiveCleanup.js) не взима заключалката за
+ * транскриптите (финално ревю на 3.17.0 — по-ранният коментар твърдеше друго), затова не чака
+ * регенерирането: то може да прочете стария HTML, метлата да запише маркера, а регенерирането да
+ * го презапише — транскриптът на изтекъл тикет се връща. Същото условие пазят и пътищата в
+ * routes/bot.js (`notClearedByRetention`). Условният UPDATE чака заключването на реда и проверява условието срещу
  * последната версия (ReadCommitted), затова маркерът печели.
  * @returns {Promise<number>} 1 = записано, 0 = тикетът вече е изчистен (или изчезнал)
  */
@@ -225,6 +226,15 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
         await tx.giveaway.update({ where: { id: g.id }, data: { winnerIds: g.winnerIds.filter((w) => w !== uid) } });
       }
       return (won ?? []).length;
+    });
+    // PR1 (финално ревю на 3.17.0): Discord ID в изричния списък за round-robin (Р5) на всеки
+    // сървър — същият подход като победителите: махаме само него, чуждите ID-та остават.
+    await c("roundRobinStaff", async () => {
+      const listed = await tx.server.findMany({ where: { roundRobinStaffIds: { has: uid } }, select: { id: true, roundRobinStaffIds: true } });
+      for (const s of listed ?? []) {
+        await tx.server.update({ where: { id: s.id }, data: { roundRobinStaffIds: s.roundRobinStaffIds.filter((x) => x !== uid) } });
+      }
+      return (listed ?? []).length;
     });
     // v50 — Server Season: общите стъпки (lib/game/privacy.js) — същите и за
     // изтриването от таблото (routes/gdpr.js).
