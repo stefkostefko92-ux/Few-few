@@ -89,6 +89,8 @@ function run({ fail = "", env = {}, keyFile = true, sitemap = true, firstDeploy 
       'as_user(){ shift; "$@"; }',
       'npm(){ if [ "$FAIL" = ci ]; then rm -rf node_modules; return 1; fi; }; sqlite3(){ return 1; }',
       'health(){ echo "health $1" >> "$L"; [ "$FAIL" != health ]; }',
+      // Дневниците на nginx имат собствен тест (autodeploy-panev-logs.test.mjs) — тук само поредността.
+      'panev_nginx_logs(){ echo "nginx-logs" >> "$L"; }',
       // rsync: последните два аргумента са източник/цел; --delete чисти целта без data/ и node_modules/.
       'rsync(){ echo "rsync $*" >> "$L"; local a=("$@"); local n=${#a[@]}; local s="${a[n-2]}" d="${a[n-1]}";',
       '  find "$d" -mindepth 1 -maxdepth 1 ! -name data ! -name node_modules -exec rm -rf {} +;',
@@ -150,6 +152,7 @@ test("провал на `npm ci`: предишният код е върнат, �
   assert.match(r.log, /^rsync -a --delete --exclude data\/ \S+\/opt\/panev\.bak-20261113-000000\/ \S+\/opt\/panev\/$/m);
   assert.doesNotMatch(r.log, /systemctl restart/, "услугата не е рестартирана");
   assert.doesNotMatch(r.log, /^indexnow /m);
+  assert.match(r.log, /^nginx-logs$/m, "дневниците на nginx са подготвени и при провален npm ci");
 });
 
 test("първи деплой с провален `npm ci`: няма какво да се върне — кодът остава, деплоят е провален", () => {

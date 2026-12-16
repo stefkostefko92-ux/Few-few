@@ -1304,5 +1304,6 @@
 {"t":"start","ts":"2026-12-16T15:35:05.863Z","id":"rcfc4bb33","flow":"авто","lead":"letopisetsa","auto":true}
 {"t":"handoff","ts":"2026-12-16T15:35:05.864Z","id":"rcfc4bb33","from":"letopisetsa","to":"ai-djiyata","status":"има бележки","run":"5e2ce19f"}
 {"t":"handoff","ts":"2026-12-16T15:57:24.834Z","id":"rcfc4bb33","from":"izpitatelya","to":"kodadjiyata","status":"има бележки","run":"2dfad559"}
+{"t":"handoff","ts":"2026-12-16T17:40:58.300Z","id":"r9ba534b4","from":"vps-adjiyata","to":"оркестратор","status":"блокер","run":"1f4b06bf"}
 {"t":"start","ts":"2026-12-16T16:49:54.044Z","id":"r34e0389c","flow":"авто","lead":"vps-adjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-16T16:49:54.044Z","id":"r34e0389c","from":"vps-adjiyata","to":"оркестратор","status":"има бележки","run":"ad4d5cfc"}

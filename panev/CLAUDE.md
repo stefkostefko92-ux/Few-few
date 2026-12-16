@@ -171,7 +171,7 @@ npm run build:site       # node site/build.mjs — регенерира 42-те 
 npm run dev              # nodemon server.js
 npm start                # node server.js
 npm run db:seed          # node scripts/seed.js (admin/legacy данни)
-npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, SEO чеклистът върху генерираните страници
+npm test                 # node --test test/*.test.js — сесиите на админа и правилата за парола (временна SQLite), старите адреси, IndexNow ключът, срокът на дневниците на nginx, SEO чеклистът върху генерираните страници
 node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --revoke <имейл>   # на сървъра: случайна / своя (по тръба) парола / край на сесиите
 ```
 
@@ -210,4 +210,8 @@ node scripts/admin-password.js --list | <имейл> | --stdin <имейл> | --
   - Единственото външно съдържание са видеата от YouTube, и то само след клик. Съгласието е кликът, а известието
     стои до бутона. informativa го описва в раздела `#video`: Google Ireland, DPF, оттегляне. Затова банер няма.
   - Друго вграждане (карта, шрифт, аналитика) иска нов преглед от Правния Разбирач.
+  - Дневниците на nginx: informativa обещава 15 дни. Изпълнителят е `deploy/logrotate.conf` →
+    `/etc/logrotate.d/panev` (autodeploy при всеки деплой, подпапка `/var/log/nginx/panev`), не пакетният
+    конфиг. Срокът се сменя заедно: конфиг + текст на трите езика (`test/log-retention.test.js`). Подробно:
+    `DEPLOY.md` §4а.
 - **Тайни** (SMTP, JWT) само в `.env` (виж `.env.example`), никога в репото.
