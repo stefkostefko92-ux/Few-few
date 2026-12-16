@@ -1291,3 +1291,5 @@
 {"t":"handoff","ts":"2026-12-16T11:14:49.329Z","id":"rc3d5b0eb","from":"prevodach","to":"оркестратор","status":"има бележки","run":"2aa94ed9"}
 {"t":"handoff","ts":"2026-12-16T11:38:02.541Z","id":"rc3d5b0eb","from":"kodadjiyata","to":"diskordjiyata","status":"блокер","run":"047f7bc0"}
 {"t":"handoff","ts":"2026-12-16T12:01:25.613Z","id":"rc3d5b0eb","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"850c1453"}
+{"t":"start","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"901be7e2"}
