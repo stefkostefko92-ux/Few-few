@@ -4,7 +4,8 @@ import { priorityField } from "./priority.js";
 // Палитрата и помощниците живеят в colors.js — един източник за цвят, аватар,
 // таг и релативно време, за да не се дублират из файловете.
 import { BRAND, SUCCESS, WARNING, withFooter, brandEmbed, avatarUrl, userTag } from "./colors.js";
-import { formatDuration } from "./applicationReview.js";
+import { formatDuration, cutUnits } from "./applicationReview.js";
+import { t } from "../i18n/index.js";
 
 /**
  * Build the Discord embed + button rows for a Panel.
@@ -279,12 +280,15 @@ function embedCharCount(embed) {
  * Съобщението за преглед на кандидатура (3.13.0 — като в Appy, docs/APPLICATION_REVIEW_SPEC.md):
  * отговорите, „Submission stats“ и два реда бутони — „Approve“/„Deny“ (модал с причина); после
  * „History“, „Open a ticket“ и линк към кандидатурите в таблото. След решение то влиза в
- * описанието на същия embed (3.14.0, `decidedReviewMessage`).
- * @param {object} [opts] { guildId, member, startedAt, submittedAt } — статистиката и линкът
+ * описанието на същия embed (3.14.0, `decidedReviewMessage`). Твърде дълга кандидатура (3.15.0) →
+ * embed без отговори и `tooLong: true`; пълните отговори пуска `fullAnswersMessages` (А20–А23).
+ * @param {object} [opts] { guildId, member, startedAt, submittedAt, lang } — статистиката, линкът, езикът на сървъра
+ * @returns {{embeds: object[], components: object[], tooLong: boolean}}
  */
 export function buildReviewEmbed(application, formName, user, questions, opts = {}) {
   const answers = application.answers || {};
-  const { guildId, member, startedAt, submittedAt = Date.now() } = opts;
+  // lang — езикът на сървъра, само за бележката „твърде дълга“ (А21); останалото е на английски.
+  const { guildId, member, startedAt, submittedAt = Date.now(), lang = "en" } = opts;
 
   const title = `📋 New Application — ${formName}`;
   const authorName = userTag(user);
@@ -318,36 +322,31 @@ export function buildReviewEmbed(application, formName, user, questions, opts = 
   const statsValue = statLines.join("\n").slice(0, 1024);
   embed.addFields({ name: "Submission stats", value: statsValue });
 
-  // Discord embed лимити: макс 25 полета И сумарно ≤6000 знака (title + author.name
-  // + footer.text + всички field.name + field.value). Ако надхвърлим тихо, цялото
-  // review съобщение изчезва. Акумулираме дължината и спираме при ~5900 (буфер за
-  // бележката; след решение описанието взима останалото и реже причината — А13), като добавяме поле-индикатор колко въпроса са пропуснати.
-  const TOTAL_CAP = 5900;
-  // „Applicant“ и „Submission stats“ ядат от двата бюджета. Таванът на отговорите:
-  // 1 (applicant) + 1 (stats) + 22 + 1 (truncated) = 25, точно лимита на Discord.
-  const APPLICANT_FIELD_LEN = user?.id ? 30 : 0;
-  const MAX_ANSWER_FIELDS = user?.id ? 22 : 23;
-  let total = title.length + authorName.length + footerText.length + APPLICANT_FIELD_LEN + "Submission stats".length + statsValue.length;
-  let fieldCount = 0;
-  let skipped = 0;
-  for (const q of questions) {
-    const answer = answers[q.id];
-    const name = q.label.slice(0, 256);
-    const value = (String(answer ?? "").trim() || "*No answer*").slice(0, 1024);
-    // Резервираме ~120 знака за евентуалната "и още N…" бележка.
-    if (fieldCount >= MAX_ANSWER_FIELDS || total + name.length + value.length > TOTAL_CAP - 120) {
-      skipped = questions.length - fieldCount;
-      break;
-    }
-    embed.addFields({ name, value });
-    total += name.length + value.length;
-    fieldCount++;
-  }
-  if (skipped > 0) {
+  // А20 (3.15.0): отговорите влизат в embed-а само ако ВСИЧКИ се побират ЦЕЛИ. Собственикът: „ако
+  // апликацията е твърде дълга да можем да я отваряме в ниша и да изписваме, че е твърде дълга без
+  // да показваме отговорите на въпросите в ембеда“. Лимитите на Discord: поле ≤1024, ≤25 полета,
+  // сбор ≤6000 (title + author.name + footer.text + полетата); над тях цялото съобщение пада.
+  // 400 знака остават за решението и причината в описанието (А12/А13).
+  const FIT_MAX = 6000 - 400;
+  const APPLICANT_FIELD_LEN = user?.id ? "Applicant".length + `<@${user.id}>`.length : 0;
+  const MAX_ANSWER_FIELDS = 25 - (user?.id ? 2 : 1); // без „Applicant“ и „Submission stats“
+  const base = title.length + authorName.length + footerText.length + APPLICANT_FIELD_LEN + "Submission stats".length + statsValue.length;
+  const fields = questions.map((q) => ({
+    name: cutUnits(String(q.label ?? "").trim(), 256) || "—", // без разполовено емоджи
+    value: String(answers[q.id] ?? "").trim() || "*No answer*",
+  }));
+  const tooLong = fields.length > MAX_ANSWER_FIELDS
+    || fields.some((f) => f.value.length > 1024)
+    || fields.reduce((n, f) => n + f.name.length + f.value.length, base) > FIT_MAX;
+  if (tooLong) {
+    // А21: нито един отговор — само бележка на езика на сървъра; пълните отговори са под
+    // съобщението (нишката или каналът — А23) и в таблото.
     embed.addFields({
-      name: "⚠️ Truncated",
-      value: `+${skipped} more answer(s) omitted — view the full submission in the dashboard.`,
+      name: t("app.review.tooLongName", lang),
+      value: t("app.review.tooLongValue", lang, { count: questions.length }),
     });
+  } else if (fields.length) {
+    embed.addFields(...fields);
   }
 
   const id = application.id;
@@ -374,7 +373,7 @@ export function buildReviewEmbed(application, formName, user, questions, opts = 
     );
   }
 
-  return { embeds: [embed], components: [decide, more] };
+  return { embeds: [embed], components: [decide, more], tooLong };
 }
 
 /**

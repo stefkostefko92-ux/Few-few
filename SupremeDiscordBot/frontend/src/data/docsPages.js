@@ -245,7 +245,7 @@ export const DOCS_PAGES = [
           head: ["Permission", "What it is used for", "Without it"],
           rows: [
             ["Pin Messages", "Pin the welcome message inside a new ticket. Since 2026 Discord treats pinning as its own permission; Manage Messages no longer covers it.", "Tickets work; the welcome message is not pinned."],
-            ["Create Public Threads", "Open a thread under every application in the review channel, so the team can talk about it.", "Applications are posted as usual, without a thread."],
+            ["Create Public Threads", "Open a thread under every application in the review channel, so the team can talk about it. A long application gets its full answers there.", "Applications are posted as usual, without a thread. The full answers of a long application go to the review channel instead."],
           ],
         },
         body: ["Older installations may not have them. Add them by re-inviting the bot or by editing its role."],
@@ -623,6 +623,7 @@ export const DOCS_PAGES = [
           "View on dashboard: opens Support → Applications.",
           "The decision goes into the same message: it turns green (approved) or red (denied) and shows who decided, when and the reason. No second message is posted. The decision buttons are switched off; History and the dashboard link keep working.",
           "Each submission gets its own thread under the message, named after the applicant and the form, for the team to talk it over. The thread archives itself after a week without messages; nobody has to close it. The bot needs Create Public Threads in the review channel. Without it the application is posted without a thread.",
+          "A long application: if the answers do not all fit in one Discord message, the message shows none of them. It says the application is too long, and the bot posts every answer in full in the thread under it, one question per block. Without a thread it posts them in the review channel, right under the message. No answer is ever cut short.",
           "Open a ticket: opens a private discussion channel with the applicant before you decide. The application stays pending. The decision is posted in the channel; it stays open until a reviewer (a manager role of the form or Manage Server) presses Close — the applicant cannot close it.",
           "In the dashboard: open the application, press Review application, then Confirm approval or Confirm denial. The applicant history shows earlier applications.",
           "In Discord, `/form review` with the application ID and the action approve or deny does the same.",

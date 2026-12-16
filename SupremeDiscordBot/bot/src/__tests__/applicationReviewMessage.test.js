@@ -235,9 +235,11 @@ describe("А13 — лимитите на Discord и след решението"
     + (d.footer?.text?.length || 0) + (d.author?.name?.length || 0)
     + (d.fields || []).reduce((s2, f) => s2 + f.name.length + f.value.length, 0), 0);
   it("пълен embed (до тавана) + дълга причина → ≤6000 знака общо, причината отрязана с „…“", () => {
-    const many = Array.from({ length: 50 }, (_, i) => ({ id: `q${i}`, label: `Въпрос ${i}`.repeat(4) }));
-    const answers = Object.fromEntries(many.map((q) => [q.id, "x".repeat(400)]));
+    // 3.15.0: пълен embed, който още се побира (5 × 1000 знака — А20); 50 отговора вече са „твърде дълга“.
+    const many = Array.from({ length: 5 }, (_, i) => ({ id: `q${i}`, label: `Въпрос ${i}`.repeat(4) }));
+    const answers = Object.fromEntries(many.map((q) => [q.id, "x".repeat(1000)]));
     const b = buildReviewEmbed({ id: "a", answers }, "F", user, many, { guildId: GUILD, startedAt: 1, submittedAt: 2 });
+    expect(b.tooLong).toBe(false);
     const message = { embeds: b.embeds.map((e) => ({ toJSON: () => json(e) })), components: b.components.map((r) => ({ toJSON: () => json(r) })) };
     const before = json(b.embeds[0]).fields.length;
     const out = decidedReviewMessage(message, "deny", { by: "mod", note: "п".repeat(1000) });
@@ -248,9 +250,11 @@ describe("А13 — лимитите на Discord и след решението"
     expect(out.embeds[0].fields.length).toBe(before);
   });
   it("отрязаната причина не разполовява емоджи", () => {
-    const many = Array.from({ length: 50 }, (_, i) => ({ id: `q${i}`, label: `Въпрос ${i}`.repeat(4) }));
-    const answers = Object.fromEntries(many.map((q) => [q.id, "x".repeat(400)]));
+    // 3.15.0: пълен embed, който още се побира (5 × 1000 знака — А20); 50 отговора вече са „твърде дълга“.
+    const many = Array.from({ length: 5 }, (_, i) => ({ id: `q${i}`, label: `Въпрос ${i}`.repeat(4) }));
+    const answers = Object.fromEntries(many.map((q) => [q.id, "x".repeat(1000)]));
     const b = buildReviewEmbed({ id: "a", answers }, "F", user, many, { guildId: GUILD, startedAt: 1, submittedAt: 2 });
+    expect(b.tooLong).toBe(false);
     const message = { embeds: b.embeds.map((e) => ({ toJSON: () => json(e) })), components: [] };
     for (const pad of ["", "a"]) {
       const d = decidedReviewMessage(message, "deny", { by: "mod", note: pad + "😀".repeat(600) }).embeds[0].description;
