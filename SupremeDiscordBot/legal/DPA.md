@@ -1,5 +1,6 @@
 # Data Processing Agreement (DPA) — Supreme Bot
 
+**Version:** 1.5 (2026-12-16 — version 3.17.0 of the service: the counting game no longer reads ordinary messages (members count with a command or by mentioning the bot); the Customer can set the ticket retention period and delete closed tickets (new Section 2.5); end users can also erase the text of their own ticket messages and application answers from Discord (Section 6.1). No new sub-processor and no new category of personal data.)  
 **Version:** 1.4 (2026-12-16 — sub-processor removed: the language-model provider (USA) used for automated first replies. That feature was withdrawn from the service in version 3.16.0 and its stored settings were deleted. No new sub-processor was added. This change only narrows processing and takes effect on publication (Section 12.3). Also corrected: Section 5.1 now describes the staff second factor and the fields encrypted at rest.)  
 **Version:** 1.3 (2026-11-25 — infrastructure hosting sub-processor: netcup GmbH replaces Hetzner Online GmbH.)  
 **Version:** 1.2 (2026-10-09 — game data categories: companion stats and battles between members. No new sub-processor was added.)  
@@ -29,12 +30,14 @@
 - IP addresses (for rate limiting and security)
 - Session identifiers (for authentication)
 - Payment metadata (transaction IDs, customer IDs — payment data itself is processed by Stripe)
-- Game progress data, only where the Customer enables the Server Season game (per-member counters such as XP, level, sparks and streak; shop purchases; caught companions with their trained stats, trades and battles between members; quest contributions; trivia answers; the counting channel's current number and last counter). Message content is never stored for the game; in the Customer-designated counting channel a message is read only to check whether it is the next number
+- Game progress data, only where the Customer enables the Server Season game (per-member counters such as XP, level, sparks and streak; shop purchases; caught companions with their trained stats, trades and battles between members; quest contributions; trivia answers; the counting channel's current number and last counter). Message content is never stored or read for the game; members count with the `/count` command or by mentioning the bot with the number in the Customer-designated counting channel
 
 2.4 **Categories of data subjects:**
 - Customer's Discord server members
 - Customer's staff (ticket handlers, reviewers)
 - Customer's administrators
+
+2.5 **Retention of ticket content set by the Customer:** the Customer chooses in the dashboard how long closed tickets keep their messages and transcript (7, 14 or 30 days; on a paid plan also 90, 180 or 365 days or no limit) and may delete a closed ticket at any time. At the end of the chosen period Supreme Bot deletes the messages, the transcript, the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status, rating) remains until the server's data is deleted under Section 9. If a paid plan ends, a period longer than 30 days becomes 30 days after the export window in Section 9.1.
 
 ## 3. Controller and Processor Obligations
 
@@ -91,6 +94,7 @@
 - Article 15 (access) + Article 20 (portability): `/api/gdpr/export`
 - Article 17 (erasure): `/api/gdpr/delete-account`
 - Article 7(3) (consent withdrawal): `/api/gdpr/withdraw-consent`
+- Article 15 and 17 in Discord, for any end user, without a dashboard account: `/privacy info` and `/privacy delete` (identity; or, with the second button, also the text of the user's ticket messages and application answers, replaced with "[erased]")
 
 6.2 For requests that cannot be fulfilled through self-service, Supreme Bot responds to Customer-forwarded requests within 30 days (Article 12(3)).
 

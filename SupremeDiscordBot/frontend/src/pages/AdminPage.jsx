@@ -929,7 +929,7 @@ function EditServerModal({ server, onClose }) {
             <label className="cs-label">Archive retention (days)</label>
             <input className="cs-input" type="number" min="1" max="3650" placeholder="Forever" aria-invalid={retentionInvalid || undefined} {...field("archiveRetentionDays")} />
             <p className={`text-xs mt-1 ${retentionInvalid ? "text-danger" : "text-cs-dim"}`}>
-              {retentionInvalid ? "Use a whole number from 1 to 3650, or leave empty." : "Empty = keep forever (Premium default). Closed-ticket transcripts older than this are deleted nightly."}
+              {retentionInvalid ? "Use a whole number from 1 to 3650, or leave empty." : "Empty = keep forever. Closed-ticket transcripts older than this are deleted nightly. A plan change never sets this; the server owner chooses it."}
             </p>
           </div>
           <div>

@@ -35,12 +35,24 @@ describe("syncServerPaidFlag — колоната = платено състоя�
     expect(store.server.get("s1").isPremium).toBe(true);
   });
 
-  // Преходът безплатен → платен носи Premium функцията „Unlimited transcript retention“.
-  // Discord и Stripe го пишат в своя път; агенцията минава само оттук (ревю 16.12.2026).
-  it("преход към платено (агенция) със срок 30 дни → безсрочно (null)", async () => {
+  // K2 (решение на собственика 16.12.2026, „Keep chosen period“): преходът към платено НЕ пипа
+  // срока — от 3.17.0 операторът го избира (Free 7/14/30), а „без срок“ е избор в таблото.
+  it("преход към платено (агенция) със срок 30 дни пази 30 (изборът на оператора)", async () => {
     seed([{ id: "r1", isPremium: false, plan: "free", agencyId: "ag1", agency: { active: true }, archiveRetentionDays: 30 }]);
     expect(await syncServerPaidFlag("r1")).toBe(true);
-    expect(store.server.get("r1").archiveRetentionDays).toBeNull();
+    expect(store.server.get("r1").archiveRetentionDays).toBe(30);
+    expect(prismaMock.server.update.mock.calls[0][0].data).not.toHaveProperty("archiveRetentionDays");
+  });
+
+  it("преход към платено със срок 7 пази 7", async () => {
+    seed([{ id: "r1b", isPremium: false, plan: "free", agencyId: "ag1", agency: { active: true }, archiveRetentionDays: 7 }]);
+    await syncServerPaidFlag("r1b");
+    expect(store.server.get("r1b").archiveRetentionDays).toBe(7);
+  });
+
+  it("premium.js вече не изнася paidRetentionPatch (никой път не прави 30 → безсрочно)", async () => {
+    const mod = await import("../lib/premium.js");
+    expect(mod.paidRetentionPatch).toBeUndefined();
   });
 
   it("вече платен сървър със срок 30 не се пипа (не е преход — може да е избор на оператора)", async () => {

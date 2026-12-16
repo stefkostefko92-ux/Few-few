@@ -191,7 +191,8 @@ describe("гейт: всяко генериране на транскрипт о
     const src = code("routes/bot.js");
     const route = src.slice(src.indexOf('router.post("/ticket/:ticketId/delete"'), src.indexOf('router.post("/ticket/:ticketId/transcript"'));
     expect(route).not.toMatch(/^\s*archiveHtml,\s*$/m);
-    expect(route).toMatch(/\.\.\.\(generated && \{ archiveHtml: sealTranscript\(generated\) \}\)/);
+    // Само новогенериран, и то само в празен (финално ревю на 3.17.0, RB2): маркерът на метлата не се презаписва.
+    expect(route).toMatch(/if \(generated\) \{\s*await tx\.ticket\.updateMany\(\{ where: \{ id: req\.params\.ticketId, archiveHtml: null \}, data: \{ archiveHtml: sealTranscript\(generated\) \} \}\);/);
   });
 
   it("възстановяването не е Serializable/RepeatableRead — снимката би се взела преди чакането", () => {

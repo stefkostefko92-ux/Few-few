@@ -1,44 +1,56 @@
 // backend/src/services/roundRobin.js
 // Round-Robin ticket assignment.
-// When a new ticket is created on a Premium server with roundRobinEnabled,
-// this service picks the next available staff member from the configured role
-// and assigns the ticket to them.
+//
+// Р5 (3.17.0): разпределя се по ИЗРИЧЕН списък с хора от екипа (`roundRobinStaffIds`,
+// до 25 ID-та, избрани в таблото). Преди ботът теглеше ЦЕЛИЯ списък с членове на сървъра
+// (`List Guild Members`, до 10 страници по 1000) и филтрираше по роля — това иска
+// привилегирования GUILD_MEMBERS intent и мести данни за хиляди хора заради един тикет.
+// Сега: за всеки кандидат по ред една справка `Get Guild Member` (още ли е в сървъра, бот
+// ли е) — данни само за изброените хора от екипа.
+//
+// Празен списък → никой не се назначава (таблото го казва). `roundRobinRoleId` остава в
+// схемата до махането на колоната (expand/contract), но тук не се чете.
 
 import { prisma } from "../lib/prisma.js";
 import { getServerTier } from "../lib/premium.js";
-import axios from "axios";
 import { discordRequest } from "../lib/discordRest.js";
 
+// Колко души най-много се проверяват за един тикет. Напуснал човек в списъка струва една
+// заявка; таванът пази пътя за създаване на тикет от верига справки, когато списъкът е стар.
+const MAX_CHECKS = 5;
+// Общ бюджет за всички справки (ревю на Кодаджията, 16.12.2026). Ботът чака отговора на
+// POST /bot/ticket/create най-много 10 s (bot/src/utils/api.js); без бюджет 5 справки по 5 s
+// (плюс повторенията при 429 в discordRequest) го надхвърлят и остава тикет без канал.
+const BUDGET_MS = 4000;
+const MIN_TIMEOUT_MS = 500;
+
+/** Обещанието или `false`, ако не стигне за `ms` — без да оставя висящ таймер. */
+function withDeadline(promise, ms) {
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 /**
- * Pick the next assignee for a ticket using round-robin logic.
- * Uses the server's roundRobinRoleId to fetch members from Discord API.
+ * Pick the next assignee for a ticket using round-robin over the explicit staff list.
  * Updates roundRobinIndex atomically to handle concurrent tickets correctly.
  *
  * @param {string} serverId
- * @param {string} botToken - Discord bot token to fetch role members
+ * @param {string} botToken - Discord bot token (Get Guild Member)
  * @returns {Promise<string|null>} - Discord user ID of the assignee, or null
  */
 export async function pickNextAssignee(serverId, botToken) {
   try {
-    // Fetch server config inside a transaction to update index atomically
     const server = await prisma.server.findUnique({
       where: { id: serverId },
-      select: {
-        roundRobinEnabled: true,
-        roundRobinRoleId: true,
-        roundRobinIndex: true,
-      },
+      select: { roundRobinEnabled: true, roundRobinStaffIds: true, roundRobinIndex: true },
     });
-
-    if (!server?.roundRobinEnabled || !server.roundRobinRoleId) return null;
+    const staff = Array.isArray(server?.roundRobinStaffIds) ? server.roundRobinStaffIds : [];
+    if (!server?.roundRobinEnabled || !staff.length) return null;
     // Ефективен tier (собствен план + trial + agency) — суровият isPremium
     // изпуска agency-покрити сървъри.
     const { isPremium } = await getServerTier(serverId);
     if (!isPremium) return null;
-
-    // Fetch members with the support role from Discord
-    const members = await fetchRoleMembers(serverId, server.roundRobinRoleId, botToken);
-    if (!members.length) return null;
 
     // Atomically advance the counter at the DB level. A read-then-write here
     // would race: two concurrent tickets could read the same index and get
@@ -49,57 +61,51 @@ export async function pickNextAssignee(serverId, botToken) {
       data: { roundRobinIndex: { increment: 1 } },
       select: { roundRobinIndex: true },
     });
+    const n = staff.length;
+    const start = ((updated.roundRobinIndex - 1) % n + n) % n;
 
-    // Use the pre-increment value, wrapped into the current member range.
-    // (The raw counter grows unbounded but the modulo cycles correctly even
-    // when the member count changes between tickets.)
-    const index = ((updated.roundRobinIndex - 1) % members.length + members.length) % members.length;
-    return members[index];
+    const deadline = Date.now() + BUDGET_MS;
+    for (let k = 0; k < Math.min(n, MAX_CHECKS); k++) {
+      const left = deadline - Date.now();
+      if (left <= 0) break; // бюджетът свърши — тикетът остава неназначен
+      const userId = staff[(start + k) % n];
+      if (await withDeadline(isAssignable(serverId, userId, botToken, Math.max(MIN_TIMEOUT_MS, left)), left)) {
+        // KD3 (финално ревю, 16.12.2026): прескочихме k души → броячът отива след избрания.
+        // Иначе следващият тикет почваше пак от прескочения и същият човек поемаше двоен
+        // дял, докато напусналият стои в списъка. Условно (KB2): само ако никой друг тикет не е
+        // взел индекс, докато чакахме Discord — иначе +k падаше върху чуждия индекс и прескачаше
+        // жив човек. При съвпадение с друг тикет корекцията просто отпада (поведението отпреди KD3).
+        if (k > 0) {
+          await prisma.server.updateMany({
+            where: { id: serverId, roundRobinIndex: updated.roundRobinIndex },
+            data: { roundRobinIndex: { increment: k } },
+          }).catch(() => {});
+        }
+        return userId;
+      }
+    }
+    return null;
   } catch (err) {
     console.error("[Round-Robin] Error picking assignee:", err.message);
     return null;
   }
 }
 
-/**
- * Fetch Discord user IDs of all members with a specific role.
- * Uses the bot token (not user OAuth2) to call the Discord API.
- */
-async function fetchRoleMembers(guildId, roleId, botToken) {
-  const members = [];
-  let after = "0";
-  // Paginate with the `after` cursor — a single limit=1000 call misses staff in
-  // guilds with >1000 members (list is ordered by user id). Cap the pages so a
-  // huge guild can't stall the ticket-create path.
-  const MAX_PAGES = 10; // up to 10k members
+/** Още ли е в сървъра и човек ли е (не бот). Една заявка Get Guild Member. */
+async function isAssignable(guildId, userId, botToken, timeoutMs) {
   try {
-    for (let page = 0; page < MAX_PAGES; page++) {
-      // discordRequest уважава Retry-After при 429 и спира при глобален лимит.
-      // Пагинацията беше най-агресивният ни ръчен път: до 10 последователни
-      // заявки към скъп маршрут, БЕЗ никаква обработка на лимита, при това на
-      // пътя за създаване на тикет (тоест точно когато сървърът е натоварен).
-      const res = await discordRequest({
-        method: "get",
-        url: `https://discord.com/api/v10/guilds/${guildId}/members?limit=1000&after=${after}`,
-        headers: { Authorization: `Bot ${botToken}` },
-        timeout: 8000,
-      });
-      const batch = res.data || [];
-      for (const m of batch) {
-        if (!m.user.bot && m.roles.includes(roleId)) members.push(m.user.id);
-      }
-      if (batch.length < 1000) break;               // last page
-      after = batch[batch.length - 1].user.id;      // next cursor
-    }
-    return members;
+    const res = await discordRequest({
+      method: "get",
+      url: `https://discord.com/api/v10/guilds/${guildId}/members/${userId}`,
+      headers: { Authorization: `Bot ${botToken}` },
+      timeout: Math.min(5000, timeoutMs),
+    });
+    return Boolean(res?.data?.user && !res.data.user.bot);
   } catch (err) {
-    // 403 here almost always means the privileged GUILD_MEMBERS intent is not
-    // enabled for this (possibly white-label) application — make it diagnosable.
-    if (err?.response?.status === 403) {
-      console.error("[Round-Robin] 403 fetching members — enable the GUILD_MEMBERS privileged intent for this bot application.");
-    } else {
-      console.error("[Round-Robin] Failed to fetch role members:", err.message);
+    // 404 = напуснал сървъра (очаквано, прескачаме). Друго — логваме без данни за човека.
+    if (err?.response?.status !== 404) {
+      console.warn(`[Round-Robin] Get Guild Member failed (${err?.response?.status ?? err?.message}) — skipping`);
     }
-    return members; // return whatever was collected before the error
+    return false;
   }
 }

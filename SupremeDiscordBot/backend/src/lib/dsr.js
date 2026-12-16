@@ -27,7 +27,7 @@ import { gameEraseSteps } from "./game/privacy.js";
 import { prisma } from "./prisma.js";
 import { writeAudit } from "./auditLog.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
-import { sealTranscript } from "./transcriptAtRest.js";
+import { sealTranscript, RETENTION_MARKER_PREFIX } from "./transcriptAtRest.js";
 import { lockTranscripts, withTranscriptLock, TX_TIMEOUT_MS } from "./transcriptLock.js";
 import { notifyBot } from "../services/botNotifier.js";
 
@@ -40,7 +40,7 @@ const safeCount = (fn) => Promise.resolve().then(fn).catch(() => 0);
 /** Какво пазим за този Discord ID — само бройки, без съдържание. */
 export async function summarizeDiscordUser(userId) {
   const uid = String(userId);
-  const [user, tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers] =
+  const [user, tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists] =
     await Promise.all([
       prisma.user.findUnique({ where: { id: uid }, select: { id: true, username: true, globalRole: true, isBlacklisted: true, createdAt: true, email: true, mfaEnabledAt: true } }).catch(() => null),
       safeCount(() => prisma.ticket.count({ where: { creatorId: uid } })),
@@ -59,13 +59,34 @@ export async function summarizeDiscordUser(userId) {
       safeCount(() => prisma.shopPurchase.count({ where: { userId: uid } })),
       safeCount(() => prisma.questContribution.count({ where: { userId: uid } })),
       safeCount(() => prisma.triviaAnswer.count({ where: { userId: uid } })),
+      // v64 — списъкът за разпределяне по ред (LG1, финално ревю на 3.17.0): трие се при
+      // /privacy delete, затова се и показва.
+      safeCount(() => prisma.server.count({ where: { roundRobinStaffIds: { has: uid } } })),
     ]);
   return {
     userId: uid,
     registered: !!user,
     user: user ? { username: user.username, globalRole: user.globalRole, isBlacklisted: user.isBlacklisted, createdAt: user.createdAt, hasEmail: !!user.email, mfaEnabled: !!user.mfaEnabledAt } : null,
-    counts: { tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers },
+    counts: { tickets, messages, applications, roleSnapshots, verificationAttempts, memberships, sessions, apiKeys, auditRows, ownedServers, gameProfiles, companions, purchases, questContributions, triviaAnswers, roundRobinLists },
   };
+}
+
+/**
+ * Записва регенерирания транскрипт САМО ако метлата за срока не го е изчистила междувременно
+ * (3.17.0, ревю на сесията 16.12.2026). Метлата (lib/archiveCleanup.js) не взима заключалката за
+ * транскриптите (финално ревю на 3.17.0 — по-ранният коментар твърдеше друго), затова не чака
+ * регенерирането: то може да прочете стария HTML, метлата да запише маркера, а регенерирането да
+ * го презапише — транскриптът на изтекъл тикет се връща. Същото условие пазят и пътищата в
+ * routes/bot.js (`notClearedByRetention`). Условният UPDATE чака заключването на реда и проверява условието срещу
+ * последната версия (ReadCommitted), затова маркерът печели.
+ * @returns {Promise<number>} 1 = записано, 0 = тикетът вече е изчистен (или изчезнал)
+ */
+export async function rewriteTranscriptUnlessCleared(tx, ticketId, html) {
+  const r = await tx.ticket.updateMany({
+    where: { id: ticketId, NOT: { archiveHtml: { startsWith: RETENTION_MARKER_PREFIX } } },
+    data: { archiveHtml: sealTranscript(html) },
+  });
+  return r.count;
 }
 
 /** Тикетите, чиито транскрипти носят следи от този човек. */
@@ -86,10 +107,8 @@ async function regenerateTranscriptsFor(uid) {
             include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
           });
           if (!full || !full.archiveHtml) return 0;
-          if (String(full.archiveHtml).startsWith("<!-- anonymized")) return 0; // вече изчистен от ретенцията
-          const html = generateHtmlTranscript(full);
-          await tx.ticket.update({ where: { id }, data: { archiveHtml: sealTranscript(html) } });
-          return 1;
+          if (String(full.archiveHtml).startsWith(RETENTION_MARKER_PREFIX)) return 0; // вече изчистен от ретенцията
+          return rewriteTranscriptUnlessCleared(tx, id, generateHtmlTranscript(full));
         });
       } catch (err) {
         console.error(`[dsr] транскриптът на тикет ${id} не е регенериран: ${err?.code || err?.name || "error"}`);
@@ -210,6 +229,15 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
         await tx.giveaway.update({ where: { id: g.id }, data: { winnerIds: g.winnerIds.filter((w) => w !== uid) } });
       }
       return (won ?? []).length;
+    });
+    // PR1 (финално ревю на 3.17.0): Discord ID в изричния списък за round-robin (Р5) на всеки
+    // сървър — същият подход като победителите: махаме само него, чуждите ID-та остават.
+    await c("roundRobinStaff", async () => {
+      const listed = await tx.server.findMany({ where: { roundRobinStaffIds: { has: uid } }, select: { id: true, roundRobinStaffIds: true } });
+      for (const s of listed ?? []) {
+        await tx.server.update({ where: { id: s.id }, data: { roundRobinStaffIds: s.roundRobinStaffIds.filter((x) => x !== uid) } });
+      }
+      return (listed ?? []).length;
     });
     // v50 — Server Season: общите стъпки (lib/game/privacy.js) — същите и за
     // изтриването от таблото (routes/gdpr.js).

@@ -77,6 +77,8 @@ describe("спор, решен в НАША полза, връща достъпа
     expect(res.status).toBe(200);
     const data = prismaMock.server.update.mock.calls.at(-1)?.[0]?.data;
     expect(data).toMatchObject({ isPremium: true, plan: "premium", planSource: "stripe" });
+    // K2 (3.17.0, Изпитателят): възстановяването не пипа избрания срок за транскриптите.
+    expect(data).not.toHaveProperty("archiveRetentionDays");
   });
 
   it("оставя одитна следа — възстановяване без следа е невъзможно за разследване", async () => {

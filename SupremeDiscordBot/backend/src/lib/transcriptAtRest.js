@@ -15,6 +15,15 @@ import { encrypt, decryptSafe } from "./crypto.js";
 
 export const RETENTION_MARKER_PREFIX = "<!-- anonymized";
 
+/**
+ * Условие за запис на регенериран транскрипт: празен или НЕ е маркерът на метлата.
+ * `NOT startsWith` сам в SQL е `NOT (col LIKE …)` — при NULL дава NULL и редът отпада,
+ * затова празният е изрично в OR (финално ревю на 3.17.0, Разбивача RB2).
+ */
+export function notClearedByRetention() {
+  return { OR: [{ archiveHtml: null }, { NOT: { archiveHtml: { startsWith: RETENTION_MARKER_PREFIX } } }] };
+}
+
 export function sealTranscript(html) {
   if (html === null || html === undefined) return html;
   const s = String(html);

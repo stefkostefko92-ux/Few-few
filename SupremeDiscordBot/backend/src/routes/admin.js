@@ -72,6 +72,13 @@ export const ADMIN_USER_FIELDS = Object.freeze({
 router.use(requireAuth, loadUser, adminIpAllowlist, requireSuperUser, requireMfa);
 const stepUp = requireFreshMfa();
 
+// Р3.4 + K2 (16.12.2026): при ръчно отнемане само платеният избор (без срок или над 30) става 30;
+// избран 7/14/30 остава — същото правило като syncServerPaidFlag и нощната метла.
+function freeRetentionPatch(server) {
+  const days = server.archiveRetentionDays;
+  return days === null || days === undefined || days > 30 ? { archiveRetentionDays: 30 } : {};
+}
+
 // ─── GET /api/admin/analytics ─────────────────────────────────────────────────
 
 router.get("/analytics", async (req, res, next) => {
@@ -802,7 +809,7 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
           planSource: "manual",
           premiumSince: server.premiumSince || new Date(),
           stripeStatus: server.stripeStatus || "manual",
-          archiveRetentionDays: null, // forever
+          // Срокът за транскриптите не се пипа (K2, 16.12.2026) — изборът на оператора.
           // Нов ръчен план замества стар гратис — иначе higherPlan(plan, gracePlan)
           // би вдигнал ефективния tier над зададения. (Одит 07.08.2026)
           accessUntil: null,
@@ -815,7 +822,7 @@ router.patch("/servers/:serverId/premium", requireSuperUser, stepUp, async (req,
           plan: "free",
           planSource: null,
           billingInterval: null,
-          archiveRetentionDays: 30,
+          ...freeRetentionPatch(server),
           // Заварен (sunset) пробен период също пада — ръчният revoke е
           // окончателен; без това getServerTier би върнал Premium от trialEndsAt.
           trialEndsAt: null,
@@ -922,7 +929,6 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
             planSource: null,
             isPremium: true, // backward-compat флаг
             premiumSince: server.premiumSince || new Date(),
-            archiveRetentionDays: null,
           },
         });
       });
@@ -935,7 +941,6 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           isPremium: true,
           premiumSince: server.premiumSince || new Date(),
           stripeStatus: server.stripeStatus || "manual",
-          archiveRetentionDays: null,
           // Нов ръчен план замества стар гратис (over-grant guard).
           accessUntil: null,
           gracePlan: null,
@@ -951,7 +956,7 @@ router.patch("/servers/:serverId/plan", requireSuperUser, stepUp, async (req, re
           planSource: null,
           isPremium: false,
           billingInterval: null,
-          archiveRetentionDays: 30,
+          ...freeRetentionPatch(server),
           // Заварен (sunset) пробен период също пада — ръчният revoke е
           // окончателен; без това getServerTier би върнал Premium от trialEndsAt.
           trialEndsAt: null,

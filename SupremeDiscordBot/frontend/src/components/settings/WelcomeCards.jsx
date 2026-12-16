@@ -65,6 +65,11 @@ export function GreetingCard({ form, set }) {
         <span className="flex-1 min-w-0 text-sm text-cs-text">{t("settings.alsoDm")}<HelpTip k="help.welcome.dm" /></span>
       </label>
 
+      {/* Р4.4 (3.17.0): без лично съобщение при влизане — текстът отива само
+          при натискане на бутона под приветствието в канала. */}
+      {form.welcomerDmEnabled && !(form.welcomerEnabled && form.welcomerChannelId) && (
+        <p role="status" className="text-sm text-warning bg-warning/10 border border-warning/30 rounded-lg p-3">{t("welcome.rulesNeedsChannel")}</p>
+      )}
       {form.welcomerDmEnabled && (
         <label className="block">
           <span className="cs-label">{t("ui.welcomeDm")}<HelpTip k="help.welcome.dmMessage" /></span>

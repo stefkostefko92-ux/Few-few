@@ -6,6 +6,7 @@
 
 import { logServerEvent, fetchAuditActor, isEventCategoryEnabled, AuditLogEvent } from "../utils/serverEventLog.js";
 import api, { markTicketMessage } from "../utils/api.js";
+import { ticketChannelState } from "../utils/ticketChannel.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -35,12 +36,17 @@ export default {
       // Върви НЕЗАВИСИМО от Server Event Logging: изтриването не бива да е
       // начин да изчистиш следите си от одитния документ. Backend-ът връща
       // 204 за съобщения извън тикет канал. Съдържанието се запазва — само
-      // се маркира като изтрито.
-      markTicketMessage(message.id, "delete").catch(() => {});
+      // се маркира като изтрито. Р8.1 (3.17.0): само ако каналът е тикет —
+      // преди id-то на всяко изтрито съобщение от всеки канал тръгваше натам.
+      const state = ticketChannelState(message.channelId).catch(() => "unknown");
+      state.then((s) => s === "ticket" && markTicketMessage(message.id, "delete")).catch(() => {});
 
       // Гейт ПРЕДИ скъпия audit fetch — иначе всяко изтрито съобщение във
       // всеки guild бие fetchAuditLogs дори с изключено логване (rate limit).
       if (!(await isEventCategoryEnabled(guild.id, "messages"))) return;
+      // Р6 (3.17.0): тикет канал → текстът е в транскрипта, не в лог канала;
+      // „не знам“ → нищо (fail closed).
+      if ((await state) !== "none") return;
 
       const actor = message.author?.id
         ? await fetchAuditActor(guild, AuditLogEvent.MessageDelete, message.author.id)

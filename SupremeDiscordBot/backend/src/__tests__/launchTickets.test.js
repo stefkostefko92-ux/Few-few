@@ -38,7 +38,7 @@ vi.mock("../middleware/auth.js", () => ({
 vi.mock("../lib/crypto.js", () => ({ decrypt: vi.fn() }));
 vi.mock("../services/roundRobin.js", () => ({ pickNextAssignee: vi.fn(async () => null) }));
 vi.mock("../utils/archive.js", () => ({ generateHtmlTranscript: () => "<html></html>" }));
-vi.mock("../lib/transcriptAtRest.js", () => ({ sealTranscript: (x) => x, openTranscript: (x) => x }));
+vi.mock("../lib/transcriptAtRest.js", async (orig) => ({ ...(await orig()), sealTranscript: (x) => x, openTranscript: (x) => x }));
 vi.mock("../lib/archiveToken.js", () => ({
   ensureArchiveToken: vi.fn(async () => "tok"),
   tokenizedArchiveUrl: (id, t) => `/archive/ticket/${id}?t=${t}`,
