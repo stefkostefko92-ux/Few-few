@@ -206,9 +206,9 @@ export default function PrivacyPage() {
       <S title="4. How We Store and Protect Your Data">
         <p><strong>4.1 Infrastructure.</strong> Data is stored in PostgreSQL databases and Redis
         cache. All data at rest is stored on servers located within the EU. Daily database backups are
-        encrypted (AES-256) and kept for 30 days on our server in the EU. A snapshot taken just
-        before each software update is stored there too: only the server administrator can read
-        it, it is not encrypted separately, and the last five are kept (see section 8).</p>
+        encrypted (AES-256) and kept for 30 days on our server in the EU. The snapshots taken just
+        before each software update and before a backup is restored are encrypted the same way,
+        stored in the same place and also deleted after 30 days (see section 8).</p>
 
         <p><strong>4.2 Encryption.</strong> All data in transit is protected by TLS 1.2+. Custom
         Discord bot tokens and Discord OAuth2 tokens are encrypted at rest using AES-256-GCM
@@ -424,7 +424,7 @@ export default function PrivacyPage() {
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and revoked on logout or account deletion;</li>
           <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time, together with its channel or thread in Discord;</li>
           <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, forms, panels and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window;</li>
-          <li><strong>Database backups</strong> — Daily encrypted backups are deleted after 30 days. A snapshot taken before each software update is kept until it is among the last five, so on a service that is rarely updated one can outlive 30 days. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out;</li>
+          <li><strong>Database backups</strong> — Daily backups and the snapshots taken before a software update or a restore are encrypted and deleted after 30 days. Data deleted in the live system (by a retention period or on request) leaves these backups only when they rotate out, within those 30 days;</li>
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
           <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a ban, when the feature is turned off, or on request;</li>

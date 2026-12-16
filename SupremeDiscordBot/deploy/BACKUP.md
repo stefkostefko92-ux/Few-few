@@ -9,7 +9,7 @@
 | Кога | дневно **03:00 UTC** (`supreme-backup.timer`, `Persistent=true`) |
 | Къде | `/var/backups/supreme/supreme-YYYYmmdd-HHMM.dump.gpg` (mode 600) |
 | Криптиране | `gpg --symmetric` AES-256, парола от `/root/.supreme-backup-pass` |
-| Задържане | 30 дни (`find -mtime +30 -delete`) — **само след успешен нов бекъп** |
+| Задържане | 30 дни (`find -mmin +43200 -delete`; `-mtime +30` закръгляше надолу и пазеше до ~32 дни) — **само след успешен нов бекъп**; същото за снимките `pre-deploy-*` и `pre-restore-*` |
 | Лог | `journalctl -u supreme-backup.service` |
 
 Файлове: `backup-postgres.sh`, `restore-postgres.sh`, `supreme-backup.service`,
@@ -101,10 +101,14 @@ sudo /usr/local/sbin/supreme-restore-postgres \
      /var/backups/supreme/supreme-20260805-0300.dump.gpg --yes-i-know
 ```
 
-Скриптът: снимка на текущата база (`pre-restore-*.dump`) → спира `backend` и
-`bot` → `pg_restore --clean --if-exists` → пуска ги обратно (дори при грешка,
-през `trap`) → брои таблиците. Без успешна снимка на живата база **не**
-продължава (освен с изричен `--no-pre-dump`).
+Скриптът: **криптирана** снимка на текущата база (`pre-restore-<час>.dump.gpg`,
+mode 600; `pg_dump` по тръба в `gpg` със същата парола, проверена с обратно
+декриптиране до `PGDMP`) → спира `backend` и `bot` → `pg_restore --clean --if-exists`
+→ пуска ги обратно (дори при грешка, през `trap`) → брои таблиците. Без успешна
+снимка на живата база **не** продължава (освен с изричен `--no-pre-dump`). Връщане
+на снимката при провал — със същия скрипт:
+`supreme-restore-postgres /var/backups/supreme/pre-restore-<час>.dump.gpg --yes-i-know --no-pre-dump`.
+Дневният бекъп трие снимките `pre-restore-*` по-стари от 30 дни.
 
 След това: `docker compose ps` и `curl -fsS http://127.0.0.1:8080/`.
 
@@ -134,11 +138,44 @@ chmod 700 /usr/local/sbin/supreme-offsite
 
 ## 6. Бекъп преди деплой
 
-`deploy/autodeploy.sh` (в корена на репото) прави **некриптиран** дъмп в
-`/var/backups/supreme/pre-deploy-<timestamp>.dump` **преди** миграциите на всеки
-деплой; при провал на дъмпа деплоят спира (fail-closed) — не мигрираме без
-застраховка. Пазят се последните 5. Това са краткоживеещи снимки в допълнение на
-дневния криптиран бекъп, не заместител.
+`deploy/autodeploy.sh` (в корена на репото) прави **криптиран** дъмп в
+`/var/backups/supreme/pre-deploy-<timestamp>.dump.gpg` (mode 600) **преди**
+миграциите на всеки деплой: `pg_dump -Fc` отива по тръба направо в `gpg --symmetric`
+(AES-256) със **същата парола** `/root/.supreme-backup-pass` като дневния бекъп, така
+че явен дъмп никога не стига до диска. Преди да приеме файла, скриптът го декриптира
+обратно и проверява магията `PGDMP`.
+
+Fail-closed — деплоят спира и не остава частичен файл, когато: липсва `gpg`
+(`apt-get install -y gnupg`), липсва или е празен файлът с паролата (стъпка 1
+по-горе), `pg_dump` или `gpg` пада, или декриптираното не е pg_dump формат.
+Единственото изключение: няма работещ контейнер `supremebot_postgres` (пръв
+деплой) → снимката се прескача, защото няма какво да се губи.
+
+Задържане (DPA §5.1): след всяка успешна нова снимка се трият `pre-deploy-*.dump.gpg`
+по-стари от 30 дни и остават най-много 5. Дневният `backup-postgres.sh` трие
+по-старите от 30 дни след всеки успешен дневен бекъп, затова и при дълго време без
+деплой снимка не живее много повече от 30 дни (до следващия успешен дневен бекъп).
+Недовършен `.pre-*.dump.gpg.partial` от прекъснат деплой или restore (криптиран, но
+безполезен) дневният бекъп трие след ден.
+
+Възстановяване от такава снимка — със същия скрипт като от дневния бекъп:
+
+```bash
+sudo /usr/local/sbin/supreme-restore-postgres \
+     /var/backups/supreme/pre-deploy-<timestamp>.dump.gpg --yes-i-know
+```
+
+**Стари явни снимки.** Файловете `pre-deploy-*.dump` (без `.gpg`) са от времето
+преди криптирането. Скриптовете **не** ги трият сами — всеки деплой показва
+предупреждение с броя им. Изтрий ги ръчно, след като имаш поне една успешна
+криптирана снимка или дневен бекъп:
+
+```bash
+ls -l /var/backups/supreme/pre-deploy-*.dump
+rm -f /var/backups/supreme/pre-deploy-*.dump
+```
+
+Тези снимки допълват дневния криптиран бекъп, не го заместват.
 
 ## 7. Ако нещо не работи
 

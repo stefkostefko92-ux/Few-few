@@ -153,10 +153,24 @@ if [ -n "$OFFSITE_CMD" ]; then
 fi
 
 # ── Ротация: чак СЛЕД доказано успешен нов бекъп ─────────────────────────────
-old_n="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mtime +"$RETENTION_DAYS" | wc -l)"
-find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mtime +"$RETENTION_DAYS" -delete
-find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg.sha256' -mtime +"$RETENTION_DAYS" -delete
+# -mmin, не -mtime: -mtime +30 закръгля възрастта надолу до цели дни и пазеше бекъп до ~32 дни.
+RETENTION_MIN=$((RETENTION_DAYS * 1440))
+old_n="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mmin +"$RETENTION_MIN" | wc -l)"
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' -mmin +"$RETENTION_MIN" -delete
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg.sha256' -mmin +"$RETENTION_MIN" -delete
 log "Ротация (>${RETENTION_DAYS} дни): изтрити $old_n стари бекъпа."
+# Криптираните снимки преди деплой (deploy/autodeploy.sh, pre-deploy-*.dump.gpg) и
+# преди restore (restore-postgres.sh, pre-restore-*.dump.gpg) също живеят най-много
+# RETENTION_DAYS — и когато дълго няма деплой, който да ги чисти.
+# -mmin, не -mtime: -mtime +N пази до N+1 дни. Явните *.dump отпреди криптирането
+# НЕ се трият тук (autodeploy ги показва с командата за ръчно триене).
+for kind in pre-deploy pre-restore; do
+  pre_n="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "$kind-*.dump.gpg" -mmin +$((RETENTION_DAYS * 1440)) | wc -l)"
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$kind-*.dump.gpg" -mmin +$((RETENTION_DAYS * 1440)) -delete
+  log "Снимки $kind (>${RETENTION_DAYS} дни): изтрити $pre_n."
+  # Недовършен .partial от прекъснат деплой/restore (криптиран, но безполезен) — след ден.
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name ".$kind-*.dump.gpg.partial" -mmin +1440 -delete
+done
 
 total="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'supreme-*.dump.gpg' | wc -l)"
 ok "Налични бекъпи: $total в $BACKUP_DIR"

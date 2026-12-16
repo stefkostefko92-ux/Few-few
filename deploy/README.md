@@ -89,11 +89,19 @@ ZIP отпреди месец.
   „`cp .env.example`". После `SupremeDiscordBot/deploy.sh` (Docker Compose
   билд + вдигане; миграциите се пускат от backend entrypoint-а; регистрира slash командите).
   Health на публичния frontend порт `127.0.0.1:8080`; останалите services са вътрешни.
-  **Бекъпи:** `pg_dump` ПРЕДИ миграциите в `/var/backups/supreme/pre-deploy-<TS>.dump`
-  (провал на дъмпа спира деплоя), а след успешен health се инсталира дневният
-  криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
-  Еднократно ръчно: паролата `/root/.supreme-backup-pass` + първи тестов restore →
-  `SupremeDiscordBot/deploy/BACKUP.md`.
+  **Бекъпи:** `pg_dump` ПРЕДИ миграциите, по тръба направо към `gpg` (AES-256, същата
+  парола `SUPREME_BACKUP_PASS_FILE`, по подразбиране `/root/.supreme-backup-pass`) →
+  `/var/backups/supreme/pre-deploy-<TS>.dump.gpg` (600); явен дъмп не докосва диска.
+  Fail-closed: липсва `gpg` или паролата, `pg_dump`/`gpg` пада или декриптираното не
+  започва с `PGDMP` → деплоят спира с причината и командата за поправка (изключение:
+  няма работещ `supremebot_postgres` при пръв деплой → снимката се прескача). Задържане:
+  след успешна снимка се трият по-старите от 30 дни и остават най-много 5; дневният
+  таймер чисти по-старите от 30 дни и без деплой. Старите явни `pre-deploy-*.dump`
+  отпреди криптирането НЕ се трият сами — деплоят предупреждава с броя им и командата
+  `rm -f /var/backups/supreme/pre-deploy-*.dump`. След успешен health се инсталира
+  дневният криптиран бекъп (`supreme-backup.timer`, 03:00 UTC, 30 дни задържане — DPA §5.1).
+  Еднократно ръчно: паролата `/root/.supreme-backup-pass` (без нея няма и деплой, щом
+  базата върви) + първи тестов restore → `SupremeDiscordBot/deploy/BACKUP.md`.
 - **eternaltouch** (Eternal Touch): пренася `eternaltouch/.env` (или го генерира с random
   secrets при пръв деплой — `SMTP_PASS` остава `CHANGE_ME` за ръчно попълване веднъж),
   после `eternaltouch/deploy.sh` (Docker Compose билд + вдигане; схемата се пуска от

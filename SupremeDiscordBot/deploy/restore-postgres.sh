@@ -102,6 +102,14 @@ gpg_dec() {
   gpg --batch --yes --quiet --pinentry-mode loopback --no-symkey-cache \
       --passphrase-file "$PASSPHRASE_FILE" --decrypt "$1"
 }
+# stdin → криптиран файл ($1). Същите параметри и парола като backup-postgres.sh,
+# за да се връща със същия скрипт.
+gpg_enc() {
+  gpg --batch --yes --quiet --pinentry-mode loopback --no-symkey-cache \
+      --passphrase-file "$PASSPHRASE_FILE" \
+      --symmetric --cipher-algo AES256 --digest-algo SHA256 --compress-algo zlib \
+      -o "$1"
+}
 
 # ── Проверка на целостта преди каквото и да е ────────────────────────────────
 if [ -f "$FILE.sha256" ]; then
@@ -127,15 +135,21 @@ log "Цел (база):  $TARGET_DB   (жива база: $POSTGRES_DB)"
 log "Режим:       $PG_MODE"
 
 # ── Снимка на текущото състояние ПРЕДИ да пипаме (застраховка) ───────────────
+# КРИПТИРАНА (DPA §5.1: „encrypted at rest“) — pg_dump → gpg по тръба, явен дъмп
+# не докосва диска. Пише се в .partial и се мести чак след обратно декриптиране
+# до PGDMP. Задържане: дневният backup-postgres.sh трие по-старите от 30 дни.
 if [ "$PRE_DUMP" = "1" ]; then
   mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
-  PRE="$BACKUP_DIR/pre-restore-$(date -u +%Y%m%d-%H%M%S).dump"
+  PRE="$BACKUP_DIR/pre-restore-$(date -u +%Y%m%d-%H%M%S).dump.gpg"
+  PRE_TMP="$BACKUP_DIR/.$(basename "$PRE").partial"
   umask 077
-  if pg_in pg_dump -Fc --no-owner --no-acl -U "$POSTGRES_USER" "$TARGET_DB" > "$PRE" 2>/dev/null \
-     && [ "$(stat -c '%s' "$PRE" 2>/dev/null || echo 0)" -ge 1024 ]; then
-    ok "Снимка преди restore: $PRE"
+  if pg_in pg_dump -Fc --no-owner --no-acl -U "$POSTGRES_USER" "$TARGET_DB" 2>/dev/null | gpg_enc "$PRE_TMP" \
+     && [ "$(gpg_dec "$PRE_TMP" 2>/dev/null | head -c 5 || true)" = "PGDMP" ] \
+     && [ "$(gpg_dec "$PRE_TMP" 2>/dev/null | wc -c)" -ge 1024 ]; then
+    mv "$PRE_TMP" "$PRE"; chmod 600 "$PRE"
+    ok "Снимка преди restore (криптирана): $PRE"
   else
-    rm -f "$PRE"
+    rm -f "$PRE_TMP"
     warn "Не успях да направя снимка на „$TARGET_DB“ (нова/празна база?)."
     [ -n "$INTO" ] || die "Без снимка на ЖИВАТА база не продължавам. Ползвай --no-pre-dump, ако наистина си сигурен."
   fi
@@ -172,7 +186,8 @@ gpg_dec "$FILE" | pg_in pg_restore --clean --if-exists --no-owner --no-acl \
   -U "$POSTGRES_USER" -d "$TARGET_DB" || rc=$?
 if [ "$rc" != "0" ]; then
   warn "pg_restore върна код $rc. Част от предупрежденията са нормални (DROP на несъществуващи обекти)."
-  warn "ПРОВЕРИ изхода по-горе. При реален провал върни снимката: $BACKUP_DIR/pre-restore-*.dump"
+  warn "ПРОВЕРИ изхода по-горе. При реален провал върни снимката със същия скрипт:"
+  warn "  $0 ${PRE:-$BACKUP_DIR/pre-restore-<час>.dump.gpg} --yes-i-know --no-pre-dump"
 fi
 
 # ── Проверка след възстановяване ─────────────────────────────────────────────

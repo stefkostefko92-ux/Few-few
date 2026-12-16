@@ -151,9 +151,12 @@ MASTILKO_HEALTH_URL="${MASTILKO_HEALTH_URL:-http://127.0.0.1:3200/}"
 # на сървъра в SupremeDiscordBot/.env (корен, postgres), SupremeDiscordBot/backend/.env, SupremeDiscordBot/bot/.env
 # и SupremeDiscordBot/frontend/.env (build-time VITE_*); пренасят се при всеки деплой.
 SUPREME_HEALTH_URL="${SUPREME_HEALTH_URL:-http://127.0.0.1:8080/}"
-# Бекъпи на Supreme Bot: pre-deploy снимка (некриптирана, краткоживееща, пазим 5)
+# Бекъпи на Supreme Bot: pre-deploy снимка (криптирана с gpg, най-много 30 дни и 5 броя)
 # + дневният криптиран бекъп от supreme-backup.timer (DPA §5.1). Общ път, mode 700.
 SUPREME_BACKUP_DIR="${SUPREME_BACKUP_DIR:-/var/backups/supreme}"
+# Паролата на дневния бекъп (backup-postgres.sh, PASSPHRASE_FILE) — с нея се криптира и
+# снимката преди деплой, за да се отваря от същия restore-postgres.sh. Mode 600, само на сървъра.
+SUPREME_BACKUP_PASS_FILE="${SUPREME_BACKUP_PASS_FILE:-/root/.supreme-backup-pass}"
 # СТАБИЛЕН дом на четирите .env файла на Supreme, ИЗВЪН releases/ (mode 700/600).
 # ЗАЩО (реален инцидент, 17.09.2026): тайните живееха само в release папката на
 # последния Supreme деплой и се пренасяха САМО от `current`. Но `current` се мести
@@ -1358,35 +1361,78 @@ supreme_ensure_redis_password() {
   done
 }
 
-# Бекъп на базата на Supreme Bot ПРЕДИ миграциите.
+# Бекъп на базата на Supreme Bot ПРЕДИ миграциите — КРИПТИРАН (DPA §5.1: „30-day
+# retention, encrypted at rest“). pg_dump → gpg по тръба, със същите параметри и
+# същата парола като дневния backup-postgres.sh: явен дъмп никога не докосва диска.
 # Връща 0 и когато базата още не съществува (пръв деплой — няма какво да губим);
-# връща 1 само когато базата ВЪРВИ, но дъмпът се проваля → деплоят спира.
+# връща 1, когато базата ВЪРВИ, но снимката не може да се направи или провери
+# (липсва gpg/парола, pg_dump/gpg пада, няма PGDMP) → деплоят спира, файл не остава.
 supreme_pre_deploy_dump() {
   local pg="supremebot_postgres"
   if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$pg"; then
     log "Supreme: няма работеща база (пръв деплой?) — прескачам дъмпа преди миграция."
     return 0
   fi
-  local user db out
+  local pass="$SUPREME_BACKUP_PASS_FILE"
+  if ! command -v gpg >/dev/null 2>&1; then
+    warn "Supreme: липсва gpg — снимката преди миграция трябва да е криптирана; НЕ деплойвам. Поправка: apt-get install -y gnupg"
+    return 1
+  fi
+  if [ ! -f "$pass" ]; then
+    warn "Supreme: липсва файлът с паролата за бекъпите $pass — без криптирана снимка НЕ деплойвам. Поправка (веднъж; запази паролата и извън сървъра):"
+    warn "  umask 077; openssl rand -base64 48 > $pass; chmod 600 $pass"
+    return 1
+  fi
+  if [ ! -s "$pass" ]; then
+    warn "Supreme: файлът с паролата за бекъпите $pass е празен — НЕ деплойвам. Поправка: попълни го със същата парола като дневния бекъп (виж SupremeDiscordBot/deploy/BACKUP.md)."
+    return 1
+  fi
+  local user db out tmp magic plain
   user="$(docker exec "$pg" printenv POSTGRES_USER 2>/dev/null | tr -d '\r' || true)"; user="${user:-bot}"
   db="$(docker exec "$pg" printenv POSTGRES_DB 2>/dev/null | tr -d '\r' || true)";     db="${db:-discordbot}"
   mkdir -p "$SUPREME_BACKUP_DIR"; chmod 700 "$SUPREME_BACKUP_DIR"
-  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump"
-  ( umask 077
-    docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" > "$out" ) || {
-    rm -f "$out"
-    warn "Supreme: pg_dump преди миграция се провали — НЕ деплойвам без застраховка."
-    return 1
-  }
-  local size; size="$(stat -c '%s' "$out" 2>/dev/null || echo 0)"
-  if [ "$size" -lt 1024 ]; then
-    rm -f "$out"
-    warn "Supreme: дъмпът преди миграция е само ${size}B — приемам го за провален, спирам деплоя."
+  out="$SUPREME_BACKUP_DIR/pre-deploy-$TS.dump.gpg"
+  tmp="$SUPREME_BACKUP_DIR/.pre-deploy-$TS.dump.gpg.partial"
+  if ! ( umask 077; set -o pipefail
+         docker exec "$pg" pg_dump -Fc --no-owner --no-acl -U "$user" "$db" \
+           | gpg --batch --yes --quiet --pinentry-mode loopback --no-symkey-cache \
+                 --passphrase-file "$pass" \
+                 --symmetric --cipher-algo AES256 --digest-algo SHA256 --compress-algo zlib \
+                 -o "$tmp" ); then
+    rm -f "$tmp"
+    warn "Supreme: pg_dump/gpg преди миграция се провали — НЕ деплойвам без застраховка."
     return 1
   fi
-  ok "Supreme: снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
-  # Пазим последните 5 pre-deploy снимки (дневните криптирани бекъпи са отделно).
-  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+  # Проверка с обратно декриптиране: паролата отваря файла и вътре е pg_dump custom
+  # формат (магия PGDMP). 2>/dev/null: head затваря тръбата → gpg вика „Broken pipe“.
+  magic="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
+             --decrypt "$tmp" 2>/dev/null | head -c 5 || true)"
+  if [ "$magic" != "PGDMP" ]; then
+    rm -f "$tmp"
+    warn "Supreme: снимката преди миграция не се декриптира до pg_dump формат (няма PGDMP) — спирам деплоя. Провери $pass и docker logs $pg."
+    return 1
+  fi
+  plain="$(gpg --batch --quiet --pinentry-mode loopback --no-symkey-cache --passphrase-file "$pass" \
+             --decrypt "$tmp" 2>/dev/null | wc -c)" || plain=0
+  if [ "$plain" -lt 1024 ]; then
+    rm -f "$tmp"
+    warn "Supreme: дъмпът преди миграция е само ${plain}B — приемам го за провален, спирам деплоя."
+    return 1
+  fi
+  mv "$tmp" "$out"; chmod 600 "$out"
+  ok "Supreme: криптирана снимка на базата преди миграция: $out ($(du -h "$out" | awk '{print $1}'))"
+  # Задържане (DPA §5.1) — чак след доказано успешна нова снимка: по-старите от 30 дни
+  # (-mmin, не -mtime: -mtime +30 пази до 31 дни) и най-много 5. Дневният таймер чисти
+  # същото и без деплой (backup-postgres.sh).
+  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump.gpg' -mmin +$((30 * 24 * 60)) -delete || true
+  ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump.gpg 2>/dev/null | tail -n +6 | xargs -r rm -f || true
+  # Явни снимки отпреди криптирането: НЕ ги трием сами (нищо разрушително без човек).
+  local plain_n
+  plain_n="$(find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump' | wc -l)"
+  if [ "$plain_n" -gt 0 ]; then
+    warn "Supreme: в $SUPREME_BACKUP_DIR има $plain_n некриптирани стари снимки pre-deploy-*.dump (отпреди криптирането) — DPA §5.1 иска криптирани и до 30 дни. Изтрий ги ръчно след проверка:"
+    warn "  rm -f $SUPREME_BACKUP_DIR/pre-deploy-*.dump"
+  fi
   return 0
 }
 
