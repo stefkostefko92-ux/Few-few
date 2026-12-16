@@ -71,7 +71,11 @@ vi.mock("../lib/prisma.js", () => ({
     // fail-safe-ът работеше, но стъпката беше НЕТЕСТВАНА и шумът криеше, че е
     // така. Мок, който липсва, не е „не се тества", а „тества се, че пада".
     memberRoleSnapshot: {
-      deleteMany: vi.fn(({ where }) => { db.snapshotCutoff = where?.capturedAt?.lt; return { count: 0 }; }),
+      // 3.17.0 (Р8.2): със `serverId` — чистенето на сървър без бот (3б); с дата — 180-те дни (2б).
+      deleteMany: vi.fn(({ where }) => {
+        if (where?.serverId) { db.deleted.push({ table: "memberRoleSnapshot", serverId: where.serverId }); return { count: 1 }; }
+        db.snapshotCutoff = where?.capturedAt?.lt; return { count: 0 };
+      }),
     },
     ticketMessage: { deleteMany: vi.fn(() => ({ count: 0 })) },
     verificationAttempt: { deleteMany: vi.fn(({ where }) => { db.verificationCutoff = where?.createdAt?.lt; return { count: 3 }; }) },
@@ -153,6 +157,13 @@ describe("retention 3б — изчистване на сървъри без бо
     expect(tables).toEqual(
       expect.arrayContaining(["ticket", "application", "form", "panel", "verificationPanel", "reactionRoleMessage", "kbArticle", "serverMember"]),
     );
+  });
+
+  it("Р8.2 (3.17.0): трие и снимките на ролите на сървъра (memberRoleSnapshot по serverId)", async () => {
+    db.servers.push({ id: "s1", botRemovedAt: old, stripeStatus: null });
+    await runRetentionJob();
+    const tables = db.deleted.filter((d) => d.serverId === "s1").map((d) => d.table);
+    expect(tables).toContain("memberRoleSnapshot");
   });
 
   it("оставя следа SERVER_DATA_PURGED (дедуп + доказателство)", async () => {
