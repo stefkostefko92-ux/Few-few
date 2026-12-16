@@ -503,7 +503,7 @@ export default {
   "app.review.discussionDecisionApproved": "✅ La solicitud fue aprobada. El equipo cerrará este canal cuando termine la conversación.",
   "app.review.discussionDecisionDenied": "❌ La solicitud fue rechazada. El equipo cerrará este canal cuando termine la conversación.",
   "app.history.title": "🕘 Historial de solicitudes",
-  "app.history.summary": "{{total}} solicitud(es) en este servidor · ✅ {{approved}} aprobadas · ❌ {{denied}} rechazadas · ⏳ {{pending}} pendientes",
+  "app.history.summary": "{{total}} solicitud(es) en este formulario · ✅ {{approved}} aprobadas · ❌ {{denied}} rechazadas · ⏳ {{pending}} pendientes",
   "app.history.thisOne": "esta",
   "app.history.more": "+{{count}} anteriores — consulta el panel.",
   "app.reminder.text": "⏰ La solicitud de {{user}} para **{{form}}** lleva {{hours}} h esperando una decisión (recordatorio {{n}}/{{max}}).",

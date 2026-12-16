@@ -514,7 +514,7 @@ export default {
   "app.review.discussionDecisionApproved": "✅ The application was approved. A staff member will close this channel when the conversation is over.",
   "app.review.discussionDecisionDenied": "❌ The application was denied. A staff member will close this channel when the conversation is over.",
   "app.history.title": "🕘 Application history",
-  "app.history.summary": "{{total}} submission(s) in this server · ✅ {{approved}} approved · ❌ {{denied}} denied · ⏳ {{pending}} pending",
+  "app.history.summary": "{{total}} submission(s) for this form · ✅ {{approved}} approved · ❌ {{denied}} denied · ⏳ {{pending}} pending",
   "app.history.thisOne": "this one",
   "app.history.more": "+{{count}} older submission(s) — see the dashboard.",
   "app.reminder.text": "⏰ The application from {{user}} for **{{form}}** has been waiting for a decision for {{hours}} h (reminder {{n}}/{{max}}).",

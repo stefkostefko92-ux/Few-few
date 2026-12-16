@@ -501,7 +501,7 @@ export default {
   "app.review.discussionDecisionApproved": "✅ Кандидатурата е одобрена. Екипът ще затвори канала, когато разговорът приключи.",
   "app.review.discussionDecisionDenied": "❌ Кандидатурата е отказана. Екипът ще затвори канала, когато разговорът приключи.",
   "app.history.title": "🕘 История на кандидатурите",
-  "app.history.summary": "{{total}} кандидатури в този сървър · ✅ {{approved}} одобрени · ❌ {{denied}} отказани · ⏳ {{pending}} чакат",
+  "app.history.summary": "{{total}} кандидатури в тази форма · ✅ {{approved}} одобрени · ❌ {{denied}} отказани · ⏳ {{pending}} чакат",
   "app.history.thisOne": "тази",
   "app.history.more": "+{{count}} по-стари — вижте таблото.",
   "app.reminder.text": "⏰ Кандидатурата на {{user}} за **{{form}}** чака решение от {{hours}} ч (напомняне {{n}}/{{max}}).",

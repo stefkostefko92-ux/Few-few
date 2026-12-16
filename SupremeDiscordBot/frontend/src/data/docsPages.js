@@ -568,7 +568,7 @@ export const DOCS_PAGES = [
     keywords: ["discord application bot", "discord staff application", "discord form bot guide", "application review discord", "discord application cooldown", "carbon stealth"],
     answer:
       "How to collect applications in Discord: build the form, post its button, send each submission to a review channel, decide with Approve or Deny, talk to the applicant first if you need to, and limit repeat submissions.",
-    updated: "2026-12-15",
+    updated: "2026-12-16",
     requires: ["The bot is in your server", "A channel where your team reviews applications"],
     sections: [
       {
@@ -619,7 +619,7 @@ export const DOCS_PAGES = [
         body: ["Each submission appears in the review channel and on the page Support → Applications. In Discord it shows the answers and Submission stats: user ID, username, when the applicant joined the server, when their account was created, how long they took and when they submitted."],
         list: [
           "Approve or Deny: opens a box for the reason. The applicant receives the reason in a direct message.",
-          "History: shows only you this person's earlier applications in this server, with the decisions and notes.",
+          "History: shows only you this person's earlier applications to the same form, with the decisions and notes.",
           "View on dashboard: opens Support → Applications.",
           "The decision goes into the same message: it turns green (approved) or red (denied) and shows who decided, when and the reason. No second message is posted. The decision buttons are switched off; History and the dashboard link keep working.",
           "Each submission gets its own thread under the message, named after the applicant and the form, for the team to talk it over. The thread archives itself after a week without messages; nobody has to close it. The bot needs Create Public Threads in the review channel. Without it the application is posted without a thread.",
