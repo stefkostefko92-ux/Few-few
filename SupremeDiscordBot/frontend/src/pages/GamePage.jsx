@@ -184,10 +184,14 @@ function OverviewTab({ data }) {
           <h2 className="text-lg font-semibold text-cs-text mb-3">{t("game.stats.top")}</h2>
           <ol className="space-y-1 text-sm">
             {st.top.map((r, i) => (
-              <li key={r.userId} className="flex items-center gap-3">
-                <span className="tabular-nums text-cs-dim w-6">{i + 1}.</span>
-                <MemberName id={r.userId} names={topNames} className="text-cs-text" />
-                <span className="text-cs-muted">{t("game.lb.level")} {r.level} · {r.xp} XP · ✨ {r.sparks} · 🔥 {r.streak}</span>
+              <li key={r.userId} className="flex items-baseline gap-x-3">
+                <span className="tabular-nums text-cs-dim w-6 flex-none">{i + 1}.</span>
+                {/* Името и показателите се пренасят като цяло, не дума по дума (на таблет името
+                    падаше по дума на ред — одит на устройствата, 16.12.2026). */}
+                <span className="flex flex-wrap items-baseline gap-x-3 min-w-0">
+                  <MemberName id={r.userId} names={topNames} className="text-cs-text font-medium" />
+                  <span className="text-cs-muted">{t("game.lb.level")} {r.level} · {r.xp} XP · ✨ {r.sparks} · 🔥 {r.streak}</span>
+                </span>
               </li>
             ))}
           </ol>
@@ -321,7 +325,7 @@ function ShopTab({ data }) {
                   <span className="cs-badge">{i.type === "ROLE" ? t("game.shop.typeRole") : t("game.shop.typeCustom")}</span>
                   {!i.enabled && <span className="cs-badge">{t("game.shop.disabled")}</span>}
                 </div>
-                <div className="text-xs text-cs-dim mt-1 break-all">
+                <div className="text-xs text-cs-dim mt-1 [overflow-wrap:anywhere]">
                   {i.description}{i.roleId ? ` · role ${i.roleId}` : ""}{i.durationDays ? ` · ${i.durationDays}d` : ""}{i.stock != null ? ` · ${t("game.shop.sold")} ${i.sold}/${i.stock}` : ` · ${t("game.shop.sold")} ${i.sold}`}
                 </div>
               </div>
@@ -404,7 +408,7 @@ function LeaderboardTab() {
         <div className="overflow-x-auto"><table className="cs-table w-full text-sm min-w-[40rem]">
           <thead><tr><th>#</th><th>{t("game.lb.user")}</th><th>{t("game.lb.level")}</th><th>XP</th><th>{t("game.lb.seasonXp")}</th><th>✨</th><th>🔥</th><th>{t("game.lb.messages")}</th><th>{t("game.lb.voice")}</th></tr></thead>
           <tbody>{rows.map((r, i) => (
-            <tr key={r.userId}><td>{i + 1}</td><td><MemberName id={r.userId} names={lbNames} /></td><td>{r.level}</td><td>{r.xp}</td><td>{r.seasonXp}</td><td>{r.sparks}</td><td>{r.streak}</td><td>{r.messages}</td><td>{r.voiceMinutes}</td></tr>
+            <tr key={r.userId}><td>{i + 1}</td><td className="min-w-[15rem]"><MemberName id={r.userId} names={lbNames} /></td><td>{r.level}</td><td>{r.xp}</td><td>{r.seasonXp}</td><td>{r.sparks}</td><td>{r.streak}</td><td>{r.messages}</td><td>{r.voiceMinutes}</td></tr>
           ))}</tbody>
         </table></div>
       )}

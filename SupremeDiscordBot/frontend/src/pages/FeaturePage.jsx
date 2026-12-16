@@ -52,7 +52,7 @@ function Related({ paths }) {
       <ul className="space-y-2 text-sm">
         {paths.map((p) => (
           <li key={p}>
-            <a href={p} className="text-cs-cyan hover:underline inline-flex items-center gap-1">
+            <a href={p} className="text-cs-cyan hover:underline inline-flex items-center gap-1 min-h-[24px]">
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /> {LABELS[p] || p}
             </a>
           </li>
@@ -76,7 +76,7 @@ export function FeaturesHubPage() {
         {FEATURE_PAGES.map((p) => (
           <li key={p.path} className="cs-card">
             <h2 className="text-lg font-semibold text-cs-text">
-              <a href={p.path} className="hover:text-cs-cyan">{p.h1}</a>
+              <a href={p.path} className="hover:text-cs-cyan inline-block">{p.h1}</a>
             </h2>
             <p className="text-sm text-cs-muted mt-2">{p.description}</p>
           </li>

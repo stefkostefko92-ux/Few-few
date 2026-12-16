@@ -263,7 +263,7 @@ export default function TicketsPage() {
       ) : (
         <>
           <div className="cs-card !p-0 overflow-x-auto">
-            <table className="cs-table w-full">
+            <table className="cs-table w-full min-w-[40rem]">
               <thead>
                 <tr>
                   <th>#</th>

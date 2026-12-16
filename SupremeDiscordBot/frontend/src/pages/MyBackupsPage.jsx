@@ -54,7 +54,7 @@ export default function MyBackupsPage() {
               </div>
               {g.botPresent && (
                 <p className="text-sm mb-3">
-                  <Link className="text-cs-cyan underline" to={`/dashboard/${g.serverId}/backups`}>{t("mine.openServer")}</Link>
+                  <Link className="text-cs-cyan underline inline-flex items-center min-h-[24px]" to={`/dashboard/${g.serverId}/backups`}>{t("mine.openServer")}</Link>
                 </p>
               )}
               <ul className="divide-y divide-cs-border">

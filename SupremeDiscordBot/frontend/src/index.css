@@ -54,6 +54,23 @@
     -moz-osx-font-smoothing: grayscale;
   }
   html { background: #020605; }
+
+  /* Цел за пръст поне 24 px (WCAG 2.5.8). Матрицата в mobile-proof (одит на
+     устройствата, 16.12.2026) намери на таблет и телефон линковете във футъра
+     с височина 20 px, заглавията на сгъваемите секции („Team & pings“) с 16 px
+     и редовете с отметка с 20 px. Правилото е общо, не само за тъч: 2.5.8 важи
+     и за мишка, а Tailwind класовете (py-4 и т.н.) пак го надвиват. */
+  summary { padding-block: 0.25rem; }
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) { min-height: 1.5rem; }
+  footer nav a,
+  footer nav button,
+  footer li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+  }
+
   html, body, #root {
     width: 100%;
     min-height: 100vh;
@@ -493,6 +510,18 @@
     text-shadow: 0 0 1px rgba(255, 255, 255, 0.5), 0 0 18px rgba(143, 230, 0, 0.6), 0 0 42px rgba(143, 230, 0, 0.28);
   }
   .cs-stat-value { @apply cs-readout text-4xl; }
+  /* Показанието се СВИВА, за да се побере, вместо да се пренася по средата на думата.
+     Плочката е контейнер (`cqi` = 1% от ширината ѝ), а компонентът казва колко знака е
+     стойността (`--fit-len`): шрифтът е толкова, колкото влиза — най-много text-4xl, най-малко
+     15px. Дотук „connected“/„configured“ ставаха „connect|ed“ в четирите колони на таблет и на
+     лаптоп (одит на устройствата, 16.12.2026). Плочките стоят само в решетки — затова
+     inline-size ограничението не ги свива до нула. */
+  .cs-stat { container-type: inline-size; }
+  .cs-stat-value {
+    font-size: clamp(0.9375rem, calc(100cqi / (var(--fit-len, 4) * 0.74)), 2.25rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
   .cs-readout:is(.text-success, .text-danger, .text-warning, .text-premium, .text-cs-gold) {
     text-shadow: 0 0 16px color-mix(in srgb, currentColor 50%, transparent);
   }
@@ -619,6 +648,16 @@
 /* Global responsive fixes — applies to ALL pages without touching each JSX   */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
+/* 0. Фиксираната горна лента с менюто (h-14) стои над съдържанието навсякъде под lg —
+      където страничното меню е чекмедже (Layout.jsx). Отстъпът беше само до 640px, а
+      лентата се вижда до 1023px: на 641–1023px (iPad mini в портрет — 744px) тя
+      покриваше горните 56px на всяка страница. (Таблетен одит, 16.12.2026)
+      Само <main> на таблото: правните страници също носят id="main-content", но са
+      без лента — там отстъпът е празно място (ревю на Кодаджията). */
+@media (max-width: 1023px) {
+  main#main-content { padding-top: 3.5rem !important; }
+}
+
 /* 1. Page container padding — scale down on mobile */
 @media (max-width: 640px) {
   main .p-8 { padding: 1rem !important; }
@@ -652,10 +691,6 @@
 
   /* Cards full-width on mobile */
   main .cs-card { padding: 1rem !important; }
-
-  /* Hide sidebar close button until drawer open — handled by Layout */
-  /* Ensure hamburger doesn't overlap content */
-  main { padding-top: 3.5rem !important; }
 
   /* Typography — scale down headings */
   main h1 { font-size: 1.5rem !important; line-height: 2rem !important; }

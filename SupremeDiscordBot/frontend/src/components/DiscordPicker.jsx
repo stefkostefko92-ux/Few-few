@@ -256,7 +256,7 @@ export function DiscordRoleSelect({ multi = false, value, onChange, id, labelId,
               <span className="truncate">{r ? r.name : t("picker.unknownKept", { id: rid })}</span>
               <button type="button" onClick={() => toggle(rid)}
                       aria-label={t("picker.removeRole", { name: r?.name || rid })}
-                      className="p-1 text-cs-muted hover:text-danger">
+                      className="p-1.5 -my-1 text-cs-muted hover:text-danger">
                 <X className="w-3 h-3" aria-hidden="true" />
               </button>
             </span>

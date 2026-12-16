@@ -17,7 +17,7 @@ import api, {
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useToast } from "../contexts/ToastContext";
-import { SystemTab, SecurityTab, BillingTab, FleetTab, ComplianceTab, SeasonTab, LoadError } from "./AdminOpsTabs";
+import { SystemTab, SecurityTab, BillingTab, FleetTab, ComplianceTab, SeasonTab, LoadError, fitLen } from "./AdminOpsTabs";
 import { ConfirmModal, Pager } from "./adminShared";
 import { GameAdminTab, SupportTab } from "./AdminManageTabs";
 import { Activity, ShieldCheck, CreditCard, Bot, FileCheck } from "../components/icons";
@@ -165,7 +165,7 @@ function Stat({ label, value, accent }) {
   return (
     <div className="cs-stat">
       <div className="cs-stat-label">{label}</div>
-      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`}>{value}</div>
+      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`} style={fitLen(value)}>{value}</div>
     </div>
   );
 }
@@ -358,7 +358,7 @@ function RevStat({ label, value, sub, accent }) {
   return (
     <div className="cs-stat">
       <div className="cs-stat-label">{label}</div>
-      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`}>{value}</div>
+      <div className={`cs-stat-value ${accent ? "text-cs-cyan" : ""}`} style={fitLen(value)}>{value}</div>
       {sub && <div className="text-xs text-cs-dim tabular-nums mt-1">{sub}</div>}
     </div>
   );
