@@ -7,6 +7,7 @@ import { Router } from "express";
 import { sealTranscript, openTranscript } from "../lib/transcriptAtRest.js";
 import { prisma } from "../lib/prisma.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
+import { withTranscriptLock } from "../lib/transcriptLock.js";
 import { archiveTokenMatches, tokenizedArchiveUrl } from "../lib/archiveToken.js";
 import { check, recordFailure, recordSuccess } from "../lib/bruteForce.js";
 
@@ -68,29 +69,35 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
 
     // Lazy-generate transcript if missing (for tickets closed before this feature)
     if (!ticket.archiveHtml) {
-      const full = await prisma.ticket.findUnique({
-        where: { id: req.params.ticketId },
-        include: {
-          messages: { orderBy: { createdAt: "asc" } },
-          creator: true,
-          assignee: true,
-          // Виж tickets.js — транскриптът се брандира според white-label бота.
-          server: { select: { name: true, customBotName: true } },
-        },
+      // Четене и запис под общата заключалка с изтриването по искане
+      // (lib/transcriptLock.js): иначе изтриване между тях оставяше името и текста на
+      // изтрития човек в кеширания транскрипт (ревю на Кодаджията 16.12.2026).
+      const html = await withTranscriptLock(async (tx) => {
+        const full = await tx.ticket.findUnique({
+          where: { id: req.params.ticketId },
+          include: {
+            messages: { orderBy: { createdAt: "asc" } },
+            creator: true,
+            assignee: true,
+            // Виж tickets.js — транскриптът се брандира според white-label бота.
+            server: { select: { name: true, customBotName: true } },
+          },
+        });
+        if (!full) return null;
+        const out = generateHtmlTranscript(full);
+        // Кеш за следващото отваряне — само ако още е празен (затварящ се паралелно тикет
+        // не се презаписва).
+        await tx.ticket.updateMany({
+          where: { id: full.id, archiveHtml: null },
+          data: { archiveHtml: sealTranscript(out), archiveUrl: tokenizedArchiveUrl(full.id, ticket.archiveToken) },
+        });
+        return out;
       });
 
-      if (!full) {
+      if (html === null) {
         secureHtml(res);
         return res.status(404).send(notFoundPage("Ticket data incomplete."));
       }
-
-      const html = generateHtmlTranscript(full);
-
-      // Cache it for next time (fire-and-forget)
-      prisma.ticket.update({
-        where: { id: full.id },
-        data: { archiveHtml: sealTranscript(html), archiveUrl: tokenizedArchiveUrl(full.id, ticket.archiveToken) },
-      }).catch((e) => console.warn("[archive] cache update failed:", e.message));
 
       ticket = { archiveHtml: html };
     }

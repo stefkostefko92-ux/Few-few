@@ -18,6 +18,7 @@ process.env.ENCRYPTION_KEY ||= randomBytes(32).toString("hex");
 const { restoreLostPremiumTranscripts } = await import("../../lib/transcriptRestore.js");
 const { openTranscript } = await import("../../lib/transcriptAtRest.js");
 const { lockTranscripts } = await import("../../lib/transcriptLock.js");
+const { closeTicketIfOpen } = await import("../../lib/ticketClose.js");
 
 const MIG = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "prisma", "migrations");
 const v63 = readdirSync(MIG).find((d) => /_v63_/.test(d));
@@ -87,6 +88,31 @@ describe("restoreLostPremiumTranscripts", () => {
     await lockedP;
     const restore = restoreLostPremiumTranscripts();
     await Promise.all([erase, restore]);
+    const html = openTranscript((await prisma.ticket.findUnique({ where: { id: t.id } })).archiveHtml);
+    expect(html).toContain("[erased]");
+    expect(html).not.toContain("SECRET_NAME");
+  });
+
+  // Ревю на Кодаджията: същото състезание при затваряне на тикет (ticketClose.js).
+  // Без заключалката затварянето чете стария текст и го пише в транскрипта, а
+  // регенерирането на изтриването е пропуснало тикета, защото транскриптът е бил празен.
+  it("затварянето чака изтриването и пише вече анонимизирания текст", async () => {
+    await makeServer({ id: "srvC" });
+    const t = await prisma.ticket.create({ data: { serverId: "srvC", creatorId: UID, channelId: "900000000000000012", status: "OPEN" } });
+    await prisma.ticketMessage.create({ data: { ticketId: t.id, authorId: UID, authorTag: "member", content: "SECRET_NAME пише тук" } });
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let locked;
+    const lockedP = new Promise((r) => { locked = r; });
+    const erase = prisma.$transaction(async (tx) => {
+      await lockTranscripts(tx);
+      locked();
+      await tx.ticketMessage.updateMany({ where: { ticketId: t.id }, data: { content: "[erased]" } });
+      await sleep(400);
+    }, { timeout: 10_000 });
+    await lockedP;
+    const close = closeTicketIfOpen(t.id, { source: "manual" });
+    const [, out] = await Promise.all([erase, close]);
+    expect(out.ok).toBe(true);
     const html = openTranscript((await prisma.ticket.findUnique({ where: { id: t.id } })).archiveHtml);
     expect(html).toContain("[erased]");
     expect(html).not.toContain("SECRET_NAME");

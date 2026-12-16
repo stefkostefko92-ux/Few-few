@@ -28,7 +28,7 @@ import { prisma } from "./prisma.js";
 import { writeAudit } from "./auditLog.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript } from "./transcriptAtRest.js";
-import { lockTranscripts } from "./transcriptLock.js";
+import { lockTranscripts, withTranscriptLock, TX_TIMEOUT_MS } from "./transcriptLock.js";
 import { notifyBot } from "../services/botNotifier.js";
 
 export const STAFF_ROLES = ["MAIN_OWNER", "SUPER_USER", "SUPPORT_STAFF"];
@@ -76,15 +76,24 @@ async function regenerateTranscriptsFor(uid) {
     const created = await prisma.ticket.findMany({ where: { creatorId: uid, archiveHtml: { not: null } }, select: { id: true } });
     const ids = [...new Set([...authored.map((m) => m.ticketId), ...created.map((t) => t.id)])];
     for (const id of ids) {
-      const full = await prisma.ticket.findUnique({
-        where: { id },
-        include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
-      });
-      if (!full || !full.archiveHtml) continue;
-      if (String(full.archiveHtml).startsWith("<!-- anonymized")) continue; // вече изчистен от ретенцията
-      const html = generateHtmlTranscript(full);
-      await prisma.ticket.update({ where: { id }, data: { archiveHtml: sealTranscript(html) } });
-      done++;
+      // Под общата заключалка (lib/transcriptLock.js), тикет по тикет: път, който е прочел
+      // стария текст, не може да го запише върху регенерирания. Провал на един тикет не
+      // спира останалите.
+      try {
+        done += await withTranscriptLock(async (tx) => {
+          const full = await tx.ticket.findUnique({
+            where: { id },
+            include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
+          });
+          if (!full || !full.archiveHtml) return 0;
+          if (String(full.archiveHtml).startsWith("<!-- anonymized")) return 0; // вече изчистен от ретенцията
+          const html = generateHtmlTranscript(full);
+          await tx.ticket.update({ where: { id }, data: { archiveHtml: sealTranscript(html) } });
+          return 1;
+        });
+      } catch (err) {
+        console.error(`[dsr] транскриптът на тикет ${id} не е регенериран: ${err?.code || err?.name || "error"}`);
+      }
     }
   } catch { /* броим каквото е минало; одитът носи числото */ }
   return done;
@@ -215,7 +224,7 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
         data: { answers: { [ERASED]: true }, reviewNote: null },
       }));
     }
-  });
+  }, { timeout: TX_TIMEOUT_MS });
   } catch (err) {
     // Нищо не е изтрито (транзакцията е върната). Одитът го казва честно, с името
     // на стъпката — без текста на грешката от базата, който може да носи данни.

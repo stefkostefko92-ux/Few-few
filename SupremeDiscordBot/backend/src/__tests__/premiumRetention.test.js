@@ -87,7 +87,8 @@ describe("restoreLostPremiumTranscripts", () => {
     findMany.mockResolvedValue([{ id: "t1" }]);
     findUnique.mockResolvedValue({ id: "t1", messages: [{ id: "m1" }], creator: null, assignee: null, server: { name: "S" } });
     await restoreLostPremiumTranscripts();
-    expect(order).toEqual(["lock", "read"]);
+    // Две заявки на заключалката: границата на чакането (lock_timeout) и самото заключване.
+    expect(order).toEqual(["lock", "lock", "read"]);
   });
 
   it("тикет без съобщения (изтрити междувременно) не получава празен транскрипт", async () => {
@@ -112,14 +113,21 @@ describe("restoreLostPremiumTranscripts", () => {
 
   // Ревю на Разбивача (F5): неуспешният тикет остава NULL и по реда на затваряне се връщаше
   // начело всяка нощ — 200 такива спираха всичко останало.
-  it("неуспешен тикет не се опитва пак в същия процес — опашката не се запушва", async () => {
+  // Ревю на Кодаджията: еднократна грешка (изтекло чакане зад дълго изтриване) не вади
+  // тикета — пропуска се едва след 3 провала в същия процес.
+  it("еднократен провал се опитва пак; след 3 провала тикетът се пропуска — опашката не се запушва", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     findMany.mockResolvedValue([{ id: "stuck" }]);
-    findUnique.mockRejectedValueOnce(new Error("boom"));
+    findUnique.mockRejectedValue(new Error("boom"));
+    await restoreLostPremiumTranscripts();
+    expect(findMany.mock.calls[0][0].where.id).toBeUndefined();
+    await restoreLostPremiumTranscripts();
     await restoreLostPremiumTranscripts();
     findMany.mockResolvedValue([]);
     await restoreLostPremiumTranscripts();
-    expect(findMany.mock.calls[1][0].where.id).toEqual({ notIn: expect.arrayContaining(["stuck"]) });
+    expect(findMany.mock.calls[1][0].where.id?.notIn ?? []).not.toContain("stuck");
+    expect(findMany.mock.calls[3][0].where.id).toEqual({ notIn: expect.arrayContaining(["stuck"]) });
+    findUnique.mockReset();
     log.mockRestore();
   });
 });

@@ -16,19 +16,23 @@ import { prisma } from "./prisma.js";
 import { effectivePremiumWhere } from "./premium.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript } from "./transcriptAtRest.js";
-import { lockTranscripts } from "./transcriptLock.js";
+import { withTranscriptLock } from "./transcriptLock.js";
 
 const BATCH = 200;
 // Неуспешните тикети в този процес (ревю на Разбивача, F5): без това неуспешният остава NULL
 // и по реда на затваряне се връща начело всяка нощ — 200 такива спираха всичко останало.
-// Пази се в паметта: след рестарт се опитват пак веднъж.
-const failedIds = new Set();
-const MAX_FAILED = 1000;
+// Пропуска се едва след MAX_TRIES провала (ревю на Кодаджията): еднократна грешка — напр.
+// изтекло чакане на заключалката зад дълго изтриване — не го вади. Пази се в паметта:
+// след рестарт се опитват пак.
+const failures = new Map();
+const MAX_TRIES = 3;
+const MAX_TRACKED = 1000;
+const skipped = () => [...failures].filter(([, n]) => n >= MAX_TRIES).map(([id]) => id);
 
 export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
   const tickets = await prisma.ticket.findMany({
     where: {
-      ...(failedIds.size ? { id: { notIn: [...failedIds] } } : {}),
+      ...(skipped().length ? { id: { notIn: skipped() } } : {}),
       status: { in: ["CLOSED", "ARCHIVED"] },
       archiveHtml: null,
       messages: { some: {} },
@@ -47,8 +51,7 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
       // F3, lib/transcriptLock.js). Иначе изтриване, записано между тях, оставаше в стария
       // прочит и името и текстът на изтрития човек се връщаха в транскрипта. Транзакцията
       // остава ReadCommitted — четенето е СЛЕД чакането и вижда вече изтритото.
-      restored += await prisma.$transaction(async (tx) => {
-        await lockTranscripts(tx);
+      restored += await withTranscriptLock(async (tx) => {
         const full = await tx.ticket.findUnique({
           where: { id },
           include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
@@ -63,7 +66,7 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
       });
     } catch (err) {
       failed += 1;
-      if (failedIds.size < MAX_FAILED) failedIds.add(id);
+      if (failures.has(id) || failures.size < MAX_TRACKED) failures.set(id, (failures.get(id) || 0) + 1);
       // Без текста на грешката — може да носи съдържание от базата.
       console.error(`[transcript-restore] тикет ${id}: ${err?.code || err?.name || "error"}`);
     }
