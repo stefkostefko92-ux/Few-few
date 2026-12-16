@@ -15036,7 +15036,7 @@
           "Anthropic Engineering — Effective context engineering + Writing tools for agents",
           "Claude Agent SDK docs — agent loop, subagents (gather→act→verify→repeat)"
         ],
-        "lessons": 449
+        "lessons": 450
       },
       "evolution": [
         {
@@ -15242,9 +15242,20 @@
           "date": "2026-12-15",
           "event": "v43.5 — учене",
           "detail": "Научи: tools/hooks/liveness.test.mjs изисква ключ в PAYLOADS за всяка кука, регистрирана в .cl…"
+        },
+        {
+          "version": "43.6.0",
+          "date": "2026-12-16",
+          "event": "v43.6 — учене",
+          "detail": "Научи: toMatcher в tools/agents/evals/eval-lib.mjs прави всички маркери на spec без значение н…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „toMatcher в tools/agents/evals/eval-lib.mjs прави всички маркери на spec без значение н…\""
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
