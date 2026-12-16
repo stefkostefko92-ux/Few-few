@@ -1645,16 +1645,17 @@ router.get("/application/:appId/reviewers", async (req, res, next) => {
 });
 
 // ─── GET /api/bot/application/:appId/history?serverId= (3.13.0, А6–А7) ──────────
-// Бутонът „History“: предишните кандидатури на СЪЩИЯ човек в СЪЩИЯ сървър. Кандидатурата
-// се търси по id И сървър (чужда → 404). Ботът пуска бутона само на ревюъри.
+// Бутонът „History“: предишните кандидатури на СЪЩИЯ човек в СЪЩАТА форма и сървър. 3.14.1 —
+// собственикът: „…да показва само в текущата форма.“ Кандидатурата се търси по id И сървър
+// (чужда → 404). Ботът пуска бутона само на ревюъри.
 const HISTORY_LIMIT = 10;
 router.get("/application/:appId/history", async (req, res, next) => {
   const serverId = req.query.serverId;
   if (typeof serverId !== "string" || !/^\d{17,20}$/.test(serverId)) return res.status(400).json({ error: "serverId required" });
   try {
-    const row = await prisma.application.findFirst({ where: { id: req.params.appId, serverId }, select: { userId: true } });
+    const row = await prisma.application.findFirst({ where: { id: req.params.appId, serverId }, select: { userId: true, formId: true } });
     if (!row) return res.status(404).json({ error: "Application not found" });
-    const where = { serverId, userId: row.userId };
+    const where = { serverId, userId: row.userId, formId: row.formId };
     const [items, grouped] = await Promise.all([
       prisma.application.findMany({
         where,

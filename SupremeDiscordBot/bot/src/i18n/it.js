@@ -501,7 +501,7 @@ export default {
   "app.review.discussionDecisionApproved": "✅ La candidatura è stata approvata. Lo staff chiuderà questo canale al termine della conversazione.",
   "app.review.discussionDecisionDenied": "❌ La candidatura è stata rifiutata. Lo staff chiuderà questo canale al termine della conversazione.",
   "app.history.title": "🕘 Cronologia candidature",
-  "app.history.summary": "{{total}} candidatura/e in questo server · ✅ {{approved}} approvate · ❌ {{denied}} rifiutate · ⏳ {{pending}} in attesa",
+  "app.history.summary": "{{total}} candidatura/e per questo modulo · ✅ {{approved}} approvate · ❌ {{denied}} rifiutate · ⏳ {{pending}} in attesa",
   "app.history.thisOne": "questa",
   "app.history.more": "+{{count}} precedenti — vedi la dashboard.",
   "app.reminder.text": "⏰ La candidatura di {{user}} per **{{form}}** attende una decisione da {{hours}} h (promemoria {{n}}/{{max}}).",
