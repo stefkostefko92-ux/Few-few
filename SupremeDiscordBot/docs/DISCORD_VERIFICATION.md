@@ -161,7 +161,9 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 > transcript are deleted; only the ticket number, the opener's id, the status and
 > the rating remain. If a paid plan ends, a longer period falls back to 30 days
 > once the 30-day export window has passed. Administrators can also delete any
-> closed ticket from the dashboard at any time. When the bot is removed from a
+> closed ticket from the dashboard at any time; the bot then also deletes the
+> ticket's channel or thread in Discord (if it cannot, the ticket is still deleted
+> and the dashboard asks the administrator to delete the channel by hand). When the bot is removed from a
 > server, the server's personal data is purged 30 days later. The library keeps
 > recent messages in the bot's memory (its default: up to 200 per channel) for
 > every channel the app can see, whether or not the activity log is on. This cache
@@ -181,7 +183,7 @@ subscription is sold“ е вярно само при `BILLING_PROVIDER=discord`
 Код: `backend/src/lib/transcriptAtRest.js`, `backend/src/lib/archiveCleanup.js` (срокът на сървъра →
 съобщенията се трият, HTML-ът става маркер), `backend/src/routes/servers.js` (`RETENTION_FREE`,
 `RETENTION_PAID`), `backend/src/lib/premium.js` (при сваляне `null` или над 30 → 30),
-`backend/src/routes/tickets.js` (`DELETE /:serverId/:ticketId`, само затворен, одит `TICKET_DELETED`),
+`backend/src/routes/tickets.js` (`DELETE /:serverId/:ticketId`, само затворен, одит `TICKET_DELETED`; от 3.17.0 каналът/нишката на тикета се трие през бота, а при неуспех редът пак се трие и таблото иска ръчно триене на канала),
 `backend/src/jobs/dataRetention.js` (Free 30 дни; чистене на сървъра), кешът — подразбирането на
 discord.js (`Options.DefaultMakeCacheSettings`: `MessageManager: 200`; `bot/src/index.js` не го
 сменя), `backend/src/lib/dsr.js` (`identity` и `full`; заявките не са ограничени по сървър),
@@ -297,9 +299,10 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > tier (30 by default), and also 90, 180 or 365 days or no limit on Premium. If a
 > paid plan ends, a longer period falls back to 30 days once the 30-day export
 > window has passed. Administrators can delete any closed ticket from the
-> dashboard. When the bot is removed from a server, the server's personal data
-> (tickets and their messages, forms, settings, sticky-role snapshots, game data)
-> is purged 30 days later, unless the server still holds an active paid
+> dashboard, together with its channel or thread in Discord. When the bot is
+> removed from a server, the server's personal data (tickets and their messages,
+> forms, panels, the round-robin staff list of up to 25 Discord IDs, sticky-role
+> snapshots, game data) is purged 30 days later, unless the server still holds an active paid
 > subscription or is within its export window; billing and audit records are kept
 > as the law requires. Sticky-role snapshots: 180 days. Verification attempts: 90
 > days. Sessions: 7 days. Error monitoring: 30 days. Deletion on request:
@@ -371,9 +374,9 @@ Short screen recordings per feature are even better (§8).
 |---|---|
 | View Channels, Send Messages, Embed Links, Read Message History | тикети, панели, приветствия, транскрипти |
 | Attach Files | правото се дава на отворилия тикета, на екипа и на кандидата в техните канали, за да прикачват файлове (`interactionCreate.js`, `index.js`); ботът сам не качва файлове, но може да даде само право, което има |
-| Manage Channels | създаване/затваряне на тикет канали |
+| Manage Channels | създаване/затваряне на тикет канали; триене на канала или нишката на затворен тикет, когато администраторът го изтрие от таблото (3.17.0; при неуспех тикетът пак се трие от базата, а таблото иска ръчно триене на канала); създаване на частния канал `discuss-…` за кандидатура |
 | Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки |
-| Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) правото се дава на екипа в тикет каналите и на проверяващия в нишката на кандидатурата (`interactionCreate.js`, `ticketLifecycle.js`, `index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
+| Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) махане на емоджи за ВСИЧКИ членове, когато администраторът е изтрил двойката му от съобщението за роли в таблото — синхронизацията по `/internal/reaction-role-update` вика `MessageReaction.remove()` (Delete All Reactions for Emoji, изисква Manage Messages; `index.js`); (4) правото се дава на екипа в тикет каналите (`interactionCreate.js`, `ticketLifecycle.js`) и, в отделния частен текстов канал `discuss-…` за кандидатурата (не в нишка — на нишки не се дават права по канал), на проверяващия и на ролите-мениджъри от `managerRoleIds` (`index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles |
 | View Audit Log | актьорът в Server Activity Logging |
 | Create Public Threads | нишка под всяко съобщение за преглед на кандидатура (3.14.0, `CREATE_PUBLIC_THREADS`, 1<<35). Препоръчително: без него кандидатурата се публикува, само нишка няма — ботът дори не опитва. |
