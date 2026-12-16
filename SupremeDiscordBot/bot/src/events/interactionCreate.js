@@ -201,6 +201,14 @@ export default {
         return;
       }
 
+      // ── „Send me the rules“ под приветствието (Р4, 3.17.0) ─────────────────
+      // ЛС само към натисналия — никога непоискано при влизане.
+      if (interaction.isButton() && interaction.customId.startsWith("welcome_rules:")) {
+        const { handleWelcomeRules } = await import("../utils/welcomeRules.js");
+        await handleWelcomeRules(interaction);
+        return;
+      }
+
       // ── Poll vote (v1.8) ───────────────────────────────────────────────────
       if (interaction.isButton() && interaction.customId.startsWith("poll:")) {
         const [, pollId, optionIdx] = interaction.customId.split(":");

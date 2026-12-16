@@ -37,9 +37,9 @@ let cachedEvents = null;
 const SHARED_INTENTS = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
-  // Привилегирован intent (1<<15): същите три употреби като главния бот —
-  // транскрипт в тикет каналите, категория „messages“ в лога, counting канал
-  // (виж bot/src/index.js и docs/DISCORD_VERIFICATION.md §3.1). Без него content
+  // Привилегирован intent (1<<15): същите две употреби като главния бот —
+  // транскрипт в тикет каналите и категория „messages“ в лога; броенето не е
+  // употреба от 3.17.0 (виж bot/src/index.js и docs/DISCORD_VERIFICATION.md §3.1). Без него content
   // идва празен. Включва се в Dev Portal на всеки white-label бот; review при 10 000+.
   GatewayIntentBits.MessageContent,
   // Привилегирован intent (1<<1): GuildMember събитията (приветствие, autorole,

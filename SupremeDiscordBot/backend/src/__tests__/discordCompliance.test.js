@@ -155,15 +155,19 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
     // Транскриптът: и новото съобщение, и редакцията минават през „тикет ли е каналът“ ПРЕДИ
     // текстът да напусне бота (3.15.2 — редакциите от всеки канал отиваха към бекенда).
     expect(read("bot/src/events/messageCreate.js")).toContain("resolveTicketId(");
+    // 3.17.0 (Р6): трите състояния „тикет / не / не знам“ — същото определение.
     const upd = read("bot/src/events/messageUpdate.js");
-    expect(upd.indexOf("resolveTicketId(")).toBeGreaterThan(-1);
-    expect(upd.indexOf("resolveTicketId(")).toBeLessThan(upd.indexOf("markTicketMessage("));
+    expect(upd.indexOf("ticketChannelState(")).toBeGreaterThan(-1);
+    expect(upd.indexOf("ticketChannelState(")).toBeLessThan(upd.indexOf("markTicketMessage("));
     expect(read("bot/src/utils/ticketChannel.js")).toContain("ticketChannelCache");
-    // v50 Server Season: Counting чете съдържание САМО в обявения канал — проверката
-    // на канала стои ПРЕДИ message.content; XP брои събития, не текст.
+    // Counting (3.17.0, Р1): съдържанието се чете САМО в обявения канал И само когато
+    // съобщението споменава бота — двете проверки стоят ПРЕДИ message.content; XP брои
+    // събития, не текст. Иначе /count.
     const minigames = read("bot/src/utils/minigames.js");
-    expect(minigames).toContain("parseCount(message.content)");
-    expect(minigames.indexOf("countingChannelId !== message.channelId")).toBeLessThan(minigames.indexOf("parseCount(message.content)"));
+    const readAt = minigames.indexOf("parseMentionCount(message.content");
+    expect(readAt).toBeGreaterThan(-1);
+    expect(minigames.indexOf("countingChannelId !== message.channelId")).toBeLessThan(readAt);
+    expect(minigames.indexOf("!mentionsMe(message)")).toBeLessThan(readAt);
     expect(read("docs/DISCORD_VERIFICATION.md")).toContain("bot/src/utils/minigames.js");
     expect(read("bot/src/utils/game.js")).not.toMatch(/message\.content/);
     for (const f of ["bot/src/events/messageUpdate.js", "bot/src/events/messageDelete.js", "bot/src/events/messageDeleteBulk.js"]) {
@@ -228,12 +232,12 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
     expect(read("bot/src/utils/giveawayMembers.js")).not.toMatch(/user:\s*ids|members\.fetch\(\s*\{/);
 
     // Бекендът също говори с Discord с токена на бота (Дискорджията, 16.12.2026): REST „List Guild
-    // Members“ (GET /guilds/{id}/members) иска GUILD_MEMBERS. Позволено е само в roundRobin.js —
-    // разпределянето по ред (Premium, включва се от администратор) — и е декларирано.
+    // Members“ (GET /guilds/{id}/members) иска GUILD_MEMBERS. От 3.17.0 (Р5) НЯМА такова място:
+    // разпределянето по ред проверява изброените хора по един (Get Guild Member).
     const backendFiles = walk("backend/src").filter((f) => f.endsWith(".js"));
     const lists = backendFiles.filter((f) => /guilds\/\$\{[^}]+\}\/members(\?|`|\/search)/.test(code(read(f))));
-    expect(lists).toEqual(["backend/src/services/roundRobin.js"]);
-    expect(read("backend/src/services/roundRobin.js")).toContain("roundRobinEnabled");
+    expect(lists).toEqual([]);
+    expect(read("backend/src/services/roundRobin.js")).toMatch(/guilds\/\$\{guildId\}\/members\/\$\{userId\}/);
 
     // Документът го казва честно: без „никога“ и с двете места.
     const doc = read("docs/DISCORD_VERIFICATION.md");

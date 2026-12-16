@@ -115,6 +115,15 @@ export const CMD_DESC_L10N = {
     nl: "🔐 Je gegevens: wat we bewaren en hoe je ze verwijdert",
     pl: "🔐 Twoje dane: co przechowujemy i jak je usunąć",
   },
+  count: {
+    bg: "Добави следващото число в канала за броене",
+    de: "Füge die nächste Zahl im Zählkanal hinzu",
+    "es-ES": "Añade el siguiente número en el canal de conteo",
+    fr: "Ajoute le nombre suivant dans le salon de comptage",
+    it: "Aggiungi il numero successivo nel canale del conteggio",
+    nl: "Voeg het volgende getal toe in het telkanaal",
+    pl: "Dodaj kolejną liczbę na kanale do liczenia",
+  },
   daily: {
     bg: "Вземи дневните си искри (Server Season)",
     de: "Hol dir deine täglichen Funken (Server Season)",

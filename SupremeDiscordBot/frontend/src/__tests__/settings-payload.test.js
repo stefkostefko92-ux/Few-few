@@ -11,12 +11,15 @@
 // Дневник, Настройки). Едно PUT /servers/:id приема частично тяло,
 // затова тестът вече е поведенчески: какво точно отива към сървъра от всяка част.
 // 3.16.0: AI отговорите са махнати — полетата им не се пращат от никоя част.
+// 3.17.0: разпределянето е по изричен списък с хора (ролята не се праща), а
+// срокът на транскриптите е нова част; платен срок не се праща на Free.
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { SECTIONS, buildForm, buildPayload } from "../components/settings/fields";
 
 const ALL = Object.keys(SECTIONS);
 const WHITE_LABEL = ["customBotName", "customBotAvatar", "customBotToken"];
-const PREMIUM = ["roundRobinEnabled", "roundRobinRoleId"];
+const PREMIUM = ["roundRobinEnabled", "roundRobinStaffIds"];
 
 const server = (over = {}) => ({
   id: "100000000000000001",
@@ -32,6 +35,8 @@ const server = (over = {}) => ({
   aiRepliesPrompt: "Питай за номер на поръчка.",
   roundRobinEnabled: true,
   roundRobinRoleId: "300000000000000001",
+  roundRobinStaffIds: ["400000000000000001", "400000000000000002"],
+  archiveRetentionDays: 30,
   welcomerEnabled: true,
   welcomerChannelId: "200000000000000002",
   welcomerMessage: "Здравей, {user}!",
@@ -100,25 +105,93 @@ describe("всяка страница праща само своите поле�
     expect(payload.autoroleBotIds).toEqual([]);
   });
 
-  it("„Настройки“ пращат само общите полета, езика, разпределянето и бота", () => {
-    const keys = ["general", "language", "roundRobin", "whiteLabel"];
+  it("„Настройки“ пращат само общите полета, езика, разпределянето, срока и бота", () => {
+    const keys = ["general", "language", "roundRobin", "retention", "whiteLabel"];
     const payload = buildPayload(buildForm(s, keys), s, keys);
     expect(Object.keys(payload).sort()).toEqual([
-      "archiveChannelId", "customBotAvatar", "customBotName", "language", "logChannelId",
-      "roundRobinEnabled", "roundRobinRoleId",
+      "archiveChannelId", "archiveRetentionDays", "customBotAvatar", "customBotName", "language", "logChannelId",
+      "roundRobinEnabled", "roundRobinStaffIds",
     ]);
+    expect(payload.roundRobinStaffIds).toEqual(["400000000000000001", "400000000000000002"]);
     expect(payload.archiveChannelId, "празен избор е null, не празен низ").toBeNull();
   });
 
   it("частите заедно покриват всичко, което пращаше старата обща форма", () => {
     const payload = buildPayload(buildForm(s, ALL), s, ALL);
     expect(Object.keys(payload).sort()).toEqual([
-      "archiveChannelId", "autoroleBotIds", "autoroleIds",
+      "archiveChannelId", "archiveRetentionDays", "autoroleBotIds", "autoroleIds",
       "customBotAvatar", "customBotName", "eventLogCategories", "eventLogChannelId", "eventLogChannels",
-      "eventLogEnabled", "language", "logChannelId", "roundRobinEnabled", "roundRobinRoleId",
+      "eventLogEnabled", "language", "logChannelId", "roundRobinEnabled", "roundRobinStaffIds",
       "stickyRolesEnabled", "welcomerChannelId", "welcomerDmEnabled", "welcomerDmMessage",
       "welcomerEmbedColor", "welcomerEnabled", "welcomerMessage",
     ]);
+  });
+});
+
+describe("разпределяне по списък с хора (3.17.0, Р3.2)", () => {
+  it("старата роля не се праща — бекендът ползва само списъка", () => {
+    const s = server({ isPremium: true });
+    const payload = buildPayload(buildForm(s, ["roundRobin"]), s, ["roundRobin"]);
+    expect(payload).toEqual({ roundRobinEnabled: true, roundRobinStaffIds: ["400000000000000001", "400000000000000002"] });
+  });
+
+  it("сървър само с роля и празен списък: формата знае за подканата, списъкът е празен", () => {
+    const s = server({ isPremium: true, roundRobinStaffIds: undefined });
+    const form = buildForm(s, ["roundRobin"]);
+    expect(form.roundRobinStaffIds).toEqual([]);
+    expect(form.roundRobinLegacyRole).toBe(true);
+  });
+});
+
+describe("срок на транскриптите (3.17.0, Р3.3)", () => {
+  it("null в базата е „без срок“ във формата и обратно", () => {
+    const s = server({ isPremium: true, archiveRetentionDays: null });
+    const form = buildForm(s, ["retention"]);
+    expect(form.archiveRetentionDays).toBe("forever");
+    expect(buildPayload(form, s, ["retention"])).toEqual({ archiveRetentionDays: null });
+  });
+
+  it("липсваща стойност е 30 дни (подразбирането на схемата)", () => {
+    const s = server({ archiveRetentionDays: undefined });
+    expect(buildForm(s, ["retention"]).archiveRetentionDays).toBe("30");
+  });
+
+  it("Free: 7/14/30 се пращат като число, платен срок — изобщо не (бекендът би върнал 403)", () => {
+    const s = server();
+    expect(buildPayload({ archiveRetentionDays: "14" }, s, ["retention"])).toEqual({ archiveRetentionDays: 14 });
+    for (const v of ["90", "180", "365", "forever"]) {
+      expect(buildPayload({ archiveRetentionDays: v }, s, ["retention"]), v).toEqual({});
+    }
+  });
+
+  it("Premium: 365 дни се праща като число", () => {
+    const s = server({ isPremium: true });
+    expect(buildPayload({ archiveRetentionDays: "365" }, s, ["retention"])).toEqual({ archiveRetentionDays: 365 });
+  });
+
+  // KD2 (финално ревю, Кодаджията): админ конзолата приема всеки срок 1–3650 (напр. 60).
+  // Такава стойност се пращаше при всеки запис, бекендът връщаше 400 и операторът не
+  // можеше да запише НИЩО на страницата. Нестандартен срок не се праща, докато не се смени.
+  it("KD2: нестандартен срок (60) от админ конзолата не се праща и не блокира записа", () => {
+    for (const isPremium of [true, false]) {
+      const s = server({ isPremium, archiveRetentionDays: 60 });
+      const form = buildForm(s, ["retention"]);
+      expect(form.archiveRetentionDays).toBe("60");
+      expect(buildPayload(form, s, ["retention"]), String(isPremium)).toEqual({});
+    }
+  });
+
+  it("KD2: смени ли го с позволен срок — праща се", () => {
+    const s = server({ isPremium: true, archiveRetentionDays: 60 });
+    expect(buildPayload({ archiveRetentionDays: "90" }, s, ["retention"])).toEqual({ archiveRetentionDays: 90 });
+    expect(buildPayload({ archiveRetentionDays: "forever" }, s, ["retention"])).toEqual({ archiveRetentionDays: null });
+  });
+
+  it("KD2: картата показва текущия нестандартен срок вместо да подмени избора с „7 дни“", () => {
+    const src = readFileSync(new URL("../components/settings/ServerCards.jsx", import.meta.url), "utf8");
+    const card = src.slice(src.indexOf("export function TranscriptRetentionCard"), src.indexOf("export function WhiteLabelCard"));
+    expect(card).toMatch(/isStandardRetention\(/);
+    expect(card).toMatch(/<option[^>]*value=\{form\.archiveRetentionDays\}/);
   });
 });
 

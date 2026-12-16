@@ -37,7 +37,7 @@ describe("редакция на съобщение → транскрипт са
     apiGet.mockRejectedValue(notFound());
     await messageUpdate.execute(...edit());
     await flush();
-    expect(apiGet).toHaveBeenCalledWith("/bot/ticket/by-channel/300000000000000001");
+    expect(apiGet).toHaveBeenCalledWith("/bot/ticket/by-channel/300000000000000001?includeClosed=1");
     expect(markTicketMessage).not.toHaveBeenCalled();
   });
 

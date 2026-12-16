@@ -112,7 +112,8 @@ const FIX = {
     welcomerEnabled: true, welcomerChannelId: "222222222222222222", welcomerMessage: "Здравей {user}!",
     welcomerEmbedColor: "#8fe600", welcomerDmEnabled: false, welcomerDmMessage: "",
     autoroleIds: [roles[5].id], autoroleBotIds: [], language: "en",
-    roundRobinEnabled: false,
+    // 3.17.0: списъкът с хора се рисува — дългото име трябва да се побира.
+    roundRobinEnabled: true, roundRobinStaffIds: ["333333333333333333", "444444444444444444"], archiveRetentionDays: 30,
     _count: { tickets: 42, panels: 3, forms: 2 },
   },
   "GET /api/servers": [{ id: SID, name: "T19C", icon: null, botAdded: true, isPremium: true }],

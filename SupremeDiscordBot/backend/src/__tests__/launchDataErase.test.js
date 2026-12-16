@@ -64,6 +64,21 @@ describe("А7 — изтриването на лични данни е едно 
     });
   });
 
+  // PR1 (финално ревю, Правния): Discord ID в списъка за round-robin на всеки сървър.
+  it("PR1: маха човека от списъците за round-robin, без да пипа останалите от екипа", async () => {
+    prismaMock.server.findMany.mockResolvedValue([{ id: "s1", roundRobinStaffIds: ["111111", USER.id, "222222"] }]);
+    const r = await eraseDiscordUser(USER.id, { via: "bot", requestedBy: USER.id });
+    expect(r.ok).toBe(true);
+    expect(prismaMock.server.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { roundRobinStaffIds: { has: USER.id } } }),
+    );
+    expect(prismaMock.server.update).toHaveBeenCalledWith({
+      where: { id: "s1" },
+      data: { roundRobinStaffIds: ["111111", "222222"] },
+    });
+    expect(r.counts.roundRobinStaff).toBe(1);
+  });
+
   it("А7: изтриването от таблото минава през eraseDiscordUser — покрива опити за верификация, членство и втори фактор", async () => {
     const res = await request(gdprApp()).post("/api/gdpr/delete-account").send({ confirmDiscordId: USER.id });
     expect(res.status).toBe(200);

@@ -32,7 +32,7 @@ function BaitForm({ serverId, data }) {
     // Липсващо поле (стар/непълен отговор) не бива да стига до екрана като
     // „bait.actionHint.undefined“ — подразбиращите се стойности са тези на backend-а.
     enabled: !!data.enabled, channelId: data.channelId || "", action: ACTIONS.includes(data.action) ? data.action : "softban",
-    logChannelId: data.logChannelId || "", dmUser: data.dmUser !== false,
+    logChannelId: data.logChannelId || "", dmUser: data.dmUser === true,
   }));
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
