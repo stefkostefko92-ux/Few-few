@@ -91,7 +91,6 @@ export default {
     "Role saver": ["Rollen onthouden", "Onthoudt de rollen van een lid bij vertrek en geeft ze terug als het lid binnen 180 dagen terugkomt. Rollen met gevaarlijke rechten worden nooit teruggezet, en voor gekickte of gebande leden wordt niets bewaard."],
     "Server activity log": ["Activiteitenlogboek", "Plaatst servergebeurtenissen — spraak, leden, moderatie, berichten en serverwijzigingen — in een kanaal naar keuze, desgewenst met een eigen kanaal per categorie. Supreme Bot bewaart deze gebeurtenissen niet."],
     "White-label bot (White-label plan)": ["White-label-bot (White-label-abonnement)", "Vervang de naam en het token van Supreme Bot door die van jou. Vereist het White-label-abonnement."],
-    "AI Auto-Replies (Premium)": ["Automatische AI-antwoorden (Premium)", "Automatisch eerste AI-antwoord op nieuwe tickets, gemarkeerd als AI (optioneel)."],
     "Round-robin ticket assignment (Premium)": ["Tickets op volgorde toewijzen (Premium)", "Verdeelt nieuwe tickets automatisch om de beurt over je supportteam."],
   },
   text: {
@@ -140,7 +139,6 @@ export default {
     "Welcome & roles page · Auto roles tab": "Welkom & rollen · Autorollen",
     "Welcome & roles page · Role saver tab": "Welkom & rollen · Rollen onthouden",
     "Activity log page": "Activiteitenlogboek",
-    "Knowledge base page · AI auto-replies tab": "Kennisbank · Automatische AI-antwoorden",
     "Settings page · Round-robin assignment": "Instellingen · Toewijzing op volgorde",
     "Game page · Overview (top members with their streaks)": "Spel · Overzicht (topleden met hun reeksen)",
     "Game page · Leaderboard": "Spel · Ranglijst",

@@ -106,7 +106,7 @@ async function grantEntitlement(ent, via, { activeIds = null } = {}) {
   // Only provision servers that already exist (bot must have joined first).
   const server = await prisma.server.findUnique({
     where: { id: ent.guildId },
-    select: { id: true, plan: true, planSource: true, stripeSubscriptionId: true, discordEntitlementId: true },
+    select: { id: true, plan: true, planSource: true, stripeSubscriptionId: true, discordEntitlementId: true, archiveRetentionDays: true },
   });
   if (!server) return { ignored: "unknown server" };
 
@@ -140,6 +140,14 @@ async function grantEntitlement(ent, via, { activeIds = null } = {}) {
     return { ignored: "lower plan than the active Discord entitlement" };
   }
 
+  // Нов платен период (не подновяване и не смяна между платени планове): Premium носи
+  // „Unlimited transcript retention“, както при Stripe (stripe.js) и ръчната смяна от админ.
+  // Без това купилите през Discord губеха транскриптите 30 дни след затварянето — колоната е
+  // с @default(30) (ревю на Кодаджията 16.12.2026). Само от 30, както syncServerPaidFlag:
+  // друг срок е сложен ръчно и при подновяване не се пипа (ревю на Разбивача).
+  const alreadyPaidHere = server.planSource === "discord" && !!server.plan && server.plan !== "free";
+  const retention = !alreadyPaidHere && server.archiveRetentionDays === 30 ? { archiveRetentionDays: null } : {};
+
   try {
     await prisma.server.update({
       where: { id: ent.guildId },
@@ -151,6 +159,7 @@ async function grantEntitlement(ent, via, { activeIds = null } = {}) {
         discordSkuId: ent.skuId,
         // А1: нов платен период — старият прозорец за експорт вече не важи.
         paidAccessEndedAt: null,
+        ...retention,
       },
     });
   } catch (err) {

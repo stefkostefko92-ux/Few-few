@@ -41,7 +41,7 @@ Three categories:
 - Session token compromise
 - API key leakage
 - Breach affecting 100-1000 subjects
-- Third-party sub-processor incident (Stripe, Discord, netcup, Google)
+- Third-party sub-processor incident (Stripe, Discord, netcup, Sentry)
 
 ### Tier 3 — Medium (document, assess case-by-case)
 - Temporary DB unavailability (<4 hours)

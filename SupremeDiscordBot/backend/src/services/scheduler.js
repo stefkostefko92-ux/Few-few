@@ -17,6 +17,7 @@ import { planDueMessages } from "../lib/scheduledPlan.js";
 import { eachPage } from "../lib/paginate.js";
 import { listInactivityTargets, listSlaTargets } from "../lib/ticketSettings.js";
 import { runApplicationReminders } from "../lib/applicationReminders.js";
+import { restoreLostPremiumTranscripts } from "../lib/transcriptRestore.js";
 
 // ─── Обвивка на планираните задачи ───────────────────────────────────────────
 // node-cron НЕ чака предното изпълнение: три от задачите тук вървят всяка минута
@@ -169,6 +170,17 @@ cron.schedule("0 3 * * *", job("archive-cleanup", async () => {
   } catch (err) {
     await jobFail("archive-cleanup", err);
   }
+}), TZ);
+
+// ─── Job 1б: Възстановяване на Premium транскрипти (3.16.0) ─────────────────
+// Всяка нощ в 03:30 UTC, след метлата. До 3.16.0 Premium през Discord и агенцията имаха
+// срок 30 дни и метлата триеше транскриптите им; съобщенията остават, затова
+// транскриптът се генерира наново (lib/transcriptRestore.js). По 200 на обход —
+// натрупаното се изчиства за няколко нощи, без да товари базата.
+cron.schedule("30 3 * * *", job("premium-transcript-restore", async () => {
+  const { restored, failed } = await restoreLostPremiumTranscripts();
+  if (restored || failed) console.log(`[Scheduler] Premium транскрипти: възстановени ${restored}, неуспешни ${failed}`);
+  await jobHeartbeat("premium-transcript-restore", { restored, failed });
 }), TZ);
 
 // ─── Job 2: Expired session cleanup ──────────────────────────────────────────

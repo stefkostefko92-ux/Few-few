@@ -1282,3 +1282,14 @@
 {"t":"start","ts":"2026-12-16T10:13:29.908Z","id":"ra79dbe9a","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-16T10:13:29.908Z","id":"ra79dbe9a","from":"diskordjiyata","to":"kodadjiyata","status":"блокер (документът не бива да се подава, докато §3.2 т.5 е невярна)","run":"bca7bdd1"}
 {"t":"handoff","ts":"2026-12-16T10:22:38.953Z","id":"ra79dbe9a","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"76a28adf"}
+{"t":"start","ts":"2026-12-16T11:05:12.529Z","id":"r78a7a5c6","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T11:05:12.529Z","id":"r78a7a5c6","from":"kodadjiyata","to":"kachestveniyat","status":"наред","run":"4d57b94b"}
+{"t":"start","ts":"2026-12-16T11:10:42.084Z","id":"r8f04dc00","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-16T11:10:42.084Z","id":"r8f04dc00","from":"pravniyat-razbirach","to":"kodadjiyata","status":"има бележки","run":"e5371edd"}
+{"t":"start","ts":"2026-12-16T11:14:45.877Z","id":"rc3d5b0eb","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T11:14:45.877Z","id":"rc3d5b0eb","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки (не е готов за подаване; няма необратима пречка)","run":"39d290be"}
+{"t":"handoff","ts":"2026-12-16T11:14:49.329Z","id":"rc3d5b0eb","from":"prevodach","to":"оркестратор","status":"има бележки","run":"2aa94ed9"}
+{"t":"handoff","ts":"2026-12-16T11:38:02.541Z","id":"rc3d5b0eb","from":"kodadjiyata","to":"diskordjiyata","status":"блокер","run":"047f7bc0"}
+{"t":"handoff","ts":"2026-12-16T12:01:25.613Z","id":"rc3d5b0eb","from":"razbivacha","to":"kodadjiyata","status":"има бележки","run":"850c1453"}
+{"t":"start","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"901be7e2"}

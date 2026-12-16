@@ -15,9 +15,9 @@ import {
   Collection,
   Events,
 } from "discord.js";
-import api, { getServer } from "./utils/api.js";
+import api from "./utils/api.js";
 import { BRAND, SUCCESS, DANGER, WARNING, INFO, MUTED } from "./utils/colors.js";
-import { getTranslator, SUPPORTED_LANGUAGES, t, resolveLangForGuild } from "./i18n/index.js";
+import { t, resolveLangForGuild } from "./i18n/index.js";
 import { readdirSync } from "fs";
 import { fileURLToPath, pathToFileURL } from "url";
 import { dirname, join } from "path";
@@ -65,8 +65,7 @@ export const client = new Client({
     //      (utils/minigames.js).
     // Не са употреби (Discord дава съдържанието и без intent-а): отговорите на
     // формите в ЛС (formSession.js), командата от контекстното меню на съобщение
-    // (interactionCreate.js) и собствените съобщения на бота. Първият отговор на
-    // изкуствения интелект в тикета също НЕ е: входът му е причината от `/new`.
+    // (interactionCreate.js) и собствените съобщения на бота.
     // Без intent-а content/attachments идват празни. Изисква включване в Dev
     // Portal; при 10 000+ уникални потребители — Discord review, който се
     // подновява всяка година.
@@ -1251,65 +1250,6 @@ app.post("/internal/scheduled-message-send", async (req, res) => {
     } else {
       await channel.send({ content, allowedMentions: { parse: [] } });
     }
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post("/internal/ai-reply", async (req, res) => {
-  const { serverId, channelId, content, ticketId, language, model } = req.body;
-  if (!channelId || !content) return res.status(400).json({ error: "channelId and content required" });
-
-  try {
-    // Fallback към REST fetch — кешът може да е студен след рестарт/sharding.
-    // guildChannel резолвира В РАМКИТЕ на сървъра. Глобалният резолв търси
-    // през ВСИЧКИ guild-ове на бота — потребителски channelId по този път е
-    // cross-tenant публикуване. (Одит етап 6, затворено 12.08.2026)
-    const channel = await guildChannel(serverId, channelId);
-    if (!channel) return res.status(404).json({ error: "Channel not found" });
-
-    // EU AI Act Article 50 — разкритието трябва да е на езика на сървъра.
-    // Език по приоритет: (1) `language` подаден от backend-а (без round-trip),
-    // (2) `server.language` за guild-а на канала (best-effort), (3) "en".
-    let lang = SUPPORTED_LANGUAGES.includes(language) ? language : null;
-    if (!lang) {
-      try {
-        const server = await getServer(channel.guildId || channel.guild?.id);
-        if (SUPPORTED_LANGUAGES.includes(server?.language)) lang = server.language;
-      } catch {
-        // backend недостъпен / guild не е намерен → fallback на en
-      }
-    }
-    const tr = getTranslator(lang || "en");
-    // Името на модела не се локализира (собствено име). Идва от backend-а
-    // (AI_MODEL_NAME) — fallback за стари payload-и без поле model.
-    const modelName = model || "Google Gemini Flash";
-
-    // EU AI Act Article 50 compliance — clear and prominent disclosure
-    // that user is interacting with AI-generated content
-    await channel.send({
-      embeds: [{
-        author: {
-          name: tr("ai.disclosure.author"),
-        },
-        title: tr("ai.disclosure.title"),
-        description: content,
-        color: INFO,
-        fields: [
-          {
-            name: tr("ai.disclosure.fieldName"),
-            value: tr("ai.disclosure.body", { model: modelName }),
-            inline: false,
-          },
-        ],
-        footer: {
-          text: tr("ai.disclosure.footer"),
-        },
-        timestamp: new Date().toISOString(),
-      }],
-    });
-
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

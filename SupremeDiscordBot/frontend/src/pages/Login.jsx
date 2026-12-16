@@ -47,7 +47,6 @@ const EN_FEATURES = [
   { key: "forms", title: "Forms & applications", desc: "Multi-step questionnaires with validation and branching, a review flow with reasons, and a private channel with the applicant before you decide." },
   { key: "canned", title: "Canned replies & SLA", desc: "Saved replies your team drops in with one command, plus first-response and resolution timers that flag a ticket before it goes stale." },
   { key: "knowledgeBase", title: "Knowledge base", desc: "Write answers once; the bot suggests the matching article the moment a ticket opens — and tracks whether it helped." },
-  { key: "ai", title: "AI first replies", desc: "The AI answers the first message in a ticket, clearly labelled as AI; your staff take over from there. Opt-in." },
   { key: "reactionRoles", title: "Reaction roles", desc: "Up to 20 emoji-to-role pairs per message, pick-one mode, and the bot places the reactions for you." },
   { key: "giveaways", title: "Giveaways", desc: "Prize drawings with required roles, an automatic end and rerolls — from the dashboard or a slash command." },
   { key: "polls", title: "Polls", desc: "Live polls with up to 9 options, single or multiple choice and an auto-close timer." },
@@ -84,7 +83,7 @@ export default function Login() {
     <div ref={rootRef} className="relative min-h-screen bg-transparent overflow-x-clip">
       <Seo
         title="Supreme Bot — Discord Ticket Bot, Forms & Applications | Carbon Stealth"
-        description="Discord ticket bot with application forms, verification, giveaways, leveling and AI replies — one web dashboard, EU-hosted, Premium via Discord."
+        description="Discord ticket bot with application forms, verification, giveaways and leveling — one web dashboard, EU-hosted, Premium via Discord."
         path="/"
         lang="en"
         hreflang
@@ -183,7 +182,6 @@ export default function Login() {
                     <CompareRow label="Form logic"              free="—"                    premium="Branching + regex" />
                     <CompareRow label="Verification"            free="1 panel · button, captcha, account-age gate" premium="10 panels" />
                     <CompareRow label="Ticket workflow"         free="Basic open/close"     premium="Claim · escalate · round-robin" />
-                    <CompareRow label="AI replies"              free="—"                    premium="Automatic first reply, labelled as AI" />
                     <CompareRow label="Webhooks"                free="—"                    premium="20 integrations" />
                     <CompareRow label="Transcript retention"    free="30 days"              premium="Unlimited" />
                     <CompareRow label="Server Season game"      free="5 level roles · 5 shop items · 1 companion · 1 quest" premium="100 roles · 50 items · every companion · 3 quests" />
@@ -224,7 +222,6 @@ export default function Login() {
               "Claim · escalate · round-robin",
               "Sticky + scheduled + recurring messages",
               "Advanced analytics",
-              "AI auto-replies (labelled as AI)",
               "Webhooks (HMAC) + public REST API",
               "Unlimited transcript retention",
               "Full game: every companion, 3 quests, daily trivia",
@@ -251,7 +248,7 @@ export default function Login() {
             <p data-reveal className="cs-section-sub">A registered EU company, encrypted secrets and a public status page — not promises.</p>
             <ul data-reveal className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-9">
               <TrustItem icon={Lock} title="EU data residency">
-                Hosted and stored in the EU (Germany, netcup). GDPR-native. Discord, Google and Sentry are recipients in the US under Standard Contractual Clauses.
+                Hosted and stored in the EU (Germany, netcup). GDPR-native. Discord and Sentry are recipients in the US under Standard Contractual Clauses.
               </TrustItem>
               <TrustItem icon={Zap} title="99.9% uptime target">
                 Monitored with auto-recovery — a target, not a contractual SLA. See live status at /status.

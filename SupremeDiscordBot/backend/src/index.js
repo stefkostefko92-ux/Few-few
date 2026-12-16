@@ -48,12 +48,6 @@ if (process.env.NODE_ENV === "production" && /:\d+\/?$/.test(process.env.FRONTEN
     );
   }
 }
-// Optional — AI replies work without this but require it for the platform-level key
-if (!process.env.GEMINI_API_KEY) console.warn("⚠️  GEMINI_API_KEY not set — AI auto-replies will be disabled unless servers provide their own key");
-// Discord Developer Policy §21: AI отговорите тръгват само с удостоверен платен tier без обучение.
-if (process.env.GEMINI_API_KEY && String(process.env.AI_REPLY_TRAINING_ATTESTED || "").toLowerCase() !== "true") {
-  console.error("❌ GEMINI_API_KEY е зададен, но AI_REPLY_TRAINING_ATTESTED не е true — AI отговорите са ИЗКЛЮЧЕНИ (Discord Developer Policy §21, виж docs/DISCORD_COMPLIANCE.md).");
-}
 const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
 if (missing.length) {
   console.error(`❌ Missing required environment variables: ${missing.join(", ")}`);

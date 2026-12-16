@@ -16,17 +16,19 @@ export function tokenizedArchiveUrl(ticketId, token) {
 /**
  * Return the ticket's archive token, generating and persisting one if missing.
  */
-export async function ensureArchiveToken(ticketId, existingToken = undefined) {
+// `client` — транзакция, когато редът вече е заключен от нея (lib/ticketClose.js): запис през
+// глобалния prisma би чакал същата транзакция, а тя — него.
+export async function ensureArchiveToken(ticketId, existingToken = undefined, client = prisma) {
   if (existingToken) return existingToken;
   if (existingToken === undefined) {
-    const t = await prisma.ticket.findUnique({
+    const t = await client.ticket.findUnique({
       where: { id: ticketId },
       select: { archiveToken: true },
     });
     if (t?.archiveToken) return t.archiveToken;
   }
   const token = newArchiveToken();
-  await prisma.ticket.update({ where: { id: ticketId }, data: { archiveToken: token } });
+  await client.ticket.update({ where: { id: ticketId }, data: { archiveToken: token } });
   return token;
 }
 

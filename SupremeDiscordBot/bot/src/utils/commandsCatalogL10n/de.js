@@ -91,7 +91,6 @@ export default {
     "Role saver": ["Rollen merken", "Merkt sich die Rollen eines Mitglieds beim Verlassen und gibt sie zurück, wenn es innerhalb von 180 Tagen wieder beitritt. Rollen mit gefährlichen Berechtigungen werden nie wiederhergestellt; für gekickte oder gebannte Mitglieder wird nichts gespeichert."],
     "Server activity log": ["Aktivitätsprotokoll", "Postet Server-Ereignisse – Sprache, Mitglieder, Moderation, Nachrichten und Serveränderungen – in einen Kanal Ihrer Wahl, auf Wunsch mit eigenem Kanal pro Kategorie. Supreme Bot speichert diese Ereignisse nicht."],
     "White-label bot (White-label plan)": ["White-Label-Bot (Tarif White-label)", "Ersetzt Namen und Token von Supreme Bot durch Ihre eigenen. Erfordert den Tarif White-label."],
-    "AI Auto-Replies (Premium)": ["Automatische KI-Antworten (Premium)", "Automatische erste KI-Antwort auf neue Tickets, als KI gekennzeichnet (optional)."],
     "Round-robin ticket assignment (Premium)": ["Rotierende Ticket-Zuweisung (Premium)", "Verteilt neue Tickets automatisch reihum auf Ihr Support-Team."],
   },
   text: {
@@ -140,7 +139,6 @@ export default {
     "Welcome & roles page · Auto roles tab": "Begrüßung & Rollen · Auto-Rollen",
     "Welcome & roles page · Role saver tab": "Begrüßung & Rollen · Rollen merken",
     "Activity log page": "Aktivitätsprotokoll",
-    "Knowledge base page · AI auto-replies tab": "Wissensdatenbank · Automatische KI-Antworten",
     "Settings page · Round-robin assignment": "Einstellungen · Rotierende Zuweisung",
     "Game page · Overview (top members with their streaks)": "Spiel · Übersicht (Top-Mitglieder mit ihren Serien)",
     "Game page · Leaderboard": "Spiel · Rangliste",

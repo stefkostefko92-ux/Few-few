@@ -34,10 +34,10 @@ export const SUPREME_TIERS = {
 export const TICKET_TOOL_COMPARE = {
   path: "/compare/ticket-tool-alternative",
   title: "Supreme Bot vs Ticket Tool — Discord Ticket Bot Comparison (2026)",
-  description: "A factual, sourced comparison of Supreme Bot and Ticket Tool: pricing, ticket limits, application forms, verification, AI replies, API, and EU hosting — checked August 2026.",
+  description: "A factual, sourced comparison of Supreme Bot and Ticket Tool: pricing, ticket limits, application forms, verification, API, and EU hosting — checked August 2026.",
   competitor: "Ticket Tool",
   sourceUrls: ["https://ticket-tool.app/pricing", "https://ticket-tool.app/features"],
-  answer: "Supreme Bot and Ticket Tool are both Discord ticket-management bots. The main differences: Supreme Bot bundles standalone application forms, member verification and giveaways into every tier at no extra cost, includes AI auto-replies from the Premium tier (€4.99/server/month), and is EU-hosted (netcup, Germany) with a GDPR data-processing agreement. Ticket Tool is priced per feature tier ($0 / $5 / $12 per server/month) with AI, API access and unlimited retention reserved for its $12 Pro tier, and does not state a hosting region or GDPR posture on its site.",
+  answer: "Supreme Bot and Ticket Tool are both Discord ticket-management bots. The main differences: Supreme Bot bundles standalone application forms, member verification and giveaways into every tier at no extra cost, offers a REST API from the Premium tier (€4.99/server/month), and is EU-hosted (netcup, Germany) with a GDPR data-processing agreement. Ticket Tool is priced per feature tier ($0 / $5 / $12 per server/month) with AI, API access and unlimited retention reserved for its $12 Pro tier, and does not state a hosting region or GDPR posture on its site.",
   rows: [
     ["Free tier price", "€0 / server / forever", "$0 / server / forever"],
     ["Entry paid tier", "€4.99 / server / month (Premium)", "$5 / server / month (Community)"],
@@ -49,7 +49,7 @@ export const TICKET_TOOL_COMPARE = {
     ["Standalone application forms", "Yes, all tiers — up to 50 forms / 50 questions on Premium, approve/deny workflow", "Ticket intake fields (dropdowns/priority) only — no separate application/approval module found"],
     ["Member verification", "Button or math captcha + account-age gate, all tiers", "Not listed as a feature on their site"],
     ["Giveaways", "Unlimited, all tiers (role-gated, scheduled end, re-roll)", "Not listed as a feature on their site"],
-    ["AI features", "Automatic AI first reply to a new ticket, Premium tier, opt-in, labelled as AI (EU AI Act Art. 50)", "AI ticket assist (draft replies/summaries) + AI flow nodes, Pro tier only, 5M tokens/month included"],
+    ["AI features", "None — Supreme Bot does not use AI; replies in a ticket come from your staff (the bot only suggests articles from your own knowledge base)", "AI ticket assist (draft replies/summaries) + AI flow nodes, Pro tier only, 5M tokens/month included"],
     ["Public REST API", "Included from Premium (€4.99/mo)", "Included from Pro ($12/mo)"],
     ["Webhooks", "20 HMAC-signed integrations, Premium", "10 webhook nodes (Community) · unlimited (Pro)"],
     ["White-label custom bot", "€9.99 / server / month (own Discord bot application, own brand)", "Enterprise tier only — custom pricing"],
@@ -58,7 +58,7 @@ export const TICKET_TOOL_COMPARE = {
   ],
   faq: [
     { q: "Is Supreme Bot a Ticket Tool alternative?", a: "Yes. Supreme Bot covers the same core job — button-panel ticket creation, staff claim/escalation, and transcripts — and adds application forms, verification and giveaways in the same subscription, which Ticket Tool prices or scopes differently (see the table above)." },
-    { q: "Which is cheaper?", a: "Ticket Tool's Free and Community ($5/server/month) tiers are cheaper entry points if you only need tickets. Supreme Bot's Premium (€4.99/server/month) includes application forms, verification, giveaways, AI replies and a REST API in the same price — features that on Ticket Tool require the $12/month Pro tier for AI and API access, and do not include standalone applications at any tier." },
+    { q: "Which is cheaper?", a: "Ticket Tool's Free and Community ($5/server/month) tiers are cheaper entry points if you only need tickets. Supreme Bot's Premium (€4.99/server/month) includes application forms, verification, giveaways and a REST API in the same price — on Ticket Tool API access requires the $12/month Pro tier, and it has no standalone applications at any tier." },
     { q: "Does Ticket Tool offer application forms like Appy Bot?", a: "Ticket Tool's ticket panels support intake fields (text, dropdowns, priority) attached to a ticket, but we found no separate standalone application/approval workflow on their site as of August 2026 — that is a distinct product category (see our Appy Bot comparison)." },
     { q: "Is Supreme Bot GDPR-compliant?", a: "Supreme Bot is hosted on netcup servers in Germany, offers a Data Processing Agreement, and gives server owners self-service data export and deletion (GDPR Art. 15, 17, 20). Ticket Tool does not state a hosting region or GDPR posture on its public site." },
   ],
@@ -73,7 +73,7 @@ export const APPY_COMPARE = {
   description: "A factual, sourced comparison of Supreme Bot and Appy Bot: pricing, application forms, tickets, verification, giveaways, and EU hosting — checked August 2026.",
   competitor: "Appy Bot",
   sourceUrls: ["https://appy.bot/", "https://appy.bot/premium"],
-  answer: "Supreme Bot and Appy Bot both offer Discord application/questionnaire forms. Appy Bot is priced per server in GBP (Free / £4.99 Premium / £9.99 Custom Bot) and is application-forms-first, with ticket panels as a secondary feature. Supreme Bot is priced in EUR (Free / €4.99 Premium) and adds a full ticket system (claim, escalate, round-robin), AI auto-replies, a public REST API, HMAC webhooks and EU hosting (netcup, Germany) with a GDPR data-processing agreement at the same Premium price — none of which Appy Bot states on its site.",
+  answer: "Supreme Bot and Appy Bot both offer Discord application/questionnaire forms. Appy Bot is priced per server in GBP (Free / £4.99 Premium / £9.99 Custom Bot) and is application-forms-first, with ticket panels as a secondary feature. Supreme Bot is priced in EUR (Free / €4.99 Premium) and adds a full ticket system (claim, escalate, round-robin), a public REST API, HMAC webhooks and EU hosting (netcup, Germany) with a GDPR data-processing agreement at the same Premium price — none of which Appy Bot states on its site.",
   rows: [
     ["Free tier price", "€0 / server / forever", "£0 / server / forever"],
     ["Paid tier (single server)", "€4.99 / server / month (Premium)", "£4.99 / server / month (Premium x1)"],
@@ -83,14 +83,14 @@ export const APPY_COMPARE = {
     ["Ticket system", "Full: panels, claim, escalate, rename, round-robin, HTML transcripts", "Ticket panels + templates; no claim/escalate/round-robin stated"],
     ["Verification / anti-bot", "Button or math captcha + account-age gate, all tiers", "Website captcha (Free) · + in-Discord verification (Premium)"],
     ["Giveaways", "Unlimited, all tiers, role-gated + scheduled + re-roll", "Included, tier/limits not specified on their site"],
-    ["AI auto-replies", "Premium tier, opt-in, automatic first reply labelled as AI (EU AI Act Art. 50)", "Not stated on their site"],
+    ["AI features", "None — Supreme Bot does not use AI", "Not stated on their site"],
     ["Public REST API / webhooks", "Public REST API + 20 HMAC webhooks, Premium", "Not stated on their site"],
     ["Custom-branded bot", "White-label tier, €9.99/mo — own Discord bot application, fully own brand", "Custom Bot tier, £9.99/mo — custom avatar, username & status (their bot)"],
     ["Multi-server discount", "None — each server subscribes on its own (€4.99 Premium or €9.99 White-label per month, in the Discord store)", "Premium x3: £8.99/mo for 3 servers (40% off)"],
     ["EU hosting / GDPR", "netcup (Germany), GDPR-native, DPA available, self-service export/delete", "Not stated on their site"],
   ],
   faq: [
-    { q: "Is Supreme Bot an Appy Bot alternative?", a: "Yes. Supreme Bot matches Appy Bot's application-forms use case (multi-question forms, review workflow, auto-role on approval) and adds a full ticket system, verification, giveaways, AI replies and an EU-hosted, GDPR-documented backend in the same subscription." },
+    { q: "Is Supreme Bot an Appy Bot alternative?", a: "Yes. Supreme Bot matches Appy Bot's application-forms use case (multi-question forms, review workflow, auto-role on approval) and adds a full ticket system, verification, giveaways and an EU-hosted, GDPR-documented backend in the same subscription." },
     { q: "Does Supreme Bot support conditional/branching forms?", a: "Yes — Premium-tier forms support conditional logic branching and regex validation on answers. Appy Bot's Premium tier lists regex validation but we found no mention of conditional branching on their site as of August 2026." },
     { q: "Can I white-label the bot under my own name?", a: "Both offer a branded option: Supreme Bot's White-label tier (€9.99/server/month) lets you connect your own Discord bot application and run it fully under your own brand; Appy Bot's Custom Bot tier (£9.99/month) lets you set a custom avatar, username and status on their bot. These are not the same thing — check which fits your use case." },
     { q: "Which has better verification against bots/raids?", a: "Supreme Bot includes a button or math captcha plus an account-age requirement on every tier, including Free. Appy Bot's website captcha is on Free; in-Discord verification is a Premium (£4.99/mo) feature." },
@@ -133,8 +133,8 @@ export const BEST_TICKET_BOT_GUIDE = {
     },
     {
       title: "6. AI features — and whether they're disclosed",
-      body: "Several ticket bots now offer AI-drafted replies or summaries. Check whether it's assistive (staff reviews before sending) or fully automated, and whether the vendor discloses AI use — the EU AI Act (Art. 50) requires disclosure when users interact with an AI system.",
-      supreme: "Supreme Bot's AI auto-replies are fully automated but limited to the first message of a new ticket; they are Premium-tier, opt-in per server, and every AI reply carries an explicit AI Act Art. 50 label. Staff take over after it.",
+      body: "Several ticket bots now offer replies or summaries drafted by a language model. Check whether staff review them before they are sent or they go out automatically, and whether the vendor discloses it — under EU law (Regulation (EU) 2024/1689, Art. 50) people must be told when they interact with an AI system.",
+      supreme: "Supreme Bot has no AI features: replies in a ticket are written by your staff (the bot can only post an article from your own knowledge base), and no ticket content is sent to a model provider. If you want machine-drafted replies, pick a bot that offers them and says so openly.",
     },
     {
       title: "7. Data hosting region and GDPR documentation",
@@ -220,7 +220,7 @@ export const GDPR_GUIDE = {
     },
     {
       title: "What Supreme Bot does",
-      body: "Supreme Bot's own infrastructure (servers, database, backups) runs on netcup in Germany. Some sub-processors are in the USA — Discord itself (sign-in, bot operation and billing), Google Gemini (optional AI replies) and Sentry (error monitoring) — and those transfers rely on Standard Contractual Clauses, as the Privacy Policy lists. Carbon Stealth VCC (the company behind Supreme Bot) publishes a Data Processing Agreement (DPA) under GDPR Art. 28 for server owners acting as controllers, lists its sub-processors (e.g. hosting, payment, email) in its Privacy Policy, and gives server owners self-service tools in the dashboard: data export (Art. 15 access, Art. 20 portability), account and data deletion (Art. 17 erasure), and consent withdrawal (Art. 7(3)) for AI-feature opt-ins.",
+      body: "Supreme Bot's own infrastructure (servers, database, backups) runs on netcup in Germany. Some sub-processors are in the USA — Discord itself (sign-in, bot operation and billing) and Sentry (error monitoring) — and those transfers rely on Standard Contractual Clauses, as the Privacy Policy lists. Carbon Stealth VCC (the company behind Supreme Bot) publishes a Data Processing Agreement (DPA) under GDPR Art. 28 for server owners acting as controllers, lists its sub-processors (e.g. hosting, payment, email) in its Privacy Policy, and gives server owners self-service tools in the dashboard: data export (Art. 15 access, Art. 20 portability) and deletion of the account and its data (Art. 17 erasure).",
     },
     {
       title: "Article 28 — why the DPA matters, not just a privacy policy",
@@ -228,7 +228,7 @@ export const GDPR_GUIDE = {
     },
     {
       title: "Questions to ask any Discord bot vendor",
-      body: "Where is the data physically hosted, and does it ever leave the EU/EEA? Can you provide a signed Data Processing Agreement (Art. 28)? Who are your sub-processors, and where are they located? What is your data retention period, and can it be configured? Can a server owner export or delete their server's data on request, and how long does that take? If you use AI features, is that disclosed to end users (EU AI Act Art. 50), and can they opt out?",
+      body: "Where is the data physically hosted, and does it ever leave the EU/EEA? Can you provide a signed Data Processing Agreement (Art. 28)? Who are your sub-processors, and where are they located? What is your data retention period, and can it be configured? Can a server owner export or delete their server's data on request, and how long does that take? If you use AI features, is that disclosed to end users (Regulation (EU) 2024/1689, Art. 50), and can they opt out?",
     },
   ],
   disclaimer: "This page explains what to look for and what Supreme Bot does — it is general information, not legal advice. For your specific GDPR obligations, consult a qualified data protection professional.",

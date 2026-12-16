@@ -49,7 +49,7 @@ const FIX = {
   [`GET /api/servers/${SID}`]: {
     id: SID, name: "Nebula Esports", icon: null, plan: "premium", isPremium: true, hasWhiteLabel: false,
     welcomerEnabled: true, welcomerChannelId: "500000000000000001", welcomerMessage: "Welcome {user}!", welcomerEmbedColor: "#8fe600",
-    autoroleIds: [], autoroleBotIds: [], language: "en", aiRepliesEnabled: true, roundRobinEnabled: true,
+    autoroleIds: [], autoroleBotIds: [], language: "en", roundRobinEnabled: true,
     _count: { tickets: 1042, panels: 4, forms: 3 },
   },
   [`GET /api/servers/${SID}/stats`]: { ticketCount: 1042, openTickets: 6, applications: 38, closedThisWeek: 71 },

@@ -107,13 +107,13 @@ describe("Developer Terms §3(b)/§12(a) — white-label токените", () =
 });
 
 describe("Developer Policy §21 — съдържание от Discord не храни обучение на модели", () => {
-  it("AI отговорите са fail-closed зад AI_REPLY_TRAINING_ATTESTED", () => {
-    const ai = read("backend/src/services/aiReply.js");
-    expect(ai).toContain("AI_REPLY_TRAINING_ATTESTED");
-    const fn = ai.slice(ai.indexOf("export async function generateAutoReply"));
-    // гардът стои ПРЕДИ първото fetch
-    expect(fn.indexOf("aiTrainingAttested()")).toBeLessThan(fn.indexOf("fetch("));
-    expect(read("backend/.env.example")).toContain("AI_REPLY_TRAINING_ATTESTED");
+  // 3.16.0: AI е махнат напълно (решение на собственика). Няма доставчик на модели, към
+  // който да тръгне съдържание; пълният гейт срещу връщане е aiRemoved.test.js.
+  it("няма доставчик на модели — картата го казва, кодът го потвърждава", () => {
+    expect(existsSync(join(ROOT, "backend/src/services/aiReply.js"))).toBe(false);
+    expect(read("backend/.env.example")).not.toMatch(/GEMINI|AI_REPLY/);
+    const row = read("docs/DISCORD_COMPLIANCE.md").split("\n").find((l) => l.startsWith("| 21 |"));
+    expect(row).toMatch(/няма изкуствен интелект/);
   });
 });
 
@@ -172,25 +172,22 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
   });
 
   // 3.15.2: AI първият отговор НЕ е употреба на Message Content — входът му е причината от
-  // `/new reason` (slash команда), не съобщение от гейтуея. Документът и коментарът на intent-а
-  // го изброяваха като употреба; ревюто сравнява декларираното с поведението.
-  it("AI отговорът не чете съобщения от гейтуея и не е деклариран като употреба на Message Content", () => {
+  // 3.16.0: AI вече го няма; документът и коментарът на intent-а не бива да го споменават.
+  it("AI не е деклариран като употреба на Message Content (функцията е махната)", () => {
     for (const f of ["bot/src/events/messageCreate.js", "bot/src/events/messageUpdate.js"]) {
       expect(read(f), f).not.toMatch(/auto-?reply|generateAutoReply|\/ai\b/i);
     }
-    expect(read("bot/src/commands/new.js")).toMatch(/addStringOption[\s\S]*setName\("reason"\)/);
     const idx = read("bot/src/index.js");
     const comment = idx.slice(idx.indexOf("Привилегирован intent (1<<15)"), idx.indexOf("GatewayIntentBits.MessageContent,"));
     expect(comment.length).toBeGreaterThan(0);
     expect(comment).not.toMatch(/\bAI\b|LLM/);
     const doc = read("docs/DISCORD_VERIFICATION.md");
     const mc = doc.slice(doc.indexOf("### 3.1 Message Content"), doc.indexOf("### 3.2 Server Members"));
-    expect(mc).not.toMatch(/sent to an LLM provider/);
-    expect(mc).toMatch(/does not use (the )?Message Content/i);
+    expect(mc).not.toMatch(/LLM|\bAI\b|artificial intelligence/i);
     // Политиката казва същото (иначе ревюер, който чете и нея, вижда противоречие).
     const privacy = read("frontend/src/pages/PrivacyPage.jsx");
     expect(privacy).not.toMatch(/message content from newly created tickets/i);
-    expect(privacy).toMatch(/reason a member types when opening a ticket/);
+    expect(privacy).not.toMatch(/Gemini|AI auto-repl/i);
   });
 
   // Всяко `members.fetch` в бота, не четири избрани файла: гейтът пропускаше утилитите и

@@ -93,7 +93,6 @@ export default {
     "Role saver": ["Запазване на роли", "Помни ролите на напусналия и му ги връща, ако влезе отново до 180 дни. Роли с опасни права никога не се връщат, а за изгонени и баннати членове не се пази нищо."],
     "Server activity log": ["Дневник", "Публикува събитията в сървъра — глас, членове, модерация, съобщения и промени по сървъра — в избран от вас канал, по желание с отделен канал за всяка категория. Supreme Bot не пази тези събития."],
     "White-label bot (White-label plan)": ["Бот с ваше име (план White-label)", "Заменяте името и токена на Supreme Bot със свои. Изисква плана White-label."],
-    "AI Auto-Replies (Premium)": ["Автоматични AI отговори (Premium)", "Автоматичен първи AI отговор на новите тикети, обозначен като AI (по избор)."],
     "Round-robin ticket assignment (Premium)": ["Поредно разпределяне на тикети (Premium)", "Новите тикети се разпределят автоматично поред между хората в екипа по поддръжката."],
   },
   text: {
@@ -142,7 +141,6 @@ export default {
     "Welcome & roles page · Auto roles tab": "Посрещане и роли · Автоматични роли",
     "Welcome & roles page · Role saver tab": "Посрещане и роли · Запазване на роли",
     "Activity log page": "Дневник",
-    "Knowledge base page · AI auto-replies tab": "База знания · Автоматични AI отговори",
     "Settings page · Round-robin assignment": "Настройки · Поредно разпределяне",
     "Game page · Overview (top members with their streaks)": "Игра · Обзор (най-активните членове с техните серии)",
     "Game page · Leaderboard": "Игра · Класация",

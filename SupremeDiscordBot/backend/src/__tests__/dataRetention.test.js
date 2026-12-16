@@ -26,7 +26,11 @@ const del = (table) => ({
 vi.mock("../lib/prisma.js", () => ({
   prisma: {
     server: { findMany: vi.fn((args) => { db.lastWhere = args?.where; return filterServers(args?.where); }) },
-    ticket: { ...del("ticket"), findMany: vi.fn(() => []) },
+    ticket: {
+      ...del("ticket"),
+      findMany: vi.fn(() => []),
+      update: vi.fn(({ where, data }) => { db.ticketUpdates.push({ id: where.id, data }); return data; }),
+    },
     application: del("application"),
     form: del("form"),
     panel: del("panel"),
@@ -115,6 +119,23 @@ beforeEach(() => {
   db.deleted = [];
   db.auditCreated = [];
   db.snapshotCutoff = null;
+  db.ticketUpdates = [];
+});
+
+// Безплатният план: „съобщенията и транскриптът се трият 30 дни след затварянето“.
+// Редът на тикета остава (номер, създател, статус, оценка) — но свободният текст по него
+// (причината за затваряне и коментарът към оценката) е съдържание и си отива с останалото
+// (ревю на Кодаджията 16.12.2026: преди оставаше безсрочно).
+describe("Безплатен план — 30 дни след затварянето", () => {
+  it("анонимизацията маха и причината за затваряне, и коментара към оценката", async () => {
+    const { prisma } = await import("../lib/prisma.js");
+    prisma.ticket.findMany.mockImplementationOnce(() => [{ id: "t1", serverId: "s1" }]);
+    await runRetentionJob();
+    const upd = db.ticketUpdates.find((u) => u.id === "t1");
+    expect(upd).toBeTruthy();
+    expect(upd.data.archiveHtml).toMatch(/^<!-- anonymized/);
+    expect(upd.data).toMatchObject({ closeReason: null, feedbackComment: null });
+  });
 });
 
 describe("retention 3б — изчистване на сървъри без бот", () => {

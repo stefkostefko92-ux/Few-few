@@ -60,7 +60,6 @@ const MUST_REACH = [
 
   // ── Сървър ───────────────────────────────────────────────────────────────
   { setting: "archiveChannelId",  in: "backend/src/routes/bot.js",             proof: "archiveChannelId" },
-  { setting: "aiRepliesEnabled",  in: "backend/src/routes/bot.js",             proof: "aiRepliesEnabled" },
   { setting: "roundRobinEnabled", in: "backend/src/services/roundRobin.js",    proof: "roundRobinEnabled" },
   { setting: "eventLogChannels",  in: "backend/src/routes/bot_v18.js",         proof: "eventLogChannels" },
 ];

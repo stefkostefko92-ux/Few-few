@@ -184,9 +184,6 @@ model Server {
   roundRobinEnabled         Boolean   @default(false)
   roundRobinRoleId          String? // Discord role to cycle through
   roundRobinIndex           Int       @default(0)
-  // AI auto-replies (Premium)
-  aiRepliesEnabled          Boolean   @default(false)
-  aiRepliesPrompt           String? // Custom system prompt (max 1000 chars)
   // Archive retention (null = forever/Premium, 30 = Base default)
   archiveRetentionDays      Int?      @default(30)
   // Soft-delete marker when bot is kicked from Discord guild.

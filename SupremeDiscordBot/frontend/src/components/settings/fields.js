@@ -30,13 +30,6 @@ export const SECTIONS = {
       : {}),
   },
 
-  aiReplies: {
-    toForm: (s) => ({ aiRepliesEnabled: s.aiRepliesEnabled || false, aiRepliesPrompt: s.aiRepliesPrompt || "" }),
-    toPayload: (f, s) => (s.isPremium
-      ? { aiRepliesEnabled: f.aiRepliesEnabled, aiRepliesPrompt: f.aiRepliesPrompt || null }
-      : {}),
-  },
-
   whiteLabel: {
     // Токенът никога не се зарежда във формата и се праща само когато е въведен нов.
     toForm: (s) => ({ customBotName: s.customBotName || "", customBotAvatar: s.customBotAvatar || "", customBotToken: "" }),
