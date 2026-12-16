@@ -13906,7 +13906,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 247
+        "lessons": 249
       },
       "evolution": [
         {
@@ -14274,9 +14274,20 @@
           "date": "2026-12-16",
           "event": "v24.4 — учене",
           "detail": "Научи: На docs.discord.com/resources/guild само List Guild Members казва „requires the GUILD_M…"
+        },
+        {
+          "version": "24.6.0",
+          "date": "2026-12-16",
+          "event": "v24.6 — учене",
+          "detail": "Научи: Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру…\" (+1 още)"
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
