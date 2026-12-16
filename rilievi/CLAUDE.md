@@ -671,7 +671,9 @@ approvazioneSchede` — включва го ADMIN в раздел „Scheda“ �
     само четенето при изтекъл план, и ново искане след оттегляне при изтекъл план (`cambioRevocatoAt` ≥
     `abbonamentoFino`) не го вдига (`auth/memberships.ts`); оттегляне отпреди нов платен план не тежи; известията
     за края тръгват (`abbonamenti/scadenze.ts`).
-  - **Бекъпите преди деплой** — последните 5 и никое над 14 дни (`deploy.sh`, `BACKUP_DAYS`; `tests/deploy-predeploy.test.ts`).
+  - **Бекъпите преди деплой** — последните 5 и никое над 14 дни (`deploy.sh`, `BACKUP_DAYS`; `tests/deploy-predeploy.test.ts`);
+    и между два деплоя: дневният `backup.sh` трие всяко над 14 дни (`PRE_DEPLOY_DAYS`; `tests/deploy-backup.test.ts` —
+    16 декември 2026: деплоят ги чистеше само когато върви, а обещанието на A.11 важи всеки ден).
     Копието извън сървъра — на втори сървър на netcup (`RILIEVI_OFFSITE`, DEPLOY.md, т. 6) — S.1 и политиката го казват.
   - **Прочитането на правилата — без IP и браузър** (`accettaRegole`; минимизация, чл. 5(1)(c)).
   - **JSON-LD на `/prezzi`**: цената е за целия период — `referenceQuantity` и `billingDuration` в месеци, без
