@@ -44,10 +44,7 @@ export function buildServerNav(serverId, t) {
         { to: `${base}/forms`, icon: FileText, label: t("nav.forms") },
         { to: `${base}/applications`, icon: Users, label: t("nav.applications") },
         { to: `${base}/tags`, icon: MessageSquareText, label: t("nav.tags") },
-        {
-          to: `${base}/kb`, icon: Lightbulb, label: t("nav.knowledgeBase"),
-          search: [{ to: `${base}/kb?tab=ai`, label: t("settings.ai.title") }],
-        },
+        { to: `${base}/kb`, icon: Lightbulb, label: t("nav.knowledgeBase") },
       ],
     },
     {

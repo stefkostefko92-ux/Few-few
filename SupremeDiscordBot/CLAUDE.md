@@ -1,7 +1,7 @@
 # SupremeDiscordBot/ — Supreme Bot (Discord SaaS)
 
-Multi-tenant Discord bot management SaaS: ticket systems, forms, applications, AI
-auto-replies, round-robin assignment, white-label custom bots, per-server
+Multi-tenant Discord bot management SaaS: ticket systems, forms, applications,
+knowledge base, round-robin assignment, white-label custom bots, per-server
 subscriptions sold **only through Discord Premium Apps** (v3.3; Stripe = legacy). Root rules live in the repo-root `CLAUDE.md`.
 
 _Stack: Node.js **plain JS (ESM)** · Express · discord.js v14 · React 18 + Vite ·
@@ -46,8 +46,8 @@ Full stack + Postgres + Redis come up via `docker-compose.yml`. See `README.md`
   admin routes add `stepUp` (fresh ≤10 min, MAIN_OWNER). New admin routes go through the same
   chain — never mount an admin endpoint without `requireMfa`. Discord Developer Terms/Policy are
   requirements: clause→code map in `docs/DISCORD_COMPLIANCE.md`, gated by
-  `discordCompliance.test.js` (DSR via `/privacy` + `lib/dsr.js`; AI replies fail-closed behind
-  `AI_REPLY_TRAINING_ATTESTED`). Transcripts (`archiveHtml`) are written through
+  `discordCompliance.test.js` (DSR via `/privacy` + `lib/dsr.js`). **No AI (3.16.0, owner decision
+  16.12.2026):** nothing is sent to a model provider; `aiRemoved.test.js` gates any comeback. Transcripts (`archiveHtml`) are written through
   `lib/transcriptAtRest.js` (`sealTranscript`/`openTranscript`) — never raw. Security events
   reach the owner via `lib/securityAlerts.js` (throttled DM), optional `ADMIN_IP_ALLOWLIST`.
 - **Multi-tenant isolation.** Every query/mutation is scoped by `serverId` — never

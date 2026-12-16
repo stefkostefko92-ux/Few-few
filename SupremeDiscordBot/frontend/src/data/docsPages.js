@@ -669,7 +669,7 @@ export const DOCS_PAGES = [
     keywords: ["supreme bot premium", "discord premium app subscription", "discord bot subscription cancel", "discord ticket bot pricing", "supreme bot white-label", "carbon stealth"],
     answer:
       "You buy Premium inside Discord, one subscription per server. This page lists what each plan includes, how to cancel, and what happens to your data and settings when a plan ends, including 30 days to export.",
-    updated: "2026-11-13",
+    updated: "2026-12-16",
     sections: [
       {
         id: "buy",
@@ -705,7 +705,7 @@ export const DOCS_PAGES = [
           "Premium also adds: claim, rename and escalate for tickets; round-robin assignment; SLA alerts; feedback ratings; direct messages on open and close; observer roles; separate open and closed categories; inactivity auto-close; close when the creator leaves; duplicate panels; CSV export.",
           "Forms: conditional branching, regex validation, your own cooldown and submission limit, roles on approve or deny, your own direct messages.",
           "Automation: sticky, scheduled and recurring messages.",
-          "Integrations: webhooks, the public REST API and AI auto-replies.",
+          "Integrations: webhooks and the public REST API.",
           "Game: rare, epic and legendary companions, daily trivia, trivia from your knowledge base, and the party commands `/wyr` and `/tod`.",
           "Not behind Premium: verification and the bait channel, polls and giveaways, reaction roles (with lower limits), welcome messages, auto roles, role saver and the server activity log.",
         ],
@@ -1480,11 +1480,11 @@ export const DOCS_PAGES = [
     nav: "Troubleshooting",
     title: "Troubleshooting Supreme Bot",
     description:
-      "Fixes for This interaction failed, roles the bot cannot give, a full ticket category, missing permissions, AI replies that do not start and a bait that is off.",
+      "Fixes for This interaction failed, roles the bot cannot give, a full ticket category, missing permissions and a bait that is off.",
     keywords: ["discord bot interaction failed", "discord bot cannot assign role", "discord bot missing permissions", "discord ticket category full", "supreme bot troubleshooting", "carbon stealth"],
     answer:
       "Start with `/debug`: most problems are a missing permission or a role in the wrong order. Below are the six problems we see most, with the steps that fix them.",
-    updated: "2026-11-13",
+    updated: "2026-12-16",
     sections: [
       {
         id: "interaction-failed",
@@ -1535,20 +1535,6 @@ export const DOCS_PAGES = [
           "If thread tickets fail, give it Create Private Threads and Manage Threads in the channel where the panel is posted.",
         ],
         note: "`/debug` does not check Pin Messages, Create Public Threads, Ban Members or Timeout Members. See [Permissions](/docs/permissions).",
-      },
-      {
-        id: "ai-replies",
-        heading: "AI replies do not start",
-        body: [
-          "The AI reply is the first message the bot posts in a new ticket, labelled as AI-generated. The bot posts it automatically, without a staff review. The member's first message is sent to Google Gemini to write it. Check these in order:",
-        ],
-        list: [
-          "The server has an active Premium plan.",
-          "In Support → Knowledge base, open AI auto-replies and tick Send an AI-generated first reply when a ticket is opened. Save.",
-          "The server has used up its hourly quota: at most 20 AI replies per hour per server.",
-          "The custom prompt is at most 2000 characters.",
-        ],
-        note: "If the bot fails to get a reply, it stays silent and the ticket opens normally. If all of the above is in order and replies still do not appear, the feature may be switched off on our side. Contact support.",
       },
       {
         id: "bait-switched-off",

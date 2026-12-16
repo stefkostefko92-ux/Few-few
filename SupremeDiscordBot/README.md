@@ -1,7 +1,8 @@
 # Supreme Bot — Discord SaaS Platform
 
 Multi-tenant Discord bot management SaaS. Ticket systems, forms, applications,
-AI auto-replies, round-robin assignment, white-label bots, per-server subscriptions sold through Discord Premium Apps.
+knowledge base, round-robin assignment, white-label bots, per-server subscriptions sold through Discord Premium Apps.
+No artificial intelligence: the product sends no content to a model provider (removed in 3.16.0).
 
 **Stack:** Node.js · React 18 · Discord.js v14 · PostgreSQL · Redis · Docker · nginx
 
@@ -110,8 +111,6 @@ The deploy script will:
 | `DISCORD_SKU_WHITELABEL` | ✅ | Guild subscription SKU id |
 | `STRIPE_SECRET_KEY` | ➖ | Legacy subscribers only (webhook + portal); no new purchases |
 | `STRIPE_WEBHOOK_SECRET` | ➖ | From Stripe Dashboard → Webhooks (legacy) |
-| `GEMINI_API_KEY` | ➖ | Required only for the AI auto-reply feature (Google Gemini Flash) |
-| `AI_REPLY_TRAINING_ATTESTED` | ➖ | Must be `true` for AI replies to run — you attest a paid Gemini tier that does not train on submitted content (Discord Developer Policy §21) |
 | `MFA_ENFORCE_STAFF` | ➖ | Default `true`: staff roles need a TOTP second factor before the admin console |
 | `ADMIN_IP_ALLOWLIST` | ➖ | Optional: comma-separated IPs/CIDRs allowed to reach `/api/admin` (binary match, IPv4/IPv6) |
 | `SECURITY_ALERTS_DM` | ➖ | Default `true`: DM the owner on brute-force blocks, MFA changes, denied admin IPs, full erasures |
@@ -312,7 +311,6 @@ docker compose exec bot     npm test
 ### Premium (€4.99/server/month, sold through the Discord store — no trial)
 - 50 panels, 50 forms, 50 questions per form, 10 verification panels (PREMIUM_LIMITS)
 - HTML transcripts (forever) + real PDF export (pdfkit) + CSV export
-- AI auto-replies (Google Gemini Flash)
 - Round-robin ticket assignment
 - White-label bot (custom name, avatar, token — AES-256-GCM encrypted)
 - **Server Season:** 100 level roles, 50 shop items, unlimited companion slots + all rarities incl. seasonal, 3 active quests, daily trivia + knowledge-base questions, `/wyr` and `/tod`

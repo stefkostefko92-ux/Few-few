@@ -1033,7 +1033,6 @@ router.patch("/servers/:serverId", stepUp, async (req, res, next) => {
   const {
     name, logChannelId, archiveChannelId, archiveRetentionDays,
     customBotName, customBotAvatar,
-    aiRepliesEnabled, aiRepliesPrompt,
     roundRobinEnabled, roundRobinRoleId,
   } = req.body;
 
@@ -1054,8 +1053,6 @@ router.patch("/servers/:serverId", stepUp, async (req, res, next) => {
         ...(archiveRetentionDays !== undefined && { archiveRetentionDays }),
         ...(customBotName !== undefined && { customBotName: customBotName || null }),
         ...(customBotAvatar !== undefined && { customBotAvatar: customBotAvatar || null }),
-        ...(aiRepliesEnabled !== undefined && { aiRepliesEnabled: Boolean(aiRepliesEnabled) }),
-        ...(aiRepliesPrompt !== undefined && { aiRepliesPrompt: aiRepliesPrompt || null }),
         ...(roundRobinEnabled !== undefined && { roundRobinEnabled: Boolean(roundRobinEnabled) }),
         ...(roundRobinRoleId !== undefined && { roundRobinRoleId: roundRobinRoleId || null }),
       },

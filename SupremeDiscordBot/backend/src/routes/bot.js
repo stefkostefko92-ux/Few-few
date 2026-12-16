@@ -10,7 +10,6 @@ import { generateHtmlTranscript } from "../utils/archive.js";
 import { ensureArchiveToken, tokenizedArchiveUrl } from "../lib/archiveToken.js";
 import { decrypt } from "../lib/crypto.js";
 import { pickNextAssignee } from "../services/roundRobin.js";
-import { generateAutoReply, aiRateLimitOk, AI_MODEL_NAME } from "../services/aiReply.js";
 import { getServerTier, planHasFeature, sanitizePanelForTier, sanitizeFormForTier } from "../lib/premium.js";
 import { buildTranscript } from "../lib/appTranscript.js";
 import { submitApplication } from "../services/applicationSubmit.js";
@@ -20,6 +19,7 @@ import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/back
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
 import { eraseDiscordUser, summarizeDiscordUser } from "../lib/dsr.js";
 import { sealTranscript } from "../lib/transcriptAtRest.js";
+import { withTranscriptLock, isLockTimeout } from "../lib/transcriptLock.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
 import { closeTicketIfOpen, archiveBase, CLOSE_REASON_MAX } from "../lib/ticketClose.js";
@@ -428,10 +428,10 @@ async function ticketOpenConfig(serverId, panelId, formId) {
 
 // ─── POST /api/bot/ticket/create ─────────────────────────────────────────────
 // Bot creates a ticket record after creating the Discord channel.
-// Handles: maxOpenPerUser enforcement, round-robin assignment, AI auto-reply trigger.
+// Handles: maxOpenPerUser enforcement and round-robin assignment.
 
 router.post("/ticket/create", async (req, res, next) => {
-  const { serverId, panelId, creatorId, channelId, firstMessage, formId } = req.body;
+  const { serverId, panelId, creatorId, channelId, formId } = req.body;
 
   if (typeof serverId !== "string" || typeof creatorId !== "string" || !serverId || !creatorId) {
     return res.status(400).json({ error: "serverId and creatorId are required" });
@@ -518,31 +518,6 @@ router.post("/ticket/create", async (req, res, next) => {
         });
       }
       throw e;
-    }
-
-    // ── 4. AI auto-reply (Premium, async — don't block the response) ───────
-    if (channelId) {
-      const server = await prisma.server.findUnique({
-        where: { id: serverId },
-        select: { aiRepliesEnabled: true, aiRepliesPrompt: true, name: true },
-    });
-      // getServerTier покрива собствен план + trial + agency seat — суровият
-      // isPremium изпускаше agency-покрити сървъри (платена функция не работи).
-      const { isPremium: isEffectivePremium } = await getServerTier(serverId);
-      if (isEffectivePremium && server?.aiRepliesEnabled && aiRateLimitOk(serverId)) {
-        generateAutoReply({
-          userMessage: firstMessage || "",
-          serverName: server.name,
-          customPrompt: server.aiRepliesPrompt,
-          customApiKey: null,
-        }).then((reply) => {
-          if (reply) {
-            import("../services/botNotifier.js").then(({ notifyBot }) => {
-              notifyBot("AI_REPLY", { serverId, channelId, content: reply, ticketId: ticket.id, model: AI_MODEL_NAME });
-            });
-          }
-        }).catch(() => {});
-      }
     }
 
     const serverTicketCount = await prisma.ticket.count({ where: { serverId } });
@@ -841,31 +816,12 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
   try {
     const existing = await prisma.ticket.findUnique({
       where: { id: req.params.ticketId },
-      select: { serverId: true, status: true, archiveHtml: true, archiveToken: true },
+      select: { serverId: true, status: true, archiveToken: true },
     });
     if (!existing) return res.status(404).json({ error: "Ticket not found" });
 
-    // If no transcript exists yet, generate one now from any logged messages
-    // BEFORE archiving (in case ticket was force-deleted without proper close)
-    let archiveHtml = existing.archiveHtml;
     const token = await ensureArchiveToken(req.params.ticketId, existing.archiveToken);
     const archiveUrl = tokenizedArchiveUrl(req.params.ticketId, token);
-
-    if (!archiveHtml) {
-      const fullTicket = await prisma.ticket.findUnique({
-        where: { id: req.params.ticketId },
-        include: {
-          messages: { orderBy: { createdAt: "asc" } },
-          creator: true,
-          assignee: true,
-        },
-    });
-      // Само новогенерираният се шифрира — заварен archiveHtml вече е във
-      // формата при покой и повторно sealTranscript би го шифрирал двойно.
-      if (fullTicket) {
-        archiveHtml = sealTranscript(generateHtmlTranscript(fullTicket));
-      }
-    }
 
     await writeAudit({
       actorId: deleterId || null,
@@ -877,16 +833,46 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
 
     // Soft-delete: ARCHIVED status keeps the row + transcript forever.
     // channelId is cleared since the Discord channel will be deleted.
-    await prisma.ticket.update({
-      where: { id: req.params.ticketId },
-      data: {
-        status: "ARCHIVED",
-        channelId: null,
-        closedAt: existing.status === "CLOSED" ? undefined : new Date(),
-        archiveHtml,
-        archiveUrl,
-      },
-    });
+    //
+    // Ако транскрипт още няма, се генерира сега от записаните съобщения (тикет, изтрит без
+    // нормално затваряне). Четене и запис под общата заключалка с изтриването по искане
+    // (lib/transcriptLock.js). Заварен транскрипт НЕ се записва обратно: прочетен преди
+    // изтриването, той би върнал името върху вече регенерирания (ревю на Кодаджията
+    // 16.12.2026). Само новогенерираният се шифрира — заварен вече е във формата при покой.
+    const archived = {
+      status: "ARCHIVED",
+      channelId: null,
+      closedAt: existing.status === "CLOSED" ? undefined : new Date(),
+      archiveUrl,
+    };
+    try {
+      await withTranscriptLock(async (tx) => {
+        const cur = await tx.ticket.findUnique({ where: { id: req.params.ticketId }, select: { archiveHtml: true } });
+        let generated = null;
+        if (cur && !cur.archiveHtml) {
+          const fullTicket = await tx.ticket.findUnique({
+            where: { id: req.params.ticketId },
+            include: {
+              messages: { orderBy: { createdAt: "asc" } },
+              creator: true,
+              assignee: true,
+            },
+          });
+          if (fullTicket) generated = generateHtmlTranscript(fullTicket);
+        }
+        await tx.ticket.update({
+          where: { id: req.params.ticketId },
+          data: { ...archived, ...(generated && { archiveHtml: sealTranscript(generated) }) },
+        });
+      });
+    } catch (err) {
+      if (!isLockTimeout(err)) throw err;
+      // Изтриване по искане държи заключалката: архивираме БЕЗ да генерираме транскрипт (ботът
+      // трие канала — тикетът не бива да остане с несъществуващ канал). Липсващ транскрипт се
+      // генерира по-късно под заключалката: архивът при първо отваряне или нощната задача.
+      console.warn(`[ticket:delete] ${req.params.ticketId}: транскриптът се отлага — изтриване по искане държи заключалката`);
+      await prisma.ticket.update({ where: { id: req.params.ticketId }, data: { ...archived } });
+    }
 
     // А2: webhook на всеки път на изтриване.
     fireWebhooks(existing.serverId, "TICKET_DELETE", {
@@ -903,18 +889,24 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
 
 router.post("/ticket/:ticketId/transcript", async (req, res, next) => {
   try {
-    const ticket = await prisma.ticket.findUnique({
-      where: { id: req.params.ticketId },
-      include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true },
+    const exists = await prisma.ticket.findUnique({ where: { id: req.params.ticketId }, select: { id: true, archiveToken: true } });
+    if (!exists) return res.status(404).json({ error: "Ticket not found" });
+    const token = await ensureArchiveToken(exists.id, exists.archiveToken);
+
+    // Четене и запис под общата заключалка с изтриването по искане (lib/transcriptLock.js).
+    const ticket = await withTranscriptLock(async (tx) => {
+      const t = await tx.ticket.findUnique({
+        where: { id: req.params.ticketId },
+        include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true },
+      });
+      if (!t) return null;
+      await tx.ticket.update({
+        where: { id: t.id },
+        data: { archiveHtml: sealTranscript(generateHtmlTranscript(t)), archiveUrl: tokenizedArchiveUrl(t.id, token) },
+      });
+      return t;
     });
     if (!ticket) return res.status(404).json({ error: "Ticket not found" });
-
-    const html = generateHtmlTranscript(ticket);
-    const token = await ensureArchiveToken(ticket.id, ticket.archiveToken);
-    await prisma.ticket.update({
-      where: { id: ticket.id },
-      data: { archiveHtml: sealTranscript(html), archiveUrl: tokenizedArchiveUrl(ticket.id, token) },
-    });
 
     const url = `${process.env.FRONTEND_URL || ""}${tokenizedArchiveUrl(ticket.id, token)}`;
     res.json({ ok: true, url });

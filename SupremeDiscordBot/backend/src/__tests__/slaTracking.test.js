@@ -18,14 +18,9 @@ vi.mock("../middleware/auth.js", () => ({
 }));
 
 // bot.js pulls in a few unrelated services at module load — stub them so the
-// import doesn't reach for real crypto/AI/round-robin config.
+// import doesn't reach for real crypto/round-robin config.
 vi.mock("../lib/crypto.js", () => ({ decrypt: vi.fn() }));
 vi.mock("../services/roundRobin.js", () => ({ pickNextAssignee: vi.fn() }));
-vi.mock("../services/aiReply.js", () => ({
-  generateAutoReply: vi.fn(),
-  aiRateLimitOk: vi.fn(),
-  AI_MODEL_NAME: "test-model",
-}));
 
 const botRouter = (await import("../routes/bot.js")).default;
 

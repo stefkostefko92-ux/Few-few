@@ -28,7 +28,13 @@ export function scrubEvent(event) {
   };
   scrubData(event.contexts?.trace?.data);
   for (const s of event.spans || []) { scrubData(s.data); if (s.description) s.description = stripQuery(s.description); }
-  for (const b of event.breadcrumbs || []) { if (b.data?.url) b.data.url = stripQuery(b.data.url); }
+  // @sentry/node 10 пише query частта на изходящите заявки и в отделно поле на следата.
+  for (const b of event.breadcrumbs || []) {
+    if (!b.data) continue;
+    if (b.data.url) b.data.url = stripQuery(b.data.url);
+    delete b.data["http.query"];
+    delete b.data["http.fragment"];
+  }
   if (event.user) event.user = event.user.id ? { id: event.user.id } : undefined;
   return event;
 }

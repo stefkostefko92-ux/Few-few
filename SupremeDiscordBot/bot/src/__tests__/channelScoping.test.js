@@ -12,7 +12,7 @@
 // потребителски channelId го превръщаше в cross-tenant публикуване.
 //
 // Затварянето поиска съгласувана промяна: backend-ът вече праща `serverId` и
-// при TICKET_REPLY, TICKET_ASSIGNED, POLL_UPDATE и AI_REPLY, а ботът резолвира
+// при TICKET_REPLY, TICKET_ASSIGNED и POLL_UPDATE, а ботът резолвира
 // през guildChannel навсякъде. Базата е 0 — тестът вече не търпи НИТО ЕДИН нов
 // глобален резолв.
 import { describe, it, expect } from "vitest";

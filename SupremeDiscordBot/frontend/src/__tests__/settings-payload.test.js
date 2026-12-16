@@ -8,14 +8,15 @@
 // клиент не можеше да запази НИКАКВА настройка — всеки запис връщаше 403.
 //
 // От 12.11.2026 дългата страница „Настройки“ е разделена (Посрещане и роли,
-// Дневник, AI отговори, Настройки). Едно PUT /servers/:id приема частично тяло,
+// Дневник, Настройки). Едно PUT /servers/:id приема частично тяло,
 // затова тестът вече е поведенчески: какво точно отива към сървъра от всяка част.
+// 3.16.0: AI отговорите са махнати — полетата им не се пращат от никоя част.
 import { describe, it, expect } from "vitest";
 import { SECTIONS, buildForm, buildPayload } from "../components/settings/fields";
 
 const ALL = Object.keys(SECTIONS);
 const WHITE_LABEL = ["customBotName", "customBotAvatar", "customBotToken"];
-const PREMIUM = ["aiRepliesEnabled", "aiRepliesPrompt", "roundRobinEnabled", "roundRobinRoleId"];
+const PREMIUM = ["roundRobinEnabled", "roundRobinRoleId"];
 
 const server = (over = {}) => ({
   id: "100000000000000001",
@@ -26,6 +27,7 @@ const server = (over = {}) => ({
   language: "bg",
   customBotName: "Моят бот",
   customBotAvatar: null,
+  // Стар запис отпреди 3.16.0 — полетата може още да идват от кеша на браузъра.
   aiRepliesEnabled: true,
   aiRepliesPrompt: "Питай за номер на поръчка.",
   roundRobinEnabled: true,
@@ -55,10 +57,13 @@ describe("настройките на части — точен флаг за в
     }
   });
 
-  it("Premium без white-label: AI и разпределянето се пращат, white-label полетата — не", () => {
+  it("Premium без white-label: разпределянето се праща, white-label и старите AI полета — не", () => {
     const s = server({ isPremium: true });
     const payload = buildPayload(buildForm(s, ALL), s, ALL);
     for (const f of PREMIUM) expect(f in payload, f).toBe(true);
+    for (const f of ["aiRepliesEnabled", "aiRepliesPrompt"]) {
+      expect(f in payload, `${f} — AI е махнат в 3.16.0`).toBe(false);
+    }
     for (const f of WHITE_LABEL) {
       expect(f in payload, `${f} е под isPremium — Premium клиент ще получава 403`).toBe(false);
     }
@@ -108,7 +113,7 @@ describe("всяка страница праща само своите поле�
   it("частите заедно покриват всичко, което пращаше старата обща форма", () => {
     const payload = buildPayload(buildForm(s, ALL), s, ALL);
     expect(Object.keys(payload).sort()).toEqual([
-      "aiRepliesEnabled", "aiRepliesPrompt", "archiveChannelId", "autoroleBotIds", "autoroleIds",
+      "archiveChannelId", "autoroleBotIds", "autoroleIds",
       "customBotAvatar", "customBotName", "eventLogCategories", "eventLogChannelId", "eventLogChannels",
       "eventLogEnabled", "language", "logChannelId", "roundRobinEnabled", "roundRobinRoleId",
       "stickyRolesEnabled", "welcomerChannelId", "welcomerDmEnabled", "welcomerDmMessage",

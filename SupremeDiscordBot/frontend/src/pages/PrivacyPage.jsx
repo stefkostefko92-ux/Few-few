@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       <div className="bg-cs-cyan/10 border border-cs-cyan/20 rounded-lg p-4 mb-8 text-sm text-cs-text">
         <strong className="text-cs-text">Summary:</strong> We collect only the data necessary to run the
         Service. We do not sell your data. We do not serve ads. We use Discord (including Discord's store for
-        subscriptions), Stripe for legacy subscriptions, and optionally Google to provide our features. You can request deletion of your data at any time.
+        subscriptions) and Stripe for legacy subscriptions to provide our features. We do not use artificial intelligence and do not send your content to any model provider. You can request deletion of your data at any time.
       </div>
 
       <S title="1. Data Controller">
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
       <S title="2. What Personal Data We Collect and Why">
 
         <div className="overflow-x-auto mt-2">
-          <table className="w-full text-xs border-collapse">
+          <table className="w-full min-w-[52rem] text-xs border-collapse">
             <thead>
               <tr className="border-b border-white/10">
                 <Th>Category</Th>
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
                 <Td>Discord user IDs of ticket creators, message content, attachment URLs</Td>
                 <Td>Provide ticket system; generate transcripts</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>Free: 30 days after closure. Premium: indefinite (or until deleted)</Td>
+                <Td>Free: the messages, the transcript, the close reason and the feedback comment are deleted 30 days after the ticket closes; the ticket record itself (number, creator's Discord ID, status and rating) stays until the server's data is purged. Premium: kept while the subscription is active; once it ends and its 30-day export window has passed, the Free rule applies. Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
               </Tr>
               <Tr>
                 <Td>Verification attempts</Td>
@@ -93,6 +93,20 @@ export default function PrivacyPage() {
                 <Td>Human/age verification before roles are granted</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
                 <Td>90 days, then deleted automatically; immediately on request</Td>
+              </Tr>
+              <Tr>
+                <Td>Sticky roles (optional, off by default)</Td>
+                <Td>Discord user ID, server ID, the role IDs a member held when leaving, timestamp</Td>
+                <Td>Give the roles back when the member rejoins the server</Td>
+                <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
+                <Td>180 days, or earlier when the roles are restored, the member is banned, the operator turns the feature off, or on an erasure request</Td>
+              </Tr>
+              <Tr>
+                <Td>Server structure backups (optional)</Td>
+                <Td>Server name, roles, categories, channels and their role permission overwrites — no messages, members or member roles; the Discord IDs of the server owner and of the person who made the copy</Td>
+                <Td>Let the server operator restore the server's structure</Td>
+                <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
+                <Td>The copy is encrypted (AES-256-GCM); the server name and the two Discord IDs are stored alongside it unencrypted. Until the operator deletes it (automatic copies rotate); 90 days after the bot is removed, then deleted. An erasure request removes your identity from the copies</Td>
               </Tr>
               <Tr>
                 <Td>Application form answers</Td>
@@ -138,7 +152,7 @@ export default function PrivacyPage() {
               </Tr>
               <Tr>
                 <Td>Error / diagnostic data</Td>
-                <Td>Stack traces, request context (anonymised), error messages</Td>
+                <Td>Stack traces, error messages and request metadata — pseudonymised: Discord and server IDs may appear; request bodies, cookies, authentication headers and query strings are removed</Td>
                 <Td>Debug and improve the Service (Sentry)</Td>
                 <Td>Art. 6(1)(f) — legitimate interest (service quality)</Td>
                 <Td>Up to 30 days (Sentry retention)</Td>
@@ -165,16 +179,17 @@ export default function PrivacyPage() {
         and stored in the same jurisdiction.</p>
 
         <p><strong>4.2 Encryption.</strong> All data in transit is protected by TLS 1.2+. Custom
-        Discord bot tokens are encrypted at rest using AES-256-GCM before storage. OAuth2 tokens
-        are stored in a dedicated sessions table with row-level access control.</p>
+        Discord bot tokens and Discord OAuth2 tokens are encrypted at rest using AES-256-GCM
+        before storage (see 4.3a).</p>
 
         <p><strong>4.3 Access control.</strong> Access to production systems is restricted to
         authorised personnel on a need-to-know basis. Administrative actions are logged in the
         audit trail.</p>
 
         <p><strong>4.3a Transcripts at rest.</strong> Ticket transcripts are encrypted
-        with AES-256-GCM before they are stored, in addition to disk-level encryption; bot tokens,
-        OAuth tokens, webhook secrets and two-factor secrets are encrypted the same way.</p>
+        with AES-256-GCM before they are stored; bot tokens, OAuth tokens, webhook secrets and
+        two-factor secrets are encrypted the same way. Individual ticket messages are kept in the
+        database without this extra layer until the retention rules in section 8 delete them.</p>
 
         <p><strong>4.4 Payment data.</strong> We do not store credit card numbers or payment
         instrument details. Subscriptions are purchased through Discord's store, where Discord
@@ -185,11 +200,13 @@ export default function PrivacyPage() {
 
       <S title="5. Third-Party Processors">
         <p>
-          We engage the following sub-processors to provide the Service. Each is subject to a
-          Data Processing Agreement and provides appropriate GDPR safeguards:
+          We engage the following sub-processors to provide the Service. Each processes data under
+          a Data Processing Agreement with appropriate GDPR safeguards. Where Discord sells a
+          subscription as seller of record, it acts as an independent controller under its own
+          privacy policy:
         </p>
         <div className="overflow-x-auto mt-2">
-          <table className="w-full text-xs border-collapse">
+          <table className="w-full min-w-[44rem] text-xs border-collapse">
             <thead>
               <tr className="border-b border-white/10">
                 <Th>Processor</Th>
@@ -229,16 +246,9 @@ export default function PrivacyPage() {
                 <Td>Within EEA; PCI DSS Level 1</Td>
               </Tr>
               <Tr>
-                <Td>Google LLC (Gemini API)</Td>
-                <Td>AI auto-reply (Premium, optional)</Td>
-                <Td>Ticket message content (first message only, on opt-in)</Td>
-                <Td>USA</Td>
-                <Td>SCC; Google API Terms. Note: on the free Gemini API tier Google may use submitted content to improve its services — do not include sensitive data in tickets where AI replies are enabled</Td>
-              </Tr>
-              <Tr>
-                <Td>Sentry (Functional Software, Inc.)</Td>
+                <Td>Functional Software, Inc. (Sentry)</Td>
                 <Td>Error monitoring (optional)</Td>
-                <Td>Anonymised stack traces, request metadata</Td>
+                <Td>Pseudonymised stack traces and request metadata (no request bodies, cookies or authentication headers)</Td>
                 <Td>USA/EU</Td>
                 <Td>SCC; optional EU region</Td>
               </Tr>
@@ -246,18 +256,19 @@ export default function PrivacyPage() {
           </table>
         </div>
         <p className="mt-3">
-          <strong>AI Auto-Reply notice.</strong> When the AI auto-reply feature is enabled by a
-          Premium server administrator, the reason a member types when opening a ticket with the
-          <code>/new</code> command is sent to Google's Gemini API. Other messages in the ticket are
-          not sent. This feature is <em>disabled by default</em> and must be
-          explicitly enabled by the server administrator. Server members are informed via
-          a prominent disclosure in every AI-generated message per EU AI Act Article 50.
+          <strong>No artificial intelligence.</strong> The Service does not use artificial
+          intelligence or machine-learning models and does not send ticket content, messages or any
+          other data to a model provider. Before version 3.16.0, Premium servers could turn on an
+          automatic first reply written by a language model; when it was on, the reason a member
+          typed when opening a ticket (up to 500 characters) was sent to the model provider (USA).
+          That feature has been removed together with the settings it stored. To find out whether
+          your data was sent and to whom, write to us at {EMAIL}.
         </p>
       </S>
 
       <S title="6. International Transfers">
         <p>
-          Some of our sub-processors (Discord, Google, Sentry) are located in the
+          Some of our sub-processors (Discord, Sentry) are located in the
           United States. Transfers of personal data to these processors are governed by Standard
           Contractual Clauses (SCCs) approved by the European Commission under Article 46(2)(c)
           GDPR, supplemented by technical and organisational measures assessed in our Transfer
@@ -360,8 +371,12 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and revoked on logout or account deletion;</li>
-          <li><strong>Ticket transcripts (Free tier)</strong> — 30 days after ticket closure, then automatically purged;</li>
-          <li><strong>Ticket transcripts (Premium)</strong> — Indefinitely until manually deleted or subscription lapses;</li>
+          <li><strong>Ticket transcripts and messages (Free tier)</strong> — 30 days after ticket closure, then automatically purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged;</li>
+          <li><strong>Ticket transcripts (Premium)</strong> — While the subscription is active; once it ends and its 30-day export window has passed, the Free-tier rule applies;</li>
+          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, forms, panels and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window;</li>
+          <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
+          <li><strong>Verification attempts</strong> — 90 days;</li>
+          <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a ban, when the feature is turned off, or on request;</li>
           <li><strong>Application data</strong> — Until deleted by the server operator;</li>
           <li><strong>Server Season game data</strong> — While the game is enabled in the server; purged 30 days after the bot leaves the server; deleted (or anonymised where a record is shared, e.g. a trivia win) on your <code>/privacy delete</code> request;</li>
           <li><strong>Billing records</strong> — 7 years (tax and accounting legal obligation);</li>
@@ -395,9 +410,8 @@ export default function PrivacyPage() {
           not engage in profiling for advertising or marketing purposes.
         </p>
         <p>
-          The AI auto-reply feature uses Google's Gemini models to generate suggested responses to
-          tickets. These suggestions are informational only and are not used to make automated
-          decisions about individuals.
+          Applications and tickets are always decided by people (server staff). The Service does
+          not use artificial intelligence to assess members or their messages.
         </p>
       </S>
 

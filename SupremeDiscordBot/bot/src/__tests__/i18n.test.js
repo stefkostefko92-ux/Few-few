@@ -52,8 +52,7 @@ describe("i18n key parity", () => {
 
 describe("t() fallback safety", () => {
   it("falls back to English when the key is missing in the target locale", () => {
-    // "ai.disclosure.author" exists in every locale — use a locale-only key
-    // that's guaranteed present in en to prove the fallback chain, not the
+    // Use a key that's guaranteed present in en to prove the fallback chain, not the
     // literal-missing-key path (covered by the test below).
     expect(t("ticket.opened", "bg", { channel: "#x" })).toContain("Билет");
   });

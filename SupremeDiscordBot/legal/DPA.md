@@ -1,5 +1,6 @@
 # Data Processing Agreement (DPA) — Supreme Bot
 
+**Version:** 1.4 (2026-12-16 — sub-processor removed: the language-model provider (USA) used for automated first replies. That feature was withdrawn from the service in version 3.16.0 and its stored settings were deleted. No new sub-processor was added. This change only narrows processing and takes effect on publication (Section 12.3). Also corrected: Section 5.1 now describes the staff second factor and the fields encrypted at rest.)  
 **Version:** 1.3 (2026-11-25 — infrastructure hosting sub-processor: netcup GmbH replaces Hetzner Online GmbH.)  
 **Version:** 1.2 (2026-10-09 — game data categories: companion stats and battles between members. No new sub-processor was added.)  
 **Version:** 1.1 (2026-09-13 — sub-processor table: Discord Inc. also acts as seller of record for subscriptions purchased in its Premium Apps store; Stripe limited to legacy subscriptions. No new sub-processor was added.)  
@@ -17,7 +18,7 @@
 
 ## 2. Nature and Purpose of Processing
 
-2.1 **Purpose:** Supreme Bot processes personal data solely to provide the contracted service (Discord server management, ticket systems, application forms, AI auto-replies, white-label bot functionality, and — where the Customer enables it — the optional in-server "Server Season" game: activity-based levels, sparks, companions, server quests, counting and trivia).
+2.1 **Purpose:** Supreme Bot processes personal data solely to provide the contracted service (Discord server management, ticket systems, application forms, white-label bot functionality, and — where the Customer enables it — the optional in-server "Server Season" game: activity-based levels, sparks, companions, server quests, counting and trivia).
 
 2.2 **Nature:** Collection, storage, organization, retrieval, consultation, disclosure to Customer's authorized staff, erasure.
 
@@ -61,7 +62,6 @@
 |---|---|---|---|
 | netcup GmbH | Infrastructure hosting | Germany (EU) | Within EEA |
 | Stripe Payments Europe Ltd | Payment processing for legacy subscriptions only (no new purchases) | Ireland (EU) | Within EEA |
-| Google LLC (Gemini API) | AI inference (optional, Premium feature) | USA | Standard Contractual Clauses |
 | Discord Inc. | Authentication + bot delivery; seller of record for subscriptions purchased in Discord's Premium Apps store (entitlement/subscription identifiers) | USA | Standard Contractual Clauses |
 | Functional Software, Inc. (Sentry) | Error monitoring and performance tracing | USA / EU region | Standard Contractual Clauses |
 
@@ -73,9 +73,9 @@
 
 5.1 Supreme Bot implements:
 
-- **Encryption at rest:** AES-256-GCM for sensitive fields (bot tokens, API keys)
+- **Encryption at rest:** AES-256-GCM at application level for sensitive fields (custom bot tokens, Discord OAuth tokens, webhook secrets, two-factor secrets and ticket transcripts); public API keys are stored only as SHA-256 hashes
 - **Encryption in transit:** TLS 1.2+ (TLS 1.3 preferred) for all client-server and inter-service communication
-- **Access control:** Role-based access control (RBAC). Dashboard sign-in is delegated to Discord OAuth2 — multi-factor authentication is therefore governed by the administrator's own Discord account settings, and Supreme Bot does not operate a separate password or MFA system
+- **Access control:** Role-based access control (RBAC). Dashboard sign-in uses Discord OAuth2, so the Customer's multi-factor authentication is governed by its own Discord account settings and Supreme Bot operates no separate password. Supreme Bot staff access to the admin console additionally requires a TOTP second factor, with fresh re-verification for destructive actions
 - **Audit logging:** Immutable audit log of all privileged operations, retained for 2 years
 - **Session security:** HTTP-only secure cookies, SameSite=Lax, automatic token rotation
 - **Rate limiting:** Multi-tier rate limits preventing brute-force and DoS attacks
@@ -110,7 +110,7 @@
 
 8.1 Personal data is primarily stored and processed in the EU (Bulgaria, Germany).
 
-8.2 Where transfers to sub-processors outside the EEA are necessary (Google, Discord — both US), Supreme Bot relies on:
+8.2 Where transfers to sub-processors outside the EEA are necessary (Discord, Sentry — both US), Supreme Bot relies on:
 - EU Standard Contractual Clauses (Commission Implementing Decision (EU) 2021/914)
 - Supplementary technical measures (encryption in transit)
 

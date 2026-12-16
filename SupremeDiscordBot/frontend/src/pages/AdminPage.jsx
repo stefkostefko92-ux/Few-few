@@ -681,7 +681,7 @@ function UserDetailModal({ userId, onClose }) {
 // Всички ръчно задаваеми планове (PLANS в backend/src/lib/premium.js).
 const PLAN_OPTIONS = [
   { value: "free",       label: "Free",        note: "Revokes all premium features (base limits)." },
-  { value: "premium",    label: "Premium",     note: "Up to 50 panels and 50 forms, AI replies, round-robin, webhooks, API." },
+  { value: "premium",    label: "Premium",     note: "Up to 50 panels and 50 forms, round-robin, webhooks, API." },
   { value: "whitelabel", label: "White-label", note: "Premium + custom bot under the customer's own brand." },
   { value: "agency5",    label: "Agency 5",    note: "White-label for up to 5 servers — creates a manual Agency owned by the server owner; they attach the other servers themselves." },
   { value: "agency10",   label: "Agency 10",   note: "White-label for up to 10 servers — creates a manual Agency owned by the server owner; they attach the other servers themselves." },

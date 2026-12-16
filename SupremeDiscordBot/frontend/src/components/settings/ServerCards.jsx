@@ -1,7 +1,7 @@
 // frontend/src/components/settings/ServerCards.jsx
 // Картите на страницата „Настройки“: канали за тикетите, език на бота,
 // разпределяне на тикети и собствен бот. Всичко друго, което живееше тук до
-// 12.11.2026, има своя страница (Посрещане и роли, Дневник, AI отговори).
+// 12.11.2026, има своя страница (Посрещане и роли, Дневник).
 import { Hash, Globe, RefreshCw, Bot } from "../icons";
 import DiscordChannelSelect, { RoleField } from "../DiscordPicker";
 import SettingsCard from "./SettingsCard";

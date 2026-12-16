@@ -9,12 +9,10 @@ import {
 describe("planHasFeature (tier gating)", () => {
   it("free unlocks no premium feature", () => {
     expect(planHasFeature("free", "automation.sticky")).toBe(false);
-    expect(planHasFeature("free", "integrations.aiReplies")).toBe(false);
     expect(planHasFeature("free", "integrations.whiteLabel")).toBe(false);
   });
 
   it("premium unlocks everything EXCEPT white-label", () => {
-    expect(planHasFeature("premium", "integrations.aiReplies")).toBe(true);
     expect(planHasFeature("premium", "automation.recurring")).toBe(true);
     expect(planHasFeature("premium", "integrations.webhooks")).toBe(true);
     expect(planHasFeature("premium", "integrations.whiteLabel")).toBe(false);
@@ -22,7 +20,7 @@ describe("planHasFeature (tier gating)", () => {
 
   it("white-label unlocks white-label plus everything premium has", () => {
     expect(planHasFeature("whitelabel", "integrations.whiteLabel")).toBe(true);
-    expect(planHasFeature("whitelabel", "integrations.aiReplies")).toBe(true);
+    expect(planHasFeature("whitelabel", "integrations.webhooks")).toBe(true);
   });
 
   it("agency tiers unlock white-label and cover multiple servers", () => {

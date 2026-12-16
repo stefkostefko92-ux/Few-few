@@ -88,7 +88,7 @@ describe("числата в таблиците идват от backend/src/lib/p
     const s = row("discord-sticky-scheduled-messages", "Sticky messages per server"); expect(s[1]).toBe(show(base.stickies)); expect(s[2]).toBe(show(prem.stickies));
     const c = row("discord-sticky-scheduled-messages", "Scheduled messages per server"); expect(c[1]).toBe(show(base.scheduled)); expect(c[2]).toBe(show(prem.scheduled));
   });
-  it("база знания: статии", () => { const r = row("discord-support-bot-ai", "Knowledge base articles"); expect(r[1]).toBe(show(base.kb)); expect(r[2]).toBe(show(prem.kb)); });
+  it("база знания: статии", () => { const r = row("discord-support-desk", "Knowledge base articles"); expect(r[1]).toBe(show(base.kb)); expect(r[2]).toBe(show(prem.kb)); });
   it("игра: роли за ниво, артикули в магазина, активни куестове (v50 Server Season)", () => {
     const l = row("discord-leveling-game", "Level roles"); expect(l[1]).toBe(show(base.levelRoles)); expect(l[2]).toBe(show(prem.levelRoles));
     const s = row("discord-leveling-game", "Shop items"); expect(s[1]).toBe(show(base.shopItems)); expect(s[2]).toBe(show(prem.shopItems));

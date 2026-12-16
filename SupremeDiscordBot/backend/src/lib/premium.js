@@ -67,7 +67,7 @@ export const PREMIUM_FEATURES = {
   // да са налични БЕЗ допълнително заплащане. Възрастта на акаунта е основната
   // защита срещу еднократни акаунти — точно тя не бива да е зад каса.
   //
-  // Приходите остават в удобството и мащаба: бранд бот, AI, публично API,
+  // Приходите остават в удобството и мащаба: бранд бот, публично API,
   // агенция, аналитика, задържане. Ако някога това се преобърне, връщането е
   // един ред — но решението трябва да е съзнателно, не по инерция.
 
@@ -80,7 +80,6 @@ export const PREMIUM_FEATURES = {
   "integrations.webhooks":     { label: "Webhook Integrations",        category: "Integrations" },
   "integrations.restApi":      { label: "Public REST API",             category: "Integrations" },
   "integrations.roundRobin":   { label: "Round-Robin Assignment",      category: "Integrations" },
-  "integrations.aiReplies":    { label: "AI Auto-Replies",             category: "Integrations" },
   // White-label lives one tier above the rest.
   "integrations.whiteLabel":   { label: "White-Label Bot",             category: "Integrations", minPlan: "whitelabel" },
 
@@ -558,6 +557,17 @@ export function effectiveFreeWhere(now = new Date()) {
 // паузирано, непознато — НЕ пази достъп през тази клауза.
 export const LIVE_OWN_SUB_STATUSES = new Set(["active", "trialing", "past_due"]);
 
+/**
+ * ПРЕХОД към платено със стария срок по подразбиране (30) → безсрочни транскрипти:
+ * „Unlimited transcript retention“ е Premium функция. Само при преход (`isPremium` още false) и
+ * само от 30 — друг срок или вече платен сървър може да е избор (ревюта на Кодаджията и
+ * Разбивача, 16.12.2026). Всеки път, който пише `isPremium: true` сам (Stripe уебкуките), разпъва
+ * това в същия `data`; агенцията минава през syncServerPaidFlag.
+ */
+export function paidRetentionPatch(server) {
+  return server && !server.isPremium && server.archiveRetentionDays === 30 ? { archiveRetentionDays: null } : {};
+}
+
 export async function syncServerPaidFlag(serverId, tx = prisma) {
   const server = await tx.server.findUnique({
     where: { id: serverId },
@@ -597,6 +607,11 @@ export async function syncServerPaidFlag(serverId, tx = prisma) {
   // безсрочно до неделния клийнъп (до 7 дни прозорец). Пипаме само когато е била
   // „безсрочно“ (null) — не разваляме друга стойност. (Кодаджията одит 07.08.2026)
   if (!shouldBe && server.archiveRetentionDays === null) data.archiveRetentionDays = 30;
+  // И обратно — ПРЕХОД към платено (агенцията минава само оттук) със стария срок по
+  // подразбиране → безсрочно: „Unlimited transcript retention“ е Premium функция. Само при
+  // преход и само от 30 — друг срок или вече платен сървър може да е избор на оператора
+  // (ревю на Кодаджията 16.12.2026).
+  if (shouldBe) Object.assign(data, paidRetentionPatch(server));
 
   if (Object.keys(data).length) {
     await tx.server.update({ where: { id: serverId }, data });
