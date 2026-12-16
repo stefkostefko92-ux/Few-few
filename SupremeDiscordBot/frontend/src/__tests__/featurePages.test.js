@@ -94,11 +94,11 @@ describe("числата в таблиците идват от backend/src/lib/p
     const s = row("discord-leveling-game", "Shop items"); expect(s[1]).toBe(show(base.shopItems)); expect(s[2]).toBe(show(prem.shopItems));
     const q = row("discord-leveling-game", "Active server quests"); expect(q[1]).toBe(show(base.activeQuests)); expect(q[2]).toBe(show(prem.activeQuests));
   });
-  it("ретенция на транскрипти: 30 дни / без лимит", () => {
+  it("ретенция на транскрипти: Free 7/14/30 по избор, Premium до 365 дни или без срок (по избор)", () => {
     const r = row("discord-ticket-system", "Transcript retention");
     expect(premium).toMatch(/transcriptRetentionDays:\s*30/);
     expect(premium).toMatch(/transcriptRetentionDays:\s*null/);
-    expect(r[1]).toMatch(/30 days/); expect(r[2]).toBe("Unlimited");
+    expect(r[1]).toMatch(/7, 14 or 30 days/); expect(r[2]).toMatch(/365 days or no limit/);
   });
 });
 
