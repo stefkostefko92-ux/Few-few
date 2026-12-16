@@ -1,28 +1,18 @@
 {
-  "date": "2026-12-15",
-  "ref": "a1dc6b64fad1b146714703b326f53b176bb8d652",
-  "cli": "2.1.347 (Claude Code)",
-  "summary": "проба 3/3 · оценки 6/6 · pass^k 2/2 · verifier ✓",
-  "costUsd": 8.05,
-  "criticalAt": "2026-12-15",
+  "date": "2026-12-16",
+  "ref": "238c7edc0f28468225a3f91fb1e797c30f02da5b",
+  "cli": "2.1.348 (Claude Code)",
+  "summary": "проба 1/1 · оценки 7/7 · pass^k 3/3 · verifier ✓",
+  "costUsd": 6.71,
+  "criticalAt": "2026-12-16",
   "probe": [
     {
-      "agent": "seo",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "kodadjiyata",
-      "ok": true,
-      "problems": []
-    },
-    {
-      "agent": "dizayner",
+      "agent": "izpitatelya",
       "ok": true,
       "problems": []
     }
   ],
-  "inputsHash": "71f12beff5d41a5d4e94bb2c17579925c0509b52d8a400d3689a133844a59983",
+  "inputsHash": "1767fb99510b151e63bea11a03558d20ab7ea9f18d99e449417a8e4e7c1b8963",
   "files": {
     ".claude/agents/3d-maniac.md": "b311f10f401b61656eafded161741b974f0108ae0cc148b1bfbb665a67bfea1b",
     ".claude/agents/_memory/PROCEDURE.md": "3ba9adf48b246dcf4f4b44a3b600aa7c0dfded805600601e68b8517457c2d932",
@@ -40,7 +30,7 @@
     ".claude/agents/goladjiyata.md": "242354bc99f88aa65025d751e5fbe510e1765565ac369d3f0dc513e7ed171d9f",
     ".claude/agents/hromadjiyata.md": "6746a9aa92371ac4de2a07816ace75facd6c6333dda00f20aa85209caa9479ff",
     ".claude/agents/igrodelets.md": "c92fbba576b4dacc2667f2aec76171aa30dba3762a6831aeca0b92148e036b2a",
-    ".claude/agents/izpitatelya.md": "83e03ebe0ab4d4bc86d780e7797026c4bfb555e1c86f8449e882da0e28dc01c2",
+    ".claude/agents/izpitatelya.md": "43f9cd92821312b46547b86f1a3dbeabcf1180649dbca0652550645bfe2f3818",
     ".claude/agents/kachestveniyat.md": "879da211d3a16438f30b445fc03a23bfc51af0ec495b03c773e576f9cf570554",
     ".claude/agents/kasadjiyata.md": "149f597ac3d05d84748fbad08f617279aa0786d2b3647dc85cc88ce0cf6a4151",
     ".claude/agents/kodadjiyata.md": "c2d4bf36971a0018c4fe7d307a8b891090ab454a7713c043fe9562b5e43c1f18",
