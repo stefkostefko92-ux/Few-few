@@ -1316,7 +1316,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 928
+        "lessons": 929
       },
       "evolution": [
         {
@@ -2218,9 +2218,20 @@
           "date": "2026-12-16",
           "event": "v87.8 — учене",
           "detail": "Научи: В SupremeDiscordBot backend, bot и frontend нямат npm скрипт \"lint\"; гейтът там са тест…"
+        },
+        {
+          "version": "87.9.0",
+          "date": "2026-12-16",
+          "event": "v87.9 — учене",
+          "detail": "Научи: @sentry/node 10 пише query низа на изходящите HTTP заявки в отделно поле на следата dat…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „@sentry/node 10 пише query низа на изходящите HTTP заявки в отделно поле на следата dat…\""
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
