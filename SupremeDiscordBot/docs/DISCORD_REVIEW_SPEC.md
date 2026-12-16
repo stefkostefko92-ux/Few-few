@@ -172,6 +172,14 @@ Policy обновена 11.09.2026“ (`billing.js`, `DISCORD_MONETIZATION.md`) 
 
 ## Отклонения и отговори при изпълнението (16.12.2026)
 
+- **Р3.4 + K2 — покупката не пипа срока (решение на собственика „Keep chosen period“, 16.12.2026).**
+  От 3.16.0 преходът към платено правеше 30 → безсрочно (`paidRetentionPatch`), защото срокът не се
+  избираше. След Р3.3 30 е и избор на Free, затова всички пътища — `syncServerPaidFlag` (агенция),
+  Stripe (`checkout.session.completed`, `invoice.paid`, `customer.subscription.*`, победителят при
+  няколко абонамента), Discord entitlement и ръчните `PATCH /admin/servers/:id/premium|plan` — вече
+  не пишат `archiveRetentionDays`. Ръчното отнемане в конзолата сваля само безсрочен или над 30
+  (`freeRetentionPatch`, `routes/admin.js`), както `syncServerPaidFlag`. Еднократната миграция v63
+  (заварени платени с 30 → безсрочно) остава: тогава 30 не беше избор.
 - **Р3.4 — по-широко от спецификацията.** При сваляне от платен план срокът става 30 не само при
   `null`, а и при всяка стойност над 30 (90/180/365) — `backend/src/lib/premium.js`
   (`syncServerPaidFlag`) и седмичната задача в `scheduler.js`. Причината: Р3.3 позволява над 30
