@@ -1311,7 +1311,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 925
+        "lessons": 926
       },
       "evolution": [
         {
@@ -2207,9 +2207,20 @@
           "date": "2026-12-16",
           "event": "v87.5 — учене",
           "detail": "Научи: esbuild (Vite) приема // коментари между атрибутите в отварящ JSX таг и ги изхвърля; то… (+10 още)"
+        },
+        {
+          "version": "87.6.0",
+          "date": "2026-12-16",
+          "event": "v87.6 — учене",
+          "detail": "Научи: В discord.js 14.28 GuildMemberManager.fetch(undefined) и fetch(<масив>) отиват в _fetch…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „В discord.js 14.28 GuildMemberManager.fetch(undefined) и fetch(<масив>) отиват в _fetch…\""
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
