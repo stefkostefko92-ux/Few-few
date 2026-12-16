@@ -206,12 +206,12 @@ Enable:
   ✓ Message Content Intent
 ```
 
-Bot invite URL (replace `CLIENT_ID`). `permissions=2252160859499664` is the
-least-privilege bitmask for everything except the bait channel (13 permissions, see
+Bot invite URL (replace `CLIENT_ID`). `permissions=2252195219238032` is the
+least-privilege bitmask for everything except the bait channel (14 permissions, see
 `bot/src/utils/permissionCheck.js` `INVITE_PERMISSIONS_INT`) — **never** invite with
 `permissions=8` (Administrator):
 ```
-https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=2252160859499664
+https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=2252195219238032
 ```
 The bait channel (`/bait`) additionally needs **Ban Members** (kick or ban) or **Timeout
 Members** (timeout). They are deliberately not in the invite: grant them to the bot's role by

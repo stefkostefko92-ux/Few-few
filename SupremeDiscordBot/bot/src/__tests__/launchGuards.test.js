@@ -436,6 +436,23 @@ describe("З12 — PinMessages в поканата и проверката", () 
   });
 });
 
+// ─── 3.14.0 (А17): нишка към всяка кандидатура ───────────────────────────────
+describe("А17 — Create Public Threads в поканата и препоръчаните права", () => {
+  it("поканата съдържа CreatePublicThreads (1<<35) и числото е 2252195219238032", () => {
+    const threads = PermissionFlagsBits.CreatePublicThreads;
+    expect(threads).toBe(1n << 35n);
+    expect(BigInt(permCheck.INVITE_PERMISSIONS_INT) & threads).toBe(threads);
+    expect(permCheck.INVITE_PERMISSIONS_INT).toBe(2252195219238032);
+  });
+  it("препоръчително, не задължително: без него кандидатурите се публикуват, само нишка няма", () => {
+    expect(permCheck.REQUIRED_PERMISSIONS.some((r) => r.flag === PermissionFlagsBits.CreatePublicThreads)).toBe(false);
+    const all = permCheck.REQUIRED_PERMISSIONS.reduce((a, r) => a | BigInt(r.flag), 0n);
+    const r = permCheck.checkBotPermissions({ members: { me: { permissions: new PermissionsBitField(all) } } });
+    expect(r.missing).toEqual([]);
+    expect(r.recommendedMissing.map((x) => x.name)).toContain("Create Public Threads");
+  });
+});
+
 // ─── З14: дневник ───────────────────────────────────────────────────────────
 describe("З14 — шум и грешна атрибуция в лога", () => {
   const embedOf = async (meta) => {
