@@ -71,7 +71,8 @@ AI се маха напълно — решение на собственика: 
    Старите настройки (кои сървъри бяха включили AI и техните указания) не се връщат — те са в дъмпа.
 2. **Цялата база от снимката преди миграцията.** `autodeploy.sh` пази `pg_dump -Fc` в `/var/backups/supreme/pre-deploy-<време>.dump` (последните 5). Възстановяването връща базата към момента преди деплоя и губи всичко записано след него:
    ```bash
-   docker exec -i supremebot_postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /var/backups/supreme/pre-deploy-<време>.dump
+   ls -1t /var/backups/supreme/pre-deploy-*.dump | head -3   # най-новият е отгоре — провери часа
+   docker exec -i supremebot_postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$(ls -1t /var/backups/supreme/pre-deploy-*.dump | head -1)"
    ```
 
 ## [3.15.2] — 2026-12-16
