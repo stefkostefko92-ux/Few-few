@@ -72,9 +72,14 @@ export async function pickNextAssignee(serverId, botToken) {
       if (await withDeadline(isAssignable(serverId, userId, botToken, Math.max(MIN_TIMEOUT_MS, left)), left)) {
         // KD3 (финално ревю, 16.12.2026): прескочихме k души → броячът отива след избрания.
         // Иначе следващият тикет почваше пак от прескочения и същият човек поемаше двоен
-        // дял, докато напусналият стои в списъка. Атомарно, както горното вдигане.
+        // дял, докато напусналият стои в списъка. Условно (KB2): само ако никой друг тикет не е
+        // взел индекс, докато чакахме Discord — иначе +k падаше върху чуждия индекс и прескачаше
+        // жив човек. При съвпадение с друг тикет корекцията просто отпада (поведението отпреди KD3).
         if (k > 0) {
-          await prisma.server.update({ where: { id: serverId }, data: { roundRobinIndex: { increment: k } }, select: { roundRobinIndex: true } }).catch(() => {});
+          await prisma.server.updateMany({
+            where: { id: serverId, roundRobinIndex: updated.roundRobinIndex },
+            data: { roundRobinIndex: { increment: k } },
+          }).catch(() => {});
         }
         return userId;
       }

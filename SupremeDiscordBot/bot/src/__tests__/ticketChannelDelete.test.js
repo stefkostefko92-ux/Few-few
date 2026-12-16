@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const { deleteTicketChannel } = await import("../internal/ticketChannelDelete.js");
+const { deleteTicketChannel, channelDeleteStatus } = await import("../internal/ticketChannelDelete.js");
 const { ticketChannelCache } = await import("../utils/ticketCaches.js");
 
 const SID = "222222222222222222";
@@ -56,15 +56,19 @@ describe("deleteTicketChannel", () => {
     expect(ch.delete).not.toHaveBeenCalled();
   });
 
-  it("каналът вече го няма (10003) → успех, gone: true", async () => {
+  it("каналът вече го няма (10003) → успех, gone: true, кешът се чисти", async () => {
     const g = fakeGuild(async () => { throw apiError(10003); });
+    ticketChannelCache.set(CID, { ticketId: "t1", expiresAt: Date.now() + 60_000 });
     expect(await deleteTicketChannel([fakeClient({ guild: g })], { serverId: SID, channelId: CID })).toEqual({ ok: true, gone: true });
+    expect(ticketChannelCache.has(CID)).toBe(false);
   });
 
-  it("изчезна между fetch и delete (10003 при delete) → успех, gone: true", async () => {
+  it("изчезна между fetch и delete (10003 при delete) → успех, gone: true, кешът се чисти", async () => {
     const ch = fakeChannel({ delete: vi.fn(async () => { throw apiError(10003); }) });
     const g = fakeGuild(async () => ch);
+    ticketChannelCache.set(CID, { ticketId: "t1", expiresAt: Date.now() + 60_000 });
     expect(await deleteTicketChannel([fakeClient({ guild: g })], { serverId: SID, channelId: CID })).toEqual({ ok: true, gone: true });
+    expect(ticketChannelCache.has(CID)).toBe(false);
   });
 
   it("няма право (50013) → честен провал MISSING_PERMISSIONS", async () => {
@@ -75,6 +79,29 @@ describe("deleteTicketChannel", () => {
 
   it("ботът не е в сървъра → GUILD_NOT_FOUND", async () => {
     expect(await deleteTicketChannel([fakeClient()], { serverId: SID, channelId: CID })).toEqual({ ok: false, code: "GUILD_NOT_FOUND" });
+  });
+
+  it("DC3: white-label клиентът няма право (50013), главният е в сървъра с право → трие главният", async () => {
+    const denied = fakeChannel({ delete: vi.fn(async () => { throw apiError(50013); }) });
+    const allowed = fakeChannel();
+    const brand = fakeClient({ guild: fakeGuild(async () => denied) });
+    const main = fakeClient({ guild: fakeGuild(async () => allowed) });
+    expect(await deleteTicketChannel([brand, main], { serverId: SID, channelId: CID })).toEqual({ ok: true });
+    expect(denied.delete).toHaveBeenCalledTimes(1);
+    expect(allowed.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("DC3: и двата клиента нямат право → MISSING_PERMISSIONS (последният отказ)", async () => {
+    const mk = () => fakeClient({ guild: fakeGuild(async () => fakeChannel({ delete: vi.fn(async () => { throw apiError(50013); }) })) });
+    expect(await deleteTicketChannel([mk(), mk()], { serverId: SID, channelId: CID })).toEqual({ ok: false, code: "MISSING_PERMISSIONS" });
+  });
+
+  it("DC3: чужд канал при първия клиент → спира веднага, вторият не опитва", async () => {
+    const foreign = fakeChannel({ guildId: "999999999999999999" });
+    const other = fakeChannel();
+    const r = await deleteTicketChannel([fakeClient({ guild: fakeGuild(async () => foreign) }), fakeClient({ guild: fakeGuild(async () => other) })], { serverId: SID, channelId: CID });
+    expect(r).toEqual({ ok: false, code: "FOREIGN_CHANNEL" });
+    expect(other.delete).not.toHaveBeenCalled();
   });
 
   it("white-label: първият клиент няма сървъра, вторият го има → трие вторият", async () => {
@@ -96,8 +123,16 @@ describe("маршрутът /internal/ticket-channel-delete", () => {
     expect(route).toContain("deleteTicketChannel(");
   });
 
-  it("връща честен статус: 400 за лоша заявка, 502 за провал в Discord", () => {
-    expect(route).toMatch(/BAD_REQUEST[\s\S]*400/);
-    expect(route).toMatch(/502/);
+  it("статусът идва от channelDeleteStatus (проверен поведенчески долу)", () => {
+    expect(route).toMatch(/res\.status\(channelDeleteStatus\(r\)\)\.json\(/);
+  });
+
+  it("channelDeleteStatus: успех 200, лоша заявка 400, провал в Discord 502", () => {
+    expect(channelDeleteStatus({ ok: true })).toBe(200);
+    expect(channelDeleteStatus({ ok: true, gone: true })).toBe(200);
+    expect(channelDeleteStatus({ ok: false, code: "BAD_REQUEST" })).toBe(400);
+    for (const code of ["GUILD_NOT_FOUND", "FOREIGN_CHANNEL", "MISSING_PERMISSIONS", "DELETE_FAILED", "FETCH_FAILED"]) {
+      expect(channelDeleteStatus({ ok: false, code })).toBe(502);
+    }
   });
 });

@@ -3,19 +3,25 @@
 // Discord. Бекендът вече е изтрил реда условно и праща ID-тата от своята база.
 // Трием само канал от СЪЩИЯ сървър. Изчезнал канал е успех (каквото искаме вече е
 // станало). Липсващо право е честен провал — таблото казва на администратора.
+// DC3 (финално ревю): ако white-label клиентът няма право, опитва и главният, щом е в сървъра.
 import { invalidateTicketChannel } from "../utils/ticketCaches.js";
 
 const SNOWFLAKE = /^\d{15,22}$/;
 const UNKNOWN_CHANNEL = 10003;
 const MISSING_PERMISSIONS = 50013;
 
-async function findGuild(clients, serverId) {
-  for (const c of clients) {
-    if (!c?.guilds) continue;
-    const g = c.guilds.cache.get(serverId) || await c.guilds.fetch(serverId).catch(() => null);
-    if (g) return g;
-  }
-  return null;
+// Отказ, при който има смисъл да опита следващият клиент (друг бот, други права).
+const RETRYABLE = new Set(["MISSING_PERMISSIONS", "DELETE_FAILED", "FETCH_FAILED"]);
+
+async function guildOf(c, serverId) {
+  if (!c?.guilds) return null;
+  return c.guilds.cache.get(serverId) || await c.guilds.fetch(serverId).catch(() => null);
+}
+
+/** HTTP статусът за отговора на маршрута /internal/ticket-channel-delete. */
+export function channelDeleteStatus(r) {
+  if (r?.ok) return 200;
+  return r?.code === "BAD_REQUEST" ? 400 : 502;
 }
 
 /**
@@ -27,9 +33,17 @@ export async function deleteTicketChannel(clients, { serverId, channelId } = {})
   if (!SNOWFLAKE.test(String(serverId || "")) || !SNOWFLAKE.test(String(channelId || ""))) {
     return { ok: false, code: "BAD_REQUEST" };
   }
-  const guild = await findGuild(clients, serverId);
-  if (!guild) return { ok: false, code: "GUILD_NOT_FOUND" };
+  let last = { ok: false, code: "GUILD_NOT_FOUND" };
+  for (const c of clients) {
+    const guild = await guildOf(c, serverId);
+    if (!guild) continue;
+    last = await deleteInGuild(guild, serverId, channelId);
+    if (!RETRYABLE.has(last.code)) return last; // успех, изчезнал или чужд канал — край
+  }
+  return last;
+}
 
+async function deleteInGuild(guild, serverId, channelId) {
   let channel;
   try {
     channel = guild.channels.cache.get(channelId) || await guild.channels.fetch(channelId);

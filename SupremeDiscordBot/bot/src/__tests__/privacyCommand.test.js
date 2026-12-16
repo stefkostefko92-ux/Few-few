@@ -105,6 +105,20 @@ describe("изпълнение", () => {
     expect(text).toMatch(/Export your data/);
   });
 
+  // LG1 (финално ревю на 3.17.0, Правния): списъкът за разпределяне по ред се трие при
+  // /privacy delete — затова info го показва и го назовава в описанието.
+  it("info показва в колко списъка за разпределяне по ред е човекът", async () => {
+    apiGet.mockResolvedValue({ data: { registered: true, counts: { roundRobinLists: 2 } } });
+    const i = fakeInteraction("info");
+    await privacy.execute(i);
+    const embed = i.editReply.mock.calls[0][0].embeds[0].toJSON();
+    const field = embed.fields.find((f) => /round-robin/i.test(f.name));
+    expect(field?.value).toBe("2");
+    expect(embed.description).toMatch(/round-robin/i);
+    expect(embed.description.length).toBeLessThanOrEqual(4096);
+    expect(embed.fields.length).toBeLessThanOrEqual(25);
+  });
+
   it("delete без потвърждение (timeout) не трие", async () => {
     const i = fakeInteraction("delete");
     await privacy.execute(i);

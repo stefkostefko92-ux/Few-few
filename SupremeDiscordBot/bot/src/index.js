@@ -26,7 +26,7 @@ import { requireBotSecret } from "./middleware/secret.js";
 import { handlePanelSpawn, handlePanelUpdate, handleMultiPanelSpawn } from "./internal/panelHandler.js";
 import { invalidatePanel } from "./utils/panelCache.js";
 import { handleTicketClose, handleTicketClaim, handleTicketAutoClose } from "./internal/ticketHandler.js";
-import { deleteTicketChannel } from "./internal/ticketChannelDelete.js";
+import { deleteTicketChannel, channelDeleteStatus } from "./internal/ticketChannelDelete.js";
 import { handleApplicationReviewed } from "./internal/applicationHandler.js";
 import { bootAllCustomClients, shutdownCustomClient, customClients, getClientForGuild } from "./services/clientManager.js";
 import { captureGuild } from "./utils/backupCapture.js";
@@ -524,9 +524,7 @@ app.post("/internal/ticket-channel-delete", async (req, res) => {
     const serverId = req.body?.serverId;
     const clients = [getClientForGuild(serverId, client), client].filter((c, i, a) => c && a.indexOf(c) === i);
     const r = await deleteTicketChannel(clients, req.body || {});
-    if (r.ok) return res.json(r);
-    if (r.code === "BAD_REQUEST") return res.status(400).json({ ok: false, error: r.code });
-    res.status(502).json({ ok: false, error: r.code });
+    res.status(channelDeleteStatus(r)).json(r.ok ? r : { ok: false, error: r.code });
   } catch (err) {
     console.error("[ticket-channel-delete]", err?.message);
     res.status(500).json({ ok: false, error: "delete failed" });

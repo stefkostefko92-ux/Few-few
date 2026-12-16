@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Shield, X, XCircle, ChevronLeft, ChevronRight, FileText, Star, Ticket, RefreshCw, MessageSquare, Search, Plus, Trash2 } from "../components/icons";
 import { timeAgo } from "../utils/timeAgo";
 import { getTickets, closeTicket, claimTicket, exportTicketPDF, replyToTicket, deleteTicket } from "../api";
+import { channelLeftWarning } from "../lib/ticketDelete.js";
 import Modal from "../components/Modal";
 import EmptyState from "../components/EmptyState";
 import { useToast } from "../contexts/ToastContext";
@@ -98,7 +99,7 @@ export default function TicketsPage() {
       qc.invalidateQueries({ queryKey: ["tickets", serverId] });
       toast.success(t("tickets.delete.done", { number: deleteLabel }));
       // RB3: ботът трие и канала; не успя (право, недостъпен) → администраторът го трие сам.
-      if (data?.channelDeleted === false) toast.error(t("tickets.delete.channelLeft"));
+      const warn = channelLeftWarning(data); if (warn) toast.error(t(warn));
       setDeleting(null);
       setDeleteConfirm("");
     },

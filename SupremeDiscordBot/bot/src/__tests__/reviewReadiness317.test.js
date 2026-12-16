@@ -251,9 +251,10 @@ describe("Р1 — messageCreate", () => {
   // заявяваше ПРЕДИ проверката „споменат ли съм“ — първият (неспоменат) клиент го
   // взимаше и споменатият вече не броеше. Сега ключът го взима само клиентът, който брои.
   it.each([
-    ["главният първи, споменат е white-label", [BOT, WL]],
-    ["white-label първи, споменат е главният", [WL, BOT]],
-  ])("RB1: %s → броенето стига до бекенда веднъж", async (_label, order) => {
+    ["главният първи, споменат е white-label", [BOT, WL], [WL]],
+    ["white-label първи, споменат е главният", [WL, BOT], [BOT]],
+    ["и двата споменати (Изпитателят: тук пази firstSeen)", [BOT, WL], [BOT, WL]],
+  ])("RB1: %s → броенето стига до бекенда веднъж", async (_label, order, mentioned) => {
     vi.resetModules();
     const post = vi.fn().mockResolvedValue({ data: { ok: true, number: 5, high: 5, record: false, milestone: false, xp: 0 } });
     vi.doMock("../utils/api.js", () => ({ default: { post, get: vi.fn().mockResolvedValue({ data: null }), patch: vi.fn() }, logTicketMessage: vi.fn() }));
@@ -265,16 +266,20 @@ describe("Р1 — messageCreate", () => {
     vi.doMock("../utils/bait.js", () => ({ onBaitMessage: vi.fn().mockResolvedValue(false) }));
     try {
       const mc = (await import("../events/messageCreate.js")).default;
-      const target = order[1];
-      const id = `rb1-${order.join("-")}`;
+      const id = `rb1-${order.join("-")}-${mentioned.length}`;
+      const text = mentioned.map((u) => `<@${u}>`).join(" ") + " 5";
       for (const me of order) {
-        const m = msg(`<@${target}> 5`, { mentioned: [target], me });
+        // Текстът започва със споменаването на клиента, който го чете (parseMentionCount маха само своето).
+        const own = mentioned.includes(me) ? `<@${me}> 5` : text;
+        const m = msg(own, { mentioned, me });
         m.id = id;
         m.channel.messages = { fetch: vi.fn() };
         await mc.execute(m);
-        await new Promise((r) => setTimeout(r, 20));
       }
-      expect(post.mock.calls.filter((c) => /counting/.test(c[0]))).toHaveLength(1);
+      const counted = () => post.mock.calls.filter((c) => /counting/.test(c[0]));
+      await vi.waitFor(() => expect(counted()).toHaveLength(1)); // без фиксирано чакане за положителния случай
+      await new Promise((r) => setTimeout(r, 20)); // и нищо повече след това
+      expect(counted()).toHaveLength(1);
     } finally {
       vi.doMock("../utils/api.js", () => ({
         default: { post: (...a) => apiPost(...a), get: (...a) => apiGet(...a), patch: (...a) => apiPatch(...a) },
@@ -320,6 +325,23 @@ describe("Р1.6 — текстът на съобщение се чете сам�
       CONTENT_READ.lastIndex = 0;
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("countNumberForMe (поведение): без споменаване или в друг канал текстът НЕ се чете; със споменаване — веднъж", async () => {
+    const { countNumberForMe } = await import("../utils/minigames.js");
+    const s = settings();
+    const bare = msg("5");
+    expect(countNumberForMe(bare, s)).toBeNull();
+    expect(bare.reads).toBe(0);
+    const elsewhere = msg(`<@${BOT}> 5`, { channelId: "444444444444444499", mentioned: [BOT] });
+    expect(countNumberForMe(elsewhere, s)).toBeNull();
+    expect(elsewhere.reads).toBe(0);
+    const off = msg(`<@${BOT}> 5`, { mentioned: [BOT] });
+    expect(countNumberForMe(off, { ...s, enabled: false })).toBeNull();
+    expect(off.reads).toBe(0);
+    const ok = msg(`<@${BOT}> 5`, { mentioned: [BOT] });
+    expect(countNumberForMe(ok, s)).toBe(5);
+    expect(ok.reads).toBe(1);
   });
 
   it("в onCounting проверката за споменаване стои ПРЕДИ четенето на текста (RB1: през countNumberForMe)", () => {
@@ -452,6 +474,13 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
 });
 
 // Р4.4 — всяко лично съобщение е в списък с причина. Ново ЛС без запис → червено.
+// DC1 (финално ревю, Дискорджията): `user?.send(` и `owner.send?.(` минаваха покрай двата
+// регекса — изходният код се нормализира преди броенето (`?.` → `.`, `.send?.(` → `.send(`).
+const normalizeSends = (src) => src
+  .replace(/^\s*\/\/.*$/gm, "")
+  .replace(/\s*\n\s*\./g, ".")
+  .replace(/\.send\?\.\(/g, ".send(")
+  .replace(/\?\.(?=[\w$])/g, ".");
 const DM_CALL = /\b(?:[\w]+\.)*(?:user|users|owner|creator|assignee)\.send\(|createDM\(/g;
 const DM_ALLOWED = {
   "utils/welcomeRules.js": { n: 1, why: "членът натисна „Send me the rules“" },
@@ -468,7 +497,7 @@ describe("Р4.4 — всяко лично съобщение е в разреш�
     const found = {};
     for (const f of walk(SRC)) {
       const rel = relative(SRC, f).replaceAll("\\", "/");
-      const src = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\s*\n\s*\./g, ".");
+      const src = normalizeSends(readFileSync(f, "utf8"));
       const n = (src.match(DM_CALL) || []).length;
       if (n) found[rel] = n;
     }
@@ -479,20 +508,21 @@ describe("Р4.4 — всяко лично съобщение е в разреш�
   // KD4 (финално ревю, Дискорджията): DM_CALL хваща само изброени имена — ново
   // `member.send(` или `message.author.send(` минаваше зелено. Тук всяко `.send(` е или
   // към известен канал, или към получател, когото DM_CALL брои. Нов получател → червено.
-  const SEND_CALL = /([\w$\])]+)\??\.send\(/g;
+  // Групата 1 е точката пред получателя: `x.dmChannel.send(` е ЛС покрай createDM (DC1);
+  // локалната променлива `dmChannel` във formSession идва от createDM, което е броено горе.
+  const SEND_CALL = /(\.?)([\w$\])]+)\.send\(/g;
   const CHANNEL_RECEIVERS = new Set(["channel", "ch", "tch", "logCh", "logChannel", "reviewChannel", "thread", "dmChannel" /* formSession: каналът от createDM, броен горе */]);
   const DM_RECEIVERS = new Set(["user", "users", "owner", "creator", "assignee"]);
-  const unknownSends = (src, rel) => [...src.matchAll(SEND_CALL)]
-    .map((m) => m[1])
-    .filter((r) => !CHANNEL_RECEIVERS.has(r) && !DM_RECEIVERS.has(r))
-    .map((r) => `${rel}: ${r}.send(`);
+  const PROPERTY_DM_CHANNELS = new Set(["dmChannel"]);
+  const unknownSends = (src, rel) => [...normalizeSends(src).matchAll(SEND_CALL)]
+    .filter(([, dot, r]) => (dot && PROPERTY_DM_CHANNELS.has(r)) || (!CHANNEL_RECEIVERS.has(r) && !DM_RECEIVERS.has(r)))
+    .map(([, , r]) => `${rel}: ${r}.send(`);
 
   it("KD4: всяко .send( е към канал или към получател от списъка с ЛС", () => {
     const unknown = [];
     for (const f of walk(SRC)) {
       const rel = relative(SRC, f).replaceAll("\\", "/");
-      const src = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\s*\n\s*\./g, ".");
-      unknown.push(...unknownSends(src, rel));
+      unknown.push(...unknownSends(readFileSync(f, "utf8"), rel));
     }
     expect(unknown).toEqual([]);
   });
@@ -500,6 +530,13 @@ describe("Р4.4 — всяко лично съобщение е в разреш�
   it("KD4: гейтът хваща member/author/target и (await …).send(", () => {
     const sample = "await member.send(x); message.author.send(y); target?.send(z); (await client.users.fetch(id)).send(w);";
     expect(unknownSends(sample, "s")).toEqual(["s: member.send(", "s: author.send(", "s: target.send(", "s: id)).send("]);
+  });
+
+  it("DC1: `user?.send(` и `owner.send?.(` се броят като ЛС; `x.dmChannel.send(` е непознат получател", () => {
+    const sample = "await interaction.user?.send(a); owner.send?.(b); creator?.send(c); const dmChannel = x; dmChannel.send(d);";
+    expect((normalizeSends(sample).match(DM_CALL) || []).length).toBe(3);
+    expect(unknownSends(sample, "s")).toEqual([]);
+    expect(unknownSends("await user.dmChannel.send(x); member?.send(y);", "s")).toEqual(["s: dmChannel.send(", "s: member.send("]);
   });
 });
 

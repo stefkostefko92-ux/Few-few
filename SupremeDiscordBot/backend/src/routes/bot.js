@@ -18,7 +18,7 @@ import { writeAudit } from "../lib/auditLog.js";
 import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/backups.js";
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
 import { eraseDiscordUser, summarizeDiscordUser } from "../lib/dsr.js";
-import { sealTranscript, notClearedByRetention } from "../lib/transcriptAtRest.js";
+import { sealTranscript, notClearedByRetention, RETENTION_MARKER_PREFIX } from "../lib/transcriptAtRest.js";
 import { withTranscriptLock, isLockTimeout } from "../lib/transcriptLock.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
@@ -797,6 +797,14 @@ router.post("/ticket/:ticketId/reopen", async (req, res, next) => {
     if (won.count === 0) {
       return res.status(409).json({ error: "Only closed tickets can be reopened", code: "NOT_CLOSED" });
     }
+    // Изчистен от метлата тикет (маркер вместо транскрипт), отворен наново: новият разговор
+    // трябва да може да вземе транскрипт — иначе условният запис в /transcript връща 410 до
+    // следващото затваряне. Само при OPEN: метлата пипа единствено CLOSED/ARCHIVED, затова
+    // няма с какво да се състезава (финално ревю на 3.17.0, Кодаджията KB1).
+    await prisma.ticket.updateMany({
+      where: { id: req.params.ticketId, status: "OPEN", archiveHtml: { startsWith: RETENTION_MARKER_PREFIX } },
+      data: { archiveHtml: null },
+    });
     const updated = await prisma.ticket.findUnique({ where: { id: req.params.ticketId } });
 
     await writeAudit({

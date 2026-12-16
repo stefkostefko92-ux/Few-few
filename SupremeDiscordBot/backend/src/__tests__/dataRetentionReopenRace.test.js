@@ -64,4 +64,20 @@ describe("runRetentionJob — секция 1 (Free, 30 дни) и повторн
     expect(calls[1][1]).toEqual({ where: { ticketId: "t1" } });
     expect(r.ticketsAnonymized).toBe(1);
   });
+
+  it("границата е точно 30 дни назад — и в търсенето, и в условния запис (Изпитателят)", async () => {
+    const NOW = new Date("2026-12-16T12:00:00Z").getTime();
+    const spy = vi.spyOn(Date, "now").mockReturnValue(NOW);
+    try {
+      const { prisma } = await import("../lib/prisma.js");
+      await runRetentionJob();
+      const cutoff = NOW - 30 * 24 * 60 * 60 * 1000;
+      const findWhere = prisma.ticket.findMany.mock.calls.find(([a]) => a?.where?.closedAt && a?.where?.status)[0].where;
+      expect(findWhere.closedAt.lt.getTime()).toBe(cutoff);
+      const cond = calls.find(([name]) => name === "tx.ticket.updateMany")[1].where;
+      expect(cond.closedAt.lt.getTime()).toBe(cutoff);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

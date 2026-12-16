@@ -8,10 +8,24 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const LANGS = ["bg", "de", "en", "es", "fr", "it", "nl", "pl"];
 
 describe("RB3 — таблото и каналът в Discord", () => {
-  it("TicketsPage предупреждава при channelDeleted === false", () => {
+  it("TicketsPage показва предупреждението от channelLeftWarning (поведението — долу)", () => {
     const page = src("../pages/TicketsPage.jsx");
-    expect(page).toMatch(/channelDeleted\s*===\s*false/);
-    expect(page).toContain('t("tickets.delete.channelLeft")');
+    expect(page).toMatch(/const warn = channelLeftWarning\(data\);\s*if \(warn\) toast\.error\(t\(warn\)\);/);
+  });
+
+  it("channelLeftWarning: само изрично false предупреждава; true, null (тикет без канал) и стар отговор — не", async () => {
+    const { channelLeftWarning } = await import("../lib/ticketDelete.js");
+    expect(channelLeftWarning({ ok: true, channelDeleted: false })).toBe("tickets.delete.channelLeft");
+    expect(channelLeftWarning({ ok: true, channelDeleted: true })).toBeNull();
+    expect(channelLeftWarning({ ok: true, channelDeleted: null })).toBeNull();
+    expect(channelLeftWarning({ ok: true })).toBeNull();
+    expect(channelLeftWarning(undefined)).toBeNull();
+  });
+
+  it.each(LANGS)("%s: channelLeft назовава и двете права (канал и нишка)", async (lang) => {
+    const dict = (await import(`../i18n/dashboard/${lang}.js`)).default;
+    expect(dict["tickets.delete.channelLeft"], lang).toContain("Manage Channels");
+    expect(dict["tickets.delete.channelLeft"], lang).toContain("Manage Threads");
   });
 
   it.each(LANGS)("%s: ключът channelLeft го има, текстовете не обещават, че каналът остава", async (lang) => {

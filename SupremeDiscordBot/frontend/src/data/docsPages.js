@@ -801,7 +801,7 @@ export const DOCS_PAGES = [
         heading: "For owners: transcript retention and deleting a ticket",
         steps: [
           "Open Server → Settings. In Transcript retention, choose how long closed tickets keep their messages and transcript: 7, 14 or 30 days on Free; 90, 180, 365 days or No limit on Premium. Save.",
-          "To delete one closed ticket now, open Support → Tickets, click the bin icon on its row and type the ticket number to confirm. The ticket, its messages and its transcript are removed for good; the bot also deletes the ticket's channel or thread in Discord. If the bot cannot (for example it lacks Manage Channels), the ticket is still deleted and the dashboard asks you to delete the channel by hand. The action is written to the audit log.",
+          "To delete one closed ticket now, open Support → Tickets, click the bin icon on its row and type the ticket number to confirm. The ticket, its messages and its transcript are removed for good; the bot also deletes the ticket's channel or thread in Discord. If the bot cannot (for example it lacks Manage Channels, or Manage Threads for a ticket in a thread), the ticket is still deleted and the dashboard asks you to delete the channel by hand. The action is written to the audit log.",
         ],
         body: ["If a paid plan ends, a period longer than 30 days goes back to 30 days after the 30-day export window. Open tickets cannot be deleted: close them first."],
       },

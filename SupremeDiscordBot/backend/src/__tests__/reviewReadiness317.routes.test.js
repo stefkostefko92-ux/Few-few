@@ -374,3 +374,35 @@ describe("RB2 — регенерирането не презаписва мар�
     expect(cond[0].where).toEqual({ id: "t1", archiveHtml: null });
   });
 });
+
+// ─── KB1 (финално ревю, Кодаджията) ──────────────────────────────────────────
+// Тикет, изчистен от метлата (маркер в archiveHtml), отворен наново с „Reopen“: новият разговор
+// трябва да може да вземе транскрипт. Маркерът се маха при отварянето — само ако тикетът е
+// вече OPEN (метлата пипа единствено CLOSED/ARCHIVED, затова няма с какво да се състезава).
+describe("KB1 — отваряне наново след метлата маха маркера", () => {
+  beforeEach(() => {
+    prismaMock.ticket.findUnique.mockReset();
+    prismaMock.ticket.updateMany.mockReset();
+    prismaMock.ticket.findUnique.mockResolvedValue({ id: "t1", status: "CLOSED", serverId: SID, number: 7, creatorId: null });
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 1 });
+  });
+
+  it("успешно отваряне → условен запис archiveHtml=null само за маркер и само при OPEN", async () => {
+    const r = await request(app()).post("/api/bot/ticket/t1/reopen").send({ reopenerId: "100000000000000009" });
+    expect(r.status).toBe(200);
+    const calls = prismaMock.ticket.updateMany.mock.calls.map(([a]) => a);
+    expect(calls[0].where).toMatchObject({ id: "t1", status: "CLOSED" });
+    const clear = calls.find((a) => a.data && "archiveHtml" in a.data);
+    expect(clear).toBeTruthy();
+    expect(clear.data).toEqual({ archiveHtml: null });
+    expect(clear.where).toEqual({ id: "t1", status: "OPEN", archiveHtml: { startsWith: "<!-- anonymized" } });
+  });
+
+  it("отказано отваряне (409) → маркерът не се пипа", async () => {
+    prismaMock.ticket.updateMany.mockResolvedValue({ count: 0 });
+    const r = await request(app()).post("/api/bot/ticket/t1/reopen").send({});
+    expect(r.status).toBe(409);
+    const calls = prismaMock.ticket.updateMany.mock.calls.map(([a]) => a);
+    expect(calls.some((a) => a.data && "archiveHtml" in a.data)).toBe(false);
+  });
+});

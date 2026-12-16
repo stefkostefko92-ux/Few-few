@@ -329,6 +329,23 @@ describe("customer.subscription.updated", () => {
     });
   });
 
+  it("K2 (3.17.0, Изпитателят): активиране през subscription.updated не пипа избрания срок за транскриптите", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s7", isPremium: false, plan: "free", stripeStatus: "incomplete",
+      stripeSubscriptionId: "sub_7", pastDueSince: null, archiveRetentionDays: 30,
+    });
+    const event = {
+      id: "evt_su_k2",
+      type: "customer.subscription.updated",
+      data: { object: { id: "sub_7", status: "active", metadata: {}, items: { data: [{ price: { id: "price_pm" } }] } } },
+    };
+    const res = await post(event);
+    expect(res.status).toBe(200);
+    const data = prismaMock.server.update.mock.calls.at(-1)?.[0]?.data;
+    expect(data).toMatchObject({ isPremium: true });
+    expect(data).not.toHaveProperty("archiveRetentionDays");
+  });
+
   it("agency downgrade releases seats over the new limit (drops most-recent members first)", async () => {
     prismaMock.agency.findFirst.mockResolvedValue({
       id: "ag1", stripeSubscriptionId: "sub_a1", stripeStatus: "active", pastDueSince: null,

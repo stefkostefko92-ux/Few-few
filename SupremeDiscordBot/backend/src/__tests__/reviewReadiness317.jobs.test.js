@@ -36,6 +36,7 @@ describe("Р5 — pickNextAssignee по roundRobinStaffIds", () => {
     counter = 0;
     prismaMock.server.findUnique.mockResolvedValue({ roundRobinEnabled: true, roundRobinStaffIds: [A, B, C], roundRobinIndex: 0 });
     prismaMock.server.update.mockImplementation(async () => ({ roundRobinIndex: ++counter }));
+    prismaMock.server.updateMany.mockResolvedValue({ count: 1 });
     discordRequest.mockImplementation(async ({ url }) => ({ data: { user: { id: url.split("/").pop(), bot: false }, roles: [] } }));
   });
 
@@ -57,8 +58,16 @@ describe("Р5 — pickNextAssignee по roundRobinStaffIds", () => {
 
   // KD3 (финално ревю, Кодаджията): броячът се вдигаше с 1 на тикет, а прескоченият
   // напуснал човек прехвърляше своя ред на следващия → той поемаше двоен дял.
+  // KB2: корекцията е условна — само ако никой друг тикет не е взел индекс междувременно.
+  const conditionalSkip = () => prismaMock.server.updateMany.mockImplementation(async ({ where, data }) => {
+    if (where.roundRobinIndex !== counter) return { count: 0 };
+    counter += data.roundRobinIndex.increment;
+    return { count: 1 };
+  });
+
   it("KD3: напуснал в списъка не дава двоен дял на следващия — живите делят поравно", async () => {
     prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
+    conditionalSkip();
     discordRequest.mockImplementation(async ({ url }) => {
       if (url.endsWith(A)) throw Object.assign(new Error("Unknown Member"), { response: { status: 404 } });
       return { data: { user: { id: url.split("/").pop(), bot: false }, roles: [] } };
@@ -72,6 +81,46 @@ describe("Р5 — pickNextAssignee по roundRobinStaffIds", () => {
     prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
     expect(await pickNextAssignee(SID, "tok")).toBe(A);
     expect(prismaMock.server.update).toHaveBeenCalledTimes(1);
+    expect(prismaMock.server.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("KD3 (Изпитателят): двама напуснали (k=2) → броячът отива с 2 след избрания; живите делят поравно", async () => {
+    const D = "300000000000000004";
+    prismaMock.server.findUnique.mockResolvedValue({ roundRobinEnabled: true, roundRobinStaffIds: [A, B, C, D], roundRobinIndex: 0 });
+    prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
+    conditionalSkip();
+    discordRequest.mockImplementation(async ({ url }) => {
+      if (url.endsWith(A) || url.endsWith(B)) throw Object.assign(new Error("Unknown Member"), { response: { status: 404 } });
+      return { data: { user: { id: url.split("/").pop(), bot: false }, roles: [] } };
+    });
+    const tally = { [C]: 0, [D]: 0 };
+    for (let i = 0; i < 20; i++) tally[await pickNextAssignee(SID, "tok")]++;
+    expect(tally).toEqual({ [C]: 10, [D]: 10 });
+    expect(prismaMock.server.updateMany.mock.calls[0][0].data).toEqual({ roundRobinIndex: { increment: 2 } });
+  });
+
+  it("KB2 (Кодаджията): друг тикет е взел индекс междувременно → корекцията отпада, броячът не прескача човек", async () => {
+    prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
+    conditionalSkip();
+    discordRequest.mockImplementation(async ({ url }) => {
+      if (url.endsWith(A)) {
+        counter += 1; // едновременен тикет взе следващия индекс, докато чакахме Discord
+        throw Object.assign(new Error("Unknown Member"), { response: { status: 404 } });
+      }
+      return { data: { user: { id: url.split("/").pop(), bot: false }, roles: [] } };
+    });
+    expect(await pickNextAssignee(SID, "tok")).toBe(B);
+    expect(prismaMock.server.updateMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.server.updateMany.mock.calls[0][0].where).toEqual({ id: SID, roundRobinIndex: 1 });
+    expect(counter).toBe(2); // само двете атомарни вдигания по 1, без +k върху чуждия индекс
+  });
+
+  it("KD3: никой не е наличен → null и без корекция", async () => {
+    prismaMock.server.update.mockImplementation(async ({ data }) => ({ roundRobinIndex: (counter += data.roundRobinIndex.increment) }));
+    discordRequest.mockRejectedValue(Object.assign(new Error("Unknown Member"), { response: { status: 404 } }));
+    expect(await pickNextAssignee(SID, "tok")).toBeNull();
+    expect(prismaMock.server.updateMany).not.toHaveBeenCalled();
+    expect(counter).toBe(1);
   });
 
   it("бот в списъка се прескача; всички напуснали → null", async () => {

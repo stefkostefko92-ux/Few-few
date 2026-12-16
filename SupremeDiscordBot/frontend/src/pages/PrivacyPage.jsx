@@ -87,7 +87,7 @@ export default function PrivacyPage() {
                 <Td>If the operator turns on round-robin ticket assignment: the Discord user IDs of the staff members the operator picks (up to 25)</Td>
                 <Td>Hand new tickets to the operator's staff in turn</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
-                <Td>Until the operator removes the person from the list. When a person uses <code>/privacy delete</code>, their ID is removed from every server's list. The list is cleared 30 days after the bot is removed from the server</Td>
+                <Td>Until the operator removes the person from the list. When a person uses <code>/privacy delete</code>, their ID is removed from every server's list. <code>/privacy info</code> and the data export show the lists a person is on. The list is cleared 30 days after the bot is removed from the server, unless the server still holds an active paid subscription or is within its export window</Td>
               </Tr>
               <Tr>
                 <Td>Ticket & message data</Td>

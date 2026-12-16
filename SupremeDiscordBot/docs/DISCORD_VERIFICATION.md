@@ -305,7 +305,11 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > snapshots, game data) is purged 30 days later, unless the server still holds an active paid
 > subscription or is within its export window; billing and audit records are kept
 > as the law requires. Sticky-role snapshots: 180 days. Verification attempts: 90
-> days. Sessions: 7 days. Error monitoring: 30 days. Deletion on request:
+> days. Sessions: 7 days. Error monitoring: 30 days. Database backups: daily
+> encrypted backups are deleted after 30 days; the last five snapshots taken before
+> a software update are kept in an administrator-only folder and can outlive 30
+> days on a rarely updated service. Data deleted in the live system leaves the
+> backups only when they rotate out. Deletion on request:
 > `/privacy delete` in Discord for any user (identity removed across all servers
 > and transcripts regenerated without it; a second button also erases the text of
 > their ticket messages and application answers); dashboard self-service (GDPR
@@ -374,8 +378,8 @@ Short screen recordings per feature are even better (§8).
 |---|---|
 | View Channels, Send Messages, Embed Links, Read Message History | тикети, панели, приветствия, транскрипти |
 | Attach Files | правото се дава на отворилия тикета, на екипа и на кандидата в техните канали, за да прикачват файлове (`interactionCreate.js`, `index.js`); ботът сам не качва файлове, но може да даде само право, което има |
-| Manage Channels | създаване/затваряне на тикет канали; триене на канала или нишката на затворен тикет, когато администраторът го изтрие от таблото (3.17.0; при неуспех тикетът пак се трие от базата, а таблото иска ръчно триене на канала); създаване на частния канал `discuss-…` за кандидатура |
-| Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки |
+| Manage Channels | създаване/затваряне на тикет канали; триене на канала на затворен тикет, когато администраторът го изтрие от таблото (3.17.0; при неуспех тикетът пак се трие от базата, а таблото иска ръчно триене на канала); създаване на частния канал `discuss-…` за кандидатура |
+| Manage Threads, Create Private Threads, Send Messages in Threads | тикети в нишки; триене на нишката на затворен тикет, изтрит от таблото (3.17.0 — за нишка Discord иска Manage Threads, не Manage Channels) |
 | Manage Messages | (1) триене на всяко съобщение, пуснато в канала-капан — спам бот, или член от екипа, когото капанът пощадява (`utils/bait.js`); (2) махане на реакцията на член под съобщение за роли — при „една роля наведнъж“ и при отказана опасна роля (`events/messageReactionAdd.js`, `reaction.users.remove`); (3) махане на емоджи за ВСИЧКИ членове, когато администраторът е изтрил двойката му от съобщението за роли в таблото — синхронизацията по `/internal/reaction-role-update` вика `MessageReaction.remove()` (Delete All Reactions for Emoji, изисква Manage Messages; `index.js`); (4) правото се дава на екипа в тикет каналите (`interactionCreate.js`, `ticketLifecycle.js`) и, в отделния частен текстов канал `discuss-…` за кандидатурата (не в нишка — на нишки не се дават права по канал), на проверяващия и на ролите-мениджъри от `managerRoleIds` (`index.js`) — ботът може да даде само право, което има. Собствените съобщения на бота (лепкави, панели) се трият и без него; закачането е Pin Messages. |
 | Manage Roles | верификация, autorole, reaction roles, sticky roles |
 | View Audit Log | актьорът в Server Activity Logging |

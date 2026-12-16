@@ -52,6 +52,7 @@ export default {
             .setDescription(
               `Supreme Bot stores only what the servers you use need: tickets you opened, messages inside those tickets, applications you submitted, ` +
               `verification attempts, (if the server enables it) a snapshot of your roles so they can be restored if you rejoin, ` +
+              `(if you are on a server's staff) your place in its round-robin ticket list, ` +
               `and (if the server enables the Server Season game) your game progress — XP, sparks, companions, purchases, quest contributions and trivia answers. Ordinary messages are never read for the game; only a message that mentions the bot in the counting channel is read, to get the number.\n\n` +
               `Full details: ${PRIVACY_URL}`
             )
@@ -62,6 +63,7 @@ export default {
               { name: "Applications", value: String(c.applications ?? 0), inline: true },
               { name: "Role snapshots", value: String(c.roleSnapshots ?? 0), inline: true },
               { name: "Verification attempts", value: String(c.verificationAttempts ?? 0), inline: true },
+              { name: "Round-robin staff lists", value: String(c.roundRobinLists ?? 0), inline: true },
               { name: "Game (servers · companions · purchases)", value: `${c.gameProfiles ?? 0} · ${c.companions ?? 0} · ${c.purchases ?? 0}`, inline: true },
               { name: "Game (quest contributions · trivia answers)", value: `${c.questContributions ?? 0} · ${c.triviaAnswers ?? 0}`, inline: true },
               { name: "Delete your data", value: `\`/privacy delete\` here offers two buttons: delete your data, or also erase the text of your ticket messages and application answers. The dashboard (Privacy settings) deletes your account data (identity only). For a full copy of your data, use "Export your data" there. Questions: ${PRIVACY_EMAIL}` },
