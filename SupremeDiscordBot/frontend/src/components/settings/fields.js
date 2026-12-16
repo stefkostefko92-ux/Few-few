@@ -11,6 +11,12 @@ const toList = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
 
 export const LOG_CATEGORIES = ["voice", "members", "moderation", "messages", "server"];
 
+// Същите стойности като в backend/src/routes/servers.js (RETENTION_FREE/PAID).
+export const RETENTION_FREE = [7, 14, 30];
+export const RETENTION_PAID_EXTRA = [90, 180, 365];
+export const RETENTION_FOREVER = "forever";
+export const ROUND_ROBIN_MAX = 25;
+
 export const SECTIONS = {
   general: {
     toForm: (s) => ({ logChannelId: s.logChannelId || "", archiveChannelId: s.archiveChannelId || "" }),
@@ -23,11 +29,31 @@ export const SECTIONS = {
     toPayload: (f) => ({ language: f.language }),
   },
 
+  // Р3.2 (3.17.0): изричен списък с хора вместо роля — бекендът проверява
+  // всеки човек поотделно (Get Guild Member), без списък на членовете.
+  // Старата роля се чете само за подканата за преминаване и не се праща.
   roundRobin: {
-    toForm: (s) => ({ roundRobinEnabled: s.roundRobinEnabled || false, roundRobinRoleId: s.roundRobinRoleId || "" }),
+    toForm: (s) => ({
+      roundRobinEnabled: s.roundRobinEnabled || false,
+      roundRobinStaffIds: Array.isArray(s.roundRobinStaffIds) ? s.roundRobinStaffIds.map(String) : [],
+      roundRobinLegacyRole: !!s.roundRobinRoleId,
+    }),
     toPayload: (f, s) => (s.isPremium
-      ? { roundRobinEnabled: f.roundRobinEnabled, roundRobinRoleId: f.roundRobinRoleId || null }
+      ? { roundRobinEnabled: f.roundRobinEnabled, roundRobinStaffIds: f.roundRobinStaffIds }
       : {}),
+  },
+
+  // Р3.3 (3.17.0): срок за транскриптите. null = без срок (само платен план).
+  // На Free стойност извън 7/14/30 не се праща — бекендът би отказал с 403.
+  retention: {
+    toForm: (s) => ({
+      archiveRetentionDays: s.archiveRetentionDays === null ? RETENTION_FOREVER : String(s.archiveRetentionDays ?? 30),
+    }),
+    toPayload: (f, s) => {
+      const v = f.archiveRetentionDays === RETENTION_FOREVER ? null : Number(f.archiveRetentionDays);
+      if (!s.isPremium && !RETENTION_FREE.includes(v)) return {};
+      return { archiveRetentionDays: v };
+    },
   },
 
   whiteLabel: {

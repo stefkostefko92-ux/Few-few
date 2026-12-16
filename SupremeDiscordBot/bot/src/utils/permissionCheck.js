@@ -39,21 +39,28 @@ export const REQUIRED_PERMISSIONS = [
 // CreatePublicThreads (1<<35, 3.14.0): нишка под всяко съобщение за преглед на кандидатура
 // („Направи нишка към всяка кандидатура като Appy“). Без него кандидатурата се публикува,
 // само нишка няма — ботът дори не опитва (`startApplicationThread`).
+//
+// AddReactions (1<<6, 3.17.0, Р7.2): ✅/❌ на броенето, ролите по реакция и анкетите слагат
+// реакция. Discord иска правото само когато никой още не е реагирал със същото емоджи
+// (docs.discord.com/developers/resources/message#create-reaction) — без него първата реакция
+// пада, всичко останало работи.
 export const RECOMMENDED_PERMISSIONS = [
   { flag: PermissionsBitField.Flags.PinMessages, name: "Pin Messages" },
   { flag: PermissionsBitField.Flags.CreatePublicThreads, name: "Create Public Threads" },
+  { flag: PermissionsBitField.Flags.AddReactions, name: "Add Reactions" },
 ];
 
 // Same bits, as an integer — used to build the re-invite URL (matches the
 // permissions above; keep in sync if REQUIRED_PERMISSIONS/RECOMMENDED_PERMISSIONS change).
 // 361045814288 (без одитния дневник) | 1<<7 (ViewAuditLog) = 361045814416
 // | 1<<51 (PinMessages) = 2252160859499664
-// | 1<<35 (CreatePublicThreads, 3.14.0) = 2252195219238032.
-export const INVITE_PERMISSIONS_INT = 2252195219238032;
+// | 1<<35 (CreatePublicThreads, 3.14.0) = 2252195219238032
+// | 1<<6 (AddReactions, 3.17.0) = 2252195219238096.
+export const INVITE_PERMISSIONS_INT = 2252195219238096;
 
 /**
  * @param {import("discord.js").Guild} guild
- * `missing` са само ЗАДЪЛЖИТЕЛНИТЕ права; препоръчителните (PinMessages, CreatePublicThreads) са отделно
+ * `missing` са само ЗАДЪЛЖИТЕЛНИТЕ права; препоръчителните (PinMessages, CreatePublicThreads, AddReactions) са отделно
  * в `recommendedMissing` — липсата им не е причина да се обявява грешка.
  * @returns {{ me: import("discord.js").GuildMember, results: {name:string,has:boolean}[], missing: {name:string,has:boolean}[], recommendedMissing: {name:string,has:boolean}[] }}
  */

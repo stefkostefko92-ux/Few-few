@@ -44,7 +44,9 @@ export default function PrivacyPage() {
           <table className="w-full min-w-[52rem] text-xs border-collapse">
             <thead>
               <tr className="border-b border-white/10">
-                <Th>Category</Th>
+                {/* Долна граница за колоната: дълга клетка в „Retention“ иначе смачква
+                    категорията до дума на ред (mobile-proof, 3.17.0). */}
+                <Th className="min-w-[9rem]">Category</Th>
                 <Th>Data collected</Th>
                 <Th>Purpose</Th>
                 <Th>Legal basis (GDPR Art. 6)</Th>
@@ -75,7 +77,7 @@ export default function PrivacyPage() {
               </Tr>
               <Tr>
                 <Td>Server configuration</Td>
-                <Td>Discord guild IDs, guild names, channel IDs, role IDs, panel/form settings</Td>
+                <Td>Discord guild IDs, guild names, channel IDs, role IDs, panel/form settings, and — if the operator turns on round-robin ticket assignment — the Discord user IDs of the staff members the operator picks (up to 25)</Td>
                 <Td>Provide the bot management service</Td>
                 <Td>Art. 6(1)(b) — contract performance</Td>
                 <Td>Until server is removed or account deleted</Td>
@@ -85,7 +87,7 @@ export default function PrivacyPage() {
                 <Td>Discord user IDs of ticket creators, message content, attachment URLs</Td>
                 <Td>Provide ticket system; generate transcripts</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>Free: the messages, the transcript, the close reason and the feedback comment are deleted 30 days after the ticket closes; the ticket record itself (number, creator's Discord ID, status and rating) stays until the server's data is purged. Premium: kept while the subscription is active; once it ends and its 30-day export window has passed, the Free rule applies. Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
+                <Td>The server operator chooses the period: 7, 14 or 30 days after the ticket closes on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it, the messages, the transcript, the close reason and the feedback comment are deleted; the ticket record itself (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once its 30-day export window has passed. The operator can delete a closed ticket at any time. Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
               </Tr>
               <Tr>
                 <Td>Verification attempts</Td>
@@ -113,7 +115,14 @@ export default function PrivacyPage() {
                 <Td>Text answers submitted by Discord users in application forms</Td>
                 <Td>Provide application management feature</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>Until server operator deletes or account is removed</Td>
+                <Td>Until server operator deletes or account is removed; replaced with “[erased]” when the applicant uses the second button of <code>/privacy delete</code></Td>
+              </Tr>
+              <Tr>
+                <Td>Welcome rules and bait-channel notices (optional)</Td>
+                <Td>Discord user ID, used only to deliver the message; nothing is stored (the 60-second limit on the rules button is kept in memory)</Td>
+                <Td>Send the server's rules by direct message to a member who presses “Send me the rules” under the welcome; if the operator turns it on (off by default), tell an account caught in the bait channel what happened before the action</Td>
+                <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
+                <Td>Not stored. The bot sends no direct message when a member joins</Td>
               </Tr>
               <Tr>
                 <Td>Server activity events (optional, off by default)</Td>
@@ -124,7 +133,7 @@ export default function PrivacyPage() {
               </Tr>
               <Tr>
                 <Td>Server Season game data (optional, off by default)</Td>
-                <Td>Discord user ID with per-server counters (XP, level, season XP, sparks, daily streak, message-event count, voice minutes), one-off reward keys, shop purchases, caught companions with their trained stats, trades and battles between members (who fought whom, the result, the reward and the sparks the loser lost), quest contributions, trivia answers and wins, and the counting channel's current number and last counter. <strong>No message content is stored or read to award XP</strong> — only that a message event happened. In the counting channel the operator designates, a message is read only to check whether it is the next number; the text is not stored</Td>
+                <Td>Discord user ID with per-server counters (XP, level, season XP, sparks, daily streak, message-event count, voice minutes), one-off reward keys, shop purchases, caught companions with their trained stats, trades and battles between members (who fought whom, the result, the reward and the sparks the loser lost), quest contributions, trivia answers and wins, and the counting channel's current number and last counter. <strong>No message content is stored or read to award XP</strong> — only that a message event happened. Members count with the <code>/count</code> command or by mentioning the bot with the number in the counting channel the operator designates; ordinary messages are not read, and the number is not stored beyond the current count</Td>
                 <Td>Provide the in-server leveling and collecting game (levels, shop, companions and their battles, server quests, counting, trivia) when the server operator enables it</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator enables the game and determines the legal basis (typically Art. 6(1)(f))</Td>
                 <Td>While the game is enabled in that server; battle records 30 days; purged 30 days after the bot is removed from the server; deleted on your request (<code>/privacy delete</code>) — trivia wins and companion catches are anonymised so server statistics stay consistent</Td>
@@ -355,6 +364,17 @@ export default function PrivacyPage() {
           17(3)(b) and (e) GDPR.
         </p>
         <p>
+          <strong>In Discord, without the dashboard:</strong> any user can run{" "}
+          <code>/privacy info</code> to see what the bot stores about them and{" "}
+          <code>/privacy delete</code> to erase it across every server that uses Supreme Bot. The
+          first button removes your identity (profile, author signature on ticket messages,
+          sessions, API keys, role snapshots, verification attempts, memberships, game data) and
+          rebuilds the transcripts without it. The second button does the same and also replaces
+          the text of your ticket messages and your application answers with “[erased]”. Billing
+          records required by law are kept. Server operators can also delete a closed ticket, with
+          its messages and transcript, from the dashboard.
+        </p>
+        <p>
           You also have the right to lodge a complaint with the supervisory authority in the
           EU member state of your habitual residence, place of work, or the place of the alleged
           infringement. A list of supervisory authorities is available at:{" "}
@@ -371,8 +391,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and revoked on logout or account deletion;</li>
-          <li><strong>Ticket transcripts and messages (Free tier)</strong> — 30 days after ticket closure, then automatically purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged;</li>
-          <li><strong>Ticket transcripts (Premium)</strong> — While the subscription is active; once it ends and its 30-day export window has passed, the Free-tier rule applies;</li>
+          <li><strong>Ticket transcripts and messages</strong> — The period the server operator chooses: 7, 14 or 30 days after ticket closure on the Free tier (30 by default), and also 90, 180 or 365 days or no limit on a paid plan. After it they are purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged. If a paid plan ends, a period longer than 30 days becomes 30 days once the 30-day export window has passed. The operator can delete a closed ticket at any time;</li>
           <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, forms, panels and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window;</li>
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
@@ -491,8 +510,8 @@ function S({ title, children }) {
     </section>
   );
 }
-function Th({ children }) {
-  return <th className="text-left py-2 px-3 text-cs-muted font-semibold border-b border-white/5">{children}</th>;
+function Th({ children, className = "" }) {
+  return <th className={`text-left py-2 px-3 text-cs-muted font-semibold border-b border-white/5 ${className}`}>{children}</th>;
 }
 function Td({ children }) {
   return <td className="py-2 px-3 border-b border-white/5 align-top">{children}</td>;

@@ -1288,17 +1288,22 @@ router.get("/dsr/:userId", async (req, res, next) => {
 
 const DSR_COOLDOWN_MS = 5 * 60 * 1000;
 const dsrRecent = new Map(); // userId → последно изтриване (дросел срещу спам в одита)
+const DSR_SCOPES = ["identity", "full"];
 router.post("/dsr/erase", async (req, res, next) => {
   const { userId, guildId } = req.body || {};
   if (!/^\d{5,25}$/.test(String(userId || ""))) return res.status(400).json({ error: "userId required" });
+  // Р2.2 (3.17.0): двата бутона на /privacy delete. Без поле → identity (старите ботове).
+  const scope = req.body?.scope ?? "identity";
+  if (!DSR_SCOPES.includes(scope)) return res.status(400).json({ error: "scope must be identity or full", code: "INVALID_SCOPE" });
   const last = dsrRecent.get(String(userId)) || 0;
   if (Date.now() - last < DSR_COOLDOWN_MS) {
     return res.status(429).json({ error: "An erasure for this user was just processed. Try again in a few minutes.", code: "DSR_COOLDOWN", retryAfterSeconds: Math.ceil((DSR_COOLDOWN_MS - (Date.now() - last)) / 1000) });
   }
   try {
-    // Самообслужване = обхват identity (съдържанието на тикетите е запис на
-    // оператора; за пълно изтриване → заявка към нас, админ конзола).
-    const result = await eraseDiscordUser(String(userId), { scope: "identity", via: "bot", requestedBy: String(userId), guildId: guildId ? String(guildId) : null });
+    // Самообслужване: identity или full (и текстът на собствените съобщения в тикетите и
+    // отговорите в кандидатурите). Заявителят е самият човек — ботът праща
+    // interaction.user.id, никога чужд. Дроселът важи за двата обхвата.
+    const result = await eraseDiscordUser(String(userId), { scope, via: "bot", requestedBy: String(userId), guildId: guildId ? String(guildId) : null });
     if (!result.ok) return res.status(result.code === "ERASE_FAILED" ? 503 : 409).json(result);
     dsrRecent.set(String(userId), Date.now());
     if (dsrRecent.size > 10000) dsrRecent.clear();

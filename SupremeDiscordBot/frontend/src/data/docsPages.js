@@ -103,7 +103,7 @@ export const DOCS_PAGES = [
         steps: [
           "Open [the dashboard](/dashboard) and sign in with Discord.",
           "On the Your servers page, click Add to a server (or + Invite bot) and choose your server in Discord.",
-          "Leave every permission ticked. The invite asks for 14 permissions and never asks for Administrator. [Permissions](/docs/permissions) explains each one.",
+          "Leave every permission ticked. The invite asks for 15 permissions and never asks for Administrator. [Permissions](/docs/permissions) explains each one.",
           "Confirm. The bot joins and posts a welcome message with three buttons: Open Dashboard, a support link and Quick Setup. It uses the server's system channel, or the first channel where it can write. If it cannot write anywhere, it sends the message to the server owner by direct message.",
         ],
       },
@@ -203,17 +203,17 @@ export const DOCS_PAGES = [
     nav: "Bot permissions",
     title: "Supreme Bot Permissions Reference",
     description:
-      "All 14 permissions in the Supreme Bot invite and what each is for, the role order the bot needs, when to add Ban Members and Timeout Members, and /debug.",
+      "All 15 permissions in the Supreme Bot invite and what each is for, the role order the bot needs, when to add Ban Members and Timeout Members, and /debug.",
     keywords: ["discord bot permissions", "supreme bot permissions", "discord role hierarchy bot", "discord bot missing permissions", "discord ticket bot permissions", "carbon stealth"],
     answer:
-      "The invite asks for 14 permissions: 12 the bot needs and two it only recommends. Administrator is never requested. Ban Members and Timeout Members are not in the invite; you give them by hand and only the bait channel uses them.",
-    updated: "2026-12-15",
+      "The invite asks for 15 permissions: 12 the bot needs and three it only recommends. Administrator is never requested. Ban Members and Timeout Members are not in the invite; you give them by hand and only the bait channel uses them.",
+    updated: "2026-12-16",
     sections: [
       {
         id: "invite-number",
         heading: "The invite",
         body: [
-          "The invite link requests the bot and applications.commands scopes and the permission value 2252195219238032. The dashboard, the welcome message and the re-invite link in `/debug` all use the same value.",
+          "The invite link requests the bot and applications.commands scopes and the permission value 2252195219238096. The dashboard, the welcome message and the re-invite link in `/debug` all use the same value.",
         ],
       },
       {
@@ -227,7 +227,7 @@ export const DOCS_PAGES = [
             ["Send Messages", "Post panels, ticket messages, replies and logs."],
             ["Manage Channels", "Create, move and delete ticket channels. Also lets /bait setup create the bait channel."],
             ["Manage Roles", "Give and remove roles: verification, auto roles, reaction roles, role saver, shop and level rewards, application decisions."],
-            ["Manage Messages", "Delete the message that triggers the bait channel."],
+            ["Manage Messages", "Delete the spam message in the bait channel, remove a member's extra reaction on a reaction-role message (one-role-at-a-time mode, or a role the bot refuses to give), and give staff this right inside ticket channels. A bot can only grant a permission it holds."],
             ["Embed Links", "Panels, review messages and logs are embeds."],
             ["Attach Files", "Required by the bot's own permission check for ticket channels."],
             ["Read Message History", "Fetch the bot's own earlier messages so it can update them: panels, the Claim button, the bait warning."],
@@ -246,6 +246,7 @@ export const DOCS_PAGES = [
           rows: [
             ["Pin Messages", "Pin the welcome message inside a new ticket. Since 2026 Discord treats pinning as its own permission; Manage Messages no longer covers it.", "Tickets work; the welcome message is not pinned."],
             ["Create Public Threads", "Open a thread under every application in the review channel, so the team can talk about it. A long application gets its full answers there.", "Applications are posted as usual, without a thread. The full answers of a long application go to the review channel instead."],
+            ["Add Reactions", "Put ✅ or ❌ under a number in the counting channel, and add the emojis for reaction roles and polls. Discord asks for it only for the first reaction with a given emoji under a message.", "That first reaction is missing; counting, roles and polls still work."],
           ],
         },
         body: ["Older installations may not have them. Add them by re-inviting the bot or by editing its role."],
@@ -312,7 +313,7 @@ export const DOCS_PAGES = [
     keywords: ["discord ticket system", "discord ticket bot guide", "ticket transcript discord", "discord ticket sla", "discord ticket round robin", "carbon stealth"],
     answer:
       "How to set up and run tickets: panels, a form before the ticket, claiming and priority, the four ways a ticket closes, transcripts, threads, SLA alerts and round-robin assignment, with a clear line between Free and Premium.",
-    updated: "2026-11-13",
+    updated: "2026-12-16",
     requires: ["The bot is in your server (see [Set up in ten minutes](/docs/getting-started))"],
     sections: [
       {
@@ -401,7 +402,7 @@ export const DOCS_PAGES = [
         heading: "SLA alerts and round-robin assignment (Premium)",
         body: [
           "SLA: in the panel editor, under Automation, set SLA: first response (minutes) and SLA: resolution (minutes). Every 10 minutes the bot looks for tickets that missed a target. It sends a direct message to the person who claimed the ticket, or to the server owner if nobody claimed it, with a link to the ticket list. Each missed target is reported once. If the recipient has direct messages closed, the alert is not delivered.",
-          "Round-robin: in Settings, switch on Round-robin assignment and choose a role. New tickets are assigned to the members of that role in turn. The bot must be able to see the members of that role.",
+          "Round-robin: in Settings, switch on Round-robin assignment and add the people who take tickets (search by name, up to 25, in the order you want). New tickets are assigned to them in turn; anyone who has left the server is skipped. With an empty list, tickets are not assigned.",
         ],
       },
       {
@@ -761,11 +762,11 @@ export const DOCS_PAGES = [
     nav: "Privacy, export and deletion",
     title: "Privacy, Data Export and Deletion",
     description:
-      "What Supreme Bot stores and for how long, how members use /privacy to see and delete data, how owners export server data, and what removing the bot does.",
+      "What Supreme Bot stores and for how long, how members see and delete data with /privacy, and how owners set transcript retention, delete tickets and export data.",
     keywords: ["discord bot data privacy", "discord bot gdpr export delete", "supreme bot privacy command", "discord ticket data retention", "discord bot data deletion", "carbon stealth"],
     answer:
-      "How long Supreme Bot keeps each kind of data, what a member can do with /privacy, how a server owner exports data, and what is deleted when you remove the bot. The legal texts are the [Privacy Policy](/privacy) and the [Terms](/terms); this page is the practical guide.",
-    updated: "2026-11-13",
+      "How long Supreme Bot keeps each kind of data, what a member can do with /privacy, how a server owner chooses transcript retention, deletes tickets and exports data, and what is deleted when you remove the bot. The legal texts are the [Privacy Policy](/privacy) and the [Terms](/terms); this page is the practical guide.",
+    updated: "2026-12-16",
     sections: [
       {
         id: "what-is-kept",
@@ -773,8 +774,8 @@ export const DOCS_PAGES = [
         table: {
           head: ["Data", "How long"],
           rows: [
-            ["Ticket transcripts and the message text of closed tickets, Free servers", "30 days after the ticket closes, then removed"],
-            ["Ticket transcripts, Premium servers", "Until you delete them"],
+            ["Ticket transcripts and the message text of closed tickets, Free servers", "7, 14 or 30 days after the ticket closes (you choose in Settings; 30 by default), then removed"],
+            ["Ticket transcripts and message text, Premium servers", "The period you choose: up to 365 days, or no limit. You can delete a closed ticket at any time"],
             ["Role snapshots (role saver)", "180 days, or at once when you turn role saver off"],
             ["Verification attempts", "90 days"],
             ["Companion battle records", "30 days"],
@@ -784,16 +785,25 @@ export const DOCS_PAGES = [
             ["Server data after the bot is removed", "Personal data is purged 30 days after removal (not while a paid subscription is live)"],
           ],
         },
-        note: "The server activity log (Protection → Activity log) is posted to your Discord channel. It is not stored by Supreme Bot and not shown in the dashboard. Server Season never reads message text; it counts only that a message happened.",
+        note: "When the period ends, the messages and the transcript are deleted; the ticket number, who opened it, its status and its rating remain. The server activity log (Protection → Activity log) is posted to your Discord channel. It is not stored by Supreme Bot and not shown in the dashboard. Server Season never reads message text; it counts only that a message happened, and counting works with /count or a mention of the bot.",
       },
       {
         id: "members-privacy-command",
         heading: "For members: /privacy",
         list: [
           "`/privacy info` shows what the bot stores about you: tickets, ticket messages, applications, role snapshots, verification attempts and game progress, with counts, and links to the policy.",
-          "`/privacy delete` asks for confirmation with a button, then anonymises your profile and the author signature on your ticket messages, and deletes your sessions, API keys, role snapshots, verification attempts and membership records across all servers that use Supreme Bot. It cannot be undone. The erasure is all or nothing: if a step fails, no data is removed, you are asked to try again, and the failure is recorded in the audit log.",
+          "`/privacy delete` offers two buttons. Yes, delete my data anonymises your profile and the author signature on your ticket messages, and deletes your sessions, API keys, role snapshots, verification attempts and membership records across all servers that use Supreme Bot. Also erase the text of my ticket messages does the same and also replaces the text of your ticket messages and your application answers with “[erased]”. Transcripts are rebuilt without your data. It cannot be undone. The erasure is all or nothing: if a step fails, no data is removed, you are asked to try again, and the failure is recorded in the audit log.",
         ],
-        note: "The text of tickets stays as the server's own record. To have it erased too, write to info@carbonstealth.eu. An active paid subscription must be cancelled first, in Discord under User Settings → Subscriptions.",
+        note: "Payment records required by law are kept. An active paid subscription must be cancelled first, in Discord under User Settings → Subscriptions.",
+      },
+      {
+        id: "owners-retention",
+        heading: "For owners: transcript retention and deleting a ticket",
+        steps: [
+          "Open Server → Settings. In Transcript retention, choose how long closed tickets keep their messages and transcript: 7, 14 or 30 days on Free; 90, 180, 365 days or No limit on Premium. Save.",
+          "To delete one closed ticket now, open Support → Tickets, click the bin icon on its row and type the ticket number to confirm. The ticket, its messages and its transcript are removed for good; the Discord channel is not touched. The action is written to the audit log.",
+        ],
+        body: ["If a paid plan ends, a period longer than 30 days goes back to 30 days after the 30-day export window. Open tickets cannot be deleted: close them first."],
       },
       {
         id: "owners-export",
@@ -832,10 +842,10 @@ export const DOCS_PAGES = [
       },
     ],
     faq: [
-      { q: "Does the bot read my members' messages?", a: "It sees messages to run features such as the bait channel, sticky messages and the game. Server Season counts the event and never stores the text. Ticket messages are stored, because they are the ticket's record." },
-      { q: "A member asks me to delete their data. What do I do?", a: "Point them to `/privacy delete`. For the text of a ticket, they can write to info@carbonstealth.eu." },
+      { q: "Does the bot read my members' messages?", a: "Only in ticket channels, where the messages are the ticket's record, and, if you turn on the messages category of the activity log, edits and deletions that are posted to your log channel. The bait channel, sticky messages and the game react to the fact that a message was posted, not to its text; counting uses /count or a mention of the bot." },
+      { q: "A member asks me to delete their data. What do I do?", a: "Point them to `/privacy delete`; its second button also erases the text of their ticket messages. You can also delete a closed ticket yourself in Support → Tickets." },
       { q: "Is there a button to delete all data of my server?", a: "Not in the dashboard. Removing the bot starts the 30-day purge. For anything else, write to info@carbonstealth.eu." },
-      { q: "How long are Free-plan transcripts available?", a: "30 days after the ticket closes." },
+      { q: "How long are Free-plan transcripts available?", a: "7, 14 or 30 days after the ticket closes, as you choose in Settings (30 by default)." },
     ],
     related: ["/docs/premium", "/docs/tickets", "/privacy", "/terms"],
   },
@@ -853,7 +863,7 @@ export const DOCS_PAGES = [
     keywords: ["discord welcome bot", "discord autorole", "discord reaction roles setup", "discord role saver", "discord sticky roles", "carbon stealth"],
     answer:
       "Everything that happens when a person joins, all on one dashboard page: the greeting, the roles given at once, the roles given back to returning members, and the roles people choose themselves. All four are free.",
-    updated: "2026-11-13",
+    updated: "2026-12-16",
     requires: ["The bot's role is above the roles you want it to give (see [Permissions](/docs/permissions))"],
     sections: [
       {
@@ -862,7 +872,7 @@ export const DOCS_PAGES = [
         steps: [
           "Open Community → Welcome & roles. The first section is Welcome message.",
           "Turn on Enable welcome message in a channel, pick the Welcome channel and write the message. Pick an Embed color if you like.",
-          "To also message the person privately, tick Also DM the new member and write the Welcome DM.",
+          "To offer the rules privately, tick Add a “Send me the rules” button to the welcome and write the text. The bot never messages a new member on its own: the text goes by DM only to whoever presses the button under the channel welcome.",
           "Save.",
         ],
         body: [
@@ -937,7 +947,7 @@ export const DOCS_PAGES = [
     keywords: ["discord leveling bot", "discord xp bot setup", "discord game bot", "discord companion bot", "discord server shop bot", "carbon stealth"],
     answer:
       "Server Season is the leveling game built into Supreme Bot. Members earn XP and sparks by being active, spend sparks in a server shop and on companions, and work on weekly server quests. Nothing in it is bought with money.",
-    updated: "2026-11-13",
+    updated: "2026-12-16",
     requires: ["The bot is in your server"],
     sections: [
       {
@@ -1065,7 +1075,7 @@ export const DOCS_PAGES = [
         list: [
           "Weekly quests start by themselves when Weekly server quests enabled is ticked and no quest is active. The topics rotate: messages, `/daily` claims, voice minutes, poll votes, verifications. A quest lasts 7 days. Everyone who contributes is rewarded; the top contributor opens a chest. Members see progress with `/quest`.",
           "In the Quests & mini-games tab you can start your own quest (Type, Target, Reward, Duration) or cancel one. A cancelled quest pays nobody. Free servers run 1 active quest, Premium 3.",
-          "Counting: members count up one by one in the Counting channel. A wrong number, or the same member twice in a row, resets to 1.",
+          "Counting: members count up one by one in the Counting channel with `/count` or by mentioning the bot with the number (“@Supreme 12”). A plain number is not counted. A wrong number, or the same member twice in a row, resets to 1.",
           "Trivia: set a Trivia channel and a Trivia schedule (Off, Daily or Weekly). Free servers get weekly rounds from our question bank. Premium adds daily rounds and questions from your knowledge base. Admins can start a round with `/trivia`.",
         ],
       },

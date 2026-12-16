@@ -283,6 +283,25 @@ router.post("/:serverId/:ticketId/members", requireServerAdmin, async (req, res,
   } catch (err) { next(err); }
 });
 
+// ─── DELETE /api/tickets/:serverId/:ticketId ─────────────────────────────────
+// Р3.1 (3.17.0): операторът (контролерът на тикетите) трие затворен тикет от СВОЯ
+// сървър — заедно със съобщенията и транскрипта (каскада). Отвореният още има канал в
+// Discord: първо се затваря. Тикет на друг сървър → 404 (не издаваме, че съществува).
+// Одитът пази само номера и кой е отворил тикета — никакво съдържание.
+router.delete("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) => {
+  try {
+    const t = await prisma.ticket.findUnique({
+      where: { id: req.params.ticketId },
+      select: { id: true, serverId: true, number: true, status: true, creatorId: true },
+    });
+    if (!t || t.serverId !== req.params.serverId) return res.status(404).json({ error: "Ticket not found" });
+    if (!["CLOSED", "ARCHIVED"].includes(t.status)) return res.status(409).json({ error: "Close the ticket first", code: "TICKET_OPEN" });
+    await prisma.ticket.delete({ where: { id: t.id } }); // съобщенията падат с каскада
+    await writeAudit({ actorId: req.user.id, serverId: t.serverId, action: "TICKET_DELETED", targetId: t.id, metadata: { number: t.number, creatorId: t.creatorId, via: "dashboard" } });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 router.get("/:serverId/:ticketId", requireServerAdmin, async (req, res, next) => {
   try {
     const ticket = await prisma.ticket.findFirst({

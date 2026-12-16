@@ -438,11 +438,11 @@ describe("З12 — PinMessages в поканата и проверката", () 
 
 // ─── 3.14.0 (А17): нишка към всяка кандидатура ───────────────────────────────
 describe("А17 — Create Public Threads в поканата и препоръчаните права", () => {
-  it("поканата съдържа CreatePublicThreads (1<<35) и числото е 2252195219238032", () => {
+  it("поканата съдържа CreatePublicThreads (1<<35); числото е 2252195219238096 от 3.17.0 (+ AddReactions)", () => {
     const threads = PermissionFlagsBits.CreatePublicThreads;
     expect(threads).toBe(1n << 35n);
     expect(BigInt(permCheck.INVITE_PERMISSIONS_INT) & threads).toBe(threads);
-    expect(permCheck.INVITE_PERMISSIONS_INT).toBe(2252195219238032);
+    expect(permCheck.INVITE_PERMISSIONS_INT).toBe(2252195219238096);
   });
   it("препоръчително, не задължително: без него кандидатурите се публикуват, само нишка няма", () => {
     expect(permCheck.REQUIRED_PERMISSIONS.some((r) => r.flag === PermissionFlagsBits.CreatePublicThreads)).toBe(false);

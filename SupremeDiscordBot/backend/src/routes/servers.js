@@ -1,5 +1,6 @@
 // backend/src/routes/servers.js
 import { Router } from "express";
+import { z } from "zod/v3";
 import { prisma } from "../lib/prisma.js";
 import { fetchUserGuilds } from "../lib/discordRest.js";
 import axios from "axios";
@@ -193,12 +194,20 @@ router.get("/:serverId", requireServerAdmin, async (req, res, next) => {
 
 // ─── PATCH /api/servers/:serverId ─────────────────────────────────────────────
 
+// Р3.3 (3.17.0): срокът за транскриптите (archiveHtml) е избор на оператора —
+// контролерът на тикетите. Free: до 30 дни; платен: и 90/180/365 и безсрочно (null).
+export const RETENTION_FREE = [7, 14, 30];
+export const RETENTION_PAID = [7, 14, 30, 90, 180, 365, null];
+// Р5.1 (3.17.0): изричен списък с хора за разпределяне по ред — само ID-та, до 25.
+const roundRobinStaffSchema = z.array(z.string().regex(/^\d{17,20}$/)).max(25);
+
 router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
   const {
     logChannelId, archiveChannelId,
     customBotToken, customBotName, customBotAvatar,
-    // Round-Robin
-    roundRobinEnabled, roundRobinRoleId,
+    // Round-Robin (roundRobinRoleId остава в схемата до махането на колоната — кодът
+    // вече не го чете; разпределя се по roundRobinStaffIds)
+    roundRobinEnabled, roundRobinRoleId, roundRobinStaffIds,
     // v1.6 — appy.bot parity
     welcomerEnabled, welcomerChannelId, welcomerMessage, welcomerEmbedColor,
     welcomerDmEnabled, welcomerDmMessage,
@@ -219,6 +228,18 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
   });
   if (!joinSettings.success) return res.status(400).json({ error: joinSettings.error.flatten() });
 
+  const hasRetention = Object.prototype.hasOwnProperty.call(req.body ?? {}, "archiveRetentionDays");
+  const archiveRetentionDays = req.body?.archiveRetentionDays;
+  if (hasRetention && !RETENTION_PAID.includes(archiveRetentionDays)) {
+    return res.status(400).json({ error: "archiveRetentionDays must be one of 7, 14, 30, 90, 180, 365 or null", code: "INVALID_RETENTION" });
+  }
+  let staffIds;
+  if (roundRobinStaffIds !== undefined) {
+    const parsed = roundRobinStaffSchema.safeParse(roundRobinStaffIds);
+    if (!parsed.success) return res.status(400).json({ error: "roundRobinStaffIds must be up to 25 Discord user IDs", code: "INVALID_STAFF_LIST" });
+    staffIds = [...new Set(parsed.data)];
+  }
+
   try {
     const server = await prisma.server.findUnique({ where: { id: req.params.serverId } });
     if (!server) return res.status(404).json({ error: "Server not found" });
@@ -234,8 +255,9 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
         code: "PREMIUM_REQUIRED", requiredPlan: "whitelabel", currentPlan: tier.plan,
       });
     }
-    const premiumFields = [roundRobinEnabled];
-    if (premiumFields.some((v) => v !== undefined) && !tier.isPremium) {
+    const premiumFields = [roundRobinEnabled, roundRobinStaffIds];
+    const paidRetention = hasRetention && !RETENTION_FREE.includes(archiveRetentionDays);
+    if ((premiumFields.some((v) => v !== undefined) || paidRetention) && !tier.isPremium) {
       return res.status(403).json({
         error: "This feature requires Premium.",
         code: "PREMIUM_REQUIRED", requiredPlan: "premium", currentPlan: tier.plan,
@@ -252,6 +274,8 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
         ...(customBotAvatar !== undefined && { customBotAvatar: customBotAvatar || null }),
         ...(roundRobinEnabled !== undefined && { roundRobinEnabled: Boolean(roundRobinEnabled) }),
         ...(roundRobinRoleId !== undefined && { roundRobinRoleId: roundRobinRoleId || null }),
+        ...(staffIds !== undefined && { roundRobinStaffIds: staffIds }),
+        ...(hasRetention && { archiveRetentionDays }),
         // v1.6 appy.bot fields
         ...(welcomerEnabled !== undefined && { welcomerEnabled: Boolean(welcomerEnabled) }),
         ...(welcomerChannelId !== undefined && { welcomerChannelId: welcomerChannelId || null }),

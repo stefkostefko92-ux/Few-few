@@ -96,7 +96,7 @@ describe("изпълнение", () => {
     apiPost.mockResolvedValue({ data: { ok: true, registered: false, counts: { messageTags: 3, roleSnapshots: 1, verificationAttempts: 0, memberships: 2 } } });
     i = fakeInteraction("delete", { click: (x) => `privacy:erase:${x.user.id}:${x.id}` });
     await privacy.execute(i);
-    expect(apiPost).toHaveBeenCalledWith("/bot/dsr/erase", { userId: "123456789012345678", guildId: "g1" });
+    expect(apiPost).toHaveBeenCalledWith("/bot/dsr/erase", { userId: "123456789012345678", guildId: "g1", scope: "identity" });
     expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("✅ Done");
   });
 

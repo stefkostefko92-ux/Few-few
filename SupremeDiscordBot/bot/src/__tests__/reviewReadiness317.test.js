@@ -234,7 +234,13 @@ describe("Р1 — messageCreate", () => {
     await mc.execute(mentioned);
     await new Promise((r) => setTimeout(r, 30));
     expect(post.mock.calls.filter((c) => /counting/.test(c[0]))).toHaveLength(1);
-    vi.doUnmock("../utils/api.js");
+    // Връщаме общия макет на api.js (doUnmock би махнал и горния vi.mock —
+    // следващите тестове щяха да внесат истинския api.js).
+    vi.doMock("../utils/api.js", () => ({
+      default: { post: (...a) => apiPost(...a), get: (...a) => apiGet(...a), patch: (...a) => apiPatch(...a) },
+      markTicketMessage: (...a) => markTicketMessage(...a),
+      logTicketMessage: vi.fn().mockResolvedValue({}),
+    }));
     vi.doUnmock("../utils/game.js");
     vi.doUnmock("../utils/bait.js");
     vi.resetModules();
@@ -349,6 +355,8 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
     };
   };
   const answered = (i) => [...i.reply.mock.calls, ...i.editReply.mock.calls].map((c) => c[0]);
+  // Лично ли е: или самият отговор носи flags, или е отложен лично (deferReply с flags) и после редактиран.
+  const privately = (i) => Boolean(answered(i).at(-1)?.flags || (i.editReply.mock.calls.length && i.deferReply.mock.calls[0]?.[0]?.flags));
   beforeEach(async () => { wr = await import("../utils/welcomeRules.js"); wr.__test.recent.clear(); });
 
   it("праща текста в ЛС на НАТИСНАЛИЯ и отговаря лично „Sent — check your DMs“", async () => {
@@ -359,7 +367,7 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
     expect(JSON.stringify(i.user.send.mock.calls[0][0])).toContain("Rules for <@u1>");
     const a = answered(i).at(-1);
     expect(a.content).toMatch(/Sent — check your DMs/);
-    expect(a.flags).toBeTruthy();
+    expect(privately(i)).toBe(true);
   });
 
   it("дросел: второ натискане до 60 s не праща второ ЛС", async () => {
@@ -369,7 +377,7 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
     const i2 = mkI({ user: i1.user });
     await wr.handleWelcomeRules(i2);
     expect(i1.user.send).toHaveBeenCalledTimes(1);
-    expect(answered(i2).at(-1).flags).toBeTruthy();
+    expect(privately(i2)).toBe(true);
   });
 
   it("затворени ЛС → „Your DMs are closed for this server“", async () => {
@@ -389,7 +397,7 @@ describe("Р4.2 — бутонът „Send me the rules“", () => {
     const off = mkI();
     await wr.handleWelcomeRules(off);
     expect(off.user.send).not.toHaveBeenCalled();
-    expect(answered(off).at(-1).flags).toBeTruthy();
+    expect(privately(off)).toBe(true);
   });
 
   it("interactionCreate насочва welcome_rules: към обработчика", () => {
@@ -490,9 +498,10 @@ describe("Р6 — категорията „messages“ прескача тик�
 
 // ─── Р2.1 — /privacy delete: втори бутон за текста на собствените съобщения ────
 describe("Р2.1 — /privacy delete с „Also erase the text of my ticket messages“", () => {
-  function fakeInteraction(pickLabel) {
+  // Различен потребител за всеки тест: /privacy delete има охлаждане 10 min по потребител.
+  function fakeInteraction(pickLabel, userId = "123456789012345678") {
     const i = {
-      id: "int1", guildId: "g1", user: { id: "123456789012345678" },
+      id: "int1", guildId: "g1", user: { id: userId },
       options: { getSubcommand: () => "delete" },
       deferReply: vi.fn(async () => {}),
       editReply: vi.fn(async (b) => b),
@@ -522,7 +531,7 @@ describe("Р2.1 — /privacy delete с „Also erase the text of my ticket messa
   it("вторият бутон пуска scope: full само за натисналия", async () => {
     const privacy = (await import("../commands/privacy.js")).default;
     apiPost.mockResolvedValue({ data: { ok: true, scope: "full", counts: { messageContent: 4 }, registered: true } });
-    const i = fakeInteraction("Also erase the text of my ticket messages");
+    const i = fakeInteraction("Also erase the text of my ticket messages", "123456789012345679");
     await privacy.execute(i);
     expect(apiPost).toHaveBeenCalledWith("/bot/dsr/erase", { userId: i.user.id, guildId: "g1", scope: "full" });
     expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toMatch(/message text: 4/);

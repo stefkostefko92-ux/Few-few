@@ -8,10 +8,11 @@
 //   /privacy info    — какво пазим, къде е политиката, как се изтрива
 //   /privacy delete  — изтриване/анонимизиране на данните за ТЕБ (потвърждение с бутон)
 //
-// Обхватът на самообслужването е „identity" (профил, подпис на съобщенията,
-// сесии, ключове, снимки на роли, опити за верификация, членство). Текстът на
-// тикетите е запис на сървърния оператор (контролър) — за пълно изтриване се
-// пише на info@carbonstealth.eu (обработва се от админ конзолата).
+// Два бутона (3.17.0, Р2): „identity“ (профил, подпис на съобщенията, сесии,
+// ключове, снимки на роли, опити за верификация, членство) и „full“ — същото
+// плюс текста на собствените съобщения в тикетите и отговорите в кандидатурите
+// (транскриптите се генерират наново). Само за натисналия; никога за друг човек.
+// Преди пълното изтриване искаше имейл до нас — сега е един бутон.
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder, MessageFlags, SlashCommandBuilder,
 } from "discord.js";
@@ -63,7 +64,7 @@ export default {
               { name: "Verification attempts", value: String(c.verificationAttempts ?? 0), inline: true },
               { name: "Game (servers · companions · purchases)", value: `${c.gameProfiles ?? 0} · ${c.companions ?? 0} · ${c.purchases ?? 0}`, inline: true },
               { name: "Game (quest contributions · trivia answers)", value: `${c.questContributions ?? 0} · ${c.triviaAnswers ?? 0}`, inline: true },
-              { name: "Delete your data", value: `Run \`/privacy delete\` here, or use the dashboard (Privacy settings). Questions / full erasure of ticket text: ${PRIVACY_EMAIL}` },
+              { name: "Delete your data", value: `Run \`/privacy delete\` here, or use the dashboard (Privacy settings). It offers two buttons: delete your data, or also erase the text of your ticket messages and application answers. Questions: ${PRIVACY_EMAIL}` },
             )],
         });
       } catch (err) {
@@ -77,9 +78,11 @@ export default {
         return interaction.editReply({ content: `⏳ Your data was already erased ${Math.ceil((Date.now() - last) / 60000)} min ago. Wait a few minutes before running this again.` });
       }
       const confirmId = `privacy:erase:${interaction.user.id}:${interaction.id}`;
+      const fullId = `privacy:erasefull:${interaction.user.id}:${interaction.id}`;
       const cancelId = `privacy:cancel:${interaction.user.id}:${interaction.id}`;
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(confirmId).setLabel("Yes, delete my data").setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId(fullId).setLabel("Also erase the text of my ticket messages").setStyle(ButtonStyle.Danger),
         new ButtonBuilder().setCustomId(cancelId).setLabel("Cancel").setStyle(ButtonStyle.Secondary),
       );
       await interaction.editReply({
@@ -89,8 +92,10 @@ export default {
           .setDescription(
             "This anonymises your profile and the author signature on your ticket messages, deletes your sessions, API keys, role snapshots, " +
             "verification attempts and membership records across **all servers** that use Supreme Bot. It cannot be undone.\n\n" +
-            `The text of tickets stays as the server's own record; to have it erased too, email ${PRIVACY_EMAIL}. ` +
-            "Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
+            "**Yes, delete my data** keeps the text of your ticket messages as the server's record, under an anonymous name. " +
+            "**Also erase the text of my ticket messages** does all of the above and also replaces the text of every ticket message you wrote, " +
+            "and your answers in applications, with a removal marker; transcripts are rebuilt without them.\n\n" +
+            "Payment records are kept as the law requires. Active paid subscriptions must be cancelled first (Discord → User Settings → Subscriptions)."
           )],
         components: [row],
       });
@@ -100,7 +105,7 @@ export default {
         const msg = await interaction.fetchReply();
         click = await msg.awaitMessageComponent({
           componentType: ComponentType.Button,
-          filter: (i) => i.user.id === interaction.user.id && (i.customId === confirmId || i.customId === cancelId),
+          filter: (i) => i.user.id === interaction.user.id && [confirmId, fullId, cancelId].includes(i.customId),
           time: 60_000,
         });
       } catch {
@@ -111,15 +116,17 @@ export default {
         return click.update({ content: "Cancelled — nothing was deleted.", embeds: [], components: [] });
       }
 
+      const scope = click.customId === fullId ? "full" : "identity";
       await click.deferUpdate();
       try {
-        const { data } = await api.post("/bot/dsr/erase", { userId: interaction.user.id, guildId: interaction.guildId ?? null });
+        const { data } = await api.post("/bot/dsr/erase", { userId: interaction.user.id, guildId: interaction.guildId ?? null, scope });
         recent.set(interaction.user.id, Date.now());
         if (recent.size > 5000) recent.clear();
         const c = data.counts || {};
         return interaction.editReply({
           content:
             `✅ Done. Anonymised profile: ${data.registered ? "yes" : "n/a"} · message signatures: ${c.messageTags ?? 0} · ` +
+            (data.scope === "full" ? `message text: ${c.messageContent ?? 0} · application answers: ${c.applicationAnswers ?? 0} · ` : "") +
             `role snapshots: ${c.roleSnapshots ?? 0} · verification attempts: ${c.verificationAttempts ?? 0} · memberships: ${c.memberships ?? 0}.\n` +
             `A non-identifying reference is kept only so other people's tickets stay intact. Questions: ${PRIVACY_EMAIL}`,
           embeds: [], components: [],

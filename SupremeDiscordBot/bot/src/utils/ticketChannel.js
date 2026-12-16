@@ -1,5 +1,6 @@
 // bot/src/utils/ticketChannel.js
-// „Тикет ли е този канал?“ — ЕДНО определение за messageCreate и messageUpdate.
+// „Тикет ли е този канал?“ — ЕДНО определение за messageCreate, messageUpdate,
+// messageDelete и messageDeleteBulk (3.17.0, Р6).
 //
 // Защо е отделно (3.15.2, преглед на привилегированите intents): декларираме пред Discord,
 // че текст от съобщение напуска бота САМО ако каналът е тикет. messageCreate го спазваше,
@@ -14,12 +15,28 @@ import { ticketChannelCache, CACHE_TTL } from "./ticketCaches.js";
 
 const ERROR_TTL = 30 * 1000;
 
+/**
+ * Р6 (3.17.0): трите състояния, защото дневникът на сървъра („messages“) пише
+ * текст САМО при „none“ — в тикет канал текстът е в транскрипта, а при „не знам“
+ * (бекендът не отговаря) не рискуваме да изнесем текст от тикет в лог канал.
+ * @returns {Promise<"ticket"|"none"|"unknown">}
+ */
+export async function ticketChannelState(channelId) {
+  if (!channelId) return "unknown";
+  const entry = await lookup(channelId);
+  return entry.state;
+}
+
 /** @returns {Promise<string|null>} id на тикета или null (не е тикет / не знам) */
 export async function resolveTicketId(channelId) {
   if (!channelId) return null;
+  return (await lookup(channelId)).ticketId;
+}
+
+async function lookup(channelId) {
   const now = Date.now();
   const cached = ticketChannelCache.get(channelId);
-  if (cached && cached.expiresAt > now) return cached.ticketId;
+  if (cached && cached.expiresAt > now && cached.state) return cached;
   if (cached) ticketChannelCache.delete(channelId);
 
   let ticket = null;
@@ -35,6 +52,9 @@ export async function resolveTicketId(channelId) {
     }
   }
   const ticketId = ticket?.id ?? null;
-  ticketChannelCache.set(channelId, { ticketId, expiresAt: now + (apiError && apiError !== 404 ? ERROR_TTL : CACHE_TTL) });
-  return ticketId;
+  const failed = Boolean(apiError && apiError !== 404);
+  const state = ticketId ? "ticket" : failed ? "unknown" : "none";
+  const entry = { ticketId, state, expiresAt: now + (failed ? ERROR_TTL : CACHE_TTL) };
+  ticketChannelCache.set(channelId, entry);
+  return entry;
 }

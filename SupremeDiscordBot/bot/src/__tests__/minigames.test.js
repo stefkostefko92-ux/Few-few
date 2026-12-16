@@ -28,7 +28,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SID = "222222222222222222";
 const UID = "333333333333333333";
 const settings = (o = {}) => ({ enabled: true, isPremium: false, countingChannelId: "500000000000000002", ...o });
-const msg = (content, channelId = "500000000000000002") => ({ guildId: SID, channelId, content, author: { id: UID, bot: false }, react: vi.fn().mockResolvedValue(true), channel: { send: vi.fn().mockResolvedValue({}) } });
+// 3.17.0: числото се брои само при споменаване на бота („<@BOT> 5“) или с /count.
+const BOT = "111111111111111111";
+const msg = (content, channelId = "500000000000000002", mentioned = true) => ({
+  guildId: SID, channelId, content: mentioned ? `<@${BOT}> ${content}` : content,
+  author: { id: UID, bot: false }, client: { user: { id: BOT } },
+  mentions: { users: { has: (id) => mentioned && id === BOT } },
+  react: vi.fn().mockResolvedValue(true), channel: { send: vi.fn().mockResolvedValue({}) },
+});
 
 beforeEach(() => { vi.clearAllMocks(); apiPatch.mockResolvedValue({ data: { ok: true } }); mg.__test.questEditAt.clear(); mg.__test.wyrVotes.clear(); game.__test.settingsCache.clear(); });
 
@@ -40,6 +47,7 @@ describe("Counting", () => {
     expect(await mg.onCounting(msg("5", "999"), settings())).toBeNull();
     expect(await mg.onCounting(msg("5"), settings({ countingChannelId: null }))).toBeNull();
     expect(await mg.onCounting(msg("hello"), settings())).toBeNull();
+    expect(await mg.onCounting(msg("5", undefined, false), settings())).toBeNull(); // голо число без споменаване (3.17.0)
     expect(apiPost).not.toHaveBeenCalled();
   });
   it("едновременни числа в един сървър стигат до backend-а ПО РЕД — второто чака първото (одит 25.09.2026)", async () => {

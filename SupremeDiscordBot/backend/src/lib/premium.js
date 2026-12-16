@@ -604,9 +604,10 @@ export async function syncServerPaidFlag(serverId, tx = prisma) {
   if (server.isPremium !== shouldBe) data.isPremium = shouldBe;
   // Ретенцията на транскрипти е premium (null = безсрочно). При СВАЛЯНЕ я връщаме
   // на базовите 30 дни ТУК, синхронно — иначе сваленият сървър пазеше транскрипти
-  // безсрочно до неделния клийнъп (до 7 дни прозорец). Пипаме само когато е била
-  // „безсрочно“ (null) — не разваляме друга стойност. (Кодаджията одит 07.08.2026)
-  if (!shouldBe && server.archiveRetentionDays === null) data.archiveRetentionDays = 30;
+  // безсрочно до неделния клийнъп (до 7 дни прозорец). (Кодаджията одит 07.08.2026)
+  // 3.17.0 (Р3.4): операторът избира срока — Free {7,14,30}, платен и {90,180,365,безсрочно}.
+  // При сваляне само платеният избор (null или над 30) става 30; 7/14/30 остават.
+  if (!shouldBe && (server.archiveRetentionDays === null || server.archiveRetentionDays > 30)) data.archiveRetentionDays = 30;
   // И обратно — ПРЕХОД към платено (агенцията минава само оттук) със стария срок по
   // подразбиране → безсрочно: „Unlimited transcript retention“ е Premium функция. Само при
   // преход и само от 30 — друг срок или вече платен сървър може да е избор на оператора

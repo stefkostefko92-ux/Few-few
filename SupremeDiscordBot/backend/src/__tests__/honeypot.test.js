@@ -77,7 +77,8 @@ describe("маршрутите за бота", () => {
     prismaMock.honeypotConfig.findUnique.mockResolvedValue(null);
     const res = await request(app()).get(`/api/bot/honeypot/${SID}`).set("x-bot-secret", "test-bot-secret");
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ enabled: false, action: "softban", dmUser: true, caughtCount: 0 });
+    // v64 (3.17.0, Р4.3): ЛС към хванатия е изключено по подразбиране.
+    expect(res.body).toMatchObject({ enabled: false, action: "softban", dmUser: false, caughtCount: 0 });
   });
 
   it("PUT от /honeypot setup → запис + одит с човека", async () => {

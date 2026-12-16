@@ -240,6 +240,9 @@ export async function runRetentionJob() {
         prisma.reactionRoleMessage.deleteMany({ where: { serverId } }),
         prisma.kbArticle.deleteMany({ where: { serverId } }),
         prisma.serverMember.deleteMany({ where: { serverId } }),
+        // Р8.2 (3.17.0): снимките на ролите (Discord ID + роли) — лични данни; редът Server
+        // нарочно оцелява, затова каскадата не ги стигаше и чакаха 180-дневната чистка.
+        prisma.memberRoleSnapshot.deleteMany({ where: { serverId } }),
         // ─── Таблици БЕЗ външен ключ към Server ────────────────────────────
         // Тези седем носят `serverId` като гол низ, без релация и без каскада.
         // Затова нищо не ги достигаше: нито тази секция (не бяха изброени),
