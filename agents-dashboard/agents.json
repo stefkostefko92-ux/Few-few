@@ -685,6 +685,11 @@
       ],
       "activity": [
         {
+          "date": "2026-12-16",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Делото Latombe срещу DPF вече не е висящо пред Общия съд — на 03.09.2025 той отхвърли и…\" (+1)"
+        },
+        {
           "date": "2026-12-11",
           "type": "learning",
           "summary": "Научи: „Делегиран рег. (ЕС) 2026/339 (16.02.2026, ОВ 29.4.2026) отменя Рег. 2022/30 (RED киберс…\" (+4 още) · 1 в карантина"
@@ -1311,7 +1316,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 914
+        "lessons": 933
       },
       "evolution": [
         {
@@ -2201,9 +2206,31 @@
           "date": "2026-12-15",
           "event": "v86.4 — учене",
           "detail": "Научи: .pr-review/616.diff е пълен (10 от 10 файла по .stat), но е 279KB заради дългите редове… (+2 още)"
+        },
+        {
+          "version": "88.1.0",
+          "date": "2026-12-16",
+          "event": "v88.1 — учене",
+          "detail": "Научи: В SupremeDiscordBot ботът вика бекенда с axios timeout 10000 ms; всяко чакане в бекенда… (+16 още)"
+        },
+        {
+          "version": "88.3.0",
+          "date": "2026-12-16",
+          "event": "v88.3 — учене",
+          "detail": "Научи: В SupremeDiscordBot paidRetentionPatch тълкува archiveRetentionDays === 30 като \"подраз… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot paidRetentionPatch тълкува archiveRetentionDays === 30 като \"подраз…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot ботът вика бекенда с axios timeout 10000 ms; всяко чакане в бекенда…\" (+16 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
@@ -5369,7 +5396,7 @@
           "Италиански типографски конвенции (caporali, Lei, формати)",
           "i18n паритет на ключове — best practice"
         ],
-        "lessons": 323
+        "lessons": 332
       },
       "evolution": [
         {
@@ -5911,9 +5938,20 @@
           "date": "2026-12-01",
           "event": "v34.9 — учене",
           "detail": "Научи: В deja/_locales славянските, балтийските и ro локали заобикалят склонението след число … (+8 още)"
+        },
+        {
+          "version": "35.8.0",
+          "date": "2026-12-16",
+          "event": "v35.8 — учене",
+          "detail": "Научи: В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър… (+8 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър…\" (+8 още) · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "learning",
@@ -12057,7 +12095,7 @@
           "Three.js/r3f/Codrops/iquilezles/thebookofshaders — каноничните техники и API",
           "W3C WCAG (C39, 2.3.3, 2.2.2, 2.3.1) — gate-овете на движението"
         ],
-        "lessons": 304
+        "lessons": 305
       },
       "evolution": [
         {
@@ -12527,9 +12565,20 @@
           "date": "2026-12-01",
           "event": "v29.1 — учене",
           "detail": "Научи: Затворът в `.btn:disabled` и `.badge` от по-стари таблици на същия продукт презаписва н… (+12 още)"
+        },
+        {
+          "version": "29.2.0",
+          "date": "2026-12-16",
+          "event": "v29.2 — учене",
+          "detail": "Научи: CSS радиален отблясък, по-голям от височината на слоя (12px радиус при център 15,5px въ…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „CSS радиален отблясък, по-голям от височината на слоя (12px радиус при център 15,5px въ…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
@@ -13868,7 +13917,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 232
+        "lessons": 249
       },
       "evolution": [
         {
@@ -14224,9 +14273,42 @@
           "date": "2026-12-15",
           "event": "v22.9 — учене",
           "detail": "Научи: discord.js EmbedBuilder валидира при setTitle/setDescription и хвърля при заглавие >256… (+2 още)"
+        },
+        {
+          "version": "24.3.0",
+          "date": "2026-12-16",
+          "event": "v24.3 — учене",
+          "detail": "Научи: Чеклистът на Discord за Message Content пита дали функцията работи, ако потребителят я … (+13 още)"
+        },
+        {
+          "version": "24.4.0",
+          "date": "2026-12-16",
+          "event": "v24.4 — учене",
+          "detail": "Научи: На docs.discord.com/resources/guild само List Guild Members казва „requires the GUILD_M…"
+        },
+        {
+          "version": "24.6.0",
+          "date": "2026-12-16",
+          "event": "v24.6 — учене",
+          "detail": "Научи: Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру…\" (+1 още)"
+        },
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „На docs.discord.com/resources/guild само List Guild Members казва „requires the GUILD_M…\""
+        },
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Чеклистът на Discord за Message Content пита дали функцията работи, ако потребителят я …\" (+13 още) · 4 в карантина"
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
@@ -16181,7 +16263,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 235
+        "lessons": 236
       },
       "evolution": [
         {
@@ -16291,9 +16373,20 @@
           "date": "2026-11-29",
           "event": "v23.4 — учене",
           "detail": "Научи: zod 4 запазва подпът `zod/v3` (без срок за премахване), но v3 `ZodType` не е присвоим к… (+2 още)"
+        },
+        {
+          "version": "23.5.0",
+          "date": "2026-12-16",
+          "event": "v23.5 — учене",
+          "detail": "Научи: Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…\""
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
@@ -16478,7 +16571,7 @@
           "Docusaurus/MkDocs/VitePress (docs сайтове, версиониране, i18n); markdownlint/Vale",
           "Това репо: per-product CLAUDE.md/README, BG източник, runbook-и (deploy/DEPLOY.md), safety-critical низове"
         ],
-        "lessons": 246
+        "lessons": 247
       },
       "evolution": [
         {
@@ -16552,9 +16645,20 @@
           "date": "2026-11-29",
           "event": "v22.9 — учене",
           "detail": "Научи: Конвейерът BG Markdown (заглавие, списък, таблица) към DOCX към PDF със --strict минава… (+4 още)"
+        },
+        {
+          "version": "23.0.0",
+          "date": "2026-12-16",
+          "event": "v23.0 — учене",
+          "detail": "Научи: Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…\""
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
@@ -17112,7 +17216,7 @@
           "Метод сензор ≠ съдия + adversarial verify (.claude/agents/_evals/reliability.md)",
           "Границата: Кодаджията (пасивен ревю), Изпитателят (функционални тестове), Правния (закон)"
         ],
-        "lessons": 300
+        "lessons": 303
       },
       "evolution": [
         {
@@ -17252,9 +17356,20 @@
           "date": "2026-12-15",
           "event": "v39.5 — учене",
           "detail": "Научи: Гард по ранг при даване на права, който сравнява със записания в момента entitlement, з… (+2 още)"
+        },
+        {
+          "version": "39.8.0",
+          "date": "2026-12-16",
+          "event": "v39.8 — учене",
+          "detail": "Научи: В @sentry/core 10.62 масив в options.integrations се слива с подразбиращите се интеграц… (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „В @sentry/core 10.62 масив в options.integrations се слива с подразбиращите се интеграц…\" (+2 още)"
+        },
         {
           "date": "2026-12-15",
           "type": "learning",
