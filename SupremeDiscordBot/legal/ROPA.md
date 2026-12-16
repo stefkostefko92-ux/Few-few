@@ -6,7 +6,7 @@
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
 **Last updated:** 2026-12-16  
-**Version:** 1.9 — Activity 5 (AI auto-replies) discontinued: the feature was withdrawn in version 3.16.0, its stored settings were deleted (database migration v62) and the language-model provider (USA) is no longer a recipient; Activity 2 no longer lists a third-country transfer. Activity numbers are kept so that references to Activities 6–18 stay valid  
+**Version:** 1.9 — Activity 5 (AI auto-replies) discontinued: the feature was withdrawn in version 3.16.0, its stored settings were deleted (database migration v62) and the language-model provider (USA) is no longer a recipient; Activity 5 also records the period, the former recipients (Art. 15(1)(c)) and the residual data. Activities 2 and 3 name the transfer to Discord (USA) that their channels and transcripts already involve (TIA transfer 1), and Activity 2 states the actual retention and encryption. Activity numbers are kept so that references to Activities 6–18 stay valid  
 **Version:** 1.8 — Sentry (error monitoring) retention set to 30 days, matching the Privacy Policy (the two texts said 90 and 30); Activity 5 states the actual AI input (the `/new` reason, not ticket messages)  
 **Version:** 1.7 — Activity 18 extended: companion stats and battles between members (battle records with both Discord IDs, the sparks reward and the sparks lost by the loser, 30-day retention), a per-member battle opt-out, and members' Discord display names shown live (not stored) on the operator's Game page  
 **Version:** 1.6 — Activity 18 (Server Season game: activity-based progress, sparks, companions, server quests, counting, trivia — off by default, enabled per server by the operator) added  
@@ -57,9 +57,9 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Data categories** | Ticket content (messages), Discord IDs of participants, attachments URLs, timestamps |
 | **Data subjects** | Discord community members who open tickets |
 | **Recipients** | Customer's authorized staff only; Supreme Bot internal staff for technical support (rare) |
-| **3rd country transfers** | None by Supreme Bot — ticket records are stored in the EU (netcup, Germany) |
-| **Retention period** | Free tier: 30 days after close; Premium: indefinite (Customer-controlled); Anonymized on account deletion |
-| **Security measures** | Database-level encryption, TLS, channel-level Discord permissions |
+| **3rd country transfers** | USA (Discord Inc.) — the ticket channel itself is on Discord and the bot posts the closing transcript to the server's archive channel; SCC (TIA transfer 1). Ticket records kept by Supreme Bot are stored in the EU (netcup, Germany) |
+| **Retention period** | Free tier: 30 days after close; Premium: while the subscription is active, then the Free-tier rule after a 30-day export window; purged 30 days after the bot is removed from the server; identity anonymized on an erasure request |
+| **Security measures** | Transcripts encrypted at application level (AES-256-GCM); TLS; channel-level Discord permissions |
 
 ## Processing Activity 3 — Application Forms
 
@@ -70,7 +70,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Data categories** | Form answers (may include free-text with PII), Discord IDs, application status |
 | **Data subjects** | Applicants to Customer's communities |
 | **Recipients** | Customer's authorized reviewers |
-| **3rd country transfers** | None (processing within EU) |
+| **3rd country transfers** | USA (Discord Inc.) — applications are submitted through Discord and the bot posts them to the server's review channel; SCC (TIA transfer 1). Application records kept by Supreme Bot are stored in the EU (netcup, Germany) |
 | **Retention period** | Until application resolved + 90 days, then anonymization on account deletion |
 | **Special categories** | Customer may collect sensitive data via forms (not recommended); if so, explicit consent required |
 
@@ -94,9 +94,12 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Status** | Discontinued. This number was used for automated first replies to tickets, written by a language model. The feature was withdrawn in version 3.16.0 on the owner's decision; the stored settings were deleted by database migration v62 |
 | **Purpose** | None — no processing takes place |
 | **Legal basis** | Not applicable — no processing |
-| **Data categories** | None |
-| **Data subjects** | None |
-| **Recipients** | None. No data is sent to any model provider |
+| **Period of processing** | From version 1.9 until version 3.16.0 (released 2026-12-16). From version 3.4.0 (2026-09-13) a request was sent only when the deployment was configured with an attested paid plan that excludes training on inputs |
+| **Data categories** | None now. Formerly, when a Premium server had turned the feature on: the reason a member typed when opening a ticket (up to 500 characters), the server name and the server's custom instructions |
+| **Data subjects** | None now. Formerly: members who opened a ticket in a server that had the feature on |
+| **Recipients** | None now. No data is sent to any model provider |
+| **Former recipients** | Two language-model providers (USA) in succession — one until version 3.0.0 (2026-08-07), the other from then until 3.16.0. Their identities are recorded in the product's version history and are disclosed to a data subject on request (Art. 15(1)(c) GDPR) |
+| **Residual data** | Requests sent before the withdrawal may remain with the former providers for their own stated retention periods. The controller revokes the API key and deletes the provider project when 3.16.0 is deployed and keeps a record of both |
 | **Retention period** | Not applicable — the per-server settings (on/off flag and custom instructions) were deleted by migration v62 |
 | **Note** | The number is kept so that references to Activities 6–18 in other documents stay valid |
 

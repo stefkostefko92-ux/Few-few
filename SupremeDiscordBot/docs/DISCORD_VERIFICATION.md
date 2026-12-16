@@ -1,4 +1,4 @@
-# Discord App Verification + Privileged Intents — готовите отговори (v3.15.2)
+# Discord App Verification + Privileged Intents — готовите отговори (v3.16.0)
 
 Един документ за трите формуляра в Developer Portal, които собственикът попълва
 **сам**: App Verification, Privileged Intent review (при 10 000+ потребители и
@@ -147,8 +147,8 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 > Message text is stored only for ticket channels, as part of the ticket record.
 > The rendered transcript is encrypted at rest at application level
 > (AES-256-GCM). On the Free tier, the messages of a closed ticket are deleted 30
-> days after it closes. On Premium they are kept until the server operator deletes
-> them, and the Free-tier rule applies once the subscription has ended and its
+> days after it closes. On Premium they are kept while the subscription is active,
+> and the Free-tier rule applies once the subscription has ended and its
 > 30-day export window has passed. When the bot is removed from a server, the
 > server's personal data is purged 30 days later. Activity-log text is only posted
 > to the server's own log channel and is not stored by us; counting text is
@@ -266,7 +266,7 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 **Retention and deletion:**
 
 > Ticket messages on the Free tier: deleted 30 days after the ticket closes. On
-> Premium: kept until the server operator deletes them; the Free-tier rule applies
+> Premium: kept while the subscription is active; the Free-tier rule applies
 > once the subscription has ended and its 30-day export window has passed. When the
 > bot is removed from a server, the server's personal data (tickets and their
 > messages, forms, settings, game data) is purged 30 days later, unless the server
@@ -282,7 +282,8 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 
 > No sale, no advertising, no data brokers. Sub-processors under DPA/SCC only:
 > netcup (hosting, EU), Discord (delivery and seller of record for Premium Apps),
-> Sentry (error monitoring, no message content). The app uses no artificial
+> Stripe (legacy card subscriptions only, EU), Sentry (error monitoring, no message
+> content). The app uses no artificial
 > intelligence: message content is never sent to a model provider and never used to
 > train machine-learning models.
 

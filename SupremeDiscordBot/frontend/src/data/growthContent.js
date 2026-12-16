@@ -49,7 +49,7 @@ export const TICKET_TOOL_COMPARE = {
     ["Standalone application forms", "Yes, all tiers — up to 50 forms / 50 questions on Premium, approve/deny workflow", "Ticket intake fields (dropdowns/priority) only — no separate application/approval module found"],
     ["Member verification", "Button or math captcha + account-age gate, all tiers", "Not listed as a feature on their site"],
     ["Giveaways", "Unlimited, all tiers (role-gated, scheduled end, re-roll)", "Not listed as a feature on their site"],
-    ["AI features", "None — Supreme Bot does not use AI; every reply in a ticket comes from your staff", "AI ticket assist (draft replies/summaries) + AI flow nodes, Pro tier only, 5M tokens/month included"],
+    ["AI features", "None — Supreme Bot does not use AI; replies in a ticket come from your staff (the bot only suggests articles from your own knowledge base)", "AI ticket assist (draft replies/summaries) + AI flow nodes, Pro tier only, 5M tokens/month included"],
     ["Public REST API", "Included from Premium (€4.99/mo)", "Included from Pro ($12/mo)"],
     ["Webhooks", "20 HMAC-signed integrations, Premium", "10 webhook nodes (Community) · unlimited (Pro)"],
     ["White-label custom bot", "€9.99 / server / month (own Discord bot application, own brand)", "Enterprise tier only — custom pricing"],
@@ -134,7 +134,7 @@ export const BEST_TICKET_BOT_GUIDE = {
     {
       title: "6. AI features — and whether they're disclosed",
       body: "Several ticket bots now offer replies or summaries drafted by a language model. Check whether staff review them before they are sent or they go out automatically, and whether the vendor discloses it — under EU law (Regulation (EU) 2024/1689, Art. 50) people must be told when they interact with an AI system.",
-      supreme: "Supreme Bot has no AI features: every reply in a ticket is written by your staff, and no ticket content is sent to a model provider. If you want machine-drafted replies, pick a bot that offers them and says so openly.",
+      supreme: "Supreme Bot has no AI features: replies in a ticket are written by your staff (the bot can only post an article from your own knowledge base), and no ticket content is sent to a model provider. If you want machine-drafted replies, pick a bot that offers them and says so openly.",
     },
     {
       title: "7. Data hosting region and GDPR documentation",

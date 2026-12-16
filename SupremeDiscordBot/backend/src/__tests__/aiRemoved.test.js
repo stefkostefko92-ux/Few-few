@@ -44,6 +44,12 @@ const CLAIM_BANNED = [
   /\bAI Act\b/,
 ];
 
+// Съкращенията — с точен регистър и Unicode граници: италианското „ai“ (предлог) и
+// полското „Buźki“ не са AI. Пълните наименования — без значение на регистъра и с
+// окончанията („изкуствения интелект“, „künstlichen Intelligenz“).
+const abbr = /(?<![\p{L}\p{N}_])(AI|KI|IA|ИИ)(?![\p{L}\p{N}_])/u;
+const full = /изкуствен\p{L}* интелект|künstlich\p{L}* intelligenz|inteligencia artificial|intelligence artificielle|intelligenza artificiale|sztuczn\p{L}* inteligencj|kunstmatige intelligentie|artificial intelligence/iu;
+
 const SCANNED = [
   "backend/src", "backend/.env.example", "backend/prisma/schema.prisma",
   "bot/src", "bot/.env.example",
@@ -91,14 +97,25 @@ describe("код и конфигурация — нула AI", () => {
 
   it("преводите (бот, табло, сайт) нямат AI на нито един от 8-те езика", () => {
     const dirs = ["bot/src/i18n", "frontend/src/i18n"];
-    // Съкращенията — с точен регистър и Unicode граници: италианското „ai“ (предлог) и
-    // полското „Buźki“ не са AI. Пълните наименования — без значение на регистъра.
-    const abbr = /(?<![\p{L}\p{N}_])(AI|KI|IA|ИИ)(?![\p{L}\p{N}_])/u;
-    const full = /изкуствен интелект|künstliche intelligenz|inteligencia artificial|intelligence artificielle|intelligenza artificiale|sztuczn\p{L}* inteligencj|kunstmatige intelligentie/iu;
     const hits = [];
     for (const d of dirs) for (const abs of walk(join(ROOT, d))) {
       readFileSync(abs, "utf-8").split("\n").forEach((line, i) => {
         if (abbr.test(line) || full.test(line)) hits.push(`${rel(abs)}:${i + 1}`);
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+
+  // 3.16.0 след ревюто на Дискорджията: коментар в bot/src/index.js още описваше
+  // „първия отговор на изкуствения интелект“. Кодът на бота и бекенда (без
+  // тестовете, които описват самия гейт) не споменава AI дори в коментар.
+  it("кодът на бота и бекенда не споменава AI дори в коментар", () => {
+    const hits = [];
+    for (const d of ["bot/src", "backend/src"]) for (const abs of walk(join(ROOT, d))) {
+      const f = rel(abs);
+      if (f.includes("/__tests__/")) continue;
+      readFileSync(abs, "utf-8").split("\n").forEach((line, i) => {
+        if (abbr.test(line) || full.test(line)) hits.push(`${f}:${i + 1}`);
       });
     }
     expect(hits).toEqual([]);

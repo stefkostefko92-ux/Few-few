@@ -34,7 +34,8 @@ export async function registerServer(guild) {
   return data;
 }
 
-// 3.16.0: причината от /new вече не се праща — беше нужна само за AI отговора (махнат).
+// 3.16.0: причината от /new не се праща при създаването на тикета — тя остава в
+// самия тикет и служи само за търсене в базата знания (suggestKbArticle).
 export async function createTicket(serverId, panelId, creatorId, channelId, formId = null) {
   try {
     const { data } = await api.post("/bot/ticket/create", {

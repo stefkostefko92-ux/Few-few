@@ -539,7 +539,7 @@ export default function EulaPage() {
         </p>
         <p>
           <strong className="text-cs-text">15.5 Survival.</strong>{" "}
-          Sections 3, 4, 5, 9, 12, 13, 14, 15.4, 16, 17, and 18 survive termination
+          Sections 3, 4, 5, 8.4, 8.6, 9, 12, 13, 14, 15.4, 16, 17, and 18 survive termination
           of this Agreement.
         </p>
       </S>
@@ -657,7 +657,7 @@ export default function EulaPage() {
           <li>Support Server: <a href={SUPPORT} target="_blank" rel="noopener noreferrer" className="text-cs-cyan hover:underline">{SUPPORT_LABEL}</a></li>
         </ul>
         <p className="mt-4 text-xs text-cs-muted">
-          This EULA was last reviewed by the Licensor's legal team on 27 June 2026.
+          This EULA was last updated on 16 December 2026.
           It covers the {COMPANY} platform as deployed with Node.js, React, Discord.js v14,
           PostgreSQL, Redis, Discord Premium Apps and Stripe (legacy) integrations.
         </p>

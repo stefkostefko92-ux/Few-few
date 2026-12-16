@@ -246,6 +246,8 @@ const PAGES = [
   { path: "/", name: "login" },
   { path: "/bg", name: "landing-bg" },
   { path: "/status", name: "status" },
+  { path: "/privacy", name: "privacy-policy" },
+  { path: "/dashboard/privacy-settings", name: "privacy-settings" },
   { path: "/commands", name: "commands-public" },
   { path: "/features", name: "features-hub" },
   { path: "/features/discord-ticket-system", name: "features-tickets" },

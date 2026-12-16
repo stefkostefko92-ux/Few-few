@@ -410,7 +410,7 @@ export const FEATURE_PAGES = [
       ["Round-robin assignment", "—", "Included"],
     ],
     faq: [
-      { q: "Does the bot answer members by itself?", a: "No. When a ticket opens, the bot can suggest a matching knowledge-base article and ask whether it helped; every other reply comes from your staff. Supreme Bot has no AI features." },
+      { q: "Does the bot answer members by itself?", a: "Only with a knowledge-base suggestion: when a ticket opens, the bot can post a matching article from your own knowledge base and ask whether it helped. Nothing is generated; every other reply comes from your staff. Supreme Bot has no AI features." },
       { q: "Is ticket content sent to an AI provider or used for training?", a: "No. Supreme Bot does not use artificial intelligence. Ticket content is stored on our servers in Germany (netcup) and in Discord itself, and is never sent to a model provider." },
       { q: "Is the knowledge base free?", a: "Three articles are free; Premium allows 50. Canned responses (up to 50 per server) are available on every tier." },
       { q: "What do SLA timers do?", a: "A Premium panel can set a first-response target and a resolution target. When a ticket exceeds either, it is flagged in the dashboard so the team notices before the member does." },
