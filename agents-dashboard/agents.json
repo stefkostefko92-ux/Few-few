@@ -1311,7 +1311,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 923
+        "lessons": 925
       },
       "evolution": [
         {
@@ -2207,9 +2207,20 @@
           "date": "2026-12-16",
           "event": "v87.3 — учене",
           "detail": "Научи: В Few-few промените за ревю често са вече staged; `git diff -- <път>` излиза празен и т… (+8 още)"
+        },
+        {
+          "version": "87.5.0",
+          "date": "2026-12-16",
+          "event": "v87.5 — учене",
+          "detail": "Научи: esbuild (Vite) приема // коментари между атрибутите в отварящ JSX таг и ги изхвърля; то… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „esbuild (Vite) приема // коментари между атрибутите в отварящ JSX таг и ги изхвърля; то…\" (+1 още)"
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
