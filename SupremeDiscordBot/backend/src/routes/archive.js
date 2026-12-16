@@ -72,27 +72,37 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
       // Четене и запис под общата заключалка с изтриването по искане
       // (lib/transcriptLock.js): иначе изтриване между тях оставяше името и текста на
       // изтрития човек в кеширания транскрипт (ревю на Кодаджията 16.12.2026).
-      const html = await withTranscriptLock(async (tx) => {
-        const full = await tx.ticket.findUnique({
-          where: { id: req.params.ticketId },
-          include: {
-            messages: { orderBy: { createdAt: "asc" } },
-            creator: true,
-            assignee: true,
-            // Виж tickets.js — транскриптът се брандира според white-label бота.
-            server: { select: { name: true, customBotName: true } },
-          },
+      let html;
+      try {
+        html = await withTranscriptLock(async (tx) => {
+          const full = await tx.ticket.findUnique({
+            where: { id: req.params.ticketId },
+            include: {
+              messages: { orderBy: { createdAt: "asc" } },
+              creator: true,
+              assignee: true,
+              // Виж tickets.js — транскриптът се брандира според white-label бота.
+              server: { select: { name: true, customBotName: true } },
+            },
+          });
+          if (!full) return null;
+          const out = generateHtmlTranscript(full);
+          // Кеш за следващото отваряне — само ако още е празен (затварящ се паралелно тикет
+          // не се презаписва).
+          await tx.ticket.updateMany({
+            where: { id: full.id, archiveHtml: null },
+            data: { archiveHtml: sealTranscript(out), archiveUrl: tokenizedArchiveUrl(full.id, ticket.archiveToken) },
+          });
+          return out;
         });
-        if (!full) return null;
-        const out = generateHtmlTranscript(full);
-        // Кеш за следващото отваряне — само ако още е празен (затварящ се паралелно тикет
-        // не се презаписва).
-        await tx.ticket.updateMany({
-          where: { id: full.id, archiveHtml: null },
-          data: { archiveHtml: sealTranscript(out), archiveUrl: tokenizedArchiveUrl(full.id, ticket.archiveToken) },
-        });
-        return out;
-      });
+      } catch {
+        // Изтриване по искане държи заключалката (или базата е заета). Резервен HTML извън
+        // заключалката би показал точно изтрития текст — редовете още не са записани.
+        // Затова честно „опитай след малко“ (ревю на Кодаджията 16.12.2026).
+        secureHtml(res);
+        res.setHeader("Retry-After", "10");
+        return res.status(503).send(notFoundPage("This transcript is being updated. Please try again in a few seconds.", "Transcript is being updated"));
+      }
 
       if (html === null) {
         secureHtml(res);
@@ -111,10 +121,11 @@ router.get("/ticket/:ticketId", async (req, res, next) => {
   }
 });
 
-function notFoundPage(message) {
+// title и message са само постоянни низове от този файл — никога вход от заявката.
+function notFoundPage(message, title = "Archive not found") {
   return `
     <!DOCTYPE html>
-    <html><head><title>Archive not found</title>
+    <html><head><title>${title}</title>
     <style>
       body{background:#0a0a0a;color:#e5e5e5;font-family:system-ui,sans-serif;padding:40px;text-align:center;min-height:100vh;margin:0}
       h1{color:#00e5ff;font-size:2em;margin-bottom:12px}
@@ -123,7 +134,7 @@ function notFoundPage(message) {
       a:hover{background:#00e5ff11}
     </style></head>
     <body>
-      <h1>📭 Archive not found</h1>
+      <h1>📭 ${title}</h1>
       <p>${message}</p>
       <a href="/">← Back to Supreme Bot</a>
     </body></html>

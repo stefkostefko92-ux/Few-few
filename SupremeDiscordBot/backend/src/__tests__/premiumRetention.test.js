@@ -130,6 +130,22 @@ describe("restoreLostPremiumTranscripts", () => {
     findUnique.mockReset();
     log.mockRestore();
   });
+
+  // Ревю на Кодаджията: без чистене при успех броячът се пълни до тавана и F5 се връща.
+  it("успех нулира брояча на провалите", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    findMany.mockResolvedValue([{ id: "flaky" }]);
+    findUnique.mockRejectedValueOnce(new Error("x")).mockRejectedValueOnce(new Error("x"))
+      .mockResolvedValueOnce({ id: "flaky", messages: [{ id: "m" }], creator: null, assignee: null, server: { name: "S" } })
+      .mockRejectedValueOnce(new Error("x")).mockRejectedValueOnce(new Error("x"));
+    for (let i = 0; i < 5; i++) await restoreLostPremiumTranscripts();
+    findMany.mockResolvedValue([]);
+    findMany.mockClear();
+    await restoreLostPremiumTranscripts();
+    expect(findMany.mock.calls[0][0].where.id?.notIn ?? []).not.toContain("flaky");
+    findUnique.mockReset();
+    log.mockRestore();
+  });
 });
 
 describe("задачата е закачена в планировчика", () => {

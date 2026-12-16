@@ -36,35 +36,23 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
     ? opts.reason.trim().slice(0, CLOSE_REASON_MAX)
     : null;
 
-  const won = await prisma.ticket.updateMany({
-    where: {
-      id: ticketId,
-      status: { in: CLOSEABLE_STATUSES },
-      ...(serverId && { serverId }),
-      ...(inactiveBefore && { lastActivityAt: { lt: inactiveBefore } }),
-    },
-    data: { status: "CLOSED", closeReason: reason, closedAt: new Date() },
-  });
-
-  if (won.count === 0) {
-    const cur = await prisma.ticket.findFirst({
-      where: { id: ticketId, ...(serverId && { serverId }) },
-      select: { status: true },
+  // Затварянето и транскриптът — в ЕДНА транзакция под споделената заключалка с изтриването
+  // по искане (lib/transcriptLock.js). Иначе изтриване между четенето и записа оставяше
+  // името и текста на изтрития човек в транскрипта. Всичко или нищо (ревю на Кодаджията
+  // 16.12.2026): при изтекло чакане нищо не е записано — тикетът остава отворен и следващият
+  // опит го затваря, вместо CLOSED без транскрипт, одит и webhook и „ALREADY_CLOSED“.
+  const closed = await withTranscriptLock(async (tx) => {
+    const won = await tx.ticket.updateMany({
+      where: {
+        id: ticketId,
+        status: { in: CLOSEABLE_STATUSES },
+        ...(serverId && { serverId }),
+        ...(inactiveBefore && { lastActivityAt: { lt: inactiveBefore } }),
+      },
+      data: { status: "CLOSED", closeReason: reason, closedAt: new Date() },
     });
-    if (!cur) return { ok: false, code: "NOT_FOUND" };
-    // Още отворен, но условието за неактивност не е изпълнено → има нова активност.
-    if (CLOSEABLE_STATUSES.includes(cur.status)) return { ok: false, code: "ACTIVE_AGAIN" };
-    return { ok: false, code: "ALREADY_CLOSED" };
-  }
+    if (won.count === 0) return null;
 
-  // Токенът на архива — преди заключалката, за да не държи транзакцията втора връзка.
-  const token = await ensureArchiveToken(ticketId);
-  const archiveUrl = tokenizedArchiveUrl(ticketId, token);
-
-  // Четене и запис на транскрипта под общата заключалка с изтриването по искане
-  // (lib/transcriptLock.js). Иначе изтриване между тях оставяше името и текста на
-  // изтрития човек в транскрипта (ревю на Кодаджията 16.12.2026).
-  const ticket = await withTranscriptLock(async (tx) => {
     const t = await tx.ticket.findUnique({
       where: { id: ticketId },
       include: {
@@ -87,14 +75,30 @@ export async function closeTicketIfOpen(ticketId, opts = {}) {
       };
     }
     delete t.form;
+    // Токенът — през транзакцията: редът вече е заключен от нея (updateMany горе).
+    const token = await ensureArchiveToken(t.id, t.archiveToken || null, tx);
+    const url = tokenizedArchiveUrl(t.id, token);
     const html = generateHtmlTranscript(t);
     await tx.ticket.update({
       where: { id: t.id },
       // Discord Developer Terms §5(c)(i) — транскриптът при покой е шифриран.
-      data: { archiveHtml: sealTranscript(html), archiveUrl },
+      data: { archiveHtml: sealTranscript(html), archiveUrl: url },
     });
-    return t;
+    return { ticket: t, archiveUrl: url };
   });
+
+  if (!closed) {
+    const cur = await prisma.ticket.findFirst({
+      where: { id: ticketId, ...(serverId && { serverId }) },
+      select: { status: true },
+    });
+    if (!cur) return { ok: false, code: "NOT_FOUND" };
+    // Още отворен, но условието за неактивност не е изпълнено → има нова активност.
+    if (CLOSEABLE_STATUSES.includes(cur.status)) return { ok: false, code: "ACTIVE_AGAIN" };
+    return { ok: false, code: "ALREADY_CLOSED" };
+  }
+
+  const { ticket, archiveUrl } = closed;
 
   // v50 — XP за персонал, затворил тикет без пробив на SLA.
   if (closedById) awardTicketSlaXp(ticket, closedById)?.catch?.(() => {});

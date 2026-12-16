@@ -169,9 +169,10 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   let failedStep = null;
   try {
   await prisma.$transaction(async (tx) => {
-    // Първа заявка: общата заключалка с нощното възстановяване на транскрипти (F3,
-    // lib/transcriptLock.js) — то не може да запише стар прочит след анонимизацията.
-    await lockTranscripts(tx);
+    // Първа заявка: ИЗКЛЮЧИТЕЛНАТА заключалка на транскриптите (lib/transcriptLock.js) —
+    // чака пътищата, които в момента пишат транскрипт, и спира новите до края на изтриването.
+    // Иначе път, прочел стария текст, го записваше след анонимизацията.
+    await lockTranscripts(tx, { exclusive: true });
     const c = async (name, p) => {
       try {
         const r = await p();

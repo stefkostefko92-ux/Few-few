@@ -51,7 +51,7 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
       // F3, lib/transcriptLock.js). Иначе изтриване, записано между тях, оставаше в стария
       // прочит и името и текстът на изтрития човек се връщаха в транскрипта. Транзакцията
       // остава ReadCommitted — четенето е СЛЕД чакането и вижда вече изтритото.
-      restored += await withTranscriptLock(async (tx) => {
+      const n = await withTranscriptLock(async (tx) => {
         const full = await tx.ticket.findUnique({
           where: { id },
           include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
@@ -64,6 +64,8 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
         });
         return r.count;
       });
+      restored += n;
+      failures.delete(id); // успех нулира брояча — иначе той се пълни до тавана
     } catch (err) {
       failed += 1;
       if (failures.has(id) || failures.size < MAX_TRACKED) failures.set(id, (failures.get(id) || 0) + 1);

@@ -80,7 +80,7 @@ describe("restoreLostPremiumTranscripts", () => {
     let locked;
     const lockedP = new Promise((r) => { locked = r; });
     const erase = prisma.$transaction(async (tx) => {
-      await lockTranscripts(tx);
+      await lockTranscripts(tx, { exclusive: true }); // като lib/dsr.js
       locked();
       await tx.ticketMessage.updateMany({ where: { ticketId: t.id }, data: { content: "[erased]" } });
       await sleep(400);
@@ -104,7 +104,7 @@ describe("restoreLostPremiumTranscripts", () => {
     let locked;
     const lockedP = new Promise((r) => { locked = r; });
     const erase = prisma.$transaction(async (tx) => {
-      await lockTranscripts(tx);
+      await lockTranscripts(tx, { exclusive: true }); // като lib/dsr.js
       locked();
       await tx.ticketMessage.updateMany({ where: { ticketId: t.id }, data: { content: "[erased]" } });
       await sleep(400);
@@ -117,6 +117,55 @@ describe("restoreLostPremiumTranscripts", () => {
     expect(html).toContain("[erased]");
     expect(html).not.toContain("SECRET_NAME");
   });
+
+  // Пътищата, които пишат, взимат СПОДЕЛЕНАТА заключалка: едно затваряне не чака друго
+  // (иначе всички затваряния по всички сървъри минаваха едно по едно).
+  it("пътищата, които пишат, не се чакат помежду си", async () => {
+    await makeServer({ id: "srvS" });
+    const t = await prisma.ticket.create({ data: { serverId: "srvS", creatorId: UID, channelId: "900000000000000013", status: "OPEN" } });
+    await prisma.ticketMessage.create({ data: { ticketId: t.id, authorId: UID, authorTag: "member", content: "здравей" } });
+    let held;
+    const heldP = new Promise((r) => { held = r; });
+    let release;
+    const releaseP = new Promise((r) => { release = r; });
+    const other = prisma.$transaction(async (tx) => { await lockTranscripts(tx); held(); await releaseP; }, { timeout: 10_000 });
+    await heldP;
+    const started = Date.now();
+    let out;
+    try {
+      out = await closeTicketIfOpen(t.id, { source: "manual" });
+    } finally {
+      release(); // и при провал — иначе държаната заключалка замърсява следващите тестове
+      await other;
+    }
+    const took = Date.now() - started;
+    expect(out.ok).toBe(true);
+    expect(took).toBeLessThan(2000);
+  });
+
+  // Ревю на Кодаджията: затваряне, записало CLOSED преди заключалката, оставаше наполовина
+  // при изтекло чакане. Сега CLOSED е в същата транзакция — при провал тикетът е отворен
+  // и следващият опит го затваря нормално.
+  it("изтекло чакане при затваряне: нищо не е записано, тикетът остава отворен", async () => {
+    const { LOCK_WAIT_MS } = await import("../../lib/transcriptLock.js");
+    await makeServer({ id: "srvT" });
+    const t = await prisma.ticket.create({ data: { serverId: "srvT", creatorId: UID, channelId: "900000000000000014", status: "OPEN" } });
+    let held;
+    const heldP = new Promise((r) => { held = r; });
+    const erase = prisma.$transaction(async (tx) => {
+      await lockTranscripts(tx, { exclusive: true });
+      held();
+      await new Promise((r) => setTimeout(r, LOCK_WAIT_MS + 1500));
+    }, { timeout: LOCK_WAIT_MS + 10_000 });
+    await heldP;
+    await expect(closeTicketIfOpen(t.id, { source: "manual" })).rejects.toBeTruthy();
+    await erase;
+    const after = await prisma.ticket.findUnique({ where: { id: t.id } });
+    expect(after.status).toBe("OPEN");
+    expect(after.archiveHtml).toBeNull();
+    const again = await closeTicketIfOpen(t.id, { source: "manual" });
+    expect(again.ok).toBe(true);
+  }, 30_000);
 
   it("платен сървър с краен срок (избор на оператора) не се възстановява", async () => {
     await makeServer({ id: "paid90", isPremium: true, plan: "premium", archiveRetentionDays: 90 });

@@ -34,17 +34,30 @@ const code = (rel) => readFileSync(join(SRC, rel), "utf8").split("\n").filter((l
 beforeEach(() => { calls.length = 0; });
 
 describe("lockTranscripts", () => {
-  it("първо слага граница на чакането, после взима транзакционна advisory заключалка", async () => {
+  it("пътищата, които пишат: граница на чакането, после СПОДЕЛЕНА заключалка — не се чакат помежду си", async () => {
     await lockTranscripts(prismaMock);
     const sql = calls.filter(([k]) => k === "sql").map(([, s]) => s);
     expect(sql).toHaveLength(2);
     expect(sql[0]).toMatch(/set_config\('lock_timeout', \?, true\)/);
-    expect(sql[1]).toMatch(/pg_advisory_xact_lock\(/);
+    expect(sql[1]).toMatch(/pg_advisory_xact_lock_shared\(/);
   });
 
-  it("чакането пада чисто (lock_timeout) преди срока на транзакцията, не на таймаута на Prisma", () => {
+  it("изтриването: ИЗКЛЮЧИТЕЛНА заключалка на същия ключ — чака текущите и спира новите", async () => {
+    await lockTranscripts(prismaMock, { exclusive: true });
+    const sql = calls.filter(([k]) => k === "sql").map(([, s]) => s);
+    expect(sql[1]).toMatch(/pg_advisory_xact_lock\(/);
+    expect(sql[1]).not.toMatch(/_shared/);
+    const key = (s) => s.match(/\((\d+)\)/)?.[1];
+    calls.length = 0;
+    await lockTranscripts(prismaMock);
+    expect(key(calls.filter(([k]) => k === "sql")[1][1])).toBe(key(sql[1]));
+  });
+
+  it("чакането пада чисто (lock_timeout) преди срока на транзакцията, а той — преди таймаута на бота", () => {
+    const botTimeout = Number(readFileSync(join(SRC, "..", "..", "bot", "src", "utils", "api.js"), "utf8").match(/timeout:\s*(\d+)/)[1]);
     expect(LOCK_WAIT_MS).toBeGreaterThan(0);
     expect(TX_TIMEOUT_MS).toBeGreaterThanOrEqual(LOCK_WAIT_MS + 3000);
+    expect(TX_TIMEOUT_MS).toBeLessThan(botTimeout);
   });
 });
 
@@ -54,6 +67,7 @@ describe("withTranscriptLock", () => {
     expect(out).toBe(42);
     expect(calls[0]).toEqual(["tx", { timeout: TX_TIMEOUT_MS }]);
     expect(calls.map(([k]) => k)).toEqual(["tx", "sql", "sql", "fn"]);
+    expect(calls[2][1]).toMatch(/_shared/);
     expect(calls[3][1]).toBe(true);
   });
 });
@@ -74,7 +88,7 @@ function* walk(dir) {
 /** Телата на всички `withTranscriptLock(async (tx) => { … })` и `$transaction(async (tx) => { await lockTranscripts(tx); … })`. */
 function lockedBodies(src) {
   const bodies = [];
-  const re = /(withTranscriptLock\(async \(tx\) => \{|\$transaction\(async \(tx\) => \{\s*await lockTranscripts\(tx\);)/g;
+  const re = /(withTranscriptLock\(async \(tx\) => \{|\$transaction\(async \(tx\) => \{\s*await lockTranscripts\(tx[^;]*;)/g;
   let m;
   while ((m = re.exec(src))) {
     let i = m.index + m[0].length;
@@ -106,8 +120,27 @@ describe("гейт: всяко генериране на транскрипт о
     expect(outside, `генериране извън заключалката в ${f}`).toEqual([]);
   });
 
-  it("dsr.js: самото изтриване взима заключалката първа, със същия срок", () => {
-    expect(code("lib/dsr.js")).toMatch(/\$transaction\(async \(tx\) => \{\s*await lockTranscripts\(tx\);[\s\S]*?\}, \{ timeout: TX_TIMEOUT_MS \}\);/);
+  it("dsr.js: самото изтриване взима ИЗКЛЮЧИТЕЛНАТА заключалка първа, със същия срок", () => {
+    expect(code("lib/dsr.js")).toMatch(/\$transaction\(async \(tx\) => \{\s*await lockTranscripts\(tx, \{ exclusive: true \}\);[\s\S]*?\}, \{ timeout: TX_TIMEOUT_MS \}\);/);
+  });
+
+  // Ревю на Кодаджията: затваряне, записало CLOSED преди заключалката, оставаше наполовина
+  // при изтекло чакане — без транскрипт, одит и webhook, а нов опит казваше ALREADY_CLOSED.
+  it("ticketClose.js: CLOSED се записва в същата заключена транзакция (всичко или нищо)", () => {
+    const src = code("lib/ticketClose.js");
+    const [a, b] = lockedBodies(src)[0];
+    const body = src.slice(a, b);
+    expect(body).toMatch(/status: "CLOSED"/);
+    expect(src.slice(0, a)).not.toMatch(/status: "CLOSED"/);
+    // Токенът — през транзакцията: глобален prisma на заключен от нея ред би чакал сам себе си.
+    expect(body).toMatch(/ensureArchiveToken\([^)]*, tx\)/);
+  });
+
+  // Отговор, генериран извън заключалката по време на изтриване, би показал точно изтрития
+  // текст (редовете още не са записани). Затова 503 „опитай след малко“, не резервен HTML.
+  it("archive.js: провал на заключването → 503 с Retry-After, без генериране извън заключалката", () => {
+    const src = code("routes/archive.js");
+    expect(src).toMatch(/catch \{[\s\S]{0,400}?Retry-After[\s\S]{0,200}?status\(503\)/);
   });
 
   it("bot.js при архивиране не записва обратно прочетения преди това транскрипт", () => {
