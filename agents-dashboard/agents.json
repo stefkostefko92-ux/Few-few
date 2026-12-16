@@ -16549,7 +16549,7 @@
           "Docusaurus/MkDocs/VitePress (docs сайтове, версиониране, i18n); markdownlint/Vale",
           "Това репо: per-product CLAUDE.md/README, BG източник, runbook-и (deploy/DEPLOY.md), safety-critical низове"
         ],
-        "lessons": 246
+        "lessons": 247
       },
       "evolution": [
         {
@@ -16623,9 +16623,20 @@
           "date": "2026-11-29",
           "event": "v22.9 — учене",
           "detail": "Научи: Конвейерът BG Markdown (заглавие, списък, таблица) към DOCX към PDF със --strict минава… (+4 още)"
+        },
+        {
+          "version": "23.0.0",
+          "date": "2026-12-16",
+          "event": "v23.0 — учене",
+          "detail": "Научи: Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Промяна в публичен текст за срок на транскрипти в SupremeDiscordBot чупи featurePages.t…\""
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
