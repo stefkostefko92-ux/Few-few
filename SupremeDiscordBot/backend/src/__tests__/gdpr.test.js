@@ -214,3 +214,21 @@ describe("права на субекта — таван по потребите�
     expect((await request(other).get("/api/gdpr/export")).status).toBe(200);
   });
 });
+
+// LG1 (финално ревю на 3.17.0, Правния): списъкът за разпределяне по ред (v64) държи Discord ID
+// на член на екипа и се трие при /privacy delete — значи е и в достъпа (чл. 15): в експорта
+// само сървърите, в чийто списък е човекът (без чуждите ID-та от списъка).
+describe("LG1 — експортът показва списъците за разпределяне по ред", () => {
+  it("round_robin_staff_lists: само serverId на сървърите с човека в списъка", async () => {
+    prismaMock.server.findMany.mockImplementation(async ({ where } = {}) => (
+      where?.roundRobinStaffIds?.has === USER.id ? [{ id: "222222222222222222" }] : []
+    ));
+    const res = await request(app()).get("/api/gdpr/export");
+    expect(res.status).toBe(200);
+    const body = JSON.stringify(res.body);
+    expect(res.body.data.round_robin_staff_lists).toEqual([{ serverId: "222222222222222222" }]);
+    const call = prismaMock.server.findMany.mock.calls.find(([a]) => a?.where?.roundRobinStaffIds);
+    expect(call[0]).toEqual({ where: { roundRobinStaffIds: { has: USER.id } }, select: { id: true } });
+    expect(body).not.toContain("roundRobinStaffIds"); // чуждите ID-та от списъка не излизат
+  });
+});

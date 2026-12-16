@@ -183,7 +183,7 @@ export default function Login() {
                     <CompareRow label="Verification"            free="1 panel · button, captcha, account-age gate" premium="10 panels" />
                     <CompareRow label="Ticket workflow"         free="Basic open/close"     premium="Claim · escalate · round-robin" />
                     <CompareRow label="Webhooks"                free="—"                    premium="20 integrations" />
-                    <CompareRow label="Transcript retention"    free="30 days"              premium="Unlimited" />
+                    <CompareRow label="Transcript retention"    free="7, 14 or 30 days"     premium="Up to 365 days or no limit (you choose)" />
                     <CompareRow label="Server Season game"      free="5 level roles · 5 shop items · 1 companion · 1 quest" premium="100 roles · 50 items · every companion · 3 quests" />
                     <CompareRow label="Price"                   free="€0, forever"          premium="€4.99/mo · billed through Discord" />
                   </tbody>
@@ -223,7 +223,7 @@ export default function Login() {
               "Sticky + scheduled + recurring messages",
               "Advanced analytics",
               "Webhooks (HMAC) + public REST API",
-              "Unlimited transcript retention",
+              "Transcript retention up to 365 days or no limit (you choose)",
               "Full game: every companion, 3 quests, daily trivia",
             ]}
           />

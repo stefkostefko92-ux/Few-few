@@ -86,7 +86,9 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
            // „Създадено от мен" — редът СЪВПАДА с масива CREATED_BY_MODELS по-долу.
            polls, giveaways, scheduledMessages, stickyMessages, cannedResponses, webhooks, kbArticles, serverBackups,
            // v57 — копията, на които човекът е собственик (само сводка)
-           serverBackupsOwned] = await Promise.all([
+           serverBackupsOwned,
+           // v64 — списъци за разпределяне по ред (LG1): само кои сървъри, без чуждите ID-та
+           roundRobinStaffLists] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId } }),
       // Server membership — relation is `members` (ServerMember[]), not `users`
       prisma.server.findMany({
@@ -169,6 +171,7 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
       ),
       Promise.resolve().then(() => prisma.serverBackup.findMany({ where: { ownerId: userId },
         select: { id: true, serverId: true, guildName: true, kind: true, createdAt: true, expiresAt: true } })).catch(() => []),
+      Promise.resolve().then(() => prisma.server.findMany({ where: { roundRobinStaffIds: { has: userId } }, select: { id: true } })).catch(() => []),
     ]);
 
     const payload = {
@@ -232,6 +235,8 @@ router.get("/export", subjectRightsLimiter, async (req, res, next) => {
         },
         // v57 — резервни копия на сървъри, на които човекът е бил собственик (само сводка).
         server_backups_owned: serverBackupsOwned,
+        // v64 — сървъри, в чийто списък за разпределяне по ред е човекът (LG1, 3.17.0).
+        round_robin_staff_lists: roundRobinStaffLists.map((s) => ({ serverId: s.id })),
       },
       metadata: {
         gdpr_articles_addressed: ["Article 15 (right of access)", "Article 20 (right to data portability)"],

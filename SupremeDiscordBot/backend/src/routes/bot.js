@@ -18,7 +18,7 @@ import { writeAudit } from "../lib/auditLog.js";
 import { markServerBackupsExpiring, clearServerBackupsExpiry } from "../lib/backups.js";
 import { ensureUserStub, ensureUserStubs } from "../lib/ensureUser.js";
 import { eraseDiscordUser, summarizeDiscordUser } from "../lib/dsr.js";
-import { sealTranscript } from "../lib/transcriptAtRest.js";
+import { sealTranscript, notClearedByRetention, RETENTION_MARKER_PREFIX } from "../lib/transcriptAtRest.js";
 import { withTranscriptLock, isLockTimeout } from "../lib/transcriptLock.js";
 import axios from "axios";
 import { ssrfSafeAgent, validateWebhookUrl, fireWebhooks } from "../services/webhooks.js";
@@ -368,7 +368,20 @@ router.get("/ticket/by-channel/:channelId", async (req, res, next) => {
       // panel (supportRoleIds за „staff“ проверките и пълната конфигурация за
       // затваряне/escalate) се добавя долу от withSanitizedPanel.
     });
-    if (!ticket) return res.status(404).json({ error: "No active ticket for this channel" });
+    if (!ticket) {
+      // Ревю на Дискорджията (16.12.2026): затвореният тикет канал остава в Discord, а
+      // декларацията казва, че логът „messages“ прескача тикет каналите. Ботът пита с
+      // includeClosed=1 (utils/ticketChannel.js) и получава само id + closed — без панел и
+      // без съдържание. Командите (/ticket, /rename, /escalate) не подават параметъра.
+      if (req.query.includeClosed === "1") {
+        const closed = await prisma.ticket.findFirst({
+          where: { channelId: req.params.channelId, status: { in: ["CLOSED", "ARCHIVED"] } },
+          select: { id: true },
+        });
+        if (closed) return res.json({ id: closed.id, closed: true });
+      }
+      return res.status(404).json({ error: "No active ticket for this channel" });
+    }
     // Т5: пълен, изчистен по план панел (не само supportRoleIds).
     res.json(await withSanitizedPanel(ticket));
   } catch (err) {
@@ -784,6 +797,14 @@ router.post("/ticket/:ticketId/reopen", async (req, res, next) => {
     if (won.count === 0) {
       return res.status(409).json({ error: "Only closed tickets can be reopened", code: "NOT_CLOSED" });
     }
+    // Изчистен от метлата тикет (маркер вместо транскрипт), отворен наново: новият разговор
+    // трябва да може да вземе транскрипт — иначе условният запис в /transcript връща 410 до
+    // следващото затваряне. Само при OPEN: метлата пипа единствено CLOSED/ARCHIVED, затова
+    // няма с какво да се състезава (финално ревю на 3.17.0, Кодаджията KB1).
+    await prisma.ticket.updateMany({
+      where: { id: req.params.ticketId, status: "OPEN", archiveHtml: { startsWith: RETENTION_MARKER_PREFIX } },
+      data: { archiveHtml: null },
+    });
     const updated = await prisma.ticket.findUnique({ where: { id: req.params.ticketId } });
 
     await writeAudit({
@@ -860,10 +881,12 @@ router.post("/ticket/:ticketId/delete", async (req, res, next) => {
           });
           if (fullTicket) generated = generateHtmlTranscript(fullTicket);
         }
-        await tx.ticket.update({
-          where: { id: req.params.ticketId },
-          data: { ...archived, ...(generated && { archiveHtml: sealTranscript(generated) }) },
-        });
+        await tx.ticket.update({ where: { id: req.params.ticketId }, data: { ...archived } });
+        // Новият транскрипт — само ако още е празен: метлата може да е записала маркера и
+        // изтрила съобщенията след прочита (финално ревю на 3.17.0, Разбивача RB2).
+        if (generated) {
+          await tx.ticket.updateMany({ where: { id: req.params.ticketId, archiveHtml: null }, data: { archiveHtml: sealTranscript(generated) } });
+        }
       });
     } catch (err) {
       if (!isLockTimeout(err)) throw err;
@@ -894,19 +917,23 @@ router.post("/ticket/:ticketId/transcript", async (req, res, next) => {
     const token = await ensureArchiveToken(exists.id, exists.archiveToken);
 
     // Четене и запис под общата заключалка с изтриването по искане (lib/transcriptLock.js).
-    const ticket = await withTranscriptLock(async (tx) => {
+    // Метлата за срока не взима заключалката — затова записът е условен: изчистен от срока
+    // транскрипт не се връща от стария прочит (финално ревю на 3.17.0, Разбивача RB2).
+    const result = await withTranscriptLock(async (tx) => {
       const t = await tx.ticket.findUnique({
         where: { id: req.params.ticketId },
         include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true },
       });
       if (!t) return null;
-      await tx.ticket.update({
-        where: { id: t.id },
+      const r = await tx.ticket.updateMany({
+        where: { id: t.id, ...notClearedByRetention() },
         data: { archiveHtml: sealTranscript(generateHtmlTranscript(t)), archiveUrl: tokenizedArchiveUrl(t.id, token) },
       });
-      return t;
+      return { ticket: t, cleared: r.count === 0 };
     });
-    if (!ticket) return res.status(404).json({ error: "Ticket not found" });
+    if (!result) return res.status(404).json({ error: "Ticket not found" });
+    if (result.cleared) return res.status(410).json({ error: "The transcript was removed at the end of the retention period", code: "TRANSCRIPT_CLEARED" });
+    const { ticket } = result;
 
     const url = `${process.env.FRONTEND_URL || ""}${tokenizedArchiveUrl(ticket.id, token)}`;
     res.json({ ok: true, url });
@@ -1288,17 +1315,22 @@ router.get("/dsr/:userId", async (req, res, next) => {
 
 const DSR_COOLDOWN_MS = 5 * 60 * 1000;
 const dsrRecent = new Map(); // userId → последно изтриване (дросел срещу спам в одита)
+const DSR_SCOPES = ["identity", "full"];
 router.post("/dsr/erase", async (req, res, next) => {
   const { userId, guildId } = req.body || {};
   if (!/^\d{5,25}$/.test(String(userId || ""))) return res.status(400).json({ error: "userId required" });
+  // Р2.2 (3.17.0): двата бутона на /privacy delete. Без поле → identity (старите ботове).
+  const scope = req.body?.scope ?? "identity";
+  if (!DSR_SCOPES.includes(scope)) return res.status(400).json({ error: "scope must be identity or full", code: "INVALID_SCOPE" });
   const last = dsrRecent.get(String(userId)) || 0;
   if (Date.now() - last < DSR_COOLDOWN_MS) {
     return res.status(429).json({ error: "An erasure for this user was just processed. Try again in a few minutes.", code: "DSR_COOLDOWN", retryAfterSeconds: Math.ceil((DSR_COOLDOWN_MS - (Date.now() - last)) / 1000) });
   }
   try {
-    // Самообслужване = обхват identity (съдържанието на тикетите е запис на
-    // оператора; за пълно изтриване → заявка към нас, админ конзола).
-    const result = await eraseDiscordUser(String(userId), { scope: "identity", via: "bot", requestedBy: String(userId), guildId: guildId ? String(guildId) : null });
+    // Самообслужване: identity или full (и текстът на собствените съобщения в тикетите и
+    // отговорите в кандидатурите). Заявителят е самият човек — ботът праща
+    // interaction.user.id, никога чужд. Дроселът важи за двата обхвата.
+    const result = await eraseDiscordUser(String(userId), { scope, via: "bot", requestedBy: String(userId), guildId: guildId ? String(guildId) : null });
     if (!result.ok) return res.status(result.code === "ERASE_FAILED" ? 503 : 409).json(result);
     dsrRecent.set(String(userId), Date.now());
     if (dsrRecent.size > 10000) dsrRecent.clear();

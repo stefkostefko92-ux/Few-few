@@ -3,7 +3,7 @@ import { Router } from "express";
 import Stripe from "stripe";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, loadUser, requireServerAdmin } from "../middleware/auth.js";
-import { stripePriceId, planFromStripePrice, PLANS, syncAgencyServersPaidFlag, syncServerPaidFlag, getServerTier, LIVE_OWN_SUB_STATUSES, paidRetentionPatch } from "../lib/premium.js";
+import { stripePriceId, planFromStripePrice, PLANS, syncAgencyServersPaidFlag, syncServerPaidFlag, getServerTier, LIVE_OWN_SUB_STATUSES } from "../lib/premium.js";
 import { dmUser, reconcileWhitelabel } from "../services/botNotifier.js";
 import { stripePurchasesEnabled, discordStoreUrl } from "../lib/billing.js";
 
@@ -675,8 +675,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
               // следващата отмяна (гратис върху гратис).
               accessUntil: null,
               gracePlan: null,
-              // Reset archiveRetentionDays to null (forever) for premium
-              archiveRetentionDays: null,
+              // Срокът за транскриптите не се пипа (K2, 16.12.2026): изборът на оператора.
             },
           });
 
@@ -792,8 +791,7 @@ router.post("/webhook", requireStripe, async (req, res) => {
             where: { id: server.id },
             data: {
               isPremium: true,
-              // Повторно платен след дунинг: срокът 30 (от свалянето) → безсрочен (ревю 16.12.2026).
-              ...paidRetentionPatch(server),
+              // Срокът не се пипа и при повторно платен след дунинг (K2, 16.12.2026).
               // premiumSince само при първо активиране (пазим оригиналната дата).
               ...(server.premiumSince ? {} : { premiumSince: new Date() }),
               // Sync the tier if the invoice's price maps to a known plan.
@@ -1165,7 +1163,6 @@ router.post("/webhook", requireStripe, async (req, res) => {
               ...(premiumOn && !server.isPremium && {
                 isPremium: true,
                 premiumSince: new Date(),
-                ...paidRetentionPatch(server),
               }),
               // Keep the tier in sync whenever access is on and the price maps.
               ...(premiumOn && subTier && { plan: subTier.plan, billingInterval: subTier.interval, planSource: "stripe" }),
@@ -1228,7 +1225,6 @@ router.post("/webhook", requireStripe, async (req, res) => {
             where: { id: wonServer.id },
             data: {
               isPremium: true,
-              ...paidRetentionPatch(wonServer),
               stripeStatus: wonSub.status,
               ...(wonTier && { plan: wonTier.plan, billingInterval: wonTier.interval, planSource: "stripe" }),
             },

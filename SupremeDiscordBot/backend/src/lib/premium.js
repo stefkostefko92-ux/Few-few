@@ -557,17 +557,6 @@ export function effectiveFreeWhere(now = new Date()) {
 // паузирано, непознато — НЕ пази достъп през тази клауза.
 export const LIVE_OWN_SUB_STATUSES = new Set(["active", "trialing", "past_due"]);
 
-/**
- * ПРЕХОД към платено със стария срок по подразбиране (30) → безсрочни транскрипти:
- * „Unlimited transcript retention“ е Premium функция. Само при преход (`isPremium` още false) и
- * само от 30 — друг срок или вече платен сървър може да е избор (ревюта на Кодаджията и
- * Разбивача, 16.12.2026). Всеки път, който пише `isPremium: true` сам (Stripe уебкуките), разпъва
- * това в същия `data`; агенцията минава през syncServerPaidFlag.
- */
-export function paidRetentionPatch(server) {
-  return server && !server.isPremium && server.archiveRetentionDays === 30 ? { archiveRetentionDays: null } : {};
-}
-
 export async function syncServerPaidFlag(serverId, tx = prisma) {
   const server = await tx.server.findUnique({
     where: { id: serverId },
@@ -604,14 +593,13 @@ export async function syncServerPaidFlag(serverId, tx = prisma) {
   if (server.isPremium !== shouldBe) data.isPremium = shouldBe;
   // Ретенцията на транскрипти е premium (null = безсрочно). При СВАЛЯНЕ я връщаме
   // на базовите 30 дни ТУК, синхронно — иначе сваленият сървър пазеше транскрипти
-  // безсрочно до неделния клийнъп (до 7 дни прозорец). Пипаме само когато е била
-  // „безсрочно“ (null) — не разваляме друга стойност. (Кодаджията одит 07.08.2026)
-  if (!shouldBe && server.archiveRetentionDays === null) data.archiveRetentionDays = 30;
-  // И обратно — ПРЕХОД към платено (агенцията минава само оттук) със стария срок по
-  // подразбиране → безсрочно: „Unlimited transcript retention“ е Premium функция. Само при
-  // преход и само от 30 — друг срок или вече платен сървър може да е избор на оператора
-  // (ревю на Кодаджията 16.12.2026).
-  if (shouldBe) Object.assign(data, paidRetentionPatch(server));
+  // безсрочно до неделния клийнъп (до 7 дни прозорец). (Кодаджията одит 07.08.2026)
+  // 3.17.0 (Р3.4): операторът избира срока — Free {7,14,30}, платен и {90,180,365,безсрочно}.
+  // При сваляне само платеният избор (null или над 30) става 30; 7/14/30 остават.
+  if (!shouldBe && (server.archiveRetentionDays === null || server.archiveRetentionDays > 30)) data.archiveRetentionDays = 30;
+  // Преходът към платено НЕ пипа срока (K2, решение на собственика 16.12.2026): от 3.17.0
+  // операторът го избира, а „без срок“ е избор в таблото, не страничен ефект от плащането.
+  // Заварените платени сървъри с 30 (преди 3.17.0 срокът не се избираше) оправя еднократно v63.
 
   if (Object.keys(data).length) {
     await tx.server.update({ where: { id: serverId }, data });
