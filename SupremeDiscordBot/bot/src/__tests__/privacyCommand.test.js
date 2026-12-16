@@ -50,7 +50,7 @@ describe("дефиниция", () => {
   });
 });
 
-function fakeInteraction(sub, { click } = {}) {
+function fakeInteraction(sub, { click, clicker } = {}) {
   const i = {
     id: "int1",
     guildId: "g1",
@@ -61,7 +61,7 @@ function fakeInteraction(sub, { click } = {}) {
     fetchReply: vi.fn(async () => ({
       awaitMessageComponent: vi.fn(async ({ filter }) => {
         if (!click) throw new Error("timeout");
-        const btn = { user: i.user, customId: click(i), update: vi.fn(async (b) => b), deferUpdate: vi.fn(async () => {}) };
+        const btn = { user: clicker || i.user, customId: click(i), update: vi.fn(async (b) => b), deferUpdate: vi.fn(async () => {}) };
         if (!filter(btn)) throw new Error("filtered");
         return btn;
       }),
@@ -121,6 +121,18 @@ describe("изпълнение", () => {
 
   it("delete без потвърждение (timeout) не трие", async () => {
     const i = fakeInteraction("delete");
+    await privacy.execute(i);
+    expect(apiPost).not.toHaveBeenCalled();
+    expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("nothing was deleted");
+  });
+
+  // 3.17.1 (Изпитателят, izpitatelya-4): бутонът носи id-то на собственика в customId, затова
+  // филтърът по потребител е единствената защита. Чужд клик върху същия бутон не трие нищо.
+  it("delete: чужд потребител, натиснал „Yes, delete“ на собственика, не трие нищо", async () => {
+    const i = fakeInteraction("delete", {
+      click: (x) => `privacy:erase:${x.user.id}:${x.id}`,
+      clicker: { id: "999999999999999999" },
+    });
     await privacy.execute(i);
     expect(apiPost).not.toHaveBeenCalled();
     expect(JSON.stringify(i.editReply.mock.calls.at(-1)[0])).toContain("nothing was deleted");

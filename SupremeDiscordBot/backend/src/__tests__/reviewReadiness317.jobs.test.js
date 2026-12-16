@@ -56,6 +56,19 @@ describe("Р5 — pickNextAssignee по roundRobinStaffIds", () => {
     expect(await pickNextAssignee(SID, "tok")).toBe(B);
   });
 
+  // 3.17.1 (Изпитателят, izpitatelya-4): тестът за бюджета спира на 2 заявки и не различава
+  // таван 5 от 50. Тук Discord отговаря веднага, значи спира само таванът.
+  it("Р5.5: стар списък с 8 напуснали → най-много 5 справки за тикет, после null", async () => {
+    const ids = Array.from({ length: 8 }, (_, k) => `30000000000000001${k}`);
+    prismaMock.server.findUnique.mockResolvedValue({ roundRobinEnabled: true, roundRobinStaffIds: ids, roundRobinIndex: 0 });
+    discordRequest.mockImplementation(async () => {
+      throw Object.assign(new Error("Unknown Member"), { response: { status: 404, data: { code: 10007 } } });
+    });
+    expect(await pickNextAssignee(SID, "tok")).toBeNull();
+    expect(discordRequest).toHaveBeenCalledTimes(5);
+    expect(urls()).toEqual(ids.slice(0, 5).map((id) => `https://discord.com/api/v10/guilds/${SID}/members/${id}`));
+  });
+
   // KD3 (финално ревю, Кодаджията): броячът се вдигаше с 1 на тикет, а прескоченият
   // напуснал човек прехвърляше своя ред на следващия → той поемаше двоен дял.
   // KB2: корекцията е условна — само ако никой друг тикет не е взел индекс междувременно.
