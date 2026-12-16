@@ -1275,3 +1275,10 @@
 {"t":"handoff","ts":"2026-12-16T06:23:15.052Z","id":"r4d326562","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"11e1673f"}
 {"t":"start","ts":"2026-12-16T09:12:34.860Z","id":"r0a77ed3b","flow":"авто","lead":"kodadjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-16T09:12:34.860Z","id":"r0a77ed3b","from":"kodadjiyata","to":"kachestveniyat","status":"има бележки","run":"38bda4e3"}
+{"t":"start","ts":"2026-12-16T09:53:15.458Z","id":"rb4b7900e","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T09:53:15.458Z","id":"rb4b7900e","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"24c457e1"}
+{"t":"start","ts":"2026-12-16T10:11:21.127Z","id":"r5826b260","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T10:11:21.127Z","id":"r5826b260","from":"kodadjiyata","to":"друг","status":"има бележки","run":"07f32c40","toRaw":"Изпитателя"}
+{"t":"start","ts":"2026-12-16T10:13:29.908Z","id":"ra79dbe9a","flow":"авто","lead":"diskordjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T10:13:29.908Z","id":"ra79dbe9a","from":"diskordjiyata","to":"kodadjiyata","status":"блокер (документът не бива да се подава, докато §3.2 т.5 е невярна)","run":"bca7bdd1"}
+{"t":"handoff","ts":"2026-12-16T10:22:38.953Z","id":"ra79dbe9a","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"76a28adf"}
