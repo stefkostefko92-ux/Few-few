@@ -150,7 +150,7 @@ export function orderCta(t) {
 export function productsPage(t) {
   const p = t.products;
   const chooseRows = p.chooseRows.map((r) =>
-    `<tr>${r.map((c, i) => i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+    `<tr>${r.map((c, i) => i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td data-label="${esc(p.chooseHead[i])}">${esc(c)}</td>`).join('')}</tr>`).join('');
   const famLinks = Object.keys(FAMILIES).map((k) => `<li><a href="${pagePath(t, k)}">${esc(t.families[k].crumb)}</a></li>`).join('');
   return `
 <section class="page-head">
@@ -166,7 +166,7 @@ export function productsPage(t) {
     <h2>${esc(p.chooseTitle)}</h2>
     <p>${esc(p.chooseLead)}</p>
     <div class="table-scroll">
-      <table class="choose-table">
+      <table class="choose-table stack-table">
         <thead><tr>${p.chooseHead.map((hc) => `<th scope="col">${esc(hc)}</th>`).join('')}</tr></thead>
         <tbody>${chooseRows}</tbody>
       </table>

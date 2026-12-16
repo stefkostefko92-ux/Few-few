@@ -33,6 +33,13 @@
 @container (max-width: 760px) {
   .sg-table th, .sg-table td { padding-left: .5rem; padding-right: .5rem; }
 }
+/* Българският надпис на бутона е най-дългият: на таблет (740–768 px) матрицата излизаше с 12–40 px,
+   затова там „+“ идва по-рано. */
+@container (max-width: 760px) {
+  html[lang="bg"] .sg-table .sg-cell { min-width: 0; }
+  html[lang="bg"] .sg-table .add-btn { font-size: 0; padding: .3rem .6rem; line-height: 1; }
+  html[lang="bg"] .sg-table .add-btn::before { content: '+'; font-size: 1.05rem; font-weight: 700; margin-right: 0; }
+}
 @container (max-width: 680px) {
   .sg-table .sg-cell { min-width: 0; }
   .sg-table .add-btn { font-size: 0; padding: .3rem .6rem; line-height: 1; }
@@ -61,4 +68,15 @@
 }
 @media (max-width: 420px) {
   .sys-body { padding-left: .9rem; padding-right: .9rem; }
+}
+
+/* Таблицата за избор на телефон е поредица от карти (.stack-table в site.css): четвъртата колона
+   иначе оставаше извън екрана (BG — 105 px на 360). Заглавките на колоните са скрити, затова всяка
+   стойност носи своя етикет над себе си. */
+@media (max-width: 760px) {
+  .stack-table td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: .1rem;
+    font-size: .74rem; font-weight: 600; color: var(--muted);
+  }
+  .choose-table.stack-table th, .choose-table.stack-table td { font-size: .92rem; }
 }

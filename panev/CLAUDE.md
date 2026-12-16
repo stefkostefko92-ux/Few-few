@@ -97,7 +97,7 @@ _Stack: Node.js **plain JS** · Express (сервиране + `/api/contact`) ·
 - **CSP:** домейните на Stripe се разрешават само при `PAYMENTS_ENABLED=true` (`server.js`).
 - **Лого:** оригиналът на собственика е `img/brand/panev-ascensori-logo.webp` (прозрачен фон).
   - `cd 3d && npm run logo` прави `img/panev-logo.png` (640 px, логото в JSON-LD),
-    `panev-logo{,-360,-180}.webp` и `img/og-panev.jpg` (картинката за споделяне на страниците без 3D).
+    `panev-logo{,-480,-360,-180}.webp` (480 — хедърът на телефон) и `img/og-panev.jpg` (картинката за споделяне на страниците без 3D).
   - В шаблоните е `logoPicture()` от `site/templates/asset.mjs`, с адреси `?v=`.
   - Логото е тъмносиньо и на тъмен фон се губи. Затова във футъра, в лентата на 3D страницата и в
     админа стои в бяла табелка, както в каталога.

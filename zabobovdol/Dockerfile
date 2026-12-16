@@ -1,6 +1,10 @@
 # Многослоен билд за продукционен Next.js + Prisma на VPS.
 FROM node:22-slim AS base
 ENV TZ=UTC
+# Prisma CLI при билда: без кутията „Update available …“ в лога и без обаждане до
+# checkpoint.prisma.io (телеметрия + проверка за версия). Версията се сменя съзнателно
+# (package.json), не по подкана от билда.
+ENV PRISMA_HIDE_UPDATE_MESSAGE=1 CHECKPOINT_DISABLE=1
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
