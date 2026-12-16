@@ -1299,3 +1299,4 @@
 {"t":"handoff","ts":"2026-12-16T14:45:59.534Z","id":"r27e709d1","from":"diskordjiyata","to":"kodadjiyata","status":"има бележки","run":"91c8403b"}
 {"t":"start","ts":"2026-12-16T15:35:05.863Z","id":"rcfc4bb33","flow":"авто","lead":"letopisetsa","auto":true}
 {"t":"handoff","ts":"2026-12-16T15:35:05.864Z","id":"rcfc4bb33","from":"letopisetsa","to":"ai-djiyata","status":"има бележки","run":"5e2ce19f"}
+{"t":"handoff","ts":"2026-12-16T15:57:24.834Z","id":"rcfc4bb33","from":"izpitatelya","to":"kodadjiyata","status":"има бележки","run":"2dfad559"}
