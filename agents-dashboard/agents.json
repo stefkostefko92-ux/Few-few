@@ -1311,7 +1311,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 927
+        "lessons": 928
       },
       "evolution": [
         {
@@ -2207,9 +2207,20 @@
           "date": "2026-12-16",
           "event": "v87.7 — учене",
           "detail": "Научи: Тест за краен срок на пул от N работници доказва спирането на нови задачи само ако вход… (+12 още)"
+        },
+        {
+          "version": "87.8.0",
+          "date": "2026-12-16",
+          "event": "v87.8 — учене",
+          "detail": "Научи: В SupremeDiscordBot backend, bot и frontend нямат npm скрипт \"lint\"; гейтът там са тест…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „В SupremeDiscordBot backend, bot и frontend нямат npm скрипт \"lint\"; гейтът там са тест…\" · 1 в карантина"
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
