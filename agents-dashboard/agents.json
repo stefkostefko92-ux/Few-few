@@ -5944,6 +5944,11 @@
       "activity": [
         {
           "date": "2026-12-16",
+          "type": "quarantine",
+          "summary": "Хипотеза → карантина: „Stop куката приема в полето Към само id на наш агент или „човек“; общо „оркестратор“ се…\""
+        },
+        {
+          "date": "2026-12-16",
           "type": "learning",
           "summary": "Научи: „В SupremeDiscordBot преводът на „seller of record“ (Discord като продавач) вече е утвър…\" (+1 още)"
         },
