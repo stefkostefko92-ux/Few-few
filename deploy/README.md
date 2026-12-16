@@ -169,8 +169,10 @@ ZIP отпреди месец.
   на същия release; `PANEV_INDEXNOW=0` го спира. Тайните са в
   `/etc/panev/panev.env` (systemd `EnvironmentFile`, права 600) — при пръв деплой се
   генерира с random `JWT_SECRET` (без него приложението спира в продукция), `SMTP_PASS`
-  остава `CHANGE_ME`. Еднократно: DNS, nginx vhost (301 `www.` → каноничния non-www) +
-  certbot, ufw, бекъп cron → `panev/DEPLOY.md`.
+  остава `CHANGE_ME`. Дневниците на nginx (`panev_nginx_logs`, при всеки деплой):
+  подпапка `/var/log/nginx/panev` + `/etc/logrotate.d/panev` от `panev/deploy/logrotate.conf`
+  — 15-те дни от informativa. Еднократно: DNS, nginx vhost (301 `www.` → каноничния non-www) +
+  certbot, ufw, бекъп cron, vhost-ът с дневниците в подпапка → `panev/DEPLOY.md` (§4а).
 - **piuma** (Instagram контент-двигател): Docker Compose (app + worker + db + redis + вътрешен
   nginx). `.env` идва от `PIUMA_ENV` и **не се генерира** — IG ключовете идват от конзолата на
   Meta; без него piuma се пропуска като „още ненастроен“, не като провал. `pg_dump` бекъп преди
@@ -345,6 +347,7 @@ ZIP отпреди месец.
 | `PANEV_ENV` | `/etc/panev/panev.env` | тайните на panev (600, `EnvironmentFile`) |
 | `PANEV_HEALTH_URL` | `http://127.0.0.1:4102/api/health` | health на panev |
 | `PANEV_SITE` · `PANEV_INDEXNOW` | `https://panevascensori.it` · `1` | публичният адрес на panev за IndexNow (хостът от `panev/sitemap.xml` — друг хост търсачките отхвърлят) и подаването след успешен деплой (`0` го спира) |
+| `PANEV_NGINX_LOGS` · `PANEV_LOGROTATE` · `PANEV_VHOST` | `/var/log/nginx/panev` · `/etc/logrotate.d/panev` · `/etc/nginx/sites-enabled/panev.conf` | дневниците на nginx за panev: подпапката, ротацията (15 дни по informativa) и vhost-ът, в който се сверяват пътищата |
 | `OSPEDALI_DIR` | `/opt/ospedali` | път на ospedali (systemd, без билд) |
 | `OSPEDALI_HEALTH_URL` | `http://127.0.0.1:8788/healthz` | health на ospedali |
 | `ADBLOCK_WWW` | `/var/www/adblock` | www root на статичния adblock сайт |

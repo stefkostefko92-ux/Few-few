@@ -53,8 +53,10 @@ sudo PROJECTS="panev" bash /root/few-few-*/deploy/autodeploy.sh   # само pan
 
 Какво прави `deploy_panev` (в `deploy/autodeploy.sh`):
 
-1. създава потребителя `panev`, ако липсва; генерира `/etc/panev/panev.env` при
-   пръв деплой (random `JWT_SECRET`, `SMTP_PASS=CHANGE_ME`);
+1. създава потребителя `panev`, ако липсва; подготвя дневниците на nginx
+   (`panev_nginx_logs`: подпапка + `/etc/logrotate.d/panev`, виж §4а) — и при
+   провал по-нататък; генерира `/etc/panev/panev.env` при пръв деплой (random
+   `JWT_SECRET`, `SMTP_PASS=CHANGE_ME`);
 2. бекъп на текущия `/opt/panev` → `/opt/panev.bak-<час>`;
 3. `rsync -a --delete` **без** `data/`, `node_modules/`, `.env` → базата и тайните
    не могат да бъдат изтрити от деплоя;
@@ -70,8 +72,8 @@ sudo PROJECTS="panev" bash /root/few-few-*/deploy/autodeploy.sh   # само pan
     (`panev_ping_indexnow`, виж раздел „IndexNow“). Ако подаването пропадне, деплоят
     остава успешен и в изхода има предупреждение.
 
-nginx не се пипа при деплой: статиката се сервира от същите пътища, а
-приложението е зад проксито.
+vhost-ът на nginx не се пипа при деплой: статиката се сервира от същите пътища, а
+приложението е зад проксито. Дневниците му са изключение (§4а).
 
 ## 3. Задължителни променливи в продукция
 
@@ -116,6 +118,7 @@ sudo bash /opt/panev/scripts/setup-email.sh     # пише реда и рест�
 Ръчно инсталиране (ако не ползваш bootstrap скрипта):
 
 ```bash
+sudo install -d -o root -g adm -m 0755 /var/log/nginx/panev   # дневниците (§4а) — без нея nginx -t пада
 sudo cp panev/deploy/nginx/panev.conf /etc/nginx/sites-available/panev.conf
 sudo ln -sf ../sites-available/panev.conf /etc/nginx/sites-enabled/panev.conf
 sudo certbot certonly --webroot -w /var/www/html \
@@ -130,6 +133,46 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Подновяването е автоматично (`certbot.timer`, 2× дневно) + deploy hook, който
 презарежда nginx. Провери: `sudo certbot certificates`.
+
+## 4а. Дневници на nginx
+
+informativa обещава: дневниците на уеб сървъра се трият автоматично след **15 дни**
+(раздел „Dati di navigazione“). Изпълнителят е `panev/deploy/logrotate.conf`, а не
+пакетният `/etc/logrotate.d/nginx`: при него тихият `error.log` не се върти никога
+(`notifempty`) и старите IP-та остават.
+
+- Дневниците са в `/var/log/nginx/panev/` (`access.log`, `error.log`). Глобът на
+  пакета (`/var/log/nginx/*.log`) не влиза в подпапки, затова двата конфига не се бият
+  („duplicate log entry“).
+- При всеки деплой `panev_nginx_logs` прави подпапката (`root:adm 0755` като
+  `/var/log/nginx`, отказва симлинк), празните дневници, ако липсват, и слага конфига в `/etc/logrotate.d/panev`.
+  Предупреждава при дублиране и при vhost, който още пише по старите пътища.
+- Ротацията е всеки ден, и при празен дневник: `rotate 13` → най-много 14 дни. Денят
+  до 15 е резерв за таймера на logrotate.
+- `firstaction` трие всеки ден старите плоски файлове
+  (`/var/log/nginx/panev.{access,error}.log*`), щом последният им запис стане на 14 дни.
+
+**Еднократно, след първия деплой с тази версия** (подпапката вече я има — без нея
+`nginx -t` пада):
+
+```bash
+sudo diff /etc/nginx/sites-available/panev.conf /opt/panev/deploy/nginx/panev.conf   # само редовете за дневниците
+sudo cp -a /etc/nginx/sites-available/panev.conf /root/panev.conf.bak-$(date +%F)       # копие извън sites-enabled
+sudo cp /opt/panev/deploy/nginx/panev.conf /etc/nginx/sites-available/panev.conf
+sudo nginx -t && sudo systemctl reload nginx
+# nginx -t пада → върни копието: sudo cp /root/panev.conf.bak-<дата> /etc/nginx/sites-available/panev.conf
+```
+
+Проверка:
+
+```bash
+sudo logrotate -d /etc/logrotate.conf 2>&1 | grep -ci 'duplicate log entry'   # 0
+ls -la /var/log/nginx/panev/                                                  # пише тук
+sudo find /var/log/nginx -maxdepth 1 -name 'panev.*' -mtime +13               # празно
+```
+
+Смениш ли срока, смени го заедно на трите езика в `site/data/i18n/<език>/legal.mjs`
+(`test/log-retention.test.js` пада иначе) и мини през Правния Разбирач.
 
 ## 5. Проверки след деплой
 
@@ -230,6 +273,8 @@ unset PW
 | 403 на `/css/`, `/js/`, `/fonts/`, `/docs/` | nginx ги чете директно от диска — трябва `chmod 755 /opt/panev` и четими файлове (autodeploy го прави; `data/` остава 700) |
 | Стар CSS/JS у клиента | кеш заглавията са 7 дни — виж §4; не слагай `immutable` на нехеширани файлове |
 | Изтичащ сертификат | `sudo certbot certificates`, `systemctl status certbot.timer` |
+| `nginx -t`: `open() "/var/log/nginx/panev/access.log" failed` | подпапката я няма — първо деплой (тя я прави), после vhost-а (§4а) |
+| Деплоят: „vhost-ът … още пише дневниците извън …“ | vhost-ът е стар — еднократната стъпка в §4а |
 
 ## Какво **не** е автоматизирано (ръчни стъпки на собственика)
 
@@ -241,6 +286,8 @@ unset PW
 4. Еднократна верификация в **Google Search Console** + подаване на `sitemap.xml`
    (Google не поддържа IndexNow).
 5. Тест на **restore** от бекъп (§6).
+6. Еднократно: vhost-ът с дневниците в подпапка (§4а) — докато не е сменен, деплоят
+   предупреждава.
 
 ## IndexNow
 
