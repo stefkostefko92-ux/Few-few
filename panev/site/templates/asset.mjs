@@ -18,10 +18,10 @@ export function versioned(path) {
   return `/${file}?v=${hashes.get(file)}`;
 }
 
-// Логото (прави го `cd 3d && npm run logo` от img/brand/): WebP в три ширини и PNG 640 × 130 за
+// Логото (прави го `cd 3d && npm run logo` от img/brand/): WebP в четири ширини (480 е хедърът на телефон) и PNG 640 × 130 за
 // стари браузъри. `width` е показаната ширина в CSS px, височината следва пропорцията; `alt` идва
 // екраниран.
-const LOGO = { png: 'img/panev-logo.png', w: 640, h: 130, webp: [[180, 'img/panev-logo-180.webp'], [360, 'img/panev-logo-360.webp'], [640, 'img/panev-logo.webp']] };
+const LOGO = { png: 'img/panev-logo.png', w: 640, h: 130, webp: [[180, 'img/panev-logo-180.webp'], [360, 'img/panev-logo-360.webp'], [480, 'img/panev-logo-480.webp'], [640, 'img/panev-logo.webp']] };
 export function logoPicture(alt, { width, lazy = false }) {
   const srcset = LOGO.webp.map(([w, file]) => `${versioned(file)} ${w}w`).join(', ');
   const height = Math.round((width * LOGO.h) / LOGO.w);

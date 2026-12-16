@@ -1295,3 +1295,5 @@
 {"t":"handoff","ts":"2026-12-16T12:31:36.492Z","id":"raab8f02d","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"901be7e2"}
 {"t":"start","ts":"2026-12-16T16:07:37.415Z","id":"r7c47669b","flow":"авто","lead":"skorostnika","auto":true}
 {"t":"handoff","ts":"2026-12-16T16:07:37.416Z","id":"r7c47669b","from":"skorostnika","to":"човек","status":"наред","run":"9fc2d6b2"}
+{"t":"start","ts":"2026-12-16T17:04:27.395Z","id":"r9ba534b4","flow":"авто","lead":"pravniyat-razbirach","auto":true}
+{"t":"handoff","ts":"2026-12-16T17:04:27.395Z","id":"r9ba534b4","from":"pravniyat-razbirach","to":"човек","status":"има бележки","run":"387c08c7"}
