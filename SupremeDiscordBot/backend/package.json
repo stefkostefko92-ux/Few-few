@@ -1,6 +1,6 @@
 {
   "name": "supreme-bot-backend",
-  "version": "3.15.1",
+  "version": "3.15.2",
   "description": "Backend API for Supreme Bot Discord SaaS Platform",
   "license": "UNLICENSED",
   "private": true,

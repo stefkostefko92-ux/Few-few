@@ -11,12 +11,8 @@ import { onCounting } from "../utils/minigames.js";
 import { firstSeen } from "../utils/messageDedupe.js";
 import { scheduleStickyRepost } from "../utils/stickyRepost.js";
 import { onBaitMessage } from "../utils/bait.js";
-import {
-  ticketChannelCache,
-  CACHE_TTL,
-  stickyCache,
-  STICKY_CACHE_TTL,
-} from "../utils/ticketCaches.js";
+import { stickyCache, STICKY_CACHE_TTL } from "../utils/ticketCaches.js";
+import { resolveTicketId } from "../utils/ticketChannel.js";
 
 export default {
   name: "messageCreate",
@@ -80,38 +76,10 @@ export default {
     } catch { /* non-fatal */ }
 
     try {
-      const now = Date.now();
-      let ticketId;  // undefined = not yet resolved; null = confirmed not a ticket
-
-      const cached = ticketChannelCache.get(message.channelId);
-      if (cached && cached.expiresAt > now) {
-        ticketId = cached.ticketId; // hit: null = not a ticket, string = ticket ID
-      } else {
-        if (cached) ticketChannelCache.delete(message.channelId); // expired entry
-
-        // Cache miss — query API
-        let ticket = null;
-        let apiError = null;
-        try {
-          const res = await api.get(`/bot/ticket/by-channel/${message.channelId}`);
-          ticket = res.data;
-        } catch (err) {
-          apiError = err?.response?.status || err.message;
-          // 404 = not a ticket channel, that's expected for non-ticket channels
-          // 401/500/network = real problem, should log
-          if (apiError !== 404) {
-            console.error(`[msg-log] API error looking up channel ${message.channelId}:`, apiError, err?.response?.data);
-          }
-        }
-
-        ticketId = ticket?.id ?? null;
-        // Cache both hits AND misses to prevent repeat queries for non-ticket channels
-        // Cache misses for shorter time if there was a non-404 error (retry sooner)
-        const ttl = (apiError && apiError !== 404) ? 30 * 1000 : CACHE_TTL;
-        ticketChannelCache.set(message.channelId, { ticketId, expiresAt: now + ttl });
-      }
-
-      if (!ticketId) return; // null = confirmed not a ticket
+      // „Тикет ли е каналът“ ПРЕДИ текстът да напусне бота (utils/ticketChannel.js — същото
+      // определение ползва и messageUpdate). null = не е тикет или не знам → нищо не се праща.
+      const ticketId = await resolveTicketId(message.channelId);
+      if (!ticketId) return;
 
       const attachments = [...message.attachments.values()].map((a) => a.url);
       const authorTag = message.author.discriminator && message.author.discriminator !== "0"

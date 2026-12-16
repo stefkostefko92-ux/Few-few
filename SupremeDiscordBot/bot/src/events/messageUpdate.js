@@ -6,6 +6,7 @@
 
 import { logServerEvent, isEventCategoryEnabled } from "../utils/serverEventLog.js";
 import { markTicketMessage } from "../utils/api.js";
+import { resolveTicketId } from "../utils/ticketChannel.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -25,13 +26,13 @@ export default {
       // ── Одитна следа в ТИКЕТ транскрипта (v36) ──────────────────────────
       // Независимо от Server Event Logging: транскриптът е одитен документ и
       // трябва да знае, че съобщение е редактирано, дори собственикът да не е
-      // включил логването на съобщения. Backend-ът връща 204 за съобщения
-      // извън тикет канал, затова е евтино и тихо.
-      if (!newMessage.author?.bot) {
-        const newContent = newMessage.partial ? null : (newMessage.content ?? null);
-        if (newContent !== null) {
-          markTicketMessage(newMessage.id, "edit", newContent).catch(() => {});
-        }
+      // включил логването на съобщения. 3.15.2: текстът тръгва САМО от тикет
+      // канал — преди отиваше към бекенда от всеки канал (той връщаше 204), а
+      // пред Discord декларираме, че извън тикетите съдържание не се обработва.
+      if (!newMessage.author?.bot && !newMessage.partial && newMessage.content != null) {
+        const newContent = newMessage.content;
+        const ticketId = await resolveTicketId(newMessage.channelId).catch(() => null);
+        if (ticketId) markTicketMessage(newMessage.id, "edit", newContent).catch(() => {});
       }
 
       // ── Server Event Logging (отделна, изборна функция) ─────────────────

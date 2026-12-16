@@ -59,23 +59,51 @@ describe("Р1 / А4 — бутон за участие", () => {
 });
 
 describe("А4 — проверка на членство за тегленето", () => {
-  it("presentMembers пита Discord само за подадените id-та и връща присъстващите", async () => {
+  // 3.15.2 (преглед на привилегированите intents): само по ЕДИН член — `members.fetch(id)` е
+  // REST „Get Guild Member“. Масив (`{ user: [...] }`) е гейтуейна заявка (opcode 8) и вече не се ползва.
+  const unknownMember = () => Object.assign(new Error("Unknown Member"), { code: 10007 });
+  const [a, b, c] = ["111111111111111111", "222222222222222222", "333333333333333333"];
+
+  it("пита Discord по един id (никога масив или обект) и връща присъстващите", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
-    const [a, b, c] = ["111111111111111111", "222222222222222222", "333333333333333333"];
-    const fetch = vi.fn(async () => new Map([[a, {}], [c, {}]]));
+    const fetch = vi.fn(async (id) => { if (id === b) throw unknownMember(); return { id }; });
     const r = await presentMembers({ members: { fetch } }, [a, b, c]);
-    expect(fetch).toHaveBeenCalledWith({ user: [a, b, c] });
+    expect(fetch).toHaveBeenCalledTimes(3);
+    for (const [arg] of fetch.mock.calls) expect(typeof arg).toBe("string");
     expect(r).toEqual([a, c]);
   });
-  it("над 100 id-та се реже; невалидни се изхвърлят", async () => {
+  it("Unknown User (10013) също значи „не е в сървъра“, не срив", async () => {
+    const { presentMembers } = await import("../utils/giveawayMembers.js");
+    const fetch = vi.fn(async (id) => { if (id === a) throw Object.assign(new Error("Unknown User"), { code: 10013 }); return { id }; });
+    expect(await presentMembers({ members: { fetch } }, [a, c])).toEqual([c]);
+  });
+  it("над 100 id-та се реже; невалидни и повторени се изхвърлят", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
     const ids = Array.from({ length: 150 }, (_, i) => String(100000000000000000n + BigInt(i)));
-    const fetch = vi.fn(async () => new Map());
-    await presentMembers({ members: { fetch } }, [...ids, "not-an-id", { x: 1 }]);
-    expect(fetch.mock.calls[0][0].user).toHaveLength(100);
+    const fetch = vi.fn(async (id) => ({ id }));
+    const r = await presentMembers({ members: { fetch } }, [ids[0], ...ids, "not-an-id", { x: 1 }]);
+    expect(fetch).toHaveBeenCalledTimes(100);
+    expect(r).toHaveLength(100);
   });
-  it("срив на Discord → null (викащият е fail-open, както botMembership)", async () => {
+  it("едновременно летят най-много LOOKUP_CONCURRENCY заявки", async () => {
+    const { presentMembers, LOOKUP_CONCURRENCY } = await import("../utils/giveawayMembers.js");
+    let live = 0, peak = 0;
+    const fetch = vi.fn(async (id) => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 2)); live--; return { id }; });
+    const ids = Array.from({ length: 20 }, (_, i) => String(100000000000000000n + BigInt(i)));
+    expect(await presentMembers({ members: { fetch } }, ids)).toHaveLength(20);
+    expect(peak).toBeLessThanOrEqual(LOOKUP_CONCURRENCY);
+  });
+  it("срив на Discord (не „няма такъв член“) → null (викащият е fail-open, както botMembership)", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
-    expect(await presentMembers({ members: { fetch: vi.fn(async () => { throw new Error("x"); }) } }, ["111111111111111111"])).toBeNull();
+    const fetch = vi.fn(async () => { throw Object.assign(new Error("Service Unavailable"), { status: 503 }); });
+    expect(await presentMembers({ members: { fetch } }, [a])).toBeNull();
+  });
+  it("бавен Discord → null след срока, без да чака всички (бекендът чака бота 10 s)", async () => {
+    const { presentMembers, LOOKUP_DEADLINE_MS } = await import("../utils/giveawayMembers.js");
+    expect(LOOKUP_DEADLINE_MS).toBeLessThan(10000);
+    const fetch = vi.fn(() => new Promise(() => {}));
+    const t0 = Date.now();
+    expect(await presentMembers({ members: { fetch } }, [a, b, c], { deadlineMs: 30 })).toBeNull();
+    expect(Date.now() - t0).toBeLessThan(1000);
   });
 });

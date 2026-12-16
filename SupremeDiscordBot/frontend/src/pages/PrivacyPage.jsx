@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const COUNTRY    = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="Privacy Policy" updated="25 November 2026">
+    <LegalPage title="Privacy Policy" updated="16 December 2026">
       <Seo
         title="Privacy Policy — Supreme Bot"
         description="Privacy Policy for Supreme Bot: what data we process, EU data residency, GDPR rights, subprocessors, and retention periods."
@@ -141,7 +141,7 @@ export default function PrivacyPage() {
                 <Td>Stack traces, request context (anonymised), error messages</Td>
                 <Td>Debug and improve the Service (Sentry)</Td>
                 <Td>Art. 6(1)(f) — legitimate interest (service quality)</Td>
-                <Td>Up to 90 days (Sentry retention)</Td>
+                <Td>Up to 30 days (Sentry retention)</Td>
               </Tr>
             </tbody>
           </table>
