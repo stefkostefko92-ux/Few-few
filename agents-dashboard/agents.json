@@ -13934,7 +13934,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 249
+        "lessons": 250
       },
       "evolution": [
         {
@@ -14296,9 +14296,20 @@
           "date": "2026-12-16",
           "event": "v24.6 — учене",
           "detail": "Научи: Одит на декларация за права/ЛС — търси права, чието оправдание е само „даваме го на дру… (+16 още)"
+        },
+        {
+          "version": "24.7.0",
+          "date": "2026-12-16",
+          "event": "v24.7 — учене",
+          "detail": "Научи: discordRequest (backend/src/lib/discordRest.js) не повтаря при 401/403/404/5xx и уважав…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „discordRequest (backend/src/lib/discordRest.js) не повтаря при 401/403/404/5xx и уважав…\""
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
