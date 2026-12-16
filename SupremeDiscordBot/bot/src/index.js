@@ -1135,9 +1135,9 @@ app.post("/internal/giveaway-members-check", async (req, res) => {
   try {
     const guild = client.guilds.cache.get(serverId) || await client.guilds.fetch(serverId).catch(() => null);
     if (!guild) return res.status(404).json({ ok: false, error: "Guild not found" });
-    const present = await presentMembers(guild, userIds);
-    if (present === null) return res.status(502).json({ ok: false, error: "members lookup failed" });
-    res.json({ ok: true, present });
+    // Частичен отговор: present — в сървъра; unknown — Discord не отговори (бекендът ги пуска).
+    const { present, unknown } = await presentMembers(guild, userIds);
+    res.json({ ok: true, present, unknown });
   } catch (err) {
     console.error("[giveaway-members-check]", err.message);
     res.status(500).json({ ok: false, error: "internal error" });

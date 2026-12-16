@@ -6,7 +6,7 @@
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
 **Last updated:** 2026-12-16  
-**Version:** 1.8 — Sentry (error monitoring) retention set to 30 days, matching the Privacy Policy (the two texts said 90 and 30)  
+**Version:** 1.8 — Sentry (error monitoring) retention set to 30 days, matching the Privacy Policy (the two texts said 90 and 30); Activity 5 states the actual AI input (the `/new` reason, not ticket messages)  
 **Version:** 1.7 — Activity 18 extended: companion stats and battles between members (battle records with both Discord IDs, the sparks reward and the sparks lost by the loser, 30-day retention), a per-member battle opt-out, and members' Discord display names shown live (not stored) on the operator's Game page  
 **Version:** 1.6 — Activity 18 (Server Season game: activity-based progress, sparks, companions, server quests, counting, trivia — off by default, enabled per server by the operator) added  
 **Version:** 1.5 — Activity 17 (verification attempts, 90-day retention) added; ticket transcripts encrypted at rest at application level (Activity 2 security measures); DSR erasure regenerates transcripts  
@@ -92,8 +92,8 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 |---|---|
 | **Purpose** | Generate automated first-response messages to tickets using AI |
 | **Legal basis** | Article 6(1)(b) — Contract performance (opt-in Premium feature) |
-| **Data categories** | Ticket content, server name, custom system prompt |
-| **Data subjects** | Ticket creators (indirectly — their first message is sent for AI processing) |
+| **Data categories** | The optional reason the member types in the `/new` command (max 500 characters), server name, custom system prompt. No other ticket messages are sent |
+| **Data subjects** | Ticket creators (indirectly — the reason they typed in `/new` is sent for AI processing) |
 | **Recipients** | Google LLC (USA) — AI inference provider (Gemini API) |
 | **3rd country transfers** | USA — SCC safeguards. ВНИМАНИЕ: безплатният Gemini API tier позволява на Google да използва подадено съдържание за подобряване на услугите (възможно и човешки преглед) — отразено в Privacy §5; при преминаване на платен tier обнови реда |
 | **Retention period** | Not retained by Supreme Bot beyond normal ticket message retention; Google retains for 30 days per their policy |

@@ -187,11 +187,15 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
     const mc = doc.slice(doc.indexOf("### 3.1 Message Content"), doc.indexOf("### 3.2 Server Members"));
     expect(mc).not.toMatch(/sent to an LLM provider/);
     expect(mc).toMatch(/does not use (the )?Message Content/i);
+    // Политиката казва същото (иначе ревюер, който чете и нея, вижда противоречие).
+    const privacy = read("frontend/src/pages/PrivacyPage.jsx");
+    expect(privacy).not.toMatch(/message content from newly created tickets/i);
+    expect(privacy).toMatch(/reason a member types when opening a ticket/);
   });
 
   // Всяко `members.fetch` в бота, не четири избрани файла: гейтът пропускаше утилитите и
   // документът твърдеше „само по един id“, докато два файла теглеха масово (одит 16.12.2026).
-  it("списъкът с членове се тегли само в memberCacheWarm.js; навсякъде другаде — по един член", () => {
+  it("списъкът с членове се тегли само на двете декларирани места; навсякъде другаде — по един член", () => {
     const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? (["node_modules", "__tests__"].includes(e.name) ? [] : walk(join(dir, e.name))) : [join(dir, e.name)]);
     const files = walk("bot/src").filter((f) => f.endsWith(".js"));
@@ -199,26 +203,46 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
     const noArg = [], bad = [];
     // Коментарите не са код: memberCacheWarm.js описва извикването си в коментар.
     const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    // Един член = идентификатор, завършващ на id/Id (`user.id`, `userId`, `id`), или
+    // `{ user: <такъв>[, force|cache: …] }`. Всичко друго — масив, променлива със списък, limit,
+    // query, извикване без аргумент — е гейтуейна заявка (opcode 8) и влиза в `bad`.
+    // Хваща и `guild?.members?.fetch?.(…)` (Кодаджията: ticketLifecycle.js го ползва).
+    const ONE_ID = /^[\w$]+(\??\.[\w$]+)*$/;
+    const endsInId = (x) => /(^|\.)id$|Id$/.test(x);
     for (const f of files) {
       const src = code(read(f));
-      for (const m of src.matchAll(/members\.fetch\(\s*\)/g)) noArg.push(`${f}@${m.index}`);
-      // обектна форма: само `{ user: <нещо>.id[, force|cache: …] }` — един член; масив, limit, query → гейтуей
-      for (const m of src.matchAll(/members\.fetch\(\s*\{([^}]*)\}/g)) {
-        if (!/^\s*user:\s*[\w$]+(\.[\w$]+)*\.id\s*(,\s*(force|cache):\s*[\w$!.]+\s*)*,?\s*$/.test(m[1])) bad.push(`${f}: ${m[0]}`);
+      for (const m of src.matchAll(/members\??\.fetch\??\.?\(\s*([^)]*?)\s*\)/g)) {
+        const arg = m[1];
+        if (arg === "") { noArg.push(`${f}@${m.index}`); continue; }
+        if (arg.startsWith("{")) {
+          const u = arg.match(/^\{\s*user:\s*([\w$.?]+)\s*(,\s*(force|cache):\s*[\w$!.]+\s*)*,?\s*\}$/);
+          if (!u || !ONE_ID.test(u[1]) || !endsInId(u[1])) bad.push(`${f}: ${m[0]}`);
+          continue;
+        }
+        if (!ONE_ID.test(arg) || !endsInId(arg)) bad.push(`${f}: ${m[0]}`);
       }
-      if (/members\.list\(|withPresences/.test(src)) bad.push(`${f}: members.list/withPresences`);
+      if (/members\??\.list\??\.?\(|withPresences/.test(src)) bad.push(`${f}: members.list/withPresences`);
     }
     expect(bad, "масово теглене на членове извън memberCacheWarm.js").toEqual([]);
     expect(noArg).toHaveLength(1);
     expect(noArg[0]).toMatch(/^bot\/src\/utils\/memberCacheWarm\.js@/);
     // …и само там, където собственикът е включил запазването на роли
-    const warm = read("bot/src/utils/memberCacheWarm.js");
-    expect(warm).toContain("stickyRolesEnabled");
+    expect(read("bot/src/utils/memberCacheWarm.js")).toContain("stickyRolesEnabled");
     expect(read("bot/src/utils/giveawayMembers.js")).not.toMatch(/user:\s*ids|members\.fetch\(\s*\{/);
-    // Документът го казва честно: без „никога“ и с името на файла.
+
+    // Бекендът също говори с Discord с токена на бота (Дискорджията, 16.12.2026): REST „List Guild
+    // Members“ (GET /guilds/{id}/members) иска GUILD_MEMBERS. Позволено е само в roundRobin.js —
+    // разпределянето по ред (Premium, включва се от администратор) — и е декларирано.
+    const backendFiles = walk("backend/src").filter((f) => f.endsWith(".js"));
+    const lists = backendFiles.filter((f) => /guilds\/\$\{[^}]+\}\/members(\?|`|\/search)/.test(code(read(f))));
+    expect(lists).toEqual(["backend/src/services/roundRobin.js"]);
+    expect(read("backend/src/services/roundRobin.js")).toContain("roundRobinEnabled");
+
+    // Документът го казва честно: без „никога“ и с двете места.
     const doc = read("docs/DISCORD_VERIFICATION.md");
-    expect(doc).not.toMatch(/full member list is never requested/i);
+    expect(doc).not.toMatch(/full member list is never requested|only place in the code that requests the member list|list is never requested/i);
     expect(doc).toContain("bot/src/utils/memberCacheWarm.js");
+    expect(doc).toContain("backend/src/services/roundRobin.js");
   });
 
   it("white-label ботовете искат същите привилегировани intents като главния (едно деклариране)", () => {
@@ -232,11 +256,11 @@ describe("docs/DISCORD_VERIFICATION.md е сверен с кода", () => {
   // Собственикът, 16.12.2026: Sentry пази грешките 30 дни — едно число навсякъде.
   it("ретенцията на Sentry е 30 дни във всички правни текстове", () => {
     for (const f of ["frontend/src/pages/PrivacyPage.jsx", "legal/ROPA.md", "legal/TIA.md", "docs/DISCORD_VERIFICATION.md"]) {
-      expect(read(f), f).not.toMatch(/90 days \(Sentry|90-дневно съхранение|error[\s>]+monitoring 90 days/i);
+      expect(read(f), f).not.toMatch(/90 days \(Sentry|90-дневно съхранение|error[\s>]+monitoring:?[\s>]+90 days/i);
     }
     expect(read("frontend/src/pages/PrivacyPage.jsx")).toMatch(/30 days \(Sentry retention\)/);
     expect(read("legal/ROPA.md")).toMatch(/30 days \(Sentry retention\)/);
-    expect(read("docs/DISCORD_VERIFICATION.md")).toMatch(/error[\s>]+monitoring 30 days/);
+    expect(read("docs/DISCORD_VERIFICATION.md")).toMatch(/error[\s>]+monitoring:?[\s>]+30 days/i);
   });
 
   it("числото на правата в поканата е ЕДНО — код, фронтенд и документ", () => {

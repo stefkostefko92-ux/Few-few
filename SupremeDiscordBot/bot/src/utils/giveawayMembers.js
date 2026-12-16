@@ -16,36 +16,43 @@ export const LOOKUP_DEADLINE_MS = 8000;
 const NOT_A_MEMBER = new Set([10007, 10013]);
 
 /**
+ * Резултатът е ЧАСТИЧЕН (Кодаджията, 16.12.2026): една бавна или неуспешна справка не
+ * изхвърля останалите. `present` — потвърдено в сървъра; `unknown` — Discord не отговори
+ * (грешка различна от 10007/10013, или срокът изтече преди справката). Потвърдено
+ * напусналите не са в нито един списък. Бекендът пуска без проверка само `unknown`.
+ *
  * @param {import('discord.js').Guild} guild
  * @param {unknown[]} userIds
  * @param {{ deadlineMs?: number }} [opts]
- * @returns {Promise<string[]|null>} присъстващите id-та; null = не мога да разбера (викащият е fail-open)
+ * @returns {Promise<{ present: string[], unknown: string[] }>}
  */
 export async function presentMembers(guild, userIds, { deadlineMs = LOOKUP_DEADLINE_MS } = {}) {
   const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter((x) => typeof x === "string" && SNOWFLAKE.test(x)))]
     .slice(0, MEMBERS_CHECK_MAX);
-  if (!ids.length) return [];
+  if (!ids.length) return { present: [], unknown: [] };
 
-  const present = new Set();
-  let failed = false;
+  const state = new Map(); // id → "present" | "absent" | "unknown"
+  let stopped = false;
   let next = 0;
   const worker = async () => {
-    while (!failed && next < ids.length) {
+    while (!stopped && next < ids.length) {
       const id = ids[next++];
       try {
-        if (await guild.members.fetch(id)) present.add(id); // един член по id, никога масив
+        await guild.members.fetch(id); // един член по id, никога масив
+        if (!stopped) state.set(id, "present");
       } catch (err) {
-        if (!NOT_A_MEMBER.has(err?.code)) failed = true; // мрежа, 5xx, 429… → „не знам“
+        if (!stopped) state.set(id, NOT_A_MEMBER.has(err?.code) ? "absent" : "unknown"); // мрежа, 5xx, 429… → „не знам“
       }
     }
   };
 
   let timer;
-  const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve("timeout"), deadlineMs); timer.unref?.(); });
-  const workers = Promise.all(Array.from({ length: Math.min(LOOKUP_CONCURRENCY, ids.length) }, worker)).then(() => "done");
-  const outcome = await Promise.race([workers, timeout]);
+  const timeout = new Promise((resolve) => { timer = setTimeout(resolve, deadlineMs); timer.unref?.(); });
+  await Promise.race([Promise.all(Array.from({ length: Math.min(LOOKUP_CONCURRENCY, ids.length) }, worker)), timeout]);
   clearTimeout(timer);
-  if (outcome !== "done") failed = true; // спира работниците да взимат нови id-та
-  if (failed) return null;
-  return ids.filter((id) => present.has(id));
+  stopped = true; // след срока: никакви нови справки, късните отговори не пипат резултата
+  return {
+    present: ids.filter((id) => state.get(id) === "present"),
+    unknown: ids.filter((id) => !state.has(id) || state.get(id) === "unknown"),
+  };
 }

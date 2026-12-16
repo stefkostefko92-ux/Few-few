@@ -61,6 +61,8 @@ describe("Р1 / А4 — бутон за участие", () => {
 describe("А4 — проверка на членство за тегленето", () => {
   // 3.15.2 (преглед на привилегированите intents): само по ЕДИН член — `members.fetch(id)` е
   // REST „Get Guild Member“. Масив (`{ user: [...] }`) е гейтуейна заявка (opcode 8) и вече не се ползва.
+  // Резултатът е частичен: { present, unknown } — една бавна/неуспешна справка не изхвърля
+  // останалите (Кодаджията); бекендът пуска без проверка само `unknown`.
   const unknownMember = () => Object.assign(new Error("Unknown Member"), { code: 10007 });
   const [a, b, c] = ["111111111111111111", "222222222222222222", "333333333333333333"];
 
@@ -70,12 +72,12 @@ describe("А4 — проверка на членство за тегленето
     const r = await presentMembers({ members: { fetch } }, [a, b, c]);
     expect(fetch).toHaveBeenCalledTimes(3);
     for (const [arg] of fetch.mock.calls) expect(typeof arg).toBe("string");
-    expect(r).toEqual([a, c]);
+    expect(r).toEqual({ present: [a, c], unknown: [] });
   });
-  it("Unknown User (10013) също значи „не е в сървъра“, не срив", async () => {
+  it("Unknown User (10013) също значи „не е в сървъра“, не „не знам“", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
     const fetch = vi.fn(async (id) => { if (id === a) throw Object.assign(new Error("Unknown User"), { code: 10013 }); return { id }; });
-    expect(await presentMembers({ members: { fetch } }, [a, c])).toEqual([c]);
+    expect(await presentMembers({ members: { fetch } }, [a, c])).toEqual({ present: [c], unknown: [] });
   });
   it("над 100 id-та се реже; невалидни и повторени се изхвърлят", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
@@ -83,27 +85,38 @@ describe("А4 — проверка на членство за тегленето
     const fetch = vi.fn(async (id) => ({ id }));
     const r = await presentMembers({ members: { fetch } }, [ids[0], ...ids, "not-an-id", { x: 1 }]);
     expect(fetch).toHaveBeenCalledTimes(100);
-    expect(r).toHaveLength(100);
+    expect(r.present).toHaveLength(100);
+    expect(r.unknown).toEqual([]);
   });
   it("едновременно летят най-много LOOKUP_CONCURRENCY заявки", async () => {
     const { presentMembers, LOOKUP_CONCURRENCY } = await import("../utils/giveawayMembers.js");
     let live = 0, peak = 0;
     const fetch = vi.fn(async (id) => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 2)); live--; return { id }; });
     const ids = Array.from({ length: 20 }, (_, i) => String(100000000000000000n + BigInt(i)));
-    expect(await presentMembers({ members: { fetch } }, ids)).toHaveLength(20);
+    expect((await presentMembers({ members: { fetch } }, ids)).present).toHaveLength(20);
     expect(peak).toBeLessThanOrEqual(LOOKUP_CONCURRENCY);
   });
-  it("срив на Discord (не „няма такъв член“) → null (викащият е fail-open, както botMembership)", async () => {
+  it("срив за един id (не „няма такъв член“) → само той е „не знам“, останалите са проверени", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
-    const fetch = vi.fn(async () => { throw Object.assign(new Error("Service Unavailable"), { status: 503 }); });
-    expect(await presentMembers({ members: { fetch } }, [a])).toBeNull();
+    const fetch = vi.fn(async (id) => {
+      if (id === b) throw Object.assign(new Error("Service Unavailable"), { status: 503 });
+      if (id === c) throw unknownMember();
+      return { id };
+    });
+    expect(await presentMembers({ members: { fetch } }, [a, b, c])).toEqual({ present: [a], unknown: [b] });
   });
-  it("бавен Discord → null след срока, без да чака всички (бекендът чака бота 10 s)", async () => {
+  it("бавен Discord → след срока непроверените са „не знам“, проверените остават (бекендът чака бота 10 s)", async () => {
     const { presentMembers, LOOKUP_DEADLINE_MS } = await import("../utils/giveawayMembers.js");
     expect(LOOKUP_DEADLINE_MS).toBeLessThan(10000);
-    const fetch = vi.fn(() => new Promise(() => {}));
+    const fetch = vi.fn((id) => (id === a ? Promise.resolve({ id }) : new Promise(() => {})));
     const t0 = Date.now();
-    expect(await presentMembers({ members: { fetch } }, [a, b, c], { deadlineMs: 30 })).toBeNull();
+    expect(await presentMembers({ members: { fetch } }, [a, b, c], { deadlineMs: 30 })).toEqual({ present: [a], unknown: [b, c] });
     expect(Date.now() - t0).toBeLessThan(1000);
+  });
+  it("празен вход → нищо не се пита", async () => {
+    const { presentMembers } = await import("../utils/giveawayMembers.js");
+    const fetch = vi.fn();
+    expect(await presentMembers({ members: { fetch } }, ["x", 5])).toEqual({ present: [], unknown: [] });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

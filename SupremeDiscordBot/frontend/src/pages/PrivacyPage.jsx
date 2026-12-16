@@ -247,8 +247,9 @@ export default function PrivacyPage() {
         </div>
         <p className="mt-3">
           <strong>AI Auto-Reply notice.</strong> When the AI auto-reply feature is enabled by a
-          Premium server administrator, message content from newly created tickets is sent to
-          Google's Gemini API. This feature is <em>disabled by default</em> and must be
+          Premium server administrator, the reason a member types when opening a ticket with the
+          <code>/new</code> command is sent to Google's Gemini API. Other messages in the ticket are
+          not sent. This feature is <em>disabled by default</em> and must be
           explicitly enabled by the server administrator. Server members are informed via
           a prominent disclosure in every AI-generated message per EU AI Act Article 50.
         </p>

@@ -29,10 +29,12 @@ export default {
       // включил логването на съобщения. 3.15.2: текстът тръгва САМО от тикет
       // канал — преди отиваше към бекенда от всеки канал (той връщаше 204), а
       // пред Discord декларираме, че извън тикетите съдържание не се обработва.
+      // На заден план (Кодаджията): бавен бекенд не бива да бави лога по-долу с до 10 s.
       if (!newMessage.author?.bot && !newMessage.partial && newMessage.content != null) {
         const newContent = newMessage.content;
-        const ticketId = await resolveTicketId(newMessage.channelId).catch(() => null);
-        if (ticketId) markTicketMessage(newMessage.id, "edit", newContent).catch(() => {});
+        resolveTicketId(newMessage.channelId)
+          .then((ticketId) => ticketId && markTicketMessage(newMessage.id, "edit", newContent))
+          .catch(() => {});
       }
 
       // ── Server Event Logging (отделна, изборна функция) ─────────────────
