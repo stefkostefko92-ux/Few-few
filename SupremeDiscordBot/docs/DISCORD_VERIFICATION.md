@@ -306,9 +306,9 @@ Guild Members; при Get и Search Guild Member такава няма (свер
 > subscription or is within its export window; billing and audit records are kept
 > as the law requires. Sticky-role snapshots: 180 days. Verification attempts: 90
 > days. Sessions: 7 days. Error monitoring: 30 days. Database backups: daily
-> encrypted backups are deleted after 30 days; the last five snapshots taken before
-> a software update are kept in an administrator-only folder and can outlive 30
-> days on a rarely updated service. Data deleted in the live system leaves the
+> encrypted backups are deleted after 30 days; snapshots taken before a software
+> update or a restore are encrypted the same way, kept in an administrator-only
+> folder and deleted after 30 days. Data deleted in the live system leaves the
 > backups only when they rotate out. Deletion on request:
 > `/privacy delete` in Discord for any user (identity removed across all servers
 > and transcripts regenerated without it; a second button also erases the text of
