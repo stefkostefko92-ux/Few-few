@@ -50,7 +50,7 @@ usage() {
 USAGE
 }
 
-FILE=""; CONFIRM=0; INTO=""; PRE_DUMP=1; LIST_ONLY=0
+FILE=""; CONFIRM=0; INTO=""; PRE_DUMP=1; LIST_ONLY=0; PRE_OK=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes-i-know) CONFIRM=1 ;;
@@ -146,7 +146,7 @@ if [ "$PRE_DUMP" = "1" ]; then
   if pg_in pg_dump -Fc --no-owner --no-acl -U "$POSTGRES_USER" "$TARGET_DB" 2>/dev/null | gpg_enc "$PRE_TMP" \
      && [ "$(gpg_dec "$PRE_TMP" 2>/dev/null | head -c 5 || true)" = "PGDMP" ] \
      && [ "$(gpg_dec "$PRE_TMP" 2>/dev/null | wc -c)" -ge 1024 ]; then
-    mv "$PRE_TMP" "$PRE"; chmod 600 "$PRE"
+    mv "$PRE_TMP" "$PRE"; chmod 600 "$PRE"; PRE_OK=1
     ok "Снимка преди restore (криптирана): $PRE"
   else
     rm -f "$PRE_TMP"
@@ -186,8 +186,15 @@ gpg_dec "$FILE" | pg_in pg_restore --clean --if-exists --no-owner --no-acl \
   -U "$POSTGRES_USER" -d "$TARGET_DB" || rc=$?
 if [ "$rc" != "0" ]; then
   warn "pg_restore върна код $rc. Част от предупрежденията са нормални (DROP на несъществуващи обекти)."
-  warn "ПРОВЕРИ изхода по-горе. При реален провал върни снимката със същия скрипт:"
-  warn "  $0 ${PRE:-$BACKUP_DIR/pre-restore-<час>.dump.gpg} --yes-i-know --no-pre-dump"
+  warn "ПРОВЕРИ изхода по-горе."
+  if [ -n "$INTO" ]; then
+    # Тестов restore: снимката (ако я има) е на ТЕСТОВАТА база — никаква готова команда
+    # към живата, иначе копиран ред би я презаписал без застраховка.
+    warn "Тестов restore в „$INTO“ — живата база „$POSTGRES_DB“ не е пипана."
+  elif [ -n "${PRE_OK:-}" ]; then
+    warn "При реален провал върни снимката на живата база със същия скрипт:"
+    warn "  $0 $PRE --yes-i-know --no-pre-dump"
+  fi
 fi
 
 # ── Проверка след възстановяване ─────────────────────────────────────────────

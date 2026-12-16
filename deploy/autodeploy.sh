@@ -1426,12 +1426,16 @@ supreme_pre_deploy_dump() {
   # същото и без деплой (backup-postgres.sh).
   find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump.gpg' -mmin +$((30 * 24 * 60)) -delete || true
   ls -1t "$SUPREME_BACKUP_DIR"/pre-deploy-*.dump.gpg 2>/dev/null | tail -n +6 | xargs -r rm -f || true
-  # Явни снимки отпреди криптирането: НЕ ги трием сами (нищо разрушително без човек).
+  # Явни снимки отпреди криптирането (pre-deploy-*.dump, pre-restore-*.dump): 30-те дни важат и за
+  # тях — по-старите се трият (старият код също ротираше явните pre-deploy сам). По-новите остават
+  # до ръчно триене от човек, след като види, че криптираната снимка я има.
+  find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) \
+    -mmin +$((30 * 24 * 60)) -delete || true
   local plain_n
-  plain_n="$(find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f -name 'pre-deploy-*.dump' | wc -l)"
+  plain_n="$(find "$SUPREME_BACKUP_DIR" -maxdepth 1 -type f \( -name 'pre-deploy-*.dump' -o -name 'pre-restore-*.dump' \) | wc -l)"
   if [ "$plain_n" -gt 0 ]; then
-    warn "Supreme: в $SUPREME_BACKUP_DIR има $plain_n некриптирани стари снимки pre-deploy-*.dump (отпреди криптирането) — DPA §5.1 иска криптирани и до 30 дни. Изтрий ги ръчно след проверка:"
-    warn "  rm -f $SUPREME_BACKUP_DIR/pre-deploy-*.dump"
+    warn "Supreme: в $SUPREME_BACKUP_DIR има $plain_n некриптирани стари снимки (pre-deploy-*.dump / pre-restore-*.dump, отпреди криптирането) — DPA §5.1 иска криптирани. Новата криптирана е готова; изтрий старите сега:"
+    warn "  rm -f $SUPREME_BACKUP_DIR/pre-deploy-*.dump $SUPREME_BACKUP_DIR/pre-restore-*.dump"
   fi
   return 0
 }

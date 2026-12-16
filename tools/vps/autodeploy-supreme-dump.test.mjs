@@ -40,6 +40,8 @@ after(() => {
 // (повторяем текст gpg/zlib свива до ~200 B и дневният скрипт с право го отхвърля като празен дъмп).
 const GOOD = "PGDMP" + "ИЗМИСЛЕНИ-ДАННИ-ЗА-ТЕСТ " + randomBytes(3000).toString("hex");
 const BROKEN = "НЕ-Е-ДЪМП " + randomBytes(3000).toString("hex");
+// Почва с PGDMP, но е под 1024 B след декриптиране — pg_dump, умрял веднага след заглавието.
+const TINY = "PGDMP" + randomBytes(50).toString("hex");
 
 function layout({ running = true, dump = GOOD, dumpRc = 0, pass = "тестова-парола-" + "x".repeat(20) } = {}) {
   const base = mkdtempSync(join(tmpdir(), "supreme-dump-"));
@@ -199,15 +201,25 @@ test("задържане: най-много 5 криптирани снимки 
   for (const i of [1, 2]) assert.ok(!left.includes(`pre-deploy-2026121${i}-000000.dump.gpg`), `${i}: най-старата отпада`);
 });
 
-test("старите ЯВНИ pre-deploy-*.dump НЕ се трият — само предупреждение с броя и командата", { skip: !GPG && "няма gpg" }, () => {
+test("старите ЯВНИ снимки: над 30 дни се трият (задържането важи и за тях), по-новите — предупреждение с броя и командата", { skip: !GPG && "няма gpg" }, () => {
   const L = layout();
   aged(L, "pre-deploy-20260801-000000.dump", 120);
   aged(L, "pre-deploy-20261201-000000.dump", 15);
+  aged(L, "pre-restore-20261205-000000.dump", 11);
   const { log, rc } = run(L);
   assert.equal(rc, 0, log);
-  for (const f of ["pre-deploy-20260801-000000.dump", "pre-deploy-20261201-000000.dump"]) assert.ok(files(L).includes(f), f);
+  assert.ok(!files(L).includes("pre-deploy-20260801-000000.dump"), "явната на 120 дни е изтрита (старият код също ги ротираше)");
+  for (const f of ["pre-deploy-20261201-000000.dump", "pre-restore-20261205-000000.dump"]) assert.ok(files(L).includes(f), f);
   assert.match(log, /WARN .*2 .*некриптиран/);
-  assert.ok(log.includes(`rm -f ${L.backups}/pre-deploy-*.dump`), log);
+  assert.ok(log.includes(`rm -f ${L.backups}/pre-deploy-*.dump ${L.backups}/pre-restore-*.dump`), log);
+});
+
+test("дъмп с PGDMP, но под 1024 B след декриптиране → return 1, без файл", { skip: !GPG && "няма gpg" }, () => {
+  const L = layout({ dump: TINY });
+  const { log, rc } = run(L);
+  assert.equal(rc, 1, log);
+  assert.deepEqual(files(L), []);
+  assert.match(log, /WARN .*само \d+B/);
 });
 
 test("провал при нова снимка → старите криптирани НЕ се пипат (ротация само след успех)", { skip: !GPG && "няма gpg" }, () => {
@@ -220,12 +232,13 @@ test("провал при нова снимка → старите крипти�
 
 // Задържането при деплой не стига: сервиз без деплой 3 месеца пак би пазил снимка 3 месеца. Дневният
 // таймер (backup-postgres.sh) чисти след успешен дневен бекъп. `id` е заглушен (скриптът иска root).
-test("дневният бекъп също трие pre-deploy-*.dump.gpg по-стари от 30 дни; явните .dump не пипа", { skip: !GPG && "няма gpg" }, () => {
+test("дневният бекъп също трие pre-deploy-*.dump.gpg и явни pre-deploy-*.dump по-стари от 30 дни", { skip: !GPG && "няма gpg" }, () => {
   const L = layout();
   writeFileSync(join(L.bin, "id"), "#!/bin/sh\necho 0\n", { mode: 0o755 });
   const old = aged(L, "pre-deploy-20260901-000000.dump.gpg", 31);
   const fresh = aged(L, "pre-deploy-20261210-000000.dump.gpg", 6);
   const plain = aged(L, "pre-deploy-20260801-000000.dump", 120);
+  const plainFresh = aged(L, "pre-deploy-20261205-000000.dump", 11);
   const r = spawnSync("bash", [join(root, "SupremeDiscordBot", "deploy", "backup-postgres.sh")], {
     encoding: "utf8",
     env: { ...process.env, PATH: `${L.bin}:${process.env.PATH}`, GNUPGHOME: L.gnupg, BACKUP_DIR: L.backups,
@@ -234,6 +247,7 @@ test("дневният бекъп също трие pre-deploy-*.dump.gpg по-�
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.ok(!existsSync(old), "31-дневната снимка е изтрита");
   assert.ok(existsSync(fresh), "6-дневната остава");
-  assert.ok(existsSync(plain), "явната не се трие автоматично");
+  assert.ok(!existsSync(plain), "явната на 120 дни е изтрита — 30 дни важат и за нея");
+  assert.ok(existsSync(plainFresh), "явната на 11 дни остава (за нея е ръчната команда)");
   assert.ok(files(L).some((f) => /^supreme-\d{8}-\d{4}\.dump\.gpg$/.test(f)), "дневният бекъп е направен");
 });
