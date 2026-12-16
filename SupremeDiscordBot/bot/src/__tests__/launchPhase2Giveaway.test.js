@@ -113,6 +113,16 @@ describe("А4 — проверка на членство за тегленето
     expect(await presentMembers({ members: { fetch } }, [a, b, c], { deadlineMs: 30 })).toEqual({ present: [a], unknown: [b, c] });
     expect(Date.now() - t0).toBeLessThan(1000);
   });
+  it("след срока не тръгват нови справки към Discord, дори когато бавните отговорят", async () => {
+    // Входът е по-голям от пула: иначе всички справки тръгват в момент 0 и спирането не се проверява (Кодаджията).
+    const { presentMembers, LOOKUP_CONCURRENCY } = await import("../utils/giveawayMembers.js");
+    const ids = Array.from({ length: LOOKUP_CONCURRENCY + 3 }, (_, i) => String(100000000000000000n + BigInt(i)));
+    const fetch = vi.fn((id) => new Promise((r) => setTimeout(() => r({ id }), 60))); // отговаря СЛЕД срока
+    const r = await presentMembers({ members: { fetch } }, ids, { deadlineMs: 20 });
+    expect(r).toEqual({ present: [], unknown: ids });
+    await new Promise((res) => setTimeout(res, 150)); // бавните отговориха — работниците не бива да вземат следващи id-та
+    expect(fetch).toHaveBeenCalledTimes(LOOKUP_CONCURRENCY);
+  });
   it("празен вход → нищо не се пита", async () => {
     const { presentMembers } = await import("../utils/giveawayMembers.js");
     const fetch = vi.fn();
