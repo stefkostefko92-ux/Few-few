@@ -28,6 +28,7 @@ import { prisma } from "./prisma.js";
 import { writeAudit } from "./auditLog.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript } from "./transcriptAtRest.js";
+import { lockTranscripts } from "./transcriptLock.js";
 import { notifyBot } from "../services/botNotifier.js";
 
 export const STAFF_ROLES = ["MAIN_OWNER", "SUPER_USER", "SUPPORT_STAFF"];
@@ -159,6 +160,9 @@ export async function eraseDiscordUser(userId, { scope = "identity", via = "admi
   let failedStep = null;
   try {
   await prisma.$transaction(async (tx) => {
+    // Първа заявка: общата заключалка с нощното възстановяване на транскрипти (F3,
+    // lib/transcriptLock.js) — то не може да запише стар прочит след анонимизацията.
+    await lockTranscripts(tx);
     const c = async (name, p) => {
       try {
         const r = await p();

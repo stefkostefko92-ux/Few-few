@@ -35,7 +35,7 @@ beforeEach(() => {
 describe("POST /entitlement — grant", () => {
   it("grants premium to a new, non-Stripe server (idempotent no-op fields set)", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      id: "g1", plan: "free", planSource: null, stripeSubscriptionId: null, discordEntitlementId: null,
+      id: "g1", plan: "free", planSource: null, stripeSubscriptionId: null, discordEntitlementId: null, archiveRetentionDays: 30,
     });
 
     const res = await authed("post", "/api/discord/entitlement").send({
@@ -55,13 +55,26 @@ describe("POST /entitlement — grant", () => {
 
   it("сървър, чийто Discord план е изтекъл (plan free), при нов абонамент пак получава безсрочни транскрипти", async () => {
     prismaMock.server.findUnique.mockResolvedValue({
-      id: "g1", plan: "free", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: null,
+      id: "g1", plan: "free", planSource: "discord", stripeSubscriptionId: null, discordEntitlementId: null, archiveRetentionDays: 30,
     });
     await authed("post", "/api/discord/entitlement").send({
       type: "create",
       entitlement: { id: "ent2", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: null },
     });
     expect(prismaMock.server.update.mock.calls[0][0].data.archiveRetentionDays).toBeNull();
+  });
+
+  // Ревю на Разбивача: срок, различен от подразбиращия се (сложен ръчно от персонала), не се
+  // пипа — същото правило като syncServerPaidFlag (иначе двата пътя си противоречат).
+  it("нов абонамент НЕ пипа срок, различен от 30 (напр. 7, сложен от персонала)", async () => {
+    prismaMock.server.findUnique.mockResolvedValue({
+      id: "g1", plan: "free", planSource: null, stripeSubscriptionId: null, discordEntitlementId: null, archiveRetentionDays: 7,
+    });
+    await authed("post", "/api/discord/entitlement").send({
+      type: "create",
+      entitlement: { id: "ent3", skuId: "sku_prem", guildId: "g1", userId: "u1", endsAt: null },
+    });
+    expect(prismaMock.server.update.mock.calls[0][0].data).not.toHaveProperty("archiveRetentionDays");
   });
 
   it("ignores a Stripe-provisioned server (never overwrites a paying Stripe customer)", async () => {

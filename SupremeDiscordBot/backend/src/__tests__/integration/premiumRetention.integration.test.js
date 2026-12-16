@@ -17,6 +17,7 @@ process.env.ENCRYPTION_KEY ||= randomBytes(32).toString("hex");
 
 const { restoreLostPremiumTranscripts } = await import("../../lib/transcriptRestore.js");
 const { openTranscript } = await import("../../lib/transcriptAtRest.js");
+const { lockTranscripts } = await import("../../lib/transcriptLock.js");
 
 const MIG = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "prisma", "migrations");
 const v63 = readdirSync(MIG).find((d) => /_v63_/.test(d));
@@ -66,6 +67,29 @@ describe("restoreLostPremiumTranscripts", () => {
 
     // Идемпотентно: втори обход не намира нищо.
     expect(await restoreLostPremiumTranscripts()).toEqual({ restored: 0, failed: 0 });
+  });
+
+  // F3 срещу жива база: изтриване по искане, което държи заключалката, докато
+  // възстановяването тръгва. Без заключалката възстановяването чете стария текст (изтриването
+  // още не е записано) и го пише в транскрипта след него.
+  it("възстановяването чака изтриването и пише вече анонимизирания текст", async () => {
+    await makeServer({ id: "paidL", isPremium: true, plan: "premium", planSource: "discord", archiveRetentionDays: null });
+    const t = await lostTicket("paidL", "SECRET_NAME пише тук");
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let locked;
+    const lockedP = new Promise((r) => { locked = r; });
+    const erase = prisma.$transaction(async (tx) => {
+      await lockTranscripts(tx);
+      locked();
+      await tx.ticketMessage.updateMany({ where: { ticketId: t.id }, data: { content: "[erased]" } });
+      await sleep(400);
+    }, { timeout: 10_000 });
+    await lockedP;
+    const restore = restoreLostPremiumTranscripts();
+    await Promise.all([erase, restore]);
+    const html = openTranscript((await prisma.ticket.findUnique({ where: { id: t.id } })).archiveHtml);
+    expect(html).toContain("[erased]");
+    expect(html).not.toContain("SECRET_NAME");
   });
 
   it("платен сървър с краен срок (избор на оператора) не се възстановява", async () => {

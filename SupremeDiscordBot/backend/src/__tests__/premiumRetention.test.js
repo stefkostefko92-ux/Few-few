@@ -40,7 +40,10 @@ describe("миграция v63 — платените сървъри получ�
 const findMany = vi.fn();
 const findUnique = vi.fn();
 const updateMany = vi.fn(async () => ({ count: 1 }));
-vi.mock("../lib/prisma.js", () => ({ prisma: { ticket: { findMany, findUnique, updateMany } } }));
+const order = [];
+const $queryRaw = vi.fn(async () => { order.push("lock"); return [{ ok: 1 }]; });
+const $transaction = vi.fn(async (fn) => fn({ ticket: { findUnique: (...a) => { order.push("read"); return findUnique(...a); }, updateMany }, $queryRaw }));
+vi.mock("../lib/prisma.js", () => ({ prisma: { ticket: { findMany, findUnique, updateMany }, $transaction } }));
 vi.mock("../utils/archive.js", () => ({ generateHtmlTranscript: vi.fn((t) => `<html>${t.id}:${t.messages.length}</html>`) }));
 vi.mock("../lib/transcriptAtRest.js", () => ({ sealTranscript: vi.fn((h) => `sealed:${h}`) }));
 
@@ -50,6 +53,7 @@ beforeEach(() => {
   findMany.mockReset();
   findUnique.mockReset();
   updateMany.mockClear();
+  order.length = 0;
 });
 
 describe("restoreLostPremiumTranscripts", () => {
@@ -76,6 +80,16 @@ describe("restoreLostPremiumTranscripts", () => {
     expect(updateMany).toHaveBeenCalledWith({ where: { id: "t1", archiveHtml: null }, data: { archiveHtml: "sealed:<html>t1:2</html>" } });
   });
 
+  // Ревю на Разбивача (F3): изтриване по искане (lib/dsr.js), записано между четенето и
+  // записа, оставаше в стария прочит — името и текстът на изтрития човек се връщаха в
+  // транскрипта. Двете взимат една и съща заключалка в базата ПРЕДИ да четат.
+  it("взима общата заключалка за транскриптите преди да чете", async () => {
+    findMany.mockResolvedValue([{ id: "t1" }]);
+    findUnique.mockResolvedValue({ id: "t1", messages: [{ id: "m1" }], creator: null, assignee: null, server: { name: "S" } });
+    await restoreLostPremiumTranscripts();
+    expect(order).toEqual(["lock", "read"]);
+  });
+
   it("тикет без съобщения (изтрити междувременно) не получава празен транскрипт", async () => {
     findMany.mockResolvedValue([{ id: "t2" }]);
     findUnique.mockResolvedValue({ id: "t2", messages: [], creator: null, assignee: null, server: { name: "S" } });
@@ -93,6 +107,19 @@ describe("restoreLostPremiumTranscripts", () => {
     const out = await restoreLostPremiumTranscripts();
     expect(out).toEqual({ restored: 1, failed: 1 });
     expect(JSON.stringify(log.mock.calls)).not.toContain("SECRET_CONTENT");
+    log.mockRestore();
+  });
+
+  // Ревю на Разбивача (F5): неуспешният тикет остава NULL и по реда на затваряне се връщаше
+  // начело всяка нощ — 200 такива спираха всичко останало.
+  it("неуспешен тикет не се опитва пак в същия процес — опашката не се запушва", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    findMany.mockResolvedValue([{ id: "stuck" }]);
+    findUnique.mockRejectedValueOnce(new Error("boom"));
+    await restoreLostPremiumTranscripts();
+    findMany.mockResolvedValue([]);
+    await restoreLostPremiumTranscripts();
+    expect(findMany.mock.calls[1][0].where.id).toEqual({ notIn: expect.arrayContaining(["stuck"]) });
     log.mockRestore();
   });
 });

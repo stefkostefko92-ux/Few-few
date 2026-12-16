@@ -36,6 +36,27 @@ docker exec supremebot_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 Ако `GEMINI_API_KEY` или `AI_REPLY_TRAINING_ATTESTED=true` липсват в `.env` на сървъра,
 функцията изобщо не е работила (от 3.4.0 е fail-closed). Тогава засегнати на практика няма.
 
+## Поправката на Premium транскриптите (същият деплой)
+
+3.16.0 поправя и бъг: Premium, купен през Discord, и сървърите на агенция имаха срок 30 дни
+вместо безсрочен, затова транскриптите им се триеха 30 дни след затварянето. Миграция v63 и
+нощната задача `premium-transcript-restore` го оправят сами. Колко сървъра засяга, преди деплоя
+(само четене):
+
+```bash
+docker exec supremebot_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) AS paid_30 FROM \"servers\" WHERE \"isPremium\" = true AND \"archiveRetentionDays\" = 30;"'
+```
+
+След деплоя `paid_30` трябва да е 0. На следващата сутрин (задачата тръгва в 03:30 UTC, по 200
+тикета на нощ) провери колко транскрипта остават за възстановяване:
+
+```bash
+docker exec supremebot_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) AS to_restore FROM \"tickets\" t JOIN \"servers\" s ON s.id = t.\"serverId\" WHERE s.\"isPremium\" = true AND s.\"archiveRetentionDays\" IS NULL AND t.status IN ('"'"'CLOSED'"'"', '"'"'ARCHIVED'"'"') AND t.\"archiveHtml\" IS NULL AND EXISTS (SELECT 1 FROM \"ticket_messages\" m WHERE m.\"ticketId\" = t.id);"'
+```
+
+Числото трябва да пада всяка нощ до 0. Ако `paid_30` е било над 0, засегнатите абонати
+заслужават кратко съобщение: транскриптите им са върнати от пазените съобщения.
+
 ## След деплоя — задължително
 
 1. Отмени API ключа при бившия доставчик и изтрий проекта му. Запази доказателство (снимка

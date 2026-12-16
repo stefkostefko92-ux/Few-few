@@ -16,12 +16,19 @@ import { prisma } from "./prisma.js";
 import { effectivePremiumWhere } from "./premium.js";
 import { generateHtmlTranscript } from "../utils/archive.js";
 import { sealTranscript } from "./transcriptAtRest.js";
+import { lockTranscripts } from "./transcriptLock.js";
 
 const BATCH = 200;
+// Неуспешните тикети в този процес (ревю на Разбивача, F5): без това неуспешният остава NULL
+// и по реда на затваряне се връща начело всяка нощ — 200 такива спираха всичко останало.
+// Пази се в паметта: след рестарт се опитват пак веднъж.
+const failedIds = new Set();
+const MAX_FAILED = 1000;
 
 export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
   const tickets = await prisma.ticket.findMany({
     where: {
+      ...(failedIds.size ? { id: { notIn: [...failedIds] } } : {}),
       status: { in: ["CLOSED", "ARCHIVED"] },
       archiveHtml: null,
       messages: { some: {} },
@@ -36,19 +43,27 @@ export async function restoreLostPremiumTranscripts({ limit = BATCH } = {}) {
   let failed = 0;
   for (const { id } of tickets) {
     try {
-      const full = await prisma.ticket.findUnique({
-        where: { id },
-        include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
+      // Четене и запис под общата заключалка с изтриването по искане (ревю на Разбивача,
+      // F3, lib/transcriptLock.js). Иначе изтриване, записано между тях, оставаше в стария
+      // прочит и името и текстът на изтрития човек се връщаха в транскрипта. Транзакцията
+      // остава ReadCommitted — четенето е СЛЕД чакането и вижда вече изтритото.
+      restored += await prisma.$transaction(async (tx) => {
+        await lockTranscripts(tx);
+        const full = await tx.ticket.findUnique({
+          where: { id },
+          include: { messages: { orderBy: { createdAt: "asc" } }, creator: true, assignee: true, server: { select: { name: true, customBotName: true } } },
+        });
+        if (!full || !full.messages?.length) return 0;
+        // Пише само ако още е празен — затварящ се паралелно тикет не се презаписва.
+        const r = await tx.ticket.updateMany({
+          where: { id, archiveHtml: null },
+          data: { archiveHtml: sealTranscript(generateHtmlTranscript(full)) },
+        });
+        return r.count;
       });
-      if (!full || !full.messages?.length) continue;
-      // Пише само ако още е празен — затварящ се паралелно тикет не се презаписва.
-      const r = await prisma.ticket.updateMany({
-        where: { id, archiveHtml: null },
-        data: { archiveHtml: sealTranscript(generateHtmlTranscript(full)) },
-      });
-      restored += r.count;
     } catch (err) {
       failed += 1;
+      if (failedIds.size < MAX_FAILED) failedIds.add(id);
       // Без текста на грешката — може да носи съдържание от базата.
       console.error(`[transcript-restore] тикет ${id}: ${err?.code || err?.name || "error"}`);
     }

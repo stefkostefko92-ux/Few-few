@@ -186,6 +186,25 @@ describe("invoice.paid", () => {
     });
   });
 
+  // Ревю на Разбивача (16.12.2026): дунингът сваля сървъра (план free → срок 30 през
+  // syncServerPaidFlag), после клиентът плаща. invoice.paid пишеше isPremium направо и
+  // срокът оставаше 30 — платил клиент губеше транскриптите 30 дни след затварянето.
+  it("повторно платен след дунинг (isPremium false, срок 30) → безсрочни транскрипти", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s9", stripeCustomerId: "cus_1", plan: "free", premiumSince: new Date(), isPremium: false, archiveRetentionDays: 30,
+    });
+    await post(invoiceEvent({ id: "evt_inv9", priceId: "price_pm" }));
+    expect(prismaMock.server.update.mock.calls[0][0].data.archiveRetentionDays).toBeNull();
+  });
+
+  it("месечното плащане на вече платен сървър не пипа срока", async () => {
+    prismaMock.server.findFirst.mockResolvedValue({
+      id: "s10", stripeCustomerId: "cus_1", plan: "premium", premiumSince: new Date(), isPremium: true, archiveRetentionDays: 30,
+    });
+    await post(invoiceEvent({ id: "evt_inv10", priceId: "price_pm" }));
+    expect(prismaMock.server.update.mock.calls[0][0].data).not.toHaveProperty("archiveRetentionDays");
+  });
+
   it("floors an unmapped price + plan=free to Premium (never silently free)", async () => {
     prismaMock.server.findFirst.mockResolvedValue({
       id: "s2", stripeCustomerId: "cus_1", plan: "free", premiumSince: null,
