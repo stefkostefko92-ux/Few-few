@@ -6,6 +6,7 @@
 // 3.14.0: „Тези два ембеда трябва да са в 1 и вторият да излиза при приета или отхвърлена
 // апликация.“ — решението влиза в същия embed (А12/А13); „Направи нишка към всяка кандидатура като
 // Appy“ — нишка от съобщението (А15/А16); времето за попълване и при модал (А18).
+// 3.15.0: твърде дълга кандидатура — пълните отговори в нишката, не в embed-а (А20–А24).
 import { ThreadAutoArchiveDuration, PermissionFlagsBits, ChannelType, escapeMarkdown } from "discord.js";
 import { t } from "../i18n/index.js";
 import { SUCCESS, DANGER, INFO } from "./colors.js";
@@ -21,7 +22,7 @@ function staysEnabled(c) {
  * Първите знаци на текста, които се събират в `units` UTF-16 единици, без да се разполовява
  * емоджи (сурогатна двойка). Лимитите на Discord се мерят с `.length` — така сме под тях.
  */
-function cutUnits(text, units) {
+export function cutUnits(text, units) {
   let out = "";
   for (const ch of text) {
     if (out.length + ch.length > units) break;
@@ -141,6 +142,114 @@ export async function startApplicationThread(message, { channel, me, guild, user
     });
   } catch (err) {
     console.warn(`[applications] нишката към кандидатурата не се отвори: ${err?.message}`);
+    return null;
+  }
+}
+
+// А22 (3.15.0): лимитите на Discord за съобщенията с пълните отговори.
+const ANSWER_MAX = 4096;      // описание на embed
+const TITLE_MAX = 256;        // заглавие на embed
+const EMBEDS_PER_MESSAGE = 10;
+const CONTENT_MAX = 2000;     // текст на съобщение
+
+/** Текстът на парчета от най-много `units` UTF-16 единици, без разполовено емоджи. */
+function splitUnits(text, units) {
+  const parts = [];
+  let rest = text;
+  while (rest.length > units) {
+    const part = cutUnits(rest, units);
+    parts.push(part);
+    rest = rest.slice(part.length);
+  }
+  parts.push(rest);
+  return parts;
+}
+
+/**
+ * А22: пълните отговори на твърде дълга кандидатура — един embed на въпрос, по реда на въпросите,
+ * „<номер>. <въпрос>“ и целият отговор. Отговор над 4096 знака → части „(1/2)“. Съобщенията са по
+ * ≤10 embed-а и ≤6000 знака; първото носи заглавен ред на езика на сървъра. Никой не се пингва.
+ * @returns {{content?: string, embeds: object[], allowedMentions: {parse: string[]}}[]}
+ */
+export function fullAnswersMessages(questions, answers, { lang = "en", formName = "", applicantId = null } = {}) {
+  const embeds = [];
+  (questions || []).forEach((q, i) => {
+    const answer = String(answers?.[q.id] ?? "").trim();
+    const parts = answer ? splitUnits(answer, ANSWER_MAX) : [`*${t("app.review.noAnswer", lang)}*`];
+    const head = `${i + 1}. ${String(q.label ?? "").trim() || "—"}`;
+    parts.forEach((description, k) => {
+      const suffix = parts.length > 1 ? ` (${k + 1}/${parts.length})` : "";
+      const room = TITLE_MAX - suffix.length;
+      const title = head.length > room ? `${cutUnits(head, room - 1)}…` : head;
+      embeds.push({ title: `${title}${suffix}`, description, color: INFO });
+    });
+  });
+
+  const messages = [];
+  let current = null;
+  let used = 0;
+  for (const e of embeds) {
+    const n = e.title.length + e.description.length;
+    if (!current || current.embeds.length >= EMBEDS_PER_MESSAGE || used + n > MESSAGE_MAX) {
+      current = { embeds: [], allowedMentions: { parse: [] } };
+      messages.push(current);
+      used = 0;
+    }
+    current.embeds.push(e);
+    used += n;
+  }
+  if (messages[0]) {
+    // С кандидата (ментион без пинг): в канала, без нишка, се вижда чии са отговорите.
+    const header = t("app.review.fullAnswersHeader", lang, {
+      form: escapeMarkdown(String(formName ?? "")),
+      user: applicantId ? `<@${applicantId}>` : "",
+    }).replace(/\s*·\s*$/, "");
+    messages[0] = { content: cutUnits(header, CONTENT_MAX), ...messages[0] };
+  }
+  return messages;
+}
+
+/**
+ * А23: къде отиват пълните отговори — в нишката на кандидатурата, ако я има и ботът има „Send
+ * Messages in Threads“ в канала; иначе в канала за преглед, веднага след съобщението. Не хвърля.
+ * Нишката падне по средата → само останалото отива в канала (без дубли, нищо не се губи).
+ * @returns {Promise<"thread"|"channel"|null>}
+ */
+export async function postFullAnswers({ thread, channel, me, guild, payloads } = {}) {
+  if (!payloads?.length) return null;
+  let bot = me;
+  if (bot === undefined) {
+    bot = guild?.members?.me ?? await Promise.resolve().then(() => guild.members.fetchMe()).catch(() => null);
+  }
+  // Fail-closed: без бота или без начин да проверим правата — не опитваме нишката.
+  let canThread = false;
+  try {
+    canThread = typeof thread?.send === "function" && !!bot && typeof channel?.permissionsFor === "function"
+      && !!channel.permissionsFor(bot)?.has(PermissionFlagsBits.SendMessagesInThreads);
+  } catch {
+    canThread = false;
+  }
+  let rest = payloads;
+  if (canThread) {
+    let sent = 0;
+    try {
+      for (const p of payloads) {
+        await thread.send(p);
+        sent++;
+      }
+      return "thread";
+    } catch (err) {
+      console.warn(`[applications] пълните отговори не стигнаха до нишката (${sent}/${payloads.length}): ${err?.message}`);
+      rest = payloads.slice(sent);
+      // В канала остатъкът също казва чии са отговорите (заглавният ред остана в нишката).
+      if (sent > 0 && payloads[0].content) rest[0] = { content: payloads[0].content, ...rest[0] };
+    }
+  }
+  try {
+    for (const p of rest) await channel.send(p);
+    return "channel";
+  } catch (err) {
+    console.warn(`[applications] пълните отговори не стигнаха до канала за преглед: ${err?.message}`);
     return null;
   }
 }

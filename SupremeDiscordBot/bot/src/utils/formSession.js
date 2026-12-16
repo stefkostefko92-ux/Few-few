@@ -15,11 +15,11 @@ import {
   getServer,
 } from "./api.js";
 import { buildReviewEmbed } from "./embed.js";
-import { startApplicationThread } from "./applicationReview.js";
+import { startApplicationThread, fullAnswersMessages, postFullAnswers } from "./applicationReview.js";
 import { SUCCESS, DANGER } from "./colors.js";
 
 import { sessionStore } from "./sessionStore.js";
-import { t, resolveLang } from "../i18n/index.js";
+import { t, resolveLang, resolveLangForGuild } from "../i18n/index.js";
 import { checkAccessGate, formGateSettings, hasAccessGate } from "./accessGate.js";
 import { randomUUID } from "node:crypto";
 
@@ -626,6 +626,8 @@ async function handleApplicationSubmission(client, session) {
     // опит и екипът не вижда нищо. Човекът чува „подадена е“, екипът — предупреждение.
     let msg;
     let discordUserName = null; // за името на нишката (А15)
+    let tooLong = false;        // А20: отговорите не се побират цели → отиват в нишката (А22/А23)
+    let reviewLang = "en";      // езикът на сървъра — за бележката и пълните отговори (А21/А22)
     try {
       const discordUser = await client.users.fetch(session.userId);
       discordUserName = discordUser?.username || null;
@@ -635,13 +637,16 @@ async function handleApplicationSubmission(client, session) {
         .then(() => guild.members.fetch(session.userId))
         .catch(() => null);
 
-      const { embeds, components } = buildReviewEmbed(
+      reviewLang = await resolveLangForGuild(session.guildId); // кеширан; при грешка — "en"
+      const built = buildReviewEmbed(
         application,           // contains real .id used for button customIds
         session.form.name,
         discordUser,
         session.questions,
-        { guildId: session.guildId, member, startedAt: session.startedAt, submittedAt: Date.now() },
+        { guildId: session.guildId, member, startedAt: session.startedAt, submittedAt: Date.now(), lang: reviewLang },
       );
+      const { embeds, components } = built;
+      tooLong = built.tooLong;
 
       // Ролите за известяване от настройката на формуляра (`pingRoleIds`) — досега
       // настройката беше мъртва. Само роли на ТОЗИ сървър; `allowedMentions` пуска
@@ -667,12 +672,25 @@ async function handleApplicationSubmission(client, session) {
     // А15/А16 (3.14.0): „Направи нишка към всяка кандидатура като Appy“ — публична нишка от
     // съобщението за обсъждане в екипа. Не се чака: кандидатурата е подадена и потвърждението не
     // бива да виси заради второстепенна заявка (429). Без правото или при грешка — тихо, не хвърля.
-    void startApplicationThread(msg, {
+    const threadP = startApplicationThread(msg, {
       channel: reviewChannel,
       guild,
       username: discordUserName,
       formName: session.form.name,
     });
+    // А22–А24 (3.15.0): твърде дълга кандидатура — пълните отговори в нишката (или в канала, ако
+    // нишка няма). Не се чака: кандидатът получава потвърждението веднага; грешка → само лог.
+    if (tooLong) {
+      // Същите отговори като в embed-а: записаните от бекенда (резерв — сесията). Строят се в
+      // `.then` — грешка там е само лог, никога провал на вече публикуваната кандидатура (А24).
+      void threadP
+        .then((thread) => postFullAnswers({
+          thread, channel: reviewChannel, guild,
+          payloads: fullAnswersMessages(session.questions, application.answers ?? session.answers,
+            { lang: reviewLang, formName: session.form.name, applicantId: session.userId }),
+        }))
+        .catch((err) => console.warn(`[applications] пълните отговори не се публикуваха: ${err?.message}`));
+    }
     return { ok: true };
   } catch (err) {
     console.error("Failed to submit application:", err.message);
