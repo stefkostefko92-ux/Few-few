@@ -81,6 +81,7 @@ function renderLegal(res: Response, id: LegalDocumentId, locale: Locale): void {
         website(base, locale),
         {
           '@type': 'BreadcrumbList',
+          '@id': `${url(locale)}#breadcrumb`,
           itemListElement: [
             {
               '@type': 'ListItem',
@@ -99,6 +100,7 @@ function renderLegal(res: Response, id: LegalDocumentId, locale: Locale): void {
           description: t(`legal.${id}.metaDescription`),
           inLanguage: locale,
           dateModified: doc.date,
+          breadcrumb: { '@id': `${url(locale)}#breadcrumb` },
           isPartOf: { '@id': `${base}/#website` },
           publisher: { '@id': `${COMPANY.url}/#organization` },
         },

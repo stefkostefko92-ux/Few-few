@@ -25,6 +25,7 @@ import { adminGrantRouter } from './admin-grant.js';
 import { adminHandoverRouter } from './admin-handover.js';
 import { adminCompanyRouter } from './admin-company.js';
 import { adminVerificationRouter } from './admin-verification.js';
+import { adminHoldRouter } from './admin-hold.js';
 import { grantView } from '../billing/grant.js';
 import { adminAnnouncementsRouter } from './admin-announcements.js';
 import { adminSourcesRouter } from './admin-sources.js';
@@ -56,6 +57,7 @@ export function adminRouter(): Router {
   router.use(adminHandoverRouter());
   router.use(adminCompanyRouter());
   router.use(adminVerificationRouter());
+  router.use(adminHoldRouter());
   router.use(adminSourcesRouter());
   router.use(adminAnnouncementsRouter());
 
@@ -166,6 +168,10 @@ export function adminRouter(): Router {
       verificationDone:
         req.query['proverkaFirma'] === 'otnemi' || req.query['proverkaFirma'] === 'osvobodi'
           ? String(req.query['proverkaFirma'])
+          : null,
+      holdDone:
+        req.query['zadarzhane'] === 'vkl' || req.query['zadarzhane'] === 'izkl'
+          ? String(req.query['zadarzhane'])
           : null,
       error: error && /^[a-zA-Z.]{1,40}$/.test(error) ? error : null,
       check:

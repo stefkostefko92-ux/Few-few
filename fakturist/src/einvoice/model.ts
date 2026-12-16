@@ -179,7 +179,7 @@ export const InvoiceInputSchema = z.object({
       meansCode: z.enum(PAYMENT_MEANS),
       /** BT-83 */
       remittanceInformation: z.string().trim().max(140).optional(),
-      /** BT-84 — IBAN (т. 16 на чл. 114, ал. 1 по законопроекта) */
+      /** BT-84 — IBAN (т. 16 на чл. 114, ал. 1 ЗДДС от 01.07.2028) */
       accountId: z.string().trim().max(34).optional(),
       /** BT-85 */
       accountName: z.string().trim().max(200).optional(),

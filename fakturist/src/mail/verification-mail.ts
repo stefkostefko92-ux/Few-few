@@ -64,11 +64,11 @@ export async function composeVerificationMail(
         : `Fakturist — we received the documents of “${legalName}”`;
       paragraphs = bg
         ? [
-            `Получихме документите за проверка на „${legalName}“. Проверяваме ги до 1 работен ден (понеделник–петък) и ще ви пишем.`,
+            `Получихме документите за проверка на „${legalName}“. Проверяваме ги до 1 работен ден (без почивните и празничните дни) и ще ви пишем.`,
             `Дотогава можете да подготвите фирмата — настройки, контрагенти, артикули, серии. Издаването се отключва след одобрението. Състоянието: ${link(organizationId)}`,
           ]
         : [
-            `We received the verification documents of “${legalName}”. We review them within 1 business day (Monday–Friday) and will write to you.`,
+            `We received the verification documents of “${legalName}”. We review them within 1 business day (excluding weekends and public holidays) and will write to you.`,
             `Until then you can prepare the company — settings, contacts, items, series. Issuing unlocks after approval. Status: ${link(organizationId)}`,
           ];
     } else if (kind === 'verification.approved') {

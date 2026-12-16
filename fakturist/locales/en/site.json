@@ -131,28 +131,28 @@
     "why": {
       "title": "Why EN 16931 now",
       "p1": "A PDF invoice is a picture of the data. The recipient's software cannot read the total or the VAT from it without text recognition. A structured document carries the same data in named fields: BT-1 is the number, BT-2 is the date, BT-3 is the document type.",
-      "p2": "According to the bill as introduced, mandatory structured e-invoices between companies and to the state start on 1 July 2028. A PDF on its own is not a structured e-invoice. The documents you issue in Fakturist now are already in these formats too.",
+      "p2": "Under the Act amending the Bulgarian VAT Act (State Gazette No. 110 of 2026), from 1 July 2028 structured e-invoices become mandatory between VAT-registered persons in Bulgaria and to the state (Art. 113(16) and (17) of the VAT Act). A PDF on its own is not a structured e-invoice. The documents you issue in Fakturist now are already in these formats too.",
       "more": "Guide to the 2028 e-invoices",
-      "timelineLabel": "According to the text of the bill as introduced",
+      "timelineLabel": "Under the law promulgated in State Gazette No. 110 of 2026",
       "t1": {
         "date": "5 Nov 2026",
         "title": "Introduced in the National Assembly",
-        "text": "Bill no. 52-602-01-60 amending the VAT Act."
+        "text": "Bill no. 52-602-01-60 amending the VAT Act, introduced by the Council of Ministers."
       },
       "t2": {
-        "date": "12 Nov 2026",
-        "title": "First reading",
-        "text": "Passed at first reading. The text may change before the second."
+        "date": "08.12.2026",
+        "title": "Promulgation",
+        "text": "Passed at second reading on 27 November 2026 and promulgated in State Gazette No. 110 of 2026."
       },
       "t3": {
         "date": "1 Jul 2027",
         "title": "Deadline for the ordinance",
-        "text": "The conditions for accredited providers and for software. The ordinance is not out yet."
+        "text": "The ordinance under Art. 120a(9) of the VAT Act: technical standards, certification of in-house software and accreditation of providers. Not out yet."
       },
       "t4": {
         "date": "1 Jul 2028",
         "title": "Mandatory e-invoices",
-        "text": "Between companies and to the state, over the CEF eDelivery AS4 network, in UBL 2.1 and CII."
+        "text": "Between companies and to the state, over the CEF eDelivery AS4 network or through the NRA portal, in UBL 2.1 and CII."
       }
     },
     "who": {
@@ -199,7 +199,7 @@
       },
       "2": {
         "q": "Is Fakturist approved by the National Revenue Agency?",
-        "a": "No. No such approval exists today. According to the bill as introduced there will be accredited providers and certified software, with the conditions set in an ordinance that is not out yet. When they are published, we will say so here."
+        "a": "No. No such approval exists today. The VAT Act (Art. 120a(9)) provides for an ordinance on certifying in-house software and accrediting service providers; it is not out yet. When it is, we will say here what it means for Fakturist."
       },
       "3": {
         "q": "Is there a free plan?",
@@ -413,11 +413,11 @@
   "einvoicing2028": {
     "meta": {
       "title": "Bulgarian e-invoicing from 2028: a guide for companies",
-      "description": "What bill no. 52-602-01-60 amending the VAT Act provides: structured e-invoices from 1 July 2028, dates, UBL and CII formats, and what to do now.",
-      "keywords": "Carbon Stealth, e-invoicing Bulgaria 2028, mandatory e-invoice Bulgaria, bill 52-602-01-60, EN 16931, UBL 2.1, CII, CEF eDelivery AS4"
+      "description": "What the VAT Act amendment (State Gazette No. 110 of 2026) introduces: structured e-invoices from 1 July 2028, dates, UBL and CII formats, and what to do now.",
+      "keywords": "Carbon Stealth, e-invoicing Bulgaria 2028, mandatory e-invoice Bulgaria, VAT Act Art. 120a, EN 16931, UBL 2.1, CII, CEF eDelivery AS4"
     },
     "title": "E-invoicing in Bulgaria from 2028: a guide for companies",
-    "summary": "According to bill no. 52-602-01-60 amending the VAT Act, as introduced, structured e-invoices become mandatory between companies and to the state from 1 July 2028. The invoice will be a document in UBL 2.1 or CII under EN 16931, not a PDF. The bill has passed only a first reading, on 12 November 2026, so the text may change.",
+    "summary": "Under the Act amending the VAT Act, passed on 27 November 2026 and promulgated in State Gazette No. 110 of 2026, structured e-invoices become mandatory between companies and to the state from 1 July 2028. The invoice is a document in UBL 2.1 or CII under EN 16931, not a PDF. The details will be in an ordinance under Art. 120a(9) of the VAT Act, which is not out yet.",
     "byline": {
       "author": "Author",
       "published": "Published",
@@ -425,13 +425,13 @@
     },
     "toc": "In this article",
     "q1": {
-      "title": "What does the bill provide?",
-      "p1": "The bill provides for mandatory structured e-invoices between companies (B2B) and to the state (B2G) from 1 July 2028. They will travel over the CEF eDelivery AS4 network in UBL 2.1 and CII under EN 16931.",
-      "p2": "The issuer will send the invoice only to the recipient's address in the register the bill creates. There will be accredited providers and certified software. The conditions for them will be set in an ordinance."
+      "title": "What does the law provide?",
+      "p1": "The law introduces mandatory structured e-invoices between VAT-registered persons in Bulgaria (B2B) and to the state (B2G) from 1 July 2028 (Art. 113(16) and (17) of the VAT Act). They travel over the CEF eDelivery AS4 network or through the NRA national portal, in UBL 2.1 and CII under EN 16931 (Art. 120a(10)).",
+      "p2": "The issuer sends the invoice only to the recipient's address in the National Register of Electronic Addresses and checks the address before sending (Art. 120b(5) and (6)). The register also lists accredited providers and certified in-house software; the conditions for them are in the ordinance under Art. 120a(9)."
     },
     "q2": {
       "title": "What are the dates?",
-      "p1": "The dates below follow the text as introduced. The ordinance is not out yet, so its deadline is a provision, not a fact."
+      "p1": "The dates below follow the law and its file in the National Assembly. The ordinance is not out yet, so its deadline is planned, not met."
     },
     "q3": {
       "title": "What is a structured e-invoice?",
@@ -448,21 +448,21 @@
     },
     "q4": {
       "title": "What happens to the recipient?",
-      "p1": "According to the text as introduced, the recipient loses the input VAT credit if there is no structured e-invoice. So it is not only issuers who need to be ready: companies that only receive invoices will also want the documents in this form."
+      "p1": "From 1 July 2028 the recipient may deduct input VAT only if it holds a structured e-invoice under Art. 120a (Art. 71(1) of the VAT Act). So it is not only issuers who must be ready: companies that only receive invoices will want the documents in this form too."
     },
     "q5": {
       "title": "How will the invoice be sent?",
-      "p1": "The issuer will send only to the recipient's address in the register the bill creates, over the CEF eDelivery AS4 network. The details of the register and of the providers will be in the ordinance. Those conditions are not published yet."
+      "p1": "The issuer sends only to the recipient's address in the register — over the CEF eDelivery network with the AS4 protocol or through the NRA portal (Art. 120a(10) and Art. 120c). The details of the register and of the providers will be in the ordinance, which is not published yet."
     },
     "q6": {
       "title": "What is still unclear?",
-      "p1": "The ordinance with the conditions for accredited providers and certified software is not out yet. According to the text as introduced, its deadline is 1 July 2027. No approval from the National Revenue Agency exists today, and Fakturist does not claim one. Nor do we claim to meet requirements that have not been set."
+      "p1": "The ordinance under Art. 120a(9) of the VAT Act — with the technical standards, certification of in-house software and accreditation of providers — is not out yet; its deadline is 1 July 2027. No NRA approval exists today and Fakturist does not claim one. Nor do we claim to meet requirements that have not been set yet."
     },
     "q7": {
       "1": "Check your numbering: ten digits and no gaps. Art. 114(1)(2) of the VAT Act already requires it.",
       "2": "Ask your accountant and your software provider whether they will issue UBL 2.1 or CII, not only PDF.",
       "3": "Keep counterparty data accurate: company ID, VAT number and address. A structured document carries them in separate fields.",
-      "4": "Follow the ordinance and the text at the second reading. The conditions for providers and software will decide what is needed.",
+      "4": "Follow the ordinance under Art. 120a(9) of the VAT Act (deadline 1 July 2027). The conditions for providers and software will decide what is needed.",
       "title": "What should a company do now?"
     },
     "q8": {
@@ -472,22 +472,22 @@
     },
     "sources": {
       "title": "Sources",
-      "p1": "The facts above follow the text and the file of the bill. Check them at the source.",
-      "parliament": "National Assembly: the bill's file",
+      "p1": "The facts above follow the law promulgated in State Gazette No. 110 of 2026 and its file in the National Assembly. Check them at the source.",
+      "parliament": "National Assembly: the law's file",
       "strategy": "Public consultations portal: the consultation on the bill"
     },
     "faq": {
       "1": {
-        "q": "Has the bill been passed?",
-        "a": "Not finally. It was introduced in the National Assembly on 5 November 2026 and passed at first reading on 12 November 2026. The text may change before the second reading."
+        "q": "Has the law been passed?",
+        "a": "Yes. It was introduced on 5 November 2026, passed at first reading on 12 November 2026 and at second reading on 27 November 2026, and promulgated in State Gazette No. 110 of 2026. The e-invoicing rules apply from 1 July 2028."
       },
       "2": {
         "q": "From when are e-invoices mandatory?",
-        "a": "According to the text as introduced, from 1 July 2028, between companies (B2B) and to the state (B2G). The date is in a bill and is not final."
+        "a": "From 1 July 2028, between companies (B2B) and to the state (B2G), under Art. 113(16) and (17) of the VAT Act."
       },
       "3": {
         "q": "Is Fakturist approved by the National Revenue Agency?",
-        "a": "No. No such approval exists today. The conditions for accredited providers and certified software will be in an ordinance that is not out yet."
+        "a": "No. No such approval exists today. The conditions for accrediting providers and certifying in-house software will be in an ordinance under Art. 120a(9) of the VAT Act, which is not out yet."
       },
       "title": "More questions"
     },
@@ -566,7 +566,7 @@
       },
       "3": {
         "title": "Why an e-invoice and not just a PDF?",
-        "p1": "Bill No. 52-602-01-60 amending the Bulgarian VAT Act provides for structured e-invoices (UBL or CII) to become mandatory from 1 July 2028; as of 23 November 2026 it is not yet finally adopted. Fakturist already issues every document as XML under EN 16931. Sending over the e-invoicing network (Peppol) and reporting to the NRA are not available yet — they are coming and depend on the final law and the ordinance.",
+        "p1": "The Act amending the Bulgarian VAT Act (State Gazette No. 110 of 2026) makes structured e-invoices (UBL or CII) mandatory from 1 July 2028. Fakturist already issues every document as XML under EN 16931. Sending over the e-invoicing network and reporting to the NRA are not available yet — they are coming and depend on the ordinance under Art. 120a(9) of the VAT Act.",
         "link": {
           "page": "einvoicing2028",
           "text": "Guide: e-invoicing from 2028"

@@ -56,9 +56,9 @@
     "read": "read"
   },
   "road": {
-    "countdown": "{days} left until 1 July 2028, under the submitted text of bill no. 52-602-01-60 (passed at first reading on 12 November 2026).",
+    "countdown": "{days} left until 1 July 2028, under the law promulgated in State Gazette No. 110 of 2026.",
     "days": { "one": "{n} day", "other": "{n} days" },
-    "flat": "The final date is 1 July 2028, under the submitted text of bill no. 52-602-01-60 (passed at first reading on 12 November 2026).",
-    "progress": "The line follows your scroll along the bill's calendar."
+    "flat": "The final date is 1 July 2028, under the law promulgated in State Gazette No. 110 of 2026.",
+    "progress": "The line follows your scroll along the law's calendar."
   }
 }

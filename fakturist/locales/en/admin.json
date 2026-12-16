@@ -365,10 +365,25 @@
     "how": "Add to the ad’s address utm_source (where the ad runs), utm_medium (the type — cpc, social, email) and utm_campaign (the campaign name). Optionally utm_content (the ad variant) and utm_term (the keyword). The label is carried through the pages to the sign-up.",
     "privacy": "No cookies and nothing in the browser: the label travels only in the addresses and is stored on the company at sign-up (the privacy policy describes it)."
   },
+  "hold": {
+    "title": "Legal hold",
+    "hint": "When proceedings have started (a dispute, a report to the prosecutor, an authority's request), turn on the hold: the company's verification requests, audit log and accepted terms will not be deleted under the 5-year period until you turn it off.",
+    "on": "On hold since {date}",
+    "set": "Turn on the hold",
+    "release": "Turn off the hold",
+    "done": {
+      "vkl": "The hold is on.",
+      "izkl": "The hold is off — the retention periods run again."
+    },
+    "errors": {
+      "code": "The code from the app is wrong or already used.",
+      "note": "Give a reason (10–500 characters)."
+    }
+  },
   "verification": {
     "nav": "Verifications",
     "title": "Company verifications",
-    "intro": "Submitted documents wait for a decision — we promise within 1 business day (Monday–Friday). Signals help; a person decides.",
+    "intro": "Submitted documents wait for a decision — we promise within 1 business day (excluding weekends and public holidays). Signals help; a person decides.",
     "filter": "Show",
     "waiting": "Waiting",
     "all": "All",

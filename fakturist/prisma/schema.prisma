@@ -312,6 +312,10 @@ model Organization {
   /// От кога чака документи (регистрация или „Поискай още“) — срокът от SPEC 107; напомнянето на 23-тия ден.
   verificationRequiredSince DateTime?
   verificationRemindedAt    DateTime?
+  /// Задържане при започнало производство (политиката, „Проверка на фирмата“; Правният Разбирач, 16.12.2026):
+  /// докато е зададено, заявките за проверка, одитът и приетите условия не се трият по 5-годишния срок.
+  legalHoldSince            DateTime?
+  legalHoldNote             String?
   createdByFirmId           String?
   createdByFirm             Organization?      @relation("CreatedByFirm", fields: [createdByFirmId], references: [id], onDelete: SetNull)
   createdClients            Organization[]     @relation("CreatedByFirm")

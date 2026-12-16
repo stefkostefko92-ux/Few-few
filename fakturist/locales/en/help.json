@@ -364,7 +364,7 @@
       "steps": {
         "1": "Peppol — the exchange of e-invoices over the European network — is coming. Target: third quarter of 2027. “Documents” → “Peppol” will tell you when it is available for your company.",
         "2": "Reporting to the NRA — coming. Target: first quarter of 2028. It depends on the ordinance, which has not been published yet.",
-        "3": "Mandatory structured e-invoices are planned under the bill from 1 July 2028. This is a bill, not a law in force.",
+        "3": "Mandatory structured e-invoices come from 1 July 2028 under the Act amending the VAT Act (State Gazette No. 110 of 2026). The technical details will be in an ordinance that is not out yet.",
         "4": "You already have structured XML — UBL 2.1 and CII under EN 16931 — for every issued document.",
         "5": "The files for the VAT ledgers and the SAF-T data are being checked with the NRA’s tools and will be available after the check. You or your accountant file them."
       },

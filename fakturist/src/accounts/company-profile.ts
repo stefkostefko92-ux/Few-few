@@ -5,7 +5,7 @@ import { audit } from '../audit.js';
 import { consumeTotpCode } from '../auth/step-up.js';
 import { isValidBgVat, isValidEik, normalizeVat } from '../einvoice/bg-ids.js';
 import { lockOrganization, TransferError } from './transfer-core.js';
-import { canIssue, verificationEnforced } from '../verification/status.js';
+import { verificationEnforced } from '../verification/status.js';
 
 /**
  * Данните на фирмата (SPEC 82–83; решение на собственика, 15.11.2026): собственикът (пряк член) и
@@ -145,11 +145,13 @@ export async function updateCompanyProfile(input: {
       // Собственик „за проверка“ или фирма със спор за собствеността — данните чакат мастъра.
       if (org.ownerReviewPendingAt || org.ownershipLockedAt)
         throw new ProfileError('reviewPending');
-      // Наименованието на проверена фирма — само мастърът (SPEC 107; Разбивача, Б4): иначе проверено
-      // „ЕТ Х“ би издавало с името на голяма фирма.
+      // Наименованието — само мастърът, щом документите са подадени (SPEC 107; Разбивача, Б4 и Н1 от
+      // 16.12.2026): иначе проверено „ЕТ Х“ би издавало с името на голяма фирма, а преименуване, докато
+      // заявката чака, би дало одобрение на име, което мастърът не е видял. Под заключването на фирмата —
+      // подаването я заключва също, двете не се разминават.
       if (
         verificationEnforced() &&
-        canIssue(org.verificationStatus) &&
+        org.verificationStatus !== 'REQUIRED' &&
         data.legalName !== org.legalName
       ) {
         throw new ProfileError('nameLocked');

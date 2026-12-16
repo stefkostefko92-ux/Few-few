@@ -527,6 +527,19 @@ async function visit(
   page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message.slice(0, 200)}`));
   const response = await page.goto(`${origin}${url}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  // Отложеното съдържание (гилошните ленти и печати, разкриването на секциите) се рисува при скрол —
+  // минаваме страницата, преди да я снимаме цялата.
+  const lazy = await page.evaluate(async () => {
+    if (!document.querySelector('[data-rv], canvas.ribbon, canvas.seal')) return false;
+    for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+      scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+    scrollTo(0, 0);
+    return true;
+  });
+  // Преходът на разкритите секции свършва, преди снимката.
+  if (lazy) await page.waitForTimeout(700);
   const safe = url.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 80) || 'root';
   const file = `${meta.role}-${meta.locale}-${meta.viewport}-${safe}.png`;
   await page.screenshot({ path: join(OUT, 'shots', file), fullPage: true });

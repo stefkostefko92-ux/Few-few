@@ -4,6 +4,7 @@ import { audit } from '../audit.js';
 import { purgeTerminated } from '../accounts/termination-purge.js';
 import { DAY } from '../time.js';
 import { LEGAL_RETENTION_MS } from '../legal/retention.js';
+import { purgeableDeletedOrg } from '../legal/hold.js';
 
 /**
  * Краят на непроверена регистрация (SPEC 105, 107; собственикът, 28.11.2026: „изтриване след 30 дни +
@@ -175,7 +176,7 @@ export async function purgeVerificationRecords(
 ): Promise<{ requests: number; rejections: number }> {
   const before = new Date(now.getTime() - LEGAL_RETENTION_MS);
   const requests = await prisma.verificationRequest.deleteMany({
-    where: { organization: { deletedAt: { lt: before } } },
+    where: { organization: purgeableDeletedOrg(before) },
   });
   const rejections = await prisma.verificationRejection.deleteMany({
     where: { rejectedAt: { lt: before } },

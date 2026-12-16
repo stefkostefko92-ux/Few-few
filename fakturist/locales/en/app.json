@@ -362,7 +362,7 @@
         "terminated": "The company is terminated — its details do not change.",
         "peppolActive": "The VAT number is the company’s Peppol address — turn Peppol off first.",
         "reviewPending": "The ownership is still “under review” — the details change after Fakturist confirms it.",
-        "nameLocked": "We change the name of a verified company — write to us with a document from the register."
+        "nameLocked": "Once the verification documents are submitted, we change the name — write to us with a document from the register."
       }
     }
   },
@@ -1216,10 +1216,10 @@
     "intro": "A new version from {date} of the terms of service, the data processing agreement and the privacy policy — it applies to you from your acceptance. Read them and accept the terms (the owner — also the data processing agreement for their company) to continue.",
     "whatsNew": "What is new",
     "changes": {
-      "1": "Verification of new companies: a new company, accounting firm or client added by a firm issues documents after we check a document of representation — with a QES or scanned, no identity card, within 1 business day (terms, item 3). Companies already registered continue as before.",
-      "2": "A registration without submitted documents for 30 days is deleted, and we change the name of a verified company (item 3).",
-      "3": "The privacy policy describes the verification data, the legal basis (legitimate interest — fraud prevention), the period (while the company is in Fakturist and 5 years after its deletion) and VIES as a recipient of the VAT number only.",
-      "4": "The data processing agreement does not change."
+      "1": "Verification of new companies: a new company, accounting firm or client added by a firm issues documents after we check a document of representation — with a qualified e-signature or scanned, no identity card, within 1 business day excluding Saturdays, Sundays and public holidays (terms, section 3). Companies already registered continue as before.",
+      "2": "A registration for which no documents, or the other document we asked for, are submitted within 30 days is deleted; on a refusal the profile is terminated and deleted after 30 days, and within that period you can challenge the refusal. Once the documents are submitted, we change the company name (section 3).",
+      "3": "How to report illegal content, how we respond and how you appeal; the automatic check of uploaded files (section 10). The law on mandatory e-invoices is now promulgated (State Gazette No. 110 of 2026) — section 2.",
+      "4": "The privacy policy describes the verification data, the legal basis (legitimate interest — fraud prevention), the retention periods (the history of refusals — 5 years, the hold when proceedings have started), and VIES and public authorities as recipients. The data processing agreement does not change."
     },
     "docs": {
       "terms": "Terms of service",
@@ -1239,7 +1239,7 @@
   "verification": {
     "title": "Company verification",
     "firmTitle": "Authorisation from {name}",
-    "sent": "We received the documents. We review them within 1 business day (Monday–Friday) and will write to you.",
+    "sent": "We received the documents. We review them within 1 business day (excluding weekends and public holidays) and will write to you.",
     "stateTitle": "Status",
     "status": {
       "REQUIRED": "Waiting for documents",
@@ -1250,7 +1250,7 @@
     },
     "explain": {
       "REQUIRED": "Before the first document we check that the company was registered by it or with its consent. Until then you can prepare everything — settings, contacts, items, series, members; you cannot issue documents or order a plan.",
-      "SUBMITTED": "We received the documents and a person from our team is reviewing them — within 1 business day (Monday–Friday). We will write to you.",
+      "SUBMITTED": "We received the documents and a person from our team is reviewing them — within 1 business day (excluding weekends and public holidays). We will write to you.",
       "APPROVED": "The company is verified and issues documents.",
       "REJECTED": "The verification was refused and the profile is terminated. If you believe we are wrong, write to us — a person reviews the decision.",
       "EXEMPT": "The company registered before document verification and issues documents as before."

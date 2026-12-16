@@ -24,8 +24,8 @@ export const SETTINGS = {
     default: 5,
     label: { bg: 'Срок за издаване (дни)', en: 'Issue deadline (days)' },
     help: {
-      bg: 'Чл. 113, ал. 4 ЗДДС: 5 дни; законопроектът за 2028 г. предвижда 10.',
-      en: 'Art. 113(4) of the VAT Act: 5 days; the 2028 bill provides 10.',
+      bg: 'Чл. 113, ал. 4 ЗДДС: 5 дни; от 01.07.2028 — 10 (ДВ, бр. 110 от 2026 г.).',
+      en: 'Art. 113(4) of the VAT Act: 5 days; from 1 July 2028 — 10 (State Gazette No. 110 of 2026).',
     },
   },
   'issue.requireBankAccount': {
@@ -33,8 +33,8 @@ export const SETTINGS = {
     default: false,
     label: { bg: 'Сметката е задължителен реквизит', en: 'Bank account is a required field' },
     help: {
-      bg: 'Т. 16 на чл. 114, ал. 1 по законопроекта — включете, когато влезе в сила.',
-      en: 'Art. 114(1)(16) under the bill — turn on when it takes effect.',
+      bg: 'Т. 16 на чл. 114, ал. 1 ЗДДС (ДВ, бр. 110 от 2026 г.) — в сила от 01.07.2028; включете тогава.',
+      en: 'Art. 114(1)(16) of the VAT Act (State Gazette No. 110 of 2026) — in force from 1 July 2028; turn on then.',
     },
   },
   'issue.profile': {
