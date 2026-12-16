@@ -390,7 +390,7 @@ export default function EulaPage() {
             is PCI DSS Level 1 certified.
           </li>
           <li>
-            <strong className="text-cs-text">Sentry (Functional Software, Inc.)</strong> — Error
+            <strong className="text-cs-text">Functional Software, Inc. (Sentry)</strong> — Error
             monitoring (optional, requires SENTRY_DSN configuration). Subject to Sentry's Privacy Policy.
           </li>
         </ul>

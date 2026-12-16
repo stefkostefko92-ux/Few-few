@@ -1,0 +1,77 @@
+// backend/src/__tests__/integration/premiumRetention.integration.test.js
+// Безсрочните транскрипти на Premium срещу ЖИВ Postgres (ревю на Кодаджията 16.12.2026).
+//
+// Моковете в premiumRetention.test.js проверяват формата на заявката; тук се доказва,
+// че (1) SQL-ът на миграция v63 пипа само платените със стария срок 30 и (2) заявката на
+// нощната задача е валидна по истинската схема (`messages: { some: {} }`, филтърът за
+// ефективно платен сървър) и връща транскрипт, който се отваря.
+import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
+import { prisma, resetDb, makeServer, makeUser } from "./db.js";
+
+// Транскриптите се шифрират (AES-256-GCM); в продукция ключът е задължителен при старт.
+process.env.ENCRYPTION_KEY ||= randomBytes(32).toString("hex");
+
+const { restoreLostPremiumTranscripts } = await import("../../lib/transcriptRestore.js");
+const { openTranscript } = await import("../../lib/transcriptAtRest.js");
+
+const MIG = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "prisma", "migrations");
+const v63 = readdirSync(MIG).find((d) => /_v63_/.test(d));
+const SQL = readFileSync(join(MIG, v63, "migration.sql"), "utf8");
+
+const UID = "323456789012345678";
+const closedLongAgo = new Date(Date.now() - 90 * 86_400_000);
+
+beforeEach(async () => {
+  await resetDb();
+  await makeUser(UID);
+});
+
+afterAll(async () => { await prisma.$disconnect(); });
+
+describe("миграция v63", () => {
+  it("платен със срок 30 → безсрочно; безплатен и платен с друг срок — непокътнати", async () => {
+    await makeServer({ id: "p30", isPremium: true, plan: "premium", planSource: "discord", archiveRetentionDays: 30 });
+    await makeServer({ id: "f30", isPremium: false, archiveRetentionDays: 30 });
+    await makeServer({ id: "p90", isPremium: true, plan: "premium", archiveRetentionDays: 90 });
+    await prisma.$executeRawUnsafe(SQL);
+    const rows = Object.fromEntries((await prisma.server.findMany({ select: { id: true, archiveRetentionDays: true } })).map((s) => [s.id, s.archiveRetentionDays]));
+    expect(rows).toEqual({ p30: null, f30: 30, p90: 90 });
+  });
+});
+
+describe("restoreLostPremiumTranscripts", () => {
+  async function lostTicket(serverId, content) {
+    const t = await prisma.ticket.create({ data: { serverId, creatorId: UID, channelId: "900000000000000011", status: "CLOSED", closedAt: closedLongAgo, archiveHtml: null } });
+    await prisma.ticketMessage.create({ data: { ticketId: t.id, authorId: UID, authorTag: "member", content } });
+    return t;
+  }
+
+  it("връща транскрипта на платен сървър с безсрочен срок; безплатният не се пипа", async () => {
+    await makeServer({ id: "paid", isPremium: true, plan: "premium", planSource: "discord", archiveRetentionDays: null });
+    await makeServer({ id: "free", isPremium: false, archiveRetentionDays: 30 });
+    const paid = await lostTicket("paid", "поръчката ми не дойде");
+    const free = await lostTicket("free", "безплатен текст");
+
+    const out = await restoreLostPremiumTranscripts();
+    expect(out).toEqual({ restored: 1, failed: 0 });
+
+    const p = await prisma.ticket.findUnique({ where: { id: paid.id } });
+    expect(p.archiveHtml).toBeTruthy();
+    expect(openTranscript(p.archiveHtml)).toContain("поръчката ми не дойде");
+    expect((await prisma.ticket.findUnique({ where: { id: free.id } })).archiveHtml).toBeNull();
+
+    // Идемпотентно: втори обход не намира нищо.
+    expect(await restoreLostPremiumTranscripts()).toEqual({ restored: 0, failed: 0 });
+  });
+
+  it("платен сървър с краен срок (избор на оператора) не се възстановява", async () => {
+    await makeServer({ id: "paid90", isPremium: true, plan: "premium", archiveRetentionDays: 90 });
+    const t = await lostTicket("paid90", "текст");
+    expect(await restoreLostPremiumTranscripts()).toEqual({ restored: 0, failed: 0 });
+    expect((await prisma.ticket.findUnique({ where: { id: t.id } })).archiveHtml).toBeNull();
+  });
+});

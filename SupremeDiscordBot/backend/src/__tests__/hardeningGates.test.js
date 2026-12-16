@@ -76,6 +76,15 @@ describe("Sentry не изнася архивния токен и IP адрес�
     expect(ev.user).toEqual({ id: "u1" });
   });
 
+  // @sentry/node 10 пише query частта на изходящите заявки в ОТДЕЛНО поле на следата
+  // (`data["http.query"]`) — режеше се само `data.url` (ревю на Кодаджията 16.12.2026).
+  it("следите (breadcrumbs) губят и отделното поле с query частта", () => {
+    const ev = { breadcrumbs: [{ category: "http", data: { url: "https://x/api?q=SECRET_TEXT", "http.query": "?q=SECRET_TEXT", "http.fragment": "#SECRET_TEXT", method: "GET" } }] };
+    const out = JSON.stringify(scrubEvent(ev));
+    expect(out).not.toContain("SECRET_TEXT");
+    expect(ev.breadcrumbs[0].data.method).toBe("GET");
+  });
+
   it("и двата пътя към Sentry минават през филтъра (транзакциите НЕ минават през beforeSend)", () => {
     const src = code(join(SRC, "instrument.js"));
     expect(src).toMatch(/beforeSendTransaction\(event\)\s*\{\s*return scrubEvent\(event\);/);

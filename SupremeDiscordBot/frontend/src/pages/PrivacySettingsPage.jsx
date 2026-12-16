@@ -121,7 +121,7 @@ export default function PrivacySettingsPage() {
                 <a href="https://discord.com/privacy" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>
               </li>
               <li className="flex justify-between">
-                <span><strong className="text-cs-text">Sentry (Functional Software, Inc.)</strong> — {t("privacy.sub.sentry")}</span>
+                <span><strong className="text-cs-text">Functional Software, Inc. (Sentry)</strong> — {t("privacy.sub.sentry")}</span>
                 <a href="https://sentry.io/privacy/" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>
               </li>
             </ul>

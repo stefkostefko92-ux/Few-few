@@ -85,7 +85,7 @@ export default function PrivacyPage() {
                 <Td>Discord user IDs of ticket creators, message content, attachment URLs</Td>
                 <Td>Provide ticket system; generate transcripts</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — the operator determines the legal basis (typically Art. 6(1)(f))</Td>
-                <Td>Free: deleted 30 days after the ticket closes. Premium: kept while the subscription is active; once it ends and its 30-day export window has passed, the Free rule applies. Purged 30 days after the bot is removed from the server. Deleted earlier on request (section 7)</Td>
+                <Td>Free: the messages, the transcript, the close reason and the feedback comment are deleted 30 days after the ticket closes; the ticket record itself (number, creator's Discord ID, status and rating) stays until the server's data is purged. Premium: kept while the subscription is active; once it ends and its 30-day export window has passed, the Free rule applies. Purged 30 days after the bot is removed from the server, unless a paid subscription is active. Deleted earlier on request (section 7)</Td>
               </Tr>
               <Tr>
                 <Td>Verification attempts</Td>
@@ -106,7 +106,7 @@ export default function PrivacyPage() {
                 <Td>Server name, roles, categories, channels and their role permission overwrites — no messages, members or member roles; the Discord IDs of the server owner and of the person who made the copy</Td>
                 <Td>Let the server operator restore the server's structure</Td>
                 <Td>Processed on behalf of the server operator (controller) under Art. 28 — typically Art. 6(1)(f)</Td>
-                <Td>Encrypted (AES-256-GCM). Until the operator deletes it (automatic copies rotate); 90 days after the bot is removed, then deleted. An erasure request removes your identity from the copies</Td>
+                <Td>The copy is encrypted (AES-256-GCM); the server name and the two Discord IDs are stored alongside it unencrypted. Until the operator deletes it (automatic copies rotate); 90 days after the bot is removed, then deleted. An erasure request removes your identity from the copies</Td>
               </Tr>
               <Tr>
                 <Td>Application form answers</Td>
@@ -246,7 +246,7 @@ export default function PrivacyPage() {
                 <Td>Within EEA; PCI DSS Level 1</Td>
               </Tr>
               <Tr>
-                <Td>Sentry (Functional Software, Inc.)</Td>
+                <Td>Functional Software, Inc. (Sentry)</Td>
                 <Td>Error monitoring (optional)</Td>
                 <Td>Pseudonymised stack traces and request metadata (no request bodies, cookies or authentication headers)</Td>
                 <Td>USA/EU</Td>
@@ -371,9 +371,9 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Account data</strong> — Until you request deletion (you can delete your account at any time from the dashboard);</li>
           <li><strong>Discord OAuth2 tokens</strong> — Encrypted at rest; automatically refreshed; expired sessions are cleaned up regularly and revoked on logout or account deletion;</li>
-          <li><strong>Ticket transcripts (Free tier)</strong> — 30 days after ticket closure, then automatically purged;</li>
+          <li><strong>Ticket transcripts and messages (Free tier)</strong> — 30 days after ticket closure, then automatically purged together with the close reason and the feedback comment; the ticket record (number, creator's Discord ID, status and rating) stays until the server's data is purged;</li>
           <li><strong>Ticket transcripts (Premium)</strong> — While the subscription is active; once it ends and its 30-day export window has passed, the Free-tier rule applies;</li>
-          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, forms, settings and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window;</li>
+          <li><strong>A server's data after the bot is removed</strong> — Tickets and their messages, forms, panels and game data are purged 30 days later, unless the server still holds an active paid subscription or is within its export window;</li>
           <li><strong>Server structure backups</strong> — Until deleted by the server operator; 90 days after the bot is removed, then deleted;</li>
           <li><strong>Verification attempts</strong> — 90 days;</li>
           <li><strong>Sticky-role snapshots</strong> — 180 days, or earlier when restored, on a ban, when the feature is turned off, or on request;</li>

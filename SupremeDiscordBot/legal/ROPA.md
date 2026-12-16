@@ -58,7 +58,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Data subjects** | Discord community members who open tickets |
 | **Recipients** | Customer's authorized staff only; Supreme Bot internal staff for technical support (rare) |
 | **3rd country transfers** | USA (Discord Inc.) — the ticket channel itself is on Discord and the bot posts the closing transcript to the server's archive channel; SCC (TIA transfer 1). Ticket records kept by Supreme Bot are stored in the EU (netcup, Germany) |
-| **Retention period** | Free tier: 30 days after close; Premium: while the subscription is active, then the Free-tier rule after a 30-day export window; purged 30 days after the bot is removed from the server; identity anonymized on an erasure request |
+| **Retention period** | Free tier: messages, transcript, close reason and feedback comment 30 days after close (the ticket record — number, creator ID, status, rating — stays until the server's data is purged); Premium: while the subscription is active, then the Free-tier rule after a 30-day export window; purged 30 days after the bot is removed from the server unless a paid subscription is active; identity anonymized on an erasure request |
 | **Security measures** | Transcripts encrypted at application level (AES-256-GCM); TLS; channel-level Discord permissions |
 
 ## Processing Activity 3 — Application Forms
@@ -94,7 +94,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Status** | Discontinued. This number was used for automated first replies to tickets, written by a language model. The feature was withdrawn in version 3.16.0 on the owner's decision; the stored settings were deleted by database migration v62 |
 | **Purpose** | None — no processing takes place |
 | **Legal basis** | Not applicable — no processing |
-| **Period of processing** | From version 1.9 until version 3.16.0 (released 2026-12-16). From version 3.4.0 (2026-09-13) a request was sent only when the deployment was configured with an attested paid plan that excludes training on inputs |
+| **Period of processing** | Until version 3.16.0 (released 2026-12-16). The feature predates version 3.0.0 (2026-08-07), when the second provider replaced the first; its exact start is not recorded in the version history. From version 3.4.0 (2026-09-13) a request was sent only when the deployment was configured with an attested paid plan that excludes training on inputs |
 | **Data categories** | None now. Formerly, when a Premium server had turned the feature on: the reason a member typed when opening a ticket (up to 500 characters), the server name and the server's custom instructions |
 | **Data subjects** | None now. Formerly: members who opened a ticket in a server that had the feature on |
 | **Recipients** | None now. No data is sent to any model provider |

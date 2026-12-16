@@ -104,6 +104,11 @@ export async function runRetentionJob() {
             where: { id: ticket.id },
             data: {
               archiveHtml: `<!-- anonymized ${new Date().toISOString()} — 30-day retention for Free tier -->`,
+              // Свободният текст по реда — причината за затваряне и коментарът към оценката —
+              // е съдържание и си отива със съобщенията. Остават номер, създател, статус и
+              // оценка (ревю на Кодаджията 16.12.2026: преди оставаха безсрочно).
+              closeReason: null,
+              feedbackComment: null,
             },
           }),
         ]);

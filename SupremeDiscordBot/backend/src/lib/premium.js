@@ -596,6 +596,11 @@ export async function syncServerPaidFlag(serverId, tx = prisma) {
   // безсрочно до неделния клийнъп (до 7 дни прозорец). Пипаме само когато е била
   // „безсрочно“ (null) — не разваляме друга стойност. (Кодаджията одит 07.08.2026)
   if (!shouldBe && server.archiveRetentionDays === null) data.archiveRetentionDays = 30;
+  // И обратно — ПРЕХОД към платено (агенцията минава само оттук) със стария срок по
+  // подразбиране → безсрочно: „Unlimited transcript retention“ е Premium функция. Само при
+  // преход и само от 30 — друг срок или вече платен сървър може да е избор на оператора
+  // (ревю на Кодаджията 16.12.2026).
+  if (shouldBe && !server.isPremium && server.archiveRetentionDays === 30) data.archiveRetentionDays = null;
 
   if (Object.keys(data).length) {
     await tx.server.update({ where: { id: serverId }, data });
