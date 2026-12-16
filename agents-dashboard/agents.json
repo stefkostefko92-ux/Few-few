@@ -16252,7 +16252,7 @@
           "JavaScript testing best practices (goldbergyoni); Martin Fowler test doubles / characterization tests",
           "Това репо: критични потоци (medqr SOS, CSPos фискал, Stripe), per-product toolchain, Prisma testing"
         ],
-        "lessons": 235
+        "lessons": 236
       },
       "evolution": [
         {
@@ -16362,9 +16362,20 @@
           "date": "2026-11-29",
           "event": "v23.4 — учене",
           "detail": "Научи: zod 4 запазва подпът `zod/v3` (без срок за премахване), но v3 `ZodType` не е присвоим к… (+2 още)"
+        },
+        {
+          "version": "23.5.0",
+          "date": "2026-12-16",
+          "event": "v23.5 — учене",
+          "detail": "Научи: Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Интеграционните тестове на SupremeDiscordBot/backend са изключени от основния vitest.co…\""
+        },
         {
           "date": "2026-12-01",
           "type": "quarantine",
