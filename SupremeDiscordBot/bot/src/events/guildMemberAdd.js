@@ -12,6 +12,8 @@ import { interpolate } from "../utils/variables.js";
 import { logServerEvent } from "../utils/serverEventLog.js";
 import { BRAND } from "../utils/colors.js";
 import { isRoleSafeToSelfAssign } from "../utils/reactionRoles.js";
+import { welcomeRulesRow } from "../utils/welcomeRules.js";
+import { SUPPORTED_LANGUAGES } from "../i18n/index.js";
 
 // Правата, БЕЗ които приветствието в канал физически не може да излезе.
 // Embed Links е в списъка, защото пращаме embed: без него Discord отказва
@@ -159,26 +161,11 @@ export default {
     };
 
     // ─── 2. Welcomer channel ──────────────────────────────────────────────────
+    // Р4 (3.17.0): НИКАКВО лично съобщение при влизане. Включеното „Welcome DM“
+    // става бутон „Send me the rules“ под приветствието в канала; текстът тръгва
+    // само към човека, който го натисне (utils/welcomeRules.js). Без приветствие
+    // в канала няма къде да стои бутонът — тогава няма и ЛС.
     if (server.welcomerEnabled) await sendWelcomeToChannel(member, server, ctx);
-
-    // ─── 3. Welcomer DM ───────────────────────────────────────────────────────
-    if (server.welcomerDmEnabled && server.welcomerDmMessage) {
-      try {
-        const content = interpolate(server.welcomerDmMessage, ctx);
-        await member.user.send({
-          embeds: [{
-            title: `Welcome to ${member.guild.name}!`,
-            description: content,
-            color: parseHex(server.welcomerEmbedColor),
-            // Иконата на сървъра в DM-а: получателят вижда ОТКЪДЕ идва
-            // съобщението, вместо гола кутия от непознат бот.
-            thumbnail: member.guild.iconURL ? { url: member.guild.iconURL({ size: 128 }) } : undefined,
-            footer: { text: member.guild.name },
-            timestamp: new Date().toISOString(),
-          }],
-        });
-      } catch { /* DMs disabled */ }
-    }
   },
 };
 
@@ -231,8 +218,11 @@ async function sendWelcomeToChannel(member, server, ctx) {
     return;
   }
 
+  const lang = SUPPORTED_LANGUAGES.includes(server.language) ? server.language : "en";
+  const withRules = Boolean(server.welcomerDmEnabled && server.welcomerDmMessage);
   try {
     await channel.send({
+      components: withRules ? [welcomeRulesRow(guild.id, lang)] : [],
       embeds: [{
         title: `👋 Welcome to ${guild.name}!`,
         description: interpolate(server.welcomerMessage, ctx),

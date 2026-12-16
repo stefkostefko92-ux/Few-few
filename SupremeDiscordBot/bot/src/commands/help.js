@@ -85,6 +85,25 @@ export function buildOverviewEmbed(catalog, lang) {
   return embed;
 }
 
+// Discord отказва целия отговор, ако embed-ът мине 6000 знака (заглавие,
+// описание, имена и стойности на полетата). Най-дългите преводи го доближават
+// (fr/Game, 3.17.0) — тогава редът „Табло“ под командите отпада; бутонът
+// „Табло“ под embed-а остава. Крайна мярка: всяко поле се съкращава по равно.
+export const EMBED_MAX_CHARS = 6000;
+
+function commandBody(cmd, lang, withDashboard) {
+  return [
+    `**${t("help.usage", lang)}**: \`${cmd.signature}\``,
+    cmd.description,
+    cmd.permission ? `_${t("help.permission", lang)}: ${cmd.permission}_` : null,
+    withDashboard && cmd.dashboard ? `🖥️ **${t("help.dashboard", lang)}**: ${cmd.dashboard}` : null,
+  ].filter(Boolean).join("\n").slice(0, 1024);
+}
+
+function fieldsChars(fields) {
+  return fields.reduce((n, f) => n + f.name.length + f.value.length, 0);
+}
+
 /** Embed за една категория — същият за /help category:… и за падащото меню. */
 export function buildCategoryEmbed(cat, lang) {
   const embed = new EmbedBuilder()
@@ -92,23 +111,23 @@ export function buildCategoryEmbed(cat, lang) {
     .setColor(BRAND)
     .setDescription(cat.description);
 
-  cat.commands.forEach((cmd) => {
-    const body = [
-      `**${t("help.usage", lang)}**: \`${cmd.signature}\``,
-      cmd.description,
-      cmd.permission ? `_${t("help.permission", lang)}: ${cmd.permission}_` : null,
-      cmd.dashboard ? `🖥️ **${t("help.dashboard", lang)}**: ${cmd.dashboard}` : null,
-    ].filter(Boolean).join("\n");
-    embed.addFields({ name: cmd.name, value: body.slice(0, 1024), inline: false });
-  });
-
-  cat.dashboardOnly.forEach((item) => {
-    embed.addFields({
-      name: `🖥️ ${item.feature} (${t("help.dashboard", lang)})`.slice(0, 256),
-      value: `${item.description}\n_${item.dashboard}_`.slice(0, 1024),
-      inline: false,
-    });
-  });
+  const dashFields = cat.dashboardOnly.map((item) => ({
+    name: `🖥️ ${item.feature} (${t("help.dashboard", lang)})`.slice(0, 256),
+    value: `${item.description}\n_${item.dashboard}_`.slice(0, 1024),
+    inline: false,
+  }));
+  const head = embed.data.title.length + (embed.data.description || "").length;
+  const build = (withDashboard) => cat.commands.map((cmd) => ({ name: cmd.name, value: commandBody(cmd, lang, withDashboard), inline: false }));
+  let cmdFields = build(true);
+  if (head + fieldsChars(cmdFields) + fieldsChars(dashFields) > EMBED_MAX_CHARS) cmdFields = build(false);
+  let fields = [...cmdFields, ...dashFields];
+  const total = head + fieldsChars(fields);
+  if (total > EMBED_MAX_CHARS && fields.length) {
+    const over = total - EMBED_MAX_CHARS;
+    const cut = Math.ceil(over / fields.length) + 1;
+    fields = fields.map((f) => ({ ...f, value: f.value.length > cut + 1 ? `${f.value.slice(0, f.value.length - cut - 1)}…` : f.value }));
+  }
+  if (fields.length) embed.addFields(fields);
 
   if (!cat.commands.length && !cat.dashboardOnly.length) {
     embed.addFields({ name: "—", value: t("help.noCommands", lang), inline: false });

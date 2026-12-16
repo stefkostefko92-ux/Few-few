@@ -6,7 +6,7 @@
 
 import { logServerEvent, isEventCategoryEnabled } from "../utils/serverEventLog.js";
 import { markTicketMessage } from "../utils/api.js";
-import { resolveTicketId } from "../utils/ticketChannel.js";
+import { ticketChannelState } from "../utils/ticketChannel.js";
 
 function tagOf(user) {
   if (!user) return null;
@@ -30,11 +30,10 @@ export default {
       // канал — преди отиваше към бекенда от всеки канал (той връщаше 204), а
       // пред Discord декларираме, че извън тикетите съдържание не се обработва.
       // На заден план (Кодаджията): бавен бекенд не бива да бави лога по-долу с до 10 s.
+      const state = ticketChannelState(newMessage.channelId).catch(() => "unknown");
       if (!newMessage.author?.bot && !newMessage.partial && newMessage.content != null) {
         const newContent = newMessage.content;
-        resolveTicketId(newMessage.channelId)
-          .then((ticketId) => ticketId && markTicketMessage(newMessage.id, "edit", newContent))
-          .catch(() => {});
+        state.then((s) => s === "ticket" && markTicketMessage(newMessage.id, "edit", newContent)).catch(() => {});
       }
 
       // ── Server Event Logging (отделна, изборна функция) ─────────────────
@@ -42,6 +41,9 @@ export default {
       // дърпа съобщението дори с изключено логване (Кодаджията). guildId е
       // наличен и на partial съобщение.
       if (!(await isEventCategoryEnabled(guildId, "messages"))) return;
+      // Р6 (3.17.0): тикет канал → редакцията е в транскрипта, не в лог канала;
+      // „не знам“ → нищо (fail closed).
+      if ((await state) !== "none") return;
 
       // Partial НОВО съобщение → дръпни го (без него няма какво да логнем).
       if (newMessage.partial) {

@@ -26,6 +26,7 @@ import { requireBotSecret } from "./middleware/secret.js";
 import { handlePanelSpawn, handlePanelUpdate, handleMultiPanelSpawn } from "./internal/panelHandler.js";
 import { invalidatePanel } from "./utils/panelCache.js";
 import { handleTicketClose, handleTicketClaim, handleTicketAutoClose } from "./internal/ticketHandler.js";
+import { deleteTicketChannel, channelDeleteStatus } from "./internal/ticketChannelDelete.js";
 import { handleApplicationReviewed } from "./internal/applicationHandler.js";
 import { bootAllCustomClients, shutdownCustomClient, customClients, getClientForGuild } from "./services/clientManager.js";
 import { captureGuild } from "./utils/backupCapture.js";
@@ -50,7 +51,7 @@ export const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
-    // Привилегирован intent (1<<15). ТРИ употреби — списъкът съвпада с
+    // Привилегирован intent (1<<15). ДВЕ употреби — списъкът съвпада с
     // docs/DISCORD_VERIFICATION.md §3.1, защото ревюто на Discord сравнява
     // реалното поведение с декларираното (гейт: discordCompliance.test.js):
     //   1. Тикет транскрипт — ново и редактирано съобщение в ТИКЕТ канал отиват
@@ -59,12 +60,13 @@ export const client = new Client({
     //   2. Server Activity Logging, категория „messages“ — текстът на редакция
     //      (преди/след) и на изтрито съобщение се препраща в лог канала на СЪЩИЯ
     //      guild. Изборна, НЕ е включена по подразбиране (v38), вдига я само
-    //      администратор с Manage Server. Не се пази в нашата база, не се
-    //      показва в таблото.
-    //   3. Counting — съобщенията се четат САМО в канала, обявен за броене
-    //      (utils/minigames.js).
-    // Не са употреби (Discord дава съдържанието и без intent-а): отговорите на
-    // формите в ЛС (formSession.js), командата от контекстното меню на съобщение
+    //      администратор с Manage Server. Тикет каналите и каналите с непотвърден
+    //      статус се прескачат (3.17.0). Не се пази в нашата база, не се показва
+    //      в таблото.
+    // Не са употреби (Discord дава съдържанието и без intent-а): броенето
+    // (3.17.0 — `/count` или споменаване на бота с числото; голо число не се
+    // чете, utils/minigames.js + commands/count.js), отговорите на формите в ЛС
+    // (formSession.js), командата от контекстното меню на съобщение
     // (interactionCreate.js) и собствените съобщения на бота.
     // Без intent-а content/attachments идват празни. Изисква включване в Dev
     // Portal; при 10 000+ уникални потребители — Discord review, който се
@@ -512,6 +514,20 @@ app.post("/internal/ticket-auto-close", async (req, res) => {
     res.json(r);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// RB3 (3.17.0): затворен тикет, изтрит от таблото → и каналът му в Discord. Бекендът
+// е изтрил реда първо; тук само каналът, и само ако е от същия сървър.
+app.post("/internal/ticket-channel-delete", async (req, res) => {
+  try {
+    const serverId = req.body?.serverId;
+    const clients = [getClientForGuild(serverId, client), client].filter((c, i, a) => c && a.indexOf(c) === i);
+    const r = await deleteTicketChannel(clients, req.body || {});
+    res.status(channelDeleteStatus(r)).json(r.ok ? r : { ok: false, error: r.code });
+  } catch (err) {
+    console.error("[ticket-channel-delete]", err?.message);
+    res.status(500).json({ ok: false, error: "delete failed" });
   }
 });
 
