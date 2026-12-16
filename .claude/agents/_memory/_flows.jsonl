@@ -1282,3 +1282,5 @@
 {"t":"start","ts":"2026-12-16T10:13:29.908Z","id":"ra79dbe9a","flow":"авто","lead":"diskordjiyata","auto":true}
 {"t":"handoff","ts":"2026-12-16T10:13:29.908Z","id":"ra79dbe9a","from":"diskordjiyata","to":"kodadjiyata","status":"блокер (документът не бива да се подава, докато §3.2 т.5 е невярна)","run":"bca7bdd1"}
 {"t":"handoff","ts":"2026-12-16T10:22:38.953Z","id":"ra79dbe9a","from":"kodadjiyata","to":"izpitatelya","status":"има бележки","run":"76a28adf"}
+{"t":"start","ts":"2026-12-16T11:05:12.529Z","id":"r78a7a5c6","flow":"авто","lead":"kodadjiyata","auto":true}
+{"t":"handoff","ts":"2026-12-16T11:05:12.529Z","id":"r78a7a5c6","from":"kodadjiyata","to":"kachestveniyat","status":"наред","run":"4d57b94b"}
