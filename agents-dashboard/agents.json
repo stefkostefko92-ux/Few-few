@@ -1311,7 +1311,7 @@
           "anthropics/claude-code-security-review — таксономия на уязвимости, изключва шума",
           "VoltAgent + wshobson/agents — измерения и severity нива"
         ],
-        "lessons": 926
+        "lessons": 927
       },
       "evolution": [
         {
@@ -2213,9 +2213,20 @@
           "date": "2026-12-16",
           "event": "v87.6 — учене",
           "detail": "Научи: В discord.js 14.28 GuildMemberManager.fetch(undefined) и fetch(<масив>) отиват в _fetch…"
+        },
+        {
+          "version": "87.7.0",
+          "date": "2026-12-16",
+          "event": "v87.7 — учене",
+          "detail": "Научи: Тест за краен срок на пул от N работници доказва спирането на нови задачи само ако вход…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Тест за краен срок на пул от N работници доказва спирането на нови задачи само ако вход…\""
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
