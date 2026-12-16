@@ -32,16 +32,18 @@ const ago = (d) => {
   return h < 1 ? `${Math.floor(ms / 60000)} min ago` : h < 48 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`;
 };
 
+/** Колко знака е показанието — за `--fit-len` (index.css: шрифтът се свива, за да се побере). */
+export const fitLen = (value) => ({ "--fit-len": Math.max(4, typeof value === "string" || typeof value === "number" ? String(value).length : 4) });
+
 export function Tile({ label, value, sub, ok }) {
-  // Думи като „configured“/„connected“/„v49_user_mfa“ в text-4xl излизаха извън
-  // картата на телефон (визуален одит 25.09.2026) — дългите стойности са по-малки
-  // и се пренасят, числата остават големи.
-  const long = String(value ?? "").length > 6;
+  // Думи като „configured“/„connected“/„v49_user_mfa“ в text-4xl излизаха извън картата на
+  // телефон (25.09.2026), а после се пренасяха по средата („connect|ed“) на таблет (16.12.2026).
+  // Сега шрифтът се свива по ширината на плочката (`fitLen` + `.cs-stat-value` в index.css).
   return (
     <div className="cs-stat min-w-0">
       <div className="cs-stat-label">{label}</div>
-      <div className={`cs-stat-value break-words ${long ? "!text-2xl sm:!text-3xl" : ""} ${ok === true ? "text-success" : ok === false ? "text-danger" : ""}`}>{value}</div>
-      {sub && <div className="text-xs text-cs-dim mt-1 break-all">{sub}</div>}
+      <div className={`cs-stat-value ${ok === true ? "text-success" : ok === false ? "text-danger" : ""}`} style={fitLen(value)}>{value}</div>
+      {sub && <div className="text-xs text-cs-dim mt-1 [overflow-wrap:anywhere]">{sub}</div>}
     </div>
   );
 }
@@ -600,7 +602,7 @@ export function SeasonTab() {
           {d.seasons.map((s) => {
             const upcoming = !s.ended && !s.active;
             return (
-              <tr key={s.code}><td className="font-mono">{s.code}</td><td>{s.name}</td><td className="text-xs">{fmt(s.startsAt)}</td><td className="text-xs">{fmt(s.endsAt)}</td><td>{s.companionIds.length}</td><td><span className="cs-badge">{s.ended ? "ended" : s.active ? "active" : "upcoming"}</span></td>
+              <tr key={s.code}><td className="font-mono">{s.code}</td><td className="min-w-[10rem]">{s.name}</td><td className="text-xs whitespace-nowrap">{fmt(s.startsAt)}</td><td className="text-xs whitespace-nowrap">{fmt(s.endsAt)}</td><td>{s.companionIds.length}</td><td><span className="cs-badge">{s.ended ? "ended" : s.active ? "active" : "upcoming"}</span></td>
                 <td className="text-right">
                   {upcoming
                     ? <button type="button" className="cs-btn-ghost cs-btn-sm text-danger" onClick={() => setConfirmDelete(s.code)} aria-label={`Delete season ${s.code}`}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>

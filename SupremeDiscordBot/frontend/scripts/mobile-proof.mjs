@@ -159,6 +159,11 @@ const FIX = {
   [`GET /api/forms/${SID}`]: [
     { id: "f1", name: "Staff Application", isApplication: true, questions: [], acceptRoleIds: [], denyRoleIds: [],
       removeRoleIds: [], managerRoleIds: [], pingRoleIds: [], published: true },
+    // Формата от снимката на собственика (iPad, 16.12.2026): описанието се смачкваше до една
+    // дума на ред. Стои тук, за да хваща проверката за смачкан текст точно този случай.
+    { id: "f2", name: "NLR Police Complaint", isApplication: false, description: "Ако искате да се оплачете от полицията това е мястото.",
+      questions: [{ id: "q1", label: "Какво е вашето оплакване към полицията?", type: "paragraph", required: true, branches: {} }],
+      acceptRoleIds: [], denyRoleIds: [], removeRoleIds: [], managerRoleIds: [], pingRoleIds: [], published: true },
   ],
   // Два тикета (отворен и поет) — за да има бутон „Управлявай“ и дълги имена за прелива.
   [`GET /api/tickets/${SID}`]: { total: 2, tickets: [
@@ -331,17 +336,96 @@ async function shot(page, file) {
   await page.screenshot({ path: file, timeout: 15_000 }).catch((e) => console.log(`  · снимката ${file.split("/").pop()} пропусната (${e.message.split("\n")[0]})`));
 }
 
+// ─── Матрицата от устройства ────────────────────────────────────────────────
+// Собственикът, снимка от iPad 16.12.2026: „The tablet UI is kinda buggy“, после „optimize the
+// interface for all kinds of devices and resolutions. We can't fall on stuff like this“. До
+// 3.15.0 тук имаше два размера — 390 и 1280; всичко между тях (таблетите, където md:/lg:
+// точките се разминават), под тях (малък телефон) и над тях (широк монитор) не се мереше и
+// формите се смачкваха до една дума на ред при зелен гейт. Сега всяка точка на прекъсване
+// има изглед от двете си страни. `touch` = пръст (докосване вместо посочване).
+//   phone-small 320 — най-тесният още продаван Android/iPhone SE 1;  mobile 390 — iPhone 14;
+//   phone-landscape 844×390 — нисък екран (модали, фиксирани ленти);  tablet-mini 744 — iPad
+//   mini портрет (между sm и md);  tablet-portrait 820 — iPad 10/Air;  tablet-pro 1024 — точно
+//   на lg (менюто става постоянно);  tablet-landscape 1180;  desktop 1280;  laptop 1366×768 —
+//   най-честият лаптоп;  wide 1920;  ultrawide 2560 — съдържанието не бива да се разлива.
+const VIEWS = [
+  { tag: "phone-small", viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true },
+  { tag: "mobile", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { tag: "phone-landscape", viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-mini", viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-portrait", viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-pro", viewport: { width: 1024, height: 1366 }, isMobile: true, hasTouch: true },
+  { tag: "tablet-landscape", viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true },
+  // MP_TALL=2600 — висок десктоп за ПРЕГЛЕД на цяла страница на една снимка (таблото скролира
+  // вътре в <main>, затова fullPage не помага). Гейтът върви без него, на 800.
+  { tag: "desktop", viewport: { width: 1280, height: Number(process.env.MP_TALL) || 800 } },
+  { tag: "laptop", viewport: { width: 1366, height: 768 } },
+  { tag: "wide", viewport: { width: 1920, height: 1080 } },
+  { tag: "ultrawide", viewport: { width: 2560, height: 1440 } },
+];
+// MP_VIEWS=tablet-landscape,mobile — само тези изгледи (диагностика или дъщерен процес).
+const VIEWS_ONLY = (process.env.MP_VIEWS || "").split(",").filter(Boolean);
+const unknownViews = VIEWS_ONLY.filter((v) => !VIEWS.some((x) => x.tag === v));
+if (unknownViews.length) { console.error(`✗ непознат изглед: ${unknownViews.join(", ")} (има: ${VIEWS.map((v) => v.tag).join(", ")})`); process.exit(2); }
+
+// Без MP_VIEWS — пълната матрица, по един дъщерен процес на изглед, MP_JOBS наведнъж (по
+// подразбиране до 4). Последователно 11 изгледа са ~30 минути на език; паралелно — колкото
+// най-бавният плюс опашката. Изходът на всеки изглед се печата цял, щом той приключи, за да не
+// се смесват редовете; кодът на излизане е най-лошият от всички (2 = неизмерено > 1 = провал).
+if (!VIEWS_ONLY.length && process.env.MP_SERIAL !== "1") {
+  const { spawn } = await import("node:child_process");
+  const { availableParallelism, cpus } = await import("node:os");
+  const jobs = Math.max(1, Number(process.env.MP_JOBS) || Math.min(4, availableParallelism?.() || cpus().length));
+  console.log(`mobile-proof: ${VIEWS.length} изгледа, ${jobs} наведнъж (MP_LANG=${process.env.MP_LANG || "en"})`);
+  const queue = [...VIEWS];
+  let worst = 0;
+  const failed = [];
+  // Увиснал изглед (Chromium, страница) не бива да държи гейта вечно: след MP_CHILD_TIMEOUT_MS
+  // (по подразбиране 30 мин) детето се убива с цялата си група (и браузъра) и броим провал.
+  // Всяко дете е в своя група процеси, затова Ctrl+C/SIGTERM на родителя се препраща ръчно —
+  // иначе остават сираци Chromium (ревю на Кодаджията, 16.12.2026).
+  const CHILD_MS = Number(process.env.MP_CHILD_TIMEOUT_MS) || 30 * 60_000;
+  const live = new Set();
+  const killTree = (child) => {
+    try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* вече го няма */ } }
+  };
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.on(sig, () => { for (const c of live) killTree(c); console.error(`\n✗ mobile-proof: прекъснат (${sig})`); process.exit(2); });
+  }
+  const runOne = (view) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+      env: { ...process.env, MP_VIEWS: view.tag }, stdio: ["ignore", "pipe", "pipe"], detached: true,
+    });
+    live.add(child);
+    let out = "";
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; killTree(child); }, CHILD_MS);
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { out += d; });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      live.delete(child);
+      process.stdout.write(out);
+      if (timedOut) console.error(`  ✗ ${view.tag}: не приключи за ${Math.round(CHILD_MS / 60_000)} мин — спрян`);
+      if (code !== 0 || timedOut) failed.push(`${view.tag} (${timedOut ? "увисна" : code === null ? `сигнал ${signal}` : `код ${code}`})`);
+      worst = Math.max(worst, code === 2 ? 2 : code === 0 && !timedOut ? 0 : 1);
+      resolve();
+    });
+  });
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let v = queue.shift(); v; v = queue.shift()) await runOne(v);
+  }));
+  if (failed.length) { console.error(`\n✗ mobile-proof: падат изгледи: ${failed.join(", ")}`); process.exit(worst || 1); }
+  console.log(`\n✓ mobile-proof: всичките ${VIEWS.length} изгледа — във viewport, нула преливи, нула смачкан текст, нула JS грешки.`);
+  process.exit(0);
+}
+
 const browser = await launch();
 const srv = await serveDist();
 const base = `http://127.0.0.1:${srv.address().port}`;
 mkdirSync(SHOTS, { recursive: true });
 
-for (const view of [
-  { tag: "mobile", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-  // MP_TALL=2600 — висок десктоп за ПРЕГЛЕД на цяла страница на една снимка (таблото скролира
-  // вътре в <main>, затова fullPage не помага). Гейтът върви без него, на 800.
-  { tag: "desktop", viewport: { width: 1280, height: Number(process.env.MP_TALL) || 800 } },
-]) {
+for (const view of VIEWS.filter((v) => !VIEWS_ONLY.length || VIEWS_ONLY.includes(v.tag))) {
   const ctx = await browser.newContext({ ...view, tag: undefined });
   // Външни заявки (аватари от cdn.discordapp.com в тестовите данни, шрифтове,
   // CDN-и) минаваха през мрежата и `page.goto(waitUntil: "load")` ги чакаше —
@@ -398,6 +482,45 @@ for (const view of [
     // По маркер, не по текст: екранът вече е на езика на страницата (23.10.2026).
     const crashed = await page.evaluate(() => !!document.querySelector("[data-error-boundary]") || /Something went wrong/i.test(document.body?.innerText || ""));
     note(!crashed, `${name}: страницата рендерира (не екрана на ErrorBoundary)`);
+    // Банерът за бисквитки при първо посещение: целият е в екрана и всеки негов бутон се стига —
+    // иначе на нисък екран (телефон легнал, 844×390) изборът е недостъпен, а страницата отдолу е
+    // покрита. Мери се веднъж на изглед — банерът е един и същ навсякъде.
+    if (name === "login") {
+      const BANNER = '[role=dialog][aria-describedby="cookie-consent-description"]';
+      const measureBanner = () => page.evaluate((sel) => {
+        const d = document.querySelector(sel);
+        if (!d) return null;
+        const r = d.getBoundingClientRect();
+        const vw = window.innerWidth, vh = window.innerHeight;
+        // Само видимите контроли (скритите имат правоъгълник 0×0 и иначе минават като „стигат се“).
+        const ctrls = [...d.querySelectorAll("button, input")].filter((c) => { const b = c.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+        const reach = ctrls.map((c) => {
+          c.scrollIntoView({ block: "nearest" });
+          const br = c.getBoundingClientRect();
+          return br.top >= 0 && br.bottom <= vh && br.left >= 0 && br.right <= vw;
+        });
+        return { inside: r.top >= 0 && r.left >= 0 && r.bottom <= vh + 1 && r.right <= vw + 1, share: Math.round((r.width * r.height) / (vw * vh) * 100), btns: ctrls.length, reach: reach.every(Boolean) };
+      }, BANNER);
+      const banner = await measureBanner();
+      if (!banner) note(false, `${name}: банерът за бисквитки не се показа при първо посещение`);
+      else {
+        note(banner.inside && banner.reach, `${name}: банерът за бисквитки е в екрана и бутоните му (${banner.btns}) се стигат`);
+        note(banner.share <= 60, `${name}: банерът покрива ≤60% от екрана (${banner.share}%)`);
+        // Последният бутон е „Настройки“: с отворените избори банерът е най-висок — точно тогава
+        // на нисък екран бутоните падаха под ръба. Не се мери площта: човекът сам ги е отворил.
+        const opened = await page.locator(`${BANNER} button`).last().click({ timeout: 3000 }).then(() => true, () => false);
+        await page.waitForTimeout(150);
+        const open = opened ? await measureBanner() : null;
+        if (!open || open.btns <= banner.btns) note(false, `${name}: настройките на банера не се отвориха`);
+        else note(open.inside && open.reach, `${name}: с отворени настройки банерът е в екрана и контролите му (${open.btns}) се стигат`);
+      }
+    }
+    // Банерът е проверен — оттук човекът вече е избрал (както в живота: банерът е само при
+    // първо посещение). Иначе на нисък телефон (320×568) той стои на всяка следваща страница
+    // и закрива разделите, по които тестът кликва („Forms“ в админа) — фалшив провал.
+    if (name === "login" || (ONLY.length && !ONLY.includes("login"))) {
+      await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
+    }
     const over = await page.evaluate(() => {
       const el = document.documentElement;
       return { sw: el.scrollWidth, cw: el.clientWidth };
@@ -489,8 +612,119 @@ for (const view of [
     });
     note(spilling.length === 0,
       `${name}: нищо не излиза през рамката на карта${spilling.length ? " → " + spilling.join(" · ") : ""}`);
+
+    // Смачкан текст: текст от ≥3 думи, в който всяка дума е на свой ред — колоната е по-тясна
+    // от една дума. Прелив няма, всичко е „във viewport“, а страницата е нечетима: точно така
+    // изглеждаше описанието на формата на iPad („Ако / искате / да / се…“, собственикът, снимка
+    // 16.12.2026), докато горните проверки бяха зелени. Броят се редовете на самия текстов възел
+    // (Range.getClientRects дава по един правоъгълник на ред), не височината на елемента.
+    const squished = await page.evaluate(() => {
+      const bad = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n && bad.length < 5; n = walker.nextNode()) {
+        const text = n.textContent.replace(/\s+/g, " ").trim();
+        const words = text.split(" ").filter((w) => w.length > 1);
+        if (words.length < 3) continue;
+        const el = n.parentElement;
+        if (!el || el.closest('[aria-hidden="true"], .sr-only, script, style, noscript, svg')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+        const lines = new Set(rects.map((r) => Math.round(r.top))).size;
+        if (lines >= 3 && lines >= words.length) {
+          bad.push(`<${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 50)}"> „${text.slice(0, 40)}“ — ${lines} реда за ${words.length} думи`);
+        }
+      }
+      return bad;
+    });
+    note(squished.length === 0,
+      `${name}: нула смачкан текст (по дума на ред)${squished.length ? " → " + squished.join(" · ") : ""}`);
+
+    // Разполовена дума: обикновена дума (само букви), пренесена по средата — „connect|ed“,
+    // „configur|ed“ в плочките на админа на таблет (одит 16.12.2026). Идентификатори, адреси,
+    // числа и код (цифри, _, /, @, :) се пренасят нарочно и не се броят. Мери се ВСЯКА дума
+    // поотделно (Range по нейните знаци): „not config|ured“ е 2 реда за 2 думи и броенето на
+    // редове срещу думи го пропускаше (ревю на Кодаджията). Дума, която не е само букви, се
+    // прескача сама, без да изключва целия текст.
+    const brokenWords = await page.evaluate(() => {
+      const bad = [];
+      // Само букви: тирето е законно място за пренос („anti-bot“, слъговете на каналите).
+      const WORD = /^\p{L}[\p{L}'’]*[,.;:!?“”"»)]*$/u;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n && bad.length < 5; n = walker.nextNode()) {
+        const raw = n.textContent;
+        if (!raw.trim()) continue;
+        const el = n.parentElement;
+        if (!el || el.closest('[aria-hidden="true"], .sr-only, script, style, noscript, svg')) continue;
+        for (const m of raw.matchAll(/\S+/g)) {
+          const lead = m[0].match(/^[„“"«(]*/)[0].length;
+          const word = m[0].slice(lead);
+          if (word.length < 2 || !WORD.test(word)) continue;
+          range.setStart(n, m.index + lead);
+          range.setEnd(n, m.index + m[0].length);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (new Set(rects.map((r) => Math.round(r.top))).size > 1) {
+            bad.push(`<${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 50)}"> „${word}“ в „${raw.trim().slice(0, 40)}“`);
+            break;
+          }
+        }
+      }
+      return bad;
+    });
+    note(brokenWords.length === 0,
+      `${name}: нула разполовени думи${brokenWords.length ? " → " + brokenWords.join(" · ") : ""}`);
+
+    // Цел за пръст (WCAG 2.2 AA 2.5.8, точното правило): на сензорен екран всеки бутон, връзка и
+    // поле е поне 24×24 CSS px — ИЛИ кръг с диаметър 24px с център в средата му не застъпва друга
+    // цел, нито кръга на друга малка цел (изключението за разстояние). Изключения по стандарта:
+    // връзка в изречение (inline) и скрит елемент. Playwright кликва и през мъничко, пръстът не.
+    if (view.hasTouch) {
+      const tiny = await page.evaluate(() => {
+        const sel = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=checkbox], [role=switch], [role=option]';
+        const targets = [];
+        for (const el of document.querySelectorAll(sel)) {
+          if (el.closest('[aria-hidden="true"], [inert], .sr-only')) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const st = getComputedStyle(el);
+          if (st.visibility === "hidden" || Number(st.opacity) === 0) continue;
+          // Вложена цел (бутон в етикет, връзка в бутон) — целта е външната.
+          if (el.parentElement?.closest(sel)) continue;
+          let rect = r;
+          // Чекбокс/радио в етикет — целта е етикетът.
+          if (el.matches("input[type=checkbox], input[type=radio]") && el.closest("label")) rect = el.closest("label").getBoundingClientRect();
+          // Връзка в изречение: родителят има и друг текст около нея.
+          if (el.tagName === "A" && st.display.startsWith("inline")) {
+            const p = el.parentElement;
+            if (p && [...p.childNodes].some((c) => c !== el && c.nodeType === 3 && c.textContent.trim())) continue;
+          }
+          targets.push({ el, rect, small: rect.width < 24 || rect.height < 24 });
+        }
+        const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const distToRect = (p, r) => Math.hypot(Math.max(r.left - p.x, 0, p.x - r.right), Math.max(r.top - p.y, 0, p.y - r.bottom));
+        const bad = [];
+        for (const t of targets) {
+          if (!t.small) continue;
+          const c = centre(t.rect);
+          const clash = targets.some((o) => o !== t && (distToRect(c, o.rect) < 12 || (o.small && Math.hypot(centre(o.rect).x - c.x, centre(o.rect).y - c.y) < 24)));
+          if (!clash) continue;
+          const label = (t.el.getAttribute("aria-label") || t.el.textContent || t.el.getAttribute("placeholder") || t.el.tagName).trim().replace(/\s+/g, " ").slice(0, 30);
+          bad.push(`<${t.el.tagName.toLowerCase()} „${label}“ ${Math.round(t.rect.width)}×${Math.round(t.rect.height)}>`);
+          if (bad.length >= 6) break;
+        }
+        return bad;
+      });
+      note(tiny.length === 0, `${name}: целите за пръст — ≥24×24 или с място около тях (WCAG 2.5.8)${tiny.length ? " → " + tiny.join(" · ") : ""}`);
+    }
     await shot(page, join(SHOTS, `${view.tag}-${name}.png`));
   }
+
+  // Обиколката по-горе мери страниците при ПЪРВО посещение — с банера за бисквитки, на всеки
+  // размер. Оттук нататък се пробват действия (модали, списъци) като човек, който вече е
+  // избрал: на нисък екран (844×390, 320×568) банерът иначе стои върху бутоните и Playwright
+  // чака до таймаут. Същият ключ и версия като CookieConsent.jsx.
+  await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
 
   // ─── Порталът на ролите: отвори и премери ────────────────────────────────
   // Автоматичните роли са раздел на „Посрещане и роли“ (до 12.11.2026 — дъното на „Настройки“).
@@ -659,7 +893,7 @@ for (const view of [
       return { h: Math.round(h?.getBoundingClientRect().top ?? 0), next: Math.round(lbl?.nextElementSibling?.getBoundingClientRect().top ?? 0), sh: d?.scrollHeight };
     });
     const before = await layoutOf();
-    const touch = view.tag === "mobile";
+    const touch = !!view.hasTouch; // телефон и таблет — пръст; десктоп — мишка
     if (touch) await first.tap(); else await first.hover();
     await page.waitForTimeout(350);
     const shown = await noteEl.count() === 1 ? (await noteEl.first().innerText()).trim() : "";
@@ -680,7 +914,7 @@ for (const view of [
     note(fit.dsw <= fit.dcw + 1 && fit.left >= 0 && fit.right <= fit.vw && fit.top >= 0 && fit.bottom <= fit.vh,
       `${view.tag}: балонът е в екрана, без прелив (${fit.left}–${fit.right} от ${fit.vw}, ${fit.top}–${fit.bottom} от ${fit.vh})`);
     await shot(page, join(SHOTS, `${view.tag}-help-open.png`));
-    if (view.tag === "desktop") {
+    if (!touch) {
       await page.evaluate(AXE_SRC);
       const a11y = await page.evaluate(async () => {
         const r = await window.axe.run(document.querySelector("[role=dialog]"), { resultTypes: ["violations"], rules: { "color-contrast": { enabled: false } } });
@@ -810,7 +1044,7 @@ for (const view of [
     const hoursRow = hoursLabel.locator("xpath=ancestor::label[1]");
     const tip = hoursRow.locator("[data-help]").first();
     if (await tip.count()) {
-      if (view.tag === "mobile") await tip.tap().catch(() => {}); else await tip.hover().catch(() => {});
+      if (view.hasTouch) await tip.tap().catch(() => {}); else await tip.hover().catch(() => {});
       await page.waitForTimeout(300);
       note(await page.getByRole("tooltip").filter({ hasText: DICT["help.forms.reminderAfterHours"].slice(0, 25) }).first().isVisible().catch(() => false),
         `${view.tag}: „?“ до „${DICT["ui.reminderAfterHours"]}“ показва обяснението`);
@@ -833,10 +1067,12 @@ for (const view of [
   await page.evaluate(() => { try { localStorage.setItem("supreme-bot-cookie-consent", JSON.stringify({ version: 1, timestamp: new Date().toISOString(), essential: true, analytics: false, marketing: false })); } catch {} });
   await page.goto(`${base}/dashboard`, { waitUntil: "load" }).catch(() => {});
   await page.waitForTimeout(900);
-  if (view.tag === "mobile") { await page.click('button[aria-controls="dashboard-sidebar"]').catch(() => {}); await page.waitForTimeout(300); }
+  // Под lg (1024px) менюто е чекмедже — телефон и таблет в портрет (Layout.jsx, 16.12.2026).
+  const drawer = view.viewport.width < 1024;
+  if (drawer) { await page.click('button[aria-controls="dashboard-sidebar"]').catch(() => {}); await page.waitForTimeout(300); }
   // По концепцията (10.10.2026) профилът и езикът са в ГОРНАТА лента на
   // десктоп, а на телефон — в долния блок на чекмеджето. Мерим видимото копие.
-  const holder = view.tag === "mobile" ? "#dashboard-sidebar" : "#main-content > header";
+  const holder = drawer ? "#dashboard-sidebar" : "#main-content > header";
   const nameBox = await page.evaluate((sel) => {
     const root = document.querySelector(sel);
     const el = root && [...root.querySelectorAll("p, span")].find((x) => x.textContent.trim() === "stefan" && x.offsetParent !== null);
@@ -857,6 +1093,36 @@ for (const view of [
     }
     await page.keyboard.press("Escape");
   } else note(false, `${view.tag}: бутонът за език липсва (${holder})`);
+
+  // Под lg горната лента я няма — търсенето по страници е в чекмеджето (ревю на Кодаджията:
+  // на 768–1023px то беше изчезнало). Пише се началото на „Моите бекъпи“ от самото меню
+  // (езикът е какъвто е), Enter трябва да отвори страницата и да затвори чекмеджето.
+  if (drawer) {
+    const toggle = page.locator('button[aria-controls="dashboard-sidebar"]');
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") { await toggle.click().catch(() => {}); await page.waitForTimeout(300); }
+    const search = page.locator("#dashboard-sidebar input[role=combobox]");
+    const label = ((await page.locator('#dashboard-sidebar nav a[href="/dashboard/backups"]').first().textContent().catch(() => "")) || "").trim();
+    if (!(await search.count())) note(false, `${view.tag}: търсенето липсва в чекмеджето`);
+    else if (!label) note(false, `${view.tag}: „Моите бекъпи“ липсва в менюто — няма какво да се търси`);
+    else {
+      await search.fill(label.slice(0, 4));
+      await page.waitForTimeout(150);
+      const opt = await page.evaluate(() => {
+        const o = document.querySelector("#dashboard-sidebar [role=listbox] [role=option]");
+        if (!o) return null;
+        const r = o.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, onTop: !!hit && o.contains(hit) };
+      });
+      note(!!opt && opt.inside && opt.onTop, `${view.tag}: търсенето в чекмеджето показва резултат, видим и стигаем`);
+      await shot(page, join(SHOTS, `${view.tag}-drawer-search.png`));
+      await search.press("Enter");
+      await page.waitForTimeout(400);
+      const closed = (await toggle.getAttribute("aria-expanded")) === "false";
+      note(new URL(page.url()).pathname === "/dashboard/backups" && closed,
+        `${view.tag}: Enter в търсенето отваря страницата и затваря чекмеджето (${new URL(page.url()).pathname}, затворено: ${closed})`);
+    }
+  }
 
   if (consoleErrors.length) note(false, `${view.tag}: JS грешки: ${[...new Set(consoleErrors)].slice(0, 3).join(" · ")}`);
   await ctx.close();

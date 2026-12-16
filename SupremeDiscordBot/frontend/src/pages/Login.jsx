@@ -168,7 +168,8 @@ export default function Login() {
                 <span className="text-cs-cyan text-xl leading-none group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
               </summary>
               <div className="overflow-x-auto border-t border-cs-line">
-                <table className="cs-table w-full">
+                {/* Минимална ширина — на 320px клетките иначе се свиват по дума на ред. */}
+                <table className="cs-table w-full min-w-[36rem]">
                   <thead>
                     <tr>
                       <th>Capability</th>

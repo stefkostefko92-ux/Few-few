@@ -314,82 +314,90 @@ export default function FormsPage() {
             })}
           </div>
 
+          {/* Списък, не таблица с колони. До 3.15.0 заглавният ред и всеки ред бяха ОТДЕЛНИ
+              решетки (`minmax(0,1fr) 7rem auto`): колоната „auto“ с полетата за публикуване
+              взимаше цялата си широчина, името падаше до една дума на ред, а „Въпроси“ от
+              заглавието не стоеше над броя (собственикът, снимка от iPad 16.12.2026). Сега
+              горният ред носи името, типа, броя въпроси и иконите; публикуването е отделен ред
+              отдолу — колкото и да е тесен екранът, то не смачква името. */}
           <div className="cs-card !p-0 overflow-hidden">
-            <div className="hidden md:grid grid-cols-[minmax(0,1fr)_7rem_auto] gap-4 px-5 py-3 border-b border-cs-line text-xs font-semibold text-cs-dim">
-              <span>{t("common.name")}</span>
-              <span>{t("forms.questions")}</span>
-              <span className="text-right">{t("tickets.col.actions")}</span>
-            </div>
             <ul className="divide-y divide-cs-line/70">
               {forms.filter((f) => typeFilter === "all" || (typeFilter === "application") === !!f.isApplication).map((f) => (
-                <li key={f.id} className="px-5 py-4 hover:bg-cs-panel/30 transition-colors">
-                  <div className="grid md:grid-cols-[minmax(0,1fr)_7rem_auto] gap-x-4 gap-y-3 md:items-center">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className="cs-icon-tile !w-10 !h-10">
-                        <FileText className="w-5 h-5" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="!text-base !font-semibold text-cs-text">{f.name}</h3>
-                          <span className={f.isApplication ? "cs-badge-premium" : "cs-badge-muted"}>
-                            {f.isApplication ? t("forms.type.application") : t("forms.type.ticket")}
-                          </span>
-                        </div>
-                        {f.description && <p className="text-xs text-cs-muted mt-0.5">{f.description}</p>}
-                        {/* Въпросите — кратък преглед */}
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {f.questions.map((q, i) => (
-                            <span key={q.id} className="bg-cs-bg border border-cs-line text-cs-muted text-xs px-2 py-0.5 rounded-md">
-                              {i + 1}. {q.label.slice(0, 30)}{q.label.length > 30 ? "…" : ""}
-                              {Object.keys(q.branches || {}).length > 0 && (
-                                <GitBranch className="w-3 h-3 inline ml-1 text-cs-cyan" aria-hidden="true" />
-                              )}
+                <li key={f.id} data-form-row className="px-4 sm:px-5 py-4 hover:bg-cs-panel/30 transition-colors">
+                  <div className="flex items-start gap-3">
+                    {/* На тесен телефон иконата отстъпва мястото си на името и въпросите. */}
+                    <span className="cs-icon-tile !w-10 !h-10 flex-none !hidden sm:!flex">
+                      <FileText className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                            <h3 className="!text-base !font-semibold text-cs-text break-words min-w-0">{f.name}</h3>
+                            <span className={f.isApplication ? "cs-badge-premium" : "cs-badge-muted"}>
+                              {f.isApplication ? t("forms.type.application") : t("forms.type.ticket")}
                             </span>
-                          ))}
+                            <span className="text-xs text-cs-dim tabular-nums whitespace-nowrap">
+                              {t("forms.questions")}: <span className="text-cs-text">{f.questions.length}</span>
+                            </span>
+                          </div>
+                          {f.description && <p className="text-xs text-cs-muted mt-1 break-words">{f.description}</p>}
+                          {/* Въпросите — кратък преглед */}
+                          {f.questions.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {f.questions.map((q, i) => (
+                                <span key={q.id} className="bg-cs-bg border border-cs-line text-cs-muted text-xs px-2 py-0.5 rounded-md">
+                                  {i + 1}. {q.label.slice(0, 30)}{q.label.length > 30 ? "…" : ""}
+                                  {Object.keys(q.branches || {}).length > 0 && (
+                                    <GitBranch className="w-3 h-3 inline ml-1 text-cs-cyan" aria-hidden="true" />
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 flex-none">
+                          <button
+                            aria-label={t("forms.edit")}
+                            title={t("forms.edit")}
+                            className="rounded-md text-cs-muted hover:text-cs-cyan hover:bg-cs-panel transition-colors p-2"
+                            onClick={() => { setEditingId(f.id); setForm(formToState(f)); setEditing(true); }}
+                          >
+                            <Pencil className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            aria-label={t("forms.delete")}
+                            title={t("forms.delete")}
+                            className="rounded-md text-cs-muted hover:text-danger hover:bg-danger/10 transition-colors p-2"
+                            onClick={() => handleDelete(f)}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
-                    </div>
-                    <div className="text-sm text-cs-text tabular-nums">
-                      <span className="md:hidden text-cs-dim">{t("forms.questions")}: </span>{f.questions.length}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                      {/* Spawn input — постът отива в канала с това ID (като при панелите) */}
-                      <div className="flex-1 min-w-[11rem] sm:flex-none sm:w-44">
-                        <DiscordChannelSelect kind="text" ariaLabel={t("forms.spawnChannelAria")} value={spawnInputs[f.id] || ""}
-                          onChange={(v) => setSpawnInputs((s) => ({ ...s, [f.id]: v }))} />
+                      {/* Публикуване — постът отива в избрания канал (като при панелите) */}
+                      <div className="mt-3 pt-3 border-t border-cs-line/60 flex flex-wrap items-center gap-2">
+                        <div className="flex-1 min-w-[11rem] sm:flex-none sm:w-56">
+                          <DiscordChannelSelect kind="text" ariaLabel={t("forms.spawnChannelAria")} value={spawnInputs[f.id] || ""}
+                            onChange={(v) => setSpawnInputs((s) => ({ ...s, [f.id]: v }))} />
+                        </div>
+                        <input
+                          className="cs-input flex-1 min-w-[9rem] sm:flex-none sm:w-44"
+                          maxLength={80}
+                          aria-label={t("forms.spawn.buttonLabel")}
+                          placeholder={t("forms.spawn.buttonPlaceholder")}
+                          value={labelInputs[f.id] || ""}
+                          onChange={(e) => setLabelInputs((s) => ({ ...s, [f.id]: e.target.value }))}
+                        />
+                        <button
+                          className="cs-btn-primary cs-btn-sm flex items-center gap-1 disabled:opacity-40"
+                          disabled={!spawnInputs[f.id] || spawnMut.isPending}
+                          onClick={() => spawnMut.mutate({ formId: f.id, channelId: spawnInputs[f.id].trim(), buttonLabel: (labelInputs[f.id] || "").trim() })}
+                        >
+                          <Send className="w-3.5 h-3.5" aria-hidden="true" /> {t("common.postToChannel")}
+                        </button>
+                        <HelpTip k="help.forms.post" />
                       </div>
-                      <input
-                        className="cs-input flex-1 min-w-[9rem] sm:flex-none sm:w-36"
-                        maxLength={80}
-                        aria-label={t("forms.spawn.buttonLabel")}
-                        placeholder={t("forms.spawn.buttonPlaceholder")}
-                        value={labelInputs[f.id] || ""}
-                        onChange={(e) => setLabelInputs((s) => ({ ...s, [f.id]: e.target.value }))}
-                      />
-                      <button
-                        className="cs-btn-primary cs-btn-sm flex items-center gap-1 disabled:opacity-40"
-                        disabled={!spawnInputs[f.id] || spawnMut.isPending}
-                        onClick={() => spawnMut.mutate({ formId: f.id, channelId: spawnInputs[f.id].trim(), buttonLabel: (labelInputs[f.id] || "").trim() })}
-                      >
-                        <Send className="w-3.5 h-3.5" aria-hidden="true" /> {t("common.postToChannel")}
-                      </button>
-                      <HelpTip k="help.forms.post" />
-                      <button
-                        aria-label={t("forms.edit")}
-                        title={t("forms.edit")}
-                        className="rounded-md text-cs-muted hover:text-cs-cyan hover:bg-cs-panel transition-colors p-1.5"
-                        onClick={() => { setEditingId(f.id); setForm(formToState(f)); setEditing(true); }}
-                      >
-                        <Pencil className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        aria-label={t("forms.delete")}
-                        title={t("forms.delete")}
-                        className="rounded-md text-cs-muted hover:text-danger hover:bg-danger/10 transition-colors p-1.5 flex-shrink-0"
-                        onClick={() => handleDelete(f)}
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
                     </div>
                   </div>
                 </li>
@@ -561,7 +569,7 @@ export default function FormsPage() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-cs-text">{t("forms.questionsCount", { n: form.questions.length })}</h3>
-                  <button type="button" onClick={addQuestion} className="text-cs-cyan hover:text-cs-cyan text-sm transition-colors flex items-center gap-1">
+                  <button type="button" onClick={addQuestion} className="text-cs-cyan hover:text-cs-cyan text-sm transition-colors flex items-center gap-1 min-h-[24px]">
                     <Plus className="w-3 h-3" aria-hidden="true" /> {t("forms.addQuestion")}
                   </button>
                 </div>

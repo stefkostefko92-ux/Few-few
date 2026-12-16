@@ -84,7 +84,7 @@ export default function CommandsPage() {
       <div className="flex flex-wrap gap-2 mb-6">
         <button
           onClick={() => setActiveCategory(null)}
-          className={`cs-badge text-xs ${!activeCategory ? "bg-cs-cyan text-black" : "text-cs-muted hover:text-white"}`}
+          className={`cs-badge text-xs min-h-[24px] ${!activeCategory ? "bg-cs-cyan text-black" : "text-cs-muted hover:text-white"}`}
         >
           {t("tickets.tab.all")}
         </button>
@@ -93,7 +93,7 @@ export default function CommandsPage() {
             key={cat.key}
             onClick={() => setActiveCategory(cat.key === activeCategory ? null : cat.key)}
             aria-pressed={activeCategory === cat.key}
-            className={`cs-badge text-xs ${activeCategory === cat.key ? "bg-cs-cyan text-black" : "text-cs-muted hover:text-white"}`}
+            className={`cs-badge text-xs min-h-[24px] ${activeCategory === cat.key ? "bg-cs-cyan text-black" : "text-cs-muted hover:text-white"}`}
           >
             {cat.icon} {cat.category}
           </button>
