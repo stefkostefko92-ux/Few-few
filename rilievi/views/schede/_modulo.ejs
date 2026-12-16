@@ -55,7 +55,11 @@
            const prefill = field.prefill
              ? ' data-prefill="' + field.prefill + '"' + (collegati.scritti.has(name(field.key)) ? ' data-scritto' : '')
              : '';
-           const aria = errText ? ' aria-invalid="true" aria-describedby="' + errId + '"' : '';
+           // Текстът, отрязан до полето на модула (collegati.ts, `tagliatiDi`): бележка под полето; taglio.js я сменя на живо.
+           const tagliato = collegati.tagliati ? collegati.tagliati.get(name(field.key)) : undefined;
+           const taglioId = 'taglio-' + id;
+           const descritto = [errText ? errId : '', tagliato ? taglioId : ''].filter(Boolean).join(' ');
+           const aria = (errText ? ' aria-invalid="true"' : '') + (descritto ? ' aria-describedby="' + descritto + '"' : '');
            const auto = collegati.auto.has(name(field.key));
       %><% if (row.freccia && i === row.freccia) { %><span class="modulo__arrow" aria-hidden="true">→</span><% } %><% if (field.kind === 'check') { %><label class="tick tick--sm"><input type="checkbox" id="<%= id %>" name="<%= name(field.key) %>" value="si"<% if (value === 'si') { %> checked<% } %><% if (auto && value === 'si') { %> data-auto="si"<% } %><%- prefill %>><span class="tick__box" aria-hidden="true"></span><span><%= field.label %></span></label><% } else if (field.kind === 'radio') { %><fieldset class="modulo__radio" id="<%= id %>"<% if (errText) { %> aria-describedby="<%= errId %>"<% } %>>
         <legend class="<%= field.labelNascosta ? 'visually-hidden' : 'field__label' %>"><%= field.label %></legend>
@@ -70,7 +74,7 @@
           <% } %>
         </select>
         <% } else { %><input class="input" id="<%= id %>" name="<%= name(field.key) %>" type="text" maxlength="<%= field.maxLength %>" autocomplete="off" value="<%= text %>"<% if (auto) { %> data-auto="<%= text %>"<% } %><%- prefill %><%- aria %>>
-        <% } %><% if (errText) { %><p class="field__error" id="<%= errId %>"><%= errText %></p><% } %>
+        <% } %><% if (tagliato) { %><p class="field__hint field__hint--taglio" id="<%= taglioId %>" data-taglio="<%= name(field.key) %>"><%= t('ordini.taglio', { n: tagliato.max, testo: tagliato.testo }) %></p><% } %><% if (errText) { %><p class="field__error" id="<%= errId %>"><%= errText %></p><% } %>
       </div><% } %><% }) %>
     </div>
     <% }) %>
