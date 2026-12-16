@@ -13890,7 +13890,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 237
+        "lessons": 238
       },
       "evolution": [
         {
@@ -14252,9 +14252,20 @@
           "date": "2026-12-16",
           "event": "v23.4 — учене",
           "detail": "Научи: discord.js 14.28.1 Message.startThread работи само в GuildText и GuildAnnouncement (ина… (+4 още)"
+        },
+        {
+          "version": "23.5.0",
+          "date": "2026-12-16",
+          "event": "v23.5 — учене",
+          "detail": "Научи: discord.js 14.28.1 ThreadChannel.permissionsFor делегира към родителския канал, така че…"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „discord.js 14.28.1 ThreadChannel.permissionsFor делегира към родителския канал, така че…\""
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
