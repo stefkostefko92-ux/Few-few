@@ -49,7 +49,7 @@
           "auto-c-suite/legal.md — риск-първо + уговорка „не е правен съвет“",
           "sparq/compliance-orchestration.md — data-flow + DPIA артефакти, разделяне писач/одитор"
         ],
-        "lessons": 552
+        "lessons": 554
       },
       "evolution": [
         {
@@ -687,9 +687,20 @@
           "date": "2026-12-16",
           "event": "v50.5 — учене",
           "detail": "Научи: Когато „поискай друг документ“ връща статуса в началното състояние и пуска часовника на… (+1 още)"
+        },
+        {
+          "version": "50.7.0",
+          "date": "2026-12-16",
+          "event": "v50.7 — учене",
+          "detail": "Научи: Собствената informativa на Garante пази dati di navigazione до 7 дни със изключение „sa… (+1 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Собствената informativa на Garante пази dati di navigazione до 7 дни със изключение „sa…\" (+1 още)"
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
