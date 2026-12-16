@@ -47,7 +47,8 @@ docker exec supremebot_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 docker exec supremebot_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) AS paid_30 FROM \"servers\" WHERE \"isPremium\" = true AND \"archiveRetentionDays\" = 30;"'
 ```
 
-След деплоя `paid_30` трябва да е 0. На следващата сутрин (задачата тръгва в 03:30 UTC, по 200
+След деплоя `paid_30` трябва да е 0. От 3.17.0 срокът е избор на оператора и покупката не го пипа,
+затова по-късно платен сървър с 30 дни е избор, не бъг. На следващата сутрин (задачата тръгва в 03:30 UTC, по 200
 тикета на нощ) провери колко транскрипта остават за възстановяване:
 
 ```bash

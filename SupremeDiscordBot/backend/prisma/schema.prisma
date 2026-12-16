@@ -182,8 +182,11 @@ model Server {
   archiveChannelId          String?
   // Round-Robin ticket assignment (Premium)
   roundRobinEnabled         Boolean   @default(false)
-  roundRobinRoleId          String? // Discord role to cycle through
+  roundRobinRoleId          String? // v64: вече не се чете (expand/contract) — разпределя се по roundRobinStaffIds
   roundRobinIndex           Int       @default(0)
+  // v64 (3.17.0, Р5.1): изричен списък с хора от екипа за разпределяне по ред — само
+  // Discord ID-та, до 25, в реда на ротацията. Празен → никой не се назначава.
+  roundRobinStaffIds        String[]  @default([])
   // Archive retention (null = forever/Premium, 30 = Base default)
   archiveRetentionDays      Int?      @default(30)
   // Soft-delete marker when bot is kicked from Discord guild.
@@ -1181,7 +1184,7 @@ model HoneypotConfig {
   // час, човекът може да се върне) | "ban" | "timeout" (24 ч без писане)
   action           String    @default("softban")
   logChannelId     String?
-  dmUser           Boolean   @default(true)
+  dmUser           Boolean   @default(false)
   // Предупреждението в канала („не пиши тук“) — ботът го пази и обновява брояча.
   warningMessageId String?
   caughtCount      Int       @default(0)

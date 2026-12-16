@@ -159,6 +159,8 @@ export const spawnReactionRole = (serverId, id, channelId) =>
 export const getTickets = (serverId, params) => api.get(`/tickets/${serverId}`, { params }).then((r) => r.data);
 export const closeTicket = (serverId, ticketId, reason) =>
   api.post(`/tickets/${serverId}/${ticketId}/close`, { reason }).then((r) => r.data);
+// Р3.1 (3.17.0): операторът трие затворен тикет (съобщенията и транскрипта).
+export const deleteTicket = (serverId, ticketId) => api.delete(`/tickets/${serverId}/${ticketId}`).then((r) => r.data);
 export const claimTicket = (serverId, ticketId) =>
   api.post(`/tickets/${serverId}/${ticketId}/claim`).then((r) => r.data);
 export const replyToTicket = (serverId, ticketId, content) =>

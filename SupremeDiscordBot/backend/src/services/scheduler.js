@@ -9,7 +9,7 @@ import { runDunningJob } from "../jobs/dunning.js";
 import { prisma } from "../lib/prisma.js";
 import { pushPollUpdate } from "../lib/pollUpdate.js";
 import { announceGiveaway, retryUnannounced } from "../lib/announce.js";
-import { effectivePremiumWhere, effectiveFreeWhere, inExportWindow } from "../lib/premium.js";
+import { effectivePremiumWhere, effectiveFreeWhere } from "../lib/premium.js";
 import { drawWinners } from "../lib/giveawayDraw.js";
 import { firePollClosed, fireGiveawayEnded } from "../lib/webhookEvents.js";
 import { nextOccurrence } from "../lib/recurrence.js";
@@ -18,6 +18,7 @@ import { eachPage } from "../lib/paginate.js";
 import { listInactivityTargets, listSlaTargets } from "../lib/ticketSettings.js";
 import { runApplicationReminders } from "../lib/applicationReminders.js";
 import { restoreLostPremiumTranscripts } from "../lib/transcriptRestore.js";
+import { runArchiveCleanup } from "../lib/archiveCleanup.js";
 
 // ─── Обвивка на планираните задачи ───────────────────────────────────────────
 // node-cron НЕ чака предното изпълнение: три от задачите тук вървят всяка минута
@@ -115,58 +116,19 @@ function job(name, fn) {
 
 
 // ─── Job 1: Archive cleanup ───────────────────────────────────────────────────
-// Runs daily at 03:00 UTC.
-// Deletes archiveHtml from tickets older than the server's retention policy.
-// Premium servers: null retention = keep forever.
-// Base servers: 30-day default (archiveRetentionDays = 30).
+// Runs daily at 03:00 UTC. Срокът е изборът на оператора (`archiveRetentionDays`:
+// Free 7/14/30, платен и 90/180/365/безсрочно). След срока транскриптът става маркер,
+// а съобщенията и свободният текст се трият (3.17.0, Р3.5) — реализацията е в
+// lib/archiveCleanup.js, вкл. прозореца за експорт след края на платения период
+// (чл. 16(4) Дир. (ЕС) 2019/770; Правният Разбирач, одит 07.08.2026).
 
 cron.schedule("0 3 * * *", job("archive-cleanup", async () => {
   console.log("[Scheduler] Running archive cleanup...");
   try {
-    // Get all servers that have a defined retention period
-    const servers = await prisma.server.findMany({
-      where: { archiveRetentionDays: { not: null } },
-      // `paidAccessEndedAt` (v55) е котвата за абонати през Discord: без нея
-      // `inExportWindow` връща false и метлата минава преди 30-те дни за експорт.
-      select: { id: true, archiveRetentionDays: true, accessUntil: true, trialEndsAt: true, paidAccessEndedAt: true },
-    });
-
-    // Прозорецът за експорт е ПРЕДИ метлата.
-    //
-    // При загуба на достъп `syncServerPaidFlag` връща `archiveRetentionDays` на
-    // 30, а 30-те дни се броят от ЗАТВАРЯНЕТО на тикета — значи архив, затворен
-    // преди три месеца, изчезва до 24 часа след свалянето на плана. Клиентът
-    // има право да си вземе съдържанието при прекратяване (чл. 16(4) Дир. (ЕС)
-    // 2019/770), а `routes/export.js` вече му дава 30 дни след края на платения
-    // период. Ако метлата мине първа, това право е на хартия.
-    // (Правният Разбирач, одит 07.08.2026)
-    let cleaned = 0;
-    let deferred = 0;
-    for (const server of servers) {
-      if (inExportWindow(server)) { deferred += 1; continue; }
-      const cutoff = new Date(
-        Date.now() - server.archiveRetentionDays * 24 * 60 * 60 * 1000
-      );
-
-      const result = await prisma.ticket.updateMany({
-        where: {
-          serverId: server.id,
-          status: { in: ["CLOSED", "ARCHIVED"] },
-          closedAt: { lt: cutoff },
-          archiveHtml: { not: null },
-        },
-        data: { archiveHtml: null },
-      });
-      cleaned += result.count;
-    }
-
-    if (cleaned > 0) {
-      console.log(`[Scheduler] Archive cleanup: cleared HTML from ${cleaned} tickets`);
-    }
-    if (deferred > 0) {
-      console.log(`[Scheduler] Archive cleanup: ${deferred} сървъра пропуснати — още в прозореца за експорт`);
-    }
-    await jobHeartbeat("archive-cleanup", { cleaned, deferred });
+    const { cleaned, deferred, errors } = await runArchiveCleanup();
+    if (cleaned > 0) console.log(`[Scheduler] Archive cleanup: ${cleaned} тикета изчистени по срока`);
+    if (deferred > 0) console.log(`[Scheduler] Archive cleanup: ${deferred} сървъра пропуснати — още в прозореца за експорт`);
+    await jobHeartbeat("archive-cleanup", { cleaned, deferred, errors });
   } catch (err) {
     await jobFail("archive-cleanup", err);
   }
@@ -211,8 +173,9 @@ cron.schedule("0 4 * * 0", job("retention-weekly", async () => {
     // (null means "forever" which is a Premium perk)
     // „Ефективно free“ — agency-покрити/trial сървъри пазят unlimited retention.
     // updateMany не поддържа relation филтри → findMany + updateMany по id.
+    // 3.17.0 (Р3.3/Р3.4): и срок над 30 дни (90/180/365) е платен избор → 30.
     const downgraded = await prisma.server.findMany({
-      where: { ...effectiveFreeWhere(), archiveRetentionDays: null },
+      where: { AND: [effectiveFreeWhere(), { OR: [{ archiveRetentionDays: null }, { archiveRetentionDays: { gt: 30 } }] }] },
       select: { id: true },
       take: 1000,
     });

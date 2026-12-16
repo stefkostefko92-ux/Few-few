@@ -44,8 +44,8 @@ export const TICKET_TOOL_COMPARE = {
     ["Top single-server tier", "€9.99 / server / month (White-label)", "$12 / server / month (Pro)"],
     ["Ticket panels (free)", "1", "3"],
     ["Ticket panels (paid)", "Up to 50 (Premium)", "Unlimited (Community+)"],
-    ["Transcript retention (free)", "30 days", "30 days"],
-    ["Transcript retention (paid)", "Unlimited (Premium)", "12 months (Community) · unlimited (Pro)"],
+    ["Transcript retention (free)", "7, 14 or 30 days (you choose; 30 by default)", "30 days"],
+    ["Transcript retention (paid)", "Up to 365 days or no limit (Premium, you choose)", "12 months (Community) · unlimited (Pro)"],
     ["Standalone application forms", "Yes, all tiers — up to 50 forms / 50 questions on Premium, approve/deny workflow", "Ticket intake fields (dropdowns/priority) only — no separate application/approval module found"],
     ["Member verification", "Button or math captcha + account-age gate, all tiers", "Not listed as a feature on their site"],
     ["Giveaways", "Unlimited, all tiers (role-gated, scheduled end, re-roll)", "Not listed as a feature on their site"],
@@ -109,7 +109,7 @@ export const BEST_TICKET_BOT_GUIDE = {
     {
       title: "1. Transcripts that survive channel deletion",
       body: "A ticket bot that only stores the transcript inside the (deletable) Discord channel loses the record the moment someone deletes it. Check retention length and whether transcripts are stored server-side.",
-      supreme: "Supreme Bot generates a persistent HTML transcript on close, stored independently of the channel — 30-day retention on Free, unlimited on Premium.",
+      supreme: "Supreme Bot generates a persistent HTML transcript on close, stored independently of the channel — 7, 14 or 30 days on Free (you choose; 30 by default), up to 365 days or no limit on Premium (you choose).",
     },
     {
       title: "2. Standalone application forms, not just ticket fields",
