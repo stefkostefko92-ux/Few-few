@@ -227,12 +227,18 @@ export function historyEmbed(data, { currentId, lang, applicantId }) {
   const counts = data?.counts || {};
   const items = data?.items || [];
   const total = data?.total ?? items.length;
+  // 3.14.1: историята е само по формата → името ѝ веднъж в началото, не на всеки ред.
+  // Стар бекенд (смесени форми) → името остава на всеки ред.
+  const names = new Set(items.map((a) => a.formName || "—"));
+  const oneForm = items.length > 0 && names.size === 1 ? String([...names][0]).slice(0, 80) : null;
   const head = [
     applicantId ? `<@${applicantId}>` : null,
+    oneForm ? `**${oneForm}**` : null,
     t("app.history.summary", lang, { total, approved: counts.APPROVED || 0, denied: counts.DENIED || 0, pending: counts.PENDING || 0 }),
   ].filter(Boolean).join("\n");
   const lines = items.map((a) => {
-    let line = `${STATUS_EMOJI[a.status] || "•"} **${String(a.formName || "—").slice(0, 80)}** — ${ts(a.createdAt)}`;
+    const what = oneForm ? "" : `**${String(a.formName || "—").slice(0, 80)}** — `;
+    let line = `${STATUS_EMOJI[a.status] || "•"} ${what}${ts(a.createdAt)}`;
     if (a.reviewerId) line += ` · <@${a.reviewerId}>`;
     if (a.id === currentId) line += ` · **${t("app.history.thisOne", lang)}**`;
     if (a.reviewNote) line += `\n> ${String(a.reviewNote).replace(/\s+/g, " ").slice(0, 120)}`;

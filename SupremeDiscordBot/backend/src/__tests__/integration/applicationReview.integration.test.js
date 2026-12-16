@@ -1,6 +1,6 @@
 // backend/src/__tests__/integration/applicationReview.integration.test.js
 // Съобщението за преглед като в Appy + напомняне за нерешени кандидатури — жив Postgres
-// (docs/APPLICATION_REVIEW_SPEC.md, А7–А10). Собственикът: „we should have the possibility to tag a
+// (docs/APPLICATION_REVIEW_SPEC.md, А7–А10; 3.14.1 — историята само по формата). Собственикът: „we should have the possibility to tag a
 // certain role if a decision hasn't been taken in a certain time, so no application gets forgotten“.
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import express from "express";
@@ -165,12 +165,14 @@ describe("А9/А10 — напомнянето тагва ролите, дока�
   });
 });
 
-describe("А7 — историята на човека, само в този сървър", () => {
-  it("връща неговите кандидатури (най-новата първа), брои по статус; без чужд сървър и чужд човек", async () => {
+describe("А7 — историята на човека, само в тази форма и в този сървър (3.14.1)", () => {
+  it("връща неговите кандидатури в СЪЩАТА форма (най-новата първа), брои по статус; без друга форма, чужд сървър и чужд човек", async () => {
+    // Собственикът (16.12.2026): „Да остане причината задължителна и да показва само в текущата форма.“
     const f = await mkForm(SID);
     const f2 = await mkForm(SID, { name: "Staff" });
     const old = await mkApp(f, { status: "DENIED", reviewerId: "999999999999999910", reviewNote: "Не сега", createdAt: new Date(Date.now() - 72 * HOUR) });
-    await mkApp(f2, { status: "APPROVED", createdAt: new Date(Date.now() - 48 * HOUR) });
+    const otherForm = await mkApp(f2, { status: "APPROVED", createdAt: new Date(Date.now() - 48 * HOUR) });
+    await mkApp(f, { status: "APPROVED", createdAt: new Date(Date.now() - 24 * HOUR) });
     const cur = await mkApp(f, { createdAt: new Date() });
     await mkApp(f, { userId: OTHER_USER });
     const foreign = await mkForm(OTHER);
@@ -180,8 +182,18 @@ describe("А7 — историята на човека, само в този с�
     expect(r.body.total).toBe(3);
     expect(r.body.counts).toEqual({ PENDING: 1, APPROVED: 1, DENIED: 1 });
     expect(r.body.items.map((i) => i.id)[0]).toBe(cur.id);
-    expect(r.body.items.map((i) => i.formName)).toEqual(["Whitelist", "Staff", "Whitelist"]);
+    expect(r.body.items.map((i) => i.id)).not.toContain(otherForm.id);
+    expect(r.body.items.map((i) => i.formName)).toEqual(["Whitelist", "Whitelist", "Whitelist"]);
     expect(r.body.items.at(-1)).toMatchObject({ id: old.id, status: "DENIED", reviewerId: "999999999999999910", reviewNote: "Не сега" });
+  });
+  it("кандидатура в другата форма вижда само своята форма", async () => {
+    const f = await mkForm(SID);
+    const f2 = await mkForm(SID, { name: "Staff" });
+    await mkApp(f, { status: "DENIED", createdAt: new Date(Date.now() - 72 * HOUR) });
+    const staff = await mkApp(f2, { createdAt: new Date() });
+    const r = await request(app()).get(`/api/bot/application/${staff.id}/history`).query({ serverId: SID });
+    expect(r.body.total).toBe(1);
+    expect(r.body.items.map((i) => i.id)).toEqual([staff.id]);
   });
   it("кандидатура от друг сървър → 404; лош serverId → 400", async () => {
     const foreign = await mkForm(OTHER);

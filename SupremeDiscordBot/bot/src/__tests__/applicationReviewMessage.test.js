@@ -428,6 +428,22 @@ describe("А6 — „History“", () => {
     expect(text).toContain("Не сега");
     expect(text).toContain(t("app.history.thisOne", "en"));
   });
+  it("3.14.1: една форма → името ѝ веднъж в началото, не на всеки ред (ревю на Кодаджията)", () => {
+    const same = { total: 3, counts: { PENDING: 1, APPROVED: 1, DENIED: 1 }, items: history.items.map((i) => ({ ...i, formName: "Whitelist" })) };
+    const e = historyEmbed(same, { currentId: "app1", lang: "en", applicantId: USER });
+    expect(e.description.split("Whitelist").length - 1).toBe(1);
+    expect(e.description.indexOf("Whitelist")).toBeLessThan(e.description.indexOf("⏳"));
+  });
+  it("полски: обобщението не ползва „podań“ (грешно за 1 и 2–4)", () => {
+    for (const total of [1, 2, 5]) expect(t("app.history.summary", "pl", { total, approved: 0, denied: 0, pending: total })).not.toMatch(/podań/);
+  });
+  it("3.14.1: обобщението казва „в тази форма“, не „в този сървър“ (историята е само по формата)", () => {
+    expect(t("app.history.summary", "en", { total: 2, approved: 1, denied: 0, pending: 1 })).toMatch(/this form/);
+    expect(t("app.history.summary", "bg", { total: 2, approved: 1, denied: 0, pending: 1 })).toMatch(/тази форма/);
+    for (const l of ["bg", "de", "en", "es", "fr", "it", "nl", "pl"]) {
+      expect(t("app.history.summary", l, { total: 1, approved: 0, denied: 0, pending: 1 }), l).not.toMatch(/server|сървър|serveur|servidor|serwer/i);
+    }
+  });
   it("преводите съществуват на 8-те езика", () => {
     for (const lang of ["bg", "en", "de", "es", "fr", "it", "nl", "pl"]) {
       for (const k of ["app.history.title", "app.history.summary", "app.history.thisOne", "app.history.more", "app.reminder.text"]) {
