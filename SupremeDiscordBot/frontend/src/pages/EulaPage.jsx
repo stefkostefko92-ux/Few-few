@@ -13,7 +13,7 @@ export default function EulaPage() {
   const COUNTRY = import.meta.env.VITE_COMPANY_COUNTRY || "Bulgaria";
 
   return (
-    <LegalPage title="End User License Agreement (EULA)" updated="13 September 2026">
+    <LegalPage title="End User License Agreement (EULA)" updated="16 December 2026">
       <Seo
         title="End User License Agreement — Supreme Bot"
         description="End User License Agreement for Supreme Bot: SaaS access, bot deployment, premium features, white-label terms, and API usage."
@@ -187,7 +187,6 @@ export default function EulaPage() {
               <Tr><Td>Questions per form</Td><Td>Up to 5 questions</Td></Tr>
               <Tr><Td>Verification panels</Td><Td>1 panel</Td></Tr>
               <Tr><Td>Ticket transcript retention</Td><Td>30 days after ticket closure (then automatically deleted)</Td></Tr>
-              <Tr><Td>AI auto-replies</Td><Td>Not available</Td></Tr>
               <Tr><Td>Round-Robin assignment</Td><Td>Not available</Td></Tr>
               <Tr><Td>White-label bot</Td><Td>Not available</Td></Tr>
               <Tr><Td>CSV / PDF export</Td><Td>Not available</Td></Tr>
@@ -214,7 +213,7 @@ export default function EulaPage() {
             in addition to all Free Tier features with the applicable limits removed: up to 50
             panels, forms, and questions per form; HTML ticket transcripts retained indefinitely
             (no 30-day deletion); PDF export of individual ticket transcripts; CSV export of all
-            tickets and applications; AI auto-replies on new tickets; Round-Robin automatic
+            tickets and applications; Round-Robin automatic
             ticket assignment; webhook integrations and the public REST API.
           </li>
           <li>
@@ -323,58 +322,23 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="9. AI Auto-Reply Feature — Special Terms">
+      <S title="9. Data, Privacy, and Security">
         <p>
-          <strong className="text-cs-text">9.1 AI Provider Processing.</strong>{" "}
-          When the AI auto-reply feature is enabled, newly submitted ticket messages are sent to
-          Google LLC ("Google", Gemini API) for processing via their API. By enabling this feature, you
-          acknowledge and consent to this data transfer. Google processes data subject to their
-          API Data Usage Policies and a Standard Contractual Clause arrangement.{" "}
-          <strong className="text-cs-text">
-            On the free Gemini API tier, Google may use submitted content to improve its own
-            services, including human review.
-          </strong>{" "}
-          Do not enable this feature for tickets that may carry sensitive information, and inform
-          your members before enabling it. See also Section 11.
-        </p>
-        <p>
-          <strong className="text-cs-text">9.2 Operator Responsibility.</strong>{" "}
-          If you enable AI auto-replies, you must inform your Discord Server members that their
-          initial ticket messages may be processed by an AI service. You are responsible for
-          compliance with any applicable consumer protection, data protection, or AI transparency
-          laws in your jurisdiction.
-        </p>
-        <p>
-          <strong className="text-cs-text">9.3 No Guarantee of Accuracy.</strong>{" "}
-          AI-generated responses are produced by a language model and may be inaccurate, incomplete,
-          or inappropriate. The Licensor provides no warranty regarding the accuracy, quality, or
-          suitability of AI-generated content. You should configure the feature with an appropriate
-          system prompt and monitor outputs.
-        </p>
-        <p>
-          <strong className="text-cs-text">9.4 Disable at Any Time.</strong>{" "}
-          You may disable AI auto-replies at any time from the Settings page. Disabling the feature
-          immediately prevents future ticket messages from being sent to Google.
-        </p>
-      </S>
-
-      <S title="10. Data, Privacy, and Security">
-        <p>
-          <strong className="text-cs-text">10.1 Controller/Processor Relationship.</strong>{" "}
+          <strong className="text-cs-text">9.1 Controller/Processor Relationship.</strong>{" "}
           In respect of data submitted by your End Users (ticket messages, application form answers,
           Discord user IDs), you act as the data controller and the Licensor acts as data processor.
           The Licensor will process such data only on your behalf and in accordance with a Data
           Processing Agreement (DPA) available upon request.
         </p>
         <p>
-          <strong className="text-cs-text">10.2 Your Obligations as Controller.</strong>{" "}
+          <strong className="text-cs-text">9.2 Your Obligations as Controller.</strong>{" "}
           You are responsible for: (a) establishing and communicating a lawful basis for processing
           End User data under GDPR Article 6; (b) providing End Users with appropriate privacy
           notices; (c) handling data subject requests from End Users; and (d) ensuring you have
           authority to deploy the bot and collect the data it processes.
         </p>
         <p>
-          <strong className="text-cs-text">10.3 Security Measures.</strong>{" "}
+          <strong className="text-cs-text">9.3 Security Measures.</strong>{" "}
           The Licensor implements the following technical and organisational security measures:
         </p>
         <ul>
@@ -388,13 +352,13 @@ export default function EulaPage() {
           <li>Optional error monitoring via Sentry with configurable data scrubbing.</li>
         </ul>
         <p>
-          <strong className="text-cs-text">10.4 Breach Notification.</strong>{" "}
+          <strong className="text-cs-text">9.4 Breach Notification.</strong>{" "}
           In the event of a personal data breach affecting End User data for which you are the
           controller, the Licensor will notify you within 48 hours of becoming aware, as required
           by GDPR Article 33.
         </p>
         <p>
-          <strong className="text-cs-text">10.5 Data Retention and Deletion.</strong>{" "}
+          <strong className="text-cs-text">9.5 Data Retention and Deletion.</strong>{" "}
           Retention periods are described in the Privacy Policy. You may request deletion of
           your account and associated User Content by contacting{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
@@ -402,7 +366,7 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="11. Third-Party Services and Integrations">
+      <S title="10. Third-Party Services and Integrations">
         <p>
           The Service integrates with the following third-party services. Your use of the Service
           constitutes acknowledgement that these third parties process data in connection with the
@@ -426,10 +390,6 @@ export default function EulaPage() {
             is PCI DSS Level 1 certified.
           </li>
           <li>
-            <strong className="text-cs-text">Google LLC</strong> — AI auto-reply generation
-            (Premium, opt-in only). Subject to Google's Gemini API Additional Terms; on the free API tier Google may use submitted content to improve its services.
-          </li>
-          <li>
             <strong className="text-cs-text">Sentry (Functional Software, Inc.)</strong> — Error
             monitoring (optional, requires SENTRY_DSN configuration). Subject to Sentry's Privacy Policy.
           </li>
@@ -440,20 +400,20 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="12. Service Availability and Support">
+      <S title="11. Service Availability and Support">
         <p>
-          <strong className="text-cs-text">12.1 Uptime.</strong>{" "}
+          <strong className="text-cs-text">11.1 Uptime.</strong>{" "}
           The Licensor will use commercially reasonable efforts to maintain the Service's availability.
           No specific uptime guarantee (SLA) is offered under the Free Tier. Premium subscribers
           may negotiate an SLA by contacting support.
         </p>
         <p>
-          <strong className="text-cs-text">12.2 Maintenance.</strong>{" "}
+          <strong className="text-cs-text">11.2 Maintenance.</strong>{" "}
           The Licensor may take the Service offline for scheduled maintenance. Where possible,
           maintenance windows will be announced via the Support Server in advance.
         </p>
         <p>
-          <strong className="text-cs-text">12.3 Support.</strong>{" "}
+          <strong className="text-cs-text">11.3 Support.</strong>{" "}
           Community support is available via the{" "}
           <a href={SUPPORT} target="_blank" rel="noopener noreferrer"
             className="text-cs-cyan hover:underline">Support Server</a>.
@@ -462,14 +422,14 @@ export default function EulaPage() {
           Response times are provided on a best-effort basis and are not guaranteed.
         </p>
         <p>
-          <strong className="text-cs-text">12.4 Updates.</strong>{" "}
+          <strong className="text-cs-text">11.4 Updates.</strong>{" "}
           The Licensor may update, modify, or add to the Service at any time. Updates may include
           changes to features, APIs, or infrastructure. The Licensor will provide reasonable notice
           of material changes that adversely affect existing functionality.
         </p>
       </S>
 
-      <S title="13. Disclaimer of Warranties">
+      <S title="12. Disclaimer of Warranties">
         <p>
           TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, THE SERVICE IS PROVIDED "AS IS"
           AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
@@ -479,7 +439,7 @@ export default function EulaPage() {
           <li>WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT;</li>
           <li>ANY WARRANTY THAT THE SERVICE WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE;</li>
           <li>ANY WARRANTY THAT DEFECTS WILL BE CORRECTED;</li>
-          <li>ANY WARRANTY REGARDING THE ACCURACY OR RELIABILITY OF ANY CONTENT, INCLUDING AI-GENERATED CONTENT;</li>
+          <li>ANY WARRANTY REGARDING THE ACCURACY OR RELIABILITY OF ANY CONTENT;</li>
           <li>ANY WARRANTY REGARDING THIRD-PARTY SERVICES INTEGRATED WITH THE SERVICE.</li>
         </ul>
         <p>
@@ -488,23 +448,23 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="14. Limitation of Liability">
+      <S title="13. Limitation of Liability">
         <p>
-          <strong className="text-cs-text">14.1 Exclusion of Indirect Damages.</strong>{" "}
+          <strong className="text-cs-text">13.1 Exclusion of Indirect Damages.</strong>{" "}
           TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE LIABLE FOR
           ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY LOSS
           OF PROFITS, REVENUE, DATA, GOODWILL, BUSINESS OPPORTUNITIES, OR ANTICIPATED SAVINGS,
           EVEN IF THE LICENSOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
         </p>
         <p>
-          <strong className="text-cs-text">14.2 Cap on Liability.</strong>{" "}
+          <strong className="text-cs-text">13.2 Cap on Liability.</strong>{" "}
           THE LICENSOR'S TOTAL CUMULATIVE LIABILITY TO YOU FOR ALL CLAIMS ARISING OUT OF OR
           RELATING TO THIS AGREEMENT SHALL NOT EXCEED THE GREATER OF: (a) THE TOTAL FEES YOU
           PAID TO THE LICENSOR IN THE 12 MONTHS IMMEDIATELY PRECEDING THE EVENT GIVING RISE TO
           THE CLAIM, OR (b) EUR 50.
         </p>
         <p>
-          <strong className="text-cs-text">14.3 Exceptions.</strong>{" "}
+          <strong className="text-cs-text">13.3 Exceptions.</strong>{" "}
           Nothing in this EULA excludes or limits the Licensor's liability for:
         </p>
         <ul>
@@ -513,14 +473,14 @@ export default function EulaPage() {
           <li>Any liability that cannot be excluded under applicable law.</li>
         </ul>
         <p>
-          <strong className="text-cs-text">14.4 Essential Basis.</strong>{" "}
-          You acknowledge that the limitations in this Section 14 reflect a reasonable allocation
+          <strong className="text-cs-text">13.4 Essential Basis.</strong>{" "}
+          You acknowledge that the limitations in this Section 13 reflect a reasonable allocation
           of risk and form an essential basis of the bargain between you and the Licensor. Without
           these limitations, the Licensor would not be able to offer the Service at the current price.
         </p>
       </S>
 
-      <S title="15. Indemnification">
+      <S title="14. Indemnification">
         <p>
           You agree to indemnify, defend, and hold harmless the Licensor and its officers,
           directors, employees, contractors, and agents from and against any and all claims,
@@ -534,7 +494,7 @@ export default function EulaPage() {
           <li>Your violation of any third party's rights, including Discord's Terms of Service;</li>
           <li>Any User Content submitted through your account;</li>
           <li>Any claim by an End User arising from your operation of the Service within your Discord Server;</li>
-          <li>Your operation of the White-label Bot or AI auto-reply features.</li>
+          <li>Your operation of the White-label Bot.</li>
         </ul>
         <p>
           The Licensor reserves the right to assume exclusive control of the defence of any matter
@@ -543,14 +503,14 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="16. Term and Termination">
+      <S title="15. Term and Termination">
         <p>
-          <strong className="text-cs-text">16.1 Term.</strong>{" "}
+          <strong className="text-cs-text">15.1 Term.</strong>{" "}
           This Agreement is effective from the Effective Date and continues until terminated in
           accordance with this Section.
         </p>
         <p>
-          <strong className="text-cs-text">16.2 Termination by You.</strong>{" "}
+          <strong className="text-cs-text">15.2 Termination by You.</strong>{" "}
           You may terminate this Agreement at any time by ceasing to use the Service. To request
           deletion of your account and associated data, contact{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
@@ -558,7 +518,7 @@ export default function EulaPage() {
           current billing period.
         </p>
         <p>
-          <strong className="text-cs-text">16.3 Termination by Licensor.</strong>{" "}
+          <strong className="text-cs-text">15.3 Termination by Licensor.</strong>{" "}
           The Licensor may suspend or terminate your access to the Service immediately and without
           prior notice if:
         </p>
@@ -570,7 +530,7 @@ export default function EulaPage() {
           <li>The Licensor discontinues the Service.</li>
         </ul>
         <p>
-          <strong className="text-cs-text">16.4 Effects of Termination.</strong>{" "}
+          <strong className="text-cs-text">15.4 Effects of Termination.</strong>{" "}
           Upon termination: (a) all licences granted hereunder cease immediately; (b) you must
           cease all use of the Service; (c) any outstanding payment obligations remain due;
           (d) User Content will be retained for 30 days following termination then deleted,
@@ -578,13 +538,13 @@ export default function EulaPage() {
           for 7 years.
         </p>
         <p>
-          <strong className="text-cs-text">16.5 Survival.</strong>{" "}
-          Sections 3, 4, 5, 9.3, 10, 13, 14, 15, 16.4, 17, 18, and 19 survive termination
+          <strong className="text-cs-text">15.5 Survival.</strong>{" "}
+          Sections 3, 4, 5, 9, 12, 13, 14, 15.4, 16, 17, and 18 survive termination
           of this Agreement.
         </p>
       </S>
 
-      <S title="17. Export Controls">
+      <S title="16. Export Controls">
         <p>
           The Software may be subject to export control laws and regulations. You agree to
           comply with all applicable export and re-export control laws and regulations, including
@@ -594,21 +554,21 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="18. Governing Law and Dispute Resolution">
+      <S title="17. Governing Law and Dispute Resolution">
         <p>
-          <strong className="text-cs-text">18.1 Governing Law.</strong>{" "}
+          <strong className="text-cs-text">17.1 Governing Law.</strong>{" "}
           This Agreement is governed by and construed in accordance with the laws of {COUNTRY},
           without regard to its conflict-of-laws provisions. The UN Convention on Contracts for
           the International Sale of Goods does not apply.
         </p>
         <p>
-          <strong className="text-cs-text">18.2 Informal Resolution.</strong>{" "}
+          <strong className="text-cs-text">17.2 Informal Resolution.</strong>{" "}
           Before initiating formal legal proceedings, you agree to contact the Licensor at{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>{" "}
           and attempt to resolve any dispute informally for at least 30 days.
         </p>
         <p>
-          <strong className="text-cs-text">18.3 Jurisdiction.</strong>{" "}
+          <strong className="text-cs-text">17.3 Jurisdiction.</strong>{" "}
           If informal resolution fails — and subject, for EU/EEA consumers, to your right to
           sue and be sued in the courts of your country of habitual residence (Regulation (EU)
           1215/2012) and to the mandatory consumer protections of that country — disputes shall
@@ -617,7 +577,7 @@ export default function EulaPage() {
           emergency injunctive relief from any competent court.
         </p>
         <p>
-          <strong className="text-cs-text">18.4 EU Consumer Rights.</strong>{" "}
+          <strong className="text-cs-text">17.4 EU Consumer Rights.</strong>{" "}
           If you are a consumer in the EU, you may refer disputes to an alternative dispute
           resolution (ADR) body. The European Commission's Online Dispute Resolution platform
           was discontinued on 20 July 2025, so it is no longer available. Consumers in Bulgaria
@@ -630,51 +590,51 @@ export default function EulaPage() {
         </p>
       </S>
 
-      <S title="19. General Provisions">
+      <S title="18. General Provisions">
         <p>
-          <strong className="text-cs-text">19.1 Entire Agreement.</strong>{" "}
+          <strong className="text-cs-text">18.1 Entire Agreement.</strong>{" "}
           This EULA, together with the Terms of Service, Privacy Policy, and Cookie Policy,
           constitutes the entire agreement between you and the Licensor regarding the Service
           and supersedes all prior and contemporaneous agreements, representations, and
           understandings.
         </p>
         <p>
-          <strong className="text-cs-text">19.2 Amendments.</strong>{" "}
+          <strong className="text-cs-text">18.2 Amendments.</strong>{" "}
           The Licensor may amend this EULA at any time. Material changes will be notified
           via the dashboard or Support Server at least 14 days before taking effect. Continued
           use of the Service after the effective date constitutes acceptance.
         </p>
         <p>
-          <strong className="text-cs-text">19.3 Severability.</strong>{" "}
+          <strong className="text-cs-text">18.3 Severability.</strong>{" "}
           If any provision of this Agreement is found invalid, illegal, or unenforceable,
           the remaining provisions shall continue in full force and effect. The invalid provision
           shall be replaced with a valid provision that most closely achieves the original intent.
         </p>
         <p>
-          <strong className="text-cs-text">19.4 Waiver.</strong>{" "}
+          <strong className="text-cs-text">18.4 Waiver.</strong>{" "}
           No waiver by the Licensor of any breach of this Agreement shall be deemed a waiver
           of any subsequent breach. Failure to enforce any right under this Agreement does not
           constitute a waiver of that right.
         </p>
         <p>
-          <strong className="text-cs-text">19.5 Assignment.</strong>{" "}
+          <strong className="text-cs-text">18.5 Assignment.</strong>{" "}
           You may not assign, transfer, or sublicense your rights under this Agreement without
           the Licensor's prior written consent. The Licensor may assign this Agreement in
           connection with a merger, acquisition, or sale of all or substantially all of its assets.
         </p>
         <p>
-          <strong className="text-cs-text">19.6 Force Majeure.</strong>{" "}
+          <strong className="text-cs-text">18.6 Force Majeure.</strong>{" "}
           The Licensor shall not be liable for any delay or failure to perform resulting from causes
           beyond its reasonable control, including acts of God, war, terrorism, labour disputes,
           government actions, Discord platform outages, or internet infrastructure failures.
         </p>
         <p>
-          <strong className="text-cs-text">19.7 No Agency.</strong>{" "}
+          <strong className="text-cs-text">18.7 No Agency.</strong>{" "}
           Nothing in this Agreement creates a partnership, joint venture, agency, franchise, or
           employment relationship between you and the Licensor.
         </p>
         <p>
-          <strong className="text-cs-text">19.8 Notices.</strong>{" "}
+          <strong className="text-cs-text">18.8 Notices.</strong>{" "}
           All notices under this Agreement shall be in writing. Notices to the Licensor shall be
           sent to{" "}
           <a href={`mailto:${EMAIL}`} className="text-cs-cyan hover:underline">{EMAIL}</a>.
@@ -682,13 +642,13 @@ export default function EulaPage() {
           registered with the Licensor, or the Support Server.
         </p>
         <p>
-          <strong className="text-cs-text">19.9 Language.</strong>{" "}
+          <strong className="text-cs-text">18.9 Language.</strong>{" "}
           This Agreement is drafted in English. In the event of any conflict between the English
           version and any translated version, the English version shall prevail.
         </p>
       </S>
 
-      <S title="20. Contact">
+      <S title="19. Contact">
         <p>
           For any questions about this EULA, or to report a violation, contact the Licensor:
         </p>
@@ -699,7 +659,7 @@ export default function EulaPage() {
         <p className="mt-4 text-xs text-cs-muted">
           This EULA was last reviewed by the Licensor's legal team on 27 June 2026.
           It covers the {COMPANY} platform as deployed with Node.js, React, Discord.js v14,
-          PostgreSQL, Redis, Discord Premium Apps, Stripe (legacy) and Google Gemini integrations.
+          PostgreSQL, Redis, Discord Premium Apps and Stripe (legacy) integrations.
         </p>
       </S>
     </LegalPage>

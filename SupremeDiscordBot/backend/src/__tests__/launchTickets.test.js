@@ -37,7 +37,6 @@ vi.mock("../middleware/auth.js", () => ({
 }));
 vi.mock("../lib/crypto.js", () => ({ decrypt: vi.fn() }));
 vi.mock("../services/roundRobin.js", () => ({ pickNextAssignee: vi.fn(async () => null) }));
-vi.mock("../services/aiReply.js", () => ({ generateAutoReply: vi.fn(), aiRateLimitOk: vi.fn(), AI_MODEL_NAME: "m" }));
 vi.mock("../utils/archive.js", () => ({ generateHtmlTranscript: () => "<html></html>" }));
 vi.mock("../lib/transcriptAtRest.js", () => ({ sealTranscript: (x) => x, openTranscript: (x) => x }));
 vi.mock("../lib/archiveToken.js", () => ({
@@ -286,12 +285,31 @@ describe("А2 — webhook събития от бот пътя", () => {
     prismaMock.ticket.count.mockResolvedValue(0);
     prismaMock.ticket.create.mockResolvedValue({ id: "t9", number: 3 });
     prismaMock.panel.update.mockResolvedValue({ ticketCounter: 3, counterPadding: 4 });
-    prismaMock.server.findUnique.mockResolvedValue({ aiRepliesEnabled: false });
+    prismaMock.server.findUnique.mockResolvedValue({ id: GUILD });
 
     const res = await bot.post("/ticket/create", { serverId: GUILD, panelId: "p1", creatorId: USER, channelId: "333333333333333333" });
 
     expect(res.status).toBe(200);
     expect(fireWebhooks).toHaveBeenCalledWith(GUILD, "TICKET_OPEN", expect.objectContaining({ ticketId: "t9", creatorId: USER }));
+  });
+
+  // 3.16.0 — AI е махнат (docs/AI_REMOVAL_SPEC.md, критерий 2): стар бот, който още праща
+  // причината от /new, не задейства нищо към доставчик и не получава AI_REPLY обратно.
+  it("създаване с причина (стар бот) не праща нищо към бота освен обичайното, нито AI_REPLY", async () => {
+    prismaMock.panel.findFirst.mockResolvedValue({ id: "p1", name: "S", maxOpenPerUser: 5, supportRoleIds: [], defaultPriority: "NORMAL" });
+    prismaMock.ticket.count.mockResolvedValue(0);
+    prismaMock.ticket.create.mockResolvedValue({ id: "t10", number: 4 });
+    prismaMock.panel.update.mockResolvedValue({ ticketCounter: 4, counterPadding: 4 });
+    prismaMock.server.findUnique.mockResolvedValue({ id: GUILD });
+    PLAN = "premium";
+
+    const res = await bot.post("/ticket/create", { serverId: GUILD, panelId: "p1", creatorId: USER, channelId: "333333333333333333", firstMessage: "please help" });
+    await new Promise((r) => setTimeout(r, 20)); // асинхронните задачи след отговора
+
+    expect(res.status).toBe(200);
+    const events = [...notifyBot.mock.calls, ...notifyBotVerbose.mock.calls].map((c) => c[0]);
+    expect(events).not.toContain("AI_REPLY");
+    expect(JSON.stringify(prismaMock.ticket.create.mock.calls)).not.toContain("please help");
   });
 
   it("reopen е условен (CLOSED → OPEN) и праща TICKET_REOPEN; второ → 409", async () => {

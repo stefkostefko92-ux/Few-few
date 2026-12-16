@@ -121,13 +121,6 @@ export default {
 
   "cooldown.newTicket": "⏳ Bitte warte {{seconds}}s, bevor du auf diesem Weg ein weiteres Ticket öffnest.",
 
-  // KI-Hinweis (EU-KI-Verordnung, Art. 50 — Interaktion mit KI-generierten Inhalten)
-  "ai.disclosure.author": "🤖 KI-generierte Antwort",
-  "ai.disclosure.title": "Automatische KI-Antwort",
-  "ai.disclosure.fieldName": "⚠️ KI-Hinweis",
-  "ai.disclosure.body": "Diese Antwort wurde von einem KI-Sprachmodell ({{model}}) generiert. Sie kann Fehler oder Ungenauigkeiten enthalten. Ein menschliches Team-Mitglied meldet sich in Kürze zur Bestätigung.",
-  "ai.disclosure.footer": "Supreme Bot · Automatische KI-Antwort · Powered by Google Gemini",
-
   // Wissensdatenbank (v32) — automatisch vorgeschlagener Artikel bei neuen Tickets
   "kb.suggest.title": "💡 Das könnte helfen: {{title}}",
   "kb.suggest.footer": "Vorschlag aus der Wissensdatenbank",

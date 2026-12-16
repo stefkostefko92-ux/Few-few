@@ -156,8 +156,6 @@ export function SystemTab() {
         <Tile label="Migration" value={d.migration?.latest ? d.migration.latest.replace(/^\d+_/, "") : "?"} ok={d.migration?.pending === 0} sub={d.migration?.pending ? `${d.migration.pending} pending!` : `applied ${fmt(d.migration?.finishedAt)}`} />
         <Tile label="Billing" value={d.billing?.provider} ok={d.billing?.discordConfigured} sub={d.billing?.discordConfigured ? "Discord store configured" : "SKU / client id missing"} />
         <Tile label="MFA enforced" value={d.config?.mfaEnforced ? "yes" : "NO"} ok={!!d.config?.mfaEnforced} sub="staff must enroll + verify" />
-        <Tile label="AI replies" value={d.config?.gemini ? (d.config.aiTrainingAttested ? "on" : "BLOCKED") : "off"} ok={d.config?.gemini ? d.config.aiTrainingAttested : undefined}
-              sub={d.config?.gemini && !d.config.aiTrainingAttested ? "Developer Policy §21: attest paid tier (AI_REPLY_TRAINING_ATTESTED)" : "Discord content never trains models"} />
       </div>
       <SupportInviteCard />
       <Section title="Scheduled jobs — last heartbeat" icon={Activity}
@@ -185,7 +183,6 @@ export function SystemTab() {
           <div>Transcripts encrypted at rest: <Bool v={d.config?.transcriptEncryption} /></div>
           <div>Sentry: <Bool v={d.config?.sentry} /></div>
           <div>Redis URL: <Bool v={d.config?.redisUrl} /></div>
-          <div>Gemini key: <Bool v={d.config?.gemini} /></div>
           <div>Stripe legacy: <Bool v={d.billing?.stripeLegacy} /></div>
           <div className="col-span-2 md:col-span-3 font-mono text-xs text-cs-dim">FRONTEND_URL {d.config?.frontendUrl || "—"} · trust proxy {JSON.stringify(d.config?.trustProxy)}</div>
         </div>

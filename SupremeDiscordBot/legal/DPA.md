@@ -1,5 +1,6 @@
 # Data Processing Agreement (DPA) — Supreme Bot
 
+**Version:** 1.4 (2026-12-16 — sub-processor removed: the language-model provider (USA) used for automated first replies. That feature was withdrawn from the service in version 3.16.0 and its stored settings were deleted. No new sub-processor was added.)  
 **Version:** 1.3 (2026-11-25 — infrastructure hosting sub-processor: netcup GmbH replaces Hetzner Online GmbH.)  
 **Version:** 1.2 (2026-10-09 — game data categories: companion stats and battles between members. No new sub-processor was added.)  
 **Version:** 1.1 (2026-09-13 — sub-processor table: Discord Inc. also acts as seller of record for subscriptions purchased in its Premium Apps store; Stripe limited to legacy subscriptions. No new sub-processor was added.)  
@@ -17,7 +18,7 @@
 
 ## 2. Nature and Purpose of Processing
 
-2.1 **Purpose:** Supreme Bot processes personal data solely to provide the contracted service (Discord server management, ticket systems, application forms, AI auto-replies, white-label bot functionality, and — where the Customer enables it — the optional in-server "Server Season" game: activity-based levels, sparks, companions, server quests, counting and trivia).
+2.1 **Purpose:** Supreme Bot processes personal data solely to provide the contracted service (Discord server management, ticket systems, application forms, white-label bot functionality, and — where the Customer enables it — the optional in-server "Server Season" game: activity-based levels, sparks, companions, server quests, counting and trivia).
 
 2.2 **Nature:** Collection, storage, organization, retrieval, consultation, disclosure to Customer's authorized staff, erasure.
 
@@ -61,7 +62,6 @@
 |---|---|---|---|
 | netcup GmbH | Infrastructure hosting | Germany (EU) | Within EEA |
 | Stripe Payments Europe Ltd | Payment processing for legacy subscriptions only (no new purchases) | Ireland (EU) | Within EEA |
-| Google LLC (Gemini API) | AI inference (optional, Premium feature) | USA | Standard Contractual Clauses |
 | Discord Inc. | Authentication + bot delivery; seller of record for subscriptions purchased in Discord's Premium Apps store (entitlement/subscription identifiers) | USA | Standard Contractual Clauses |
 | Functional Software, Inc. (Sentry) | Error monitoring and performance tracing | USA / EU region | Standard Contractual Clauses |
 
@@ -110,7 +110,7 @@
 
 8.1 Personal data is primarily stored and processed in the EU (Bulgaria, Germany).
 
-8.2 Where transfers to sub-processors outside the EEA are necessary (Google, Discord — both US), Supreme Bot relies on:
+8.2 Where transfers to sub-processors outside the EEA are necessary (Discord, Sentry — both US), Supreme Bot relies on:
 - EU Standard Contractual Clauses (Commission Implementing Decision (EU) 2021/914)
 - Supplementary technical measures (encryption in transit)
 

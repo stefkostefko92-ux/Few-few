@@ -67,7 +67,7 @@ export const PREMIUM_FEATURES = {
   // да са налични БЕЗ допълнително заплащане. Възрастта на акаунта е основната
   // защита срещу еднократни акаунти — точно тя не бива да е зад каса.
   //
-  // Приходите остават в удобството и мащаба: бранд бот, AI, публично API,
+  // Приходите остават в удобството и мащаба: бранд бот, публично API,
   // агенция, аналитика, задържане. Ако някога това се преобърне, връщането е
   // един ред — но решението трябва да е съзнателно, не по инерция.
 
@@ -80,7 +80,6 @@ export const PREMIUM_FEATURES = {
   "integrations.webhooks":     { label: "Webhook Integrations",        category: "Integrations" },
   "integrations.restApi":      { label: "Public REST API",             category: "Integrations" },
   "integrations.roundRobin":   { label: "Round-Robin Assignment",      category: "Integrations" },
-  "integrations.aiReplies":    { label: "AI Auto-Replies",             category: "Integrations" },
   // White-label lives one tier above the rest.
   "integrations.whiteLabel":   { label: "White-Label Bot",             category: "Integrations", minPlan: "whitelabel" },
 

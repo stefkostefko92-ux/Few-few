@@ -34,11 +34,11 @@ export async function registerServer(guild) {
   return data;
 }
 
-export async function createTicket(serverId, panelId, creatorId, channelId, firstMessage, formId = null) {
+// 3.16.0: причината от /new вече не се праща — беше нужна само за AI отговора (махнат).
+export async function createTicket(serverId, panelId, creatorId, channelId, formId = null) {
   try {
     const { data } = await api.post("/bot/ticket/create", {
       serverId, panelId, creatorId, channelId,
-      firstMessage: firstMessage || null,
       // v60: формата, от която е тикетът (настройките и лимитите са нейни).
       ...(formId && { formId }),
     });

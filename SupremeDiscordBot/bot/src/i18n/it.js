@@ -119,13 +119,6 @@ export default {
 
   "cooldown.newTicket": "⏳ Attendi {{seconds}}s prima di aprire un altro ticket in questo modo.",
 
-  // Informativa AI (Regolamento UE sull'IA, art. 50 — interazione con contenuti generati dall'IA)
-  "ai.disclosure.author": "🤖 Risposta generata dall'IA",
-  "ai.disclosure.title": "Risposta automatica dell'IA",
-  "ai.disclosure.fieldName": "⚠️ Informativa IA",
-  "ai.disclosure.body": "Questa risposta è stata generata da un modello linguistico IA ({{model}}). Potrebbe contenere errori o imprecisioni. Un membro dello staff ti contatterà a breve per conferma.",
-  "ai.disclosure.footer": "Supreme Bot · Risposta automatica IA · Powered by Google Gemini",
-
   // Base di conoscenza (v32) — articolo suggerito automaticamente sui nuovi ticket
   "kb.suggest.title": "💡 Questo potrebbe aiutare: {{title}}",
   "kb.suggest.footer": "Suggerimento dalla Base di conoscenza",

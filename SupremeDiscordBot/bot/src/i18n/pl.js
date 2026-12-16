@@ -121,13 +121,6 @@ export default {
 
   "cooldown.newTicket": "⏳ Odczekaj {{seconds}}s, zanim otworzysz w ten sposób kolejny ticket.",
 
-  // Informacja o AI (unijny akt o sztucznej inteligencji, art. 50 — interakcja z treścią wygenerowaną przez AI)
-  "ai.disclosure.author": "🤖 Odpowiedź wygenerowana przez AI",
-  "ai.disclosure.title": "Automatyczna odpowiedź AI",
-  "ai.disclosure.fieldName": "⚠️ Informacja o AI",
-  "ai.disclosure.body": "Ta odpowiedź została wygenerowana przez model językowy AI ({{model}}). Może zawierać błędy lub nieścisłości. Członek zespołu wkrótce skontaktuje się z Tobą w celu potwierdzenia.",
-  "ai.disclosure.footer": "Supreme Bot · Automatyczna odpowiedź AI · Powered by Google Gemini",
-
   // Baza wiedzy (v32) — automatycznie sugerowany artykuł przy nowych ticketach
   "kb.suggest.title": "💡 To może pomóc: {{title}}",
   "kb.suggest.footer": "Sugestia z Bazy wiedzy",

@@ -119,13 +119,6 @@ export default {
 
   "cooldown.newTicket": "⏳ Изчакай {{seconds}}с преди да отвориш нов билет по този начин.",
 
-  // AI разкритие (EU AI Act, чл. 50 — взаимодействие със съдържание, генерирано от AI)
-  "ai.disclosure.author": "🤖 Отговор, генериран от AI",
-  "ai.disclosure.title": "Автоматичен AI отговор",
-  "ai.disclosure.fieldName": "⚠️ AI разкритие",
-  "ai.disclosure.body": "Този отговор е генериран от AI езиков модел ({{model}}). Възможно е да съдържа грешки или неточности. Член на екипа ще се свърже с теб скоро за потвърждение.",
-  "ai.disclosure.footer": "Supreme Bot · Автоматичен AI отговор · Powered by Google Gemini",
-
   // База знания (v32) — автоматично предложена статия при нов билет
   "kb.suggest.title": "💡 Това може да помогне: {{title}}",
   "kb.suggest.footer": "Предложение от Базата знания",

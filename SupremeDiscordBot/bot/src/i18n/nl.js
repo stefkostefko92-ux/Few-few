@@ -121,13 +121,6 @@ export default {
 
   "cooldown.newTicket": "⏳ Wacht {{seconds}}s voordat je op deze manier nog een ticket opent.",
 
-  // AI-vermelding (EU AI Act, art. 50 — interactie met door AI gegenereerde inhoud)
-  "ai.disclosure.author": "🤖 Door AI gegenereerd antwoord",
-  "ai.disclosure.title": "Automatisch AI-antwoord",
-  "ai.disclosure.fieldName": "⚠️ AI-vermelding",
-  "ai.disclosure.body": "Dit antwoord is gegenereerd door een AI-taalmodel ({{model}}). Het kan fouten of onnauwkeurigheden bevatten. Een teamlid neemt binnenkort contact op ter bevestiging.",
-  "ai.disclosure.footer": "Supreme Bot · Automatisch AI-antwoord · Powered by Google Gemini",
-
   // Kennisbank (v32) — automatisch voorgesteld artikel bij nieuwe tickets
   "kb.suggest.title": "💡 Dit kan helpen: {{title}}",
   "kb.suggest.footer": "Suggestie uit de Kennisbank",

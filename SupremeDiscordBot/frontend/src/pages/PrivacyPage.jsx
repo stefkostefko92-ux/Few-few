@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       <div className="bg-cs-cyan/10 border border-cs-cyan/20 rounded-lg p-4 mb-8 text-sm text-cs-text">
         <strong className="text-cs-text">Summary:</strong> We collect only the data necessary to run the
         Service. We do not sell your data. We do not serve ads. We use Discord (including Discord's store for
-        subscriptions), Stripe for legacy subscriptions, and optionally Google to provide our features. You can request deletion of your data at any time.
+        subscriptions) and Stripe for legacy subscriptions to provide our features. We do not use artificial intelligence and do not send your content to any model provider. You can request deletion of your data at any time.
       </div>
 
       <S title="1. Data Controller">
@@ -229,13 +229,6 @@ export default function PrivacyPage() {
                 <Td>Within EEA; PCI DSS Level 1</Td>
               </Tr>
               <Tr>
-                <Td>Google LLC (Gemini API)</Td>
-                <Td>AI auto-reply (Premium, optional)</Td>
-                <Td>Ticket message content (first message only, on opt-in)</Td>
-                <Td>USA</Td>
-                <Td>SCC; Google API Terms. Note: on the free Gemini API tier Google may use submitted content to improve its services — do not include sensitive data in tickets where AI replies are enabled</Td>
-              </Tr>
-              <Tr>
                 <Td>Sentry (Functional Software, Inc.)</Td>
                 <Td>Error monitoring (optional)</Td>
                 <Td>Anonymised stack traces, request metadata</Td>
@@ -246,18 +239,17 @@ export default function PrivacyPage() {
           </table>
         </div>
         <p className="mt-3">
-          <strong>AI Auto-Reply notice.</strong> When the AI auto-reply feature is enabled by a
-          Premium server administrator, the reason a member types when opening a ticket with the
-          <code>/new</code> command is sent to Google's Gemini API. Other messages in the ticket are
-          not sent. This feature is <em>disabled by default</em> and must be
-          explicitly enabled by the server administrator. Server members are informed via
-          a prominent disclosure in every AI-generated message per EU AI Act Article 50.
+          <strong>No artificial intelligence.</strong> The Service does not use artificial
+          intelligence or machine-learning models and does not send ticket content, messages or any
+          other data to a model provider. The optional automatic first reply written by a language
+          model, offered before version 3.16.0 (December 2026), has been removed together with the
+          settings it stored.
         </p>
       </S>
 
       <S title="6. International Transfers">
         <p>
-          Some of our sub-processors (Discord, Google, Sentry) are located in the
+          Some of our sub-processors (Discord, Sentry) are located in the
           United States. Transfers of personal data to these processors are governed by Standard
           Contractual Clauses (SCCs) approved by the European Commission under Article 46(2)(c)
           GDPR, supplemented by technical and organisational measures assessed in our Transfer
@@ -395,9 +387,8 @@ export default function PrivacyPage() {
           not engage in profiling for advertising or marketing purposes.
         </p>
         <p>
-          The AI auto-reply feature uses Google's Gemini models to generate suggested responses to
-          tickets. These suggestions are informational only and are not used to make automated
-          decisions about individuals.
+          Applications and tickets are always decided by people (server staff). The Service does
+          not use artificial intelligence to assess members or their messages.
         </p>
       </S>
 

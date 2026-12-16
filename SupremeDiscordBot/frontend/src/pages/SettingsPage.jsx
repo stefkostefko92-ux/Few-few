@@ -2,7 +2,7 @@
 // Настройки на сървъра — само това, което е за целия сървър: каналите за
 // тикетите, езикът на бота, разпределянето на тикети и собственият бот.
 // До 12.11.2026 тук живееха седем несвързани карти в една дълга форма;
-// посрещането, ролите, дневникът и AI отговорите вече са при функцията си.
+// посрещането, ролите и дневникът вече са при функцията си.
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "../components/icons";
 import PageHeader from "../components/PageHeader";
@@ -46,7 +46,6 @@ function MovedSettings() {
   const links = [
     { to: `${base}/welcome`, label: t("nav.welcomeRoles"), hint: t("settings.elsewhere.welcome") },
     { to: `${base}/activity-log`, label: t("nav.activityLog"), hint: t("settings.elsewhere.log") },
-    { to: `${base}/kb?tab=ai`, label: t("settings.ai.title"), hint: t("settings.elsewhere.ai") },
     { to: `${base}/bait`, label: t("nav.bait"), hint: t("settings.elsewhere.bait") },
   ];
   return (

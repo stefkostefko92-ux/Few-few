@@ -6,6 +6,7 @@
 **Address:** ul. Samuil 3, Bobov Dol, Kyustendil Province, Bulgaria  
 **Contact:** info@carbonstealth.eu  
 **Last updated:** 2026-12-16  
+**Version:** 1.9 — Activity 5 (AI auto-replies) discontinued: the feature was withdrawn in version 3.16.0, its stored settings were deleted (database migration v62) and the language-model provider (USA) is no longer a recipient; Activity 2 no longer lists a third-country transfer. Activity numbers are kept so that references to Activities 6–18 stay valid  
 **Version:** 1.8 — Sentry (error monitoring) retention set to 30 days, matching the Privacy Policy (the two texts said 90 and 30); Activity 5 states the actual AI input (the `/new` reason, not ticket messages)  
 **Version:** 1.7 — Activity 18 extended: companion stats and battles between members (battle records with both Discord IDs, the sparks reward and the sparks lost by the loser, 30-day retention), a per-member battle opt-out, and members' Discord display names shown live (not stored) on the operator's Game page  
 **Version:** 1.6 — Activity 18 (Server Season game: activity-based progress, sparks, companions, server quests, counting, trivia — off by default, enabled per server by the operator) added  
@@ -56,7 +57,7 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Data categories** | Ticket content (messages), Discord IDs of participants, attachments URLs, timestamps |
 | **Data subjects** | Discord community members who open tickets |
 | **Recipients** | Customer's authorized staff only; Supreme Bot internal staff for technical support (rare) |
-| **3rd country transfers** | Google (USA) if AI auto-reply enabled — SCC safeguards |
+| **3rd country transfers** | None by Supreme Bot — ticket records are stored in the EU (netcup, Germany) |
 | **Retention period** | Free tier: 30 days after close; Premium: indefinite (Customer-controlled); Anonymized on account deletion |
 | **Security measures** | Database-level encryption, TLS, channel-level Discord permissions |
 
@@ -86,18 +87,18 @@ Target: handled promptly, ≤72 h. Staff accounts and accounts with active paid 
 | **Retention period** | 7 years (Bulgarian tax law retention requirement) |
 | **Security measures** | No payment instrument data reaches Supreme Bot systems (Discord and Stripe hold it); entitlement events accepted only from the bot (shared secret); Stripe webhooks signature-verified |
 
-## Processing Activity 5 — AI Auto-Replies (Premium, opt-in)
+## Processing Activity 5 — Discontinued (2026-12-16)
 
 | Field | Value |
 |---|---|
-| **Purpose** | Generate automated first-response messages to tickets using AI |
-| **Legal basis** | Article 6(1)(b) — Contract performance (opt-in Premium feature) |
-| **Data categories** | The optional reason the member types in the `/new` command (max 500 characters), server name, custom system prompt. No other ticket messages are sent |
-| **Data subjects** | Ticket creators (indirectly — the reason they typed in `/new` is sent for AI processing) |
-| **Recipients** | Google LLC (USA) — AI inference provider (Gemini API) |
-| **3rd country transfers** | USA — SCC safeguards. ВНИМАНИЕ: безплатният Gemini API tier позволява на Google да използва подадено съдържание за подобряване на услугите (възможно и човешки преглед) — отразено в Privacy §5; при преминаване на платен tier обнови реда |
-| **Retention period** | Not retained by Supreme Bot beyond normal ticket message retention; Google retains for 30 days per their policy |
-| **Special measures** | EU AI Act Article 50 disclosure: AI origin clearly shown in Discord embed; Opt-in only |
+| **Status** | Discontinued. This number was used for automated first replies to tickets, written by a language model. The feature was withdrawn in version 3.16.0 on the owner's decision; the stored settings were deleted by database migration v62 |
+| **Purpose** | None — no processing takes place |
+| **Legal basis** | Not applicable — no processing |
+| **Data categories** | None |
+| **Data subjects** | None |
+| **Recipients** | None. No data is sent to any model provider |
+| **Retention period** | Not applicable — the per-server settings (on/off flag and custom instructions) were deleted by migration v62 |
+| **Note** | The number is kept so that references to Activities 6–18 in other documents stay valid |
 
 ## Processing Activity 6 — Audit Logs
 
@@ -260,7 +261,7 @@ Per Article 35, DPIA is required for high-risk processing. Current assessment:
 
 - **Large-scale processing:** Not yet reached threshold (<10,000 subjects)
 - **Special category data:** Not intentionally processed
-- **Automated decision-making with legal effect:** Not implemented (AI auto-replies are advisory, not decisions)
+- **Automated decision-making with legal effect:** Not implemented (tickets and applications are decided by people; the service uses no artificial intelligence)
 - **Systematic monitoring of public areas:** No
 
 **Conclusion:** DPIA not currently mandatory. Will be conducted if platform reaches 10,000+ subjects or introduces high-risk features.

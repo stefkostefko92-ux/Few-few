@@ -10,7 +10,6 @@ import { generateHtmlTranscript } from "../utils/archive.js";
 import { ensureArchiveToken, tokenizedArchiveUrl } from "../lib/archiveToken.js";
 import { decrypt } from "../lib/crypto.js";
 import { pickNextAssignee } from "../services/roundRobin.js";
-import { generateAutoReply, aiRateLimitOk, AI_MODEL_NAME } from "../services/aiReply.js";
 import { getServerTier, planHasFeature, sanitizePanelForTier, sanitizeFormForTier } from "../lib/premium.js";
 import { buildTranscript } from "../lib/appTranscript.js";
 import { submitApplication } from "../services/applicationSubmit.js";
@@ -428,10 +427,10 @@ async function ticketOpenConfig(serverId, panelId, formId) {
 
 // ─── POST /api/bot/ticket/create ─────────────────────────────────────────────
 // Bot creates a ticket record after creating the Discord channel.
-// Handles: maxOpenPerUser enforcement, round-robin assignment, AI auto-reply trigger.
+// Handles: maxOpenPerUser enforcement and round-robin assignment.
 
 router.post("/ticket/create", async (req, res, next) => {
-  const { serverId, panelId, creatorId, channelId, firstMessage, formId } = req.body;
+  const { serverId, panelId, creatorId, channelId, formId } = req.body;
 
   if (typeof serverId !== "string" || typeof creatorId !== "string" || !serverId || !creatorId) {
     return res.status(400).json({ error: "serverId and creatorId are required" });
@@ -518,31 +517,6 @@ router.post("/ticket/create", async (req, res, next) => {
         });
       }
       throw e;
-    }
-
-    // ── 4. AI auto-reply (Premium, async — don't block the response) ───────
-    if (channelId) {
-      const server = await prisma.server.findUnique({
-        where: { id: serverId },
-        select: { aiRepliesEnabled: true, aiRepliesPrompt: true, name: true },
-    });
-      // getServerTier покрива собствен план + trial + agency seat — суровият
-      // isPremium изпускаше agency-покрити сървъри (платена функция не работи).
-      const { isPremium: isEffectivePremium } = await getServerTier(serverId);
-      if (isEffectivePremium && server?.aiRepliesEnabled && aiRateLimitOk(serverId)) {
-        generateAutoReply({
-          userMessage: firstMessage || "",
-          serverName: server.name,
-          customPrompt: server.aiRepliesPrompt,
-          customApiKey: null,
-        }).then((reply) => {
-          if (reply) {
-            import("../services/botNotifier.js").then(({ notifyBot }) => {
-              notifyBot("AI_REPLY", { serverId, channelId, content: reply, ticketId: ticket.id, model: AI_MODEL_NAME });
-            });
-          }
-        }).catch(() => {});
-      }
     }
 
     const serverTicketCount = await prisma.ticket.count({ where: { serverId } });

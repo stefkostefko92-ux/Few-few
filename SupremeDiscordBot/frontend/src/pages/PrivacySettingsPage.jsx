@@ -116,10 +116,6 @@ export default function PrivacySettingsPage() {
                 <span><strong className="text-cs-text">Stripe Payments Europe Ltd</strong> — {t("privacy.sub.stripe")}</span>
                 <a href="https://stripe.com/privacy" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>
               </li>
-              <li className="flex justify-between border-b border-cs-border pb-2">
-                <span><strong className="text-cs-text">Google LLC (Gemini API)</strong> — {t("privacy.sub.google")}</span>
-                <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>
-              </li>
               <li className="flex justify-between">
                 <span><strong className="text-cs-text">Discord Inc.</strong> — {t("privacy.sub.discord")}</span>
                 <a href="https://discord.com/privacy" target="_blank" rel="noopener" className="text-cs-cyan">{t("privacy.policy")}</a>

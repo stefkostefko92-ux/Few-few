@@ -91,10 +91,15 @@ describe("код и конфигурация — нула AI", () => {
 
   it("преводите (бот, табло, сайт) нямат AI на нито един от 8-те езика", () => {
     const dirs = ["bot/src/i18n", "frontend/src/i18n"];
-    const re = /\bAI\b|\bKI\b|\bIA\b|ИИ|изкуствен интелект|künstliche intelligenz|inteligencia artificial|intelligence artificielle|intelligenza artificiale|sztuczn\w* inteligencj|kunstmatige intelligentie/i;
+    // Съкращенията — с точен регистър и Unicode граници: италианското „ai“ (предлог) и
+    // полското „Buźki“ не са AI. Пълните наименования — без значение на регистъра.
+    const abbr = /(?<![\p{L}\p{N}_])(AI|KI|IA|ИИ)(?![\p{L}\p{N}_])/u;
+    const full = /изкуствен интелект|künstliche intelligenz|inteligencia artificial|intelligence artificielle|intelligenza artificiale|sztuczn\p{L}* inteligencj|kunstmatige intelligentie/iu;
     const hits = [];
     for (const d of dirs) for (const abs of walk(join(ROOT, d))) {
-      readFileSync(abs, "utf-8").split("\n").forEach((line, i) => { if (re.test(line)) hits.push(`${rel(abs)}:${i + 1}`); });
+      readFileSync(abs, "utf-8").split("\n").forEach((line, i) => {
+        if (abbr.test(line) || full.test(line)) hits.push(`${rel(abs)}:${i + 1}`);
+      });
     }
     expect(hits).toEqual([]);
   });

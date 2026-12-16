@@ -40,7 +40,6 @@ const PREMIUM_FEATURE_KEYS = [
   "premium.feat.prem3",
   "premium.feat.prem4",
   "premium.feat.prem5",
-  "premium.feat.prem6",
   "premium.feat.prem7",
   "premium.feat.prem8",
 ];

@@ -98,8 +98,8 @@ const FORBIDDEN = [
     /dane\s+pozostają\s+dostępne/i,
   ]},
 
-  // ── Обещан приоритет/SLA, който EULA §12.3 отрича ────────────────────────
-  { claim: "приоритетна поддръжка / гарантиран SLA", contradicts: "EULA §12.3 („best-effort, not guaranteed“)", patterns: [
+  // ── Обещан приоритет/SLA, който EULA §11.3 отрича ────────────────────────
+  { claim: "приоритетна поддръжка / гарантиран SLA", contradicts: "EULA §11.3 („best-effort, not guaranteed“)", patterns: [
     /priority\s+(?:responses?|support)/i,
     /guaranteed\s+response/i,
     /приоритетн[а-я]*\s+поддръжка/i,
@@ -136,11 +136,11 @@ const FORBIDDEN = [
     /€\s?5\s*[–-]\s*20/, /5\s*[–-]\s*20\s*€/, /5\s*à\s*20\s*€/, /Webhook\.io/, /Stickyboard/,
   ]},
 
-  // ── AI „с човек в процеса“, а ботът публикува сам (25.09.2026) ────────────
-  // backend/src/routes/bot.js праща AI_REPLY → ботът публикува отговора
-  // автоматично (с етикет по AI Act чл. 50). Решение на собственика: текстът
-  // казва истината навсякъде, вместо да обещава преглед от човек.
-  { claim: "AI отговорите минават през преглед от човек", contradicts: "backend/src/routes/bot.js (AI_REPLY → автоматично публикуване)", alsoDashboard: true, patterns: [
+  // ── AI „с човек в процеса“ (25.09.2026) ─────────────────────────────────
+  // Тогава ботът публикуваше AI отговора автоматично, а текстът обещаваше преглед
+  // от човек. От 3.16.0 AI го няма изобщо (aiRemoved.test.js в бекенда пази
+  // кода и текстовете); тези шаблони остават, за да не се върне обещанието.
+  { claim: "AI отговорите минават през преглед от човек", contradicts: "3.16.0: продуктът няма AI (backend/src/__tests__/aiRemoved.test.js)", alsoDashboard: true, patterns: [
     /human[- ]in[- ]the[- ]loop/i,
     /staff (?:member )?reviews?,? (?:edits )?(?:and )?sends?/i,
     /AI never replies on its own/i,

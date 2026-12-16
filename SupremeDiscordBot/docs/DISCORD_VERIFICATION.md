@@ -60,9 +60,9 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 > Supreme Bot is a server management app for Discord communities: a ticket system
 > (private support channels or threads with an HTML transcript for the server
 > owner), application forms, member verification (captcha / account-age gate),
-> reaction roles, autoroles and welcome messages, scheduled messages, an optional
-> server activity log, and an optional automatic AI first reply (labelled as AI)
-> for support tickets. Server administrators configure everything from a web dashboard
+> reaction roles, autoroles and welcome messages, scheduled messages and an optional
+> server activity log. The app does not use artificial intelligence and sends no
+> message content to any model provider. Server administrators configure everything from a web dashboard
 > (Discord OAuth2 login). Premium features are sold only through Discord Premium
 > Apps (monthly guild subscriptions). Operated by Carbon Stealth VCC (Bulgaria, EU);
 > data is hosted in the EU. Privacy Policy: https://supremebot.carbonstealth.eu/privacy —
@@ -75,7 +75,7 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 цитатите (`>`); редовете „Код:“ под тях са за нас — ревюерът няма достъп до репото.
 Пресверено ред по ред на 16.12.2026 (3.15.2) от двама агенти (Кодаджията — кода,
 Дискорджията — твърденията срещу кода и docs.discord.com). Предишният текст твърдеше
-неверни неща: че AI отговорът чете съобщения, че списъкът с членове никога не се тегли
+неверни неща: че AI отговорът чете съобщения (функцията е махната изцяло в 3.16.0), че списъкът с членове никога не се тегли
 (тегли се на две места — `bot/src/utils/memberCacheWarm.js` и
 `backend/src/services/roundRobin.js`), и пропускаше, че редакциите от всеки канал стигаха
 до бекенда. Поправено е (кодът или текстът); гейтът `discordCompliance.test.js` го пази.
@@ -109,13 +109,10 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 >    the last member who counted. Levels and XP count message events with a
 >    cooldown and never read text.
 >
-> **Not a use of this intent:** the optional automatic AI first reply in a new
-> ticket does not use Message Content. Its only input is the optional reason a
-> member types into the `/new` slash command; no message received through the
-> gateway is ever sent to the AI provider. Form answers collected in DMs, the
-> "open ticket from this message" context-menu command and the bot's own messages
-> fall under Discord's exceptions for DMs, message context-menu commands and
-> messages the app sends.
+> **Not a use of this intent:** form answers collected in DMs, the "open ticket
+> from this message" context-menu command and the bot's own messages fall under
+> Discord's exceptions for DMs, message context-menu commands and messages the app
+> sends. No message content is sent to a model provider or used to train models.
 
 Код: 1 — `bot/src/utils/ticketChannel.js`, `bot/src/events/messageCreate.js`,
 `bot/src/events/messageUpdate.js`, `backend/src/routes/bot.js` (`/ticket-message/:id`: оригиналът
@@ -123,9 +120,8 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 `messageDelete.js`, `messageDeleteBulk.js` (само броят), `bot/src/utils/serverEventLog.js`
 (каналът е от същия guild, нищо в базата); по подразбиране — `backend/prisma/schema.prisma`
 (`eventLogEnabled false`, категории `voice/members/moderation`). 3 — `bot/src/utils/minigames.js`,
-`backend/src/lib/game/counting.js`, `bot/src/utils/game.js`. AI — `bot/src/commands/new.js` →
-`interactionCreate.js` (`openReason`) → `backend/src/routes/bot.js` (`firstMessage`) →
-`backend/src/services/aiReply.js`. Изключения — `bot/src/utils/formSession.js` (ЛС),
+`backend/src/lib/game/counting.js`, `bot/src/utils/game.js`. Автоматичният първи отговор е махнат в 3.16.0 (гейт
+`backend/src/__tests__/aiRemoved.test.js`); причината от `/new` вече не стига до бекенда. Изключения — `bot/src/utils/formSession.js` (ЛС),
 `interactionCreate.js` (`targetMessage`).
 
 **Why interactions cannot replace it:**
@@ -286,10 +282,9 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 
 > No sale, no advertising, no data brokers. Sub-processors under DPA/SCC only:
 > netcup (hosting, EU), Discord (delivery and seller of record for Premium Apps),
-> Google Gemini (only when a server administrator enables AI replies, and only if
-> the operator has attested a paid tier that does not train on submitted content —
-> otherwise AI replies stay off), Sentry (error monitoring, no message content).
-> Message content is never used to train machine-learning models.
+> Sentry (error monitoring, no message content). The app uses no artificial
+> intelligence: message content is never sent to a model provider and never used to
+> train machine-learning models.
 
 **Incident response:**
 
@@ -301,15 +296,13 @@ Members**. **Presence НЕ се иска** и не се включва — ня�
 Код: `docker-compose.yml` (`cap_drop: ALL` + `no-new-privileges` на backend/bot/frontend;
 postgres и redis — без), `frontend/nginx-security-headers.conf` (HSTS preload),
 `backend/src/lib/crypto.js`, `backend/src/lib/transcriptAtRest.js` (само `archiveHtml`),
-`backend/src/jobs/dataRetention.js`, `backend/src/services/aiReply.js`
-(`AI_REPLY_TRAINING_ATTESTED`), `backend/src/instrument.js` (`beforeSend`),
+`backend/src/jobs/dataRetention.js`, `backend/src/instrument.js` (`beforeSend`),
 `legal/breach-procedure.md`. TLS версията е на хост проксито — не е в репото.
 
 **Screenshots to attach (reviewers value them):** a ticket channel and the closing
 transcript; the Server Activity Logging settings with the categories off by
 default; the counting-channel setting; the Sticky Roles toggle; the round-robin
-setting; the `/privacy delete` flow; the AI replies toggle with its attestation
-notice (to show that the AI input is the `/new` reason, not channel messages).
+setting; the `/privacy delete` flow.
 Short screen recordings per feature are even better (§8).
 
 ## 5. Bot invite — правата, които искаме (без Administrator)
@@ -348,7 +341,7 @@ Monetization Terms и Policy. После: две месечни **guild** SKU-т
 
 1. Сравни §3 с `bot/src/index.js` и `bot/src/events/`. Гейтът пада при нов или махнат
    intent, при второ място с пълния списък с членове, при текст на съобщение, който тръгва
-   преди проверката „тикет ли е“, и при AI, обявен като употреба на Message Content. Нова
+   преди проверката „тикет ли е“, и при връщане на AI по който и да е път (`aiRemoved.test.js`). Нова
    УПОТРЕБА на същия intent (нов `message.content` в нов файл) гейтът не я хваща — нея я
    четеш ти: `grep -rn "\.content\b" bot/src --include=*.js | grep -v __tests__`.
 2. Обнови ретенцията в §4, ако `dataRetention.js` или `legal/ROPA.md` са сменени.
@@ -365,10 +358,9 @@ Monetization Terms и Policy. После: две месечни **guild** SKU-т
 - [ ] **Sentry пази грешките до 30 дни.** Политиката, ROPA, TIA и §4 вече казват 30 (решение от
       16.12.2026). Провери срока в настройките на Sentry. Ако планът ти пази повече и не се
       сменя — кажи ми и връщам текста; не подавай с 30, ако не е 30.
-- [ ] **3.15.2 е деплойнат.** Поправките „редакции само от тикет канали“ и „раздаване по един
-      член“ трябва да са на живо преди ревюто — декларираме поведението от 3.15.2.
-- [ ] **`AI_REPLY_TRAINING_ATTESTED`** на сървъра: `true` само ако Gemini е на платен слой, който
-      не обучава върху данните. Иначе AI отговорите стоят изключени и текстът пак е верен.
+- [ ] **3.16.0 е деплойнат.** Поправките от 3.15.2 („редакции само от тикет канали“, „раздаване по
+      един член“) и махането на AI в 3.16.0 трябва да са на живо преди ревюто — декларираме
+      поведението на 3.16.0.
 - [ ] **Хостингът** е netcup, Германия (§4 го казва).
 - [ ] **Round-robin.** Декларираме го (§3.2 т.6): бекендът тегли списъка с членове през REST при
       всеки нов тикет на сървър с включено разпределяне по ред. Ако предпочиташ да го няма във

@@ -197,8 +197,6 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
   const {
     logChannelId, archiveChannelId,
     customBotToken, customBotName, customBotAvatar,
-    // AI auto-replies
-    aiRepliesEnabled, aiRepliesPrompt,
     // Round-Robin
     roundRobinEnabled, roundRobinRoleId,
     // v1.6 — appy.bot parity
@@ -226,8 +224,8 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
     if (!server) return res.status(404).json({ error: "Server not found" });
 
     // Tier guards — uses getServerTier() which honors active trial + agency.
-    // White-label (custom bot) needs the White-label/Agency tier; AI + round-robin
-    // need Premium or above.
+    // White-label (custom bot) needs the White-label/Agency tier; round-robin
+    // needs Premium or above.
     const tier = await getServerTier(req.params.serverId);
     const whiteLabelFields = [customBotToken, customBotName, customBotAvatar];
     if (whiteLabelFields.some((v) => v !== undefined) && !tier.hasWhiteLabel) {
@@ -236,18 +234,12 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
         code: "PREMIUM_REQUIRED", requiredPlan: "whitelabel", currentPlan: tier.plan,
       });
     }
-    const premiumFields = [aiRepliesEnabled, roundRobinEnabled];
+    const premiumFields = [roundRobinEnabled];
     if (premiumFields.some((v) => v !== undefined) && !tier.isPremium) {
       return res.status(403).json({
         error: "This feature requires Premium.",
         code: "PREMIUM_REQUIRED", requiredPlan: "premium", currentPlan: tier.plan,
       });
-    }
-
-    // The AI prompt is injected into the model's system prompt — cap its size
-    // so a stored prompt can't inflate token spend.
-    if (aiRepliesPrompt !== undefined && aiRepliesPrompt && String(aiRepliesPrompt).length > 2000) {
-      return res.status(400).json({ error: "AI reply prompt must be 2000 characters or fewer" });
     }
 
     const updated = await prisma.server.update({
@@ -258,8 +250,6 @@ router.patch("/:serverId", requireServerAdmin, async (req, res, next) => {
         ...(customBotToken !== undefined && { customBotToken: customBotToken ? encrypt(customBotToken) : null }),
         ...(customBotName !== undefined && { customBotName: customBotName || null }),
         ...(customBotAvatar !== undefined && { customBotAvatar: customBotAvatar || null }),
-        ...(aiRepliesEnabled !== undefined && { aiRepliesEnabled: Boolean(aiRepliesEnabled) }),
-        ...(aiRepliesPrompt !== undefined && { aiRepliesPrompt: aiRepliesPrompt || null }),
         ...(roundRobinEnabled !== undefined && { roundRobinEnabled: Boolean(roundRobinEnabled) }),
         ...(roundRobinRoleId !== undefined && { roundRobinRoleId: roundRobinRoleId || null }),
         // v1.6 appy.bot fields

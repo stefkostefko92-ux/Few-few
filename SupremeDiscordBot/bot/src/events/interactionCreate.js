@@ -928,7 +928,6 @@ async function createTicketFromPanel(interaction, panel, formAnswers, opts = {})
       panel.id,
       creator.id,
       channel.id,
-      openReason || null,
       panel.formId || null, // v60: тикет от форма — лимитите и настройките са нейни
     );
   } catch (err) {

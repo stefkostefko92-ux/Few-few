@@ -26,11 +26,11 @@ export const FEATURES_HUB = {
   nav: "All features",
   title: "Supreme Bot Features — Discord Ticket Bot, Forms, Verification & More",
   description:
-    "Every Supreme Bot feature on one page: ticket system, application forms, verification, reaction roles, giveaways, welcome messages, server logs, sticky and scheduled messages, polls, AI replies, white-label bots and the Server Season game.",
+    "Every Supreme Bot feature on one page: ticket system, application forms, verification, reaction roles, giveaways, welcome messages, server logs, sticky and scheduled messages, polls, a support desk, white-label bots and the Server Season game.",
   keywords: ["discord bot features", "discord ticket bot", "discord bot dashboard", "all in one discord bot", "discord leveling bot", "supreme bot", "carbon stealth"],
   h1: "One Discord bot, thirteen jobs",
   answer:
-    "Supreme Bot replaces a folder of single-purpose Discord bots with one bot and one web dashboard: a ticket system with transcripts, application forms with a review workflow, member verification, reaction roles, giveaways, welcome messages and autoroles, server activity logs, sticky and scheduled messages, polls, an AI-assisted support layer, an optional white-label bot and Server Season — a leveling and collecting game with level roles, a server shop, companions, weekly server quests, counting and trivia. The base tier is free forever; Premium is €4.99 per server per month, sold through the Discord store.",
+    "Supreme Bot replaces a folder of single-purpose Discord bots with one bot and one web dashboard: a ticket system with transcripts, application forms with a review workflow, member verification, reaction roles, giveaways, welcome messages and autoroles, server activity logs, sticky and scheduled messages, polls, a support desk (knowledge base, canned replies, SLA timers), an optional white-label bot and Server Season — a leveling and collecting game with level roles, a server shop, companions, weekly server quests, counting and trivia. The base tier is free forever; Premium is €4.99 per server per month, sold through the Discord store.",
 };
 
 export const FEATURE_PAGES = [
@@ -70,7 +70,7 @@ export const FEATURE_PAGES = [
       { q: "Can I use threads instead of channels for tickets?", a: "Yes. A panel can use the Threads layout, which opens a private thread per ticket instead of a channel. Buttons and dropdown layouts open channels in the category you choose." },
       { q: "Can staff reply without opening Discord?", a: "Yes. The Tickets page of the dashboard lists open tickets; staff can read the conversation and reply from the browser, and the reply is posted in the ticket channel by the bot." },
     ],
-    related: ["/guides/ticket-panel-setup", "/guides/best-discord-ticket-bot", "/compare/ticket-tool-alternative", "/features/discord-support-bot-ai"],
+    related: ["/guides/ticket-panel-setup", "/guides/best-discord-ticket-bot", "/compare/ticket-tool-alternative", "/features/discord-support-desk"],
   },
   {
     slug: "discord-application-forms",
@@ -387,32 +387,31 @@ export const FEATURE_PAGES = [
     related: ["/features/discord-poll-bot", "/features/discord-giveaway-bot", "/features/discord-verification-bot", "/commands"],
   },
   {
-    slug: "discord-support-bot-ai",
-    path: "/features/discord-support-bot-ai",
-    nav: "AI support & knowledge base",
-    title: "Discord Support Bot with AI Replies, Knowledge Base, Canned Responses & SLA",
+    slug: "discord-support-desk",
+    path: "/features/discord-support-desk",
+    nav: "Support desk & knowledge base",
+    title: "Discord Support Desk Bot — Knowledge Base, Canned Responses & SLA Timers",
     description:
-      "Turn tickets into a support desk: an instant AI first reply clearly labelled as AI, a knowledge base the bot suggests when a ticket opens, saved replies with /tag, SLA timers and staff performance stats. Premium features on top of the free ticket system.",
-    keywords: ["discord support bot", "discord ai support bot", "discord knowledge base bot", "discord canned responses", "discord ticket sla", "discord support bot features", "supreme bot", "carbon stealth"],
-    h1: "AI-assisted support desk",
+      "Turn tickets into a support desk: a knowledge base the bot suggests when a ticket opens, saved replies with /tag, SLA timers, round-robin assignment and staff performance stats. Built on the free ticket system; every reply comes from your staff.",
+    keywords: ["discord support bot", "discord support desk", "discord knowledge base bot", "discord canned responses", "discord ticket sla", "discord helpdesk bot", "supreme bot", "carbon stealth"],
+    h1: "A support desk inside Discord",
     answer:
-      "On top of the free ticket system, Supreme Bot adds the tools a support team actually uses: a knowledge base whose best-matching article the bot suggests the moment a ticket opens (3 articles on Free, 50 on Premium), canned responses posted with /tag use, first-response and resolution SLA timers that flag a ticket before it goes stale, /stats for staff performance, and AI auto-replies that answer the first message of a new ticket straight away, before staff arrive. Each AI reply is posted automatically and clearly labelled as an AI reply, as the EU AI Act requires; staff take the ticket over from there. The feature is opt-in per server.",
+      "On top of the free ticket system, Supreme Bot adds the tools a support team actually uses: a knowledge base whose best-matching article the bot suggests the moment a ticket opens (3 articles on Free, 50 on Premium), canned responses posted with /tag use, first-response and resolution SLA timers that flag a ticket before it goes stale, round-robin assignment so the work is shared fairly, and /stats for staff performance. Every reply a member gets is written by your staff: Supreme Bot does not use artificial intelligence and sends no ticket content to a model provider.",
     steps: [
       { title: "Write the knowledge base", body: "Dashboard → your server → Knowledge base. Each article has a title, body and keywords. When a ticket opens, the bot matches the articles against what it knows about the ticket (the quoted message, the form answers or the panel name), posts the best match in the ticket and asks whether it helped." },
       { title: "Save canned responses", body: "/tag add <name> <content> stores a reply (up to 50 per server, 1500 characters each). Staff post one with /tag use <name> or the “Reply with tag” message context menu; /tag list shows usage counts." },
-      { title: "Enable AI replies (Premium, opt-in)", body: "Turn on AI auto-replies for the server. The first message of a new ticket is sent to the model (Google Gemini) and its answer is posted in the ticket automatically, labelled as an AI reply in the server's language; staff continue the conversation from there. The platform operator must attest a paid provider tier that does not train on your data before the feature can run at all." },
+      { title: "Share the work with round-robin (Premium)", body: "Dashboard → your server → Settings → Round-robin assignment. New tickets are assigned to the members of the chosen staff role in turn, so one moderator does not end up with every ticket." },
       { title: "Set SLA timers and watch stats", body: "Premium panels can define first-response and resolution targets; tickets that breach them are flagged. /stats gives open/closed counts for 7 and 30 days, the top staff by tickets closed and the average feedback rating." },
     ],
     tiers: [
       ["Knowledge base articles", "3", "50"],
       ["Canned responses (/tag)", "50", "50"],
-      ["AI auto-replies (labelled as AI)", "—", "Included"],
       ["SLA timers, feedback ratings", "—", "Included"],
       ["Round-robin assignment", "—", "Included"],
     ],
     faq: [
-      { q: "Does the AI answer members directly?", a: "Yes — only the first message of a new ticket, and only on servers where an administrator has turned the feature on. The reply is posted automatically and clearly labelled as an AI reply; staff take over the ticket after that. Turn it off at any time in the dashboard." },
-      { q: "Which AI model is used and is my data used for training?", a: "Google Gemini (Flash). The feature only runs when the platform operator has attested a paid provider tier that does not use the content for model training, in line with Discord's Developer Policy; otherwise it is disabled." },
+      { q: "Does the bot answer members by itself?", a: "No. When a ticket opens, the bot can suggest a matching knowledge-base article and ask whether it helped; every other reply comes from your staff. Supreme Bot has no AI features." },
+      { q: "Is ticket content sent to an AI provider or used for training?", a: "No. Supreme Bot does not use artificial intelligence. Ticket content is stored on our servers in Germany (netcup) and in Discord itself, and is never sent to a model provider." },
       { q: "Is the knowledge base free?", a: "Three articles are free; Premium allows 50. Canned responses (up to 50 per server) are available on every tier." },
       { q: "What do SLA timers do?", a: "A Premium panel can set a first-response target and a resolution target. When a ticket exceeds either, it is flagged in the dashboard so the team notices before the member does." },
     ],
@@ -457,7 +456,7 @@ export function featureBySlug(slug) {
   return FEATURE_PAGES.find((p) => p.slug === slug) || null;
 }
 
-/** JSON-LD за страница на функция: WebPage в сайта + трохи + FAQ (за AI разбиране). */
+/** JSON-LD за страница на функция: WebPage в сайта + трохи + FAQ (за отговорите в търсачките). */
 export function featureJsonLd(page) {
   const url = `${SITE}${page.path}`;
   return {

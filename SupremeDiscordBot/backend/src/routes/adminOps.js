@@ -24,7 +24,6 @@ import { snapshot as bruteForceSnapshot, unblock as bruteForceUnblock } from "..
 import { billingConfig } from "../lib/billing.js";
 import { discordSubscriptionLabel } from "../lib/discordSubscription.js";
 import { summarizeDiscordUser, eraseDiscordUser } from "../lib/dsr.js";
-import { aiTrainingAttested } from "../services/aiReply.js";
 import { COMPANIONS, publicCompanion } from "../lib/game/companions.js";
 import { getCurrentSeason, listSeasons, createSeason, updateSeason, publicSeason } from "../lib/game/seasons.js";
 import { parseInviteUrl, checkInvite, getSupportInviteUrl, setSupportInviteUrl } from "../lib/supportInvite.js";
@@ -108,8 +107,6 @@ router.get("/system", async (req, res, next) => {
         securityAlertsDm: alertsEnabled(),
         transcriptEncryption: true,
         sentry: !!process.env.SENTRY_DSN,
-        gemini: !!process.env.GEMINI_API_KEY,
-        aiTrainingAttested: aiTrainingAttested(),
         redisUrl: !!process.env.REDIS_URL,
         frontendUrl: process.env.FRONTEND_URL || null,
         trustProxy: req.app.get("trust proxy") ?? null,
