@@ -13906,7 +13906,7 @@
           "discord.py docs — алтернативен Python стек",
           "Discord Developer Policy & ToS — verification, привилегировани intents, данни"
         ],
-        "lessons": 243
+        "lessons": 246
       },
       "evolution": [
         {
@@ -14268,9 +14268,20 @@
           "date": "2026-12-16",
           "event": "v24.0 — учене",
           "detail": "Научи: Декларацията за привилегирован intent трябва да покрива и backend-а — REST List Guild M… (+10 още)"
+        },
+        {
+          "version": "24.3.0",
+          "date": "2026-12-16",
+          "event": "v24.3 — учене",
+          "detail": "Научи: Чеклистът на Discord за Message Content пита дали функцията работи, ако потребителят я … (+2 още)"
         }
       ],
       "activity": [
+        {
+          "date": "2026-12-16",
+          "type": "learning",
+          "summary": "Научи: „Чеклистът на Discord за Message Content пита дали функцията работи, ако потребителят я …\" (+2 още) · 2 в карантина"
+        },
         {
           "date": "2026-12-16",
           "type": "learning",
