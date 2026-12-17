@@ -133,6 +133,7 @@ export default {
   "apps.notePlaceholder": "Optionele notitie verzonden naar de aanvrager…",
   "apps.loadingAnswers": "Antwoorden laden…",
   "apps.noQuestions": "Geen vragen vastgelegd.",
+  "apps.orphanAnswers": "Antwoorden op vragen die zijn gewijzigd of verwijderd",
   "apps.linkedTicket": "Gekoppeld ticket:",
   "apps.history.title": "Geschiedenis van de aanvrager",
   "apps.history.summary": "{total} eerdere: {approved} goedgekeurd, {denied} afgewezen",

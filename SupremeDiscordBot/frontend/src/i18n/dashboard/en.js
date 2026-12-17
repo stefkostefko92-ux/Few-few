@@ -141,6 +141,7 @@ export default {
   "apps.notePlaceholder": "Optional note sent to the applicant…",
   "apps.loadingAnswers": "Loading answers…",
   "apps.noQuestions": "No questions recorded.",
+  "apps.orphanAnswers": "Answers to questions that were changed or removed",
   "apps.linkedTicket": "Linked ticket:",
   "apps.history.title": "Applicant history",
   "apps.history.summary": "{total} previous: {approved} approved, {denied} denied",

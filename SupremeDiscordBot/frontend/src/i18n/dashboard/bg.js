@@ -133,6 +133,7 @@ export default {
   "apps.notePlaceholder": "Незадължителна бележка до кандидата…",
   "apps.loadingAnswers": "Зареждане на отговорите…",
   "apps.noQuestions": "Няма записани въпроси.",
+  "apps.orphanAnswers": "Отговори на въпроси, които са променени или премахнати",
   "apps.linkedTicket": "Свързан тикет:",
   "apps.history.title": "История на кандидата",
   "apps.history.summary": "{total} предишни: {approved} одобрени, {denied} отказани",
